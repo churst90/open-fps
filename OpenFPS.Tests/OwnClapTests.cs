@@ -3,6 +3,7 @@ using System.Numerics;
 using OpenFPS.Audio.Core;
 using OpenFPS.Client.Core;
 using OpenFPS.Sound;
+using OpenFPS.Common;
 using OpenFPS.Common.Networking;
 
 namespace OpenFPS.Tests;
@@ -55,4 +56,70 @@ public class OwnClapTests
         // In front of your chest, where you are now: 0.3 m east of your feet, 1.25 m up.
         Assert.True(Vector3.Distance(played.Position, new Vector3(11.7f, 1.25f, 5f)) < 0.01f, $"played at {played.Position}");
     }
+
+    /// <summary>
+    /// Your clap is on your hands for all of its ring, not only where your hands were when it began: a
+    /// step walked in its tail carries it, and a turn in its tail swings it round you.
+    /// </summary>
+    [Fact]
+    public void YourOwnClapFollowsYouAndTurnsWithYou()
+    {
+        var world = BodySoundsTests.Street();
+        var rig = new BodySoundsTests.Rig(world);
+        var hands = new Vector3(0f, 1.25f, 0.3f);
+        var feet = new Vector3(10f, 0f, 0f);
+        var facing = Quaternion.Identity;
+        rig.Player.SelfId = 7;
+        rig.Player.Self = () => (feet, facing);
+        var ears = feet + new Vector3(0f, 1.7f, 0f);
+        rig.Play(7, Clap(feet, hands));
+        var first = rig.WaitForStart("test:clap", ears, facing);
+        Assert.True(first.FollowsListener);
+        Assert.True(Vector3.Distance(ears + first.ListenerOffset, feet + hands) < 0.01f);
+
+        // A step in the clap's 0.05 s tail; the game's walk is 4.5 m/s.
+        feet += new Vector3(PhysicsConstants.WalkSpeed * 0.04f, 0f, 0f);
+        ears = feet + new Vector3(0f, 1.7f, 0f);
+        rig.Step(ears, facing, 0.04);
+        var walked = rig.LatestVoice(first.EntityId);
+        Assert.True(walked.FollowsListener);
+        Assert.True(Vector3.Distance(ears + walked.ListenerOffset, feet + hands) < 0.01f,
+            $"walked, your clap is at {ears + walked.ListenerOffset}, not the hands at {feet + hands}");
+
+        // And turned east it swings to the new front.
+        facing = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+        rig.Step(ears, facing, 0.044);
+        var turned = rig.LatestVoice(first.EntityId);
+        var swung = feet + Vector3.Transform(hands, facing);
+        Assert.True(turned.FollowsListener);
+        Assert.True(Vector3.Distance(ears + turned.ListenerOffset, swung) < 0.01f,
+            $"turned, your clap is at {ears + turned.ListenerOffset}, not the hands at {swung}");
+    }
+
+    /// <summary>Somebody else's clap is on their hands while they walk: a step in its tail carries it.</summary>
+    [Fact]
+    public void SomebodyElsesClapFollowsThem()
+    {
+        var world = BodySoundsTests.Street();
+        var rig = new BodySoundsTests.Rig(world);
+        var hands = new Vector3(0f, 1.25f, 0.3f);
+        rig.Play(BodySoundsTests.WalkerId, Clap(new Vector3(10f, 0f, 0f), hands));
+        var first = rig.WaitForStart("test:clap", new Vector3(0f, 1.7f, 0f), Quaternion.Identity);
+        Assert.True(Vector3.Distance(first.Position, new Vector3(10f, 1.25f, 0.3f)) < 0.01f);
+
+        BodySoundsTests.Move(world, new Vector3(10f + PhysicsConstants.WalkSpeed * 0.04f, 0f, 0f), Quaternion.Identity);
+        rig.Step(new Vector3(0f, 1.7f, 0f), Quaternion.Identity, 0.04);
+        var last = rig.LatestVoice(first.EntityId);
+        var moved = new Vector3(10f + PhysicsConstants.WalkSpeed * 0.04f, 1.25f, 0.3f);
+        Assert.True(Vector3.Distance(last.Position, moved) < 0.01f,
+            $"walked, their clap is at {last.Position}, not the hands at {moved}");
+    }
+
+    private static TransientSound Clap(Vector3 feet, Vector3 hands) => new()
+    {
+        Character = SoundCharacter.Knock, LevelDb = Applause.SingleClapDb, SynthKey = "test:clap",
+        DecaySeconds = 0.15f, Noisiness = 1f,
+        Position = feet + hands,
+        OnBody = true, BodyOffset = hands,
+    };
 }

@@ -79,6 +79,9 @@ public class SteelDoorSoundTests
     internal sealed class CapturingProvider : IAudioProvider
     {
         public readonly List<SpatialEmitter> Emitters = new();
+        /// <summary>Every placement the mixer was given after the voice started, in order: a followed
+        /// voice's latest one says where it is now.</summary>
+        public readonly List<SpatialEmitter> Updates = new();
         private readonly HashSet<int> _live = new();
 
         public bool Initialize() => true;
@@ -88,7 +91,7 @@ public class SteelDoorSoundTests
         public void UpdateBoundaries(ReadOnlySpan<BoundaryProbe> probes) { }
         public void SetAcousticMap(AcousticMap map) { }
         public void PlaySpatialSound(SpatialEmitter e) { Emitters.Add(e); _live.Add(e.EntityId); }
-        public void UpdateSpatialAttributes(SpatialEmitter e) { }
+        public void UpdateSpatialAttributes(SpatialEmitter e) => Updates.Add(e);
         public void SetAcousticPath(int id, AcousticPathData p) { }
         public void SetSimulatedReverbDecay(float ms, float enclosure, float hf, float lf) { }
         public void SetAirTemperature(float c) { }
