@@ -1241,7 +1241,7 @@ public sealed partial class ClientGameSession : IDisposable
         {
             string material = seen.Body.Material;
             string made = string.IsNullOrEmpty(material) || material is "Generic" or "None" ? "" : $", {material.ToLowerInvariant()}";
-            Say($"{seen.Name}{made}, {seen.Distance:F1} metres ahead.");
+            Say($"{seen.Name}{made}, {UnitWords.Distance(seen.Distance, NavigationAids.Units)} ahead.");
         }
         else
         {
@@ -1345,7 +1345,7 @@ public sealed partial class ClientGameSession : IDisposable
         _sightClock.Restart();
         var result = _sight.Update(snapshot,
             new SightWatch.Pose(_state.Position, _state.Yaw, _state.Pitch, _state.EyeHeight),
-            _ownEntityId, _simTime, looking, _state.GetCardinal(), current);
+            _ownEntityId, _simTime, looking, _state.GetCardinal(), current, NavigationAids.Units);
         _sightClock.Stop();
         double ms = _sightClock.Elapsed.TotalMilliseconds;
         _sightCostSum += ms;

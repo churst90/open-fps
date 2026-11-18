@@ -462,6 +462,9 @@ public class WallBumpAndNarrationTests
         Assert.Equal("a hatchback", Sightline.AheadLevel(withCar, Vector3.Zero, 0f, 1.7f, 999)?.Name);
         Assert.Equal("0.6 metres", Sightline.SpokenDistance(0.62f));
         Assert.Equal("1 metre", Sightline.SpokenDistance(1.2f));
+        // The player's units, US: feet (Cody, 2026-11-17).
+        Assert.Equal("2 feet", Sightline.SpokenDistance(0.62f, UnitSystem.US));
+        Assert.Equal("26 feet", Sightline.SpokenDistance(8f, UnitSystem.US));
     }
 
     // ── When the narration speaks ───────────────────────────────────────────────────────────────

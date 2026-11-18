@@ -97,10 +97,11 @@ public static class ScopeView
     }
 
     /// <summary>"person, 340 metres, a little left and above, walking right".</summary>
-    public static string TargetLine(in Sighting s, float fovDegrees, Vector3 lookForward)
-        => $"{s.Name}, {ScopeMath.DistanceWords(s.Distance)}, "
+    public static string TargetLine(in Sighting s, float fovDegrees, Vector3 lookForward,
+                                    UnitSystem units = UnitSystem.Metric)
+        => $"{s.Name}, {ScopeWords.DistanceWords(s.Distance, units)}, "
          + $"{ScopeMath.RelativeWords(s.Right, s.Up, fovDegrees, s.HalfWidth)}, "
-         + ScopeMath.MovementWords(s.Velocity, lookForward, !IsBody(s.Kind));
+         + ScopeWords.MovementWords(s.Velocity, lookForward, !IsBody(s.Kind), units);
 
     /// <summary>How far the rangefinder reads, and how far the crosshair's surface is looked for.</summary>
     public const float RangefinderMetres = 2000f;
@@ -111,7 +112,8 @@ public static class ScopeView
     /// concrete, 230 metres"), else "Nothing within 2000 metres".
     /// </summary>
     public static string Describe(WorldSnapshot snap, SpatialService spatial, IReadOnlyList<Sighting> seen,
-                                  Vector3 eye, Vector3 forward, float ownFeetY)
+                                  Vector3 eye, Vector3 forward, float ownFeetY,
+                                  UnitSystem units = UnitSystem.Metric)
     {
         bool surface = spatial.CastSight(snap, eye, forward, RangefinderMetres, out var hit, out float d, glassBlocks: true);
         if (OnCrosshair(seen) is { } s && (!surface || s.Distance <= d + 1f))
@@ -119,8 +121,8 @@ public static class ScopeView
             bool body = IsBody(s.Kind);
             float feetY = body ? s.Feet.Y : s.Feet.Y - 0.5f * MathF.Max(1f, snap.Entities.TryGetValue(s.Id, out var v) ? v.Definition.Collider.Size.Y : 1.5f);
             bool roof = body && StandsOnRoof(snap, spatial, s.Feet);
-            return $"{s.Name}, {ScopeMath.DistanceWords(s.Distance)}, {ScopeMath.HeightWords(feetY - ownFeetY, roof)}, "
-                 + $"{ScopeMath.MovementWords(s.Velocity, forward, !body)}.";
+            return $"{s.Name}, {ScopeWords.DistanceWords(s.Distance, units)}, {ScopeWords.HeightWords(feetY - ownFeetY, roof, units)}, "
+                 + $"{ScopeWords.MovementWords(s.Velocity, forward, !body, units)}.";
         }
         if (surface)
         {
@@ -128,18 +130,19 @@ public static class ScopeView
             if (string.IsNullOrWhiteSpace(name)) name = "something";
             string material = hit.Definition.Material.Material;
             string made = string.IsNullOrEmpty(material) || material == "Generic" ? "" : $", {material.ToLowerInvariant()}";
-            return $"{name}{made}, {ScopeMath.DistanceWords(d)}.";
+            return $"{name}{made}, {ScopeWords.DistanceWords(d, units)}.";
         }
-        return $"Nothing within {RangefinderMetres:0} metres.";
+        return $"Nothing within {UnitWords.Distance(RangefinderMetres, units)}.";
     }
 
     /// <summary>Numpad period: the exact distance to what the crosshair is on, to the metre.</summary>
-    public static string Range(WorldSnapshot snap, SpatialService spatial, IReadOnlyList<Sighting> seen, Vector3 eye, Vector3 forward)
+    public static string Range(WorldSnapshot snap, SpatialService spatial, IReadOnlyList<Sighting> seen, Vector3 eye, Vector3 forward,
+                               UnitSystem units = UnitSystem.Metric)
     {
         bool surface = spatial.CastSight(snap, eye, forward, RangefinderMetres, out _, out float d, glassBlocks: true);
         float? reading = surface ? d : null;
         if (OnCrosshair(seen) is { } s && (reading == null || s.Distance < reading)) reading = s.Distance;
-        return reading is { } m ? $"{ScopeMath.RangeWords(m)}." : "No reading.";
+        return reading is { } m ? $"{ScopeWords.RangeWords(m, units)}." : "No reading.";
     }
 
     /// <summary>How far under the surface somebody stands on a room's air is looked for, metres: a slab, its ceiling
@@ -206,6 +209,60 @@ public readonly record struct Guidance(bool Sounding, bool OnTarget, float Close
 }
 
 /// <summary>
+/// The scope's words in the player's units. <see cref="ScopeMath"/> keeps the shared arithmetic and the
+/// metric words the tests have always read, and stays untouched: it is in OpenFPS.Common, whose sources
+/// are the wire hash. This layer keeps the same rounding and asks <see cref="UnitWords"/> for the words.
+/// </summary>
+internal static class ScopeWords
+{
+    /// <summary>A distance as a person would say it: to the metre close in, to five metres out to two
+    /// hundred, to ten beyond.</summary>
+    public static string DistanceWords(float metres, UnitSystem units)
+    {
+        if (metres < 1.5f) return UnitWords.Distance(1f, units);
+        int rounded = metres < 50f ? (int)MathF.Round(metres)
+                    : metres < 200f ? 5 * (int)MathF.Round(metres / 5f)
+                    : 10 * (int)MathF.Round(metres / 10f);
+        return UnitWords.Distance(rounded, units);
+    }
+
+    /// <summary>The rangefinder's reading: to the metre, as a laser reads.</summary>
+    public static string RangeWords(float metres, UnitSystem units)
+        => UnitWords.Distance((int)MathF.Round(metres), units);
+
+    /// <summary>"2 metres below", "on a roof 9 metres up", "level with you".</summary>
+    public static string HeightWords(float metresAboveYou, bool onRoof, UnitSystem units)
+    {
+        int n = (int)MathF.Round(MathF.Abs(metresAboveYou));
+        string roof = onRoof ? "on a roof " : "";
+        if (n < 1) return onRoof ? "on a roof level with you" : "level with you";
+        string metres = UnitWords.Distance(n, units);
+        return metresAboveYou > 0f ? $"{roof}{metres} up" : $"{roof}{metres} below";
+    }
+
+    /// <summary>How something is moving, seen from where you are looking: across the view or along it,
+    /// whichever is more of the movement, and a vehicle's speed in the player's units.</summary>
+    public static string MovementWords(Vector3 velocity, Vector3 lookForward, bool isVehicle, UnitSystem units)
+    {
+        Vector3 flat = new(velocity.X, 0f, velocity.Z);
+        float speed = flat.Length();
+        if (speed < (isVehicle ? 0.5f : 0.3f)) return isVehicle ? "stopped" : "standing still";
+        Vector3 f = Vector3.Normalize(new Vector3(lookForward.X, 0f, lookForward.Z) + new Vector3(0f, 0f, 1e-6f));
+        Vector3 right = new(f.Z, 0f, -f.X);
+        float across = Vector3.Dot(flat, right), along = Vector3.Dot(flat, f);
+        string way = MathF.Abs(across) >= MathF.Abs(along)
+            ? (across > 0f ? "right" : "left")
+            : (along > 0f ? "away" : "towards you");
+        if (isVehicle) return $"driving {way} at {UnitWords.Speed(speed, units)}";
+        return $"{(speed > 2.6f ? "running" : "walking")} {way}";
+    }
+
+    /// <summary>"zeroed for 400 metres", or past what the round can be zeroed for.</summary>
+    public static string ZeroWords(float? metres, UnitSystem units)
+        => metres is { } m ? $"zeroed for {UnitWords.Distance(5 * (int)MathF.Round(m / 5f), units)}" : "beyond where it can be zeroed";
+}
+
+/// <summary>
 /// The scope in the player's hands: up or down, its power, its turret, the sway, and which target was
 /// last read out. Everything it says is returned as a sentence for the session to speak.
 /// </summary>
@@ -221,6 +278,10 @@ public sealed class ScopeController
 
     /// <summary>The guidance tone, on unless turned off. Kept when the scope is lowered.</summary>
     public bool ToneOn { get; set; } = true;
+
+    /// <summary>The player's units for the scope's words: Metric in code, as the aids' default, and set
+    /// from NavigationAids.Units by the session.</summary>
+    public UnitSystem Units { get; set; } = UnitSystem.Metric;
 
     public ScopeSway Sway { get; } = new();
     /// <summary>The sway now, radians right and up.</summary>
@@ -328,7 +389,7 @@ public sealed class ScopeController
         }
     }
 
-    public string ZeroWords() => ScopeMath.ZeroWords(ZeroMetres);
+    public string ZeroWords() => ScopeWords.ZeroWords(ZeroMetres, Units);
 
     /// <summary>
     /// The next (+1) or previous (-1) thing in view, left to right, from the one read last. The aim
@@ -343,7 +404,7 @@ public sealed class ScopeController
         var s = seen[next];
         CurrentTargetId = s.Id;
         string count = seen.Count == 1 ? "" : $" {next + 1} of {seen.Count}.";
-        return ScopeView.TargetLine(s, FieldOfViewDegrees, lookForward) + "." + count;
+        return ScopeView.TargetLine(s, FieldOfViewDegrees, lookForward, Units) + "." + count;
     }
 
     private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];

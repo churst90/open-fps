@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using OpenFPS.Common;
 using OpenFPS.Physics;
 using OpenFPS.Environment;
 using OpenFPS.Common.Networking;
@@ -22,8 +23,9 @@ namespace OpenFPS.Server.Core;
 /// </summary>
 public partial class CommandHandler
 {
-    private const string WeatherUsage =
-        "Usage: /weather, /weather clear, rain, snow or storm, /weather drizzle, /weather rain light, moderate, heavy or extreme, or a rate in millimetres an hour, or dBZ, and drops then a size, /weather freezing rain, /weather sleet, /weather snow light, moderate or heavy, /weather hail pea, marble, quarter, golf or baseball, /weather wind SPEED [DIRECTION] [steady, gusty or very gusty], or /weather auto.";
+    private static string WeatherUsage(UnitSystem units) =>
+        "Usage: /weather, /weather clear, rain, snow or storm, /weather drizzle, /weather rain light, moderate, heavy or extreme, or a rate in millimetres an hour, or dBZ, and drops then a size, /weather freezing rain, /weather sleet, /weather snow light, moderate or heavy, /weather hail pea, marble, quarter, golf or baseball, /weather wind SPEED [DIRECTION] [steady, gusty or very gusty] "
+        + $"(SPEED in {WindUnitWords(units)}), or /weather auto.";
 
     private void HandleWeather(UserSession session, string[] args, Action<IMessage> reply)
     {
@@ -45,8 +47,8 @@ public partial class CommandHandler
             string held = env.Pinned ? " Held until /weather auto." : " It changes on its own.";
             if (falling.Falling) held = " " + DescribePrecipitation(falling) + held;
             string turning = atmosphere.HeldWeather == null ? DescribeTurning(now.WindVelocity, env.TargetWind) : "";
-            Say(reply, $"{front}. {DescribeWind(now.WindVelocity, now.WindGustiness)}{turning} " +
-                       $"{now.Temperature.ToString("F0", CultureInfo.InvariantCulture)} degrees.{held}");
+            Say(reply, $"{front}. {DescribeWind(now.WindVelocity, now.WindGustiness, session.Units)}{turning} " +
+                       $"{UnitWords.Temperature(now.Temperature, session.Units)}.{held}");
             return;
         }
 
@@ -64,24 +66,24 @@ public partial class CommandHandler
         {
             env.PinScenario(scenario);
             _server.BroadcastEnvironment();
-            Say(reply, $"{ScenarioWord(scenario)} coming in. {DescribeWind(env.TargetWind, env.TargetGustiness)}");
+            Say(reply, $"{ScenarioWord(scenario)} coming in. {DescribeWind(env.TargetWind, env.TargetGustiness, session.Units)}");
             return;
         }
 
         if (first == "wind")
         {
-            if (!TryParseWind(args.AsSpan(1), env, out var velocity, out float gustiness, out string? error))
+            if (!TryParseWind(args.AsSpan(1), env, session.Units, out var velocity, out float gustiness, out string? error))
             {
-                Say(reply, error ?? WeatherUsage);
+                Say(reply, error ?? WeatherUsage(session.Units));
                 return;
             }
             env.PinWind(velocity, gustiness);
             _server.BroadcastEnvironment();
-            Say(reply, DescribeWind(velocity, gustiness));
+            Say(reply, DescribeWind(velocity, gustiness, session.Units));
             return;
         }
 
-        Say(reply, WeatherUsage);
+        Say(reply, WeatherUsage(session.Units));
     }
 
     private static string ScenarioWord(WeatherType w) => w switch
@@ -93,17 +95,17 @@ public partial class CommandHandler
         _ => w.ToString(),
     };
 
-    /// <summary>"Wind 8 metres a second from the north west, gusty." or "Calm."</summary>
-    internal static string DescribeWind(Vector3 velocity, float gustiness)
+    /// <summary>"Wind 18 miles an hour from the north west, gusty." or "Calm."</summary>
+    internal static string DescribeWind(Vector3 velocity, float gustiness, UnitSystem units)
     {
         float speed = new Vector2(velocity.X, velocity.Z).Length();
         if (speed < 0.5f) return "Calm.";
         var air = new WindAir(velocity.X, velocity.Z, 0f, 0, 0, 0);
-        string amount = speed >= 3f ? MathF.Round(speed).ToString("F0", CultureInfo.InvariantCulture)
-                                    : speed.ToString("F1", CultureInfo.InvariantCulture);
-        string unit = amount == "1" ? "metre" : "metres";
-        return $"Wind {amount} {unit} a second from the {CompassWord(air.FromDegrees)}, {GustWord(gustiness)}.";
+        return $"Wind {UnitWords.Speed(speed, units)} from the {CompassWord(air.FromDegrees)}, {GustWord(gustiness)}.";
     }
+
+    private static string WindUnitWords(UnitSystem units)
+        => units == UnitSystem.US ? "miles an hour" : "kilometres an hour";
 
     /// <summary>
     /// " Turning to come from the west." when the wind is on its way round to a direction more than half a point of
@@ -144,26 +146,32 @@ public partial class CommandHandler
     }
 
     /// <summary>
-    /// "8", "8 northwest", "8 north west gusty", "12 270 very gusty", "0": a speed in metres a second,
-    /// where it blows from (a compass point or degrees; the present direction if not said), and how
-    /// gusty (as it is if not said). "calm" alone is no wind.
+    /// "8", "8 northwest", "8 north west gusty", "12 270 very gusty", "0": a speed in the player's units
+    /// (miles an hour or kilometres an hour), where it blows from (a compass point or degrees; the present
+    /// direction if not said), and how gusty (as it is if not said). "calm" alone is no wind.
     /// </summary>
-    internal static bool TryParseWind(ReadOnlySpan<string> args, WorldEnvironmentSystem env,
+    internal static bool TryParseWind(ReadOnlySpan<string> args, WorldEnvironmentSystem env, UnitSystem units,
                                       out Vector3 velocity, out float gustiness, out string? error)
     {
         velocity = default; error = null;
         gustiness = env.TargetGustiness;
         var words = new List<string>();
         foreach (var a in args) words.Add(a.ToLowerInvariant().Replace(",", ""));
-        if (words.Count == 0) { error = WeatherUsage; return false; }
+        if (words.Count == 0) { error = WeatherUsage(units); return false; }
 
         float speed;
         if (words[0] == "calm") { speed = 0f; words.RemoveAt(0); }
-        else if (float.TryParse(words[0].Replace("m/s", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out speed)
-                 && float.IsFinite(speed) && speed >= 0f)
+        else if (TryParseSpeed(words[0], units, out float typed) && float.IsFinite(typed) && typed >= 0f)
+        {
+            speed = UnitWords.SpeedToMetresPerSecond(typed, units);
             words.RemoveAt(0);
-        else { error = $"{args[0]} is not a wind speed. Say it in metres a second, from 0 to 40."; return false; }
-        if (speed > 40f) { error = "The strongest wind I will set is 40 metres a second."; return false; }
+        }
+        else
+        {
+            error = $"{args[0]} is not a wind speed. Say it in {WindUnitWords(units)}, from 0 to {UnitWords.Speed(40f, units)}.";
+            return false;
+        }
+        if (speed > 40f) { error = $"The strongest wind I will set is {UnitWords.Speed(40f, units)}."; return false; }
 
         // How gusty: the last word or two.
         if (words.Count >= 2 && words[^2] == "very" && words[^1] == "gusty") { gustiness = 0.8f; words.RemoveRange(words.Count - 2, 2); }
@@ -190,5 +198,13 @@ public partial class CommandHandler
         var air = WindAir.FromCompass(speed, from, 0f);
         velocity = new Vector3(air.East, 0f, air.North);
         return true;
+    }
+
+    /// <summary>The number a player typed, with its own unit's suffix allowed after it ("20 mph", "30 km/h").</summary>
+    private static bool TryParseSpeed(string word, UnitSystem units, out float typed)
+    {
+        string suffix = units == UnitSystem.US ? "mph" : "km/h";
+        if (word.EndsWith(suffix, StringComparison.Ordinal)) word = word[..^suffix.Length];
+        return float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out typed);
     }
 }

@@ -275,6 +275,7 @@ public sealed class ClientAudioSystem : IAudioHost
         var world = _sources.World;
         _beacons.EarSpeed = earSpeed;
         _beacons.Update(world, ear, _now(), OwnEntityId);
+        _drivingAids.Units = NavigationAids.Units;
         _drivingAids.Update(world, new DrivingAids.Rider(_state.VisualPosition, _state.EyeHeight,
                                                         _state.IsRiding, _state.RidingControls, _state.RidingEntityId), _now());
     }

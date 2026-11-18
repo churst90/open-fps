@@ -41,6 +41,10 @@ public sealed class DrivingAids
     /// <summary>Something to say. The session hands this to speech.</summary>
     public event Action<string>? Announce;
 
+    /// <summary>The player's units for the spoken distances and speeds. Metric in code, as the aids'
+    /// default; the client sets it from NavigationAids.Units each frame.</summary>
+    public UnitSystem Units { get; set; } = UnitSystem.Metric;
+
     /// <summary>What Z says while driving: road, direction, lane, speed.</summary>
     public string? Readout { get; private set; }
 
@@ -259,14 +263,14 @@ public sealed class DrivingAids
             if (NearestRoad(world, at, out var point, out string nearName, out float dist))
             {
                 Guide(point - at, MathF.Max(speed, 3f));
-                where = $"{nearName} {Round(dist)} metres {Bearing(forward, point - at)}";
+                where = $"{nearName} {DistanceWords(dist)} {Bearing(forward, point - at)}";
                 if (_offRoadSince >= 0 && _now - _offRoadSince > 0.4 && !_toldWayBack)
                 {
                     Say($"The nearest road is {where}. Follow the beep.");
                     _toldWayBack = true;
                 }
             }
-            Readout = $"Off the road, heading {Compass(forward)}, {Kmh(speed)}. {where}.";
+            Readout = $"Off the road, heading {Compass(forward)}, {SpeedWords(speed)}. {where}.";
             Trace(at, forward, speed, "off road", 0f, 0, 0f, 0f);
             return;
         }
@@ -278,7 +282,7 @@ public sealed class DrivingAids
             StopTones();
             StopRumble();
             Guide(PlanAim(at) ?? forward * GuideDistance(speed), speed);
-            Readout = $"In a junction, heading {Compass(forward)}, {Kmh(speed)}.{AheadWords()}";
+            Readout = $"In a junction, heading {Compass(forward)}, {SpeedWords(speed)}.{AheadWords()}";
             Trace(at, forward, speed, "junction", 0f, 0, 0f, 0f);
             return;
         }
@@ -336,7 +340,7 @@ public sealed class DrivingAids
                     : $"in lane {laneNumber} of {lanesMySide} from the left";
         string line = MathF.Abs(offRoadLine) < AlignedDegrees ? "in line with the road"
                     : $"pointing {MathF.Round(MathF.Abs(offRoadLine))} degrees {(offRoadLine > 0 ? "right" : "left")} of the road";
-        Readout = $"{_roadName}, heading {Compass(forward)}, {line}, {lane}, {Kmh(speed)}{LimitWords()}.{AheadWords()}";
+        Readout = $"{_roadName}, heading {Compass(forward)}, {line}, {lane}, {SpeedWords(speed)}{LimitWords()}.{AheadWords()}";
         Trace(at, forward, speed, _roadName, p.Across, laneNumber, left.Gap, rightSide.Gap);
     }
 
@@ -365,7 +369,7 @@ public sealed class DrivingAids
         {
             _roadName = name;
             float limit = Plan?.SpeedLimitMps ?? 0f;
-            Say(limit > 0f ? $"{name}, heading {Compass(forward)}, limit {MathF.Round(limit * 3.6f)}." : $"{name}, heading {Compass(forward)}.");
+            Say(limit > 0f ? $"{name}, heading {Compass(forward)}, {LimitWords(limit)}." : $"{name}, heading {Compass(forward)}.");
             _announcedLimit = limit;
             _announcedDeadEnd = false;
         }
@@ -380,7 +384,7 @@ public sealed class DrivingAids
             {
                 if (!_announcedDeadEnd)
                 {
-                    Say($"Road ends in {Round(d)} metres.");
+                    Say($"Road ends in {DistanceWords(d)}.");
                     _announcedDeadEnd = true;
                 }
                 return;
@@ -394,7 +398,7 @@ public sealed class DrivingAids
                     // Said already if the indicator went on before the junction was announced.
                     string turning = Plan?.Junction != null && ReferenceEquals(Plan.Junction, _announcedTurnAt) ? "" : TurnWords();
                     if (turning.Length > 0) _announcedTurnAt = Plan?.Junction;
-                    Say($"Junction in {Round(d)} metres{giveWay}. {Exits(world, jRoad, forward, right, _roadName)}{turning}");
+                    Say($"Junction in {DistanceWords(d)}{giveWay}. {Exits(world, jRoad, forward, right, _roadName)}{turning}");
                 }
                 return;
             }
@@ -795,8 +799,8 @@ public sealed class DrivingAids
             if (c.Name != _announcedCrossing || (plan.CrossingClosed && !_announcedCrossingClosed))
             {
                 Say(plan.CrossingClosed
-                    ? $"Level crossing in {Round(plan.CrossingDistance)} metres, closed. Stop before it."
-                    : $"Level crossing in {Round(plan.CrossingDistance)} metres.");
+                    ? $"Level crossing in {DistanceWords(plan.CrossingDistance)}, closed. Stop before it."
+                    : $"Level crossing in {DistanceWords(plan.CrossingDistance)}.");
                 _announcedCrossing = c.Name;
                 _announcedCrossingClosed = plan.CrossingClosed;
             }
@@ -816,7 +820,14 @@ public sealed class DrivingAids
     }
 
     private string LimitWords()
-        => Plan is { SpeedLimitMps: > 0f } p ? $", limit {MathF.Round(p.SpeedLimitMps * 3.6f)}" : "";
+        => Plan is { SpeedLimitMps: > 0f } p ? $", {LimitWords(p.SpeedLimitMps)}" : "";
+
+    /// <summary>The limit as the readout says it: Metric keeps the bare km/h number of a road sign, US
+    /// says miles an hour so the number is not mistaken for one.</summary>
+    private string LimitWords(float metresPerSecond)
+        => Units == UnitSystem.US
+            ? $"limit {UnitWords.Speed(metresPerSecond, Units)}"
+            : $"limit {MathF.Round(metresPerSecond * UnitWords.KilometresAnHourPerMetreASecond)}";
 
     /// <summary>What the line ahead holds, for Z: the next junction and the way through it, a crossing.</summary>
     private string AheadWords()
@@ -826,10 +837,10 @@ public sealed class DrivingAids
         if (p.Junction != null && p.JunctionDistance < 250f)
         {
             string way = p.NextTurn switch { Turn.Left => $", turning left onto {p.NextRoad}", Turn.Right => $", turning right onto {p.NextRoad}", _ => "" };
-            parts.Add($"Junction in {Round(p.JunctionDistance)} metres{(p.GivesWay ? ", give way" : "")}{way}");
+            parts.Add($"Junction in {DistanceWords(p.JunctionDistance)}{(p.GivesWay ? ", give way" : "")}{way}");
         }
         if (p.Crossing != null)
-            parts.Add($"Level crossing in {Round(p.CrossingDistance)} metres{(p.CrossingClosed ? ", closed" : "")}");
+            parts.Add($"Level crossing in {DistanceWords(p.CrossingDistance)}{(p.CrossingClosed ? ", closed" : "")}");
         if (_indicator != 0) parts.Add(_indicator < 0 ? "Left indicator on" : "Right indicator on");
         return parts.Count == 0 ? "" : " " + string.Join(". ", parts) + ".";
     }
@@ -962,7 +973,11 @@ public sealed class DrivingAids
         return CompassWords.Of(deg, 8);
     }
 
-    private static string Kmh(float speed) => speed < 0.5f ? "stopped" : $"{MathF.Round(speed * 3.6f)} kilometres an hour";
+    private string SpeedWords(float speed) => speed < 0.5f ? "stopped" : UnitWords.Speed(speed, Units);
+
+    /// <summary>A distance as the driver's aids have always rounded it, in the player's units: to five
+    /// metres, which is what the words before Metric's own formatter did.</summary>
+    private string DistanceWords(float metres) => UnitWords.Distance(Round(metres), Units);
 
     private static int Round(float metres) => (int)(MathF.Round(metres / 5f) * 5f);
 
