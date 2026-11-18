@@ -31,7 +31,15 @@ public static class UnitWords
     /// Under a kilometre Metric is the words the aids have always said; US keeps whole feet under a tenth of
     /// a mile and one decimal of a mile from there.
     /// </summary>
-    public static string Distance(float metres, UnitSystem units)
+    public static string Distance(float metres, UnitSystem units) => Distance(metres, units, -1);
+
+    /// <summary>
+    /// A distance at the precision a sentence has always used in Metric: <paramref name="decimals"/> 0 for
+    /// "5 metres", 1 for "5.5 metres" (always plural, as the sentences say it), and -1 for the aids' own
+    /// rounded words. US ignores it: whole feet under a tenth of a mile, then one decimal of a mile. Metric
+    /// at a thousand metres or more is always kilometres (stage 1's rule).
+    /// </summary>
+    public static string Distance(float metres, UnitSystem units, int decimals, bool singular = false)
     {
         if (units == UnitSystem.US)
         {
@@ -47,12 +55,34 @@ public static class UnitWords
         // Decided on the rounded figure, so 999.6 m is "1 kilometre" and never "1000 metres".
         if (MathF.Round(metres) < 1000f)
         {
-            if (metres < 0.95f) return $"{Number(MathF.Max(0.1f, metres), "0.0")} metres";
-            int whole = (int)MathF.Round(metres);
-            return whole == 1 ? "1 metre" : $"{whole} metres";
+            if (decimals < 0)
+            {
+                if (metres < 0.95f) return $"{Number(MathF.Max(0.1f, metres), "0.0")} metres";
+                int whole = (int)MathF.Round(metres);
+                return whole == 1 ? "1 metre" : $"{whole} metres";
+            }
+            string number = Number(metres, decimals == 0 ? "0" : "0." + new string('0', decimals));
+            bool one = singular && MathF.Round(metres) == 1f;
+            return $"{number} {(one ? "metre" : "metres")}";
         }
         float kilometres = MathF.Round(metres / 1000f, 1);
         return kilometres == 1f ? "1 kilometre" : $"{Number(kilometres, "0.0")} kilometres";
+    }
+
+    /// <summary>
+    /// A length under a metre in the words a marksman uses: Metric centimetres to the nearest five, as the
+    /// spotter has always called them, and US whole inches (at least one).
+    /// </summary>
+    public static string ShortDistance(float metres, UnitSystem units)
+    {
+        float a = MathF.Abs(metres);
+        if (units == UnitSystem.US)
+        {
+            int inches = Math.Max(1, (int)MathF.Round(a / 0.0254f));
+            return inches == 1 ? "1 inch" : $"{inches} inches";
+        }
+        int centimetres = (int)MathF.Round(a * 100f / 5f) * 5;
+        return $"{centimetres} centimetres";
     }
 
     /// <summary>"30 miles an hour", "1 mile an hour"; or "48 kilometres an hour", "1 kilometre an hour".</summary>
