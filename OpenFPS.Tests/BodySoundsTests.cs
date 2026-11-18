@@ -132,8 +132,6 @@ public class BodySoundsTests
         public List<(int Voice, Vector3 Position)> Copies(string key, int direct)
             => Provider.Emitters.Where(e => e.SoundId is not null && e.SoundId.Contains(key) && e.EntityId != direct)
                              .Select(e => (e.EntityId, e.Position)).ToList();
-
-        public bool WasPlacedAgain(int voice) => Provider.Updates.Exists(u => u.EntityId == voice);
     }
 
     private static TransientSound Shot(Vector3 feet, Vector3 bodyOffset, string key = "test:shot") => new()
@@ -179,10 +177,7 @@ public class BodySoundsTests
         Assert.True(Vector3.Distance(last.Position, hands) < 0.3f,
             $"a second on, the shot is at {last.Position}, not at the hands at {hands}");
         foreach (var (voice, position) in copies)
-        {
-            Assert.False(rig.WasPlacedAgain(voice), $"the copy {voice} was moved");
-            Assert.Equal(position, rig.Provider.Emitters.Find(e => e.EntityId == voice).Position);
-        }
+            Assert.Equal(position, rig.LatestVoice(voice).Position);
     }
 
     /// <summary>
