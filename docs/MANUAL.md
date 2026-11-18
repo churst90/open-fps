@@ -264,7 +264,8 @@ nobody at it is not picked out.
 The guidance tone pulses faster and higher as you near someone and holds a note when you are on
 them; `/scope tone off` silences it. Bullets fall and drift with the wind and take about a second
 to reach 600 metres: set the turret for the range and aim ahead of anyone walking. Commands:
-`/scope`, `/zoom in|out|N`, `/range`, `/zero N`.
+`/scope`, `/zoom in|out|N`, `/range`, `/zero DISTANCE`. `/zero` is typed in your units: feet in US,
+metres in Metric, and the scope says the zero and the range back the same way.
 
 ### Doors
 
@@ -422,6 +423,7 @@ Type these on the chat line. The `/` is optional and case does not matter.
 - `/selector [next|back|safe|semi|auto]`: the fire selector (X and Shift+X).
 - `/cease`: let go of the trigger (letting go of Enter sends it).
 - `/aimassist [on|off]`: aim assistance from the hip. Saved.
+- `/units [us|metric]`: the units for what the game says and reads (see Settings). Saved.
 - `/scope [tone on|off]`, `/zoom in|out|N`, `/range`, `/zero [metres]`: the scope (see The scope).
 - `/calibre NAME|next|back` (or `/caliber`), `/admingun [report N]`: the admin gun (administrator).
 
@@ -897,9 +899,15 @@ value.
   default), or every engine in full.
 
 `/tail`, `/copies`, `/reflections`, `/cabin`, `/echoes`, `/valveflow` and `/enginedetail` last until you quit.
-`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/aimassist`, `/detail`, `/track` and `/drivecues` are saved.
+`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/aimassist`, `/units`, `/detail`, `/track` and `/drivecues` are saved.
 
 `/track KIND` chooses what comma and period step through, like Shift+comma and Shift+period.
+
+`/units us` and `/units metric` choose the units for everything the game says and reads: US is feet,
+miles, miles an hour and degrees Fahrenheit; Metric is metres, kilometres, kilometres an hour and
+degrees Celsius. US is the default. It changes only what is said and read: the engine, the wire, the
+maps, the stored sounds and the logs stay metric. The choice is saved and is sent to the server, so
+its own sentences, such as `/weather`, use it too.
 
 ## People in the street
 
@@ -1020,6 +1028,8 @@ Choose Settings from the main menu.
 - **Say what is ahead as you turn and move**: the narration N switches.
 - **Bump and name what you walk into**: the knock and name when you walk into something.
 - **Aim assistance from the hip**: see Guns.
+- **Units**: US or Metric, for everything the game says and reads. US is the default; `/units` changes
+  it in game. It changes only what is said and read, and the server's own sentences follow it.
 - **Driving sounds**, and one switch each for **Driving: guide beep**, **line beeps and rumble**,
   **turn clicks**, **brake cue** and **speed limit warning**. Shift+K in the driver's seat switches
   them all; `/drivecues` switches one.
@@ -1398,8 +1408,10 @@ Sound on the nearest object:
 - `/weather`: the weather over your map now, the wind and the temperature, and what is falling. It
   names the front: "Rain coming in" (or snow, or storm) while a front has come but nothing falls yet,
   and "Clearing" while a cleared front's rain is still falling. `/weather clear`, `rain`, `snow` or
-  `storm` sets that weather; `/weather wind 8 north west gusty` sets the wind (metres a second,
-  where it blows from, and steady, gusty or very gusty, the last two optional). What you set reaches
+  `storm` sets that weather; `/weather wind 20 north west gusty` sets the wind (in your units: miles
+  an hour in US, kilometres an hour in Metric; where it blows from, and steady, gusty or very gusty,
+  the last two optional). The temperature is said in Fahrenheit or Celsius, and the wind in miles or
+  kilometres an hour. What you set reaches
   everybody in a few seconds and stays until `/weather auto`, which lets the weather change on its
   own again.
 

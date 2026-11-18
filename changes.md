@@ -37,6 +37,22 @@
   render or stored stream moved; the wire hash stays
   76462a50fa10 and the door fingerprint d163818bf3ff.
 
+- The player's units, stage 1 (Cody, 2026-11-17; docs/REAL_WEATHER.md). One choice, US or Metric, US by
+  default, in Settings and `/units`: US says feet, miles, miles an hour and degrees Fahrenheit; Metric keeps
+  today's metres and kilometres, kilometres an hour and degrees Celsius. `UnitWords` in OpenFPS.Words is the one
+  formatter, with the conversion factors named once; it also reads back a distance or speed typed in the
+  player's units. The client keeps `Units` in client.json and the live `NavigationAids.Units`, Metric in code so
+  tests and the stored spoken-line replays keep their words; a client puts the file's US into play and sends
+  `units` (a quiet text command) when it enters the world and when Settings or `/units` changes it. The server
+  keeps `UserSession.Units`, default Metric, answers `/units [us|metric]`, and `/weather` now says the
+  temperature in Fahrenheit or Celsius and the wind in miles or kilometres an hour, reading `/weather wind` in
+  those units. The client's sight and turn narration, passing things, tracker, pick-up lists, look-ahead, scope
+  zero/range/targets/movement and the driving aids' distances, speeds and limits use it too; `/zero` is typed
+  in feet under US and the scope says its zero back that way. Nothing under the hood moves: the engine, maps,
+  wire, stored streams and logs stay SI. The wire hash stays 76462a50fa10 and the door fingerprint
+  d163818bf3ff; every stored stream and spoken-line replay is unchanged. Tests: UnitWords 43, UnitsSetting 4,
+  WeatherWind 44, CompassWords and the client aids' classes beside them.
+
 ## 2026-11-17
 
 - The drop's resonance is its resonance, not a bell's chord (docs/PHYSICS_BOUNDARY.md 18.13; Cody heard round 1 on
