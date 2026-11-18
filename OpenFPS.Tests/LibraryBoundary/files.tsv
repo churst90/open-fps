@@ -217,6 +217,7 @@ OpenFPS.Editor/EditorKeys.cs	host
 OpenFPS.Editor/EditorKinds.cs	host		
 OpenFPS.Editor/EditorValuePrompt.cs	host		
 OpenFPS.Editor/EntitySettings.cs	host		
+OpenFPS.Editor/FieldUnits.cs	host		
 OpenFPS.Editor/LiveState.cs	host		
 OpenFPS.Editor/MapOverlay.cs	host		
 OpenFPS.Editor/MapVersions.cs	host		
