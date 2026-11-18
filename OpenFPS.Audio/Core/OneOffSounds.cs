@@ -609,7 +609,7 @@ public sealed class OneOffSounds
             if (ready && !late) _pending.Add(item);
         }
 
-        FollowSpeakers(world, listenerPosition, now);
+        FollowBodies(world, listenerPosition, now);
         FollowCopies(world, listenerPosition, now, reflections);
         KeepCopiesTrue(world, listenerPosition, now);
         if (_pending.Count == 0) return;
@@ -635,10 +635,16 @@ public sealed class OneOffSounds
                 sky.Position = listenerPosition + item.SkyOffset;
                 item = item with { Sound = sky };
             }
-            if (!item.IsReflection && item.Sound.OnBody && BodyNow(world, item.SourceEntityId, out var feet, out var facing))
+            // One lookup for a sound on a body, the one every frame after uses too: your own from the
+            // client's prediction, anyone else's from the world. A talker's line is on a body the same way.
+            bool spoken = Speech.TryParseKey(item.Sound.SynthKey, out _);
+            Vector3 bodyFeet = default; Quaternion bodyRotation = Quaternion.Identity;
+            bool hasBody = !item.IsReflection && item.SourceEntityId >= 0 && (item.Sound.OnBody || spoken)
+                           && BodyNow(world, item.SourceEntityId, out bodyFeet, out bodyRotation, out _, out _);
+            if (hasBody && item.Sound.OnBody)
             {
                 var onBody = item.Sound;
-                onBody.Position = feet + Vector3.Transform(onBody.BodyOffset, facing);
+                onBody.Position = bodyFeet + Vector3.Transform(onBody.BodyOffset, Yaw(bodyRotation));
                 item = item with { Sound = onBody };
             }
             // A door's sound comes off the leaf's face on this listener's side: on the leaf it was inside
@@ -659,12 +665,15 @@ public sealed class OneOffSounds
 
             // Speech gets no echo copies: each was the whole line from a fixed mirror while the speaker
             // walked on, heard as a room passing you. The reverb answers a voice.
-            bool spoken = Speech.TryParseKey(item.Sound.SynthKey, out _);
             // Made inside a cabin (a window's motor): it goes with the vehicle, is heard outside through
             // the cabin's walls, and gets no copies off the street's walls. Not a driver's yell, said
             // out of the window.
             bool inCabin = InCabin(world, item.SourceEntityId, item.Sound.Position, out var cabinCar, out var cabinVehicle)
                            && !item.IsReflection && !spoken;
+            // Every one-off a body makes follows it for as long as it sounds, spoken or not; its echoes
+            // stay on the walls that answered it. Your own are part of you (FollowBodies).
+            bool follow = !item.IsReflection && !inCabin && hasBody && (item.Sound.OnBody || spoken);
+            bool own = follow && item.SourceEntityId == SelfId;
             // A one-off that moves as it plays (a sliding door's run, a part of the thunder over a listener walking):
             // its copies are found again as it goes (FollowCopies), each knowing which it is.
             if (!item.IsReflection && !spoken && !inCabin && (item.Sky || item.Sound.MoveSeconds > 0f))
@@ -722,6 +731,17 @@ public sealed class OneOffSounds
             // beyond it it falls as a point source of the same power would.
             if (!item.IsReflection && item.SourceEntityId >= 0)
                 AskAbout(item.SourceEntityId, listenerPosition, item.Sound.Position);
+            // Your own body's sound is part of you: no wall is between your hands and your ears, and no
+            // path is asked for it. Its echoes still come from the walls.
+            if (own)
+                path = new AcousticPathData
+                {
+                    SourcePosition = item.Sound.Position, SimulatedFrom = item.Sound.Position,
+                    ListenerPosition = listenerPosition, ApparentPosition = item.Sound.Position,
+                    EffectiveDistance = Vector3.Distance(listenerPosition, item.Sound.Position),
+                    Occlusion = 0f, EqLow = 1f, EqMid = 1f, EqHigh = 1f,
+                    ApertureFactor = 1f, TransmissionBleed = 0f, RegionId = path.RegionId,
+                };
             var placed = _audio.Hearing.Place(item.Sound.LevelDb, item.Sound.ExtentMetres);
             // A copy keeps its source's placement, scaled by what it kept: placed on its own, the law's
             // compression (0.45 shipped) brought an echo 14 dB down to 6 dB down, 4-8 dB too loud.
@@ -767,15 +787,15 @@ public sealed class OneOffSounds
                 EarLevelDb = item.IsReflection && item.CopyGain > 0f ? item.SourceLevelDb : item.Sound.LevelDb,
                 EarCopyDb = item.IsReflection && item.CopyGain > 0f ? 20f * MathF.Log10(item.CopyGain) : 0f,
                 InsideListenersVehicle = item.SourceEntityId >= 0 && item.SourceEntityId == ListenerVehicleId,
+                // Your own body's sound rides on your head, as your own steps do.
+                FollowsListener = own,
+                ListenerOffset = own ? item.Sound.Position - listenerPosition : Vector3.Zero,
             };
-            // Somebody talking faces a way: duller and quieter behind them.
-            bool follow = spoken && !item.IsReflection && item.SourceEntityId >= 0
-                          && world.TryGetBody(item.SourceEntityId, out _);
+            // Somebody talking faces a way: duller and quieter behind them. Your own talk is all around you.
             if (follow)
             {
-                world.TryGetBody(item.SourceEntityId, out var speakerNow);
                 emitter.CarriesPath = true;
-                Facing(ref emitter, speakerNow.Rotation, listenerPosition);
+                if (spoken && !own) Facing(ref emitter, bodyRotation, listenerPosition);
             }
             if (inCabin)
             {
@@ -833,17 +853,19 @@ public sealed class OneOffSounds
                     StartedAt = now,
                 }.Finding(item, world, listenerPosition));
 
-            // A talker carries the voice with them: a two-second line left where it started is three
-            // metres behind by its end. A line placed on the body (a mouth, a driver's window) stays
-            // there, turning with them; taken from where the server had the speaker, the offset pointed
-            // back along their way and a driver's yell trailed the car (Sean, 2026-10-04).
-            if (follow && world.TryGetBody(item.SourceEntityId, out var speaker))
+            // A body carries the sounds it makes with it: a two-second line left where it started is
+            // three metres behind by its end, a shot's 1.8 s tail is a body's width behind a walker, and a
+            // clap's ring is off to the side of where the hands are now. A sound placed on the body (a
+            // muzzle, a clap's hands, a mouth, a driver's window) stays at its point and turns with them.
+            if (follow)
                 _following.Add(new Following
                 {
                     Emitter = emitter,
                     SourceEntityId = item.SourceEntityId,
                     BodyFrame = item.Sound.OnBody,
-                    Offset = item.Sound.OnBody ? item.Sound.BodyOffset : item.Sound.Position - speaker.Position,
+                    Offset = item.Sound.OnBody ? item.Sound.BodyOffset : item.Sound.Position - bodyFeet,
+                    Spoken = spoken,
+                    OwnBody = own,
                     // A submission after the voice has finished would start it again.
                     Until = now + Math.Max(0f, item.Sound.DecaySeconds - 0.1f),
                     StartedAt = now,
@@ -873,19 +895,16 @@ public sealed class OneOffSounds
             : Quaternion.Identity;
     }
 
-    /// <summary>Where a body is now and which way it faces (yaw only): yours from the client's own
-    /// prediction, anyone else's from the world as you hear it.</summary>
-    private bool BodyNow(IAcousticWorld world, int entityId, out Vector3 feet, out Quaternion facing)
+    /// <summary>Where a body is now, how it turns and how fast it goes: yours from the client's own
+    /// prediction, anyone else's from the world as you hear it. The one lookup a sound on a body makes,
+    /// when it starts and on every frame it follows.</summary>
+    private bool BodyNow(IAcousticWorld world, int entityId, out Vector3 feet, out Quaternion rotation,
+                         out Vector3 velocity, out AcousticBody body)
     {
-        feet = default; facing = Quaternion.Identity;
-        Quaternion rotation;
-        if (entityId == SelfId && Self != null) (feet, rotation) = Self();
-        else if (world.TryGetBody(entityId, out var e)) { feet = e.Position; rotation = e.Rotation; }
-        else return false;
-        var forward = Vector3.Transform(Vector3.UnitZ, rotation);
-        forward.Y = 0f;
-        if (forward.LengthSquared() > 1e-6f)
-            facing = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(forward.X, forward.Z));
+        feet = default; rotation = Quaternion.Identity; velocity = Vector3.Zero; body = default;
+        if (entityId == SelfId && Self != null) { (feet, rotation) = Self(); return true; }
+        if (!world.TryGetBody(entityId, out body)) return false;
+        feet = body.Position; rotation = body.Rotation; velocity = body.Velocity;
         return true;
     }
 
@@ -917,8 +936,13 @@ public sealed class OneOffSounds
         public Vector3 Offset;
         public bool InCabin;
         /// <summary>The offset is in the body's own frame, turning only as it turns (yaw): a voice at a
-        /// mouth, a driver's at the window.</summary>
+        /// mouth, a shot at a muzzle, a driver's at the window.</summary>
         public bool BodyFrame;
+        /// <summary>A talker's line: it faces a way, and is duller and quieter behind them.</summary>
+        public bool Spoken;
+        /// <summary>The listener's own body: the voice rides on the head like their own steps, with no
+        /// path between the body and the ears.</summary>
+        public bool OwnBody;
         public double Until;
         public double StartedAt;
         /// <summary>Not on a body at all: a sound travelling from <see cref="From"/> to <see cref="To"/>
@@ -991,38 +1015,65 @@ public sealed class OneOffSounds
 
     private readonly List<Following> _following = new();
 
-    /// <summary>Moves every voice that is still talking to where its speaker is now.</summary>
-    private void FollowSpeakers(IAcousticWorld world, Vector3 listenerPosition, double now)
+    /// <summary>Moves every voice on a body or in a cabin to where its body is now, and every own-body
+    /// voice to its point from the ears.</summary>
+    private void FollowBodies(IAcousticWorld world, Vector3 listenerPosition, double now)
     {
         for (int i = _following.Count - 1; i >= 0; i--)
         {
             var f = _following[i];
-            AcousticBody speaker = default;
-            if (now >= f.Until || (!f.Moving && !f.Sky && !world.TryGetBody(f.SourceEntityId, out speaker))
+            bool bodily = !f.Moving && !f.Sky;
+            Vector3 feet = default, velocity = Vector3.Zero;
+            Quaternion rotation = Quaternion.Identity, facing = Quaternion.Identity;
+            AcousticBody body = default;
+            bool found = !bodily || BodyNow(world, f.SourceEntityId, out feet, out rotation, out velocity, out body);
+            if (now >= f.Until || !found
                 || (now - f.StartedAt > StartGraceSeconds && !_audio.IsPlaying(f.Emitter.EntityId)))
             {
                 _following.RemoveAt(i);
                 continue;
             }
+            if (bodily) facing = Yaw(rotation);
             var at = f.Sky ? listenerPosition + f.Offset
                    : f.Moving ? TransientSound.FacingListener(
                                     TransientSound.Along(f.From, f.To, f.MoveSeconds, (float)(now - f.StartedAt)), f.Face, listenerPosition)
-                   : f.InCabin ? speaker.Position + Vector3.Transform(f.Offset, speaker.Rotation)
-                   : f.BodyFrame ? speaker.Position + Vector3.Transform(f.Offset, Yaw(speaker.Rotation))
-                   : speaker.Position + f.Offset;
+                   : f.InCabin ? feet + Vector3.Transform(f.Offset, rotation)
+                   : f.BodyFrame ? feet + Vector3.Transform(f.Offset, facing)
+                   : feet + f.Offset;
+            f.At = at;
+            _following[i] = f;
+            var e = f.Emitter;
+            if (f.OwnBody)
+            {
+                // Part of the listener: at the point on their body from their ears, kept up to date as
+                // they turn, with no path between the two and no wall to block it.
+                e.FollowsListener = true;
+                e.ListenerOffset = at - listenerPosition;
+                e.Position = at;
+                e.ApparentPosition = at;
+                e.EffectiveDistance = Vector3.Distance(listenerPosition, at);
+                e.Occlusion = 0f;
+                e.EqLow = 1f; e.EqMid = 1f; e.EqHigh = 1f;
+                e.AirLowDb = 0f; e.AirMidDb = 0f; e.AirHighDb = 0f;
+                e.ApertureFactor = 1f;
+                e.TransmissionBleed = 0f;
+                e.Velocity = Vector3.Zero;
+                e.CarriesPath = true;
+                Voices.DeclareEvent(e.EntityId, f.SourceEntityId >= 0 ? f.SourceEntityId : VoiceRegistry.NoEntity,
+                                     VoiceKind.Transient, e.Position, e.EarLevelDb);
+                Voices.Refresh(e);
+                continue;
+            }
             // The simulator's answer for the speaker, as for any other source; the hand-rolled tracer
             // only until it has one.
             if (f.SourceEntityId >= 0) AskAbout(f.SourceEntityId, listenerPosition, at);
             if (f.SourceEntityId < 0 || !TryAsked(f.SourceEntityId, at, listenerPosition, out var path))
                 path = _acoustics.CalculateAcousticPath(world, f.SourceEntityId, listenerPosition, at);
-            f.At = at;
-            _following[i] = f;
-            var e = f.Emitter;
             e.Position = at;
             e.Velocity = f.Sky ? Vector3.Zero
                 : f.Moving
                 ? (now - f.StartedAt < f.MoveSeconds ? (f.To - f.From) / MathF.Max(0.01f, f.MoveSeconds) : Vector3.Zero)
-                : speaker.Velocity;
+                : velocity;
             e.ApparentPosition = path.ApparentPosition;
             e.EffectiveDistance = path.EffectiveDistance;
             e.Occlusion = path.Occlusion;
@@ -1036,10 +1087,10 @@ public sealed class OneOffSounds
                 // Where the vehicle is now decides whether you are inside it with the sound: you may have
                 // got in, or out, while the window was moving.
                 e.InsideListenersVehicle = f.SourceEntityId == ListenerVehicleId;
-                if (OpenFPS.Audio.Acoustics.CabinWalls.Vehicle(speaker) is { } vehicle)
-                    ThroughCabin(ref e, speaker, vehicle, now);
+                if (OpenFPS.Audio.Acoustics.CabinWalls.Vehicle(body) is { } vehicle)
+                    ThroughCabin(ref e, body, vehicle, now);
             }
-            else if (!f.Moving && !f.Sky) Facing(ref e, speaker.Rotation, listenerPosition);
+            else if (!f.Moving && !f.Sky && f.Spoken) Facing(ref e, rotation, listenerPosition);
             Voices.DeclareEvent(e.EntityId, f.SourceEntityId >= 0 ? f.SourceEntityId : VoiceRegistry.NoEntity,
                                  VoiceKind.Transient, e.Position, e.EarLevelDb);
             // Placed afresh in the budget, never asked for again: submitted in the tick its line ended, a
