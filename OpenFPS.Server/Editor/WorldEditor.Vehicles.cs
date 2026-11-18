@@ -90,7 +90,7 @@ public sealed partial class WorldEditor
             at = spot;
             rotation = Quaternion.CreateFromYawPitchRoll(yaw, 0f, 0f);
             var toward = new Vector3(spot.X - feet.X, 0f, spot.Z - feet.Z);
-            where = $"{Metres(toward.Length())} {DirectionWords.Relative(yaw, toward)}";
+            where = $"{Metres(toward.Length(), s.Units)} {DirectionWords.Relative(yaw, toward)}";
         }
         var o = Overlays.Get(s.CurrentMapId);
         int id = o.NextId++;

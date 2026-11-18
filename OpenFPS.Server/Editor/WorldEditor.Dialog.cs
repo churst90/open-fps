@@ -103,9 +103,9 @@ public sealed partial class WorldEditor
         => new() { Section = section, Label = label, Kind = EditorItemKind.Info, Value = value, Help = help, Prompt = prompt };
 
     /// <summary>A field as a labelled box: <paramref name="command"/> with the value on the end changes it.</summary>
-    private static EditorMenuItem Box(string section, FieldDescriptor field, string? value, string command)
+    private static EditorMenuItem Box(string section, FieldDescriptor field, string? value, string command, bool us)
     {
-        var item = TypedField(Capital(field.Label), field, value, command);
+        var item = TypedField(Capital(field.Label), field, value, command, us);
         item.Section = section;
         if (field.Type is FieldType.Choice or FieldType.Bool)
         {
@@ -168,7 +168,7 @@ public sealed partial class WorldEditor
             if (authored.TryGetValue(id, out var e) && Editable(world, e))
                 items.Add(new EditorMenuItem
                 {
-                    Section = "edit.thing", Kind = EditorItemKind.Info, Label = $"{NameOf(world, e)}, {Where(world, e, feet, yaw)}",
+                    Section = "edit.thing", Kind = EditorItemKind.Info, Label = $"{NameOf(world, e)}, {Where(world, e, feet, yaw, s.Units)}",
                     Value = id.ToString(CultureInfo.InvariantCulture), Checked = hand.Held.Contains(id),
                 });
 
@@ -220,11 +220,11 @@ public sealed partial class WorldEditor
             {
                 var models = ModelLibrary.Ids(kind).Where(i => i.Equals(now, StringComparison.OrdinalIgnoreCase) || !Models.IsRetired(kind, i))
                     .OrderBy(i => i, StringComparer.OrdinalIgnoreCase).ToList();
-                items.Add(Box("edit.field", field with { Type = FieldType.Choice, Choices = models }, now, command));
+                items.Add(Box("edit.field", field with { Type = FieldType.Choice, Choices = models }, now, command, Us(s)));
                 items.AddRange(Choices("edit.choice", command, models.Select(m => ($"{m}: {ModelName(kind, m)}", m))));
                 continue;
             }
-            items.Add(Box("edit.field", field, value, command));
+            items.Add(Box("edit.field", field, value, command, Us(s)));
             if (field.Type == FieldType.Choice)
                 items.AddRange(Choices("edit.choice", command, field.Choices.Select(c => (c, c))));
         }
@@ -298,7 +298,7 @@ public sealed partial class WorldEditor
             count++;
             var f = field with { Path = path, Label = FullLabel(kind.Fields, path), ReadOnly = field.ReadOnly || !mayChange };
             string command = $"/edit model set {kind.Kind} {modelId} {path} ";
-            items.Add(Box("build.field", f, value, command));
+            items.Add(Box("build.field", f, value, command, Us(s)));
             if (f.Type == FieldType.Choice && !f.ReadOnly) items.AddRange(Choices("build.choice", command, f.Choices.Select(c => (c, c))));
         }
         Walk(kind.Fields, "");
@@ -341,10 +341,10 @@ public sealed partial class WorldEditor
             if (path == MapSettings.Hour)
             {
                 string held = now != "server" && MapSettings.TryHour(now, out var hour) && hour is float h ? MapSettings.SayHour(h) : "server";
-                items.Add(Box("world.field", field, held, command));
+                items.Add(Box("world.field", field, held, command, Us(s)));
                 continue;
             }
-            items.Add(Box("world.field", field, now, command));
+            items.Add(Box("world.field", field, now, command, Us(s)));
             var choices = path == MapSettings.Weather
                 ? MapSettings.WeatherWords.Select(w => (w == "server" ? "The server's weather" : $"Always {w}", w))
                 : field.Choices.Select(g => (_maps.Prefabs.TryGetValue(g, out var p) ? p.Name : g, g));
@@ -357,9 +357,10 @@ public sealed partial class WorldEditor
         if (owner && !_maps.IsShipped(s.CurrentMapId))
         {
             can.Add("size");
-            var size = TypedNumber("Map size", "/setmapsize ", "size: metres east, north and high", "", MinHeight, MaxSide,
+            var size = TypedNumber("Map size", "/setmapsize ", $"size: east, north and high in {DistanceWord(s.Units)}",
+                DistanceWord(s.Units), FieldDescriptor.DisplayLength(MinHeight, Us(s)), FieldDescriptor.DisplayLength(MaxSide, Us(s)),
                 "Three numbers: east, north and height. The south-west corner stays where it is. Refused if things would be left outside.",
-                MapSettings.Get(d, MapSettings.Size), count: 3);
+                MapSettings.DisplaySize(d, s.Units), count: 3);
             size.Section = "world.size";
             items.Add(size);
         }
@@ -369,14 +370,14 @@ public sealed partial class WorldEditor
         if (_maps.TryGetMap(s.CurrentMapId, out var world, out _, out _, out _) && TryBody(s, _ => { }, out _, out var feet, out float yaw))
             foreach (var c in Candidates(world, s.CurrentMapId, feet).Where(c => world.Has<RegionComponent>(c.E))
                          .OrderBy(c => c.Contains ? 0 : 1).ThenBy(c => c.Distance).ThenBy(c => c.Id).Take(DialogThings))
-                items.Add(Line("world.room", $"{NameOf(world, c.E)}, {Where(world, c.E, feet, yaw)}", c.Id.ToString(CultureInfo.InvariantCulture)));
+                items.Add(Line("world.room", $"{NameOf(world, c.E)}, {Where(world, c.E, feet, yaw, s.Units)}", c.Id.ToString(CultureInfo.InvariantCulture)));
 
         foreach (var category in Beacons.Categories.Where(c => c != Beacons.Player))
         {
             string path = MapSettings.BeaconPrefix + category;
             var field = MapSettings.Field(path, GroundChoices());
             string command = $"/edit map set beacon {category} ";
-            items.Add(Box("world.beacon", field with { Choices = MapSettings.Policies.Select(p => p.Stored).ToArray() }, MapSettings.Get(d, path), command));
+            items.Add(Box("world.beacon", field with { Choices = MapSettings.Policies.Select(p => p.Stored).ToArray() }, MapSettings.Get(d, path), command, Us(s)));
             items.AddRange(Choices("world.choice", command, MapSettings.Policies.Select(p => (Capital(p.Words), p.Stored))));
         }
 
@@ -395,8 +396,8 @@ public sealed partial class WorldEditor
         var size2 = d.MaxBound - d.MinBound;
         string ownerWord = string.IsNullOrWhiteSpace(d.OwnerId) ? "the server's" : d.OwnerId.Equals(s.Username, StringComparison.OrdinalIgnoreCase) ? "yours" : $"{d.OwnerId}'s";
         items.Add(Line("world.info", $"{d.DisplayName}, {ownerWord}, {(d.IsPublic ? "public" : "private")}"));
-        items.Add(Line("world.info", $"Size {FieldDescriptor.Format(MathF.Round(size2.X))} by {FieldDescriptor.Format(MathF.Round(size2.Z))} metres and {FieldDescriptor.Format(MathF.Round(size2.Y))} high, from {PlayerCoordinates.Format(d.MinBound)} to {PlayerCoordinates.Format(d.MaxBound)}"));
-        items.Add(Line("world.info", d.TileMetres > 0 ? $"Streamed in tiles of {FieldDescriptor.Format(d.TileMetres)} metres" : "Sent whole, not in tiles"));
+        items.Add(Line("world.info", $"Size {Dimensions(size2.X, size2.Z, size2.Y, s.Units)}, from {PlayerCoordinates.Format(d.MinBound)} to {PlayerCoordinates.Format(d.MaxBound)}"));
+        items.Add(Line("world.info", d.TileMetres > 0 ? $"Streamed in tiles of {Metres(d.TileMetres, s.Units)}" : "Sent whole, not in tiles"));
         items.Add(Line("world.info", $"{_maps.AuthoredEntities(s.CurrentMapId).Count} things"));
         items.Add(Line("world.info", $"Spawn point at {PlayerCoordinates.Format(d.SpawnPoint.Position)}, facing {CompassOf(YawOf(d.SpawnPoint.Rotation))}"));
         return items;

@@ -759,7 +759,7 @@ public sealed partial class WorldEditor
     {
         var (point, _, _) = NearestOn(r.Points, r.IsRail, feet);
         string when = r.LaidBy == null ? "" : $", laid by {r.LaidBy}{(r.LaidAt is { } t ? $", {t.ToLocalTime():d MMMM HH:mm}" : "")}";
-        return $"{SayRoute(r)}, nearest {PointWhere(point, feet)}{when}";
+        return $"{SayRoute(r)}, nearest {PointWhere(point, feet, UnitSystem.Metric)}{when}";
     }
 
     private void SayRoutes(UserSession s, Action<IMessage> reply)

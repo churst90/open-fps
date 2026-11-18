@@ -1,6 +1,7 @@
 using System.Numerics;
 using Arch.Core;
 using OpenFPS.Geometry;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server;
@@ -40,6 +41,17 @@ public class BuildCursorTests : IDisposable
         east.SetOrigin(new Vector3(100, 0, 100), yaw: MathF.PI / 2f);
         east.Cursor = new Vector3(0, 0, 3);
         Assert.Equal(new Vector3(103, 0, 100), east.WorldCursor, Compare);
+    }
+
+    [Fact]
+    public void InUsADistanceTypedToAtIsFeet()
+    {
+        var f = new Fixture(_dir);
+        f.Session.Units = UnitSystem.US;
+        f.Run("origin");
+        f.Run("at", "forward", "10");
+
+        Assert.Equal(10f * UnitWords.MetresPerFoot, f.Session.Build.Cursor.Z, 3);
     }
 
     /// <summary>The cursor reads out as "2 right, 3 forward", never a world coordinate or a minus sign.</summary>

@@ -33,9 +33,26 @@ public static class MapSettings
     /// </summary>
     public const string Size = "Size";
 
-    /// <summary>A size as stored: "200 300 40".</summary>
+    /// <summary>A size as stored: "200 300 40", always metres.</summary>
     public static string FormatSize(float east, float north, float height)
         => string.Join(" ", new[] { east, north, height }.Select(v => v.ToString("0.##", CultureInfo.InvariantCulture)));
+
+    /// <summary>A size as a player types it: metres, or feet under US.</summary>
+    public static string DisplaySize(float east, float north, float height, UnitSystem units)
+    {
+        if (units != UnitSystem.US) return FormatSize(east, north, height);
+        return string.Join(" ", new[] { east, north, height }
+            .Select(v => FieldDescriptor.Format(Math.Round(FieldDescriptor.DisplayLength(v, us: true), 2))));
+    }
+
+    /// <summary>The map's size as stored, in the player's units for a text box.</summary>
+    public static string DisplaySize(MapData map, UnitSystem units)
+    {
+        var size = map.MaxBound - map.MinBound;
+        var (east, north, height) = TryParseSize(Get(map, Size), out float e, out float n, out float h)
+            ? (e, n, h) : (size.X, size.Z, size.Y);
+        return DisplaySize(east, north, height, units);
+    }
 
     /// <summary>A stored size: metres east, north and up. False for anything else.</summary>
     public static bool TryParseSize(string? stored, out float east, out float north, out float height)
@@ -347,7 +364,7 @@ public sealed partial class WorldEditor
         if (!_maps.TryGetMapData(mapId, out var map)) { Say(reply, $"Map '{mapId}' is not loaded."); return; }
         var words = args.Where(a => !a.Equals("force", StringComparison.OrdinalIgnoreCase)).ToArray();
         bool force = words.Length < args.Length;
-        if (words.Length == 0) { Say(reply, SaySize(map) + " /setmapsize EAST NORTH HEIGHT changes it."); return; }
+        if (words.Length == 0) { Say(reply, SaySize(map, s.Units) + " /setmapsize EAST NORTH HEIGHT changes it."); return; }
 
         if (!_maps.IsOwner(mapId, s.Username) && !s.Can(Permissions.MapsAny))
         { Say(reply, $"{map.DisplayName} is not yours: only its owner, or somebody with maps-any, can change its size."); return; }
@@ -356,12 +373,17 @@ public sealed partial class WorldEditor
 
         var n = new float[3];
         if (words.Length != 3 || Enumerable.Range(0, 3).Any(i => !float.TryParse(words[i], NumberStyles.Float, CultureInfo.InvariantCulture, out n[i]) || !float.IsFinite(n[i])))
-        { Say(reply, "Say /setmapsize EAST NORTH HEIGHT in metres, such as /setmapsize 200 300 40, and force to leave things outside it."); return; }
-        float east = n[0], north = n[1], height = n[2];
+        {
+            string example = MapSettings.DisplaySize(200f, 300f, 40f, s.Units);
+            Say(reply, $"Say /setmapsize EAST NORTH HEIGHT in {DistanceWord(s.Units)}, such as /setmapsize {example}, and force to leave things outside it.");
+            return;
+        }
+        float east = TypedMetres(n[0], s.Units), north = TypedMetres(n[1], s.Units), height = TypedMetres(n[2], s.Units);
         if (east < MinSide || east > MaxSide || north < MinSide || north > MaxSide || height < MinHeight || height > MaxHeight)
-        { Say(reply, $"East and north are {FieldDescriptor.Format(MinSide)} to {FieldDescriptor.Format(MaxSide)} metres, and the height {FieldDescriptor.Format(MinHeight)} to {FieldDescriptor.Format(MaxHeight)}."); return; }
+        { Say(reply, $"East and north are {Metres(MinSide, s.Units)} to {Metres(MaxSide, s.Units)}, and the height {Metres(MinHeight, s.Units)} to {Metres(MaxHeight, s.Units)}."); return; }
 
         string after = MapSettings.FormatSize(east, north, height);
+        string typed = MapSettings.DisplaySize(east, north, height, s.Units);
         string now = MapSettings.Get(map, MapSettings.Size);
         if (after == now) { Say(reply, "The map is already that size."); return; }
 
@@ -370,7 +392,7 @@ public sealed partial class WorldEditor
         if ((left.Count > 0 || spawnOut) && !force)
         {
             Say(reply, $"That would leave {Outside(left, spawnOut)} outside the map. "
-                     + $"/setmapsize {after} force does it anyway; nothing is moved or deleted, and nobody can walk out to what is outside.");
+                     + $"/setmapsize {typed} force does it anyway; nothing is moved or deleted, and nobody can walk out to what is outside.");
             return;
         }
 
@@ -391,22 +413,29 @@ public sealed partial class WorldEditor
             if (other != s) _server.SendToSession(other, new TextEvent { Text = $"{s.Username} made this map smaller. You are past its new edge; your next step brings you inside it." });
         }
 
-        Say(reply, $"{SaySize(map)}"
+        Say(reply, $"{SaySize(map, s.Units)}"
                  + (left.Count > 0 || spawnOut ? $" Left outside: {Outside(left, spawnOut)}." : "")
                  + (pulledIn > 0 ? $" {Plural(pulledIn, "player")} past the new edge {(pulledIn == 1 ? "is" : "are")} brought inside at the next step." : ""));
-        Notify(s, $"{s.Username} set the map's size to {FieldDescriptor.Format(east)} by {FieldDescriptor.Format(north)} metres, {FieldDescriptor.Format(height)} high.");
+        NotifyEach(s, other => other.Units == UnitSystem.US
+            ? $"{s.Username} set the map's size to {Dimensions(east, north, height, other.Units)}."
+            : $"{s.Username} set the map's size to {FieldDescriptor.Format(east)} by {FieldDescriptor.Format(north)} metres, {FieldDescriptor.Format(height)} high.");
         Refresh(s, reply);
     }
 
     /// <summary>"This map is 200 metres east, 300 north and 40 high, from its south-west corner at ..."</summary>
-    private static string SaySize(MapData map)
+    private static string SaySize(MapData map, UnitSystem units)
     {
         var size = map.MaxBound - map.MinBound;
         string play = map.PlayMin != null || map.PlayMax != null
-            ? $" People can go {FieldDescriptor.Format(MathF.Round(map.WalkMax.X - map.WalkMin.X))} by {FieldDescriptor.Format(MathF.Round(map.WalkMax.Z - map.WalkMin.Z))} metres of it."
+            ? units == UnitSystem.US
+                ? $" People can go {UnitWords.Distance(map.WalkMax.X - map.WalkMin.X, units)} by {UnitWords.Distance(map.WalkMax.Z - map.WalkMin.Z, units)} of it."
+                : $" People can go {FieldDescriptor.Format(MathF.Round(map.WalkMax.X - map.WalkMin.X))} by {FieldDescriptor.Format(MathF.Round(map.WalkMax.Z - map.WalkMin.Z))} metres of it."
             : "";
-        return $"{map.DisplayName} is {FieldDescriptor.Format(MathF.Round(size.X, 2))} metres east, {FieldDescriptor.Format(MathF.Round(size.Z, 2))} north "
-             + $"and {FieldDescriptor.Format(MathF.Round(size.Y, 2))} high, from its south-west corner at {PlayerCoordinates.Format(map.MinBound)}.{play}";
+        return units == UnitSystem.US
+            ? $"{map.DisplayName} is {UnitWords.Distance(size.X, units)} east, {UnitWords.Distance(size.Z, units)} north "
+              + $"and {UnitWords.Distance(size.Y, units)} high, from its south-west corner at {PlayerCoordinates.Format(map.MinBound)}.{play}"
+            : $"{map.DisplayName} is {FieldDescriptor.Format(MathF.Round(size.X, 2))} metres east, {FieldDescriptor.Format(MathF.Round(size.Z, 2))} north "
+              + $"and {FieldDescriptor.Format(MathF.Round(size.Y, 2))} high, from its south-west corner at {PlayerCoordinates.Format(map.MinBound)}.{play}";
     }
 
     /// <summary>The map's things inside its bounds now that would be outside new ones, and whether the

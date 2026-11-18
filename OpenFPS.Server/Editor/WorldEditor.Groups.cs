@@ -251,22 +251,26 @@ public sealed partial class WorldEditor
         {
             case "move":
             {
-                if (rest.Length < 3 || !TryNumber(rest[0], out float east) || !TryNumber(rest[1], out float north) || !TryNumber(rest[2], out float up))
-                { Say(reply, "Say /edit held move EAST NORTH UP, in metres. Negative goes west, south, down."); return; }
-                if (MathF.Abs(east) > 1000 || MathF.Abs(north) > 1000 || MathF.Abs(up) > 1000) { Say(reply, "A move is at most 1000 metres each way."); return; }
+                if (rest.Length < 3 || !TryNumber(rest[0], out float typedEast) || !TryNumber(rest[1], out float typedNorth) || !TryNumber(rest[2], out float typedUp))
+                { Say(reply, $"Say /edit held move EAST NORTH UP, in {DistanceWord(s.Units)}. Negative goes west, south, down."); return; }
+                float east = TypedMetres(typedEast, s.Units), north = TypedMetres(typedNorth, s.Units), up = TypedMetres(typedUp, s.Units);
+                if (MathF.Abs(east) > 1000f || MathF.Abs(north) > 1000f || MathF.Abs(up) > 1000f) { Say(reply, $"A move is at most {Metres(1000f, s.Units)} each way."); return; }
                 var by = PlayerCoordinates.ToWorld(east, north, up);
-                MoveHeld(s, reply, "moved", (_, p) => p with { Position = p.Position + by }, what => $"Moved {what} {Offset(by)}.");
+                MoveHeld(s, reply, "moved", (_, p) => p with { Position = p.Position + by }, what => $"Moved {what} {Offset(by, s.Units)}.");
                 return;
             }
             case "nudge":
             {
                 if (!TryBody(s, reply, out _, out _, out float yaw)) return;
                 if (rest.Length == 0 || !TryDirection(rest[0], yaw, out var dir))
-                { Say(reply, "Say /edit held nudge north, south, east, west, up, down, forward, back, left or right, and metres if not the step."); return; }
+                { Say(reply, $"Say /edit held nudge north, south, east, west, up, down, forward, back, left or right, and {DistanceWord(s.Units)} if not the step."); return; }
                 float metres = HandOf(s).Step;
-                if (rest.Length > 1 && (!TryNumber(rest[1], out metres) || metres <= 0 || metres > 50)) { Say(reply, "A nudge is up to 50 metres."); return; }
+                float typed = 0f;
+                if (rest.Length > 1 && (!TryNumber(rest[1], out typed) || typed <= 0 || TypedMetres(typed, s.Units) > 50f))
+                { Say(reply, $"A nudge is up to {Metres(50f, s.Units)}."); return; }
+                if (rest.Length > 1) metres = TypedMetres(typed, s.Units);
                 var by = dir * metres;
-                MoveHeld(s, reply, "moved", (_, p) => p with { Position = p.Position + by }, what => $"Moved {what} {Offset(by)}.");
+                MoveHeld(s, reply, "moved", (_, p) => p with { Position = p.Position + by }, what => $"Moved {what} {Offset(by, s.Units)}.");
                 return;
             }
             case "turn":

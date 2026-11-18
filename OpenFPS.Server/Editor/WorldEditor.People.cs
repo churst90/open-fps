@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text.Json;
 using Arch.Core;
 using OpenFPS.Models;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Schema;
 using OpenFPS.Common.Networking;
@@ -324,11 +325,14 @@ public sealed partial class WorldEditor
     internal int WalkersOn(string mapId) => _walkers.TryGetValue(mapId, out var l) ? l.Count : 0;
 
     /// <summary>"2.3 kilometres of pavement" or "no pavement".</summary>
-    private string PavementSaid(string mapId)
+    private string PavementSaid(string mapId, UnitSystem units)
     {
         if (!_maps.TryGetMap(mapId, out var world, out _, out _, out _)) return "no pavement";
         float total = PavementLines(world).Sum(l => Flat(l.B - l.A));
-        return total <= 0f ? "no pavement" : total >= 1000f ? $"{FieldDescriptor.Format(MathF.Round(total / 1000f, 1))} kilometres of pavement" : $"{Metres(MathF.Round(total))} of pavement";
+        return total <= 0f ? "no pavement"
+             : units == UnitSystem.US ? $"{UnitWords.Distance(total, units)} of pavement"
+             : total >= 1000f ? $"{FieldDescriptor.Format(MathF.Round(total / 1000f, 1))} kilometres of pavement"
+             : $"{Metres(MathF.Round(total))} of pavement";
     }
 
     /// <summary>/edit walkers NUMBER: how many people walk the map's pavements, per 100 metres, besides the map's own.</summary>
@@ -337,7 +341,7 @@ public sealed partial class WorldEditor
         string mapId = s.CurrentMapId;
         if (args.Length == 0)
         {
-            Say(reply, $"{FieldDescriptor.Format(WalkerDensity(mapId))} people per 100 metres of pavement walk this map besides its own: {PeopleSaid(WalkersOn(mapId))} on {PavementSaid(mapId)}. "
+            Say(reply, $"{FieldDescriptor.Format(WalkerDensity(mapId))} people per 100 metres of pavement walk this map besides its own: {PeopleSaid(WalkersOn(mapId))} on {PavementSaid(mapId, s.Units)}. "
                      + "/edit walkers NUMBER changes it, 0 to 20; the city has about 3.");
             return;
         }
@@ -350,7 +354,7 @@ public sealed partial class WorldEditor
         ApplyMapSetting(mapId, WalkersSetting, stored);
         Push(s, new MapSetOp(mapId, WalkersSetting, "walkers", before, stored));
         Say(reply, density == 0f ? "Nobody walks the pavements for this setting now; the map's own people still do."
-                 : $"{PeopleSaid(WalkersOn(mapId))} {(WalkersOn(mapId) == 1 ? "walks" : "walk")} this map's {PavementSaid(mapId)} now, {FieldDescriptor.Format(density)} per 100 metres, besides its own."
+                 : $"{PeopleSaid(WalkersOn(mapId))} {(WalkersOn(mapId) == 1 ? "walks" : "walk")} this map's {PavementSaid(mapId, s.Units)} now, {FieldDescriptor.Format(density)} per 100 metres, besides its own."
                    + (WalkersOn(mapId) == 0 ? " There is no pavement long enough to walk: lay a path, or name a floor a pavement." : ""));
         Notify(s, $"{s.Username} set how many people walk this map.");
         Refresh(s, reply);
@@ -365,7 +369,7 @@ public sealed partial class WorldEditor
         string mapId = s.CurrentMapId;
         var people = _maps.TryGetMapData(mapId, out var map) ? map.Characters ?? new() : new List<CharacterData>();
         var places = PlacesOf(mapId);
-        Say(reply, $"Walkers: {FieldDescriptor.Format(WalkerDensity(mapId))} per 100 metres, {PeopleSaid(WalkersOn(mapId))} on {PavementSaid(mapId)}. "
+        Say(reply, $"Walkers: {FieldDescriptor.Format(WalkerDensity(mapId))} per 100 metres, {PeopleSaid(WalkersOn(mapId))} on {PavementSaid(mapId, s.Units)}. "
                  + (people.Count == 0 ? "Nobody lives on this map. " : "People: " + string.Join("; ", people.Select(c => $"{c.Name}, {SayPerson(mapId, c)}")) + ". ")
                  + (places.Count == 0 ? "The map has no places for a person's day yet." : "Places: " + string.Join("; ", places) + ".")
                  + " /edit person add NAME puts somebody on it.");
@@ -377,7 +381,7 @@ public sealed partial class WorldEditor
         var items = new List<EditorMenuItem>
         {
             TypedNumber($"Walkers, {FieldDescriptor.Format(WalkerDensity(mapId))} per 100 metres of pavement, typed", "/edit walkers ", "walkers per 100 metres of pavement", "",
-                        0, MaxWalkersPer100, $"How many people walk this map's {PavementSaid(mapId)}, besides its own. The city has about 3.", FieldDescriptor.Format(WalkerDensity(mapId))),
+                        0, MaxWalkersPer100, $"How many people walk this map's {PavementSaid(mapId, s.Units)}, besides its own. The city has about 3.", FieldDescriptor.Format(WalkerDensity(mapId))),
             Typed("Put a person on the map, typed: their name", "/edit person add ", "name of the person",
                   $"They speak in the voice {PersonVoices().FirstOrDefault() ?? "none"}; /edit person voice VOICE changes it."),
         };
@@ -411,7 +415,7 @@ public sealed partial class WorldEditor
     {
         string mapId = s.CurrentMapId;
         var walkers = TypedNumber("Walkers per 100 metres of pavement", "/edit walkers ", "walkers per 100 metres of pavement", "", 0, MaxWalkersPer100,
-                                  $"Now {PeopleSaid(WalkersOn(mapId))} on {PavementSaid(mapId)}, besides the map's own. The city has about 3.",
+                                  $"Now {PeopleSaid(WalkersOn(mapId))} on {PavementSaid(mapId, s.Units)}, besides the map's own. The city has about 3.",
                                   FieldDescriptor.Format(WalkerDensity(mapId)));
         walkers.Section = "world.walkers";
         yield return walkers;

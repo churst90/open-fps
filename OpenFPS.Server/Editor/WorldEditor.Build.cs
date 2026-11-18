@@ -44,8 +44,8 @@ public sealed partial class WorldEditor
 
     public const string BuildUsage =
         "Say /edit build floor|wall|roof|door|window|prefab, then what you want of: width, length, height, thickness, above "
-        + "(metres), material NAME, type KIND (a door's), prefab ID, where ahead|here|cursor (or ahead METRES, here, cursor), "
-        + "distance METRES, facing me|north|east|south|west, fit yes|no (a door or window into the wall in front of you; or fit, free). "
+        + "(in your units), material NAME, type KIND (a door's), prefab ID, where ahead|here|cursor (or ahead DISTANCE, here, cursor), "
+        + "distance DISTANCE, facing me|north|east|south|west, fit yes|no (a door or window into the wall in front of you; or fit, free). "
         + "Example: /edit build wall length 6 height 2.7 material brick ahead 2. "
         + "Shapes: /edit build stairs 14 steps up north, column 0.3 by 3, ramp 1.5 by 6 by 0.5, cone, ball, dome, arch, "
         + "roof gable over the floor.";
@@ -205,8 +205,10 @@ public sealed partial class WorldEditor
             {
                 items.Add(new EditorMenuItem
                 {
-                    Label = f.Path, Kind = EditorItemKind.Input, Command = kind, Prompt = f.Label, Value = d,
-                    ValueType = f.Type, Unit = f.Unit, Min = f.Min, Max = f.Max, Help = f.Help,
+                    Label = f.Path, Kind = EditorItemKind.Input, Command = kind, Prompt = f.Label,
+                    Value = f.DisplayValue(d, Us(s)), ValueType = f.Type, Unit = f.DisplayUnit(Us(s)),
+                    Min = f.Min == double.MinValue ? double.MinValue : f.DisplayNumber(f.Min, Us(s)),
+                    Max = f.Max == double.MaxValue ? double.MaxValue : f.DisplayNumber(f.Max, Us(s)), Help = f.Help,
                 });
                 foreach (var option in Options(s, kind, f.Path)) items.Add(option);
             }
@@ -224,7 +226,7 @@ public sealed partial class WorldEditor
                 foreach (var (material, t) in BuildMaterials(s, kind))
                 {
                     var size = t.ColliderSize!.Value;
-                    yield return Option($"{material}, {t.Name}", material, kind == "shape" ? "" : "thickness=" + FieldDescriptor.Format(kind == "wall" ? size.Z : size.Y));
+                    yield return Option($"{material}, {t.Name}", material, kind == "shape" ? "" : "thickness=" + Display(size, kind == "wall" ? size.Z : size.Y, Us(s)));
                 }
                 break;
             case "type":
@@ -239,7 +241,7 @@ public sealed partial class WorldEditor
                 {
                     var size = t.ColliderSize ?? Vector3.Zero;
                     string sets = t.ColliderSize.HasValue
-                        ? $"width={FieldDescriptor.Format(size.X)} height={FieldDescriptor.Format(size.Y)} depth={FieldDescriptor.Format(size.Z)}" : "";
+                        ? $"width={Display(size, size.X, Us(s))} height={Display(size, size.Y, Us(s))} depth={Display(size, size.Z, Us(s))}" : "";
                     yield return Option(t.Name, t.Id, sets, CategoryWord(CategoryOf(t)), sized: Plain(t));
                 }
                 break;
@@ -315,7 +317,7 @@ public sealed partial class WorldEditor
                 return false;
             }
             if (i + 1 >= words.Length) { error = $"Say a value after {w}."; return false; }
-            if (!field.Field.TryParse(words[++i], out string value, out error)) return false;
+            if (!field.Field.TryParse(words[++i], out string value, out error, Us(s))) return false;
             values[field.Field.Path] = value;
             if (kind == "prefab" && w is "width" or "height" or "depth") sized = true;
         }
@@ -336,6 +338,9 @@ public sealed partial class WorldEditor
     }
 
     private static string Num(float f) => ((double)f).ToString("R", CultureInfo.InvariantCulture);
+
+    /// <summary>A size as a field value typed in a player's units.</summary>
+    private static string Display(Vector3 size, float metres, bool us) => FieldDescriptor.Format(FieldDescriptor.DisplayLength(metres, us));
 
     private static float Value(Dictionary<string, string> v, string word)
         => float.Parse(v[word], NumberStyles.Float, CultureInfo.InvariantCulture);
@@ -359,27 +364,35 @@ public sealed partial class WorldEditor
                 if (template == null) { said = $"There is no {v["material"]} {kind} to build from."; return false; }
                 size = kind == "wall" ? new Vector3(Value(v, "length"), Value(v, "height"), Value(v, "thickness"))
                                       : new Vector3(Value(v, "width"), Value(v, "thickness"), Value(v, "length"));
+                bool us = Us(s);
                 what = kind == "wall"
-                    ? $"wall, {Metres(size.X)} long and {FieldDescriptor.Format(size.Y)} high, {v["material"].ToLowerInvariant()}"
-                    : $"{kind}, {FieldDescriptor.Format(size.X)} by {Metres(size.Z)}, {v["material"].ToLowerInvariant()}";
+                    ? us ? $"wall, {Metres(size.X, s.Units)} long and {Metres(size.Y, s.Units)} high, {v["material"].ToLowerInvariant()}"
+                         : $"wall, {Metres(size.X)} long and {FieldDescriptor.Format(size.Y)} high, {v["material"].ToLowerInvariant()}"
+                    : us ? $"{kind}, {Metres(size.X, s.Units)} by {Metres(size.Z, s.Units)}, {v["material"].ToLowerInvariant()}"
+                         : $"{kind}, {FieldDescriptor.Format(size.X)} by {Metres(size.Z)}, {v["material"].ToLowerInvariant()}";
                 break;
             case "door":
                 template = DoorTypes(s).FirstOrDefault(d => d.Word == v["type"]).Prefab;
                 if (template == null) { said = $"There is no {v["type"]} door to build."; return false; }
                 size = new Vector3(Value(v, "width"), Value(v, "height"), template.ColliderSize!.Value.Z);
-                what = $"door, {FieldDescriptor.Format(size.X)} by {Metres(size.Y)}, {v["type"].Replace('-', ' ')}";
+                what = Us(s) ? $"door, {Metres(size.X, s.Units)} by {Metres(size.Y, s.Units)}, {v["type"].Replace('-', ' ')}"
+                             : $"door, {FieldDescriptor.Format(size.X)} by {Metres(size.Y)}, {v["type"].Replace('-', ' ')}";
                 break;
             case "window":
                 template = Glazing(s);
                 if (template == null) { said = "There is no glass to make a window of."; return false; }
                 size = new Vector3(Value(v, "width"), Value(v, "height"), template.ColliderSize!.Value.Z);
-                what = $"window, {FieldDescriptor.Format(size.X)} by {Metres(size.Y)}, {FieldDescriptor.Format(Value(v, "above"))} above the floor";
+                what = Us(s) ? $"window, {Metres(size.X, s.Units)} by {Metres(size.Y, s.Units)}, {Metres(Value(v, "above"), s.Units)} above the floor"
+                             : $"window, {FieldDescriptor.Format(size.X)} by {Metres(size.Y)}, {FieldDescriptor.Format(Value(v, "above"))} above the floor";
                 break;
             default:
                 if (!_maps.Prefabs.TryGetValue(v["prefab"].ToLowerInvariant(), out template)) { said = $"There is no prefab called {v["prefab"]}."; return false; }
                 if (Models.IsRetired(PrefabKind.KindId, template.Id)) { said = $"{template.Name} is retired, so it is not offered for new things."; return false; }
                 size = Plain(template) ? new Vector3(Value(v, "width"), Value(v, "height"), Value(v, "depth")) : template.ColliderSize ?? Vector3.Zero;
-                what = Plain(template) ? $"{template.Name}, {FieldDescriptor.Format(size.X)} by {FieldDescriptor.Format(size.Z)} by {Metres(size.Y)} high" : template.Name;
+                what = Plain(template)
+                    ? Us(s) ? $"{template.Name}, {Metres(size.X, s.Units)} by {Metres(size.Z, s.Units)} by {Metres(size.Y, s.Units)} high"
+                            : $"{template.Name}, {FieldDescriptor.Format(size.X)} by {FieldDescriptor.Format(size.Z)} by {Metres(size.Y)} high"
+                    : template.Name;
                 break;
         }
         if (!MayPlace(s, template, out said)) return false;
@@ -449,7 +462,7 @@ public sealed partial class WorldEditor
             {
                 float d = Value(v, "distance");
                 centre += dir * (d + along);
-                where = $"{Metres(d)} in front of you";
+                where = $"{Metres(d, s.Units)} in front of you";
             }
             else if (solid && !overhead)
             {
@@ -481,7 +494,7 @@ public sealed partial class WorldEditor
         var origin = new Vector3(feet.X, middle, feet.Z);
         var look = new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw));
         if (!NearestInFront(world, mapId, origin, look, out int wallId, out var wall, out float t))
-        { said = $"There is no wall within {Metres(FitReach)} in front of you to fit the {kind} into."; return false; }
+        { said = $"There is no wall within {Metres(FitReach, s.Units)} in front of you to fit the {kind} into."; return false; }
         string wallName = NameOf(world, wall);
         var wt = world.Get<Transform>(wall);
         var wc = world.Get<ColliderComponent>(wall);
@@ -495,8 +508,8 @@ public sealed partial class WorldEditor
         int along = wc.Size.X >= wc.Size.Z ? 0 : 2;
         float length = along == 0 ? wc.Size.X : wc.Size.Z;
         float thick = along == 0 ? wc.Size.Z : wc.Size.X;
-        if (thick > MaxWallThickness) { said = $"{wallName} is {Metres(thick)} thick: a door or window is cut into a wall, not a block."; return false; }
-        if (size.X > length + 1e-4f) { said = $"{wallName} is only {Metres(length)} long; the {kind} is {Metres(size.X)} wide."; return false; }
+        if (thick > MaxWallThickness) { said = $"{wallName} is {Metres(thick, s.Units)} thick: a door or window is cut into a wall, not a block."; return false; }
+        if (size.X > length + 1e-4f) { said = $"{wallName} is only {Metres(length, s.Units)} long; the {kind} is {Metres(size.X, s.Units)} wide."; return false; }
         var inverse = Quaternion.Inverse(wt.Rotation);
         var hit = Vector3.Transform(origin + look * t - wt.Position, inverse);
         float u = along == 0 ? hit.X : hit.Z;
@@ -508,8 +521,8 @@ public sealed partial class WorldEditor
         float yt = yb + size.Y;
         if (yt > wallTop + 1e-3f)
         {
-            said = $"{wallName} reaches {Metres(wallTop - yb + (kind == "window" ? above : 0f))} above your floor; "
-                 + (kind == "window" ? $"the window's top would be at {Metres(above + size.Y)}." : $"the door is {Metres(size.Y)} high.");
+            said = $"{wallName} reaches {Metres(wallTop - yb + (kind == "window" ? above : 0f), s.Units)} above your floor; "
+                 + (kind == "window" ? $"the window's top would be at {Metres(above + size.Y, s.Units)}." : $"the door is {Metres(size.Y, s.Units)} high.");
             return false;
         }
 
@@ -591,7 +604,7 @@ public sealed partial class WorldEditor
         }
         Push(s, new BatchOp(mapId, ops, $"fitted {Article(kind)} into {wallName}"));
         HandOf(s).Selected = ((PlaceOp)ops[^1]).Thing.Id;
-        said = $"Placed: {what}, in {wallName}, {Metres(Vector3.Distance(new Vector3(feet.X, 0f, feet.Z), new Vector3(leafCentre.X, 0f, leafCentre.Z)))} in front of you.";
+        said = $"Placed: {what}, in {wallName}, {Metres(Vector3.Distance(new Vector3(feet.X, 0f, feet.Z), new Vector3(leafCentre.X, 0f, leafCentre.Z)), s.Units)} in front of you.";
         return true;
     }
 

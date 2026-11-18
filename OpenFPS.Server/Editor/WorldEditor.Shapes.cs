@@ -171,42 +171,44 @@ public sealed partial class WorldEditor
             {
                 int steps = int.Parse(v["steps"], CultureInfo.InvariantCulture);
                 form = new ShapeSpec { Kind = ShapeKind.Stairs, Steps = steps, Landing = Value(v, "landing") };
-                what = $"stairs, {steps} steps of {Centimetres(size.Y / steps)} on {Centimetres((size.Z - form.Landing) / steps)} goings, {FieldDescriptor.Format(size.X)} wide";
+                what = $"stairs, {steps} steps of {Centimetres(size.Y / steps, s.Units)} on {Centimetres((size.Z - form.Landing) / steps, s.Units)} goings, {SizeWord(size.X, s.Units)} wide";
                 break;
             }
             case "ramp":
                 form = new ShapeSpec { Kind = ShapeKind.Wedge };
-                what = $"ramp, {FieldDescriptor.Format(size.X)} wide, rising {Metres(size.Y)} over {Metres(size.Z)}";
+                what = Us(s) ? $"ramp, {Metres(size.X, s.Units)} wide, rising {Metres(size.Y, s.Units)} over {Metres(size.Z, s.Units)}"
+                             : $"ramp, {FieldDescriptor.Format(size.X)} wide, rising {Metres(size.Y)} over {Metres(size.Z)}";
                 break;
             case "column":
                 size.Z = size.X;
                 form = new ShapeSpec { Kind = ShapeKind.Cylinder };
-                what = $"round column, {Metres(size.X)} across and {Metres(size.Y)} high";
+                what = $"round column, {Metres(size.X, s.Units)} across and {Metres(size.Y, s.Units)} high";
                 break;
             case "cone":
                 size.Z = size.X;
                 form = new ShapeSpec { Kind = ShapeKind.Cone, Top = Value(v, "top") };
-                what = $"cone, {Metres(size.X)} across and {Metres(size.Y)} high";
+                what = $"cone, {Metres(size.X, s.Units)} across and {Metres(size.Y, s.Units)} high";
                 break;
             case "ball":
                 size = new Vector3(size.X);
                 form = new ShapeSpec { Kind = ShapeKind.Sphere };
-                what = $"ball, {Metres(size.X)} across";
+                what = $"ball, {Metres(size.X, s.Units)} across";
                 break;
             case "dome":
                 size.Z = size.X;
                 form = new ShapeSpec { Kind = ShapeKind.Dome };
-                what = $"dome, {Metres(size.X)} across and {Metres(size.Y)} high";
+                what = $"dome, {Metres(size.X, s.Units)} across and {Metres(size.Y, s.Units)} high";
                 break;
             case "arch":
                 form = new ShapeSpec { Kind = ShapeKind.Arch, Thickness = Value(v, "thickness") };
-                what = $"arch, {Metres(size.X)} wide and {Metres(size.Y)} high, {Metres(size.Z)} deep";
+                what = $"arch, {Metres(size.X, s.Units)} wide and {Metres(size.Y, s.Units)} high, {Metres(size.Z, s.Units)} deep";
                 break;
             default:
             {
                 if (!RoofFor(s, world, feet, v, out form, out size, out var pose, out where, out said)) return false;
                 at = pose;
-                what = $"{v["style"]} roof, {FieldDescriptor.Format(size.X)} by {Metres(size.Z)}, rising {Metres(size.Y)}";
+                what = Us(s) ? $"{v["style"]} roof, {Metres(size.X, s.Units)} by {Metres(size.Z, s.Units)}, rising {Metres(size.Y, s.Units)}"
+                             : $"{v["style"]} roof, {FieldDescriptor.Format(size.X)} by {Metres(size.Z)}, rising {Metres(size.Y)}";
                 break;
             }
         }
@@ -227,7 +229,10 @@ public sealed partial class WorldEditor
         return true;
     }
 
-    private static string Centimetres(float m) => $"{Math.Round(m * 100):0} centimetres";
+    private static string Centimetres(float m, UnitSystem units) => units == UnitSystem.US ? UnitWords.ShortDistance(m, units) : $"{Math.Round(m * 100):0} centimetres";
+
+    /// <summary>A width in Metric as the old words had it ("1"), or in feet under US.</summary>
+    private static string SizeWord(float m, UnitSystem units) => units == UnitSystem.US ? Metres(m, units) : FieldDescriptor.Format(m);
 
     /// <summary>
     /// A roof's form, size and pose: over the floor you stand on (its own outline, turned as it is, the eaves
@@ -254,7 +259,7 @@ public sealed partial class WorldEditor
             size = new Vector3(fc.Size.X, rise, fc.Size.Z);
             float top = ft.Position.Y + fc.Size.Y * 0.5f;
             pose = new Pose(new Vector3(ft.Position.X, top + above + rise * 0.5f, ft.Position.Z), ft.Rotation, Vector3.One);
-            where = $"over {floorName}, its eaves {Metres(above)} above it";
+            where = $"over {floorName}, its eaves {Metres(above, s.Units)} above it";
             return true;
         }
         float w = Value(v, "width"), l = Value(v, "length");

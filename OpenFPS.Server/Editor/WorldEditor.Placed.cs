@@ -44,36 +44,51 @@ public sealed partial class WorldEditor
 
     /// <summary>Where a thing is from you, across the map: metres and a compass word, and up or down when it
     /// is well above or below you.</summary>
-    private static string FarWhere(World world, Entity e, Vector3 feet, float yaw)
+    private static string FarWhere(World world, Entity e, Vector3 feet, float yaw, UnitSystem units)
     {
         var (d, toward, contains) = Reach(world, e, feet);
-        if (contains || d < 0.5f) return Where(world, e, feet, yaw);
+        if (contains || d < 0.5f) return Where(world, e, feet, yaw, units);
         float shown = d >= 10f ? MathF.Round(d) : MathF.Round(d, 1);
-        string at = $"{Metres(shown)} {CompassOf(MathF.Atan2(toward.X, toward.Z))}";
+        string at = $"{Metres(shown, units)} {CompassOf(MathF.Atan2(toward.X, toward.Z))}";
         var (lo, hi) = Box(world, e);
-        if (lo.Y > feet.Y + 2.5f) at += $", {Metres(MathF.Round(lo.Y - feet.Y))} up";
-        else if (hi.Y < feet.Y - 2.5f) at += $", {Metres(MathF.Round(feet.Y - hi.Y))} down";
+        if (lo.Y > feet.Y + 2.5f) at += $", {Metres(MathF.Round(lo.Y - feet.Y), units)} up";
+        else if (hi.Y < feet.Y - 2.5f) at += $", {Metres(MathF.Round(feet.Y - hi.Y), units)} down";
         return at;
     }
 
     /// <summary>The words of a filter, and "within N" (or "Nm") as a distance.</summary>
-    internal static (List<string> Words, float? Within) PlacedFilterOf(string filter)
+    internal static (List<string> Words, float? Within) PlacedFilterOf(string filter, UnitSystem units)
     {
         var words = filter.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         float? within = null;
-        static bool IsUnit(string w) => w.ToLowerInvariant() is "m" or "metre" or "metres" or "meter" or "meters";
+        static bool IsUnit(string w, UnitSystem units) => units == UnitSystem.US
+            ? w.ToLowerInvariant() is "ft" or "foot" or "feet"
+            : w.ToLowerInvariant() is "m" or "metre" or "metres" or "meter" or "meters";
+        static bool TryDistance(string w, UnitSystem units, out float metres)
+        {
+            string t = w.ToLowerInvariant();
+            string[] suffixes = units == UnitSystem.US
+                ? new[] { "feet", "foot", "ft" }
+                : new[] { "metres", "meters", "metre", "meter", "m" };
+            foreach (string suffix in suffixes)
+                if (t.Length > suffix.Length && t.EndsWith(suffix, StringComparison.Ordinal)) { t = t[..^suffix.Length]; break; }
+            if (TryNumber(t, out float typed) && typed > 0)
+            { metres = UnitWords.DistanceToMetres(typed, units); return true; }
+            metres = 0f;
+            return false;
+        }
         for (int i = 0; i < words.Count; i++)
         {
             string w = words[i].ToLowerInvariant();
-            if (w == "within" && i + 1 < words.Count && TryNumber(words[i + 1].TrimEnd('m', 'M'), out float r) && r > 0)
+            if (w == "within" && i + 1 < words.Count && TryDistance(words[i + 1], units, out float r))
             {
                 within = r;
-                int take = i + 2 < words.Count && IsUnit(words[i + 2]) ? 3 : 2;
+                int take = i + 2 < words.Count && IsUnit(words[i + 2], units) ? 3 : 2;
                 words.RemoveRange(i, take);
                 i--;
                 continue;
             }
-            if (w.Length > 1 && w.EndsWith('m') && TryNumber(w[..^1], out r) && r > 0)
+            if (TryDistance(w, units, out r))
             {
                 within = r;
                 words.RemoveAt(i);
@@ -91,7 +106,7 @@ public sealed partial class WorldEditor
         var list = new List<PlacedThing>();
         if (!_maps.TryGetMap(s.CurrentMapId, out var world, out _, out _, out _) || !TryBody(s, _ => { }, out _, out var feet, out float yaw)) return list;
         var authored = _maps.AuthoredEntities(s.CurrentMapId);
-        var (words, within) = PlacedFilterOf(filter);
+        var (words, within) = PlacedFilterOf(filter, s.Units);
         foreach (var a in Overlays.Get(s.CurrentMapId).Added)
         {
             int id = a.Entity.EntityId;
@@ -103,7 +118,7 @@ public sealed partial class WorldEditor
             if (within is float r && distance > r) continue;
             string hay = $"{name} {kind} {a.Entity.PrefabId.Replace('_', ' ')} {a.PlacedBy ?? "earlier"} #{id}";
             if (!words.All(w => hay.Contains(w, StringComparison.OrdinalIgnoreCase))) continue;
-            list.Add(new PlacedThing(id, name, kind, FarWhere(world, e, feet, yaw), distance, a.PlacedBy, a.PlacedAt));
+            list.Add(new PlacedThing(id, name, kind, FarWhere(world, e, feet, yaw, s.Units), distance, a.PlacedBy, a.PlacedAt));
         }
         return list.OrderBy(t => t.Distance).ThenBy(t => t.Id).ToList();
     }
@@ -150,7 +165,7 @@ public sealed partial class WorldEditor
         var items = new List<EditorMenuItem>
         {
             Typed(filter.Length == 0 ? "Filter, typed" : $"Filter, now {filter}, typed", "/edit placed ", "words to filter by",
-                  "Words in a name, a kind or who placed it. within 20 keeps those within 20 metres. Nothing typed lists them all.", filter),
+                  $"Words in a name, a kind or who placed it. within 20 keeps those within {Metres(20f, s.Units)}. Nothing typed lists them all.", filter),
         };
         items.AddRange(list.Take(PlacedListed).Select(t => Opens(t.Label, $"placedone:{t.Id}")));
         if (list.Count == 0) items.Add(Info(total == 0 ? "Nothing has been placed on this map with the editor." : $"Nothing matches {filter}."));
@@ -212,7 +227,7 @@ public sealed partial class WorldEditor
             { Say(reply, $"Nothing removed: there is nothing numbered {id} on this map the editor can take away."); return; }
             string name = NameOf(world, e);
             if (Aboard(world, e) is { } rider) { Say(reply, $"Nothing removed: {rider} is in {name}."); return; }
-            found.Add((id, e, name, FarWhere(world, e, feet, yaw)));
+            found.Add((id, e, name, FarWhere(world, e, feet, yaw, s.Units)));
         }
         var hand = HandOf(s);
         var ops = new List<EditOp>();

@@ -333,11 +333,43 @@ public sealed partial class WorldEditor
         return (int)MathF.Round(deg / 90f) % 4;
     }
 
-    public static string Metres(float m)
+    public static string Metres(float m) => Metres(m, UnitSystem.Metric);
+
+    /// <summary>A distance in a player's units: the editor's own "0.5 metres" in Metric, feet and miles
+    /// under US.</summary>
+    public static string Metres(float m, UnitSystem units)
+        => units == UnitSystem.US ? UnitWords.Distance(m, units) : MetresInMetric(m);
+
+    private static string MetresInMetric(float m)
     {
         string n = FieldDescriptor.Format(MathF.Round(m, 2));
         return n == "1" ? "1 metre" : $"{n} metres";
     }
+
+    /// <summary>Whether this player reads feet and miles.</summary>
+    internal static bool Us(UserSession s) => s.Units == UnitSystem.US;
+
+    /// <summary>"metres" or "feet": a unit word for a typed number in the editor.</summary>
+    internal static string DistanceWord(UnitSystem units) => units == UnitSystem.US ? "feet" : "metres";
+
+    /// <summary>A size in the words the editor has used in Metric, or in a US player's units.</summary>
+    internal static string Dimensions(float east, float north, float height, UnitSystem units)
+        => units == UnitSystem.US
+            ? $"{UnitWords.Distance(east, units)} by {UnitWords.Distance(north, units)} and {UnitWords.Distance(height, units)} high"
+            : $"{FieldDescriptor.Format(MathF.Round(east, 2))} by {FieldDescriptor.Format(MathF.Round(north, 2))} metres and {FieldDescriptor.Format(MathF.Round(height, 2))} high";
+
+    /// <summary>"100 by 100 metres" or "330 by 330 feet": a map's east and north.</summary>
+    internal static string SizeWords(float east, float north, UnitSystem units)
+        => units == UnitSystem.US
+            ? $"{UnitWords.Distance(east, units)} by {UnitWords.Distance(north, units)}"
+            : $"{FieldDescriptor.Format(MathF.Round(east))} by {FieldDescriptor.Format(MathF.Round(north))} metres";
+
+    /// <summary>A typed length in a player's units, as metres.</summary>
+    internal static float TypedMetres(float typed, UnitSystem units) => UnitWords.DistanceToMetres(typed, units);
+
+    /// <summary>The number a length is typed or shown as in a player's units.</summary>
+    internal static string LengthNumber(float metres, UnitSystem units)
+        => FieldDescriptor.Format(Math.Round(FieldDescriptor.DisplayLength(metres, units == UnitSystem.US), 2));
 
     private static string NameOf(World world, Entity e)
     {
@@ -371,7 +403,7 @@ public sealed partial class WorldEditor
         return (flat.Length(), toward, contains);
     }
 
-    private static string Where(World world, Entity e, Vector3 feet, float yaw)
+    private static string Where(World world, Entity e, Vector3 feet, float yaw, UnitSystem units)
     {
         var (d, toward, contains) = Reach(world, e, feet);
         if (contains)
@@ -380,7 +412,7 @@ public sealed partial class WorldEditor
             return hi.Y <= feet.Y + 0.3f ? "under you" : lo.Y >= feet.Y + PhysicsConstants.PlayerHeight ? "above you" : "around you";
         }
         string dir = toward.LengthSquared() > 1e-6f ? DirectionWords.Relative(yaw, toward) : "here";
-        return d < 0.05f ? $"beside you, {dir}" : $"{Metres(d)} {dir}";
+        return d < 0.05f ? $"beside you, {dir}" : $"{Metres(d, units)} {dir}";
     }
 
     private string Summary(UserSession s, World world, Entity e, int id)
@@ -389,11 +421,12 @@ public sealed partial class WorldEditor
         var t = world.Get<Transform>(e);
         var z = world.Has<ColliderComponent>(e) ? world.Get<ColliderComponent>(e).Size : Vector3.Zero;
         string size = z != Vector3.Zero
-            ? $", {FieldDescriptor.Format(z.X)} metres wide, {FieldDescriptor.Format(z.Z)} deep and {FieldDescriptor.Format(z.Y)} high"
+            ? Us(s) ? $", {Metres(z.X, s.Units)} wide, {Metres(z.Z, s.Units)} deep and {Metres(z.Y, s.Units)} high"
+                    : $", {FieldDescriptor.Format(z.X)} metres wide, {FieldDescriptor.Format(z.Z)} deep and {FieldDescriptor.Format(z.Y)} high"
             : "";
         string model = world.Has<SoundEmitterComponent>(e) && ModelKinds.TryModelOfSound(world.Get<SoundEmitterComponent>(e).SoundId, out var kind, out var mid)
             ? $", a {ModelKinds.Spoken(kind)}, model {mid}" : "";
-        return $"{NameOf(world, e)}, {Where(world, e, feet, yaw)}, facing {CompassOf(YawOf(t.Rotation))}{size}{model}. "
+        return $"{NameOf(world, e)}, {Where(world, e, feet, yaw, s.Units)}, facing {CompassOf(YawOf(t.Rotation))}{size}{model}. "
              + $"At {PlayerCoordinates.Format(t.Position)}, number {id}.";
     }
 
@@ -442,7 +475,7 @@ public sealed partial class WorldEditor
         bool quiet = args.Length > 1 && args[^1].Equals("dialog", StringComparison.OrdinalIgnoreCase);
         if (quiet) args = args[..^1];
         string what = string.Join(" ", args).Trim();
-        if (what.Length == 0) { Say(reply, "Say /edit select nearest, /edit select within METRES, /edit select NAME, or /edit select #NUMBER."); return; }
+        if (what.Length == 0) { Say(reply, $"Say /edit select nearest, /edit select within {DistanceWord(s.Units)}, /edit select NAME, or /edit select #NUMBER."); return; }
 
         if (what.Equals("nearest", StringComparison.OrdinalIgnoreCase) || what.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase))
         {
@@ -453,12 +486,14 @@ public sealed partial class WorldEditor
         }
         if (args[0].Equals("within", StringComparison.OrdinalIgnoreCase))
         {
-            if (args.Length < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float r) || r <= 0 || r > 500)
-            { Say(reply, "Say /edit select within METRES, up to 500."); return; }
+            if (args.Length < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float typed) || typed <= 0)
+            { Say(reply, $"Say /edit select within {DistanceWord(s.Units)}, up to {Metres(500f, s.Units)}."); return; }
+            float r = TypedMetres(typed, s.Units);
+            if (r > 500f) { Say(reply, $"Say /edit select within {DistanceWord(s.Units)}, up to {Metres(500f, s.Units)}."); return; }
             var list = Within(s, r);
-            if (list.Count == 0) { Say(reply, $"Nothing within {Metres(r)}."); return; }
+            if (list.Count == 0) { Say(reply, $"Nothing within {Metres(r, s.Units)}."); return; }
             if (s.IsTextClient)
-                Say(reply, $"Within {Metres(r)}: " + string.Join("; ", list.Select(c => $"#{c.Id} {NameOf(world, c.E)}, {Where(world, c.E, feet, yaw)}")) + ". /edit select #NUMBER takes one.");
+                Say(reply, $"Within {Metres(r, s.Units)}: " + string.Join("; ", list.Select(c => $"#{c.Id} {NameOf(world, c.E)}, {Where(world, c.E, feet, yaw, s.Units)}")) + ". /edit select #NUMBER takes one.");
             else SendMenu(s, $"select.within:{FieldDescriptor.Format(r)}", reply, refresh: false);
             return;
         }
@@ -476,7 +511,7 @@ public sealed partial class WorldEditor
         if (named.Count == 0) { Say(reply, $"Nothing here is called {what}."); return; }
         if (named.Count > 1 && s.IsTextClient)
             Say(reply, $"{named.Count} things are called {what}; the nearest is selected. Others: "
-                     + string.Join("; ", named.Skip(1).Take(8).Select(c => $"#{c.Id} {NameOf(world, c.E)}, {Where(world, c.E, feet, yaw)}")) + ".");
+                     + string.Join("; ", named.Skip(1).Take(8).Select(c => $"#{c.Id} {NameOf(world, c.E)}, {Where(world, c.E, feet, yaw, s.Units)}")) + ".");
         SelectId(s, named[0].Id, reply, quiet);
     }
 
@@ -517,8 +552,11 @@ public sealed partial class WorldEditor
         var size = d.MaxBound - d.MinBound;
         string owner = string.IsNullOrWhiteSpace(d.OwnerId) ? "the server's" : d.OwnerId.Equals(s.Username, StringComparison.OrdinalIgnoreCase) ? "yours" : $"{d.OwnerId}'s";
         int things = _maps.AuthoredEntities(s.CurrentMapId).Count;
+        string words = s.Units == UnitSystem.US
+            ? $"{UnitWords.Distance(size.X, s.Units)} by {UnitWords.Distance(size.Z, s.Units)}"
+            : $"{FieldDescriptor.Format(MathF.Round(size.X))} by {FieldDescriptor.Format(MathF.Round(size.Z))} metres";
         return $"{d.DisplayName}, {owner}, {(d.IsPublic ? "public" : "private")}. "
-             + $"{FieldDescriptor.Format(MathF.Round(size.X))} by {FieldDescriptor.Format(MathF.Round(size.Z))} metres. "
+             + $"{words}. "
              + $"{things} things. Spawn at {PlayerCoordinates.Format(d.SpawnPoint.Position)}, facing {CompassOf(YawOf(d.SpawnPoint.Rotation))}.";
     }
 
@@ -555,10 +593,13 @@ public sealed partial class WorldEditor
     private void SetStep(UserSession s, string[] args, Action<IMessage> reply)
     {
         var hand = HandOf(s);
-        if (args.Length == 0 || !float.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float m) || m < 0.01f || m > 50f)
-        { Say(reply, $"The step is {Metres(hand.Step)}. Say /edit step METRES, from 0.01 to 50."); return; }
+        if (args.Length == 0 || !float.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float typed))
+        { Say(reply, $"The step is {Metres(hand.Step, s.Units)}. Say /edit step {DistanceWord(s.Units)}, from {Metres(0.01f, s.Units)} to {Metres(50f, s.Units)}."); return; }
+        float m = TypedMetres(typed, s.Units);
+        if (m < 0.01f || m > 50f)
+        { Say(reply, $"The step is {Metres(hand.Step, s.Units)}. Say /edit step {DistanceWord(s.Units)}, from {Metres(0.01f, s.Units)} to {Metres(50f, s.Units)}."); return; }
         hand.Step = m;
-        Say(reply, $"Step {Metres(m)}.");
+        Say(reply, $"Step {Metres(m, s.Units)}.");
         Refresh(s, reply);
     }
 
@@ -572,6 +613,18 @@ public sealed partial class WorldEditor
             if (other == actor || other.Username.Equals(actor.Username, StringComparison.OrdinalIgnoreCase)) continue;
             if (!MayEdit(_maps, other)) continue;
             _server.SendToSession(other, new TextEvent { Text = text });
+        }
+    }
+
+    /// <summary>Tells the other editors on the map a sentence built for each one, when its words need their
+    /// own units. Players who cannot edit are not told.</summary>
+    private void NotifyEach(UserSession actor, Func<UserSession, string> text)
+    {
+        foreach (var other in _sessions.GetSessionsInMap(actor.CurrentMapId).ToList())
+        {
+            if (other == actor || other.Username.Equals(actor.Username, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!MayEdit(_maps, other)) continue;
+            _server.SendToSession(other, new TextEvent { Text = text(other) });
         }
     }
 

@@ -244,18 +244,18 @@ public sealed partial class WorldEditor
         string? before = ModelKinds.GetValue(root, field.Path, node);
         if (before == null && field.Type is FieldType.Number or FieldType.Integer && step != 0) { Say(reply, $"{Capital(spoken)} has no {label}: that part is not in it."); return; }
         string want = typed ?? field.Stepped(before ?? "", step) ?? before ?? "";
-        if (!field.TryParse(want, out string value, out string error)) { Say(reply, error); return; }
-        if (before != null && SameValue(before, value)) { Say(reply, $"{Capital(label)} is already {field.Say(value)}{(step != 0 ? ", the end of its range" : "")}."); return; }
+        if (!field.TryParse(want, out string value, out string error, Us(s))) { Say(reply, error); return; }
+        if (before != null && SameValue(before, value)) { Say(reply, $"{Capital(label)} is already {field.Say(value, Us(s))}{(step != 0 ? ", the end of its range" : "")}."); return; }
         if (!ModelKinds.TrySet(root, field.Path, value, field, node, out error)) { Say(reply, error); return; }
 
         int beforeVersion = Models.CurrentVersion(kind.Kind, id);
         ModelUpdate update;
-        try { update = Models.Commit(kind.Kind, id, root.ToJsonString(), s.Username, $"{field.Path} {(before == null ? "none" : field.Say(before))} to {field.Say(value)}"); }
+        try { update = Models.Commit(kind.Kind, id, root.ToJsonString(), s.Username, $"{field.Path} {(before == null ? "none" : field.Say(before, Us(s)))} to {field.Say(value, Us(s))}"); }
         catch (Exception ex) { Say(reply, $"Not changed: {Reason(ex)}"); return; }
         Publish(update);
         Push(s, new ModelOp(s.CurrentMapId, kind.Kind, id, label, beforeVersion, update.Version));
         string pinned = PinOf(s.CurrentMapId, kind.Kind, id) is int p ? $" This map pins version {p}, so it is not heard here." : "";
-        Say(reply, $"{Capital(label)} of {spoken}, {field.Say(value)}. Version {update.Version}, on every map.{pinned}");
+        Say(reply, $"{Capital(label)} of {spoken}, {field.Say(value, Us(s))}. Version {update.Version}, on every map.{pinned}");
         Notify(s, $"{s.Username} changed the {label} of {spoken}.");
         Refresh(s, reply);
     }
@@ -307,16 +307,16 @@ public sealed partial class WorldEditor
         int count;
         if (node.IsValueList)
         {
-            if (values.Length == 0) { Say(reply, $"Say /edit model add {kind.Kind} {id} {path} and one or more values: {node.Field!.RangeText}."); return; }
+            if (values.Length == 0) { Say(reply, $"Say /edit model add {kind.Kind} {id} {path} and one or more values: {node.Field!.RangeTextIn(Us(s))}."); return; }
             var item = node.Field! with { Label = label };
             var stored = new List<string>();
             foreach (var typed in values)
             {
-                if (!item.TryParse(typed, out string value, out string error)) { Say(reply, error); return; }
+                if (!item.TryParse(typed, out string value, out string error, Us(s))) { Say(reply, error); return; }
                 stored.Add(value);
             }
             if (!ModelKinds.TryAppend(root, path, stored, item, node, out count, out string why)) { Say(reply, why); return; }
-            what = string.Join(", ", stored.Select(item.Say));
+            what = string.Join(", ", stored.Select(v => item.Say(v, Us(s))));
         }
         else
         {

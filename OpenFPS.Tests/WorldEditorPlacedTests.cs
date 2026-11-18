@@ -158,6 +158,18 @@ public class WorldEditorPlacedTests : IDisposable
     // ── The list of what was placed ─────────────────────────────────────────────────────────────
 
     [Fact]
+    public void InUsWithinTwentyMeansTwentyFeetAndInMetricTwentyMetres()
+    {
+        var (usWords, usWithin) = WorldEditor.PlacedFilterOf("within 20", UnitSystem.US);
+        Assert.Empty(usWords);
+        Assert.Equal(6.096f, usWithin!.Value, 3);
+        Assert.Equal(6.096f, WorldEditor.PlacedFilterOf("within 20 ft", UnitSystem.US).Within!.Value, 3);
+        Assert.Equal(6.096f, WorldEditor.PlacedFilterOf("within 20 feet", UnitSystem.US).Within!.Value, 3);
+        Assert.Equal(20f, WorldEditor.PlacedFilterOf("within 20 metres", UnitSystem.Metric).Within!.Value, 3);
+        Assert.Equal(20f, WorldEditor.PlacedFilterOf("20 m", UnitSystem.Metric).Within!.Value, 3);
+    }
+
+    [Fact]
     public void ThePlacedListSaysWhereWhoAndWhenAndFilters()
     {
         var rig = Mine();

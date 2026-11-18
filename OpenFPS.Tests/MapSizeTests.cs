@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server.Core;
@@ -35,6 +36,26 @@ public class MapSizeTests : IDisposable
                    + "/setmapsize EAST NORTH HEIGHT changes it.", rig.Run("setmapsize"));
         // Anybody may ask.
         Assert.StartsWith("mine is 100 metres east", rig.RunAs(rig.Other, "setmapsize"));
+    }
+
+    [Fact]
+    public void InUsTheSizeIsSaidAndTypedInFeetAndKeptInMetres()
+    {
+        var rig = new WorldEditorTests.Rig(_dir, UserRole.Player);
+        rig.Tester.Units = UnitSystem.US;
+
+        Assert.Equal("mine is 328 feet east, 328 feet north and 131 feet high, from its south-west corner at -50.0, -50.0, 0.0. "
+                   + "/setmapsize EAST NORTH HEIGHT changes it.", rig.Run("setmapsize"));
+        var item = rig.Menu("menu", "map")!.Items.Single(i => i.Command == "/setmapsize ");
+        Assert.Equal("feet", item.Unit);
+        Assert.Equal("328.08 328.08 131.23", item.Value);
+
+        string said = rig.Run("setmapsize", "656.168", "984.252", "196.85");
+        Assert.StartsWith("mine is 0.1 miles east, 0.2 miles north and 197 feet high", said);
+        Assert.Equal(150f, Data(rig).MaxBound.X, 0);
+        Assert.Equal(250f, Data(rig).MaxBound.Z, 0);
+        Assert.Equal(60f, Data(rig).MaxBound.Y, 0);
+        Assert.Equal("200 300 60", MapSettings.FormatSize(Data(rig).MaxBound.X + 50f, Data(rig).MaxBound.Z + 50f, Data(rig).MaxBound.Y));
     }
 
     [Fact]
