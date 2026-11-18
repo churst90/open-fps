@@ -307,6 +307,15 @@ public class DoorTests : IDisposable
     }
 
     [Fact]
+    public void InMetricAnEmptyDoorListKeepsItsWords()
+    {
+        var f = new Fixture(_dir);
+        var session = f.Player(new Vector3(0, 0, 0));
+        f.Command(session, "doors");
+        Assert.Equal("No doors within twenty metres.", f.LastReply);
+    }
+
+    [Fact]
     public void InUsARefusalAndTheDoorListSpeakFeet()
     {
         var f = new Fixture(_dir);

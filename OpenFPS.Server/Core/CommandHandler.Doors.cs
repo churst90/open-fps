@@ -248,7 +248,11 @@ public partial class CommandHandler
                        offset.LengthSquared() > 0.01f ? GetRelativeDirection(rotation, Vector3.Normalize(offset)) : "right here"));
         });
 
-        if (found.Count == 0) { Say(reply, $"No doors within {UnitWords.Distance(20f, session.Units, 0)}."); return; }
+        if (found.Count == 0)
+        {
+            Say(reply, session.Units == UnitSystem.US ? $"No doors within {UnitWords.Distance(20f, session.Units, 0)}." : "No doors within twenty metres.");
+            return;
+        }
         foreach (var d in found.OrderBy(x => x.Distance))
             Say(reply, $"  {d.Name}: {(d.Openness >= 1f ? "open" : d.Openness <= 0f ? "shut" : $"{d.Openness * 100f:F0} per cent open")}, "
                      + $"{d.Direction}, {UnitWords.Distance(d.Distance, session.Units, 1)}.");
