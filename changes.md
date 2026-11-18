@@ -67,6 +67,21 @@
   d163818bf3ff; every stored stream and spoken-line replay is unchanged. Tests: UnitWords 43, UnitsSetting 4,
   WeatherWind 44, CompassWords and the client aids' classes beside them.
 
+- The player's units, stage 2 (Cody, 2026-11-18: "the editor should follow the player's units"). Every other
+  sentence the server says to a player is now in that session's units: doors, people, scan, seats, occupancy and
+  hands; combat's hit words, the spotter's inches and feet under a metre, and the admin gun's inspection;
+  spawning's fires, lightning, walkers and trains; `/map new`'s flat ground; a composite's room; `/at`'s typed
+  distance; `/detail`'s two radii and its answer; and the world's distance from a place. The world editor follows
+  too: a field whose unit is "m" or "m/s" is said, ranged, stepped and typed in metres or feet, metres a second or
+  miles an hour, and what is stored is always SI; every other unit (dB, Hz, kg, mm, s and the rest) stays as
+  declared. Map sizes, the within filters, typed moves and nudges, "resized" words, the build and place forms
+  and the editor's own distances use the setting. Map coordinates (C, `/tp`, `/edit move to`, "from (x, y, z)"
+  and the position box) stay metres in both systems, and `/edit move to` is unchanged. Metric keeps its words:
+  `UnitWords.Distance` gained the sentence's own number of decimals and `ShortDistance` the spotter's centimetres
+  and US inches. Precipitation (millimetres an hour and drop sizes) is left as it is, waiting on Cody. Nothing
+  under the hood moves: maps, wire, stored streams and logs stay SI, the wire hash stays 76462a50fa10 and the
+  door fingerprint d163818bf3ff.
+
 ## 2026-11-17
 
 - The drop's resonance is its resonance, not a bell's chord (docs/PHYSICS_BOUNDARY.md 18.13; Cody heard round 1 on

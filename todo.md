@@ -10,9 +10,12 @@ changes.md and Cody's approvals of 2026-10-16 and 17; what was done went to docs
 
 Asked of Cody 2026-11-17 (docs/REAL_WEATHER.md, "Decided (Cody, 2026-11-17)"): the player's units (US or
 Metric, US by default, for what is heard and read only; the engine stays SI) were built in stage 1 on
-2026-11-18: the setting, `/units`, `/weather`, and the client's own spoken distances and speeds. Stage 2, the
-server's other sentences (doors, people, combat, travel), is next. A made-up map's weather as static or
-changing, the creator's setting, sunny, calm and 75 °F unless set, is still to build.
+2026-11-18: the setting, `/units`, `/weather`, and the client's own spoken distances and speeds. Stage 2 was
+built the same day: the server's other sentences (doors, people, scan, seats, combat, spawning, `/map new`,
+`/at`, `/detail`, the world's distances) and the world editor follow the player's units, on Cody's word of
+2026-11-18 that the editor should too. Map coordinates stay metres; precipitation (millimetres an hour and drop
+sizes) waits on Cody. A made-up map's weather as static or changing, the creator's setting, sunny, calm and
+75 °F unless set, is still to build.
 
 The order as of 2026-10-17. Cody's list of 2026-10-08 and where each of its twelve items stands is in
 [docs/CODY_ASKS_2026-10-08.md](docs/CODY_ASKS_2026-10-08.md).
