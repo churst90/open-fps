@@ -1,4 +1,5 @@
 using System.Text.Json;
+using OpenFPS.Common;
 
 namespace OpenFPS.Client.Core;
 
@@ -73,6 +74,9 @@ public sealed class ClientSettings
     /// <summary>Aim assistance for shots from the hip (/aimassist in game). The server does the assisting;
     /// the client tells it this each time it enters the world.</summary>
     public bool AimAssist { get; set; } = true;
+    /// <summary>The player's units, "US" or "Metric" (/units in game), US by default (Cody, 2026-11-17).
+    /// What is said and read only: the engine, the wire and the maps stay SI.</summary>
+    public string Units { get; set; } = "US";
     /// <summary>What comma and period step through: "Doors", "Items", "Places"... (Shift with either
     /// changes it, or /track). See <see cref="MapTracker"/>.</summary>
     public string TrackCategory { get; set; } = nameof(Core.TrackCategory.Doors);
@@ -97,6 +101,7 @@ public sealed class ClientSettings
         EditorKeys.Enabled = EditorDirectKeys;
         NavigationAids.WallBumps = WallBumps;
         NavigationAids.AimAssist = AimAssist;
+        NavigationAids.Units = UnitWords.Parse(Units);
         NavigationAids.Track = MapTracker.Parse(TrackCategory) ?? Core.TrackCategory.Doors;
         DrivingCues.Enabled = DriveCues;
         DrivingCues.Guide = DriveGuide;
@@ -176,6 +181,7 @@ public sealed class ClientSettings
         EditorDirectKeys = EditorKeys.Enabled;
         WallBumps = NavigationAids.WallBumps;
         AimAssist = NavigationAids.AimAssist;
+        Units = NavigationAids.Units == UnitSystem.US ? "US" : "Metric";
         TrackCategory = NavigationAids.Track.ToString();
         DriveCues = DrivingCues.Enabled;
         DriveGuide = DrivingCues.Guide;
@@ -204,6 +210,10 @@ public static class NavigationAids
     public static bool WallBumps { get; set; } = true;
     /// <summary>Aim assistance for shots from the hip, which the server applies: see /aimassist.</summary>
     public static bool AimAssist { get; set; } = true;
+    /// <summary>The player's units for what is said and read. Metric in code, unlike the settings file's US:
+    /// a client's ApplyNavigationAids puts the file's choice into play, while tests and the stored
+    /// spoken-line replays, which never load a settings file, keep the words they were recorded with.</summary>
+    public static UnitSystem Units { get; set; } = UnitSystem.Metric;
     /// <summary>The kind of thing comma and period step through.</summary>
     public static TrackCategory Track { get; set; } = TrackCategory.Doors;
 }

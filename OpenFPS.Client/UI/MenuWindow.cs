@@ -1,5 +1,6 @@
 using OpenFPS.Client.Core;
 using OpenFPS.Client.Services;
+using OpenFPS.Common;
 
 namespace OpenFPS.Client.UI;
 
@@ -329,6 +330,9 @@ public sealed class MenuWindow : Form
 
         var output = Choice(layout, "Output device", outputs, _settings.OutputDevice);
         var input = Choice(layout, "Input device, for voice chat", inputs, _settings.InputDevice);
+        // The player's units, said and read only: /units in game (Cody, 2026-11-17).
+        var units = Choice(layout, "Units", new List<string> { "US", "Metric" },
+                           NavigationAids.Units == UnitSystem.US ? "US" : "Metric");
         var uiSounds = Check(layout, "Interface sounds", _settings.UiSounds);
         // Apart from the interface sounds: somebody arriving or leaving is not a menu tick, and a busy
         // server can want one off and the other on. The notices are spoken either way.
@@ -363,6 +367,7 @@ public sealed class MenuWindow : Form
         {
             _settings.OutputDevice = output.SelectedIndex <= 0 ? "" : outputs[output.SelectedIndex];
             _settings.InputDevice = input.SelectedIndex <= 0 ? "" : inputs[input.SelectedIndex];
+            NavigationAids.Units = units.SelectedIndex == 1 ? UnitSystem.Metric : UnitSystem.US;
             _settings.UiSounds = uiSounds.Checked;
             _settings.PresenceSounds = presenceSounds.Checked;
             _settings.UiVolume = (float)volume.Value / 100f;

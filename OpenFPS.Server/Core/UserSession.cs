@@ -1,4 +1,5 @@
 using Arch.Core;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using System.Numerics;
@@ -67,6 +68,11 @@ public class UserSession
     /// <summary>Aim assistance for a shot from the hip (CombatService.Assist): on unless the player turns
     /// it off. The client sends its saved choice when it enters the world, and /aimassist changes it.</summary>
     public bool AimAssist { get; set; } = true;
+
+    /// <summary>The units this session's own sentences use (/units). Metric in code, unlike the client's
+    /// settings file default: the client always says its choice when it enters the world, and a text
+    /// player who says nothing keeps the words the server has always used.</summary>
+    public UnitSystem Units { get; set; } = UnitSystem.Metric;
 
     /// <summary>Where the connection came from, as the transport reported it at login.</summary>
     public string RemoteAddress { get; set; } = "";

@@ -1,5 +1,6 @@
 using Gtk;
 using OpenFPS.Client.Core;
+using OpenFPS.Common;
 
 
 
@@ -278,6 +279,9 @@ internal static partial class GtkClientProgram
 
         var output = Choice(box, "Output device", outputs, _settings.OutputDevice);
         var input = Choice(box, "Input device, for voice chat", inputs, _settings.InputDevice);
+        // The player's units, said and read only: /units in game (Cody, 2026-11-17).
+        var units = Choice(box, "Units", new List<string> { "US", "Metric" },
+                           NavigationAids.Units == UnitSystem.US ? "US" : "Metric");
 
         var uiSounds = CheckButton.NewWithLabel("Interface sounds");
         uiSounds.SetActive(_settings.UiSounds);
@@ -341,6 +345,7 @@ internal static partial class GtkClientProgram
         {
             _settings.OutputDevice = output.GetSelected() == 0 ? "" : outputs[(int)output.GetSelected()];
             _settings.InputDevice = input.GetSelected() == 0 ? "" : inputs[(int)input.GetSelected()];
+            NavigationAids.Units = units.GetSelected() == 1 ? UnitSystem.Metric : UnitSystem.US;
             _settings.UiSounds = uiSounds.GetActive();
             _settings.PresenceSounds = presenceSounds.GetActive();
             _settings.UiVolume = (float)(volume.GetValue() / 100.0);
@@ -350,6 +355,7 @@ internal static partial class GtkClientProgram
             foreach (var (name, check) in driveChecks) DrivingCues.Set(name, check.GetActive());
             _settings.Save();
             _session.SendAimAssist();
+            _session.SendUnits();
             _session.Audio.SetOutputDevice(_settings.OutputDevice);
             ApplyAudioSettings();
             Cue(UiCue.MenuSelect);
