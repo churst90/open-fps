@@ -60,15 +60,15 @@ public static class CompositeAcoustics
             string shape = units == UnitSystem.US
                 ? $"{UnitWords.Distance(Size.X, units)} by {UnitWords.Distance(Size.Z, units)} and {UnitWords.Distance(Size.Y, units)} high"
                 : $"{Size.X:F1} by {Size.Z:F1} metres and {Size.Y:F1} high";
-            static string SaidSize(float metres, UnitSystem units)
-                => units == UnitSystem.US ? UnitWords.Distance(metres, units) : $"{metres:F1} metres";
+            static string SaidSize(float metres, UnitSystem units, string metric = "F1")
+                => units == UnitSystem.US ? UnitWords.Distance(metres, units) : $"{metres.ToString(metric)} metres";
             if (IsRoom)
                 return $"It encloses a room {shape}, with {Walls} of its six faces walled "
                      + $"({string.Join(", ", Open())} open). The floor is {Materials[0]}.";
 
             if (!BigEnough)
                 return $"It is {shape} — only {SaidSize(SmallestDimension, units)} through at its narrowest, "
-                     + $"so there is no inside to it. A room needs {SaidSize(MinimumRoomDimension, units)} in every direction.";
+                     + $"so there is no inside to it. A room needs {SaidSize(MinimumRoomDimension, units, "F0")} in every direction.";
             if (!Hollow)
                 return $"It is {shape} but {SolidFraction * 100f:F0} per cent solid, so there is nowhere in it "
                      + "to stand. Spread the parts out or hollow it.";

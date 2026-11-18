@@ -80,51 +80,23 @@ public static class FieldUnits
     /// speed in miles an hour; what is stored is always metres and metres a second.</summary>
     public static bool TryParse(this FieldDescriptor field, string typed, out string value, out string error, bool us)
     {
+        // Every field Metric reads, and every other unit, is the schema's own reading, word for word.
+        if (!us || !(IsLength(field) || IsSpeed(field)) || field.ReadOnly
+            || field.Type is not (FieldType.Number or FieldType.Integer))
+            return field.TryParse(typed, out value, out error);
         value = "";
         error = "";
-        string text = (typed ?? "").Trim();
         string cap = field.Label.Length == 0 ? field.Label : char.ToUpperInvariant(field.Label[0]) + field.Label[1..];
         string range = field.RangeTextIn(us);
-        if (field.ReadOnly) { error = $"{cap} cannot be changed here."; return false; }
-        switch (field.Type)
-        {
-            case FieldType.Number:
-            case FieldType.Integer:
-            {
-                if (!double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) || !double.IsFinite(d))
-                { error = $"{cap} needs a number{(range.Length > 0 ? ", " + range : "")}."; return false; }
-                double stored = StoredNumber(field, d, us);
-                if (field.Type == FieldType.Integer && Math.Abs(d - Math.Round(d)) > 1e-9)
-                { error = $"{cap} needs a whole number{(range.Length > 0 ? ", " + range : "")}."; return false; }
-                if (stored < field.Min - 1e-9 || stored > field.Max + 1e-9)
-                { error = $"{cap} must be {range}; {FieldDescriptor.Format(d)} is outside it."; return false; }
-                value = field.Type == FieldType.Integer ? ((long)Math.Round(stored)).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                                                       : stored.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
-                return true;
-            }
-            case FieldType.Bool:
-                switch (text.ToLowerInvariant())
-                {
-                    case "on": case "yes": case "true": case "1": value = "true"; return true;
-                    case "off": case "no": case "false": case "0": value = "false"; return true;
-                }
-                error = $"{cap} is on or off.";
-                return false;
-            case FieldType.Choice:
-            {
-                var exact = field.Choices.FirstOrDefault(c => c.Equals(text, StringComparison.OrdinalIgnoreCase));
-                if (exact != null) { value = exact; return true; }
-                var starts = field.Choices.Where(c => c.StartsWith(text, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (text.Length > 0 && starts.Count == 1) { value = starts[0]; return true; }
-                error = $"{cap} is one of: {string.Join(", ", field.Choices)}.";
-                return false;
-            }
-            default:
-                if (text.Length == 0) { error = $"{cap} needs some words."; return false; }
-                if (text.Length > FieldDescriptor.MaxTextLength) { error = $"{cap} is at most {FieldDescriptor.MaxTextLength} letters."; return false; }
-                if (text.Any(char.IsControl)) { error = $"{cap} cannot hold control characters."; return false; }
-                value = text;
-                return true;
-        }
+        if (!double.TryParse((typed ?? "").Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) || !double.IsFinite(d))
+        { error = $"{cap} needs a number{(range.Length > 0 ? ", " + range : "")}."; return false; }
+        if (field.Type == FieldType.Integer && Math.Abs(d - Math.Round(d)) > 1e-9)
+        { error = $"{cap} needs a whole number{(range.Length > 0 ? ", " + range : "")}."; return false; }
+        double stored = StoredNumber(field, d, us);
+        if (stored < field.Min - 1e-9 || stored > field.Max + 1e-9)
+        { error = $"{cap} must be {range}; {FieldDescriptor.Format(d)} is outside it."; return false; }
+        value = field.Type == FieldType.Integer ? ((long)Math.Round(stored)).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                                               : stored.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        return true;
     }
 }
