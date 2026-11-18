@@ -1,5 +1,6 @@
 using System.Numerics;
 using Arch.Core;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server;
@@ -113,6 +114,16 @@ public class SocialTravelTests : IDisposable
         Assert.Equal("bob is on the map speedway.", Run(alice, "where", "bob"));
         Assert.Equal("carol is not online.", Run(alice, "where", "carol"));
         Assert.Equal("There is no player called zed.", Run(alice, "where", "zed"));
+    }
+
+    [Fact]
+    public void InUsWhereSaysFeet()
+    {
+        var alice = Player("alice", 1, new Vector3(0, 2, 0), role: UserRole.Moderator);
+        var bob = Player("bob", 2, new Vector3(0, 2, 10));
+        alice.Units = UnitSystem.US;
+
+        Assert.StartsWith("bob is 33 feet away, in front", Run(alice, "where", "bob"));
     }
 
     [Fact]

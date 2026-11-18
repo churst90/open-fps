@@ -3,6 +3,7 @@ using Arch.Core;
 using OpenFPS.Sound;
 using OpenFPS.Sound.Core.Nature;
 using OpenFPS.Models;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server;
@@ -442,6 +443,10 @@ public class FireTests : IDisposable
         Assert.Contains("is out", Run("fire", "out"));
         Assert.Equal(before, Fires().Count);
         Assert.Contains("no fire lit", Run("fire", "out"));
+
+        me.Units = UnitSystem.US;
+        string us = Run("fire", "bonfire");
+        Assert.Contains("feet ahead of you", us);
     }
 
     /// <summary>The server's fire: an emitter for what is burning, its water sent as Quench, and out when

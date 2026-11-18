@@ -1,6 +1,7 @@
 using System.Numerics;
 using OpenFPS.Geometry;
 using OpenFPS.Common.Networking;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Server.Repositories;
 using Arch.Core;
@@ -125,25 +126,28 @@ public partial class CommandHandler
         if (args.Length >= 2 && BuildSession.TryDirection(args[0], out var direction))
         {
             if (!float.TryParse(args[1], out float distance)) { Say(reply, $"'{args[1]}' is not a distance."); return; }
-            build.Cursor += direction * distance;
+            build.Cursor += direction * UnitWords.DistanceToMetres(distance, session.Units);
             build.LastStep = direction;
         }
         else if (args.Length >= 3)
         {
             if (!float.TryParse(args[0], out float right) || !float.TryParse(args[1], out float up) || !float.TryParse(args[2], out float forward))
-            { Say(reply, "Usage: /at right up forward, or /at <direction> <metres>"); return; }
+            { Say(reply, $"Usage: /at right up forward, or /at <direction> <{DistanceWord(session.Units)}>"); return; }
             var moved = new Vector3(right, up, forward) - build.Cursor;
             if (moved.LengthSquared() > 0.0001f) build.LastStep = Vector3.Normalize(moved);
             build.Cursor = new Vector3(right, up, forward);
         }
         else if (args.Length != 0)
         {
-            Say(reply, "Usage: /at right up forward, or /at <direction> <metres>, or /at on its own to read it out.");
+            Say(reply, $"Usage: /at right up forward, or /at <direction> <{DistanceWord(session.Units)}>, or /at on its own to read it out.");
             return;
         }
 
         Say(reply, $"Cursor {build.Describe()}. {WhatIsAt(world, grid, build.WorldCursor)}");
     }
+
+    /// <summary>"metres" or "feet": the words a distance typed to /at is in.</summary>
+    private static string DistanceWord(UnitSystem units) => units == UnitSystem.US ? "feet" : "metres";
 
     /// <summary>What is already where the cursor is: how a builder finds the wall placed a minute ago.</summary>
     private static string WhatIsAt(World world, SpatialGrid<Entity> grid, Vector3 at)
@@ -225,7 +229,9 @@ public partial class CommandHandler
         string what = svc.Prefabs.Prefabs[prefabId.ToLowerInvariant()].Name;
         Say(reply, placed == 1
             ? $"{what} placed {build.Describe()}.{(blocked > 0 ? " Something was already there." : "")}"
-            : $"{placed} x {what} placed in a line, {spacing:0.##} m apart. Cursor now {build.Describe()}."
+                        : session.Units == UnitSystem.US
+                ? $"{placed} x {what} placed in a line, {UnitWords.Distance(spacing, session.Units)} apart. Cursor now {build.Describe()}."
+                : $"{placed} x {what} placed in a line, {spacing:0.##} m apart. Cursor now {build.Describe()}."
               + (blocked > 0 ? $" {blocked} skipped, something was already there." : ""));
     }
 
@@ -303,7 +309,7 @@ public partial class CommandHandler
         if (parts.Count == 0) { Say(reply, $"Nothing within {radius:F0} m that could be built with."); return; }
 
         var survey = CompositeAcoustics.SurveyLoose(world, parts);
-        Say(reply, $"{parts.Count} part(s) within {radius:F0} m. {survey.Explain()}");
+        Say(reply, $"{parts.Count} part(s) within {UnitWords.Distance(radius, session.Units, 0)}. {survey.Explain(session.Units)}");
     }
 
     /// <summary>/prefabs: what there is to put down.</summary>

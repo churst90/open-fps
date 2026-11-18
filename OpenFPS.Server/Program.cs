@@ -1521,7 +1521,7 @@ public class GameServer
             session.Tiles.Stale = true;
         }
         var now = session.Tiles.Radii;
-        string what = $"World detail: everything to {now.FullMetres:F0} metres, buildings and roads to {now.FarMetres:F0} metres.";
+        string what = $"World detail: everything to {UnitWords.Distance(now.FullMetres, session.Units, 0)}, buildings and roads to {UnitWords.Distance(now.FarMetres, session.Units, 0)}.";
         return _maps.TryGetTiles(session.CurrentMapId, out _) ? what : what + " This map is sent whole, so it applies on maps that stream.";
     }
 

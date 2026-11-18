@@ -231,6 +231,14 @@ public class RolesScopeTests : IDisposable
     // ── Maps ────────────────────────────────────────────────────────────────────────────────────
 
     [Fact]
+    public void InUsANewMapIsSaidInFeetSquare()
+    {
+        var rig = new Rig(_dir, UserRole.Player);
+        rig.Tester.Units = UnitSystem.US;
+        Assert.Contains("328 feet square", rig.Run("map", "new", "yard"));
+    }
+
+    [Fact]
     public void AMapOfYourOwnIsPrivateKeptAndOpenedByInvitation()
     {
         var rig = new Rig(_dir, UserRole.Player);

@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Common;
 using OpenFPS.Common.Networking;
 using OpenFPS.Common.Components;
 using Arch.Core;
@@ -222,7 +223,7 @@ public partial class CommandHandler
             var flat = new Vector3(offset.X, 0, offset.Z);
             float distance = flat.Length();
             where = distance < 1.5f ? "right beside you"
-                  : $"{MathF.Round(distance):0} metres away, {GetRelativeDirection(me.Rotation, Vector3.Normalize(flat))}";
+                  : $"{UnitWords.Distance(distance, session.Units, 0)} away, {GetRelativeDirection(me.Rotation, Vector3.Normalize(flat))}";
         }
         if (PlaceAt(world, them) is { Length: > 0 } place) where += (where.Length > 0 ? ", at " : "at ") + place;
         // x east, y north, z height: what /tp and /move take.
@@ -247,9 +248,9 @@ public partial class CommandHandler
 
         string where = distance < 1.5f
             ? "right beside you"
-            : $"{MathF.Round(distance):0} metres away, {GetRelativeDirection(me.Rotation, Vector3.Normalize(flat))}";
+            : $"{UnitWords.Distance(distance, asker.Units, 0)} away, {GetRelativeDirection(me.Rotation, Vector3.Normalize(flat))}";
         if (MathF.Abs(offset.Y) > 2.5f)
-            where += $", {MathF.Abs(offset.Y):0} metres {(offset.Y > 0 ? "above" : "below")} you";
+            where += $", {UnitWords.Distance(MathF.Abs(offset.Y), asker.Units, 0)} {(offset.Y > 0 ? "above" : "below")} you";
         if (PlaceAt(world, them) is { Length: > 0 } place) where += $", at {place}";
         return where;
     }

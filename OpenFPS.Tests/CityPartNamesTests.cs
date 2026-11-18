@@ -137,6 +137,15 @@ public class CityPartNamesTests : IClassFixture<CityPartNamesTests.City>
         Assert.Contains(said, s => s.StartsWith("Marlow Tower ") && s.Contains("wall"));
     }
 
+    [Fact]
+    public void AScanInUsSaysFeet()
+    {
+        var rig = new Rig(MarlowStairs2);
+        rig.Me.Units = UnitSystem.US;
+        string reply = rig.Run("scan");
+        Assert.Matches(@"\d+ feet", reply);
+    }
+
     /// <summary>The names a scan says from a spot, in the order it says them.</summary>
     private List<string> Scan(Vector3 feet)
     {
@@ -153,6 +162,8 @@ public class CityPartNamesTests : IClassFixture<CityPartNamesTests.City>
         private readonly CommandHandler _commands;
         private readonly GameServer _server;
         private readonly UserSession _me;
+
+        public UserSession Me => _me;
 
         public Rig(Vector3 feet)
         {

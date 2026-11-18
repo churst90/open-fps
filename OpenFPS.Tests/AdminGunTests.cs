@@ -438,6 +438,16 @@ public class AdminGunTests : IDisposable
         return (session, sent);
     }
 
+    [Fact]
+    public void InUsTheAdminGunInspectsInFeet()
+    {
+        var world = Arch.Core.World.Create();
+        var e = world.Create(new OpenFPS.Common.Components.Transform { Position = System.Numerics.Vector3.Zero });
+        string said = CombatService.InspectWords(world, new Dictionary<int, Arch.Core.Entity>(), e, 100f, UnitSystem.US);
+        Assert.Contains("328 feet.", said);
+        Arch.Core.World.Destroy(world);
+    }
+
     private sealed class QuietSpeech : ISpeechOutput
     {
         public string BackendName => "test";

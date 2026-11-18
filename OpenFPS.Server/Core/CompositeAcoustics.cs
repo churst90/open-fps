@@ -1,6 +1,7 @@
 using System.Numerics;
 using Arch.Core;
 using OpenFPS.Materials;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Acoustics;
 
@@ -51,19 +52,23 @@ public static class CompositeAcoustics
         public bool Covered => Walls >= MinimumCoveredFaces;
         public bool IsRoom => PartCount > 0 && BigEnough && Hollow && Covered;
 
-        /// <summary>One or two sentences a person can act on.</summary>
-        public string Explain()
+        /// <summary>One or two sentences a person can act on, in their units for the sizes.</summary>
+        public string Explain(UnitSystem units = UnitSystem.Metric)
         {
             if (PartCount == 0) return "There is nothing here to enclose anything.";
 
-            string shape = $"{Size.X:F1} by {Size.Z:F1} metres and {Size.Y:F1} high";
+            string shape = units == UnitSystem.US
+                ? $"{UnitWords.Distance(Size.X, units)} by {UnitWords.Distance(Size.Z, units)} and {UnitWords.Distance(Size.Y, units)} high"
+                : $"{Size.X:F1} by {Size.Z:F1} metres and {Size.Y:F1} high";
+            static string SaidSize(float metres, UnitSystem units)
+                => units == UnitSystem.US ? UnitWords.Distance(metres, units) : $"{metres:F1} metres";
             if (IsRoom)
                 return $"It encloses a room {shape}, with {Walls} of its six faces walled "
                      + $"({string.Join(", ", Open())} open). The floor is {Materials[0]}.";
 
             if (!BigEnough)
-                return $"It is {shape} — only {SmallestDimension:F1} metres through at its narrowest, "
-                     + $"so there is no inside to it. A room needs {MinimumRoomDimension:F0} metres in every direction.";
+                return $"It is {shape} — only {SaidSize(SmallestDimension, units)} through at its narrowest, "
+                     + $"so there is no inside to it. A room needs {SaidSize(MinimumRoomDimension, units)} in every direction.";
             if (!Hollow)
                 return $"It is {shape} but {SolidFraction * 100f:F0} per cent solid, so there is nowhere in it "
                      + "to stand. Spread the parts out or hollow it.";

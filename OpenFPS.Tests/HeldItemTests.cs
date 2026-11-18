@@ -59,6 +59,19 @@ public class HeldItemTests : IDisposable
     }
 
     [Fact]
+    public void InUsAnOutOfReachPickupSaysFeet()
+    {
+        var f = new Fixture(_dir);
+        var player = f.Player("cody", new Vector3(20, 0, 20));
+        player.Units = UnitSystem.US;
+        f.Item("Iron Sword", new Vector3(28, 0, 20));
+
+        Assert.False(f.Hands.Take(player, "", out string message));
+        Assert.Contains("26 feet away", message);
+        Assert.Contains("Get closer", message);
+    }
+
+    [Fact]
     public void YouCanSayWhichOne()
     {
         var f = new Fixture(_dir);

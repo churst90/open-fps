@@ -158,7 +158,7 @@ public sealed class WorldMaps
 
     /// <summary>Where a point of a frame is, said for a player: how far and which way from the place the
     /// frame was made round ("1.2 kilometres north-east of Magnolia, Texas").</summary>
-    public string Describe(Frame frame, Vector3 at)
+    public string Describe(Frame frame, Vector3 at, OpenFPS.Common.UnitSystem units = OpenFPS.Common.UnitSystem.Metric)
     {
         if (frame.Place.Lat == 0 && frame.Place.Lon == 0) return "the world";
         var (_, _, e, n) = Utm.FromLatLon(frame.Place.Lat, frame.Place.Lon);
@@ -168,7 +168,7 @@ public sealed class WorldMaps
         if (d < 30f) return $"the world, at {frame.Place.Name}";
         float bearing = (MathF.Atan2(dx, dz) * 180f / MathF.PI + 360f) % 360f;
         string way = CompassWords.Of(bearing, 8);
-        string far = d < 1000f ? $"{d:F0} metres" : $"{d / 1000f:F1} kilometres";
+        string far = units == OpenFPS.Common.UnitSystem.US ? OpenFPS.Common.UnitWords.Distance(d, units) : d < 1000f ? $"{d:F0} metres" : $"{d / 1000f:F1} kilometres";
         return $"the world, {far} {way} of {frame.Place.Name}";
     }
 

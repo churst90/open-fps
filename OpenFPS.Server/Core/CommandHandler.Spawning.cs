@@ -98,14 +98,14 @@ public partial class CommandHandler
         if (preset is "out" or "off")
         {
             float d = fires.PutOutNearest(_maps, session.CurrentMapId, world, feet, 400f);
-            Say(reply, float.IsNaN(d) ? "There is no fire lit with /spawn fire within 400 metres." : $"The fire {d:F0} metres away is out.");
+            Say(reply, float.IsNaN(d) ? $"There is no fire lit with /spawn fire within {UnitWords.Distance(400f, session.Units, 0)}." : $"The fire {UnitWords.Distance(d, session.Units, 0)} away is out.");
             return;
         }
         if (preset is "lightning")
         {
             // Down over a point 15 m ahead: it strikes whatever its leader reaches first, and sets it going.
             string? struck = fires.Strike(_maps, session.CurrentMapId, world, feet + forward * 15f, force: true);
-            Say(reply, struck == null ? "Lightning struck the ground 15 metres ahead: nothing there to burn." : $"Lightning struck {struck}.");
+            Say(reply, struck == null ? $"Lightning struck the ground {UnitWords.Distance(15f, session.Units, 0)} ahead: nothing there to burn." : $"Lightning struck {struck}.");
             return;
         }
         if (preset is "water")
@@ -121,7 +121,7 @@ public partial class CommandHandler
         float ahead = 0.5f * spec.AreaDepth + (spec.Fuel == FireFuel.Crown ? 100f : 3f);
         var ground = feet + forward * ahead;
         fires.Light(_maps, session.CurrentMapId, world, preset, ground, yaw);
-        Say(reply, $"{spec.Name}, lit {ahead:F0} metres ahead of you. It grows over {spec.GrowthSeconds / 60f:F0} minutes, and what is near it can catch. /spawn fire out puts it out; /savemap does not keep it.");
+        Say(reply, $"{spec.Name}, lit {UnitWords.Distance(ahead, session.Units, 0)} ahead of you. It grows over {spec.GrowthSeconds / 60f:F0} minutes, and what is near it can catch. /spawn fire out puts it out; /savemap does not keep it.");
     }
 
     private static string VehiclePresetList()
@@ -153,7 +153,7 @@ public partial class CommandHandler
             }
             if (clear >= 4f) { a = start; b = start + dir * clear; length = clear; break; }
         }
-        if (length == 0f) { Say(reply, "There is no clear stretch of four metres beside you for somebody to walk."); return; }
+        if (length == 0f) { Say(reply, $"There is no clear stretch of {UnitWords.Distance(4f, session.Units, 0)} beside you for somebody to walk."); return; }
 
         string who = string.IsNullOrWhiteSpace(name) ? "someone walking" : name.Trim();
         var vd = new VehicleData { Name = who, Preset = "walker", RoadStart = a, RoadEnd = b, SpeedsKmh = new[] { 5f }, WaitSeconds = 3f };
@@ -161,7 +161,7 @@ public partial class CommandHandler
         if (e == Entity.Null) { Say(reply, "Nobody could be made to walk here."); return; }
         bool record = !_maps.IsShipped(session.CurrentMapId);
         if (record && _maps.TryGetMapData(session.CurrentMapId, out var data)) (data.Vehicles ??= new List<VehicleData>()).Add(vd);
-        Say(reply, $"{who} walks back and forth here now, over {length:F0} metres. {Lasting(record, "them")}");
+        Say(reply, $"{who} walks back and forth here now, over {UnitWords.Distance(length, session.Units, 0)}. {Lasting(record, "them")}");
     }
 
     /// <summary>/spawn train PRESET: a train on the nearest track a train already runs, at the point of
@@ -203,7 +203,7 @@ public partial class CommandHandler
         if (!_server.Rail.SpawnOne(_maps, session.CurrentMapId, td)) { Say(reply, "The train could not be put on the track."); return; }
         bool record = !_maps.IsShipped(session.CurrentMapId);
         if (record) (data.Trains ??= new List<TrainData>()).Add(td);
-        Say(reply, $"A {profile.Name} is on the {best.Id} track, {bestDistance:F0} metres from you. {Lasting(record, "it")}");
+        Say(reply, $"A {profile.Name} is on the {best.Id} track, {UnitWords.Distance(bestDistance, session.Units, 0)} from you. {Lasting(record, "it")}");
     }
 
     /// <summary>

@@ -306,6 +306,22 @@ public class DoorTests : IDisposable
         Assert.Contains("12.0 metres", f.LastReply);
     }
 
+    [Fact]
+    public void InUsARefusalAndTheDoorListSpeakFeet()
+    {
+        var f = new Fixture(_dir);
+        f.Door(new Vector3(0, 0, 12));
+        var session = f.Player(new Vector3(0, 0, 0));
+        session.Units = UnitSystem.US;
+
+        f.Command(session, "open");
+        Assert.Contains("39 feet away", f.LastReply);
+        Assert.Contains("Get closer", f.LastReply);
+
+        f.Command(session, "doors");
+        Assert.Contains("39 feet", f.LastReply);
+    }
+
     // ── Fixture ─────────────────────────────────────────────────────────────────────────────────
 
     private static readonly VectorComparer Near = new();

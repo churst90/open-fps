@@ -48,6 +48,19 @@ public class OccupancyTests : IDisposable
     }
 
     [Fact]
+    public void InUsASeatOutOfReachSaysFeet()
+    {
+        var f = new Fixture(_dir);
+        int root = f.BuildCar(new Vector3(20, 0, 20));
+        var session = f.Player("distant", new Vector3(46, 0, 46));
+        session.Units = UnitSystem.US;
+
+        Assert.False(f.Seats.Enter(session, root, null, out string message));
+        Assert.Contains("feet away", message);
+        Assert.Contains("Get closer", message);
+    }
+
+    [Fact]
     public void YouCannotGetIntoSomethingAcrossTheMap()
     {
         var f = new Fixture(_dir);
