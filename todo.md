@@ -14,6 +14,11 @@ Metric, US by default, for what is heard and read only; the engine stays SI) wer
 server's other sentences (doors, people, combat, travel), is next. A made-up map's weather as static or
 changing, the creator's setting, sunny, calm and 75 °F unless set, is still to build.
 
+Resonance's list of 2026-10-27 (its own section, below), filed 2026-11-18, waits for its place
+in the order: a sound heard through walls, a body's sounds moving with the body, speakers for music with the
+editor's sound section, the world's loudness, changing voices at a steady level, a car's front, and the first
+sound in a new world.
+
 The order as of 2026-10-17. Cody's list of 2026-10-08 and where each of its twelve items stands is in
 [docs/CODY_ASKS_2026-10-08.md](docs/CODY_ASKS_2026-10-08.md).
 
@@ -439,6 +444,78 @@ ground, a water feature's taps each at its own level, a vehicle fading at the wo
 from its preset), rain on the head, and geometry stage 5 for Sean's ground ("Next, in order", item 13). Sean's
 questions, Claude's advice, waiting on Cody: his town at 3,700 ft rather than 3,300 (yes: a lake adds space,
 not many boxes); the height said while swimming (the head's, since climbing out is judged from it).
+
+### Resonance's list of 2026-10-27: since library/v0.2.0
+
+Sean added a section, "Since library/v0.2.0", to inbox/2026-10-18-resonance-host-needs on 2026-10-27. It was not
+filed until 2026-11-18, so `library/v0.3.0` has none of it. Filed with Cody's word of 2026-11-18; its place in
+the order is still to be given. Sean's game plays none of C's three some other way meanwhile, so on the library
+his shop speakers and his vehicles' doors are silent.
+
+- C1. A sound heard whatever is in the way. Sean's tracker marks a thing the player has seen, and its beacon is
+  then heard through walls and floors so the player can find it again. Asked: a flag on `AudioWorld.Play` and on
+  a host source that leaves the direct sound unblocked, its echoes as any sound's. One library option, off unless
+  a host sets it. open-fps's own beacons stay as they are (`BeaconAids`: heard in sight or at most half blocked),
+  and open-fps has no beacon a player puts on a thing.
+- C2. A body's sounds move with the body (Cody, 2026-11-18: footsteps, clapping, shooting, a sword or fists swung
+  through the air "shouldn't stay separated from the movement of the body"). Found: steps and landings follow the
+  listener (`FollowsListener`) and a spoken line follows its speaker (`OneOffSounds.FollowSpeakers`), but every
+  other one-off marked `OnBody` (a shot, a clap, a punch or swing, the admin gun's mode, a hand-over) is put on
+  the body when it starts and left there. The fix of 2026-10-04 placed a shot where the shooter is when it is
+  heard; its tail, 0.6 to 1.8 s, still stays behind a player walking sideways. The rule:
+  - a one-off a body makes follows that body while it sounds, at its offset turned with the body (the following
+    spoken lines already have, by `BodyFrame`), for every body, not only the listener's; its echoes stay at the
+    walls;
+  - the listener's own are never blocked between the hands or feet and the ears, as steps are;
+  - every maker of a body's sound marks it `OnBody`, checked maker by maker;
+  - then the same for a host: `Play` at an offset from the listener's feet (Sean's `SoundPlace.Own`).
+
+  Guard: a shot fired while walking sideways at the game's walk stays within the body's width of the hands for
+  its whole tail.
+- C3. Speakers that play music, and a place for them in the editor (Cody, 2026-11-18). Today the paging horn and
+  the megaphone are the only loudspeaker models. Several speakers keep one program in step only as a loop or a
+  repeated announcement (`SharedPrograms`), and a loop starts at its phase, so a song would begin in its middle.
+  `LoudspeakerVoices` keeps every render for good (Sean's five songs, 14 minutes, are about 160 MB), and renders
+  read only the sound bank. To build:
+  - a program played once through from its top at a moment given, every speaker in step on the world's clock,
+    each heard after its own flight, and found further on by an ear coming back into range; a playlist is a list
+    of them;
+  - a render let go once no speaker plays it, and nothing kept that is not being heard (Cody: memory and
+    resources managed well throughout);
+  - renders from handed-in bytes, as `Play` takes them;
+  - speaker models: a ceiling speaker (`Baffled`, from a real one's datasheet: a small cone, its low end rolled
+    off) and a stereo, two speakers playing a program's left and right;
+  - in the world editor, a sound section: a ceiling speaker put into a building's ceiling, a stereo with its two
+    speakers placed, and what plays through them chosen.
+- A. The world heard quiet. Sean's mix beside a road, cars 30 to 90 ft off, is about -33 dB: 15 to 20 dB under
+  other games and his screen reader, and turning the computer up turns the screen reader up with it. Cody hears
+  his game as loud enough. The loudness law leaves room for the loudest things: a normal voice at a metre is
+  about 38 dB under full scale. First measure open-fps's client at a spot like Sean's. If it is near -33 dB too,
+  the difference is in the listening (how loud each sets the computer and the speech), and the answer is the
+  listening calibration setting the world's loudness against the player's speech, for any player. Sean also
+  asks for +20 dB on `SetWorldVolumeDb`, which stops at +12.
+- B1. Changing between one voice and several keeps the level. Within `Localisation.Resolvable` a car is two voices
+  (the exhaust at the tailpipe, the intake at its front), further off one. Sean measured the car 5 to 7 dB louder
+  the moment the second voice comes and as much quieter when it goes: heard as a cut-off a few seconds after a
+  car passes. Cody, 2026-11-18: not for cars alone, for anything that passes in front of you. The rule: a source
+  that changes how many voices it has keeps its total level, and the change is a cross-fade over a few metres.
+  Guard: a car driven past, its total level smooth through both changes.
+- B2. A car's front at a distance. Sean measured an approaching car about 12 dB quieter than a leaving one at the
+  same distance. `ExhaustRadiation` shades only the exhaust's share (`EngineProcessor`), so the rest of the car
+  must be well under the pipe. A car cruising at a street speed is mostly tyre noise, which leaves the contact
+  patch about evenly front and back, and the engine radiates from the bay under the front; a car on full throttle
+  is louder behind, as Cody asked ("the tail pipe facing you should be loud"). Cody, 2026-11-18: no special case
+  for Sean; fix it if it is real. Check a cruising car's parts (tyres, engine, intake against the pipe) coming and
+  going at equal distance against a published pass-by measurement, and correct the part that is off. The
+  approved exhaust is not changed.
+- D. The first sound in a new world is 8 dB down. Sean, measured headless: a loop played just after the world is
+  made is at -38.6 dB for 2 to 3 s, then -30.5, where it stays; stopped and played again, it is at its level
+  within half a second. Not the fade-in: that is the client's (`ClientGameSession`, 1 s, even in decibels), a
+  library host does not have it, and a fade rises, where this steps. Something in the world starts quiet and
+  is ready later (the path's first answer, the simulator's first run, the reverb). A fault to find with Sean's
+  test (two rooms, the sound 2 m from the ears). The first door or step after open-fps loads a map may be cut
+  the same way. Cody, 2026-11-18: a world fades in over about a second; a host may want that fade from the
+  library too.
 
 ### Matter
 Cody, 2026-10-10: every material interacts with every other as in real life; wind moves things
