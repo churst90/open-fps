@@ -44,7 +44,8 @@ public static class UnitWords
             return feet == 1 ? "1 foot" : $"{feet} feet";
         }
 
-        if (metres < 1000f)
+        // Decided on the rounded figure, so 999.6 m is "1 kilometre" and never "1000 metres".
+        if (MathF.Round(metres) < 1000f)
         {
             if (metres < 0.95f) return $"{Number(MathF.Max(0.1f, metres), "0.0")} metres";
             int whole = (int)MathF.Round(metres);
@@ -70,7 +71,7 @@ public static class UnitWords
     {
         int whole = (int)MathF.Round(units == UnitSystem.US ? celsius * 9f / 5f + 32f : celsius);
         string scale = units == UnitSystem.US ? "Fahrenheit" : "Celsius";
-        return Math.Abs(whole) == 1 ? $"1 degree {scale}" : $"{whole} degrees {scale}";
+        return Math.Abs(whole) == 1 ? $"{whole} degree {scale}" : $"{whole} degrees {scale}";
     }
 
     /// <summary>A distance a player typed in their own units, in metres (US feet, Metric metres).</summary>

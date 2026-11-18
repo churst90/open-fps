@@ -344,6 +344,8 @@ public class WeatherWindTests
     [InlineData(new[] { "12.6", "from", "the", "south" }, 3.5f, 180f, -1f)]
     [InlineData(new[] { "18", "SW", "steady" }, 5f, 225f, 0.1f)]
     [InlineData(new[] { "calm" }, 0f, -1f, -1f)]
+    [InlineData(new[] { "8m/s", "north" }, 8f, 0f, -1f)]
+    [InlineData(new[] { "36km/h" }, 10f, -1f, -1f)]
     public void WindIsReadTheWayItIsSaid(string[] args, float speed, float from, float gust)
     {
         var env = new WorldEnvironmentSystem(new Random(1)) { FrontProbabilityPerTick = 0 };

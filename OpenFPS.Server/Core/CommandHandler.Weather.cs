@@ -163,7 +163,7 @@ public partial class CommandHandler
         if (words[0] == "calm") { speed = 0f; words.RemoveAt(0); }
         else if (TryParseSpeed(words[0], units, out float typed) && float.IsFinite(typed) && typed >= 0f)
         {
-            speed = UnitWords.SpeedToMetresPerSecond(typed, units);
+            speed = typed;
             words.RemoveAt(0);
         }
         else
@@ -200,11 +200,15 @@ public partial class CommandHandler
         return true;
     }
 
-    /// <summary>The number a player typed, with its own unit's suffix allowed after it ("20 mph", "30 km/h").</summary>
-    private static bool TryParseSpeed(string word, UnitSystem units, out float typed)
+    /// <summary>The number a player typed, in metres a second: their own unit's suffix allowed after it ("20mph",
+    /// "30km/h"), and "m/s" in either system, as /weather wind has always read it.</summary>
+    private static bool TryParseSpeed(string word, UnitSystem units, out float metresPerSecond)
     {
-        string suffix = units == UnitSystem.US ? "mph" : "km/h";
+        bool si = word.EndsWith("m/s", StringComparison.Ordinal);
+        string suffix = si ? "m/s" : units == UnitSystem.US ? "mph" : "km/h";
         if (word.EndsWith(suffix, StringComparison.Ordinal)) word = word[..^suffix.Length];
-        return float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out typed);
+        bool read = float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float typed);
+        metresPerSecond = si ? typed : UnitWords.SpeedToMetresPerSecond(typed, units);
+        return read;
     }
 }
