@@ -78,7 +78,7 @@ public sealed class SightWatch
     /// <see cref="LastLine"/>, so cutting it off cuts nothing else.
     /// </summary>
     public Result Update(IAcousticWorld world, Pose pose, int ownEntityId, double now,
-                         bool looking, string cardinal, bool ourLineIsLast)
+                         bool looking, string cardinal, bool ourLineIsLast, UnitSystem units = UnitSystem.Metric)
     {
         if (_lastFeet is { } was && Vector3.DistanceSquared(was, pose.Feet) > JumpMetres * JumpMetres) Reset();
         _lastFeet = pose.Feet;
@@ -101,7 +101,7 @@ public sealed class SightWatch
                 string key = KeyOf(seen);
                 float d = seen?.Distance ?? 0f;
                 _changes.Adopt(key, d);
-                string line = Sightline.NarrationLine(seen, cardinal);
+                string line = Sightline.NarrationLine(seen, cardinal, units);
                 if (!_turn.Accept(line, now)) return default;
                 return Emit(now, key, line, d, level ? "turn" : "look", interrupt: true, track: true);
             }
@@ -120,7 +120,7 @@ public sealed class SightWatch
                     _pending = (key, seen?.Name ?? "", d, change == SightChanges.Change.Nearer, "move");
             }
             var eye = pose.Feet + new Vector3(0, pose.EyeHeight, 0);
-            if (_passing.Update(_index, world, eye, pose.Feet.Y, pose.Yaw, ownEntityId, now) is { } passing)
+            if (_passing.Update(_index, world, eye, pose.Feet.Y, pose.Yaw, ownEntityId, now, units) is { } passing)
                 _pending = ("", passing, 0f, false, "pass");
         }
 
@@ -130,8 +130,8 @@ public sealed class SightWatch
             string line;
             if (p.Cause == "pass") line = p.Name;
             else if (p.Key.Length == 0) line = $"Open, {cardinal}";
-            else if (p.Step && ourLineIsLast && _lastKey == p.Key) line = Sightline.SpokenDistance(p.Distance);
-            else line = $"{p.Name}, {Sightline.SpokenDistance(p.Distance)}";
+            else if (p.Step && ourLineIsLast && _lastKey == p.Key) line = Sightline.SpokenDistance(p.Distance, units);
+            else line = $"{p.Name}, {Sightline.SpokenDistance(p.Distance, units)}";
             _turn.Accept(line, now);
             return Emit(now, p.Key, line, p.Distance, p.Cause, interrupt: ourLineIsLast, track: p.Cause != "pass");
         }
@@ -286,7 +286,8 @@ public sealed class PassingWatch
     public void Forget() => _bearings.Clear();
 
     /// <summary>One look. Returns the line to say, or null.</summary>
-    public string? Update(SightIndex index, IAcousticWorld world, Vector3 eye, float feetY, float yaw, int ownEntityId, double now)
+    public string? Update(SightIndex index, IAcousticWorld world, Vector3 eye, float feetY, float yaw, int ownEntityId, double now,
+                          UnitSystem units = UnitSystem.Metric)
     {
         _look++;
         var forward = new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw));
@@ -323,7 +324,7 @@ public sealed class PassingWatch
             if (!prepared) { index.Prepare(world, eye); prepared = true; }
             if (!InView(index, world, eye, feetY, e, ownEntityId)) continue;
             string way = prev.Lateral < 0f ? "left to right" : "right to left";
-            best = $"{kind} passing, {way}, {Sightline.SpokenDistance(distance)}";
+            best = $"{kind} passing, {way}, {Sightline.SpokenDistance(distance, units)}";
             bestDistance = distance;
             bestKey = key;
             bestKind = kind;

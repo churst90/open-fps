@@ -20,8 +20,12 @@ public static class PickUp
     /// <summary>Something loose within reach: what it is called, how far, and which way.</summary>
     public readonly record struct Loose(int Id, string Name, float Distance, string Direction, bool InFront)
     {
-        /// <summary>"AKM, 1 metre, in front", "Glock 17, right here".</summary>
-        public string Label => Direction == "right here" ? $"{Name}, right here" : $"{Name}, {Sightline.SpokenDistance(Distance)}, {Direction}";
+        /// <summary>"AKM, 1 metre, in front", "Glock 17, right here", in Metric.</summary>
+        public string Label => LabelIn(UnitSystem.Metric);
+
+        /// <summary>The same in the player's units.</summary>
+        public string LabelIn(UnitSystem units)
+            => Direction == "right here" ? $"{Name}, right here" : $"{Name}, {Sightline.SpokenDistance(Distance, units)}, {Direction}";
     }
 
     /// <summary>What E does about the things on the ground.</summary>

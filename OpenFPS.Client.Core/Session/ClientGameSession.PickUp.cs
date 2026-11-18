@@ -36,7 +36,7 @@ public sealed partial class ClientGameSession
         foreach (var l in options)
         {
             string id = "#" + l.Id;
-            items.Add(new MenuItem(l.Label, () => Command("take", id)));
+            items.Add(new MenuItem(l.LabelIn(NavigationAids.Units), () => Command("take", id)));
         }
         return new ListMenu("Take", items);
     }

@@ -45,7 +45,7 @@ public sealed partial class ClientGameSession
     {
         SyncTrackCategory();
         var snapshot = _world.GetSnapshot();
-        string line = _tracker.Step(direction, snapshot, _state.Position, _state.Yaw, _ownEntityId);
+        string line = _tracker.Step(direction, snapshot, _state.Position, _state.Yaw, _ownEntityId, NavigationAids.Units);
         if (_tracker.Selected is { } picked)
         {
             Serilog.Log.Information("[TRACK] {Category} '{Line}' e{Id} at {Pos}", _tracker.Category, line, picked.Id, picked.At);

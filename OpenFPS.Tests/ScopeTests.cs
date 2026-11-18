@@ -184,7 +184,7 @@ public class ScopeTests
         Assert.Equal("413 metres.", ScopeView.Range(snap, spatial, none, eye, w));
 
         // At the sky.
-        Assert.Equal("Nothing within 2000 metres.", ScopeView.Describe(snap, spatial, new List<Sighting>(), eye, Vector3.UnitY, 0f));
+        Assert.Equal("Nothing within 2.0 kilometres.", ScopeView.Describe(snap, spatial, new List<Sighting>(), eye, Vector3.UnitY, 0f));
         Assert.Equal("No reading.", ScopeView.Range(snap, spatial, new List<Sighting>(), eye, Vector3.UnitY));
     }
 

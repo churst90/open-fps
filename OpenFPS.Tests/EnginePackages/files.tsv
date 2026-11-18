@@ -599,6 +599,7 @@ OpenFPS.Sound/WoodChorus.cs	Sound
 OpenFPS.Words/CompassWords.cs	Words	
 OpenFPS.Words/DirectionWords.cs	Words	
 OpenFPS.Words/SafeText.cs	Words	
+OpenFPS.Words/UnitWords.cs	Words	
 OpenFPS.World/EntityType.cs	World	
 OpenFPS.World/MapRoadsBuilder.cs	World	
 OpenFPS.World/OneWorld/Elevation.cs	World	

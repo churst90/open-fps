@@ -1193,14 +1193,20 @@ public sealed partial class ClientGameSession : IDisposable
         // to send it would deadlock the handshake.
         Serilog.Log.Information("Acoustics done; sending ready.");
         _network.Send(new TextCommand { Command = "ready" });
-        // The saved aim assistance, which the server keeps per session and starts on.
+        // The saved aim assistance and units, which the server keeps per session and starts on.
         SendAimAssist();
+        SendUnits();
     }
 
     /// <summary>Tells the server the aim assistance in force here, without an answer: on entering the
     /// world, and when a settings dialog changes it.</summary>
     public void SendAimAssist()
         => _network.Send(new TextCommand { Command = "aimassist", Args = new[] { NavigationAids.AimAssist ? "on" : "off", "quiet" } });
+
+    /// <summary>Tells the server the units in force here, without an answer: on entering the world, and
+    /// when a settings dialog or /units changes them.</summary>
+    public void SendUnits()
+        => _network.Send(new TextCommand { Command = "units", Args = new[] { NavigationAids.Units == UnitSystem.US ? "us" : "metric", "quiet" } });
 
     // ── Actions ─────────────────────────────────────────────────────────────────
 
@@ -1235,7 +1241,7 @@ public sealed partial class ClientGameSession : IDisposable
         {
             string material = seen.Body.Material;
             string made = string.IsNullOrEmpty(material) || material is "Generic" or "None" ? "" : $", {material.ToLowerInvariant()}";
-            Say($"{seen.Name}{made}, {seen.Distance:F1} metres ahead.");
+            Say($"{seen.Name}{made}, {UnitWords.Distance(seen.Distance, NavigationAids.Units)} ahead.");
         }
         else
         {
@@ -1339,7 +1345,7 @@ public sealed partial class ClientGameSession : IDisposable
         _sightClock.Restart();
         var result = _sight.Update(snapshot,
             new SightWatch.Pose(_state.Position, _state.Yaw, _state.Pitch, _state.EyeHeight),
-            _ownEntityId, _simTime, looking, _state.GetCardinal(), current);
+            _ownEntityId, _simTime, looking, _state.GetCardinal(), current, NavigationAids.Units);
         _sightClock.Stop();
         double ms = _sightClock.Elapsed.TotalMilliseconds;
         _sightCostSum += ms;
@@ -1413,6 +1419,25 @@ public sealed partial class ClientGameSession : IDisposable
             (save ?? SaveSettings)();
         }
         send = new TextCommand { Command = "aimassist", Args = new[] { NavigationAids.AimAssist ? "on" : "off" } };
+        return null;
+    }
+
+    /// <summary>
+    /// /units [us|metric]: the units this client's own sentences use, switched and saved here, and the
+    /// command for the server, whose own sentences then use them too. A word that is neither is refused.
+    /// </summary>
+    internal static string? UnitsCommand(string[] args, out TextCommand? send, Action? save = null)
+    {
+        send = null;
+        var words = args.Where(a => !a.Equals("quiet", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (words.Length > 0)
+        {
+            string a = words[0].ToLowerInvariant();
+            if (a is not ("us" or "metric")) return "Say /units us or /units metric.";
+            NavigationAids.Units = a == "us" ? UnitSystem.US : UnitSystem.Metric;
+            (save ?? SaveSettings)();
+        }
+        send = new TextCommand { Command = "units", Args = new[] { NavigationAids.Units == UnitSystem.US ? "us" : "metric" } };
         return null;
     }
 
@@ -1881,6 +1906,13 @@ public sealed partial class ClientGameSession : IDisposable
             if (parts[0].Equals("aimassist", StringComparison.OrdinalIgnoreCase))
             {
                 if (AimAssistCommand(parts.Skip(1).ToArray(), out var send) is { } refusal) Say(refusal);
+                else _network.Send(send!);
+                return;
+            }
+            // Units are the server's too, for its own sentences: saved here, and the server told.
+            if (parts[0].Equals("units", StringComparison.OrdinalIgnoreCase))
+            {
+                if (UnitsCommand(parts.Skip(1).ToArray(), out var send) is { } refusal) Say(refusal);
                 else _network.Send(send!);
                 return;
             }

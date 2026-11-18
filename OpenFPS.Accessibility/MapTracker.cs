@@ -114,13 +114,14 @@ public sealed class MapTracker
     /// first key after the order is worked out says the nearest, whichever key it is. At either end
     /// it stays on the last one and says so, as the chat ring says "Top." and "Bottom.".
     /// </summary>
-    public string Step(int direction, IAcousticWorld world, Vector3 feet, float yaw, int selfId)
+    public string Step(int direction, IAcousticWorld world, Vector3 feet, float yaw, int selfId,
+                       UnitSystem units = UnitSystem.Metric)
     {
         bool stale = !_sorted || Vector2.Distance(new Vector2(feet.X, feet.Z), new Vector2(_sortedAt.X, _sortedAt.Z)) > ResortMetres
                      || MathF.Abs(feet.Y - _sortedAt.Y) > StoreyMetres * 0.5f
                      || (Selected is { } was && !world.TryGetBody(was.Id, out _));
         if (stale) Rebuild(world, feet, selfId);
-        if (_list.Count == 0) return $"No {NameOf(_category).ToLowerInvariant()} within {RangeMetres:0} metres.";
+        if (_list.Count == 0) return $"No {NameOf(_category).ToLowerInvariant()} within {UnitWords.Distance(RangeMetres, units)}.";
 
         string edge = "";
         if (_cursor < 0) _cursor = 0;
@@ -132,7 +133,7 @@ public sealed class MapTracker
             _cursor = Math.Clamp(at, 0, _list.Count - 1);
         }
         var t = Live(world, _list[_cursor]);
-        return edge + Describe(t, feet, yaw);
+        return edge + Describe(t, feet, yaw, units);
     }
 
     /// <summary>The thing where it is NOW: a person or a car may have moved since the order was made.</summary>
@@ -144,11 +145,11 @@ public sealed class MapTracker
     }
 
     /// <summary>"Brandt Court front entrance, left in front, 14 metres, one floor up."</summary>
-    public static string Describe(Tracked t, Vector3 feet, float yaw)
+    public static string Describe(Tracked t, Vector3 feet, float yaw, UnitSystem units = UnitSystem.Metric)
     {
         var flat = new Vector3(t.At.X - feet.X, 0f, t.At.Z - feet.Z);
         float across = flat.Length();
-        string where = across < HereMetres ? "right here" : $"{DirectionWords.Relative(yaw, flat)}, {Sightline.SpokenDistance(across)}";
+        string where = across < HereMetres ? "right here" : $"{DirectionWords.Relative(yaw, flat)}, {Sightline.SpokenDistance(across, units)}";
         string floors = Floors(t.FloorY - feet.Y);
         return floors.Length > 0 ? $"{t.Name}, {where}, {floors}." : $"{t.Name}, {where}.";
     }

@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Astronomy;
+using OpenFPS.Common;
 using OpenFPS.Client.Core;
 using OpenFPS.Physics;
 using OpenFPS.Server.Core;
@@ -192,7 +193,7 @@ public class CompassWordsTests
             float r = d * MathF.PI / 180f;
             var velocity = new Vector3(-MathF.Sin(r) * 8f, 0f, -MathF.Cos(r) * 8f);
             float from = new WindAir(velocity.X, velocity.Z, 0f, 0, 0, 0).FromDegrees;
-            Assert.Equal($"Wind 8 metres a second from the {Old.WindNow(from)}, steady.", CommandHandler.DescribeWind(velocity, 0f));
+            Assert.Equal($"Wind 29 kilometres an hour from the {Old.WindNow(from)}, steady.", CommandHandler.DescribeWind(velocity, 0f, UnitSystem.Metric));
             Assert.True(Old.WindNow(from) == Old.Wind(from) || Old.OnAMidpoint(((from % 360f) + 360f) % 360f), $"{from}");
         }
     }

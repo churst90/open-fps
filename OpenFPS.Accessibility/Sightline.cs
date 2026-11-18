@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Acoustics;
+using OpenFPS.Common;
 using OpenFPS.Physics;
 
 namespace OpenFPS.Client.Core;
@@ -165,15 +166,12 @@ public static class Sightline
         return Ahead(world, origins, forward, NarrationRange, feet.Y, feet.Y + eyeHeight, ownEntityId, throughMoving);
     }
 
-    /// <summary>"8 metres", "1 metre", "0.6 metres": whole metres past one, tenths under it.</summary>
-    public static string SpokenDistance(float metres)
-    {
-        if (metres < 0.95f) return $"{MathF.Max(0.1f, metres):0.0} metres";
-        int whole = (int)MathF.Round(metres);
-        return whole == 1 ? "1 metre" : $"{whole} metres";
-    }
+    /// <summary>"8 metres", "1 metre", "0.6 metres" in Metric; feet and miles in US. Whole metres past
+    /// one, tenths under it (see <see cref="UnitWords.Distance"/>).</summary>
+    public static string SpokenDistance(float metres, UnitSystem units = UnitSystem.Metric)
+        => UnitWords.Distance(metres, units);
 
     /// <summary>The line the turn narration says: the thing and how far, or which way is open.</summary>
-    public static string NarrationLine(Sighting? seen, string cardinal)
-        => seen is { } s ? $"{s.Name}, {SpokenDistance(s.Distance)}" : $"Open, {cardinal}";
+    public static string NarrationLine(Sighting? seen, string cardinal, UnitSystem units = UnitSystem.Metric)
+        => seen is { } s ? $"{s.Name}, {SpokenDistance(s.Distance, units)}" : $"Open, {cardinal}";
 }

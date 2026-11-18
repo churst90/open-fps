@@ -69,6 +69,7 @@ public sealed partial class ClientGameSession
     /// <summary>Numpad star, and /scope.</summary>
     internal void ToggleScope()
     {
+        _scope.Units = NavigationAids.Units;
         if (_scope.Raised) { Say(_scope.Lower()); StopGuidance(); return; }
         if (ScopeController.CannotRaise(_state.HeldWeaponId, _state.HeldScopeId, _state.IsRiding) is { } why) { Say(why); return; }
         Say(_scope.Raise(_state.HeldWeaponId, _state.HeldScopeId, _shell.NumLockOn));
@@ -104,13 +105,13 @@ public sealed partial class ClientGameSession
     {
         var (yaw, pitch) = Crosshair();
         return ScopeView.Describe(_world.GetSnapshot(), _physics.Spatial, LookThrough(), EyePosition,
-                                  ScopeMath.Forward(yaw, pitch), _state.Position.Y);
+                                  ScopeMath.Forward(yaw, pitch), _state.Position.Y, _scope.Units);
     }
 
     private string RangeCrosshair()
     {
         var (yaw, pitch) = Crosshair();
-        return ScopeView.Range(_world.GetSnapshot(), _physics.Spatial, LookThrough(), EyePosition, ScopeMath.Forward(yaw, pitch));
+        return ScopeView.Range(_world.GetSnapshot(), _physics.Spatial, LookThrough(), EyePosition, ScopeMath.Forward(yaw, pitch), _scope.Units);
     }
 
     private string CycleTarget(int direction)
@@ -132,6 +133,7 @@ public sealed partial class ClientGameSession
     /// </summary>
     private void UpdateScope(HashSet<GameKey> held, float dt, bool gameplayActive)
     {
+        _scope.Units = NavigationAids.Units;
         if (!_scope.Raised) { _breathHeld = false; return; }
         if (ScopeController.CannotRaise(_state.HeldWeaponId, _state.HeldScopeId, _state.IsRiding) != null
             || !string.Equals(_scope.Weapon?.Id, _state.HeldWeaponId, StringComparison.OrdinalIgnoreCase))
@@ -190,6 +192,7 @@ public sealed partial class ClientGameSession
     /// when the command is not the scope's.</summary>
     internal string? ScopeCommand(string name, string[] args)
     {
+        _scope.Units = NavigationAids.Units;
         string a0 = args.Length > 0 ? args[0].ToLowerInvariant() : "";
         switch (name)
         {
@@ -217,8 +220,13 @@ public sealed partial class ClientGameSession
             case "zero":
                 if (!_scope.Raised) return ScopeController.CannotRaise(_state.HeldWeaponId, _state.HeldScopeId, _state.IsRiding) ?? "The scope is down. /scope raises it.";
                 if (a0.Length == 0) return $"{_scope.ZeroWords()}, {_scope.Clicks} clicks up.";
-                if (float.TryParse(a0.TrimEnd('m'), NumberStyles.Float, CultureInfo.InvariantCulture, out float metres)) return _scope.ZeroFor(metres);
-                return "Say /zero and a distance in metres, such as /zero 400.";
+                string typed = NavigationAids.Units == UnitSystem.US
+                    ? (a0.EndsWith("ft", StringComparison.Ordinal) ? a0[..^2] : a0)
+                    : a0.TrimEnd('m');
+                if (float.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out float distance))
+                    return _scope.ZeroFor(UnitWords.DistanceToMetres(distance, NavigationAids.Units));
+                string unit = NavigationAids.Units == UnitSystem.US ? "feet" : "metres";
+                return $"Say /zero and a distance in {unit}, such as /zero 400.";
         }
         return null;
     }

@@ -338,16 +338,19 @@ public class WeatherWindTests
     // ── /weather ────────────────────────────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(new[] { "8", "northwest" }, 8f, 315f, -1f)]
-    [InlineData(new[] { "8", "north", "west", "gusty" }, 8f, 315f, 0.4f)]
-    [InlineData(new[] { "12", "270", "very", "gusty" }, 12f, 270f, 0.8f)]
-    [InlineData(new[] { "3.5", "from", "the", "south" }, 3.5f, 180f, -1f)]
-    [InlineData(new[] { "5", "SW", "steady" }, 5f, 225f, 0.1f)]
+    [InlineData(new[] { "28.8", "northwest" }, 8f, 315f, -1f)]
+    [InlineData(new[] { "28.8", "north", "west", "gusty" }, 8f, 315f, 0.4f)]
+    [InlineData(new[] { "43.2", "270", "very", "gusty" }, 12f, 270f, 0.8f)]
+    [InlineData(new[] { "12.6", "from", "the", "south" }, 3.5f, 180f, -1f)]
+    [InlineData(new[] { "18", "SW", "steady" }, 5f, 225f, 0.1f)]
     [InlineData(new[] { "calm" }, 0f, -1f, -1f)]
+    [InlineData(new[] { "8m/s", "north" }, 8f, 0f, -1f)]
+    [InlineData(new[] { "36km/h" }, 10f, -1f, -1f)]
     public void WindIsReadTheWayItIsSaid(string[] args, float speed, float from, float gust)
     {
         var env = new WorldEnvironmentSystem(new Random(1)) { FrontProbabilityPerTick = 0 };
-        Assert.True(CommandHandler.TryParseWind(args, env, out var v, out float g, out string? error), error);
+        // Speeds are typed in the player's units: Metric kilometres an hour (Cody, 2026-11-17).
+        Assert.True(CommandHandler.TryParseWind(args, env, UnitSystem.Metric, out var v, out float g, out string? error), error);
         Assert.Equal(speed, new Vector2(v.X, v.Z).Length(), 3);
         if (from >= 0) Assert.Equal(from, new WindAir(v.X, v.Z, 0f, 0, 0, 0).FromDegrees, 1);
         Assert.Equal(gust >= 0 ? gust : env.TargetGustiness, g, 3);
@@ -355,24 +358,29 @@ public class WeatherWindTests
 
     [Theory]
     [InlineData("fast")]
-    [InlineData("8 sideways")]
-    [InlineData("99 north")]
+    [InlineData("28.8 sideways")]
+    [InlineData("145 north")]
     [InlineData("-3 north")]
     public void WindThatCannotBeReadSaysWhy(string typed)
     {
         var env = new WorldEnvironmentSystem(new Random(1));
-        Assert.False(CommandHandler.TryParseWind(typed.Split(' '), env, out _, out _, out string? error));
+        Assert.False(CommandHandler.TryParseWind(typed.Split(' '), env, UnitSystem.Metric, out _, out _, out string? error));
         Assert.False(string.IsNullOrEmpty(error));
     }
 
     [Fact]
     public void WindIsSaidPlainly()
     {
-        Assert.Equal("Wind 8 metres a second from the north west, gusty.",
-                     CommandHandler.DescribeWind(new Vector3(5.657f, 0f, -5.657f), 0.4f));
-        Assert.Equal("Wind 1.5 metres a second from the south, steady.", CommandHandler.DescribeWind(new Vector3(0f, 0f, 1.5f), 0.1f));
-        Assert.Equal("Calm.", CommandHandler.DescribeWind(new Vector3(0.1f, 0f, 0f), 0.9f));
-        Assert.Equal("Wind 18 metres a second from the north west, very gusty.", CommandHandler.DescribeWind(new Vector3(15f, 0f, -10f), 0.8f));
+        // Metric now says kilometres an hour, as Cody listed (2026-11-17).
+        Assert.Equal("Wind 29 kilometres an hour from the north west, gusty.",
+                     CommandHandler.DescribeWind(new Vector3(5.657f, 0f, -5.657f), 0.4f, UnitSystem.Metric));
+        Assert.Equal("Wind 5 kilometres an hour from the south, steady.", CommandHandler.DescribeWind(new Vector3(0f, 0f, 1.5f), 0.1f, UnitSystem.Metric));
+        Assert.Equal("Calm.", CommandHandler.DescribeWind(new Vector3(0.1f, 0f, 0f), 0.9f, UnitSystem.Metric));
+        Assert.Equal("Wind 65 kilometres an hour from the north west, very gusty.", CommandHandler.DescribeWind(new Vector3(15f, 0f, -10f), 0.8f, UnitSystem.Metric));
+        Assert.Equal("Wind 18 miles an hour from the north west, gusty.",
+                     CommandHandler.DescribeWind(new Vector3(5.657f, 0f, -5.657f), 0.4f, UnitSystem.US));
+        Assert.Equal("Calm.", CommandHandler.DescribeWind(new Vector3(0.1f, 0f, 0f), 0.9f, UnitSystem.US));
+        Assert.Equal("Wind 40 miles an hour from the north west, very gusty.", CommandHandler.DescribeWind(new Vector3(15f, 0f, -10f), 0.8f, UnitSystem.US));
     }
 
     [Fact]
@@ -387,13 +395,13 @@ public class WeatherWindTests
         Assert.False(rig.Server.WorldEnvironment.Pinned && rig.Server.WorldEnvironment.CurrentScenario == WeatherType.Storm);
 
         string said = rig.Run(dev, "weather", "storm");
-        Assert.Equal("Storm coming in. Wind 18 metres a second from the north west, very gusty.", said);
+        Assert.Equal("Storm coming in. Wind 65 kilometres an hour from the north west, very gusty.", said);
         Assert.Equal(WeatherType.Storm, rig.Server.WorldEnvironment.CurrentScenario);
         Assert.True(rig.Server.WorldEnvironment.Pinned);
         // Everybody on the map is sent the weather at once, not at the next second.
         Assert.Contains(rig.Sent, s => s.To.Username == "player" && s.What is WorldStateUpdate);
 
-        Assert.Equal("Wind 8 metres a second from the north west, gusty.", rig.Run(dev, "weather", "wind", "8", "north", "west", "gusty"));
+        Assert.Equal("Wind 29 kilometres an hour from the north west, gusty.", rig.Run(dev, "weather", "wind", "28.8", "north", "west", "gusty"));
         var target = rig.Server.WorldEnvironment.TargetWind;
         Assert.Equal(8f, new Vector2(target.X, target.Z).Length(), 3);
 
@@ -404,6 +412,30 @@ public class WeatherWindTests
         Assert.Equal("The weather changes on its own again.", rig.Run(dev, "weather", "auto"));
         Assert.False(rig.Server.WorldEnvironment.Pinned);
         Assert.StartsWith("Usage: /weather", rig.Run(dev, "weather", "sunny"));
+    }
+
+    [Fact]
+    public void TheSessionsUnitsChangeWhatWeatherAndWindSay()
+    {
+        using var rig = new CommandRig();
+        var dev = rig.Online("dev", 1, UserRole.Dev);
+
+        // The server's own default, until a client says: Metric, as its sentences have always been.
+        Assert.Equal("Units: Metric, metres, kilometres, kilometres an hour and degrees Celsius.", rig.Run(dev, "units"));
+        Assert.Contains("degrees Celsius", rig.Run(dev, "weather"));
+
+        Assert.Equal("Units: US, feet, miles, miles an hour and degrees Fahrenheit.", rig.Run(dev, "units", "us"));
+        Assert.Equal("", rig.Run(dev, "units", "us", "quiet"));
+        Assert.Contains("degrees Fahrenheit", rig.Run(dev, "weather"));
+        Assert.Equal("Wind 20 miles an hour from the north west, steady.",
+                     rig.Run(dev, "weather", "wind", "20", "north", "west", "steady"));
+        var target = rig.Server.WorldEnvironment.TargetWind;
+        Assert.Equal(8.94f, new Vector2(target.X, target.Z).Length(), 2);
+
+        Assert.Equal("Units: Metric, metres, kilometres, kilometres an hour and degrees Celsius.", rig.Run(dev, "units", "metric"));
+        Assert.Contains("degrees Celsius", rig.Run(dev, "weather"));
+        Assert.Equal("Wind 32 kilometres an hour from the north west, steady.",
+                     rig.Run(dev, "weather", "wind", "32", "north", "west", "steady"));
     }
 
     [Fact]

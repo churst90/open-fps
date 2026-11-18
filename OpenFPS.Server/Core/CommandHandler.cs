@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Geometry;
+using OpenFPS.Common;
 using OpenFPS.Common.Networking;
 using OpenFPS.Common.Components;
 using OpenFPS.Server.Repositories;
@@ -199,6 +200,11 @@ public partial class CommandHandler
                 // "quiet": the client restating its saved choice on entering the world, not a question.
                 string assist = AimAssistCommand(session, args);
                 if (!args.Any(a => a.Equals("quiet", StringComparison.OrdinalIgnoreCase))) Say(reply, assist);
+                break;
+            case "units":
+                // The same, for the player's units: the server's own sentences use them.
+                string units = UnitsCommand(session, args);
+                if (!args.Any(a => a.Equals("quiet", StringComparison.OrdinalIgnoreCase))) Say(reply, units);
                 break;
             // The client's world detail setting, restated ("quiet") when it joins a map.
             case "detail":
@@ -499,6 +505,25 @@ public partial class CommandHandler
         return session.AimAssist
             ? "Aim assist on: a shot from the hip near somebody in plain view is turned onto them."
             : "Aim assist off: a shot from the hip goes where you point.";
+    }
+
+    /// <summary>/units [us|metric]: the units this session's sentences use. The client keeps the choice
+    /// and sends it each time it enters the world; a text player sets it here.</summary>
+    internal static string UnitsCommand(UserSession session, string[] args)
+    {
+        var words = args.Where(a => !a.Equals("quiet", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (words.Length > 0)
+        {
+            switch (words[0].ToLowerInvariant())
+            {
+                case "us": session.Units = UnitSystem.US; break;
+                case "metric": session.Units = UnitSystem.Metric; break;
+                default: return "Say /units us or /units metric.";
+            }
+        }
+        return session.Units == UnitSystem.US
+            ? "Units: US, feet, miles, miles an hour and degrees Fahrenheit."
+            : "Units: Metric, metres, kilometres, kilometres an hour and degrees Celsius.";
     }
 
     /// <summary>/detail low|medium|high, or /detail FULL FAR in metres: see GameServer.SetStreamRadii.</summary>
