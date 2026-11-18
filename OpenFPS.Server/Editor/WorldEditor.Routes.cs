@@ -9,6 +9,7 @@ using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Sound;
 using OpenFPS.Materials;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 

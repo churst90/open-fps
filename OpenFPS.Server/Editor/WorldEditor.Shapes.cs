@@ -7,6 +7,7 @@ using OpenFPS.Schema;
 using OpenFPS.Geometry;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 

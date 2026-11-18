@@ -8,6 +8,7 @@ using OpenFPS.Common.Networking;
 using OpenFPS.Server.Core;
 using OpenFPS.Words;
 using OpenFPS.Schema;
+using OpenFPS.Editor;
 
 
 namespace OpenFPS.Server.Editor;
@@ -369,7 +370,7 @@ public sealed partial class WorldEditor
 
     /// <summary>The number a length is typed or shown as in a player's units.</summary>
     internal static string LengthNumber(float metres, UnitSystem units)
-        => FieldDescriptor.Format(Math.Round(FieldDescriptor.DisplayLength(metres, units == UnitSystem.US), 2));
+        => FieldDescriptor.Format(Math.Round(FieldUnits.DisplayLength(metres, units == UnitSystem.US), 2));
 
     private static string NameOf(World world, Entity e)
     {

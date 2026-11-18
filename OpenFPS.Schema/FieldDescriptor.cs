@@ -54,81 +54,22 @@ public sealed record FieldDescriptor
         }
     }
 
-    /// <summary>A foot in metres, the same figure UnitWords uses (a schema file may reference no package).</summary>
-    private const double MetresPerFoot = 0.3048;
-    /// <summary>A mile an hour in metres a second, the same figure UnitWords uses.</summary>
-    private const double MetresPerSecondPerMileAnHour = 0.44704;
-
-    private bool IsLength => Unit == "m";
-    private bool IsSpeed => Unit == "m/s";
-
-    /// <summary>Metres as a US player reads them: feet. Metric and every other unit unchanged.</summary>
-    public static double DisplayLength(double metres, bool us) => us ? metres / MetresPerFoot : metres;
-
-    /// <summary>Feet a US player typed as metres. Metric and every other unit unchanged.</summary>
-    public static double StoredLength(double typed, bool us) => us ? typed * MetresPerFoot : typed;
-
-    /// <summary>Metres a second as a US player reads them: miles an hour.</summary>
-    public static double DisplaySpeed(double metresPerSecond, bool us)
-        => us ? metresPerSecond / MetresPerSecondPerMileAnHour : metresPerSecond;
-
-    /// <summary>Miles an hour a US player typed as metres a second.</summary>
-    public static double StoredSpeed(double typed, bool us)
-        => us ? typed * MetresPerSecondPerMileAnHour : typed;
-
-    /// <summary>The unit a player reads for this field: its own, or feet for a length and miles an hour
-    /// for a speed under US. The stored unit never changes.</summary>
-    public string DisplayUnit(bool us) => us && IsLength ? "ft" : us && IsSpeed ? "mph" : Unit;
-
-    /// <summary>A stored value as the number a player reads: metres as feet, metres a second as miles an
-    /// hour, everything else as stored.</summary>
-    public double DisplayNumber(double stored, bool us)
-        => IsLength ? DisplayLength(stored, us)
-         : IsSpeed ? DisplaySpeed(stored, us)
-         : stored;
-
-    /// <summary>A typed number as it is stored: feet as metres, miles an hour as metres a second,
-    /// everything else as typed.</summary>
-    private double StoredNumber(double typed, bool us)
-        => IsLength ? StoredLength(typed, us)
-         : IsSpeed ? StoredSpeed(typed, us)
-         : typed;
-
-    /// <summary>"30 to 90 dB": the range as said, or in a US player's units for a length or a speed.</summary>
-    public string RangeText => RangeTextIn(us: false);
-
-    /// <summary>The range as a US or Metric player reads it.</summary>
-    public string RangeTextIn(bool us)
+    /// <summary>"30 to 90 dB": the range as said.</summary>
+    public string RangeText
         => Type is FieldType.Number or FieldType.Integer && Min != double.MinValue && Max != double.MaxValue
-            ? $"{Format(DisplayNumber(Min, us))} to {Format(DisplayNumber(Max, us))}{(Unit.Length > 0 ? " " + DisplayUnit(us) : "")}"
+            ? $"{Format(Min)} to {Format(Max)}{(Unit.Length > 0 ? " " + Unit : "")}"
             : Type == FieldType.Choice ? string.Join(", ", Choices)
             : Type == FieldType.Bool ? "on or off" : "";
 
-    /// <summary>A value as said: "63 dB", "on", "Metal"; a length or a speed in the player's units.</summary>
-    public string Say(string value) => Say(value, us: false);
-
-    /// <summary>A value as a US or Metric player reads it.</summary>
-    public string Say(string value, bool us)
+    /// <summary>A value as said: "63 dB", "on", "Metal".</summary>
+    public string Say(string value)
     {
         if (Type == FieldType.Bool) return value.Equals("true", StringComparison.OrdinalIgnoreCase) ? "on" : "off";
         if (Type is FieldType.Number or FieldType.Integer
             && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double d))
             // NaN is how a model says "worked out from the rest" (an engine's revolutions before firing).
-            return double.IsNaN(d) ? "worked out from the rest"
-                 : Format(DisplayNumber(d, us)) + (Unit.Length > 0 ? " " + DisplayUnit(us) : "");
+            return double.IsNaN(d) ? "worked out from the rest" : Format(d) + (Unit.Length > 0 ? " " + Unit : "");
         return value.Length == 0 ? "nothing" : value;
-    }
-
-    /// <summary>A stored value as it goes in an editor's text box: the player's number, no unit, and the
-    /// same exact figure as before for Metric and every other unit.</summary>
-    public string DisplayValue(string? stored, bool us)
-    {
-        if (stored == null) return "";
-        if (Type is not (FieldType.Number or FieldType.Integer)) return stored;
-        if (!double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) || !double.IsFinite(d)) return "";
-        if (us && (IsLength || IsSpeed)) return Format(DisplayNumber(d, us));
-        float f = (float)d;
-        return f == d ? f.ToString(CultureInfo.InvariantCulture) : d.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>A number the way a person says it: no trailing zeros, at most four significant places.</summary>
@@ -144,18 +85,13 @@ public sealed record FieldDescriptor
 
     /// <summary>
     /// Reads what somebody typed as a value of this field, in its stored form ("66", "true", "Metal"),
-    /// checked against the type and the range; a refusal says why and what the range is. A US player types
-    /// a length in feet and a speed in miles an hour; what is stored is always metres and metres a second.
+    /// checked against the type and the range; a refusal says why and what the range is.
     /// </summary>
-    public bool TryParse(string typed, out string value, out string error) => TryParse(typed, out value, out error, us: false);
-
-    /// <summary>The same read for a US or Metric player.</summary>
-    public bool TryParse(string typed, out string value, out string error, bool us)
+    public bool TryParse(string typed, out string value, out string error)
     {
         value = "";
         error = "";
         string text = (typed ?? "").Trim();
-        string range = RangeTextIn(us);
         if (ReadOnly) { error = $"{Cap} cannot be changed here."; return false; }
         switch (Type)
         {
@@ -163,14 +99,13 @@ public sealed record FieldDescriptor
             case FieldType.Integer:
             {
                 if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) || !double.IsFinite(d))
-                { error = $"{Cap} needs a number{(range.Length > 0 ? ", " + range : "")}."; return false; }
-                double stored = StoredNumber(d, us);
+                { error = $"{Cap} needs a number{(RangeText.Length > 0 ? ", " + RangeText : "")}."; return false; }
                 if (Type == FieldType.Integer && Math.Abs(d - Math.Round(d)) > 1e-9)
-                { error = $"{Cap} needs a whole number{(range.Length > 0 ? ", " + range : "")}."; return false; }
-                if (stored < Min - 1e-9 || stored > Max + 1e-9)
-                { error = $"{Cap} must be {range}; {Format(d)} is outside it."; return false; }
-                value = Type == FieldType.Integer ? ((long)Math.Round(stored)).ToString(CultureInfo.InvariantCulture)
-                                                  : stored.ToString("R", CultureInfo.InvariantCulture);
+                { error = $"{Cap} needs a whole number{(RangeText.Length > 0 ? ", " + RangeText : "")}."; return false; }
+                if (d < Min - 1e-9 || d > Max + 1e-9)
+                { error = $"{Cap} must be {RangeText}; {Format(d)} is outside it."; return false; }
+                value = Type == FieldType.Integer ? ((long)Math.Round(d)).ToString(CultureInfo.InvariantCulture)
+                                                  : d.ToString("R", CultureInfo.InvariantCulture);
                 return true;
             }
             case FieldType.Bool:

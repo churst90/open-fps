@@ -10,6 +10,7 @@ using OpenFPS.Server.Repositories;
 using OpenFPS.Words;
 using OpenFPS.Geometry;
 using OpenFPS.Schema;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 

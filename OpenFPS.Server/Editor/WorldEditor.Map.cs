@@ -8,6 +8,7 @@ using OpenFPS.Common.Networking;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Environment;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 
@@ -42,7 +43,7 @@ public static class MapSettings
     {
         if (units != UnitSystem.US) return FormatSize(east, north, height);
         return string.Join(" ", new[] { east, north, height }
-            .Select(v => FieldDescriptor.Format(Math.Round(FieldDescriptor.DisplayLength(v, us: true), 2))));
+            .Select(v => FieldDescriptor.Format(Math.Round(FieldUnits.DisplayLength(v, us: true), 2))));
     }
 
     /// <summary>The map's size as stored, in the player's units for a text box.</summary>

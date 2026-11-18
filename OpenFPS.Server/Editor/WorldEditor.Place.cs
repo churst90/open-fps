@@ -9,6 +9,7 @@ using OpenFPS.Server.Repositories;
 
 using EntityData = OpenFPS.Server.Repositories.EntityData;
 using OpenFPS.Words;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 

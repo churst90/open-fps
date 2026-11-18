@@ -8,6 +8,7 @@ using OpenFPS.Sound;
 using OpenFPS.Models;
 
 using EntityData = OpenFPS.Server.Repositories.EntityData;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 

@@ -9,6 +9,7 @@ using OpenFPS.Common.Networking;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Schema;
+using OpenFPS.Editor;
 
 
 namespace OpenFPS.Server.Editor;
@@ -60,8 +61,8 @@ public sealed partial class WorldEditor
 
     private EditorMenuItem StepItem(UserSession s)
         => TypedNumber($"Step, {Metres(HandOf(s).Step, s.Units)}, typed", "/edit step ", $"nudge step in {DistanceWord(s.Units)}",
-                       Us(s) ? "ft" : "m", FieldDescriptor.DisplayLength(0.01, Us(s)), FieldDescriptor.DisplayLength(50, Us(s)),
-                       "How far one nudge moves it.", FieldDescriptor.Format(FieldDescriptor.DisplayLength(HandOf(s).Step, Us(s))));
+                       Us(s) ? "ft" : "m", FieldUnits.DisplayLength(0.01, Us(s)), FieldUnits.DisplayLength(50, Us(s)),
+                       "How far one nudge moves it.", FieldDescriptor.Format(FieldUnits.DisplayLength(HandOf(s).Step, Us(s))));
 
     /// <summary>A stored value as a person would type it: a float's 0.800000011920929 is 0.8, and a length
     /// in the player's units.</summary>
@@ -189,7 +190,7 @@ public sealed partial class WorldEditor
             items.Add(Info($"Size {SizeWords(size.X, size.Z, s.Units)}, from {PlayerCoordinates.Format(d.MinBound)} to {PlayerCoordinates.Format(d.MaxBound)}"));
             if ((_maps.IsOwner(s.CurrentMapId, s.Username) || s.Can(Permissions.MapsAny)) && !_maps.IsShipped(s.CurrentMapId))
                 items.Add(TypedNumber("Change the size, typed", "/setmapsize ", $"size: east, north and high in {DistanceWord(s.Units)}",
-                    DistanceWord(s.Units), FieldDescriptor.DisplayLength(MinHeight, Us(s)), FieldDescriptor.DisplayLength(MaxSide, Us(s)),
+                    DistanceWord(s.Units), FieldUnits.DisplayLength(MinHeight, Us(s)), FieldUnits.DisplayLength(MaxSide, Us(s)),
                     "Three numbers: east, north and height. The south-west corner stays where it is. Refused if things would be left outside; add force to do it anyway.",
                     MapSettings.DisplaySize(d, s.Units), count: 3));
             items.Add(Info(d.TileMetres > 0 ? $"Streamed in tiles of {Metres(d.TileMetres, s.Units)}" : "Sent whole, not in tiles"));
@@ -338,7 +339,7 @@ public sealed partial class WorldEditor
 
     private static readonly string[] NudgeWords = { "north", "south", "east", "west", "up", "down", "forward", "back", "left", "right" };
 
-    private static double DisplayedMove(UserSession s) => FieldDescriptor.DisplayLength(MaxMove, Us(s));
+    private static double DisplayedMove(UserSession s) => FieldUnits.DisplayLength(MaxMove, Us(s));
 
     private EditorMenu NudgeMenu(UserSession s)
     {

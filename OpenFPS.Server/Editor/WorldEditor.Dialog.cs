@@ -10,6 +10,7 @@ using OpenFPS.Common.Networking;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Schema;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 
@@ -358,7 +359,7 @@ public sealed partial class WorldEditor
         {
             can.Add("size");
             var size = TypedNumber("Map size", "/setmapsize ", $"size: east, north and high in {DistanceWord(s.Units)}",
-                DistanceWord(s.Units), FieldDescriptor.DisplayLength(MinHeight, Us(s)), FieldDescriptor.DisplayLength(MaxSide, Us(s)),
+                DistanceWord(s.Units), FieldUnits.DisplayLength(MinHeight, Us(s)), FieldUnits.DisplayLength(MaxSide, Us(s)),
                 "Three numbers: east, north and height. The south-west corner stays where it is. Refused if things would be left outside.",
                 MapSettings.DisplaySize(d, s.Units), count: 3);
             size.Section = "world.size";

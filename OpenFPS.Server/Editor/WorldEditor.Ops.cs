@@ -13,6 +13,7 @@ using OpenFPS.Acoustics;
 using OpenFPS.Schema;
 
 using EntityData = OpenFPS.Server.Repositories.EntityData;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 

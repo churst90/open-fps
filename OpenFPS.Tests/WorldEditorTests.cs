@@ -9,6 +9,7 @@ using OpenFPS.Models.Editing;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server;
 using OpenFPS.Server.Core;
+using OpenFPS.Editor;
 using OpenFPS.Server.Editor;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Geometry;

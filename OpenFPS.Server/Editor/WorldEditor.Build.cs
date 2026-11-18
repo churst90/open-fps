@@ -14,6 +14,7 @@ using OpenFPS.Geometry;
 using OpenFPS.Acoustics;
 using OpenFPS.Sound;
 using OpenFPS.Materials;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 
@@ -340,7 +341,7 @@ public sealed partial class WorldEditor
     private static string Num(float f) => ((double)f).ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>A size as a field value typed in a player's units.</summary>
-    private static string Display(Vector3 size, float metres, bool us) => FieldDescriptor.Format(FieldDescriptor.DisplayLength(metres, us));
+    private static string Display(Vector3 size, float metres, bool us) => FieldDescriptor.Format(FieldUnits.DisplayLength(metres, us));
 
     private static float Value(Dictionary<string, string> v, string word)
         => float.Parse(v[word], NumberStyles.Float, CultureInfo.InvariantCulture);

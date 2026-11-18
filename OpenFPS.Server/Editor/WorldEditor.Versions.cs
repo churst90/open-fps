@@ -6,6 +6,7 @@ using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 
 using EntityData = OpenFPS.Server.Repositories.EntityData;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 
