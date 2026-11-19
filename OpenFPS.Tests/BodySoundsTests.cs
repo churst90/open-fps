@@ -9,7 +9,9 @@ using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Geometry;
 using OpenFPS.Materials;
+using OpenFPS.Models;
 using OpenFPS.Sound;
+using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
 
@@ -28,7 +30,8 @@ public class BodySoundsTests
     private static readonly Vector3 Ears = new(0f, 1.7f, 0f);
     private static readonly Quaternion North = Quaternion.Identity;
 
-    public BodySoundsTests() { AcousticRegistry.EnsureInitialized(); }
+    private readonly ITestOutputHelper _o;
+    public BodySoundsTests(ITestOutputHelper o) { _o = o; AcousticRegistry.EnsureInitialized(); }
 
     private static Transform At(Vector3 p, Quaternion? r = null) => new()
     {
@@ -76,19 +79,25 @@ public class BodySoundsTests
         {
             World = world;
             Facade = new AudioEngineFacade(Provider);
-            Facade.InitializeSteppedByHand();
+            Facade.InitializeSteppedByHand(TestPaths.Sounds());
             Player = new OneOffSounds(Facade, new SpatialAcoustics(), prewarm: false);
             Wire = new WorldAudioPlayer(Player);
         }
 
         /// <summary>One update at <paramref name="at"/>, then the audio thread's turn.</summary>
-        public void Step(Vector3 ears, Quaternion rotation, double at)
+        public void Step(Vector3 ears, Quaternion rotation, double at) => StepTimed(ears, rotation, at);
+
+        /// <summary>One update at <paramref name="at"/>, with the ticks the one-off player took.</summary>
+        public long StepTimed(Vector3 ears, Quaternion rotation, double at)
         {
             Facade.UpdateListener(ears, rotation, Vector3.Zero, -1);
             var snap = World.GetSnapshot();
+            long began = Stopwatch.GetTimestamp();
             Player.Update(snap, ears, at, air: snap.Outdoors);
+            long took = Stopwatch.GetTimestamp() - began;
             Facade.StepByHand();
             Facade.StepByHand();
+            return took;
         }
 
         public void Play(int source, TransientSound sound, double at = 0.0)
@@ -226,6 +235,107 @@ public class BodySoundsTests
         Assert.True(Vector3.Distance(ears + turned.ListenerOffset, swung) < 0.01f,
             $"turned, your shot is at {ears + turned.ListenerOffset}, not the muzzle at {swung}");
     }
+
+    /// <summary>
+    /// Automatic fire: ten shots a second for two seconds, each a 1.8 s tail, from a body walking sideways.
+    /// The number following stays bounded by the tails alive and falls back to none; the cost of a frame
+    /// over the same frames with nothing following, per following sound, is printed beside the frame's own
+    /// cost. A one-off on somebody else follows by the same loop and the same path a spoken line does; your
+    /// own asks for no path at all.
+    /// </summary>
+    [Fact]
+    public void AutomaticFireKeepsABoundedNumberFollowing()
+    {
+        var world = Street();
+        var rig = new Rig(world);
+        var ears = new Vector3(0f, 1.7f, 0f);
+        var muzzle = new Vector3(0f, 1.5f, 0.5f);
+        var feet = new Vector3(10f, 0f, 0f);
+
+        // Its first hearing renders on a worker; after that the id is known and every shot starts at once.
+        rig.Play(WalkerId, Shot(feet, muzzle, "test:auto"));
+        rig.WaitForStart("test:auto", ears, North);
+        for (int k = 0; k < 180; k++) rig.Step(ears, North, 2.0 + k / 60.0);
+        Assert.Equal(0, rig.Player.FollowingCount);
+
+        long quietTicks = 0;
+        for (int k = 0; k < 120; k++)
+        {
+            Move(world, new Vector3(10f, 0f, 0f), North);
+            quietTicks += rig.StepTimed(ears, North, 4.0 + k / 60.0);
+        }
+        double quiet = quietTicks * 1000.0 / Stopwatch.Frequency / 120.0;
+
+        // Ten shots a second for two seconds, the body walking east all the while.
+        long burstTicks = 0;
+        double peakFollowing = 0, followingSum = 0;
+        int shots = 0;
+        for (int k = 0; k < 120; k++)
+        {
+            float x = 10f + PhysicsConstants.WalkSpeed * k / 60f;
+            if (k % 6 == 0 && shots < 20)
+            {
+                rig.Play(WalkerId, Shot(new Vector3(x, 0f, 0f), muzzle, "test:auto"), 6.0 + k / 60.0);
+                shots++;
+            }
+            Move(world, new Vector3(x, 0f, 0f), North);
+            burstTicks += rig.StepTimed(ears, North, 6.0 + k / 60.0);
+            int following = rig.Player.FollowingCount;
+            peakFollowing = Math.Max(peakFollowing, following);
+            followingSum += following;
+        }
+        double averageFollowing = followingSum / 120.0;
+        double burst = burstTicks * 1000.0 / Stopwatch.Frequency / 120.0;
+
+        // Two seconds more: every tail has run out.
+        for (int k = 0; k < 120; k++) rig.Step(ears, North, 10.0 + k / 60.0);
+        int after = rig.Player.FollowingCount;
+        double perSoundMicroseconds = averageFollowing > 0 ? (burst - quiet) / averageFollowing * 1000.0 : 0.0;
+
+        // The same burst of spoken lines, by the same walker: a line is followed by the loop a body's
+        // sound now uses, and it is what a followed line cost before the change.
+        rig.Play(WalkerId, Line(feet));
+        rig.WaitForStart("voice:linda/greet_hi", ears, North);
+        for (int k = 0; k < 120; k++) rig.Step(ears, North, 10.5 + k / 60.0);
+        long lineTicks = 0;
+        double linePeak = 0, lineSum = 0;
+        int lines = 0;
+        for (int k = 0; k < 120; k++)
+        {
+            float x = 10f + PhysicsConstants.WalkSpeed * k / 60f;
+            if (k % 6 == 0 && lines < 20)
+            {
+                rig.Play(WalkerId, Line(new Vector3(x, 0f, 0f)), 11.0 + k / 60.0);
+                lines++;
+            }
+            Move(world, new Vector3(x, 0f, 0f), North);
+            lineTicks += rig.StepTimed(ears, North, 11.0 + k / 60.0);
+            int following = rig.Player.FollowingCount;
+            linePeak = Math.Max(linePeak, following);
+            lineSum += following;
+        }
+        for (int k = 0; k < 120; k++) rig.Step(ears, North, 13.0 + k / 60.0);
+        double averageLines = lineSum / 120.0;
+        double line = lineTicks * 1000.0 / Stopwatch.Frequency / 120.0;
+        double lineMicroseconds = averageLines > 0 ? (line - quiet) / averageLines * 1000.0 : 0.0;
+        _o.WriteLine($"automatic fire: {shots} shots, peak {peakFollowing} following, average {averageFollowing:F1}; "
+                   + $"a frame {quiet:F3} ms quiet, {burst:F3} ms with them, {perSoundMicroseconds:F1} us a following sound; "
+                   + $"{after} following after the tails");
+        _o.WriteLine($"spoken lines: {lines} lines, peak {linePeak} following, average {averageLines:F1}; "
+                   + $"a frame {line:F3} ms with them, {lineMicroseconds:F1} us a following line");
+        Assert.InRange(peakFollowing, 1, 20);
+        Assert.InRange(linePeak, 1, 20);
+        Assert.Equal(0, after);
+    }
+
+    /// <summary>A recorded line said by the walker, as the server sends one: at the mouth, on the body, and
+    /// followed until it ends.</summary>
+    private static TransientSound Line(Vector3 feet) => new()
+    {
+        Character = SoundCharacter.Hiss, LevelDb = Speech.LevelDb(Speech.NormalDb), DecaySeconds = 0.64f,
+        Noisiness = 0.5f, Position = feet + BodyPoints.Mouth, OnBody = true, BodyOffset = BodyPoints.Mouth,
+        SynthKey = Speech.Key("linda", "greet_hi"),
+    };
 
     /// <summary>A knock on a door is the door's: the walker who knocked moves on, the knock stays.</summary>
     [Fact]

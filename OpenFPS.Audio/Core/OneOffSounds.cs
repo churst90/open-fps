@@ -1879,6 +1879,10 @@ public sealed class OneOffSounds
     /// <summary>Sounds still to play: queued, waiting for a render, or followed.</summary>
     internal int Outstanding => _pending.Count + _awaitingRender.Count + _following.Count;
 
+    /// <summary>Voices following their bodies now (the lab, the tests): the ones each frame asks a path for,
+    /// except your own, which are on you.</summary>
+    internal int FollowingCount => _following.Count;
+
     /// <summary>Raised by each <see cref="Clear"/>.</summary>
     internal int MapGeneration => _mapGeneration;
 
