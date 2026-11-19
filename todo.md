@@ -22,6 +22,12 @@ in the order: a sound heard through walls, a body's sounds moving with the body,
 editor's sound section, the world's loudness, changing voices at a steady level, a car's front, and the first
 sound in a new world.
 
+The sound sources are designed: [docs/SOUND_SOURCES.md](docs/SOUND_SOURCES.md) (2026-11-18) surveys the
+loudspeaker, programs, voice chat, map content and the editor, and stages the work from the shared program feed
+and the Sound section to streams, megaphone voice and map uploads, each stage with its guards, what may run
+beside it and what changes the wire; its stages wait for their place in this order, and its decisions for Cody
+are at its end.
+
 The order as of 2026-10-17. Cody's list of 2026-10-08 and where each of its twelve items stands is in
 [docs/CODY_ASKS_2026-10-08.md](docs/CODY_ASKS_2026-10-08.md).
 
