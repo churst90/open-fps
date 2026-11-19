@@ -27,8 +27,8 @@ sound in a new world.
 The sound sources are designed: [docs/SOUND_SOURCES.md](docs/SOUND_SOURCES.md) (2026-11-18) surveys the
 loudspeaker, programs, voice chat, map content and the editor, and stages the work from the shared program feed
 and the Sound section to streams, megaphone voice and map uploads, each stage with its guards, what may run
-beside it and what changes the wire; its stages wait for their place in this order, and its decisions for Cody
-are at its end.
+beside it and what changes the wire; its stages wait for their place in this order. Cody answered its fourteen
+decisions on 2026-11-19 (its section 7): the recommendations, but one library tag when the whole plan is built.
 
 The order as of 2026-10-17. Cody's list of 2026-10-08 and where each of its twelve items stands is in
 [docs/CODY_ASKS_2026-10-08.md](docs/CODY_ASKS_2026-10-08.md).
@@ -531,6 +531,10 @@ his shop speakers and his vehicles' doors are silent.
   for Sean; fix it if it is real. Check a cruising car's parts (tyres, engine, intake against the pipe) coming and
   going at equal distance against a published pass-by measurement, and correct the part that is off. The
   approved exhaust is not changed.
+  Measured 2026-11-19 with B1 (AudioLab `--car-fronts cruise`, changes.md): at 20 m, A-weighted, going is within
+  3.5 dB of coming for 16 of the city's 19 presets; the three over 4 dB are loud pipes beaming behind, their
+  approved sound. A proposed fix judged a car body's low band at 60 Hz where every barrier judges it at 200 Hz
+  (`Diffraction.LowBandHz`); not taken. Cody, 2026-11-19: no special case; designed correctly, it stays as it is.
 - D. The first sound in a new world is 8 dB down. Sean, measured headless: a loop played just after the world is
   made is at -38.6 dB for 2 to 3 s, then -30.5, where it stays; stopped and played again, it is at its level
   within half a second. Not the fade-in: that is the client's (`ClientGameSession`, 1 s, even in decibels), a

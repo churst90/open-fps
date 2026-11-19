@@ -76,8 +76,8 @@ program). This document surveys what exists, settles the design, and stages the 
   same typed-value dialog and position speech the rest of the editor uses.
 - **The library takes the parts Resonance needs.** The program, the block speaker chain, the shared feed, the
   memory policy and the speaker presets go in `OpenFPS.Sound` and `OpenFPS.Audio`; map storage and transfer, the
-  editor and the server actions stay in the game. `library/v0.4.0` (stage 6) is the tag that gives Resonance its
-  shop music (C3); `v0.4.1` adds the remaining form factors after stage 12.
+  editor and the server actions stay in the game. One tag, `library/v0.4.0` at stage 13, holds the whole plan's
+  library part (Cody, 2026-11-19, decision 13); Resonance's shop music (C3) waits for it.
 
 What does not change: the approved PA horn, megaphone and shouted megaphone sounds; the loudness law; the flight,
 occlusion, reverb and reflection paths; the world's use of physics and materials rather than map names.
@@ -951,8 +951,8 @@ must not.
 
 The library boundary tests hold this: every new file goes in `LibraryBoundary/files.tsv`, and no library file may
 reference a game type (`LibraryBoundaryTests.cs:16`). `docs/LIBRARY_CHANGES.md` gets a line for every change a
-host must act on. `library/v0.4.0` is tagged at the end of stage 6, when the program, feed, block chain, memory
-policy and ceiling speaker are in; `library/v0.4.1` at the end of stage 12 adds the remaining form factors. The
+host must act on. `library/v0.4.0` is tagged once, at stage 13, when the program, feed, block chain, memory
+policy, every form factor and the stream source interface are in (Cody, 2026-11-19, decision 13). The
 host-facing API is small: create an audio world, feed it `ProgramSpec`s and source specs, hand it bytes or a
 stream reader, and read the same `SourceState`s. The game's map transfer and editor stay outside.
 
@@ -1117,8 +1117,8 @@ editor comes after the sources it edits (11).
   gives 6 m spacing and 3 m from the wall; a 6 m ceiling gives 12 m; a room too small for a grid gives one
   speaker; a beam's cell is skipped; the count and positions are spoken). No wire change unless the query is a new
   server command; it is a command, not a message.
-- Tag `library/v0.4.0` at the end with `docs/LIBRARY_CHANGES.md`: the program, feed, block chain, memory policy
-  and `ceiling_8`. Resonance's C3 unblocks here; do not wait for the game's editor or map upload.
+- `docs/LIBRARY_CHANGES.md` lines for the program, feed, block chain, memory policy and `ceiling_8`, but no tag:
+  the library is tagged once, at stage 13 (Cody, 2026-11-19, decision 13).
 - Can run beside 5.
 
 **Stage 7: the stereo item (2-3 sessions).**
@@ -1178,9 +1178,9 @@ editor comes after the sources it edits (11).
   Cody for the new form factors. No wire change. Can run beside 10/11 if it stays in `OpenFPS.Sound` and the
   model table; it may touch `ModelLibrary`, so run it after any stage that changes the model kind list.
 
-**Stage 13: the second library tag (0.5 session).**
-- `docs/LIBRARY_CHANGES.md`: the remaining form factors and the stream source interface; tag `library/v0.4.1`;
-  Resonance's submodule pins it when it wants the new presets or streams.
+**Stage 13: the library tag (0.5 session).**
+- `docs/LIBRARY_CHANGES.md`: the remaining form factors and the stream source interface; tag `library/v0.4.0`
+  with the whole plan's library part (Cody, 2026-11-19, decision 13); Resonance's submodule pins it.
 - Tests: the library boundary and engine packages; the library's own tests; no game behavior. After stage 12 and
   stage 8, before or beside the game's editor.
 
@@ -1209,9 +1209,9 @@ editor comes after the sources it edits (11).
 ### 5.4 How it fits with the other plans
 
 - **The sound library (docs/SOUND_LIBRARY_BOUNDARY.md).** Stages 0 to 8 are done and the library is at
-  `library/v0.3.0` (`todo.md:29-33`). This plan is a new library change: stages 1-4 and 6 give Resonance the
-  program, the feed, the ceiling speaker and the memory policy, and tag `library/v0.4.0`; stage 12 adds the
-  remaining form factors and stage 13 tags `v0.4.1` with the streams source interface. The library boundary is
+  `library/v0.3.0` (`todo.md:29-33`). This plan is a new library change: stages 1-4 and 6 give the library the
+  program, the feed, the ceiling speaker and the memory policy, stage 12 the remaining form factors, and stage 13
+  tags `library/v0.4.0` with all of it and the streams source interface (Cody, 2026-11-19). The library boundary is
   enforced by `LibraryBoundaryTests`; the new files join its list.
 - **Engine packages (docs/ENGINE_PACKAGES.md).** The audio packages are already in their layers; the speaker
   presets can be authored through `OpenFPS.Models` (`loudspeaker` kind). Stage 12 touches the model library, so it
@@ -1268,6 +1268,14 @@ editor comes after the sources it edits (11).
 ## 7. Decisions for Cody
 
 Each is a short question with a recommendation. The recommendations are the plan's; none is built.
+
+Decided (Cody, 2026-11-19): every recommendation below is taken but 13. Streams are relayed by the server (1);
+owners upload from the editor (2); WAV, OGG, MP3 and FLAC at the recommended limits (3); the installer's spacing
+rule with a speech option (4); the ceiling speaker first and the two-way box before any home speaker (5);
+programs start on the world clock (6); a stereo is one item (7); the voice key while the megaphone is held (8);
+shaped on each listener (9); 2 s rings and 64 MiB (10); a 1.0 s relay delay (11); the server's clock first (12);
+"listen from here" (14). For 13 Cody chose the alternative: no tag until the whole plan's library part is built,
+then one, `library/v0.4.0` at stage 13; Resonance's shop music waits for it.
 
 1. **Streams: server relay or each client fetching?** Recommended: the server fetches once, stamps each block with
    the world clock and relays it, with a 1.0 s delay; clients play at the stamp plus that delay. It costs server
