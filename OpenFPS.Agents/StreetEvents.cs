@@ -76,11 +76,13 @@ public static class StreetEvents
     public static TransientSound Shot(Vector3 standing, WeaponDefinition gun, float yaw)
     {
         var forward = new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw));
-        var muzzle = standing + new Vector3(0f, 1.5f, 0f) + forward * 0.5f;
+        var muzzle = standing + new Vector3(0f, BodyPoints.Muzzle.Y, 0f) + forward * BodyPoints.Muzzle.Z;
         return new TransientSound
         {
             Character = SoundCharacter.Knock,
             Position = muzzle,
+            // The walker's own gun at their muzzle; they walk on with it.
+            OnBody = true, BodyOffset = BodyPoints.Muzzle,
             LevelDb = Loudness.MuzzleBlastDb(gun),
             SynthKey = "weapon:" + gun.Id,
             DecaySeconds = 0.6f,
@@ -93,6 +95,8 @@ public static class StreetEvents
         {
             Character = SoundCharacter.Ring,
             Position = at + Vector3.UnitY * 0.6f,
+            // The vehicle's own horn, on the vehicle.
+            OnBody = true, BodyOffset = Vector3.UnitY * 0.6f,
             LevelDb = Honk.LevelDb(horn, ModelLibrary.Presets),
             DecaySeconds = Honk.Duration(pattern),
             Noisiness = 0f,

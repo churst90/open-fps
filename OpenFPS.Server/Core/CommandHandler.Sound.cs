@@ -123,8 +123,8 @@ public partial class CommandHandler
             new TransientSound
             {
                 Character = SoundCharacter.Knock,
-                Position = position + new Vector3(0, 1.25f, 0) + forward * 0.3f,
-                OnBody = true, BodyOffset = new Vector3(0f, 1.25f, 0.3f),
+                Position = position + new Vector3(0f, BodyPoints.Clap.Y, 0f) + forward * BodyPoints.Clap.Z,
+                OnBody = true, BodyOffset = BodyPoints.Clap,
                 LevelDb = Applause.SingleClapDb,
                 SynthKey = Applause.ClapKey,
                 DecaySeconds = 0.15f,

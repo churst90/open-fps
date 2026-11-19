@@ -74,8 +74,9 @@ public sealed partial class CombatService
             {
                 new TransientSound
                 {
-                    Character = SoundCharacter.Knock, Position = position + new Vector3(0, Hands.Y, 0) + forward * Hands.Z,
-                    OnBody = true, BodyOffset = Hands, LevelDb = AdminGun.ModeLevelDb, SynthKey = AdminGun.ModeKey(state.Mode),
+                    Character = SoundCharacter.Knock,
+                    Position = position + new Vector3(0f, BodyPoints.Hands.Y, 0f) + forward * BodyPoints.Hands.Z,
+                    OnBody = true, BodyOffset = BodyPoints.Hands, LevelDb = AdminGun.ModeLevelDb, SynthKey = AdminGun.ModeKey(state.Mode),
                     DecaySeconds = 0.25f, Hz = AdminGun.ModeHz(state.Mode),
                 },
             });
@@ -324,9 +325,10 @@ public sealed partial class CombatService
             _server.SendToSession(victim, new TextEvent { Text = $"You are frozen for {AdminGun.FreezeSeconds:F0} seconds." });
         }
         var t = world.Get<Transform>(target);
-        var sound = AdminGun.HitSound(AdminGunMode.Freeze, t.Position + new Vector3(0f, 1.2f, 0f));
-        sound.OnBody = IsPerson(world, target);
-        sound.BodyOffset = new Vector3(0f, 1.2f, 0f);
+        var sound = AdminGun.HitSound(AdminGunMode.Freeze, t.Position + BodyPoints.Torso);
+        // The crackle is on what was frozen: a person, a car, a lift, all of them bodies that move.
+        sound.OnBody = true;
+        sound.BodyOffset = BodyPoints.Torso;
         _server.EmitWorldAudio(mapId, target.Id, "a stun", new[] { sound });
         Log.Information("{Target} ({Id}) frozen until {Until:F1}.", NameOf(world, target), target.Id, until);
     }

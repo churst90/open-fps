@@ -583,10 +583,10 @@ public sealed partial class PedestrianSpeech
             // The recording named by the key is what plays; Hiss only keeps it out of the impulse paths.
             Character = SoundCharacter.Hiss,
             DelaySeconds = delay,
-            Position = p.At + new Vector3(0f, Speech.MouthHeight, 0f) + p.Forward * 0.1f,
+            Position = p.At + new Vector3(0f, BodyPoints.Mouth.Y, 0f) + p.Forward * BodyPoints.Mouth.Z,
             // At their mouth as they are when heard, walking on with them (see the driver's yell).
             OnBody = true,
-            BodyOffset = new Vector3(0f, Speech.MouthHeight, 0.1f),
+            BodyOffset = BodyPoints.Mouth,
             LevelDb = Speech.LevelDb(effortDb),
             DecaySeconds = take.Seconds,
             Noisiness = 0.5f,
