@@ -129,7 +129,7 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 
 | Key | Says |
 |---|---|
-| C | Your coordinates: east, north, height, in metres |
+| C | Your coordinates: east, north, height, in metres (the same numbers in both unit systems) |
 | F | The way you are facing |
 | Z | The area you are in. When driving: road, heading, lane and speed |
 | P | What is ahead of you: name, material and distance, up to 20 m. With nothing ahead, the area and your facing |
@@ -221,7 +221,7 @@ headphones.
 - R reloads. It takes as long as the real thing, and you cannot fire until it is done. An empty gun
   clicks.
 - After a hit you hear its chime and what you hit and how far: "Hit pedestrian at 17 metres.",
-  "Killed sean at 40 metres.", "Hit concrete at 17 metres."
+  "Killed sean at 40 metres.", "Hit concrete at 17 metres", in your units (feet and miles under US).
 - Aim assistance: a shot from the hip near somebody in plain view is turned onto them. It is on by
   default. `/aimassist off` or the Settings checkbox turns it off.
 
@@ -451,13 +451,13 @@ A team holds up to 16 players. Your team's player beacons sound on a different i
   enter: public maps, your own maps, maps you are invited to, and, if you are a moderator or
   developer, any map.
 - `/map`: the map you are on, whose it is, and whether it is public.
-- `/map new NAME`: make a map of your own, flat ground 100 m square, private, and go there. A name
+- `/map new NAME`: make a map of your own, flat ground 100 metres (328 feet) square, private, and go there. A name
   is 2 to 24 lower-case letters, digits, `_` or `-`, starting with a letter. Up to 3 each.
 - `/map public`, `/map private`: let anybody in, or only you and the people you invite.
 - `/map invite NAME`, `/map uninvite NAME`. The person is told.
 - `/maps`: the maps you can go to. `/maps mine`: your own, and who is invited.
 - `/setmapsize`: the size of the map you are on. `/setmapsize EAST NORTH HEIGHT`: change it, in
-  metres, on a map you own (or any map, with `maps-any`). The map's south-west corner at the ground
+  your units (metres, or feet under US), on a map you own (or any map, with `maps-any`). The map's south-west corner at the ground
   stays where it is, so nothing on the map moves: a new map is 100 by 100, 40 high, from -50, -50, 0,
   and `/setmapsize 200 300 40` makes it reach 150 east and 250 north. East and north are 10 to 4,000,
   the height 5 to 1,000. If anything on the map, or the spawn point, would be left outside, it says
@@ -632,7 +632,8 @@ holding a placed group). Items that need a number or a name open a small dialog 
   are on, wherever it is, nearest first. Each row says what it is, how far and which way ("104 metres
   north east"), who placed it and when ("placed by cody, 9 October 14:02"; things placed before
   2026-10-09 say "placed earlier"). Type words in Filter placed things and press Enter to keep only what
-  has every word in its name, kind or who placed it; "within 20" keeps what is within 20 metres. Remove
+  has every word in its name, kind or who placed it; "within 20" keeps what is within 20 of your units
+  (metres, or feet under US). Remove
   it (or Delete in the list) takes the chosen one away after asking, and the next one is chosen, so
   Delete again removes the next. Go to it puts you beside it, facing it (on your own map, or with the
   move permission). Edit it chooses it, with its fields under Chosen. Tick all shown ticks every row,
@@ -691,11 +692,11 @@ command for each:
 | Command | What it does |
 |---|---|
 | `/edit` | The menu |
-| `/edit select nearest`, `/edit select NAME`, `/edit select #ID`, `/edit select within METRES` | Select |
+| `/edit select nearest`, `/edit select NAME`, `/edit select #ID`, `/edit select within DISTANCE` | Select; a typed distance is in your units |
 | `/edit selected`, `/edit settings` | What is selected, and its settings |
-| `/edit move EAST NORTH UP` | Move by metres; negative goes west, south, down |
+| `/edit move EAST NORTH UP` | Move by your units; negative goes west, south, down |
 | `/edit move to EAST NORTH UP` | Move to a place, in the coordinates C says (the dialog's Position box) |
-| `/edit nudge DIRECTION [METRES]`, `/edit step METRES` | Move by the step (0.5 m to start with) |
+| `/edit nudge DIRECTION [DISTANCE]`, `/edit step DISTANCE` | Move by the step, in your units (0.5 m, or 1.64 feet, to start with) |
 | `/edit turn DEGREES`, `/edit face DIRECTION`, `/edit face DEGREES` | Turn clockwise (negative: anticlockwise), or to a compass direction, or to degrees from north (the dialog's Facing box) |
 | `/edit bring`, `/edit duplicate`, `/edit delete` | Bring to you, copy, delete |
 | `/edit placed [WORDS]` | Everything placed with the editor on this map, nearest first, with numbers, who and when; WORDS filter it (name, kind, who; `within 20`) |
@@ -719,7 +720,7 @@ command for each:
 | `/edit row COUNT [SPACING]` | Copies of the selected thing in a line the way you face |
 | `/edit select add nearest\|NAME\|#ID`, `/edit select drop #ID`, `/edit select clear` | Hold things together (the dialog's ticks); let one go; let go of all |
 | `/edit select group` | Hold every part of the placed group the selected thing belongs to |
-| `/edit held move EAST NORTH UP`, `/edit held nudge DIRECTION [METRES]`, `/edit held turn DEGREES` | Move or turn everything held together, one undo; turning is about their middle |
+| `/edit held move EAST NORTH UP`, `/edit held nudge DIRECTION [DISTANCE]`, `/edit held turn DEGREES` | Move or turn everything held together, one undo; turning is about their middle; distances are in your units |
 | `/edit group NAME`, `/edit building NAME`, `/edit place group NAME` | Make a group, or a building, of what you hold; place one |
 | `/edit map settings`, `/edit map set weather server\|clear\|rain\|snow\|storm`, `/edit map set time server\|HOUR`, `/edit map set ground PREFAB`, `/edit map set beacon CATEGORY on\|off\|always\|never` | The map's own settings |
 | `/edit spawn here`, `/edit info` | Move the map's spawn point to you; map information |
@@ -748,8 +749,8 @@ a floor, wall, roof, door, window, shape or prefab at the size you type, in one 
 
 - What: floor, wall, roof, door, window, shape or prefab. For a prefab, its category and then the
   prefab.
-- The size in metres. Floor: width (left to right as you face), length (away from you), thickness.
-  Roof: height above the floor, width, length, thickness. Wall: length, height, thickness. Door: width
+- The size in your units (metres, or feet under US). Floor: width (left to right as you face), length
+  (away from you), thickness. Roof: height above the floor, width, length, thickness. Wall: length, height, thickness. Door: width
   and height. Window: width, height, and height above the floor. Each box says its range.
 - Material (floor, wall, roof, shape), or the door type. A material puts its own thickness in the box.
 - Shape: stairs, a ramp, a round column, a cone, a ball, a dome, an arch or a roof, made of a wall's
@@ -907,7 +908,10 @@ value.
 miles, miles an hour and degrees Fahrenheit; Metric is metres, kilometres, kilometres an hour and
 degrees Celsius. US is the default. It changes only what is said and read: the engine, the wire, the
 maps, the stored sounds and the logs stay metric. The choice is saved and is sent to the server, so
-its own sentences, such as `/weather`, use it too.
+its own sentences, such as `/weather` and its answers to doors, people, combat and spawning, use it too.
+The world editor follows it as well: its lengths and speeds, the build and place sizes, the map size, the
+within filters and the typed moves are in your units, while map coordinates (C, `/tp`, `/edit move to`,
+"from (x, y, z)" and the editor's position box) stay metres in both systems.
 
 ## People in the street
 
@@ -1029,7 +1033,8 @@ Choose Settings from the main menu.
 - **Bump and name what you walk into**: the knock and name when you walk into something.
 - **Aim assistance from the hip**: see Guns.
 - **Units**: US or Metric, for everything the game says and reads. US is the default; `/units` changes
-  it in game. It changes only what is said and read, and the server's own sentences follow it.
+  it in game. It changes only what is said and read, and the server's own sentences and the world editor
+  follow it; map coordinates stay metres.
 - **Driving sounds**, and one switch each for **Driving: guide beep**, **line beeps and rumble**,
   **turn clicks**, **brake cue** and **speed limit warning**. Shift+K in the driver's seat switches
   them all; `/drivecues` switches one.

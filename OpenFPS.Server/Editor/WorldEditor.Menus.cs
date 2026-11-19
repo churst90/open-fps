@@ -9,6 +9,7 @@ using OpenFPS.Common.Networking;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Schema;
+using OpenFPS.Editor;
 
 
 namespace OpenFPS.Server.Editor;
@@ -37,34 +38,35 @@ public sealed partial class WorldEditor
         };
 
     /// <summary>Asks for a field's value: its label, unit, range and help, with the value now in the box.</summary>
-    private static EditorMenuItem TypedField(string label, FieldDescriptor field, string? value, string command)
-        => new()
+    private static EditorMenuItem TypedField(string label, FieldDescriptor field, string? value, string command, bool us)
+    {
+        double min = field.Min == double.MinValue ? double.MinValue : field.DisplayNumber(field.Min, us);
+        double max = field.Max == double.MaxValue ? double.MaxValue : field.DisplayNumber(field.Max, us);
+        return new()
         {
             Label = label, Kind = EditorItemKind.Input, Command = command, Prompt = field.Label, Help = field.Help,
-            Value = TypedValue(field, value),
+            Value = TypedValue(field, value, us),
             ValueType = field.Type is FieldType.Number or FieldType.Integer ? field.Type : FieldType.Text,
-            Unit = field.Unit, Min = field.Min, Max = field.Max,
+            Unit = field.DisplayUnit(us), Min = min, Max = max,
         };
+    }
 
     // What the typed moves, steps and ids take; the commands refuse the same.
-    private const string MoveWords = "metres east, north and up";
-    private const string MoveHelp = "Three numbers, such as 1 0 0 for a metre east. Negative goes west, south or down.";
+    private static string MoveWords(UserSession s) => Us(s) ? "feet east, north and up" : "metres east, north and up";
+    private static string MoveHelp(UserSession s)
+        => Us(s) ? "Three numbers, such as 1 0 0 for a foot east. Negative goes west, south or down."
+                 : "Three numbers, such as 1 0 0 for a metre east. Negative goes west, south or down.";
     private const double MaxMove = 1000;
     private const string NewIdHelp = "Letters, digits, _ and -, up to 64.";
 
     private EditorMenuItem StepItem(UserSession s)
-        => TypedNumber($"Step, {Metres(HandOf(s).Step)}, typed", "/edit step ", "nudge step", "m", 0.01, 50,
-                       "How far one nudge moves it.", FieldDescriptor.Format(HandOf(s).Step));
+        => TypedNumber($"Step, {Metres(HandOf(s).Step, s.Units)}, typed", "/edit step ", $"nudge step in {DistanceWord(s.Units)}",
+                       Us(s) ? "ft" : "m", FieldUnits.DisplayLength(0.01, Us(s)), FieldUnits.DisplayLength(50, Us(s)),
+                       "How far one nudge moves it.", FieldDescriptor.Format(FieldUnits.DisplayLength(HandOf(s).Step, Us(s))));
 
-    /// <summary>A stored value as a person would type it: a float's 0.800000011920929 is 0.8.</summary>
-    internal static string TypedValue(FieldDescriptor field, string? stored)
-    {
-        if (stored == null) return "";
-        if (field.Type is not (FieldType.Number or FieldType.Integer)) return stored;
-        if (!double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) || !double.IsFinite(d)) return "";
-        float f = (float)d;
-        return f == d ? f.ToString(CultureInfo.InvariantCulture) : d.ToString(CultureInfo.InvariantCulture);
-    }
+    /// <summary>A stored value as a person would type it: a float's 0.800000011920929 is 0.8, and a length
+    /// in the player's units.</summary>
+    internal static string TypedValue(FieldDescriptor field, string? stored, bool us) => field.DisplayValue(stored, us);
 
     /// <summary>Sends the menu at a path, or says there is none.</summary>
     internal void SendMenu(UserSession s, string path, Action<IMessage> reply, bool refresh)
@@ -101,7 +103,7 @@ public sealed partial class WorldEditor
             "select" => SelectMenu(s),
             "select.nearest" => Listing(s, "Nearest things", Nearest(s, 8)),
             "select.within" when parts.Length > 1 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float r)
-                => Listing(s, $"Within {Metres(r)}", Within(s, r)),
+                => Listing(s, $"Within {Metres(r, s.Units)}", Within(s, r)),
             "held" => HeldMenu(s),
             "placed" => PlacedMenu(s, parts.Length > 1 ? string.Join(":", parts[1..]) : HandOf(s).PlacedFilter),
             "placedone" when parts.Length > 1 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int placedId)
@@ -130,7 +132,7 @@ public sealed partial class WorldEditor
             "place.cat" when parts.Length > 1 => CategoryMenu(s, parts[1]),
             "place.mode" => PlaceModeMenu(),
             "find" when parts.Length > 1 => FindMenu(s, string.Join(":", parts[1..])),
-            "rows" => RowsMenu(),
+            "rows" => RowsMenu(s),
             "library" => LibraryMenu(),
             "kind" when parts.Length > 1 => KindMenu(parts[1], retired: false),
             "retired" when parts.Length > 1 => KindMenu(parts[1], retired: true),
@@ -185,12 +187,13 @@ public sealed partial class WorldEditor
             var size = d.MaxBound - d.MinBound;
             string owner = string.IsNullOrWhiteSpace(d.OwnerId) ? "the server's" : d.OwnerId.Equals(s.Username, StringComparison.OrdinalIgnoreCase) ? "yours" : $"{d.OwnerId}'s";
             items.Add(Info($"{d.DisplayName}, {owner}, {(d.IsPublic ? "public" : "private")}"));
-            items.Add(Info($"Size {FieldDescriptor.Format(MathF.Round(size.X))} by {FieldDescriptor.Format(MathF.Round(size.Z))} metres, from {PlayerCoordinates.Format(d.MinBound)} to {PlayerCoordinates.Format(d.MaxBound)}"));
+            items.Add(Info($"Size {SizeWords(size.X, size.Z, s.Units)}, from {PlayerCoordinates.Format(d.MinBound)} to {PlayerCoordinates.Format(d.MaxBound)}"));
             if ((_maps.IsOwner(s.CurrentMapId, s.Username) || s.Can(Permissions.MapsAny)) && !_maps.IsShipped(s.CurrentMapId))
-                items.Add(TypedNumber("Change the size, typed", "/setmapsize ", "size: metres east, north and high", "metres", MinHeight, MaxSide,
+                items.Add(TypedNumber("Change the size, typed", "/setmapsize ", $"size: east, north and high in {DistanceWord(s.Units)}",
+                    DistanceWord(s.Units), FieldUnits.DisplayLength(MinHeight, Us(s)), FieldUnits.DisplayLength(MaxSide, Us(s)),
                     "Three numbers: east, north and height. The south-west corner stays where it is. Refused if things would be left outside; add force to do it anyway.",
-                    MapSettings.Get(d, MapSettings.Size), count: 3));
-            items.Add(Info(d.TileMetres > 0 ? $"Streamed in tiles of {FieldDescriptor.Format(d.TileMetres)} metres" : "Sent whole, not in tiles"));
+                    MapSettings.DisplaySize(d, s.Units), count: 3));
+            items.Add(Info(d.TileMetres > 0 ? $"Streamed in tiles of {Metres(d.TileMetres, s.Units)}" : "Sent whole, not in tiles"));
             items.Add(Info($"{_maps.AuthoredEntities(s.CurrentMapId).Count} things"));
             items.Add(Info($"Spawn point at {PlayerCoordinates.Format(d.SpawnPoint.Position)}, facing {CompassOf(YawOf(d.SpawnPoint.Rotation))}"));
             items.Add(Act("Set spawn here", "edit spawn here"));
@@ -214,9 +217,9 @@ public sealed partial class WorldEditor
         var items = new List<EditorMenuItem>
         {
             Opens("Nearest things", "select.nearest"),
-            Opens("Within 5 metres", "select.within:5"),
-            Opens("Within 10 metres", "select.within:10"),
-            Opens("Within 20 metres", "select.within:20"),
+            Opens($"Within {Metres(5f, s.Units)}", "select.within:5"),
+            Opens($"Within {Metres(10f, s.Units)}", "select.within:10"),
+            Opens($"Within {Metres(20f, s.Units)}", "select.within:20"),
             Opens("Doors near you", "doors"),
             Opens("Places and rooms", "places"),
             Typed("By name, typed", "/edit select ", "name of the thing to select"),
@@ -233,7 +236,7 @@ public sealed partial class WorldEditor
         var items = new List<EditorMenuItem>();
         if (_maps.TryGetMap(s.CurrentMapId, out var world, out _, out _, out _) && TryBody(s, _ => { }, out _, out var feet, out float yaw))
             foreach (var c in things)
-                items.Add(Act($"{NameOf(world, c.E)}, {Where(world, c.E, feet, yaw)}", $"edit {verb} #{c.Id}"));
+                items.Add(Act($"{NameOf(world, c.E)}, {Where(world, c.E, feet, yaw, s.Units)}", $"edit {verb} #{c.Id}"));
         return Menu(title, items);
     }
 
@@ -275,8 +278,8 @@ public sealed partial class WorldEditor
         var items = new List<EditorMenuItem>
         {
             Info(Summary(s, world, e, id)),
-            TypedNumber("Move by numbers: east, north, up", "/edit move ", MoveWords, "", -MaxMove, MaxMove, MoveHelp, count: 3),
-            Opens($"Nudge, step {Metres(HandOf(s).Step)}", "nudge"),
+            TypedNumber("Move by numbers: east, north, up", "/edit move ", MoveWords(s), DistanceWord(s.Units), -DisplayedMove(s), DisplayedMove(s), MoveHelp(s), count: 3),
+            Opens($"Nudge, step {Metres(HandOf(s).Step, s.Units)}", "nudge"),
             Opens($"Turn, facing {CompassOf(YawOf(world.Get<Transform>(e).Rotation))}", "turn"),
             Act("Bring to you", "edit bring"),
             Act("Duplicate", "edit duplicate"),
@@ -306,11 +309,11 @@ public sealed partial class WorldEditor
         if (_maps.TryGetMap(s.CurrentMapId, out var world, out _, out _, out _) && TryBody(s, _ => { }, out _, out var feet, out float yaw))
             foreach (int id in hand.Held)
                 if (_maps.AuthoredEntities(s.CurrentMapId).TryGetValue(id, out var e) && Editable(world, e))
-                    items.Add(Act($"{NameOf(world, e)}, {Where(world, e, feet, yaw)}", $"edit select #{id}"));
+                    items.Add(Act($"{NameOf(world, e)}, {Where(world, e, feet, yaw, s.Units)}", $"edit select #{id}"));
         if (hand.Held.Count > 0)
         {
-            items.Add(TypedNumber("Move them together by numbers: east, north, up", "/edit held move ", MoveWords, "", -MaxMove, MaxMove, MoveHelp, count: 3));
-            items.Add(Opens($"Nudge them together, step {Metres(hand.Step)}", "held.nudge"));
+            items.Add(TypedNumber("Move them together by numbers: east, north, up", "/edit held move ", MoveWords(s), DistanceWord(s.Units), -DisplayedMove(s), DisplayedMove(s), MoveHelp(s), count: 3));
+            items.Add(Opens($"Nudge them together, step {Metres(hand.Step, s.Units)}", "held.nudge"));
             items.Add(Opens("Turn them together", "held.turn"));
         }
         items.Add(Typed("Group them, typed: a name for the group", "/edit group ", "name for the group"));
@@ -336,6 +339,8 @@ public sealed partial class WorldEditor
 
     private static readonly string[] NudgeWords = { "north", "south", "east", "west", "up", "down", "forward", "back", "left", "right" };
 
+    private static double DisplayedMove(UserSession s) => FieldUnits.DisplayLength(MaxMove, Us(s));
+
     private EditorMenu NudgeMenu(UserSession s)
     {
         var items = new List<EditorMenuItem> { StepItem(s) };
@@ -356,11 +361,11 @@ public sealed partial class WorldEditor
         return Menu("Turn", items);
     }
 
-    private EditorMenu RowsMenu()
+    private EditorMenu RowsMenu(UserSession s)
     {
         var items = new List<EditorMenuItem>();
         foreach (int n in new[] { 2, 3, 5, 10 }) items.Add(Act($"{n} copies the way you face, a width apart", $"edit row {n}"));
-        items.Add(Typed("Copies and spacing in metres, typed", "/edit row ", "copies, and spacing in metres", $"Up to {MaxRow} copies: 4 puts them a width apart, 4 2.5 puts them 2.5 metres apart."));
+        items.Add(Typed($"Copies and spacing in {DistanceWord(s.Units)}, typed", "/edit row ", $"copies, and spacing in {DistanceWord(s.Units)}", $"Up to {MaxRow} copies: 4 puts them a width apart, 4 2.5 puts them {Metres(2.5f, s.Units)} apart."));
         return Menu("A row of copies", items);
     }
 
@@ -376,7 +381,7 @@ public sealed partial class WorldEditor
     {
         if (!Holding(s, out var world, out var e, out _)) return Menu("Nothing selected", Array.Empty<EditorMenuItem>());
         var items = EntitySettings.For(world, e)
-            .Select(x => Opens($"{Capital(x.Field.Label)}, {x.Field.Say(x.Get(world, e))}", $"setting:{x.Field.Path}"));
+            .Select(x => Opens($"{Capital(x.Field.Label)}, {x.Field.Say(x.Get(world, e), Us(s))}", $"setting:{x.Field.Path}"));
         return Menu($"Settings of {NameOf(world, e)}", items);
     }
 
@@ -385,7 +390,7 @@ public sealed partial class WorldEditor
         var setting = EntitySettings.Named(path);
         if (setting == null || !Holding(s, out var world, out var e, out _) || !setting.Applies(world, e)) return null;
         var menu = FieldMenu(setting.Field, setting.Get(world, e), $"/edit set {setting.Field.Path} ",
-                             $"edit up {setting.Field.Path}", $"edit down {setting.Field.Path}", mayChange: true,
+                             $"edit up {setting.Field.Path}", $"edit down {setting.Field.Path}", mayChange: true, Us(s),
                              choose: v => $"edit set {setting.Field.Path} {v}");
         // A thing's model: the other models of its kind, to choose from.
         if (setting.Field.Path == EntitySettings.ModelPath
@@ -402,25 +407,25 @@ public sealed partial class WorldEditor
 
     /// <summary>One field: its value and range, a way to type a value, a step either way, the choices if it
     /// has them, its help and source.</summary>
-    private static EditorMenu FieldMenu(FieldDescriptor field, string? value, string typed, string up, string down, bool mayChange,
+    private static EditorMenu FieldMenu(FieldDescriptor field, string? value, string typed, string up, string down, bool mayChange, bool us,
                                         Func<string, string>? choose = null)
     {
         var items = new List<EditorMenuItem>();
-        string range = field.RangeText;
+        string range = field.RangeTextIn(us);
         items.Add(Info(value == null ? $"{Capital(field.Label)}: not part of this model"
-                                     : $"{Capital(field.Label)}, {field.Say(value)}{(range.Length > 0 && !field.ReadOnly && field.Type != FieldType.Choice ? $", {range}" : "")}"));
+                                     : $"{Capital(field.Label)}, {field.Say(value, us)}{(range.Length > 0 && !field.ReadOnly && field.Type != FieldType.Choice ? $", {range}" : "")}"));
         if (mayChange && !field.ReadOnly)
         {
             if (field.Type is FieldType.Choice or FieldType.Bool && choose != null)
             {
                 var choices = field.Type == FieldType.Bool ? new[] { "on", "off" } : field.Choices;
                 foreach (var c in choices.Take(60))
-                    if (value == null || !field.Say(value).Equals(c, StringComparison.OrdinalIgnoreCase)) items.Add(Act(Capital(c), choose(c)));
+                    if (value == null || !field.Say(value, us).Equals(c, StringComparison.OrdinalIgnoreCase)) items.Add(Act(Capital(c), choose(c)));
             }
-            else items.Add(TypedField("Type a value", field, value, typed));
+            else items.Add(TypedField("Type a value", field, value, typed, us));
             if (value != null && field.Type is FieldType.Number or FieldType.Integer)
             {
-                string step = FieldDescriptor.Format(field.EffectiveStep) + (field.Unit.Length > 0 ? " " + field.Unit : "");
+                string step = FieldDescriptor.Format(field.DisplayNumber(field.EffectiveStep, us)) + (field.Unit.Length > 0 ? " " + field.DisplayUnit(us) : "");
                 items.Add(Act($"Up {step}", up));
                 items.Add(Act($"Down {step}", down));
             }
@@ -671,7 +676,7 @@ public sealed partial class WorldEditor
                 if (at.IsValueList)
                 {
                     string? value = ModelKinds.GetValue(root, $"{groupPath}[{i}]", at);
-                    items.Add(Opens($"{Capital(at.Label)} {i + 1}, {(value == null ? "none" : at.Field!.Say(value))}", $"mfield:{kind.Kind}:{id}:{groupPath}[{i}]"));
+                    items.Add(Opens($"{Capital(at.Label)} {i + 1}, {(value == null ? "none" : at.Field!.Say(value, Us(s)))}", $"mfield:{kind.Kind}:{id}:{groupPath}[{i}]"));
                     continue;
                 }
                 string named = arr[i] is JsonObject o && (o.TryGetPropertyValue("Name", out var n) || o.TryGetPropertyValue("PrefabId", out n))
@@ -700,7 +705,7 @@ public sealed partial class WorldEditor
                 case FieldNodeKind.Scalar:
                 {
                     string? value = ModelKinds.GetValue(root, path, node);
-                    string said = value == null ? "none" : node.Field!.Say(value);
+                    string said = value == null ? "none" : node.Field!.Say(value, Us(s));
                     items.Add(Opens($"{Capital(node.Label)}, {said}{(node.Field!.ReadOnly ? ", read only" : "")}", $"mfield:{kind.Kind}:{id}:{path}"));
                     break;
                 }
@@ -744,7 +749,7 @@ public sealed partial class WorldEditor
         string? value = ModelKinds.GetValue(root, field.Path, node);
         var menu = FieldMenu(field, value, $"/edit model set {kind.Kind} {id} {field.Path} ",
                              $"edit model up {kind.Kind} {id} {field.Path}", $"edit model down {kind.Kind} {id} {field.Path}",
-                             mayChange: s.Can(Permissions.EditModels), choose: v => $"edit model set {kind.Kind} {id} {field.Path} {v}");
+                             mayChange: s.Can(Permissions.EditModels), Us(s), choose: v => $"edit model set {kind.Kind} {id} {field.Path} {v}");
         // An item of a list of values: it can be taken out.
         if (node.IsValueList && s.Can(Permissions.EditModels) && !field.ReadOnly)
             menu.Items = menu.Items.Append(Act("Take this one out of the list", $"edit model remove {kind.Kind} {id} {field.Path}")).ToArray();

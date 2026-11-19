@@ -242,7 +242,7 @@ public class HandsService
         {
             var anywhere = Nearest(world, from, named, out float away, out string itsName, reach: 30f);
             message = anywhere != null
-                ? $"The {itsName} is {away:F1} metres away. Get closer."
+                ? $"The {itsName} is {UnitWords.Distance(away, session.Units, 1)} away. Get closer."
                 : string.IsNullOrEmpty(named) ? "There is nothing within reach to pick up."
                                               : $"There is no {named} near you.";
             return false;

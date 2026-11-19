@@ -214,7 +214,7 @@ public class OccupancyService
         var seatPos = SeatPosition(rootT, seat);
         float reach = Vector3.Distance(playerPos, seatPos);
         if (reach > BoardingRange)
-        { message = $"The {seat.Name} seat is {reach:F0} metres away. Get closer."; return false; }
+        { message = $"The {seat.Name} seat is {UnitWords.Distance(reach, session.Units, 0)} away. Get closer."; return false; }
 
         world.Add(session.Entity, new OccupantComponent
         {

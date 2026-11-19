@@ -1,4 +1,5 @@
 using OpenFPS.Models;
+using OpenFPS.Common;
 using OpenFPS.Common.Networking;
 using OpenFPS.Common.Components;
 using OpenFPS.Server.Systems;
@@ -114,7 +115,7 @@ public partial class CommandHandler
 
         foreach (var seat in seats)
             Say(reply, $"  {seat.Name}{(seat.Controls ? " (drives)" : "")}: "
-                     + $"{(seat.Taken ? "taken" : "free")}, {seat.Distance:F1} metres.");
+                     + $"{(seat.Taken ? "taken" : "free")}, {UnitWords.Distance(seat.Distance, session.Units, 1)}.");
     }
 
     /// <summary>/ignition [on|off]: the key, from the driver's seat; on its own it turns it the other way.</summary>

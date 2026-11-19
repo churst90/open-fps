@@ -13,6 +13,7 @@ using OpenFPS.Acoustics;
 using OpenFPS.Schema;
 
 using EntityData = OpenFPS.Server.Repositories.EntityData;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 
@@ -716,12 +717,13 @@ public sealed partial class WorldEditor
     private void Move(UserSession s, string[] args, Action<IMessage> reply)
     {
         if (args.Length > 0 && args[0].Equals("to", StringComparison.OrdinalIgnoreCase)) { MoveTo(s, args[1..], reply); return; }
-        if (args.Length < 3 || !TryNumber(args[0], out float east) || !TryNumber(args[1], out float north) || !TryNumber(args[2], out float up))
-        { Say(reply, "Say /edit move EAST NORTH UP, in metres: /edit move 1 0 0 is a metre east. Negative goes west, south, down."); return; }
-        if (MathF.Abs(east) > 1000 || MathF.Abs(north) > 1000 || MathF.Abs(up) > 1000) { Say(reply, "A move is at most 1000 metres each way."); return; }
+        if (args.Length < 3 || !TryNumber(args[0], out float typedEast) || !TryNumber(args[1], out float typedNorth) || !TryNumber(args[2], out float typedUp))
+        { Say(reply, $"Say /edit move EAST NORTH UP, in {DistanceWord(s.Units)}: /edit move 1 0 0 is {(s.Units == UnitSystem.US ? "a foot" : "a metre")} east. Negative goes west, south, down."); return; }
+        float east = TypedMetres(typedEast, s.Units), north = TypedMetres(typedNorth, s.Units), up = TypedMetres(typedUp, s.Units);
+        if (MathF.Abs(east) > 1000f || MathF.Abs(north) > 1000f || MathF.Abs(up) > 1000f) { Say(reply, $"A move is at most {Metres(1000f, s.Units)} each way."); return; }
         var by = PlayerCoordinates.ToWorld(east, north, up);
         Repose(s, reply, "moved", (_, _, p) => p with { Position = p.Position + by },
-               name => $"Moved {name} {Offset(by)}.");
+               name => $"Moved {name} {Offset(by, s.Units)}.");
     }
 
     /// <summary>/edit move to EAST NORTH UP: to a place in player coordinates (x east, y north, z height), as
@@ -735,13 +737,13 @@ public sealed partial class WorldEditor
                name => $"Moved {name} to {PlayerCoordinates.Format(to)}.");
     }
 
-    /// <summary>"0.5 metres north and 1 metre up".</summary>
-    private static string Offset(Vector3 by)
+    /// <summary>"0.5 metres north and 1 metre up", or in a US player's feet.</summary>
+    internal static string Offset(Vector3 by, UnitSystem units)
     {
         var parts = new List<string>();
-        if (MathF.Abs(by.Z) > 1e-4f) parts.Add($"{Metres(MathF.Abs(by.Z))} {(by.Z > 0 ? "north" : "south")}");
-        if (MathF.Abs(by.X) > 1e-4f) parts.Add($"{Metres(MathF.Abs(by.X))} {(by.X > 0 ? "east" : "west")}");
-        if (MathF.Abs(by.Y) > 1e-4f) parts.Add($"{Metres(MathF.Abs(by.Y))} {(by.Y > 0 ? "up" : "down")}");
+        if (MathF.Abs(by.Z) > 1e-4f) parts.Add($"{Metres(MathF.Abs(by.Z), units)} {(by.Z > 0 ? "north" : "south")}");
+        if (MathF.Abs(by.X) > 1e-4f) parts.Add($"{Metres(MathF.Abs(by.X), units)} {(by.X > 0 ? "east" : "west")}");
+        if (MathF.Abs(by.Y) > 1e-4f) parts.Add($"{Metres(MathF.Abs(by.Y), units)} {(by.Y > 0 ? "up" : "down")}");
         return parts.Count == 0 ? "nowhere" : string.Join(" and ", parts);
     }
 
@@ -772,11 +774,14 @@ public sealed partial class WorldEditor
         if (!TryBody(s, reply, out _, out _, out float yaw)) return;
         var hand = HandOf(s);
         if (args.Length == 0 || !TryDirection(args[0], yaw, out var dir))
-        { Say(reply, "Say /edit nudge north, south, east, west, up, down, forward, back, left or right, and metres if not the step."); return; }
+        { Say(reply, $"Say /edit nudge north, south, east, west, up, down, forward, back, left or right, and {DistanceWord(s.Units)} if not the step."); return; }
         float metres = hand.Step;
-        if (args.Length > 1 && (!TryNumber(args[1], out metres) || metres <= 0 || metres > 50)) { Say(reply, "A nudge is up to 50 metres."); return; }
+        float typed = 0f;
+        if (args.Length > 1 && (!TryNumber(args[1], out typed) || typed <= 0 || TypedMetres(typed, s.Units) > 50f))
+        { Say(reply, $"A nudge is up to {Metres(50f, s.Units)}."); return; }
+        if (args.Length > 1) metres = TypedMetres(typed, s.Units);
         var by = dir * metres;
-        Repose(s, reply, "moved", (_, _, p) => p with { Position = p.Position + by }, name => $"Moved {name} {Offset(by)}.");
+        Repose(s, reply, "moved", (_, _, p) => p with { Position = p.Position + by }, name => $"Moved {name} {Offset(by, s.Units)}.");
     }
 
     private void Turn(UserSession s, string[] args, Action<IMessage> reply)
@@ -851,7 +856,7 @@ public sealed partial class WorldEditor
         string name = NameOf(world, e);
         Push(s, new PlaceOp(s.CurrentMapId, thing, "copied", name));
         HandOf(s).Selected = newId;
-        Say(reply, $"Copied {name}, {Metres(along)} {CompassWords.Four[Quarter(yaw)]} of it. The copy is selected.");
+        Say(reply, $"Copied {name}, {Metres(along, s.Units)} {CompassWords.Four[Quarter(yaw)]} of it. The copy is selected.");
         Notify(s, $"{s.Username} copied {name}.");
         Refresh(s, reply);
     }
@@ -916,7 +921,7 @@ public sealed partial class WorldEditor
     private void SaySettings(UserSession s, Action<IMessage> reply)
     {
         if (!TrySelected(s, reply, out var world, out var e, out _)) return;
-        var lines = EntitySettings.For(world, e).Select(x => $"{x.Field.Path}: {x.Field.Label}, {x.Field.Say(x.Get(world, e))}");
+        var lines = EntitySettings.For(world, e).Select(x => $"{x.Field.Path}: {x.Field.Label}, {x.Field.Say(x.Get(world, e), Us(s))}");
         Say(reply, $"{NameOf(world, e)}: " + string.Join("; ", lines) + ". /edit set FIELD VALUE changes one.");
     }
 
@@ -931,8 +936,8 @@ public sealed partial class WorldEditor
         var field = setting.Field;
         string before = setting.Get(world, e);
         string typed = step == 0 ? string.Join(" ", args[1..]) : field.Stepped(before, step) ?? before;
-        if (!field.TryParse(typed, out string value, out string error)) { Say(reply, error); return; }
-        if (SameValue(before, value)) { Say(reply, $"{Capital(field.Label)} is already {field.Say(value)}{(step != 0 ? ", the end of its range" : "")}."); return; }
+        if (!field.TryParse(typed, out string value, out string error, Us(s))) { Say(reply, error); return; }
+        if (SameValue(before, value)) { Say(reply, $"{Capital(field.Label)} is already {field.Say(value, Us(s))}{(step != 0 ? ", the end of its range" : "")}."); return; }
 
         if (setting.Keep == EntitySettings.Keeping.Scale)
         {
@@ -947,7 +952,7 @@ public sealed partial class WorldEditor
                 var scale = p.Scale;
                 scale = setting.Axis switch { 0 => scale with { X = scale.X * factor }, 1 => scale with { Y = scale.Y * factor }, _ => scale with { Z = scale.Z * factor } };
                 return p with { Scale = scale };
-            }, n => $"{Capital(field.Label)} of {n}, {field.Say(value)}.");
+            }, n => $"{Capital(field.Label)} of {n}, {field.Say(value, Us(s))}.");
             return;
         }
 
@@ -958,7 +963,7 @@ public sealed partial class WorldEditor
         { Say(reply, $"The {ModelKinds.Spoken(modelKind)} {value} is retired, so it is not offered for new things."); return; }
         ApplySetting(s.CurrentMapId, id, world, e, setting, value);
         Push(s, new SetOp(s.CurrentMapId, id, name, field.Path, field.Label, before, value));
-        Say(reply, $"{Capital(field.Label)}, {field.Say(value)}.");
+        Say(reply, $"{Capital(field.Label)}, {field.Say(value, Us(s))}.");
         Notify(s, $"{s.Username} set the {field.Label} of {name}.");
         Refresh(s, reply);
     }

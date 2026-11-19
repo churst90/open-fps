@@ -1,6 +1,7 @@
 using System.Numerics;
 using OpenFPS.Client.Core.Platform;
 using OpenFPS.Client.Services;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server;
@@ -127,6 +128,25 @@ public class CommandFeedbackTests
         Assert.Contains(replies.OfType<TextEvent>(), t => t.Text.Contains("permission"));
     }
 
+    [Fact]
+    public void DetailTakesItsTwoDistancesInThePlayersUnits()
+    {
+        var (server, commands, maps, sessions) = BuildCommandStack();
+        var session = SpawnTestPlayer(maps, sessions, connectionId: 4, UserRole.Admin);
+        session.Units = UnitSystem.US;
+
+        var replies = new List<IMessage>();
+        commands.HandleTextCommand(session.ConnectionId,
+            new TextCommand { Command = "detail", Args = new[] { "400", "500" } }, replies.Add);
+        server.DrainCommandBuffer();
+
+        var text = Assert.Single(replies.OfType<TextEvent>()).Text;
+        Assert.Contains("everything to 400 feet", text);
+        Assert.Contains("buildings and roads to 500 feet", text);
+        Assert.Equal(121.92f, session.Tiles.Radii.FullMetres, 1);
+        Assert.Equal(152.4f, session.Tiles.Radii.FarMetres, 1);
+    }
+
     private sealed class StubUserRepository : IUserRepository
     {
         public UserData? GetUser(string username) => null;
@@ -142,6 +162,7 @@ public class CommandFeedbackTests
         maps.Initialize();
         var sessions = new SessionManager();
         var server = new GameServer(new StubUserRepository());
+        server.Attach(maps, sessions, new OccupancyService(maps), new HandsService(maps));
         return (server, new CommandHandler(sessions, maps, server), maps, sessions);
     }
 

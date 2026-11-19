@@ -39,7 +39,7 @@ public partial class CommandHandler
         if (door == null)
         {
             var anywhere = NearestDoor(world, from, wanted, out float away, out string itsName, reach: 40f);
-            Say(reply, anywhere != null ? $"The nearest {itsName} is {away:F1} metres away. Get closer."
+            Say(reply, anywhere != null ? $"The nearest {itsName} is {UnitWords.Distance(away, session.Units, 1)} away. Get closer."
                                         : "There is no door near you to knock on.");
             return;
         }
@@ -198,7 +198,7 @@ public partial class CommandHandler
             // Say how far the nearest one is, or this contradicts /doors reporting one at five and a half.
             var anywhere = NearestDoor(world, from, wanted, out float away, out string itsName, reach: 40f);
             Say(reply, anywhere != null
-                ? $"The nearest {itsName} is {away:F1} metres away. Get closer."
+                ? $"The nearest {itsName} is {UnitWords.Distance(away, session.Units, 1)} away. Get closer."
                 : string.IsNullOrEmpty(wanted)
                     ? "There is no door anywhere near you."
                     : $"There is no door called '{wanted}' near you.");
@@ -226,9 +226,9 @@ public partial class CommandHandler
         }
         var moved = world.Get<DoorComponent>(door.Value);
         Say(reply, open
-            ? $"{DoorSystem.OpenedPhrase(moved, name)}, {distance:F1} metres away."
+            ? $"{DoorSystem.OpenedPhrase(moved, name)}, {UnitWords.Distance(distance, session.Units, 1)} away."
               + (DoorSystem.InTheWay(world, door.Value, 1f, session.Entity) != null ? " Someone is in the way of it." : "")
-            : $"The {name} {DoorSystem.Verb(moved)} shut, {distance:F1} metres away.");
+            : $"The {name} {DoorSystem.Verb(moved)} shut, {UnitWords.Distance(distance, session.Units, 1)} away.");
     }
 
     /// <summary>/doors: the doors within twenty metres, how far, which way, and whether they are open.</summary>
@@ -248,10 +248,14 @@ public partial class CommandHandler
                        offset.LengthSquared() > 0.01f ? GetRelativeDirection(rotation, Vector3.Normalize(offset)) : "right here"));
         });
 
-        if (found.Count == 0) { Say(reply, "No doors within twenty metres."); return; }
+        if (found.Count == 0)
+        {
+            Say(reply, session.Units == UnitSystem.US ? $"No doors within {UnitWords.Distance(20f, session.Units, 0)}." : "No doors within twenty metres.");
+            return;
+        }
         foreach (var d in found.OrderBy(x => x.Distance))
             Say(reply, $"  {d.Name}: {(d.Openness >= 1f ? "open" : d.Openness <= 0f ? "shut" : $"{d.Openness * 100f:F0} per cent open")}, "
-                     + $"{d.Direction}, {d.Distance:F1} metres.");
+                     + $"{d.Direction}, {UnitWords.Distance(d.Distance, session.Units, 1)}.");
     }
 
     /// <summary>

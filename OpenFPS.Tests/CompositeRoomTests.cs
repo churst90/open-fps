@@ -45,6 +45,18 @@ public class CompositeRoomTests : IDisposable
         Assert.True(room.Value.RoomSize.Y > 2.5f, $"a room {room.Value.RoomSize.Y:F1} m high is a crawlspace");
     }
 
+    [Fact]
+    public void TheRoomsSizeIsSaidInThePlayersUnits()
+    {
+        var f = new Fixture(_dir);
+        int root = f.Shed(Fixture.Clear);
+        var parts = CompositeService.PartsOf(f.World, root).ToList();
+        var survey = CompositeAcoustics.SurveyLoose(f.World, parts);
+
+        Assert.Contains("10.5 by 10.5 metres", survey.Explain());
+        Assert.Contains("34 feet by 34 feet", survey.Explain(UnitSystem.US));
+    }
+
     /// <summary>The room sits at the middle of the space, not at the composite's origin, which is at the
     /// ground: centred there, half the room was underground and you stood up outdoors.</summary>
     [Fact]

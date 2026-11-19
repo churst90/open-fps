@@ -1,4 +1,5 @@
 using Arch.Core;
+using OpenFPS.Common;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server.OneWorld;
 using OpenFPS.Server.Services;
@@ -41,7 +42,8 @@ public partial class CommandHandler
                 { Say(reply, "This server has as many player maps as it can hold."); return; }
                 if (!_maps.CreateMap(MapTemplates.Flat(id, session.Username), out string error))
                 { Say(reply, $"Could not make the map: {error}."); return; }
-                Say(reply, $"Made your map {id}: flat ground a hundred metres square, private, yours to build on. Travelling there.");
+                string ground = session.Units == UnitSystem.US ? $"{UnitWords.Distance(100f, UnitSystem.US)} square" : "a hundred metres square";
+                Say(reply, $"Made your map {id}: flat ground {ground}, private, yours to build on. Travelling there.");
                 _server.MoveToMap(session, id, reply);
                 return;
             }
@@ -179,7 +181,7 @@ public partial class CommandHandler
                 ? w.Get<OpenFPS.Common.Components.Transform>(session.Entity).Position : default;
             string square = session.Can(Permissions.Edit) || session.Can(Permissions.MapsAny)
                 ? $" Grid square {frame.WorldKeyOf(OpenFPS.Geometry.TileKey.Of(at, (float)WorldTileKey.TileMetres))}." : "";
-            return $"You are in {world.Describe(frame, at)}.{square}";
+            return $"You are in {world.Describe(frame, at, session.Units)}.{square}";
         }
         if (!_maps.TryGetMapData(mapId, out var d)) return $"Map '{mapId}' is not loaded.";
         bool mine = _maps.IsOwner(mapId, session.Username);

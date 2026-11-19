@@ -68,7 +68,7 @@ public partial class CommandHandler
 
         var playerRotation = world.Get<Transform>(session.Entity).Rotation;
         Say(reply, string.Join(". ", seen.Select(r =>
-            $"{r.Name}, {GetRelativeDirection(playerRotation, r.Direction)}, {r.Distance:F0} {(MathF.Round(r.Distance) == 1f ? "metre" : "metres")}")) + ".");
+            $"{r.Name}, {GetRelativeDirection(playerRotation, r.Direction)}, {UnitWords.Distance(r.Distance, session.Units, 0, singular: true)}")) + ".");
     }
 
     /// <summary>

@@ -129,7 +129,7 @@ A field is described by a `FieldDescriptor`:
 | Path | where the value is in the model: `Compressor.HumDb`, `Falls[0].HeightMetres` |
 | Label | what is said: "compressor hum level" |
 | Type | Number, Integer, Bool, Choice, Text |
-| Unit | "dB", "Hz", "m", "s", "rpm" ... said after the value |
+| Unit | "dB", "Hz", "m", "s", "rpm" ... said after the value. A length ("m") and a speed ("m/s") are said, ranged and typed in the player's units (feet, miles an hour under US) and stored in metres and metres a second; every other unit stays as declared |
 | Min, Max | the sensible range; a value outside it is refused with the range said |
 | Step | how far one "up" or "down" moves it |
 | Help | one line, said on request |
@@ -218,8 +218,8 @@ through prefab-schema.json (which already says type and range for each).
 | place PREFAB | a new thing at your feet (in front of you if solid) | delete it |
 | duplicate | a copy of the selected thing, one of its own widths along the way you face | delete the copy |
 | delete | removes the selected thing | puts it back as it was, with its settings |
-| move E N U | moves it by metres east, north and up | moves it back |
-| nudge DIR [M] | moves it one step (default 0.5 m) north/south/east/west/up/down or forward/back/left/right of your facing | moves it back |
+| move E N U | moves it by east, north and up, in your units | moves it back |
+| nudge DIR [D] | moves it one step (default 0.5 m) north/south/east/west/up/down or forward/back/left/right of your facing, in your units | moves it back |
 | turn DEG | turns it clockwise (negative: anticlockwise) | turns it back |
 | face DIR | turns it to face north, north east ... | turns it back |
 | bring | moves it to you (in front of you if solid) | moves it back |
@@ -329,7 +329,8 @@ Selecting is not an operation: it changes nothing and is per player.
 - Each list says its title, its length and its first item when it opens.
 - Labels carry the value: "Volume, 0.8", "Hum level, 63 dB, 30 to 90". The help is one item down.
 - Positions are said as distance and direction from you ("3 metres right in front"), or in player
-  coordinates (x east, y north, z height), never in engine axes.
+  coordinates (x east, y north, z height), never in engine axes. Distances follow the player's units;
+  coordinates stay metres in both systems (x east, y north, z height, as `/tp` and the C key give them).
 - Directions for nudges are compass words and your own forward/back/left/right; turning is clockwise
   as heard from above, the way a compass reads.
 - Results are short and say the thing's name.
@@ -719,9 +720,10 @@ that failed before it. Unheard: tried by tests only.
   Copies and rows are not part of it.
 - `/edit select group`: with one part selected, every part of that placing still on the map is held. The
   Selected menu offers it as "Hold its whole group".
-- `/edit held move EAST NORTH UP`, `/edit held nudge DIRECTION [METRES]`, `/edit held turn DEGREES`:
+- `/edit held move EAST NORTH UP`, `/edit held nudge DIRECTION [DISTANCE]`, `/edit held turn DEGREES`:
   everything held moves or turns together (turning is about their middle, across the ground), all or
-  none: if one would go through a player or out of reach, nothing moves. One undo for all. Works on any
+  none: if one would go through a player or out of reach, nothing moves. One undo for all. Distances
+  are in the player's units. Works on any
   held things, not only a group's. The Held menu has them, with nudge and turn submenus. Each costs 5
   against the editor's limit (as placing a group does).
 - Still separate things (Cody's decision): no composite, no root; a new version of the group changes the
@@ -796,7 +798,7 @@ NVDA: tests only.
 - The controls, top to bottom, in Tab order; focus starts on What:
   1. What: Floor, Wall, Roof, Door, Window, Prefab.
   2. For a prefab, Category and Prefab (the Place menu's categories).
-  3. The size, in metres, each a labelled text box with the range and a line of help as its
+  3. The size, in the player's units, each a labelled text box with the range and a line of help as its
      description. Floor: width (left to right as you face it), length (away from you), thickness.
      Roof: height above the floor, width, length, thickness. Wall: length, height, thickness. Door:
      width and height (0.9 by 2.1). Window: width, height, height above the floor (the sill). Prefab:
@@ -859,21 +861,21 @@ NVDA: tests only.
 
 | Field | Kinds | Value |
 |---|---|---|
-| width | floor, roof, door, window, prefab | metres |
-| length | floor, roof, wall | metres |
-| height | wall, door, window, prefab | metres |
-| thickness | floor, roof, wall | metres; unsaid, the material's own |
-| depth | prefab | metres |
-| above | roof, window | metres above the floor |
+| width | floor, roof, door, window, prefab | your units (metres, or feet under US) |
+| length | floor, roof, wall | your units |
+| height | wall, door, window, prefab | your units |
+| thickness | floor, roof, wall | your units; unsaid, the material's own |
+| depth | prefab | your units |
+| above | roof, window | your units above the floor |
 | material | floor, roof, wall | a material offered for that kind |
 | type | door | knob, pushbar, glass-pushbar, glass-pull, patio-slide |
 | category, prefab | prefab | a category word, a prefab id; an unsized prefab is its own size |
 | where | all | ahead, here, cursor |
-| distance | all | metres in front of you |
+| distance | all | in front of you, in your units |
 | facing | all | me, north, east, south, west |
 | fit | door, window | yes or no |
 
-Short forms: `here`, `cursor`, `ahead METRES`, `fit`, `free`. A field not said takes the dialog's
+Short forms: `here`, `cursor`, `ahead DISTANCE`, `fit`, `free`. A field not said takes the dialog's
 default. A choice may be shortened to its start (`material br`). Examples:
 
 ```

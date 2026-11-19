@@ -526,7 +526,7 @@ public partial class CommandHandler
             : "Units: Metric, metres, kilometres, kilometres an hour and degrees Celsius.";
     }
 
-    /// <summary>/detail low|medium|high, or /detail FULL FAR in metres: see GameServer.SetStreamRadii.</summary>
+    /// <summary>/detail low|medium|high, or /detail FULL FAR in the player's distance unit: see GameServer.SetStreamRadii.</summary>
     private void HandleDetail(UserSession session, string[] args, Action<IMessage> reply)
     {
         bool quiet = args.Any(a => a.Equals("quiet", StringComparison.OrdinalIgnoreCase));
@@ -536,10 +536,10 @@ public partial class CommandHandler
         else if (words.Length >= 2
                  && float.TryParse(words[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float full)
                  && float.TryParse(words[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float far))
-            asked = new OpenFPS.Common.StreamRadii(full, far);
+            asked = new OpenFPS.Common.StreamRadii(UnitWords.DistanceToMetres(full, session.Units), UnitWords.DistanceToMetres(far, session.Units));
         if (words.Length > 0 && asked == null)
         {
-            Say(reply, "Say /detail low, /detail medium or /detail high.");
+            Say(reply, "Say /detail low, /detail medium or /detail high, or /detail FULL FAR in your units.");
             return;
         }
         string said = _server.SetStreamRadii(session, asked);

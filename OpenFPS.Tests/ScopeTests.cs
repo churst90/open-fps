@@ -155,6 +155,15 @@ public class ScopeTests
         Assert.Equal("Miss. 2.4 metres low.", CombatSpotter(0.02f, -2.4f));
     }
 
+    [Fact]
+    public void InUsTheSpotterCallsInchesAndFeet()
+    {
+        Assert.Equal("Miss. 16 inches low, 6 inches left.", CombatSpotterUs(-0.15f, -0.4f));
+        Assert.Equal("Miss. 8 feet low.", CombatSpotterUs(0.02f, -2.4f));
+    }
+
+    private static string CombatSpotterUs(float right, float up)
+        => OpenFPS.Server.Core.CombatService.SpotterCall(right, up, UnitSystem.US);
     private static string CombatSpotter(float right, float up) => OpenFPS.Server.Core.CombatService.SpotterCall(right, up);
 
     [Fact]

@@ -30,6 +30,37 @@ public class UnitWordsTests
         => Assert.Equal(words, UnitWords.Distance(metres, units));
 
     [Theory]
+    [InlineData(5.5f, UnitSystem.Metric, 1, "5.5 metres")]
+    [InlineData(1f, UnitSystem.Metric, 1, "1.0 metres")]
+    [InlineData(0.04f, UnitSystem.Metric, 1, "0.0 metres")]
+    [InlineData(1.2f, UnitSystem.Metric, 0, "1 metres")]
+    [InlineData(25f, UnitSystem.Metric, 0, "25 metres")]
+    [InlineData(999.6f, UnitSystem.Metric, 1, "1 kilometre")]
+    [InlineData(5.5f, UnitSystem.US, 1, "18 feet")]
+    [InlineData(30.48f, UnitSystem.US, 0, "100 feet")]
+    public void ASentencesOwnPrecisionIsKeptInMetricAndReadAsUsualInUs(float metres, UnitSystem units, int decimals, string words)
+        => Assert.Equal(words, UnitWords.Distance(metres, units, decimals));
+
+    [Theory]
+    [InlineData(1.2f, UnitSystem.Metric, "1 metre")]
+    [InlineData(0.4f, UnitSystem.Metric, "0 metres")]
+    [InlineData(1.2f, UnitSystem.US, "4 feet")]
+    public void AWholeNumberSentenceMayStillSingulariseOneMetre(float metres, UnitSystem units, string words)
+        => Assert.Equal(words, UnitWords.Distance(metres, units, 0, singular: true));
+
+    [Theory]
+    [InlineData(0.05f, UnitSystem.Metric, "5 centimetres")]
+    [InlineData(0.05f, UnitSystem.US, "2 inches")]
+    [InlineData(0.35f, UnitSystem.Metric, "35 centimetres")]
+    [InlineData(0.35f, UnitSystem.US, "14 inches")]
+    [InlineData(0.99f, UnitSystem.Metric, "100 centimetres")]
+    [InlineData(0.99f, UnitSystem.US, "39 inches")]
+    [InlineData(0.02f, UnitSystem.US, "1 inch")]
+    [InlineData(0f, UnitSystem.US, "1 inch")]
+    public void ShortLengthsAreCentimetresInMetricAndWholeInchesInUs(float metres, UnitSystem units, string words)
+        => Assert.Equal(words, UnitWords.ShortDistance(metres, units));
+
+    [Theory]
     [InlineData(0f, UnitSystem.Metric, "0 kilometres an hour")]
     [InlineData(0f, UnitSystem.US, "0 miles an hour")]
     [InlineData(0.44704f, UnitSystem.Metric, "2 kilometres an hour")]

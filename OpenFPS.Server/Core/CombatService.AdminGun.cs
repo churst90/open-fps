@@ -273,7 +273,7 @@ public sealed partial class CombatService
         {
             case AdminGunMode.Inspect:
                 _server.EmitWorldAudio(mapId, hit.Id, "a scan", new[] { AdminGun.HitSound(mode, at) });
-                Tell(InspectWords(world, lookup, hit, metres));
+                Tell(InspectWords(world, lookup, hit, metres, shooter.Units));
                 Log.Information("{User} inspected {What} ({Id}).", shooter.Username, NameOf(world, hit), hit.Id);
                 return true;
 
@@ -473,7 +473,7 @@ public sealed partial class CombatService
 
     /// <summary>"Kestrel House north wall: part of Kestrel House, owned by cody. Id 412, prefab brick_wall,
     /// brick, at 150.0, 27.0, 3.2, 22 metres."</summary>
-    internal static string InspectWords(World world, Dictionary<int, Entity> lookup, Entity e, float metres)
+    internal static string InspectWords(World world, Dictionary<int, Entity> lookup, Entity e, float metres, UnitSystem units = UnitSystem.Metric)
     {
         var root = RootOf(world, lookup, e);
         string name = world.Has<PlayerComponent>(e) ? world.Get<PlayerComponent>(e).Username : ThingName(world, e);
@@ -503,6 +503,6 @@ public sealed partial class CombatService
         string health = IsPerson(world, e) && world.Has<HealthComponent>(e) ? $", health {world.Get<HealthComponent>(e).Current}" : "";
         string frozen = world.Has<FrozenComponent>(e) ? ", frozen" : "";
         return $"{name}: {kind}, {owner}. "
-             + $"Id {e.Id}{prefab}, {material}{health}{frozen}, at {where}, {MathF.Round(metres):F0} metres.";
+             + $"Id {e.Id}{prefab}, {material}{health}{frozen}, at {where}, {UnitWords.Distance(metres, units, 0)}.";
     }
 }

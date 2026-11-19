@@ -9,6 +9,7 @@ using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 
 using EntityData = OpenFPS.Server.Repositories.EntityData;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 
@@ -39,23 +40,23 @@ public sealed partial class WorldEditor
         => _maps.Prefabs.TryGetValue(prefab.ToLowerInvariant(), out var t) ? t.Name : prefab;
 
     /// <summary>Where a point is from you, across the map: metres and a compass word, and up or down.</summary>
-    private static string PointWhere(Vector3 at, Vector3 feet)
+    private static string PointWhere(Vector3 at, Vector3 feet, UnitSystem units)
     {
         var flat = new Vector2(at.X - feet.X, at.Z - feet.Z);
         float d = flat.Length();
-        string where = d < 0.5f ? "here" : $"{Metres(d >= 10f ? MathF.Round(d) : MathF.Round(d, 1))} {CompassOf(MathF.Atan2(flat.X, flat.Y))}";
-        if (at.Y > feet.Y + 2.5f) where += $", {Metres(MathF.Round(at.Y - feet.Y))} up";
-        else if (at.Y < feet.Y - 2.5f) where += $", {Metres(MathF.Round(feet.Y - at.Y))} down";
+        string where = d < 0.5f ? "here" : $"{Metres(d >= 10f ? MathF.Round(d) : MathF.Round(d, 1), units)} {CompassOf(MathF.Atan2(flat.X, flat.Y))}";
+        if (at.Y > feet.Y + 2.5f) where += $", {Metres(MathF.Round(at.Y - feet.Y), units)} up";
+        else if (at.Y < feet.Y - 2.5f) where += $", {Metres(MathF.Round(feet.Y - at.Y), units)} down";
         return where;
     }
 
     /// <summary>What the editor changed of a thing from the map file, in a few words: "moved 2 metres east,
     /// turned 90 degrees clockwise, volume 0.8".</summary>
-    private static string WhatChanged(World world, Entity e, OverlayChange c)
+    private static string WhatChanged(World world, Entity e, OverlayChange c, UnitSystem units)
     {
         var parts = new List<string>();
         var by = c.Position - c.Was;
-        if (by.Length() >= 0.01f) parts.Add($"moved {Offset(by)}");
+        if (by.Length() >= 0.01f) parts.Add($"moved {Offset(by, units)}");
         if (c.WasRotation is { } wasTurn)
         {
             float degrees = (YawOf(c.Rotation) - YawOf(wasTurn)) * 180f / MathF.PI;
@@ -66,13 +67,15 @@ public sealed partial class WorldEditor
         if (c.WasScale is { } wasScale && Vector3.Distance(wasScale, c.Scale) > 1e-4f && world.Has<ColliderComponent>(e))
         {
             var z = world.Get<ColliderComponent>(e).Size;
-            parts.Add($"resized to {FieldDescriptor.Format(MathF.Round(z.X, 2))} by {FieldDescriptor.Format(MathF.Round(z.Z, 2))} metres and {FieldDescriptor.Format(MathF.Round(z.Y, 2))} high");
+            parts.Add(units == UnitSystem.US
+                ? $"resized to {UnitWords.Distance(z.X, units)} by {UnitWords.Distance(z.Z, units)} and {UnitWords.Distance(z.Y, units)} high"
+                : $"resized to {FieldDescriptor.Format(MathF.Round(z.X, 2))} by {FieldDescriptor.Format(MathF.Round(z.Z, 2))} metres and {FieldDescriptor.Format(MathF.Round(z.Y, 2))} high");
         }
         if (c.Settings != null)
             foreach (var (path, value) in c.Settings)
             {
                 var setting = EntitySettings.Named(path);
-                parts.Add($"{setting?.Field.Label ?? path} {setting?.Field.Say(value) ?? value}");
+                parts.Add($"{setting?.Field.Label ?? path} {(setting == null ? value : setting.Field.Say(value, units == UnitSystem.US))}");
             }
         return parts.Count == 0 ? "changed" : string.Join(", ", parts);
     }
@@ -89,17 +92,17 @@ public sealed partial class WorldEditor
         if (!_maps.TryGetMap(s.CurrentMapId, out var world, out _, out _, out _) || !TryBody(s, _ => { }, out _, out var feet, out float yaw)) return list;
         var authored = _maps.AuthoredEntities(s.CurrentMapId);
         var o = Overlays.Get(s.CurrentMapId);
-        var (words, within) = PlacedFilterOf(filter);
+        var (words, within) = PlacedFilterOf(filter, s.Units);
         bool Keep(string hay, float distance)
             => (within is not float r || distance <= r) && words.All(w => hay.Contains(w, StringComparison.OrdinalIgnoreCase));
         foreach (var c in o.Changed)
         {
             if (!authored.TryGetValue(c.Id, out var e) || !world.IsAlive(e) || !world.Has<Transform>(e)) { lost++; continue; }
             total++;
-            string name = NameOf(world, e), kind = KindName(c.Prefab), what = WhatChanged(world, e, c);
+            string name = NameOf(world, e), kind = KindName(c.Prefab), what = WhatChanged(world, e, c, s.Units);
             float distance = Reach(world, e, feet).Distance;
             if (!Keep($"{name} {kind} {c.Prefab.Replace('_', ' ')} {what} changed #{c.Id}", distance)) continue;
-            list.Add(new ChangedThing(c.Id, name, kind, what, FarWhere(world, e, feet, yaw), distance, Removed: false));
+            list.Add(new ChangedThing(c.Id, name, kind, what, FarWhere(world, e, feet, yaw, s.Units), distance, Removed: false));
         }
         foreach (var r in o.Removed)
         {
@@ -107,7 +110,7 @@ public sealed partial class WorldEditor
             string kind = KindName(r.Prefab), name = r.Name is { Length: > 0 } n ? n : kind;
             float distance = new Vector2(r.Was.X - feet.X, r.Was.Z - feet.Z).Length();
             if (!Keep($"{name} {kind} {r.Prefab.Replace('_', ' ')} removed deleted #{r.Id}", distance)) continue;
-            list.Add(new ChangedThing(r.Id, name, kind, "removed", PointWhere(r.Was, feet), distance, Removed: true));
+            list.Add(new ChangedThing(r.Id, name, kind, "removed", PointWhere(r.Was, feet, s.Units), distance, Removed: true));
         }
         return list.OrderBy(t => t.Distance).ThenBy(t => t.Id).ToList();
     }
@@ -153,7 +156,7 @@ public sealed partial class WorldEditor
         var items = new List<EditorMenuItem>
         {
             Typed(filter.Length == 0 ? "Filter, typed" : $"Filter, now {filter}, typed", "/edit changed ", "words to filter by",
-                  "Words in a name or a kind, or what was done: moved, turned, removed. within 20 keeps those within 20 metres. Nothing typed lists them all.", filter),
+                  $"Words in a name or a kind, or what was done: moved, turned, removed. within 20 keeps those within {Metres(20f, s.Units)}. Nothing typed lists them all.", filter),
         };
         items.AddRange(list.Take(PlacedListed).Select(t => Opens(t.Label, $"changedone:{t.Id}")));
         if (list.Count == 0) items.Add(Info(total == 0 ? ChangedSummary(0, 0, lost, "") + "." : $"Nothing matches {filter}."));
@@ -261,7 +264,7 @@ public sealed partial class WorldEditor
                                 string.Join(", ", names.Select(n => $"{n.Name} (#{n.Id})")), mapId);
         string Where(int id)
             => TryBody(s, _ => { }, out var w, out var feet, out float yaw) && authored.TryGetValue(id, out var e) && w.IsAlive(e)
-                ? FarWhere(w, e, feet, yaw) : "";
+                ? FarWhere(w, e, feet, yaw, s.Units) : "";
         if (names.Count == 1)
         {
             var (id, name, removed) = names[0];

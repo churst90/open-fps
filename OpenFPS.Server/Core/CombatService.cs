@@ -918,7 +918,7 @@ public sealed partial class CombatService
             // The chime when the bullet gets there: at 400 m that is over half a second after the shot.
             bool killed = Wound(shooter, world, grid, hitEntity, damage, f.Weapon,
                                 m => _server.SendToSession(shooter, m), head);
-            _server.SendToSession(shooter, new TextEvent { Text = HitWords(world, hitEntity, killed, head, metres) });
+            _server.SendToSession(shooter, new TextEvent { Text = HitWords(world, hitEntity, killed, head, metres, shooter.Units) });
             f.Called = true;   // the chime is the call
             Log.Information("{User}'s {Weapon} round hit {Whom} at {Metres:F0} m after {Seconds:F2} s{Head}.",
                             f.Shooter.Username, f.Weapon.DisplayName, whom, metres, seconds, head ? ", in the head" : "");
@@ -967,7 +967,7 @@ public sealed partial class CombatService
         // What it ended in, for the shooter alone, by the name the map gives it, never the material
         // (a sofa's is "Audience"; Cody, 2026-10-04).
         f.Called = true;
-        _server.SendToSession(f.Shooter, new TextEvent { Text = StruckWords(world, hitEntity, metres) });
+        _server.SendToSession(f.Shooter, new TextEvent { Text = StruckWords(world, hitEntity, metres, f.Shooter.Units) });
         Log.Information("{User}'s {Weapon} round hit {What} ({Id}) at {Metres:F0} m after {Seconds:F2} s.",
                         f.Shooter.Username, f.Weapon.DisplayName, ThingName(world, hitEntity), hitEntity.Id, metres, seconds);
         return true;
@@ -1131,18 +1131,19 @@ public sealed partial class CombatService
         Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, f.Sight) + new Vector3(1e-6f, 0f, 0f));
         Vector3 up = Vector3.Cross(f.Sight, right);
         Vector3 off = bullet - chest;
-        _server.SendToSession(f.Shooter, new TextEvent { Text = SpotterCall(Vector3.Dot(off, right), Vector3.Dot(off, up)) });
+        _server.SendToSession(f.Shooter, new TextEvent { Text = SpotterCall(Vector3.Dot(off, right), Vector3.Dot(off, up), f.Shooter.Units) });
     }
 
 
     /// <summary>"Miss. 40 centimetres low, 20 left." Each part only when it is more than a few
-    /// centimetres, and in metres past one.</summary>
-    public static string SpotterCall(float right, float up)
+    /// centimetres, and in metres past one. A US shooter hears inches and feet.</summary>
+    public static string SpotterCall(float right, float up, UnitSystem units = UnitSystem.Metric)
     {
-        static string Size(float m)
+        string Size(float m)
         {
             float a = MathF.Abs(m);
-            return a >= 1f ? $"{a:0.#} metres" : $"{(int)MathF.Round(a * 100f / 5f) * 5} centimetres";
+            return a >= 1f ? units == UnitSystem.US ? UnitWords.Distance(a, units) : $"{a:0.#} metres"
+                           : UnitWords.ShortDistance(a, units);
         }
         var parts = new List<string>();
         if (MathF.Abs(up) >= 0.05f) parts.Add($"{Size(up)} {(up > 0f ? "high" : "low")}");
@@ -1561,19 +1562,19 @@ public sealed partial class CombatService
 
     /// <summary>"Hit pedestrian at 17 metres.", "Killed sean in the head at 340 metres.": what the shot
     /// struck, by name for a player and by what they are for anyone else, and how far.</summary>
-    internal static string HitWords(World world, Entity e, bool killed, bool head, float metres)
+    internal static string HitWords(World world, Entity e, bool killed, bool head, float metres, UnitSystem units = UnitSystem.Metric)
     {
         string whom = world.Has<PlayerComponent>(e) ? world.Get<PlayerComponent>(e).Username
                     : world.Has<IdentityComponent>(e) && world.Get<IdentityComponent>(e).Named ? NameOf(world, e)
                     : world.Has<Pedestrian>(e) ? "pedestrian"
                     : NameOf(world, e);
-        return $"{(killed ? "Killed" : "Hit")} {whom}{(head ? " in the head" : "")} at {MathF.Round(metres):F0} metres.";
+        return $"{(killed ? "Killed" : "Hit")} {whom}{(head ? " in the head" : "")} at {UnitWords.Distance(metres, units, 0)}.";
     }
 
     /// <summary>"Hit the ground at 120 metres.", "Hit Brandt Court roof at 40 metres.": what a round
     /// ended in that is not a person, by the name the map gives it.</summary>
-    internal static string StruckWords(World world, Entity e, float metres)
-        => $"Hit {ThingName(world, e)} at {MathF.Round(metres):F0} metres.";
+    internal static string StruckWords(World world, Entity e, float metres, UnitSystem units = UnitSystem.Metric)
+        => $"Hit {ThingName(world, e)} at {UnitWords.Distance(metres, units, 0)}.";
 
     /// <summary>
     /// A thing by the map's name for the part ("Kestrel House north wall"), or its prefab's ("Brick

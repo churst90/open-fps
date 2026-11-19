@@ -647,6 +647,8 @@ public class WeaponsTests : IDisposable
         var player = world.Create(new OpenFPS.Common.Components.PlayerComponent { Username = "sean" });
         Assert.Equal("Hit pedestrian at 17 metres.", OpenFPS.Server.Core.CombatService.HitWords(world, walker, false, false, 16.6f));
         Assert.Equal("Killed sean in the head at 340 metres.", OpenFPS.Server.Core.CombatService.HitWords(world, player, true, true, 340.2f));
+        Assert.Equal("Hit pedestrian at 54 feet.", OpenFPS.Server.Core.CombatService.HitWords(world, walker, false, false, 16.6f, UnitSystem.US));
+        Assert.Equal("Killed sean in the head at 0.2 miles.", OpenFPS.Server.Core.CombatService.HitWords(world, player, true, true, 340.2f, UnitSystem.US));
         Arch.Core.World.Destroy(world);
     }
 }

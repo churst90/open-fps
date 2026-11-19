@@ -9,6 +9,7 @@ using OpenFPS.Server.Repositories;
 
 using EntityData = OpenFPS.Server.Repositories.EntityData;
 using OpenFPS.Words;
+using OpenFPS.Editor;
 
 namespace OpenFPS.Server.Editor;
 
@@ -72,7 +73,7 @@ public sealed partial class WorldEditor
             return true;
         }
         pose = InFront(feet, yaw, size, solid, new Pose(feet, Quaternion.Identity, Vector3.One));
-        where = solid ? $"{Metres(PhysicsConstants.PlayerRadius + size.Z * 0.5f + 0.1f)} in front of you" : "at your feet";
+        where = solid ? $"{Metres(PhysicsConstants.PlayerRadius + size.Z * 0.5f + 0.1f, s.Units)} in front of you" : "at your feet";
         return true;
     }
 
@@ -94,7 +95,11 @@ public sealed partial class WorldEditor
         hand.Selected = thing.Id;
         hand.LastPlaced = t.Id;
         hand.LastAtCursor = atCursor;
-        string dims = t.ColliderSize.HasValue ? $", {FieldDescriptor.Format(size.X)} by {FieldDescriptor.Format(size.Z)} by {Metres(size.Y)} high" : "";
+        string dims = t.ColliderSize.HasValue
+            ? s.Units == UnitSystem.US
+                ? $", {Metres(size.X, s.Units)} by {Metres(size.Z, s.Units)} by {Metres(size.Y, s.Units)} high"
+                : $", {FieldDescriptor.Format(size.X)} by {FieldDescriptor.Format(size.Z)} by {Metres(size.Y)} high"
+            : "";
         Say(reply, $"Placed: {t.Name}{dims}, {where}, facing {CompassOf(YawOf(pose.Rotation))}. It is selected.");
         Notify(s, $"{s.Username} placed {t.Name}.");
         Refresh(s, reply);
@@ -159,7 +164,7 @@ public sealed partial class WorldEditor
             });
         }
         finally { World.Destroy(scratch); }
-        Say(reply, $"Playing {t.Name} two metres in front of you for {FieldDescriptor.Format(PreviewSeconds)} seconds, to you alone.");
+        Say(reply, $"Playing {t.Name} {(s.Units == UnitSystem.US ? Metres(2f, s.Units) : "two metres")} in front of you for {FieldDescriptor.Format(PreviewSeconds)} seconds, to you alone.");
     }
 
     // ── Rows ────────────────────────────────────────────────────────────────────────────────────
@@ -168,9 +173,10 @@ public sealed partial class WorldEditor
     private void Row(UserSession s, string[] args, Action<IMessage> reply)
     {
         if (args.Length == 0 || !int.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) || count < 1 || count > MaxRow)
-        { Say(reply, $"Say /edit row COUNT [SPACING]: up to {MaxRow} copies, spaced a width apart unless you say metres."); return; }
+        { Say(reply, $"Say /edit row COUNT [SPACING]: up to {MaxRow} copies, spaced a width apart unless you say {DistanceWord(s.Units)}."); return; }
         float spacing = 0f;
-        if (args.Length > 1 && (!TryNumber(args[1], out spacing) || spacing <= 0 || spacing > 100)) { Say(reply, "The spacing is metres, more than 0 and up to 100."); return; }
+        if (args.Length > 1 && (!TryNumber(args[1], out float typedSpacing) || typedSpacing <= 0)) { Say(reply, $"The spacing is {DistanceWord(s.Units)}, more than 0 and up to {Metres(100f, s.Units)}."); return; }
+        else if (args.Length > 1) { spacing = TypedMetres(float.Parse(args[1], CultureInfo.InvariantCulture), s.Units); if (spacing > 100f) { Say(reply, $"The spacing is {DistanceWord(s.Units)}, more than 0 and up to {Metres(100f, s.Units)}."); return; } }
         if (!TryBody(s, reply, out _, out _, out float yaw)) return;
         if (!TrySelected(s, reply, out var world, out var e, out int id)) return;
         if (Full(s, count, out string full) || !MayCopy(s, world, e, out full)) { Say(reply, full); return; }
@@ -197,7 +203,7 @@ public sealed partial class WorldEditor
         }
         if (made == 0) { Say(reply, $"No row: {stopped}"); return; }
         Push(s, new BatchOp(s.CurrentMapId, ops, $"made a row of {made} {name}"));
-        Say(reply, $"A row of {made} {name}, {Metres(along)} apart going {CompassWords.Four[Quarter(yaw)]}."
+        Say(reply, $"A row of {made} {name}, {Metres(along, s.Units)} apart going {CompassWords.Four[Quarter(yaw)]}."
                  + (stopped != null ? $" Stopped there: {stopped}" : "") + " One undo takes the row away.");
         Notify(s, $"{s.Username} made a row of {name}.");
         Refresh(s, reply);

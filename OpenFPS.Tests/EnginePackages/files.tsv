@@ -223,6 +223,7 @@ OpenFPS.Editor/EditorKeys.cs	Editor
 OpenFPS.Editor/EditorKinds.cs	Editor	
 OpenFPS.Editor/EditorValuePrompt.cs	Editor	
 OpenFPS.Editor/EntitySettings.cs	Editor	
+OpenFPS.Editor/FieldUnits.cs	Editor	
 OpenFPS.Editor/LiveState.cs	Editor	
 OpenFPS.Editor/MapOverlay.cs	Editor	
 OpenFPS.Editor/MapVersions.cs	Editor	

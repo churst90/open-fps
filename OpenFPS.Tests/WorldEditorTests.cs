@@ -9,6 +9,7 @@ using OpenFPS.Models.Editing;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server;
 using OpenFPS.Server.Core;
+using OpenFPS.Editor;
 using OpenFPS.Server.Editor;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Geometry;
@@ -481,6 +482,48 @@ public class WorldEditorTests : IDisposable
         var text = new FieldDescriptor { Path = "Name", Label = "name", Type = FieldType.Text };
         Assert.False(text.TryParse(new string('a', 61), out _, out _));
         Assert.False(new FieldDescriptor { Path = "X", Label = "x", ReadOnly = true }.TryParse("1", out _, out _));
+    }
+
+    [Fact]
+    public void AFieldReadsALengthOrASpeedInThePlayersUnitsAndLeavesEveryOtherUnitAlone()
+    {
+        var length = new FieldDescriptor { Path = "Range", Label = "range", Unit = "m", Min = 1, Max = 3000, Step = 5 };
+        Assert.Equal("1 m", length.Say("1"));
+        Assert.Equal("3.281 ft", length.Say("1", us: true));
+        Assert.Equal("1 to 3000 m", length.RangeTextIn(us: false));
+        Assert.Equal("3.281 to 9842.5 ft", length.RangeTextIn(us: true));
+        Assert.True(length.TryParse("100", out string stored, out _, us: true));
+        Assert.Equal(30.48, double.Parse(stored, System.Globalization.CultureInfo.InvariantCulture), 3);
+        Assert.False(length.TryParse("10000", out _, out string far, us: true));
+        Assert.Equal("Range must be 3.281 to 9842.5 ft; 10000 is outside it.", far);
+        Assert.True(length.TryParse("100", out string metric, out _, us: false));
+        Assert.Equal("100", metric);
+
+        var speed = new FieldDescriptor { Path = "Speed", Label = "speed", Unit = "m/s", Min = 1, Max = 90 };
+        Assert.Equal("22.369 mph", speed.Say("10", us: true));
+        Assert.True(speed.TryParse("60", out string metresPerSecond, out _, us: true));
+        Assert.Equal(26.8224, double.Parse(metresPerSecond, System.Globalization.CultureInfo.InvariantCulture), 3);
+
+        var hum = new FieldDescriptor { Path = "HumDb", Label = "hum level", Unit = "dB", Min = 30, Max = 90, Step = 1 };
+        Assert.Equal("66 dB", hum.Say("66", us: true));
+        Assert.Equal("30 to 90 dB", hum.RangeTextIn(us: true));
+        Assert.True(hum.TryParse("66", out string db, out _, us: true));
+        Assert.Equal("66", db);
+    }
+
+    [Fact]
+    public void InUsAFieldTypedInFeetIsStoredInMetres()
+    {
+        var rig = new Rig(_dir, UserRole.Player);
+        rig.Tester.Units = UnitSystem.US;
+        rig.On("mine");
+        rig.Run("edit", "place", "fire_pit");
+        int id = rig.Selected;
+
+        string said = rig.Run("edit", "set", "Range", "100");
+
+        Assert.Contains("100 ft", said);
+        Assert.Equal(30.48f, rig.World("mine").Get<SoundEmitterComponent>(rig.Thing(id)).Range, 2);
     }
 
     [Fact]
