@@ -104,7 +104,7 @@ public static class UnitWords
     public static string RainRate(float millimetresPerHour, UnitSystem units)
     {
         if (units != UnitSystem.US) return $"{Number(millimetresPerHour, "0.#")} millimetres an hour";
-        string inches = Number(millimetresPerHour / MillimetresPerInch, "0.##");
+        string inches = Inches(millimetresPerHour / MillimetresPerInch, "0.##");
         return inches == "1" ? "1 inch an hour" : $"{inches} inches an hour";
     }
 
@@ -112,14 +112,14 @@ public static class UnitWords
     public static string WaterRate(float millimetresPerHour, UnitSystem units)
     {
         if (units != UnitSystem.US) return $"{Number(millimetresPerHour, "0.#")} millimetres of water an hour";
-        string inches = Number(millimetresPerHour / MillimetresPerInch, "0.##");
+        string inches = Inches(millimetresPerHour / MillimetresPerInch, "0.##");
         return inches == "1" ? "1 inch of water an hour" : $"{inches} inches of water an hour";
     }
 
     /// <summary>"1.8 millimetres", "0.3 millimetres"; or a US drop size to the hundredth, "0.08 inches".</summary>
     public static string DropSize(float millimetres, UnitSystem units)
         => units == UnitSystem.US
-            ? $"{Number(millimetres / MillimetresPerInch, "0.00")} inches"
+            ? $"{Inches(millimetres / MillimetresPerInch, "0.00")} inches"
             : $"{Number(millimetres, "0.#")} millimetres";
 
     /// <summary>"75 degrees Fahrenheit"; or "24 degrees Celsius". Whole degrees.</summary>
@@ -150,4 +150,14 @@ public static class UnitWords
     }
 
     private static string Number(float value, string format) => value.ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>Inches in the given format, or to two figures where that rounds a real amount to nothing: a
+    /// drizzle is "0.0039 inches an hour", not "0 inches an hour".</summary>
+    private static string Inches(float inches, string format)
+    {
+        string said = Number(inches, format);
+        if (inches <= 0f || float.Parse(said, CultureInfo.InvariantCulture) != 0f) return said;
+        int places = 1 - (int)MathF.Floor(MathF.Log10(inches));
+        return Number(inches, "0." + new string('#', places));
+    }
 }

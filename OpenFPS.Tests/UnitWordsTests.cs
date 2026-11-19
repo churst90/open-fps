@@ -120,4 +120,17 @@ public class UnitWordsTests
     [InlineData("nonsense", UnitSystem.US)]
     public void TheFilesWordIsReadLenientlyAndFallsBackToUs(string? word, UnitSystem units)
         => Assert.Equal(units, UnitWords.Parse(word));
+    [Theory]
+    [InlineData(25f, "0.98 inches an hour")]
+    [InlineData(0.5f, "0.02 inches an hour")]
+    [InlineData(0.1f, "0.0039 inches an hour")]
+    [InlineData(25.4f, "1 inch an hour")]
+    public void ADrizzleIsNotSaidAsNoRain(float millimetresPerHour, string said)
+        => Assert.Equal(said, UnitWords.RainRate(millimetresPerHour, UnitSystem.US));
+
+    [Theory]
+    [InlineData(2f, "0.08 inches")]
+    [InlineData(0.1f, "0.0039 inches")]
+    public void TheSmallestDropIsNotSaidAsNothing(float millimetres, string said)
+        => Assert.Equal(said, UnitWords.DropSize(millimetres, UnitSystem.US));
 }
