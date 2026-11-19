@@ -457,8 +457,9 @@ his shop speakers and his vehicles' doors are silent.
 
 - C1. A sound heard whatever is in the way. Sean's tracker marks a thing the player has seen, and its beacon is
   then heard through walls and floors so the player can find it again. Asked: a flag on `AudioWorld.Play` and on
-  a host source that leaves the direct sound unblocked, its echoes as any sound's. One library option, off unless
-  a host sets it. open-fps's own beacons stay as they are (`BeaconAids`: heard in sight or at most half blocked),
+  a host source that leaves the direct sound unblocked, its echoes as any sound's. Cody, 2026-11-18: Resonance's
+  to build on its own side, not the library's; told in Resonance's `outbox/open-fps/ANSWERS-FROM-CODY.md`.
+  open-fps's own beacons stay as they are (`BeaconAids`: heard in sight or at most half blocked),
   and open-fps has no beacon a player puts on a thing.
 - C2. A body's sounds move with the body (Cody, 2026-11-18: footsteps, clapping, shooting, a sword or fists swung
   through the air "shouldn't stay separated from the movement of the body"). Found: steps and landings follow the
@@ -497,6 +498,11 @@ his shop speakers and his vehicles' doors are silent.
   the difference is in the listening (how loud each sets the computer and the speech), and the answer is the
   listening calibration setting the world's loudness against the player's speech, for any player. Sean also
   asks for +20 dB on `SetWorldVolumeDb`, which stops at +12.
+  Measured 2026-11-18 (AudioLab `--busy-street rain=0 sec=60`, Main Street, `/tp 7 121 0.2`, default hearing,
+  the mix as FMOD writes it): -18.1 LUFS integrated, -20.6 dB RMS, -1.0 dBTP peak; short-term (3 s) -27.2 at the
+  10th percentile, -23.1 median, -13.1 at the 90th, -33.7 at the quietest. A busy street is at a game mix's
+  level; Sean's -33 is a quiet road's. The mixer ran near full load (tests beside it), which drops blocks, not
+  level. Next: the same at a road with a few cars 10 to 30 m off, then the listening calibration.
 - B1. Changing between one voice and several keeps the level. Within `Localisation.Resolvable` a car is two voices
   (the exhaust at the tailpipe, the intake at its front), further off one. Sean measured the car 5 to 7 dB louder
   the moment the second voice comes and as much quieter when it goes: heard as a cut-off a few seconds after a
