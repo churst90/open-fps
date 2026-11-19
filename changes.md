@@ -10,8 +10,9 @@
   Sound at its point on the body (`OpenFPS.Sound.BodyPoints`, once for hands, both hands, muzzle, mouth and
   hip and the points that disagree) turned with the body's yaw. Your own are `FollowsListener` with the point
   from your ears, never blocked; your echoes still come from the walls, and an echo copy never follows. Every
-  maker marks `OnBody` or is in `BodySoundMakerGuardTests`' table with why it stays at its thing. The wire hash
-  and door fingerprint are unchanged, since `TransientSound` keeps its fields and its offsets.
+  maker marks `OnBody` or is in `BodySoundMakerGuardTests`' table with why it stays at its thing. The wire
+  hash moves to a5bd7cd50c34 because `Speech.MouthHeight` now reads `BodyPoints.MouthHeight` (accepted), so
+  the server and the Windows client deploy together; the door fingerprint is unchanged.
 
 - The deadlock breaker of 2026-11-17 is reverted, with the traffic and people streams it regenerated. On CI,
   CrosswalkTests found a turning vehicle's corner passing 10 to 30 cm from somebody at the kerb end of a
