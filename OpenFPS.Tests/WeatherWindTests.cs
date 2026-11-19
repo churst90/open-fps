@@ -514,6 +514,63 @@ public class WeatherWindTests
         Assert.Contains("Held until /weather auto.", rig.Run(dev, "weather"));
     }
 
+    /// <summary>Rainfall and drop sizes follow the player's units; Metric keeps every word.</summary>
+    [Fact]
+    public void RainfallAndDropSizesAreSaidInThePlayersUnits()
+    {
+        using var rig = new CommandRig();
+        var dev = rig.Online("dev", 1, UserRole.Dev);
+
+        Assert.Equal("Rain, heavy, 25 millimetres an hour, drops 1.8 millimetres, orange on the radar.",
+                     rig.Run(dev, "weather", "rain", "heavy"));
+        Assert.Equal("Snow, 4 millimetres of water an hour, blue on the radar.",
+                     rig.Run(dev, "weather", "snow", "heavy"));
+
+        rig.Run(dev, "units", "us");
+        Assert.Equal("Rain, heavy, 0.98 inches an hour, drops 0.07 inches, orange on the radar.",
+                     rig.Run(dev, "weather", "rain", "heavy"));
+        Assert.Equal("Snow, 0.16 inches of water an hour, blue on the radar.",
+                     rig.Run(dev, "weather", "snow", "heavy"));
+        Assert.Equal("Sleet, 0.12 inches an hour, ice pellets 0.10 inches.",
+                     rig.Run(dev, "weather", "sleet"));
+        Assert.StartsWith("Hail, 1.73 inches, with heavy rain", rig.Run(dev, "weather", "hail", "golf"));
+    }
+
+    /// <summary>A rate or a drop size typed under US is inches, and mm/h or mm is still millimetres.</summary>
+    [Fact]
+    public void ARateOrADropSizeTypedInUsIsInches()
+    {
+        using var rig = new CommandRig();
+        var dev = rig.Online("dev", 1, UserRole.Dev);
+        var env = rig.Server.WorldEnvironment;
+        rig.Run(dev, "units", "us");
+
+        Assert.StartsWith("Rain, heavy, 0.5 inches an hour", rig.Run(dev, "weather", "rain", "0.5"));
+        Assert.Equal(12.7f, env.HeldPrecipitation!.Value.RateMmPerHour, 3);
+
+        Assert.StartsWith("Rain, moderate, 0.2 inches an hour", rig.Run(dev, "weather", "rain", "5 mm/h"));
+        Assert.Equal(5f, env.HeldPrecipitation!.Value.RateMmPerHour, 3);
+
+        rig.Run(dev, "weather", "rain", "heavy", "drops", "0.08");
+        Assert.Equal(2.032f, env.HeldPrecipitation!.Value.MedianDropMm, 3);
+
+        rig.Run(dev, "weather", "rain", "heavy", "drops", "2", "mm");
+        Assert.Equal(2f, env.HeldPrecipitation!.Value.MedianDropMm, 3);
+    }
+
+    /// <summary>A limit is said in the units the player typed in.</summary>
+    [Fact]
+    public void TheRateLimitIsSaidInThePlayersUnits()
+    {
+        using var rig = new CommandRig();
+        var dev = rig.Online("dev", 1, UserRole.Dev);
+
+        Assert.Equal("Say a rate up to 60 millimetres an hour.", rig.Run(dev, "weather", "rain", "400"));
+
+        rig.Run(dev, "units", "us");
+        Assert.Equal("Say a rate up to 2.36 inches an hour.", rig.Run(dev, "weather", "rain", "3"));
+    }
+
     /// <summary>The message carries the wind's travel, appended after the fields that were there.</summary>
     [Fact]
     public void TheBroadcastCarriesTheWindsTravel()
