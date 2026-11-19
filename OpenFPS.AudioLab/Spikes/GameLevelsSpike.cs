@@ -18,7 +18,7 @@ using OpenFPS.Models;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --game-levels [out=DIR] [set=measure|render|compare|all|ear|wind|faults|faults-ac|faults-squeal|faults-landing|source-faults|parked-off|engine-cpu]
+/// --game-levels [out=DIR] [set=measure|road|render|compare|all|ear|wind|faults|faults-ac|faults-squeal|faults-landing|source-faults|parked-off|engine-cpu]
 /// [cars=a,b,..] [bad=cone|model] [ear=on|off] [listening=DB] [calm=SPEED,TURBULENCE]: what the game's own mixer puts out
 /// for one thing at a time, captured from the real output. set=faults is the Resonance faults of 2026-10-06:
 /// a light single and an airliner landing, a train blowing for a crossing, two window units side by side.
@@ -696,6 +696,14 @@ public static class GameLevelsSpike
                         PassBy(c, kmh, 7.5f, 10.0);
                 PassBy("i4_economy", 30f, 3f, 10.0);
                 PassBy("i4_economy", 50f, 3f, 10.0);
+            }
+            if (set is "road")
+            {
+                // One car on an empty road at the distances of a quiet street (the 2026-11-19 loudness question):
+                // a residential street's 40 km/h limit, 10, 20 and 30 m off, the segments the figures are read from.
+                foreach (var c in cars)
+                    foreach (var lateral in new[] { 10f, 20f, 30f })
+                        PassBy(c, 40f, lateral, 12.0);
             }
             if (set is "render" or "all")
             {
