@@ -460,6 +460,7 @@ OpenFPS.Sound/AudioClock.cs	Sound
 OpenFPS.Sound/AudioEmission.cs	Sound	
 OpenFPS.Sound/Ballistics.cs	Sound	
 OpenFPS.Sound/Birds.cs	Sound	
+OpenFPS.Sound/BodyPoints.cs	Sound	
 OpenFPS.Sound/Breathing.cs	Sound	
 OpenFPS.Sound/BulletFlyby.cs	Sound	
 OpenFPS.Sound/BulletImpact.cs	Sound	
