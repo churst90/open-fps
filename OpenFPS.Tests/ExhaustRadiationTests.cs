@@ -44,7 +44,9 @@ public class ExhaustRadiationTests
         r.Aim(new Vector3(0f, 1.7f, 12f));
         var (l, m, h) = r.Target;
         _o.WriteLine($"in front: low {20 * MathF.Log10(l):F1} dB, mid {20 * MathF.Log10(m):F1} dB, high {20 * MathF.Log10(h):F1} dB");
-        Assert.True(l > 0.5f, $"the bass was cut to {l}");
+        // Under about 200 Hz the body is no screen for its own exhaust: the firing note that tells a
+        // petrol car from an electric one reaches the front within a couple of decibels.
+        Assert.True(l > 0.7f, $"the bass was cut to {l} ({20 * MathF.Log10(l):F1} dB)");
         Assert.True(h < 0.05f, $"the top came through at {h}");
         Assert.True(h < m && m < l);
     }
@@ -93,7 +95,7 @@ public class ExhaustRadiationTests
         _o.WriteLine($"low: behind {backLow:F1} dB, in front {frontLow:F1} dB; high: behind {backHigh:F1} dB, in front {frontHigh:F1} dB");
         // Not all of it: the body's panels, driven by the exhaust, radiate from the whole car.
         Assert.True(backHigh - frontHigh > 6f, $"the top is only {backHigh - frontHigh:F1} dB brighter behind");
-        Assert.True(MathF.Abs(backLow - frontLow) < 6f, $"the bass moved {backLow - frontLow:F1} dB");
+        Assert.True(MathF.Abs(backLow - frontLow) < 3.5f, $"the bass moved {backLow - frontLow:F1} dB");
         Assert.True(frontLow <= backLow + 0.5f, "the front view was lifted above the back");
     }
 

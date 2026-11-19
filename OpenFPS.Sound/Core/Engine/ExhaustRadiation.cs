@@ -24,6 +24,13 @@ namespace OpenFPS.Sound.Core.Engine;
 public sealed class ExhaustRadiation
 {
     private const float CrossLowHz = 400f, CrossHighHz = 4000f;
+    /// <summary>
+    /// Where the body's low band is judged: the firing note (about 50 to 120 Hz), not the top of the
+    /// mixer's low band. The note that tells a petrol car from an electric one lives under 200 Hz, and
+    /// there a body a couple of metres across is not a screen for its own exhaust; judged at 200 Hz the
+    /// body took 4 to 5 dB off that note in front of the car. Mid and high stay at their own middles.
+    /// </summary>
+    private const float BodyLowBandHz = 60f;
     /// <summary>How long a change of aim takes, seconds: a car turning past you, not a click.</summary>
     private const float SlewSeconds = 0.05f;
 
@@ -130,7 +137,8 @@ public sealed class ExhaustRadiation
                 GeometryUtils.LineIntersectsAABB(p, q, centre, inner) ||
                 GeometryUtils.LineIntersectsAABB(q, to, centre, inner)) continue;
             float detour = Vector3.Distance(from, p) + Vector3.Distance(p, q) + Vector3.Distance(q, to) - direct;
-            var (gL, gM, gH) = Diffraction.BandGains(MathF.Max(0f, detour), speedOfSound);
+            var (_, gM, gH) = Diffraction.BandGains(MathF.Max(0f, detour), speedOfSound);
+            float gL = Diffraction.BandGain(MathF.Max(0f, detour), BodyLowBandHz, speedOfSound);
             sumL += gL * gL; sumM += gM * gM; sumH += gH * gH;
         }
         return (MathF.Min(1f, MathF.Sqrt(sumL)), MathF.Min(1f, MathF.Sqrt(sumM)), MathF.Min(1f, MathF.Sqrt(sumH)));

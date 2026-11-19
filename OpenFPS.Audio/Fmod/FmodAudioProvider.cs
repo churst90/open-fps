@@ -3455,6 +3455,9 @@ public partial class FmodAudioProvider : IAudioProvider
             engineState.RoadWaterMm = emitter.RoadWaterMm;
             // The loudness law on what the engine is doing now, not only its declared level.
             engineState.CompensateLevel = true;
+            // How far its front has gone to its own voice: the game sets it from the distance the ends
+            // are apart (Localisation.MergeShare), a cross-fade over a few metres, in Spread.
+            engineState.FrontShare = emitter.Spread;
             // Start the engine at the car's speed, not spinning up from rest in the first 80 ms.
             engineState.PlaceAtSpeed(emitter.EngineSpeed);
             if (emitter.WheelStrikes != null) engineState.QueueStrikes(emitter.WheelStrikes);
@@ -3939,6 +3942,7 @@ public partial class FmodAudioProvider : IAudioProvider
                         active.LastStrikes = emitter.WheelStrikes;
                     }
                     active.EngineState.RoadWaterMm = emitter.RoadWaterMm;
+                    active.EngineState.FrontShare = emitter.Spread;
                     if (ListenerInMachineFrame(emitter.Position, emitter.Direction, emitter.Velocity, out var local))
                         active.EngineState.SetListener(local);
                 }
