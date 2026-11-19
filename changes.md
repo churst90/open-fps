@@ -2,6 +2,19 @@
 
 ## 2026-11-18
 
+- The player's units, stage 3 (Cody, 2026-11-18: "rainfall yes should mirror whatever the user's units are").
+  A rainfall rate is said and typed in inches an hour under US and in millimetres an hour under Metric; a drop
+  size and a hailstone are inches to the hundredth under US ("0.08 inches") and millimetres under Metric.
+  Metric's sentences are word for word what they were. A US player's bare number is inches; an explicit "mm/h"
+  or "mm" is millimetres in either system, and a rate or drop limit is said in the player's units ("Say a rate
+  up to 2.36 inches an hour."). The editor's fields whose declared unit is "mm/h" or "mm" are said, ranged and
+  typed in inches an hour or inches under US, by the declared unit as "m" and "m/s" are; what is stored is
+  always millimetres an hour and millimetres. Light, moderate, heavy and dBZ are unchanged. Nothing under the
+  hood moves: the engine, maps, wire and logs stay SI, the wire hash stays 76462a50fa10 and the door
+  fingerprint d163818bf3ff; no stored stream or spoken line moved. Tests: the rainfall and drop sentences in
+  both systems, a bare inch and an explicit mm/h typed under US, the limits in each system, and the editor's
+  rainfall and millimetre fields; the weather and editor classes, the guards and the replays at four cores pass.
+
 - The deadlock breaker of 2026-11-17 is reverted, with the traffic and people streams it regenerated. On CI,
   CrosswalkTests found a turning vehicle's corner passing 10 to 30 cm from somebody at the kerb end of a
   crossing, closer than the test allows; nobody was driven over. Walkers at a kerb look only at the traffic
