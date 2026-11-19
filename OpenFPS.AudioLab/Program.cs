@@ -60,7 +60,7 @@ string[] usage =
     "  --shift-trace [preset] [top=]                 what the game's driver does with the gearbox in town",
     "  --tap-balance [preset ...] [parts|front|frontparts|whoosh|pipe|port|turbo|knock|squeal|shifts|cost|nan|audit|placed|seed=N]",
     "                                                each machine's rear voice against its front voice",
-    "  --car-fronts [preset ...] [tailpipe|fan] [out= raw= tag= ambient= sec= bay=] [level=game|physical] [nowav]",
+    "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav]",
     "                                                the whole voice from in front, behind, and passing at 10 km/h",
     "  --binaural-input                              a mono voice through the binaural stage in FMOD against the HRTF alone",
     "  --game-levels [out=DIR] [set=measure|render|compare|all|ear|wind|faults|faults-ac|faults-squeal|faults-landing|source-faults|parked-off] [cars=a,b] [bad=cone|model] [ear=on|off] [listening=] [calm=]",

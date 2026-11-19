@@ -2,6 +2,24 @@
 
 ## 2026-11-18
 
+- A car's two ends cross over instead of switching. The car instrument (`OpenFPS.AudioLab --car-fronts cruise`)
+  drove the city's 19 routed presets past a listener at the kerb, 7.5 m out, ear 1.2 m, at 30 and 50 km/h, with
+  the live engine's parts muted in turn. B1: the one-voice and two-voice forms at the distance the ends merge
+  differed by up to 2.3 dB at 50 km/h (i4_midsize 48.5/46.2 dBA) and 1.4 dB at 30 (mail_truck 42.4/41.0), and
+  the change was a 60 ms switch. A machine's voice count now crosses over with `Merging.Share` (8 m across,
+  4 m either side of the un-resolvable distance): the main voice keeps the front at sqrt(1 - share), the front
+  voice plays it at sqrt(share), and the main position and its widening move between the compromise point and
+  the tailpipe. At 50 km/h the whole change takes 0.58 s (0.96 s at 30). B2: at 20 m, A-weighted, going is
+  within 3.5 dB of coming for 16 of the 19; the three over 4 dB at each speed (30: v8_mild +7.4, transit_bus
+  +7.2, i4_turbo +5.7; 50: transit_bus +6.1, pickup_v8_flowmaster +5.2, cummins_compound +4.3) are loud pipes
+  beaming behind, which is their approved sound. The car's body takes 4.1 dB off its own firing note at 20 m in
+  front because every barrier judges the low band at 200 Hz (`Diffraction.LowBandHz`); judging only the body
+  lower was a special case and was not merged, and the band's frequency is a question for every barrier.
+  Guards: `TheVoiceCountCrossesOverMetres` and `ACruisingCarKeepsItsLevelThroughTheVoiceCountChange` in
+  `TwoOutletMachineTests`. The stored streams `walk`, `drive`, `high_ids`, `sirens_and_far_traffic` and
+  `traffic_rain` change: `Spread` records a machine's front share, and a front voice starts at the fade's outer
+  edge at sqrt(share) of its old volume.
+
 - The player's units, stage 3 (Cody, 2026-11-18: "rainfall yes should mirror whatever the user's units are").
   A rainfall rate is said and typed in inches an hour under US and in millimetres an hour under Metric; a drop
   size and a hailstone are inches to the hundredth under US ("0.08 inches") and millimetres under Metric.

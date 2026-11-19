@@ -195,8 +195,10 @@ public struct SpatialEmitter
     /// </summary>
     public int PlaceOfEntity;
     public int Place;
-    /// <summary>For an extended source's own voice: how much of it its outer places carry, 0 to 1,
-    /// already slewed (ExtendedSources.SpreadFor, Slew).</summary>
+    /// <summary>How much of it its outer places carry, 0 to 1: for an extended source, already slewed
+    /// (ExtendedSources.SpreadFor, Slew); for a machine's engine voice, how far its front has crossed to
+    /// its own outlet voice (Merging.Share), the main voice keeping the rest. Zero for an
+    /// offline render, which sets EngineVoiceState.SplitVoices itself.</summary>
     public float Spread;
     /// <summary>For a wood heard as one (WoodChorus): how many of its trees its synth stands for now.
     /// Read only for a wood's voice.</summary>

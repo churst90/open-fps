@@ -1,3 +1,4 @@
+using System.Numerics;
 using OpenFPS.Audio.Fmod;
 using OpenFPS.Sound;
 using OpenFPS.Acoustics;
@@ -119,6 +120,90 @@ public class TwoOutletMachineTests
         }
         double db = 10.0 * Math.Log10(Math.Max(1e-12, noseEnergy) / Math.Max(1e-12, rearEnergy));
         Assert.True(db > 3.0, $"the idling bus is {db:F1} dB louder at its nose than at its tail");
+    }
+
+
+    /// <summary>
+    /// The voice count changes across a stretch of road, not at a line: four metres either side of the
+    /// distance the ends merge (OpenFPS.Sound.Core.Merging.Share), so the two forms cross-fade. At 50 km/h a
+    /// 200 ms step is 2.78 m, well inside the fade.
+    /// </summary>
+    [Fact]
+    public void TheVoiceCountCrossesOverMetres()
+    {
+        const float separation = 3.4f;
+        float merge = Localisation.MergingDistance(separation);
+        Assert.Equal(0f, OpenFPS.Sound.Core.Merging.Share(separation, merge + OpenFPS.Sound.Core.Merging.FadeMetres), 3);
+        Assert.Equal(1f, OpenFPS.Sound.Core.Merging.Share(separation, merge - OpenFPS.Sound.Core.Merging.FadeMetres), 3);
+        Assert.Equal(0.5f, OpenFPS.Sound.Core.Merging.Share(separation, merge), 3);
+
+        float previous = 0f;
+        for (float d = merge + 12f; d >= MathF.Max(0.5f, merge - 12f); d -= 0.05f)
+        {
+            float s = OpenFPS.Sound.Core.Merging.Share(separation, d);
+            Assert.True(s >= previous - 1e-4f, $"the share fell as the car came closer: {previous:F3} then {s:F3}");
+            previous = s;
+        }
+        float in200ms = OpenFPS.Sound.Core.Merging.Share(separation, merge - 1.39f)
+                      - OpenFPS.Sound.Core.Merging.Share(separation, merge + 1.39f);
+        Assert.True(in200ms <= 0.4f, $"the share moved {in200ms:F2} in 200 ms at 50 km/h");
+    }
+
+    /// <summary>
+    /// A car cruising at 50 km/h past a listener at the kerb: the one-voice and two-voice forms at the
+    /// distance they merge differ by a couple of decibels (the nearer end of an extended source wins),
+    /// and the equal-power fade spreads that over the metres it takes, so no 200 ms keeps a decibel of
+    /// step. The two taps here are a real car's, at their own places and under the game's law.
+    /// </summary>
+    [Fact]
+    public void ACruisingCarKeepsItsLevelThroughTheVoiceCountChange()
+    {
+        const float speed = 50f / 3.6f, lateral = 7.5f, ear = 1.2f;
+        var v = VehicleProfile.ByName("i4_midsize");
+        var engine = new EngineVoiceState(v, Rate, 7) { TargetSpeed = speed, SplitVoices = true };
+        engine.PlaceAtSpeed(speed);
+        var tap = new EngineTapState(engine);
+        var rearTap = new float[Block];
+        var frontTap = new float[Block];
+        double rearPower = 0, frontPower = 0;
+        for (int b = 0; b < Rate * 2 / Block; b++)
+        {
+            engine.Produce();
+            tap.Render(frontTap);
+            engine.Consume(rearTap);
+            if (b < 12) continue;                 // past the crossfade and the envelope
+            for (int i = 0; i < Block; i++)
+            {
+                rearPower += (double)rearTap[i] * rearTap[i];
+                frontPower += (double)frontTap[i] * frontTap[i];
+            }
+        }
+        Assert.True(rearPower + frontPower > 1e-6, "the car rendered nothing");
+
+        float separation = Vector3.Distance(v.ExhaustSlot, new Vector3(0f, v.FrontTapHeight, v.FrontTapZ));
+        float merge = Localisation.MergingDistance(separation);
+        float along = MathF.Sqrt(merge * merge - lateral * lateral);
+        var car = new Vector3(-along, 0f, 0f);
+        var listener = new Vector3(0f, ear, -lateral);
+        Vector3 World(Vector3 local) => new(car.X + local.Z, local.Y, -local.X);
+
+        var level = v.SourceLevelDb;
+        var (oneGain, oneReference) = Loudness.Widen(Loudness.PlaceAt(level, Loudness.DefaultCompression), separation);
+        var (twoGain, twoReference) = Loudness.PlaceAt(level, Loudness.DefaultCompression);
+        float range = Loudness.AudibleRange(level, Loudness.DefaultCompression);
+        float Power(float gain, float reference, Vector3 at)
+        {
+            float g = Loudness.RenderedGain(gain, reference, range, Vector3.Distance(at, listener));
+            return g * g;
+        }
+        double one = (rearPower + frontPower) * Power(oneGain, oneReference, World(v.ExhaustOffset));
+        double two = rearPower * Power(twoGain, twoReference, World(v.ExhaustSlot))
+                   + frontPower * Power(twoGain, twoReference, World(new Vector3(0f, v.FrontTapHeight, v.FrontTapZ)));
+        float deltaDb = 10f * MathF.Log10((float)(two / one));
+        Assert.True(MathF.Abs(deltaDb) < 3f, $"the two forms differ by {deltaDb:F1} dB at the merge");
+
+        float per200 = MathF.Abs(deltaDb) * (2.78f / OpenFPS.Sound.Core.Merging.FadeMetres);
+        Assert.True(per200 < 1f, $"{per200:F2} dB of the change lands in 200 ms at 50 km/h");
     }
 
     /// <summary>Two ends are two sources while the angle between them is wide enough: the angle, which the

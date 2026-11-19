@@ -1824,8 +1824,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     /// <summary>
     /// Which machines are close enough for their two ends to be heard as two: the angle their outlets'
     /// separation subtends from here (Localisation). A car (3.5 m) separates inside about 20 m, a
-    /// motorcycle (1 m) inside 6. One extra voice and no extra synthesis (the engine writes both taps),
-    /// at the same total level, so crossing the threshold moves the sound and does not change it.
+    /// motorcycle (1 m) inside 6. One extra voice and no extra synthesis (the engine writes both taps).
+    /// The change is a cross-fade over a few metres (OpenFPS.Sound.Core.Merging.Share), and the main voice keeps
+    /// the rest of the front, so its total level is the one voice's all the way through: anything that
+    /// goes from one voice to several uses the same share, never a switch.
     /// </summary>
     private void ChooseFrontVoices()
     {
@@ -1838,12 +1840,14 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             if (!_carPreset.TryGetValue(id, out string? preset)) continue;
             float separation = OutletSeparation(preset);
             if (separation <= 0f) continue;
-            if (!OpenFPS.Acoustics.Localisation.Resolvable(separation, MathF.Sqrt(d2))) continue;
-            _frontCandidates.Add((id, d2));
+            float share = OpenFPS.Sound.Core.Merging.Share(separation, MathF.Sqrt(d2));
+            if (share <= 0f) continue;
+            _frontCandidates.Add((id, d2, share));
         }
         _frontCandidates.Sort(static (a, b) => (a.D2, a.Id).CompareTo((b.D2, b.Id)));
 
-        // A front voice given back fades, not cut: the tap is a running waveform.
+        // A front voice given back fades, not cut: the tap is a running waveform. One outside the
+        // budget has no voice of its own, so its main voice keeps the whole front (share 0).
         foreach (int id in _frontVoiced)
         {
             bool survives = false;
@@ -1853,11 +1857,17 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         }
 
         _frontVoiced.Clear();
+        _frontShares.Clear();
         for (int i = 0; i < _frontCandidates.Count && i < _adaptiveFront; i++)
+        {
             _frontVoiced.Add(_frontCandidates[i].Id);
+            _frontShares[_frontCandidates[i].Id] = _frontCandidates[i].Share;
+        }
     }
 
-    private readonly List<(int Id, float D2)> _frontCandidates = new();
+    private readonly List<(int Id, float D2, float Share)> _frontCandidates = new();
+    /// <summary>How much of each front-voiced machine's front its own voice carries this frame.</summary>
+    private readonly Dictionary<int, float> _frontShares = new();
 
     /// <summary>How far apart a machine's outlets are, metres, from the vehicle as it is now: its profile is
     /// memoised by MachineRegistry.VehicleFor, which a model edit renews (a cache here never forgot).</summary>
@@ -1901,7 +1911,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             Velocity = src.State.Velocity,
             PositionSampledAt = sampledAt,
             // The exhaust voice's level reference: the taps already carry the difference between intake
-            // and tailpipe, and a second, guessed one here would be a taste constant.
+            // and tailpipe, and a second, guessed one here would be a taste constant. The caller has
+            // already scaled it by sqrt of the cross-fade's share; the main voice plays the rest.
             Volume = volume,
             MinDistance = minDistance,
             ExtentMetres = minDistance,
@@ -3135,6 +3146,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         float engineMinDistance = spec.MinDistance;
         float engineRange = spec.Range;
         float engineExtent = spec.ExtentMetres;
+        // How much of a machine's front its own voice carries this frame (OpenFPS.Sound.Core.Merging.Share), and
+        // the level its point placement gives that share.
+        float frontShare = 0f;
+        float frontVolume = 0f, frontMinDistance = 1f;
         // A tree or a fire: the places it is heard from across its extent (ExtendedSources).
         Vector3[]? extentLayout = null;
         // Running water along a line: cut into pieces at the ear (ExtendedSources.Cut); the path it runs along, or none.
@@ -3238,17 +3253,29 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
                 // Close enough to tell the ends apart: this voice moves to the tailpipe and the front gets
                 // its own (FrontVoice); further off it sits between them, biased to the exhaust
-                // (VehicleProfile.ExhaustEmitterBias). Two voices are each placed as points: widening them
-                // too counted the length twice (a hatchback's tailpipe 4 dB short at 2 m, 9 dB at 1 m).
-                // Beyond the extent both placements agree (Widen holds gain times reference).
-                if (_frontVoiced.Contains(src.Id))
+                // (VehicleProfile.ExhaustEmitterBias). The change is the share the front has crossed over
+                // (OpenFPS.Sound.Core.Merging.Share, a few metres), never a switch: the position, the placement and
+                // the front the main voice keeps all move with it. Two voices are each placed as points:
+                // widening them too counted the length twice (a hatchback's tailpipe 4 dB short at 2 m,
+                // 9 dB at 1 m). Beyond the extent both placements agree (Widen holds gain times reference).
+                frontShare = _frontShares.GetValueOrDefault(src.Id);
+                if (frontShare > 0f)
                 {
-                    emitterPosition = src.State.Position
-                                    + Vector3.Transform(ExhaustSlot(profile), src.State.Rotation);
-                    (gain, reference) = _audio.Hearing.Place(level);
+                    var tailpipe = src.State.Position + Vector3.Transform(ExhaustSlot(profile), src.State.Rotation);
+                    emitterPosition = Vector3.Lerp(src.Emission, tailpipe, frontShare);
+                    var (pointGain, pointReference) = _audio.Hearing.Place(level);
+                    // Gain and reference together, so the product (what the law leaves at a distance
+                    // beyond both extents) is held: lerping the gain alone bulged the level mid-fade.
+                    float oneProduct = gain * reference, twoProduct = pointGain * pointReference;
+                    reference += (pointReference - reference) * frontShare;
+                    gain = (oneProduct + (twoProduct - oneProduct) * frontShare) / MathF.Max(1e-6f, reference);
                     engineVolume = gain * spec.Volume;
                     engineMinDistance = reference;
-                    engineExtent = 0f;
+                    engineExtent = extent * (1f - frontShare);
+                    // Equal-power: the two voices play the same front tap, one at sqrt(1 - share),
+                    // one at sqrt(share), so the total front power is the one voice's through the fade.
+                    frontVolume = pointGain * spec.Volume * MathF.Sqrt(frontShare);
+                    frontMinDistance = pointReference;
                 }
 
                 // Sitting in it, the machine arrives through the floor and firewall and the voice renders
@@ -3359,6 +3386,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             MinDistance = engineMinDistance,
             ExtentMetres = engineExtent,
             EngineKey = engineKey,
+            Spread = frontShare,
             Interior = interior,
             // Inside, it rides with your head, ahead and below (firewall and floor, or the bulkhead with
             // a cabin), turned with the car so the engine stays in front through a corner.
@@ -3488,9 +3516,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (cutting != null) PlacePieces(src.Id, cutting, emitter, world, eyePos, now, woodCut);
 
         // The front outlet, after the machine's own voice so a just-built engine exists for the tap.
-        if (engineKey.Length > 0 && _frontVoiced.Contains(src.Id))
+        if (engineKey.Length > 0 && frontShare > 0f)
             FrontVoice(world, src, OpenFPS.Models.MachineRegistry.VehicleFor(engineKey), eyePos, earLevel,
-                       engineVolume, engineMinDistance, Math.Max(1.0f, engineRange), _sources.SampledAt);
+                       frontVolume, frontMinDistance, Math.Max(1.0f, engineRange), _sources.SampledAt);
 
         if (interior && cabinLayout != null && engineKey.Length > 0)
             CabinVoices(world, src, cabinLayout, cabinEar, emitter, eyePos);

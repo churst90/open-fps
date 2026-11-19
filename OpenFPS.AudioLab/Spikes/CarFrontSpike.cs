@@ -19,6 +19,8 @@ namespace OpenFPS.AudioLab.Spikes;
 ///   --car-fronts [preset ...] [out=DIR] [raw=DIR] [tag=NAME] [ambient=C] [sec=S] [nowav] [level=game|physical]
 ///   --car-fronts tailpipe [preset ...]     the tailpipe alone at idle and at the ISO 5130 stationary-test speed
 ///   --car-fronts fan [preset ...]          the cooling fan alone
+///   --car-fronts cruise [preset ...] [speed=KMH] [throttle=X] [parts|noparts]
+///                                          a steady pass at the kerb, one voice and two (see Cruise)
 ///
 /// level=game (the default) renders what the game plays: the idle lift (CompensateLevel) at the
 /// loudness law in force (LabHearing.Compression), each outlet placed as ClientAudioSystem
@@ -34,7 +36,7 @@ namespace OpenFPS.AudioLab.Spikes;
 ///   {preset}_{tag}_idle_rear2m.wav   2 m behind the rear bumper, facing it
 ///   {preset}_{tag}_passby10.wav      at the kerb, 2 m from the path, the car passing at 10 km/h
 /// </summary>
-public static class CarFrontSpike
+public static partial class CarFrontSpike
 {
     /// <summary>This instrument's hearing, from the environment as the game's mixer starts with, shared with
     /// the mixers it makes.</summary>
@@ -50,6 +52,7 @@ public static class CarFrontSpike
 
     public static int Run(string[] args)
     {
+        if (args.Contains("cruise")) return Cruise(args.Where(x => !x.StartsWith("--") && x != "cruise").ToArray());
         if (args.Contains("fan")) return Fan(args.Where(x => !x.StartsWith("--") && x != "fan").ToArray());
         if (args.Contains("tailpipe")) return Tailpipe(args.Where(x => !x.StartsWith("--") && x != "tailpipe").ToArray());
         Game = Arg(args, "level=") != "physical";

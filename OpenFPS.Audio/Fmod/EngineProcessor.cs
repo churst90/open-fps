@@ -136,6 +136,13 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         _listenerKnown = true;
     }
 
+    /// <summary>How far apart the two placements are this sample: 1 for an offline split or a tap the
+    /// live game has not given a share, the game's share otherwise.</summary>
+    private float SplitNow
+        => _splitForRender ? 1f
+         : _frontShareSet ? Volatile.Read(ref _splitShare)
+         : Volatile.Read(ref _frontTaps) > 0 ? 1f : 0f;
+
     /// <summary>
     /// True when the front outlet has a voice of its own and this one is the back alone: while a front tap
     /// holds it (<see cref="EngineTapState"/>), or when an offline render that plays the front itself sets it.
@@ -145,9 +152,47 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     public bool SplitVoices
     {
         get => _splitForRender || Volatile.Read(ref _frontTaps) > 0;
-        set => _splitForRender = value;
+        set
+        {
+            _splitForRender = value;
+            FrontShare = value ? 1f : 0f;
+        }
     }
     private volatile bool _splitForRender;
+
+    /// <summary>
+    /// How far the front outlet has crossed to a voice of its own, 0 to 1. The game sets it from how far
+    /// its ends are from merging (Merging.Share), a cross-fade over a few metres: the main voice
+    /// plays the front at sqrt(1 - share) and the front voice at sqrt(share), so their powers sum to one
+    /// through the change and it is heard as the car spreading, not as the second voice switching on.
+    /// The live game sets it through <see cref="SetFrontShare"/>; offline renders through
+    /// <see cref="SplitVoices"/>.
+    /// </summary>
+    public float FrontShare
+    {
+        get => Volatile.Read(ref _splitShare);
+        set
+        {
+            float s = Math.Clamp(value, 0f, 1f);
+            Volatile.Write(ref _splitShare, s);
+            Volatile.Write(ref _frontCarry, MathF.Sqrt(1f - s));
+        }
+    }
+    private float _splitShare;
+    /// <summary>What the main voice still plays of the front tap: one while none of it has crossed.</summary>
+    private float _frontCarry = 1f;
+    /// <summary>Whether the live game has said how far the front has crossed. A tap taken without one (an
+    /// offline render or a test) takes the whole front, as it always did.</summary>
+    private volatile bool _frontShareSet;
+
+    /// <summary>The live game's share, which is authoritative while a front tap plays (the provider calls this
+    /// every frame). A tap taken without it takes the whole front, as it always did, so offline renders and
+    /// tests that take a tap keep the split without the game's cross-fade.</summary>
+    public void SetFrontShare(float value)
+    {
+        FrontShare = value;
+        _frontShareSet = true;
+    }
 
     /// <summary>
     /// How many front taps hold this voice's front. A count, not a flag: a tap stopped and started again under
@@ -431,7 +476,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         int take = (int)Math.Clamp(avail, 0, mono.Length);
         int mask = _ring.Length - 1;
         // The front belongs here only while no other voice carries it; handed over in a 60 ms crossfade.
-        float shareTarget = SplitVoices ? 0f : 1f;
+        float shareTarget = _splitForRender || (!_frontShareSet && Volatile.Read(ref _frontTaps) > 0)
+            ? 0f : Volatile.Read(ref _frontCarry);
         float shareStep = 1f / (0.06f * SampleRate);
         // The cabin's paths whose taps are not playing (yet, or at all) are carried here.
         var cabin = Volatile.Read(ref _cabinRings);
@@ -479,7 +525,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         long avail = Volatile.Read(ref _written) - at;
         if (avail < mono.Length) Synthesize((int)(mono.Length - avail));
         int mask = _ring.Length - 1;
-        float shareTarget = SplitVoices ? 0f : 1f;
+        float shareTarget = _splitForRender || (!_frontShareSet && Volatile.Read(ref _frontTaps) > 0)
+            ? 0f : Volatile.Read(ref _frontCarry);
         float shareStep = 1f / (0.06f * SampleRate);
         var cabin = Volatile.Read(ref _cabinRings);
         for (int i = 0; i < mono.Length; i++)
@@ -665,8 +712,9 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         if (placed)
         {
             var rel = new Vector3(Volatile.Read(ref _listenerX), Volatile.Read(ref _listenerY), Volatile.Read(ref _listenerZ));
-            rearTap = SplitVoices ? Vehicle.ExhaustSlot : Vehicle.ExhaustOffset;
-            frontTap = SplitVoices ? new Vector3(0f, Vehicle.FrontTapHeight, Vehicle.FrontTapZ) : rearTap;
+            float split = SplitNow;
+            rearTap = Vector3.Lerp(Vehicle.ExhaustOffset, Vehicle.ExhaustSlot, split);
+            frontTap = Vector3.Lerp(rearTap, new Vector3(0f, Vehicle.FrontTapHeight, Vehicle.FrontTapZ), split);
             heard = rel + rearTap;
         }
         for (int i = 0; i < wheels.Length; i++)
@@ -990,6 +1038,15 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// writable so an instrument can mute it and read what the panels are worth.</summary>
     public float BodyMix = 1f;
 
+    /// <summary>How much of each engine outlet reaches the voice's taps, 0..1. One normally; an instrument
+    /// mutes one at a time to read that part's share at a listener (--car-fronts cruise). The idle lift
+    /// follows the mix, so a part measured this way is measured with the lift off.</summary>
+    internal float ExhaustMix = 1f, IntakeMix = 1f, BlockMix = 1f;
+
+    /// <summary>A throttle held for an instrument, or NaN for the driver's own. A fixed pedal does not hold
+    /// the speed: --car-fronts cruise throttle=X uses it to hear a departure, not a cruise.</summary>
+    internal float ThrottleOverride = float.NaN;
+
     /// <summary>The car's own resonances. Built once: the modes are a property of the vehicle, not
     /// of what it is doing.</summary>
     private readonly BodyResonator _body;
@@ -1242,9 +1299,9 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         {
             var heard = new Vector3(Volatile.Read(ref _listenerX), Volatile.Read(ref _listenerY), Volatile.Read(ref _listenerZ));
             Engine.SetListener(heard);
-            // Relative to where this voice is placed: the true tailpipe once the ends are split, the
-            // compromise point before (VehicleProfile.ExhaustOffset).
-            var placedAt = SplitVoices ? Vehicle.ExhaustSlot : Vehicle.ExhaustOffset;
+            // Relative to where this voice is placed: between the compromise point and the true tailpipe
+            // as the front's share crosses over (VehicleProfile.ExhaustOffset, ExhaustSlot).
+            var placedAt = Vector3.Lerp(Vehicle.ExhaustOffset, Vehicle.ExhaustSlot, SplitNow);
             float speedOfSound = Atmosphere.SpeedOfSound;
             _radiation.Aim(heard + placedAt, speedOfSound);
             _bayRadiation.Aim(heard + placedAt, speedOfSound);
@@ -1304,10 +1361,11 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             _speedSmooth += (target - _speedSmooth) * MathF.Min(1f, dt * 12f);
             Driver.TargetSpeed = _speedSmooth;
             Driver.Apply(dt);
+            if (!float.IsNaN(ThrottleOverride)) Engine.Throttle = Math.Clamp(ThrottleOverride, 0f, 1f);
             Driveline.Step(Engine, dt);
             _blockSlow += blockSlowA * (Engine.Block - _blockSlow);
             _restMix = Math.Clamp(_restMix + (Running ? -restStep : restStep), 0f, 1f);
-            float block = Engine.Block - _restMix * _blockSlow;
+            float block = (Engine.Block - _restMix * _blockSlow) * BlockMix;
             // The shift chirp, which only this voice can see: a big ratio step with the throttle open
             // puts the driven wheels briefly out of step with the road.
             if (Driveline.Gear != _tyreGear && _tyreGear >= 1 && Driveline.Gear >= 1)
@@ -1398,7 +1456,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 if (!_engineAtRear) front += fanOut;
             }
             // The pipe's radiation, thrown the way the pipe points and shaded by the body.
-            float exhaustOut = _radiation.Process(Engine.Exhaust);
+            float exhaustIn = Engine.Exhaust * ExhaustMix;
+            float exhaustOut = _radiation.Process(exhaustIn);
             float pa = exhaustOut + rearTyre;
             // An engine in the back (VehicleProfile.EngineAtRear) cools and leaks out beside the pipe.
             if (_engineAtRear) pa += fanOut;
@@ -1407,12 +1466,12 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             // time-invariant part (the gas path's resonances move 75 % with exhaust temperature). Driven
             // by the exhaust, as the offline VehicleSynth render drives it: a body that coloured one
             // renderer and not the other is a change measured as working and heard as nothing.
-            pa += _body.Process(Engine.Exhaust) * BodyMix;
+            pa += _body.Process(exhaustIn) * BodyMix;
             // What escapes the bay leaves where the engine is, out of the front tap for a front
             // engine: on the school bus the block is 97.7 dB against an 83 dB silenced pipe, and out of
             // the back an idling bus was one sound at its tail. It leaves by the grille and the open
             // floor, shaded by the body (BayRadiation); `bayLevel` is before shading, for the loudness law.
-            float bayLevel = _bayLeak > 0f ? (block - Engine.StarterOut + FrontMix * _bayIntake.Process(Engine.Intake)) * _bayLeak : 0f;
+            float bayLevel = _bayLeak > 0f ? (block - Engine.StarterOut + FrontMix * _bayIntake.Process(Engine.Intake * IntakeMix)) * _bayLeak : 0f;
             float bay = _bayRadiation.Process(bayLevel);
             // The starter hangs under the car on the bellhousing, in no enclosure: through the bay
             // leak it was 16 dB down and a big V8's start could not be heard from the kerb.
@@ -1451,7 +1510,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             // tyres (the larger part at a cruise; only the rear is in `pa`), not the air or the beeper,
             // which do not idle, and without the pipe's directivity: a car facing away is not running
             // quietly, and the idle lift must not turn it back up.
-            float engineOnly = pa - rearExtras + (_engineAtRear ? -fanOut : bayLevel) + frontTyre + (Engine.Exhaust - exhaustOut);
+            float engineOnly = pa - rearExtras + (_engineAtRear ? -fanOut : bayLevel) + frontTyre + (exhaustIn - exhaustOut);
             blockSum += (double)engineOnly * engineOnly;
             if (CompensateLevel)
             {
@@ -1475,12 +1534,12 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 var lay = _cabinLayout!;
                 Array.Clear(_pathNow);
                 // The bulkhead: the block and the intake through the firewall and the dash.
-                float bulkSrc = block + Engine.Intake;
+                float bulkSrc = block + Engine.Intake * IntakeMix;
                 _pathLp[0] += (bulkSrc - _pathLp[0]) * panelA;
                 _pathNow[0] = _pathLp[0] + _sealLeak * bulkSrc;
                 // The exhaust along the floor.
                 int ex = lay.Exhaust;
-                float exSrc = 0.5f * Engine.Exhaust;
+                float exSrc = 0.5f * exhaustIn;
                 _pathLp[ex] += (exSrc - _pathLp[ex]) * panelA;
                 _pathNow[ex] += _pathLp[ex] + _sealLeak * exSrc;
                 // Every wheel through its arch and the floor at its corner: its own tyre, squeal and spray.
@@ -1579,7 +1638,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             {
                     // At the outside of the cabin: the bay ahead of the firewall, the exhaust along the
                     // floor, and all four tyres at the power the single signal had.
-                    float atPanels = block + Engine.Intake + 0.5f * Engine.Exhaust + (tyreRear + tyreFront) * 0.6f * 0.70710678f * TyreMix;
+                    float atPanels = block + Engine.Intake * IntakeMix + 0.5f * exhaustIn + (tyreRear + tyreFront) * 0.6f * 0.70710678f * TyreMix;
                     _panelLp += (atPanels - _panelLp) * panelA;
                     float inCabin = _panelLp + _sealLeak * atPanels;
                     // The starter through the mounts and the floor (VehicleBody.StarterPathLossDb): two
