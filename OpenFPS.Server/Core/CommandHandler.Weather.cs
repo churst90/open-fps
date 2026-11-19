@@ -24,7 +24,11 @@ namespace OpenFPS.Server.Core;
 public partial class CommandHandler
 {
     private static string WeatherUsage(UnitSystem units) =>
-        "Usage: /weather, /weather clear, rain, snow or storm, /weather drizzle, /weather rain light, moderate, heavy or extreme, or a rate in millimetres an hour, or dBZ, and drops then a size, /weather freezing rain, /weather sleet, /weather snow light, moderate or heavy, /weather hail pea, marble, quarter, golf or baseball, /weather wind SPEED [DIRECTION] [steady, gusty or very gusty] "
+        "Usage: /weather, /weather clear, rain, snow or storm, /weather drizzle, /weather rain light, moderate, heavy or extreme, or a rate in "
+        + RainUnitWords(units)
+        + ", or dBZ, and drops then a size"
+        + (units == UnitSystem.US ? " in inches" : "")
+        + ", /weather freezing rain, /weather sleet, /weather snow light, moderate or heavy, /weather hail pea, marble, quarter, golf or baseball, /weather wind SPEED [DIRECTION] [steady, gusty or very gusty] "
         + $"(SPEED in {WindUnitWords(units)}), or /weather auto.";
 
     private void HandleWeather(UserSession session, string[] args, Action<IMessage> reply)
@@ -45,7 +49,7 @@ public partial class CommandHandler
                 else if (env.CurrentScenario != WeatherType.Clear && !falling.Falling) front += " coming in";
             }
             string held = env.Pinned ? " Held until /weather auto." : " It changes on its own.";
-            if (falling.Falling) held = " " + DescribePrecipitation(falling) + held;
+            if (falling.Falling) held = " " + DescribePrecipitation(falling, session.Units) + held;
             string turning = atmosphere.HeldWeather == null ? DescribeTurning(now.WindVelocity, env.TargetWind) : "";
             Say(reply, $"{front}. {DescribeWind(now.WindVelocity, now.WindGustiness, session.Units)}{turning} " +
                        $"{UnitWords.Temperature(now.Temperature, session.Units)}.{held}");
@@ -60,7 +64,7 @@ public partial class CommandHandler
             return;
         }
 
-        if (TryHandlePrecipitation(first, args, env, reply)) return;
+        if (TryHandlePrecipitation(first, args, env, session.Units, reply)) return;
 
         if (Enum.TryParse<WeatherType>(first, ignoreCase: true, out var scenario) && !int.TryParse(first, out _))
         {

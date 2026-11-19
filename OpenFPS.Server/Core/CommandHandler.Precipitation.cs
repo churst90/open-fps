@@ -1,4 +1,5 @@
 using System.Globalization;
+using OpenFPS.Common;
 using OpenFPS.Environment;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server.Systems;
@@ -10,7 +11,7 @@ namespace OpenFPS.Server.Core;
 ///
 ///     /weather drizzle
 ///     /weather rain light|moderate|heavy|extreme     (or drizzle; violent is extreme)
-///     /weather rain 12                               millimetres an hour
+///     /weather rain 12                               millimetres an hour (inches under US)
 ///     /weather rain 45 dBZ                           what the radar shows; the rate by Z = 300 R^1.4
 ///     /weather rain heavy drops 3 mm                 the median drop, separately from the rate
 ///     /weather freezing rain [same as rain]
@@ -23,11 +24,14 @@ namespace OpenFPS.Server.Core;
 /// </summary>
 public partial class CommandHandler
 {
-    private const string PrecipitationUsage =
-        "Say light, moderate, heavy or extreme, a rate in millimetres an hour, or dBZ, and drops then a size in millimetres.";
+    private static string PrecipitationUsage(UnitSystem units) =>
+        $"Say light, moderate, heavy or extreme, a rate in {RainUnitWords(units)}, or dBZ, and drops then a size in {DropUnitWords(units)}.";
+
+    private static string RainUnitWords(UnitSystem units) => units == UnitSystem.US ? "inches an hour" : "millimetres an hour";
+    private static string DropUnitWords(UnitSystem units) => units == UnitSystem.US ? "inches" : "millimetres";
 
     /// <summary>Handles the forms above; false when the words are not one of them.</summary>
-    private bool TryHandlePrecipitation(string first, string[] args, WorldEnvironmentSystem env, Action<IMessage> reply)
+    private bool TryHandlePrecipitation(string first, string[] args, WorldEnvironmentSystem env, UnitSystem units, Action<IMessage> reply)
     {
         PrecipitationKind kind;
         int from = 1;
@@ -52,19 +56,20 @@ public partial class CommandHandler
                 return false;
         }
 
-        if (!TryReadPrecipitation(kind, args.AsSpan(from), out var p, out string? error))
+        if (!TryReadPrecipitation(kind, args.AsSpan(from), out var p, out string? error, units))
         {
-            Say(reply, error ?? PrecipitationUsage);
+            Say(reply, error ?? PrecipitationUsage(units));
             return true;
         }
         env.PinPrecipitation(p);
         _server.BroadcastEnvironment();
-        Say(reply, DescribePrecipitation(env.HeldPrecipitation ?? p));
+        Say(reply, DescribePrecipitation(env.HeldPrecipitation ?? p, units));
         return true;
     }
 
-    /// <summary>Reads a rate, a class, a reflectivity, a drop size or a hailstone from the words.</summary>
-    public static bool TryReadPrecipitation(PrecipitationKind kind, ReadOnlySpan<string> args, out Precipitation p, out string? error)
+    /// <summary>Reads a rate, a class, a reflectivity, a drop size or a hailstone from the words. A US player's
+    /// bare number is inches an hour or inches; an explicit "mm/h" or "mm" is millimetres in either system.</summary>
+    public static bool TryReadPrecipitation(PrecipitationKind kind, ReadOnlySpan<string> args, out Precipitation p, out string? error, UnitSystem units = UnitSystem.Metric)
     {
         error = null;
         float rate = kind switch
@@ -88,19 +93,18 @@ public partial class CommandHandler
             }
             if (w is "drop" or "drops" or "size")
             {
-                if (i + 1 >= words.Count || !TryNumber(words[i + 1].Replace("mm", ""), out median) || median < 0.1f || median > 5f)
-                {
-                    error = "Say drops then a median size from 0.1 to 5 millimetres.";
-                    p = default; return false;
-                }
-                i++;
-                if (i + 1 < words.Count && words[i + 1] is "mm" or "millimetres" or "millimeters") i++;
+                if (i + 1 >= words.Count || !TryMeasure(words, i + 1, rate: false, units, out float drop, out var dropUnit, out int dropLast))
+                { error = DropRangeError(units); p = default; return false; }
+                float millimetres = Millimetres(drop, dropUnit, units);
+                if (millimetres < 0.1f || millimetres > 5f) { error = DropRangeError(units); p = default; return false; }
+                median = millimetres;
+                i = dropLast;
                 continue;
             }
-            if (kind == PrecipitationKind.Hail && Hydrometeors.TryParseHail(w, out float stone))
+            if (kind == PrecipitationKind.Hail && TryReadHail(words, i, units, out float stone, out int stoneLast))
             {
                 hail = stone;
-                if (i + 1 < words.Count && words[i + 1] is "mm" or "ball" or "size" or "sized") i++;
+                i = stoneLast;
                 continue;
             }
             float snow = 0f;
@@ -116,23 +120,26 @@ public partial class CommandHandler
                 continue;
             }
             bool saysDbz = w.EndsWith("dbz", StringComparison.Ordinal) || (i + 1 < words.Count && words[i + 1] == "dbz");
-            if (TryNumber(w.Replace("dbz", "").Replace("mm/h", "").Replace("mm", ""), out float n))
+            if (saysDbz)
             {
-                if (saysDbz)
+                if (TryNumber(w.Replace("dbz", ""), out float reflectivity))
                 {
-                    if (n < 5f || n > 70f) { error = "Say a reflectivity from 5 to 70 dBZ."; p = default; return false; }
-                    dbz = n;
+                    if (reflectivity < 5f || reflectivity > 70f) { error = "Say a reflectivity from 5 to 70 dBZ."; p = default; return false; }
+                    dbz = reflectivity;
                     if (!w.EndsWith("dbz", StringComparison.Ordinal)) i++;
+                    continue;
                 }
-                else
-                {
-                    if (n <= 0f || n > Rainfall.FullIntensityRate) { error = "Say a rate up to 60 millimetres an hour."; p = default; return false; }
-                    rate = n;
-                    if (i + 1 < words.Count && words[i + 1] is "mm/h" or "mm" or "millimetres") i++;
-                }
+            }
+            if (!saysDbz && TryMeasure(words, i, rate: true, units, out float typed, out var typedUnit, out int typedLast))
+            {
+                float millimetresAnHour = Millimetres(typed, typedUnit, units);
+                if (millimetresAnHour <= 0f || millimetresAnHour > Rainfall.FullIntensityRate)
+                { error = RateRangeError(units); p = default; return false; }
+                rate = millimetresAnHour;
+                i = typedLast;
                 continue;
             }
-            error = $"I do not know {w}. {PrecipitationUsage}";
+            error = $"I do not know {w}. {PrecipitationUsage(units)}";
             p = default; return false;
         }
         if (dbz is float z)
@@ -144,6 +151,81 @@ public partial class CommandHandler
         }
         p = new Precipitation(kind, rate, median, hail);
         return true;
+    }
+
+    private enum MeasureUnit { Default, Millimetres, Inches }
+
+    /// <summary>A typed number with its unit attached ("5mm/h", "0.08in") or as the next word, and the last
+    /// word it used. A bare number is millimetres under Metric and inches under US.</summary>
+    private static bool TryMeasure(List<string> words, int at, bool rate, UnitSystem units,
+                                   out float number, out MeasureUnit unit, out int last)
+    {
+        last = at;
+        if (!TryNumberWithUnit(words[at], rate, units, out number, out unit)) return false;
+        if (unit == MeasureUnit.Default && at + 1 < words.Count && TryUnitWord(words[at + 1], rate, units, out var said))
+        {
+            unit = said;
+            last = at + 1;
+        }
+        return true;
+    }
+
+    private static bool TryNumberWithUnit(string token, bool rate, UnitSystem units, out float number, out MeasureUnit unit)
+    {
+        unit = MeasureUnit.Default;
+        string t = token;
+        if (t.EndsWith("mm/h", StringComparison.Ordinal)) { t = t[..^4]; unit = MeasureUnit.Millimetres; }
+        else if (t.EndsWith("mm", StringComparison.Ordinal)) { t = t[..^2]; unit = MeasureUnit.Millimetres; }
+        else if (units == UnitSystem.US && t.EndsWith("in/h", StringComparison.Ordinal)) { t = t[..^4]; unit = MeasureUnit.Inches; }
+        else if (units == UnitSystem.US && t.EndsWith("in", StringComparison.Ordinal)) { t = t[..^2]; unit = MeasureUnit.Inches; }
+        return TryNumber(t, out number);
+    }
+
+    private static bool TryUnitWord(string word, bool rate, UnitSystem units, out MeasureUnit unit)
+    {
+        unit = MeasureUnit.Default;
+        if (word is "mm" or "millimetres" || (rate && word == "mm/h") || (!rate && word == "millimeters"))
+        { unit = MeasureUnit.Millimetres; return true; }
+        if (units == UnitSystem.US && (word is "in" or "inch" or "inches" || (rate && word == "in/h")))
+        { unit = MeasureUnit.Inches; return true; }
+        return false;
+    }
+
+    private static float Millimetres(float number, MeasureUnit unit, UnitSystem units)
+        => unit == MeasureUnit.Inches || (unit == MeasureUnit.Default && units == UnitSystem.US)
+            ? number * UnitWords.MillimetresPerInch
+            : number;
+
+    /// <summary>A hailstone by name, or a number in the player's units (an explicit millimetre or inch always
+    /// that unit), and the last word it used.</summary>
+    private static bool TryReadHail(List<string> words, int at, UnitSystem units, out float millimetres, out int last)
+    {
+        millimetres = 0f;
+        last = at;
+        if (TryNumberWithUnit(words[at], rate: false, units, out float number, out var unit))
+        {
+            if (unit == MeasureUnit.Default && at + 1 < words.Count && TryUnitWord(words[at + 1], rate: false, units, out var said))
+            {
+                unit = said;
+                last = at + 1;
+            }
+            millimetres = Millimetres(number, unit, units);
+            if (millimetres < 5f || millimetres > 150f) return false;
+        }
+        else if (!Hydrometeors.TryParseHail(words[at], out millimetres)) return false;
+        if (last + 1 < words.Count && words[last + 1] is "ball" or "size" or "sized") last++;
+        return true;
+    }
+
+    private static string RateRangeError(UnitSystem units)
+        => $"Say a rate up to {UnitWords.RainRate(Rainfall.FullIntensityRate, units)}.";
+
+    private static string DropRangeError(UnitSystem units)
+    {
+        if (units != UnitSystem.US) return "Say drops then a median size from 0.1 to 5 millimetres.";
+        string low = (0.1f / UnitWords.MillimetresPerInch).ToString("0.###", CultureInfo.InvariantCulture);
+        string high = (5f / UnitWords.MillimetresPerInch).ToString("0.###", CultureInfo.InvariantCulture);
+        return $"Say drops then a median size from {low} to {high} inches.";
     }
 
     /// <summary>Snow rates as water, mm/h: light under 1 mm of water an hour, heavy over 2.5 (NWS
@@ -166,8 +248,9 @@ public partial class CommandHandler
     private static bool TryNumber(string s, out float n)
         => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out n) && float.IsFinite(n);
 
-    /// <summary>"Rain, heavy, 25 millimetres an hour, drops 1.8 millimetres, orange on the radar."</summary>
-    public static string DescribePrecipitation(Precipitation p)
+    /// <summary>"Rain, heavy, 25 millimetres an hour, drops 1.8 millimetres, orange on the radar."; or, under
+    /// US, "Rain, heavy, 0.98 inches an hour, drops 0.07 inches, orange on the radar."</summary>
+    public static string DescribePrecipitation(Precipitation p, UnitSystem units = UnitSystem.Metric)
     {
         var spectrum = new ParticleSpectrum();
         var rain = p with { Kind = p.Kind == PrecipitationKind.Hail ? PrecipitationKind.Rain : p.Kind };
@@ -176,25 +259,28 @@ public partial class CommandHandler
         // the WSR-88D's Z-R (Hydrometeors.DbzFromRate), which is how the colour scale is read off the rain.
         float dbz = p.MedianDropMm > 0f || p.Kind is PrecipitationKind.Snow or PrecipitationKind.Sleet
             ? spectrum.Dbz : Hydrometeors.DbzFromRate(p.RateMmPerHour);
-        string rate = p.RateMmPerHour.ToString("0.#", CultureInfo.InvariantCulture);
-        string drops = p.EffectiveMedianMm.ToString("0.#", CultureInfo.InvariantCulture);
+        string rate = UnitWords.RainRate(p.RateMmPerHour, units);
+        string drops = UnitWords.DropSize(p.EffectiveMedianMm, units);
         string colour = Hydrometeors.RadarColour(dbz, p.Kind);
         switch (p.Kind)
         {
             case PrecipitationKind.Snow:
-                return $"Snow, {rate} millimetres of water an hour, {colour} on the radar.";
+                return $"Snow, {UnitWords.WaterRate(p.RateMmPerHour, units)}, {colour} on the radar.";
             case PrecipitationKind.Sleet:
-                return $"Sleet, {rate} millimetres an hour, ice pellets {drops} millimetres.";
+                return $"Sleet, {rate}, ice pellets {drops}.";
             case PrecipitationKind.Hail:
                 var stones = new ParticleSpectrum();
                 stones.Build(p);
                 float total = 10f * MathF.Log10(MathF.Pow(10f, dbz / 10f) + MathF.Pow(10f, stones.Dbz / 10f));
-                return $"Hail, {p.HailMm.ToString("0", CultureInfo.InvariantCulture)} millimetres, with heavy rain, {Hydrometeors.RadarColour(total, p.Kind)} on the radar.";
+                string stone = units == UnitSystem.US
+                    ? UnitWords.DropSize(p.HailMm, units)
+                    : p.HailMm.ToString("0", CultureInfo.InvariantCulture) + " millimetres";
+                return $"Hail, {stone}, with heavy rain, {Hydrometeors.RadarColour(total, p.Kind)} on the radar.";
         }
         string word = p.EffectiveMedianMm < 0.5f && p.RateMmPerHour < 1f ? "drizzle" : Rainfall.Word(Rainfall.Category(p.RateMmPerHour));
         string what = p.Kind == PrecipitationKind.FreezingRain ? "Freezing rain" : "Rain";
         if (word == "drizzle") what = p.Kind == PrecipitationKind.FreezingRain ? "Freezing drizzle" : "Drizzle";
         else what += ", " + (word == "violent" ? "extreme" : word);
-        return $"{what}, {rate} millimetres an hour, drops {drops} millimetres, {colour} on the radar.";
+        return $"{what}, {rate}, drops {drops}, {colour} on the radar.";
     }
 }

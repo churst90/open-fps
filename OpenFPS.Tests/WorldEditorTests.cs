@@ -512,6 +512,26 @@ public class WorldEditorTests : IDisposable
     }
 
     [Fact]
+    public void ARainfallFieldIsShownAndTypedInThePlayersUnits()
+    {
+        var rain = new FieldDescriptor { Path = "ReferenceRain", Label = "reference rain", Unit = "mm/h", Min = 0.1, Max = 150, Step = 0.5 };
+        Assert.Equal("0.5 mm/h", rain.Say("0.5", us: false));
+        Assert.Equal("0.0197 in/h", rain.Say("0.5", us: true));
+        Assert.Equal("0.0039 to 5.906 in/h", rain.RangeTextIn(us: true));
+        Assert.Equal("0.0197", rain.DisplayValue("0.5", us: true));
+        Assert.True(rain.TryParse("1", out string stored, out _, us: true));
+        Assert.Equal(25.4, double.Parse(stored, System.Globalization.CultureInfo.InvariantCulture), 3);
+        Assert.False(rain.TryParse("10", out _, out string error, us: true));
+        Assert.Equal("Reference rain must be 0.0039 to 5.906 in/h; 10 is outside it.", error);
+
+        var pane = new FieldDescriptor { Path = "PaneMm", Label = "pane thickness", Unit = "mm", Min = 1, Max = 25 };
+        Assert.Equal("25 mm", pane.Say("25", us: false));
+        Assert.Equal("0.9843 in", pane.Say("25", us: true));
+        Assert.True(pane.TryParse("0.5", out string millimetres, out _, us: true));
+        Assert.Equal(12.7, double.Parse(millimetres, System.Globalization.CultureInfo.InvariantCulture), 3);
+    }
+
+    [Fact]
     public void InUsAFieldTypedInFeetIsStoredInMetres()
     {
         var rig = new Rig(_dir, UserRole.Player);

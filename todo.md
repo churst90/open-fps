@@ -14,8 +14,10 @@ Metric, US by default, for what is heard and read only; the engine stays SI) wer
 built the same day: the server's other sentences (doors, people, scan, seats, combat, spawning, `/map new`,
 `/at`, `/detail`, the world's distances) and the world editor follow the player's units, on Cody's word of
 2026-11-18 that the editor should too. Map coordinates stay metres; precipitation follows them too (Cody,
-2026-11-18: rainfall mirrors the player's units), stage 3. A made-up map's weather as static or changing, the creator's setting, sunny, calm and
-75 °F unless set, is still to build.
+2026-11-18: rainfall mirrors the player's units), built as stage 3 the same day: rates and drop sizes said and
+typed in inches under US and millimetres under Metric, and the editor's "mm/h" and "mm" fields with them. A
+made-up map's weather as static or changing, the creator's setting, sunny, calm and 75 °F unless set, is still
+to build.
 
 Resonance's list of 2026-10-27 (its own section, below), filed 2026-11-18, waits for its place
 in the order: a sound heard through walls, a body's sounds moving with the body, speakers for music with the

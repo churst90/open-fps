@@ -11,9 +11,10 @@ public enum UnitSystem
 }
 
 /// <summary>
-/// The player's units in words: one place for distances, speeds and temperatures, and for reading back what
-/// a player types in them. The caller passes the system, so nothing here holds a setting. (Cody, 2026-11-17:
-/// US says °F, mph, feet and miles; Metric says °C, km/h, metres and kilometres.)
+/// The player's units in words: one place for distances, speeds, temperatures and rainfall, and for reading
+/// back what a player types in them. The caller passes the system, so nothing here holds a setting. (Cody,
+/// 2026-11-17: US says °F, mph, feet and miles; Metric says °C, km/h, metres and kilometres. 2026-11-18:
+/// rainfall mirrors them, in inches under US.)
 /// </summary>
 public static class UnitWords
 {
@@ -25,6 +26,8 @@ public static class UnitWords
     public const float MetresPerSecondPerMileAnHour = 0.44704f;
     /// <summary>Kilometres an hour in a metre a second.</summary>
     public const float KilometresAnHourPerMetreASecond = 3.6f;
+    /// <summary>A millimetre in inches: 25.4 to the inch. The rain rate and the drop size share it.</summary>
+    public const float MillimetresPerInch = 25.4f;
 
     /// <summary>
     /// "8 metres", "1 metre", "0.6 metres", "1.2 kilometres"; or "26 feet", "1 foot", "0.2 miles", "1 mile".
@@ -96,6 +99,29 @@ public static class UnitWords
             : whole == 1 ? "1 kilometre an hour" : $"{whole} kilometres an hour";
     }
 
+    /// <summary>"25 millimetres an hour", "0.3 millimetres an hour"; or "0.98 inches an hour". Metric keeps the
+    /// weather's one decimal; US says a rate in inches, to the hundredth where it needs one.</summary>
+    public static string RainRate(float millimetresPerHour, UnitSystem units)
+    {
+        if (units != UnitSystem.US) return $"{Number(millimetresPerHour, "0.#")} millimetres an hour";
+        string inches = Inches(millimetresPerHour / MillimetresPerInch, "0.##");
+        return inches == "1" ? "1 inch an hour" : $"{inches} inches an hour";
+    }
+
+    /// <summary>"4 millimetres of water an hour"; or "0.16 inches of water an hour": a snow rate as water.</summary>
+    public static string WaterRate(float millimetresPerHour, UnitSystem units)
+    {
+        if (units != UnitSystem.US) return $"{Number(millimetresPerHour, "0.#")} millimetres of water an hour";
+        string inches = Inches(millimetresPerHour / MillimetresPerInch, "0.##");
+        return inches == "1" ? "1 inch of water an hour" : $"{inches} inches of water an hour";
+    }
+
+    /// <summary>"1.8 millimetres", "0.3 millimetres"; or a US drop size to the hundredth, "0.08 inches".</summary>
+    public static string DropSize(float millimetres, UnitSystem units)
+        => units == UnitSystem.US
+            ? $"{Inches(millimetres / MillimetresPerInch, "0.00")} inches"
+            : $"{Number(millimetres, "0.#")} millimetres";
+
     /// <summary>"75 degrees Fahrenheit"; or "24 degrees Celsius". Whole degrees.</summary>
     public static string Temperature(float celsius, UnitSystem units)
     {
@@ -124,4 +150,14 @@ public static class UnitWords
     }
 
     private static string Number(float value, string format) => value.ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>Inches in the given format, or to two figures where that rounds a real amount to nothing: a
+    /// drizzle is "0.0039 inches an hour", not "0 inches an hour".</summary>
+    private static string Inches(float inches, string format)
+    {
+        string said = Number(inches, format);
+        if (inches <= 0f || float.Parse(said, CultureInfo.InvariantCulture) != 0f) return said;
+        int places = 1 - (int)MathF.Floor(MathF.Log10(inches));
+        return Number(inches, "0." + new string('#', places));
+    }
 }
