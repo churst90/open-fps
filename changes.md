@@ -7,6 +7,14 @@
   30 m is -39 to -42. New instrument: `OpenFPS.AudioLab --game-levels set=road` puts one car past the listener
   at 10, 20 and 30 m at 40 km/h. No sound changes; nothing in the library, the wire or the renders moves.
 
+- The first sound in a new world: Resonance's item D (a hiss played just after the world is made, 8 dB down for 2 to
+  3 s) is not in open-fps. `FirstSoundLevelTests` plays a loop in a house of two rooms and in an empty world, on
+  FMOD's no-sound output stepped by hand, and measures the mix in 100 ms windows for 5 s, then stops and plays it
+  again: both are at the same level, within 0.2 dB, from 0.3 s on. The first play is heard about 0.25 s after the
+  call, a replay in 60 ms: no stage of the voice's path, taken out one at a time, removes it, and cold code in the
+  first `Audio.Update` is the likely cause, not confirmed. The test asserts the first play from half a second on, and
+  its steady level, within 1 dB of the replay. No sound, render or stream changes.
+
 ## 2026-11-18
 
 - A car's two ends cross over instead of switching. The car instrument (`OpenFPS.AudioLab --car-fronts cruise`)

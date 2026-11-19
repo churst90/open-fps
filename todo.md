@@ -568,6 +568,15 @@ his shop speakers and his vehicles' doors are silent.
   test (two rooms, the sound 2 m from the ears). The first door or step after open-fps loads a map may be cut
   the same way. Cody, 2026-11-18: a world fades in over about a second; a host may want that fade from the
   library too.
+  Not reproduced in open-fps (2026-11-19, `FirstSoundLevelTests`, headless, the ears and a 1 s hiss loop 2 m
+  away, in a two-room house and in an empty world): the mix is at its level, within 0.2 dB, in every 100 ms window
+  from 0.3 s on, first play and replay alike, and no step of 8 dB appears. What differs is the start: the first
+  voice is heard about 0.25 s after `Play` (the first `Audio.Update` takes about 100 ms, and the voice's first
+  attribute pass comes 0.24 s after the call), where a replay is heard in 60 ms. It is the same without rooms,
+  without walls, without the 3-band, diffraction, ear and binaural stages, without the boundary stage and with
+  FMOD's limiter, so it is not the path; the per-voice gain, occlusion and EQ are constant from the first pass.
+  The test stays as the guard. Sean's 2 to 3 s may be in what his host puts around the world (its simulator's
+  first run, its first reverb trace); it needs his test to look at.
 
 ### Matter
 Cody, 2026-10-10: every material interacts with every other as in real life; wind moves things
