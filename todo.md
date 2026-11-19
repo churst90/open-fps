@@ -13,8 +13,8 @@ Metric, US by default, for what is heard and read only; the engine stays SI) wer
 2026-11-18: the setting, `/units`, `/weather`, and the client's own spoken distances and speeds. Stage 2 was
 built the same day: the server's other sentences (doors, people, scan, seats, combat, spawning, `/map new`,
 `/at`, `/detail`, the world's distances) and the world editor follow the player's units, on Cody's word of
-2026-11-18 that the editor should too. Map coordinates stay metres; precipitation (millimetres an hour and drop
-sizes) waits on Cody. A made-up map's weather as static or changing, the creator's setting, sunny, calm and
+2026-11-18 that the editor should too. Map coordinates stay metres; precipitation follows them too (Cody,
+2026-11-18: rainfall mirrors the player's units), stage 3. A made-up map's weather as static or changing, the creator's setting, sunny, calm and
 75 °F unless set, is still to build.
 
 Resonance's list of 2026-10-27 (its own section, below), filed 2026-11-18, waits for its place
@@ -491,6 +491,12 @@ his shop speakers and his vehicles' doors are silent.
     off) and a stereo, two speakers playing a program's left and right;
   - in the world editor, a sound section: a ceiling speaker put into a building's ceiling, a stereo with its two
     speakers placed, and what plays through them chosen.
+  Cody's decisions, 2026-11-18: the megaphone, the shop's speakers and a stereo are one thing, a sound source
+  placed in three parts: where it is (fixed, on an item, carried by a body, on a vehicle), the speaker (a model
+  from a real one; the form factors are presets of it), and what feeds it. Players talk through a megaphone by
+  voice chat, amplified as in life (how it is held up to the face is to be worked out). Any stream is a program:
+  internet radio, an MP3 or whatever format. A map's owner uploads its sound content as part of the map. A stereo
+  is one item whose two speakers Cody places himself. Design first: docs/SOUND_SOURCES.md.
 - A. The world heard quiet. Sean's mix beside a road, cars 30 to 90 ft off, is about -33 dB: 15 to 20 dB under
   other games and his screen reader, and turning the computer up turns the screen reader up with it. Cody hears
   his game as loud enough. The loudness law leaves room for the loudest things: a normal voice at a metre is
