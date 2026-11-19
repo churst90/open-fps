@@ -136,6 +136,13 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         _listenerKnown = true;
     }
 
+    /// <summary>How far apart the two placements are this sample: 1 for an offline split or a tap the
+    /// live game has not given a share, the game's share otherwise.</summary>
+    private float SplitNow
+        => _splitForRender ? 1f
+         : _frontShareSet ? Volatile.Read(ref _splitShare)
+         : Volatile.Read(ref _frontTaps) > 0 ? 1f : 0f;
+
     /// <summary>
     /// True when the front outlet has a voice of its own and this one is the back alone: while a front tap
     /// holds it (<see cref="EngineTapState"/>), or when an offline render that plays the front itself sets it.
@@ -158,7 +165,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// its ends are from merging (Localisation.MergeShare), a cross-fade over a few metres: the main voice
     /// plays the front at sqrt(1 - share) and the front voice at sqrt(share), so their powers sum to one
     /// through the change and it is heard as the car spreading, not as the second voice switching on.
-    /// Offline renders set it through <see cref="SplitVoices"/>.
+    /// The live game sets it through <see cref="SetFrontShare"/>; offline renders through
+    /// <see cref="SplitVoices"/>.
     /// </summary>
     public float FrontShare
     {
@@ -173,6 +181,18 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     private float _splitShare;
     /// <summary>What the main voice still plays of the front tap: one while none of it has crossed.</summary>
     private float _frontCarry = 1f;
+    /// <summary>Whether the live game has said how far the front has crossed. A tap taken without one (an
+    /// offline render or a test) takes the whole front, as it always did.</summary>
+    private volatile bool _frontShareSet;
+
+    /// <summary>The live game's share, which is authoritative while a front tap plays (the provider calls this
+    /// every frame). A tap taken without it takes the whole front, as it always did, so offline renders and
+    /// tests that take a tap keep the split without the game's cross-fade.</summary>
+    public void SetFrontShare(float value)
+    {
+        FrontShare = value;
+        _frontShareSet = true;
+    }
 
     /// <summary>
     /// How many front taps hold this voice's front. A count, not a flag: a tap stopped and started again under
@@ -456,7 +476,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         int take = (int)Math.Clamp(avail, 0, mono.Length);
         int mask = _ring.Length - 1;
         // The front belongs here only while no other voice carries it; handed over in a 60 ms crossfade.
-        float shareTarget = _splitForRender ? 0f : Volatile.Read(ref _frontCarry);
+        float shareTarget = _splitForRender || (!_frontShareSet && Volatile.Read(ref _frontTaps) > 0)
+            ? 0f : Volatile.Read(ref _frontCarry);
         float shareStep = 1f / (0.06f * SampleRate);
         // The cabin's paths whose taps are not playing (yet, or at all) are carried here.
         var cabin = Volatile.Read(ref _cabinRings);
@@ -504,7 +525,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         long avail = Volatile.Read(ref _written) - at;
         if (avail < mono.Length) Synthesize((int)(mono.Length - avail));
         int mask = _ring.Length - 1;
-        float shareTarget = _splitForRender ? 0f : Volatile.Read(ref _frontCarry);
+        float shareTarget = _splitForRender || (!_frontShareSet && Volatile.Read(ref _frontTaps) > 0)
+            ? 0f : Volatile.Read(ref _frontCarry);
         float shareStep = 1f / (0.06f * SampleRate);
         var cabin = Volatile.Read(ref _cabinRings);
         for (int i = 0; i < mono.Length; i++)
@@ -690,7 +712,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         if (placed)
         {
             var rel = new Vector3(Volatile.Read(ref _listenerX), Volatile.Read(ref _listenerY), Volatile.Read(ref _listenerZ));
-            float split = _splitForRender ? 1f : Volatile.Read(ref _splitShare);
+            float split = SplitNow;
             rearTap = Vector3.Lerp(Vehicle.ExhaustOffset, Vehicle.ExhaustSlot, split);
             frontTap = Vector3.Lerp(rearTap, new Vector3(0f, Vehicle.FrontTapHeight, Vehicle.FrontTapZ), split);
             heard = rel + rearTap;
@@ -1279,8 +1301,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             Engine.SetListener(heard);
             // Relative to where this voice is placed: between the compromise point and the true tailpipe
             // as the front's share crosses over (VehicleProfile.ExhaustOffset, ExhaustSlot).
-            float split = _splitForRender ? 1f : Volatile.Read(ref _splitShare);
-            var placedAt = Vector3.Lerp(Vehicle.ExhaustOffset, Vehicle.ExhaustSlot, split);
+            var placedAt = Vector3.Lerp(Vehicle.ExhaustOffset, Vehicle.ExhaustSlot, SplitNow);
             float speedOfSound = Atmosphere.SpeedOfSound;
             _radiation.Aim(heard + placedAt, speedOfSound);
             _bayRadiation.Aim(heard + placedAt, speedOfSound);
