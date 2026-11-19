@@ -2,6 +2,32 @@
 
 ## 2026-11-18
 
+- A car's two ends cross over instead of switching, and its firing note passes its own body. The car
+  instrument (`OpenFPS.AudioLab --car-fronts cruise`) drove the city's 19 routed presets past a listener at
+  the kerb, 7.5 m out, ear 1.2 m, at 30 and 50 km/h, with the live engine's parts muted in turn. B1: the one-
+  voice and two-voice forms at the distance the ends merge differ by up to 2.3 dB at 50 km/h (i4_midsize
+  48.5/46.2 dBA) and 1.4 dB at 30 (mail_truck 42.4/41.0), and the old change was a 60 ms switch. A machine's
+  voice count now crosses over with `Merging.Share` (8 m across, 4 m either side of the un-resolvable distance), in `OpenFPS.Sound.Core` so the wire hash stays put:
+  the main voice keeps the front at sqrt(1 - share), the front voice plays it at sqrt(share), the main
+  position and its widening move between the compromise point and the tailpipe, and the change is heard as
+  the car spreading. At 50 km/h the share moves at most 0.35 in 200 ms, so the whole change takes 0.58 s
+  (0.96 s at 30); the residual against the equal-power blend is 0.1 to 1.7 dB across the fade, a smooth
+  movement of the car's own directivity, not the old 60 ms step. B2: with the body's low band judged at 60 Hz
+  (the firing note) rather than 200 Hz, the low note in front at 12 m is 2.1 dB down, not 4.9, and at 20 m
+  the body's low shadow is 1.6 dB, not 4.1; mid and high beaming are untouched. The city run leaves three of
+  the 19 over 4 dB at each speed (30: v8_mild +7.4, transit_bus +7.2, i4_turbo +5.7; 50: transit_bus +6.1,
+  pickup_v8_flowmaster +5.2, cummins_compound +4.3): the pipe is the dominant part there and its approved
+  cruise sound is not respecified, so B2 stays open for those cars. The v8's firing note is not under its
+  tyres on approach (20 m: pipe muted 13.4 dB, tyres muted 48.4 dB low). Guards: `TheVoiceCountCrossesOverMetres`
+  and `ACruisingCarKeepsItsLevelThroughTheVoiceCountChange` in `TwoOutletMachineTests`, the low-band limits in
+  `ExhaustRadiationTests`. Wire hash 76462a50fa10 and door fingerprint d163818bf3ff unchanged; no render
+  fingerprint moved. `EmitterStreamReplay` now differs in `walk`, `drive`, `high_ids`, `sirens_and_far_traffic`
+  and `traffic_rain`: the `Spread` field records a machine's front share (0 for a merged car), and the front
+  voice's volume is sqrt(share) of the old one, with the main position held between the two points. The
+  change is intended and the stored streams are not regenerated here, as HANDOFF-passing.md says; the report
+  names the first differing lines. The other four scenarios pass. Builds 0 warnings; the guards and replays
+  at four cores pass. Instrument data: `~/.cache/openfps-build/passing/lab/cruise-final.txt`.
+
 - The player's units, stage 3 (Cody, 2026-11-18: "rainfall yes should mirror whatever the user's units are").
   A rainfall rate is said and typed in inches an hour under US and in millimetres an hour under Metric; a drop
   size and a hailstone are inches to the hundredth under US ("0.08 inches") and millimetres under Metric.
