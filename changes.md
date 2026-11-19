@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-11-19
+
+- The first sound in a new world: Resonance's item D (a hiss played just after the world is made, 8 dB down for 2 to
+  3 s) is not in open-fps. `FirstSoundLevelTests` plays a loop in a house of two rooms and in an empty world, on
+  FMOD's no-sound output stepped by hand, and measures the mix in 100 ms windows for 5 s, then stops and plays it
+  again: both are at the same level, within 0.2 dB, from 0.3 s on. The first play is heard about 0.25 s after the
+  call, a replay in 60 ms (cold code in the first `Audio.Update`, not any stage of the voice's path). The test
+  asserts the first half second and the steady level within 1 dB of the replay. No sound, render or stream changes.
+
 ## 2026-11-18
 
 - A car's two ends cross over instead of switching. The car instrument (`OpenFPS.AudioLab --car-fronts cruise`)
