@@ -2,6 +2,17 @@
 
 ## 2026-11-18
 
+- Every one-off sound a body makes now follows the body for as long as it sounds: a shot's tail, a clap's
+  ring, a sword's swish, a word. Before, the clap (2026-10-03) and the shot (2026-10-04) were placed on the
+  body where it was when they began, and then stayed there; only a spoken line kept following its speaker.
+  Now `OneOffSounds.BodyNow` is the one lookup, at the start and every frame: your own body from the
+  client's prediction, anyone else's from the world, so your own sound is no longer a server step behind.
+  Sound at its point on the body (`OpenFPS.Sound.BodyPoints`, once for hands, both hands, muzzle, mouth and
+  hip and the points that disagree) turned with the body's yaw. Your own are `FollowsListener` with the point
+  from your ears, never blocked; your echoes still come from the walls, and an echo copy never follows. Every
+  maker marks `OnBody` or is in `BodySoundMakerGuardTests`' table with why it stays at its thing. The wire hash
+  and door fingerprint are unchanged, since `TransientSound` keeps its fields and its offsets.
+
 - The deadlock breaker of 2026-11-17 is reverted, with the traffic and people streams it regenerated. On CI,
   CrosswalkTests found a turning vehicle's corner passing 10 to 30 cm from somebody at the kerb end of a
   crossing, closer than the test allows; nobody was driven over. Walkers at a kerb look only at the traffic
