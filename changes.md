@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-11-19
+
+- Resonance's item A, the second measurement (todo.md, "A. The world heard quiet"): a quiet road in the city,
+  14 m off a lane, is -34 LUFS for as long as only far traffic is heard, Sean's figure; a car alone at 10 to
+  30 m is -39 to -42. New instrument: `OpenFPS.AudioLab --game-levels set=road` puts one car past the listener
+  at 10, 20 and 30 m at 40 km/h. No sound changes; nothing in the library, the wire or the renders moves.
+
 ## 2026-11-18
 
 - A car's two ends cross over instead of switching. The car instrument (`OpenFPS.AudioLab --car-fronts cruise`)

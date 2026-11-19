@@ -516,7 +516,32 @@ his shop speakers and his vehicles' doors are silent.
   the mix as FMOD writes it): -18.1 LUFS integrated, -20.6 dB RMS, -1.0 dBTP peak; short-term (3 s) -27.2 at the
   10th percentile, -23.1 median, -13.1 at the 90th, -33.7 at the quietest. A busy street is at a game mix's
   level; Sean's -33 is a quiet road's. The mixer ran near full load (tests beside it), which drops blocks, not
-  level. Next: the same at a road with a few cars 10 to 30 m off, then the listening calibration.
+  level.
+  Measured 2026-11-19, the same instrument and settings (`--busy-street rain=0`, default hearing, the mix as
+  FMOD writes it; BS.1770 by ffmpeg's ebur128 over 58 to 62 s after the warming; Main Street again by that
+  reading: -17.8 LUFS, short-term 10th/50th/90th -26.8/-23.5/-12.9, -1.0 dBTP, so the two readings agree).
+  Every voice had a stage ("0 without" in each census; "0 direct voice(s) without HRTF" in the car runs); the
+  mixer ran at its full load with other builds beside it (load average 10 before, 21 to 26 during), so blocks
+  could drop, not level.
+  - Residential end of the city, Sycamore Lane (`/tp -282.0 12.0 0.1`, 14 m from the lane, the feet put on the
+    ground by `StandingSpots`; Birch and Rowan Streets 36 m off, a few cars on each): -24.8 LUFS integrated,
+    -26.6 dB RMS, -3.2 dBTP; short-term 10th -34.5, median -27.0, 90th -21.8, quietest -38.2. The first 20 s,
+    with only the far traffic and walkers: -34.0 dB RMS, short-term steady at -34.3, peak -14.6 dBFS. That is
+    Sean's -33. The rest of the minute is 10 to 13 dB louder, when the city's loud far voices come up (the
+    police siren, the loudest voice in every census here, 310 to 460 m off, is one; not isolated).
+  - Alder Street, 15 m north of it (`/tp -300.0 135.0 0.1`): -23.6 LUFS, -24.6 dB RMS, -2.4 dBTP; short-term
+    -26.9 / -23.6 / -22.1, quietest -28.8, over 60 s. The siren is again the loudest voice.
+  - One car alone (AudioLab `--game-levels set=road`, an empty road, 40 km/h, the economy and midsize cars,
+    over 12 s): at 10 m -39.4 and -39.0 LUFS (peak short-term -36.4 and -36.2, true peak -25.4 and -25.1 dBTP);
+    at 20 m -41.2 and -40.0; at 30 m -42.3 and -41.5 (true peak -29 and -31 dBTP). Added in power, two to four of them at once
+    come to -36 to -33.
+  - A screen reader's speech: nothing in the repo models it. The game's own reference is a person talking one
+    metre away at normal effort (62.35 dB SPL), which the mix carries at -28 dBFS RMS (-27.2 LUFS for a loaded
+    line); `ListeningCalibration` has the player set the volume until that voice sounds right.
+  Reading: a quiet road in open-fps is at Sean's -33 for as long as nothing loud is far off, and the same city's
+  busy street or a siren is 10 to 15 dB above it, so the game's level is not out of his range. The difference is
+  in how loud each person sets the computer and the speech, which is the listening calibration's question, for
+  Cody. Not built.
 - B1. Changing between one voice and several keeps the level. Within `Localisation.Resolvable` a car is two voices
   (the exhaust at the tailpipe, the intake at its front), further off one. Sean measured the car 5 to 7 dB louder
   the moment the second voice comes and as much quieter when it goes: heard as a cut-off a few seconds after a
