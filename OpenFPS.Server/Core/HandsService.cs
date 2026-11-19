@@ -40,9 +40,9 @@ public class HandsService
 
     /// <summary>Where a carried thing sits relative to its holder: at chest height, a little forward
     /// and out to the side it is held on. Stowed, it rides on the back.</summary>
-    private static readonly Vector3 RightHand = new(0.25f, 1.25f, 0.35f);
-    private static readonly Vector3 LeftHand = new(-0.25f, 1.25f, 0.35f);
-    private static readonly Vector3 BothHands = new(0f, 1.25f, 0.45f);
+    private static readonly Vector3 RightHand = BodyPoints.RightHand;
+    private static readonly Vector3 LeftHand = BodyPoints.LeftHand;
+    private static readonly Vector3 BothHands = BodyPoints.BothHands;
     private static readonly Vector3 Back = new(0f, 1.1f, -0.2f);
 
     public HandsService(MapManager maps) => _maps = maps;

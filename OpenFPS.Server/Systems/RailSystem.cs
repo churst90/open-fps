@@ -351,6 +351,8 @@ public sealed class RailSystem
                 {
                     Character = SoundCharacter.Ring,
                     Position = world.Get<Transform>(source).Position,
+                    // The train's own outlet, on the train: it travels while it sounds.
+                    OnBody = true,
                     LevelDb = tr.WarningDb,
                     DecaySeconds = TrainSignal.Duration(warning, bell),
                     SynthKey = TrainSignal.Key(tr.Preset, tr.Key, warning, bell),

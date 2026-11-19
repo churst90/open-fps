@@ -73,9 +73,9 @@ public static class TeleporterSounds
         return new TransientSound
         {
             Character = SoundCharacter.Knock,
-            Position = at + (carried ? new Vector3(0f, 1.0f, 0f) : new Vector3(0f, 0.9f, 0f)),
+            Position = at + (carried ? BodyPoints.Hip : new Vector3(0f, 0.9f, 0f)),
             OnBody = carried,
-            BodyOffset = new Vector3(0.2f, 1.0f, 0.1f),
+            BodyOffset = BodyPoints.Hip,
             LevelDb = LevelDb(kind),
             SynthKey = Key(kind),
             DecaySeconds = Seconds(kind) + 0.1f,

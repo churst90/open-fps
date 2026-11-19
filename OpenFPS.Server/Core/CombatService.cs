@@ -70,9 +70,6 @@ public sealed partial class CombatService
     /// <summary>Dead players already told the last ten seconds, by map and entity id.</summary>
     private readonly HashSet<(string MapId, int Id)> _reminded = new();
 
-    /// <summary>Where a gun is held, in the body's frame: a reload is heard from the hands.</summary>
-    private static readonly Vector3 Hands = new(0f, 1.25f, 0.35f);
-
     private sealed class Reloading
     {
         public required string MapId;
@@ -399,7 +396,7 @@ public sealed partial class CombatService
                 // On the shooter's body as it is when heard: placed where the server had it, a shot fired
                 // walking came from a step behind (Cody, 2026-10-04).
                 OnBody = true,
-                BodyOffset = new Vector3(0f, 1.5f, 0.5f),
+                BodyOffset = BodyPoints.Muzzle,
                 LevelDb = Loudness.MuzzleBlastDb(weapon),
                 SynthKey = reportKey ?? "weapon:" + weapon.Id,
                 DecaySeconds = reportKey == null ? 0.6f : 1.8f,
@@ -1366,9 +1363,9 @@ public sealed partial class CombatService
     private static TransientSound HandSound(Vector3 feet, Vector3 forward, string key, HandlingSpec spec) => new()
     {
         Character = SoundCharacter.Knock,
-        Position = feet + new Vector3(0, Hands.Y, 0) + forward * Hands.Z,
+        Position = feet + new Vector3(0f, BodyPoints.Hands.Y, 0f) + forward * BodyPoints.Hands.Z,
         OnBody = true,
-        BodyOffset = Hands,
+        BodyOffset = BodyPoints.Hands,
         LevelDb = WeaponHandling.LevelDb(spec),
         SynthKey = key,
         DecaySeconds = WeaponHandling.Seconds(spec) + 0.25f,

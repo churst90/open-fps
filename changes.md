@@ -14,6 +14,17 @@
   fingerprint d163818bf3ff; no stored stream or spoken line moved. Tests: the rainfall and drop sentences in
   both systems, a bare inch and an explicit mm/h typed under US, the limits in each system, and the editor's
   rainfall and millimetre fields; the weather and editor classes, the guards and the replays at four cores pass.
+- Every one-off sound a body makes now follows the body for as long as it sounds: a shot's tail, a clap's
+  ring, a sword's swish, a word. Before, the clap (2026-10-03) and the shot (2026-10-04) were placed on the
+  body where it was when they began, and then stayed there; only a spoken line kept following its speaker.
+  Now `OneOffSounds.BodyNow` is the one lookup, at the start and every frame: your own body from the
+  client's prediction, anyone else's from the world, so your own sound is no longer a server step behind.
+  Sound at its point on the body (`OpenFPS.Sound.BodyPoints`, once for hands, both hands, muzzle, mouth and
+  hip and the points that disagree) turned with the body's yaw. Your own are `FollowsListener` with the point
+  from your ears, never blocked; your echoes still come from the walls, and an echo copy never follows. Every
+  maker marks `OnBody` or is in `BodySoundMakerGuardTests`' table with why it stays at its thing. The wire
+  hash moves to a5bd7cd50c34 because `Speech.MouthHeight` now reads `BodyPoints.MouthHeight` (accepted), so
+  the server and the Windows client deploy together; the door fingerprint is unchanged.
 
 - The deadlock breaker of 2026-11-17 is reverted, with the traffic and people streams it regenerated. On CI,
   CrosswalkTests found a turning vehicle's corner passing 10 to 30 cm from somebody at the kerb end of a

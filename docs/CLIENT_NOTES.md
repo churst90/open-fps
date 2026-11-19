@@ -386,8 +386,14 @@ wind never changed direction except when a front came, and every front blew from
 - A one-off that moves as it plays has its copies found again from where it is (`FollowCopies`; Resonance's
   2.6), as an engine's echoes are every frame. Two kinds move: a sound sent with `MovesTo` (a sliding door's or a
   lift door's run, its handle carried across the doorway) and a part of the thunder, kept in its direction while
-  the listener walks. A talker's line and a sound in a cabin follow their bodies too, but have no copies. Before,
-  the copies stayed at the images of where the sound began, and the sound seemed to stay with them.
+  the listener walks. Before, the copies stayed at the images of where the sound began, and the sound seemed to
+  stay with them.
+- Every one-off a body makes follows the body for as long as it sounds (`FollowBodies`), spoken or not: a
+  shot's 1.8 s tail, a clap's ring, a word. It sits at its point on the body (`BodyPoints`) turned with the
+  body's yaw, and the one lookup that places it when it starts is the one every frame after uses. Your own
+  sound is part of you: `FollowsListener` with the point from your ears, kept turning with you, with no path
+  between your body and your ears. This is not `FollowCopies`: the voice follows, but its echo copies stay on
+  the walls that answered it where it was made, and a talker's line or a sound in a cabin has no copies at all.
 - Each copy keeps which it is: the search that placed it, the surface or chain of surfaces, the order, a rough
   face's tap. Searched again by the same searches (only those that placed a copy still playing), a copy still
   answered is moved to its new image, level and colour, carried, so the mixer glides it there; one no longer

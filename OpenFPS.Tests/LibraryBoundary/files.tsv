@@ -336,6 +336,7 @@ OpenFPS.Sound/AudioClock.cs	lib	Sound
 OpenFPS.Sound/AudioEmission.cs	lib	Sound	
 OpenFPS.Sound/Ballistics.cs	lib	Sound	
 OpenFPS.Sound/Birds.cs	lib	Sound	
+OpenFPS.Sound/BodyPoints.cs	lib	Sound	
 OpenFPS.Sound/Breathing.cs	lib	Sound	
 OpenFPS.Sound/BulletFlyby.cs	lib	Sound	
 OpenFPS.Sound/BulletImpact.cs	lib	Sound	

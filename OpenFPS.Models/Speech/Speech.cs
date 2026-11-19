@@ -125,7 +125,7 @@ public static class Speech
     }
 
     /// <summary>How high a standing adult's mouth is above their feet, metres.</summary>
-    public const float MouthHeight = 1.55f;
+    public const float MouthHeight = OpenFPS.Sound.BodyPoints.MouthHeight;
 
     // ── The catalogue ───────────────────────────────────────────────────────────────────────────
 

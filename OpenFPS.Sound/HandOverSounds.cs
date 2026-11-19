@@ -72,9 +72,9 @@ public static class HandOverSounds
     public static TransientSound Sound(string prefabId, Vector3 feet) => new()
     {
         Character = SoundCharacter.Knock,
-        Position = feet + new Vector3(0f, 1.2f, 0.3f),
+        Position = feet + BodyPoints.HandOver,
         OnBody = true,
-        BodyOffset = new Vector3(0f, 1.2f, 0.3f),
+        BodyOffset = BodyPoints.HandOver,
         LevelDb = LevelDb(prefabId),
         SynthKey = Key(prefabId),
         DecaySeconds = Seconds(prefabId) + 0.1f,

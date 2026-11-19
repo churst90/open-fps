@@ -62,11 +62,13 @@ public partial struct TransientSound
     /// </summary>
     public float ExtentMetres { get; set; }
 
-    /// <summary>A sound made on a body (a clap): placed by the listener on that body as it is NOW,
-    /// at <see cref="BodyOffset"/>, not at <see cref="Position"/>, which is where the server had the body
-    /// when it was made. Walking, the two are a step apart, and your own clap came from behind you.</summary>
+    /// <summary>A sound made on a body (a clap, a shot, a word): the listener places it on that body as it is
+    /// NOW, at <see cref="BodyOffset"/> turned with the body, not at <see cref="Position"/>, which is where
+    /// the server had the body when it was made, and follows the body for as long as the sound lasts. Its
+    /// echo copies stay on the walls that answered it.</summary>
     public bool OnBody { get; set; }
-    /// <summary>Where on the body, metres, in the body's frame: x right, y up from the feet, z forward.</summary>
+    /// <summary>Where on the body, metres, in the body's frame: x right, y up from the feet, z forward. The
+    /// body's own points are declared once in <see cref="BodyPoints"/>.</summary>
     public Vector3 BodyOffset { get; set; }
 
     /// <summary>
