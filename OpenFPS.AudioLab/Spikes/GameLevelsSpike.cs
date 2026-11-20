@@ -719,6 +719,51 @@ public static class GameLevelsSpike
                         foreach (var lateral in new[] { 7.5f, 10f })
                             PassBy(c, kmh, lateral, 12.0);
             }
+            if (set is "law")
+            {
+                // The sources of docs/LOUDNESS_AT_THE_EAR.md, each alone, through the shipped law; LoudnessLaws.Render
+                // then scales each stem by what another law would change (the mixer is linear below its ceiling).
+                Speak(1f, 8.0);
+                PassBy("i4_economy", 40f, 10f, 12.0);
+                foreach (var d in new[] { 5f, 20f, 100f })
+                {
+                    Stand(new Vector3(-30f, 0f, 30f), 0f);
+                    var at = player.Position + new Vector3(0f, 1.5f, d);
+                    WorldAudioEvent Shot() => new()
+                    {
+                        SourceEntityId = -1, Label = "rifle", Seed = 5,
+                        Sounds = new List<TransientSound> { new TransientSound
+                        {
+                            Character = SoundCharacter.Knock, Position = at, Hz = 300f, Noisiness = 1f,
+                            LevelDb = Loudness.Rifle556Db, DecaySeconds = 0.35f,
+                        } },
+                    };
+                    audio.WorldAudio.Receive(Shot(), provider.Clock.Now);
+                    Pump(2.5);
+                    bool fired = false; double s0 = clock.Elapsed.TotalSeconds;
+                    perFrame = t => { if (!fired && t > s0 + 0.3) { fired = true; audio.WorldAudio.Receive(Shot(), provider.Clock.Now); } };
+                    Record($"rifle {d:0}m", 4.0);
+                    perFrame = null;
+                    Pump(1.5);
+                }
+                foreach (var d in new[] { 20f, 400f })
+                {
+                    Stand(new Vector3(0f, 0f, -250f), 0f);
+                    var at = new Vector3(0f, 0f, -250f + d);
+                    int id = nextId++;
+                    var prof = MachineRegistry.VehicleFor("police_interceptor");
+                    var def = new EntityDefinition { EntityId = id, Type = EntityType.NPC, Moves = true, Transform = new Transform { Position = at, Rotation = Quaternion.Identity } };
+                    def.SoundEmitter = new SoundEmitterComponent { IsSynth = true, SoundId = "engine:police_interceptor", Mode = PlaybackMode.LoopOne, Volume = 1f, MinDistance = 3f, Range = 3000f };
+                    world.RegisterDefinition(def);
+                    byte sig = VehicleSignalBits.Encode(false, false, true, SirenMode.Wail);
+                    perFrame = _ => world.SyncState(new[] { new EntityState { EntityId = id, Transform = QuantizedTransform.FromTransform(new Transform { Position = at, Rotation = Quaternion.Identity }), LinearVelocity = Vector3.Zero, Signals = sig } });
+                    Pump(4.0);
+                    Record($"siren {d:0}m", 10.0);
+                    perFrame = null;
+                    Remove(id);
+                    Pump(1.5);
+                }
+            }
             if (set is "render" or "all")
             {
                 foreach (var c in cars)
@@ -818,6 +863,8 @@ public static class GameLevelsSpike
         foreach (var s in segments) sb.Append(CultureInfo.InvariantCulture, $"{s.Name},{s.Start:F3},{s.Seconds:F3}\n");
         File.WriteAllText(Path.Combine(outDir, "segments.csv"), sb.ToString());
         Console.WriteLine($"Wrote {wav} and segments.csv ({segments.Count} segments); compression {LabHearing.Compression:F2}");
+        if (set == "law")
+            LoudnessLaws.Render(wav, segments.Select(x => (x.Name, x.Start, x.Seconds)).ToList(), Arg(args, "inbox=") ?? Path.Combine(outDir, "law"));
         if (set == "carvoice" || Arg(args, "spl=") == "1")
             SplReport(wav, segments.Select(x => (x.Name, x.Start, x.Seconds)).ToList(), LabHearing.PlaybackFullScaleDb);
         return 0;
