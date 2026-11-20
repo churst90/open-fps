@@ -20,23 +20,35 @@ todo.md item A ("The world heard quiet"), written 2026-11-20 on `loudness-at-the
 ## 1. Summary
 
 - Today's law is neutral at one point: a source whose level at 1.2 m is about 62 dB SPL (a talker) plays at its
-  real level. A source quieter than that is lifted (a footstep at 10 m plays 14 dB over real), and a louder
-  one is pulled down (a car at 7.5 m plays 6 to 8 dB under life, 62.5 against 68 to 70 dB(A)). The pull-down is
-  fixed at the source's reference distance, so it is the same 14 dB for the car at 7.5 m as at 100 m, where the
-  car is nearly inaudible and was never loud.
-- Recommended: rule (c) below. A source at or under the pivot (70 declared dB) at 1.2 m keeps the law it has, at
-  every distance, so every approved quiet sound (footsteps, a machine, a fountain) is what it is. A louder source
-  has its pull-down taken from the level actually at the ear, above the pivot, with a shallower slope above a
-  knee at 95 so a gun does not need the limiter. A car at 7.5 m rises 8.8 dB to 71.3 dB SPL (life 68 to 70.6); a far siren at 400 m rises 19 dB to
-  69.4 (life about 70 to 74); the talker at a metre, footsteps and a window air conditioner do not move; the talker
-  at 5 m rises 6.8 dB, as under (b).
-- The cost is the distance cue of loud sources. Above the pivot a source falls 2.7 dB per doubling of distance
-  where today it falls 6, and 0.8 above the knee. That is Cody's 2026-11-17 decision read the other way
-  round (section 3.1), and it is decision 1 below, with the alternative that keeps the real falloff.
-- Cost in the mixer: one `log10` and a few multiplies per voice per update, where the mixer already computes the
-  distance law per voice (FmodAudioProvider.cs:4762). Not heavy; nothing new on the placement thread.
+  real level. A source quieter than that is lifted (a footstep at 10 m plays 14 dB over what its declared level
+  gives there), and a louder one is pulled down (a car at 7.5 m plays 5.3 dB under life: 62.5 against 67.8 dB(A)).
+  The pull-down is fixed at the source's reference distance, so it is the same for the car at 7.5 m as at 100 m,
+  where the car is nearly inaudible and was never loud.
+- Two rules were worked through against life (section 4). Rule (c), a knee in the level at the ear, fixes the
+  car at 7.5 m and the far siren and gives up the real falloff of loud sources: it puts the talker at 5 m 8.4 dB
+  over life (today 1.6 over) and the car at 30 m 10.1 dB over (today 5.3 under). Rule (e), a working
+  distance per kind of source, takes the compression where the kind of source is measured and keeps the real 6 dB
+  per doubling everywhere. At 7.5 m it gives the car exactly (c)'s level, 71.3 dB SPL (3.5 over the 40 km/h
+  figure); the talker at 5 m stays at today's 50.0 (1.6 over); the car at 30 m is 59.3
+  (3.5 over, a constant offset of the whole car, not a growing one). (e) is nearer life on the talker and car
+  rows; (c) is nearer on the far siren (2.6 under against 21.5 under today, 9.3 under with (e) at a chosen 100 m)
+  and the far rifle (3.5 under the full-scale cap at 100 m against 8.0 under for (e) and today).
+- Recommended: rule (e), for the kinds of source that have a standard measuring distance: people (1 m, ANSI
+  S3.5), road vehicles and trains (7.5 m, ISO 362 and ISO 3095). A source with no declared working distance
+  plays exactly as today, so every approved sound that is not shown wrong (footsteps, machines, fountains, doors,
+  gunfire) is bit for bit what it is. Where (e) cannot help from a standard, the far siren and gunfire,
+  it says so and leaves them alone until Cody chooses (decisions 2 and 3): a siren's working distance has no
+  standard and the one that puts it near life is chosen, not derived.
+- What a working distance is (section 3.3): a declared number per kind of source, like `ReferenceDb`; it can be
+  taken from the standard that the source's own declared level comes from rather than chosen for the mix; and
+  until a source declares one, it behaves as today. Its effect where nothing clips is one constant: today's law
+  plus (1 - c) x 20 log10(W / 1.2) dB, 8.8 dB for 7.5 m.
+- Cost in the mixer: none per update. (e) is today's `PlaceAt` with a different reference, worked out when the
+  voice is placed. (c) needed a log10 and a few multiplies per voice per update; it is kept as the alternative.
 - No source, render or stream was changed to make this document. AudioLab gained `--loudness-law` (the table of
-  section 4) and `--game-levels set=law` (the renders). The wire hash and the door fingerprint do not move.
+  section 4) and `--game-levels set=law` (the renders, in three versions). The wire hash and the door fingerprint
+  do not move.
+
 
 ## 2. The law today
 
@@ -100,31 +112,38 @@ dBFS of the declared buffer. The pivot sits at S = 70, X = -18.9.
 - (d) A higher pivot under (a). Pinning the talker at 62.35 dB and asking a car at 7.5 m for 69 needs the car
   at 0 dBFS at its reference: a compression slope of 1.16, past the 1.0 of no compression. It cannot be done by
   moving the pivot; the car at 1.2 m is real 98 dB, which only a decompression would play.
-- (e) The alternative that keeps the real falloff: each source declares a working distance (a car 7.5 m, the
-  ISO 362 distance; a siren or rifle 100 m; a person 1.2 m), and the compression is taken there, then 1/d on
-  both sides of it. At 7.5 m it is rule (c)'s level exactly (-13.5 dBFS), and the car falls 6 dB per doubling
-  after it. Nearer than the working distance it is flat, as every source is nearer than its reference today.
-  It needs one declared number per kind of source, which is data on a model like `ReferenceDb`, not a map
-  constant.
+- (e) A working distance per kind of source. The compression is taken at the source's working distance W
+  instead of at its reference distance, and the level then falls at the real 1/d on both sides of W, at most 0
+  dBFS: X(d) = min(0, c (S(W) - 112) + 20 log10(W / max(d, 1.2))), S(W) the level at W. A source with no W (or
+  one at the 1.2 m floor) is rule (a) unchanged. Where nothing clips and the source's reference clamps to 1.2 m
+  (a person, a car, a machine) this is today's law plus one constant, (1 - c) x 20 log10(W / 1.2): 4.4 dB for
+  W 3 m, 8.8 dB for 7.5 m, 21.1 dB for 100 m. So the falloff is today's real 6 dB per doubling at every distance,
+  and a W of 1.2 m (a person at ANSI S3.5's metre) is today exactly. Nearer than W the source keeps rising at
+  6 dB per doubling until it reaches 0 dBFS (the car at 1.6 m), where today it is flat inside 1.2 m.
 
 ### 3.1 Against 2026-11-17
 
-Cody's decision of 2026-11-17 is that every source falls off by its real amount. Rule (b) breaks it
-everywhere: at 0.45 six dB per doubling becomes 2.7 for a car, a talker at 5 m (6.8 dB over today's) and a
-footstep at 10 m (10 dB over), and a quiet far thing comes up. It is not recommended. Rule (c) shares the
-car and the talker, but not the footstep.
+Cody's decision of 2026-11-17 is that every source falls off by its real amount.
 
-Rule (c) breaks it only where the level at the ear is over the pivot, 70 declared dB: the car within 30 m, a
-talker within about 10 m, the siren out to 400 m. There it falls 2.7 dB per doubling to the knee at 95 and 0.8
-above (a rifle's per doubling is 0 at 5 m, -0.8 at 10, -1.6 at 20, -2.4 at 40, -3.3 at 80; today it is 0 to
-40 m and 6 after). Below the pivot, which is everything far, it falls at the real 6. His own words on the loud
-end, "what lies above full scale is brought down by the mix's own compression ... a near shot stays louder
-than a far one by a compressed share of the real difference", are compression of the excess at the ear, which
-is what (c) does; the car, which was not above full scale, was compressed too anyway.
-
-Rule (e) keeps the decision whole and costs a declared distance per source.
+- Rule (e) keeps it whole: 6.0 dB per doubling for every source at every distance (table 4.2), apart from
+  the flat top where a source is at full scale (a siren with W 100 m, flat to 32 m; a rifle, flat out to 40 m
+  as today). It costs the declared distance per kind of source.
+- Rule (b) breaks it everywhere: at 0.45 six dB per doubling becomes 2.7 for a car, a talker at 5 m (6.8 dB over
+  today's) and a footstep at 10 m (10 dB over), and a quiet far thing comes up. Not recommended.
+- Rule (c) breaks it only where the level at the ear is over the pivot, 70 declared dB: the car within 30 m, a
+  talker within about 10 m, the siren out to 400 m. There it falls 2.7 dB per doubling to the knee at 95 and 0.8
+  above (a rifle's per doubling is 0 at 5 m, -0.8 at 10, -1.6 at 20, -2.4 at 40, -3.3 at 80; today it is 0 to
+  40 m and 6 after); below the pivot, everything far, it falls at the real 6. His own words on the loud end,
+  "what lies above full scale is brought down by the mix's own compression ... a near shot stays louder than a
+  far one by a compressed share of the real difference", are compression of the excess at the ear, which is what
+  (c) does; but the car and the talker are not above full scale, and the table shows what (c) does to them: the
+  talker at 5 m 8.4 over life where today it is 1.6 over, and the car at 30 m 10.1 over where today it is 5.3
+  under. A speech distance cue that today gets right is the first thing (c) breaks, and for a blind player
+  that is the cost that matters most.
 
 ### 3.2 The cost where gain follows distance
+
+(Rules (b) and (c); (e) needs none of this.)
 
 Rules (b) and (c) need the gain to follow the distance. The mixer already recomputes
 `Loudness.RenderedGain` per voice per update (FmodAudioProvider.cs:4762, from the source's position). A rule
@@ -137,44 +156,144 @@ does at the mixer. The engine idle lift (`CompensateLevel`) stays a placement at
 multiplies it, so the lift cache by compression stays valid. Rule (e) needs no recompute at all: it is today's
 `PlaceAt` with a different reference.
 
+### 3.3 What a working distance is
+
+A working distance is a declared number per kind of source, written where the kind declares its level
+(`ReferenceDb` and the model tables), not a number for a map or a place. It is the distance at which the
+compression is taken, so it is the distance at which the source plays the level the mix gives a source of that
+loudness; every distance either side is the real 1/d from there. It is not free to choose, because the declared
+level of most kinds already comes from a measurement at a standard distance, and the working distance is that
+distance:
+
+| kind | W | where it comes from |
+|---|---|---|
+| a person | 1.2 m | ANSI S3.5 gives the voice at 1 m; 1.2 m is the floor nothing is closer than, so it is today's law |
+| a road vehicle | 7.5 m | ISO 362-1 pass-by distance; CNOSSOS and the game's own `--game-levels` measure there |
+| a train | 7.5 m | ISO 3095 measures at 7.5 m from the track centre |
+| an aircraft | not set | ICAO Annex 16 reference points are 120 m and more; no render yet shows it wrong |
+| a siren | not derivable | the spec gives 120 dB at 3 m; the vehicle's 7.5 m does nothing for it; see below |
+| gunfire | none | with W 40 m, the reference it has today, the cap would hold a rifle at full scale to 118 m where today it falls from 40 m; left as today |
+| a machine, footsteps, a fountain | none | approved as they are; W 3 m for the air conditioner would add 4.4 dB |
+
+So most W can be derived from something physical, the standard distance of the quantity the declared level is: it
+is why a car's level is what it is at 7.5 m and why a talker's is at a metre. What cannot be derived is a W for a
+source whose range is a hundred decibels: a siren is specified at 3 m, where it is above full scale, so the cap
+discards the pull-down; W 3 m would play it 4.5 dB under today at 400 m (46 dB SPL). The W that puts it near life
+(100 to 400 m, "where a siren is heard") is a mix decision, and sits in the table as one: W 100 m gives
+62.7 dB at 400 m (9.3 under life) and a full-scale flat top out to 32 m; W 400 m gives (c)'s 69.4 and a flat top
+out to 67 m. That is the per-source number Cody did not want, and the plan does not hide it: the siren is
+decision 2.
+
+A source with no declared W behaves as today, bit for bit: the reference distance clamped to 1.2 to 40 m and the
+compression taken there. So the rule can be adopted one kind at a time, and an approved sound is not
+respecified unless its kind declares a W. The cost of a W is also a lift for everything of that kind at once (a
+parked car's idle and a car's horn along with its cruise); stage 4 below checks the idle lift
+(`CompensateLevel`) because it is a difference of two placements, which stays consistent if the same W goes with
+both.
+
 ## 4. The numbers
 
-`OpenFPS.AudioLab --loudness-law` calls the real `Loudness.PlaceAt`. dBFS is the digital level, SPL through
-`DesignFullScaleDb` (100.81) and the convention (-28 a line, -16 a physical voice, 0 an impulse peak). Life
-figures: S = sourced, A = arithmetic from a declared level, M = from memory. The air and ground are in the mixer,
-not here, so life for far figures is before air.
+`OpenFPS.AudioLab --loudness-law` calls the real `Loudness.PlaceAt` for today's law and the written rules for the
+others, and prints this table. dB SPL is the digital level through `DesignFullScaleDb` (100.81) and the
+convention (-28 a line, -16 a physical voice, 0 an impulse peak). Each law's cell is the level played and, in
+brackets, played minus life. Life: ANSI S3.5 for the talker, the 40 km/h CNOSSOS figure at 7.5 m (67.8,
+section 5, from memory) less spreading for the car, the declared level less spreading for gunfire and glass, the
+spec (120 dB at 3 m, less air, 70 to 74) for the siren, memory for footsteps, and the declared 58 dB for the
+air conditioner. The air and ground are in the mixer, not here. A * marks a case whose life is over what the
+source can play at 0 dBFS (151 dB peak for a rifle at 5 m; 84.8 for a physical voice); the error is then taken
+against that ceiling. W is the working distance rule (e) used; a dash is none, so (e) is today's law.
 
-| case | real at ear | today dBFS / SPL | (b) dBFS / SPL | (c) dBFS / SPL | life |
-|---|---|---|---|---|---|
-| talker 1 m | 60.8 | -10.5 / 62.3 | -10.5 / 62.3 | -10.5 / 62.3 | 62.35 (S, ANSI S3.5) |
-| talker 5 m | 48.4 | -22.9 / 50.0 | -16.0 / 56.8 | -16.0 / 56.8 | 48.4 (A) |
-| footsteps 1 m | 38.4 | -20.5 / 52.3 | -20.5 / 52.3 | -20.5 / 52.3 | about 50 (M) |
-| footsteps 10 m | 20.0 | -38.9 / 33.9 | -28.8 / 44.0 | -38.9 / 33.9 | about 30 (M) |
-| car 7.5 m | 66.0 | -22.3 / 62.5 | -13.5 / 71.3 | -13.5 / 71.3 | 68 at 40 km/h, 70.6 at 50 (M, section 5) |
-| car 10 m | 63.5 | -24.8 / 60.1 | -14.6 / 70.2 | -14.6 / 70.2 | 66 to 68.6 (A) |
-| car 30 m | 54.0 | -34.3 / 50.5 | -18.9 / 65.9 | -18.9 / 65.9 | 56 to 58.6 (A) |
-| rifle 5.56, 5 m (peak) | 151 | 0 / 100.8 | 0 / 100.8 | 0 / 100.8 | 151 (A, declared 165) |
-| rifle 20 m | 139 | 0 / 100.8 | 0 / 100.8 | -1.6 / 99.2 | 139 (A) |
-| rifle 100 m | 125 | -8.0 / 92.8 | 0 / 100.8 | -3.5 / 97.3 | 125 (A) |
-| glass breaking 5 m (peak) | 123 | 0 / 100.8 | 0 / 100.8 | -3.8 / 97.0 | 123 (A, survey 137 at 1 m) |
-| siren 100 W, 20 m | 87.7 | -8.3 / 76.5 | -3.7 / 81.1 | -6.5 / 78.3 | 103.5 (A, spec 120 at 3 m) |
-| siren 100 W, 400 m | 61.7 | -34.3 / 50.5 | -15.5 / 69.4 | -15.5 / 69.4 | 70 to 74 (A, spec, less air) |
-| window AC 3 m | 42.0 | -28.7 / 56.1 | -24.3 / 60.5 | -28.7 / 56.1 | 58 declared (distance assumed) |
+### 4.1 Level at the ear
 
-Rows not in the table: the idling engine at 3 m and rain. The idle lift lives in the mixer
-(`CompensateLevel`) and rain is placed per drop and as an area (RainField.cs:1118), so neither is one declared
-level through `PlaceAt`; neither changes under (c) while it stays below the pivot at the ear, which a drop
-and an idle at 3 m do. "Real at ear" is the game's convention (declared level less spreading less 16 or 28),
-so the siren's 61.7 is the game's reading of a 120 dB(3 m) head, 16 dB under the spec.
+| case | W | today | (b) | (c) | (e) | life |
+|---|---|---|---|---|---|---|
+| talker 1 m | - | 62.3 (0.0) | 62.3 (0.0) | 62.3 (0.0) | 62.3 (0.0) | 62.35 |
+| talker 5 m | - | 50.0 (+1.6) | 56.8 (+8.4) | 56.8 (+8.4) | 50.0 (+1.6) | 48.4 |
+| footsteps 1 m | - | 52.3 (+2.3) | 52.3 (+2.3) | 52.3 (+2.3) | 52.3 (+2.3) | about 50 (M) |
+| footsteps 10 m | - | 33.9 (+3.9) | 44.0 (+14.0) | 33.9 (+3.9) | 33.9 (+3.9) | about 30 (M) |
+| car 7.5 m | 7.5 | 62.5 (-5.3) | 71.3 (+3.5) | 71.3 (+3.5) | 71.3 (+3.5) | 67.8 |
+| car 10 m | 7.5 | 60.1 (-5.3) | 70.2 (+4.9) | 70.2 (+4.9) | 68.8 (+3.5) | 65.3 |
+| car 30 m | 7.5 | 50.5 (-5.3) | 65.9 (+10.1) | 65.9 (+10.1) | 59.3 (+3.5) | 55.8 |
+| rifle 5.56, 5 m (peak) | - | 100.8 (0.0*) | 100.8 (0.0*) | 100.8 (0.0*) | 100.8 (0.0*) | 151 |
+| rifle 20 m | - | 100.8 (0.0*) | 100.8 (0.0*) | 99.2 (-1.6*) | 100.8 (0.0*) | 139 |
+| rifle 100 m | - | 92.8 (-8.0*) | 100.8 (0.0*) | 97.3 (-3.5*) | 92.8 (-8.0*) | 125 |
+| glass breaking 5 m (peak) | - | 100.8 (0.0*) | 100.8 (0.0*) | 97.0 (-3.8*) | 100.8 (0.0*) | 123 |
+| siren 100 W, 20 m | 7.5 | 76.5 (-8.3*) | 81.1 (-3.7*) | 78.3 (-6.5*) | 76.4 (-8.4*) | 103.5 |
+| siren 100 W, 20 m | 100 | as above | as above | as above | 84.8 (0.0*) | 103.5 |
+| siren 100 W, 400 m | 7.5 | 50.5 (-21.5) | 69.4 (-2.6) | 69.4 (-2.6) | 50.4 (-21.6) | 72 |
+| siren 100 W, 400 m | 100 | as above | as above | as above | 62.7 (-9.3) | 72 |
+| window AC 3 m | - | 56.1 (-1.9) | 60.5 (+2.5) | 56.1 (-1.9) | 56.1 (-1.9) | 58 declared |
 
-What (c) does in the table: the car, the far siren, the glass and the talker at 5 m move; the talker at a
-metre, the footsteps, the air conditioner and the rifle at 5 m do not. (b) moves everything quiet and far as
-well, which the footstep at 10 m and the air conditioner show. The car's fall per doubling, 7.5 to 240 m: today -6.0 each;
-(b) and (c) -2.7 to 30 m, then (b) stays at -2.7 and (c) is -6.1 from 60 m on.
+Rows not in the table: the idling engine at 3 m and rain. The idle lift lives in the mixer (`CompensateLevel`) and
+rain is placed per drop and as an area (RainField.cs:1118), so neither is one declared level through `PlaceAt`;
+neither changes under (c) while it stays below the pivot at the ear. Under (e) a vehicle's idle is lifted with its
+cruise if the engine voice carries the vehicle's W (stage 4 decides). The car at 40 km/h is the speed of the
+render and the game's own measurement; at 50 km/h life is 2.7 dB higher (70.5 at 7.5 m) and the game's car 2.1 dB louder
+(64.6), so the error is +2.9 under (c) and (e) and -5.9 today. The `*` for the rifle and glass is the full-scale cap, not a law's fault;
+the siren's 103.5 at 20 m is above the 84.8 a physical voice can play, which is the convention of section 2, and
+is why the siren at 20 m is under life under every rule.
 
-Gap to life for (c): the car at 7.5 m is +1.3 over the 40 km/h figure and +0.7 over the 50; the far siren is
-within a few dB of the spec; glass and rifle sit at the ceiling or just under it, where reality is
-(over 120 dB) overloaded anyway.
+### 4.2 Falloff
+
+dBFS played, by distance. A real 6.0 dB per doubling is a fall of 6.0 between rows that double.
+
+Car, 99.5 dB declared, W 7.5 m for (e):
+
+| d | today | (b) | (c) | (e) |
+|---|---|---|---|---|
+| 1.2 m | -6.3 | -6.3 | -7.3 | 0.0 (capped) |
+| 2.5 m | -12.7 | -9.2 | -9.2 | -4.0 |
+| 4 m | -16.8 | -11.0 | -11.0 | -8.0 |
+| 7.5 m | -22.3 | -13.5 | -13.5 | -13.5 |
+| 15 m | -28.3 | -16.2 | -16.2 | -19.5 |
+| 30 m | -34.3 | -18.9 | -18.9 | -25.5 |
+| 60 m | -40.3 | -21.6 | -25.0 | -31.6 |
+| 120 m | -46.3 | -24.3 | -31.0 | -37.6 |
+| 240 m | -52.4 | -27.0 | -37.0 | -43.6 |
+
+Today and (e) fall 6.0 per doubling throughout, (e) 8.8 dB higher than today. (b) and (c) fall 2.7 per doubling to
+30 m, then (b) stays at 2.7 and (c) returns to about 6. Inside 7.5 m (e) rises at the real 6 dB per doubling to 0
+dBFS at 1.6 m, so a near pass still gets louder, as today; (b) and (c) also fall 2.7 per doubling near the car.
+
+Rifle, 165 dB declared; (e) has no W and is today's:
+
+| d | 5 m | 10 | 20 | 40 | 80 | 160 | 320 | 640 |
+|---|---|---|---|---|---|---|---|---|
+| today and (e) | 0.0 | 0.0 | 0.0 | 0.0 | -6.0 | -12.0 | -18.1 | -24.1 |
+| (b) | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | -1.4 |
+| (c) | 0.0 | -0.8 | -1.6 | -2.4 | -3.3 | -4.1 | -4.9 | -5.7 |
+
+Siren, 129.7 dB declared:
+
+| d | 3 m | 8 | 20 | 32 | 100 | 200 | 400 | 800 |
+|---|---|---|---|---|---|---|---|---|
+| today | 0.0 | -0.4 | -8.3 | -12.4 | -22.3 | -28.3 | -34.3 | -40.4 |
+| (c) | -4.2 | -5.4 | -6.5 | -7.0 | -10.0 | -12.7 | -15.5 | -18.2 |
+| (e) W 7.5 | 0.0 | -0.5 | -8.4 | -12.5 | -22.4 | -28.4 | -34.5 | -40.5 |
+| (e) W 100 | 0.0 | 0.0 | 0.0 | -0.1 | -10.0 | -16.1 | -22.1 | -28.1 |
+| (e) W 400 | 0.0 | 0.0 | 0.0 | 0.0 | -3.4 | -9.4 | -15.5 | -21.5 |
+
+### 4.3 Where each rule is right and wrong
+
+- Today is right for the talker at every distance (+1.6 at 5 m, the small excess is the game's 28 dB line against
+  ANSI's figure), for footsteps and for the air conditioner, and wrong for the car by a constant 5.3 dB under
+  and the far siren by 21.5 under. Its pull-down does not depend on distance, so a loud source is as wrong at
+  400 m as at 7.5.
+- (b) is right for the loud and wrong for everything else: the car at 7.5 m, 3.5 over, but footsteps at 10 m 14
+  over and the talker at 5 m 8.4 over. It moves what was approved.
+- (c) is right where the level at the ear is high: the car at 7.5 m, the siren at 400 m (2.6 under), the rifle
+  and glass at depth. It is wrong for what a player compares by distance: the talker at 5 m (8.4 over, where
+  today's 1.6 over is right), and the car at 30 m (10.1 over, trading 5.3 under for the opposite error), because
+  it shrinks the falloff above the pivot to 2.7 dB per doubling. It is right for the car only near 7.5 m.
+- (e) is right where the kind has a standard distance: the talker and the car, with the real falloff. The car
+  is a constant 3.5 over at 40 km/h from 7.5 m out to any distance, an offset of the whole car and not a
+  distance error: the law lifts the whole car 8.8 dB where the tyres were 3.6 low and the propulsion 11 or more
+  (section 5), so the over-lift is the part of the car that was right. It is wrong where the source has no
+  standard W: the far siren (21.6 under with the vehicle's 7.5 m; 9.3 under with a chosen 100 m, flat at full
+  scale to 32 m) and the far rifle (8.0 under, today's). Footsteps, the air conditioner and glass stay as they
+  are by having no W.
+- Both (c) and (e) lift the car as a whole and leave the balance of its parts wrong (section 5): propulsion is
+  the next thing to fix, and the 3.5 over is partly its cost.
 
 ## 5. Engine against tyres at cruise
 
@@ -210,7 +329,7 @@ should add 1.7 dB to the total; the game's engine adds under 0.2, so it is at le
 level against CNOSSOS's 3, about 11 dB or more too quiet in the cruise mix (the amount is a lower bound: the
 parts are too small to measure). The tyres are 3.6 dB low at 40 km/h (62.5 against 66.1) and 4.7 at 50
 (64.6 against 69.3), consistent with the whole car being 5.3 low at 40. This is why the loudness law alone
-cannot make the car right: rule (c) lifts the whole car 8.8 dB, which fixes the total and leaves the balance of
+cannot make the car right: rules (c) and (e) lift the whole car 8.8 dB, which fixes the total and leaves the balance of
 parts as it is. Not changed here; propulsion is its own task (todo item A, and the engine tasks).
 
 ## 6. `/levels`, the listening calibration and Sean's +20 dB
@@ -218,78 +337,106 @@ parts as it is. Not changed here; propulsion is its own task (todo item A, and t
 - `/levels` (ClientGameSession.cs:1933, `ClientSettings.LevelCompression`) is the compression c, 0.2 to 1. The
   ceiling follows it (`RenderCeilingDbAt`), the pivot's rendered level is held, so at any c a source of 70
   declared dB at the ear plays where the shipped mix put it. Rule (a) uses c in the compression of the excess
-  at the reference. Rules (b) and (c) use the same c for the slope above the pivot, so `/levels` keeps its
-  meaning: 1.0 is real everywhere, lower squeezes more. At c = 1 rule (c) is the real level with no pull-down,
-  and a loud source goes over full scale and is dealt with by `OverloadDb` and the soft ceiling.
+  at the reference. Rule (e) uses it the same way, at W, so `/levels` keeps its meaning: 1.0 is real everywhere
+  (the lift (1 - c) x 20 log10(W / 1.2) is zero at c = 1, so a working distance changes nothing for a player who
+  asks for no compression), lower squeezes more. A loud source goes over full scale at c = 1 and is dealt
+  with by `OverloadDb` and the soft ceiling.
 - `ListeningCalibration` (ListeningCalibration.cs:69, `ReferenceGainDb`) plays a reference sound at a level
   chosen from the listener's own playback (`ListeningLevelDb`), so the world's loudness is set against the
   player's speech, for any player. It moves the ear model's tone correction and the reference tone, not the
-  law; it works under any rule, and (c) leaves it as it is.
+  law; it works under any rule, and (e) leaves it as it is.
 - Sean's +20 dB on `SetWorldVolumeDb` (stops at +12, FmodAudioProvider.cs:5812) is a gain on the whole world
-  group, above the law. Under (a) a world 6 to 8 dB too quiet for its loud things needed it; under (c) the
-  loud things (cars, sirens) rise 9 to 19 dB without it, and the quiet ones (a talker, footsteps) rise not at
-  all, so what +20 dB would still do is lift the quiet sources and the screen reader's neighbours with them. The
-  honest reading of Sean's -33 dB is that his street holds cars, which (c) lifts and a master gain would
-  lift with the footsteps; the calibration answers the rest. Raising the +12 stop is not recommended
-  as the fix and is not needed by (c); it is Cody's call.
+  group, above the law. Under (a) a world 6 to 8 dB too quiet for its loud things needed it; under (e) the
+  vehicles rise 8.8 dB without it, and the quiet ones (a talker, footsteps) not at all, so what +20 dB would
+  still do is lift the quiet sources and the screen reader's neighbours with them. The honest reading of Sean's
+  -33 dB is that his street holds cars, which (e) lifts and a master gain would lift with the footsteps; the
+  calibration answers the rest. Raising the +12 stop is not recommended as the fix and is not needed by (e); it
+  is Cody's call.
 
-## 7. Build stages (rule (c))
+## 7. Build stages (rule (e))
 
 Each stage is its own commit on its own branch from main, guards run on every one.
 
-1. The law as a function. `Loudness.AtEarCorrectionDb(levelDb, distance, compression)` and the knee constants,
-   pure, with tests that tabulate section 4 and check (c) equals (a), at every distance, for every declared
-   level that is at or under the pivot at 1.2 m (shown algebraically: both are S - 0.55 S_ref - 50.4). Nothing calls it. Guards:
-   LibraryBoundary, EnginePackages, PhysicsBoundary, OneConstantPerLaw, ModelKindTable. No render, wire or door
-   change. Runs beside any task that does not touch Loudness.cs.
-2. The mixer applies it behind `OPENFPS_LOUDNESS_LAW=knee`, default off and bit-identical. `SpatialEmitter.LevelDb`
-   gives the level for the physical voices and the one-shots; entity emitters need the declared level carried
-   (an appended component field, so the wire hash moves: server and Windows client deploy together). Guards:
-   all in CLAUDE.md, the replays with `-e DOTNET_PROCESSOR_COUNT=4`, WorldWireBytes, EnvironmentWireBytes.
-   Streams regenerated: none while off. Door fingerprint: no.
-3. Ranges. `AudibleRange` grows where (c) is louder (the far siren, the far car). Server and client both call it,
-   so they move together; a source's range is sent, so check WorldWireBytes. Guards as stage 2.
-4. The engine lift and the one-shots. `CompensateLevel`'s lift stays at the reference and K(d) follows; one-shots
-   take K at play. Renders changed: every car and machine voice (louder by K), the siren and horn, gunfire above
-   the knee. Stored streams: EmitterStreamReplay and SpokenLinesReplay and the physics replays are checked; the
-   emitters' streams change if the declared level enters them, regenerated in their own last commit, voice by
-   voice. Door fingerprint: no, unless a door's declared level crosses the pivot at the ear (a door at 3 m is
-   about 60, under it).
-5. The default flips to (c), with a listening round by Cody on the renders (section 9) first. Approved
-   renders that change: anything loud beyond about 8 m: cars, buses, trains, sirens, aircraft; the doors, speech,
-   footsteps, a talker and the machines inside 3 m do not. Wire: the hash from stage 2 only.
+1. The law as a function. In `Loudness`, `PlaceAt(sourceLevelDb, compression, workingDistance)`: with a working
+   distance at or under `MinReferenceDistance` it returns exactly today's pair, otherwise the gain at 1.2 m and
+   the reference distance that make X(d) of section 3 (`min(1, 10^(...))` for the gain, the distance where it
+   reaches 1 for the reference), so the mixer's `RenderedGain` needs no change. Pure; tests that tabulate section
+   4 and check that no W is bit-identical to (a) at every level and distance, and that W x (1 - c) is the
+   difference where nothing is capped. Nothing calls it. Guards: LibraryBoundary, EnginePackages,
+   PhysicsBoundary, OneConstantPerLaw, ModelKindTable. No render, wire or door change. Runs beside any task that
+   does not touch Loudness.cs.
+2. The working distance as data. A `WorkingDistance` beside `ReferenceDb` on the vehicle, rail and speech kinds,
+   with its source (ISO 362-1, ISO 3095, ANSI S3.5) in the comment; a person 1.2 m, a vehicle and a train 7.5 m,
+   everything else none. It lives on the model, which both sides already read, so it is expected to need no
+   field on the wire; WorldWireBytes and EnvironmentWireBytes say so, and if it does, the wire hash moves and
+   the server and the Windows client deploy together. Guards: all in CLAUDE.md, the replays with
+   `-e DOTNET_PROCESSOR_COUNT=4`. Nothing sounds different yet.
+3. Ranges. `AudibleRange` is the distance a source is heard to, from the level it plays; a car is 8.8 dB louder
+   so its range grows by 2.7 times. Server and client both call it, so they move together; check
+   WorldWireBytes and that no traffic rule that read the range (CrossingSystem, VehicleSystem) moves with it.
+4. The placements. `Hearing.Place` takes the kind's W; the engine's `CompensateLevel` lift is the difference of
+   two placements and takes the same W on both sides, so a parked car's idle is lifted by the same 8.8 dB as its
+   cruise and checked against the idle measurements; one-shots (the horn, a door slam) take it at play. Renders
+   that change: every road vehicle and train voice (louder by 8.8 dB below the cap), the horn and the siren as the
+   vehicle's, gunfire not. Stored streams: EmitterStreamReplay and SpokenLinesReplay and the physics replays
+   are checked; the emitters' streams change if the placement enters them, regenerated in their own last commit,
+   voice by voice. Door fingerprint: no.
+5. The default flips on, behind a listening round by Cody on the renders (section 9) first. Approved renders that
+   change: vehicles and trains beyond a few metres, and every sound that sits near them; the doors, speech,
+   footsteps and machines do not. The siren and gunfire wait for decisions 2 and 3.
 
-Parallel: stages 1 and 2 touch Loudness.cs, HearingSettings.cs and FmodAudioProvider.cs and run in order; the
-engine package and physics boundary plans' stages that touch other files run beside them.
+Parallel: stages 1 and 2 touch Loudness.cs and the kinds' declarations and run in order; the engine package and
+physics boundary plans' stages that touch other files run beside them. Rule (c) stays in the instrument as the
+alternative; its stages (a per-update correction in the mixer, a declared level carried to entity emitters,
+which does move the wire hash) are not planned unless decision 1 asks for it.
 
 ## 8. Decisions for Cody
 
-1. Is a loud source's falloff allowed to shrink above the pivot (2.7 dB per doubling, 0.8 above the knee), as
-   in (c)? Recommended: yes, for the car, the siren and sources like them; it is the only way a rule with
-   no per-source data gets the car right. The alternative is (e), a declared working distance per source, which
-   keeps 6 dB per doubling everywhere and your 2026-11-17 decision whole, at the cost of one number per model.
-2. Gunfire: let a shot lose only 0.8 dB per doubling above the knee (a rifle at 100 m about 4.5 dB louder than
-   today, in dBFS terms), or keep today's flat-to-40-m-then-6? Recommended: the knee, with `OverloadDb` still
-   ducking the world. The alternative keeps the far shot quiet (92.8 dB peak at 100 m against 125 real).
-3. Where the knee sits: 95 declared dB at the ear and slope 0.137, so a 165 dB rifle just reaches full scale at 5
-   m. Recommended as drawn; moving it changes only guns and glass.
-4. Does a quiet source keep its lift under (c)? Recommended: yes, it is the approved sound of every close
-   voice, footstep and machine. The alternative (rule (b)) drops the lift in exchange for a consistent slope and
-   moves everything far.
-5. Propulsion is 14 dB or more under the tyres' share at cruise. Make it its own task after (c), not part of it
-   (recommended), or first (the alternative, so the balance of parts is right before the whole is lifted)?
+The numbers favour rule (e): it is nearer life than (c) on the talker at 5 m and the car at 10 and 30 m, equal at
+7.5 m, keeps the 2026-11-17 decision whole, needs no per-update work and leaves every approved sound with no W
+exactly as it is. (c) is nearer on the far siren and the far rifle, where (e) has no standard to take.
+
+1. Rule (e), working distances for people (1.2 m), road vehicles and trains (7.5 m), nothing else yet. Recommended.
+   The alternative is rule (c): it needs no declared number, but it shrinks every loud source's falloff to 2.7
+   dB per doubling (0.8 above 95 declared dB), which breaks the 2026-11-17 decision for the car and puts the
+   talker at 5 m 8.4 dB over life. Which a blind player needs, a car whose far end is too loud or one whose
+   nearer end is too quiet, is yours to hear: the renders have both.
+2. The siren. (e) with the vehicle's 7.5 m leaves it as today (21.6 under life at 400 m). A W of 100 m puts it 9.3
+   under and flat at full scale to 32 m; 400 m gives (c)'s 69.4 and a flat top to 67 m. Neither is derivable from
+   a standard: it is a number chosen by ear. Recommended: leave it as today until you have heard
+   `siren400m_work.wav` and `siren20m_work.wav`; or let the siren use rule (c)'s knee alone, which needs the
+   per-update correction of stage 2 of the old plan.
+3. Gunfire: no W (as today, a rifle at 100 m 8.0 under the cap against 3.5 under with (c)), or take (c)'s 0.8
+   dB per doubling above the knee for it only? Recommended: as today; `OverloadDb` still ducks the world.
+4. The air conditioner and the machines have no W: they stay as approved. Giving the air conditioner its 3 m
+   would add 4.4 dB. Recommended: none until a render shows one wrong.
+5. Propulsion is 11 dB or more under its share at cruise (section 5). Recommended: its own task after (e)
+   (the car's 3.5 over is partly its cost); the alternative is first, so the balance of the parts is right before
+   the whole is lifted.
 6. Sean's +20 dB: leave `SetWorldVolumeDb` at +12 (recommended), or raise the stop to +20 for those who want it?
 
 ## 9. Renders, instrument and sources
 
-Renders are in `inbox/loudness-at-the-ear-2026-11-20/` (README.md there). They go through the real mixer and
-the binaural path at game level (0 direct voices without HRTF), with today's law at the source and the other
-laws applied afterwards to each source's own stem by the difference between the laws at its distance (the mixer
-is linear below its ceiling, and the stems are summed afterwards). The rifle proxy is a generic impact at 165 dB, and
-in the mixer it did not fall with distance (peaks -1.7 dBFS at 5 m and -1.1 at 100 m, the soft ceiling), so
-the rifle files were dropped and the guns stand on the table.
+Renders are in `inbox/loudness-at-the-ear-2026-11-20/` (README.md there), each in three versions: `_today`,
+`_work` (rule (e), with W 1.2 m for the talker, 7.5 m for the car, 100 m for the siren) and `_knee` (rule (c)).
+They go through the real mixer and the binaural path at game level (24 mixer-load lines, all "0 direct
+voice(s) without HRTF"), with today's law at the source and the other laws applied afterwards to each source's own
+stem by the difference between the laws at its distance (the mixer is linear below its ceiling, and the stems are
+summed afterwards). Measured RMS / peak, dBFS, both ears:
 
-Instruments: `OpenFPS.AudioLab --loudness-law` (section 4's table) and `--game-levels set=law` (the renders).
-Sources: ANSI S3.5 and the declared levels in `OpenFPS.Sound` (`Loudness.cs:23` ff., `Signals.cs:658`,
-`Vehicles.cs:811`, `GlassFracture.cs:203`); todo.md item A; Directive (EU) 2015/996, Annex II (the coefficients
-in section 5 are from memory, not read from it).
+| scene | today | (e) | (c) |
+|---|---|---|---|
+| talker at 1 m with a car at 10 m | -33.3 / -15.3 | -29.4 / -13.5 | -26.6 / -12.1 |
+| siren at 400 m | -42.9 / -34.6 | -30.6 / -22.3 | -24.0 / -15.7 |
+| siren at 20 m | -15.8 / -7.8 | -9.1 / -1.0 | -14.0 / -5.9 |
+
+None clips; the (e) siren at 20 m was scaled down 1.5 dB to peak -1 dBFS because the rule plays it at full scale.
+The capture is not bit-reproducible between runs (peaks move by up to about 1 dB). The rifle proxy is a generic
+impact at 165 dB, and in the mixer it did not fall with distance (peaks -1.7 dBFS at 5 m and -1.1 at 100 m, the
+soft ceiling), so the rifle was left out and the guns stand on the table.
+
+Instruments: `OpenFPS.AudioLab --loudness-law` (section 4's table, with the (e) column and its errors) and
+`--game-levels set=law` (the renders). Sources: ANSI S3.5 and the declared levels in `OpenFPS.Sound`
+(`Loudness.cs:23` ff., `Signals.cs:658`, `Vehicles.cs:811`, `GlassFracture.cs:203`); ISO 362-1 and ISO 3095 for the
+working distances (named from memory, not read in this session); todo.md item A; Directive (EU) 2015/996, Annex II
+(the coefficients in section 5 are from memory, not read from it).

@@ -88,11 +88,11 @@ public static partial class LoudnessLaws
         Directory.CreateDirectory(dir);
         var w = ReadWav(capture);
         var seg = segs.ToDictionary(s => s.Name);
-        const float talker = 90.35f, car = 99.5f, rifle = 165f, siren = 129.7f;
+        const float talker = 90.35f, car = 99.5f, siren = 129.7f;
         var log = new List<string>();
-        foreach (var law in new[] { "today", "ear", "knee" })
+        foreach (var law in new[] { "today", "knee", "work" })
         {
-            float Kdb(float level, float d) => Law(law, level, d) - Today(level, d);
+            float Kdb(float level, float d, float wd = 0f) => Law(law, level, d, wd) - Today(level, d);
             float[][] Scaled(string name, Func<double, float> kdbAtSeg, double from, double len)
             {
                 var s = seg[name]; var x = Cut(w, s.Start + from, len);
@@ -133,13 +133,10 @@ public static partial class LoudnessLaws
             }
             var t = Scaled("speech normal 1m", _ => Kdb(talker, 1f), 0.0, 5.0);
             // The car's own distance over its pass: level with you at half the segment, 40 km/h, 10 m off.
-            var c10 = Scaled("passby i4_economy 40kmh 10m", tau => Kdb(car, MathF.Sqrt(100f + MathF.Pow(40f / 3.6f * (float)(tau - 6.0), 2f))), 3.0, 5.0);
+            var c10 = Scaled("passby i4_economy 40kmh 10m", tau => Kdb(car, MathF.Sqrt(100f + MathF.Pow(40f / 3.6f * (float)(tau - 6.0), 2f)), 7.5f), 3.0, 5.0);
             Emit("talker1m_with_car10m", Mix(t, c10));
-            Emit("siren400m", Scaled("siren 400m", _ => Kdb(siren, 400), 2.0, 5.0));
-            if (law == "ear") continue;     // (b) is rendered where it differs: the talker with the car, and the far siren
-            Emit("siren20m", Scaled("siren 20m", _ => Kdb(siren, 20), 2.0, 5.0));
-            Emit("rifle5m", Scaled("rifle 5m", _ => Kdb(rifle, 5), 0.0, 3.0));
-            Emit("rifle100m", Scaled("rifle 100m", _ => Kdb(rifle, 100), 0.0, 3.0));
+            Emit("siren400m", Scaled("siren 400m", _ => Kdb(siren, 400, 100f), 2.0, 5.0));
+            Emit("siren20m", Scaled("siren 20m", _ => Kdb(siren, 20, 100f), 2.0, 5.0));
         }
         File.WriteAllLines(Path.Combine(dir, "levels.txt"), log);
         foreach (var l in log) Console.WriteLine(l);

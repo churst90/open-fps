@@ -3,11 +3,12 @@
 ## 2026-11-20
 
 - The loudness law at the ear, planned (docs/LOUDNESS_AT_THE_EAR.md). Two instrument options, no game change:
-  `OpenFPS.AudioLab --loudness-law` prints the shipped law (the real `Loudness.PlaceAt`) beside two candidates for
-  talker, footsteps, car, rifle, glass, siren and air conditioner cases, in dBFS and dB SPL; `--game-levels
-  set=law` plays the talker, a passing car, rifle impacts and a siren through the real mixer so
-  `LoudnessLaws.Render` can write today's and the candidate law's files (inbox/loudness-at-the-ear-2026-11-20).
-  The wire hash and the door fingerprint do not move.
+  `OpenFPS.AudioLab --loudness-law` prints the shipped law (the real `Loudness.PlaceAt`) beside three candidates
+  (b, c, and e, a working distance per kind of source) with each one's error against life, for talker,
+  footsteps, car, rifle, glass, siren and air conditioner cases, in dB SPL; `--game-levels set=law` plays the
+  talker, a passing car and a siren through the real mixer so `LoudnessLaws.Render` can write today's, (e)'s and
+  (c)'s files (inbox/loudness-at-the-ear-2026-11-20). The plan recommends (e). The wire hash and the door
+  fingerprint do not move.
 
 - A car against a person talking, measured (todo.md, "A. The world heard quiet", 2026-11-20). New instrument
   option: `OpenFPS.AudioLab --game-levels set=carvoice` plays the reference talker at 1 m and a car passing at 7.5
