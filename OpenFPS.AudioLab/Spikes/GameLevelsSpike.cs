@@ -18,12 +18,16 @@ using OpenFPS.Models;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --game-levels [out=DIR] [set=measure|road|render|compare|all|ear|wind|faults|faults-ac|faults-squeal|faults-landing|source-faults|parked-off|engine-cpu]
+/// --game-levels [out=DIR] [set=measure|road|carvoice|render|compare|all|ear|wind|faults|faults-ac|faults-squeal|faults-landing|source-faults|parked-off|engine-cpu]
 /// [cars=a,b,..] [bad=cone|model] [ear=on|off] [listening=DB] [calm=SPEED,TURBULENCE]: what the game's own mixer puts out
 /// for one thing at a time, captured from the real output. set=faults is the Resonance faults of 2026-10-06:
 /// a light single and an airliner landing, a train blowing for a crossing, two window units side by side.
 /// set=source-faults is a bad SourceSpec cone or a synthesised id naming no model, beside a good source;
 /// set=parked-off is a car switched off and left standing, for the mix's mean.
+/// set=carvoice puts a car past the listener at 7.5 and 10 m at 40 and 50 km/h and the reference talker at a metre
+/// (the 2026-11-20 question: is a car in the right proportion to a voice); it ends with the SPL report, which any
+/// set can ask for with spl=1: each segment's A-weighted fast maximum and Leq, and its active-speech level, in dBFS and
+/// in dB SPL through Loudness.DesignFullScaleDb moved by the listening level (HearingSettings.PlaybackFullScaleDb).
 /// --game-levels spectra [preset ...]: see <see cref="Spectra"/>.
 ///
 /// The whole client path: a ClientAudioSystem over an AudioEngineFacade over the FmodAudioProvider,
@@ -705,6 +709,16 @@ public static class GameLevelsSpike
                     foreach (var lateral in new[] { 10f, 20f, 30f })
                         PassBy(c, 40f, lateral, 12.0);
             }
+            if (set is "carvoice")
+            {
+                // A car cruising past, as published pass-by figures are taken (ISO 362: 7.5 m), and the
+                // reference talker at a metre. The ear is where LocalPlayerState puts it.
+                Speak(1f, 8.0);
+                foreach (var c in cars)
+                    foreach (var kmh in new[] { 40f, 50f })
+                        foreach (var lateral in new[] { 7.5f, 10f })
+                            PassBy(c, kmh, lateral, 12.0);
+            }
             if (set is "render" or "all")
             {
                 foreach (var c in cars)
@@ -804,7 +818,61 @@ public static class GameLevelsSpike
         foreach (var s in segments) sb.Append(CultureInfo.InvariantCulture, $"{s.Name},{s.Start:F3},{s.Seconds:F3}\n");
         File.WriteAllText(Path.Combine(outDir, "segments.csv"), sb.ToString());
         Console.WriteLine($"Wrote {wav} and segments.csv ({segments.Count} segments); compression {LabHearing.Compression:F2}");
+        if (set == "carvoice" || Arg(args, "spl=") == "1")
+            SplReport(wav, segments.Select(x => (x.Name, x.Start, x.Seconds)).ToList(), LabHearing.PlaybackFullScaleDb);
         return 0;
+    }
+
+    /// <summary>
+    /// Each segment of the capture as a sound level meter reads it: LAFmax (A-weighted, fast 125 ms) and LAeq, from
+    /// the mean power of the two ears, in dBFS and in dB SPL (dBFS plus the playback's full scale), and the
+    /// active level, the Leq over the fast frames within 25 dB of the maximum (a talker's pauses left out, as
+    /// ITU-T P.56 does). A pass-by figure published in dB(A) is the LAFmax; a talker's is the active level.
+    /// </summary>
+    private static void SplReport(string wavPath, List<(string Name, double Start, double Seconds)> segs, float fullScaleDb)
+    {
+        var bytes = File.ReadAllBytes(wavPath);
+        int pos = 12, ch = 2, rate = 48000, bits = 16, fmtTag = 1, dataAt = -1, dataLen = 0;
+        while (pos + 8 <= bytes.Length)
+        {
+            string id = Encoding.ASCII.GetString(bytes, pos, 4); int len = BitConverter.ToInt32(bytes, pos + 4);
+            if (id == "fmt ") { fmtTag = BitConverter.ToInt16(bytes, pos + 8); ch = BitConverter.ToInt16(bytes, pos + 10); rate = BitConverter.ToInt32(bytes, pos + 12); bits = BitConverter.ToInt16(bytes, pos + 22); }
+            if (id == "data") { dataAt = pos + 8; dataLen = Math.Min(len, bytes.Length - dataAt); break; }
+            pos += 8 + len + (len & 1);
+        }
+        if (dataAt < 0) { Console.WriteLine("SPL report: no data chunk"); return; }
+        int frames = dataLen / (ch * bits / 8);
+        double Sample(int f, int c)
+        {
+            int o = dataAt + (f * ch + c) * (bits / 8);
+            return bits == 16 ? BitConverter.ToInt16(bytes, o) / 32768.0 : fmtTag == 3 ? BitConverter.ToSingle(bytes, o) : BitConverter.ToInt32(bytes, o) / 2147483648.0;
+        }
+        var aw = Enumerable.Range(0, ch).Select(_ => new AWeight(rate)).ToArray();
+        var pa = new double[frames];
+        for (int f = 0; f < frames; f++)
+        {
+            double e = 0;
+            for (int c = 0; c < ch; c++) { double y = aw[c].Step(Sample(f, c)); e += y * y; }
+            pa[f] = e / ch;
+        }
+        double alpha = 1 - Math.Exp(-1.0 / (0.125 * rate)), env = 0;
+        var fast = new double[frames];
+        for (int f = 0; f < frames; f++) { env += alpha * (pa[f] - env); fast[f] = env; }
+        double Db(double p) => 10 * Math.Log10(p + 1e-30);
+        Console.WriteLine($"\nSPL report: playback full scale {fullScaleDb:F2} dB SPL (mean-square: a buffer at 0 dBFS RMS is that level); mean power of the two ears");
+        Console.WriteLine($"{"segment",-42} {"LAFmax",7} {"LAeq",6} {"active",7}   dB SPL: {"LAFmax",7} {"LAeq",6} {"active",7}");
+        foreach (var (name, start, seconds) in segs)
+        {
+            int a = (int)(start * rate), b = Math.Min(frames, (int)((start + seconds) * rate));
+            if (b - a < rate / 2) continue;
+            double max = 0, sum = 0;
+            for (int f = a + rate / 8; f < b; f++) max = Math.Max(max, fast[f]);
+            for (int f = a; f < b; f++) sum += pa[f];
+            double eq = sum / (b - a), actSum = 0; int actN = 0;
+            for (int f = a + rate / 8; f < b; f++) if (fast[f] > max * 0.00316) { actSum += pa[f]; actN++; }
+            double act = actN > 0 ? actSum / actN : 0;
+            Console.WriteLine($"{name,-42} {Db(max),7:F1} {Db(eq),6:F1} {Db(act),7:F1}   {"",8}{Db(max) + fullScaleDb,7:F1} {Db(eq) + fullScaleDb,6:F1} {Db(act) + fullScaleDb,7:F1}");
+        }
     }
 
     /// <summary>

@@ -542,6 +542,52 @@ his shop speakers and his vehicles' doors are silent.
   busy street or a siren is 10 to 15 dB above it, so the game's level is not out of his range. The difference is
   in how loud each person sets the computer and the speech, which is the listening calibration's question, for
   Cody. Not built.
+  Measured 2026-11-20, a car against the reference talker (AudioLab `--game-levels set=carvoice`, changes.md): the
+  same capture for both, the real mixer, default hearing (compression 0.45, ear model on), nothing else playing, "0
+  direct voice(s) without HRTF" in every census, load average 1.2 to 7 (no dropout). The talker is one metre off,
+  normal effort, the city's `greet` lines (four, 8 s with their pauses); the car is `i4_economy` and `i4_midsize` on
+  the flat asphalt, cruising, passing 7.5 and 10 m off. Levels are the mean power of the two ears, in dB SPL through
+  the playback full scale, 100.81 dB (`Loudness.DesignFullScaleDb`; 0 dBFS RMS at the master is that level; Sean's
+  100.8 is right). LAFmax is A-weighted, fast (125 ms), what a pass-by figure is; LUFS by ffmpeg `ebur128`.
+  | | dB(A) SPL | LUFS short-term max | LUFS integrated |
+  | talker at 1 m (active level / Leq with pauses 62.5 / 61.8; LAFmax 68.6) | 62.5 | -30.9 | -30.6 |
+  | economy 40 km/h, 7.5 m / 10 m, LAFmax | 62.5 / 60.3 | -34.5 / -36.1 | -38.2 / -39.3 |
+  | economy 50 km/h, 7.5 m / 10 m, LAFmax | 64.6 / 62.4 | -33.4 / -34.9 | -37.9 / -39.0 |
+  | midsize 40 km/h, 7.5 m / 10 m, LAFmax | 62.6 / 60.0 | -34.5 / -36.1 | -37.9 / -38.9 |
+  | midsize 50 km/h, 7.5 m / 10 m, LAFmax | 65.1 / 62.1 | -33.2 / -34.9 | -37.8 / -39.0 |
+  - Two measures made the gap look like 8 dB. By LUFS the car's short-term peak at 10 m is 4 to 5 dB under a
+    line (-36 against -31 here; Sean's -27.2 was a loaded line, not the same measure). By A-weighted level the
+    car at 7.5 m and 40 km/h equals the talker (62.5 and 62.5) and is 2.6 dB over at 50 km/h. K-weighting favours
+    the talker's 1 to 4 kHz and is blind to a car's low band; A-weighting is the one the published figures use.
+  - Published figures. Talker: ANSI S3.5 normal effort 62.35 dB SPL at 1 m (the anchor, read in the code), about
+    60 dB(A); the game's 62.5 dB(A) is 2.5 over, within the 3 dB tolerance (the line's own spectrum and the two
+    ears' mean). Car: the tyre's declared level (`TyreProfile.ReferenceDb`, Vehicles.cs:176) is anchored to
+    73 dB(A) at 7.5 m at 70 km/h "nearly all tyres", and CNOSSOS-EU's category 1 rolling sound power. The
+    coefficients could not be read here (the web pages returned images, not tables); from memory of Directive
+    2015/996 (not verified), rolling plus propulsion at 7.5 m, ear 1.2 m, hemispherical, no ground effect or
+    surface correction, comes to about 68 dB(A) at 40 km/h and 70.6 at 50 (rolling 66.0 and 69.2, propulsion
+    64.3 and 65.0). The Statistical Pass-By figures (ISO 11819-1) could not be sourced at all. In life the car
+    is therefore about 8 dB over the talker at 40 km/h and 10 at 50.
+  - The game's car is 5.5 to 6 dB under that (62.5 against 68 at 40 km/h, 64.6 to 65.1 against 70.6 at 50), and
+    the car-to-talker gap is 0 to 2.6 dB in the game against 8 to 10 in life. It is the loudness law, not the
+    voices: at `OPENFPS_LEVEL_COMPRESSION=1.0` (literal decibels) the same pass is 10.4 dB over the talker at 40
+    km/h and 14.1 at 50, which is the physics (and 2 to 4 dB more than the CNOSSOS gap, so the tyre voice is
+    near its declared level). Compression 0.45 plays a source above the speech pivot at 0.45 of its excess
+    (`Loudness.PlaceAt`, Loudness.cs:100-114), and the car is such a source: its 10 dB over the talker becomes
+    about 0 to 2. The ear model is a small part: with it off (`ear=off`) the car is 1.2 to 1.4 dB lower and the
+    talker 0.9 higher. The anchor is right (the talker at its S3.5 level); the car's level is the law's
+    decision (compression 0.45, `Loudness.DefaultCompression`), the same one that places a rifle and a footstep.
+    Not changed: Cody decides whether a car should keep its physical excess over a voice.
+  - The car's parts at cruise (`--car-fronts cruise`, 50 km/h, 7.5 m, i4_economy and i4_midsize): muting the
+    exhaust, intake, block, body, bay or fan changes the total by under 0.2 dB at 5, 10 and 20 m, coming and
+    going; muting the tyres takes off 14 to 27 dB. At this speed the pass is all tyre, the engine, pipe and
+    intake 15 dB or more under it (their propulsion sits near 5 dB under the rolling in CNOSSOS at 50 km/h, from
+    memory). The engine at light load is too far down against the tyres, though the total is what the law sets.
+  - Instrument cautions. The `--car-fronts` level labelled dB SPL is the dBFS plus 94, not plus 100.8, and has no
+    ground, ears or ear-model shelves: its 46 to 53 dB(A) read 12 to 13 dB under the mixer's capture of the same
+    car (6.8 dB of it the label; the rest I did not trace). Use `--game-levels set=carvoice` for levels.
+    `--game-levels spectra`'s "load" line (a pull from rest, 100 dB(A) at 7.5 m) is not a cruising figure and
+    reads high; not investigated.
 - B1. Changing between one voice and several keeps the level. Within `Localisation.Resolvable` a car is two voices
   (the exhaust at the tailpipe, the intake at its front), further off one. Sean measured the car 5 to 7 dB louder
   the moment the second voice comes and as much quieter when it goes: heard as a cut-off a few seconds after a

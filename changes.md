@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-11-20
+
+- A car against a person talking, measured (todo.md, "A. The world heard quiet", 2026-11-20). New instrument
+  option: `OpenFPS.AudioLab --game-levels set=carvoice` plays the reference talker at 1 m and a car passing at 7.5
+  and 10 m at 40 and 50 km/h, and ends with an SPL report (`spl=1` asks for it after any set): each segment's
+  A-weighted fast maximum (LAFmax), Leq and active level in dBFS and in dB SPL through the playback full scale
+  (100.81 dB). Result: in dB(A) the game's car at 40 km/h equals the talker and is 2.6 dB over at 50, where
+  life has it 8 to 10 dB over; the 8 dB Sean saw was LUFS against a loaded line. No sound, render or stream
+  changes; the wire hash and the door fingerprint do not move.
+
 ## 2026-11-19
 
 - Resonance's item A, the second measurement (todo.md, "A. The world heard quiet"): a quiet road in the city,
