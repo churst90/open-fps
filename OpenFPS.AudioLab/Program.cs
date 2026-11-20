@@ -63,6 +63,7 @@ string[] usage =
     "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav]",
     "                                                the whole voice from in front, behind, and passing at 10 km/h",
     "  --binaural-input                              a mono voice through the binaural stage in FMOD against the HRTF alone",
+    "  --loudness-law   the candidate laws of docs/LOUDNESS_AT_THE_EAR.md as a table (--game-levels set=law renders them)",
     "  --game-levels [out=DIR] [set=measure|road|render|compare|all|ear|wind|faults|faults-ac|faults-squeal|faults-landing|source-faults|parked-off] [cars=a,b] [bad=cone|model] [ear=on|off] [listening=] [calm=]",
     "                                                one thing at a time through the real mixer, captured; spectra [preset ...] for an engine's bass;",
     "                                                source-faults: a cone 0,0,0 or missing model beside a good source; parked-off: a car switched off",
@@ -755,6 +756,10 @@ if (args.Contains("--reload-sounds"))
 if (args.Contains("--binaural-input"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.BinauralInputSpike.Run());
+}
+if (args.Contains("--loudness-law"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.LoudnessLaws.Table());
 }
 if (args.Contains("--game-levels"))
 {

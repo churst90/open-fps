@@ -588,6 +588,13 @@ his shop speakers and his vehicles' doors are silent.
     car (6.8 dB of it the label; the rest I did not trace). Use `--game-levels set=carvoice` for levels.
     `--game-levels spectra`'s "load" line (a pull from rest, 100 dB(A) at 7.5 m) is not a cruising figure and
     reads high; not investigated.
+  - Plan, 2026-11-20 (revised the same day): docs/LOUDNESS_AT_THE_EAR.md. The law compresses at the source's
+    reference distance, so the car (loud at a metre, ordinary at 7.5 m) plays 5.3 dB under life and a far siren 21
+    dB. Two rules were measured against life: (c), a knee at the ear, breaks the real falloff (talker at 5 m 8.4
+    over, car at 30 m 10 over); (e), a working distance per kind of source (person 1.2 m, vehicle 7.5 m, else
+    none and today's law), keeps it and is nearer life. Recommended: (e); six decisions for Cody in its section 8,
+    the siren among them. Renders (today, (e), (c)) in inbox/loudness-at-the-ear-2026-11-20. AudioLab
+    `--loudness-law` prints the table with the errors against life.
 - B1. Changing between one voice and several keeps the level. Within `Localisation.Resolvable` a car is two voices
   (the exhaust at the tailpipe, the intake at its front), further off one. Sean measured the car 5 to 7 dB louder
   the moment the second voice comes and as much quieter when it goes: heard as a cut-off a few seconds after a
