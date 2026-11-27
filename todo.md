@@ -23,10 +23,13 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Next, in order
 
-1. A car's engine against its tyres at cruise (the loudness plan's decision 5 and section 5): the engine, pipe and
-   intake are 15 dB or more under the tyres at 50 km/h, where published figures put propulsion about 5 dB under
-   rolling. Find which part's level is off, by the law that sets it, against a sourced figure; approved exhausts
-   unchanged.
+1. A car's engine against its tyres at cruise (docs/LOUDNESS_AT_THE_EAR.md section 5): sourced and measured
+   2026-11-27. CNOSSOS puts propulsion 0.1 to 8 dB under rolling at 30 to 70 km/h; the economy car's engine is 12
+   to 17.5 dB under its tyres, the pickup 2 to 11, the bus plausible. Cause: the exhaust pulse and burn take their
+   load from intake pressure with one 0.3 bar floor for every engine (EngineSynth.cs:666), and a light cruise sits
+   under it, so the engine plays its idle pulse at 50 km/h. Proposed: load from delivered torque over full-load
+   torque, blended in only between idle and full load, so idle and full throttle stay as approved. (Cody) to say
+   whether to build it with renders.
 2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
