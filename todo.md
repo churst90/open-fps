@@ -46,7 +46,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
    dropped thing's, a hollow box of plate walls.
 5. A living world, stage 1 (docs/LIVING_WORLD.md): every traffic driver a person in the controlling seat, the
-   vehicle's voice name retired, nothing heard differently. May run beside item 5. Stage 2's perception query
+   vehicle's voice name retired, nothing heard differently. May run beside item 4. Stage 2's perception query
    ("how loud is this source at that point", server side) is designed into the sound library before its next
    tag. The plan's six decisions are Cody's.
 6. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
