@@ -12,8 +12,8 @@
   (stage 2), the audible range (3), the engine placements, the ear level of a voice and the engine lift on
   both sides (4), and the default (5). `OPENFPS_WORKING_DISTANCES=0` turns it off. Emitters carry the in-force
   distance in a new field, `WorkingDistance` (0 when off), so with it off the streams are bit for bit what they
-  were. Stored emitter streams were regenerated in their own commit (engine, engine echo, intake and distant
-  engine voices only; talker_and_aids and train_behind_wall are unchanged). Wire hash and door fingerprint do
+  were. Stored emitter streams were regenerated in their own commits (engine, engine echo, intake and distant
+  engine voices, then the horn and the light_rail voice; talker_and_aids is unchanged). Wire hash and door fingerprint do
   not move.
 
 ## 2026-11-20
