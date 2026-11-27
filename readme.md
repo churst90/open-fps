@@ -194,8 +194,10 @@ The server never references Native or Audio, so it never loads FMOD or Steam Aud
   OpenStreetMap and buildings from Overture Maps.
 - `city.json` and the real places' maps come from their generators (`tools/gen_city.py`, `tools/gen_osm.py`);
   edit the generator and regenerate, never the map.
-- Planned work: [todo.md](todo.md). Recent changes: [changes.md](changes.md). Done items taken out of
-  the todo: [docs/DONE_2026-10.md](docs/DONE_2026-10.md).
+- Planned work: [todo.md](todo.md), the order only; the rest is in [docs/BACKLOG.md](docs/BACKLOG.md), and
+  what waits to be heard in [docs/LISTEN_QUEUE.md](docs/LISTEN_QUEUE.md). Recent changes: [changes.md](changes.md).
+  Done items taken out of the todo: [docs/DONE_2026-10.md](docs/DONE_2026-10.md),
+  [docs/DONE_2026-11.md](docs/DONE_2026-11.md). Where the game is going: [docs/LIVING_WORLD.md](docs/LIVING_WORLD.md).
 - SQLite's native library (under EF Core) is pinned to 3.50.3 for CVE-2025-6965.
 
 ## Documentation
