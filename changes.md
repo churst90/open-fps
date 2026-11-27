@@ -1,5 +1,24 @@
 # Changes
 
+## 2026-11-27
+
+- Loudness rule (e), the working distance, is on (docs/LOUDNESS_AT_THE_EAR.md, section 8, "Decided"). A person
+  is placed from 1.2 m, a road vehicle and a train from 7.5 m (ISO 362-1, ISO 3095), nothing else: the law takes
+  the compression at that distance, so a car beyond 7.5 m is 8.8 dB louder wherever its level is under the cap
+  (the law table, 99.5 dB car at 7.5, 10 and 30 m: 62.5, 60.1, 50.5 dB SPL before, 71.3, 68.8, 59.3 after; in
+  the game's mixer the engine voices of cars, pickups, a bus and a police car at 7.5 and 10 m measure 5 to 9 dB
+  louder). Measured in the mixer, the law in loudness units (the ear model) does not do the same for a loud,
+  ear-sensitive source: the siren came out 8 dB lower and a train 5.6 dB lower, so horn, held horn, siren and
+  trains take no working distance for now, and play as approved; the plan's table (no ear model) had shown the
+  siren unchanged. The talker at 1.2 and 5 m, the footsteps, gunfire (rifle at 100 m 92.8 dB), the machines, a
+  vehicle's door and crash one-offs and the cab you sit in are as they were. Places: the kind's `WorkingDistance`
+  (stage 2), the audible range (3), the engine placements, the ear level of a voice and the engine lift on
+  both sides (4), and the default (5). `OPENFPS_WORKING_DISTANCES=0` turns it off. Emitters carry the in-force
+  distance in a new field, `WorkingDistance` (0 when off), so with it off the streams are bit for bit what they
+  were. Stored emitter streams were regenerated in their own commit (engine, engine echo, intake and distant
+  engine voices only; talker_and_aids and train_behind_wall are unchanged). Wire hash and door fingerprint do
+  not move.
+
 ## 2026-11-20
 
 - The loudness law at the ear, planned (docs/LOUDNESS_AT_THE_EAR.md). Two instrument options, no game change:
