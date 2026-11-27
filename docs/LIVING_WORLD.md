@@ -1,0 +1,237 @@
+# A living world
+
+People, vehicles and places that answer what a player does: a fight picked with a stranger, a car taken from
+its driver, a shop robbed, the police called by whoever heard it. Then missions and scenes staged on the real
+maps. Design only, filed 2026-11-27 from Cody's direction; nothing is built from it yet, and its stages wait for
+their place in todo.md.
+
+## Contents
+
+1. Summary
+2. What Cody asked
+3. What exists
+4. People: one kind of body, one mind each
+5. Perception through the world's own sound
+6. Speech by intent
+7. Drivers in seats, and vehicles taken
+8. Crime, witnesses and the police
+9. Ownership, money and places of business
+10. Things to do
+11. Missions
+12. Scenes on the map
+13. Many players in one world
+14. Stages
+15. Decisions for Cody
+
+## 1. Summary
+
+- Nothing is scripted per situation. A clerk who opens a safe at gunpoint is a frightened person with a job, a
+  safe is a mechanism with a lock, and the robbery falls out of the two. This is the rule the sound already
+  keeps ("no special cases"), applied to behaviour.
+- Three seams have to change before more is built on them: a traffic driver is a voice name on the vehicle and
+  must become a person in the driving seat (section 7); people follow shared rules with no state of their own
+  and need a mind each (section 4); people hear by distance cut-offs and need to hear by the same propagation
+  the player's ears use (section 5). The third needs a query in the sound library, so it bears on the library
+  work now.
+- Speech is recorded by intent (pleading, threatening, calling for help, describing someone), not by scenario,
+  so a few hundred lines a voice covers every situation the minds can reach.
+- The police are a consequence, not a meter: a crime exists for the world only once somebody heard or saw it
+  and told someone. Units come by road from where they are, with the siren the game already has.
+- Missions give people roles and goals and watch for outcomes; they do not move people by hand. Scenes are
+  performances on the live map, recorded with the replay streams the server already writes and played back
+  through the real acoustics, with optional spoken description of what cannot be heard.
+- Players play themselves. Their voice is their voice chat; a story's main character says little, and others
+  speak to them.
+
+## 2. What Cody asked
+
+Cody, 2026-11-27, after GTA 6's release: everything interactable, people included. Picking a fight with a
+stranger; a crime bringing the police, their cars and officers who shoot; forcing people out of vehicles and
+taking them; shop owners and clerks with safes to rob. "Not trying to copy GTA", but those kinds of play: "a
+good solid audio fps open world type fun experience". A story mode with missions, and cutscenes made "on the
+actual game map as if they were recorded segments of the character in the game". On playing a chosen NPC
+personality: "be their own since they have voice chat and having 2 voices play at the same time would ruin the
+experience". Filed for now; NPC design changes to be settled before the library work goes further.
+
+## 3. What exists
+
+Read 2026-11-27 on main 9b2f82d5.
+- Walkers (`PedestrianSpeech`, the city's walks) greet, apologise, phone, mutter, react to horns and shots, and
+  can be shot dead (`VehicleSystem.Casualties`: the body stays as an item, a replacement walks in a minute
+  later from far round the walk). Their speech categories include `react_gunshot_near`, `react_gunshot_far`,
+  `react_horn`, `yell`, `annoyed`, `polite_watch_it` and the phone lines.
+- How they hear: `PedestrianSpeech.Heard` keeps any server sound whose synth key starts with `weapon:` or whose
+  label is `horn`, and `React` lets the nearest three within 400 m of a shot speak, "near" under 40 m. A wall,
+  a closed door or a building between makes no difference, and a sound not named a weapon is never heard. This
+  is the clearest example of what section 5 replaces.
+- Alex (`CharacterSystem`, `AlexDay`, `Haunts`): one named character with a day of places chosen by hour and
+  weather, reached on foot or by bus, his own voice and thirteen categories of lines. The only person with a
+  schedule of his own.
+- People's laws are in `OpenFPS.Agents` (crossing, doors, junctions, routes, haunts, street events), reading the
+  world through `IPeopleWorld`. A `PersonBody` already carries `RootId` and `SeatIndex`: a person can ride in a
+  vehicle's seat (bus riders do).
+- Drivers (`VehicleSystem.Drivers`): "every car on the street has a driver with a voice", but the driver is the
+  vehicle's `DriverVoice`, heard from the left window. There is no body in the seat; `VirtualDriver` drives.
+- Players have `HealthComponent` and so do Alex and prefabs that declare it. Players can drive parked cars and
+  board buses (`DrivingSystem`, `OccupancySystem`).
+- Sirens, horns, car doors, locks, glass, footsteps on every material, the police car's model, fire and the
+  aircraft exist as sounds. Route stops exist (buses stop and kneel).
+
+## 4. People: one kind of body, one mind each
+
+Every person, walker, driver, clerk, officer or named character, is the same kind of body as a player's: health,
+a place, seats it can take, hands that can hold things, and the same ears. What differs is what decides their
+next move.
+
+A mind holds:
+- traits, fixed for the person: courage, temper, honesty, sociability, attachment to their work or property;
+- states that rise and fall: fear, anger, pain, fatigue, with real decay times;
+- memory: who did what, where and when, with how sure they are (heard it, saw it, were told it), forgotten over
+  time unless it was serious;
+- what they are doing: their day (Alex's haunts are the first), a job's place and hours, a vehicle they own.
+
+Each tick a person scores a handful of drives against their state and what they perceive: go about the day,
+flee, hide, comply, fight, call for help, follow, talk. The strongest acts, with some hysteresis so nobody
+dithers. The same drives serve a robbery, a fight in a bar and a car taken at a junction; a mission changes a
+person's goals, never their drives. Randomness is seeded per person and per map so the stored replays stay
+machine-independent (PeopleReplay, the streams' guards).
+
+Not every walker needs a full mind at all times. A person far from every player keeps their schedule and
+memory but is not perceiving; the mind wakes when a player is within hearing. This is the cost rule the
+engines already follow (far voices at a lower rate).
+
+## 5. Perception through the world's own sound
+
+A person hears what reaches them, by the same paths, walls, doors and air the player's ears use. A shot inside a
+shop is heard by the street only as loud as the shop's door and glass let it be; a whisper in an alley is not
+heard across a road; footsteps on gravel give a sneaking player away where carpet would not. Sight is a line of
+sight with light and distance (night, fog). Nothing is heard by its name: a smashed window, a car alarm, a
+scream and a shot are all heard because they are loud, sudden and of a kind a person knows.
+
+What the library must offer for this: a server-side query, "how loud, in dB at this point, is this source", from
+the same propagation that places voices on the client (paths through openings, the panel transmission, distance
+and air), cheap enough to ask for a few dozen listeners per sudden sound, and never on the client's placement
+thread. The sound library boundary (docs/SOUND_LIBRARY_BOUNDARY.md) is where it is shaped, so it is noted here
+before the library's next tag. A person's own hearing threshold and attention (busy on the phone, asleep) then
+decide whether a level is noticed.
+
+## 6. Speech by intent
+
+Lines are recorded per voice by intent, not by scenario, from the same TTS pipeline as the walkers and Alex:
+greeting, refusing, pleading, threatening, panicking, calling for help, reporting to the police by phone or face
+to face, describing a person, giving directions, surrendering, taunting, pain, and the existing categories.
+Effort (normal, raised, shouting) is already in the speech placement. Facts that vary, a street name, a car's
+colour, which way someone ran, are the hard part: recorded pieces joined (a short closed list of streets per
+map, colours, directions), or spoken live by a local TTS voice of the same person later. Recommended: joined
+pieces first, since they keep the voice; decision 3.
+
+## 7. Drivers in seats, and vehicles taken
+
+Every driver becomes a person sitting in the vehicle's controlling seat, with a mind. `VirtualDriver` keeps
+driving, now as that person's hands. Then, with nothing specific to theft:
+- a door is a door: locked or not, opened from outside by whoever reaches it;
+- a person in a seat can be pulled out (strength against their grip and fear), or step out when threatened,
+  stopped by a crash, or to argue; once out they are a walker with a mind and a memory of who did it;
+- the controls go to whoever takes the seat; a car with the key in drives, one without needs one or a hot-wire,
+  each a mechanism with its own sounds;
+- an alarm is a fitted part that sounds when a door or glass is forced, heard by perception like anything else.
+
+This is the change to make before more traffic work, since drivers, parking and street life would otherwise
+keep growing around the voice name.
+
+## 8. Crime, witnesses and the police
+
+A crime is an act some person perceived and judged wrong: a shot, a blow, a theft, a smashed window, a car
+taken. What they do is their drives': flee, hide, intervene, or call. A call is a phone line of the witness's
+own, and what it reports is only what they perceived, so a shot heard through a wall gives a block, not a
+face.
+
+Dispatch is a small server system: calls come in, units are sent from where they are (patrol cars on the roads,
+officers on foot) along the real routes, with the siren on when the call is urgent. An officer is a person with
+a mind and a job: approaches, orders, chases on foot or by car, arrests a player who surrenders and shoots one
+who shoots. Units search from the last report and from what they themselves perceive; a player out of sight and
+quiet is lost. Interest fades when nothing new is reported. A police scanner, an item a player can carry, plays
+the dispatch traffic: tension, and a way to know where the police are without seeing them. A helicopter (the
+aircraft model) and fire and ambulance crews answering fires and casualties are the same system with other jobs.
+
+## 9. Ownership, money and places of business
+
+People and players own things: money, vehicles, a shop's till, a safe, a house. Ownership is data on the thing,
+saved with the world. A shop is a place with a keeper whose job is the shop: a till that opens with a sale, a
+safe in the back room with a lock, stock on shelves, opening hours, a door that is locked after them. A safe is
+a mechanism like the doors: a dial with detents, a bolt, a handle, a door of steel on hinges, heard by its parts
+so it can be opened by ear. Players earn by jobs and lose by being robbed, fined or killed.
+
+## 10. Things to do
+
+Each listed by what it already has in the engine; none is a special case.
+- Pick a fight: a shove or a word raises a stranger's anger by their temper; a crowd watches or joins by theirs.
+- Rob a shop, a till, a safe, a walker; pickpocket in a crowd by sound and timing.
+- Take a car, a bus or a train cab; drive away from the police; lose them by being unheard.
+- Crack safes and pick locks by ear (detents, tumblers, the bolt's give).
+- Jobs: taxi or bus driver on the route stops; deliveries; a tow truck; a security guard; races at the speedway
+  and on the city's roads; a heist on the freight train.
+- Services that answer: fire crews to fires, ambulances to the hurt, the police to calls.
+- Places with life: a bar, a diner, a market square, a shop with music on its ceiling speakers (the sound sources
+  plan), a pawn shop, an ATM, vending machines.
+- Animals: dogs that bark at strangers and give a sneaking player away; the birds already startle.
+- Reputation: a shopkeeper remembers being robbed; Alex remembers who gave him money.
+
+## 11. Missions
+
+A mission is data: the people it casts (an existing person or one made for it), the goals it gives them, the
+places and things it marks, and the outcomes it watches for (a person dead or alive, a thing held, a place
+reached, a time passed). It never moves a person by hand; it changes what they want. Missions can be for one
+player or a party, and a story is an order of missions with what each leaves behind in the world. A player's
+choices in it are their acts, and where the story asks something of them, a short spoken menu read by the screen
+reader.
+
+## 12. Scenes on the map
+
+A scene is a performance on the real map, heard through the real acoustics: actors are bodies in real rooms,
+speaking, moving, driving; the "camera" is a pair of ears placed or moved along a path. Two ways to make one:
+- recorded: the server already records exact streams of what happened (the traffic, rail and people streams and
+  the replays' guards). A scene is acted by puppeteering bodies and vehicles in the world, recorded as such a
+  stream, and played back on the client from the stream, the map's geometry giving every echo;
+- authored: a timeline of actors' marks, lines and sounds, written as data, for what cannot be acted.
+
+Playback is on the client, with the player's body held still and safe, or in a private copy of the place for a
+story played alone. Description: an optional spoken line for what cannot be heard ("she slides an envelope
+across the table"), by the screen reader or a narrator voice, a setting on by default.
+
+## 13. Many players in one world
+
+A crime by one player has consequences for that player, and witnesses describe whoever they perceived. Open
+questions for Cody (decision 5): whether other players can join a chase on either side; whether some zones
+forbid crime (the Zones item in the backlog); whether a story mission runs in the shared world or a private copy;
+how a player killed by the police comes back (a hospital, a cost).
+
+## 14. Stages
+
+Each its own branch and plan section when its turn comes; guards as in CLAUDE.md, PeopleReplay and the traffic
+streams on every stage that touches people or vehicles.
+1. Drivers as people in the controlling seat (section 7), the voice name retired; nothing heard differently.
+   Traffic and people streams regenerate, explained.
+2. The perception query in the sound library (section 5) and the walkers' reactions moved onto it from the
+   distance cut-offs and the `weapon:` prefix. Changes who reacts to what; renders of reactions behind walls.
+3. Minds: traits, states, memory and drives for walkers, drivers and Alex (section 4), with flee, comply, call
+   and fight. Getting a driver out of a car (section 7).
+4. Speech by intent: the line list per voice, recorded with Cody's TTS, and joined pieces for streets and
+   colours (section 6).
+5. Ownership and money; one shop with a keeper, a till and a safe with its mechanism (section 9).
+6. Dispatch and officers (section 8), then the scanner.
+7. Missions as data (section 11), then scenes (section 12).
+Stages 1 and 2 touch different files (VehicleSystem and Agents; the library's acoustics) and may run beside
+each other. Physics stage 4 (bodies) helps pulling a person from a seat and fights; it is not required first.
+
+## 15. Decisions for Cody
+
+1. The order: drivers as people (stage 1) and the perception query (stage 2) before the remaining library and
+   physics stages, or after? Recommended: stage 2's query is designed into the library now (it shapes its API),
+   built when stage 2 comes; stage 1 after the loudness work.
+2. How far the police go: arrest and shoot as in life, or lighter? And whether a player can be a police officer.
+3. Facts in speech: joined recorded pieces (recommended) or live TTS of the person's voice.
+4. Scenes: recorded by acting them in the world (recommended first), authored timelines, or both.
+5. Many players: joining chases, crime-free zones, shared or private story missions, coming back after death.
+6. Story mode: one written story with Cody's characters, or missions any map's owner can write in the editor, or
+   both.
