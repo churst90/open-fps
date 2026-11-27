@@ -317,6 +317,13 @@ km/h, with tyres louder above; later papers (Chalmers, Polimi) say tyres lead ab
 a 2025 Euro-Acoustics paper 40 km/h for combustion cars. These come from search results and the papers'
 abstracts, not read in full. All agree that at 50 km/h propulsion is within a few decibels of rolling, not 17.
 
+Correction (2026-11-27): the 2015 table is superseded. Directive (EU) 2021/1226, point 19(a), amends Table F-1
+(read in the Polish Official Journal text, checked against RIVM report 2019-0023 section 16.29). Summed A-weighted,
+category 1 propulsion sits under rolling by 1.7, 4.8, 6.9 and 9.6 dB at 30, 40, 50 and 70 km/h, crossing near
+26 km/h. The gaps below use the old 5.3 at 50 and 8.0 at 70; against the amended table the economy car is 10.6 dB
+past at 50 km/h, not 12.2, and the pickup 1.9 dB under. The conclusion stands. The plan that follows on from this
+section is [SOUND_FROM_PHYSICS.md](SOUND_FROM_PHYSICS.md).
+
 ### CNOSSOS, A-weighted, hemisphere (Lp = LW - 8 - 20 lg r)
 
 | speed | rolling at 1 m | propulsion at 1 m | propulsion under rolling | total at 7.5 m |
