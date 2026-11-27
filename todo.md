@@ -19,17 +19,16 @@ Keep this file short: an item that is done leaves it, with its record in changes
   (docs/GEOMETRY.md) stages 1 to 4 and the first half of 6, stage 5 held; a source heard from the whole of
   itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound sources (docs/SOUND_SOURCES.md) designed, decisions
   answered 2026-11-19, nothing built; the player's units (docs/REAL_WEATHER.md) stages 1 to 3; loudness at the
-  ear (docs/LOUDNESS_AT_THE_EAR.md) rule (e) built and on, 2026-11-27; a living world (docs/LIVING_WORLD.md) designed 2026-11-27.
+  ear (docs/LOUDNESS_AT_THE_EAR.md) rule (e) built and on, 2026-11-27; sound from physics
+  (docs/SOUND_FROM_PHYSICS.md) planned 2026-11-27; a living world (docs/LIVING_WORLD.md) designed 2026-11-27.
 
 ## Next, in order
 
-1. A car's engine against its tyres at cruise (docs/LOUDNESS_AT_THE_EAR.md section 5): CNOSSOS puts propulsion
-   0.1 to 8 dB under rolling at 30 to 70 km/h. The quiet petrol presets are 10 to 18 dB under their tyres at 50
-   km/h (economy 17.5); the compound diesels, v8_mild, the flowmaster pickup, the single and the slip-on vtwin are
-   over them. The fix Cody approved on 2026-11-27 (load from torque) was not built: the load floor at
-   EngineSynth.cs:666 reaches only spark, burn and idle roughness, and forcing it moves the cruise exhaust under
-   0.1 dB. The pulse follows the charge, as it should. The economy engine is quiet at cruise rpm at any pedal (75
-   dB at 1 m flat out against CNOSSOS's 81.5 at cruise). (Cody) to choose the next step.
+1. Sound from physics (docs/SOUND_FROM_PHYSICS.md, Cody 2026-11-27): every sound's level from one law per
+   mechanism and what the object is and does, nothing set per object or kind, for everything that makes sound.
+   The survey is docs/HAND_SET_LEVELS.md (100 rows, 24 derived). Stage 1 first: the engine at part load, starting
+   with the economy car at cruise, its engine 17.5 dB under its tyres at 50 km/h where the amended CNOSSOS table
+   puts 6.9. (Cody) to answer the plan's five decisions.
 2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
