@@ -54,6 +54,11 @@ public sealed class ModelKind
     /// <summary>Whether the id names a model that exists, for a kind with no declared level.</summary>
     internal Func<string, bool>? Knows { get; init; }
 
+    /// <summary>The distance, metres, at which this kind's declared level is the one a listener judges it by (rule (e) of
+    /// docs/LOUDNESS_AT_THE_EAR.md): the standard's own measuring distance, ISO 362-1 for a road vehicle and
+    /// ISO 3095 for rolling stock. 0 for a kind with none, which the law places by its reference distance as before.</summary>
+    public float WorkingDistance { get; init; }
+
     /// <summary>The sound id with its prefix taken off.</summary>
     public string Rest(string soundId) => soundId[(Prefix.Length + 1)..];
 }
@@ -70,11 +75,13 @@ public static class ModelKindTable
     private static readonly ModelKind[] Rows =
     {
         new() { Prefix = "engine", Synth = ModelSynth.Engine, Body = ModelBody.Rolls, LibraryKind = ModelLibrary.Kinds.Vehicle,
+                WorkingDistance = Loudness.RoadVehicleWorkingMetres,
                 Knows = id => MachineRegistry.Knows(id[7..]) },
         new() { Prefix = "machine", Synth = ModelSynth.Machine, LibraryKind = ModelLibrary.Kinds.SmallMachine,
                 Level = id => { var s = ModelLibrary.Presets.SmallMachine(id[8..]); return (s.SourceLevelDb, s.ExtentMetres); } },
         new() { Prefix = "aircraft", Synth = ModelSynth.Aircraft, Body = ModelBody.Flies, Level = AircraftLevel },
-        new() { Prefix = "rail", Synth = ModelSynth.Rail, Body = ModelBody.Rails, Level = RailLevel, Headroom = RailHeadroom },
+        new() { Prefix = "rail", Synth = ModelSynth.Rail, Body = ModelBody.Rails, Level = RailLevel, Headroom = RailHeadroom,
+                WorkingDistance = Loudness.RailWorkingMetres },
         new() { Prefix = "siren", Synth = ModelSynth.Siren, Knows = id => SirenSpec.ByName(id[6..]) != null },
         new() { Prefix = "bell", Synth = ModelSynth.Bell, LibraryKind = ModelLibrary.Kinds.Bell,
                 // A level crossing's gong: its size is the bell.
@@ -195,6 +202,10 @@ public static class ModelKindTable
         if (kind.Synth != ModelSynth.Machine) return kind.Body;
         return Catalogue.Shared.MachineBody(soundId!);
     }
+
+    /// <summary>The working distance of the kind a sound id names, metres, as declared (<see cref="ModelKind.WorkingDistance"/>);
+    /// 0 for a recording or a kind with none. Whether the law uses it is <see cref="Loudness.WorkingDistanceInForce"/>.</summary>
+    public static float WorkingDistanceOf(string? soundId) => KindOf(soundId)?.WorkingDistance ?? 0f;
 
     /// <summary>Whether a sound id names a road vehicle, known or not.</summary>
     public static bool IsVehicle(string? soundId) => KindOf(soundId)?.Body == ModelBody.Rolls;

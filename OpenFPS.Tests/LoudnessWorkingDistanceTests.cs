@@ -154,6 +154,22 @@ public class LoudnessWorkingDistanceTests
         }
     }
 
+    /// <summary>Only road vehicles and rolling stock declare one (Cody, 2026-11-27); a person's is the 1.2 m floor, so it
+    /// needs no row, and nothing else has any.</summary>
+    [Fact]
+    public void OnlyVehiclesAndTrainsDeclareAWorkingDistance()
+    {
+        foreach (var kind in OpenFPS.Models.ModelKindTable.All)
+        {
+            float expected = kind.Prefix switch { "engine" => 7.5f, "rail" => 7.5f, _ => 0f };
+            Assert.True(expected == kind.WorkingDistance, $"{kind.Prefix}: {kind.WorkingDistance} m, expected {expected}");
+        }
+        Assert.Equal(7.5f, OpenFPS.Models.ModelKindTable.WorkingDistanceOf("engine:school_bus"));
+        Assert.Equal(0f, OpenFPS.Models.ModelKindTable.WorkingDistanceOf("siren:police"));
+        Assert.Equal(0f, OpenFPS.Models.ModelKindTable.WorkingDistanceOf("footstep.wav"));
+        Assert.Equal(0f, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(null));
+    }
+
     private static Timbre Bass()
     {
         var l = new float[28];
