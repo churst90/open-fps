@@ -421,6 +421,74 @@ the economy car at 30 to 70 km/h by 9 to 12 dB and the pickup by 0 to 3. It need
 renders at 10 m and 50 km/h, before and after, and the replays and the sweep by subject. Nothing here
 changes a stream, the wire hash (76462a50fa10) or the door fingerprint (d163818bf3ff).
 
+### Decided (Cody, 2026-11-27)
+
+After reading the findings above Cody said "yes build the cruise fix". Building it began with a check of the
+claim it rests on, and the claim did not hold; see the next subsection. Nothing was built.
+
+### The load clamp is inert at cruise (measured 2026-11-27, after the decision)
+
+Before writing the torque-based load, `load` and `open` were forced in a scratch build (not kept) to the values
+a torque rule would give, at the economy car's cruise held on the bench (`--engine-trace i4_economy rpm=1920
+thr=0.06`, MAP 0.26 bar, 11 Nm, exhaust dB SPL at the tailpipe):
+
+| forced value | exhaust dB with `load` forced (`EngineSynth.cs:666`) | exhaust dB with `open` forced (line 1362) |
+|---|---|---|
+| 0 (today) | 65.8 | 65.7 |
+| 0.07 (the torque fraction) | 65.9 | 66.2 |
+| 0.3 | 65.8 | 67.8 |
+| 1 | 65.9 | 72.2 |
+
+So section 5's cause is wrong. `load` (line 666) reaches only the spark advance (6 degrees over its range), the
+burn's length (10 degrees), the idle roughness and the blower whine; it does not touch the pulse's amplitude.
+That comes from the charge the cylinder takes, that is from the manifold pressure itself, and the 19 dB swing
+from cruise to full load is that physics. The pedal sweep at 1900 rpm, economy: throttle 0.06, 0.10, 0.15, 0.20,
+0.30 and 1.0 give MAP 0.26, 0.43, 0.73, 0.86, 0.96 and 1.00 bar, 11, 54, 116, 139, 166 and 169 Nm, exhaust 65.9,
+74.3, 81.1, 83.8, 85.6 and 86.2 dB; the pickup's exhaust is 80.6, 88.5, 94.7, 93.8, 95.5 and 95.6. The class
+summary's "load sets the pulse's amplitude (ten times idle at full throttle)" is old. The pedal 0.3 giving
+the same exhaust as 1.0, which looked like the clamp's foot, is the manifold already full (MAP 0.96 against
+1.00). `open` (line 1362) only sets the exhaust gas temperature (`work`, so the speed of sound in the pipe); at
+the economy car's 7 per cent torque a torque rule moves it by 0.4 dB. A torque-based load with idle and full
+load bit for bit would move the economy car's cruise by under 1 dB, not the 9 to 12 dB section 5 asked of it, and
+would put a rule in the engine for nothing, so it was not built.
+
+What the bench says instead. At the cruise rpm the economy engine is quiet at every load: with the pedal at 1.0
+and 1900 rpm its engine is 75.1 dB at 1 m against CNOSSOS propulsion's 81.5, 6.4 under before any part load is
+involved, and its exhaust, intake and block are each low (51.8, 43.7 and 62.9 dB at 1 m at cruise). The gap is
+the level of the whole engine at 1900 to 2200 rpm, which the declared 100 dB at the full-load rpm (5200) does
+not set; and it is not the same across the road presets. Tyres over engine at 10 m coming, 50 km/h, from the same
+instrument (`--car-fronts <p> cruise speed=50 bands`), 2026-11-27, CNOSSOS 5.3 for a car:
+
+| preset | engine dBA | tyres dBA | tyres over engine | rpm, gear, throttle |
+|---|---|---|---|---|
+| boxer4_street | 27.9 | 40.5 | 12.6 | 1655 rpm g4 thr 0.06 |
+| cummins_compound | 42.5 | 33.9 | -8.6 | 1951 rpm g3 thr 0.06 |
+| duramax_compound | 43.4 | 33.2 | -10.2 | 1733 rpm g3 thr 0.04 |
+| i4_compact | 22.5 | 40.8 | 18.3 | 1913 rpm g4 thr 0.07 |
+| i4_economy | 23.3 | 40.8 | 17.5 | 1917 rpm g4 thr 0.06 |
+| i4_midsize | 27.3 | 41.8 | 14.5 | 1528 rpm g4 thr 0.07 |
+| i4_sport_street | 29.5 | 39.8 | 10.3 | 2116 rpm g4 thr 0.05 |
+| i4_turbo | 29.4 | 34.7 | 5.3 | 2063 rpm g3 thr 0.05 |
+| i6_street | 23.2 | 40.6 | 17.4 | 1930 rpm g3 thr 0.06 |
+| mail_truck | 28.3 | 43.8 | 15.5 | 1464 rpm g3 thr 0.09 |
+| pickup_v8 | 34.8 | 39.8 | 5.0 | 1776 rpm g3 thr 0.08 |
+| pickup_v8_flowmaster | 41.0 | 35.4 | -5.6 | 1774 rpm g3 thr 0.06 |
+| police_interceptor | 36.9 | 40.3 | 3.4 | 1830 rpm g3 thr 0.07 |
+| single | 47.7 | 29.6 | -18.1 | 4237 rpm g5 thr 0.06 |
+| step_van | 38.3 | 43.4 | 5.1 | 1529 rpm g4 thr 0.25 |
+| transit_bus | 37.4 | 45.4 | 8.0 | 1259 rpm g5 thr 0.46 |
+| v6 | 21.7 | 37.7 | 16.0 | 1918 rpm g4 thr 0.06 |
+| v8_mild | 40.0 | 34.4 | -5.6 | 1466 rpm g4 thr 0.06 |
+| vtwin_slipon | 35.3 | 29.1 | -6.2 | 1968 rpm g3 thr 0.07 |
+| vtwin_stock | 32.1 | 36.1 | 4.0 | 1970 rpm g3 thr 0.07 |
+
+Tyres more than 10 dB over the engine (CNOSSOS 5.3): i4_economy, i4_compact, i6_street, v6, mail_truck,
+i4_midsize, boxer4_street and i4_sport_street, the quiet petrol vehicles with a small exhaust. Over it (engine
+louder than tyres, where CNOSSOS has it 5 dB under): the two compound diesels, the flowmaster pickup, v8_mild, the single and the slip-on vtwin. So a
+propulsion anchor on the level at cruise would have to lower some presets as well as lift others; that is a
+decision about the approved exhausts and not a load rule, and it waits on Cody (todo item 1 stays open, with
+this cause).
+
 ## 6. `/levels`, the listening calibration and Sean's +20 dB
 
 - `/levels` (ClientGameSession.cs:1933, `ClientSettings.LevelCompression`) is the compression c, 0.2 to 1. The

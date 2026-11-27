@@ -2,6 +2,18 @@
 
 ## 2026-11-27
 
+- The cruise fix Cody asked for ("yes build the cruise fix") was not built, because the cause named for it was
+  wrong (docs/LOUDNESS_AT_THE_EAR.md, section 5, "The load clamp is inert at cruise"). With the economy car held
+  at its cruise on the bench, forcing `load` (EngineSynth.cs:666) from 0 to 1 moves the exhaust 0.1 dB: it reaches
+  only the spark advance, the burn's length, the idle roughness and the blower whine, and the pulse's amplitude
+  is the manifold's charge, which is the 19 dB swing to full load. `open` (line 1362) sets the exhaust gas
+  temperature; a torque-based value moves it 0.4 dB. So a torque-based load would move the cruise by under 1 dB.
+  The tyres-over-engine gap at 10 m and 50 km/h is now measured for every road preset: 10 to 18 dB for the quiet
+  petrol vehicles, and the engine louder than its tyres on the compound diesels, flowmaster pickup, v8_mild, the
+  single and the slip-on vtwin. The gap is the level of the whole engine at 1900 to 2200 rpm and differs by
+  preset, so closing it is a decision about approved exhausts, left to Cody. Docs only; no stream, wire hash
+  (76462a50fa10) or door fingerprint (d163818bf3ff) change.
+
 - Engine against tyres at cruise, measured and written up (docs/LOUDNESS_AT_THE_EAR.md, section 5), nothing in the
   game changed. CNOSSOS Table F-1 is now sourced (the directive and the JRC report; the remembered numbers were
   right). The economy car's engine is 12 to 17 dB under its tyres at 10 m at 30 to 70 km/h against CNOSSOS's 0
