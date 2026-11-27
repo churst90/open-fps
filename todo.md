@@ -72,9 +72,6 @@ stage 5, diggable ground (until wanted); physics stages 5 and 6 (after stage 4).
 
 ## Waiting on Cody
 
-- Loudness rule (e), built 2026-11-27: renders in inbox/loudness-rule-e-2026-11-27 (today against rule (e)); in
-  the game `/tp 12 60 0.1` (7.5 m from Main Street's outer lane) and `/tp 19.5 60 0.1` (15 m). Cars 5 to 9 dB
-  louder, light rail about 3 dB, a car horn under 1 dB; sirens, the other trains, talkers and guns unchanged.
 - Listening: docs/LISTEN_QUEUE.md, everything built since 2026-10-14 with its /tp spots. Clear it in each play
   session so heard work does not pile up.
 - Door renders that end while they ring (docs/LISTEN_QUEUE.md, first item): run each door model on until its

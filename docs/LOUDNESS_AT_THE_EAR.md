@@ -455,6 +455,9 @@ the switch off and on; active level, dB SPL):
 - A rule, not a map: the plan's table is unweighted, so a source placed in loudness units can differ from it.
   Any later kind that takes a W is to be measured in the mixer first.
 
+Approved (Cody, 2026-11-27): he heard the built law's renders (`inbox/loudness-rule-e-2026-11-27/`, moved to
+`approved/loudness/` on approval) and said "loudness rule seems to sound fine". Not yet heard in the game.
+
 ## 9. Renders, instrument and sources
 
 Renders are in `inbox/loudness-at-the-ear-2026-11-20/` (README.md there), each in three versions: `_today`,

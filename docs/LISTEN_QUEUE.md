@@ -5,6 +5,10 @@ todo.md on 2026-11-27 word for word. Restart the server and update the client fi
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
 
+- Loudness rule (e) (approved from renders 2026-11-27, docs/LOUDNESS_AT_THE_EAR.md section 8): passing traffic
+  in the game, `/tp 12 60 0.1` (7.5 m from Main Street's outer lane) and `/tp 19.5 60 0.1` (15 m). Cars 5 to 9
+  dB louder than before, light rail about 3 dB, a car horn under 1 dB; sirens, other trains, talkers and guns
+  unchanged.
 - Everything of 2026-10-14 to 17 is unheard. It is listed with its /tp spots at the top of "Listen in the game"
   (Now, below): doorways, the ground, the wind and the air, running water, the binaural pool, stops without a
   click, your own room's reverb, a car's roof.
