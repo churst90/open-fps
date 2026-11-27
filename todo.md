@@ -23,13 +23,13 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Next, in order
 
-1. A car's engine against its tyres at cruise (docs/LOUDNESS_AT_THE_EAR.md section 5): sourced and measured
-   2026-11-27. CNOSSOS puts propulsion 0.1 to 8 dB under rolling at 30 to 70 km/h; the economy car's engine is 12
-   to 17.5 dB under its tyres, the pickup 2 to 11, the bus plausible. Cause: the exhaust pulse and burn take their
-   load from intake pressure with one 0.3 bar floor for every engine (EngineSynth.cs:666), and a light cruise sits
-   under it, so the engine plays its idle pulse at 50 km/h. Proposed: load from delivered torque over full-load
-   torque, blended in only between idle and full load, so idle and full throttle stay as approved. (Cody) to say
-   whether to build it with renders.
+1. A car's engine against its tyres at cruise (docs/LOUDNESS_AT_THE_EAR.md section 5): CNOSSOS puts propulsion
+   0.1 to 8 dB under rolling at 30 to 70 km/h. The quiet petrol presets are 10 to 18 dB under their tyres at 50
+   km/h (economy 17.5); the compound diesels, v8_mild, the flowmaster pickup, the single and the slip-on vtwin are
+   over them. The fix Cody approved on 2026-11-27 (load from torque) was not built: the load floor at
+   EngineSynth.cs:666 reaches only spark, burn and idle roughness, and forcing it moves the cruise exhaust under
+   0.1 dB. The pulse follows the charge, as it should. The economy engine is quiet at cruise rpm at any pedal (75
+   dB at 1 m flat out against CNOSSOS's 81.5 at cruise). (Cody) to choose the next step.
 2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
