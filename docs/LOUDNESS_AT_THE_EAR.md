@@ -297,40 +297,129 @@ Siren, 129.7 dB declared:
 
 ## 5. Engine against tyres at cruise
 
-CNOSSOS-EU (Directive (EU) 2015/996 Annex II, amended 2021/1226; the JRC reference report) gives light vehicles
-(category 1) a rolling and a propulsion sound power per octave band, L = A + B log10(v/70) for rolling and
-A + B (v - 70)/70 for propulsion. The directive's Table F-1 could not be fetched in this session: EUR-Lex
-returned nothing readable, the JRC, HAL and TII PDFs were blocked or unreadable, and CadnaA's page names the
-table without its numbers. The coefficients below are from memory of the 2015/996 table, are not sourced, and
-2021/1226 corrected the A values (the B values are unchanged), so every number in this section carries that
-doubt.
+Why the economy car's engine is 12 to 17 dB under its tyres at 30 to 70 km/h, against CNOSSOS-EU's 0 to 8 dB.
+Measured 2026-11-27 with `--car-fronts <preset> cruise speed=N bands`, `--voice-levels` and `--engine-trace`.
+Nothing in the game was changed; the proposal at the end is for Cody.
 
-From memory (octave bands 63 Hz to 8 kHz): rolling A 79.7, 85.7, 84.5, 90.2, 97.3, 93.9, 84.1, 74.3 and B 30.0,
-41.5, 38.9, 25.7, 32.5, 37.2, 39.0, 40.0; propulsion A 94.5, 89.2, 88.0, 85.9, 84.2, 86.9, 83.3, 76.1 and B -1.3,
-7.2, 7.7, 8.0 (the rest 8.0). A-weighted, a hemisphere at 7.5 m (power less 20 log 7.5 less 8):
+### The source
 
-| speed | rolling | propulsion | total | game total (7.5 m, LAFmax) |
+CNOSSOS-EU road model, category 1 (light vehicles), Directive (EU) 2015/996 Annex II, Table F-1, read from
+EUR-Lex and checked against the JRC reference report (Kephalopoulos, Paviotti, Anfosso-Ledee, EUR 25379 EN, 2012):
+the two agree, and both match the coefficients this section carried from memory, to the digit. The 2021/1226
+amendment act was not read. Rolling is LWR = AR + BR lg(v/70); propulsion is LWP = AP + BP (v - 70)/70 at steady
+speed on a flat road (the acceleration term CP is separate and zero here); octave bands 63 Hz to 8 kHz.
+Rolling A 79.7, 85.7, 84.5, 90.2, 97.3, 93.9, 84.1, 74.3, B 30.0, 41.5, 38.9, 25.7, 32.5, 37.2, 39.0, 40.0.
+Propulsion A 94.5, 89.2, 88.0, 85.9, 84.2, 86.9, 83.3, 76.1, B -1.3, 7.2, 7.7, 8.0 (and 8.0 for the rest).
+
+A second, independent check of the balance: Sandberg ("Tyre/road noise, myths and realities", 2001, and the
+1979 paper) puts the speed where tyre and power-unit noise are equal for cars at constant speed at 40 to 50
+km/h, with tyres louder above; later papers (Chalmers, Polimi) say tyres lead above 25 to 30 km/h and
+a 2025 Euro-Acoustics paper 40 km/h for combustion cars. These come from search results and the papers'
+abstracts, not read in full. All agree that at 50 km/h propulsion is within a few decibels of rolling, not 17.
+
+### CNOSSOS, A-weighted, hemisphere (Lp = LW - 8 - 20 lg r)
+
+| speed | rolling at 1 m | propulsion at 1 m | propulsion under rolling | total at 7.5 m |
 |---|---|---|---|---|
-| 30 km/h | 61.9 | 61.8 | 64.9 | not measured |
-| 40 km/h | 66.1 | 62.9 | 67.8 | 62.5 (economy) |
-| 50 km/h | 69.3 | 64.0 | 70.5 | 64.6 |
-| 70 km/h | 74.3 | 66.3 | 74.9 | the tyre anchor is 73 (Vehicles.cs:176) |
+| 30 km/h | 79.4 | 79.3 | 0.1 | 64.9 |
+| 40 km/h | 83.6 | 80.4 | 3.2 | 67.8 |
+| 50 km/h | 86.8 | 81.5 | 5.3 | 70.5 |
+| 70 km/h | 91.8 | 83.8 | 8.0 | 74.9 |
 
-The 70 km/h total agrees with the game's own tyre anchor, which is some check on the memory.
+By band at 50 km/h (A-weighted, 63 Hz to 8 kHz), propulsion minus rolling: +19.6, +7.5, +7.0, -2.8, -10.6,
+-3.8, +2.6, +5.4. Propulsion carries the low bands and rolling the 500 Hz to 2 kHz bands.
 
-The game's parts (`--car-fronts i4_economy cruise speed=40 parts`, the economy car, parts with the idle lift
-off): tyres are worth 14.9 dB at 10 m coming and 17.7 to 18.6 going, 15.6 at 5 m; the exhaust, intake, block,
-body, bay and fan together are worth under 0.3 dB (0.0 to 0.8 at 20 m). Muting all the engine parts changes the
-total by under 0.2 dB. The instrument's "dB SPL" is dBFS + 94 with no ground and no ears and reads 12 to 13
-dB under the mixer (it gives 46.2 dB(A) at 10 m where the mixer measures 60.3 LAFmax); only differences are used.
+### The game, per part
 
-Which part is off: propulsion. In CNOSSOS the engine's power at 40 km/h is 3.2 dB under the tyres', so it
-should add 1.7 dB to the total; the game's engine adds under 0.2, so it is at least 14 dB under the tyres'
-level against CNOSSOS's 3, about 11 dB or more too quiet in the cruise mix (the amount is a lower bound: the
-parts are too small to measure). The tyres are 3.6 dB low at 40 km/h (62.5 against 66.1) and 4.7 at 50
-(64.6 against 69.3), consistent with the whole car being 5.3 low at 40. This is why the loudness law alone
-cannot make the car right: rules (c) and (e) lift the whole car 8.8 dB, which fixes the total and leaves the balance of
-parts as it is. Not changed here; propulsion is its own task (todo item A, and the engine tasks).
+Cruise rows, listener 7.5 m off the path, ear 1.2 m, 10 m abeam coming, A-weighted, the instrument's own scale
+(dBFS + 94, no ground or ears; only differences are used). Gear, rpm and throttle are the virtual driver's.
+
+| preset, speed | rpm, gear, throttle | engine | tyres | tyres over engine | CNOSSOS gap | engine short by |
+|---|---|---|---|---|---|---|
+| i4_economy 30 | 2223, 2, 0.06 | 21.6 | 33.6 | 12.0 | 0.1 | 11.9 |
+| i4_economy 50 | 1917, 4, 0.06 | 23.3 | 40.8 | 17.5 | 5.3 | 12.2 |
+| i4_economy 70 | 2142, 5, 0.08 | 29.5 | 46.9 | 17.4 | 8.0 | 9.4 |
+| pickup_v8 30 | 1643, 2, 0.07 | 30.3 | 32.7 | 2.4 | 0.1 | 2.3 |
+| pickup_v8 50 | 1776, 3, 0.08 | 34.8 | 39.8 | 5.0 | 5.3 | -0.3 |
+| pickup_v8 70 | 1875, 4, 0.09 | 35.0 | 45.6 | 10.6 | 8.0 | 2.6 |
+| transit_bus 30 | 1873, 3, 0.34 | 40.8 | 36.8 | -4.0 | n/a | n/a |
+| transit_bus 50 | 1259, 5, 0.46 | 37.4 | 45.4 | 8.0 | n/a | n/a |
+| transit_bus 70 | 1309, 6, 0.70 | 39.9 | 49.8 | 9.9 | n/a | n/a |
+
+Going away the gaps are 3 to 6 dB smaller for the economy car (the pipe points back). The bus is category 3
+in CNOSSOS, whose table was not taken, so it has no reference here; it is plausible by ear and by the rows.
+Tyres against CNOSSOS rolling, at 1 m and 50 km/h: economy 84.8 (CNOSSOS 86.8), pickup 83.8, bus 87.3. The
+tyres are within 2 to 3 dB of the standard; this is not a tyre problem.
+
+The engine at 1 m, 50 km/h, by part (dB(A); PascalsAtFullScale 12, 13 and 9 Pa), and the same engine held at the
+same speed with the pedal at 1.0 for the load swing:
+
+| preset | exhaust | intake | block | engine | engine, pedal 1.0 | CNOSSOS propulsion |
+|---|---|---|---|---|---|---|
+| i4_economy | 51.8 | 43.7 | 62.9 | 63.2 | 75.1 | 81.5 |
+| pickup_v8 | 77.2 | 49.4 | 70.9 | 78.4 | 87.4 | 81.5 |
+| transit_bus | 70.4 | 45.2 | 82.3 | 82.5 | n/a | n/a |
+
+The economy car's exhaust is 25 dB under the pickup's at the same rpm (1917 and 1776) and the same throttle
+(0.06 and 0.08), its engine 15 dB under. In octave bands the economy's 63 to 250 Hz is 20 to 30 dB under the
+pickup's (exhaust at 250 Hz 50.7 against 76.5), which is where CNOSSOS has propulsion.
+
+### The cause
+
+The bench, tailpipe only, dB SPL with no ears, held at the cruise rpm (`--engine-trace <p> rpm= thr=`):
+
+| preset | throttle | MAP bar | torque Nm | exhaust | intake | block |
+|---|---|---|---|---|---|---|
+| i4_economy 1920 rpm | 0.06 | 0.26 | 11 | 66.4 | 49.5 | 70.8 |
+| i4_economy 1960 rpm | 1.00 | 1.00 | 167 | 85.5 | 65.5 | 85.2 |
+| pickup_v8 1780 rpm | 0.08 | 0.30 | 58 | 91.5 | 55.5 | 76.2 |
+| pickup_v8 1820 rpm | 1.00 | 1.00 | 584 | 95.5 | 57.5 | 90.1 |
+
+The exhaust of the economy car swings 19 dB from the cruise load to full load; the pickup's swings 4. Both are
+the same code, so the difference is where each sits against `load = clamp((MAP / atmosphere - 0.3) / 0.7, 0, 1)`
+(EngineSynth.cs:666), the load that sets the blowdown pulse's amplitude ("ten times idle at full throttle", the
+class summary) and the burn. At cruise the economy engine's manifold is at 0.26 bar, under that floor, so its
+load is 0 and it is rendered at its idle pulse while it carries 11 Nm (7 per cent of its full torque, a true
+light cruise). The pickup's idle pulse is already loud (a big cam: reversion and overlap), so its cruise is
+near its full-load level. The exhaust level at constant rpm is therefore decided by one clamp whose floor
+(0.3 bar) is a constant for every engine, not by what the engine carries.
+
+Other lines checked and ruled out:
+
+- The virtual driver's cruise throttle (0.06 to 0.09 on the cars) is right: the road load at 50 km/h is 3 to 4
+  kW, 11 Nm at 1900 rpm for the hatchback. Forcing the pedal to 0.3 gives the same exhaust as 1.0 (70.6 and
+  70.8 at 1 m), so the swing is all between 0.06 and 0.3, at the foot of the clamp.
+- Even at full throttle at the same rpm the economy engine (75.1 at 1 m) is 6.4 under CNOSSOS propulsion
+  (81.5), so the load clamp is not all of it: the rpm is the cruise's (1900 to 2200), not the full-load 5200 at
+  which the declared 100 dB is set, and the 4-cylinder block and pipe radiate little there.
+- The block (62.9) is load-independent (the valvetrain) and 11 dB over the exhaust; the intake at 43.7 is
+  under both. Muffler insertion loss and the block/body anchor are the same at cruise as at full load, so
+  neither adds a cruise-specific loss. The idle lift (`CompensateLevel`) is a fade that is off in these parts.
+- Tyres have an anchor (Vehicles.cs:176, 73 dB(A) at 7.5 m at 70 km/h, CNOSSOS rolling 74.3). Propulsion has
+  none: the engine's cruise level is whatever the physics and the declared full-load level (`SourceLevelDb`)
+  give, with no check at any part-load point.
+- The 1 m full-load total of the economy car is on its declaration (99.6 against 100, `--voice-levels`), so
+  the model is right where it was set and wrong a long way down the load axis.
+
+### Proposed rule (not built)
+
+The missing piece is a part-load anchor for propulsion, the way the tyre has its 73 dB: at cruise, a light
+vehicle's engine, A-weighted, should sit about 5 dB under its tyres at 50 km/h (CNOSSOS 5.3) and 8 under at 70,
+level with them at 30. The lift each preset needs at 10 m coming, from the table: economy +11.9, +12.2, +9.4
+dB at 30, 50 and 70 km/h; pickup +2.3, -0.3, +2.6; the bus none (no reference). By part for the economy car at 50
+km/h (1 m, dB(A), 63.2 now, 75.1 at the pedal at 1.0): the exhaust would carry most of it, +12 to +19 (the whole
+swing the pickup does not have), the block +0 to 6 (it is already 11 over the exhaust, and CNOSSOS puts the
+mass of propulsion at 63 to 250 Hz where the block is 37 to 50), the intake nothing. The rule that should do
+it is physical: the pulse amplitude and the block take their load from the torque the engine delivers against its
+full-load torque (11 of 167 Nm, 7 per cent), not from a manifold floor that no engine has to match, with the
+floor taken per engine from its own idle manifold pressure.
+
+Why it is not built here: the load clamp also sets every engine's idle, and a per-engine floor moves the idle
+pulse of each approved engine, which the brief rules out without Cody. A rule that touches only part load
+(torque against full torque, blended in above the idle load) would leave idle and full throttle alone and move
+the economy car at 30 to 70 km/h by 9 to 12 dB and the pickup by 0 to 3. It needs its own listening, the pass-by
+renders at 10 m and 50 km/h, before and after, and the replays and the sweep by subject. Nothing here
+changes a stream, the wire hash (76462a50fa10) or the door fingerprint (d163818bf3ff).
 
 ## 6. `/levels`, the listening calibration and Sean's +20 dB
 

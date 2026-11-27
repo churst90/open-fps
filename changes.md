@@ -2,6 +2,16 @@
 
 ## 2026-11-27
 
+- Engine against tyres at cruise, measured and written up (docs/LOUDNESS_AT_THE_EAR.md, section 5), nothing in the
+  game changed. CNOSSOS Table F-1 is now sourced (the directive and the JRC report; the remembered numbers were
+  right). The economy car's engine is 12 to 17 dB under its tyres at 10 m at 30 to 70 km/h against CNOSSOS's 0
+  to 8; the pickup is 0 to 3 dB short and the bus plausible. Cause: the exhaust pulse's load is
+  clamp((MAP - 0.3 bar) / 0.7), the economy engine cruises at 0.26 bar so it plays its idle pulse while carrying
+  11 Nm (exhaust swing 19 dB to full load, the pickup's 4), and propulsion has no part-load anchor as the tyres
+  have. A torque-based load is proposed, not built, because the clamp also sets approved idles. New instrument
+  option `--car-fronts <p> cruise ... bands`: octave bands per part at 10 m and at 1 m. Wire hash and door
+  fingerprint do not move.
+
 - Loudness rule (e), the working distance, is on (docs/LOUDNESS_AT_THE_EAR.md, section 8, "Decided"). A person
   is placed from 1.2 m, a road vehicle and a train from 7.5 m (ISO 362-1, ISO 3095), nothing else: the law takes
   the compression at that distance, so a car beyond 7.5 m is 8.8 dB louder wherever its level is under the cap
