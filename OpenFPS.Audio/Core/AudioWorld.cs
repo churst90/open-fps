@@ -3252,6 +3252,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 engineVolume = gain * spec.Volume;
                 engineMinDistance = reference;
                 engineExtent = extent;
+                float rangeWithoutWorking = engineRange;
                 engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(level, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId)));
                 earLevel = level; earWorking = _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId));
 
@@ -3289,6 +3290,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 {
                     interior = true;
                     earWorking = 0f;
+                    engineRange = MathF.Max(rangeWithoutWorking, _audio.Hearing.AudibleRange(level));
                     var (g0, r0) = _audio.Hearing.Place(level);
                     engineVolume = MathF.Min(1f, g0 * r0) * spec.Volume;
                     engineMinDistance = 1f;

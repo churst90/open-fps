@@ -156,7 +156,7 @@ public static class Loudness
     }
 
     /// <summary>What a player who has chosen nothing gets: whether working distances are in force.</summary>
-    public const bool WorkingDistancesShipped = false;
+    public const bool WorkingDistancesShipped = true;
 
     /// <summary>Whether working distances are in force in this run: OPENFPS_WORKING_DISTANCES=0 or 1 chooses,
     /// else <see cref="WorkingDistancesShipped"/>.</summary>
