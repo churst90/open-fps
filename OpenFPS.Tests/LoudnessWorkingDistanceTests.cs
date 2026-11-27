@@ -170,6 +170,26 @@ public class LoudnessWorkingDistanceTests
         Assert.Equal(0f, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(null));
     }
 
+    /// <summary>The world's switch: off, a declared working distance changes no placement and no range; on, it takes them.</summary>
+    [Fact]
+    public void TheWorldsSwitchTakesTheDeclaredDistanceOrLeavesTheLawAlone()
+    {
+        var off = new HearingSettings { WorkingDistancesOn = false };
+        var on = new HearingSettings { WorkingDistancesOn = true };
+        var bass = Bass();
+        Assert.Equal(off.AudibleRange(Car), off.AudibleRange(Car, 7.5f));
+        Assert.Equal(off.Place(Car), off.PlaceWorking(Car, 7.5f));
+        Assert.Equal(off.Place(Car, bass), off.PlaceWorking(Car, bass, 7.5f));
+        Assert.Equal(0f, off.TimbreCorrectionDb(Car, bass, 7.5f) - off.TimbreCorrectionDb(Car, bass), 1e-5f);
+        Assert.Equal(on.AudibleRange(Car, 0f), on.AudibleRange(Car));
+        Assert.True(on.AudibleRange(70f, 7.5f) > off.AudibleRange(70f) * 2.5f);
+        Assert.Equal(Loudness.PlaceAt(Car, on.Compression, 7.5f), on.PlaceWorking(Car, 7.5f));
+        // Where nothing is held at full scale the same distance on both sides of a difference cancels: the idle lift's regime.
+        float lift = on.PlacedDbWorking(50f, bass, 7.5f) - on.PlacedDbWorking(60f, bass, 7.5f);
+        float liftOff = off.PlacedDbWorking(50f, bass, 7.5f) - off.PlacedDbWorking(60f, bass, 7.5f);
+        Assert.InRange(MathF.Abs(lift - liftOff), 0f, 0.5f);
+    }
+
     private static Timbre Bass()
     {
         var l = new float[28];

@@ -297,7 +297,7 @@ public partial class AudioWorld
             EarLevelDb = levelDb,
             MinDistance = reference,
             ExtentMetres = extent,
-            Range = _audio.Hearing.AudibleRange(levelDb),
+            Range = _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf("rail:")),
             Pitch = 1f,
             EngineRunning = true,
             // The speed in the wake slot and the notch over eight in the lever's, as the server's taps carried them.

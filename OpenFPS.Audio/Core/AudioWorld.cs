@@ -1252,7 +1252,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // A line from its point nearest the ear: stood beside its near part, it is that far.
             float d = Vector3.Distance(HeardPoint(src, eyePos, out _), eyePos);
             var (gain, reference) = _audio.Hearing.Place(levelDb, extent);
-            float range = MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb)));
+            float range = MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(voiceKey))));
             // A line cut into pieces is as loud as the law over its whole length, not its middle alone: stood at
             // one end of a stretch you are beside it.
             float line = LineHeard(src, voiceKey, reference, eyePos, d);
@@ -1594,7 +1594,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             float levelDb = DeclaredLevel(preset, profile);
             var (gain, reference) = _audio.Hearing.Place(levelDb, OutletSeparation(preset));
             float heard = OpenFPS.Audio.Core.VoiceManager.HeardLevel(_audio.Hearing,
-                gain * em.Volume, reference, MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb))),
+                gain * em.Volume, reference, MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(em.SoundId)))),
                 Vector3.Distance(src.Emission, eyePos), UnaskedOcclusion, levelDb, VoiceKey(em), physical: true);
             // Louder sorts first, so negated. The keep bias and the hold stop the set churning as cars trade
             // places (EngineKeepBias).
@@ -3207,7 +3207,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 if (!woodCut) engineVolume *= chorusGain;
                 engineMinDistance = reference;
                 engineExtent = extent;
-                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(levelDb));
+                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId)));
                 earLevel = levelDb;
                 extentLayout = _audio.Options.WideSources.Layout(physicalKey, ModelLibrary.Presets);
                 linePath = LinePathOf(src, physicalKey);
@@ -3248,7 +3248,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 engineVolume = gain * spec.Volume;
                 engineMinDistance = reference;
                 engineExtent = extent;
-                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(level));
+                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(level, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId)));
                 earLevel = level;
 
                 // Close enough to tell the ends apart: this voice moves to the tailpipe and the front gets
