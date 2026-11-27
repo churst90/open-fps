@@ -1,166 +1,135 @@
-# Sound from physics
+# Sound levels from published measurements
 
-The plan for every sound in the game to take its level from what the thing is and what it is doing, with no level
-set by hand for an object or a kind of object. Written 2026-11-27 from Cody's direction, the survey in
-[HAND_SET_LEVELS.md](HAND_SET_LEVELS.md) and the sources below. Nothing is built.
+The plan for every sound in the game to take its level from a published measurement of the real thing, with the
+physics moving it from moment to moment, and a test that checks the two agree. Nobody sets a level by hand.
+Written 2026-11-27 from Cody's direction and the survey in [HAND_SET_LEVELS.md](HAND_SET_LEVELS.md). Nothing is
+built.
 
 ## Contents
 
 1. Summary
 2. Cody's direction
-3. Three layers
-4. Layer 1: a source's power, one law per mechanism
-5. Layer 2: the way to the ear
-6. Layer 3: playback, one rule
-7. The first case: the economy car at cruise
-8. Stages
-9. Decisions for Cody
-10. Sources
+3. The rule: a card, a driver, a check
+4. What does not change
+5. The first case: road vehicles, and the economy car at cruise
+6. Cards to find, by group
+7. Stages
+8. Decisions for Cody
+9. Sources
 
 ## 1. Summary
 
-- Every sound passes through three layers: how much sound the thing gives off, how that sound travels to the ear,
-  and how the ear's level is played on headphones. Only the first and the third hold numbers set by hand.
-- The survey counts 100 hand-set levels, anchors or per-kind numbers in the sound path, 24 of them already derived
-  from the object's physics. The derived ones show the rule works: the jets by one Lighthill law for all 28 aircraft,
-  the engine's pulse from its charge, impacts from their energy through one constant (74 dB per joule), loudspeakers
-  from their rated level, ground channels from their flow.
-- The rule this plan proposes: each mechanism of sound (a vibrating surface, a pulsing flow, flow over a body, a
-  jet, a loudspeaker or horn, a voice, an explosion) has one law and one constant, set once from a sourced
-  measurement. An object supplies only quantities it already carries: mass, size, material, speed, flow, power,
-  the energy of an impact. Nothing is set per object or per kind.
-- The way to the ear is already physical (spreading, air, ground, walls, blocking). The one open part is a moving
-  source heard ahead and behind (todo item 2).
-- Playback has one deliberate departure from life, because headphones cannot play 30 to 140 dB: the compression
-  about a pivot (approved). Its per-kind working distance (1.2 m a person, 7.5 m a vehicle or train) can come from
-  the source's size instead of a table, by the measuring standards' own rule (ISO 3744, radius twice the source's
-  size). A second way, DICE's HDR window, plays real levels and lets the loudest sound heard set the top; it is
-  written up as an alternative for Cody to hear.
-- The economy car is the first case. Its exhaust falls 19.7 dB from full load to cruise at the same rpm, where the
-  one rule of thumb found gives about 10; its block and intake are anchored at full load only; and the tyre anchor
-  is set by hand. The corrected CNOSSOS table puts a car's engine 6.9 dB under its tyres at 50 km/h, not 5.3; the
-  game has it 17.5 under. The next stage measures which of these is the law that is off, against a sourced figure.
+- Each kind of thing that makes sound has a card: a published measurement of the real thing, with its level, the
+  distance it was measured at and the state it was in. At least its top state; its everyday states too where they
+  are published (a car standing, passing at 50 km/h, accelerating).
+- Each sound has a driver from 0 to 1: how hard the thing is working now, against the card's top state. 0 is
+  silent; 1 is the card's top level. A car's driver is its engine and its speed; a door's is how hard it was
+  shut; a squeak toy's is how hard it was squeezed. Two things at 1 are not equally loud: each 1 is its own card's
+  level, and the game plays them at their real difference.
+- Between 0 and 1 the level comes from the thing's own model where it has one (the engine, the tyres, the jets,
+  water, fire). Where it has none, from the way its sound is made: energy for a knock or a slam, flow speed for
+  air and water. The first-principles laws of the earlier plan are kept only for this, and to fill a state no
+  card has.
+- A test checks every kind against its card. A model that misses a published state by more than the tolerance
+  fails, and the failure points at the part of the model that is off. It is never fixed with a gain.
+- A kind with no published measurement borrows the nearest real thing's card (same mechanism, similar size and
+  material, scaled by size), and is marked borrowed so it can be checked by ear.
+- Propagation stays as it is. Echoes, reverb and outdoor reflections already follow the level that leaves the
+  source, so a right level gives right reflections with nothing set by hand.
+- The first case is the road vehicles. Their cards are published at three states (standing, accelerating past,
+  steady at 30 to 70 km/h). The economy car at 50 km/h fails today: its engine is 17.5 dB under its tyres where the
+  amended CNOSSOS table puts 6.9.
 
 ## 2. Cody's direction
 
-Cody, 2026-11-27, after the cruise fix he approved turned out to rest on a wrong cause: "sound in general should be
-implemented with properties of sound that follows the object. But we're special casing, AC's sirens, engines and
-this obviously isn't the right answer ... It seem the 7.5m figure for vehicles is just one example of a broader
-rule ... It almost seems like sound is a resulting fall out property of the physics ... each thing that produces
-sound that is created should also have the resulting sound to adjust in volume without anyone having to set this
-variable manually." And: "remember this isn't just for vehicles, this is for anything in the game that is made that
-makes sound."
+Cody, 2026-11-27, first: "sound in general should be implemented with properties of sound that follows the
+object ... each thing that produces sound that is created should also have the resulting sound to adjust in volume
+without anyone having to set this variable manually", and "this isn't just for vehicles, this is for anything in
+the game that is made that makes sound."
 
-## 3. Three layers
+Then, on the first version of this plan (one physical law per mechanism): "could we find published measurements
+and then build a volume scale from 0 to 1, 0 being silent 1 being full volume and then as the thing produces more
+noise like a car revving it would dynamically jump in volume ... a squeak toy is quieter than a jet engine but
+should still have a 0 to 1 scale ... a backfiring car is loud, or the higher the bike revs the louder it gets and
+thus correct outdoor reflections would fall out as a result without manual adjustment of everything." Decided:
+"yes please write the plan this way i think it might be more realistic."
 
-| layer | what it is | today | hand-set |
-|---|---|---|---|
-| 1. source power | how much sound the thing gives off, from what it is doing | per mechanism; derived for jets, engine pulse, impacts, loudspeakers, ground water | 76 of 100 rows |
-| 2. the way to the ear | spreading, air absorption (ISO 9613), ground, walls, blocking, reflections | physical | none counted |
-| 3. playback | the ear's level onto headphones | one compression (c 0.45, pivot 70 dB, ceiling 112) and per-kind working distances | pivot, ceiling, compression, makeup, W table |
+Why this is better than laws alone: half the constants a first-principles law needs are not published, while
+measurements of real things are. A law still gives the shape between measured states.
 
-Counts per mechanism, from the survey: conventions 11 (3 derived); vibrating surfaces and impacts 26 (6); pulsating
-flow 23 (5); flow over bodies 12 rows holding about 60 values (1); jets 4 (3); electroacoustic 10 (1); voice 9 (3);
-explosive 5 (2). The survey did not read the door model's levels, UI sounds and beacons, Alex's voicing, the car door
-bands, or the fire, foliage and wave presets; its counts came from search and may miss a few values.
+## 3. The rule: a card, a driver, a check
 
-The ten numbers with the most effect on the mix (HAND_SET_LEVELS.md, Part A):
+### The card
 
-1. Working distances 1.2 / 7.5 / 7.5 m, Loudness.cs:128-132.
-2. The declared `SourceLevelDb` of each vehicle, 47 sites in Vehicles.cs (economy 99.5 at :820).
-3. The tyre `ReferenceDb` 84 dB, Vehicles.cs:176, overridden at :271, :281, :289.
-4. `PivotDb` 70, `ShippedCeilingDb` 112, `DefaultCompression` 0.45, Loudness.cs:59, 60, 72.
-5. `MasterMakeupDb` +6 dB, FmodAudioProvider.cs:986.
-6. `TyreMix` 1.4 and `PerAxle` 0.6 x 1.414, EngineProcessor.cs:268, 278.
-7. `BlockRadiationGain` 2.371, EngineSynth.cs:69.
-8. `FootstepDb` 68 dB, Loudness.cs:48.
-9. Firearm levels 157 to 167 dB, Loudness.cs:23-35.
-10. Speech `NormalDb` 62.35 and `ReferenceRmsDbfs` -28, ReferenceVoice.cs:12, 19.
+A card is data, one per kind of thing, read by the game and by the tests:
 
-## 4. Layer 1: a source's power, one law per mechanism
+- what was measured, and the source (author or standard, table or clause, and whether it was read in full);
+- one or more states, each with its level, its weighting (A-weighted or flat), its distance, and the state's
+  physical description (rpm and load, speed, impact energy, input power, vocal effort);
+- which state is the top (driver 1);
+- borrowed or not, and from what.
 
-Sound is a small share of the energy a thing moves, and the share follows known laws for each way sound is made.
-Each row is one law with one constant; the object supplies the rest.
+A card never holds a gain or a trim. If a source gives a range (cars of a class vary by several decibels), the card
+keeps the range and the check uses it.
 
-| mechanism | law | the object supplies | the constant, and where it comes from | in the game |
-|---|---|---|---|---|
-| vibrating surface, impact | W = rho c S sigma v^2: power from area, surface speed and radiation efficiency sigma, which rises to about 1 above the coincidence frequency and is set by the edges below it (Maidanik, Leppington). For an impact, a share of the impact energy | area, material (stiffness, damping, thickness), the impact's energy and speed | sigma from geometry; the share of impact energy in sound (sourced for a hard sphere stopped suddenly, Sarradj 2001) | impacts derived through `ImpactReferenceDb` 74 dB per joule; footsteps 68 dB, doors and rain by hand |
-| pulsing flow (exhaust, intake, burners, brakes) | a monopole: power grows as the fourth power of flow speed; the pulse follows the gas pushed out each cycle | charge, cylinder pressure when the valve opens, flow, pipe and silencer geometry | none beyond the gas laws if the pulse is modelled; Bies and Hansen give exhaust LW = 120 + 10 log kW - K for a whole engine, a check | the pulse derived; the block and intake anchored by hand at full load |
-| flow over a body (fans, tyres, wind, water, fire, rotors) | a dipole: power as the sixth power of speed times the size squared; a flame radiates 1e-6 to 1e-5 of its heat (Strahle 1977) | speed, size, heat release, flow | one per law, from one measured case; tyres from CNOSSOS rolling coefficients | tyres anchored by hand (84 dB); fans, wind, water, fire mostly by hand |
-| jet | a quadrupole: Lighthill, the eighth power of jet speed | jet speed and diameter | one, already set | derived for every aircraft |
-| loudspeaker, horn, siren | electrical power times efficiency, with the horn's directivity | input power, driver and horn size | efficiency from the driver and horn geometry | loudspeakers derived; sirens (120 dB at 3 m) and horns by hand |
-| voice | a talker's power by vocal effort, from casual to shouted | the person's effort and state | measured sound power by vocal effort (Hopkins, Graetzer and Seiffert 2026, not yet read) | speech 62.35 dB at 1 m (ANSI S3.5) and the effort steps by hand |
-| explosion (gunfire, thunder) | a share of the energy released becomes the blast | charge or muzzle energy | one share, to be sourced | firearms 157 to 167 dB by hand |
+### The driver
 
-Rules that come with this:
+The driver is a physical quantity the thing already has, as a fraction of its value in the card's top state:
 
-- One law, one constant, as the `OneConstantPerLaw` guard already checks. A constant is set from one sourced
-  measurement of one case, then every object of that mechanism takes it.
-- An object never carries a level. It carries what it physically is. A new object that makes sound gets its level
-  by being made of something, having a size and doing something; nobody sets a number.
-- A thing with several mechanisms (an engine: pulse, block, intake, fan; a car: engine and tyres) sums its parts in
-  power, each from its own law. A balance between parts is a result, never a gain.
-- A law that disagrees with a sourced measurement of a real thing is the fault, never the object.
+| how the sound is made | driver | level between 0 and 1 |
+|---|---|---|
+| a model exists (engine, tyres, jets, water, fire, rotors) | the model's own state: rpm, load, speed, flow, heat | the model's output; the card checks it |
+| an impact (knock, slam, step, drop, squeeze) | impact energy | 10 lg of the energy fraction: twice the energy, 3 dB |
+| flow past a body (a fan, wind, a whistle) | flow speed | the dipole law, 60 lg of the speed fraction |
+| a pulsing flow (exhaust, a burner) | flow speed | the monopole law, 40 lg |
+| a jet | jet speed | Lighthill, 80 lg (already the game's law) |
+| a loudspeaker, horn or siren | input power | 10 lg of the power fraction |
+| a voice | vocal effort | the card's own effort states |
+| an explosion (gunfire, a backfire) | the energy released | 10 lg of the energy fraction; a backfire is its own card, not a point on the engine's |
 
-What is not yet sourced, and blocks the stage that needs it: the impact-to-sound share beyond Sarradj's hard
-sphere; radiation efficiency curves below coincidence for the game's panels; exhaust orifice power against mass flow
-and load; silencer loss against flow; a siren's or horn's efficiency; a muzzle blast's share of the propellant's
-energy; the vocal efforts' sound powers in full. The research notes behind this section are partial and say so.
+A driver of 0 is silent. A state below the top is wherever the physics puts it: a car's idle is not 0, it is the
+idle the engine model makes, and the card's idle state checks it.
 
-## 5. Layer 2: the way to the ear
+### The check
 
-Already physical: 1/r from the source's size and extent, ISO 9613 air, the ground inside each voice, walls by a
-per-band panel model, blocking by diffraction, vehicles shadowing each other, reflections and the traced reverb.
-Nothing here is set per kind.
+One test per card. For a kind with a model, the model is run at each state on the card (in AudioLab, with the
+instruments that measure it today) and its level at the card's distance and weighting is compared. For a kind
+without a model, the check is that its played level at driver 1 is the card's level.
 
-Open: a moving source. Today a continuous voice is heard where its source is now and its level has no motion term.
-In life it is louder ahead and quieter behind by a power of (1 - M cos theta) and heard from where it was when the
-sound left it. Todo item 2 measures and builds that, one rule for everything that moves.
+- Inside the tolerance: passes.
+- Outside: fails, naming the state and the gap. The fix is in the model's physics, found by following the sound
+  stage by stage, as HAND_SET_LEVELS.md Part B does for the economy exhaust. A gain to pass the test is not a fix.
+- A ratchet counts the kinds without a card and the borrowed ones; the count can only fall, and a new sound with
+  neither a card nor a borrowed one fails.
 
-## 6. Layer 3: playback, one rule
+## 4. What does not change
 
-Headphones cannot play the range of life. The game compresses source against source about a pivot (70 dB, c 0.45,
-ceiling 112) and keeps the full 6 dB per doubling of distance (Cody, 2026-11-17), so distance cues stay true. This
-is the one place the game departs from life on purpose, and it is one rule for every sound.
+- The way to the ear: spreading from the source's size, ISO 9613 air, ground, walls, blocking, other vehicles,
+  reflections and the traced reverb. Nothing in it is per kind. The open part, a moving source louder ahead and
+  quieter behind, is todo item 2 and applies to everything that moves.
+- Playback: one compression about a pivot (70 dB, 0.45, ceiling 112), with distance falling at its full rate. The
+  per-kind working distance of rule (e) (1.2 m a person, 7.5 m a vehicle) can come from the source's size instead,
+  by ISO 3744's measuring radius (at least twice the source's size, never under 1 m). That is stage 6, measured
+  before anything changes.
+- Approved sounds. A card that disagrees with an approved sound is a finding brought to Cody with renders, not a
+  change made quietly.
 
-What is per kind today is the working distance W of rule (e), where the compression is taken: 1.2 m for a person,
-7.5 m for a road vehicle or a train, from ANSI S3.5, ISO 362 and ISO 3095. Two ways to make it one rule:
+## 5. The first case: road vehicles, and the economy car at cruise
 
-### 6.1 The working distance from the source's size (recommended first)
+Published states for a car, each a card state:
 
-ISO 3744:2010 (read in full) measures a source's power on a hemisphere of radius r >= 2 d0, never under 1 m, where
-d0 is the distance from the centre of the source's reference box on the ground to its farthest corner (clause 3.11,
-7.2.3). That is the standards' own rule for where a source is heard as a whole, and the game already knows every
-source's size (its extent). So: W = max(1.2 m, 2 d0), for everything.
+| state | standard | what it gives |
+|---|---|---|
+| standing, at about three quarters of the rpm of maximum power, 0.5 m from the tailpipe | ISO 5130 | the exhaust alone, absolute |
+| accelerating past at 50 km/h, 7.5 m | ISO 362 | the whole car at a hard pull |
+| steady at 30 to 70 km/h, propulsion and rolling apart | CNOSSOS-EU, Directive 2021/1226 Table F-1 | cruise, the balance of engine and tyres |
 
-Estimates, to be measured in stage 2 against each source's real extent:
+The amended CNOSSOS table (read) puts a light vehicle's propulsion under its rolling by 1.7, 4.8, 6.9 and 9.6 dB at
+30, 40, 50 and 70 km/h, crossing near 26 km/h. Measured in the game (LOUDNESS_AT_THE_EAR.md section 5): the economy
+car's engine is 17.5 dB under its tyres at 50 km/h, 10.6 past the card; the pickup's 5.0, 1.9 under it. The tyres
+are within 2 to 3 dB of CNOSSOS rolling at 1 m.
 
-| source | box (m) | d0 (m) | W today | W from size |
-|---|---|---|---|---|
-| a person | 0.5 x 0.3 x 1.8 | about 1.8 | 1.2 | about 3.7 |
-| a car | 4.5 x 1.8 x 1.5 | 2.85 | 7.5 | 5.7 |
-| a bus | 12 x 2.5 x 3 | 6.8 | 7.5 | 13.6 |
-| a siren on a car roof | the horn, about 0.3 | under 0.6 | (law's own) | 1.2 |
-
-The person shows what has to be settled first: a talker's sound comes from a mouth, not the whole body, so d0 must
-be the size of the part that radiates (the source's extent in the sound model, not its collision box). With the
-mouth as the radiating part a talker stays at 1.2 m, today's. The car's W from size is 5.7 m, which plays a car
-about 1.5 dB under rule (e)'s approved 7.5 m; a bus would gain about 5 dB. Stage 2 measures this for every kind
-before anything changes.
-
-### 6.2 Real levels in a moving window (DICE's HDR audio, for Cody to hear)
-
-Battlefield's engine (Clerwall, GDC 2009) gives each sound its real level in dB SPL and computes its level at the
-listener from distance and angle. A window on the loudness scale follows the loudest sound heard, with a release
-time; sounds inside play at their real differences, sounds under its floor are dropped. It is not a compressor, and
-it takes loudness as importance. For this game it would mean a gunshot or a passing bus pushes footsteps and
-beacons out of hearing for a moment, as in life. For a blind player that cost is real: quiet cues are the map. It is
-written up so Cody can hear it, not recommended.
-
-## 7. The first case: the economy car at cruise
-
-From HAND_SET_LEVELS.md Part B, i4_economy at 1920 rpm, cruise (throttle 0.06, MAP 0.26 bar, 10 Nm) against full
-load (166 Nm):
+The economy car's exhaust, stage by stage at 1920 rpm (HAND_SET_LEVELS.md Part B):
 
 | stage | cruise | full load | change |
 |---|---|---|---|
@@ -168,83 +137,79 @@ load (166 Nm):
 | port peak (EngineSynth.cs:1471) | 0.03 bar | 0.19 bar | 16 dB |
 | runner, collector, pipe, silencer | not tapped | not tapped | |
 | tailpipe (`--engine-trace`) | 66.0 dB | 85.7 dB | 19.7 dB |
-| at 1 m, A-weighted (`--car-fronts`) | 51.8 dB(A) | 70.8 dB(A) | 19.0 |
-| block at 1 m | 70.8 dB | 85.2 dB | 14.4 |
-| intake | 49.4 dB | 65.2 dB | 15.8 |
+| block at 1 m | 70.8 dB | 85.2 dB | 14.4 dB |
+| intake | 49.4 dB | 65.2 dB | 15.8 dB |
 
-The pickup, for contrast, falls only 5.8 dB at the tailpipe for 9.2 at the port. At 10 m the economy car's exhaust
-is worth 0.0 to 0.2 dB of what is heard and its tyres 14.5 to 21; the pickup is the other way round. The 51.8 dB(A)
-and 66.0 dB readings are the same pulse: 12.5 dB of the difference is A-weighting (the economy exhaust is nearly all
-under 300 Hz) and 1.6 dB directivity and scale.
+Where to look, none yet a finding: the tailpipe falls further than the port and the charge, and one rule of thumb
+puts a full-load exhaust only about 10 dB over no load (JGL Acoustics, a large diesel); the block and intake were
+anchored at full load only; the tyre level is a hand anchor. The cards decide which is off: a car whose CNOSSOS
+state passes and whose ISO 5130 state fails has a wrong exhaust, and so on.
 
-Leads, none yet a finding:
+## 6. Cards to find, by group
 
-1. The exhaust falls 19.7 dB from full load to cruise at the same rpm. The one rule of thumb found puts full-load
-   exhaust about 10 dB over no load (JGL Acoustics, a large diesel); a petrol engine is said to be "considerably
-   less at low load" than a diesel (SAE 590127). The port peak already falls faster than the charge (16 dB for 12),
-   and the tailpipe falls faster than the port. Physically a light load's blowdown is weak: cylinder pressure when
-   the valve opens scales with the charge. Which way the model errs needs a sourced part-load tailpipe figure for a
-   small petrol car and the untapped stages between port and tailpipe.
-2. The block and intake are anchored at full load only (`BlockRadiationGain`, the declared level pinned at 99.5
-   against 99.6 measured). Nothing tests part load. The block falls 14.4 dB with load at fixed rpm; its
-   valvetrain share is load-free (EngineSynth.cs:955), its thud and knock follow combustion. Whether a petrol
-   block at fixed rpm falls that far with load is to be sourced (Priede, Anderton).
-3. The tyre level is an anchor by hand (84 dB), not CNOSSOS's rolling law with its speed term; it is within 2 to 3 dB of
-   CNOSSOS rolling at 1 m in section 5 of LOUDNESS_AT_THE_EAR.md, so it is not the lead suspect.
-4. CNOSSOS correction: the amended Directive 2021/1226 Table F-1 puts car propulsion 1.7, 4.8, 6.9 and 9.6 dB under
-   rolling at 30, 40, 50 and 70 km/h (crossover near 26 km/h). LOUDNESS_AT_THE_EAR.md section 5 used the superseded
-   table (5.3 at 50). The economy car's 17.5 is 10.6 dB past the corrected figure; the pickup's 5.0 is 1.9 short.
+Candidate sources, none read for this plan unless marked. The survey's rows (HAND_SET_LEVELS.md) say which numbers
+each card would replace.
 
-## 8. Stages
+| group | kinds | candidate sources |
+|---|---|---|
+| road vehicles | cars, pickups, buses, trucks, motorcycles | ISO 5130, ISO 362, CNOSSOS-EU categories 1 to 4 (read) |
+| rail | trains, trams, level crossing bells | ISO 3095 pass-by, CNOSSOS-EU rail |
+| aircraft | the 28 presets | certification levels (ICAO Annex 16); the jet law already checked by ear |
+| machines | mowers, air conditioners, fans, generators | declared sound power on the label (EU outdoor equipment directive 2000/14/EC), maker data sheets |
+| signals | sirens, horns, bells, loudspeakers | maker ratings (level at a distance for an input power) |
+| voice | talkers, Alex, pedestrians | vocal effort levels (ANSI S3.5, ISO 9921), Hopkins, Graetzer and Seiffert 2026 |
+| impacts | footsteps, doors, knocks, drops | published measurements to be found; the game's impact law (74 dB per joule) as the shape |
+| water, fire, wind | creeks, fountains, rain, fires, gusts | published field measurements to be found; the models give the shape |
+| explosive | gunfire, backfires, thunder | published muzzle-blast measurements at a distance and angle; to be found |
+| birds | the species in BirdLife | published song levels per species, to be found |
 
-Each stage measures before it changes, changes one law at a time, says what every approved sound does, and brings
-renders when anything audible moves.
+Where a group finds nothing, its kinds borrow, marked borrowed, and wait for Cody's ear.
 
-0. This plan and the survey. Done 2026-11-27.
-1. The engine at part load. Tap the exhaust network's stages (collector, pipe, silencer, the jet against the shell)
-   at cruise and full load; source a petrol car's tailpipe and block level against load at fixed rpm (ISO 5130
-   stationary levels, Priede, Anderton, SAE part-load tailpipe measurements); name the law that is off, by a
-   sourced figure, or say none is. Fix that law for every engine, with renders of the economy car, pickup and bus
-   at cruise, idle and full throttle.
-2. The working distance from the source's size (section 6.1). Measure W = max(1.2, 2 d0) on every kind with the
-   radiating part's extent, and what each kind's level does against rule (e); then, if Cody agrees, replace the
-   kind table, with renders.
-3. Hand-set levels to laws, one mechanism at a time, in order of what the mix hears most: flow over bodies (tyres
-   by CNOSSOS rolling, fans, wind, water, fire); electroacoustic (siren and horn by input power); voice (effort to
-   power); explosive; vibrating surfaces (footsteps and doors through the impact law that already exists). Each
-   step: the constant sourced, every approved sound in the mechanism measured before and after, renders for any
-   that moves audibly.
-4. A ratchet. The survey becomes a checked list (like the boundary surveys' ratchets): the count of hand-set levels
-   can only fall, and a new sound that carries a level of its own fails the guard.
-5. The HDR window, as a listening experiment only, if Cody wants to hear it (section 6.2).
+## 7. Stages
 
-Stage 1 may run beside todo item 2 (moving sources); they touch different files. Stage 2 waits on stage 1 only if
-both change the car's level at once, which would make the renders impossible to judge.
+Each stage measures before it changes anything, says what every approved sound in it does, and brings renders at
+game level when anything audible moves.
 
-## 9. Decisions for Cody
+0. The survey and this plan. Done 2026-11-27.
+1. The card and the check. A card format in data; an AudioLab instrument that runs a kind at each card state and
+   prints model against card; the test and its tolerance; the ratchet's count. Cards for the road presets from
+   ISO 5130, ISO 362 and CNOSSOS. Output: a table of every road preset, pass or fail at each state. No sound
+   changes.
+2. The economy car at cruise, and every engine that fails stage 1's table. Follow the failing state stage by stage
+   (tap the exhaust network between port and tailpipe; the block and intake against load), name the part of the
+   model that is off, fix it for every engine. Idle and full throttle kept where their cards pass. Renders of the
+   economy car, the pickup and the bus at idle, cruise and full throttle.
+3. Rail and aircraft cards: checks against models that exist and are approved by ear. Failures come to Cody as
+   findings first.
+4. Kinds with a hand level and no model, group by group in Cody's order: each hand number replaced by a card and a
+   driver, the played level at driver 1 checked against the card, renders for anything that moves.
+5. Borrowed cards for whatever is left, the ratchet at zero unborrowed, and the guard on: a new sound without a
+   card fails.
+6. The working distance from the source's size (section 4): measured on every kind, then decided.
 
-1. The direction: every sound's power from one law per mechanism, with nothing set per object or kind. It will
-   move approved sounds group by group, each by ear first.
-2. Where a law and an approved sound disagree: proposed, the law wins only where a sourced measurement of the real
-   thing agrees with the law; otherwise Cody's ear decides and the law's constant is questioned.
-3. The working distance from size (6.1): measure it, then decide.
-4. The order of stage 3's mechanisms.
-5. Whether to hear the HDR window (6.2).
+Stage 1 may run beside todo item 2 (moving sources); they touch different files.
 
-## 10. Sources
+## 8. Decisions for Cody
 
-- ISO 3744:2010, clauses 3.11 and 7.2.3 (read in full): r >= 2 d0, at least 1 m, at most 16 m.
+1. The tolerance for a check. Proposed: 3 dB, or the source's own range where it gives one (cars of one class
+   spread several decibels in pass-by tests).
+2. When a card and an approved sound disagree. Proposed: the card wins only when it measures the same kind of
+   thing in the same state; then renders and Cody's ear first.
+3. The order of stage 4's groups. Proposed: machines and signals (labels and ratings are easy to find), then
+   voices, water, fire and wind, gunfire, impacts last.
+4. Borrowed cards: accepted as a stopgap, each listed for an ear check.
+5. The working distance from size: measure in stage 6, then decide.
+
+## 9. Sources
+
+- ISO 3744:2010, clauses 3.11 and 7.2.3 (read in full): measuring radius r >= 2 d0, at least 1 m.
 - Directive (EU) 2021/1226 amending 2015/996, point 19(a), Annex II Table F-1 (read, Polish OJ text; RIVM 2019-0023
   section 16.29): CNOSSOS propulsion and rolling.
-- Clerwall, "HDR Audio", GDC 2009, https://media.gdcvault.com/gdc09/slides/GDC09_Clerwall_HDRAudio.pdf (summary of
-  the slides; not read in full).
-- Strahle, NASA CR-162571, 1977 (read; exponents partly garbled in the scan): flame acoustic efficiency.
-- Sarradj, ICA 2001 (read): airborne impact energy of a hard sphere.
-- Bies and Hansen, Engineering Noise Control, as quoted by Arup Strutt (the book not read): machine and exhaust power
-  formulas.
+- ISO 5130 (stationary exhaust) and ISO 362 (pass-by): named, not yet read for this plan.
 - JGL Acoustics, "Engine Exhaust Noise Control" (snippet): full load about 10 dB over no load.
-- SAE 590127, "Origins of Diesel Engine Noise", 1959 (snippet).
 - Hopkins, Graetzer and Seiffert, Acta Acustica 2026, doi 10.1051/aacus/2026053 (not read): speech sound power.
-- The research notes in full, saying what was read and what was only a snippet:
+- Clerwall, "HDR Audio", GDC 2009 (summary only): a moving window on real levels; considered for playback and not
+  planned, because it drops quiet cues under loud ones.
+- The research notes, saying what was read and what was a snippet:
   [research_notes/Sound from physics/notes.md](../research_notes/Sound%20from%20physics/notes.md). The survey is
   [HAND_SET_LEVELS.md](HAND_SET_LEVELS.md).
