@@ -135,10 +135,10 @@ public static class TrainVoicing
     /// it through a voice of its own (the world's law, <paramref name="hearing"/>), before the path and the ear
     /// model.
     /// </summary>
-    public static float LawGain(OpenFPS.Sound.Hearing.HearingSettings hearing, float levelDb, float extentMetres, float distance)
+    public static float LawGain(OpenFPS.Sound.Hearing.HearingSettings hearing, float levelDb, float extentMetres, float distance, float workingDistance = 0f)
     {
-        var (gain, reference) = hearing.Place(levelDb, extentMetres);
-        return Loudness.RenderedGain(gain, reference, hearing.AudibleRange(levelDb), distance);
+        var (gain, reference) = hearing.PlaceWorking(levelDb, extentMetres, workingDistance);
+        return Loudness.RenderedGain(gain, reference, hearing.AudibleRange(levelDb, workingDistance), distance);
     }
 
     /// <summary>

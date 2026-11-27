@@ -331,6 +331,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // Shares this world's acoustics, so a rendered latch takes exactly the path a recorded one would.
         _oneOffs = new OneOffSounds(audio, _acoustics, prewarm: prewarm && !manualAcoustics, work: _work);
         _oneOffs.HornReceived = StartHorn;
+        // OneOffSounds.WorkingOfEntity stays unset: a one-off from a vehicle is a door, a crash, a latch, not its pass-by
+        // noise, and the working distance of ISO 362-1 is the pass-by's. (Its horn comes through HornReceived.)
         _oneOffs.TrainSignalReceived = StartTrainSignal;
         _oneOffs.Ground = ApplyRecordedGround;
         // Every world voice is started, placed and stopped through the registry, on this mixer.
@@ -1251,13 +1253,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             string voiceKey = VoiceKey(em);
             // A line from its point nearest the ear: stood beside its near part, it is that far.
             float d = Vector3.Distance(HeardPoint(src, eyePos, out _), eyePos);
-            var (gain, reference) = _audio.Hearing.Place(levelDb, extent);
-            float range = MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb)));
+            var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, extent, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(voiceKey));
+            float range = MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(voiceKey))));
             // A line cut into pieces is as loud as the law over its whole length, not its middle alone: stood at
             // one end of a stretch you are beside it.
             float line = LineHeard(src, voiceKey, reference, eyePos, d);
             float level = OpenFPS.Audio.Core.VoiceManager.HeardLevel(_audio.Hearing,
-                gain * em.Volume * chorus * line, reference, range, d, UnaskedOcclusion, levelDb, PhysicalKeyOf(src, voiceKey), physical: true);
+                gain * em.Volume * chorus * line, reference, range, d, UnaskedOcclusion, levelDb, PhysicalKeyOf(src, voiceKey), physical: true, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(voiceKey));
             _heardInRanking[entityId] = level;
             // Switched off by the server (a crossing's bell between trains) and within earshot: the voice it
             // would start with is made now, off the threads that place sounds, so it starts when switched on.
@@ -1592,10 +1594,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // electric car a metre nearer.
             var profile = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
             float levelDb = DeclaredLevel(preset, profile);
-            var (gain, reference) = _audio.Hearing.Place(levelDb, OutletSeparation(preset));
+            var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, OutletSeparation(preset), OpenFPS.Models.ModelKindTable.WorkingDistanceOf(em.SoundId));
             float heard = OpenFPS.Audio.Core.VoiceManager.HeardLevel(_audio.Hearing,
-                gain * em.Volume, reference, MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb))),
-                Vector3.Distance(src.Emission, eyePos), UnaskedOcclusion, levelDb, VoiceKey(em), physical: true);
+                gain * em.Volume, reference, MathF.Max(1f, MathF.Max(em.Range, _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(em.SoundId)))),
+                Vector3.Distance(src.Emission, eyePos), UnaskedOcclusion, levelDb, VoiceKey(em), physical: true, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(em.SoundId));
             // Louder sorts first, so negated. The keep bias and the hold stop the set churning as cars trade
             // places (EngineKeepBias).
             _heardInRanking[entityId] = heard;
@@ -2676,7 +2678,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // Where the vehicle's model has its horn: behind a car's grille, on a train its horn source.
             Vector3 pos = HornAt(src);
             float levelDb = OpenFPS.Sound.Honk.LevelDb(horn.Key[OpenFPS.Sound.Honk.Prefix.Length..horn.Key.LastIndexOf(':')], ModelLibrary.Presets);
-            var (gain, reference) = _audio.Hearing.Place(levelDb);
+            var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, WorkingOf(src));
             var e = new SpatialEmitter
             {
                 EntityId = voiceId,
@@ -2691,9 +2693,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 PositionSampledAt = _sources.SampledAt,
                 Direction = Vector3.Transform(Vector3.UnitZ, src.State.Rotation),
                 Volume = gain,
-                EarLevelDb = levelDb,
+                EarLevelDb = levelDb, WorkingDistance = WorkingOf(src),
                 MinDistance = reference,
-                Range = _audio.Hearing.AudibleRange(levelDb),
+                Range = _audio.Hearing.AudibleRange(levelDb, WorkingOf(src)),
                 Pitch = 1f,
                 EngineRunning = true,
             };
@@ -2863,7 +2865,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (!blowing && !_voices.IsRegistered(voiceId)) return;
         Vector3 pos = HornAt(src);
         float levelDb = OpenFPS.Sound.Honk.LevelDb(horn, ModelLibrary.Presets);
-        var (gain, reference) = _audio.Hearing.Place(levelDb);
+        var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, WorkingOf(src));
         var e = new SpatialEmitter
         {
             EntityId = voiceId,
@@ -2878,9 +2880,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             PositionSampledAt = _sources.SampledAt,
             Direction = Vector3.Transform(Vector3.UnitZ, src.State.Rotation),
             Volume = gain,
-            EarLevelDb = levelDb,
+            EarLevelDb = levelDb, WorkingDistance = WorkingOf(src),
             MinDistance = reference,
-            Range = _audio.Hearing.AudibleRange(levelDb),
+            Range = _audio.Hearing.AudibleRange(levelDb, WorkingOf(src)),
             Pitch = 1f,
             // The hand on the horn: the voice blows while this is set.
             EngineRunning = blowing,
@@ -2898,7 +2900,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         OpenFPS.Sound.SirenSpec spec;
         try { spec = OpenFPS.Sound.SirenSpec.ByName(sirenKey); }
         catch { return; }
-        if (Vector3.Distance(SirenMouth(src), eyePos) > _audio.Hearing.AudibleRange(spec.SourceLevelDb)) return;
+        if (Vector3.Distance(SirenMouth(src), eyePos) > _audio.Hearing.AudibleRange(spec.SourceLevelDb, WorkingOf(src))) return;
         if (!_sirenKeys.TryGetValue(sirenKey, out string? key)) _sirenKeys[sirenKey] = key = "siren:" + sirenKey;
         _audio.PrepareVoice(key, VoiceRegistry.SeedOf(VoiceKind.Siren, src.Id));
     }
@@ -2919,7 +2921,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         int voiceId = SirenVoiceId(src.Id);
 
         Vector3 pos = SirenMouth(src);
-        var (gain, reference) = _audio.Hearing.Place(spec.SourceLevelDb, spec.HornMouthMetres);
+        var (gain, reference) = _audio.Hearing.PlaceWorking(spec.SourceLevelDb, spec.HornMouthMetres, WorkingOf(src));
 
         var e = new SpatialEmitter
         {
@@ -2937,10 +2939,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // answer when the car slows for a junction, exactly when a siren matters most.
             Direction = Vector3.Transform(Vector3.UnitZ, src.State.Rotation),
             Volume = gain,
-            EarLevelDb = spec.SourceLevelDb,
+            EarLevelDb = spec.SourceLevelDb, WorkingDistance = WorkingOf(src),
             MinDistance = reference,
             ExtentMetres = spec.HornMouthMetres,
-            Range = _audio.Hearing.AudibleRange(spec.SourceLevelDb),
+            Range = _audio.Hearing.AudibleRange(spec.SourceLevelDb, WorkingOf(src)),
             Pitch = 1f,
             // The mode rides in the lever slot, as a train's notch does.
             PowerLever = (float)(int)mode,
@@ -2958,6 +2960,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         => src.State.Position + Vector3.Transform(
             OpenFPS.Models.ModelKindTable.Vehicle(src.Spec.SoundId)?.SirenMount ?? new Vector3(0f, 0.4f, Grille(src)),
             src.State.Rotation);
+
+    /// <summary>The working distance of the vehicle or train a source is on (0 when it is on neither): its engine, horn and siren are
+    /// placed by the same law. A source already held at full scale past that distance (the siren) is placed as it was.</summary>
+    private float WorkingOf(AudioSource src) => _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf(src.Spec.SoundId));
 
     /// <summary>
     /// Where a vehicle's horn is, in the world: where its model has it (VehicleProfile.HornMount); a train's is its
@@ -3077,7 +3083,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         var profile = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
         float level = DeclaredLevel(preset, profile);
         float extent = OutletSeparation(preset);
-        var (gain, reference) = _audio.Hearing.Place(level, extent);
+        var (gain, reference) = _audio.Hearing.PlaceWorking(level, extent, WorkingOf(src));
         Vector3 pos = src.Emission;
 
         // A stable, arbitrary offset per car, spread across most of the ring buffer.
@@ -3099,7 +3105,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             Velocity = src.State.Velocity,
             PositionSampledAt = _sources.SampledAt,
             Volume = gain * src.Spec.Volume,
-            Range = _audio.Hearing.AudibleRange(level),
+            Range = _audio.Hearing.AudibleRange(level, WorkingOf(src)),
             MinDistance = reference,
             ExtentMetres = extent,
             Pitch = 1f,
@@ -3158,7 +3164,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         bool woodCut = false;
         float chorusTrees = 1f;
         // The declared level, for the ear model; 0 for an authored source with only a volume.
-        float earLevel = 0f;
+        float earLevel = 0f, earWorking = 0f;
         // How much of its volume gives a quieter render its headroom back (SpatialEmitter.HeadroomGain); 0: none.
         float headroomGain = 0f;
         // A recording played through a loudspeaker: its render, level and beam.
@@ -3196,7 +3202,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 // Placed by its declared level and size: inside its extent the level is flat, and the
                 // gain is paid down so the far field is unchanged (Loudness.Widen; widening without
                 // paying once handed every quiet vehicle eight decibels).
-                var (gain, reference) = _audio.Hearing.Place(levelDb, extent);
+                var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, extent, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId));
                 // A voice rendered with more headroom than the shared one (a fire's crackles) gets the
                 // difference back, so it is placed by its level and not its peaks.
                 headroomGain = OpenFPS.Audio.Fmod.PhysicalVoiceState.HeadroomGain(PhysicalHeadroom(resolvedSoundId));
@@ -3207,8 +3213,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 if (!woodCut) engineVolume *= chorusGain;
                 engineMinDistance = reference;
                 engineExtent = extent;
-                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(levelDb));
-                earLevel = levelDb;
+                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId)));
+                earLevel = levelDb; earWorking = _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId));
                 extentLayout = _audio.Options.WideSources.Layout(physicalKey, ModelLibrary.Presets);
                 linePath = LinePathOf(src, physicalKey);
                 if (physicalSynth == OpenFPS.Models.ModelSynth.Aircraft)
@@ -3244,12 +3250,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 // metre further from the exhaust. Widened by Loudness.Place, which pays the gain back;
                 // a bare MathF.Max(reference, 3f) handed a quiet vehicle up to 8 dB.
                 float extent = OutletSeparation(engineKey);
-                var (gain, reference) = _audio.Hearing.Place(level, extent);
+                var (gain, reference) = _audio.Hearing.PlaceWorking(level, extent, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId));
                 engineVolume = gain * spec.Volume;
                 engineMinDistance = reference;
                 engineExtent = extent;
-                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(level));
-                earLevel = level;
+                float rangeWithoutWorking = engineRange;
+                engineRange = MathF.Max(engineRange, _audio.Hearing.AudibleRange(level, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId)));
+                earLevel = level; earWorking = _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId));
 
                 // Close enough to tell the ends apart: this voice moves to the tailpipe and the front gets
                 // its own (FrontVoice); further off it sits between them, biased to the exhaust
@@ -3263,7 +3270,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 {
                     var tailpipe = src.State.Position + Vector3.Transform(ExhaustSlot(profile), src.State.Rotation);
                     emitterPosition = Vector3.Lerp(src.Emission, tailpipe, frontShare);
-                    var (pointGain, pointReference) = _audio.Hearing.Place(level);
+                    var (pointGain, pointReference) = _audio.Hearing.PlaceWorking(level, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(resolvedSoundId));
                     // Gain and reference together, so the product (what the law leaves at a distance
                     // beyond both extents) is held: lerping the gain alone bulged the level mid-fade.
                     float oneProduct = gain * reference, twoProduct = pointGain * pointReference;
@@ -3284,6 +3291,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 if (src.Id == Listener.RidingId)
                 {
                     interior = true;
+                    earWorking = 0f;
+                    engineRange = MathF.Max(rangeWithoutWorking, _audio.Hearing.AudibleRange(level));
                     var (g0, r0) = _audio.Hearing.Place(level);
                     engineVolume = MathF.Min(1f, g0 * r0) * spec.Volume;
                     engineMinDistance = 1f;
@@ -3369,6 +3378,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 src.State.Rotation),
             Volume = engineVolume,
             EarLevelDb = earLevel,
+            WorkingDistance = earWorking,
             HeadroomGain = headroomGain,
             Range = Math.Max(1.0f, engineRange),
             Pitch = 1.0f,

@@ -214,7 +214,7 @@ public sealed class RailSystem
                             SoundId = soundId,
                             Mode = PlaybackMode.LoopOne,
                             Volume = 1f,
-                            Range = Loudness.AudibleRange(src.LevelDb, Loudness.DefaultCompression),
+                            Range = Loudness.AudibleRange(src.LevelDb, Loudness.DefaultCompression, Loudness.WorkingDistanceInForce(ModelKindTable.WorkingDistanceOf(soundId))),
                             MinDistance = 3f,
                         }));
                 }

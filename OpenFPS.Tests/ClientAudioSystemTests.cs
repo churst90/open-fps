@@ -122,7 +122,9 @@ public class ClientAudioSystemTests
         Assert.True(profile.SourceLevelDb > 0f, "every preset declares its level");
         float extent = Vector3.Distance(new Vector3(0f, profile.ExhaustHeight, profile.ExhaustOffsetZ),
                                         new Vector3(0f, profile.IntakeHeight, profile.IntakeOffsetZ));
-        var (gain, reference) = Law.Place(profile.SourceLevelDb, extent);
+        // The engine's kind declares a working distance (ISO 362-1); the placement takes it unless the switch is off.
+        float w = Law.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf("engine:" + preset));
+        var (gain, reference) = Law.PlaceWorking(profile.SourceLevelDb, extent, w);
 
         var live = h.Mixer.Latest[NearCar];
         _o.WriteLine($"{preset}: {profile.SourceLevelDb} dB, extent {extent:F2} m -> gain {gain:F4}, reference {reference:F2} m; "
@@ -131,7 +133,7 @@ public class ClientAudioSystemTests
         if (live.ExtentMetres == 0f)
         {
             // A voice at each end (a bus at 30 m): the length is where the ends are, not widened as well.
-            var (pointGain, pointReference) = Law.Place(profile.SourceLevelDb);
+            var (pointGain, pointReference) = Law.PlaceWorking(profile.SourceLevelDb, w);
             Assert.Equal(pointGain, live.Volume, 5);
             Assert.Equal(pointReference, live.MinDistance, 4);
         }
@@ -143,7 +145,7 @@ public class ClientAudioSystemTests
         }
         // Either way the same level beyond the car's length: Widen holds gain times reference.
         Assert.Equal(gain * reference, live.Volume * live.MinDistance, 3);
-        Assert.Equal(Law.AudibleRange(profile.SourceLevelDb), live.Range, 2);
+        Assert.Equal(Law.AudibleRange(profile.SourceLevelDb, w), live.Range, 2);
 
         var far = h.Mixer.Latest[borrowed];
         Assert.Equal(gain, far.Volume, 5);

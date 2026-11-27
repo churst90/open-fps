@@ -595,6 +595,10 @@ public static class GameLevelsSpike
                 TrainCrossing("amtrak", 25f, 15f, 30.0);
                 TwoMachines("ac_window", 30f, 20.0);
             }
+            // Each train preset blowing for a crossing 15 m away: `cars=amtrak,freight,steam,light_rail,metro`.
+            if (set is "trains")
+                foreach (var preset in (Arg(args, "cars=") ?? "amtrak,freight,steam,light_rail,metro").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                    TrainCrossing(preset, 25f, 15f, 30.0);
             // A day hot enough that both thermostats call (Thermostat): the two compressors together.
             if (set is "faults" or "faults-ac") TwoMachines("ac_window", 36f, 20.0);
             if (set is "faults-squeal")

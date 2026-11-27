@@ -415,6 +415,46 @@ exactly as it is. (c) is nearer on the far siren and the far rifle, where (e) ha
    the whole is lifted.
 6. Sean's +20 dB: leave `SetWorldVolumeDb` at +12 (recommended), or raise the stop to +20 for those who want it?
 
+### Decided (Cody, 2026-11-27)
+
+Cody heard the renders in `inbox/loudness-at-the-ear-2026-11-20/` and said "the rendered clips seem fine,
+proceed". He took every recommendation above:
+
+1. Rule (e): people 1.2 m, road vehicles and trains 7.5 m, nothing else.
+2. The siren has no W of its own: it goes with the vehicle's horn and siren, and plays as approved (20 m 87.8,
+   400 m 60.5 dB SPL, the same with the rule on and off). The first build compressed it at 7.5 m and put it 8 dB
+   lower at every distance, and a train 5.6 dB lower. That was a flaw in the law, not in the siren: a source
+   already held at full scale past its reference had its excess above the ceiling compressed as well. The law is
+   fixed (below), and the siren, the horn and the trains take their kind's distance like every other source.
+3. Gunfire: no W.
+4. The air conditioner and the machines: no W.
+5. Propulsion under the tyres at cruise: its own later task, not in this change.
+6. `SetWorldVolumeDb` stays at +12.
+
+Built on branch `loudness-rule-e`, one commit a stage; the default is on (`Loudness.WorkingDistancesShipped`),
+`OPENFPS_WORKING_DISTANCES=0` turns it off. The sitting-in cab voice takes no W anywhere (its level is already
+pressure at the ear).
+
+The law as fixed: the compression point is the farther of W and the old law's own reference (where the source
+reaches the ceiling). A source whose reference is already past W is placed exactly as without a W; a quieter one
+is compressed from W. The two meet where the old reference equals W, so the law has no jump there (a test finds
+that level by bisection and compares either side). The same rule is in `PlaceAt` and in `PlaceHeard`, the ear
+model's path, where the law is in loudness units and a loud tonal source has its reference far past 7.5 m.
+
+What the game's mixer measured (AudioLab `--game-levels set=carvoice`, `set=faults`, `set=law`, `set=trains`, with
+the switch off and on; active level, dB SPL):
+
+- Road vehicles are louder, as planned: i4_economy 40 km/h at 7.5 m 56.4 to 65.1 and at 10 m 55.3 to 63.9 (+8.7),
+  pickup_v8 +7.4 and +7.3, transit_bus +5.3 and +5.2, police_interceptor +6.7 at both. The louder and the more
+  ear-sensitive the engine, the less it gains, because the ear model puts its reference nearer 7.5 m.
+- The siren (20 m 87.8, 400 m 60.5) and the rifle at 100 m are identical on and off. The amtrak crossing at 15 m
+  is equal within 0.3 dB (LAFmax 87.7 to 87.5, LAeq 79.2 both), as are freight, steam and metro (within 0.3 dB).
+  Only light_rail moves, +0.9 dB LAFmax and +2.8 dB LAeq (73.4 to 76.2), because its reference was under 7.5 m.
+- One-offs from a vehicle (a door, a crash) take none: ISO 362-1's distance is the pass-by's.
+- The talker, footsteps, landing aircraft and the air conditioners are unchanged within 0.5 dB.
+- A rule, not a map: the plan's table is unweighted, so a source placed in loudness units can differ from it.
+  Any later kind that takes a W is to be measured in the mixer first.
+
 ## 9. Renders, instrument and sources
 
 Renders are in `inbox/loudness-at-the-ear-2026-11-20/` (README.md there), each in three versions: `_today`,

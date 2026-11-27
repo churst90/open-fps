@@ -689,7 +689,7 @@ public partial class FmodAudioProvider : IAudioProvider
         /// <summary>How much of <see cref="BaseVolume"/> only gives a quieter render its headroom back
         /// (SpatialEmitter.HeadroomGain), 0 for none; with the declared level, the key its spectrum is measured
         /// under and whether it is physical, the numbers the budget ranks it by (VoiceManager.Audibility).</summary>
-        public float HeadroomGain, EarLevelDb;
+        public float HeadroomGain, EarLevelDb, WorkingDistance;
         public string RankKey = "";
         public bool Physical;
         /// <summary>Takes those numbers from the emitter it is played from, as the budget reads them.</summary>
@@ -697,6 +697,7 @@ public partial class FmodAudioProvider : IAudioProvider
         {
             HeadroomGain = e.HeadroomGain;
             EarLevelDb = e.EarLevelDb;
+            WorkingDistance = e.WorkingDistance;
             RankKey = OpenFPS.Audio.Core.VoiceManager.RankKey(e);
             Physical = OpenFPS.Audio.Core.VoiceManager.IsPhysical(e);
         }
@@ -1802,7 +1803,7 @@ public partial class FmodAudioProvider : IAudioProvider
     internal static float HeardHere(OpenFPS.Sound.Hearing.HearingSettings hearing, ActiveSound a, Vector3 listener)
         => OpenFPS.Audio.Core.VoiceManager.HeardLevel(hearing,
                OpenFPS.Audio.Core.VoiceManager.WithoutHeadroom(a.BaseVolume, a.HeadroomGain), a.MinDistance, a.Range,
-               Vector3.Distance(listener, a.Position), 0f, a.EarLevelDb, a.RankKey, a.Physical);
+               Vector3.Distance(listener, a.Position), 0f, a.EarLevelDb, a.RankKey, a.Physical, a.WorkingDistance);
 
     private readonly List<ActiveSound> _leavers = new();
 
@@ -3161,7 +3162,7 @@ public partial class FmodAudioProvider : IAudioProvider
         => OpenFPS.Audio.Core.VoiceManager.HeardLevel(Hearing,
                OpenFPS.Audio.Core.VoiceManager.WithoutHeadroom(e.Volume, e.HeadroomGain), e.MinDistance, e.Range,
                Vector3.Distance(_listenerPos, e.Position), 0f, e.EarLevelDb,
-               OpenFPS.Audio.Core.VoiceManager.RankKey(e), OpenFPS.Audio.Core.VoiceManager.IsPhysical(e));
+               OpenFPS.Audio.Core.VoiceManager.RankKey(e), OpenFPS.Audio.Core.VoiceManager.IsPhysical(e), e.WorkingDistance);
 
     public void PlaySpatialSound(SpatialEmitter emitter)
     {

@@ -547,6 +547,11 @@ public sealed class OneOffSounds
     /// <summary>The vehicle the listener is sitting in, or -1. Its own sounds are not heard through its glass.</summary>
     public int ListenerVehicleId { get; set; } = -1;
 
+    /// <summary>The working distance the kind of a source entity declares (0 for none, or an entity not known): a slam on a
+    /// vehicle is placed by the vehicle's law.</summary>
+    public Func<int, float>? WorkingOfEntity { get; set; }
+    private float WorkingFor(int entityId) => entityId >= 0 && WorkingOfEntity != null ? _audio.Hearing.InForce(WorkingOfEntity(entityId)) : 0f;
+
     /// <summary>How fast the ear is going, m/s: how far from here an answer traced a moment ago may have
     /// been asked (<see cref="AcousticPathData.Answers"/>).</summary>
     public float ListenerSpeed { get; set; }
@@ -742,12 +747,12 @@ public sealed class OneOffSounds
                     Occlusion = 0f, EqLow = 1f, EqMid = 1f, EqHigh = 1f,
                     ApertureFactor = 1f, TransmissionBleed = 0f, RegionId = path.RegionId,
                 };
-            var placed = _audio.Hearing.Place(item.Sound.LevelDb, item.Sound.ExtentMetres);
+            var placed = _audio.Hearing.PlaceWorking(item.Sound.LevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId));
             // A copy keeps its source's placement, scaled by what it kept: placed on its own, the law's
             // compression (0.45 shipped) brought an echo 14 dB down to 6 dB down, 4-8 dB too loud.
             if (item.IsReflection && item.CopyGain > 0f)
             {
-                var source = _audio.Hearing.Place(item.SourceLevelDb, item.Sound.ExtentMetres);
+                var source = _audio.Hearing.PlaceWorking(item.SourceLevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId));
                 placed = (source.Gain * item.CopyGain, source.ReferenceDistance);
             }
 
@@ -773,7 +778,7 @@ public sealed class OneOffSounds
                 // Gain and reference distance come together from Loudness.Place: a quiet source wants a
                 // short reference, a gunshot a long one.
                 Volume = placed.Gain,
-                Range = MathF.Min(MaxRange, _audio.Hearing.AudibleRange(item.Sound.LevelDb)),
+                Range = MathF.Min(MaxRange, _audio.Hearing.AudibleRange(item.Sound.LevelDb, WorkingFor(item.SourceEntityId))),
                 MinDistance = placed.ReferenceDistance,
                 Pitch = 1.0f,
                 Type = EmitterType.WorldLocked,
@@ -785,6 +790,7 @@ public sealed class OneOffSounds
                 LevelDb = item.IsReflection ? 0f : item.Sound.LevelDb,
                 // For the ear model: the level it was placed by, and a copy's place under its source.
                 EarLevelDb = item.IsReflection && item.CopyGain > 0f ? item.SourceLevelDb : item.Sound.LevelDb,
+                WorkingDistance = WorkingFor(item.SourceEntityId),
                 EarCopyDb = item.IsReflection && item.CopyGain > 0f ? 20f * MathF.Log10(item.CopyGain) : 0f,
                 InsideListenersVehicle = item.SourceEntityId >= 0 && item.SourceEntityId == ListenerVehicleId,
                 // Your own body's sound rides on your head, as your own steps do.
@@ -1355,7 +1361,7 @@ public sealed class OneOffSounds
             // Placed as the play loop places a copy, at its new image.
             var p = _refound[found];
             float dist = Vector3.Distance(listenerPosition, p.Sound.Position);
-            var placed = _audio.Hearing.Place(p.SourceLevelDb, p.Sound.ExtentMetres);
+            var placed = _audio.Hearing.PlaceWorking(p.SourceLevelDb, p.Sound.ExtentMetres, WorkingFor(p.SourceEntityId));
             e.Position = p.Sound.Position;
             e.ApparentPosition = p.Sound.Position;
             e.EffectiveDistance = dist;
@@ -1513,7 +1519,7 @@ public sealed class OneOffSounds
                               // are a cloud, not a flutter.
                               flutter: IsImpulse(item.Sound));
         float direct = Vector3.Distance(item.Sound.Position, listenerPosition);
-        float reference = _audio.Hearing.Place(item.Sound.LevelDb, item.Sound.ExtentMetres).ReferenceDistance;
+        float reference = _audio.Hearing.PlaceWorking(item.Sound.LevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId)).ReferenceDistance;
         int added = 0;
         foreach (var a in _higher)
         {
@@ -1569,7 +1575,7 @@ public sealed class OneOffSounds
                               maxOrder: 2, keep: RoomEchoes.MaxEchoes * 2,
                               maxExtraPathMetres: RoomEchoes.WindowSeconds * _audio.Atmosphere.SpeedOfSound);
         float direct = Vector3.Distance(src, listenerPosition);
-        float reference = _audio.Hearing.Place(item.Sound.LevelDb, item.Sound.ExtentMetres).ReferenceDistance;
+        float reference = _audio.Hearing.PlaceWorking(item.Sound.LevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId)).ReferenceDistance;
         RoomEchoes.Plan(_room, src, listenerPosition, direct, reference,
                        _audio.Mix.CopiesTrim, audible: true, _roomPlan);   // /copies
         foreach (var e in _roomPlan)
@@ -1650,7 +1656,7 @@ public sealed class OneOffSounds
         if (n == 0) return;
 
         float directDist = Vector3.Distance(item.Sound.Position, listenerPosition);
-        float reference = _audio.Hearing.Place(item.Sound.LevelDb, item.Sound.ExtentMetres).ReferenceDistance;
+        float reference = _audio.Hearing.PlaceWorking(item.Sound.LevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId)).ReferenceDistance;
         for (int i = 0; i < n; i++)
         {
             var r = found[i];

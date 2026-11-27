@@ -118,6 +118,52 @@ public sealed class HearingSettings
     /// (<see cref="Loudness.AudibleRange"/>).</summary>
     public float AudibleRange(float sourceLevelDb) => Loudness.AudibleRange(sourceLevelDb, Compression);
 
+    // ── Rule (e): the working distance (docs/LOUDNESS_AT_THE_EAR.md section 7) ──────────────────
+
+    /// <summary>Whether a kind's declared working distance is used. Starts as the run's (<see cref="Loudness.WorkingDistancesOn"/>);
+    /// an instrument or a test sets it to hear the law with and without.</summary>
+    public bool WorkingDistancesOn
+    {
+        get => Volatile.Read(ref _workingDistances) != 0;
+        set => Volatile.Write(ref _workingDistances, value ? 1 : 0);
+    }
+    private int _workingDistances = Loudness.WorkingDistancesOn ? 1 : 0;
+
+    /// <summary>The working distance in force for a kind that declares <paramref name="declaredMetres"/>: that, or 0 (the
+    /// law as it was) when they are off. Every placement of a kind takes it through here, so one switch is all there is.</summary>
+    public float InForce(float declaredMetres) => WorkingDistancesOn ? declaredMetres : 0f;
+
+    /// <summary><see cref="Place(float)"/> for a kind with a declared working distance (0 for none).</summary>
+    public (float Gain, float ReferenceDistance) PlaceWorking(float sourceLevelDb, float declaredWorkingDistance)
+        => Loudness.PlaceAt(sourceLevelDb, Compression, InForce(declaredWorkingDistance));
+
+    /// <summary><see cref="Place(float, Timbre?)"/> for a kind with a declared working distance (0 for none).</summary>
+    public (float Gain, float ReferenceDistance) PlaceWorking(float sourceLevelDb, Timbre? timbre, float declaredWorkingDistance)
+        => Loudness.PlaceAt(sourceLevelDb, timbre, Compression, EarModelOn, InForce(declaredWorkingDistance));
+
+    /// <summary>The widened placement of a kind with a declared working distance.</summary>
+    public (float Gain, float ReferenceDistance) PlaceWorking(float sourceLevelDb, Timbre? timbre, float extentMetres, float declaredWorkingDistance)
+        => Loudness.Widen(PlaceWorking(sourceLevelDb, timbre, declaredWorkingDistance), extentMetres);
+
+    /// <summary>The widened placement of a kind with a declared working distance, with no spectrum.</summary>
+    public (float Gain, float ReferenceDistance) PlaceWorking(float sourceLevelDb, float extentMetres, float declaredWorkingDistance)
+        => Loudness.Widen(PlaceWorking(sourceLevelDb, declaredWorkingDistance), extentMetres);
+
+    /// <summary><see cref="PlacedDb(float, Timbre?)"/> for a kind with a declared working distance.</summary>
+    public float PlacedDbWorking(float sourceLevelDb, Timbre? timbre, float declaredWorkingDistance)
+        => Loudness.PlacedDb(PlaceWorking(sourceLevelDb, timbre, declaredWorkingDistance));
+
+    /// <summary><see cref="TimbreCorrectionDb(float, Timbre?)"/> for a kind with a declared working distance: both sides of the
+    /// difference take it, so what is left is the spectrum's.</summary>
+    public float TimbreCorrectionDb(float sourceLevelDb, Timbre? timbre, float declaredWorkingDistance)
+        => timbre == null || timbre.IsReference || !EarModelOn ? 0f
+         : PlacedDbWorking(sourceLevelDb, timbre, declaredWorkingDistance)
+           - Loudness.PlacedDb(PlaceWorking(sourceLevelDb, declaredWorkingDistance));
+
+    /// <summary><see cref="AudibleRange(float)"/> for a kind with a declared working distance.</summary>
+    public float AudibleRange(float sourceLevelDb, float declaredWorkingDistance)
+        => Loudness.AudibleRange(sourceLevelDb, Compression, InForce(declaredWorkingDistance));
+
     // ── The ear (EarModel) ─────────────────────────────────────────────────────────────────────
 
     /// <summary>

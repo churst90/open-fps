@@ -982,11 +982,17 @@ internal sealed class StreamMixer : IAudioProvider
         var line = new StringBuilder().Append(Frame).Append(' ').Append(call).Append(' ').Append(id);
         last.TryGetValue(id, out var before);
         for (int i = 0; i < fields.Length; i++)
-            if (whole || before == null || before[i] != now[i])
+            if ((whole || before == null || before[i] != now[i]) && !AbsentAtDefault(fields[i], now[i], before?[i]))
                 line.Append(' ').Append(Name(fields[i])).Append('=').Append(now[i]);
         last[id] = now;
         Lines.Add(line.ToString());
     }
+
+    /// <summary>A field added after the streams were stored prints nothing while it is zero (it was, and is, not in the
+    /// store), so adding it does not rewrite every line; a value that is not zero, or one that returns to zero from
+    /// one, prints. Only the working distance (rule (e)) is listed.</summary>
+    private static bool AbsentAtDefault(FieldInfo f, string now, string? before)
+        => Name(f) == "WorkingDistance" && now == "0" && (before == null || before == "0");
 
     private static string Name(FieldInfo f) => f.Name.TrimStart('<').Replace(">k__BackingField", "");
 

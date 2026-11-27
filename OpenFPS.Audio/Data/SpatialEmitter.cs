@@ -95,6 +95,10 @@ public struct SpatialEmitter
     /// in <see cref="EarCopyDb"/>.
     /// </summary>
     public float EarLevelDb;
+    /// <summary>The working distance in force for the level it was placed by (ModelKind.WorkingDistance gated by the world, metres; 0 for
+    /// none, and always 0 while the working distances are off): the ear stage and the ranking place by the same law the emitter was placed by
+    /// (<see cref="OpenFPS.Sound.Hearing.HearingSettings.InForce"/> says whether it is used).</summary>
+    public float WorkingDistance;
     /// <summary>A copy's level under its source, dB (20 log10 of what the surface and the path kept); 0
     /// for a direct sound.</summary>
     public float EarCopyDb;
