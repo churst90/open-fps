@@ -8,7 +8,9 @@ Orca and NVDA). Sound falls out of physics, materials and geometry; there are no
 2. Read the memory index and its newest resume note once a session.
 3. The order of work is `todo.md` ("Next, in order") and the plans it names: `docs/SOUND_LIBRARY_BOUNDARY.md`,
    `docs/ENGINE_PACKAGES.md`, `docs/PHYSICS_BOUNDARY.md` and `docs/GEOMETRY.md`, each with its stages and
-   Cody's decisions. Cody's latest note says which task is next.
+   Cody's decisions. Cody's latest note says which task is next. Keep `todo.md` short: done items leave it for
+   changes.md, unheard work goes to `docs/LISTEN_QUEUE.md`, planned work not yet in the order to
+   `docs/BACKLOG.md`. Where the game is going is `docs/LIVING_WORLD.md`.
 4. Before any push, run a broad sweep: every test class changed since the last push, in filtered runs.
    Name-filtered guard runs alone have missed failures.
 

@@ -1,0 +1,255 @@
+# Waiting on the ear
+
+What is built and measured but not yet heard by Cody in the game, with where to stand to hear it. Moved out of
+todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
+heard: approved goes to changes.md, a note goes back to todo.md as work.
+
+
+- Everything of 2026-10-14 to 17 is unheard. It is listed with its /tp spots at the top of "Listen in the game"
+  (Now, below): doorways, the ground, the wind and the air, running water, the binaural pool, stops without a
+  click, your own room's reverb, a car's roof.
+- Door renders that end while they ring (Cody, a decision; found 2026-10-17). A door model's render stops at a
+  fixed time after its last event, not when its sound has died away, and the voice ends with the buffer, so the
+  step is in the render. Measured on the 228 renders in the door cache and checked against the current code:
+  122 of the 130 knob door keys end above 60 dB under their peak, the worst a close whose last 5 ms are a 33 Hz
+  ring 26 dB under its peak, 81 dB SPL at a metre, cut mid-cycle (KnobDoor's hand close stops 1.0 s after the
+  first blow, its open 0.6 s after the swing); 10 of the 28 glass door keys (the worst a pull door's close, a
+  knock starting 40 ms before the render ends and cut 31 dB under its peak); 3 of 6 push bar closes, 56 dB under.
+  The patio, automatic, lock and car window renders end 87 dB or more under their peaks (the lift door's were not
+  measured). The models were approved by ear, so nothing was changed. The fix by the rule would let each model run
+  on until its sound is 60 dB under its peak (the mixer's silence) and keep every sample it makes now: the approved
+  part unchanged, a longer tail, every door render made again once. Not a fade: the knob door's tail is well above
+  hearing.
+
+Approved 2026-10-09 to 11, so off this list: the hull's blows in time; the cheaper reverb tail; the
+shut glass door leak fix (inbox/pa-leak-2026-10-09); the loudspeaker (inbox/loudspeaker-2026-10-10); the
+gas hob round 2 (inbox/gas-stove-2026-10-10/round2, "sounds great now"); the four probable-bug
+fixes of 2026-10-09 with recorded sounds' echoes smeared off rough walls (inbox/probable-bugs-2026-10-09,
+"the probable bugs sound good"); water over the ground
+(inbox/water-over-terrain-2026-10-10); fire by fuel, stage 1 (inbox/fire-fuel-2026-10-10); rooms from
+walls switched on (2026-10-10, "everything sounds good"); rooms measured from their floods with the ground
+graded under the places' floors (2026-10-10, "everything sounds great. no complaints"); regions become
+places, steps 2 and 3 (2026-10-11, "complete, success everything sounds good"); Marlow Tower's leak fixes
+(2026-10-11).
+Heard, with notes and nothing to listen to again: the engine CPU renders (inbox/engine-cpu-2026-10-09;
+the phased pass-by that did not sweep was the lab's panned capture, not the game); struck things and
+bumps (inbox/struck-things-2026-10-10; notes under "Bump sounds", low priority).
+
+Renders not yet heard:
+- Floors, round 2 (inbox/floors-2026-10-10; merged 8406509a): one 15 cm slab, a shout overhead 12.5 dB
+  louder and clean, footsteps without the end-of-voice clicks. Round 1 (inbox/floors-2026-10-09) was
+  heard 10-10: silent at game level, the +40 dB copies fuzzy (16-bit capture) and cutting out (the
+  clicks).
+- The probable-bug fixes of 2026-10-07, before and after (inbox/probable-bugs-2026-10-07).
+- Driving cues and horns: H horn, U siren, J and L indicators, the brake cue, line rumble, the speed
+  limit, rails, gates, aircraft roll-out (inbox/driving-2026-10-06). The brake cue's notes, the rail
+  strike level and the gate motor and clunk are assumptions.
+- Trains' own horn, whistle and bell; air conditioners cycling with the weather
+  (inbox/fault-fixes-2026-10-06).
+- Downpipes, round 2: the flange should be gone (inbox/water-smoothing-2026-10-06/round2).
+
+With a screen reader: the editor (the F12 dialog, Control+B and its Shape kind, the typed-value box,
+phase 3's controls) works with Orca (Cody, 2026-10-10); NVDA on the Windows client is untried. Direct
+keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_EDITOR.md 12).
+
+
+## Listen in the game
+Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
+here are checked to stand on (docs/LISTENING_SPOTS.md).
+- Speakers sharing a program keep one track clock (2026-10-17, docs/CLIENT_NOTES.md "Speakers sharing a program").
+  On the speedway, in the infield 5 m east of the PA pole (`/tp 5.0 0.0 0.2`): the announcement is one voice from
+  the pole, every 20 s, where it was four of the same line 0.9 s apart (a chant, 2.7 s from first to last). The
+  first line after you arrive can take up to 20 s now (its turn is on the world's clock, the same for everyone).
+  Then 60 m east (`/tp 60.0 0.0 0.2`): one line still, the horn facing you plainest, about 0.18 s after it leaves
+  the pole. Two players together hear it at the same moment, each by their distance. Two speakers playing one loop
+  (none on a map: place two Space Megaphones about 40 m apart with the editor, F12): both say the same moment of
+  it, the far one later only by its distance, and walking between them never starts either from its top; one coming
+  back fades in rather than clicking. Lab: AudioLab `--resonance-maybes track`, `old` for before.
+- Whitecaps over open water (2026-10-17, docs/RUNNING_WATER.md 15.11). On Albany (`/join albany_or`), its biggest pond:
+  `/weather wind 12 west` (or a stormy front), stand on its downwind shore, the east one, 2 m back
+  (`/tp -729.4 613.6 -7.3`), and walk west out over the water (solid underfoot) to the point furthest from any edge
+  (`/tp -945.5 592.5 -7.6`). A soft hiss of small breaking crests over the pond, more of it out on the water and
+  downwind, swelling where a gust crosses; nothing at all in a light wind, and no point where it switches on: as the
+  wind rises from calm it fades in from nothing, and out as it drops (`/weather wind 4 west`, then 8, then 12). Say
+  whether it should be louder or brighter, and whether the onset (about 8 m/s on these narrow ponds) is right. On
+  Magnolia, its pond from `/tp 563.4 -999.7 0.2` and out at `/tp 394.2 -972.2 -0.1`: plainer, with more water upwind.
+  Lab: AudioLab `--waves open ramp`, `--extent-walk open,open-ramp render`.
+- A wide creek's banks (2026-10-17, docs/RUNNING_WATER.md 15.10). On Albany after heavy rain (`/weather rain heavy`
+  for half an hour or more), beside Oak Creek 1.5 m out from its edge (`/tp 689.4 1142.1 -6.3`), walking east along it
+  to `/tp 748.6 1147.3 -6.5`: the near edge a finer, brighter babble close to you, the middle's deeper gurgle a little
+  further off, the far bank fainter; the whole about 1 dB quieter than before. Lab: AudioLab `--running-water banks`,
+  `--extent-walk oak,oak-out render`.
+- A moving one-off's echoes move with it (2026-10-17, docs/CLIENT_NOTES.md "One-off sounds: why the echoes are as
+  they are"). In 1 Elm Street's living room (`/tp -414.2 -108.0 0.2`), slide the patio door (the back door, 2.9 m
+  south-west) open and shut a few times, facing north: its answer off the west wall, on your left, should go with
+  the panel and thin out as the panel reaches the jamb, not stay where the run began; the front wall's, ahead of
+  you, goes with it too. Small: the panel moves a metre and the walls are 4 and 6 m from you. Then on Main Street
+  (`/tp 7.0 121.0 0.2`), `/weather storm`, walk along the street while thunder rolls: the facades' answers to it
+  keep their direction as you walk instead of staying where you first heard them. Lab: AudioLab
+  `--moving-echoes door` and `pass`, each with `before`.
+- A restarted outlet no longer doubles its engine (2026-10-17, docs/CLIENT_NOTES.md "A voice that reads another's").
+  On Main Street in traffic (`/tp 7.0 121.0 0.2`): as cars pass close and their fronts split off and merge again, no
+  quarter-second swell or brightening of a car's engine as it does. In the parking garage (`/tp -66.0 62.0 0.3`), get
+  into a parked car, out, and into another: the cabin sounds the same each time, with nothing of the first car left.
+  By the fire at 58 Alder Street (`/tp -325.0 141.0 0.2`): the fire as before, and when it goes out all of it goes
+  out. Lab: AudioLab `--resonance-maybes outlet`.
+- A doorway route leaves from the wall's face (2026-10-17, docs/CLIENT_NOTES.md "A doorway route leaves from the
+  wall's face"). Nothing on the maps should change: every door hangs at its wall's middle. In Selby House, with
+  flat 00B's door open, someone talking in the corridor (`/tp 20.3 157.5 0.1`) heard in the flat (`/tp 23.5 157.5
+  0.1`) as before. A map or a Resonance scene with a leaf at a face of a thick wall is where it is heard.
+- The street heard indoors is traced from the street again (2026-10-17, docs/CLIENT_NOTES.md "A doorway route leaves
+  from the wall's face"). In Selby House's lobby (`/tp 11.8 157.4 0.1`), with the glass front door shut and then
+  open, in traffic (`/weather rain heavy` helps): the street's reverberant tail through the door is the open
+  street's, coming from outside it, where it was traced from 2 m inside the lobby (the street with the lobby's
+  echoes in it). The same at most doors of the city, Albany and Magnolia; the lobby's own reverb is unchanged.
+- A shut door lets through its gaps (2026-10-17, docs/CLIENT_NOTES.md "A shut door leaks by its gaps"). In
+  Selby House, ground floor: stand in flat 00B (`/tp 23.5 157.5 0.1`) with its door shut and have someone talk
+  or fire in the corridor (`/tp 20.3 157.5 0.1`): heard through the door, muffled but clear, about 16 dB down
+  and no longer dull (the corridor's top band was 55 dB down, now 16); open the door and it is about 16 dB louder.
+  In the lobby (`/tp 11.8 157.4 0.1`) with the glass front door shut, the street (`/tp 8.0 157.5 0.2`) is as
+  before in its body but has a little more hiss and sparkle (high band -32 dB, was -45). Standing in the lobby by
+  the shut steel door to the corridor (`/tp 17.5 157.5 0.1`), the corridor beyond it (`/tp 20.3 157.5 0.1`) is
+  much louder than before (mid -19 dB, was -48; it is a fire door with smoke seals, 3 mm round and under, since
+  2026-10-17): say whether it should sound more sealed than that. Then the roof: at the stair head of Selby
+  House's roof access (`/tp 10.6 155.5 21.3`), in `/weather rain heavy`, with the roof access door shut, the rain
+  on the roof outside (`/tp 10.6 159.5 21.3`) is a dull distant patter, its hiss gone (mid -41 dB, was -17; the
+  door is weatherstripped like a street door since 2026-10-17); open the door and the roof is suddenly there, 25 dB
+  louder in the middle.
+- Your own room's reverb stays binaural (2026-10-17, the fault Cody found 2026-10-17 00:40). On Main Street in
+  traffic, `/weather rain heavy` (`/tp 7.0 121.0 0.2`), then walk into Selby House's lobby (`/tp 15.2 157.1 0.1`)
+  and clap (T), and shut a door: the lobby's reflections and tail are wide round you, not the same in both
+  ears. Lab: AudioLab `--clap-city busy`.
+- No voice stops with a click (2026-10-17, docs/CLIENT_NOTES.md "A voice is never cut off"). On Main Street in
+  traffic and rain (`/tp 7.0 121.0 0.2`, `/weather rain heavy`): as cars come and go out of earshot, as walkers'
+  steps are dropped and taken up, and as the rain's patches move round you, no ticks at the ends of sounds. Walk
+  into Selby House's lobby (`/tp 15.2 157.1 0.1`) and out again: no tick as the street's voices change. Then
+  `/join speedway` from the city: the city fades out over half a second rather than stopping. Log out to the menu
+  and quit: no click at the end of either. Each voice now takes 80 ms longer to go; a sound that used to stop at once
+  (a horn let go, a siren switched off) has that much of a tail.
+- The binaural pool by rank (2026-10-17, docs/CLIENT_NOTES.md "The binaural pool"). On Main Street in traffic,
+  `/weather rain heavy`, at `/tp 7.0 121.0 0.2`: cars passing close are outside the head, left to right with no
+  jump inside or above it; the rain is wide all round; a bus's horn and the drops at your feet always sound; no
+  clicks or dropouts as cars come and go (a voice let go fades over 80 ms). Far walkers' steps you could not make
+  out under the traffic are no longer played; the near ones are. The log's "Mixer load" line should read
+  "0 refused for want of one".
+- No rush stepping out of a doorway (2026-10-14). With traffic on Main Street, inside Marlow Tower's front
+  entrance (`/tp -12.0 -103.0 0.1`), the door open, walk east out to the pavement (`/tp -7.0 -103.0 0.2`)
+  and back, a few times: the street's reverb comes in as you cross, with no burst of it for a moment at the
+  threshold.
+- No closing-in standing in a doorway (2026-10-16). Marlow Tower's front entrance, the door open, stand in
+  the doorway (`/tp -9.7 -103.0 0.12`, solid while the door is shut) and turn about: it should sound like
+  standing in a doorway, not in a narrow cupboard, and no louder than a step either side. Also flat 00B's
+  doorway off the ground-floor corridor (door open, `/tp -21.3 -102.7 0.1`). In rooms and along walls nothing
+  should have changed, turning toward a wall included. In Selby House's lobby: from the lobby (`/tp 15.2 157.1 0.1`) walk out through the open front door to Main
+  Street and back: no closing-in in the doorway and no burst of the street's reverb at the threshold.
+- Running water heard from the whole of itself (2026-10-16 and 17, docs/RUNNING_WATER.md 15): a re-listen of the
+  approved creek, gutter, waves, fountain and fire, not a re-fit.
+  - Albany, the drainage creek of step 1: beside it at `/tp 931.4 -1274.8 1.7`, walk west along it to
+    `/tp 871.9 -1284.5 1.5`, then out from it to `/tp 912.4 -1339.0 2.3`. The level no longer swells every 20 m;
+    it is 2.5 dB quieter than on 10-16, and its water gathers down it (`/tp 929.8 -1272.3 1.7`).
+  - Albany, Oak Creek: it sounds where the map draws it (it was silent), louder in riffles than over pools, rising
+    in rain: `/tp 719.3 1143.7 -6.6`, walk east to `/tp 748.6 1147.3 -6.5`.
+  - Albany, a pond: its shore one even sound all the way round, lapping on the shore the wind blows onto
+    (`/tp -412.1 1373.7 -9.5`).
+  - The city, Foundry Street's gutter in rain (`/weather rain heavy`): flat along its length, `/tp 44.5 122.2 0.2`
+    east to `/tp 74.0 122.2 0.2`, its middle at `/tp 59.0 122.2 0.2`. With the road as dense asphalt it keeps its
+    top heard along the road.
+  - The city, the Elm Park fountain: the rim jets from near the kerb (`/tp -325.0 220.0 0.2`), and one voice from
+    about 80 m (`/tp -325.0 140.0 0.2`).
+- The ground by its impedance (2026-10-16, docs/CLIENT_NOTES.md "The ground by its impedance"). In Elm Park on the
+  lawn (`/tp -350.0 240.0 0.2`): the fountain's low splashes across the grass a little thinner in the middle, the
+  train beyond the park 3 to 4 dB less of its middle, a garden mower far off thinner; a car on Alder Street, heard
+  off the pavement's concrete, unchanged. Close by, nothing changes.
+- Sound bent by the wind and the air's layers, and the air's stir (2026-10-16, docs/CLIENT_NOTES.md). From Elm
+  Park's lawn (`/tp -350.0 240.0 0.2`), `/weather wind 5 west`, on a sunny afternoon: the light rail and the traffic
+  150 to 300 m upwind lose their treble first and go into a shadow; downwind they keep it. Past 100 m a far
+  sound rises and falls a little with the gusts. On a calm clear night (`/weather wind calm`): far sounds steady,
+  the treble barely flickering (Cody asked to hear this first). Within 50 m nothing changes. The thunder is
+  unchanged. On the airport side of the rail's east leg (the train runs north and south at x = 178, dirt
+  between), checked standable: `/tp 330 -100 0.1` (152 m off), `/tp 380 -100 0.1` (202 m, on the runway) and
+  `/tp 470 -100 0.1` (292 m). With `/weather wind 5 east steady` and `/edit map set time 15` the passing train
+  is dull and much quieter at 292 m than at 152 m, swelling as gusts move the shadow's edge; with a west wind
+  or at night it is fuller, the middle carrying. `/edit map set time server` puts the clock back.
+- The wind's direction (2026-10-16, docs/CLIENT_NOTES.md "Where the wind comes from"). In Elm Park among the
+  trees (`/tp -375.0 195.0 0.2`), `/weather wind 5 west gusty`, stand facing north: the wind in the left ear,
+  swinging a little toward the face and the back over tens of seconds, never from the right; turn to face west
+  and it is in both ears. `/weather wind 5 west steady`: the same, with less swing. `/weather wind calm`: nothing
+  at the ears standing still. Then `/weather storm`: `/weather` says it is turning to come from the north west
+  while it comes round, and the ears follow it. By the fountain (`/tp -325.0 219.0 0.2`) and at
+  `/tp -350.0 240.0 0.2`, the trees with `/weather auto`: no change of level you would notice (under 1 dB).
+- Standing on a car's roof (2026-10-16, physics stage 3, docs/PHYSICS_BOUNDARY.md 17.3). From the spawn,
+  `/tp 60 122 0.12`, face north and `/spawn vehicle i4_economy`; then `/tp 62.4 121.8 1.6` stands you on its roof.
+  Stand still: no steps and landings (before, the client stepped and landed every round trip). Walk north or
+  south off its end: the fall and landing heard once. With a second player: their jump no longer steps in
+  mid-air at its top.
+- The audio world split (2026-10-17, library stage 7): nothing should change. The spots in
+  docs/SOUND_LIBRARY_BOUNDARY.md 20.11: Main Street before Marlow Tower, the Mill Road crossing, Elm Park by the
+  fountain, Marlow Tower's floor 1 stairwell (a door's copies gone behind a shut door), Foundry Street in rain,
+  and a parked car in the garage.
+- Nothing standing still when a train first blows (2026-10-12). At the Mill Road crossing (`/tp -160.0
+  -175.0 0.1`) with traffic about, the first train to blow and ring for it: the cars keep moving through the
+  horn's first blast, the bell starts with the crossing closing. Also at the Main Street crossing (`/tp 0.0
+  -180.0 0.2`). A patrol car's siren switching on, and a car horn, without the street stopping.
+- The play fixes of 2026-10-11. E between two doors: in Marlow Tower's floor 3 corridor (`/tp -19.95
+  -101.5 9.29`) the flats' doors face each other; E opens the one you face. Walking into every room on
+  Magnolia and Albany: the back door on Bobcat Lane at Magnolia's spawn (`/join magnolia tx`), clear of the
+  counter, and steps at the outside doors; 19617 Turtle Dove Lane (`/tp -301.4 -268.7 5.2`). The tracker:
+  from the barn at 19415 Turtle Dove Lane (`/tp -88.8 -253.0 3.9`), comma or period to the house's doors
+  says "behind a wall".
+- Connecting: start the client before the server. The Connecting window takes focus, says "Escape to
+  cancel", and keeps trying for 30 seconds ("Still trying, N seconds."); Escape says "Cancelled." and puts
+  you back on the menu item. Drop the connection in game: "Reconnecting. Escape to cancel."
+- The pops (audit P1): on the Main Street pavement before Marlow Tower's entrance (`/tp -6.4 -103.5
+  0.12`) with traffic, no pops from the cars on Wharf Avenue over the car park and the tower. Marlow
+  Tower's floor 1 stairwell (`/tp -10.8 -104.2 3.28`, the pop hunt's ear `/tp -11.0 -100.8 3.3`): no pops
+  from cars on Dock Street since the barrier model and the slab's edge (2026-10-11), and no dip in their
+  low end as they pass the stair's head (an edge buried in the front, gone round through the brick). The
+  street through a front just over a floor slab's edge, heard now: Brandt Court flat 33F `/tp -10.6 203.5
+  9.4`, Selby House flat 31F `/tp 12.9 183.9 9.4` (Main Street, south). Nothing under a slab or a barn
+  through the earth: Albany 1303 Tamarack Court `/tp -385.4 276.6 -1.1` (the street below), Magnolia 17902
+  Country Fields `/tp -819.5 984.7 0.6` (outside to the west); two walls at a corner, through the one
+  beside it: Magnolia 26522 South Barnett Lane `/tp -340.3 1060.0 -2.5`. Lines along walls and slabs
+  elsewhere, quieter now: Brandt Court flat 30B `/tp -27.6 161.6 9.4` (Main Street), Marlow Tower corridor
+  floor 4 `/tp -20.5 -50.0 12.4`;
+  Magnolia 26706 Barnett Lane `/tp -357.1 1336.6 -4.2`; Albany 6229 Warwick Court's bathroom `/tp -142.1
+  -35.1 0.0`, 1333 Morse Lane `/tp -377.0 204.6 -1.1`.
+- State by map: with someone on another map at the same time (the speedway while you drive on the city),
+  nothing of theirs turns up on yours: no siren on a car nobody switched on, no tyres or skids on the wrong
+  thing, the seat's heading steady while you ride.
+- The world (`/join world magnolia`, `/join world address 401 Market St, Tomball, TX`): the loading
+  screen ("Building the world: 12 of 41 tiles."), the ground's land cover, the roads, woods, buildings
+  and driveways outside the places, no crack where far ground meets near ground, and logging out and
+  back in to the same spot.
+- Shapes: walk round a house on Magnolia (its real outline) and onto its roof; kerbs on Albany;
+  `/edit build stairs 14 steps up north`, a roof over a floor, Control+B's Shape kind.
+- NPC doors: Alex and the drivers from parked cars shutting doors behind them; closers starting back a
+  second after the doorway clears.
+- Far things sent less often: the city's far traffic, trains and the airliner (no audible difference by
+  the acceptance test).
+- Far engines at half rate and their replayed cycles on a busy street (`/enginedetail off` to compare).
+- Fire by fuel in the game (`/spawn fire PRESET` by trees, `/spawn fire lightning`, `/spawn fire
+  water`), water over the ground on Magnolia in rain, the PA and the megaphone in the city: approved as
+  renders, not yet heard in play.
+- The gas hob: a `gas_hob` placed in a kitchen and lit with the interact key (approved as renders; not on
+  any map).
+- The editor: Place's Buildings and Vehicles, Placed on this map, Changed on this map, map versions,
+  laying a road or railway by walking it, people and walkers.
+- Doors: push and pull sides, the tower front doors locked from the street (key, then pull), nothing
+  shutting on a person. The glass front door, glass shop door and lift door models
+  (inbox/door-models-2026-10-05).
+- Bodies and carrying: carrying slows you to 1 m/s against a 4.5 m/s walk. Is the pace right?
+- The trees in the wind, rounds 2 and 3 (inbox/nature-round2/3-2026-10-05). Round 2: "almost there".
+- The six Resonance-port fixes (tyres at the device rate, the bus compressor at the back, rail axles from
+  the model file, machines on a base, the air horn, the bell's headroom) and the diesel locomotives.
+- After a map change sounds keep their direction: travel city, speedway, city.
+- Car fronts: the engine bay and radiator fans, re-rendered at game level (inbox/car-fronts-2026-10-05).
+- Thunder round 2 and lightning (`/weather storm`; inbox/thunder-round2-2026-10-05).
+- Magnolia and Albany (`/join magnolia tx`, `/join albany or`), streamed as you move.
+- The cab heard from where each sound comes in (inbox/cabin-2026-10-06); wet roads
+  (inbox/wet-roads-2026-10-06); distant woods; Alex on the city; ramps, stairs and arches.
+- The ear model's effects (idles louder, birds quieter) and `/listening`; the 48 kHz mixer and limiter.
+- Older: arriving speech ("You're in <map>, at <zone>", no "Under Shelter" at doorways); street life
+  (honks, hard stops, parking); pedestrian and driver speech; driving aids in the head; the car starter
+  (inbox/starter-2026-10-02); the street through an open lobby door, and two rooms in; bus air brakes;
+  the airliner's whine; walls (lows through, top not).
+
