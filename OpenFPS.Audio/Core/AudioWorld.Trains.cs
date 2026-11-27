@@ -263,8 +263,15 @@ public partial class AudioWorld
         _voices.Retire(TrainVoiceId(v, slot));
     }
 
-    /// <summary>The working distance a train's kind declares (ISO 3095), for its placement, its weights and its ear correction alike.</summary>
-    private float RailWorking => _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf("rail:"));
+    /// <summary>Whether a train is placed with its kind's working distance. Not yet: the kind declares 7.5 m (ISO 3095), but in
+    /// loudness units (the ear model) a loud, ear-sensitive train has its reference well past that, so compressing it at
+    /// 7.5 m made it quieter, not louder: the amtrak crossing at 15 m measured 5.6 dB lower in LAeq in the game's mixer
+    /// (79.1 to 73.5 dB), where the plan's table, which has no ear model, shows it unchanged. A train stays as approved
+    /// until that is settled (docs/LOUDNESS_AT_THE_EAR.md, section 8, "Decided").</summary>
+    private const bool TrainsTakeWorkingDistance = false;
+
+    /// <summary>The working distance a train is placed with, for its placement, its weights and its ear correction alike.</summary>
+    private float RailWorking => TrainsTakeWorkingDistance ? _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf("rail:")) : 0f;
 
     private float Correction(TrainVoicer v, string soundId, float levelDb)
     {

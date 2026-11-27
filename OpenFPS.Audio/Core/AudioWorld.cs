@@ -331,7 +331,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // Shares this world's acoustics, so a rendered latch takes exactly the path a recorded one would.
         _oneOffs = new OneOffSounds(audio, _acoustics, prewarm: prewarm && !manualAcoustics, work: _work);
         _oneOffs.HornReceived = StartHorn;
-        _oneOffs.WorkingOfEntity = id => _sources.TryGet(id, out var s) ? WorkingOf(s) : 0f;
+        // OneOffSounds.WorkingOfEntity stays unset: a one-off from a vehicle is a door, a crash, a latch, not its pass-by
+        // noise, and the working distance of ISO 362-1 is the pass-by's. (Its horn comes through HornReceived.)
         _oneOffs.TrainSignalReceived = StartTrainSignal;
         _oneOffs.Ground = ApplyRecordedGround;
         // Every world voice is started, placed and stopped through the registry, on this mixer.
@@ -2677,7 +2678,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // Where the vehicle's model has its horn: behind a car's grille, on a train its horn source.
             Vector3 pos = HornAt(src);
             float levelDb = OpenFPS.Sound.Honk.LevelDb(horn.Key[OpenFPS.Sound.Honk.Prefix.Length..horn.Key.LastIndexOf(':')], ModelLibrary.Presets);
-            var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, WorkingOf(src));
+            var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, SignalWorking);
             var e = new SpatialEmitter
             {
                 EntityId = voiceId,
@@ -2692,9 +2693,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 PositionSampledAt = _sources.SampledAt,
                 Direction = Vector3.Transform(Vector3.UnitZ, src.State.Rotation),
                 Volume = gain,
-                EarLevelDb = levelDb, WorkingDistance = WorkingOf(src),
+                EarLevelDb = levelDb, WorkingDistance = SignalWorking,
                 MinDistance = reference,
-                Range = _audio.Hearing.AudibleRange(levelDb, WorkingOf(src)),
+                Range = _audio.Hearing.AudibleRange(levelDb, SignalWorking),
                 Pitch = 1f,
                 EngineRunning = true,
             };
@@ -2864,7 +2865,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (!blowing && !_voices.IsRegistered(voiceId)) return;
         Vector3 pos = HornAt(src);
         float levelDb = OpenFPS.Sound.Honk.LevelDb(horn, ModelLibrary.Presets);
-        var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, WorkingOf(src));
+        var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, SignalWorking);
         var e = new SpatialEmitter
         {
             EntityId = voiceId,
@@ -2879,9 +2880,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             PositionSampledAt = _sources.SampledAt,
             Direction = Vector3.Transform(Vector3.UnitZ, src.State.Rotation),
             Volume = gain,
-            EarLevelDb = levelDb, WorkingDistance = WorkingOf(src),
+            EarLevelDb = levelDb, WorkingDistance = SignalWorking,
             MinDistance = reference,
-            Range = _audio.Hearing.AudibleRange(levelDb, WorkingOf(src)),
+            Range = _audio.Hearing.AudibleRange(levelDb, SignalWorking),
             Pitch = 1f,
             // The hand on the horn: the voice blows while this is set.
             EngineRunning = blowing,
@@ -2899,7 +2900,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         OpenFPS.Sound.SirenSpec spec;
         try { spec = OpenFPS.Sound.SirenSpec.ByName(sirenKey); }
         catch { return; }
-        if (Vector3.Distance(SirenMouth(src), eyePos) > _audio.Hearing.AudibleRange(spec.SourceLevelDb, WorkingOf(src))) return;
+        if (Vector3.Distance(SirenMouth(src), eyePos) > _audio.Hearing.AudibleRange(spec.SourceLevelDb, SignalWorking)) return;
         if (!_sirenKeys.TryGetValue(sirenKey, out string? key)) _sirenKeys[sirenKey] = key = "siren:" + sirenKey;
         _audio.PrepareVoice(key, VoiceRegistry.SeedOf(VoiceKind.Siren, src.Id));
     }
@@ -2920,7 +2921,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         int voiceId = SirenVoiceId(src.Id);
 
         Vector3 pos = SirenMouth(src);
-        var (gain, reference) = _audio.Hearing.PlaceWorking(spec.SourceLevelDb, spec.HornMouthMetres, WorkingOf(src));
+        var (gain, reference) = _audio.Hearing.PlaceWorking(spec.SourceLevelDb, spec.HornMouthMetres, SignalWorking);
 
         var e = new SpatialEmitter
         {
@@ -2938,10 +2939,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // answer when the car slows for a junction, exactly when a siren matters most.
             Direction = Vector3.Transform(Vector3.UnitZ, src.State.Rotation),
             Volume = gain,
-            EarLevelDb = spec.SourceLevelDb, WorkingDistance = WorkingOf(src),
+            EarLevelDb = spec.SourceLevelDb, WorkingDistance = SignalWorking,
             MinDistance = reference,
             ExtentMetres = spec.HornMouthMetres,
-            Range = _audio.Hearing.AudibleRange(spec.SourceLevelDb, WorkingOf(src)),
+            Range = _audio.Hearing.AudibleRange(spec.SourceLevelDb, SignalWorking),
             Pitch = 1f,
             // The mode rides in the lever slot, as a train's notch does.
             PowerLever = (float)(int)mode,
@@ -2960,7 +2961,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             OpenFPS.Models.ModelKindTable.Vehicle(src.Spec.SoundId)?.SirenMount ?? new Vector3(0f, 0.4f, Grille(src)),
             src.State.Rotation);
 
-    /// <summary>The working distance of the vehicle or train a signal is on (0 when it is on neither): its horn and siren are placed by the same law as its engine.</summary>
+    /// <summary>A horn's and a siren's working distance: none. Placed in loudness units (the ear model), a loud tonal signal
+    /// has its reference far past 7.5 m, so compressing it at the vehicle's 7.5 m put the siren 8 dB under what it was at
+    /// every distance (measured in the game's mixer: 87.7 to 79.9 dB at 20 m, 60.6 to 52.7 at 400 m), where the plan's table,
+    /// which has no ear model, showed it unchanged. A signal stays as approved until it is given a distance of its own.</summary>
+    private const float SignalWorking = 0f;
+
+    /// <summary>The working distance of the vehicle or train an engine is on (0 when it is on neither): the engine and the distant engine.</summary>
     private float WorkingOf(AudioSource src) => _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf(src.Spec.SoundId));
 
     /// <summary>
