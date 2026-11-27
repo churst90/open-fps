@@ -59,7 +59,7 @@ public static partial class CarFrontSpike
         bool wav = !args.Contains("nowav");
         Directory.CreateDirectory(outDir);
         var names = args.Where(x => !x.StartsWith("--") && !x.Contains('=')
-                                    && x is not ("parts" or "noparts" or "nowav")).ToArray();
+                                    && x is not ("parts" or "noparts" or "nowav" or "bands")).ToArray();
         if (names.Length == 0) names = CityTraffic;
 
         Console.WriteLine($"Cruising pass, listener at the kerb {KerbMetres:F1} m from the path, ear {EarMetres:F1} m; "
@@ -97,6 +97,7 @@ public static partial class CarFrontSpike
                                 + $"fade {OpenFPS.Sound.Core.Merging.FadeMetres:F1} m ({OpenFPS.Sound.Core.Merging.FadeMetres / speed:F2} s); "
                                 + $"engine {pass.Rpm:F0} rpm, gear {pass.Gear}, throttle {pass.Load:F2}");
                 if (parts) PartTable(v, speed, throttle, ambient, pass);
+                if (args.Contains("bands")) OctaveTable(v, speed, throttle, ambient);
             }
         }
         return 0;
@@ -549,6 +550,78 @@ public static partial class CarFrontSpike
             Console.WriteLine($"  low band at {MathF.Abs(at):F0} m {(at < 0 ? "coming" : "going")}: total {raw.Bands(at).Low:F1}, "
                             + $"pipe muted {withoutPart[pipe].Bands(at).Low:F1}, tyres muted {withoutPart[tyres].Bands(at).Low:F1} dB");
         _ = full;
+    }
+
+    /// <summary>Each part ALONE (every other mix muted, idle lift off) in A-weighted octave bands at 10 m coming
+    /// and going, with the engine parts together and the tyres: what each source puts in the game's mix, band by
+    /// band, to set against CNOSSOS-EU's rolling and propulsion power (docs/LOUDNESS_AT_THE_EAR.md section 5).</summary>
+    private static void OctaveTable(VehicleProfile v, float speed, float throttle, float ambient)
+    {
+        var parts = new (string Name, Action<EngineVoiceState> Keep)[]
+        {
+            // The block and the intake leave only through the bay (EngineBayLeakage) and the body rings from the
+            // pipe's signal, so each is isolated by muting every other source and keeping its own route open.
+            ("exhaust", s => { s.IntakeMix = 0; s.BlockMix = 0; s.BodyMix = 0; s.BayLeakage = 0; s.FanMix = 0; s.TyreMix = 0; }),
+            ("pipe+body", s => { s.IntakeMix = 0; s.BlockMix = 0; s.BayLeakage = 0; s.FanMix = 0; s.TyreMix = 0; }),
+            ("intake", s => { s.ExhaustMix = 0; s.BlockMix = 0; s.BodyMix = 0; s.FanMix = 0; s.TyreMix = 0; }),
+            ("block", s => { s.ExhaustMix = 0; s.IntakeMix = 0; s.BodyMix = 0; s.FanMix = 0; s.TyreMix = 0; }),
+            ("fan", s => { s.ExhaustMix = 0; s.IntakeMix = 0; s.BlockMix = 0; s.BodyMix = 0; s.BayLeakage = 0; s.TyreMix = 0; }),
+            ("tyres", s => { s.ExhaustMix = 0; s.IntakeMix = 0; s.BlockMix = 0; s.BodyMix = 0; s.BayLeakage = 0; s.FanMix = 0; }),
+            ("engine", s => { s.TyreMix = 0; }),
+            ("all", s => { }),
+        };
+        Console.WriteLine($"  octave bands, A-weighted dB at the ear, each part alone (63 125 250 500 1k 2k 4k 8k | dBA):");
+        foreach (float at in new[] { -10f, 10f })
+        {
+            foreach (var (name, keep) in parts)
+            {
+                if (name == "fan" && v.CoolingFan == null) continue;
+                var pass = MeasurePass(v, speed, throttle, ambient, keep, compensate: false);
+                var o = OctaveA(pass.Mono, pass.Speed, at);
+                Console.WriteLine($"  {(at < 0 ? "coming" : "going"),-6} {Math.Abs(at):F0} m {name,-8} "
+                                + string.Join(" ", o.Bands.Select(b => $"{b,5:F1}")) + $" | {o.A,5:F1}");
+            }
+        }
+        // The same parts where they are made: the one voice's own signal is pascals over PascalsAtFullScale at
+        // a metre, no law and no distance, so this is each part's sound pressure level at 1 m (free field,
+        // the car abeam), the figure CNOSSOS-EU's power levels give less 8 dB.
+        Console.WriteLine($"  at 1 m, dB SPL A-weighted (PascalsAtFullScale {v.PascalsAtFullScale:F0} Pa), the car abeam:");
+        float scale = 20f * MathF.Log10(v.PascalsAtFullScale);
+        foreach (var (name, keep) in parts)
+        {
+            if (name == "fan" && v.CoolingFan == null) continue;
+            var (src, _, _, _, _) = RenderTaps(v, speed, 2f * CruiseHalfSpan / speed, split: false, throttle, ambient, keep, compensate: false);
+            var o = OctaveA(src, speed, 0f, scale);
+            Console.WriteLine($"  1 m {name,-9} " + string.Join(" ", o.Bands.Select(b => $"{b,5:F1}")) + $" | {o.A,5:F1}");
+        }
+    }
+
+    private static (float[] Bands, float A) OctaveA(float[] x, float speed, float at, float scaleDb = 0f)
+    {
+        float t = (at + CruiseHalfSpan) / speed;
+        int count = (int)(WindowSeconds * Rate);
+        int n = 1; while (n * 2 <= count) n *= 2;
+        int from = Math.Clamp((int)(t * Rate) - n / 2, 0, x.Length - n);
+        var re = new double[n]; var im = new double[n];
+        for (int i = 0; i < n; i++) re[i] = x[from + i] * (0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (n - 1)));
+        Fft(re, im);
+        double ms = 0; for (int i = 0; i < n; i++) ms += x[from + i] * (double)x[from + i];
+        ms /= n;
+        double sum = 0; for (int k = 1; k < n / 2; k++) sum += re[k] * re[k] + im[k] * im[k];
+        var centres = new[] { 63.0, 125, 250, 500, 1000, 2000, 4000, 8000 };
+        var e = new double[8]; double aTotal = 0;
+        for (int k = 1; k < n / 2; k++)
+        {
+            double f = k * (double)Rate / n, f2 = f * f;
+            double ra = 12194.0 * 12194 * f2 * f2 / ((f2 + 20.6 * 20.6) * Math.Sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194));
+            double w = ra * ra * Math.Pow(10, 0.2);
+            double en = (re[k] * re[k] + im[k] * im[k]) / Math.Max(1e-30, sum) * ms * w;
+            aTotal += en;
+            for (int b = 0; b < 8; b++)
+                if (f >= centres[b] / Math.Sqrt(2) && f < centres[b] * Math.Sqrt(2)) { e[b] += en; break; }
+        }
+        float Db(double v) => (float)(10 * Math.Log10(v / 4e-10 + 1e-30)) + scaleDb;
+        return (e.Select(Db).ToArray(), Db(aTotal));
     }
 
     private static void WriteWavs(string outDir, string preset, string tag, float kmh, Pass p)
