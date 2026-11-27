@@ -141,7 +141,7 @@ public partial class AudioWorld
             var at = src.Emission;
             float d = Vector3.Distance(at, eyePos);
             // As loud as its own voice would play it, the ear model's correction included.
-            float gain = TrainVoicing.LawGain(_audio.Hearing, entry.LevelDb, entry.ExtentMetres, d) * Correction(v, soundId, entry.LevelDb);
+            float gain = TrainVoicing.LawGain(_audio.Hearing, entry.LevelDb, entry.ExtentMetres, d, RailWorking) * Correction(v, soundId, entry.LevelDb);
             _trainSourceAt[index] = (src, at, gain);
             if (index < leadIndex) { leadIndex = index; lead = id; }
             if (index == warning) { warningEntity = id; continue; }
@@ -225,7 +225,7 @@ public partial class AudioWorld
                     if (d < nearest) { nearest = d; rep = src.Src; }
                 }
             if (rep is null) continue;   // no car of the group has a source this frame
-            float slotGain = TrainVoicing.LawGain(_audio.Hearing, v.SlotLevelDb, 0f, Vector3.Distance(centre, eyePos))
+            float slotGain = TrainVoicing.LawGain(_audio.Hearing, v.SlotLevelDb, 0f, Vector3.Distance(centre, eyePos), RailWorking)
                            * Correction(v, rep.Spec.SoundId!, v.SlotLevelDb);
             var weights = _trainWeights[slot];
             weights.Clear();
@@ -263,10 +263,13 @@ public partial class AudioWorld
         _voices.Retire(TrainVoiceId(v, slot));
     }
 
+    /// <summary>The working distance a train's kind declares (ISO 3095), for its placement, its weights and its ear correction alike.</summary>
+    private float RailWorking => _audio.Hearing.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf("rail:"));
+
     private float Correction(TrainVoicer v, string soundId, float levelDb)
     {
         if (v.Correction.TryGetValue(levelDb, out float c)) return c;
-        c = MathF.Pow(10f, OpenFPS.Sound.Core.EarTimbres.CorrectionDb(_audio.Hearing, soundId, levelDb) / 20f);
+        c = MathF.Pow(10f, OpenFPS.Sound.Core.EarTimbres.CorrectionDb(_audio.Hearing, soundId, levelDb, RailWorking) / 20f);
         v.Correction[levelDb] = c;
         return c;
     }
@@ -277,7 +280,7 @@ public partial class AudioWorld
                                  Vector3 at, float levelDb, float extent, float speed, float lever)
     {
         int voiceId = TrainVoiceId(v, slot);
-        var (gain, reference) = _audio.Hearing.Place(levelDb, extent);
+        var (gain, reference) = _audio.Hearing.PlaceWorking(levelDb, extent, RailWorking);
         var e = new SpatialEmitter
         {
             EntityId = voiceId,
@@ -294,10 +297,10 @@ public partial class AudioWorld
             // A voice carrying many sources renders with more headroom; the difference comes back here.
             Volume = gain * PhysicalVoiceState.HeadroomGain(TrainSlotState.HeadroomDb),
             HeadroomGain = PhysicalVoiceState.HeadroomGain(TrainSlotState.HeadroomDb),
-            EarLevelDb = levelDb,
+            EarLevelDb = levelDb, WorkingDistance = RailWorking,
             MinDistance = reference,
             ExtentMetres = extent,
-            Range = _audio.Hearing.AudibleRange(levelDb, OpenFPS.Models.ModelKindTable.WorkingDistanceOf("rail:")),
+            Range = _audio.Hearing.AudibleRange(levelDb, RailWorking),
             Pitch = 1f,
             EngineRunning = true,
             // The speed in the wake slot and the notch over eight in the lever's, as the server's taps carried them.

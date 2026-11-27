@@ -979,10 +979,11 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// The unweighted law applied to the deficit, held to 0..20 dB: what runs with the ear model off
     /// (/ear off, OPENFPS_EAR_MODEL=0).
     /// </summary>
-    internal static float LiftDb(OpenFPS.Sound.Hearing.HearingSettings hearing, float runningDb, float declaredDb)
+    internal static float LiftDb(OpenFPS.Sound.Hearing.HearingSettings hearing, float runningDb, float declaredDb, float workingDistance = 0f)
     {
         float running = MathF.Min(runningDb, declaredDb);
-        float lift = hearing.PlacedDb(running) - hearing.PlacedDb(declaredDb) - (running - declaredDb);
+        float lift = OpenFPS.Sound.Loudness.PlacedDb(hearing.PlaceWorking(running, workingDistance))
+                     - OpenFPS.Sound.Loudness.PlacedDb(hearing.PlaceWorking(declaredDb, workingDistance)) - (running - declaredDb);
         return Math.Clamp(lift, 0f, UnweightedMaxLiftDb);
     }
 
@@ -994,12 +995,14 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// barely hears. No cap (the 20 dB bounded only the unweighted law). Below the threshold of hearing
     /// it returns NaN and the caller holds the lift where it was.
     /// </summary>
-    internal static float LiftDb(OpenFPS.Sound.Hearing.HearingSettings hearing, float runningDb, OpenFPS.Sound.Hearing.Timbre? running, float declaredDb)
+    internal static float LiftDb(OpenFPS.Sound.Hearing.HearingSettings hearing, float runningDb, OpenFPS.Sound.Hearing.Timbre? running, float declaredDb,
+                                 float workingDistance = 0f)
     {
-        if (!hearing.EarModelOn) return LiftDb(hearing, runningDb, declaredDb);
+        if (!hearing.EarModelOn) return LiftDb(hearing, runningDb, declaredDb, workingDistance);
         var timbre = running ?? OpenFPS.Sound.Hearing.Timbre.Speech;
         if (timbre.Sones(runningDb) <= 0f) return float.NaN;
-        return hearing.PlacedDb(runningDb, timbre) - hearing.PlacedDb(declaredDb) - (runningDb - declaredDb);
+        return hearing.PlacedDbWorking(runningDb, timbre, workingDistance)
+               - OpenFPS.Sound.Loudness.PlacedDb(hearing.PlaceWorking(declaredDb, workingDistance)) - (runningDb - declaredDb);
     }
 
     // ── What the engine's own sound is made of, for the lift and the compensation ────────────
@@ -1011,7 +1014,10 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     private readonly float[] _bandScratch = new float[1024];
     private int _bandFill;
     private OpenFPS.Sound.Hearing.Timbre? _timbre, _liftTimbre;
-    private float _liftDb, _liftAtDb, _liftCompression;
+    private float _liftDb, _liftAtDb, _liftCompression, _liftWorking;
+    /// <summary>The road vehicle's declared working distance (ModelKind.WorkingDistance), the one its placement takes: the lift
+    /// takes it on both sides, so a parked car's idle is lifted as its cruise is.</summary>
+    private static readonly float VehicleWorkingDistance = OpenFPS.Models.ModelKindTable.WorkingDistanceOf(OpenFPS.Models.ModelKindTable.IdOf(OpenFPS.Models.ModelSynth.Engine, ""));
     private bool _liftKnown, _liftEar;
 
     /// <summary>The spectrum the engine is making now (null until it has sounded).</summary>
@@ -1320,16 +1326,20 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 Volatile.Write(ref _timbre, OpenFPS.Sound.Hearing.Timbre.FromBandPowers(_bands.BandPowers, "engine", live: true));
             bool ear = Hearing.EarModelOn;
             float compression = Hearing.Compression;
+            // Sitting in it the cab is placed as it was (no working distance), so its lift is too.
+            float declaredW = Interior ? 0f : VehicleWorkingDistance;
+            float working = Hearing.InForce(declaredW);
             if (!_liftKnown || MathF.Abs(nowDb - _liftAtDb) > 0.25f || !ReferenceEquals(_liftTimbre, _timbre)
-                || ear != _liftEar || compression != _liftCompression)
+                || ear != _liftEar || compression != _liftCompression || working != _liftWorking)
             {
-                float lift = LiftDb(Hearing, nowDb, _timbre, Vehicle.SourceLevelDb);
+                float lift = LiftDb(Hearing, nowDb, _timbre, Vehicle.SourceLevelDb, declaredW);
                 // Silence has no place in the law: hold what the sound had while it could be heard.
                 if (!float.IsNaN(lift)) { _liftDb = lift; _liftKnown = true; }
                 _liftAtDb = nowDb;
                 _liftTimbre = _timbre;
                 _liftEar = ear;
                 _liftCompression = compression;
+                _liftWorking = working;
             }
             if (_liftKnown) liftTarget = MathF.Pow(10f, _liftDb / 20f);
         }

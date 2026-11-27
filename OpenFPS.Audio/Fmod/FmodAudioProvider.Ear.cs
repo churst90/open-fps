@@ -43,7 +43,7 @@ public partial class FmodAudioProvider
         public FMOD.DSP Dsp;
         public GCHandle Handle;
         public EarVoiceState State = null!;
-        public float LevelDb, CopyDb;
+        public float LevelDb, CopyDb, WorkingDistance;
         public string Key = "";
         public bool Live;
         public Timbre? Timbre;
@@ -82,7 +82,7 @@ public partial class FmodAudioProvider
         var ear = new EarVoice
         {
             Dsp = unit.Dsp, Handle = unit.Handle, State = unit.State,
-            LevelDb = emitter.EarLevelDb, CopyDb = emitter.EarCopyDb,
+            LevelDb = emitter.EarLevelDb, CopyDb = emitter.EarCopyDb, WorkingDistance = emitter.WorkingDistance,
             Key = !string.IsNullOrEmpty(emitter.PhysicalKey) ? emitter.PhysicalKey : emitter.SoundId ?? "",
             Live = engine == null && !sample,
         };
@@ -116,6 +116,7 @@ public partial class FmodAudioProvider
         if (active.Ear == null || emitter.EarLevelDb <= 0f) return;
         active.Ear.LevelDb = emitter.EarLevelDb;
         active.Ear.CopyDb = emitter.EarCopyDb;
+        active.Ear.WorkingDistance = emitter.WorkingDistance;
     }
 
     /// <summary>
@@ -148,7 +149,7 @@ public partial class FmodAudioProvider
             timbre = engine.RunningTimbre;
             correction = 0f;
             if (levelDb <= 0f) { Settle(ear, 0f, 0f, 0f); return; }
-            placedDb = Hearing.PlacedDb(levelDb, timbre);
+            placedDb = Hearing.PlacedDbWorking(levelDb, timbre, ear.WorkingDistance);
         }
         else
         {
@@ -165,8 +166,8 @@ public partial class FmodAudioProvider
                 ear.Timbre = EarTimbres.Find(ear.Key) ?? ear.Timbre;
             timbre = ear.Timbre;
             levelDb = ear.LevelDb;
-            correction = on ? Hearing.TimbreCorrectionDb(levelDb, timbre) : 0f;
-            placedDb = Hearing.PlacedDb(levelDb, timbre);
+            correction = on ? Hearing.TimbreCorrectionDb(levelDb, timbre, ear.WorkingDistance) : 0f;
+            placedDb = Hearing.PlacedDbWorking(levelDb, timbre, ear.WorkingDistance);
         }
 
         float distance = Vector3.Distance(listener, active.Position);

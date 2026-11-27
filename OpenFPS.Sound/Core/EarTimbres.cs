@@ -62,8 +62,8 @@ public static class EarTimbres
 
     /// <summary>The law's correction for this sound's timbre at this level over the unweighted law, as this
     /// world hears it, dB; zero with no declared level or no measurement yet.</summary>
-    public static float CorrectionDb(OpenFPS.Sound.Hearing.HearingSettings hearing, string? soundId, float levelDb)
-        => levelDb > 0f ? hearing.TimbreCorrectionDb(levelDb, Find(soundId)) : 0f;
+    public static float CorrectionDb(OpenFPS.Sound.Hearing.HearingSettings hearing, string? soundId, float levelDb, float workingDistance = 0f)
+        => levelDb > 0f ? hearing.TimbreCorrectionDb(levelDb, Find(soundId), workingDistance) : 0f;
 
     private static string Folder(string soundId)
     {

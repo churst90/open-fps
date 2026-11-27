@@ -145,6 +145,10 @@ public sealed class HearingSettings
     public (float Gain, float ReferenceDistance) PlaceWorking(float sourceLevelDb, Timbre? timbre, float extentMetres, float declaredWorkingDistance)
         => Loudness.Widen(PlaceWorking(sourceLevelDb, timbre, declaredWorkingDistance), extentMetres);
 
+    /// <summary>The widened placement of a kind with a declared working distance, with no spectrum.</summary>
+    public (float Gain, float ReferenceDistance) PlaceWorking(float sourceLevelDb, float extentMetres, float declaredWorkingDistance)
+        => Loudness.Widen(PlaceWorking(sourceLevelDb, declaredWorkingDistance), extentMetres);
+
     /// <summary><see cref="PlacedDb(float, Timbre?)"/> for a kind with a declared working distance.</summary>
     public float PlacedDbWorking(float sourceLevelDb, Timbre? timbre, float declaredWorkingDistance)
         => Loudness.PlacedDb(PlaceWorking(sourceLevelDb, timbre, declaredWorkingDistance));

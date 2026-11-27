@@ -190,6 +190,29 @@ public class LoudnessWorkingDistanceTests
         Assert.InRange(MathF.Abs(lift - liftOff), 0f, 0.5f);
     }
 
+    /// <summary>The engine's lift is the difference of two placements and both take the vehicle's distance, so a parked
+    /// car's idle is raised by the same 8.8 dB as its cruise and the lift itself is the law's, not the distance's.</summary>
+    [Fact]
+    public void TheEngineLiftTakesTheVehiclesDistanceOnBothSides()
+    {
+        var off = new HearingSettings { WorkingDistancesOn = false };
+        var on = new HearingSettings { WorkingDistancesOn = true };
+        Assert.Equal(OpenFPS.Audio.Fmod.EngineVoiceState.LiftDb(off, 61.5f, Car), OpenFPS.Audio.Fmod.EngineVoiceState.LiftDb(off, 61.5f, Car, 7.5f));
+        foreach (float running in new[] { 61.5f, 75f, 90f })
+        {
+            float plain = OpenFPS.Audio.Fmod.EngineVoiceState.LiftDb(on, running, Car);
+            float working = OpenFPS.Audio.Fmod.EngineVoiceState.LiftDb(on, running, Car, 7.5f);
+            // The voice is rendered at its declared level's gain and raised to its running level's: the lift is still positive, and
+            // within the cap's own difference of the old one (the old law holds a 99.5 dB car at full scale from 1.6 m).
+            Assert.InRange(working, 0f, 20f);
+            Assert.InRange(MathF.Abs(working - plain), 0f, 3f);
+            // The idle is placed 8.8 dB higher than it was by the same distance as the cruise, not by a different one.
+            float idleDelta = on.PlacedDbWorking(running, null, 7.5f) - on.PlacedDb(running);
+            float declaredDelta = on.PlacedDbWorking(Car, null, 7.5f) - on.PlacedDb(Car);
+            Assert.Equal(working - plain, idleDelta - declaredDelta, 1e-3f);
+        }
+    }
+
     private static Timbre Bass()
     {
         var l = new float[28];
