@@ -7,14 +7,19 @@
   the compression at that distance, so a car beyond 7.5 m is 8.8 dB louder wherever its level is under the cap
   (the law table, 99.5 dB car at 7.5, 10 and 30 m: 62.5, 60.1, 50.5 dB SPL before, 71.3, 68.8, 59.3 after; in
   the game's mixer the engine voices of cars, pickups, a bus and a police car at 7.5 and 10 m measure 5 to 9 dB
-  louder). The first build compressed a source already held at full scale as well, which put the siren 8 dB and a train 5.6 dB lower; the law is fixed so that the compression point is the farther of W and the old law's own reference, and a loud source is placed as before (siren, horn and rifle unchanged; amtrak, freight, steam and metro within 0.3 dB; light_rail +2.8 dB LAeq; the siren goes with the vehicle's horn and siren, no W of its own). The talker at 1.2 and 5 m, the footsteps, gunfire (rifle at 100 m 92.8 dB), the machines, a
-  vehicle's door and crash one-offs and the cab you sit in are as they were. Places: the kind's `WorkingDistance`
+  louder). The first build compressed a source already held at full scale as well, which put the siren 8 dB and
+  a train 5.6 dB lower; the law is fixed so that the compression point is the farther of W and the old law's own
+  reference, and a loud source is placed as before (siren and rifle unchanged; a car horn about +0.7 dB; amtrak, freight, steam and
+  metro within 0.3 dB; light_rail +2.8 dB LAeq; the siren goes with the vehicle's horn and siren, no W of its
+  own). The talker at 1.2 and 5 m, the footsteps, gunfire (rifle at 100 m 92.8 dB), the machines, a vehicle's
+  door and crash one-offs and the cab you sit in are as they were. Places: the kind's `WorkingDistance`
   (stage 2), the audible range (3), the engine placements, the ear level of a voice and the engine lift on
   both sides (4), and the default (5). `OPENFPS_WORKING_DISTANCES=0` turns it off. Emitters carry the in-force
   distance in a new field, `WorkingDistance` (0 when off), so with it off the streams are bit for bit what they
   were. Stored emitter streams were regenerated in their own commits (engine, engine echo, intake and distant
   engine voices, then the horn and the light_rail voice; talker_and_aids is unchanged). Wire hash and door fingerprint do
-  not move.
+  not move. Approved by Cody from the renders the same day ("loudness rule seems to sound fine"); they
+  are in approved/loudness/rule-e-2026-11-27.
 
 ## 2026-11-20
 
