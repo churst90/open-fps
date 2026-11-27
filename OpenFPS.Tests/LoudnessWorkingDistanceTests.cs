@@ -85,6 +85,82 @@ public class LoudnessWorkingDistanceTests
         }
     }
 
+    /// <summary>The compression point is the farther of W and the law's own reference: a source already held at full scale
+    /// past W (a siren, a rifle) is placed exactly as with no W, and the heard law the same.</summary>
+    [Theory]
+    [InlineData(0.45f, 7.5f)]
+    [InlineData(0.45f, 3f)]
+    [InlineData(0.75f, 7.5f)]
+    public void ASourceHeldAtFullScalePastWIsPlacedAsWithNoW(float c, float working)
+    {
+        var bass = Bass();
+        int checkedCount = 0;
+        for (float level = 20f; level <= 175f; level += 0.5f)
+        {
+            var today = Loudness.PlaceAt(level, c);
+            if (today.ReferenceDistance < working) continue;
+            checkedCount++;
+            var with = Loudness.PlaceAt(level, c, working);
+            Assert.Equal(BitConverter.SingleToInt32Bits(today.Gain), BitConverter.SingleToInt32Bits(with.Gain));
+            Assert.Equal(BitConverter.SingleToInt32Bits(today.ReferenceDistance), BitConverter.SingleToInt32Bits(with.ReferenceDistance));
+            Assert.Equal(Loudness.AudibleRange(level, c), Loudness.AudibleRange(level, c, working));
+
+            // The same through the ear model: its own reference past W is the old path bit for bit.
+            var heard = Loudness.PlaceAt(level, bass, c, earModel: true);
+            if (heard.ReferenceDistance < working) continue;
+            var heardWith = Loudness.PlaceAt(level, bass, c, earModel: true, working);
+            Assert.Equal(BitConverter.SingleToInt32Bits(heard.Gain), BitConverter.SingleToInt32Bits(heardWith.Gain));
+            Assert.Equal(BitConverter.SingleToInt32Bits(heard.ReferenceDistance), BitConverter.SingleToInt32Bits(heardWith.ReferenceDistance));
+        }
+        Assert.True(checkedCount > 10, "the rule was exercised");
+    }
+
+    /// <summary>A siren (130 dB class) and a rifle (159 dB) under a vehicle's or a train's 7.5 m: unchanged.</summary>
+    [Theory]
+    [InlineData(130f)]
+    [InlineData(140f)]
+    [InlineData(159f)]
+    public void LoudSourcesKeepTheirLevelUnderAVehicleDistance(float level)
+    {
+        var today = Loudness.PlaceAt(level, Loudness.DefaultCompression);
+        Assert.True(today.ReferenceDistance > Loudness.RoadVehicleWorkingMetres);
+        var with = Loudness.PlaceAt(level, Loudness.DefaultCompression, Loudness.RoadVehicleWorkingMetres);
+        foreach (float d in new[] { 1f, 7.5f, 20f, 100f, 400f, 2000f })
+            Assert.Equal(PlayedDb(today, d), PlayedDb(with, d), 1e-4f);
+    }
+
+    /// <summary>No jump where the law's own reference equals W: both rules give the same level beyond it.</summary>
+    [Fact]
+    public void ItIsContinuousWhereTheLawsReferenceIsW()
+    {
+        float c = Loudness.DefaultCompression, w = Loudness.RoadVehicleWorkingMetres;
+        // The level whose own reference is W.
+        float lo = 20f, hi = 175f;
+        for (int i = 0; i < 60; i++)
+        {
+            float mid = (lo + hi) / 2f;
+            if (Loudness.PlaceAt(mid, c).ReferenceDistance < w) lo = mid; else hi = mid;
+        }
+        foreach (float level in new[] { lo - 0.01f, lo, hi + 0.01f })
+        {
+            var law = Loudness.PlaceAt(level, c);
+            var with = Loudness.PlaceAt(level, c, w);
+            foreach (float d in new[] { 20f, 100f, 1000f })
+                Assert.Equal(PlayedDb(law, d), PlayedDb(with, d), 0.05f);
+        }
+    }
+
+    /// <summary>A quiet car still gains (1 - c) x 20 log10(W / 1.2): its reference is the floor, under W.</summary>
+    [Fact]
+    public void AQuietCarStillGains()
+    {
+        float c = Loudness.DefaultCompression;
+        var today = Loudness.PlaceAt(90f, c);
+        Assert.True(today.ReferenceDistance < Loudness.RoadVehicleWorkingMetres);
+        var with = Loudness.PlaceAt(90f, c, Loudness.RoadVehicleWorkingMetres);
+        Assert.Equal((1f - c) * 20f * MathF.Log10(Loudness.RoadVehicleWorkingMetres / 1.2f), PlayedDb(with, 30f) - PlayedDb(today, 30f), 0.02f);
+    }
+
     [Fact]
     public void AtNoCompressionItChangesNothing()
     {

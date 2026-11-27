@@ -137,13 +137,22 @@ public static class Loudness
     /// The gain and the reference distance are chosen so the mixer's <see cref="RenderedGain"/> gives exactly that.
     /// A working distance of <see cref="MinReferenceDistance"/> or less (or none: 0) is <see cref="PlaceAt(float, float)"/>.
     /// Against it, where nothing is held at full scale, the level is (1 - c) x 20 log10(W / 1.2) dB higher at every distance.
+    /// The compression point is the farther of W and the law's own reference: a source already held at full scale out
+    /// past W (a siren, a rifle) is the law as it was, because forcing its reference in to W would compress the excess
+    /// above the ceiling that the law leaves alone. At an ideal reference equal to W both give the same level beyond it,
+    /// so the rule has no jump.
     /// </summary>
     public static (float Gain, float ReferenceDistance) PlaceAt(float sourceLevelDb, float compression, float workingDistance)
     {
-        if (!(workingDistance > MinReferenceDistance)) return PlaceAt(sourceLevelDb, compression);
+        if (!(workingDistance > MinReferenceDistance) || LawReference(sourceLevelDb, compression) >= workingDistance)
+            return PlaceAt(sourceLevelDb, compression);
         float atWorking = sourceLevelDb - 20f * MathF.Log10(workingDistance);
         return AtWorkingDistance((atWorking - RenderCeilingDbAt(compression)) * compression, workingDistance);
     }
+
+    /// <summary>The reference distance the law without a working distance gives a source: where it falls to the ceiling, clamped.</summary>
+    private static float LawReference(float sourceLevelDb, float compression)
+        => Math.Clamp(MathF.Pow(10f, (sourceLevelDb - RenderCeilingDbAt(compression)) / 20f), MinReferenceDistance, MaxReferenceDistance);
 
     /// <summary>The placement that plays <paramref name="renderedDbAtWorking"/> dBFS at the working distance and falls at 1/d
     /// from there: the product of gain and reference distance is what the law leaves at a distance beyond both,
@@ -246,7 +255,6 @@ public static class Loudness
     /// <summary>The law in loudness units, with the compression taken at <paramref name="workingDistance"/> when the kind has one.</summary>
     internal static (float Gain, float ReferenceDistance) PlaceHeard(float sourceLevelDb, Hearing.Timbre timbre, float compression, float workingDistance)
     {
-        bool working = workingDistance > MinReferenceDistance;
         var speech = Hearing.Timbre.Speech;
         float ceiling = PivotDb - PivotRenderedDb / compression;           // the old law's ceiling, declared
         float fullScale = DesignFullScaleDb;
@@ -255,7 +263,11 @@ public static class Loudness
         // reaches the ceiling, and so its reference distance.
         float ceilingHere = timbre.LevelForPhons(speech.Phons(ceiling + ReferenceRmsDbfs)) - real;
         float ideal = MathF.Pow(10f, (sourceLevelDb - ceilingHere) / 20f);
-        float reference = working ? workingDistance : Math.Clamp(ideal, MinReferenceDistance, MaxReferenceDistance);
+        float lawReference = Math.Clamp(ideal, MinReferenceDistance, MaxReferenceDistance);
+        // The farther of W and the law's own reference is where it is compressed (see PlaceAt): a source held at
+        // full scale past W is the law as it was.
+        bool working = workingDistance > MinReferenceDistance && lawReference < workingDistance;
+        float reference = working ? workingDistance : lawReference;
         float atReference = sourceLevelDb - 20f * MathF.Log10(MathF.Max(0.01f, reference));
         // The speech line just as loud, as the line would be declared...
         float line = speech.LevelForPhons(timbre.Phons(atReference + real)) - ReferenceRmsDbfs;
