@@ -116,6 +116,61 @@ public static class Loudness
         return (MathF.Min(1f, MathF.Pow(10f, renderedDb / 20f)), reference);
     }
 
+    // ── A working distance (docs/LOUDNESS_AT_THE_EAR.md, rule (e)) ──────────────────────────────
+    //
+    // The law above compresses a source where it is loudest, at its reference distance, so a car is pulled
+    // down by the same amount at 7.5 m as at 100 m. A kind of source that is measured at a standard distance
+    // is compressed there instead: its working distance W. The level falls at the real 1/d on both sides of W,
+    // held at full scale where it would pass it. With no W, or one at the floor, it is the law above exactly.
+
+    /// <summary>A person's voice: ANSI S3.5 gives it at 1 m, and nothing is closer than <see cref="MinReferenceDistance"/>,
+    /// so a person's working distance is the law as it was.</summary>
+    public const float PersonWorkingMetres = 1.2f;
+    /// <summary>A road vehicle: the pass-by distance of ISO 362-1 (microphones 7.5 m from the lane's centre).</summary>
+    public const float RoadVehicleWorkingMetres = 7.5f;
+    /// <summary>A train: ISO 3095 measures rolling stock 7.5 m from the track's centre.</summary>
+    public const float RailWorkingMetres = 7.5f;
+
+    /// <summary>
+    /// Where to put a sound of a given source level when its kind has a working distance: the compression taken
+    /// at <paramref name="workingDistance"/>, the level falling at 1/d from there either side and held at full scale.
+    /// The gain and the reference distance are chosen so the mixer's <see cref="RenderedGain"/> gives exactly that.
+    /// A working distance of <see cref="MinReferenceDistance"/> or less (or none: 0) is <see cref="PlaceAt(float, float)"/>.
+    /// Against it, where nothing is held at full scale, the level is (1 - c) x 20 log10(W / 1.2) dB higher at every distance.
+    /// </summary>
+    public static (float Gain, float ReferenceDistance) PlaceAt(float sourceLevelDb, float compression, float workingDistance)
+    {
+        if (!(workingDistance > MinReferenceDistance)) return PlaceAt(sourceLevelDb, compression);
+        float atWorking = sourceLevelDb - 20f * MathF.Log10(workingDistance);
+        return AtWorkingDistance((atWorking - RenderCeilingDbAt(compression)) * compression, workingDistance);
+    }
+
+    /// <summary>The placement that plays <paramref name="renderedDbAtWorking"/> dBFS at the working distance and falls at 1/d
+    /// from there: the product of gain and reference distance is what the law leaves at a distance beyond both,
+    /// and the reference is where the gain reaches one (at least <see cref="MinReferenceDistance"/>).</summary>
+    private static (float Gain, float ReferenceDistance) AtWorkingDistance(float renderedDbAtWorking, float workingDistance)
+    {
+        float product = MathF.Pow(10f, renderedDbAtWorking / 20f) * workingDistance;
+        float reference = MathF.Max(MinReferenceDistance, product);
+        return (MathF.Min(1f, product / reference), reference);
+    }
+
+    /// <summary>What a player who has chosen nothing gets: whether working distances are in force.</summary>
+    public const bool WorkingDistancesShipped = false;
+
+    /// <summary>Whether working distances are in force in this run: OPENFPS_WORKING_DISTANCES=0 or 1 chooses,
+    /// else <see cref="WorkingDistancesShipped"/>.</summary>
+    public static readonly bool WorkingDistancesOn = System.Environment.GetEnvironmentVariable("OPENFPS_WORKING_DISTANCES") switch
+    {
+        "0" => false,
+        "1" => true,
+        _ => WorkingDistancesShipped,
+    };
+
+    /// <summary>A kind's working distance as this run uses it: the declared one, or 0 (none) while they are off.
+    /// For a caller with no <see cref="Hearing.HearingSettings"/>, the server's ranges.</summary>
+    public static float WorkingDistanceInForce(float declaredMetres) => WorkingDistancesOn ? declaredMetres : 0f;
+
     // ── The law in loudness units (docs/EAR_MODEL.md) ─────────────────────────────────────────
     //
     // The ear does not hear unweighted level: a pure tone is fifteen phon quieter than speech of the
@@ -153,9 +208,14 @@ public static class Loudness
     /// model switched off (<paramref name="earModel"/> false) is the unweighted law exactly.
     /// </summary>
     public static (float Gain, float ReferenceDistance) PlaceAt(float sourceLevelDb, Hearing.Timbre? timbre, float compression, bool earModel)
+        => PlaceAt(sourceLevelDb, timbre, compression, earModel, 0f);
+
+    /// <summary>The same for a kind with a working distance (<see cref="PlaceAt(float, float, float)"/>); none is exactly the above.</summary>
+    public static (float Gain, float ReferenceDistance) PlaceAt(float sourceLevelDb, Hearing.Timbre? timbre, float compression, bool earModel, float workingDistance)
     {
-        if (timbre == null || timbre.IsReference || !earModel) return PlaceAt(sourceLevelDb, compression);
-        return timbre.Placed(sourceLevelDb, compression, PlaceHeard);
+        if (timbre == null || timbre.IsReference || !earModel) return PlaceAt(sourceLevelDb, compression, workingDistance);
+        if (!(workingDistance > MinReferenceDistance)) return timbre.Placed(sourceLevelDb, compression, PlaceHeard);
+        return timbre.Placed(sourceLevelDb, compression, workingDistance, (level, t, c) => PlaceHeard(level, t, c, workingDistance));
     }
 
     /// <summary>
@@ -181,7 +241,12 @@ public static class Loudness
     }
 
     internal static (float Gain, float ReferenceDistance) PlaceHeard(float sourceLevelDb, Hearing.Timbre timbre, float compression)
+        => PlaceHeard(sourceLevelDb, timbre, compression, 0f);
+
+    /// <summary>The law in loudness units, with the compression taken at <paramref name="workingDistance"/> when the kind has one.</summary>
+    internal static (float Gain, float ReferenceDistance) PlaceHeard(float sourceLevelDb, Hearing.Timbre timbre, float compression, float workingDistance)
     {
+        bool working = workingDistance > MinReferenceDistance;
         var speech = Hearing.Timbre.Speech;
         float ceiling = PivotDb - PivotRenderedDb / compression;           // the old law's ceiling, declared
         float fullScale = DesignFullScaleDb;
@@ -190,7 +255,7 @@ public static class Loudness
         // reaches the ceiling, and so its reference distance.
         float ceilingHere = timbre.LevelForPhons(speech.Phons(ceiling + ReferenceRmsDbfs)) - real;
         float ideal = MathF.Pow(10f, (sourceLevelDb - ceilingHere) / 20f);
-        float reference = Math.Clamp(ideal, MinReferenceDistance, MaxReferenceDistance);
+        float reference = working ? workingDistance : Math.Clamp(ideal, MinReferenceDistance, MaxReferenceDistance);
         float atReference = sourceLevelDb - 20f * MathF.Log10(MathF.Max(0.01f, reference));
         // The speech line just as loud, as the line would be declared...
         float line = speech.LevelForPhons(timbre.Phons(atReference + real)) - ReferenceRmsDbfs;
@@ -202,6 +267,7 @@ public static class Loudness
         // Not held to 1, as the unweighted gain is: a sound the ear hears less of per decibel (an idling
         // engine, a pure tone) needs more than speech's full scale at the ceiling, and holding it would
         // flatten every such source above the pivot to one level.
+        if (working) return AtWorkingDistance(renderedDb, workingDistance);
         return (MathF.Pow(10f, renderedDb / 20f), reference);
     }
 
@@ -289,9 +355,9 @@ public static class Loudness
     /// asks its hearing (<see cref="Hearing.HearingSettings.AudibleRange"/>); the server, which has no player,
     /// says <see cref="DefaultCompression"/>.
     /// </summary>
-    public static float AudibleRange(float sourceLevelDb, float compression)
+    public static float AudibleRange(float sourceLevelDb, float compression, float workingDistance = 0f)
     {
-        var (gain, reference) = PlaceAt(sourceLevelDb, compression);
+        var (gain, reference) = PlaceAt(sourceLevelDb, compression, workingDistance);
         if (gain <= SilenceGain) return reference;
         return MathF.Min(3000f, reference * gain / SilenceGain);
     }
