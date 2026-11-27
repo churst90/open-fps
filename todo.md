@@ -9,7 +9,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Local `main` is 51 commits past the last push (`6d58867c`, 2026-11-18, tagged `library/v0.3.0`). The last
+- Local `main` is about 60 commits past the last push (`6d58867c`, 2026-11-18, tagged `library/v0.3.0`). The last
   deploy was 3fc38430512b on 2026-10-08. Wire hash 76462a50fa10 and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
@@ -19,19 +19,15 @@ Keep this file short: an item that is done leaves it, with its record in changes
   (docs/GEOMETRY.md) stages 1 to 4 and the first half of 6, stage 5 held; a source heard from the whole of
   itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound sources (docs/SOUND_SOURCES.md) designed, decisions
   answered 2026-11-19, nothing built; the player's units (docs/REAL_WEATHER.md) stages 1 to 3; loudness at the
-  ear (docs/LOUDNESS_AT_THE_EAR.md) being built; a living world (docs/LIVING_WORLD.md) designed 2026-11-27.
+  ear (docs/LOUDNESS_AT_THE_EAR.md) rule (e) built and on, 2026-11-27; a living world (docs/LIVING_WORLD.md) designed 2026-11-27.
 
 ## Next, in order
 
-1. Loudness at the ear, rule (e): a working distance per kind of source, people 1.2 m, road vehicles and trains
-   7.5 m, nothing else changed. Cody 2026-11-27: the renders "seem fine", proceed; every recommendation of the
-   plan's section 8 taken (the siren, gunfire and machines as today, `SetWorldVolumeDb` stays at +12). In build
-   on branch `loudness-rule-e`, stages 1 to 5 of the plan's section 7. Renders of the built law go to Cody.
-2. A car's engine against its tyres at cruise (the loudness plan's decision 5 and section 5): the engine, pipe and
+1. A car's engine against its tyres at cruise (the loudness plan's decision 5 and section 5): the engine, pipe and
    intake are 15 dB or more under the tyres at 50 km/h, where published figures put propulsion about 5 dB under
    rolling. Find which part's level is off, by the law that sets it, against a sourced figure; approved exhausts
    unchanged.
-3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
+2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
    louder ahead and quieter behind by the convective factor, a power of (1 - M cos θ) whose exponent depends on
@@ -41,33 +37,33 @@ Keep this file short: an item that is done leaves it, with its record in changes
    pass-bys at 50 and 300 km/h; then one rule for every moving source, so nothing changes for a still one. The
    balance of a car's parts coming against going was measured 2026-11-19 (B2, docs/DONE_2026-11.md): within 3.5
    dB for 16 of 19 presets, the rest loud pipes beaming behind, as approved.
-4. Ship (Cody): push, then the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
+3. Ship (Cody): push, then the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
    server; hearing it in the real game is what clears docs/LISTEN_QUEUE.md.
-5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll (a box dragged, a barrel
+4. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll (a box dragged, a barrel
    rolling), and beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
    step 9, people as eleven parts that fall when hit or shot, which the living world's fights and a driver pulled
    from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
    dropped thing's, a hollow box of plate walls.
-6. A living world, stage 1 (docs/LIVING_WORLD.md): every traffic driver a person in the controlling seat, the
+5. A living world, stage 1 (docs/LIVING_WORLD.md): every traffic driver a person in the controlling seat, the
    vehicle's voice name retired, nothing heard differently. May run beside item 5. Stage 2's perception query
    ("how loud is this source at that point", server side) is designed into the sound library before its next
    tag. The plan's six decisions are Cody's.
-7. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
+6. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
    rule its revert found (a walker at the kerb gives way to a body that will sweep the end of its crossing);
    then bodies overlapping inside junctions (21) and holds short at merges (287); then lane changes and
    junctions that list their roads; breakdowns, flashers and tow trucks last, each from a cause that exists.
-8. Sound sources (docs/SOUND_SOURCES.md): stages 0 and 1, stage 2 beside them, then as its section 5.3 allows.
+7. Sound sources (docs/SOUND_SOURCES.md): stages 0 and 1, stage 2 beside them, then as its section 5.3 allows.
    Its first sound Cody hears is a song from its top on a test source (stage 3 or 5).
-9. Answered and not built:
+8. Answered and not built:
    - the lightning cue at the flash (docs/BACKLOG.md, "Decisions (Cody)"): one pulse per return stroke, three or
      four timbres rendered for Cody to choose;
    - a beacon behind a wall asked of the simulator, `/beacons path new|old`, compared by Cody at the barn;
    - a made-up map's weather as static or changing, the creator's setting, sunny, calm and 75 °F unless set.
-10. A source heard from the whole of itself, steps 6 to 8 (docs/RUNNING_WATER.md 15.9): crowds as seat blocks,
+9. A source heard from the whole of itself, steps 6 to 8 (docs/RUNNING_WATER.md 15.9): crowds as seat blocks,
     far traffic along the roads, a path per near piece. The fire's renders on step 5's cut, to check its
     approved sound stands.
-11. Then detail, in this order: weather as a system and wind on things (docs/MATTER.md 5.3, docs/REAL_WEATHER.md);
+10. Then detail, in this order: weather as a system and wind on things (docs/MATTER.md 5.3, docs/REAL_WEATHER.md);
     footsteps through the structure; the struck sounds from Cody's notes; cars in full detail; the world's lots,
     addresses and roads (docs/WORLD_STREAMING.md); then the living world's stages 2 onward.
 
@@ -76,6 +72,9 @@ stage 5, diggable ground (until wanted); physics stages 5 and 6 (after stage 4).
 
 ## Waiting on Cody
 
+- Loudness rule (e), built 2026-11-27: renders in inbox/loudness-rule-e-2026-11-27 (today against rule (e)); in
+  the game `/tp 12 60 0.1` (7.5 m from Main Street's outer lane) and `/tp 19.5 60 0.1` (15 m). Cars 5 to 9 dB
+  louder, light rail about 3 dB, a car horn under 1 dB; sirens, the other trains, talkers and guns unchanged.
 - Listening: docs/LISTEN_QUEUE.md, everything built since 2026-10-14 with its /tp spots. Clear it in each play
   session so heard work does not pile up.
 - Door renders that end while they ring (docs/LISTEN_QUEUE.md, first item): run each door model on until its
