@@ -2,6 +2,14 @@
 
 ## 2026-11-27
 
+- Sound cards, stage 2b (why cruise propulsion is 5 to 8 dB under CNOSSOS): researched and measured, no sound, card or
+  ratchet changed. At the economy car's own cruise rpm the TRL/RWTUV propulsion model for a 1.4 to 2 litre petrol car is
+  within 1.3 dB of the model, so most of the gap is CNOSSOS being a fleet mean (fuel and vans 1.1 dB; the rest
+  3.6 to 8.4 dB is the fleet's higher rpm and load); a drivetrain is under 0.4 dB (RWTUV 5.2, Empa 2025 pairs). The
+  block's rpm law is wrong in shape (2 to 4 dB per decade at full load against 25 to 33 in the source; dyno fits
+  for five presets in docs/SOUND_FROM_PHYSICS.md "Stage 2b results"), but cruise sits at about 2000 rpm so the gap
+  does not show it. Proposed changes are written there, not made. Wire hash and door fingerprint unchanged.
+
 - Sound cards, stage 2 (the engine and its pipes at cruise): measured, no sound changed. Lab-only taps behind
   `LabLevers.Taps` (`EngineTaps`, filled by `EngineSynth` and `ExhaustNetwork` only when set) and
   `OpenFPS.AudioLab --engine-taps [cruise [wot]] <preset ...>` read the exhaust at the port, before and after the

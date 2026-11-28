@@ -446,6 +446,125 @@ stream, wire hash or door fingerprint changed, and there are no stage 2 renders 
 Stage 2b, if wanted: read the JRC report's propulsion section and a gearbox and final drive noise source in full,
 then decide.
 
+## Stage 2b results
+
+Stage 2b asked why the economy car's propulsion at cruise is 5.1, 7.7 and 8.2 dB under CNOSSOS category 1 at 30,
+50 and 70 km/h (ground +3 dB applied) and grows 1.2 dB over that range where CNOSSOS grows 4.3. Three causes were
+tested: the card (a petrol and diesel fleet mean), the block's rpm law, and a missing drivetrain. No sound, card or
+ratchet changed. The sources, and which parts were read, are in `research_notes/Sound from physics/notes.md`; every
+figure below comes from a text read in full for the part named, except Austen and Priede, which stays a snippet.
+
+### Answers
+
+1. The card is a fleet mean, and the model is not far from an independent petrol source. IMAGINE D11 corrections give
+   a petrol car 0.57 dB under the fleet mean for fuel (0 % diesel) and 0.53 dB for no vans: about 1.1 dB. The
+   TRL/RWTUV propulsion model (PR SE/652/03, section 3 and table 6.7) for a petrol car of 1.4 to 2 litres from 1996
+   gives a low-load level (below 10 % of rated power) of 50.0 + 30.0 nnorm dB(A) at 7.5 m, nnorm = (n - nidle) /
+   (rated - nidle). At the economy car's own cruise rpm (idle 750, rated taken as 6000) and 17.5 dB to reach 1 m
+   (the card's own LW - 8 - 20 lg r), against the model and CNOSSOS:
+
+   | km/h | rpm (gear) | RWTUV, 1 m | model | CNOSSOS | model - RWTUV | CNOSSOS - RWTUV |
+   |------|------------|-----------|-------|---------|---------------|-----------------|
+   | 30   | 2214 (2)   | 75.9      | 75.5  | 80.6    | -0.4          | +4.7            |
+   | 50   | 1918 (4)   | 74.2      | 75.0  | 82.7    | +0.8          | +8.5            |
+   | 70   | 2142 (5)   | 75.4      | 76.7  | 84.9    | +1.3          | +9.5            |
+
+   The cruise power is under 10 % of rated at all three speeds (3 kW at 50 km/h, 5 kW at 70), so no load term
+   applies. A quiet petrol four should give 76, 74 and 75 dB(A) at 1 m by this source, about 5, 8 and 10 dB under the
+   CNOSSOS mean; the model is within 1.3 dB of it. Empa's pairs of battery and combustion cars (Heusser et al 2025,
+   nine pairs, 7.5 m, constant speed) found the mean pass-by levels of the two within 0.5 dB at 30, 50 and 60 km/h:
+   combustion propulsion adds under 0.5 dB to the electric car's tyres, which puts it at least 9 dB under the rolling
+   noise, where CNOSSOS's gap at 30 km/h (-1.7) would add 1.8. That is one measured set pointing the same way.
+   Single cars spread: 61 to 67 dB at 30 km/h and 68 to 72 at 50 across all cars (BEV and combustion), a 4 to 6 dB
+   range, so a 5 dB gap to a mean is not by itself a fault. The accuracy of the 17.5 dB conversion (point source over
+   hard ground) is about 2 dB.
+2. The block does not grow with rpm as engines do. The sources: RWTUV table 6.7 gives 30.0 dB from idle to rated at
+   low load and 22.6 dB at full load for the 1.4 to 2 litre petrol car, over a 0.90 decade range: 33 and 25 dB per
+   decade of rpm (28 to 34 and 25 for the other petrol and diesel car classes); Austen and Priede (snippet only): about
+   30 lg rpm, little load effect; Challen (snippet): diesels 25 to 35 dB per decade. The load effect falls with rpm in
+   the source: full load adds 8 dB at idle and 0.6 dB at rated for the same car. The model, fitted on the dyno
+   (`--engine-taps`, ten speeds 800 to 5200 rpm, unweighted per part, `research_notes/Sound from physics/stage2b_dyno_taps.txt`):
+
+   | preset | block, no load | block, full | intake, no load | intake, full | tailpipe, no load | tailpipe, full |
+   |---|---|---|---|---|---|---|
+   | i4_economy | -6.8 | 3.2 | 27.5 | 35.0 | 19.8 | 6.4 |
+   | i4_midsize | 0.9 | 1.9 | 10.8 | 31.8 | 38.1 | 4.1 |
+   | v6 | -5.3 | 2.6 | 23.2 | 41.4 | 21.3 | 10.6 |
+   | pickup_v8 | -0.4 | 3.8 | 22.6 | 40.0 | 15.3 | -4.2 |
+   | diesel_i4 | 2.1 | 16.9 | 33.2 | 36.4 | 30.4 | 14.9 |
+
+   dB per decade of rpm. The block grows 2 to 4 dB per decade at full load on the petrol engines and falls or is flat
+   at no load, against 25 to 33 in the source; only the diesel at full load (knock) comes near. The intake is near the
+   source at full load on some engines and low on the i4_midsize at no load. The tailpipe at no load runs 15 to 38
+   but is not a line: it falls from 800 to 2200 rpm on the economy car (73 to 65 dB) and rises above 2800. The
+   tailpipe at full load is flat or falls (6, 4, 11, -4 dB per decade) where the source's whole-car full-load slope is
+   25. The block's load span is 14 dB at every rpm where the source has 8 dB at idle and under 1 dB at rated. So the
+   rpm law is wrong in shape, and the model's `overRated` term (50 lg N above 6000 rpm, petrol only, from Anderton)
+   is the only place the code has the source's steepness.
+3. A drivetrain is small. RWTUV 5.2 (TRL's own measurements of the sources of a pass-by, read) puts the drivetrain
+   (gears, final drive, bearings) more than 10 dB under the vehicle's total for current cars and calls it
+   insignificant; added to the rest that is at most 0.4 dB. CNOSSOS and IMAGINE both carry gears inside propulsion,
+   not outside it. Empa's result above bounds the whole of a combustion car's propulsion, driveline included, to
+   under 0.5 dB over an electric car's tyres at constant speed. No stand-alone measured paper on transmission and final
+   drive noise at 30 to 70 km/h was obtained (Andrews, IOA, returned 404); this answer rests on RWTUV and Empa.
+
+### Which cause accounts for the gap
+
+| | 30 km/h | 50 km/h | 70 km/h |
+|---|---|---|---|
+| gap, model under CNOSSOS mean | 5.1 | 7.7 | 8.2 |
+| CNOSSOS above the RWTUV petrol curve at the car's rpm | 4.7 | 8.5 | 9.5 |
+| model above that curve (it shrinks the gap) | -0.4 | +0.8 | +1.3 |
+| of the CNOSSOS excess: fuel and vans (IMAGINE) | 1.1 | 1.1 | 1.1 |
+| of the CNOSSOS excess: left over | 3.6 | 7.4 | 8.4 |
+| drivetrain, upper bound, already inside the RWTUV curve | 0.4 | 0.4 | 0.4 |
+
+The left-over (3.6, 7.4 and 8.4 dB after the fuel and van correction) is the difference between CNOSSOS and the
+RWTUV model for the same engine speed, and the model is within 1.3 dB of RWTUV. CNOSSOS's category 1
+propulsion reads as that of a fleet driven in traffic: to reach its 80.6, 82.7 and 84.9 dB the RWTUV low-load curve
+would need 2850, 3200 and 3550 rpm in this car, and the cruise rpm of one car held to the road load (1900 to 2200) is
+not that. This was not shown from CNOSSOS's own measurements, so it is the likeliest reading, not a finding. The
+growth with speed follows: RWTUV is a function of rpm only below 10 % load, and the economy car's rpm is 2214, 1918
+and 2142 at the three speeds, so RWTUV grows -0.5 dB where the model grows 1.2 and CNOSSOS 4.3. The 4.3 is a fleet
+trend (higher gears at a higher rpm, more load), not a property of one car held in a sensible gear.
+
+So the cruise gap is mostly the card (a mean over the fleet's driving), a little the fuel and class (1.1 dB), and
+nothing measurable the drivetrain. The rpm law is a real fault in shape that the cruise gap does not show, because
+the car cruises at about 2000 rpm whatever the speed. It matters at idle, in low gears and at full throttle.
+
+### Changes proposed, not made
+
+1. The block's rpm law (`OpenFPS.Sound/Core/Engine/EngineSynth.cs`, the `Block = ...` line and `BlockLawReferenceRpm`):
+   replace the petrol-only `overRated` term by one law from idle to redline: block amplitude scaled by
+   (rpm / 2000)^(n/20) with n near 30 dB per decade, anchored so the economy car at 2000 rpm and the truck diesel are
+   unchanged (the approved anchor); and let the thud term's load span shrink with rpm as the source's does. Idle
+   (750 to 800 rpm, no load): the block falls about 12 dB; the block at 1 m is already about 12 dB under the exhaust
+   there (77.6 less 16.5 for the bay leakage, against 73), so the idle total changes under 0.3 dB. Full throttle at
+   5000 rpm: the block rises about 12 dB, the total about 0.6 dB on the economy car (block 82 at 1 m against the
+   tailpipe's 90), more on an engine with a quiet exhaust. A render changes; it needs a listen.
+2. The idle-to-cruise shape of the tailpipe at no load (the dip to 65 dB at 2200 rpm on the economy car): not a rule
+   found yet. The source rises 7 dB over the same range. It would be found in the manifold pressure the throttle
+   leaves at a held rpm, not in the pipe, and needs its own stage.
+3. The card: not changed (see below). A drivetrain: nothing to add; a gear whine for a car would be 0.4 dB or less in
+   the cruise total, so it should be added only for its character, as Cody's ear asks, not for level.
+
+### Card
+
+No petrol-only card was added. The only one derivable from what was read is CNOSSOS category 1 less 1.1 dB, a number
+made from IMAGINE's fuel and van shares and not a measurement; the better source (RWTUV) is a function of engine
+speed, which a card keyed on road speed cannot hold without a gear map of its own. `--cards`, the ratchet and
+FailingStates are unchanged, so SoundCardsTests, LibraryBoundary and EnginePackages were not rerun; nothing in the
+game or the checks moved (wire hash 680b190a61b8, door fingerprint d163818bf3ff).
+
+### Not done
+
+- Austen and Priede, Anderton and Challen are snippets (paywall, 404). The 30 lg rpm figure is from their snippets
+  and RWTUV's table, not from the originals.
+- No stand-alone measured transmission paper was read; the drivetrain answer rests on RWTUV 5.2 and Empa 2025.
+- The petrol-only card was not made.
+- The dyno was run at ten speeds from 800 to 5200 rpm with a throttle of 0.06 (no load, at the engine's friction) and
+  1.0, six seconds each, not to each preset's redline; the diesel's own redline is lower than 5200.
+
 ## 8. Decisions
 
 Cody approved all five on 2026-11-27 (decision 1 as recommended).

@@ -82,3 +82,17 @@ Why 7.5 m (ISO 362, ISO 3095) and 1 m (ANSI S3.5) were chosen; closed-form near-
 - Speech (snippet): normal 70, raised 76, very loud 82, shout 88 dB SPL at 0.3 m; about 63 microwatts for a slightly
   raised voice; Hopkins, Graetzer, Seiffert 2026 (Acta Acustica, doi 10.1051/aacus/2026053) measured sound power
   of speech by vocal effort (values not read).
+
+## Stage 2b (propulsion at cruise: the card, the rpm law, the drivetrain)
+
+Read in full or in the parts named (text in dl/<folder>/text.txt, the PDFs stay out of git):
+- TRL/RWTUV, "Noise reduction by road vehicle noise" project report PR SE/652/03 (2003), folder circabc_noise_reduction:
+  sections 3 (propulsion function), 5 (source ranking, 5.2 drivetrain) and 6 (tables 6.2 and 6.4 to 6.7).
+- IMAGINE D11 (2007), folder imagine_d11: 2.2, 2.3, 3.1.1, 3.6.3, 3.6.4, 4.4.2 to 4.4.6 (fuel, van and age corrections).
+- Heusser, Jaeggi, Elser, Grunder, Pieren (Empa, TCS), "Comparing measured pass-by levels of accelerating battery
+  electric cars and combustion engine cars", Forum Acusticum 2025, folder fa2025_227: the whole paper (4 pages).
+- JRC CNOSSOS-EU report: III.2.1 to III.2.4 and Appendix III-A (text kept outside the repo).
+Not read, and why: Austen and Priede 1959 (SAE 590127, paywalled; search snippets only), Anderton, Challen, Andrews
+(IOA publication links return 404), Braun et al 2013 review (Loughborough server refuses, 403/empty), Forssen,
+Hoffmann and Kropp 2018 (folder chalmers_507933; downloaded, used only to confirm CNOSSOS splits propulsion and
+rolling at a transition frequency, no figure taken).
