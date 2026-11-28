@@ -2,6 +2,12 @@
 
 ## 2026-11-28
 
+- Sound cards, stage 3e (should the block radiate its surface acceleration): lab lever `LabLevers.BlockAcceleration`
+  (env `LAB_ACCEL=1`, off by default) with one anchor per engine taken from its own idle, and `--load-sweep anchors`. It
+  closes most of the no-load gap on the petrol presets (block slope 16 to 25 up to 41 to 52 dB per log10 rpm) but overshoots
+  at full load by 8 to 13 dB and moves the approved city sounds, so it is not adopted. Sources read and not read are listed
+  in docs/SOUND_FROM_PHYSICS.md "Stage 3e results". No game sound, stream, wire hash or door fingerprint changed.
+
 - Sound cards, stage 3d (is the efficiency off the engine maps): measured against EPA ALPHA and benchmarking maps with the
   new lab command `--load-sweep grid`. Petrol efficiency is on the maps (part load within the spread, full load 4 to 9 points
   high); the diesel is 10 to 17 points too efficient; no-load fuel is 15 to 45 % high and the preset friction 1.2 to 1.5 times

@@ -168,6 +168,8 @@ public sealed partial class EngineSynth
 
     // Block noise
     private float _blockLp, _knockHp;
+    // The block's acceleration path (lab: BlockAcceleration): the summed force's last two samples, and its low pass.
+    private float _accX1, _accX2, _accLp;
     private float _structLpK1, _structLpK2, _structLpV1, _structLpV2, _valveLp;
     private readonly float _structLpA, _valveLpA, _knockHpA, _blockLpA;
     /// <summary>
@@ -974,6 +976,18 @@ public sealed partial class EngineSynth
         // between 800 Hz and 2.5 kHz, where a diesel's identity lives: a formless low roar.
         _blockLp += _blockLpA * (blockLow - _blockLp);
         float thud = _blockLp * 5.0e-8f;
+        if (_lab.BlockAcceleration)
+        {
+            // Below its first modes the block is stiffness-controlled: displacement follows the summed gas force, and
+            // the surface radiates its acceleration, the second time derivative. The same low pass as above keeps it
+            // under the first structural mode (620 Hz); above that the knock and structure resonators stand for the
+            // mass-controlled block. AccelAnchor sets the level at the engine's own idle (see LabLevers).
+            float acc = (blockLow - 2f * _accX1 + _accX2) * (_rate * _rate);
+            _accX2 = _accX1; _accX1 = blockLow;
+            _accLp += _blockLpA * (acc - _accLp);
+            if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)_accLp * _accLp; }
+            thud = _accLp * _lab.AccelAnchor;
+        }
         // A seat's contact lasts a fraction of a millisecond, so its force has little above a couple
         // of kilohertz; then the head rings, and the same steep top lets it out.
         _valveLp += _valveLpA * (_click.Process() - _valveLp);

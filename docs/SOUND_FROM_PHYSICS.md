@@ -740,3 +740,82 @@ No lever or rule was built, so there is no "sound with the rule on", no before a
 on the other presets, and the five tests stage 3B broke (CarFrontTests idle front against behind, TwoOutletMachineTests
 bus engine against tailpipe, the two CabinTests, CityFleetVoiceTests) were not recomputed; they stay as stage 3c left them.
 The midsize and diesel grids were run with levers off only. Turbo petrols were compared by their maps only.
+
+## Stage 3e results
+
+Question: should the block radiate its surface acceleration instead of the cylinder pressure? Answer: it closes most of
+the no-load gap and overshoots at full load by 8 to 13 dB, so as specified (one anchor at idle, one 180 Hz pole) it is
+not a rule to adopt yet. It is built as a lab lever (`LabLevers.BlockAcceleration`, env `LAB_ACCEL=1`), off by default.
+No game sound, render, stream, wire hash or door fingerprint changed.
+
+### Sources
+
+Read: the Lemans loudspeaker course (Gazengel and Herzog, part 4.2, "Pressure radiated by a single source"), as HTML
+text with its formulas stripped, so only the prose was read: a small source's pressure goes with the surface
+acceleration times the area, falls as 1/r, and arrives after the travel time. Penn State (Dan Russell), "Resonance
+Regions", read through a page summary: a driven damped mass on a spring is stiffness-controlled below its resonance,
+damping-controlled at it and mass-controlled above it. That page does not discuss acceleration.
+Not read in full (403, 404, binary or unreachable): the Anderton thesis (Southampton 52103), Southampton 459170 and
+467169, the Challen and Cuschieri IOA papers, the SCOPE 24 chapter and the Illinois PHYS406 slides. Nothing on engine
+noise against rpm (the 30 to 50 log N figures) was read in full; those come from search snippets only and are not used
+as evidence here. No paper's text or PDF is committed.
+
+### The lever
+
+Where `thud` was the low-passed cylinder force (`_blockLp`), the lever takes the second difference of the low-passed
+block signal (the surface acceleration, times rate squared), passes it through the same 180 Hz one-pole, and scales it by
+one number per engine, `AccelAnchor`. The anchor is sqrt(sum of the old thud squared / sum of the acceleration squared)
+over 6 s of the engine's own idle with no load (`LoadSweepSpike.AccelAnchorFor`), so the new thud has exactly the old
+thud's level at idle and nothing else is fitted: no per-preset number. Everything above idle follows from the physics.
+Instruments take it from `LAB_ACCEL=1`; `--load-sweep anchors` prints each preset's anchor.
+
+### What it did (7 presets, WallHeat and ImpactSpeed off, `--cards parts` and `--load-sweep`)
+
+Slope of the whole against log10 rpm at no load (dB per log10 rpm, card in brackets): i4_economy 15.8 to 50.8 (40.3),
+i4_midsize 23.3 to 47.0 (42.3), v6 25.5 to 52.1 (38.9), pickup_v8 31.3 to 41.1 (39.6), diesel_i4 29.7 to 37.6 (50.6),
+sportbike 24.4 to 29.5 (36.1). The no-load gap to the
+card (whole dB(A) at 7.5 m, nnorm 0.1 to 0.9) for i4_economy went from -8.2 .. -23.0 to -7.6, -4.7, -0.6, -0.6, -2.9;
+the pickup is within 2.3 dB all along, the sportbike within 4 dB, the school bus within 5 dB. The intake and tailpipe
+columns do not move: the block carries the whole change. At 50 km/h cruise the whole moves 0.2 to 0.4 dB on the petrol
+cars, 7.4 dB on diesel_i4 (52.3 to 59.7) and 3.5 dB on the school bus (57.9 to 61.4): those two idle low and heavy.
+
+At full load it overshoots: i4_economy gap +0.2, +8.8, +12.7, +12.3, +11.4 against the card; i4_midsize up to +11.5; v6
++4.2 to +10.8; pickup +8.3 to +3.1; sportbike up to +5.7; school_bus -0.6 to +10.7. diesel_i4 was already over its card at
+full load (+12 to +18) and gets worse. The load dependence of the rate of pressure rise is much stronger than that of the
+pressure itself, and the one-pole leaves a +6 dB per octave slope under the first mode (620 Hz), so omega squared times
+the force spectrum is only half compensated. A two-pole low-pass, or an acceleration limited by the block's own
+mobility, would hold this down; it was not tried, because the brief asked for the law as specified.
+Load-sweep rows move by tens of dB at the highest rpm (i4_economy 3745 rpm 100 %: block 72.4 to 106.0 dB(A) at 1 m), the
+same overshoot. Idle is nearly unchanged on petrol (60.2 to 60.2) and +5 to +7 dB on the diesel and the school bus.
+
+### The five tests stage 3B broke, with the lever on
+
+Run with a temporary, uncommitted hook in `EngineVoiceState` that applied the lever and each preset's anchor
+(removed before the commit). Passes: CarFrontTests.AnIdlingHatchbackIsLouderInFrontThanBehind,
+TwoOutletMachineTests.AnIdlingBusIsLouderAtItsEngineThanAtItsTailpipe, CabinTests.InsideIsQuieterAndDarkerThanOutside,
+CabinTests.AHatchbackInsideIsAsLoudAsOne. Fails: CabinTests.AnIdlingEngineIsLiftedByTheLoudnessLaw (lifted 21.2 dB, the
+law says 17.7, window 14.7 to 20.7: the lever raises the live idle by 3.5 dB, 88.5 dB), and
+CityFleetVoiceTests.EveryCityVehicleSoundsAsApproved: at 50 km/h the low, mid and high bands move by +0 to +14 dB
+(i4_economy low 74.9 to 84.3, mid 86.4 to 89.5, high 81.7 to 82.3; v6 low 78.7 to 92.6; the big diesels, which idle
+under load, move by 1 to 7 dB). The lever therefore changes the approved city sounds a lot, and as it stands cannot be
+the game's rule without Cody's ear and a new table.
+
+### Why the no-load tailpipe falls above 0.5 of rated (41.8, 39.4, 37.9)
+
+Not a block or acceleration effect (the lever does not touch it). `--engine-taps` on i4_economy at the no-load throttle
+shows the wave at the exhaust port falls to 163.7 dB at 2824 rpm against 172.4 at 1995 and 172.2 at 3656, with the
+radiated direct level at 65.8, 71.0 and 72.2 dB. The no-load throttle that the zero-torque search finds is not monotone in
+rpm: manifold pressure 22.3, 14.3, 19.2 and 24.5 kPa at 1995, 2824, 3655 and 4485 rpm, and the pressure at exhaust valve
+opening follows it (0.96, 1.13, 1.23, 1.34 bar against peak 11.4, 15.9, 18.5, 19.8 bar). The dip is the blowdown wave
+in ExhaustNetwork following the cylinder state at the zero-torque point, which the throttle search sets from friction.
+Left unfixed, as asked.
+
+### Separate fault, not worked on
+
+The diesel's gross indicated efficiency (62 to 71 %, against about 45 % for the N57) is too high; stage 3d found it. It
+is a cylinder-state fault for a later stage and it adds to the diesel's overshoot here.
+
+### Not done
+
+No two-pole variant. No listening: the lever is lab only. No `--cards` renders were made with the lever on. The stage 3B
+tests were not changed; with the lever on two of the tests fail and their windows would need Cody's decision.
