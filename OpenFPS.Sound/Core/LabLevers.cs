@@ -55,6 +55,14 @@ public sealed class LabLevers
     /// the full model (EngineSynth; `legacydiesel` on any vehicle render command).</summary>
     public bool LegacyDiesel { get; set; }
 
+    /// <summary>The valvetrain's impact grows in proportion to the crank's speed from the engine's idle, as a cam
+    /// ramp's seating speed does, instead of rising 40 % to 3,000 rpm and stopping (EngineSynth; stage 3c).</summary>
+    public bool ImpactSpeed { get; set; }
+
+    /// <summary>The gas gives its heat to the cylinder walls by Woschni's correlation, so a thin, slow charge loses
+    /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
+    public bool WallHeat { get; set; }
+
     /// <summary>Every valve of an engine shut for the pipes, so the network can be tested on its own (EngineSynth).</summary>
     public bool RigidValves { get; set; }
 
@@ -105,11 +113,23 @@ public sealed class EngineTaps
     public double Port, Merge, BeforeMuffler, AfterMuffler, Direct, Jet, Shell, Intake, IntakeRaw, Knock, Thud, Valves, Whine, Block;
     public double Charge, Load;
 
+    // The cylinders' own state, summed while an instrument runs the engine (`--load-sweep`). Sums and counts, so the
+    // instrument divides: the work over a stroke group (J, gauge pressure over the volume change), the crank angle
+    // turned, and per event the pressure at exhaust opening, the peak pressure and its steepest rise, the charge
+    // trapped at intake closing, its burnt fraction, the burn's quality and the heat it will release.
+    public double WorkGross, WorkPump, Degrees, Pedal, PlateAir;
+    public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
+    /// <summary>Per cylinder: the highest pressure and the steepest rise (bar per crank degree) since its cycle began.</summary>
+    public float[] CylPeak = Array.Empty<float>(), CylRise = Array.Empty<float>();
+
     public void Clear()
     {
         Samples = 0;
         Port = Merge = BeforeMuffler = AfterMuffler = Direct = Jet = Shell = Intake = IntakeRaw = Knock = Thud = Valves = Whine = Block = 0;
         Charge = Load = 0;
+        WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
+        EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
+        Array.Clear(CylPeak); Array.Clear(CylRise);
     }
 
     /// <summary>A sum of squares as decibels re 20 micropascals, per sample.</summary>

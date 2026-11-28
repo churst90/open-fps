@@ -548,6 +548,12 @@ if (args.Contains("--engine-taps"))
     Log.CloseAndFlush();
     Environment.Exit(tapcode);
 }
+if (args.Contains("--load-sweep"))
+{
+    int lscode = OpenFPS.AudioLab.Spikes.LoadSweepSpike.Run(args);
+    Log.CloseAndFlush();
+    Environment.Exit(lscode);
+}
 if (args.Contains("--engine-gallery"))
 {
     int gcode = OpenFPS.AudioLab.Spikes.EngineOrderSpike.Gallery(args);

@@ -597,3 +597,63 @@ Cody approved all five on 2026-11-27 (decision 1 as recommended).
 - The research notes, saying what was read and what was a snippet:
   [research_notes/Sound from physics/notes.md](../research_notes/Sound%20from%20physics/notes.md). The survey is
   [HAND_SET_LEVELS.md](HAND_SET_LEVELS.md).
+
+## Stage 3c results
+
+Why an unloaded engine is quiet against the RWTUV cards, measured with `--load-sweep` (new; block, intake, tailpipe and
+whole, A-weighted and unweighted, with the engine's own MAP, IMEP, FMEP, PMEP, EVO and peak pressure, rise rate,
+residual, burn quality and fuel flow).
+
+- Load dependence at idle is right (whole A, full minus zero load: economy 6.9, midsize 7.9, v6 9.8 dB; card 8). Higher
+  up it is 5 to 11 dB against the card's 0.6, and it lives in the tailpipe (13 to 21 dB, following EVO pressure
+  0.8 to 5.4 bar and trapped mass), not the block, which is flat with load.
+- The petrol block rises only about 14 log N with rpm. The cards rise 24 dB over 0.1 to 0.9 of rated.
+- FMEP (1.2 to 1.7 bar economy and v6) and PMEP follow MAP and are not the fault. Idle MAP is low (9 to 16 kPa; 30 to 40
+  expected) and low-charge combustion stays efficient (burn quality 1.0, residual 14 to 19 %); both are open, not fixed.
+- Rule tried: a valve seats at cam-ramp lift rate times crank speed, so the valvetrain impact is proportional to rpm.
+  The game has 0.6 + 0.4 min(1, rpm/3000), flat above 3000. Lab lever `ImpactSpeed` (EngineSynth, off by default)
+  anchors it at the engine's idle, so idle does not move. Dyno result, economy, low load whole against the card:
+  gap -5.9, -5.9, -7.6, -9.9, -12.8 dB at 0.1 to 0.9 (was -8.2 to -23.0). Full load gap -6.5 to -11.4 (was -6.9 to -13.9).
+- Still needed on top: a block law of about another 12 log N from idle upward, and the low-charge combustion rule.
+- Not read in full (paywalled or unavailable): Heywood, Patton/Nitschke/Heywood 1989, Chen and Flynn, Priede,
+  Heisler, Anderton. Their relations here are from memory and unverified. RWTUV 3.1.1 was read.
+### Round two (wall heat, the card's own state, the lever on every path)
+
+All levers are lab-only and off by default; the game sound, streams, wire hash and door fingerprint are unchanged.
+`--load-sweep`, `--cards`, the road cruise, idle and R51 paths now read `LAB_IMPACT=1` and `LAB_WALL=1` from the environment.
+
+Wall heat (`LabLevers.WallHeat`)
+- Real idle manifold vacuum, read in full: Suzuki Jimny M13 service manual 6A1-6 (p. 487), 59 to 73 kPa gauge
+  vacuum at idle, so 28 to 42 kPa absolute. The model idles at 15.6 kPa, so it makes too little air do the idle work.
+- Before the lever the model had no wall heat at all (gross indicated efficiency about 51 % at every load, and `_heatScale`
+  is one constant). The lever adds Woschni's law, one law for every engine including diesel: h = 3.26 B^-0.2 p^0.8 T^-0.55
+  w^0.8 (p in kPa, B in m), w = 2.28 Up + 0.00324 Vd Tr/(pr Vr) (p - pmot) in combustion and expansion (Jain 2025, TU Delft
+  MSc, eqs 2.39 and 2.40, section 2.6 read in full), on the wall at 420 K.
+  `_heatScaleWall` is re-anchored by the closed-cycle full-load torque at the peak-torque rpm.
+- Result, economy car at idle: MAP 15.6 to 18.2 kPa, fuel 0.46 to 0.53 L/h, EVO pressure 0.82 to 0.73 bar. It is
+  about a 9 % efficiency term at idle, not the 40 % that real idle MAP needs. Parts at the card states move by about 1 dB
+  (whole), the tailpipe by up to 4 dB at a few idle states; nothing closes the gap to the cards.
+- Not finished: the live full-load torque is 4 to 7 % lower with the lever on than off, so the re-anchor at the peak-torque
+  rpm does not hold in the live engine.
+- The larger term is idle spark retard and slow, dilute burn at 15 to 20 % residual. No source for it was read in full
+  (search results only: Ayala/Gerty/Heywood SAE 2006-01-0229, an MIT residual-gas thesis); so nothing was built on it.
+
+The card's state (`--load-sweep revs`)
+- RWTUV measured on a rev from idle to rated and back, so the engine is loaded by its own inertia. A free rev in
+  neutral, economy car, throttle by a slow ramp controller, levers off: torque share of full load during the rev up
+  is 3 to 10 % over 5 and 10 s revs and 36 to 54 % at the low half of a 2 s rev (IMEP 2.8 to 4.1 bar over 5 s,
+  against 2.0 to 3.4 held at zero load).
+- Whole A on the way up against the held zero load, dB: 2 s +3 to +9 (transient loads), 5 s +1 to +3, 10 s +0 to +2.
+  So the measuring state explains about 1 to 3 dB of the card's high-nnorm gap at 5 to 10 s, up to 9 dB at 2 s, and
+  the card gap at nnorm 0.9 (12.8 dB with `ImpactSpeed`, 23 dB without) is mostly the model. The same with wall heat on is
+  within 1 dB of the same figures.
+
+`ImpactSpeed` on every road preset and bike (eight presets, `--cards parts`, A and unweighted; `cmp3c.py` in the scratchpad)
+- It is not finished. Whole A at the 30 to 70 km/h cruise rises 1.4 to 2.6 dB for the petrol cars, 3.9 to 4.6 for the
+  sport bike and 3.4 to 4.9 dB for diesels and buses; the block rises 5 to 7 dB. At full load and at 0.9 of rated the block
+  rises 9 to 12 dB (up to 15 dB for the sport bike at zero load), the tailpipe none. The V-twin whole level is unchanged
+  (its pipe dominates). Both levers on differ from `ImpactSpeed` alone by under 1.5 dB.
+- The law (valve seating speed proportional to rpm, anchored at the engine's idle) is physics from memory. No source read
+  in full supports it, and it is not to go into the game on this evidence.
+- Not measured: the five stage 3B tests (CarFrontTests idle front against behind, TwoOutletMachineTests, two CabinTests,
+  CityFleetVoiceTests) with the levers on; no test hook reads the lever, so their states were not reproduced.
