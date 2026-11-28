@@ -352,16 +352,21 @@ Notes:
   ceiling, totals now over). From here it may only shrink. `SoundCardsTests` also holds the borrowed count (12) and
   one live check of the economy car at 50 km/h.
 
-## 8. Decisions for Cody
+## 8. Decisions
 
-1. The tolerance for a check. Proposed: 3 dB, or the source's own range where it gives one (cars of one class
-   spread several decibels in pass-by tests).
-2. When a card and an approved sound disagree. Proposed: the card wins only when it measures the same kind of
-   thing in the same state; then renders and Cody's ear first.
-3. The order of stage 4's groups. Proposed: machines and signals (labels and ratings are easy to find), then
-   voices, water, fire and wind, gunfire, impacts last.
-4. Borrowed cards: accepted as a stopgap, each listed for an ear check.
-5. The working distance from size: measure in stage 6, then decide.
+Cody answered 2026-11-27: decisions 2 to 5 approved as proposed; decision 1 he asked for a recommendation on.
+
+1. The tolerance for a check. Recommended, awaiting Cody: the card's own range where it gives one; otherwise
+   3 dB for a typical value; a limit passes at or under the limit. 3 dB because single cars of one class scatter
+   2 to 3 dB around CNOSSOS's fleet mean, survey-grade measurements carry 1.5 to 3 dB of their own, and a 3 dB
+   change is about the smallest a listener notices in a running sound. A gap (propulsion against rolling) takes
+   the same 3 dB.
+2. When a card and an approved sound disagree: the card wins only when it measures the same kind of thing in the
+   same state; then renders and Cody's ear first. Approved.
+3. The order of stage 4's groups: machines and signals, then voices, water, fire and wind, gunfire, impacts last.
+   Approved.
+4. Borrowed cards: accepted as a stopgap, each listed for an ear check. Approved.
+5. The working distance from size: measure in stage 6, then decide. Approved.
 
 ## 9. Sources
 
