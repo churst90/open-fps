@@ -4,17 +4,25 @@ boxer4|exhaust|pipe 1/1 30 km/h, 1 m
 boxer4|exhaust|pipe 1/1 40 km/h, 1 m
 boxer4|exhaust|pipe 1/1 50 km/h, 1 m
 boxer4|exhaust|pipe 1/1 70 km/h, 1 m
-boxer4|vehicle|CNOSSOS gap 30 km/h
+boxer4|propulsion|low load nnorm 0.1 (1120 rpm), 7.5 m
+boxer4|propulsion|low load nnorm 0.3 (1960 rpm), 7.5 m
+boxer4|propulsion|low load nnorm 0.5 (2800 rpm), 7.5 m
+boxer4|propulsion|low load nnorm 0.7 (3640 rpm), 7.5 m
+boxer4|propulsion|low load nnorm 0.9 (4480 rpm), 7.5 m
+boxer4|propulsion|full load nnorm 0.1 (1120 rpm), 7.5 m
+boxer4|propulsion|full load nnorm 0.3 (1960 rpm), 7.5 m
+boxer4|propulsion|full load nnorm 0.5 (2800 rpm), 7.5 m
+boxer4|propulsion|full load nnorm 0.7 (3640 rpm), 7.5 m
+boxer4|propulsion|full load nnorm 0.9 (4480 rpm), 7.5 m
 boxer4|vehicle|CNOSSOS total 30 km/h, 7.5 m
-boxer4|vehicle|CNOSSOS gap 40 km/h
 boxer4|vehicle|CNOSSOS total 40 km/h, 7.5 m
-boxer4|vehicle|CNOSSOS gap 50 km/h
-boxer4|vehicle|CNOSSOS gap 70 km/h
 boxer4|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 boxer4_street|tyre|R117 rolling 80 km/h, 7.5 m
-boxer4_street|vehicle|CNOSSOS gap 40 km/h
-boxer4_street|vehicle|CNOSSOS gap 50 km/h
-boxer4_street|vehicle|CNOSSOS gap 70 km/h
+boxer4_street|propulsion|low load nnorm 0.1 (1120 rpm), 7.5 m
+boxer4_street|propulsion|low load nnorm 0.3 (1960 rpm), 7.5 m
+boxer4_street|propulsion|low load nnorm 0.5 (2800 rpm), 7.5 m
+boxer4_street|propulsion|low load nnorm 0.7 (3640 rpm), 7.5 m
+boxer4_street|propulsion|low load nnorm 0.9 (4480 rpm), 7.5 m
 charger440|tyre|R117 rolling 80 km/h, 7.5 m
 charger440|tyre|CNOSSOS rolling 30 km/h, 1 m
 charger440|tyre|CNOSSOS rolling 40 km/h, 1 m
@@ -26,12 +34,17 @@ charger440|exhaust|pipe 1/2 50 km/h, 1 m
 charger440|exhaust|pipe 2/2 50 km/h, 1 m
 charger440|exhaust|pipe 1/2 70 km/h, 1 m
 charger440|exhaust|pipe 2/2 70 km/h, 1 m
-charger440|vehicle|CNOSSOS gap 30 km/h
+charger440|propulsion|low load nnorm 0.1 (1091 rpm), 7.5 m
+charger440|propulsion|low load nnorm 0.3 (1773 rpm), 7.5 m
+charger440|propulsion|low load nnorm 0.5 (2455 rpm), 7.5 m
+charger440|propulsion|low load nnorm 0.7 (3137 rpm), 7.5 m
+charger440|propulsion|low load nnorm 0.9 (3819 rpm), 7.5 m
+charger440|propulsion|full load nnorm 0.1 (1091 rpm), 7.5 m
+charger440|propulsion|full load nnorm 0.3 (1773 rpm), 7.5 m
+charger440|propulsion|full load nnorm 0.5 (2455 rpm), 7.5 m
+charger440|propulsion|full load nnorm 0.7 (3137 rpm), 7.5 m
 charger440|vehicle|CNOSSOS total 30 km/h, 7.5 m
-charger440|vehicle|CNOSSOS gap 40 km/h
 charger440|vehicle|CNOSSOS total 40 km/h, 7.5 m
-charger440|vehicle|CNOSSOS gap 50 km/h
-charger440|vehicle|CNOSSOS gap 70 km/h
 charger440|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 cummins_compound|tyre|R117 rolling 80 km/h, 7.5 m
 cummins_compound|tyre|CNOSSOS rolling 30 km/h, 1 m
@@ -43,13 +56,19 @@ cummins_compound|exhaust|pipe 1/1 30 km/h, 1 m
 cummins_compound|exhaust|pipe 1/1 40 km/h, 1 m
 cummins_compound|exhaust|pipe 1/1 50 km/h, 1 m
 cummins_compound|exhaust|pipe 1/1 70 km/h, 1 m
-cummins_compound|vehicle|CNOSSOS gap 30 km/h
+cummins_compound|propulsion|low load nnorm 0.1 (917 rpm), 7.5 m
+cummins_compound|propulsion|low load nnorm 0.3 (1251 rpm), 7.5 m
+cummins_compound|propulsion|low load nnorm 0.5 (1585 rpm), 7.5 m
+cummins_compound|propulsion|low load nnorm 0.7 (1919 rpm), 7.5 m
+cummins_compound|propulsion|low load nnorm 0.9 (2253 rpm), 7.5 m
+cummins_compound|propulsion|full load nnorm 0.1 (917 rpm), 7.5 m
+cummins_compound|propulsion|full load nnorm 0.3 (1251 rpm), 7.5 m
+cummins_compound|propulsion|full load nnorm 0.5 (1585 rpm), 7.5 m
+cummins_compound|propulsion|full load nnorm 0.7 (1919 rpm), 7.5 m
+cummins_compound|propulsion|full load nnorm 0.9 (2253 rpm), 7.5 m
 cummins_compound|vehicle|CNOSSOS total 30 km/h, 7.5 m
-cummins_compound|vehicle|CNOSSOS gap 40 km/h
 cummins_compound|vehicle|CNOSSOS total 40 km/h, 7.5 m
-cummins_compound|vehicle|CNOSSOS gap 50 km/h
 cummins_compound|vehicle|CNOSSOS total 50 km/h, 7.5 m
-cummins_compound|vehicle|CNOSSOS gap 70 km/h
 cummins_compound|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_cummins|tyre|R117 rolling 80 km/h, 7.5 m
 diesel_cummins|tyre|CNOSSOS rolling 30 km/h, 1 m
@@ -57,11 +76,15 @@ diesel_cummins|exhaust|pipe 1/1 30 km/h, 1 m
 diesel_cummins|exhaust|pipe 1/1 40 km/h, 1 m
 diesel_cummins|exhaust|pipe 1/1 50 km/h, 1 m
 diesel_cummins|exhaust|pipe 1/1 70 km/h, 1 m
-diesel_cummins|vehicle|CNOSSOS gap 30 km/h
+diesel_cummins|propulsion|low load nnorm 0.1 (889 rpm), 7.5 m
+diesel_cummins|propulsion|low load nnorm 0.3 (1167 rpm), 7.5 m
+diesel_cummins|propulsion|low load nnorm 0.5 (1445 rpm), 7.5 m
+diesel_cummins|propulsion|full load nnorm 0.1 (889 rpm), 7.5 m
+diesel_cummins|propulsion|full load nnorm 0.3 (1167 rpm), 7.5 m
+diesel_cummins|propulsion|full load nnorm 0.5 (1445 rpm), 7.5 m
+diesel_cummins|propulsion|full load nnorm 0.7 (1723 rpm), 7.5 m
+diesel_cummins|propulsion|full load nnorm 0.9 (2001 rpm), 7.5 m
 diesel_cummins|vehicle|CNOSSOS total 30 km/h, 7.5 m
-diesel_cummins|vehicle|CNOSSOS gap 40 km/h
-diesel_cummins|vehicle|CNOSSOS gap 50 km/h
-diesel_cummins|vehicle|CNOSSOS gap 70 km/h
 diesel_cummins|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_cummins_na|tyre|R117 rolling 80 km/h, 7.5 m
 diesel_cummins_na|tyre|CNOSSOS rolling 30 km/h, 1 m
@@ -71,30 +94,45 @@ diesel_cummins_na|exhaust|pipe 1/1 30 km/h, 1 m
 diesel_cummins_na|exhaust|pipe 1/1 40 km/h, 1 m
 diesel_cummins_na|exhaust|pipe 1/1 50 km/h, 1 m
 diesel_cummins_na|exhaust|pipe 1/1 70 km/h, 1 m
-diesel_cummins_na|vehicle|CNOSSOS gap 30 km/h
+diesel_cummins_na|propulsion|low load nnorm 0.1 (887 rpm), 7.5 m
+diesel_cummins_na|propulsion|low load nnorm 0.3 (1161 rpm), 7.5 m
+diesel_cummins_na|propulsion|low load nnorm 0.5 (1435 rpm), 7.5 m
+diesel_cummins_na|propulsion|low load nnorm 0.7 (1709 rpm), 7.5 m
+diesel_cummins_na|propulsion|low load nnorm 0.9 (1983 rpm), 7.5 m
+diesel_cummins_na|propulsion|full load nnorm 0.1 (887 rpm), 7.5 m
+diesel_cummins_na|propulsion|full load nnorm 0.3 (1161 rpm), 7.5 m
+diesel_cummins_na|propulsion|full load nnorm 0.5 (1435 rpm), 7.5 m
+diesel_cummins_na|propulsion|full load nnorm 0.7 (1709 rpm), 7.5 m
+diesel_cummins_na|propulsion|full load nnorm 0.9 (1983 rpm), 7.5 m
 diesel_cummins_na|vehicle|CNOSSOS total 30 km/h, 7.5 m
-diesel_cummins_na|vehicle|CNOSSOS gap 40 km/h
 diesel_cummins_na|vehicle|CNOSSOS total 40 km/h, 7.5 m
-diesel_cummins_na|vehicle|CNOSSOS gap 50 km/h
 diesel_cummins_na|vehicle|CNOSSOS total 50 km/h, 7.5 m
-diesel_cummins_na|vehicle|CNOSSOS gap 70 km/h
 diesel_cummins_na|vehicle|CNOSSOS total 70 km/h, 7.5 m
 diesel_cummins_na|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_i4|tyre|R117 rolling 80 km/h, 7.5 m
 diesel_i4|tyre|CNOSSOS rolling 30 km/h, 1 m
 diesel_i4|tyre|CNOSSOS rolling 40 km/h, 1 m
-diesel_i4|vehicle|CNOSSOS gap 30 km/h
+diesel_i4|propulsion|low load nnorm 0.1 (991 rpm), 7.5 m
+diesel_i4|propulsion|low load nnorm 0.3 (1473 rpm), 7.5 m
+diesel_i4|propulsion|low load nnorm 0.5 (1955 rpm), 7.5 m
+diesel_i4|propulsion|low load nnorm 0.7 (2437 rpm), 7.5 m
+diesel_i4|propulsion|low load nnorm 0.9 (2919 rpm), 7.5 m
+diesel_i4|propulsion|full load nnorm 0.1 (991 rpm), 7.5 m
+diesel_i4|propulsion|full load nnorm 0.3 (1473 rpm), 7.5 m
+diesel_i4|propulsion|full load nnorm 0.5 (1955 rpm), 7.5 m
+diesel_i4|propulsion|full load nnorm 0.7 (2437 rpm), 7.5 m
 diesel_i4|vehicle|CNOSSOS total 30 km/h, 7.5 m
-diesel_i4|vehicle|CNOSSOS gap 40 km/h
 diesel_i4|vehicle|CNOSSOS total 40 km/h, 7.5 m
-diesel_i4|vehicle|CNOSSOS gap 50 km/h
 diesel_i4|vehicle|CNOSSOS total 50 km/h, 7.5 m
-diesel_i4|vehicle|CNOSSOS gap 70 km/h
 diesel_i4|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_truck|tyre|R117 rolling 70 km/h, 7.5 m
-diesel_truck|vehicle|CNOSSOS gap 30 km/h
-diesel_truck|vehicle|CNOSSOS gap 50 km/h
-diesel_truck|vehicle|CNOSSOS gap 70 km/h
+diesel_truck|propulsion|low load nnorm 0.1 (696 rpm), 7.5 m
+diesel_truck|propulsion|low load nnorm 0.3 (888 rpm), 7.5 m
+diesel_truck|propulsion|low load nnorm 0.5 (1080 rpm), 7.5 m
+diesel_truck|propulsion|low load nnorm 0.7 (1272 rpm), 7.5 m
+diesel_truck|propulsion|low load nnorm 0.9 (1464 rpm), 7.5 m
+diesel_truck|propulsion|full load nnorm 0.1 (696 rpm), 7.5 m
+diesel_truck|propulsion|full load nnorm 0.3 (888 rpm), 7.5 m
 diesel_truck|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 duramax_compound|tyre|R117 rolling 80 km/h, 7.5 m
 duramax_compound|engine|block+intake+fan 30 km/h, 1 m
@@ -105,81 +143,148 @@ duramax_compound|exhaust|pipe 1/1 30 km/h, 1 m
 duramax_compound|exhaust|pipe 1/1 40 km/h, 1 m
 duramax_compound|exhaust|pipe 1/1 50 km/h, 1 m
 duramax_compound|exhaust|pipe 1/1 70 km/h, 1 m
-duramax_compound|vehicle|CNOSSOS gap 30 km/h
+duramax_compound|propulsion|low load nnorm 0.1 (863 rpm), 7.5 m
+duramax_compound|propulsion|low load nnorm 0.3 (1229 rpm), 7.5 m
+duramax_compound|propulsion|low load nnorm 0.5 (1595 rpm), 7.5 m
+duramax_compound|propulsion|low load nnorm 0.7 (1961 rpm), 7.5 m
+duramax_compound|propulsion|low load nnorm 0.9 (2327 rpm), 7.5 m
+duramax_compound|propulsion|full load nnorm 0.1 (863 rpm), 7.5 m
+duramax_compound|propulsion|full load nnorm 0.3 (1229 rpm), 7.5 m
+duramax_compound|propulsion|full load nnorm 0.5 (1595 rpm), 7.5 m
+duramax_compound|propulsion|full load nnorm 0.7 (1961 rpm), 7.5 m
+duramax_compound|propulsion|full load nnorm 0.9 (2327 rpm), 7.5 m
 duramax_compound|vehicle|CNOSSOS total 30 km/h, 7.5 m
-duramax_compound|vehicle|CNOSSOS gap 40 km/h
 duramax_compound|vehicle|CNOSSOS total 40 km/h, 7.5 m
-duramax_compound|vehicle|CNOSSOS gap 50 km/h
 duramax_compound|vehicle|CNOSSOS total 50 km/h, 7.5 m
-duramax_compound|vehicle|CNOSSOS gap 70 km/h
 duramax_compound|vehicle|CNOSSOS total 70 km/h, 7.5 m
 duramax_compound|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i4_compact|tyre|R117 rolling 80 km/h, 7.5 m
+i4_compact|propulsion|low load nnorm 0.1 (1171 rpm), 7.5 m
+i4_compact|propulsion|low load nnorm 0.3 (2013 rpm), 7.5 m
+i4_compact|propulsion|low load nnorm 0.5 (2855 rpm), 7.5 m
+i4_compact|propulsion|low load nnorm 0.7 (3697 rpm), 7.5 m
+i4_compact|propulsion|low load nnorm 0.9 (4539 rpm), 7.5 m
+i4_compact|propulsion|full load nnorm 0.1 (1171 rpm), 7.5 m
+i4_compact|propulsion|full load nnorm 0.3 (2013 rpm), 7.5 m
+i4_compact|propulsion|full load nnorm 0.5 (2855 rpm), 7.5 m
+i4_compact|propulsion|full load nnorm 0.7 (3697 rpm), 7.5 m
+i4_compact|propulsion|full load nnorm 0.9 (4539 rpm), 7.5 m
 i4_compact|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i4_compact|vehicle|CNOSSOS gap 50 km/h
-i4_compact|vehicle|CNOSSOS gap 70 km/h
 i4_economy|tyre|R117 rolling 80 km/h, 7.5 m
+i4_economy|propulsion|low load nnorm 0.1 (1165 rpm), 7.5 m
+i4_economy|propulsion|low load nnorm 0.3 (1995 rpm), 7.5 m
+i4_economy|propulsion|low load nnorm 0.5 (2825 rpm), 7.5 m
+i4_economy|propulsion|low load nnorm 0.7 (3655 rpm), 7.5 m
+i4_economy|propulsion|low load nnorm 0.9 (4485 rpm), 7.5 m
+i4_economy|propulsion|full load nnorm 0.1 (1165 rpm), 7.5 m
+i4_economy|propulsion|full load nnorm 0.3 (1995 rpm), 7.5 m
+i4_economy|propulsion|full load nnorm 0.5 (2825 rpm), 7.5 m
+i4_economy|propulsion|full load nnorm 0.7 (3655 rpm), 7.5 m
+i4_economy|propulsion|full load nnorm 0.9 (4485 rpm), 7.5 m
 i4_economy|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i4_economy|vehicle|CNOSSOS gap 40 km/h
-i4_economy|vehicle|CNOSSOS gap 50 km/h
-i4_economy|vehicle|CNOSSOS gap 70 km/h
 i4_midsize|tyre|R117 rolling 80 km/h, 7.5 m
-i4_midsize|vehicle|CNOSSOS gap 50 km/h
-i4_midsize|vehicle|CNOSSOS gap 70 km/h
+i4_midsize|propulsion|low load nnorm 0.1 (1148 rpm), 7.5 m
+i4_midsize|propulsion|low load nnorm 0.3 (1944 rpm), 7.5 m
+i4_midsize|propulsion|low load nnorm 0.5 (2740 rpm), 7.5 m
+i4_midsize|propulsion|low load nnorm 0.7 (3536 rpm), 7.5 m
+i4_midsize|propulsion|low load nnorm 0.9 (4332 rpm), 7.5 m
+i4_midsize|propulsion|full load nnorm 0.1 (1148 rpm), 7.5 m
+i4_midsize|propulsion|full load nnorm 0.3 (1944 rpm), 7.5 m
+i4_midsize|propulsion|full load nnorm 0.5 (2740 rpm), 7.5 m
+i4_midsize|propulsion|full load nnorm 0.7 (3536 rpm), 7.5 m
+i4_midsize|propulsion|full load nnorm 0.9 (4332 rpm), 7.5 m
 i4_sport|tyre|R117 rolling 80 km/h, 7.5 m
 i4_sport|exhaust|pipe 1/1 30 km/h, 1 m
 i4_sport|exhaust|pipe 1/1 40 km/h, 1 m
 i4_sport|exhaust|pipe 1/1 50 km/h, 1 m
 i4_sport|exhaust|pipe 1/1 70 km/h, 1 m
-i4_sport|vehicle|CNOSSOS gap 30 km/h
+i4_sport|propulsion|low load nnorm 0.1 (1398 rpm), 7.5 m
+i4_sport|propulsion|low load nnorm 0.3 (2494 rpm), 7.5 m
+i4_sport|propulsion|low load nnorm 0.5 (3590 rpm), 7.5 m
+i4_sport|propulsion|low load nnorm 0.7 (4686 rpm), 7.5 m
+i4_sport|propulsion|low load nnorm 0.9 (5782 rpm), 7.5 m
+i4_sport|propulsion|full load nnorm 0.1 (1398 rpm), 7.5 m
+i4_sport|propulsion|full load nnorm 0.3 (2494 rpm), 7.5 m
+i4_sport|propulsion|full load nnorm 0.5 (3590 rpm), 7.5 m
+i4_sport|propulsion|full load nnorm 0.7 (4686 rpm), 7.5 m
+i4_sport|propulsion|full load nnorm 0.9 (5782 rpm), 7.5 m
 i4_sport|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i4_sport|vehicle|CNOSSOS gap 40 km/h
 i4_sport|vehicle|CNOSSOS total 40 km/h, 7.5 m
-i4_sport|vehicle|CNOSSOS gap 50 km/h
 i4_sport|vehicle|CNOSSOS total 50 km/h, 7.5 m
-i4_sport|vehicle|CNOSSOS gap 70 km/h
 i4_sport|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i4_sport_street|tyre|R117 rolling 80 km/h, 7.5 m
 i4_sport_street|exhaust|pipe 1/1 30 km/h, 1 m
 i4_sport_street|exhaust|pipe 1/1 40 km/h, 1 m
-i4_sport_street|vehicle|CNOSSOS gap 70 km/h
+i4_sport_street|propulsion|low load nnorm 0.1 (1398 rpm), 7.5 m
+i4_sport_street|propulsion|low load nnorm 0.5 (3590 rpm), 7.5 m
+i4_sport_street|propulsion|low load nnorm 0.9 (5782 rpm), 7.5 m
+i4_sport_street|propulsion|full load nnorm 0.1 (1398 rpm), 7.5 m
+i4_sport_street|propulsion|full load nnorm 0.3 (2494 rpm), 7.5 m
+i4_sport_street|propulsion|full load nnorm 0.5 (3590 rpm), 7.5 m
+i4_sport_street|propulsion|full load nnorm 0.7 (4686 rpm), 7.5 m
+i4_sport_street|propulsion|full load nnorm 0.9 (5782 rpm), 7.5 m
 i4_turbo|tyre|R117 rolling 80 km/h, 7.5 m
 i4_turbo|tyre|CNOSSOS rolling 30 km/h, 1 m
 i4_turbo|exhaust|pipe 1/1 30 km/h, 1 m
 i4_turbo|exhaust|pipe 1/1 40 km/h, 1 m
 i4_turbo|exhaust|pipe 1/1 50 km/h, 1 m
 i4_turbo|exhaust|pipe 1/1 70 km/h, 1 m
-i4_turbo|vehicle|CNOSSOS gap 30 km/h
+i4_turbo|propulsion|low load nnorm 0.1 (1230 rpm), 7.5 m
+i4_turbo|propulsion|low load nnorm 0.3 (2050 rpm), 7.5 m
+i4_turbo|propulsion|low load nnorm 0.7 (3690 rpm), 7.5 m
+i4_turbo|propulsion|low load nnorm 0.9 (4510 rpm), 7.5 m
+i4_turbo|propulsion|full load nnorm 0.1 (1230 rpm), 7.5 m
+i4_turbo|propulsion|full load nnorm 0.3 (2050 rpm), 7.5 m
+i4_turbo|propulsion|full load nnorm 0.5 (2870 rpm), 7.5 m
+i4_turbo|propulsion|full load nnorm 0.7 (3690 rpm), 7.5 m
+i4_turbo|propulsion|full load nnorm 0.9 (4510 rpm), 7.5 m
 i4_turbo|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i4_turbo|vehicle|CNOSSOS gap 40 km/h
 i4_turbo|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i6|tyre|R117 rolling 80 km/h, 7.5 m
 i6|exhaust|pipe 1/1 30 km/h, 1 m
 i6|exhaust|pipe 1/1 40 km/h, 1 m
 i6|exhaust|pipe 1/1 50 km/h, 1 m
 i6|exhaust|pipe 1/1 70 km/h, 1 m
-i6|vehicle|CNOSSOS gap 30 km/h
+i6|propulsion|low load nnorm 0.1 (1155 rpm), 7.5 m
+i6|propulsion|low load nnorm 0.3 (2065 rpm), 7.5 m
+i6|propulsion|low load nnorm 0.5 (2975 rpm), 7.5 m
+i6|propulsion|low load nnorm 0.7 (3885 rpm), 7.5 m
+i6|propulsion|low load nnorm 0.9 (4795 rpm), 7.5 m
+i6|propulsion|full load nnorm 0.1 (1155 rpm), 7.5 m
+i6|propulsion|full load nnorm 0.3 (2065 rpm), 7.5 m
+i6|propulsion|full load nnorm 0.5 (2975 rpm), 7.5 m
+i6|propulsion|full load nnorm 0.7 (3885 rpm), 7.5 m
+i6|propulsion|full load nnorm 0.9 (4795 rpm), 7.5 m
 i6|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i6|vehicle|CNOSSOS gap 40 km/h
 i6|vehicle|CNOSSOS total 40 km/h, 7.5 m
-i6|vehicle|CNOSSOS gap 50 km/h
 i6|vehicle|CNOSSOS total 50 km/h, 7.5 m
-i6|vehicle|CNOSSOS gap 70 km/h
 i6|vehicle|CNOSSOS total 70 km/h, 7.5 m
 i6|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i6_street|tyre|R117 rolling 80 km/h, 7.5 m
-i6_street|vehicle|CNOSSOS gap 30 km/h
+i6_street|propulsion|low load nnorm 0.1 (1155 rpm), 7.5 m
+i6_street|propulsion|low load nnorm 0.3 (2065 rpm), 7.5 m
+i6_street|propulsion|low load nnorm 0.5 (2975 rpm), 7.5 m
+i6_street|propulsion|low load nnorm 0.7 (3885 rpm), 7.5 m
+i6_street|propulsion|low load nnorm 0.9 (4795 rpm), 7.5 m
+i6_street|propulsion|full load nnorm 0.1 (1155 rpm), 7.5 m
+i6_street|propulsion|full load nnorm 0.3 (2065 rpm), 7.5 m
+i6_street|propulsion|full load nnorm 0.5 (2975 rpm), 7.5 m
+i6_street|propulsion|full load nnorm 0.7 (3885 rpm), 7.5 m
+i6_street|propulsion|full load nnorm 0.9 (4795 rpm), 7.5 m
 i6_street|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i6_street|vehicle|CNOSSOS gap 40 km/h
 i6_street|vehicle|CNOSSOS total 40 km/h, 7.5 m
-i6_street|vehicle|CNOSSOS gap 50 km/h
-i6_street|vehicle|CNOSSOS gap 70 km/h
 mail_truck|tyre|R117 rolling 80 km/h, 7.5 m
-mail_truck|vehicle|CNOSSOS gap 30 km/h
+mail_truck|propulsion|low load nnorm 0.1 (1011 rpm), 7.5 m
+mail_truck|propulsion|low load nnorm 0.3 (1633 rpm), 7.5 m
+mail_truck|propulsion|low load nnorm 0.5 (2255 rpm), 7.5 m
+mail_truck|propulsion|low load nnorm 0.7 (2877 rpm), 7.5 m
+mail_truck|propulsion|low load nnorm 0.9 (3499 rpm), 7.5 m
+mail_truck|propulsion|full load nnorm 0.1 (1011 rpm), 7.5 m
+mail_truck|propulsion|full load nnorm 0.3 (1633 rpm), 7.5 m
+mail_truck|propulsion|full load nnorm 0.5 (2255 rpm), 7.5 m
+mail_truck|propulsion|full load nnorm 0.7 (2877 rpm), 7.5 m
+mail_truck|propulsion|full load nnorm 0.9 (3499 rpm), 7.5 m
 mail_truck|vehicle|CNOSSOS total 30 km/h, 7.5 m
-mail_truck|vehicle|CNOSSOS gap 40 km/h
-mail_truck|vehicle|CNOSSOS gap 50 km/h
-mail_truck|vehicle|CNOSSOS gap 70 km/h
 pickup_v8|tyre|R117 rolling 80 km/h, 7.5 m
 pickup_v8|tyre|CNOSSOS rolling 30 km/h, 1 m
 pickup_v8|tyre|CNOSSOS rolling 40 km/h, 1 m
@@ -188,9 +293,13 @@ pickup_v8|exhaust|pipe 2/2 30 km/h, 1 m
 pickup_v8|exhaust|pipe 1/2 40 km/h, 1 m
 pickup_v8|exhaust|pipe 2/2 40 km/h, 1 m
 pickup_v8|exhaust|pipe 1/2 70 km/h, 1 m
-pickup_v8|vehicle|CNOSSOS gap 30 km/h
-pickup_v8|vehicle|CNOSSOS gap 40 km/h
-pickup_v8|vehicle|CNOSSOS gap 50 km/h
+pickup_v8|propulsion|low load nnorm 0.5 (2510 rpm), 7.5 m
+pickup_v8|propulsion|low load nnorm 0.7 (3274 rpm), 7.5 m
+pickup_v8|propulsion|low load nnorm 0.9 (4038 rpm), 7.5 m
+pickup_v8|propulsion|full load nnorm 0.1 (982 rpm), 7.5 m
+pickup_v8|propulsion|full load nnorm 0.3 (1746 rpm), 7.5 m
+pickup_v8|propulsion|full load nnorm 0.7 (3274 rpm), 7.5 m
+pickup_v8|propulsion|full load nnorm 0.9 (4038 rpm), 7.5 m
 pickup_v8_flowmaster|tyre|R117 rolling 80 km/h, 7.5 m
 pickup_v8_flowmaster|tyre|CNOSSOS rolling 30 km/h, 1 m
 pickup_v8_flowmaster|tyre|CNOSSOS rolling 40 km/h, 1 m
@@ -202,13 +311,18 @@ pickup_v8_flowmaster|exhaust|pipe 1/2 50 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 2/2 50 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 1/2 70 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 2/2 70 km/h, 1 m
-pickup_v8_flowmaster|vehicle|CNOSSOS gap 30 km/h
+pickup_v8_flowmaster|propulsion|low load nnorm 0.1 (1218 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|low load nnorm 0.3 (2094 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|low load nnorm 0.5 (2970 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|low load nnorm 0.7 (3846 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|low load nnorm 0.9 (4722 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|full load nnorm 0.1 (1218 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|full load nnorm 0.3 (2094 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|full load nnorm 0.5 (2970 rpm), 7.5 m
+pickup_v8_flowmaster|propulsion|full load nnorm 0.7 (3846 rpm), 7.5 m
 pickup_v8_flowmaster|vehicle|CNOSSOS total 30 km/h, 7.5 m
-pickup_v8_flowmaster|vehicle|CNOSSOS gap 40 km/h
 pickup_v8_flowmaster|vehicle|CNOSSOS total 40 km/h, 7.5 m
-pickup_v8_flowmaster|vehicle|CNOSSOS gap 50 km/h
 pickup_v8_flowmaster|vehicle|CNOSSOS total 50 km/h, 7.5 m
-pickup_v8_flowmaster|vehicle|CNOSSOS gap 70 km/h
 pickup_v8_flowmaster|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 police_interceptor|tyre|R117 rolling 80 km/h, 7.5 m
 police_interceptor|tyre|CNOSSOS rolling 30 km/h, 1 m
@@ -220,8 +334,11 @@ police_interceptor|exhaust|pipe 1/2 50 km/h, 1 m
 police_interceptor|exhaust|pipe 2/2 50 km/h, 1 m
 police_interceptor|exhaust|pipe 1/2 70 km/h, 1 m
 police_interceptor|exhaust|pipe 2/2 70 km/h, 1 m
-police_interceptor|vehicle|CNOSSOS gap 30 km/h
-police_interceptor|vehicle|CNOSSOS gap 40 km/h
+police_interceptor|propulsion|low load nnorm 0.9 (4550 rpm), 7.5 m
+police_interceptor|propulsion|full load nnorm 0.1 (1110 rpm), 7.5 m
+police_interceptor|propulsion|full load nnorm 0.3 (1970 rpm), 7.5 m
+police_interceptor|propulsion|full load nnorm 0.7 (3690 rpm), 7.5 m
+police_interceptor|propulsion|full load nnorm 0.9 (4550 rpm), 7.5 m
 police_interceptor|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 police_v8|tyre|CNOSSOS rolling 30 km/h, 1 m
 police_v8|tyre|CNOSSOS rolling 40 km/h, 1 m
@@ -235,13 +352,19 @@ police_v8|exhaust|pipe 1/2 50 km/h, 1 m
 police_v8|exhaust|pipe 2/2 50 km/h, 1 m
 police_v8|exhaust|pipe 1/2 70 km/h, 1 m
 police_v8|exhaust|pipe 2/2 70 km/h, 1 m
-police_v8|vehicle|CNOSSOS gap 30 km/h
+police_v8|propulsion|low load nnorm 0.1 (1368 rpm), 7.5 m
+police_v8|propulsion|low load nnorm 0.3 (2204 rpm), 7.5 m
+police_v8|propulsion|low load nnorm 0.5 (3040 rpm), 7.5 m
+police_v8|propulsion|low load nnorm 0.7 (3876 rpm), 7.5 m
+police_v8|propulsion|low load nnorm 0.9 (4712 rpm), 7.5 m
+police_v8|propulsion|full load nnorm 0.1 (1368 rpm), 7.5 m
+police_v8|propulsion|full load nnorm 0.3 (2204 rpm), 7.5 m
+police_v8|propulsion|full load nnorm 0.5 (3040 rpm), 7.5 m
+police_v8|propulsion|full load nnorm 0.7 (3876 rpm), 7.5 m
+police_v8|propulsion|full load nnorm 0.9 (4712 rpm), 7.5 m
 police_v8|vehicle|CNOSSOS total 30 km/h, 7.5 m
-police_v8|vehicle|CNOSSOS gap 40 km/h
 police_v8|vehicle|CNOSSOS total 40 km/h, 7.5 m
-police_v8|vehicle|CNOSSOS gap 50 km/h
 police_v8|vehicle|CNOSSOS total 50 km/h, 7.5 m
-police_v8|vehicle|CNOSSOS gap 70 km/h
 police_v8|vehicle|CNOSSOS total 70 km/h, 7.5 m
 police_v8|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 powerstroke73|tyre|R117 rolling 80 km/h, 7.5 m
@@ -249,29 +372,79 @@ powerstroke73|tyre|CNOSSOS rolling 30 km/h, 1 m
 powerstroke73|tyre|CNOSSOS rolling 40 km/h, 1 m
 powerstroke73|tyre|CNOSSOS rolling 50 km/h, 1 m
 powerstroke73|engine|block+intake+fan 30 km/h, 1 m
-powerstroke73|vehicle|CNOSSOS gap 30 km/h
+powerstroke73|propulsion|low load nnorm 0.1 (852 rpm), 7.5 m
+powerstroke73|propulsion|low load nnorm 0.3 (1196 rpm), 7.5 m
+powerstroke73|propulsion|low load nnorm 0.5 (1540 rpm), 7.5 m
+powerstroke73|propulsion|low load nnorm 0.7 (1884 rpm), 7.5 m
+powerstroke73|propulsion|low load nnorm 0.9 (2228 rpm), 7.5 m
+powerstroke73|propulsion|full load nnorm 0.5 (1540 rpm), 7.5 m
+powerstroke73|propulsion|full load nnorm 0.7 (1884 rpm), 7.5 m
+powerstroke73|propulsion|full load nnorm 0.9 (2228 rpm), 7.5 m
 powerstroke73|vehicle|CNOSSOS total 40 km/h, 7.5 m
 powerstroke73|vehicle|CNOSSOS total 50 km/h, 7.5 m
-powerstroke73|vehicle|CNOSSOS gap 70 km/h
 powerstroke73|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 school_bus|tyre|R117 rolling 70 km/h, 7.5 m
-school_bus|vehicle|CNOSSOS gap 30 km/h
-school_bus|vehicle|CNOSSOS gap 50 km/h
-school_bus|vehicle|CNOSSOS gap 70 km/h
+school_bus|propulsion|low load nnorm 0.1 (815 rpm), 7.5 m
+school_bus|propulsion|low load nnorm 0.3 (1045 rpm), 7.5 m
+school_bus|propulsion|low load nnorm 0.5 (1275 rpm), 7.5 m
+school_bus|propulsion|low load nnorm 0.7 (1505 rpm), 7.5 m
+school_bus|propulsion|low load nnorm 0.9 (1735 rpm), 7.5 m
+school_bus|propulsion|full load nnorm 0.1 (815 rpm), 7.5 m
+school_bus|propulsion|full load nnorm 0.3 (1045 rpm), 7.5 m
+school_bus|propulsion|full load nnorm 0.7 (1505 rpm), 7.5 m
+school_bus|propulsion|full load nnorm 0.9 (1735 rpm), 7.5 m
 school_bus|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 school_bus_na|tyre|R117 rolling 70 km/h, 7.5 m
-school_bus_na|vehicle|CNOSSOS gap 30 km/h
-school_bus_na|vehicle|CNOSSOS gap 50 km/h
-school_bus_na|vehicle|CNOSSOS gap 70 km/h
+school_bus_na|propulsion|low load nnorm 0.1 (815 rpm), 7.5 m
+school_bus_na|propulsion|low load nnorm 0.3 (1045 rpm), 7.5 m
+school_bus_na|propulsion|low load nnorm 0.5 (1275 rpm), 7.5 m
+school_bus_na|propulsion|low load nnorm 0.7 (1505 rpm), 7.5 m
+school_bus_na|propulsion|low load nnorm 0.9 (1735 rpm), 7.5 m
+school_bus_na|propulsion|full load nnorm 0.1 (815 rpm), 7.5 m
+school_bus_na|propulsion|full load nnorm 0.3 (1045 rpm), 7.5 m
+school_bus_na|propulsion|full load nnorm 0.5 (1275 rpm), 7.5 m
+school_bus_na|propulsion|full load nnorm 0.7 (1505 rpm), 7.5 m
+school_bus_na|propulsion|full load nnorm 0.9 (1735 rpm), 7.5 m
+single|propulsion|low load nnorm 0.1 (2546 rpm), 7.5 m
+single|propulsion|low load nnorm 0.3 (3838 rpm), 7.5 m
+single|propulsion|low load nnorm 0.5 (5130 rpm), 7.5 m
+single|propulsion|low load nnorm 0.7 (6422 rpm), 7.5 m
+single|propulsion|low load nnorm 0.9 (7714 rpm), 7.5 m
+single|propulsion|full load nnorm 0.1 (2546 rpm), 7.5 m
+single|propulsion|full load nnorm 0.3 (3838 rpm), 7.5 m
+single|propulsion|full load nnorm 0.5 (5130 rpm), 7.5 m
+single|propulsion|full load nnorm 0.7 (6422 rpm), 7.5 m
+single|propulsion|full load nnorm 0.9 (7714 rpm), 7.5 m
+sportbike|propulsion|low load nnorm 0.5 (6535 rpm), 7.5 m
+sportbike|propulsion|low load nnorm 0.7 (8629 rpm), 7.5 m
+sportbike|propulsion|low load nnorm 0.9 (10723 rpm), 7.5 m
+sportbike|propulsion|full load nnorm 0.1 (2347 rpm), 7.5 m
+sportbike|propulsion|full load nnorm 0.3 (4441 rpm), 7.5 m
+sportbike|propulsion|full load nnorm 0.5 (6535 rpm), 7.5 m
+sportbike|propulsion|full load nnorm 0.7 (8629 rpm), 7.5 m
+sportbike|propulsion|full load nnorm 0.9 (10723 rpm), 7.5 m
 step_van|tyre|R117 rolling 80 km/h, 7.5 m
-step_van|vehicle|CNOSSOS gap 30 km/h
-step_van|vehicle|CNOSSOS gap 50 km/h
-step_van|vehicle|CNOSSOS gap 70 km/h
+step_van|propulsion|low load nnorm 0.1 (826 rpm), 7.5 m
+step_van|propulsion|low load nnorm 0.3 (1078 rpm), 7.5 m
+step_van|propulsion|low load nnorm 0.5 (1330 rpm), 7.5 m
+step_van|propulsion|low load nnorm 0.7 (1582 rpm), 7.5 m
+step_van|propulsion|low load nnorm 0.9 (1834 rpm), 7.5 m
+step_van|propulsion|full load nnorm 0.1 (826 rpm), 7.5 m
+step_van|propulsion|full load nnorm 0.3 (1078 rpm), 7.5 m
+step_van|propulsion|full load nnorm 0.7 (1582 rpm), 7.5 m
+step_van|propulsion|full load nnorm 0.9 (1834 rpm), 7.5 m
 step_van|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 transit_bus|tyre|R117 rolling 70 km/h, 7.5 m
-transit_bus|vehicle|CNOSSOS gap 30 km/h
-transit_bus|vehicle|CNOSSOS gap 50 km/h
-transit_bus|vehicle|CNOSSOS gap 70 km/h
+transit_bus|propulsion|low load nnorm 0.1 (815 rpm), 7.5 m
+transit_bus|propulsion|low load nnorm 0.3 (1045 rpm), 7.5 m
+transit_bus|propulsion|low load nnorm 0.5 (1275 rpm), 7.5 m
+transit_bus|propulsion|low load nnorm 0.7 (1505 rpm), 7.5 m
+transit_bus|propulsion|low load nnorm 0.9 (1735 rpm), 7.5 m
+transit_bus|propulsion|full load nnorm 0.1 (815 rpm), 7.5 m
+transit_bus|propulsion|full load nnorm 0.3 (1045 rpm), 7.5 m
+transit_bus|propulsion|full load nnorm 0.5 (1275 rpm), 7.5 m
+transit_bus|propulsion|full load nnorm 0.7 (1505 rpm), 7.5 m
+transit_bus|propulsion|full load nnorm 0.9 (1735 rpm), 7.5 m
 v10|tyre|R117 rolling 80 km/h, 7.5 m
 v10|tyre|CNOSSOS rolling 30 km/h, 1 m
 v10|tyre|CNOSSOS rolling 40 km/h, 1 m
@@ -289,13 +462,19 @@ v10|exhaust|pipe 1/2 50 km/h, 1 m
 v10|exhaust|pipe 2/2 50 km/h, 1 m
 v10|exhaust|pipe 1/2 70 km/h, 1 m
 v10|exhaust|pipe 2/2 70 km/h, 1 m
-v10|vehicle|CNOSSOS gap 30 km/h
+v10|propulsion|low load nnorm 0.1 (1196 rpm), 7.5 m
+v10|propulsion|low load nnorm 0.3 (2088 rpm), 7.5 m
+v10|propulsion|low load nnorm 0.5 (2980 rpm), 7.5 m
+v10|propulsion|low load nnorm 0.7 (3872 rpm), 7.5 m
+v10|propulsion|low load nnorm 0.9 (4764 rpm), 7.5 m
+v10|propulsion|full load nnorm 0.1 (1196 rpm), 7.5 m
+v10|propulsion|full load nnorm 0.3 (2088 rpm), 7.5 m
+v10|propulsion|full load nnorm 0.5 (2980 rpm), 7.5 m
+v10|propulsion|full load nnorm 0.7 (3872 rpm), 7.5 m
+v10|propulsion|full load nnorm 0.9 (4764 rpm), 7.5 m
 v10|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v10|vehicle|CNOSSOS gap 40 km/h
 v10|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v10|vehicle|CNOSSOS gap 50 km/h
 v10|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v10|vehicle|CNOSSOS gap 70 km/h
 v10|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v10|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v12|tyre|R117 rolling 80 km/h, 7.5 m
@@ -309,20 +488,34 @@ v12|exhaust|pipe 1/2 50 km/h, 1 m
 v12|exhaust|pipe 2/2 50 km/h, 1 m
 v12|exhaust|pipe 1/2 70 km/h, 1 m
 v12|exhaust|pipe 2/2 70 km/h, 1 m
-v12|vehicle|CNOSSOS gap 30 km/h
+v12|propulsion|low load nnorm 0.1 (1274 rpm), 7.5 m
+v12|propulsion|low load nnorm 0.3 (2322 rpm), 7.5 m
+v12|propulsion|low load nnorm 0.5 (3370 rpm), 7.5 m
+v12|propulsion|low load nnorm 0.7 (4418 rpm), 7.5 m
+v12|propulsion|low load nnorm 0.9 (5466 rpm), 7.5 m
+v12|propulsion|full load nnorm 0.1 (1274 rpm), 7.5 m
+v12|propulsion|full load nnorm 0.3 (2322 rpm), 7.5 m
+v12|propulsion|full load nnorm 0.5 (3370 rpm), 7.5 m
+v12|propulsion|full load nnorm 0.7 (4418 rpm), 7.5 m
+v12|propulsion|full load nnorm 0.9 (5466 rpm), 7.5 m
 v12|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v12|vehicle|CNOSSOS gap 40 km/h
 v12|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v12|vehicle|CNOSSOS gap 50 km/h
 v12|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v12|vehicle|CNOSSOS gap 70 km/h
 v12|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v12|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v6|tyre|R117 rolling 80 km/h, 7.5 m
 v6|tyre|CNOSSOS rolling 30 km/h, 1 m
+v6|propulsion|low load nnorm 0.1 (1135 rpm), 7.5 m
+v6|propulsion|low load nnorm 0.3 (2045 rpm), 7.5 m
+v6|propulsion|low load nnorm 0.5 (2955 rpm), 7.5 m
+v6|propulsion|low load nnorm 0.7 (3865 rpm), 7.5 m
+v6|propulsion|low load nnorm 0.9 (4775 rpm), 7.5 m
+v6|propulsion|full load nnorm 0.1 (1135 rpm), 7.5 m
+v6|propulsion|full load nnorm 0.3 (2045 rpm), 7.5 m
+v6|propulsion|full load nnorm 0.5 (2955 rpm), 7.5 m
+v6|propulsion|full load nnorm 0.7 (3865 rpm), 7.5 m
+v6|propulsion|full load nnorm 0.9 (4775 rpm), 7.5 m
 v6|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v6|vehicle|CNOSSOS gap 50 km/h
-v6|vehicle|CNOSSOS gap 70 km/h
 v8_bigcam|tyre|R117 rolling 80 km/h, 7.5 m
 v8_bigcam|exhaust|pipe 1/2 30 km/h, 1 m
 v8_bigcam|exhaust|pipe 2/2 30 km/h, 1 m
@@ -332,13 +525,19 @@ v8_bigcam|exhaust|pipe 1/2 50 km/h, 1 m
 v8_bigcam|exhaust|pipe 2/2 50 km/h, 1 m
 v8_bigcam|exhaust|pipe 1/2 70 km/h, 1 m
 v8_bigcam|exhaust|pipe 2/2 70 km/h, 1 m
-v8_bigcam|vehicle|CNOSSOS gap 30 km/h
+v8_bigcam|propulsion|low load nnorm 0.1 (1301 rpm), 7.5 m
+v8_bigcam|propulsion|low load nnorm 0.3 (2103 rpm), 7.5 m
+v8_bigcam|propulsion|low load nnorm 0.5 (2905 rpm), 7.5 m
+v8_bigcam|propulsion|low load nnorm 0.7 (3707 rpm), 7.5 m
+v8_bigcam|propulsion|low load nnorm 0.9 (4509 rpm), 7.5 m
+v8_bigcam|propulsion|full load nnorm 0.1 (1301 rpm), 7.5 m
+v8_bigcam|propulsion|full load nnorm 0.3 (2103 rpm), 7.5 m
+v8_bigcam|propulsion|full load nnorm 0.5 (2905 rpm), 7.5 m
+v8_bigcam|propulsion|full load nnorm 0.7 (3707 rpm), 7.5 m
+v8_bigcam|propulsion|full load nnorm 0.9 (4509 rpm), 7.5 m
 v8_bigcam|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_bigcam|vehicle|CNOSSOS gap 40 km/h
 v8_bigcam|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_bigcam|vehicle|CNOSSOS gap 50 km/h
 v8_bigcam|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v8_bigcam|vehicle|CNOSSOS gap 70 km/h
 v8_bigcam|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_bigcam|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_blown|tyre|R117 rolling 80 km/h, 7.5 m
@@ -350,13 +549,19 @@ v8_blown|exhaust|pipe 1/2 50 km/h, 1 m
 v8_blown|exhaust|pipe 2/2 50 km/h, 1 m
 v8_blown|exhaust|pipe 1/2 70 km/h, 1 m
 v8_blown|exhaust|pipe 2/2 70 km/h, 1 m
-v8_blown|vehicle|CNOSSOS gap 30 km/h
+v8_blown|propulsion|low load nnorm 0.1 (1344 rpm), 7.5 m
+v8_blown|propulsion|low load nnorm 0.3 (2132 rpm), 7.5 m
+v8_blown|propulsion|low load nnorm 0.5 (2920 rpm), 7.5 m
+v8_blown|propulsion|low load nnorm 0.7 (3708 rpm), 7.5 m
+v8_blown|propulsion|low load nnorm 0.9 (4496 rpm), 7.5 m
+v8_blown|propulsion|full load nnorm 0.1 (1344 rpm), 7.5 m
+v8_blown|propulsion|full load nnorm 0.3 (2132 rpm), 7.5 m
+v8_blown|propulsion|full load nnorm 0.5 (2920 rpm), 7.5 m
+v8_blown|propulsion|full load nnorm 0.7 (3708 rpm), 7.5 m
+v8_blown|propulsion|full load nnorm 0.9 (4496 rpm), 7.5 m
 v8_blown|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_blown|vehicle|CNOSSOS gap 40 km/h
 v8_blown|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_blown|vehicle|CNOSSOS gap 50 km/h
 v8_blown|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v8_blown|vehicle|CNOSSOS gap 70 km/h
 v8_blown|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_blown|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_flatplane|tyre|R117 rolling 80 km/h, 7.5 m
@@ -372,13 +577,19 @@ v8_flatplane|exhaust|pipe 1/2 50 km/h, 1 m
 v8_flatplane|exhaust|pipe 2/2 50 km/h, 1 m
 v8_flatplane|exhaust|pipe 1/2 70 km/h, 1 m
 v8_flatplane|exhaust|pipe 2/2 70 km/h, 1 m
-v8_flatplane|vehicle|CNOSSOS gap 30 km/h
+v8_flatplane|propulsion|low load nnorm 0.1 (1504 rpm), 7.5 m
+v8_flatplane|propulsion|low load nnorm 0.3 (2712 rpm), 7.5 m
+v8_flatplane|propulsion|low load nnorm 0.5 (3920 rpm), 7.5 m
+v8_flatplane|propulsion|low load nnorm 0.7 (5128 rpm), 7.5 m
+v8_flatplane|propulsion|low load nnorm 0.9 (6336 rpm), 7.5 m
+v8_flatplane|propulsion|full load nnorm 0.1 (1504 rpm), 7.5 m
+v8_flatplane|propulsion|full load nnorm 0.3 (2712 rpm), 7.5 m
+v8_flatplane|propulsion|full load nnorm 0.5 (3920 rpm), 7.5 m
+v8_flatplane|propulsion|full load nnorm 0.7 (5128 rpm), 7.5 m
+v8_flatplane|propulsion|full load nnorm 0.9 (6336 rpm), 7.5 m
 v8_flatplane|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_flatplane|vehicle|CNOSSOS gap 40 km/h
 v8_flatplane|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_flatplane|vehicle|CNOSSOS gap 50 km/h
 v8_flatplane|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v8_flatplane|vehicle|CNOSSOS gap 70 km/h
 v8_flatplane|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_flatplane|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_glasspack|tyre|R117 rolling 80 km/h, 7.5 m
@@ -390,13 +601,19 @@ v8_glasspack|exhaust|pipe 1/2 50 km/h, 1 m
 v8_glasspack|exhaust|pipe 2/2 50 km/h, 1 m
 v8_glasspack|exhaust|pipe 1/2 70 km/h, 1 m
 v8_glasspack|exhaust|pipe 2/2 70 km/h, 1 m
-v8_glasspack|vehicle|CNOSSOS gap 30 km/h
+v8_glasspack|propulsion|low load nnorm 0.1 (1086 rpm), 7.5 m
+v8_glasspack|propulsion|low load nnorm 0.3 (1818 rpm), 7.5 m
+v8_glasspack|propulsion|low load nnorm 0.5 (2550 rpm), 7.5 m
+v8_glasspack|propulsion|low load nnorm 0.7 (3282 rpm), 7.5 m
+v8_glasspack|propulsion|low load nnorm 0.9 (4014 rpm), 7.5 m
+v8_glasspack|propulsion|full load nnorm 0.1 (1086 rpm), 7.5 m
+v8_glasspack|propulsion|full load nnorm 0.3 (1818 rpm), 7.5 m
+v8_glasspack|propulsion|full load nnorm 0.5 (2550 rpm), 7.5 m
+v8_glasspack|propulsion|full load nnorm 0.7 (3282 rpm), 7.5 m
+v8_glasspack|propulsion|full load nnorm 0.9 (4014 rpm), 7.5 m
 v8_glasspack|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_glasspack|vehicle|CNOSSOS gap 40 km/h
 v8_glasspack|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_glasspack|vehicle|CNOSSOS gap 50 km/h
 v8_glasspack|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v8_glasspack|vehicle|CNOSSOS gap 70 km/h
 v8_glasspack|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_glasspack|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_mild|tyre|R117 rolling 80 km/h, 7.5 m
@@ -409,12 +626,18 @@ v8_mild|exhaust|pipe 1/2 50 km/h, 1 m
 v8_mild|exhaust|pipe 2/2 50 km/h, 1 m
 v8_mild|exhaust|pipe 1/2 70 km/h, 1 m
 v8_mild|exhaust|pipe 2/2 70 km/h, 1 m
-v8_mild|vehicle|CNOSSOS gap 30 km/h
+v8_mild|propulsion|low load nnorm 0.1 (1046 rpm), 7.5 m
+v8_mild|propulsion|low load nnorm 0.3 (1738 rpm), 7.5 m
+v8_mild|propulsion|low load nnorm 0.5 (2430 rpm), 7.5 m
+v8_mild|propulsion|low load nnorm 0.7 (3122 rpm), 7.5 m
+v8_mild|propulsion|low load nnorm 0.9 (3814 rpm), 7.5 m
+v8_mild|propulsion|full load nnorm 0.1 (1046 rpm), 7.5 m
+v8_mild|propulsion|full load nnorm 0.3 (1738 rpm), 7.5 m
+v8_mild|propulsion|full load nnorm 0.5 (2430 rpm), 7.5 m
+v8_mild|propulsion|full load nnorm 0.7 (3122 rpm), 7.5 m
+v8_mild|propulsion|full load nnorm 0.9 (3814 rpm), 7.5 m
 v8_mild|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_mild|vehicle|CNOSSOS gap 40 km/h
 v8_mild|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_mild|vehicle|CNOSSOS gap 50 km/h
-v8_mild|vehicle|CNOSSOS gap 70 km/h
 v8_mild|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_mild|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_muscle|tyre|R117 rolling 80 km/h, 7.5 m
@@ -426,13 +649,19 @@ v8_muscle|exhaust|pipe 1/2 50 km/h, 1 m
 v8_muscle|exhaust|pipe 2/2 50 km/h, 1 m
 v8_muscle|exhaust|pipe 1/2 70 km/h, 1 m
 v8_muscle|exhaust|pipe 2/2 70 km/h, 1 m
-v8_muscle|vehicle|CNOSSOS gap 30 km/h
+v8_muscle|propulsion|low load nnorm 0.1 (1086 rpm), 7.5 m
+v8_muscle|propulsion|low load nnorm 0.3 (1818 rpm), 7.5 m
+v8_muscle|propulsion|low load nnorm 0.5 (2550 rpm), 7.5 m
+v8_muscle|propulsion|low load nnorm 0.7 (3282 rpm), 7.5 m
+v8_muscle|propulsion|low load nnorm 0.9 (4014 rpm), 7.5 m
+v8_muscle|propulsion|full load nnorm 0.1 (1086 rpm), 7.5 m
+v8_muscle|propulsion|full load nnorm 0.3 (1818 rpm), 7.5 m
+v8_muscle|propulsion|full load nnorm 0.5 (2550 rpm), 7.5 m
+v8_muscle|propulsion|full load nnorm 0.7 (3282 rpm), 7.5 m
+v8_muscle|propulsion|full load nnorm 0.9 (4014 rpm), 7.5 m
 v8_muscle|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_muscle|vehicle|CNOSSOS gap 40 km/h
 v8_muscle|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_muscle|vehicle|CNOSSOS gap 50 km/h
 v8_muscle|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v8_muscle|vehicle|CNOSSOS gap 70 km/h
 v8_muscle|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_muscle|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_open_headers|tyre|R117 rolling 80 km/h, 7.5 m
@@ -444,13 +673,19 @@ v8_open_headers|exhaust|pipe 1/2 50 km/h, 1 m
 v8_open_headers|exhaust|pipe 2/2 50 km/h, 1 m
 v8_open_headers|exhaust|pipe 1/2 70 km/h, 1 m
 v8_open_headers|exhaust|pipe 2/2 70 km/h, 1 m
-v8_open_headers|vehicle|CNOSSOS gap 30 km/h
+v8_open_headers|propulsion|low load nnorm 0.1 (1086 rpm), 7.5 m
+v8_open_headers|propulsion|low load nnorm 0.3 (1818 rpm), 7.5 m
+v8_open_headers|propulsion|low load nnorm 0.5 (2550 rpm), 7.5 m
+v8_open_headers|propulsion|low load nnorm 0.7 (3282 rpm), 7.5 m
+v8_open_headers|propulsion|low load nnorm 0.9 (4014 rpm), 7.5 m
+v8_open_headers|propulsion|full load nnorm 0.1 (1086 rpm), 7.5 m
+v8_open_headers|propulsion|full load nnorm 0.3 (1818 rpm), 7.5 m
+v8_open_headers|propulsion|full load nnorm 0.5 (2550 rpm), 7.5 m
+v8_open_headers|propulsion|full load nnorm 0.7 (3282 rpm), 7.5 m
+v8_open_headers|propulsion|full load nnorm 0.9 (4014 rpm), 7.5 m
 v8_open_headers|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_open_headers|vehicle|CNOSSOS gap 40 km/h
 v8_open_headers|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_open_headers|vehicle|CNOSSOS gap 50 km/h
 v8_open_headers|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v8_open_headers|vehicle|CNOSSOS gap 70 km/h
 v8_open_headers|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_open_headers|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_sports|tyre|R117 rolling 80 km/h, 7.5 m
@@ -463,11 +698,43 @@ v8_sports|exhaust|pipe 1/2 50 km/h, 1 m
 v8_sports|exhaust|pipe 2/2 50 km/h, 1 m
 v8_sports|exhaust|pipe 1/2 70 km/h, 1 m
 v8_sports|exhaust|pipe 2/2 70 km/h, 1 m
-v8_sports|vehicle|CNOSSOS gap 30 km/h
+v8_sports|propulsion|low load nnorm 0.1 (1218 rpm), 7.5 m
+v8_sports|propulsion|low load nnorm 0.3 (2094 rpm), 7.5 m
+v8_sports|propulsion|low load nnorm 0.5 (2970 rpm), 7.5 m
+v8_sports|propulsion|low load nnorm 0.7 (3846 rpm), 7.5 m
+v8_sports|propulsion|low load nnorm 0.9 (4722 rpm), 7.5 m
+v8_sports|propulsion|full load nnorm 0.1 (1218 rpm), 7.5 m
+v8_sports|propulsion|full load nnorm 0.3 (2094 rpm), 7.5 m
+v8_sports|propulsion|full load nnorm 0.5 (2970 rpm), 7.5 m
+v8_sports|propulsion|full load nnorm 0.7 (3846 rpm), 7.5 m
 v8_sports|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v8_sports|vehicle|CNOSSOS gap 40 km/h
 v8_sports|vehicle|CNOSSOS total 40 km/h, 7.5 m
-v8_sports|vehicle|CNOSSOS gap 50 km/h
 v8_sports|vehicle|CNOSSOS total 50 km/h, 7.5 m
-v8_sports|vehicle|CNOSSOS gap 70 km/h
 v8_sports|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
+vtwin|propulsion|low load nnorm 0.1 (1271 rpm), 7.5 m
+vtwin|propulsion|low load nnorm 0.3 (1913 rpm), 7.5 m
+vtwin|propulsion|low load nnorm 0.5 (2555 rpm), 7.5 m
+vtwin|propulsion|low load nnorm 0.7 (3197 rpm), 7.5 m
+vtwin|propulsion|full load nnorm 0.1 (1271 rpm), 7.5 m
+vtwin|propulsion|full load nnorm 0.3 (1913 rpm), 7.5 m
+vtwin|propulsion|full load nnorm 0.5 (2555 rpm), 7.5 m
+vtwin|propulsion|full load nnorm 0.7 (3197 rpm), 7.5 m
+vtwin|propulsion|full load nnorm 0.9 (3839 rpm), 7.5 m
+vtwin_slipon|propulsion|low load nnorm 0.1 (1271 rpm), 7.5 m
+vtwin_slipon|propulsion|low load nnorm 0.3 (1913 rpm), 7.5 m
+vtwin_slipon|propulsion|low load nnorm 0.5 (2555 rpm), 7.5 m
+vtwin_slipon|propulsion|low load nnorm 0.7 (3197 rpm), 7.5 m
+vtwin_slipon|propulsion|low load nnorm 0.9 (3839 rpm), 7.5 m
+vtwin_slipon|propulsion|full load nnorm 0.1 (1271 rpm), 7.5 m
+vtwin_slipon|propulsion|full load nnorm 0.3 (1913 rpm), 7.5 m
+vtwin_slipon|propulsion|full load nnorm 0.5 (2555 rpm), 7.5 m
+vtwin_stock|propulsion|low load nnorm 0.1 (1271 rpm), 7.5 m
+vtwin_stock|propulsion|low load nnorm 0.3 (1913 rpm), 7.5 m
+vtwin_stock|propulsion|low load nnorm 0.5 (2555 rpm), 7.5 m
+vtwin_stock|propulsion|low load nnorm 0.7 (3197 rpm), 7.5 m
+vtwin_stock|propulsion|low load nnorm 0.9 (3839 rpm), 7.5 m
+vtwin_stock|propulsion|full load nnorm 0.1 (1271 rpm), 7.5 m
+vtwin_stock|propulsion|full load nnorm 0.3 (1913 rpm), 7.5 m
+vtwin_stock|propulsion|full load nnorm 0.5 (2555 rpm), 7.5 m
+vtwin_stock|propulsion|full load nnorm 0.7 (3197 rpm), 7.5 m
+vtwin_stock|propulsion|full load nnorm 0.9 (3839 rpm), 7.5 m

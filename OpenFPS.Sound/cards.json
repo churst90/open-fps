@@ -31,7 +31,8 @@
      "levelDb": 80.6,
      "position": "abeam, hemisphere over ground",
      "speedKmh": 30,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -40,7 +41,8 @@
      "levelDb": -1.7,
      "position": "propulsion minus rolling",
      "speedKmh": 30,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "total",
@@ -67,7 +69,8 @@
      "levelDb": 81.6,
      "position": "abeam, hemisphere over ground",
      "speedKmh": 40,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -76,7 +79,8 @@
      "levelDb": -4.8,
      "position": "propulsion minus rolling",
      "speedKmh": 40,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "total",
@@ -103,7 +107,8 @@
      "levelDb": 82.7,
      "position": "abeam, hemisphere over ground",
      "speedKmh": 50,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -112,7 +117,8 @@
      "levelDb": -6.9,
      "position": "propulsion minus rolling",
      "speedKmh": 50,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "total",
@@ -139,7 +145,8 @@
      "levelDb": 84.9,
      "position": "abeam, hemisphere over ground",
      "speedKmh": 70,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -148,7 +155,8 @@
      "levelDb": -9.6,
      "position": "propulsion minus rolling",
      "speedKmh": 70,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "total",
@@ -182,7 +190,8 @@
      "levelDb": 7.3,
      "position": "propulsion minus rolling",
      "speedKmh": 30,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -191,7 +200,8 @@
      "levelDb": 2.7,
      "position": "propulsion minus rolling",
      "speedKmh": 50,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -200,7 +210,8 @@
      "levelDb": 0.2,
      "position": "propulsion minus rolling",
      "speedKmh": 70,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     }
    ]
   },
@@ -225,7 +236,8 @@
      "levelDb": 7.2,
      "position": "propulsion minus rolling",
      "speedKmh": 30,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -234,7 +246,8 @@
      "levelDb": 1.8,
      "position": "propulsion minus rolling",
      "speedKmh": 50,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     },
     {
      "part": "gap",
@@ -243,7 +256,8 @@
      "levelDb": -1.3,
      "position": "propulsion minus rolling",
      "speedKmh": 70,
-     "load": "steady cruise"
+     "load": "steady cruise",
+     "reference": true
     }
    ]
   },
@@ -793,6 +807,2120 @@
      "position": "45 degrees to the outlet axis",
      "rpmFraction": 0.75,
      "load": "none"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.car.petrol.lt1_4",
+   "kind": "propulsion",
+   "class": "rwtuv-car-petrol-lt1.4",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a petrol passenger car under 1.4 litres, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 49.0, k1 29.0. Full load: L = w0 + w1 nnorm with w0 56.0, w1 22.6. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 51.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 57.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 63.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 69.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 75.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 58.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 62.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 67.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 71.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.car.petrol.1_4to2",
+   "kind": "propulsion",
+   "class": "rwtuv-car-petrol-1.4-2",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a petrol passenger car of 1.4 to 2 litres, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 50.0, k1 30.0. Full load: L = w0 + w1 nnorm with w0 58.0, w1 22.6. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 53.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 59.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 71.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 60.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 64.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 69.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.car.petrol.gt2",
+   "kind": "propulsion",
+   "class": "rwtuv-car-petrol-gt2",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a petrol passenger car over 2 litres, not high performance, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 50.0, k1 31.0. Full load: L = w0 + w1 nnorm with w0 59.0, w1 22.6. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 53.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 59.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 71.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 70.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.car.petrol.gt2hp",
+   "kind": "propulsion",
+   "class": "rwtuv-car-petrol-gt2-hp",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a petrol passenger car over 2 litres with more than 140 kW and more than 70 kW per tonne, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 52.0, k1 31.0. Full load: L = w0 + w1 nnorm with w0 58.0, w1 35.0. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 55.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 67.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 68.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 75.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 82.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 89.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.car.diesel.lt2",
+   "kind": "propulsion",
+   "class": "rwtuv-car-diesel-lt2",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a diesel passenger car under 2 litres, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 51.0, k1 30.0. Full load: L = w0 + w1 nnorm with w0 58.0, w1 23.5. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 54.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 60.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 66.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 60.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 69.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.car.diesel.gt2",
+   "kind": "propulsion",
+   "class": "rwtuv-car-diesel-gt2",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a diesel passenger car over 2 litres, not high performance, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 51.0, k1 30.0. Full load: L = w0 + w1 nnorm with w0 58.0, w1 23.5. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 54.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 60.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 66.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 60.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 69.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.car.diesel.gt2hp",
+   "kind": "propulsion",
+   "class": "rwtuv-car-diesel-gt2-hp",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a diesel passenger car over 2 litres with more than 140 kW and more than 70 kW per tonne, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 52.0, k1 31.0. Full load: L = w0 + w1 nnorm with w0 58.0, w1 35.0. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 55.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 67.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 68.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 75.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 82.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 89.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.ldv.petrol",
+   "kind": "propulsion",
+   "class": "rwtuv-ldv-petrol",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a petrol light duty vehicle (a van or pickup of 2.5 to 3.5 tonnes here), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 58.0, k1 17.3. Full load: L = w0 + w1 nnorm with w0 64.5, w1 11.1. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 59.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 63.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 66.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 70.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 67.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 70.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.ldv.diesel",
+   "kind": "propulsion",
+   "class": "rwtuv-ldv-diesel",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a diesel light duty vehicle (a van or pickup of 2.5 to 3.5 tonnes here), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 60.0, k1 17.3. Full load: L = w0 + w1 nnorm with w0 67.0, w1 10.8. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 68.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 75.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 68.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 70.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.rigid.lt7_5",
+   "kind": "propulsion",
+   "class": "rwtuv-rigid-lt7.5",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a rigid truck up to 7.5 tonnes (the traction variant has the same figures), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 65.0, k1 12.3. Full load: L = w0 + w1 nnorm with w0 75.0, w1 4.0. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 66.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 68.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 71.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 75.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.rigid.7_5to14",
+   "kind": "propulsion",
+   "class": "rwtuv-rigid-7.5-14",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a rigid truck of 7.5 to 14 tonnes (the traction variant has the same figures), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 68.0, k1 12.3. Full load: L = w0 + w1 nnorm with w0 77.0, w1 4.0. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 69.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 71.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 80.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.rigid.14to28",
+   "kind": "propulsion",
+   "class": "rwtuv-rigid-14-28",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a rigid truck of 14 to 28 tonnes (the 14-20 t, 20-28 t and traction rows have the same figures), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 68.0, k1 12.9. Full load: L = w0 + w1 nnorm with w0 78.0, w1 3.7. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 69.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 71.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 80.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 81.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.trailer",
+   "kind": "propulsion",
+   "class": "rwtuv-trailer",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a trailer truck, any mass (the 32 t, over-32 t and traction rows have the same figures), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 70.0, k1 12.9. Full load: L = w0 + w1 nnorm with w0 80.0, w1 3.7. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 71.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 81.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 80.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 81.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 81.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 82.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 83.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.bus",
+   "kind": "propulsion",
+   "class": "rwtuv-bus",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a public transport bus, any mass (the 20 t and over-20 t rows have the same figures), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 66.8, k1 12.9. Full load: L = w0 + w1 nnorm with w0 76.3, w1 3.7. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 68.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 70.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 75.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 78.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.moto.le150",
+   "kind": "propulsion",
+   "class": "rwtuv-moto-le150",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a motorcycle of 150 cc or less with a legal silencer, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 53.8, k1 26.8. Full load: L = w0 + w1 nnorm with w0 58.7, w1 22.7. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 56.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 67.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 61.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 65.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 70.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 74.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.moto.le150.illegal",
+   "kind": "propulsion",
+   "class": "rwtuv-moto-le150-illegal",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a motorcycle of 150 cc or less with an illegal silencer (nothing here is classed so), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 61.0, k1 23.8. Full load: L = w0 + w1 nnorm with w0 68.0, w1 18.7. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 63.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 68.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 82.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 69.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 73.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 81.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 84.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.moto.gt150",
+   "kind": "propulsion",
+   "class": "rwtuv-moto-gt150",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a motorcycle over 150 cc with a legal silencer, chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 63.7, k1 30.6. Full load: L = w0 + w1 nnorm with w0 74.0, w1 23.1. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 66.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 79.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 85.1,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 91.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 76.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 80.9,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 85.5,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 90.2,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 94.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.rwtuv.moto.gt150.illegal",
+   "kind": "propulsion",
+   "class": "rwtuv-moto-gt150-illegal",
+   "levelKind": "typical",
+   "applies": "propulsion noise of a motorcycle over 150 cc with an illegal silencer (nothing here is classed so), chosen by fuel, displacement, mass and body, never by name",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "section 3 (eqs 3.1 to 3.4) and Table 6.7, propulsion noise coefficients, 1996-present layer (motorcycles: Stage 0)",
+    "read": "full: section 3 (the propulsion function), section 6.1 (the measuring state) and Table 6.7 were read in full from the report's extracted text in stage 3",
+    "note": "Low load: L = k0 + k1 nnorm with k0 69.7, k1 26.6. Full load: L = w0 + w1 nnorm with w0 84.0, w1 18.1. nnorm = (n - nidle)/(s - nidle), s the rated speed (speed at rated power). A-weighted maximum level at 7.5 m and 1.2 m of the propulsion only, tyres excluded. Low load is Pnorm under 0.1, taken in a stationary run from idle to rated; full load is from pass-by runs at full throttle. The states are the table's lines at nnorm 0.1, 0.3, 0.5, 0.7 and 0.9."
+   },
+   "topState": 9,
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 72.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 77.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 83.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 88.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 93.6,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "low load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 85.8,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.1,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 89.4,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.3,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 93.0,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.5,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 96.7,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.7,
+     "load": "full load"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "levelDb": 100.3,
+     "position": "abeam, 7.5 m from the vehicle's line, 1.2 m high; ISO 10844 test track",
+     "nnorm": 0.9,
+     "load": "full load"
+    }
+   ]
+  },
+  {
+   "id": "propulsion.none",
+   "kind": "propulsion",
+   "class": "propulsion-none",
+   "levelKind": "none",
+   "applies": "propulsion noise of a vehicle no RWTUV class fits: a racing car (a redline past a road engine's)",
+   "citation": {
+    "source": "TRL Limited / RWTUV Fahrzeug GmbH, Project Report PR SE/652/03, Version: Final report",
+    "locator": "Table 6.7 has no class for it",
+    "read": "see propulsion.rwtuv.car.petrol.gt2hp",
+    "note": "Borrowed with nothing to borrow: the report's classes are road vehicles."
+   },
+   "borrowed": true,
+   "borrowedFrom": "none",
+   "states": [
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "heightM": 1.2,
+     "position": "abeam",
+     "nnorm": 0.5,
+     "load": "full load"
     }
    ]
   }
