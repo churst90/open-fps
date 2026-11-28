@@ -516,3 +516,6 @@ OpenFPS.Server/maps/players/
 
 # Built packages: publish-windows.sh and publish-server.sh
 dist/
+
+# Downloaded papers and their text extracts stay local: the repo is public.
+research_notes/**/dl/
