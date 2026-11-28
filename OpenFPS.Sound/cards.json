@@ -1,0 +1,800 @@
+{
+ "comment": "Sound cards: published measurements of the sources a vehicle is made of. No gains. See docs/SOUND_FROM_PHYSICS.md section 3 and Stage 1 results.",
+ "cards": [
+  {
+   "id": "vehicle.cnossos.cat1",
+   "kind": "vehicle",
+   "class": "cnossos-1",
+   "levelKind": "typical",
+   "applies": "CNOSSOS category 1, light vehicles: 4 tyres or fewer, mass up to 3500 kg, an engine a road car's",
+   "citation": {
+    "source": "Directive (EU) 2021/1226 amending Directive (EU) 2015/996 (CNOSSOS-EU), Annex II Table F-1 as amended by point 19(a); cross-checked with RIVM report 2019-0023 section 16.29",
+    "locator": "Table F-1, category 1: rolling LWR = AR + BR lg(v/70), propulsion LWP = AP + BP (v-70)/70, steady speed on a flat road, reference road surface",
+    "read": "full: the amended table was read in an earlier session (docs/LOUDNESS_AT_THE_EAR.md section 5); not read again for these cards",
+    "note": "CNOSSOS's fleet-mean emission, a typical value and not a limit. The levels are read from the amended totals at 7.5 m (67.0, 70.1, 72.9, 77.5 dB(A)) and the propulsion-under-rolling gaps (1.7, 4.8, 6.9, 9.6 dB), turned to 1 m by Lp = LW - 8 - 20 lg r."
+   },
+   "topState": 15,
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 82.3,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 80.6,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": -1.7,
+     "position": "propulsion minus rolling",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 67.0,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 86.4,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 40,
+     "load": "steady cruise"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 81.6,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 40,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": -4.8,
+     "position": "propulsion minus rolling",
+     "speedKmh": 40,
+     "load": "steady cruise"
+    },
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 70.1,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 40,
+     "load": "steady cruise"
+    },
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 89.6,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 82.7,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": -6.9,
+     "position": "propulsion minus rolling",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 72.9,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 94.5,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    },
+    {
+     "part": "propulsion",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 84.9,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": -9.6,
+     "position": "propulsion minus rolling",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    },
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 77.5,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    }
+   ]
+  },
+  {
+   "id": "vehicle.cnossos.cat2",
+   "kind": "vehicle",
+   "class": "cnossos-2",
+   "levelKind": "typical",
+   "applies": "CNOSSOS category 2, medium heavy vehicles and buses: two axles, more than 4 tyres, mass over 3500 kg",
+   "citation": {
+    "source": "Directive (EU) 2021/1226 amending Directive (EU) 2015/996 (CNOSSOS-EU), Annex II Table F-1 as amended by point 19(a); cross-checked with RIVM report 2019-0023 section 16.29",
+    "locator": "Table F-1, category 2: propulsion minus rolling, summed A-weighted; they are equal near 72.6 km/h",
+    "read": "full: the amended table was read in an earlier session (docs/LOUDNESS_AT_THE_EAR.md section 5); not read again for these cards",
+    "note": "Only the balance of propulsion and rolling was taken for this category, not the absolute levels, so the card checks the balance and nothing else."
+   },
+   "topState": 2,
+   "states": [
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 7.3,
+     "position": "propulsion minus rolling",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 2.7,
+     "position": "propulsion minus rolling",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 0.2,
+     "position": "propulsion minus rolling",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    }
+   ]
+  },
+  {
+   "id": "vehicle.cnossos.cat3",
+   "kind": "vehicle",
+   "class": "cnossos-3",
+   "levelKind": "typical",
+   "applies": "CNOSSOS category 3, heavy vehicles: three or more axles (more than 6 tyres)",
+   "citation": {
+    "source": "Directive (EU) 2021/1226 amending Directive (EU) 2015/996 (CNOSSOS-EU), Annex II Table F-1 as amended by point 19(a); cross-checked with RIVM report 2019-0023 section 16.29",
+    "locator": "Table F-1, category 3: propulsion minus rolling, summed A-weighted; they are equal near 60.7 km/h",
+    "read": "full: the amended table was read in an earlier session (docs/LOUDNESS_AT_THE_EAR.md section 5); not read again for these cards",
+    "note": "Only the balance of propulsion and rolling was taken for this category, not the absolute levels, so the card checks the balance and nothing else."
+   },
+   "topState": 2,
+   "states": [
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 7.2,
+     "position": "propulsion minus rolling",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 1.8,
+     "position": "propulsion minus rolling",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "gap",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": -1.3,
+     "position": "propulsion minus rolling",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    }
+   ]
+  },
+  {
+   "id": "vehicle.cnossos.cat4",
+   "kind": "vehicle",
+   "class": "cnossos-4",
+   "levelKind": "none",
+   "applies": "CNOSSOS category 4, two-wheelers: 2 tyres",
+   "citation": {
+    "source": "Directive (EU) 2015/996 Annex II, category 4",
+    "locator": "Table F-1 rows 4a and 4b",
+    "read": "not obtained: the category 4 coefficients were not read",
+    "note": "Borrowed with nothing to borrow: no figure for a two-wheeler was found."
+   },
+   "borrowed": true,
+   "borrowedFrom": "none: nothing found for two-wheelers",
+   "states": [
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    }
+   ]
+  },
+  {
+   "id": "vehicle.none",
+   "kind": "vehicle",
+   "class": "none",
+   "levelKind": "none",
+   "applies": "a vehicle no road standard covers: a racing car (a redline past a road engine's)",
+   "citation": {
+    "source": "Directive (EU) 2015/996 Annex II; Regulation (EU) No 540/2014",
+    "locator": "scope: road vehicles",
+    "read": "full for 540/2014 Annex III; its scope is type-approved road vehicles",
+    "note": "Racing cars are outside CNOSSOS and UN R51: there is no published figure to hold them to."
+   },
+   "borrowed": true,
+   "borrowedFrom": "none: no source covers a racing car",
+   "states": [
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    }
+   ]
+  },
+  {
+   "id": "vehicle.r51.cat1",
+   "kind": "vehicle",
+   "class": "r51-1",
+   "levelKind": "limit",
+   "applies": "M1 (cars) and N1 up to 2500 kg: CNOSSOS category 1",
+   "citation": {
+    "source": "Regulation (EU) No 540/2014 (sound level of motor vehicles), Annex III limit values; measured as UN R51 Annex II (accelerating pass-by from 50 km/h, 7.5 m)",
+    "locator": "Annex III, M1 rows 68 to 75 dB(A) across phases 1 to 3",
+    "read": "full for the Annex III table (legislation.gov.uk PDF, read 2026-11-27); the measurement procedure was not read",
+    "note": "A limit, a ceiling and not a target. The limits depend on power-to-mass ratio or rated power, which a preset does not carry as a type-approval figure; the range runs from the lowest to the highest phase 1 to phase 3 limit of the category and the level is the common phase 1 class."
+   },
+   "states": [
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 72,
+     "rangeLowDb": 68,
+     "rangeHighDb": 75,
+     "position": "abeam, 7.5 m from the path centre line",
+     "speedKmh": 50,
+     "load": "wide open throttle, accelerating through the line"
+    }
+   ]
+  },
+  {
+   "id": "vehicle.r51.cat2",
+   "kind": "vehicle",
+   "class": "r51-2",
+   "levelKind": "limit",
+   "applies": "M2, N1 over 2500 kg and N2: CNOSSOS category 2",
+   "citation": {
+    "source": "Regulation (EU) No 540/2014 (sound level of motor vehicles), Annex III limit values; measured as UN R51 Annex II (accelerating pass-by from 50 km/h, 7.5 m)",
+    "locator": "Annex III, M2 72 to 75, N1 over 2500 kg 74, N2 77 to 78 (phase 1); 69 the lowest phase 3 value",
+    "read": "full for the Annex III table (legislation.gov.uk PDF, read 2026-11-27); the measurement procedure was not read",
+    "note": "A limit, a ceiling and not a target. The limits depend on power-to-mass ratio or rated power, which a preset does not carry as a type-approval figure; the range runs from the lowest to the highest phase 1 to phase 3 limit of the category and the level is the common phase 1 class."
+   },
+   "states": [
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 74,
+     "rangeLowDb": 69,
+     "rangeHighDb": 78,
+     "position": "abeam, 7.5 m from the path centre line",
+     "speedKmh": 50,
+     "load": "wide open throttle, accelerating through the line"
+    }
+   ]
+  },
+  {
+   "id": "vehicle.r51.cat3",
+   "kind": "vehicle",
+   "class": "r51-3",
+   "levelKind": "limit",
+   "applies": "M3 and N3: CNOSSOS category 3",
+   "citation": {
+    "source": "Regulation (EU) No 540/2014 (sound level of motor vehicles), Annex III limit values; measured as UN R51 Annex II (accelerating pass-by from 50 km/h, 7.5 m)",
+    "locator": "Annex III, M3 76 to 80 and N3 79 to 82 (phase 1)",
+    "read": "full for the Annex III table (legislation.gov.uk PDF, read 2026-11-27); the measurement procedure was not read",
+    "note": "A limit, a ceiling and not a target. The limits depend on power-to-mass ratio or rated power, which a preset does not carry as a type-approval figure; the range runs from the lowest to the highest phase 1 to phase 3 limit of the category and the level is the common phase 1 class."
+   },
+   "states": [
+    {
+     "part": "total",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 79,
+     "rangeLowDb": 76,
+     "rangeHighDb": 82,
+     "position": "abeam, 7.5 m from the path centre line",
+     "speedKmh": 50,
+     "load": "wide open throttle, accelerating through the line"
+    }
+   ]
+  },
+  {
+   "id": "tyre.r117.c1",
+   "kind": "tyre",
+   "class": "tyre-c1",
+   "levelKind": "limit",
+   "applies": "C1 tyres (cars): vehicle mass up to 2500 kg",
+   "citation": {
+    "source": "Regulation (EC) No 661/2009 Annex II part C (UN R117 rolling sound limits, coast-by at the reference speed); the EU tyre label (Regulation (EU) 2020/740 Annex I part C) classes against the limit LV: class A is N <= LV-3, B is LV-3 < N <= LV, C is N > LV",
+    "locator": "limits by section width: to 185 mm 70, 185-215 71, 215-245 71, 245-275 72, over 275 74 dB(A); snow and extra-load tyres +1. Label tolerance +1 dB",
+    "read": "limits and label classes: full (Official Journal texts); the R117 Annex 3 speed correction and the 80 km/h reference speed: snippet only, the UNECE text was not obtained",
+    "note": "A limit, a ceiling. The range runs from class A of the narrowest tyre (67) to the widest tyre's limit (74); the level is the 185-245 mm class. The whole vehicle's tyres, 7.5 m, engine off."
+   },
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 71,
+     "rangeLowDb": 67,
+     "rangeHighDb": 74,
+     "position": "abeam, 7.5 m from the path centre line",
+     "speedKmh": 80,
+     "load": "coast-by, engine off",
+     "surface": "Asphalt (UN R117 reference track)"
+    }
+   ]
+  },
+  {
+   "id": "tyre.r117.c2",
+   "kind": "tyre",
+   "class": "tyre-c2",
+   "levelKind": "limit",
+   "applies": "C2 tyres (vans): vehicle mass over 2500 kg and up to 7500 kg",
+   "citation": {
+    "source": "Regulation (EC) No 661/2009 Annex II part C (UN R117 rolling sound limits, coast-by at the reference speed); the EU tyre label (Regulation (EU) 2020/740 Annex I part C) classes against the limit LV: class A is N <= LV-3, B is LV-3 < N <= LV, C is N > LV",
+    "locator": "C2 normal tyres 72, traction tyres 73 dB(A)",
+    "read": "limits: full; reference speed 80 km/h: snippet only",
+    "note": "A limit. The mass lines between C1, C2 and C3 are this card set's rule, not the regulation's, which classes a tyre by load index."
+   },
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 72,
+     "rangeLowDb": 69,
+     "rangeHighDb": 73,
+     "position": "abeam, 7.5 m from the path centre line",
+     "speedKmh": 80,
+     "load": "coast-by, engine off",
+     "surface": "Asphalt (UN R117 reference track)"
+    }
+   ]
+  },
+  {
+   "id": "tyre.r117.c3",
+   "kind": "tyre",
+   "class": "tyre-c3",
+   "levelKind": "limit",
+   "applies": "C3 tyres (heavy trucks and buses): vehicle mass over 7500 kg",
+   "citation": {
+    "source": "Regulation (EC) No 661/2009 Annex II part C (UN R117 rolling sound limits, coast-by at the reference speed); the EU tyre label (Regulation (EU) 2020/740 Annex I part C) classes against the limit LV: class A is N <= LV-3, B is LV-3 < N <= LV, C is N > LV",
+    "locator": "C3 normal tyres 73, traction tyres 75 dB(A)",
+    "read": "limits: full; reference speed 70 km/h: snippet only",
+    "note": "A limit. Range from class A of the normal tyre (70) to the traction limit (75)."
+   },
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "levelDb": 73,
+     "rangeLowDb": 70,
+     "rangeHighDb": 75,
+     "position": "abeam, 7.5 m from the path centre line",
+     "speedKmh": 70,
+     "load": "coast-by, engine off",
+     "surface": "Asphalt (UN R117 reference track)"
+    }
+   ]
+  },
+  {
+   "id": "tyre.none",
+   "kind": "tyre",
+   "class": "tyre-none",
+   "levelKind": "none",
+   "applies": "tyres no R117 limit covers: motorcycle tyres and racing slicks",
+   "citation": {
+    "source": "UN Regulation No 117; Regulation (EC) No 661/2009 Annex II part C",
+    "locator": "scope: C1, C2 and C3 tyres",
+    "read": "limits: full; the scope is the three classes",
+    "note": "Borrowed with nothing to borrow."
+   },
+   "borrowed": true,
+   "borrowedFrom": "none: motorcycle tyres and slicks are outside R117",
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "speedKmh": 80,
+     "load": "coast-by"
+    }
+   ]
+  },
+  {
+   "id": "tyre.surface.concrete",
+   "kind": "tyre",
+   "class": "surface-concrete",
+   "levelKind": "none",
+   "applies": "a tyre rolling on Concrete (OpenFPS.Materials.RoadSurfaces)",
+   "citation": {
+    "source": "Directive (EU) 2015/996 Annex II, road surface correction (alpha and beta of the surface type, user-defined)",
+    "locator": "rolling noise, surface correction",
+    "read": "snippet only: the form of the correction is known, no per-surface coefficient was found",
+    "note": "CNOSSOS keeps the road-surface correction as coefficients per surface type in a national database, not in the directive's text; no figure for cement concrete was found"
+   },
+   "borrowed": true,
+   "borrowedFrom": "tyre.r117 (Asphalt): the reference surface, with no correction",
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "load": "steady cruise",
+     "surface": "Concrete"
+    }
+   ]
+  },
+  {
+   "id": "tyre.surface.gravel",
+   "kind": "tyre",
+   "class": "surface-gravel",
+   "levelKind": "none",
+   "applies": "a tyre rolling on Gravel (OpenFPS.Materials.RoadSurfaces)",
+   "citation": {
+    "source": "Directive (EU) 2015/996 Annex II, road surface correction (alpha and beta of the surface type, user-defined)",
+    "locator": "rolling noise, surface correction",
+    "read": "snippet only: the form of the correction is known, no per-surface coefficient was found",
+    "note": "no published rolling-noise correction for a gravel road was found"
+   },
+   "borrowed": true,
+   "borrowedFrom": "tyre.r117 (Asphalt): the reference surface, with no correction",
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "load": "steady cruise",
+     "surface": "Gravel"
+    }
+   ]
+  },
+  {
+   "id": "tyre.surface.dirt",
+   "kind": "tyre",
+   "class": "surface-dirt",
+   "levelKind": "none",
+   "applies": "a tyre rolling on Dirt (OpenFPS.Materials.RoadSurfaces)",
+   "citation": {
+    "source": "Directive (EU) 2015/996 Annex II, road surface correction (alpha and beta of the surface type, user-defined)",
+    "locator": "rolling noise, surface correction",
+    "read": "snippet only: the form of the correction is known, no per-surface coefficient was found",
+    "note": "no published rolling-noise correction for an earth road was found"
+   },
+   "borrowed": true,
+   "borrowedFrom": "tyre.r117 (Asphalt): the reference surface, with no correction",
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "load": "steady cruise",
+     "surface": "Dirt"
+    }
+   ]
+  },
+  {
+   "id": "tyre.surface.snow",
+   "kind": "tyre",
+   "class": "surface-snow",
+   "levelKind": "none",
+   "applies": "a tyre rolling on Snow (OpenFPS.Materials.RoadSurfaces)",
+   "citation": {
+    "source": "Directive (EU) 2015/996 Annex II, road surface correction (alpha and beta of the surface type, user-defined)",
+    "locator": "rolling noise, surface correction",
+    "read": "snippet only: the form of the correction is known, no per-surface coefficient was found",
+    "note": "no published rolling-noise correction for hard-packed snow was found"
+   },
+   "borrowed": true,
+   "borrowedFrom": "tyre.r117 (Asphalt): the reference surface, with no correction",
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "load": "steady cruise",
+     "surface": "Snow"
+    }
+   ]
+  },
+  {
+   "id": "tyre.surface.ice",
+   "kind": "tyre",
+   "class": "surface-ice",
+   "levelKind": "none",
+   "applies": "a tyre rolling on Ice (OpenFPS.Materials.RoadSurfaces)",
+   "citation": {
+    "source": "Directive (EU) 2015/996 Annex II, road surface correction (alpha and beta of the surface type, user-defined)",
+    "locator": "rolling noise, surface correction",
+    "read": "snippet only: the form of the correction is known, no per-surface coefficient was found",
+    "note": "no published rolling-noise correction for ice was found"
+   },
+   "borrowed": true,
+   "borrowedFrom": "tyre.r117 (Asphalt): the reference surface, with no correction",
+   "states": [
+    {
+     "part": "rolling",
+     "weighting": "A",
+     "distanceM": 7.5,
+     "position": "abeam",
+     "load": "steady cruise",
+     "surface": "Ice"
+    }
+   ]
+  },
+  {
+   "id": "engine.ceiling.cat1",
+   "kind": "engine",
+   "class": "engine-ceiling-1",
+   "levelKind": "limit",
+   "applies": "the engine of a CNOSSOS category 1 vehicle: block and the bay's leakage, with the intake",
+   "citation": {
+    "source": "Directive (EU) 2021/1226 amending Directive (EU) 2015/996 (CNOSSOS-EU), Annex II Table F-1 as amended by point 19(a); cross-checked with RIVM report 2019-0023 section 16.29",
+    "locator": "Table F-1 category 1 propulsion (engine, intake and exhaust together), at 1 m",
+    "read": "full: the amended table was read in an earlier session (docs/LOUDNESS_AT_THE_EAR.md section 5); not read again for these cards",
+    "note": "Borrowed. CNOSSOS gives propulsion as one source, so propulsion is the ceiling of the engine on its own: block and intake cannot be louder than the whole. No published figure for the block and the bay alone was found; the 82-86 dB and 97-100 dB figures in docs/LOUDNESS_AT_THE_EAR.md have no source in the repository and none was found."
+   },
+   "borrowed": true,
+   "borrowedFrom": "vehicle.cnossos.cat1, propulsion, as a ceiling",
+   "states": [
+    {
+     "part": "engine",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 80.6,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "engine",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 81.6,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 40,
+     "load": "steady cruise"
+    },
+    {
+     "part": "engine",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 82.7,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "engine",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 84.9,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    }
+   ],
+   "topState": 3
+  },
+  {
+   "id": "engine.none",
+   "kind": "engine",
+   "class": "engine-none",
+   "levelKind": "none",
+   "applies": "the engine of a vehicle no category 1 card covers",
+   "citation": {
+    "source": "Directive (EU) 2021/1226 amending Directive (EU) 2015/996 (CNOSSOS-EU), Annex II Table F-1 as amended by point 19(a); cross-checked with RIVM report 2019-0023 section 16.29",
+    "locator": "Table F-1 categories 2 and 3: the balance only was taken",
+    "read": "full: the amended table was read in an earlier session (docs/LOUDNESS_AT_THE_EAR.md section 5); not read again for these cards",
+    "note": "Borrowed with nothing to borrow: no absolute propulsion level for heavy diesels or two-wheelers was found."
+   },
+   "borrowed": true,
+   "borrowedFrom": "none: no absolute propulsion level taken for this class",
+   "states": [
+    {
+     "part": "engine",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "position": "abeam",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    }
+   ]
+  },
+  {
+   "id": "exhaust.iso5130",
+   "kind": "exhaust",
+   "class": "exhaust-iso5130",
+   "levelKind": "none",
+   "applies": "each exhaust outlet of a road vehicle with an internal combustion engine: one measurement per outlet unless the outlets are 0.3 m or less apart on one silencer",
+   "citation": {
+    "source": "ISO 5130:2019, Acoustics - Measurement of sound pressure level emitted by stationary road vehicles",
+    "locator": "clause 6.3: microphone 0.5 m from the outlet's reference point, 45 degrees to the vertical plane through the flow axis, at outlet height and at least 0.2 m above ground; outlets within 0.3 m of each other on one silencer give one measurement, further apart or more than one silencer one per outlet",
+    "read": "scope and clause 6.3 in full (the iTeh preview pages); the target engine speed (clause 6.4) was cut from the preview: 3/4 of rated speed up to 5000 rpm and 1/2 above is from a German explanation of vehicle-document field U.2, snippet only",
+    "note": "The standard says its result is a reference level unique to the vehicle, not to be compared with a general limit. No published value for an ordinary car was found, so the state is held and the model reported with nothing to pass or fail against."
+   },
+   "states": [
+    {
+     "part": "pipe",
+     "weighting": "A",
+     "distanceM": 0.5,
+     "position": "45 degrees to the vertical plane through the outlet axis, at outlet height",
+     "rpmFraction": 0.75,
+     "load": "none, held in neutral"
+    },
+    {
+     "part": "pipe",
+     "weighting": "A",
+     "distanceM": 0.5,
+     "position": "45 degrees to the vertical plane through the outlet axis, at outlet height",
+     "rpmFraction": 0.5,
+     "load": "none, held in neutral"
+    }
+   ],
+   "topState": 0
+  },
+  {
+   "id": "exhaust.ceiling.cat1",
+   "kind": "exhaust",
+   "class": "exhaust-ceiling-1",
+   "levelKind": "limit",
+   "applies": "an outlet of a CNOSSOS category 1 vehicle",
+   "citation": {
+    "source": "Directive (EU) 2021/1226 amending Directive (EU) 2015/996 (CNOSSOS-EU), Annex II Table F-1 as amended by point 19(a); cross-checked with RIVM report 2019-0023 section 16.29",
+    "locator": "Table F-1 category 1 propulsion, at 1 m",
+    "read": "full: the amended table was read in an earlier session (docs/LOUDNESS_AT_THE_EAR.md section 5); not read again for these cards",
+    "note": "Borrowed. One outlet cannot be louder than the whole of propulsion."
+   },
+   "borrowed": true,
+   "borrowedFrom": "vehicle.cnossos.cat1, propulsion, as a ceiling",
+   "states": [
+    {
+     "part": "pipe",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 80.6,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 30,
+     "load": "steady cruise"
+    },
+    {
+     "part": "pipe",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 81.6,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 40,
+     "load": "steady cruise"
+    },
+    {
+     "part": "pipe",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 82.7,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 50,
+     "load": "steady cruise"
+    },
+    {
+     "part": "pipe",
+     "weighting": "A",
+     "distanceM": 1.0,
+     "levelDb": 84.9,
+     "position": "abeam, hemisphere over ground",
+     "speedKmh": 70,
+     "load": "steady cruise"
+    }
+   ],
+   "topState": 3
+  },
+  {
+   "id": "exhaust.none",
+   "kind": "exhaust",
+   "class": "exhaust-none",
+   "levelKind": "none",
+   "applies": "an outlet of a vehicle no category 1 card covers",
+   "citation": {
+    "source": "ISO 5130:2019, Acoustics - Measurement of sound pressure level emitted by stationary road vehicles",
+    "locator": "no published outlet level found",
+    "read": "see exhaust.iso5130",
+    "note": "Borrowed with nothing to borrow."
+   },
+   "borrowed": true,
+   "borrowedFrom": "none",
+   "states": [
+    {
+     "part": "pipe",
+     "weighting": "A",
+     "distanceM": 0.5,
+     "position": "45 degrees to the outlet axis",
+     "rpmFraction": 0.75,
+     "load": "none"
+    }
+   ]
+  }
+ ]
+}

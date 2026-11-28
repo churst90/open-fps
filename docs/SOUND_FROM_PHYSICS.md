@@ -198,7 +198,8 @@ game level when anything audible moves.
    prints model against card; the test and its tolerance; the ratchet's count. Cards for the road presets, one
    per source (each tyre on the reference surface, the engine, each exhaust pipe) and one for the whole vehicle,
    from the EU tyre label and UN R117, published engine levels at 1 m, ISO 5130, ISO 362 and CNOSSOS. Output: a
-   table of every road preset, pass or fail per source and state. No sound changes. Started 2026-11-27.
+   table of every road preset, pass or fail per source and state. No sound changes. Done 2026-11-27 (see
+   Stage 1 results).
 2. The economy car at cruise, and every engine that fails stage 1's table. Follow the failing state stage by stage
    (tap the exhaust network between port and tailpipe; the block and intake against load), name the part of the
    model that is off, fix it for every engine. Idle and full throttle kept where their cards pass. Renders of the
@@ -212,6 +213,144 @@ game level when anything audible moves.
 6. The working distance from the source's size (section 4): measured on every kind, then decided.
 
 Stage 1 may run beside todo item 2 (moving sources); they touch different files.
+
+## Stage 1 results
+
+Stage 1 measures and changes no game sound. The card format is `OpenFPS.Sound/SoundCards.cs` with its data in
+`OpenFPS.Sound/cards.json` (22 cards, 12 of them borrowed). The instrument is
+`OpenFPS.AudioLab --cards [preset ... | all] [facts] [nopipe] [nolive]`; a full run takes 15 to 20 minutes. The
+full per-state output (model, card, gap, result, note) is `OpenFPS.Tests/SoundCards/results.txt`, and the failing
+states are the ratchet, `OpenFPS.Tests/SoundCards/ratchet.tsv`, read by `SoundCardsTests`. Cells below are states
+passing over states checked; report-only rows (ISO 5130) are left out.
+
+The ground, stated once. The model is metered free field: the lab voice's `GroundReflection` is never given a
+ground (`Set` is not called, so `Process` returns its input), and the 1 m level is `PascalsAtFullScale` over the
+signal. Every card here was measured or derived over a hard reflecting ground: CNOSSOS's Lp = LW - 8 - 20 lg r is
+a hemisphere (3 dB over the sphere's LW - 11; Directive 2021/1226 has the spreading as Adiv = 20 lg d + 11 and
+the ground as Aground), R51 and R117 are run on an ISO 10844 track, and ISO 5130 puts the microphone over the
+ground. So every model level that is compared with a card has the reflecting ground's incoherent, broadband
+10 lg 2 = 3.0 dB added first, for every kind of card (tyre, engine, exhaust pipe, vehicle, R51, R117, ISO 5130).
+The model column of results.txt includes it. The gap (propulsion minus rolling) is a difference and takes none. The
+first run of this stage compared the free-field model with the hemisphere's levels, which put 3 dB against the
+model everywhere; the figures below are the corrected ones.
+
+| Preset | Tyre | Engine | Exhaust pipes | Whole vehicle |
+|---|---|---|---|---|
+| boxer4 | 4/5 | 4/4 | 0/4 | 2/9 |
+| boxer4_street | 4/5 | 4/4 | 4/4 | 6/9 |
+| charger440 | 2/5 | 4/4 | 0/8 | 2/9 |
+| cummins_compound | 3/5 | 0/4 | 0/4 | 1/9 |
+| diesel_cummins | 3/5 | 4/4 | 0/4 | 3/9 |
+| diesel_cummins_na | 2/5 | 3/4 | 0/4 | 0/9 |
+| diesel_i4 | 2/5 | 4/4 | 4/4 | 1/9 |
+| diesel_truck | 0/1 | - | - | 0/4 |
+| duramax_compound | 4/5 | 0/4 | 0/4 | 0/9 |
+| i4_compact | 4/5 | 4/4 | 4/4 | 6/9 |
+| i4_economy | 4/5 | 4/4 | 4/4 | 5/9 |
+| i4_midsize | 4/5 | 4/4 | 4/4 | 7/9 |
+| i4_sport | 4/5 | 4/4 | 0/4 | 1/9 |
+| i4_sport_street | 4/5 | 4/4 | 2/4 | 8/9 |
+| i4_turbo | 3/5 | 4/4 | 0/4 | 5/9 |
+| i6 | 4/5 | 4/4 | 0/4 | 0/9 |
+| i6_street | 4/5 | 4/4 | 4/4 | 3/9 |
+| mail_truck | 4/5 | 4/4 | 4/4 | 4/9 |
+| pickup_v8 | 2/5 | 4/4 | 3/8 | 6/9 |
+| pickup_v8_flowmaster | 2/5 | 4/4 | 0/8 | 1/9 |
+| police_interceptor | 3/5 | 4/4 | 0/8 | 6/9 |
+| police_v8 | 1/5 | 4/4 | 0/8 | 0/9 |
+| powerstroke73 | 1/5 | 3/4 | 4/4 | 4/9 |
+| school_bus | 0/1 | - | - | 0/4 |
+| school_bus_na | 0/1 | - | - | 1/4 |
+| step_van | 0/1 | - | - | 0/4 |
+| transit_bus | 0/1 | - | - | 1/4 |
+| v10 | 0/5 | 0/4 | 0/8 | 0/9 |
+| v12 | 2/5 | 4/4 | 0/8 | 0/9 |
+| v6 | 3/5 | 4/4 | 4/4 | 6/9 |
+| v8_bigcam | 4/5 | 4/4 | 0/8 | 0/9 |
+| v8_blown | 4/5 | 4/4 | 0/8 | 0/9 |
+| v8_flatplane | 1/5 | 3/4 | 0/8 | 0/9 |
+| v8_glasspack | 4/5 | 4/4 | 0/8 | 0/9 |
+| v8_mild | 3/5 | 4/4 | 0/8 | 1/9 |
+| v8_muscle | 4/5 | 4/4 | 0/8 | 0/9 |
+| v8_open_headers | 4/5 | 4/4 | 0/8 | 0/9 |
+| v8_sports | 3/5 | 4/4 | 0/8 | 1/9 |
+| All | 100/170 | 117/132 | 41/192 | 81/317 |
+
+Reading the table:
+
+- Tyres: 100 of 170 states pass. Against CNOSSOS rolling at 1 m the tyre is 0.4 to 5.7 dB under (99 of 132 states
+  within 3 dB); the economy car is within 2.7 dB at every speed. Against the R117 limit 37 of 38 states are over
+  the range top, by up to 7.8 dB (economy car 78.1 against 74, 4.1 over). The category 2 and 3 vehicles (buses,
+  step van, diesel truck) have no rolling level, so only R117 applies to them, and all five are over it by 2.9
+  to 7.8 dB.
+- Engines: 117 of 132 pass, but the card is a borrowed ceiling (CNOSSOS propulsion), so a pass says only that the
+  engine is under it. The economy car is 15 to 18 dB under. The 15 failures are on cummins_compound,
+  diesel_cummins_na, duramax_compound, powerstroke73, v10 and v8_flatplane.
+- Exhaust pipes: 41 of 192 pass, against the same borrowed ceiling. The pipes that fail are over it by up to 51 dB
+  at 1 m. Eleven presets have a pipe under the ceiling at some speed (boxer4_street, diesel_i4, i4_compact,
+  i4_economy, i4_midsize, i4_sport_street, i6_street, mail_truck, pickup_v8, powerstroke73, v6); every pipe of the
+  others is over it at every state.
+- Whole vehicle: 81 of 317 pass. The totals at 7.5 m are 5.4 under to 37.2 over (52 of 132 within 3 dB):
+  21 presets are over at some speed, 7 under. The propulsion-minus-rolling gap passes for 17 of 131 category 1
+  states (model minus card -12.3 to +44.3 dB) and 0 of 15 category 2 and 3 states. R51 wide open at 50 km/h
+  passes for 10 of 37 presets.
+
+The economy car (i4_economy), model against card, in dB, free field plus the ground's 3.0 dB:
+
+| State | Tyre at 1 m | Engine at 1 m | Exhaust pipe at 1 m | Gap | Total at 7.5 m |
+|---|---|---|---|---|---|
+| 30 km/h | 79.6 vs 82.3 PASS | 65.9 PASS | 66.1 PASS | -4.1 vs -1.7 PASS | 63.5 vs 67.0 FAIL |
+| 40 km/h | 84.9 vs 86.4 PASS | 65.7 PASS | 79.9 PASS | -8.2 vs -4.8 FAIL | 68.0 vs 70.1 PASS |
+| 50 km/h | 88.4 vs 89.6 PASS | 65.4 PASS | 77.1 PASS | -13.4 vs -6.9 FAIL | 71.0 vs 72.9 PASS |
+| 70 km/h | 93.7 vs 94.5 PASS | 66.5 PASS | 79.9 PASS | -17.0 vs -9.6 FAIL | 76.2 vs 77.5 PASS |
+
+The car has one pipe. R117 at 80 km/h: 78.1 against the range top 74 (FAIL). R51 wide open at 50 km/h: 72.2
+against the range top 75 (PASS). ISO 5130, report only: 75.6 dB at 75 % of redline and 70.9 dB at 50 %, at 0.5 m.
+
+Why the economy car's gap at 50 km/h is -13.4 here and 17.5 in section 5 of LOUDNESS_AT_THE_EAR.md (the gap here
+is propulsion minus rolling, so tyres over propulsion is +13.4): both are the live voice's parts, not the bench.
+The gap's "propulsion" is the live voice with the tyres muted (`CardParts["propulsion"]`, TyreMix = 0): the block,
+the intake through the bay, the fan and the exhaust part (all pipes together) as the game plays them at the
+virtual driver's rpm and throttle. The exhaust number in it is therefore the live all-pipes part, not the bench
+pipe sum. Section 5's 17.5 is the same pair of parts (its "engine" is `("engine", TyreMix = 0)` in Cruise.cs, and
+it is tyres over that), but metered 10 m from the path with the car coming, where the tailpipe points away; here
+it is 1 m abeam. The two differ by 4 dB, the size of the direction effect section 5 itself notes ("going away the
+gaps are 3 to 6 dB smaller"), so the figures agree. The pipe sum on the bench is a different thing and is not in
+the gap: at the same cruise states it reads 66.1, 79.9, 77.1 and 79.9 dB against the live exhaust part's 73.5,
+74.2, 72.0 and 74.4 (both with the ground).
+
+Notes:
+
+- Each pipe is metered alone on the bench: `VehicleSynth.Render` with `LabLevers.SoloTailpipe`, minus
+  20 lg N (N from `EngineSynth.Describe`). The live voice cannot take the solo lever after it is built, so the
+  live all-pipes part is printed beside the bench sum. They disagree where the load is low, because the live
+  throttle reads about 0.00 at cruise and the bench holds rpm and load from the voice's last sample. The bench is
+  not corrected; both numbers are in the notes column.
+- States the instrument cannot hold exactly: the R51 pass-by is a held 50 km/h with the throttle forced to 1, not
+  an accelerating car; rpm on the bench is held to within 3 %; ISO 5130 uses 75 % and 50 % of the redline because
+  rated rpm is not in the data, and has no 45-degree directivity; the 7.5 m level is the 1 m level less
+  20 lg 7.5 (spherical spreading), with the ground's 3.0 dB added as above.
+- Vehicle class is read from mass, tyre count and redline, never the name (`VehicleClass.Of`): two tyres or fewer
+  is category 4; redline over 9000 rpm is a racing car with no road category (f1_v10, nascar_v8); up to 3500 kg on
+  four tyres or fewer is category 1, up to six tyres category 2, more category 3. The tyre class (C1 to 2500 kg,
+  C2 to 7500 kg, C3 above) is this card set's own line. The 3200 kg heavy diesel pickups are category 1 by the
+  3.5 t rule. The EU label class (A, B, C) was not assigned because tyre width is not in the data.
+- Ground surface: only asphalt has a published tyre-noise basis. Concrete, gravel, dirt, snow and ice have borrowed
+  cards from asphalt; no per-surface figure was found.
+- Borrowed cards (12): vehicle.cnossos.cat4 and vehicle.none (nothing to borrow), tyre.none, the five surface cards
+  (asphalt), engine.ceiling.cat1 (CNOSSOS propulsion as a ceiling), engine.none, exhaust.ceiling.cat1 (same) and
+  exhaust.none. The engine and exhaust cards are ceilings, not targets: no published engine-alone or per-pipe level
+  at 1 m for an ordinary car was found, and the ISO 5130 card has no level (the result is vehicle-specific by the
+  standard's own wording). Category 2 and 3 vehicle cards give the propulsion-minus-rolling balance only.
+- What was read: CNOSSOS Table F-1 in full; Regulation 540/2014 Annex III and Regulation 2020/740 Annex I part C in
+  full; the R117 limits in full; ISO 5130 scope and clause 6.3 in full (preview). Snippet only: the R117 reference
+  speed and Annex 3 correction (UNECE text not obtained) and ISO 5130's target-speed fraction. Not found: the
+  sources of the 82 to 86 and 97 to 100 dB engine figures in LOUDNESS_AT_THE_EAR.md, and any published ISO 5130
+  value for an ordinary car.
+- The ratchet is the failing states (472). After the ground correction it is not a subset of the first run's 564:
+  48 states that passed with the model 3 dB low now fail with it 3 dB higher (engines and pipes now over their
+  ceiling, totals now over). From here it may only shrink. `SoundCardsTests` also holds the borrowed count (12) and
+  one live check of the economy car at 50 km/h.
 
 ## 8. Decisions for Cody
 
@@ -229,7 +368,10 @@ Stage 1 may run beside todo item 2 (moving sources); they touch different files.
 - ISO 3744:2010, clauses 3.11 and 7.2.3 (read in full): measuring radius r >= 2 d0, at least 1 m.
 - Directive (EU) 2021/1226 amending 2015/996, point 19(a), Annex II Table F-1 (read, Polish OJ text; RIVM 2019-0023
   section 16.29): CNOSSOS propulsion and rolling.
-- ISO 5130 (stationary exhaust) and ISO 362 (pass-by): named, not yet read for this plan.
+- ISO 5130:2019 (stationary exhaust; scope and clause 6.3 read in full from the preview, the target-speed fraction
+  snippet only): microphone at 0.5 m and 45 degrees, one measurement per outlet, a vehicle-specific reference level.
+- UN R51, R117 and Regulations 540/2014, 661/2009 and 2020/740 (limits and label classes, see Stage 1 results).
+- ISO 362 (pass-by): named, not read; R51 and R117 stand in for it.
 - JGL Acoustics, "Engine Exhaust Noise Control" (snippet): full load about 10 dB over no load.
 - Hopkins, Graetzer and Seiffert, Acta Acustica 2026, doi 10.1051/aacus/2026053 (not read): speech sound power.
 - Clerwall, "HDR Audio", GDC 2009 (summary only): a moving window on real levels; considered for playback and not
