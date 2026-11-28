@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-11-28
+
+- Sound cards, stage 3c (why an unloaded engine is quiet): `--load-sweep` and engine taps added, and a lab-only lever
+  `ImpactSpeed` (off by default) that makes the valve impact grow with rpm. No game sound, stream, wire hash or door
+  fingerprint changed. Findings in docs/SOUND_FROM_PHYSICS.md "Stage 3c results".
+
 ## 2026-11-27
 
 - Sound cards, stage 2b (why cruise propulsion is 5 to 8 dB under CNOSSOS): researched and measured, no sound, card or

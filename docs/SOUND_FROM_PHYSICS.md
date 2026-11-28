@@ -597,3 +597,25 @@ Cody approved all five on 2026-11-27 (decision 1 as recommended).
 - The research notes, saying what was read and what was a snippet:
   [research_notes/Sound from physics/notes.md](../research_notes/Sound%20from%20physics/notes.md). The survey is
   [HAND_SET_LEVELS.md](HAND_SET_LEVELS.md).
+
+## Stage 3c results
+
+Why an unloaded engine is quiet against the RWTUV cards, measured with `--load-sweep` (new; block, intake, tailpipe and
+whole, A-weighted and unweighted, with the engine's own MAP, IMEP, FMEP, PMEP, EVO and peak pressure, rise rate,
+residual, burn quality and fuel flow).
+
+- Load dependence at idle is right (whole A, full minus zero load: economy 6.9, midsize 7.9, v6 9.8 dB; card 8). Higher
+  up it is 5 to 11 dB against the card's 0.6, and it lives in the tailpipe (13 to 21 dB, following EVO pressure
+  0.8 to 5.4 bar and trapped mass), not the block, which is flat with load.
+- The petrol block rises only about 14 log N with rpm. The cards rise 24 dB over 0.1 to 0.9 of rated.
+- FMEP (1.2 to 1.7 bar economy and v6) and PMEP follow MAP and are not the fault. Idle MAP is low (9 to 16 kPa; 30 to 40
+  expected) and low-charge combustion stays efficient (burn quality 1.0, residual 14 to 19 %); both are open, not fixed.
+- Rule tried: a valve seats at cam-ramp lift rate times crank speed, so the valvetrain impact is proportional to rpm.
+  The game has 0.6 + 0.4 min(1, rpm/3000), flat above 3000. Lab lever `ImpactSpeed` (EngineSynth, off by default)
+  anchors it at the engine's idle, so idle does not move. Dyno result, economy, low load whole against the card:
+  gap -5.9, -5.9, -7.6, -9.9, -12.8 dB at 0.1 to 0.9 (was -8.2 to -23.0). Full load gap -6.5 to -11.4 (was -6.9 to -13.9).
+- Still needed on top: a block law of about another 12 log N from idle upward, and the low-charge combustion rule.
+- Not read in full (paywalled or unavailable): Heywood, Patton/Nitschke/Heywood 1989, Chen and Flynn, Priede,
+  Heisler, Anderton. Their relations here are from memory and unverified. RWTUV 3.1.1 was read.
+- Not measured with the lever on: idle, 50 km/h cruise and R51 (the lever reaches the dyno path only), the other
+  presets and bikes, and the five stage 3B tests.
