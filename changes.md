@@ -4,7 +4,9 @@
 
 - Sound cards, stage 3c (why an unloaded engine is quiet): `--load-sweep` and engine taps added, and a lab-only lever
   `ImpactSpeed` (off by default) that makes the valve impact grow with rpm. No game sound, stream, wire hash or door
-  fingerprint changed. Findings in docs/SOUND_FROM_PHYSICS.md "Stage 3c results".
+  fingerprint changed. Round two: lab lever `WallHeat` (Woschni, off by default), `--load-sweep revs` (a free rev, the
+  RWTUV state), and both levers readable on the cruise, idle and R51 paths; findings and what is still open in
+  docs/SOUND_FROM_PHYSICS.md "Stage 3c results".
 
 ## 2026-11-27
 

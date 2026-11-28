@@ -35,6 +35,7 @@ public static class LoadSweepSpike
     {
         float seconds = 6f, window = 2f;
         string rpmSpec = "idle,2000,3500,0.85r";
+        bool revs = args.Contains("revs");
         var names = new List<string>();
         foreach (var arg in args)
         {
@@ -49,6 +50,7 @@ public static class LoadSweepSpike
             }
             else if (VehicleProfile.Presets.ContainsKey(arg)) names.Add(arg);
         }
+        if (revs) return RevCard(names.Count == 0 ? new List<string> { "i4_economy" } : names, Arg(args, "rev=") is { } rv ? rv.Split(',').Select(float.Parse).ToArray() : new[] { 2f, 5f, 10f });
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "i4_midsize", "v6", "pickup_v8", "diesel_i4" });
 
         Console.WriteLine("Load sweep: the engine held at one rpm on the dyno. Levels are the engine's own outputs at 1 m, free field, no bay or cabin; dB re 20 uPa, A-weighted (A) and unweighted (U).");
@@ -60,7 +62,7 @@ public static class LoadSweepSpike
         {
             var v = VehicleProfile.ByName(name);
             foreach (float rpm in Rpms(v.Engine, rpmSpec))
-                foreach (var r in Sweep(name, v, rpm, seconds, window)) Print(r);
+                foreach (var r in Sweep(name, v, rpm, seconds, window, l => { l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT"); l.WallHeat = CarFrontSpike.LabOn("LAB_WALL"); })) Print(r);
         }
         return 0;
     }
@@ -121,6 +123,47 @@ public static class LoadSweepSpike
             return (b, i, p, (float)(tq / (n - from)));
         }
 
+        /// <summary>A free rev in neutral, idle to rated and back, the engine loaded only by its own inertia: the throttle follows a
+        /// linear rpm ramp up over <paramref name="seconds"/>. Returns, for each nnorm, what the engine did on the way up while
+        /// within 0.04 of it.</summary>
+        public List<(float N, float Rpm, float Thr, float Nm, float[] B, float[] I, float[] P)> Rev(float seconds, float[] nnorms, float rated)
+        {
+            float idle = Engine.Profile.IdleRpm, span = rated - idle;
+            var res = new List<(float, float, float, float, float[], float[], float[])>();
+            float dt = 1f / Sr, integral = 0f;
+            int total = (int)(seconds * Sr);
+            foreach (float nn in nnorms)
+            {
+                // Run the whole ramp again for each bin so each starts from the same cold state and taps are cleared on entry.
+                var b = new List<float>(); var i = new List<float>(); var p = new List<float>();
+                double tq = 0, th = 0, rp = 0; int cnt = 0; bool taps = false;
+                for (int k = 0; k < total; k++)
+                {
+                    float t = k * dt, target = idle + span * t / seconds;
+                    _driver.Apply(new DriveOrder(DriverAction.Idling, 1f), 10f, dt);
+                    float err = (target - Engine.Rpm) / span;
+                    integral = Math.Clamp(integral + err * 1.2f * dt, 0f, 1f);
+                    Engine.Throttle = Math.Clamp(0.10f + integral + err * 1.2f, 0f, 1f);
+                    _dl.Step(Engine, dt);
+                    float n = (Engine.Rpm - idle) / span;
+                    if (MathF.Abs(n - nn) < 0.04f)
+                    {
+                        if (!taps) { Taps.Clear(); taps = true; }
+                        b.Add(Engine.Block); i.Add(Engine.Intake); p.Add(Engine.Exhaust); tq += Engine.Torque; th += Engine.Throttle; rp += Engine.Rpm; cnt++;
+                    }
+                    else if (taps && n > nn) break;
+                }
+                res.Add((nn, (float)(rp / Math.Max(1, cnt)), (float)(th / Math.Max(1, cnt)), (float)(tq / Math.Max(1, cnt)), b.ToArray(), i.ToArray(), p.ToArray()));
+                lastTaps.Add(CloneTaps());
+                // Back to idle before the next ramp.
+                for (int k = 0; k < (int)(2.5f * Sr); k++) { _driver.Apply(new DriveOrder(DriverAction.Idling, 1f), 10f, dt); _dl.Step(Engine, dt); }
+                integral = 0f;
+            }
+            return res;
+        }
+        public readonly List<EngineTaps> lastTaps = new();
+        private EngineTaps CloneTaps() => (EngineTaps)Taps.GetType().GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(Taps, null)!;
+
         private void Advance(DriveOrder order, float seconds)
         {
             int n = (int)(seconds * Sr);
@@ -175,10 +218,53 @@ public static class LoadSweepSpike
         return rows;
     }
 
-    private static Row Measure(string name, VehicleProfile v, float rpm, string label, float thr, float nm, Bench bench, float[] b, float[] i, float[] p)
+    private static string? Arg(string[] args, string key) => args.FirstOrDefault(a => a.StartsWith(key))?[key.Length..];
+
+    /// <summary>The RWTUV low-load state: a free rev from idle to rated, measured on the way up at each nnorm, against the
+    /// engine held at the same rpm unloaded and at full load. Prints the load the rev carries (IMEP, net torque share).</summary>
+    private static int RevCard(List<string> names, float[] revSeconds)
+    {
+        Action<LabLevers> lever = l => { l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT"); l.WallHeat = CarFrontSpike.LabOn("LAB_WALL"); };
+        float[] nns = { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f };
+        Console.WriteLine("Free rev idle -> rated in neutral (the engine loaded by its own inertia), levels on the way up within 0.04 nnorm; held = dyno at that rpm. dB(A) at 1 m, whole.");
+        Console.WriteLine($"{"preset",-11} {"rev s",5} {"nnorm",5} {"rpm",5} {"thr",5} {"Nm",6} {"share%",6} {"IMEPg",6} {"PMEP",6} {"revWhole",8} {"revBlk",6} {"revPipe",7} | {"heldZeroWhole",13} {"blk",5} {"pipe",5} {"zeroIMEPg",9} | {"heldFullWhole",13} {"fullNm",6}");
+        foreach (string name in names)
+        {
+            var v = VehicleProfile.ByName(name);
+            float rated = EngineRating.RatedRpm(v.Engine);
+            var held = new Dictionary<float, (Row Zero, Row Full)>();
+            foreach (float nn in nns)
+            {
+                float rpm = v.Engine.IdleRpm + nn * (rated - v.Engine.IdleRpm);
+                var (thr, nm) = Scan(v, rpm, lever);
+                var bench = new Bench(v, rpm, lever);
+                float full = nm[^1];
+                var (b2, i2, p2, tq2) = bench.Hold(1f, 4f, 1.5f);
+                var fullRow = Measure(name, v, rpm, "100%", 1f, tq2, bench, b2, i2, p2);
+                var (b, i, p, tq) = bench.Hold(ThrottleFor(thr, nm, 0f), 4f, 1.5f);
+                held[nn] = (Measure(name, v, rpm, "zero", ThrottleFor(thr, nm, 0f), tq, bench, b, i, p), fullRow);
+            }
+            foreach (float T in revSeconds)
+            {
+                var bench = new Bench(v, v.Engine.IdleRpm, lever);
+                var bins = bench.Rev(T, nns, rated);
+                for (int k = 0; k < bins.Count; k++)
+                {
+                    var (nn, rpm, thr, nm, b, i, p) = bins[k];
+                    if (b.Length < 200) { Console.WriteLine($"{name,-11} {T,5:F0} {nn,5:F1} (no samples: the ramp did not reach this bin)"); continue; }
+                    var r = Measure(name, v, rpm, "rev", thr, nm, bench, b, i, p, bench.lastTaps[k]);
+                    var (z, f) = held[nn];
+                    Console.WriteLine($"{name,-11} {T,5:F0} {nn,5:F1} {rpm,5:F0} {thr,5:F2} {nm,6:F1} {100f * nm / MathF.Max(1f, f.Nm),6:F1} {r.ImepGross,6:F2} {r.Pmep,6:F2} {r.WholeA,8:F1} {r.BlockA,6:F1} {r.PipeA,7:F1} | {z.WholeA,13:F1} {z.BlockA,5:F1} {z.PipeA,5:F1} {z.ImepGross,9:F2} | {f.WholeA,13:F1} {f.Nm,6:F1}");
+                }
+            }
+        }
+        return 0;
+    }
+
+    private static Row Measure(string name, VehicleProfile v, float rpm, string label, float thr, float nm, Bench bench, float[] b, float[] i, float[] p, EngineTaps? taps = null)
     {
         var e = v.Engine;
-        var t = bench.Taps;
+        var t = taps ?? bench.Taps;
         double samples = Math.Max(1, t.Samples);
         float cycles = (float)(t.Degrees / e.CycleDegrees);
         float swept = MathF.PI * 0.25f * (e.BoreMm * 1e-3f) * (e.BoreMm * 1e-3f) * (e.StrokeMm * 1e-3f);   // one cylinder, m^3

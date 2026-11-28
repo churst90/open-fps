@@ -367,6 +367,7 @@ public static partial class CarFrontSpike
         mute?.Invoke(voice);
         voice.PlaceAtSpeed(speed);
         voice.Revive();
+        voice.Engine.Lab = new OpenFPS.Sound.Core.LabLevers { ImpactSpeed = LabOn("LAB_IMPACT"), WallHeat = LabOn("LAB_WALL") };
         var tap = new EngineTapState(voice);
         int warm = (int)(1.5f * Rate / Block);
         int blocks = (int)(seconds * Rate / Block), n = blocks * Block;

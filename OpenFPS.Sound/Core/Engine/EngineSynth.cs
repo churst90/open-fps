@@ -142,6 +142,8 @@ public sealed partial class EngineSynth
     private readonly float _gammaCyl = 1.33f;
     private readonly float _cv, _cp;
     private readonly float _heatScale;
+    private float _heatScaleWall;
+    private bool _wall;
     private readonly float _torqueScale;
 
     // Crank
@@ -245,6 +247,7 @@ public sealed partial class EngineSynth
         public float PortE, PortI, FlowE, FlowI; // diagnostics: port acoustic pressure, valve mass flow
         // This cycle's combustion, decided at intake valve closing.
         public float HeatTotal, SparkDeg, BurnDeg, BurnPrev, Quality;
+        public float PIvc, VIvc, TIvc;         // the charge at intake valve closing: Woschni's reference state and the motored pressure
         public float Premix;                   // diesel: fraction of the charge that burns premixed
         public bool Burning, ChargeDecided, Misfired;
         public float PopAmp; public int PopLeft, PopLength;
@@ -502,7 +505,7 @@ public sealed partial class EngineSynth
 
     /// <summary>Runs one closed cycle from intake closing to exhaust opening at full load, at a
     /// coarse angular step, and returns the pressure at EVO in bar.</summary>
-    private float ClosedCycleEvoBar(float heatScale, float rpm, out float imep)
+    private float ClosedCycleEvoBar(float heatScale, float rpm, out float imep, bool wall = false)
     {
         var e = Profile;
         float ivc = e.IntakeCam.ClosesDegrees - _cycleDeg;     // degrees ATDC-firing, negative
@@ -518,6 +521,8 @@ public sealed partial class EngineSynth
         float work = 0f;
         float xbPrev = 0f;
         const float step = 0.5f;
+        float p0 = p, V0 = V, T0 = T;
+        float stepSeconds = step * (MathF.PI / 180f) / (rpm * 2f * MathF.PI / 60f);
         for (float a = ivc; a < evo; a += step)
         {
             float Vn = VolumeAt(a + step);
@@ -526,6 +531,7 @@ public sealed partial class EngineSynth
             float dQ = Q * (xb - xbPrev);
             xbPrev = xb;
             E += dQ - p * dV;
+            if (wall) E -= WallHeatWatts(p, T, V, rpm, p0 * MathF.Pow(V0 / V, _gammaCyl), p0, V0, T0) * stepSeconds;
             T = E / (m * _cv);
             V = Vn;
             p = m * Gas.R * T / V;
@@ -537,27 +543,43 @@ public sealed partial class EngineSynth
         return p / 1e5f;
     }
 
-    private float CalibrateHeat()
+    /// <summary>Heat the gas gives the walls, W: Woschni's h = 3.26 B^-0.2 p^0.8 T^-0.55 w^0.8 (p in kPa) over the
+    /// chamber's area, with w = 2.28 mean piston speed + 0.00324 Vd Tref/(pref Vref) (p - p motored); Jain 2025
+    /// (TU Delft MSc) eqs 2.39-2.40 after Woschni 1967. The walls sit at one mean temperature for every engine.</summary>
+    private float WallHeatWatts(float p, float T, float V, float rpm, float pMotored, float pRef, float vRef, float tRef)
+    {
+        const float WallK = 420f;
+        if (T <= WallK) return 0f;
+        float bore = Profile.BoreMm * 1e-3f;
+        float up = 2f * (Profile.StrokeMm * 1e-3f) * rpm / 60f;
+        float swept = _pistonArea * 2f * _crankRadius;
+        float w = 2.28f * up + 0.00324f * swept * tRef / (pRef * vRef) * MathF.Max(0f, p - pMotored);
+        float h = 3.26f * MathF.Pow(bore, -0.2f) * MathF.Pow(p * 1e-3f, 0.8f) * MathF.Pow(T, -0.55f) * MathF.Pow(MathF.Max(w, 0.1f), 0.8f);
+        float area = 2f * _pistonArea + MathF.PI * bore * (V / _pistonArea);
+        return h * area * (T - WallK);
+    }
+
+    private float CalibrateHeat(bool wall = false)
     {
         // Secant on the scale for the target torque; the relation is close to linear.
         float target = MathF.Max(5f, Profile.PeakTorqueNm);
         float s0 = 0.5f, s1 = 1.0f;
-        float f0 = ClosedCycleTorque(Profile.PeakTorqueRpm, s0) - target;
-        float f1 = ClosedCycleTorque(Profile.PeakTorqueRpm, s1) - target;
+        float f0 = ClosedCycleTorque(Profile.PeakTorqueRpm, s0, wall) - target;
+        float f1 = ClosedCycleTorque(Profile.PeakTorqueRpm, s1, wall) - target;
         for (int i = 0; i < 12 && MathF.Abs(f1) > 0.2f; i++)
         {
             float s2 = s1 - f1 * (s1 - s0) / MathF.Max(1e-6f, MathF.Abs(f1 - f0)) * MathF.Sign(f1 - f0);
             s2 = Math.Clamp(s2, 0.2f, 1.6f);
             if (MathF.Abs(s2 - s1) < 1e-5f) break;
             s0 = s1; f0 = f1;
-            s1 = s2; f1 = ClosedCycleTorque(Profile.PeakTorqueRpm, s1) - target;
+            s1 = s2; f1 = ClosedCycleTorque(Profile.PeakTorqueRpm, s1, wall) - target;
         }
         return s1;
     }
 
-    private float ClosedCycleTorque(float rpm, float heatScale)
+    private float ClosedCycleTorque(float rpm, float heatScale, bool wall = false)
     {
-        ClosedCycleEvoBar(heatScale, rpm, out float imep);
+        ClosedCycleEvoBar(heatScale, rpm, out float imep, wall);
         float swept = _pistonArea * 2f * _crankRadius;
         float perCycle = imep * swept * _n;               // J per engine cycle
         float torque = perCycle / (_cycleDeg * MathF.PI / 180f);
@@ -722,6 +744,8 @@ public sealed partial class EngineSynth
 
             // ── Energy: work and heat ────────────────────────────────────────────────────
             cy.Energy += dQ - cy.Pressure * dV;
+            if (_wall && cy.PIvc > 0f && liftE <= 1e-5f && liftI <= 1e-5f)
+                cy.Energy -= WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, cy.PIvc * MathF.Pow(cy.VIvc / cy.Volume, _gammaCyl), cy.PIvc, cy.VIvc, cy.TIvc) * _dt;
 
             // ── Exhaust valve: the boundary between cylinder and primary ─────────────────
             float aE = _exhaust.ArrivedAtValve(c);
@@ -1449,7 +1473,8 @@ public sealed partial class EngineSynth
         LastDilution = dilution;
 
         float fuelFrac = e.Fuel == FuelType.Diesel ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : 1f;
-        cy.HeatTotal = fresh * FuelEnergyPerKg * _heatScale * q * fuelFrac;
+        cy.HeatTotal = fresh * FuelEnergyPerKg * (_wall ? _heatScaleWall : _heatScale) * q * fuelFrac;
+        cy.PIvc = cy.Pressure; cy.VIvc = cy.Volume; cy.TIvc = cy.Temp;
         if (_lab.Taps is { } tp)
         {
             tp.FuelKg += fresh * FuelEnergyPerKg / 0.92f * fuelFrac / (e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f);
@@ -1662,7 +1687,13 @@ public sealed partial class EngineSynth
     public LabLevers Lab
     {
         get => _lab;
-        set { _lab = value; _exhaust.Lab = value; }
+        set
+        {
+            _lab = value; _exhaust.Lab = value;
+            // Walls take heat, so the same full-load torque needs more of the fuel's energy released.
+            if (value.WallHeat && !_wall) { _wall = true; _heatScaleWall = CalibrateHeat(true); }
+            else if (!value.WallHeat) _wall = false;
+        }
     }
     private LabLevers _lab = new();
 

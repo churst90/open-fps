@@ -617,5 +617,43 @@ residual, burn quality and fuel flow).
 - Still needed on top: a block law of about another 12 log N from idle upward, and the low-charge combustion rule.
 - Not read in full (paywalled or unavailable): Heywood, Patton/Nitschke/Heywood 1989, Chen and Flynn, Priede,
   Heisler, Anderton. Their relations here are from memory and unverified. RWTUV 3.1.1 was read.
-- Not measured with the lever on: idle, 50 km/h cruise and R51 (the lever reaches the dyno path only), the other
-  presets and bikes, and the five stage 3B tests.
+### Round two (wall heat, the card's own state, the lever on every path)
+
+All levers are lab-only and off by default; the game sound, streams, wire hash and door fingerprint are unchanged.
+`--load-sweep`, `--cards`, the road cruise, idle and R51 paths now read `LAB_IMPACT=1` and `LAB_WALL=1` from the environment.
+
+Wall heat (`LabLevers.WallHeat`)
+- Real idle manifold vacuum, read in full: Suzuki Jimny M13 service manual 6A1-6 (p. 487), 59 to 73 kPa gauge
+  vacuum at idle, so 28 to 42 kPa absolute. The model idles at 15.6 kPa, so it makes too little air do the idle work.
+- Before the lever the model had no wall heat at all (gross indicated efficiency about 51 % at every load, and `_heatScale`
+  is one constant). The lever adds Woschni's law, one law for every engine including diesel: h = 3.26 B^-0.2 p^0.8 T^-0.55
+  w^0.8 (p in kPa, B in m), w = 2.28 Up + 0.00324 Vd Tr/(pr Vr) (p - pmot) in combustion and expansion (Jain 2025, TU Delft
+  MSc, eqs 2.39 and 2.40, section 2.6 read in full), on the wall at 420 K.
+  `_heatScaleWall` is re-anchored by the closed-cycle full-load torque at the peak-torque rpm.
+- Result, economy car at idle: MAP 15.6 to 18.2 kPa, fuel 0.46 to 0.53 L/h, EVO pressure 0.82 to 0.73 bar. It is
+  about a 9 % efficiency term at idle, not the 40 % that real idle MAP needs. Parts at the card states move by about 1 dB
+  (whole), the tailpipe by up to 4 dB at a few idle states; nothing closes the gap to the cards.
+- Not finished: the live full-load torque is 4 to 7 % lower with the lever on than off, so the re-anchor at the peak-torque
+  rpm does not hold in the live engine.
+- The larger term is idle spark retard and slow, dilute burn at 15 to 20 % residual. No source for it was read in full
+  (search results only: Ayala/Gerty/Heywood SAE 2006-01-0229, an MIT residual-gas thesis); so nothing was built on it.
+
+The card's state (`--load-sweep revs`)
+- RWTUV measured on a rev from idle to rated and back, so the engine is loaded by its own inertia. A free rev in
+  neutral, economy car, throttle by a slow ramp controller, levers off: torque share of full load during the rev up
+  is 3 to 10 % over 5 and 10 s revs and 36 to 54 % at the low half of a 2 s rev (IMEP 2.8 to 4.1 bar over 5 s,
+  against 2.0 to 3.4 held at zero load).
+- Whole A on the way up against the held zero load, dB: 2 s +3 to +9 (transient loads), 5 s +1 to +3, 10 s +0 to +2.
+  So the measuring state explains about 1 to 3 dB of the card's high-nnorm gap at 5 to 10 s, up to 9 dB at 2 s, and
+  the card gap at nnorm 0.9 (12.8 dB with `ImpactSpeed`, 23 dB without) is mostly the model. The same with wall heat on is
+  within 1 dB of the same figures.
+
+`ImpactSpeed` on every road preset and bike (eight presets, `--cards parts`, A and unweighted; `cmp3c.py` in the scratchpad)
+- It is not finished. Whole A at the 30 to 70 km/h cruise rises 1.4 to 2.6 dB for the petrol cars, 3.9 to 4.6 for the
+  sport bike and 3.4 to 4.9 dB for diesels and buses; the block rises 5 to 7 dB. At full load and at 0.9 of rated the block
+  rises 9 to 12 dB (up to 15 dB for the sport bike at zero load), the tailpipe none. The V-twin whole level is unchanged
+  (its pipe dominates). Both levers on differ from `ImpactSpeed` alone by under 1.5 dB.
+- The law (valve seating speed proportional to rpm, anchored at the engine's idle) is physics from memory. No source read
+  in full supports it, and it is not to go into the game on this evidence.
+- Not measured: the five stage 3B tests (CarFrontTests idle front against behind, TwoOutletMachineTests, two CabinTests,
+  CityFleetVoiceTests) with the levers on; no test hook reads the lever, so their states were not reproduced.

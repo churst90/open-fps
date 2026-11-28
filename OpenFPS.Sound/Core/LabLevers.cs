@@ -59,6 +59,10 @@ public sealed class LabLevers
     /// ramp's seating speed does, instead of rising 40 % to 3,000 rpm and stopping (EngineSynth; stage 3c).</summary>
     public bool ImpactSpeed { get; set; }
 
+    /// <summary>The gas gives its heat to the cylinder walls by Woschni's correlation, so a thin, slow charge loses
+    /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
+    public bool WallHeat { get; set; }
+
     /// <summary>Every valve of an engine shut for the pipes, so the network can be tested on its own (EngineSynth).</summary>
     public bool RigidValves { get; set; }
 
