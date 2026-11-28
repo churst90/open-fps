@@ -380,7 +380,8 @@ Austen and Priede 1959: engine noise grows about as speed cubed, with little cha
 low load than diesel. Raff: petrol load effect small beyond a transition speed. An Egyptian study of a silenced
 exhaust at 2000 rpm: flat to about 60 percent load. A JGL note: about 10 dB from no load to full load. CNOSSOS-EU
 (Directive 2021/1226 Table F-1, read) gives propulsion minus rolling of -1.7, -4.8, -6.9 and -9.6 dB at 30, 40,
-50 and 70 km/h, which with the tyre card means propulsion grows only 6.2 dB from 30 to 70 km/h. The JRC CNOSSOS
+50 and 70 km/h. With CNOSSOS's own rolling (82.3 to 94.5 dB at 1 m) propulsion is 80.6 dB at 30 km/h and 84.9 at
+70: it grows 4.3 dB. The JRC CNOSSOS
 report (acceleration, gradient and propulsion sections) was downloaded but not yet read.
 
 ### Measured, economy car (i4_economy)
@@ -425,8 +426,12 @@ block 89.6 to 90.5. On the dyno at 1800 rpm from 0.06 to 1.0 throttle the tailpi
    a silenced exhaust is flat to 60 percent load holds for the economy car as modelled too: its tailpipe is
    4.4 dB under full at load 0.66.
 4. The growth with speed cannot come from the engine's load rules: the driver keeps 1,900 to 2,200 rpm at
-   every cruise speed (gear 2 to 5), so rpm does not rise, and the load rises only 0.00 to 0.05. Real propulsion
-   grows 6.2 dB between 30 and 70 km/h. The model's rises 1.5 dB.
+   every cruise speed (gear 2 to 5), so rpm does not rise, and the load rises only 0.00 to 0.05. CNOSSOS
+   propulsion grows 4.3 dB between 30 and 70 km/h; the model's (75.5 to 76.7 dB at 1 m, stage 1 rows) grows
+   1.2 dB. The larger fault is the level: 5.1 dB under the card at 30 km/h, 7.7 at 50 and 8.2 at 70. The model's
+   tyres also grow 1.9 dB more than CNOSSOS rolling over the same range (14.1 against 12.2), which is part of the
+   widening gap. CNOSSOS category 1 is a fleet mean of petrol and diesel cars, so a quiet petrol four may sit
+   under it; a petrol-only card would say how far.
 5. Nothing in the road-car voice is a drivetrain: no gearbox, final drive, driveshaft or wheel-bearing noise. That
    source is the one that exists only when the car moves, grows with speed, and is absent at idle in neutral. It is
    the likeliest missing part, and the only one that would raise cruise without raising the idle (any rule that
