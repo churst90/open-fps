@@ -50,6 +50,18 @@ public static class LoadSweepSpike
             }
             else if (VehicleProfile.Presets.ContainsKey(arg)) names.Add(arg);
         }
+        if (args.Contains("response"))
+        {
+            // The acceleration path's gain at 100, 300, 620, 1240 and 2500 Hz, from an impulse through the filter code (stage 3e).
+            var fr = new double[] { 100, 300, 620, 1240, 2500 };
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                float f0 = 620f * MathF.Sqrt(0.125f / MathF.Max(0.05f, VehicleProfile.ByName(n).Engine.BoreMm * 1e-3f));
+                var g = OpenFPS.Sound.Core.Engine.EngineSynth.AccelPathResponseDb(f0, MathF.PI * f0 * 0.006f, 44100f, fr);
+                Console.WriteLine($"{n} mode {f0:F0} Hz Q {MathF.PI * f0 * 0.006f:F1}: " + string.Join("  ", fr.Select((f, i) => $"{f:F0} Hz {g[i]:F1} dB")));
+            }
+            return 0;
+        }
         if (args.Contains("anchors"))
         {
             // The BlockAcceleration anchor of each engine, as "preset anchor" lines (stage 3e).

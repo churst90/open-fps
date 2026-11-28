@@ -63,8 +63,8 @@ public sealed class LabLevers
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
     public bool WallHeat { get; set; }
 
-    /// <summary>The block's low path radiates the second time derivative of the summed gas force (a stiffness-controlled
-    /// body radiates its acceleration) instead of the pressure itself, through the same 180 Hz low pass (EngineSynth; stage 3e).</summary>
+    /// <summary>The block's low path radiates the acceleration of a force-driven mode at the block's first structural mode
+    /// (w^2 below it, a peak at it, -12 dB per octave above) instead of the pressure through a 180 Hz pole (EngineSynth; stage 3e).</summary>
     public bool BlockAcceleration { get; set; }
 
     /// <summary>The scale from pascals per second squared to the thud's old units, found by the instrument as the engine's

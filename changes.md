@@ -2,6 +2,13 @@
 
 ## 2026-11-28
 
+- Sound cards, stage 3e round two: the lever's filter is now the response of a force-driven single mode (a resonant
+  second-order high-pass and a two-pole low-pass at the block's first mode, 642 to 795 Hz; +12 dB per octave under it, a
+  peak, -12 above), replacing the one that rose at +6 dB per octave to Nyquist; `--load-sweep response` prints its
+  magnitude. It does not fix the overshoot: no-load slopes 64 to 83 per log10 rpm (card 39 to 42), full-load gaps +3 to +27
+  dB, and the city table moves by up to 20 dB. The lever stays off; no game sound, stream, wire hash (d1569359043b) or door
+  fingerprint (d163818bf3ff) changed. Details in docs/SOUND_FROM_PHYSICS.md "Round two: the corrected path".
+
 - Sound cards, stage 3e (should the block radiate its surface acceleration): lab lever `LabLevers.BlockAcceleration`
   (env `LAB_ACCEL=1`, off by default) with one anchor per engine taken from its own idle, and `--load-sweep anchors`. It
   closes most of the no-load gap on the petrol presets (block slope 16 to 25 up to 41 to 52 dB per log10 rpm) but overshoots

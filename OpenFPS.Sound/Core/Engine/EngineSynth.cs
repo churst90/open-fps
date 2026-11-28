@@ -168,8 +168,8 @@ public sealed partial class EngineSynth
 
     // Block noise
     private float _blockLp, _knockHp;
-    // The block's acceleration path (lab: BlockAcceleration): the summed force's last two samples, and its low pass.
-    private float _accX1, _accX2, _accLp;
+    // The block's acceleration path (lab: BlockAcceleration): biquad coefficients and state, see AccelPathCoefficients.
+    private readonly double[] _accC = new double[10], _accZ = new double[8];
     private float _structLpK1, _structLpK2, _structLpV1, _structLpV2, _valveLp;
     private readonly float _structLpA, _valveLpA, _knockHpA, _blockLpA;
     /// <summary>
@@ -215,6 +215,47 @@ public sealed partial class EngineSynth
             X2 = x; Y2 = Y1; Y1 = y;
             return y * Weight;
         }
+    }
+
+
+    /// <summary>The acceleration path's two biquads (RBJ, bilinear): a resonant high pass at the block's first mode with
+    /// the mode's Q, then a two-pole Butterworth low pass at the same frequency. c holds b0,b1,b2,a1,a2 of each.</summary>
+    public static void AccelPathCoefficients(float hz, float q, float rate, double[] c)
+    {
+        double w0 = 2.0 * Math.PI * Math.Min(hz, rate * 0.45) / rate, cs = Math.Cos(w0), sn = Math.Sin(w0);
+        double a = sn / (2.0 * q), a0 = 1.0 + a;
+        c[0] = (1 + cs) / 2 / a0; c[1] = -(1 + cs) / a0; c[2] = c[0]; c[3] = -2 * cs / a0; c[4] = (1 - a) / a0;
+        a = sn / (2.0 * 0.70710678); a0 = 1.0 + a;
+        c[5] = (1 - cs) / 2 / a0; c[6] = (1 - cs) / a0; c[7] = c[5]; c[8] = -2 * cs / a0; c[9] = (1 - a) / a0;
+    }
+
+    /// <summary>One sample through the acceleration path; z is its state (two doubles per biquad input and output).</summary>
+    public static double AccelPathStep(double[] c, double[] z, double x)
+    {
+        double y = c[0] * x + c[1] * z[0] + c[2] * z[1] - c[3] * z[2] - c[4] * z[3];
+        z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y;
+        double o = c[5] * y + c[6] * z[4] + c[7] * z[5] - c[8] * z[6] - c[9] * z[7];
+        z[5] = z[4]; z[4] = y; z[7] = z[6]; z[6] = o;
+        return o;
+    }
+
+    /// <summary>The path's gain in dB (unit input) at each frequency,
+    /// measured by an impulse through <see cref="AccelPathStep"/> itself, for the lab.</summary>
+    public static double[] AccelPathResponseDb(float hz, float q, float rate, double[] freqs)
+    {
+        var c = new double[10]; var z = new double[8];
+        AccelPathCoefficients(hz, q, rate, c);
+        int n = (int)(rate * 2);
+        var h = new double[n];
+        for (int i = 0; i < n; i++) h[i] = AccelPathStep(c, z, i == 0 ? 1.0 : 0.0);
+        var r = new double[freqs.Length];
+        for (int k = 0; k < freqs.Length; k++)
+        {
+            double re = 0, im = 0, w = 2 * Math.PI * freqs[k] / rate;
+            for (int i = 0; i < n; i++) { re += h[i] * Math.Cos(w * i); im -= h[i] * Math.Sin(w * i); }
+            r[k] = 20 * Math.Log10(Math.Sqrt(re * re + im * im) + 1e-30);
+        }
+        return r;
     }
 
     private Mode[] _knockModes = Array.Empty<Mode>();
@@ -322,6 +363,9 @@ public sealed partial class EngineSynth
             _structKnock[i].Set(hz, q, rate, structWeight[i]);
             _structValves[i].Set(hz, q, rate, structWeight[i]);
         }
+
+        // The block's first mode, with the damping the structure resonators above give it (6 ms amplitude decay).
+        AccelPathCoefficients(structHz[0] * sizeScale, MathF.PI * structHz[0] * sizeScale * 0.006f, rate, _accC);
 
         _exhaust = new ExhaustNetwork(e, rate, seed);
         _intake = new IntakeNetwork(e, rate);
@@ -978,15 +1022,14 @@ public sealed partial class EngineSynth
         float thud = _blockLp * 5.0e-8f;
         if (_lab.BlockAcceleration)
         {
-            // Below its first modes the block is stiffness-controlled: displacement follows the summed gas force, and
-            // the surface radiates its acceleration, the second time derivative. The same low pass as above keeps it
-            // under the first structural mode (620 Hz); above that the knock and structure resonators stand for the
-            // mass-controlled block. AccelAnchor sets the level at the engine's own idle (see LabLevers).
-            float acc = (blockLow - 2f * _accX1 + _accX2) * (_rate * _rate);
-            _accX2 = _accX1; _accX1 = blockLow;
-            _accLp += _blockLpA * (acc - _accLp);
-            if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)_accLp * _accLp; }
-            thud = _accLp * _lab.AccelAnchor;
+            // A force-driven block mode radiates acceleration over force of w^2 / (k - m w^2 + j w c): w^2 under the mode
+            // (stiffness-controlled), flat over it (mass-controlled) with a peak at the mode set by its damping. The
+            // two-pole low pass at the same frequency hands what is above the mode to the knock and structure
+            // resonators, so it is not counted twice: w^2 below, a peak at the mode, -12 dB per octave above.
+            // AccelAnchor sets the level at the engine's own idle (see LabLevers).
+            float acc = (float)AccelPathStep(_accC, _accZ, blockLow);
+            if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)acc * acc; }
+            thud = acc * _lab.AccelAnchor;
         }
         // A seat's contact lasts a fraction of a millisecond, so its force has little above a couple
         // of kilohertz; then the head rings, and the same steep top lets it out.
