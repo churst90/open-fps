@@ -30,8 +30,8 @@ Keep this file short: an item that is done leaves it, with its record in changes
    Stage 1 done 2026-11-27 (cards, `OpenFPS.AudioLab --cards`, SoundCardsTests, 472 failing states). Stages 2
    and 2b measured, no sound changed: at cruise the economy car is within 1.3 dB of a petrol car (RWTUV/TRL
    table 6.7, Empa pairs); CNOSSOS is a fleet in traffic. The fault found is the block's rpm law (2 to 4 dB per
-   decade against 25 to 33). (Cody) to choose: an rpm-keyed petrol card from RWTUV, then the block law built
-   with renders.
+   decade against 25 to 33). Stage 3 running: an rpm-keyed card from RWTUV, then the block law built with
+   renders for Cody.
 2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
