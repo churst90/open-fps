@@ -2,6 +2,16 @@
 
 ## 2026-11-28
 
+- Sound cards, stage 3e round three: the lever's path is now the textbook chain, a force-driven mode's velocity (loss
+  factor 0.05, Q 20) times the square root of the radiation efficiency of a compact source going non-compact, with the
+  block's size taken from bore, stroke and cylinder count (`EngineSynth.BlockRadius`; ka = 1 at 211 to 399 Hz). New lab
+  lever `BlockLossFactor` (env `LAB_ETA`) and `--load-sweep bands` (octave bands of the block). It does not fix the overshoot:
+  no-load slopes 72 to 80 on the petrol cars (card 39 to 42), full-load gaps +2 to +25 dB, the city table moves by up to 16
+  dB, and a band spectrum puts the extra output at 250 Hz to 1 kHz (42 to 60 dB on the i4). The cause is the force at the mode
+  at full load against the idle anchor, not the shape of the filter (loss factor 0.14 changes slopes by 3 to 9). The lever
+  stays off; no game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  docs/SOUND_FROM_PHYSICS.md "Round three: the textbook chain".
+
 - Sound cards, stage 3e round two: the lever's filter is now the response of a force-driven single mode (a resonant
   second-order high-pass and a two-pole low-pass at the block's first mode, 642 to 795 Hz; +12 dB per octave under it, a
   peak, -12 above), replacing the one that rose at +6 dB per octave to Nyquist; `--load-sweep response` prints its

@@ -168,8 +168,11 @@ public sealed partial class EngineSynth
 
     // Block noise
     private float _blockLp, _knockHp;
-    // The block's acceleration path (lab: BlockAcceleration): biquad coefficients and state, see AccelPathCoefficients.
+    // The block's radiated-pressure path (lab: BlockAcceleration): coefficients and state, see AccelPathCoefficients. Built on
+    // first use, because the lab lever that sets its loss factor is assigned after construction.
     private readonly double[] _accC = new double[10], _accZ = new double[8];
+    private float _accModeHz, _accRadiusM;
+    private bool _accReady;
     private float _structLpK1, _structLpK2, _structLpV1, _structLpV2, _valveLp;
     private readonly float _structLpA, _valveLpA, _knockHpA, _blockLpA;
     /// <summary>
@@ -218,33 +221,60 @@ public sealed partial class EngineSynth
     }
 
 
-    /// <summary>The acceleration path's two biquads (RBJ, bilinear): a resonant high pass at the block's first mode with
-    /// the mode's Q, then a two-pole Butterworth low pass at the same frequency. c holds b0,b1,b2,a1,a2 of each.</summary>
-    public static void AccelPathCoefficients(float hz, float q, float rate, double[] c)
+    /// <summary>Default loss factor of the block's first mode, 0.05 (a loss factor eta is 1/Q). A damping table for metal structures
+    /// gives a viscous damping ratio of 0.02 to 0.04 for continuous structures and 0.03 to 0.07 with joints; the loss factor is twice
+    /// that, 0.04 to 0.08 and 0.06 to 0.14.</summary>
+    public const float DefaultBlockLossFactor = 0.05f;
+
+    /// <summary>The block's size as the radius of the sphere of equal volume. Per cylinder a slab one and a quarter bores long
+    /// (bore and water jacket), two bores wide and (two strokes + one bore) high (crank throw and deck): V = cylinders x
+    /// 1.25 bore x 2 bore x (2 stroke + bore), a = (3V / 4 pi)^(1/3). From bore, stroke and cylinder count only.</summary>
+    public static float BlockRadius(float boreM, float strokeM, int cylinders)
     {
-        double w0 = 2.0 * Math.PI * Math.Min(hz, rate * 0.45) / rate, cs = Math.Cos(w0), sn = Math.Sin(w0);
-        double a = sn / (2.0 * q), a0 = 1.0 + a;
-        c[0] = (1 + cs) / 2 / a0; c[1] = -(1 + cs) / a0; c[2] = c[0]; c[3] = -2 * cs / a0; c[4] = (1 - a) / a0;
-        a = sn / (2.0 * 0.70710678); a0 = 1.0 + a;
-        c[5] = (1 - cs) / 2 / a0; c[6] = (1 - cs) / a0; c[7] = c[5]; c[8] = -2 * cs / a0; c[9] = (1 - a) / a0;
+        float v = cylinders * 1.25f * boreM * 2f * boreM * (2f * strokeM + boreM);
+        return MathF.Cbrt(3f * v / (4f * MathF.PI));
     }
 
-    /// <summary>One sample through the acceleration path; z is its state (two doubles per biquad input and output).</summary>
+    /// <summary>The path's pieces: the block's first mode (the first structural resonator, 620 Hz at a 125 mm bore, scaled by
+    /// the bore), the block's radius, and the frequency where its radiation goes from compact to efficient, ka = 1, i.e. c / (2 pi a).</summary>
+    public static (float ModeHz, float RadiusM, float KaOneHz) BlockPathFor(EngineProfile e)
+    {
+        float bore = MathF.Max(0.05f, e.BoreMm * 1e-3f);
+        float a = BlockRadius(bore, e.StrokeMm * 1e-3f, Math.Max(1, e.Cylinders));
+        return (620f * MathF.Sqrt(0.125f / bore), a, 343f / (2f * MathF.PI * a));
+    }
+
+    /// <summary>The radiated-pressure path, the textbook chain for a force-driven block. (1) Structure: a single mode's velocity
+    /// over force is s / (m s^2 + c s + k): stiffness-controlled (w F) under the mode, mass-controlled (F / (w m)) over it, a peak
+    /// of Q = 1 / eta at it (a constant-skirt-gain band pass, RBJ). (2) Radiation: pressure goes as sqrt(sigma) times velocity,
+    /// sigma = (ka)^2 / (1 + (ka)^2) of a pulsating sphere, so sqrt(sigma) is the magnitude of a first-order high pass at ka = 1.
+    /// Net: w^2 under ka = 1, w from there to the mode, 1/w above it. c holds b0,b1,b2,a1,a2 of the band pass, then the
+    /// high pass's b0, b1 and a1 at indices 5, 6 and 8.</summary>
+    public static void AccelPathCoefficients(float modeHz, float eta, float kaOneHz, float rate, double[] c)
+    {
+        double w0 = 2.0 * Math.PI * Math.Min(modeHz, rate * 0.45) / rate, cs = Math.Cos(w0), sn = Math.Sin(w0);
+        double a = sn * eta / 2.0, a0 = 1.0 + a;
+        c[0] = sn / 2 / a0; c[1] = 0; c[2] = -sn / 2 / a0; c[3] = -2 * cs / a0; c[4] = (1 - a) / a0;
+        double k = Math.Tan(Math.PI * Math.Min(kaOneHz, rate * 0.45) / rate);
+        c[5] = 1 / (1 + k); c[6] = -1 / (1 + k); c[7] = 0; c[8] = (k - 1) / (1 + k); c[9] = 0;
+    }
+
+    /// <summary>One sample through the path; z is its state.</summary>
     public static double AccelPathStep(double[] c, double[] z, double x)
     {
-        double y = c[0] * x + c[1] * z[0] + c[2] * z[1] - c[3] * z[2] - c[4] * z[3];
+        double y = c[0] * x + c[2] * z[1] - c[3] * z[2] - c[4] * z[3];
         z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y;
-        double o = c[5] * y + c[6] * z[4] + c[7] * z[5] - c[8] * z[6] - c[9] * z[7];
-        z[5] = z[4]; z[4] = y; z[7] = z[6]; z[6] = o;
+        double o = c[5] * y + c[6] * z[4] - c[8] * z[6];
+        z[4] = y; z[6] = o;
         return o;
     }
 
     /// <summary>The path's gain in dB (unit input) at each frequency,
     /// measured by an impulse through <see cref="AccelPathStep"/> itself, for the lab.</summary>
-    public static double[] AccelPathResponseDb(float hz, float q, float rate, double[] freqs)
+    public static double[] AccelPathResponseDb(float hz, float eta, float kaOneHz, float rate, double[] freqs)
     {
         var c = new double[10]; var z = new double[8];
-        AccelPathCoefficients(hz, q, rate, c);
+        AccelPathCoefficients(hz, eta, kaOneHz, rate, c);
         int n = (int)(rate * 2);
         var h = new double[n];
         for (int i = 0; i < n; i++) h[i] = AccelPathStep(c, z, i == 0 ? 1.0 : 0.0);
@@ -364,8 +394,9 @@ public sealed partial class EngineSynth
             _structValves[i].Set(hz, q, rate, structWeight[i]);
         }
 
-        // The block's first mode, with the damping the structure resonators above give it (6 ms amplitude decay).
-        AccelPathCoefficients(structHz[0] * sizeScale, MathF.PI * structHz[0] * sizeScale * 0.006f, rate, _accC);
+        // The block's first mode and size for the lab's radiated-pressure path (BlockPathFor); built on first use.
+        _accModeHz = structHz[0] * sizeScale;
+        _accRadiusM = BlockRadius(bore, e.StrokeMm * 1e-3f, Math.Max(1, e.Cylinders));
 
         _exhaust = new ExhaustNetwork(e, rate, seed);
         _intake = new IntakeNetwork(e, rate);
@@ -1022,11 +1053,15 @@ public sealed partial class EngineSynth
         float thud = _blockLp * 5.0e-8f;
         if (_lab.BlockAcceleration)
         {
-            // A force-driven block mode radiates acceleration over force of w^2 / (k - m w^2 + j w c): w^2 under the mode
-            // (stiffness-controlled), flat over it (mass-controlled) with a peak at the mode set by its damping. The
-            // two-pole low pass at the same frequency hands what is above the mode to the knock and structure
-            // resonators, so it is not counted twice: w^2 below, a peak at the mode, -12 dB per octave above.
-            // AccelAnchor sets the level at the engine's own idle (see LabLevers).
+            // The textbook chain: structure (velocity of a force-driven mode), radiation (sqrt of the efficiency of a compact
+            // source going non-compact), see AccelPathCoefficients. Above the mode it falls at -6 dB per octave and no second
+            // low pass is added. AccelAnchor sets the level at the engine's own idle (see LabLevers).
+            if (!_accReady)
+            {
+                float eta = _lab.BlockLossFactor > 0f ? _lab.BlockLossFactor : DefaultBlockLossFactor;
+                AccelPathCoefficients(_accModeHz, eta, 343f / (2f * MathF.PI * _accRadiusM), _rate, _accC);
+                _accReady = true;
+            }
             float acc = (float)AccelPathStep(_accC, _accZ, blockLow);
             if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)acc * acc; }
             thud = acc * _lab.AccelAnchor;

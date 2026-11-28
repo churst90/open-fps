@@ -63,9 +63,13 @@ public sealed class LabLevers
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
     public bool WallHeat { get; set; }
 
-    /// <summary>The block's low path radiates the acceleration of a force-driven mode at the block's first structural mode
-    /// (w^2 below it, a peak at it, -12 dB per octave above) instead of the pressure through a 180 Hz pole (EngineSynth; stage 3e).</summary>
+    /// <summary>The block's low path radiates what a force-driven block radiates (EngineSynth.AccelPathCoefficients): the velocity of
+    /// its first mode times the square root of the radiation efficiency of a compact source going non-compact, instead of the
+    /// pressure through a 180 Hz pole (stage 3e, round three). w^2 under ka = 1, w to the mode, 1/w above.</summary>
     public bool BlockAcceleration { get; set; }
+
+    /// <summary>The loss factor of the block's first mode for that path (1 / Q); 0 takes EngineSynth.DefaultBlockLossFactor. Env LAB_ETA.</summary>
+    public float BlockLossFactor { get; set; }
 
     /// <summary>The scale from pascals per second squared to the thud's old units, found by the instrument as the engine's
     /// own idle, no load: sqrt(sum of the old thud squared / sum of the acceleration squared) from <see cref="EngineTaps.ThudRef"/>

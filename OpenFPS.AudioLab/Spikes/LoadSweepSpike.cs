@@ -52,13 +52,27 @@ public static class LoadSweepSpike
         }
         if (args.Contains("response"))
         {
-            // The acceleration path's gain at 100, 300, 620, 1240 and 2500 Hz, from an impulse through the filter code (stage 3e).
+            // The radiated-pressure path's gain at 100, 300, 620, 1240 and 2500 Hz, from an impulse through the filter code (stage 3e).
             var fr = new double[] { 100, 300, 620, 1240, 2500 };
+            float eta = EtaEnv() > 0f ? EtaEnv() : OpenFPS.Sound.Core.Engine.EngineSynth.DefaultBlockLossFactor;
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                float f0 = 620f * MathF.Sqrt(0.125f / MathF.Max(0.05f, VehicleProfile.ByName(n).Engine.BoreMm * 1e-3f));
-                var g = OpenFPS.Sound.Core.Engine.EngineSynth.AccelPathResponseDb(f0, MathF.PI * f0 * 0.006f, 44100f, fr);
-                Console.WriteLine($"{n} mode {f0:F0} Hz Q {MathF.PI * f0 * 0.006f:F1}: " + string.Join("  ", fr.Select((f, i) => $"{f:F0} Hz {g[i]:F1} dB")));
+                var (f0, a, fa) = OpenFPS.Sound.Core.Engine.EngineSynth.BlockPathFor(VehicleProfile.ByName(n).Engine);
+                var g = OpenFPS.Sound.Core.Engine.EngineSynth.AccelPathResponseDb(f0, eta, fa, 44100f, fr);
+                Console.WriteLine($"{n} mode {f0:F0} Hz eta {eta:F3} (Q {1f / eta:F0}) a {a * 100:F1} cm ka=1 at {fa:F0} Hz: " + string.Join("  ", fr.Select((f, i) => $"{f:F0} Hz {g[i]:F1} dB")));
+            }
+            return 0;
+        }
+        if (args.Contains("bands"))
+        {
+            // Octave band levels of the block at full load at nnorm 0.9 (stage 3e round three): unweighted dB at 1 m, same reference as the rows.
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                float rpm = EngineRating.RpmAt(v.Engine, 0.9f);
+                var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                var (b, _, _, _) = bench.Hold(1f, seconds, window);
+                Console.WriteLine($"{n} {rpm:F0} rpm full load, block: " + string.Join("  ", OctaveBands(b).Select(x => $"{x.Hz:F0} Hz {x.Db:F1}")));
             }
             return 0;
         }
@@ -200,6 +214,42 @@ public static class LoadSweepSpike
         }
     }
 
+    private static float EtaEnv() => float.TryParse(System.Environment.GetEnvironmentVariable("LAB_ETA"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float e) ? e : 0f;
+
+    /// <summary>Octave band levels, 63 Hz to 8 kHz (edges at the centre over and times the square root of two), unweighted, dB re the rows' reference.</summary>
+    private static List<(float Hz, float Db)> OctaveBands(float[] x)
+    {
+        int n = 1; while (n * 2 <= x.Length) n *= 2;
+        var re = new double[n]; var im = new double[n];
+        double win = 0;
+        for (int i = 0; i < n; i++) { double w = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / n); re[i] = x[i] * w; win += w * w; }
+        for (int i = 1, j = 0; i < n; i++) { int bit = n >> 1; for (; (j & bit) != 0; bit >>= 1) j ^= bit; j ^= bit; if (i < j) (re[i], re[j]) = (re[j], re[i]); }
+        for (int len = 2; len <= n; len <<= 1)
+        {
+            double ang = -2 * Math.PI / len;
+            for (int i = 0; i < n; i += len)
+                for (int k = 0; k < len / 2; k++)
+                {
+                    double wr = Math.Cos(ang * k), wi = Math.Sin(ang * k);
+                    int p = i + k, q = i + k + len / 2;
+                    double tr = re[q] * wr - im[q] * wi, ti = re[q] * wi + im[q] * wr;
+                    re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti;
+                }
+        }
+        var res = new List<(float, float)>();
+        foreach (float fc in new[] { 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f })
+        {
+            double lo = fc / Math.Sqrt(2), hi = fc * Math.Sqrt(2), ms = 0;
+            for (int k = 1; k < n / 2; k++)
+            {
+                double f = k * (double)Sr / n;
+                if (f >= lo && f < hi) ms += 2 * (re[k] * re[k] + im[k] * im[k]) / ((double)n * win);
+            }
+            res.Add((fc, (float)(10 * Math.Log10(Math.Max(ms, 1e-20) / 4e-10))));
+        }
+        return res;
+    }
+
     private static readonly Dictionary<string, float> AnchorCache = new();
 
     /// <summary>The scale that gives the acceleration thud the old thud's level at this engine's own idle, no load (stage 3e):
@@ -209,7 +259,7 @@ public static class LoadSweepSpike
     {
         string key = v.Name ?? v.Engine.GetHashCode().ToString();
         if (AnchorCache.TryGetValue(key, out float a)) return a;
-        var bench = new Bench(v, v.Engine.IdleRpm, l => { l.BlockAcceleration = true; l.AccelAnchor = 1f; });
+        var bench = new Bench(v, v.Engine.IdleRpm, l => { l.BlockAcceleration = true; l.AccelAnchor = 1f; l.BlockLossFactor = EtaEnv(); });
         bench.IdleTaps(6f);
         a = (float)Math.Sqrt(bench.Taps.ThudRef / Math.Max(1e-30, bench.Taps.ThudAcc));
         AnchorCache[key] = a;
@@ -221,7 +271,7 @@ public static class LoadSweepSpike
     {
         l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT");
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
-        if (CarFrontSpike.LabOn("LAB_ACCEL")) { l.BlockAcceleration = true; if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
+        if (CarFrontSpike.LabOn("LAB_ACCEL")) { l.BlockAcceleration = true; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
     }
 
     private static readonly float[] ScanGrid =

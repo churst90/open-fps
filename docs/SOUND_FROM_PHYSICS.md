@@ -946,3 +946,232 @@ The damping is borrowed from the struct resonators (no loss factor for a cast bl
 spectrum was taken to confirm which band carries the overshoot. No variant without the peak (a heavily damped mode, or a plain
 second-order Butterworth high-pass at a lower frequency) was tried. No listening and no `--cards` renders. The sixth
 failing test was not looked into.
+
+### Round three: the textbook chain (structure, then radiation efficiency)
+
+Round two's note above that the peak is "likely" the cause of the overshoot is answered below by a band spectrum: the peak
+is part of it, but the larger part is how much force the pressure puts at the mode at full load against at the anchor.
+
+The path, behind the same lever `LAB_ACCEL`, replacing round two's:
+
+1. Structure. A force-driven single mode's velocity over force is s / (m s^2 + c s + k): stiffness-controlled (w F) under the
+   first mode, mass-controlled (F / (w m)) over it, a peak of Q = 1 / eta at it. Built as a constant-skirt-gain band pass
+   (`EngineSynth.AccelPathCoefficients`) at the existing first mode (`structHz[0]`, 620 Hz at a 125 mm bore, scaled by the
+   bore: 642 to 795 Hz on these presets).
+2. Radiation. Pressure goes as sqrt(sigma) times velocity, sigma = (ka)^2 / (1 + (ka)^2), the pulsating sphere. sqrt(sigma) is
+   the magnitude of a first-order high pass at ka = 1, f = c / (2 pi a), c = 343 m/s.
+3. The size a is the radius of the sphere of the block's volume, from bore, stroke and cylinder count only
+   (`EngineSynth.BlockRadius`): per cylinder a slab 1.25 bores long, 2 bores wide and (2 strokes + 1 bore) high, so
+   V = cylinders x 1.25 bore x 2 bore x (2 stroke + bore) and a = (3 V / 4 pi)^(1/3). There is no per-preset number.
+4. Net: w^2 under ka = 1, w from there to the mode, 1/w above it. No second low pass.
+5. One anchor per engine at its own idle with no load, as before (`--load-sweep anchors`; the anchors are different numbers,
+   i4_economy 1.06e-5 against round two's 2.24e-5, because the path has a different gain at the idle's harmonics).
+
+The loss factor. A damping table for metal structures gives a viscous damping ratio zeta of 0.02 to 0.04 for continuous
+metal structures and 0.03 to 0.07 with joints (read through a search summary, not the full table), and eta = 2 zeta, so 0.04
+to 0.08 and 0.06 to 0.14. A material figure for gray cast iron, about 0.001 (a Stuttgart study, also a search summary), is
+the material alone, not a bolted block with a head, pan and mounts. The brief's 0.02 to 0.05 was not found as such. The
+default is `DefaultBlockLossFactor` = 0.05, Q = 20. One thing in the brief does not hold: Q = 1 / eta, so eta 0.02 to 0.05 is a
+Q of 20 to 50, sharper than round two's Q of 12 to 15 (eta 0.07 to 0.08), not broader. So round two's Q was not the reason for
+its peak; round three's peak is higher still. A single mode also overstates a peak: a real block has overlapping modes above
+about 640 Hz. The unread sources (the IOA Matthews and Yuan papers were not reachable, one PDF was binary) may hold a
+better figure. A run with eta = 0.14 (`LAB_ETA=0.14`) is below.
+
+The block's size. The formula gives a = 13.7 to 25.8 cm and ka = 1 at 211 to 399 Hz, not 110 to 180 Hz. A block 0.3 to 0.5 m
+across has a radius of 0.15 to 0.25 m, so ka = 1 at 220 to 360 Hz; 110 to 180 Hz would need a radius of 0.3 to 0.5 m, a
+block as large as a truck engine. The corner is nearer the mode than the brief supposed, so the +6 dB per octave stretch
+between them is short: under one octave on the petrol presets.
+
+Magnitude from an impulse through the filter code (`--load-sweep response`, eta 0.05), dB:
+
+| preset | mode | a | ka = 1 | 100 Hz | 300 Hz | 620 Hz | 1240 Hz | 2500 Hz |
+|---|---|---|---|---|---|---|---|---|
+| i4_economy | 780 Hz | 15.3 cm | 356 Hz | -29.1 | -10.7 | 5.4 | 0.0 | -9.4 |
+| i4_midsize | 731 Hz | 17.7 cm | 309 Hz | -27.3 | -9.3 | 8.6 | -1.2 | -10.1 |
+| v6 | 715 Hz | 20.2 cm | 270 Hz | -26.1 | -8.5 | 10.0 | -1.5 | -10.3 |
+| pickup_v8 | 707 Hz | 23.1 cm | 236 Hz | -25.0 | -7.8 | 10.8 | -1.6 | -10.4 |
+| diesel_i4 | 715 Hz | 18.4 cm | 297 Hz | -26.8 | -8.8 | 9.8 | -1.6 | -10.3 |
+| sportbike | 795 Hz | 13.7 cm | 399 Hz | -30.2 | -11.6 | 4.4 | 0.3 | -9.2 |
+| school_bus | 642 Hz | 25.8 cm | 211 Hz | -23.3 | -6.2 | 20.8 | -3.2 | -11.3 |
+
+Above the mode it falls about 10 dB over the octave 1240 to 2500 Hz (the bilinear mapping adds a little), -6 dB per octave
+plus the skirt of the peak.
+
+#### Rounds one, two and three side by side (whole dB(A) at 7.5 m, `--cards parts`)
+
+Gap to the card at nnorm 0.1, 0.3, 0.5, 0.7, 0.9, and the slope per log10 rpm (off / round 1 / round 2 / round 3 / card).
+No load:
+
+| preset | off | round 1 | round 2 | round 3 | slope |
+|---|---|---|---|---|---|
+| i4_economy | -8.2 -10.0 -15.0 -17.7 -23.0 | -7.6 -4.7 -0.6 -0.6 -2.9 | -4.8 -0.2 +8.2 +12.9 +15.3 | -6.0 -1.9 +5.3 +9.3 +11.8 | 15.8 / 50.8 / 76.7 / 72.2 / 40.3 |
+| i4_midsize | -9.3 -6.1 -10.9 -16.9 -19.0 | -9.1 -5.1 -3.9 -4.1 -7.4 | -8.6 -2.8 +3.3 +9.6 +12.9 | -8.9 -3.9 +0.6 +6.0 +10.5 | 23.3 / 47.0 / 80.5 / 75.5 / 42.3 |
+| v6 | -7.7 -9.5 -11.9 -11.1 -18.1 | -7.3 -5.0 +1.3 +1.5 -1.3 | -5.6 +0.8 +13.2 +14.6 +22.1 | -6.6 -1.5 +9.1 +10.0 +20.4 | 25.5 / 52.1 / 83.3 / 80.0 / 38.9 |
+| pickup_v8 | -2.2 -1.6 -4.3 -5.2 -7.3 | -2.3 -2.2 -0.2 -2.5 -1.1 | -2.2 -1.3 +5.6 +12.1 +9.9 | -2.3 -1.9 +2.2 +6.7 +4.8 | 31.3 / 41.1 / 63.9 / 54.3 / 39.6 |
+| diesel_i4 | -3.6 -4.8 -6.7 -10.5 -13.5 | +4.9 +4.6 +3.9 +1.4 -1.7 | +9.4 +7.3 +5.7 +1.6 -1.1 | +9.5 +6.9 +6.8 +1.5 -1.9 | 29.7 / 37.6 / 28.5 / 27.5 / 50.6 |
+| sportbike | -0.4 -2.7 -7.0 -6.0 -8.1 | -0.5 -2.7 -6.5 -5.2 -3.8 | -0.5 -2.5 -0.7 +2.8 +6.1 | -0.5 -2.6 -2.1 +1.5 +4.5 | 24.4 / 29.5 / 45.6 / 43.0 / 36.1 |
+| school_bus | -10.7 -9.8 -10.8 -11.2 -13.3 | -4.8 -4.2 -4.4 -4.0 -4.7 | -2.4 -2.1 -2.8 -4.5 -5.7 | -2.0 -1.9 -1.3 -5.4 -6.6 | 23.8 / 31.9 / 20.7 / 16.6 / 31.1 |
+
+Full load:
+
+| preset | off | round 1 | round 2 | round 3 | slope |
+|---|---|---|---|---|---|
+| i4_economy | -6.9 -7.1 -9.3 -8.1 -13.9 | +0.2 +8.8 +12.7 +12.3 +11.4 | +3.6 +17.9 +26.8 +26.0 +23.5 | +2.5 +15.3 +25.0 +24.4 +23.2 | 20.9 / 50.2 / 67.2 / 68.3 / 30.2 |
+| i4_midsize | -6.6 -5.4 -7.8 -7.1 -14.0 | -0.5 +7.7 +11.2 +11.5 +8.9 | +2.8 +14.8 +23.0 +24.8 +21.2 | +1.5 +12.2 +20.3 +24.5 +21.1 | 20.8 / 48.9 / 66.7 / 69.2 / 30.7 |
+| v6 | -4.3 -9.1 -12.4 -17.7 -11.6 | +4.2 +9.6 +10.8 +8.7 +5.8 | +17.3 +22.6 +25.3 +20.9 +16.8 | +13.6 +18.9 +21.4 +18.3 +16.6 | 27.5 / 47.7 / 45.2 / 49.6 / 44.0 |
+| pickup_v8 | +7.9 +3.5 -2.2 -8.8 -13.9 | +8.3 +8.6 +8.9 +7.0 +3.1 | +8.7 +13.1 +19.8 +18.6 +10.7 | +8.5 +10.5 +16.6 +16.9 +8.9 | 9.3 / 38.1 / 54.0 / 51.7 / 44.7 |
+| diesel_i4 | +3.0 +5.2 +7.2 +6.4 +2.6 | +13.0 +15.5 +17.7 +16.1 +12.2 | +18.0 +18.2 +19.5 +17.9 +16.1 | +18.3 +18.3 +19.2 +17.0 +16.3 | 41.6 / 40.6 / 37.0 / 35.7 / 39.7 |
+| sportbike | -6.1 -8.0 -7.2 -3.1 -7.2 | -4.0 -1.3 +0.4 +5.0 +5.7 | +4.3 +10.4 +10.6 +14.3 +13.2 | +4.4 +9.1 +9.1 +13.1 +12.6 | 28.8 / 42.7 / 41.5 / 40.2 / 27.4 |
+| school_bus | -7.8 -4.2 -0.1 +4.2 +5.2 | -0.6 +3.6 +7.4 +10.2 +10.7 | +1.8 +6.4 +9.2 +13.0 +14.2 | +1.8 +7.9 +9.7 +13.2 +15.1 | 51.0 / 45.2 / 47.6 / 48.3 / 8.8 |
+
+Mean absolute gap to the card over the five nnorm, no load / full load:
+
+| preset | off | round 1 | round 2 | round 3 |
+|---|---|---|---|---|
+| i4_economy | 14.8 / 9.1 | 3.3 / 9.1 | 8.3 / 19.6 | 6.9 / 18.1 |
+| i4_midsize | 12.4 / 8.2 | 5.9 / 8.0 | 7.4 / 17.3 | 6.0 / 15.9 |
+| v6 | 11.7 / 11.0 | 3.3 / 7.8 | 11.3 / 20.6 | 9.5 / 17.8 |
+| pickup_v8 | 4.1 / 7.3 | 1.7 / 7.2 | 6.2 / 14.2 | 3.6 / 12.3 |
+| diesel_i4 | 7.8 / 4.9 | 3.3 / 14.9 | 5.0 / 17.9 | 5.3 / 17.8 |
+| sportbike | 4.8 / 6.3 | 3.7 / 3.3 | 2.5 / 10.6 | 2.2 / 9.7 |
+| school_bus | 11.2 / 4.3 | 4.4 / 6.5 | 3.5 / 8.9 | 3.4 / 9.5 |
+
+Load span, full minus no load, whole dB(A), at nnorm 0.1, 0.5, 0.9:
+
+| preset | card | off | round 1 | round 2 | round 3 |
+|---|---|---|---|---|---|
+| i4_economy | 7.3 4.3 1.3 | 8.6 10.0 10.4 | 15.1 17.6 15.6 | 15.7 22.9 9.5 | 15.8 24.0 12.7 |
+| i4_midsize | 8.2 4.8 1.4 | 10.9 7.9 6.4 | 16.8 19.9 17.7 | 19.6 24.5 9.7 | 18.6 24.5 12.0 |
+| v6 | 6.4 8.0 9.6 | 9.8 7.5 16.1 | 17.9 17.5 16.7 | 29.3 20.1 4.3 | 26.6 20.3 5.8 |
+| pickup_v8 | 6.4 8.0 9.6 | 16.5 10.1 3.0 | 17.0 17.1 13.8 | 17.3 22.2 10.4 | 17.2 22.4 13.7 |
+| diesel_i4 | 6.4 3.8 1.2 | 13.0 17.7 17.3 | 14.5 17.6 15.1 | 15.0 17.6 18.4 | 15.2 16.2 19.4 |
+| sportbike | 9.5 6.5 3.6 | 3.8 6.3 4.5 | 6.0 13.4 13.1 | 14.3 17.8 10.7 | 14.4 17.7 11.7 |
+| school_bus | 8.6 4.9 1.2 | 11.5 15.6 19.7 | 12.8 16.7 16.6 | 12.8 16.9 21.1 | 12.4 15.9 22.9 |
+
+The loss factor at eta 0.14 (Q 7), slope per log10 rpm and the gap at nnorm 0.9 (`--cards parts` only; eta 0.05 / eta 0.14):
+
+| preset | load | slope, 0.05 | slope, 0.14 | card | gap at 0.9 |
+|---|---|---|---|---|---|
+| i4_economy | none | 72.2 | 69.1 | 40.3 | +11.8 / +8.8 |
+| i4_economy | full | 68.3 | 63.8 | 30.2 | +23.2 / +20.8 |
+| i4_midsize | none | 75.5 | 66.2 | 42.3 | +10.5 / +4.2 |
+| i4_midsize | full | 69.2 | 62.5 | 30.7 | +21.1 / +18.1 |
+| v6 | none | 80.0 | 71.4 | 38.9 | +20.4 / +12.2 |
+| v6 | full | 49.6 | 53.1 | 44.0 | +16.6 / +14.9 |
+| pickup_v8 | none | 54.3 | 53.0 | 39.6 | +4.8 / +4.6 |
+| pickup_v8 | full | 51.7 | 49.4 | 44.7 | +8.9 / +8.5 |
+| diesel_i4 | none | 27.5 | 29.8 | 50.6 | -1.9 / -1.0 |
+| diesel_i4 | full | 35.7 | 37.4 | 39.7 | +16.3 / +14.8 |
+| sportbike | none | 43.0 | 41.6 | 36.1 | +4.5 / +3.9 |
+| sportbike | full | 40.2 | 46.2 | 27.4 | +12.6 / +12.2 |
+| school_bus | none | 16.6 | 22.9 | 31.1 | -6.6 / -5.7 |
+| school_bus | full | 48.3 | 45.7 | 8.8 | +15.1 / +12.7 |
+
+Even a Q of 7 leaves the no-load slopes of the two i4s and the v6 at 66 to 71 (card 39 to 42). The peak is not what makes the slopes steep.
+
+Sweep and cruise (`--load-sweep`) are in `sweep_on.txt` (not committed). Every row that moves by over 0.5 dB is the block;
+the intake and tailpipe columns are identical with the lever on and off.
+
+#### Where the overshoot lives: octave bands of the block at full load, nnorm 0.9 (unweighted, dB at 1 m, `--load-sweep bands`)
+
+| band | i4_economy 4485 rpm off | on | on minus off | diesel_i4 2919 rpm off | on | on minus off |
+|---|---|---|---|---|---|---|
+| 63 Hz | 37.2 | 49.7 | +12.5 | 50.1 | 44.5 | -5.6 |
+| 125 Hz | 80.4 | 107.4 | +27.0 | 86.0 | 83.0 | -3.0 |
+| 250 Hz | 71.7 | 113.4 | +41.7 | 70.8 | 89.1 | +18.3 |
+| 500 Hz | 66.4 | 119.6 | +53.2 | 94.0 | 116.4 | +22.4 |
+| 1 kHz | 70.0 | 129.5 | +59.5 | 94.7 | 104.5 | +9.8 |
+| 2 kHz | 67.1 | 83.7 | +16.6 | 98.0 | 97.2 | -0.8 |
+| 4 kHz | 61.3 | 67.3 | +6.0 | 88.4 | 88.2 | -0.2 |
+| 8 kHz | 41.6 | 50.2 | +8.6 | 87.6 | 87.6 | 0.0 |
+
+On the petrol four the overshoot is the 250 Hz to 1 kHz bands, 42 to 60 dB above lever off, the octave holding the mode
+(500 Hz band edges 354 to 707 Hz, 1 kHz band 707 to 1414 Hz; the mode is 780 Hz). The lows (63, 125 Hz) are 12 to 27 dB
+up. On the diesel the knock and valves already carry 500 Hz to 8 kHz and the path adds 22 dB at 500 Hz and 10 dB at 1 kHz;
+above 2 kHz it adds nothing (within 0.8 dB). So the path does not double the knock path above the mode on the diesel; on
+the petrol four it lifts 2 kHz by 16.6 dB (the knock is buried there on a petrol engine, so that is the path alone).
+
+The reason is the anchor. The anchor is set where the cylinder gauge pressure is the motoring compression and expansion
+(smooth, nearly all in the first few harmonics of the firing frequency), so the path's gain is set by almost no force at
+500 Hz to 1 kHz. At full load the pressure rises steeply when the charge burns and its spectrum is broad; the force at the
+mode is then far above what it was at the anchor (the band table shows 53 to 60 dB more output than lever off at 500 Hz to
+1 kHz), content the thud's 180 Hz pole had been keeping out. This is the reading of the table, not a separate measurement. Any filter that does not
+remove that content overshoots at full load by the amount the filter passes it, whatever its shape under the mode: eta 0.05
+against 0.14 and round two's Q make a few decibels of difference, not tens.
+
+#### The five stage 3B tests with round three (a temporary hook, removed before the commit)
+
+Passes: CarFrontTests.AnIdlingHatchbackIsLouderInFrontThanBehind,
+TwoOutletMachineTests.AnIdlingBusIsLouderAtItsEngineThanAtItsTailpipe, CabinTests.InsideIsQuieterAndDarkerThanOutside,
+CabinTests.AnIdlingEngineIsLiftedByTheLoudnessLaw. Fails: CabinTests.AHatchbackInsideIsAsLoudAsOne (86.3 dB, window 65 to 85)
+and CityFleetVoiceTests.EveryCityVehicleSoundsAsApproved. The sixth test, TwoOutletMachineTests.TheIntakeVoiceCarriesSomething
+WorthHearing, fails by 0.014 dB (-0.986 dB, window -30 to -1); in round two it failed at 3.9 dB. The hook was applied to
+all 45 engine presets with the round-three anchors; a first pass with seven anchors only moved the seven.
+
+Largest band move per preset in CityFleetVoiceTests, approved to lever on, round three (round two in brackets): boxer4_street
++13.6 mid (+16.8); cummins_compound +1.2 high (+1.1); diesel_i4 +4.1 high (+4.0); diesel_truck +10.4 mid (+10.2);
+duramax_compound +1.0 high (+1.3); i4_compact +10.3 low (+11.2); i4_economy +11.1 low (+12.0); i4_midsize +12.9 low (+14.4);
+i4_sport_street +7.3 high (+10.0); i4_turbo +2.2 high (+2.6); i6_street +14.3 low (+15.3); mail_truck +9.7 low (+10.6);
+pickup_v8_flowmaster +0.7 low (+0.9); police_interceptor +9.5 low (+10.4); single +1.8 high (+1.7); step_van +9.0 mid
+(+8.1); transit_bus +5.3 mid (+5.1); v6 +16.3 low (+20.0 mid); vtwin_stock +6.9 mid (+8.2). Mostly 1 to 4 dB smaller than
+round two, and still large.
+
+#### What the lever's answers are
+
+Does it put the no-load and full-load slopes within the card's range, and by how much is each preset off? No. No-load slopes
+of the four petrol cars are 72.2, 75.5, 80.0 and 54.3 against 40.3, 42.3, 38.9 and 39.6, so 14 to 41 per log10 rpm too
+steep; round one was 50.8, 47.0, 52.1 and 41.1, nearer. The sportbike is 43.0 against 36.1 (7 steep), the diesel 27.5
+against 50.6 (23 shallow) and the school bus 16.6 against 31.1 (14.5 shallow). Full-load slopes are 68.3, 69.2, 49.6, 51.7,
+35.7, 40.2 and 48.3 against 30.2, 30.7, 44.0, 44.7, 39.7, 27.4 and 8.8: 38 to 39 too steep on the i4s, 5 to 7 on the v6 and
+pickup, 4 shallow on the diesel, 13 steep on the sportbike and 39.5 on the school bus. Round three is no better than round
+two and worse than round one: the theory put the knee and the 1/w skirt where the model's force has most content.
+
+What is left of the load span problem? All of it. The card's span falls from 6 to 10 dB at nnorm 0.1 to 1 to 4 dB at 0.9
+for the i4s, the diesel, the sportbike and the school bus; the model's is 12 to 27 dB at 0.1 and 0.5 and 5.8 to 23 dB at
+0.9. Only the v6 shrinks at 0.9 (5.8), and the card's v6 grows. The two i4s fall from 24 dB at 0.5 to 12 to 13 at 0.9,
+still ten times the card.
+
+Which physical quantity carries the model's too-large load span? Not the block's transfer function: four filters (a 180 Hz
+pole, w^2 to Nyquist, a force-driven mode with a low pass, and this chain) all leave a span of 12 to 27 dB. What changes
+with load is the force that goes into the path, and the code gives the block only one force.
+
+#### What the code has for the load-independent part of a real engine's noise (not built)
+
+- Thud. `thud = _blockLp * 5.0e-8f`, with `_blockLp` a 180 Hz pole on `blockLow`, the sum over cylinders of
+  `cy.Pressure - Gas.Atmosphere`. It is linear in the cylinder gauge pressure with no load-independent term. The gauge
+  pressure includes the motoring compression (load-independent), but the burn adds to it by an amount that grows with
+  charge, so it is not a force that exists with the throttle shut.
+- Knock. `knock += dp` while `cy.Burning`, the rate of pressure rise, driven through the structure resonators and
+  `CombustionKnock`: zero without combustion, so it is purely a load term (a real engine's is too, a large part of it).
+- Inertia force of the reciprocating mass, m r w^2 (and the second-order term at 2 w): not in the code. The piston and rod
+  masses are not parameters, and the crank dynamics uses the crank's inertia as one lump (`e.InertiaKgM2`). The geometry
+  (`_crankRadius`, `_rodLength`) is used for the volume and the torque lever only. This force grows as rpm squared with no
+  load, which is the load-independent term the card has (its span shrinks with rpm because this term takes over from the
+  pressure force). As an order of magnitude with typical masses (mine, not from the code or a source), a 0.4 kg piston and a third of a
+  rod on a 43 mm crank radius at 6000 rpm give about 7 kN per cylinder against a peak gas force of 30 kN or more at full
+  load, so it matters at the top of the speed range only.
+- Piston slap: not in the code (no side-force model; the piston's lateral motion and clearance are not parameters). The
+  comment at the block's anchor names it among the sources of the 40 log N that petrol blocks show above 6,000 rpm.
+- Valvetrain. `_click` is triggered as each valve leaves and lands its seat and drives `_structValves`, scaled by
+  `impactRpm`: `0.6 + 0.4 * min(1, rpm / 3000)`, or with the lab lever `ImpactSpeed` an impact that follows the cam's lift
+  rate times the speed. It grows with rpm and is independent of load. Of the three it is the one the code has.
+- Friction. `Friction(rpm)` is a torque that slows the crank and goes into the crank dynamics; it is not a radiated source.
+
+My reading, unproven here: the card's falling span with rpm is the inertia force (m r w^2) and the valvetrain taking over
+from the pressure force as the pressure force's share at the anchor-dominant bands falls. The model has a valvetrain term
+(rpm-dependent, load-independent) but no inertia force; the block's path has only the pressure. Adding the inertia force
+as a second input to the same path, with the piston and rod masses taken from the bore and stroke by a stated rule, is the
+test that would say. Not built, as asked.
+
+#### Wire hash and door fingerprint
+
+After the round-three build: the wire hash is d1569359043b (unchanged, so no joint server and client deploy) and the door
+fingerprint is d163818bf3ff (unchanged, no door renders to make again).
+
+#### Not done
+
+The unread loss-factor sources (the IOA papers, one PDF) were not read, and the eta figures come from search summaries. No
+overlapping modes (the single mode overstates the peak). No inertia force or piston slap, as asked. No `--cards` renders and
+no listening. The anchor is still taken at the idle, which is the cause of the full-load overshoot above; a second anchor at
+a loaded point would fix the level there and not the shape, and was not tried because the brief asks for one anchor. The
+lever stays off; nothing in the game changed.
