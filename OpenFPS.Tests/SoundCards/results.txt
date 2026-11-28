@@ -14,13 +14,23 @@ boxer4                 exhaust   pipe 1/1 50 km/h, 1 m                 92.1    8
 boxer4                 exhaust   pipe 1/1 70 km/h, 1 m                 93.6    84.9   +8.7  FAIL    bench at 1801 rpm, load 0.00; pipes sum 93.6, live voice all pipes 89.3
 boxer4                 exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   105.6       -      -  INFO    no published value to compare; redline stands for rated rpm
 boxer4                 exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    98.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-boxer4                 vehicle   CNOSSOS gap 30 km/h                   12.6    -1.7  +14.3  FAIL    propulsion minus rolling, summed
+boxer4                 propulsion low load nnorm 0.1 (1120 rpm), 7.5 m    74.2    53.1  +21.1  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.04
+boxer4                 propulsion low load nnorm 0.3 (1960 rpm), 7.5 m    67.5    59.3   +8.2  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.05
+boxer4                 propulsion low load nnorm 0.5 (2800 rpm), 7.5 m    72.5    65.5   +7.0  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.08
+boxer4                 propulsion low load nnorm 0.7 (3640 rpm), 7.5 m    76.9    71.7   +5.2  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.08
+boxer4                 propulsion low load nnorm 0.9 (4480 rpm), 7.5 m    81.4    77.9   +3.5  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.11
+boxer4                 propulsion full load nnorm 0.1 (1120 rpm), 7.5 m    84.8    61.3  +23.5  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4                 propulsion full load nnorm 0.3 (1960 rpm), 7.5 m    86.9    65.8  +21.1  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4                 propulsion full load nnorm 0.5 (2800 rpm), 7.5 m    89.6    70.3  +19.3  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4                 propulsion full load nnorm 0.7 (3640 rpm), 7.5 m    92.3    74.8  +17.5  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4                 propulsion full load nnorm 0.9 (4480 rpm), 7.5 m    94.1    79.3  +14.8  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4                 vehicle   CNOSSOS gap 30 km/h                   12.6    -1.7  +14.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4                 vehicle   CNOSSOS total 30 km/h, 7.5 m          74.9    67.0   +7.9  FAIL    typical value
-boxer4                 vehicle   CNOSSOS gap 40 km/h                    7.8    -4.8  +12.6  FAIL    propulsion minus rolling, summed
+boxer4                 vehicle   CNOSSOS gap 40 km/h                    7.8    -4.8  +12.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4                 vehicle   CNOSSOS total 40 km/h, 7.5 m          75.6    70.1   +5.5  FAIL    typical value
-boxer4                 vehicle   CNOSSOS gap 50 km/h                    0.4    -6.9   +7.3  FAIL    propulsion minus rolling, summed
+boxer4                 vehicle   CNOSSOS gap 50 km/h                    0.4    -6.9   +7.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4                 vehicle   CNOSSOS total 50 km/h, 7.5 m          74.1    72.9   +1.2  PASS    typical value
-boxer4                 vehicle   CNOSSOS gap 70 km/h                   -4.1    -9.6   +5.5  FAIL    propulsion minus rolling, summed
+boxer4                 vehicle   CNOSSOS gap 70 km/h                   -4.1    -9.6   +5.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4                 vehicle   CNOSSOS total 70 km/h, 7.5 m          77.9    77.5   +0.4  PASS    typical value
 boxer4                 vehicle   R51 pass-by 50 km/h wide open, 7.5 m    84.8    75.0   +9.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1863, gear 4)
 boxer4_street          tyre      R117 rolling 80 km/h, 7.5 m           78.3    74.0   +4.3  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -38,13 +48,23 @@ boxer4_street          exhaust   pipe 1/1 50 km/h, 1 m                 76.5    8
 boxer4_street          exhaust   pipe 1/1 70 km/h, 1 m                 79.1    84.9   -5.8  PASS    bench at 1801 rpm, load 0.00; pipes sum 79.1, live voice all pipes 74.7
 boxer4_street          exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    84.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 boxer4_street          exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    78.9       -      -  INFO    no published value to compare; redline stands for rated rpm
-boxer4_street          vehicle   CNOSSOS gap 30 km/h                   -2.3    -1.7   -0.6  PASS    propulsion minus rolling, summed
+boxer4_street          propulsion low load nnorm 0.1 (1120 rpm), 7.5 m    49.8    53.1   -3.3  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.04
+boxer4_street          propulsion low load nnorm 0.3 (1960 rpm), 7.5 m    51.1    59.3   -8.2  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.05
+boxer4_street          propulsion low load nnorm 0.5 (2800 rpm), 7.5 m    56.7    65.5   -8.8  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.08
+boxer4_street          propulsion low load nnorm 0.7 (3640 rpm), 7.5 m    59.1    71.7  -12.6  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.08
+boxer4_street          propulsion low load nnorm 0.9 (4480 rpm), 7.5 m    63.2    77.9  -14.7  FAIL    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 0.11
+boxer4_street          propulsion full load nnorm 0.1 (1120 rpm), 7.5 m    59.6    61.3   -1.7  PASS    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4_street          propulsion full load nnorm 0.3 (1960 rpm), 7.5 m    65.7    65.8   -0.1  PASS    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4_street          propulsion full load nnorm 0.5 (2800 rpm), 7.5 m    71.1    70.3   +0.8  PASS    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4_street          propulsion full load nnorm 0.7 (3640 rpm), 7.5 m    75.5    74.8   +0.7  PASS    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4_street          propulsion full load nnorm 0.9 (4480 rpm), 7.5 m    80.0    79.3   +0.7  PASS    petrol, 2.5 L, 113 kW and 75 kW/t: a car over 2 L; rated 4900 rpm, idle 700; throttle 1.00
+boxer4_street          vehicle   CNOSSOS gap 30 km/h                   -2.3    -1.7   -0.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4_street          vehicle   CNOSSOS total 30 km/h, 7.5 m          64.7    67.0   -2.3  PASS    typical value
-boxer4_street          vehicle   CNOSSOS gap 40 km/h                   -7.9    -4.8   -3.1  FAIL    propulsion minus rolling, summed
+boxer4_street          vehicle   CNOSSOS gap 40 km/h                   -7.9    -4.8   -3.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4_street          vehicle   CNOSSOS total 40 km/h, 7.5 m          67.8    70.1   -2.3  PASS    typical value
-boxer4_street          vehicle   CNOSSOS gap 50 km/h                  -15.0    -6.9   -8.1  FAIL    propulsion minus rolling, summed
+boxer4_street          vehicle   CNOSSOS gap 50 km/h                  -15.0    -6.9   -8.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4_street          vehicle   CNOSSOS total 50 km/h, 7.5 m          71.1    72.9   -1.8  PASS    typical value
-boxer4_street          vehicle   CNOSSOS gap 70 km/h                  -17.9    -9.6   -8.3  FAIL    propulsion minus rolling, summed
+boxer4_street          vehicle   CNOSSOS gap 70 km/h                  -17.9    -9.6   -8.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 boxer4_street          vehicle   CNOSSOS total 70 km/h, 7.5 m          76.4    77.5   -1.1  PASS    typical value
 boxer4_street          vehicle   R51 pass-by 50 km/h wide open, 7.5 m    72.9    75.0   -2.1  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1863, gear 4)
 charger440             tyre      R117 rolling 80 km/h, 7.5 m           77.1    74.0   +3.1  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -68,13 +88,23 @@ charger440             exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   103.0
 charger440             exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   104.3       -      -  INFO    no published value to compare; redline stands for rated rpm
 charger440             exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    98.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 charger440             exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    98.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-charger440             vehicle   CNOSSOS gap 30 km/h                   13.8    -1.7  +15.5  FAIL    propulsion minus rolling, summed
+charger440             propulsion low load nnorm 0.1 (1091 rpm), 7.5 m    70.7    55.1  +15.6  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 0.04
+charger440             propulsion low load nnorm 0.3 (1773 rpm), 7.5 m    73.2    61.3  +11.9  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 0.06
+charger440             propulsion low load nnorm 0.5 (2455 rpm), 7.5 m    80.8    67.5  +13.3  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 0.08
+charger440             propulsion low load nnorm 0.7 (3137 rpm), 7.5 m    81.9    73.7   +8.2  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 0.07
+charger440             propulsion low load nnorm 0.9 (3819 rpm), 7.5 m    83.7    79.9   +3.8  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 0.10
+charger440             propulsion full load nnorm 0.1 (1091 rpm), 7.5 m    83.1    61.5  +21.6  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 1.00
+charger440             propulsion full load nnorm 0.3 (1773 rpm), 7.5 m    85.0    68.5  +16.5  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 1.00
+charger440             propulsion full load nnorm 0.5 (2455 rpm), 7.5 m    89.1    75.5  +13.6  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 1.00
+charger440             propulsion full load nnorm 0.7 (3137 rpm), 7.5 m    86.7    82.5   +4.2  FAIL    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 1.00
+charger440             propulsion full load nnorm 0.9 (3819 rpm), 7.5 m    88.2    89.5   -1.3  PASS    petrol, 7.2 L, 259 kW and 145 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 750; throttle 1.00
+charger440             vehicle   CNOSSOS gap 30 km/h                   13.8    -1.7  +15.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 charger440             vehicle   CNOSSOS total 30 km/h, 7.5 m          74.1    67.0   +7.1  FAIL    typical value
-charger440             vehicle   CNOSSOS gap 40 km/h                    9.1    -4.8  +13.9  FAIL    propulsion minus rolling, summed
+charger440             vehicle   CNOSSOS gap 40 km/h                    9.1    -4.8  +13.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 charger440             vehicle   CNOSSOS total 40 km/h, 7.5 m          75.2    70.1   +5.1  FAIL    typical value
-charger440             vehicle   CNOSSOS gap 50 km/h                    0.5    -6.9   +7.4  FAIL    propulsion minus rolling, summed
+charger440             vehicle   CNOSSOS gap 50 km/h                    0.5    -6.9   +7.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 charger440             vehicle   CNOSSOS total 50 km/h, 7.5 m          73.0    72.9   +0.1  PASS    typical value
-charger440             vehicle   CNOSSOS gap 70 km/h                   -5.4    -9.6   +4.2  FAIL    propulsion minus rolling, summed
+charger440             vehicle   CNOSSOS gap 70 km/h                   -5.4    -9.6   +4.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 charger440             vehicle   CNOSSOS total 70 km/h, 7.5 m          76.2    77.5   -1.3  PASS    typical value
 charger440             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    88.7    75.0  +13.7  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2172, gear 3)
 cummins_compound       tyre      R117 rolling 80 km/h, 7.5 m           76.7    73.0   +3.7  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -92,13 +122,23 @@ cummins_compound       exhaust   pipe 1/1 50 km/h, 1 m                 97.3    8
 cummins_compound       exhaust   pipe 1/1 70 km/h, 1 m                 96.4    84.9  +11.5  FAIL    bench at 1688 rpm, load 0.00; pipes sum 96.4, live voice all pipes 95.4
 cummins_compound       exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   100.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 cummins_compound       exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    97.6       -      -  INFO    no published value to compare; redline stands for rated rpm
-cummins_compound       vehicle   CNOSSOS gap 30 km/h                   19.5    -1.7  +21.2  FAIL    propulsion minus rolling, summed
+cummins_compound       propulsion low load nnorm 0.1 (917 rpm), 7.5 m    74.4    61.7  +12.7  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 0.01
+cummins_compound       propulsion low load nnorm 0.3 (1251 rpm), 7.5 m    77.8    65.2  +12.6  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 0.01
+cummins_compound       propulsion low load nnorm 0.5 (1585 rpm), 7.5 m    80.4    68.7  +11.7  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 0.02
+cummins_compound       propulsion low load nnorm 0.7 (1919 rpm), 7.5 m    81.7    72.1   +9.6  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 0.03
+cummins_compound       propulsion low load nnorm 0.9 (2253 rpm), 7.5 m    83.1    75.6   +7.5  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 0.04
+cummins_compound       propulsion full load nnorm 0.1 (917 rpm), 7.5 m    93.0    68.1  +24.9  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 1.00
+cummins_compound       propulsion full load nnorm 0.3 (1251 rpm), 7.5 m    96.6    70.2  +26.4  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 1.00; held 1291 rpm, not 1251
+cummins_compound       propulsion full load nnorm 0.5 (1585 rpm), 7.5 m    96.0    72.4  +23.6  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 1.00; held 1650 rpm, not 1585
+cummins_compound       propulsion full load nnorm 0.7 (1919 rpm), 7.5 m    97.1    74.6  +22.5  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 1.00; held 1995 rpm, not 1919
+cummins_compound       propulsion full load nnorm 0.9 (2253 rpm), 7.5 m    98.6    76.7  +21.9  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2420 rpm, idle 750; throttle 1.00; held 2327 rpm, not 2253
+cummins_compound       vehicle   CNOSSOS gap 30 km/h                   19.5    -1.7  +21.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 cummins_compound       vehicle   CNOSSOS total 30 km/h, 7.5 m          80.8    67.0  +13.8  FAIL    typical value
-cummins_compound       vehicle   CNOSSOS gap 40 km/h                   12.0    -4.8  +16.8  FAIL    propulsion minus rolling, summed
+cummins_compound       vehicle   CNOSSOS gap 40 km/h                   12.0    -4.8  +16.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 cummins_compound       vehicle   CNOSSOS total 40 km/h, 7.5 m          79.0    70.1   +8.9  FAIL    typical value
-cummins_compound       vehicle   CNOSSOS gap 50 km/h                   10.0    -6.9  +16.9  FAIL    propulsion minus rolling, summed
+cummins_compound       vehicle   CNOSSOS gap 50 km/h                   10.0    -6.9  +16.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 cummins_compound       vehicle   CNOSSOS total 50 km/h, 7.5 m          80.3    72.9   +7.4  FAIL    typical value
-cummins_compound       vehicle   CNOSSOS gap 70 km/h                    4.0    -9.6  +13.6  FAIL    propulsion minus rolling, summed
+cummins_compound       vehicle   CNOSSOS gap 70 km/h                    4.0    -9.6  +13.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 cummins_compound       vehicle   CNOSSOS total 70 km/h, 7.5 m          80.5    77.5   +3.0  PASS    typical value
 cummins_compound       vehicle   R51 pass-by 50 km/h wide open, 7.5 m    97.8    75.0  +22.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2452, gear 4)
 diesel_cummins         tyre      R117 rolling 80 km/h, 7.5 m           76.5    73.0   +3.5  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -116,13 +156,23 @@ diesel_cummins         exhaust   pipe 1/1 50 km/h, 1 m                 99.2    8
 diesel_cummins         exhaust   pipe 1/1 70 km/h, 1 m                 98.5    84.9  +13.6  FAIL    bench at 1644 rpm, load 0.17; pipes sum 98.5, live voice all pipes 83.0
 diesel_cummins         exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    99.9       -      -  INFO    no published value to compare; redline stands for rated rpm; held 2294 rpm
 diesel_cummins         exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    96.6       -      -  INFO    no published value to compare; redline stands for rated rpm
-diesel_cummins         vehicle   CNOSSOS gap 30 km/h                   11.3    -1.7  +13.0  FAIL    propulsion minus rolling, summed
+diesel_cummins         propulsion low load nnorm 0.1 (889 rpm), 7.5 m    66.0    61.7   +4.3  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 0.11
+diesel_cummins         propulsion low load nnorm 0.3 (1167 rpm), 7.5 m    69.7    65.2   +4.5  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 0.15
+diesel_cummins         propulsion low load nnorm 0.5 (1445 rpm), 7.5 m    73.2    68.7   +4.5  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 0.17
+diesel_cummins         propulsion low load nnorm 0.7 (1723 rpm), 7.5 m    75.0    72.1   +2.9  PASS    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 0.19
+diesel_cummins         propulsion low load nnorm 0.9 (2001 rpm), 7.5 m    75.9    75.6   +0.3  PASS    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 0.20
+diesel_cummins         propulsion full load nnorm 0.1 (889 rpm), 7.5 m    82.4    68.1  +14.3  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 1.00
+diesel_cummins         propulsion full load nnorm 0.3 (1167 rpm), 7.5 m    84.5    70.2  +14.3  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 1.00
+diesel_cummins         propulsion full load nnorm 0.5 (1445 rpm), 7.5 m    86.6    72.4  +14.2  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 1.00
+diesel_cummins         propulsion full load nnorm 0.7 (1723 rpm), 7.5 m    90.0    74.6  +15.4  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 1.00; held 1795 rpm, not 1723
+diesel_cummins         propulsion full load nnorm 0.9 (2001 rpm), 7.5 m    90.6    76.7  +13.9  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2140 rpm, idle 750; throttle 1.00; held 2083 rpm, not 2001
+diesel_cummins         vehicle   CNOSSOS gap 30 km/h                   11.3    -1.7  +13.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins         vehicle   CNOSSOS total 30 km/h, 7.5 m          72.3    67.0   +5.3  FAIL    typical value
-diesel_cummins         vehicle   CNOSSOS gap 40 km/h                    0.7    -4.8   +5.5  FAIL    propulsion minus rolling, summed
+diesel_cummins         vehicle   CNOSSOS gap 40 km/h                    0.7    -4.8   +5.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins         vehicle   CNOSSOS total 40 km/h, 7.5 m          69.4    70.1   -0.7  PASS    typical value
-diesel_cummins         vehicle   CNOSSOS gap 50 km/h                   -0.3    -6.9   +6.6  FAIL    propulsion minus rolling, summed
+diesel_cummins         vehicle   CNOSSOS gap 50 km/h                   -0.3    -6.9   +6.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins         vehicle   CNOSSOS total 50 km/h, 7.5 m          72.1    72.9   -0.8  PASS    typical value
-diesel_cummins         vehicle   CNOSSOS gap 70 km/h                   -6.5    -9.6   +3.1  FAIL    propulsion minus rolling, summed
+diesel_cummins         vehicle   CNOSSOS gap 70 km/h                   -6.5    -9.6   +3.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins         vehicle   CNOSSOS total 70 km/h, 7.5 m          75.5    77.5   -2.0  PASS    typical value
 diesel_cummins         vehicle   R51 pass-by 50 km/h wide open, 7.5 m    85.4    75.0  +10.4  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2910, gear 4)
 diesel_cummins_na      tyre      R117 rolling 80 km/h, 7.5 m           76.4    73.0   +3.4  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -140,13 +190,23 @@ diesel_cummins_na      exhaust   pipe 1/1 50 km/h, 1 m                107.1    8
 diesel_cummins_na      exhaust   pipe 1/1 70 km/h, 1 m                107.1    84.9  +22.2  FAIL    bench at 1638 rpm, load 0.29; pipes sum 107.1, live voice all pipes 96.4
 diesel_cummins_na      exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   107.7       -      -  INFO    no published value to compare; redline stands for rated rpm; held 2267 rpm
 diesel_cummins_na      exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   104.6       -      -  INFO    no published value to compare; redline stands for rated rpm; held 1348 rpm
-diesel_cummins_na      vehicle   CNOSSOS gap 30 km/h                   19.3    -1.7  +21.0  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      propulsion low load nnorm 0.1 (887 rpm), 7.5 m    73.2    61.7  +11.5  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 0.15
+diesel_cummins_na      propulsion low load nnorm 0.3 (1161 rpm), 7.5 m    77.5    65.2  +12.3  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 0.20
+diesel_cummins_na      propulsion low load nnorm 0.5 (1435 rpm), 7.5 m    80.5    68.7  +11.8  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 0.23
+diesel_cummins_na      propulsion low load nnorm 0.7 (1709 rpm), 7.5 m    81.1    72.1   +9.0  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 0.16
+diesel_cummins_na      propulsion low load nnorm 0.9 (1983 rpm), 7.5 m    82.9    75.6   +7.3  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 0.21
+diesel_cummins_na      propulsion full load nnorm 0.1 (887 rpm), 7.5 m    88.2    68.1  +20.1  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 1.00
+diesel_cummins_na      propulsion full load nnorm 0.3 (1161 rpm), 7.5 m    88.8    70.2  +18.6  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 1.00
+diesel_cummins_na      propulsion full load nnorm 0.5 (1435 rpm), 7.5 m    90.5    72.4  +18.1  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 1.00
+diesel_cummins_na      propulsion full load nnorm 0.7 (1709 rpm), 7.5 m    91.2    74.6  +16.6  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 1.00
+diesel_cummins_na      propulsion full load nnorm 0.9 (1983 rpm), 7.5 m    93.8    76.7  +17.1  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2120 rpm, idle 750; throttle 1.00
+diesel_cummins_na      vehicle   CNOSSOS gap 30 km/h                   19.3    -1.7  +21.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins_na      vehicle   CNOSSOS total 30 km/h, 7.5 m          80.0    67.0  +13.0  FAIL    typical value
-diesel_cummins_na      vehicle   CNOSSOS gap 40 km/h                   11.5    -4.8  +16.3  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      vehicle   CNOSSOS gap 40 km/h                   11.5    -4.8  +16.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins_na      vehicle   CNOSSOS total 40 km/h, 7.5 m          77.5    70.1   +7.4  FAIL    typical value
-diesel_cummins_na      vehicle   CNOSSOS gap 50 km/h                    9.7    -6.9  +16.6  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      vehicle   CNOSSOS gap 50 km/h                    9.7    -6.9  +16.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins_na      vehicle   CNOSSOS total 50 km/h, 7.5 m          79.4    72.9   +6.5  FAIL    typical value
-diesel_cummins_na      vehicle   CNOSSOS gap 70 km/h                    5.5    -9.6  +15.1  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      vehicle   CNOSSOS gap 70 km/h                    5.5    -9.6  +15.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_cummins_na      vehicle   CNOSSOS total 70 km/h, 7.5 m          81.1    77.5   +3.6  FAIL    typical value
 diesel_cummins_na      vehicle   R51 pass-by 50 km/h wide open, 7.5 m    89.8    75.0  +14.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2115, gear 3)
 diesel_i4              tyre      R117 rolling 80 km/h, 7.5 m           77.2    74.0   +3.2  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -164,13 +224,23 @@ diesel_i4              exhaust   pipe 1/1 50 km/h, 1 m                 53.9    8
 diesel_i4              exhaust   pipe 1/1 70 km/h, 1 m                 56.8    84.9  -28.1  PASS    bench at 1573 rpm, load 0.09; pipes sum 56.8, live voice all pipes 44.1
 diesel_i4              exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    74.0       -      -  INFO    no published value to compare; redline stands for rated rpm
 diesel_i4              exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    63.9       -      -  INFO    no published value to compare; redline stands for rated rpm
-diesel_i4              vehicle   CNOSSOS gap 30 km/h                   -7.6    -1.7   -5.9  FAIL    propulsion minus rolling, summed
+diesel_i4              propulsion low load nnorm 0.1 (991 rpm), 7.5 m    50.4    54.0   -3.6  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 0.07
+diesel_i4              propulsion low load nnorm 0.3 (1473 rpm), 7.5 m    55.2    60.0   -4.8  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 0.10
+diesel_i4              propulsion low load nnorm 0.5 (1955 rpm), 7.5 m    59.3    66.0   -6.7  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 0.12
+diesel_i4              propulsion low load nnorm 0.7 (2437 rpm), 7.5 m    61.5    72.0  -10.5  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 0.14
+diesel_i4              propulsion low load nnorm 0.9 (2919 rpm), 7.5 m    64.5    78.0  -13.5  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 0.16
+diesel_i4              propulsion full load nnorm 0.1 (991 rpm), 7.5 m    63.4    60.4   +3.0  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 1.00
+diesel_i4              propulsion full load nnorm 0.3 (1473 rpm), 7.5 m    70.2    65.0   +5.2  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 1.00
+diesel_i4              propulsion full load nnorm 0.5 (1955 rpm), 7.5 m    77.0    69.8   +7.2  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 1.00
+diesel_i4              propulsion full load nnorm 0.7 (2437 rpm), 7.5 m    80.9    74.5   +6.4  FAIL    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 1.00
+diesel_i4              propulsion full load nnorm 0.9 (2919 rpm), 7.5 m    81.8    79.2   +2.6  PASS    diesel, 2.8 L, 122 kW and 56 kW/t: a car over 2 L; rated 3160 rpm, idle 750; throttle 1.00
+diesel_i4              vehicle   CNOSSOS gap 30 km/h                   -7.6    -1.7   -5.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_i4              vehicle   CNOSSOS total 30 km/h, 7.5 m          61.6    67.0   -5.4  FAIL    typical value
-diesel_i4              vehicle   CNOSSOS gap 40 km/h                  -11.8    -4.8   -7.0  FAIL    propulsion minus rolling, summed
+diesel_i4              vehicle   CNOSSOS gap 40 km/h                  -11.8    -4.8   -7.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_i4              vehicle   CNOSSOS total 40 km/h, 7.5 m          66.0    70.1   -4.1  FAIL    typical value
-diesel_i4              vehicle   CNOSSOS gap 50 km/h                  -17.3    -6.9  -10.4  FAIL    propulsion minus rolling, summed
+diesel_i4              vehicle   CNOSSOS gap 50 km/h                  -17.3    -6.9  -10.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_i4              vehicle   CNOSSOS total 50 km/h, 7.5 m          69.6    72.9   -3.3  FAIL    typical value
-diesel_i4              vehicle   CNOSSOS gap 70 km/h                  -21.9    -9.6  -12.3  FAIL    propulsion minus rolling, summed
+diesel_i4              vehicle   CNOSSOS gap 70 km/h                  -21.9    -9.6  -12.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_i4              vehicle   CNOSSOS total 70 km/h, 7.5 m          74.7    77.5   -2.8  PASS    typical value
 diesel_i4              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    75.3    75.0   +0.3  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1636, gear 4)
 diesel_truck           tyre      R117 rolling 70 km/h, 7.5 m           82.8    75.0   +7.8  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -178,9 +248,19 @@ diesel_truck           engine    block+intake+fan 50 km/h, 1 m         75.3     
 diesel_truck           exhaust   pipe 1/1 50 km/h, 1 m                 71.6       -      -  BORROW  bench at 1359 rpm, load 0.00; pipes sum 71.6, live voice all pipes 64.5
 diesel_truck           exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    81.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 diesel_truck           exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    74.1       -      -  INFO    no published value to compare; redline stands for rated rpm
-diesel_truck           vehicle   CNOSSOS gap 30 km/h                  -12.4     7.2  -19.6  FAIL    propulsion minus rolling, summed
-diesel_truck           vehicle   CNOSSOS gap 50 km/h                  -19.2     1.8  -21.0  FAIL    propulsion minus rolling, summed
-diesel_truck           vehicle   CNOSSOS gap 70 km/h                  -24.3    -1.3  -23.0  FAIL    propulsion minus rolling, summed
+diesel_truck           propulsion low load nnorm 0.1 (696 rpm), 7.5 m    55.4    71.3  -15.9  FAIL    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 0.05
+diesel_truck           propulsion low load nnorm 0.3 (888 rpm), 7.5 m    57.5    73.9  -16.4  FAIL    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 0.06
+diesel_truck           propulsion low load nnorm 0.5 (1080 rpm), 7.5 m    59.8    76.5  -16.7  FAIL    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 0.07
+diesel_truck           propulsion low load nnorm 0.7 (1272 rpm), 7.5 m    61.6    79.0  -17.4  FAIL    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 0.09
+diesel_truck           propulsion low load nnorm 0.9 (1464 rpm), 7.5 m    63.7    81.6  -17.9  FAIL    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 0.10
+diesel_truck           propulsion full load nnorm 0.1 (696 rpm), 7.5 m    68.9    80.4  -11.5  FAIL    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 1.00
+diesel_truck           propulsion full load nnorm 0.3 (888 rpm), 7.5 m    74.1    81.1   -7.0  FAIL    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 1.00
+diesel_truck           propulsion full load nnorm 0.5 (1080 rpm), 7.5 m    79.2    81.8   -2.6  PASS    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 1.00
+diesel_truck           propulsion full load nnorm 0.7 (1272 rpm), 7.5 m    83.9    82.6   +1.3  PASS    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 1.00; held 1319 rpm, not 1272
+diesel_truck           propulsion full load nnorm 0.9 (1464 rpm), 7.5 m    85.0    83.3   +1.7  PASS    18 tyres, 14000 kg: three or more axles, a trailer truck; rated 1560 rpm, idle 600; throttle 1.00; held 1518 rpm, not 1464
+diesel_truck           vehicle   CNOSSOS gap 30 km/h                  -12.4     7.2  -19.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+diesel_truck           vehicle   CNOSSOS gap 50 km/h                  -19.2     1.8  -21.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+diesel_truck           vehicle   CNOSSOS gap 70 km/h                  -24.3    -1.3  -23.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 diesel_truck           vehicle   R51 pass-by 50 km/h wide open, 7.5 m    83.7    82.0   +1.7  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1509, gear 6)
 duramax_compound       tyre      R117 rolling 80 km/h, 7.5 m           77.4    73.0   +4.4  FAIL    a limit; label class not assigned (no tyre width in the data)
 duramax_compound       tyre      CNOSSOS rolling 30 km/h, 1 m          79.7    82.3   -2.6  PASS    typical value
@@ -197,13 +277,23 @@ duramax_compound       exhaust   pipe 1/1 50 km/h, 1 m                 97.2    8
 duramax_compound       exhaust   pipe 1/1 70 km/h, 1 m                 97.1    84.9  +12.2  FAIL    bench at 1782 rpm, load 0.00; pipes sum 97.1, live voice all pipes 96.6
 duramax_compound       exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   103.7       -      -  INFO    no published value to compare; redline stands for rated rpm
 duramax_compound       exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    98.2       -      -  INFO    no published value to compare; redline stands for rated rpm
-duramax_compound       vehicle   CNOSSOS gap 30 km/h                   15.1    -1.7  +16.8  FAIL    propulsion minus rolling, summed
+duramax_compound       propulsion low load nnorm 0.1 (863 rpm), 7.5 m    74.0    61.7  +12.3  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 0.00
+duramax_compound       propulsion low load nnorm 0.3 (1229 rpm), 7.5 m    77.7    65.2  +12.5  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 0.01
+duramax_compound       propulsion low load nnorm 0.5 (1595 rpm), 7.5 m    80.4    68.7  +11.7  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 0.02
+duramax_compound       propulsion low load nnorm 0.7 (1961 rpm), 7.5 m    83.0    72.1  +10.9  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 0.02
+duramax_compound       propulsion low load nnorm 0.9 (2327 rpm), 7.5 m    84.2    75.6   +8.6  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 0.03
+duramax_compound       propulsion full load nnorm 0.1 (863 rpm), 7.5 m    93.5    68.1  +25.4  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 1.00
+duramax_compound       propulsion full load nnorm 0.3 (1229 rpm), 7.5 m    97.7    70.2  +27.5  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 1.00; held 1276 rpm, not 1229
+duramax_compound       propulsion full load nnorm 0.5 (1595 rpm), 7.5 m    96.6    72.4  +24.2  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 1.00; held 1675 rpm, not 1595
+duramax_compound       propulsion full load nnorm 0.7 (1961 rpm), 7.5 m    98.0    74.6  +23.4  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 1.00; held 2069 rpm, not 1961
+duramax_compound       propulsion full load nnorm 0.9 (2327 rpm), 7.5 m    98.8    76.7  +22.1  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2510 rpm, idle 680; throttle 1.00; held 2446 rpm, not 2327
+duramax_compound       vehicle   CNOSSOS gap 30 km/h                   15.1    -1.7  +16.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 duramax_compound       vehicle   CNOSSOS total 30 km/h, 7.5 m          77.5    67.0  +10.5  FAIL    typical value
-duramax_compound       vehicle   CNOSSOS gap 40 km/h                   11.3    -4.8  +16.1  FAIL    propulsion minus rolling, summed
+duramax_compound       vehicle   CNOSSOS gap 40 km/h                   11.3    -4.8  +16.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 duramax_compound       vehicle   CNOSSOS total 40 km/h, 7.5 m          78.0    70.1   +7.9  FAIL    typical value
-duramax_compound       vehicle   CNOSSOS gap 50 km/h                   10.7    -6.9  +17.6  FAIL    propulsion minus rolling, summed
+duramax_compound       vehicle   CNOSSOS gap 50 km/h                   10.7    -6.9  +17.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 duramax_compound       vehicle   CNOSSOS total 50 km/h, 7.5 m          80.7    72.9   +7.8  FAIL    typical value
-duramax_compound       vehicle   CNOSSOS gap 70 km/h                    4.8    -9.6  +14.4  FAIL    propulsion minus rolling, summed
+duramax_compound       vehicle   CNOSSOS gap 70 km/h                    4.8    -9.6  +14.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 duramax_compound       vehicle   CNOSSOS total 70 km/h, 7.5 m          81.2    77.5   +3.7  FAIL    typical value
 duramax_compound       vehicle   R51 pass-by 50 km/h wide open, 7.5 m    99.3    75.0  +24.3  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3491, gear 4)
 f1_v10                 tyre      R117 rolling 80 km/h, 7.5 m           71.7       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
@@ -214,6 +304,7 @@ f1_v10                 exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   130.3
 f1_v10                 exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   130.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 f1_v10                 exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   126.6       -      -  INFO    no published value to compare; redline stands for rated rpm
 f1_v10                 exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   126.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+f1_v10                 propulsion full load nnorm 0.5 (8860 rpm), 7.5 m   110.1       -      -  BORROW  redline 15500 rpm: no road class; rated 13720 rpm, idle 4000; throttle 1.00
 f1_v10                 vehicle   CNOSSOS total 50 km/h, 7.5 m         106.4       -      -  BORROW  none: no source covers a racing car
 i4_compact             tyre      R117 rolling 80 km/h, 7.5 m           78.2    74.0   +4.2  FAIL    a limit; label class not assigned (no tyre width in the data)
 i4_compact             tyre      CNOSSOS rolling 30 km/h, 1 m          79.6    82.3   -2.7  PASS    typical value
@@ -230,13 +321,23 @@ i4_compact             exhaust   pipe 1/1 50 km/h, 1 m                 77.7    8
 i4_compact             exhaust   pipe 1/1 70 km/h, 1 m                 80.3    84.9   -4.6  PASS    bench at 2167 rpm, load 0.00; pipes sum 80.3, live voice all pipes 74.5
 i4_compact             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    73.6       -      -  INFO    no published value to compare; redline stands for rated rpm
 i4_compact             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    66.8       -      -  INFO    no published value to compare; redline stands for rated rpm
-i4_compact             vehicle   CNOSSOS gap 30 km/h                   -3.2    -1.7   -1.5  PASS    propulsion minus rolling, summed
+i4_compact             propulsion low load nnorm 0.1 (1171 rpm), 7.5 m    44.1    53.0   -8.9  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 0.04
+i4_compact             propulsion low load nnorm 0.3 (2013 rpm), 7.5 m    50.0    59.0   -9.0  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 0.05
+i4_compact             propulsion low load nnorm 0.5 (2855 rpm), 7.5 m    51.0    65.0  -14.0  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 0.08
+i4_compact             propulsion low load nnorm 0.7 (3697 rpm), 7.5 m    52.8    71.0  -18.2  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 0.08
+i4_compact             propulsion low load nnorm 0.9 (4539 rpm), 7.5 m    53.4    77.0  -23.6  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 0.10
+i4_compact             propulsion full load nnorm 0.1 (1171 rpm), 7.5 m    53.6    60.3   -6.7  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 1.00
+i4_compact             propulsion full load nnorm 0.3 (2013 rpm), 7.5 m    58.7    64.8   -6.1  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 1.00
+i4_compact             propulsion full load nnorm 0.5 (2855 rpm), 7.5 m    59.4    69.3   -9.9  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 1.00
+i4_compact             propulsion full load nnorm 0.7 (3697 rpm), 7.5 m    67.8    73.8   -6.0  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 1.00
+i4_compact             propulsion full load nnorm 0.9 (4539 rpm), 7.5 m    64.3    78.3  -14.0  FAIL    petrol, 1.8 L: a car of 1.4 to 2 L; rated 4960 rpm, idle 750; throttle 1.00
+i4_compact             vehicle   CNOSSOS gap 30 km/h                   -3.2    -1.7   -1.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_compact             vehicle   CNOSSOS total 30 km/h, 7.5 m          63.5    67.0   -3.5  FAIL    typical value
-i4_compact             vehicle   CNOSSOS gap 40 km/h                   -7.3    -4.8   -2.5  PASS    propulsion minus rolling, summed
+i4_compact             vehicle   CNOSSOS gap 40 km/h                   -7.3    -4.8   -2.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_compact             vehicle   CNOSSOS total 40 km/h, 7.5 m          67.7    70.1   -2.4  PASS    typical value
-i4_compact             vehicle   CNOSSOS gap 50 km/h                  -12.8    -6.9   -5.9  FAIL    propulsion minus rolling, summed
+i4_compact             vehicle   CNOSSOS gap 50 km/h                  -12.8    -6.9   -5.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_compact             vehicle   CNOSSOS total 50 km/h, 7.5 m          71.0    72.9   -1.9  PASS    typical value
-i4_compact             vehicle   CNOSSOS gap 70 km/h                  -16.7    -9.6   -7.1  FAIL    propulsion minus rolling, summed
+i4_compact             vehicle   CNOSSOS gap 70 km/h                  -16.7    -9.6   -7.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_compact             vehicle   CNOSSOS total 70 km/h, 7.5 m          76.0    77.5   -1.5  PASS    typical value
 i4_compact             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    72.4    75.0   -2.6  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2179, gear 4)
 i4_economy             tyre      R117 rolling 80 km/h, 7.5 m           78.1    74.0   +4.1  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -254,13 +355,23 @@ i4_economy             exhaust   pipe 1/1 50 km/h, 1 m                 77.1    8
 i4_economy             exhaust   pipe 1/1 70 km/h, 1 m                 79.9    84.9   -5.0  PASS    bench at 2163 rpm, load 0.00; pipes sum 79.9, live voice all pipes 74.4
 i4_economy             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    75.6       -      -  INFO    no published value to compare; redline stands for rated rpm
 i4_economy             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    70.9       -      -  INFO    no published value to compare; redline stands for rated rpm
-i4_economy             vehicle   CNOSSOS gap 30 km/h                   -4.1    -1.7   -2.4  PASS    propulsion minus rolling, summed
+i4_economy             propulsion low load nnorm 0.1 (1165 rpm), 7.5 m    44.8    53.0   -8.2  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 0.04
+i4_economy             propulsion low load nnorm 0.3 (1995 rpm), 7.5 m    49.0    59.0  -10.0  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 0.05
+i4_economy             propulsion low load nnorm 0.5 (2825 rpm), 7.5 m    50.0    65.0  -15.0  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 0.07
+i4_economy             propulsion low load nnorm 0.7 (3655 rpm), 7.5 m    53.3    71.0  -17.7  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 0.10
+i4_economy             propulsion low load nnorm 0.9 (4485 rpm), 7.5 m    54.0    77.0  -23.0  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 0.10
+i4_economy             propulsion full load nnorm 0.1 (1165 rpm), 7.5 m    53.4    60.3   -6.9  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 1.00
+i4_economy             propulsion full load nnorm 0.3 (1995 rpm), 7.5 m    57.7    64.8   -7.1  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 1.00
+i4_economy             propulsion full load nnorm 0.5 (2825 rpm), 7.5 m    60.0    69.3   -9.3  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 1.00
+i4_economy             propulsion full load nnorm 0.7 (3655 rpm), 7.5 m    65.7    73.8   -8.1  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 1.00
+i4_economy             propulsion full load nnorm 0.9 (4485 rpm), 7.5 m    64.4    78.3  -13.9  FAIL    petrol, 1.6 L: a car of 1.4 to 2 L; rated 4900 rpm, idle 750; throttle 1.00
+i4_economy             vehicle   CNOSSOS gap 30 km/h                   -4.1    -1.7   -2.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_economy             vehicle   CNOSSOS total 30 km/h, 7.5 m          63.5    67.0   -3.5  FAIL    typical value
-i4_economy             vehicle   CNOSSOS gap 40 km/h                   -8.2    -4.8   -3.4  FAIL    propulsion minus rolling, summed
+i4_economy             vehicle   CNOSSOS gap 40 km/h                   -8.2    -4.8   -3.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_economy             vehicle   CNOSSOS total 40 km/h, 7.5 m          68.0    70.1   -2.1  PASS    typical value
-i4_economy             vehicle   CNOSSOS gap 50 km/h                  -13.4    -6.9   -6.5  FAIL    propulsion minus rolling, summed
+i4_economy             vehicle   CNOSSOS gap 50 km/h                  -13.4    -6.9   -6.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_economy             vehicle   CNOSSOS total 50 km/h, 7.5 m          71.0    72.9   -1.9  PASS    typical value
-i4_economy             vehicle   CNOSSOS gap 70 km/h                  -17.0    -9.6   -7.4  FAIL    propulsion minus rolling, summed
+i4_economy             vehicle   CNOSSOS gap 70 km/h                  -17.0    -9.6   -7.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_economy             vehicle   CNOSSOS total 70 km/h, 7.5 m          76.2    77.5   -1.3  PASS    typical value
 i4_economy             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    72.2    75.0   -2.8  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2143, gear 4)
 i4_midsize             tyre      R117 rolling 80 km/h, 7.5 m           78.1    74.0   +4.1  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -278,13 +389,23 @@ i4_midsize             exhaust   pipe 1/1 50 km/h, 1 m                 77.0    8
 i4_midsize             exhaust   pipe 1/1 70 km/h, 1 m                 78.4    84.9   -6.5  PASS    bench at 1632 rpm, load 0.00; pipes sum 78.4, live voice all pipes 72.5
 i4_midsize             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    78.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 i4_midsize             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    76.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-i4_midsize             vehicle   CNOSSOS gap 30 km/h                    0.5    -1.7   +2.2  PASS    propulsion minus rolling, summed
+i4_midsize             propulsion low load nnorm 0.1 (1148 rpm), 7.5 m    43.8    53.1   -9.3  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 0.04
+i4_midsize             propulsion low load nnorm 0.3 (1944 rpm), 7.5 m    53.2    59.3   -6.1  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 0.06
+i4_midsize             propulsion low load nnorm 0.5 (2740 rpm), 7.5 m    54.6    65.5  -10.9  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 0.05
+i4_midsize             propulsion low load nnorm 0.7 (3536 rpm), 7.5 m    54.8    71.7  -16.9  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 0.08
+i4_midsize             propulsion low load nnorm 0.9 (4332 rpm), 7.5 m    58.9    77.9  -19.0  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 0.11
+i4_midsize             propulsion full load nnorm 0.1 (1148 rpm), 7.5 m    54.7    61.3   -6.6  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 1.00
+i4_midsize             propulsion full load nnorm 0.3 (1944 rpm), 7.5 m    60.4    65.8   -5.4  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 1.00
+i4_midsize             propulsion full load nnorm 0.5 (2740 rpm), 7.5 m    62.5    70.3   -7.8  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 1.00
+i4_midsize             propulsion full load nnorm 0.7 (3536 rpm), 7.5 m    67.7    74.8   -7.1  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 1.00
+i4_midsize             propulsion full load nnorm 0.9 (4332 rpm), 7.5 m    65.3    79.3  -14.0  FAIL    petrol, 2.5 L, 110 kW and 74 kW/t: a car over 2 L; rated 4730 rpm, idle 750; throttle 1.00
+i4_midsize             vehicle   CNOSSOS gap 30 km/h                    0.5    -1.7   +2.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_midsize             vehicle   CNOSSOS total 30 km/h, 7.5 m          65.1    67.0   -1.9  PASS    typical value
-i4_midsize             vehicle   CNOSSOS gap 40 km/h                   -7.1    -4.8   -2.3  PASS    propulsion minus rolling, summed
+i4_midsize             vehicle   CNOSSOS gap 40 km/h                   -7.1    -4.8   -2.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_midsize             vehicle   CNOSSOS total 40 km/h, 7.5 m          68.1    70.1   -2.0  PASS    typical value
-i4_midsize             vehicle   CNOSSOS gap 50 km/h                  -14.2    -6.9   -7.3  FAIL    propulsion minus rolling, summed
+i4_midsize             vehicle   CNOSSOS gap 50 km/h                  -14.2    -6.9   -7.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_midsize             vehicle   CNOSSOS total 50 km/h, 7.5 m          70.9    72.9   -2.0  PASS    typical value
-i4_midsize             vehicle   CNOSSOS gap 70 km/h                  -18.3    -9.6   -8.7  FAIL    propulsion minus rolling, summed
+i4_midsize             vehicle   CNOSSOS gap 70 km/h                  -18.3    -9.6   -8.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_midsize             vehicle   CNOSSOS total 70 km/h, 7.5 m          76.0    77.5   -1.5  PASS    typical value
 i4_midsize             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    71.9    75.0   -3.1  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1706, gear 4)
 i4_sport               tyre      R117 rolling 80 km/h, 7.5 m           78.2    74.0   +4.2  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -302,13 +423,23 @@ i4_sport               exhaust   pipe 1/1 50 km/h, 1 m                 96.2    8
 i4_sport               exhaust   pipe 1/1 70 km/h, 1 m                 99.8    84.9  +14.9  FAIL    bench at 2406 rpm, load 0.00; pipes sum 99.8, live voice all pipes 93.4
 i4_sport               exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   113.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 i4_sport               exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   107.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-i4_sport               vehicle   CNOSSOS gap 30 km/h                   16.1    -1.7  +17.8  FAIL    propulsion minus rolling, summed
+i4_sport               propulsion low load nnorm 0.1 (1398 rpm), 7.5 m    80.7    53.0  +27.7  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.03
+i4_sport               propulsion low load nnorm 0.3 (2494 rpm), 7.5 m    77.4    59.0  +18.4  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.05
+i4_sport               propulsion low load nnorm 0.5 (3590 rpm), 7.5 m    86.0    65.0  +21.0  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.08
+i4_sport               propulsion low load nnorm 0.7 (4686 rpm), 7.5 m    89.2    71.0  +18.2  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.09
+i4_sport               propulsion low load nnorm 0.9 (5782 rpm), 7.5 m    88.2    77.0  +11.2  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.11
+i4_sport               propulsion full load nnorm 0.1 (1398 rpm), 7.5 m    85.8    60.3  +25.5  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport               propulsion full load nnorm 0.3 (2494 rpm), 7.5 m    90.0    64.8  +25.2  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport               propulsion full load nnorm 0.5 (3590 rpm), 7.5 m    98.5    69.3  +29.2  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport               propulsion full load nnorm 0.7 (4686 rpm), 7.5 m    99.4    73.8  +25.6  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport               propulsion full load nnorm 0.9 (5782 rpm), 7.5 m   100.5    78.3  +22.2  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport               vehicle   CNOSSOS gap 30 km/h                   16.1    -1.7  +17.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport               vehicle   CNOSSOS total 30 km/h, 7.5 m          78.2    67.0  +11.2  FAIL    typical value
-i4_sport               vehicle   CNOSSOS gap 40 km/h                    9.9    -4.8  +14.7  FAIL    propulsion minus rolling, summed
+i4_sport               vehicle   CNOSSOS gap 40 km/h                    9.9    -4.8  +14.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport               vehicle   CNOSSOS total 40 km/h, 7.5 m          78.0    70.1   +7.9  FAIL    typical value
-i4_sport               vehicle   CNOSSOS gap 50 km/h                    4.2    -6.9  +11.1  FAIL    propulsion minus rolling, summed
+i4_sport               vehicle   CNOSSOS gap 50 km/h                    4.2    -6.9  +11.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport               vehicle   CNOSSOS total 50 km/h, 7.5 m          76.4    72.9   +3.5  FAIL    typical value
-i4_sport               vehicle   CNOSSOS gap 70 km/h                    1.2    -9.6  +10.8  FAIL    propulsion minus rolling, summed
+i4_sport               vehicle   CNOSSOS gap 70 km/h                    1.2    -9.6  +10.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport               vehicle   CNOSSOS total 70 km/h, 7.5 m          80.0    77.5   +2.5  PASS    typical value
 i4_sport               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    87.9    75.0  +12.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2447, gear 4)
 i4_sport_street        tyre      R117 rolling 80 km/h, 7.5 m           78.4    74.0   +4.4  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -326,13 +457,23 @@ i4_sport_street        exhaust   pipe 1/1 50 km/h, 1 m                 82.0    8
 i4_sport_street        exhaust   pipe 1/1 70 km/h, 1 m                 80.7    84.9   -4.2  PASS    bench at 2407 rpm, load 0.00; pipes sum 80.7, live voice all pipes 75.1
 i4_sport_street        exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    96.5       -      -  INFO    no published value to compare; redline stands for rated rpm
 i4_sport_street        exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    90.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-i4_sport_street        vehicle   CNOSSOS gap 30 km/h                   -1.8    -1.7   -0.1  PASS    propulsion minus rolling, summed
+i4_sport_street        propulsion low load nnorm 0.1 (1398 rpm), 7.5 m    60.0    53.0   +7.0  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.04
+i4_sport_street        propulsion low load nnorm 0.3 (2494 rpm), 7.5 m    59.5    59.0   +0.5  PASS    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.05
+i4_sport_street        propulsion low load nnorm 0.5 (3590 rpm), 7.5 m    68.6    65.0   +3.6  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.08
+i4_sport_street        propulsion low load nnorm 0.7 (4686 rpm), 7.5 m    71.2    71.0   +0.2  PASS    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.09
+i4_sport_street        propulsion low load nnorm 0.9 (5782 rpm), 7.5 m    71.1    77.0   -5.9  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 0.11
+i4_sport_street        propulsion full load nnorm 0.1 (1398 rpm), 7.5 m    67.6    60.3   +7.3  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport_street        propulsion full load nnorm 0.3 (2494 rpm), 7.5 m    73.5    64.8   +8.7  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport_street        propulsion full load nnorm 0.5 (3590 rpm), 7.5 m    82.1    69.3  +12.8  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport_street        propulsion full load nnorm 0.7 (4686 rpm), 7.5 m    84.1    73.8  +10.3  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport_street        propulsion full load nnorm 0.9 (5782 rpm), 7.5 m    85.2    78.3   +6.9  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 6330 rpm, idle 850; throttle 1.00
+i4_sport_street        vehicle   CNOSSOS gap 30 km/h                   -1.8    -1.7   -0.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport_street        vehicle   CNOSSOS total 30 km/h, 7.5 m          64.8    67.0   -2.2  PASS    typical value
-i4_sport_street        vehicle   CNOSSOS gap 40 km/h                   -7.2    -4.8   -2.4  PASS    propulsion minus rolling, summed
+i4_sport_street        vehicle   CNOSSOS gap 40 km/h                   -7.2    -4.8   -2.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport_street        vehicle   CNOSSOS total 40 km/h, 7.5 m          68.3    70.1   -1.8  PASS    typical value
-i4_sport_street        vehicle   CNOSSOS gap 50 km/h                   -9.7    -6.9   -2.8  PASS    propulsion minus rolling, summed
+i4_sport_street        vehicle   CNOSSOS gap 50 km/h                   -9.7    -6.9   -2.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport_street        vehicle   CNOSSOS total 50 km/h, 7.5 m          71.5    72.9   -1.4  PASS    typical value
-i4_sport_street        vehicle   CNOSSOS gap 70 km/h                  -16.2    -9.6   -6.6  FAIL    propulsion minus rolling, summed
+i4_sport_street        vehicle   CNOSSOS gap 70 km/h                  -16.2    -9.6   -6.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_sport_street        vehicle   CNOSSOS total 70 km/h, 7.5 m          76.4    77.5   -1.1  PASS    typical value
 i4_sport_street        vehicle   R51 pass-by 50 km/h wide open, 7.5 m    75.0    75.0    0.0  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2450, gear 4)
 i4_turbo               tyre      R117 rolling 80 km/h, 7.5 m           78.3    74.0   +4.3  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -350,13 +491,23 @@ i4_turbo               exhaust   pipe 1/1 50 km/h, 1 m                 88.1    8
 i4_turbo               exhaust   pipe 1/1 70 km/h, 1 m                 87.9    84.9   +3.0  FAIL    bench at 2210 rpm, load 0.00; pipes sum 87.9, live voice all pipes 83.6
 i4_turbo               exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    96.4       -      -  INFO    no published value to compare; redline stands for rated rpm
 i4_turbo               exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    93.1       -      -  INFO    no published value to compare; redline stands for rated rpm
-i4_turbo               vehicle   CNOSSOS gap 30 km/h                   15.3    -1.7  +17.0  FAIL    propulsion minus rolling, summed
+i4_turbo               propulsion low load nnorm 0.1 (1230 rpm), 7.5 m    59.2    53.0   +6.2  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 0.02
+i4_turbo               propulsion low load nnorm 0.3 (2050 rpm), 7.5 m    66.9    59.0   +7.9  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 0.04
+i4_turbo               propulsion low load nnorm 0.5 (2870 rpm), 7.5 m    63.4    65.0   -1.6  PASS    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 0.06
+i4_turbo               propulsion low load nnorm 0.7 (3690 rpm), 7.5 m    67.8    71.0   -3.2  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 0.06
+i4_turbo               propulsion low load nnorm 0.9 (4510 rpm), 7.5 m    72.6    77.0   -4.4  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 0.08
+i4_turbo               propulsion full load nnorm 0.1 (1230 rpm), 7.5 m    77.6    60.3  +17.3  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 1.00
+i4_turbo               propulsion full load nnorm 0.3 (2050 rpm), 7.5 m    81.4    64.8  +16.6  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 1.00
+i4_turbo               propulsion full load nnorm 0.5 (2870 rpm), 7.5 m    85.1    69.3  +15.8  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 1.00
+i4_turbo               propulsion full load nnorm 0.7 (3690 rpm), 7.5 m    87.3    73.8  +13.5  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 1.00
+i4_turbo               propulsion full load nnorm 0.9 (4510 rpm), 7.5 m    86.7    78.3   +8.4  FAIL    petrol, 2.0 L: a car of 1.4 to 2 L; rated 4920 rpm, idle 820; throttle 1.00
+i4_turbo               vehicle   CNOSSOS gap 30 km/h                   15.3    -1.7  +17.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_turbo               vehicle   CNOSSOS total 30 km/h, 7.5 m          76.7    67.0   +9.7  FAIL    typical value
-i4_turbo               vehicle   CNOSSOS gap 40 km/h                    3.7    -4.8   +8.5  FAIL    propulsion minus rolling, summed
+i4_turbo               vehicle   CNOSSOS gap 40 km/h                    3.7    -4.8   +8.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_turbo               vehicle   CNOSSOS total 40 km/h, 7.5 m          72.2    70.1   +2.1  PASS    typical value
-i4_turbo               vehicle   CNOSSOS gap 50 km/h                   -4.8    -6.9   +2.1  PASS    propulsion minus rolling, summed
+i4_turbo               vehicle   CNOSSOS gap 50 km/h                   -4.8    -6.9   +2.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_turbo               vehicle   CNOSSOS total 50 km/h, 7.5 m          72.0    72.9   -0.9  PASS    typical value
-i4_turbo               vehicle   CNOSSOS gap 70 km/h                   -9.6    -9.6    0.0  PASS    propulsion minus rolling, summed
+i4_turbo               vehicle   CNOSSOS gap 70 km/h                   -9.6    -9.6    0.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i4_turbo               vehicle   CNOSSOS total 70 km/h, 7.5 m          76.5    77.5   -1.0  PASS    typical value
 i4_turbo               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    82.8    75.0   +7.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2631, gear 3)
 i6                     tyre      R117 rolling 80 km/h, 7.5 m           78.4    74.0   +4.4  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -374,13 +525,23 @@ i6                     exhaust   pipe 1/1 50 km/h, 1 m                 97.9    8
 i6                     exhaust   pipe 1/1 70 km/h, 1 m                100.2    84.9  +15.3  FAIL    bench at 2045 rpm, load 0.00; pipes sum 100.2, live voice all pipes 94.5
 i6                     exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   107.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 i6                     exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   103.0       -      -  INFO    no published value to compare; redline stands for rated rpm
-i6                     vehicle   CNOSSOS gap 30 km/h                    7.9    -1.7   +9.6  FAIL    propulsion minus rolling, summed
+i6                     propulsion low load nnorm 0.1 (1155 rpm), 7.5 m    76.2    55.1  +21.1  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.04
+i6                     propulsion low load nnorm 0.3 (2065 rpm), 7.5 m    70.9    61.3   +9.6  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.05
+i6                     propulsion low load nnorm 0.5 (2975 rpm), 7.5 m    78.8    67.5  +11.3  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.06
+i6                     propulsion low load nnorm 0.7 (3885 rpm), 7.5 m    81.3    73.7   +7.6  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.09
+i6                     propulsion low load nnorm 0.9 (4795 rpm), 7.5 m    85.0    79.9   +5.1  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.12
+i6                     propulsion full load nnorm 0.1 (1155 rpm), 7.5 m    85.2    61.5  +23.7  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6                     propulsion full load nnorm 0.3 (2065 rpm), 7.5 m    87.8    68.5  +19.3  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6                     propulsion full load nnorm 0.5 (2975 rpm), 7.5 m    89.5    75.5  +14.0  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6                     propulsion full load nnorm 0.7 (3885 rpm), 7.5 m    93.4    82.5  +10.9  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6                     propulsion full load nnorm 0.9 (4795 rpm), 7.5 m   103.4    89.5  +13.9  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6                     vehicle   CNOSSOS gap 30 km/h                    7.9    -1.7   +9.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6                     vehicle   CNOSSOS total 30 km/h, 7.5 m          71.1    67.0   +4.1  FAIL    typical value
-i6                     vehicle   CNOSSOS gap 40 km/h                    9.1    -4.8  +13.9  FAIL    propulsion minus rolling, summed
+i6                     vehicle   CNOSSOS gap 40 km/h                    9.1    -4.8  +13.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6                     vehicle   CNOSSOS total 40 km/h, 7.5 m          76.8    70.1   +6.7  FAIL    typical value
-i6                     vehicle   CNOSSOS gap 50 km/h                    7.3    -6.9  +14.2  FAIL    propulsion minus rolling, summed
+i6                     vehicle   CNOSSOS gap 50 km/h                    7.3    -6.9  +14.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6                     vehicle   CNOSSOS total 50 km/h, 7.5 m          78.9    72.9   +6.0  FAIL    typical value
-i6                     vehicle   CNOSSOS gap 70 km/h                    2.5    -9.6  +12.1  FAIL    propulsion minus rolling, summed
+i6                     vehicle   CNOSSOS gap 70 km/h                    2.5    -9.6  +12.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6                     vehicle   CNOSSOS total 70 km/h, 7.5 m          80.6    77.5   +3.1  FAIL    typical value
 i6                     vehicle   R51 pass-by 50 km/h wide open, 7.5 m    88.0    75.0  +13.0  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2257, gear 3)
 i6_street              tyre      R117 rolling 80 km/h, 7.5 m           78.3    74.0   +4.3  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -398,13 +559,23 @@ i6_street              exhaust   pipe 1/1 50 km/h, 1 m                 76.1    8
 i6_street              exhaust   pipe 1/1 70 km/h, 1 m                 74.8    84.9  -10.1  PASS    bench at 2045 rpm, load 0.00; pipes sum 74.8, live voice all pipes 68.9
 i6_street              exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    88.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 i6_street              exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    76.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-i6_street              vehicle   CNOSSOS gap 30 km/h                  -10.1    -1.7   -8.4  FAIL    propulsion minus rolling, summed
+i6_street              propulsion low load nnorm 0.1 (1155 rpm), 7.5 m    49.2    55.1   -5.9  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.04
+i6_street              propulsion low load nnorm 0.3 (2065 rpm), 7.5 m    54.7    61.3   -6.6  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.05
+i6_street              propulsion low load nnorm 0.5 (2975 rpm), 7.5 m    62.8    67.5   -4.7  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.06
+i6_street              propulsion low load nnorm 0.7 (3885 rpm), 7.5 m    62.5    73.7  -11.2  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.09
+i6_street              propulsion low load nnorm 0.9 (4795 rpm), 7.5 m    62.8    79.9  -17.1  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 0.12
+i6_street              propulsion full load nnorm 0.1 (1155 rpm), 7.5 m    57.2    61.5   -4.3  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6_street              propulsion full load nnorm 0.3 (2065 rpm), 7.5 m    59.9    68.5   -8.6  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6_street              propulsion full load nnorm 0.5 (2975 rpm), 7.5 m    64.6    75.5  -10.9  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6_street              propulsion full load nnorm 0.7 (3885 rpm), 7.5 m    69.6    82.5  -12.9  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6_street              propulsion full load nnorm 0.9 (4795 rpm), 7.5 m    79.1    89.5  -10.4  FAIL    petrol, 3.0 L, 150 kW and 94 kW/t: a car over 2 L, high performance; rated 5250 rpm, idle 700; throttle 1.00
+i6_street              vehicle   CNOSSOS gap 30 km/h                  -10.1    -1.7   -8.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6_street              vehicle   CNOSSOS total 30 km/h, 7.5 m          62.8    67.0   -4.2  FAIL    typical value
-i6_street              vehicle   CNOSSOS gap 40 km/h                  -11.0    -4.8   -6.2  FAIL    propulsion minus rolling, summed
+i6_street              vehicle   CNOSSOS gap 40 km/h                  -11.0    -4.8   -6.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6_street              vehicle   CNOSSOS total 40 km/h, 7.5 m          66.8    70.1   -3.3  FAIL    typical value
-i6_street              vehicle   CNOSSOS gap 50 km/h                  -15.7    -6.9   -8.8  FAIL    propulsion minus rolling, summed
+i6_street              vehicle   CNOSSOS gap 50 km/h                  -15.7    -6.9   -8.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6_street              vehicle   CNOSSOS total 50 km/h, 7.5 m          71.1    72.9   -1.8  PASS    typical value
-i6_street              vehicle   CNOSSOS gap 70 km/h                  -21.1    -9.6  -11.5  FAIL    propulsion minus rolling, summed
+i6_street              vehicle   CNOSSOS gap 70 km/h                  -21.1    -9.6  -11.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 i6_street              vehicle   CNOSSOS total 70 km/h, 7.5 m          76.5    77.5   -1.0  PASS    typical value
 i6_street              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    73.0    75.0   -2.0  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2260, gear 3)
 mail_truck             tyre      R117 rolling 80 km/h, 7.5 m           78.3    74.0   +4.3  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -422,13 +593,23 @@ mail_truck             exhaust   pipe 1/1 50 km/h, 1 m                 53.9    8
 mail_truck             exhaust   pipe 1/1 70 km/h, 1 m                 67.1    84.9  -17.8  PASS    bench at 2057 rpm, load 0.13; pipes sum 67.1, live voice all pipes 70.1
 mail_truck             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    71.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 mail_truck             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    69.6       -      -  INFO    no published value to compare; redline stands for rated rpm
-mail_truck             vehicle   CNOSSOS gap 30 km/h                   -8.1    -1.7   -6.4  FAIL    propulsion minus rolling, summed
+mail_truck             propulsion low load nnorm 0.1 (1011 rpm), 7.5 m    47.1    53.1   -6.0  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 0.04
+mail_truck             propulsion low load nnorm 0.3 (1633 rpm), 7.5 m    51.0    59.3   -8.3  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 0.06
+mail_truck             propulsion low load nnorm 0.5 (2255 rpm), 7.5 m    52.6    65.5  -12.9  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 0.06
+mail_truck             propulsion low load nnorm 0.7 (2877 rpm), 7.5 m    54.7    71.7  -17.0  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 0.08
+mail_truck             propulsion low load nnorm 0.9 (3499 rpm), 7.5 m    56.0    77.9  -21.9  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 0.11
+mail_truck             propulsion full load nnorm 0.1 (1011 rpm), 7.5 m    50.8    61.3  -10.5  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 1.00
+mail_truck             propulsion full load nnorm 0.3 (1633 rpm), 7.5 m    53.9    65.8  -11.9  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 1.00
+mail_truck             propulsion full load nnorm 0.5 (2255 rpm), 7.5 m    56.3    70.3  -14.0  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 1.00
+mail_truck             propulsion full load nnorm 0.7 (2877 rpm), 7.5 m    59.0    74.8  -15.8  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 1.00
+mail_truck             propulsion full load nnorm 0.9 (3499 rpm), 7.5 m    62.5    79.3  -16.8  FAIL    petrol, 2.5 L, 66 kW and 49 kW/t: a car over 2 L; rated 3810 rpm, idle 700; throttle 1.00
+mail_truck             vehicle   CNOSSOS gap 30 km/h                   -8.1    -1.7   -6.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 mail_truck             vehicle   CNOSSOS total 30 km/h, 7.5 m          63.4    67.0   -3.6  FAIL    typical value
-mail_truck             vehicle   CNOSSOS gap 40 km/h                   -8.1    -4.8   -3.3  FAIL    propulsion minus rolling, summed
+mail_truck             vehicle   CNOSSOS gap 40 km/h                   -8.1    -4.8   -3.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 mail_truck             vehicle   CNOSSOS total 40 km/h, 7.5 m          67.9    70.1   -2.2  PASS    typical value
-mail_truck             vehicle   CNOSSOS gap 50 km/h                  -15.2    -6.9   -8.3  FAIL    propulsion minus rolling, summed
+mail_truck             vehicle   CNOSSOS gap 50 km/h                  -15.2    -6.9   -8.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 mail_truck             vehicle   CNOSSOS total 50 km/h, 7.5 m          71.1    72.9   -1.8  PASS    typical value
-mail_truck             vehicle   CNOSSOS gap 70 km/h                  -18.5    -9.6   -8.9  FAIL    propulsion minus rolling, summed
+mail_truck             vehicle   CNOSSOS gap 70 km/h                  -18.5    -9.6   -8.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 mail_truck             vehicle   CNOSSOS total 70 km/h, 7.5 m          76.0    77.5   -1.5  PASS    typical value
 mail_truck             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    71.8    75.0   -3.2  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1574, gear 3)
 nascar_v8              tyre      R117 rolling 80 km/h, 7.5 m           74.5       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
@@ -439,6 +620,7 @@ nascar_v8              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   125.6
 nascar_v8              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   126.4       -      -  INFO    no published value to compare; redline stands for rated rpm
 nascar_v8              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   124.7       -      -  INFO    no published value to compare; redline stands for rated rpm
 nascar_v8              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   125.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+nascar_v8              propulsion full load nnorm 0.5 (4575 rpm), 7.5 m   106.1       -      -  BORROW  redline 9200 rpm: no road class; rated 7850 rpm, idle 1300; throttle 1.00
 nascar_v8              vehicle   CNOSSOS total 50 km/h, 7.5 m          92.7       -      -  BORROW  none: no source covers a racing car
 pickup_v8              tyre      R117 rolling 80 km/h, 7.5 m           77.1    74.0   +3.1  FAIL    a limit; label class not assigned (no tyre width in the data)
 pickup_v8              tyre      CNOSSOS rolling 30 km/h, 1 m          78.8    82.3   -3.5  FAIL    typical value
@@ -461,13 +643,23 @@ pickup_v8              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    96.7
 pickup_v8              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    89.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 pickup_v8              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    88.3       -      -  INFO    no published value to compare; redline stands for rated rpm
 pickup_v8              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    87.0       -      -  INFO    no published value to compare; redline stands for rated rpm
-pickup_v8              vehicle   CNOSSOS gap 30 km/h                    1.9    -1.7   +3.6  FAIL    propulsion minus rolling, summed
+pickup_v8              propulsion low load nnorm 0.1 (982 rpm), 7.5 m    52.9    55.1   -2.2  PASS    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 0.04
+pickup_v8              propulsion low load nnorm 0.3 (1746 rpm), 7.5 m    59.7    61.3   -1.6  PASS    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 0.07
+pickup_v8              propulsion low load nnorm 0.5 (2510 rpm), 7.5 m    63.2    67.5   -4.3  FAIL    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 0.07
+pickup_v8              propulsion low load nnorm 0.7 (3274 rpm), 7.5 m    68.5    73.7   -5.2  FAIL    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 0.10
+pickup_v8              propulsion low load nnorm 0.9 (4038 rpm), 7.5 m    72.6    79.9   -7.3  FAIL    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 0.13
+pickup_v8              propulsion full load nnorm 0.1 (982 rpm), 7.5 m    69.4    61.5   +7.9  FAIL    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 1.00
+pickup_v8              propulsion full load nnorm 0.3 (1746 rpm), 7.5 m    72.0    68.5   +3.5  FAIL    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 1.00
+pickup_v8              propulsion full load nnorm 0.5 (2510 rpm), 7.5 m    73.3    75.5   -2.2  PASS    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 1.00
+pickup_v8              propulsion full load nnorm 0.7 (3274 rpm), 7.5 m    73.7    82.5   -8.8  FAIL    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 1.00
+pickup_v8              propulsion full load nnorm 0.9 (4038 rpm), 7.5 m    75.6    89.5  -13.9  FAIL    petrol, 5.3 L, 199 kW and 83 kW/t: a car over 2 L, high performance; rated 4420 rpm, idle 600; throttle 1.00
+pickup_v8              vehicle   CNOSSOS gap 30 km/h                    1.9    -1.7   +3.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8              vehicle   CNOSSOS total 30 km/h, 7.5 m          65.3    67.0   -1.7  PASS    typical value
-pickup_v8              vehicle   CNOSSOS gap 40 km/h                    2.4    -4.8   +7.2  FAIL    propulsion minus rolling, summed
+pickup_v8              vehicle   CNOSSOS gap 40 km/h                    2.4    -4.8   +7.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8              vehicle   CNOSSOS total 40 km/h, 7.5 m          69.9    70.1   -0.2  PASS    typical value
-pickup_v8              vehicle   CNOSSOS gap 50 km/h                   -2.2    -6.9   +4.7  FAIL    propulsion minus rolling, summed
+pickup_v8              vehicle   CNOSSOS gap 50 km/h                   -2.2    -6.9   +4.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8              vehicle   CNOSSOS total 50 km/h, 7.5 m          71.9    72.9   -1.0  PASS    typical value
-pickup_v8              vehicle   CNOSSOS gap 70 km/h                  -12.4    -9.6   -2.8  PASS    propulsion minus rolling, summed
+pickup_v8              vehicle   CNOSSOS gap 70 km/h                  -12.4    -9.6   -2.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8              vehicle   CNOSSOS total 70 km/h, 7.5 m          75.3    77.5   -2.2  PASS    typical value
 pickup_v8              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    74.2    75.0   -0.8  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2108, gear 3)
 pickup_v8_flowmaster   tyre      R117 rolling 80 km/h, 7.5 m           77.1    74.0   +3.1  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -491,13 +683,23 @@ pickup_v8_flowmaster   exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   107.8
 pickup_v8_flowmaster   exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   110.0       -      -  INFO    no published value to compare; redline stands for rated rpm
 pickup_v8_flowmaster   exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    99.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 pickup_v8_flowmaster   exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    97.0       -      -  INFO    no published value to compare; redline stands for rated rpm
-pickup_v8_flowmaster   vehicle   CNOSSOS gap 30 km/h                   10.4    -1.7  +12.1  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   propulsion low load nnorm 0.1 (1218 rpm), 7.5 m    75.3    55.1  +20.2  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.04
+pickup_v8_flowmaster   propulsion low load nnorm 0.3 (2094 rpm), 7.5 m    78.5    61.3  +17.2  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.06
+pickup_v8_flowmaster   propulsion low load nnorm 0.5 (2970 rpm), 7.5 m    80.1    67.5  +12.6  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.05
+pickup_v8_flowmaster   propulsion low load nnorm 0.7 (3846 rpm), 7.5 m    78.4    73.7   +4.7  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.09
+pickup_v8_flowmaster   propulsion low load nnorm 0.9 (4722 rpm), 7.5 m    87.4    79.9   +7.5  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.12
+pickup_v8_flowmaster   propulsion full load nnorm 0.1 (1218 rpm), 7.5 m    80.7    61.5  +19.2  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+pickup_v8_flowmaster   propulsion full load nnorm 0.3 (2094 rpm), 7.5 m    84.5    68.5  +16.0  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+pickup_v8_flowmaster   propulsion full load nnorm 0.5 (2970 rpm), 7.5 m    84.7    75.5   +9.2  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+pickup_v8_flowmaster   propulsion full load nnorm 0.7 (3846 rpm), 7.5 m    88.9    82.5   +6.4  FAIL    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+pickup_v8_flowmaster   propulsion full load nnorm 0.9 (4722 rpm), 7.5 m    88.4    89.5   -1.1  PASS    petrol, 6.2 L, 320 kW and 133 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 30 km/h                   10.4    -1.7  +12.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8_flowmaster   vehicle   CNOSSOS total 30 km/h, 7.5 m          72.1    67.0   +5.1  FAIL    typical value
-pickup_v8_flowmaster   vehicle   CNOSSOS gap 40 km/h                   12.0    -4.8  +16.8  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 40 km/h                   12.0    -4.8  +16.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8_flowmaster   vehicle   CNOSSOS total 40 km/h, 7.5 m          77.7    70.1   +7.6  FAIL    typical value
-pickup_v8_flowmaster   vehicle   CNOSSOS gap 50 km/h                    6.3    -6.9  +13.2  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 50 km/h                    6.3    -6.9  +13.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8_flowmaster   vehicle   CNOSSOS total 50 km/h, 7.5 m          76.8    72.9   +3.9  FAIL    typical value
-pickup_v8_flowmaster   vehicle   CNOSSOS gap 70 km/h                    2.6    -9.6  +12.2  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 70 km/h                    2.6    -9.6  +12.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 pickup_v8_flowmaster   vehicle   CNOSSOS total 70 km/h, 7.5 m          80.0    77.5   +2.5  PASS    typical value
 pickup_v8_flowmaster   vehicle   R51 pass-by 50 km/h wide open, 7.5 m    84.1    75.0   +9.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2162, gear 3)
 police_interceptor     tyre      R117 rolling 80 km/h, 7.5 m           77.6    74.0   +3.6  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -521,13 +723,23 @@ police_interceptor     exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    95.0
 police_interceptor     exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    94.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 police_interceptor     exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    88.4       -      -  INFO    no published value to compare; redline stands for rated rpm
 police_interceptor     exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    89.8       -      -  INFO    no published value to compare; redline stands for rated rpm
-police_interceptor     vehicle   CNOSSOS gap 30 km/h                    6.6    -1.7   +8.3  FAIL    propulsion minus rolling, summed
+police_interceptor     propulsion low load nnorm 0.1 (1110 rpm), 7.5 m    57.1    55.1   +2.0  PASS    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 0.04
+police_interceptor     propulsion low load nnorm 0.3 (1970 rpm), 7.5 m    61.7    61.3   +0.4  PASS    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 0.06
+police_interceptor     propulsion low load nnorm 0.5 (2830 rpm), 7.5 m    65.4    67.5   -2.1  PASS    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 0.06
+police_interceptor     propulsion low load nnorm 0.7 (3690 rpm), 7.5 m    72.0    73.7   -1.7  PASS    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 0.10
+police_interceptor     propulsion low load nnorm 0.9 (4550 rpm), 7.5 m    73.8    79.9   -6.1  FAIL    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 0.14
+police_interceptor     propulsion full load nnorm 0.1 (1110 rpm), 7.5 m    73.4    61.5  +11.9  FAIL    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 1.00
+police_interceptor     propulsion full load nnorm 0.3 (1970 rpm), 7.5 m    76.4    68.5   +7.9  FAIL    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 1.00
+police_interceptor     propulsion full load nnorm 0.5 (2830 rpm), 7.5 m    75.5    75.5    0.0  PASS    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 1.00
+police_interceptor     propulsion full load nnorm 0.7 (3690 rpm), 7.5 m    76.8    82.5   -5.7  FAIL    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 1.00
+police_interceptor     propulsion full load nnorm 0.9 (4550 rpm), 7.5 m    77.1    89.5  -12.4  FAIL    petrol, 5.0 L, 257 kW and 126 kW/t: a car over 2 L, high performance; rated 4980 rpm, idle 680; throttle 1.00
+police_interceptor     vehicle   CNOSSOS gap 30 km/h                    6.6    -1.7   +8.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_interceptor     vehicle   CNOSSOS total 30 km/h, 7.5 m          67.7    67.0   +0.7  PASS    typical value
-police_interceptor     vehicle   CNOSSOS gap 40 km/h                    4.9    -4.8   +9.7  FAIL    propulsion minus rolling, summed
+police_interceptor     vehicle   CNOSSOS gap 40 km/h                    4.9    -4.8   +9.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_interceptor     vehicle   CNOSSOS total 40 km/h, 7.5 m          72.1    70.1   +2.0  PASS    typical value
-police_interceptor     vehicle   CNOSSOS gap 50 km/h                   -6.8    -6.9   +0.1  PASS    propulsion minus rolling, summed
+police_interceptor     vehicle   CNOSSOS gap 50 km/h                   -6.8    -6.9   +0.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_interceptor     vehicle   CNOSSOS total 50 km/h, 7.5 m          71.2    72.9   -1.7  PASS    typical value
-police_interceptor     vehicle   CNOSSOS gap 70 km/h                  -10.7    -9.6   -1.1  PASS    propulsion minus rolling, summed
+police_interceptor     vehicle   CNOSSOS gap 70 km/h                  -10.7    -9.6   -1.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_interceptor     vehicle   CNOSSOS total 70 km/h, 7.5 m          76.0    77.5   -1.5  PASS    typical value
 police_interceptor     vehicle   R51 pass-by 50 km/h wide open, 7.5 m    77.3    75.0   +2.3  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2235, gear 3)
 police_v8              tyre      R117 rolling 80 km/h, 7.5 m           73.6    74.0   -0.4  PASS    a limit; label class not assigned (no tyre width in the data)
@@ -551,13 +763,23 @@ police_v8              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   124.9
 police_v8              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   123.3       -      -  INFO    no published value to compare; redline stands for rated rpm
 police_v8              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   127.6       -      -  INFO    no published value to compare; redline stands for rated rpm
 police_v8              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   128.9       -      -  INFO    no published value to compare; redline stands for rated rpm
-police_v8              vehicle   CNOSSOS gap 30 km/h                   42.6    -1.7  +44.3  FAIL    propulsion minus rolling, summed
+police_v8              propulsion low load nnorm 0.1 (1368 rpm), 7.5 m    94.7    55.1  +39.6  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 0.03
+police_v8              propulsion low load nnorm 0.3 (2204 rpm), 7.5 m    93.8    61.3  +32.5  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 0.04
+police_v8              propulsion low load nnorm 0.5 (3040 rpm), 7.5 m   106.9    67.5  +39.4  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 0.05
+police_v8              propulsion low load nnorm 0.7 (3876 rpm), 7.5 m   111.4    73.7  +37.7  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 0.08
+police_v8              propulsion low load nnorm 0.9 (4712 rpm), 7.5 m   104.5    79.9  +24.6  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 0.06
+police_v8              propulsion full load nnorm 0.1 (1368 rpm), 7.5 m    93.8    61.5  +32.3  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 1.00
+police_v8              propulsion full load nnorm 0.3 (2204 rpm), 7.5 m    96.5    68.5  +28.0  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 1.00
+police_v8              propulsion full load nnorm 0.5 (3040 rpm), 7.5 m    98.9    75.5  +23.4  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 1.00
+police_v8              propulsion full load nnorm 0.7 (3876 rpm), 7.5 m   103.0    82.5  +20.5  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 1.00
+police_v8              propulsion full load nnorm 0.9 (4712 rpm), 7.5 m   107.1    89.5  +17.6  FAIL    petrol, 7.0 L, 399 kW and 201 kW/t: a car over 2 L, high performance; rated 5130 rpm, idle 950; throttle 1.00
+police_v8              vehicle   CNOSSOS gap 30 km/h                   42.6    -1.7  +44.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_v8              vehicle   CNOSSOS total 30 km/h, 7.5 m         104.2    67.0  +37.2  FAIL    typical value
-police_v8              vehicle   CNOSSOS gap 40 km/h                   34.9    -4.8  +39.7  FAIL    propulsion minus rolling, summed
+police_v8              vehicle   CNOSSOS gap 40 km/h                   34.9    -4.8  +39.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_v8              vehicle   CNOSSOS total 40 km/h, 7.5 m          98.6    70.1  +28.5  FAIL    typical value
-police_v8              vehicle   CNOSSOS gap 50 km/h                   34.6    -6.9  +41.5  FAIL    propulsion minus rolling, summed
+police_v8              vehicle   CNOSSOS gap 50 km/h                   34.6    -6.9  +41.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_v8              vehicle   CNOSSOS total 50 km/h, 7.5 m         101.5    72.9  +28.6  FAIL    typical value
-police_v8              vehicle   CNOSSOS gap 70 km/h                   31.8    -9.6  +41.4  FAIL    propulsion minus rolling, summed
+police_v8              vehicle   CNOSSOS gap 70 km/h                   31.8    -9.6  +41.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 police_v8              vehicle   CNOSSOS total 70 km/h, 7.5 m         103.6    77.5  +26.1  FAIL    typical value
 police_v8              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    96.1    75.0  +21.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2509, gear 3)
 powerstroke73          tyre      R117 rolling 80 km/h, 7.5 m           76.6    73.0   +3.6  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -575,13 +797,23 @@ powerstroke73          exhaust   pipe 1/1 50 km/h, 1 m                 68.4    8
 powerstroke73          exhaust   pipe 1/1 70 km/h, 1 m                 67.5    84.9  -17.4  PASS    bench at 1726 rpm, load 0.14; pipes sum 67.5, live voice all pipes 56.2
 powerstroke73          exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    77.0       -      -  INFO    no published value to compare; redline stands for rated rpm
 powerstroke73          exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    67.3       -      -  INFO    no published value to compare; redline stands for rated rpm
-powerstroke73          vehicle   CNOSSOS gap 30 km/h                    4.0    -1.7   +5.7  FAIL    propulsion minus rolling, summed
+powerstroke73          propulsion low load nnorm 0.1 (852 rpm), 7.5 m    56.8    61.7   -4.9  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 0.10
+powerstroke73          propulsion low load nnorm 0.3 (1196 rpm), 7.5 m    60.2    65.2   -5.0  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 0.12
+powerstroke73          propulsion low load nnorm 0.5 (1540 rpm), 7.5 m    62.7    68.7   -6.0  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 0.14
+powerstroke73          propulsion low load nnorm 0.7 (1884 rpm), 7.5 m    65.3    72.1   -6.8  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 0.16
+powerstroke73          propulsion low load nnorm 0.9 (2228 rpm), 7.5 m    67.3    75.6   -8.3  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 0.18
+powerstroke73          propulsion full load nnorm 0.1 (852 rpm), 7.5 m    66.8    68.1   -1.3  PASS    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 1.00
+powerstroke73          propulsion full load nnorm 0.3 (1196 rpm), 7.5 m    72.7    70.2   +2.5  PASS    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 1.00
+powerstroke73          propulsion full load nnorm 0.5 (1540 rpm), 7.5 m    78.1    72.4   +5.7  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 1.00; held 1590 rpm, not 1540
+powerstroke73          propulsion full load nnorm 0.7 (1884 rpm), 7.5 m    82.7    74.6   +8.1  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 1.00; held 1954 rpm, not 1884
+powerstroke73          propulsion full load nnorm 0.9 (2228 rpm), 7.5 m    82.7    76.7   +6.0  FAIL    3200 kg on 4 tyres, diesel: a light duty vehicle; rated 2400 rpm, idle 680; throttle 1.00; held 2307 rpm, not 2228
+powerstroke73          vehicle   CNOSSOS gap 30 km/h                    4.0    -1.7   +5.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 powerstroke73          vehicle   CNOSSOS total 30 km/h, 7.5 m          65.6    67.0   -1.4  PASS    typical value
-powerstroke73          vehicle   CNOSSOS gap 40 km/h                   -5.6    -4.8   -0.8  PASS    propulsion minus rolling, summed
+powerstroke73          vehicle   CNOSSOS gap 40 km/h                   -5.6    -4.8   -0.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 powerstroke73          vehicle   CNOSSOS total 40 km/h, 7.5 m          66.4    70.1   -3.7  FAIL    typical value
-powerstroke73          vehicle   CNOSSOS gap 50 km/h                   -7.4    -6.9   -0.5  PASS    propulsion minus rolling, summed
+powerstroke73          vehicle   CNOSSOS gap 50 km/h                   -7.4    -6.9   -0.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 powerstroke73          vehicle   CNOSSOS total 50 km/h, 7.5 m          69.6    72.9   -3.3  FAIL    typical value
-powerstroke73          vehicle   CNOSSOS gap 70 km/h                  -12.6    -9.6   -3.0  FAIL    propulsion minus rolling, summed
+powerstroke73          vehicle   CNOSSOS gap 70 km/h                  -12.6    -9.6   -3.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 powerstroke73          vehicle   CNOSSOS total 70 km/h, 7.5 m          74.7    77.5   -2.8  PASS    typical value
 powerstroke73          vehicle   R51 pass-by 50 km/h wide open, 7.5 m    80.1    75.0   +5.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1472, gear 3)
 school_bus             tyre      R117 rolling 70 km/h, 7.5 m           77.9    75.0   +2.9  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -589,48 +821,108 @@ school_bus             engine    block+intake+fan 50 km/h, 1 m         75.3     
 school_bus             exhaust   pipe 1/1 50 km/h, 1 m                 72.9       -      -  BORROW  bench at 1273 rpm, load 0.11; pipes sum 72.9, live voice all pipes 59.1
 school_bus             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    76.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 school_bus             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    72.9       -      -  INFO    no published value to compare; redline stands for rated rpm
-school_bus             vehicle   CNOSSOS gap 30 km/h                   -8.5     7.3  -15.8  FAIL    propulsion minus rolling, summed
-school_bus             vehicle   CNOSSOS gap 50 km/h                  -15.0     2.7  -17.7  FAIL    propulsion minus rolling, summed
-school_bus             vehicle   CNOSSOS gap 70 km/h                  -16.2     0.2  -16.4  FAIL    propulsion minus rolling, summed
+school_bus             propulsion low load nnorm 0.1 (815 rpm), 7.5 m    57.4    68.1  -10.7  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.08
+school_bus             propulsion low load nnorm 0.3 (1045 rpm), 7.5 m    60.9    70.7   -9.8  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.09
+school_bus             propulsion low load nnorm 0.5 (1275 rpm), 7.5 m    62.4    73.2  -10.8  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.12
+school_bus             propulsion low load nnorm 0.7 (1505 rpm), 7.5 m    64.6    75.8  -11.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.13
+school_bus             propulsion low load nnorm 0.9 (1735 rpm), 7.5 m    65.1    78.4  -13.3  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.14
+school_bus             propulsion full load nnorm 0.1 (815 rpm), 7.5 m    68.9    76.7   -7.8  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus             propulsion full load nnorm 0.3 (1045 rpm), 7.5 m    73.2    77.4   -4.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus             propulsion full load nnorm 0.5 (1275 rpm), 7.5 m    78.0    78.1   -0.1  PASS    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus             propulsion full load nnorm 0.7 (1505 rpm), 7.5 m    83.1    78.9   +4.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00; held 1561 rpm, not 1505
+school_bus             propulsion full load nnorm 0.9 (1735 rpm), 7.5 m    84.8    79.6   +5.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00; held 1802 rpm, not 1735
+school_bus             vehicle   CNOSSOS gap 30 km/h                   -8.5     7.3  -15.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+school_bus             vehicle   CNOSSOS gap 50 km/h                  -15.0     2.7  -17.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+school_bus             vehicle   CNOSSOS gap 70 km/h                  -16.2     0.2  -16.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 school_bus             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    78.8    78.0   +0.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1350, gear 5)
 school_bus_na          tyre      R117 rolling 70 km/h, 7.5 m           78.0    75.0   +3.0  FAIL    a limit; label class not assigned (no tyre width in the data)
 school_bus_na          engine    block+intake+fan 50 km/h, 1 m         77.7       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
 school_bus_na          exhaust   pipe 1/1 50 km/h, 1 m                 82.5       -      -  BORROW  bench at 1268 rpm, load 0.27; pipes sum 82.5, live voice all pipes 69.2
 school_bus_na          exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    83.5       -      -  INFO    no published value to compare; redline stands for rated rpm
 school_bus_na          exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    80.7       -      -  INFO    no published value to compare; redline stands for rated rpm
-school_bus_na          vehicle   CNOSSOS gap 30 km/h                    0.1     7.3   -7.2  FAIL    propulsion minus rolling, summed
-school_bus_na          vehicle   CNOSSOS gap 50 km/h                  -11.6     2.7  -14.3  FAIL    propulsion minus rolling, summed
-school_bus_na          vehicle   CNOSSOS gap 70 km/h                  -10.2     0.2  -10.4  FAIL    propulsion minus rolling, summed
+school_bus_na          propulsion low load nnorm 0.1 (815 rpm), 7.5 m    58.2    68.1   -9.9  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.13
+school_bus_na          propulsion low load nnorm 0.3 (1045 rpm), 7.5 m    61.2    70.7   -9.5  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.16
+school_bus_na          propulsion low load nnorm 0.5 (1275 rpm), 7.5 m    63.2    73.2  -10.0  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.19
+school_bus_na          propulsion low load nnorm 0.7 (1505 rpm), 7.5 m    65.6    75.8  -10.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.21
+school_bus_na          propulsion low load nnorm 0.9 (1735 rpm), 7.5 m    65.8    78.4  -12.6  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.23
+school_bus_na          propulsion full load nnorm 0.1 (815 rpm), 7.5 m    68.3    76.7   -8.4  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus_na          propulsion full load nnorm 0.3 (1045 rpm), 7.5 m    70.8    77.4   -6.6  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus_na          propulsion full load nnorm 0.5 (1275 rpm), 7.5 m    72.9    78.1   -5.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus_na          propulsion full load nnorm 0.7 (1505 rpm), 7.5 m    73.9    78.9   -5.0  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus_na          propulsion full load nnorm 0.9 (1735 rpm), 7.5 m    74.9    79.6   -4.7  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+school_bus_na          vehicle   CNOSSOS gap 30 km/h                    0.1     7.3   -7.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+school_bus_na          vehicle   CNOSSOS gap 50 km/h                  -11.6     2.7  -14.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+school_bus_na          vehicle   CNOSSOS gap 70 km/h                  -10.2     0.2  -10.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 school_bus_na          vehicle   R51 pass-by 50 km/h wide open, 7.5 m    75.7    78.0   -2.3  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1329, gear 5)
 single                 tyre      R117 rolling 80 km/h, 7.5 m           72.2       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
 single                 engine    block+intake+fan 50 km/h, 1 m         75.2       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
 single                 exhaust   pipe 1/1 50 km/h, 1 m                103.6       -      -  BORROW  bench at 4199 rpm, load 0.06; pipes sum 103.6, live voice all pipes 102.0
 single                 exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   110.4       -      -  INFO    no published value to compare; redline stands for rated rpm
 single                 exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   105.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+single                 propulsion low load nnorm 0.1 (2546 rpm), 7.5 m    76.7    66.8   +9.9  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 0.03
+single                 propulsion low load nnorm 0.3 (3838 rpm), 7.5 m    82.6    72.9   +9.7  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 0.04
+single                 propulsion low load nnorm 0.5 (5130 rpm), 7.5 m    88.3    79.0   +9.3  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 0.06
+single                 propulsion low load nnorm 0.7 (6422 rpm), 7.5 m    93.7    85.1   +8.6  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 0.06
+single                 propulsion low load nnorm 0.9 (7714 rpm), 7.5 m    96.1    91.2   +4.9  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 0.10
+single                 propulsion full load nnorm 0.1 (2546 rpm), 7.5 m    89.2    76.3  +12.9  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 1.00
+single                 propulsion full load nnorm 0.3 (3838 rpm), 7.5 m    92.1    80.9  +11.2  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 1.00
+single                 propulsion full load nnorm 0.5 (5130 rpm), 7.5 m    95.2    85.5   +9.7  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 1.00
+single                 propulsion full load nnorm 0.7 (6422 rpm), 7.5 m    97.5    90.2   +7.3  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 1.00
+single                 propulsion full load nnorm 0.9 (7714 rpm), 7.5 m    98.9    94.8   +4.1  FAIL    two tyres, 0.4 L: a motorcycle over 150 cm3; rated 8360 rpm, idle 1900; throttle 1.00
 single                 vehicle   CNOSSOS total 50 km/h, 7.5 m          84.9       -      -  BORROW  none: nothing found for two-wheelers
 sportbike              tyre      R117 rolling 80 km/h, 7.5 m           69.8       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
 sportbike              engine    block+intake+fan 50 km/h, 1 m         81.7       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
 sportbike              exhaust   pipe 1/1 50 km/h, 1 m                 84.0       -      -  BORROW  bench at 3274 rpm, load 0.02; pipes sum 84.0, live voice all pipes 80.3
 sportbike              exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    99.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 sportbike              exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    92.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+sportbike              propulsion low load nnorm 0.1 (2347 rpm), 7.5 m    66.4    66.8   -0.4  PASS    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 0.01
+sportbike              propulsion low load nnorm 0.3 (4441 rpm), 7.5 m    70.2    72.9   -2.7  PASS    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 0.04
+sportbike              propulsion low load nnorm 0.5 (6535 rpm), 7.5 m    72.0    79.0   -7.0  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 0.05
+sportbike              propulsion low load nnorm 0.7 (8629 rpm), 7.5 m    79.1    85.1   -6.0  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 0.06
+sportbike              propulsion low load nnorm 0.9 (10723 rpm), 7.5 m    83.1    91.2   -8.1  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 0.13
+sportbike              propulsion full load nnorm 0.1 (2347 rpm), 7.5 m    70.2    76.3   -6.1  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 1.00
+sportbike              propulsion full load nnorm 0.3 (4441 rpm), 7.5 m    72.9    80.9   -8.0  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 1.00
+sportbike              propulsion full load nnorm 0.5 (6535 rpm), 7.5 m    78.3    85.5   -7.2  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 1.00
+sportbike              propulsion full load nnorm 0.7 (8629 rpm), 7.5 m    87.1    90.2   -3.1  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 1.00
+sportbike              propulsion full load nnorm 0.9 (10723 rpm), 7.5 m    87.6    94.8   -7.2  FAIL    two tyres, 1.0 L: a motorcycle over 150 cm3; rated 11770 rpm, idle 1300; throttle 1.00
 sportbike              vehicle   CNOSSOS total 50 km/h, 7.5 m          68.4       -      -  BORROW  none: nothing found for two-wheelers
 step_van               tyre      R117 rolling 80 km/h, 7.5 m           80.5    73.0   +7.5  FAIL    a limit; label class not assigned (no tyre width in the data)
 step_van               engine    block+intake+fan 50 km/h, 1 m         76.6       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
 step_van               exhaust   pipe 1/1 50 km/h, 1 m                 65.8       -      -  BORROW  bench at 1553 rpm, load 0.05; pipes sum 65.8, live voice all pipes 57.1
 step_van               exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    71.4       -      -  INFO    no published value to compare; redline stands for rated rpm
 step_van               exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    66.1       -      -  INFO    no published value to compare; redline stands for rated rpm
-step_van               vehicle   CNOSSOS gap 30 km/h                   -8.4     7.3  -15.7  FAIL    propulsion minus rolling, summed
-step_van               vehicle   CNOSSOS gap 50 km/h                  -14.4     2.7  -17.1  FAIL    propulsion minus rolling, summed
-step_van               vehicle   CNOSSOS gap 70 km/h                  -19.6     0.2  -19.8  FAIL    propulsion minus rolling, summed
+step_van               propulsion low load nnorm 0.1 (826 rpm), 7.5 m    54.8    66.2  -11.4  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 0.07
+step_van               propulsion low load nnorm 0.3 (1078 rpm), 7.5 m    56.9    68.7  -11.8  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 0.09
+step_van               propulsion low load nnorm 0.5 (1330 rpm), 7.5 m    58.9    71.2  -12.3  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 0.11
+step_van               propulsion low load nnorm 0.7 (1582 rpm), 7.5 m    61.6    73.6  -12.0  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 0.12
+step_van               propulsion low load nnorm 0.9 (1834 rpm), 7.5 m    63.1    76.1  -13.0  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 0.13
+step_van               propulsion full load nnorm 0.1 (826 rpm), 7.5 m    65.0    75.4  -10.4  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 1.00
+step_van               propulsion full load nnorm 0.3 (1078 rpm), 7.5 m    71.3    76.2   -4.9  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 1.00
+step_van               propulsion full load nnorm 0.5 (1330 rpm), 7.5 m    77.4    77.0   +0.4  PASS    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 1.00; held 1374 rpm, not 1330
+step_van               propulsion full load nnorm 0.7 (1582 rpm), 7.5 m    81.3    77.8   +3.5  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 1.00; held 1657 rpm, not 1582
+step_van               propulsion full load nnorm 0.9 (1834 rpm), 7.5 m    83.2    78.6   +4.6  FAIL    6 tyres, 7500 kg: a rigid truck up to 7.5 t; rated 1960 rpm, idle 700; throttle 1.00; held 1920 rpm, not 1834
+step_van               vehicle   CNOSSOS gap 30 km/h                   -8.4     7.3  -15.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+step_van               vehicle   CNOSSOS gap 50 km/h                  -14.4     2.7  -17.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+step_van               vehicle   CNOSSOS gap 70 km/h                  -19.6     0.2  -19.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 step_van               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    82.9    78.0   +4.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2590, gear 5)
 transit_bus            tyre      R117 rolling 70 km/h, 7.5 m           77.9    75.0   +2.9  FAIL    a limit; label class not assigned (no tyre width in the data)
 transit_bus            engine    block+intake+fan 50 km/h, 1 m         77.7       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
 transit_bus            exhaust   pipe 1/1 50 km/h, 1 m                 82.5       -      -  BORROW  bench at 1268 rpm, load 0.27; pipes sum 82.5, live voice all pipes 66.8
 transit_bus            exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    83.5       -      -  INFO    no published value to compare; redline stands for rated rpm
 transit_bus            exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    80.7       -      -  INFO    no published value to compare; redline stands for rated rpm
-transit_bus            vehicle   CNOSSOS gap 30 km/h                   -0.5     7.3   -7.8  FAIL    propulsion minus rolling, summed
-transit_bus            vehicle   CNOSSOS gap 50 km/h                  -12.0     2.7  -14.7  FAIL    propulsion minus rolling, summed
-transit_bus            vehicle   CNOSSOS gap 70 km/h                  -10.4     0.2  -10.6  FAIL    propulsion minus rolling, summed
+transit_bus            propulsion low load nnorm 0.1 (815 rpm), 7.5 m    58.0    68.1  -10.1  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.13
+transit_bus            propulsion low load nnorm 0.3 (1045 rpm), 7.5 m    60.9    70.7   -9.8  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.16
+transit_bus            propulsion low load nnorm 0.5 (1275 rpm), 7.5 m    62.8    73.2  -10.4  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.19
+transit_bus            propulsion low load nnorm 0.7 (1505 rpm), 7.5 m    65.3    75.8  -10.5  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.21
+transit_bus            propulsion low load nnorm 0.9 (1735 rpm), 7.5 m    65.5    78.4  -12.9  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 0.23
+transit_bus            propulsion full load nnorm 0.1 (815 rpm), 7.5 m    67.5    76.7   -9.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+transit_bus            propulsion full load nnorm 0.3 (1045 rpm), 7.5 m    70.2    77.4   -7.2  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+transit_bus            propulsion full load nnorm 0.5 (1275 rpm), 7.5 m    72.4    78.1   -5.7  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+transit_bus            propulsion full load nnorm 0.7 (1505 rpm), 7.5 m    73.5    78.9   -5.4  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+transit_bus            propulsion full load nnorm 0.9 (1735 rpm), 7.5 m    74.6    79.6   -5.0  FAIL    6 tyres, a 11 m cabin: a bus; rated 1850 rpm, idle 700; throttle 1.00
+transit_bus            vehicle   CNOSSOS gap 30 km/h                   -0.5     7.3   -7.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+transit_bus            vehicle   CNOSSOS gap 50 km/h                  -12.0     2.7  -14.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
+transit_bus            vehicle   CNOSSOS gap 70 km/h                  -10.4     0.2  -10.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 transit_bus            vehicle   R51 pass-by 50 km/h wide open, 7.5 m    75.5    78.0   -2.5  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1329, gear 5)
 v10                    tyre      R117 rolling 80 km/h, 7.5 m           75.9    74.0   +1.9  FAIL    a limit; label class not assigned (no tyre width in the data)
 v10                    tyre      CNOSSOS rolling 30 km/h, 1 m          77.9    82.3   -4.4  FAIL    typical value
@@ -653,13 +945,23 @@ v10                    exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   113.0
 v10                    exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   114.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 v10                    exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   107.7       -      -  INFO    no published value to compare; redline stands for rated rpm
 v10                    exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   107.2       -      -  INFO    no published value to compare; redline stands for rated rpm
-v10                    vehicle   CNOSSOS gap 30 km/h                   18.0    -1.7  +19.7  FAIL    propulsion minus rolling, summed
+v10                    propulsion low load nnorm 0.1 (1196 rpm), 7.5 m    75.7    55.1  +20.6  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 0.04
+v10                    propulsion low load nnorm 0.3 (2088 rpm), 7.5 m    82.4    61.3  +21.1  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 0.08
+v10                    propulsion low load nnorm 0.5 (2980 rpm), 7.5 m    88.5    67.5  +21.0  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 0.07
+v10                    propulsion low load nnorm 0.7 (3872 rpm), 7.5 m    90.2    73.7  +16.5  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 0.11
+v10                    propulsion low load nnorm 0.9 (4764 rpm), 7.5 m    96.4    79.9  +16.5  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 0.15
+v10                    propulsion full load nnorm 0.1 (1196 rpm), 7.5 m    92.7    61.5  +31.2  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 1.00
+v10                    propulsion full load nnorm 0.3 (2088 rpm), 7.5 m    94.4    68.5  +25.9  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 1.00
+v10                    propulsion full load nnorm 0.5 (2980 rpm), 7.5 m    96.4    75.5  +20.9  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 1.00
+v10                    propulsion full load nnorm 0.7 (3872 rpm), 7.5 m    98.9    82.5  +16.4  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 1.00
+v10                    propulsion full load nnorm 0.9 (4764 rpm), 7.5 m    98.8    89.5   +9.3  FAIL    petrol, 8.4 L, 435 kW and 279 kW/t: a car over 2 L, high performance; rated 5210 rpm, idle 750; throttle 1.00
+v10                    vehicle   CNOSSOS gap 30 km/h                   18.0    -1.7  +19.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v10                    vehicle   CNOSSOS total 30 km/h, 7.5 m          78.4    67.0  +11.4  FAIL    typical value
-v10                    vehicle   CNOSSOS gap 40 km/h                   19.8    -4.8  +24.6  FAIL    propulsion minus rolling, summed
+v10                    vehicle   CNOSSOS gap 40 km/h                   19.8    -4.8  +24.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v10                    vehicle   CNOSSOS total 40 km/h, 7.5 m          84.3    70.1  +14.2  FAIL    typical value
-v10                    vehicle   CNOSSOS gap 50 km/h                   18.8    -6.9  +25.7  FAIL    propulsion minus rolling, summed
+v10                    vehicle   CNOSSOS gap 50 km/h                   18.8    -6.9  +25.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v10                    vehicle   CNOSSOS total 50 km/h, 7.5 m          87.2    72.9  +14.3  FAIL    typical value
-v10                    vehicle   CNOSSOS gap 70 km/h                   18.9    -9.6  +28.5  FAIL    propulsion minus rolling, summed
+v10                    vehicle   CNOSSOS gap 70 km/h                   18.9    -9.6  +28.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v10                    vehicle   CNOSSOS total 70 km/h, 7.5 m          92.5    77.5  +15.0  FAIL    typical value
 v10                    vehicle   R51 pass-by 50 km/h wide open, 7.5 m    95.7    75.0  +20.7  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3136, gear 2)
 v12                    tyre      R117 rolling 80 km/h, 7.5 m           76.8    74.0   +2.8  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -683,13 +985,23 @@ v12                    exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   114.9
 v12                    exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   112.6       -      -  INFO    no published value to compare; redline stands for rated rpm
 v12                    exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   103.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 v12                    exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   103.1       -      -  INFO    no published value to compare; redline stands for rated rpm
-v12                    vehicle   CNOSSOS gap 30 km/h                   20.9    -1.7  +22.6  FAIL    propulsion minus rolling, summed
+v12                    propulsion low load nnorm 0.1 (1274 rpm), 7.5 m    72.7    55.1  +17.6  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 0.05
+v12                    propulsion low load nnorm 0.3 (2322 rpm), 7.5 m    79.2    61.3  +17.9  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 0.04
+v12                    propulsion low load nnorm 0.5 (3370 rpm), 7.5 m    85.6    67.5  +18.1  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 0.09
+v12                    propulsion low load nnorm 0.7 (4418 rpm), 7.5 m    88.5    73.7  +14.8  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 0.13
+v12                    propulsion low load nnorm 0.9 (5466 rpm), 7.5 m    95.6    79.9  +15.7  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 0.18
+v12                    propulsion full load nnorm 0.1 (1274 rpm), 7.5 m    88.8    61.5  +27.3  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 1.00
+v12                    propulsion full load nnorm 0.3 (2322 rpm), 7.5 m    91.6    68.5  +23.1  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 1.00
+v12                    propulsion full load nnorm 0.5 (3370 rpm), 7.5 m    93.6    75.5  +18.1  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 1.00
+v12                    propulsion full load nnorm 0.7 (4418 rpm), 7.5 m    96.5    82.5  +14.0  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 1.00
+v12                    propulsion full load nnorm 0.9 (5466 rpm), 7.5 m   101.0    89.5  +11.5  FAIL    petrol, 6.0 L, 374 kW and 202 kW/t: a car over 2 L, high performance; rated 5990 rpm, idle 750; throttle 1.00
+v12                    vehicle   CNOSSOS gap 30 km/h                   20.9    -1.7  +22.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v12                    vehicle   CNOSSOS total 30 km/h, 7.5 m          81.8    67.0  +14.8  FAIL    typical value
-v12                    vehicle   CNOSSOS gap 40 km/h                   18.4    -4.8  +23.2  FAIL    propulsion minus rolling, summed
+v12                    vehicle   CNOSSOS gap 40 km/h                   18.4    -4.8  +23.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v12                    vehicle   CNOSSOS total 40 km/h, 7.5 m          84.0    70.1  +13.9  FAIL    typical value
-v12                    vehicle   CNOSSOS gap 50 km/h                   10.3    -6.9  +17.2  FAIL    propulsion minus rolling, summed
+v12                    vehicle   CNOSSOS gap 50 km/h                   10.3    -6.9  +17.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v12                    vehicle   CNOSSOS total 50 km/h, 7.5 m          80.2    72.9   +7.3  FAIL    typical value
-v12                    vehicle   CNOSSOS gap 70 km/h                   11.4    -9.6  +21.0  FAIL    propulsion minus rolling, summed
+v12                    vehicle   CNOSSOS gap 70 km/h                   11.4    -9.6  +21.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v12                    vehicle   CNOSSOS total 70 km/h, 7.5 m          86.7    77.5   +9.2  FAIL    typical value
 v12                    vehicle   R51 pass-by 50 km/h wide open, 7.5 m    91.8    75.0  +16.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2716, gear 3)
 v6                     tyre      R117 rolling 80 km/h, 7.5 m           78.2    74.0   +4.2  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -707,13 +1019,23 @@ v6                     exhaust   pipe 1/1 50 km/h, 1 m                 76.5    8
 v6                     exhaust   pipe 1/1 70 km/h, 1 m                 76.1    84.9   -8.8  PASS    bench at 1886 rpm, load 0.00; pipes sum 76.1, live voice all pipes 70.1
 v6                     exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    81.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 v6                     exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    86.8       -      -  INFO    no published value to compare; redline stands for rated rpm
-v6                     vehicle   CNOSSOS gap 30 km/h                   -0.6    -1.7   +1.1  PASS    propulsion minus rolling, summed
+v6                     propulsion low load nnorm 0.1 (1135 rpm), 7.5 m    47.4    55.1   -7.7  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 0.04
+v6                     propulsion low load nnorm 0.3 (2045 rpm), 7.5 m    51.8    61.3   -9.5  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 0.05
+v6                     propulsion low load nnorm 0.5 (2955 rpm), 7.5 m    55.6    67.5  -11.9  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 0.06
+v6                     propulsion low load nnorm 0.7 (3865 rpm), 7.5 m    62.6    73.7  -11.1  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 0.10
+v6                     propulsion low load nnorm 0.9 (4775 rpm), 7.5 m    61.8    79.9  -18.1  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 0.12
+v6                     propulsion full load nnorm 0.1 (1135 rpm), 7.5 m    57.2    61.5   -4.3  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 1.00
+v6                     propulsion full load nnorm 0.3 (2045 rpm), 7.5 m    59.4    68.5   -9.1  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 1.00
+v6                     propulsion full load nnorm 0.5 (2955 rpm), 7.5 m    63.1    75.5  -12.4  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 1.00
+v6                     propulsion full load nnorm 0.7 (3865 rpm), 7.5 m    64.8    82.5  -17.7  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 1.00
+v6                     propulsion full load nnorm 0.9 (4775 rpm), 7.5 m    77.9    89.5  -11.6  FAIL    petrol, 3.5 L, 174 kW and 105 kW/t: a car over 2 L, high performance; rated 5230 rpm, idle 680; throttle 1.00
+v6                     vehicle   CNOSSOS gap 30 km/h                   -0.6    -1.7   +1.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v6                     vehicle   CNOSSOS total 30 km/h, 7.5 m          63.9    67.0   -3.1  FAIL    typical value
-v6                     vehicle   CNOSSOS gap 40 km/h                   -5.7    -4.8   -0.9  PASS    propulsion minus rolling, summed
+v6                     vehicle   CNOSSOS gap 40 km/h                   -5.7    -4.8   -0.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v6                     vehicle   CNOSSOS total 40 km/h, 7.5 m          67.8    70.1   -2.3  PASS    typical value
-v6                     vehicle   CNOSSOS gap 50 km/h                  -13.9    -6.9   -7.0  FAIL    propulsion minus rolling, summed
+v6                     vehicle   CNOSSOS gap 50 km/h                  -13.9    -6.9   -7.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v6                     vehicle   CNOSSOS total 50 km/h, 7.5 m          70.6    72.9   -2.3  PASS    typical value
-v6                     vehicle   CNOSSOS gap 70 km/h                  -21.2    -9.6  -11.6  FAIL    propulsion minus rolling, summed
+v6                     vehicle   CNOSSOS gap 70 km/h                  -21.2    -9.6  -11.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v6                     vehicle   CNOSSOS total 70 km/h, 7.5 m          76.2    77.5   -1.3  PASS    typical value
 v6                     vehicle   R51 pass-by 50 km/h wide open, 7.5 m    73.1    75.0   -1.9  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2287, gear 4)
 v8_bigcam              tyre      R117 rolling 80 km/h, 7.5 m           78.3    74.0   +4.3  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -737,13 +1059,23 @@ v8_bigcam              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   111.2
 v8_bigcam              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   111.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_bigcam              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   108.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_bigcam              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   108.9       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_bigcam              vehicle   CNOSSOS gap 30 km/h                   17.2    -1.7  +18.9  FAIL    propulsion minus rolling, summed
+v8_bigcam              propulsion low load nnorm 0.1 (1301 rpm), 7.5 m    79.8    55.1  +24.7  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 0.00
+v8_bigcam              propulsion low load nnorm 0.3 (2103 rpm), 7.5 m    82.4    61.3  +21.1  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 0.04
+v8_bigcam              propulsion low load nnorm 0.5 (2905 rpm), 7.5 m    90.9    67.5  +23.4  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 0.05
+v8_bigcam              propulsion low load nnorm 0.7 (3707 rpm), 7.5 m    96.6    73.7  +22.9  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 0.08
+v8_bigcam              propulsion low load nnorm 0.9 (4509 rpm), 7.5 m    96.1    79.9  +16.2  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 0.04
+v8_bigcam              propulsion full load nnorm 0.1 (1301 rpm), 7.5 m    84.9    61.5  +23.4  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 1.00
+v8_bigcam              propulsion full load nnorm 0.3 (2103 rpm), 7.5 m    87.7    68.5  +19.2  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 1.00
+v8_bigcam              propulsion full load nnorm 0.5 (2905 rpm), 7.5 m    90.1    75.5  +14.6  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 1.00
+v8_bigcam              propulsion full load nnorm 0.7 (3707 rpm), 7.5 m    96.4    82.5  +13.9  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 1.00
+v8_bigcam              propulsion full load nnorm 0.9 (4509 rpm), 7.5 m    98.2    89.5   +8.7  FAIL    petrol, 8.0 L, 422 kW and 245 kW/t: a car over 2 L, high performance; rated 4910 rpm, idle 900; throttle 1.00
+v8_bigcam              vehicle   CNOSSOS gap 30 km/h                   17.2    -1.7  +18.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_bigcam              vehicle   CNOSSOS total 30 km/h, 7.5 m          79.9    67.0  +12.9  FAIL    typical value
-v8_bigcam              vehicle   CNOSSOS gap 40 km/h                   12.4    -4.8  +17.2  FAIL    propulsion minus rolling, summed
+v8_bigcam              vehicle   CNOSSOS gap 40 km/h                   12.4    -4.8  +17.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_bigcam              vehicle   CNOSSOS total 40 km/h, 7.5 m          80.2    70.1  +10.1  FAIL    typical value
-v8_bigcam              vehicle   CNOSSOS gap 50 km/h                   15.1    -6.9  +22.0  FAIL    propulsion minus rolling, summed
+v8_bigcam              vehicle   CNOSSOS gap 50 km/h                   15.1    -6.9  +22.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_bigcam              vehicle   CNOSSOS total 50 km/h, 7.5 m          86.1    72.9  +13.2  FAIL    typical value
-v8_bigcam              vehicle   CNOSSOS gap 70 km/h                    5.2    -9.6  +14.8  FAIL    propulsion minus rolling, summed
+v8_bigcam              vehicle   CNOSSOS gap 70 km/h                    5.2    -9.6  +14.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_bigcam              vehicle   CNOSSOS total 70 km/h, 7.5 m          82.6    77.5   +5.1  FAIL    typical value
 v8_bigcam              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    88.3    75.0  +13.3  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3040, gear 3)
 v8_blown               tyre      R117 rolling 80 km/h, 7.5 m           78.3    74.0   +4.3  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -767,13 +1099,23 @@ v8_blown               exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   115.9
 v8_blown               exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   115.3       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_blown               exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   111.1       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_blown               exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   110.9       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_blown               vehicle   CNOSSOS gap 30 km/h                   19.1    -1.7  +20.8  FAIL    propulsion minus rolling, summed
+v8_blown               propulsion low load nnorm 0.1 (1344 rpm), 7.5 m    79.9    55.1  +24.8  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 0.03
+v8_blown               propulsion low load nnorm 0.3 (2132 rpm), 7.5 m    82.4    61.3  +21.1  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 0.05
+v8_blown               propulsion low load nnorm 0.5 (2920 rpm), 7.5 m    92.5    67.5  +25.0  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 0.07
+v8_blown               propulsion low load nnorm 0.7 (3708 rpm), 7.5 m    95.1    73.7  +21.4  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 0.10
+v8_blown               propulsion low load nnorm 0.9 (4496 rpm), 7.5 m    95.9    79.9  +16.0  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 0.07
+v8_blown               propulsion full load nnorm 0.1 (1344 rpm), 7.5 m    83.4    61.5  +21.9  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 1.00
+v8_blown               propulsion full load nnorm 0.3 (2132 rpm), 7.5 m    86.6    68.5  +18.1  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 1.00
+v8_blown               propulsion full load nnorm 0.5 (2920 rpm), 7.5 m    90.5    75.5  +15.0  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 1.00
+v8_blown               propulsion full load nnorm 0.7 (3708 rpm), 7.5 m    95.0    82.5  +12.5  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 1.00
+v8_blown               propulsion full load nnorm 0.9 (4496 rpm), 7.5 m    96.6    89.5   +7.1  FAIL    petrol, 8.0 L, 575 kW and 323 kW/t: a car over 2 L, high performance; rated 4890 rpm, idle 950; throttle 1.00
+v8_blown               vehicle   CNOSSOS gap 30 km/h                   19.1    -1.7  +20.8  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_blown               vehicle   CNOSSOS total 30 km/h, 7.5 m          81.3    67.0  +14.3  FAIL    typical value
-v8_blown               vehicle   CNOSSOS gap 40 km/h                   13.4    -4.8  +18.2  FAIL    propulsion minus rolling, summed
+v8_blown               vehicle   CNOSSOS gap 40 km/h                   13.4    -4.8  +18.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_blown               vehicle   CNOSSOS total 40 km/h, 7.5 m          80.6    70.1  +10.5  FAIL    typical value
-v8_blown               vehicle   CNOSSOS gap 50 km/h                   12.1    -6.9  +19.0  FAIL    propulsion minus rolling, summed
+v8_blown               vehicle   CNOSSOS gap 50 km/h                   12.1    -6.9  +19.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_blown               vehicle   CNOSSOS total 50 km/h, 7.5 m          83.0    72.9  +10.1  FAIL    typical value
-v8_blown               vehicle   CNOSSOS gap 70 km/h                    5.4    -9.6  +15.0  FAIL    propulsion minus rolling, summed
+v8_blown               vehicle   CNOSSOS gap 70 km/h                    5.4    -9.6  +15.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_blown               vehicle   CNOSSOS total 70 km/h, 7.5 m          82.9    77.5   +5.4  FAIL    typical value
 v8_blown               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    87.1    75.0  +12.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3146, gear 3)
 v8_flatplane           tyre      R117 rolling 80 km/h, 7.5 m           76.5    74.0   +2.5  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -797,13 +1139,23 @@ v8_flatplane           exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   111.9
 v8_flatplane           exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   115.0       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_flatplane           exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   109.7       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_flatplane           exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   109.6       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_flatplane           vehicle   CNOSSOS gap 30 km/h                   21.3    -1.7  +23.0  FAIL    propulsion minus rolling, summed
+v8_flatplane           propulsion low load nnorm 0.1 (1504 rpm), 7.5 m    78.4    55.1  +23.3  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 0.04
+v8_flatplane           propulsion low load nnorm 0.3 (2712 rpm), 7.5 m    86.0    61.3  +24.7  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 0.08
+v8_flatplane           propulsion low load nnorm 0.5 (3920 rpm), 7.5 m    87.2    67.5  +19.7  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 0.09
+v8_flatplane           propulsion low load nnorm 0.7 (5128 rpm), 7.5 m    93.7    73.7  +20.0  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 0.15
+v8_flatplane           propulsion low load nnorm 0.9 (6336 rpm), 7.5 m    94.5    79.9  +14.6  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 0.19
+v8_flatplane           propulsion full load nnorm 0.1 (1504 rpm), 7.5 m    89.4    61.5  +27.9  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 1.00
+v8_flatplane           propulsion full load nnorm 0.3 (2712 rpm), 7.5 m    92.0    68.5  +23.5  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 1.00
+v8_flatplane           propulsion full load nnorm 0.5 (3920 rpm), 7.5 m   101.1    75.5  +25.6  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 1.00
+v8_flatplane           propulsion full load nnorm 0.7 (5128 rpm), 7.5 m   102.8    82.5  +20.3  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 1.00
+v8_flatplane           propulsion full load nnorm 0.9 (6336 rpm), 7.5 m   105.1    89.5  +15.6  FAIL    petrol, 4.5 L, 367 kW and 259 kW/t: a car over 2 L, high performance; rated 6940 rpm, idle 900; throttle 1.00
+v8_flatplane           vehicle   CNOSSOS gap 30 km/h                   21.3    -1.7  +23.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_flatplane           vehicle   CNOSSOS total 30 km/h, 7.5 m          80.4    67.0  +13.4  FAIL    typical value
-v8_flatplane           vehicle   CNOSSOS gap 40 km/h                   20.2    -4.8  +25.0  FAIL    propulsion minus rolling, summed
+v8_flatplane           vehicle   CNOSSOS gap 40 km/h                   20.2    -4.8  +25.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_flatplane           vehicle   CNOSSOS total 40 km/h, 7.5 m          85.2    70.1  +15.1  FAIL    typical value
-v8_flatplane           vehicle   CNOSSOS gap 50 km/h                   22.1    -6.9  +29.0  FAIL    propulsion minus rolling, summed
+v8_flatplane           vehicle   CNOSSOS gap 50 km/h                   22.1    -6.9  +29.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_flatplane           vehicle   CNOSSOS total 50 km/h, 7.5 m          90.5    72.9  +17.6  FAIL    typical value
-v8_flatplane           vehicle   CNOSSOS gap 70 km/h                   15.1    -9.6  +24.7  FAIL    propulsion minus rolling, summed
+v8_flatplane           vehicle   CNOSSOS gap 70 km/h                   15.1    -9.6  +24.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_flatplane           vehicle   CNOSSOS total 70 km/h, 7.5 m          89.7    77.5  +12.2  FAIL    typical value
 v8_flatplane           vehicle   R51 pass-by 50 km/h wide open, 7.5 m    97.9    75.0  +22.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3704, gear 3)
 v8_glasspack           tyre      R117 rolling 80 km/h, 7.5 m           78.2    74.0   +4.2  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -827,13 +1179,23 @@ v8_glasspack           exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   116.2
 v8_glasspack           exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   115.6       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_glasspack           exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   110.4       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_glasspack           exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   110.6       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_glasspack           vehicle   CNOSSOS gap 30 km/h                   16.8    -1.7  +18.5  FAIL    propulsion minus rolling, summed
+v8_glasspack           propulsion low load nnorm 0.1 (1086 rpm), 7.5 m    78.3    55.1  +23.2  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.03
+v8_glasspack           propulsion low load nnorm 0.3 (1818 rpm), 7.5 m    83.4    61.3  +22.1  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.04
+v8_glasspack           propulsion low load nnorm 0.5 (2550 rpm), 7.5 m    85.5    67.5  +18.0  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.06
+v8_glasspack           propulsion low load nnorm 0.7 (3282 rpm), 7.5 m    93.0    73.7  +19.3  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.09
+v8_glasspack           propulsion low load nnorm 0.9 (4014 rpm), 7.5 m    93.8    79.9  +13.9  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.07
+v8_glasspack           propulsion full load nnorm 0.1 (1086 rpm), 7.5 m    88.8    61.5  +27.3  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_glasspack           propulsion full load nnorm 0.3 (1818 rpm), 7.5 m    90.6    68.5  +22.1  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_glasspack           propulsion full load nnorm 0.5 (2550 rpm), 7.5 m    93.4    75.5  +17.9  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_glasspack           propulsion full load nnorm 0.7 (3282 rpm), 7.5 m    96.3    82.5  +13.8  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_glasspack           propulsion full load nnorm 0.9 (4014 rpm), 7.5 m    98.6    89.5   +9.1  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_glasspack           vehicle   CNOSSOS gap 30 km/h                   16.8    -1.7  +18.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_glasspack           vehicle   CNOSSOS total 30 km/h, 7.5 m          79.3    67.0  +12.3  FAIL    typical value
-v8_glasspack           vehicle   CNOSSOS gap 40 km/h                   13.2    -4.8  +18.0  FAIL    propulsion minus rolling, summed
+v8_glasspack           vehicle   CNOSSOS gap 40 km/h                   13.2    -4.8  +18.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_glasspack           vehicle   CNOSSOS total 40 km/h, 7.5 m          80.5    70.1  +10.4  FAIL    typical value
-v8_glasspack           vehicle   CNOSSOS gap 50 km/h                    7.8    -6.9  +14.7  FAIL    propulsion minus rolling, summed
+v8_glasspack           vehicle   CNOSSOS gap 50 km/h                    7.8    -6.9  +14.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_glasspack           vehicle   CNOSSOS total 50 km/h, 7.5 m          79.2    72.9   +6.3  FAIL    typical value
-v8_glasspack           vehicle   CNOSSOS gap 70 km/h                    5.8    -9.6  +15.4  FAIL    propulsion minus rolling, summed
+v8_glasspack           vehicle   CNOSSOS gap 70 km/h                    5.8    -9.6  +15.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_glasspack           vehicle   CNOSSOS total 70 km/h, 7.5 m          83.0    77.5   +5.5  FAIL    typical value
 v8_glasspack           vehicle   R51 pass-by 50 km/h wide open, 7.5 m    88.9    75.0  +13.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1881, gear 4)
 v8_mild                tyre      R117 rolling 80 km/h, 7.5 m           77.9    74.0   +3.9  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -857,13 +1219,23 @@ v8_mild                exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   105.9
 v8_mild                exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   104.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_mild                exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   103.7       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_mild                exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   103.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_mild                vehicle   CNOSSOS gap 30 km/h                   12.2    -1.7  +13.9  FAIL    propulsion minus rolling, summed
+v8_mild                propulsion low load nnorm 0.1 (1046 rpm), 7.5 m    70.2    55.1  +15.1  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 0.04
+v8_mild                propulsion low load nnorm 0.3 (1738 rpm), 7.5 m    73.0    61.3  +11.7  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 0.06
+v8_mild                propulsion low load nnorm 0.5 (2430 rpm), 7.5 m    78.0    67.5  +10.5  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 0.05
+v8_mild                propulsion low load nnorm 0.7 (3122 rpm), 7.5 m    80.9    73.7   +7.2  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 0.08
+v8_mild                propulsion low load nnorm 0.9 (3814 rpm), 7.5 m    84.1    79.9   +4.2  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 0.11
+v8_mild                propulsion full load nnorm 0.1 (1046 rpm), 7.5 m    85.7    61.5  +24.2  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 1.00
+v8_mild                propulsion full load nnorm 0.3 (1738 rpm), 7.5 m    88.3    68.5  +19.8  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 1.00
+v8_mild                propulsion full load nnorm 0.5 (2430 rpm), 7.5 m    90.2    75.5  +14.7  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 1.00
+v8_mild                propulsion full load nnorm 0.7 (3122 rpm), 7.5 m    91.1    82.5   +8.6  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 1.00
+v8_mild                propulsion full load nnorm 0.9 (3814 rpm), 7.5 m    93.3    89.5   +3.8  FAIL    petrol, 4.9 L, 164 kW and 108 kW/t: a car over 2 L, high performance; rated 4160 rpm, idle 700; throttle 1.00
+v8_mild                vehicle   CNOSSOS gap 30 km/h                   12.2    -1.7  +13.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_mild                vehicle   CNOSSOS total 30 km/h, 7.5 m          73.7    67.0   +6.7  FAIL    typical value
-v8_mild                vehicle   CNOSSOS gap 40 km/h                   10.3    -4.8  +15.1  FAIL    propulsion minus rolling, summed
+v8_mild                vehicle   CNOSSOS gap 40 km/h                   10.3    -4.8  +15.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_mild                vehicle   CNOSSOS total 40 km/h, 7.5 m          77.3    70.1   +7.2  FAIL    typical value
-v8_mild                vehicle   CNOSSOS gap 50 km/h                    3.4    -6.9  +10.3  FAIL    propulsion minus rolling, summed
+v8_mild                vehicle   CNOSSOS gap 50 km/h                    3.4    -6.9  +10.3  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_mild                vehicle   CNOSSOS total 50 km/h, 7.5 m          75.7    72.9   +2.8  PASS    typical value
-v8_mild                vehicle   CNOSSOS gap 70 km/h                    4.3    -9.6  +13.9  FAIL    propulsion minus rolling, summed
+v8_mild                vehicle   CNOSSOS gap 70 km/h                    4.3    -9.6  +13.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_mild                vehicle   CNOSSOS total 70 km/h, 7.5 m          81.4    77.5   +3.9  FAIL    typical value
 v8_mild                vehicle   R51 pass-by 50 km/h wide open, 7.5 m    87.2    75.0  +12.2  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1777, gear 4)
 v8_muscle              tyre      R117 rolling 80 km/h, 7.5 m           78.3    74.0   +4.3  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -887,13 +1259,23 @@ v8_muscle              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   114.7
 v8_muscle              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   111.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_muscle              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   106.7       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_muscle              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   109.4       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_muscle              vehicle   CNOSSOS gap 30 km/h                   16.2    -1.7  +17.9  FAIL    propulsion minus rolling, summed
+v8_muscle              propulsion low load nnorm 0.1 (1086 rpm), 7.5 m    80.3    55.1  +25.2  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.03
+v8_muscle              propulsion low load nnorm 0.3 (1818 rpm), 7.5 m    81.5    61.3  +20.2  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.04
+v8_muscle              propulsion low load nnorm 0.5 (2550 rpm), 7.5 m    84.1    67.5  +16.6  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.06
+v8_muscle              propulsion low load nnorm 0.7 (3282 rpm), 7.5 m    91.8    73.7  +18.1  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.09
+v8_muscle              propulsion low load nnorm 0.9 (4014 rpm), 7.5 m    93.7    79.9  +13.8  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.07
+v8_muscle              propulsion full load nnorm 0.1 (1086 rpm), 7.5 m    84.9    61.5  +23.4  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_muscle              propulsion full load nnorm 0.3 (1818 rpm), 7.5 m    87.5    68.5  +19.0  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_muscle              propulsion full load nnorm 0.5 (2550 rpm), 7.5 m    91.4    75.5  +15.9  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_muscle              propulsion full load nnorm 0.7 (3282 rpm), 7.5 m    94.3    82.5  +11.8  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_muscle              propulsion full load nnorm 0.9 (4014 rpm), 7.5 m    94.8    89.5   +5.3  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_muscle              vehicle   CNOSSOS gap 30 km/h                   16.2    -1.7  +17.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_muscle              vehicle   CNOSSOS total 30 km/h, 7.5 m          78.4    67.0  +11.4  FAIL    typical value
-v8_muscle              vehicle   CNOSSOS gap 40 km/h                   11.4    -4.8  +16.2  FAIL    propulsion minus rolling, summed
+v8_muscle              vehicle   CNOSSOS gap 40 km/h                   11.4    -4.8  +16.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_muscle              vehicle   CNOSSOS total 40 km/h, 7.5 m          78.9    70.1   +8.8  FAIL    typical value
-v8_muscle              vehicle   CNOSSOS gap 50 km/h                    4.8    -6.9  +11.7  FAIL    propulsion minus rolling, summed
+v8_muscle              vehicle   CNOSSOS gap 50 km/h                    4.8    -6.9  +11.7  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_muscle              vehicle   CNOSSOS total 50 km/h, 7.5 m          77.4    72.9   +4.5  FAIL    typical value
-v8_muscle              vehicle   CNOSSOS gap 70 km/h                    5.5    -9.6  +15.1  FAIL    propulsion minus rolling, summed
+v8_muscle              vehicle   CNOSSOS gap 70 km/h                    5.5    -9.6  +15.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_muscle              vehicle   CNOSSOS total 70 km/h, 7.5 m          82.8    77.5   +5.3  FAIL    typical value
 v8_muscle              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    86.2    75.0  +11.2  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1889, gear 4)
 v8_open_headers        tyre      R117 rolling 80 km/h, 7.5 m           78.0    74.0   +4.0  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -917,13 +1299,23 @@ v8_open_headers        exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   124.2
 v8_open_headers        exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   121.0       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_open_headers        exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   119.9       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_open_headers        exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   118.7       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_open_headers        vehicle   CNOSSOS gap 30 km/h                   19.5    -1.7  +21.2  FAIL    propulsion minus rolling, summed
+v8_open_headers        propulsion low load nnorm 0.1 (1086 rpm), 7.5 m    86.6    55.1  +31.5  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.02
+v8_open_headers        propulsion low load nnorm 0.3 (1818 rpm), 7.5 m    87.0    61.3  +25.7  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.04
+v8_open_headers        propulsion low load nnorm 0.5 (2550 rpm), 7.5 m    90.7    67.5  +23.2  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.06
+v8_open_headers        propulsion low load nnorm 0.7 (3282 rpm), 7.5 m   100.3    73.7  +26.6  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.09
+v8_open_headers        propulsion low load nnorm 0.9 (4014 rpm), 7.5 m   104.0    79.9  +24.1  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 0.07
+v8_open_headers        propulsion full load nnorm 0.1 (1086 rpm), 7.5 m    94.8    61.5  +33.3  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_open_headers        propulsion full load nnorm 0.3 (1818 rpm), 7.5 m    96.4    68.5  +27.9  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_open_headers        propulsion full load nnorm 0.5 (2550 rpm), 7.5 m    98.6    75.5  +23.1  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_open_headers        propulsion full load nnorm 0.7 (3282 rpm), 7.5 m   103.1    82.5  +20.6  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_open_headers        propulsion full load nnorm 0.9 (4014 rpm), 7.5 m   102.1    89.5  +12.6  FAIL    petrol, 7.0 L, 316 kW and 184 kW/t: a car over 2 L, high performance; rated 4380 rpm, idle 720; throttle 1.00
+v8_open_headers        vehicle   CNOSSOS gap 30 km/h                   19.5    -1.7  +21.2  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_open_headers        vehicle   CNOSSOS total 30 km/h, 7.5 m          81.8    67.0  +14.8  FAIL    typical value
-v8_open_headers        vehicle   CNOSSOS gap 40 km/h                   17.1    -4.8  +21.9  FAIL    propulsion minus rolling, summed
+v8_open_headers        vehicle   CNOSSOS gap 40 km/h                   17.1    -4.8  +21.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_open_headers        vehicle   CNOSSOS total 40 km/h, 7.5 m          84.1    70.1  +14.0  FAIL    typical value
-v8_open_headers        vehicle   CNOSSOS gap 50 km/h                   12.5    -6.9  +19.4  FAIL    propulsion minus rolling, summed
+v8_open_headers        vehicle   CNOSSOS gap 50 km/h                   12.5    -6.9  +19.4  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_open_headers        vehicle   CNOSSOS total 50 km/h, 7.5 m          83.9    72.9  +11.0  FAIL    typical value
-v8_open_headers        vehicle   CNOSSOS gap 70 km/h                   11.5    -9.6  +21.1  FAIL    propulsion minus rolling, summed
+v8_open_headers        vehicle   CNOSSOS gap 70 km/h                   11.5    -9.6  +21.1  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_open_headers        vehicle   CNOSSOS total 70 km/h, 7.5 m          87.8    77.5  +10.3  FAIL    typical value
 v8_open_headers        vehicle   R51 pass-by 50 km/h wide open, 7.5 m    95.0    75.0  +20.0  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1882, gear 4)
 v8_sports              tyre      R117 rolling 80 km/h, 7.5 m           78.1    74.0   +4.1  FAIL    a limit; label class not assigned (no tyre width in the data)
@@ -947,13 +1339,23 @@ v8_sports              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   108.3
 v8_sports              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   110.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_sports              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    99.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 v8_sports              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    97.7       -      -  INFO    no published value to compare; redline stands for rated rpm
-v8_sports              vehicle   CNOSSOS gap 30 km/h                   10.3    -1.7  +12.0  FAIL    propulsion minus rolling, summed
+v8_sports              propulsion low load nnorm 0.1 (1218 rpm), 7.5 m    76.4    55.1  +21.3  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.04
+v8_sports              propulsion low load nnorm 0.3 (2094 rpm), 7.5 m    78.1    61.3  +16.8  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.06
+v8_sports              propulsion low load nnorm 0.5 (2970 rpm), 7.5 m    80.5    67.5  +13.0  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.05
+v8_sports              propulsion low load nnorm 0.7 (3846 rpm), 7.5 m    80.4    73.7   +6.7  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.09
+v8_sports              propulsion low load nnorm 0.9 (4722 rpm), 7.5 m    88.0    79.9   +8.1  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 0.12
+v8_sports              propulsion full load nnorm 0.1 (1218 rpm), 7.5 m    82.3    61.5  +20.8  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+v8_sports              propulsion full load nnorm 0.3 (2094 rpm), 7.5 m    85.8    68.5  +17.3  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+v8_sports              propulsion full load nnorm 0.5 (2970 rpm), 7.5 m    85.9    75.5  +10.4  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+v8_sports              propulsion full load nnorm 0.7 (3846 rpm), 7.5 m    90.7    82.5   +8.2  FAIL    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+v8_sports              propulsion full load nnorm 0.9 (4722 rpm), 7.5 m    89.5    89.5    0.0  PASS    petrol, 6.2 L, 320 kW and 198 kW/t: a car over 2 L, high performance; rated 5160 rpm, idle 780; throttle 1.00
+v8_sports              vehicle   CNOSSOS gap 30 km/h                   10.3    -1.7  +12.0  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_sports              vehicle   CNOSSOS total 30 km/h, 7.5 m          72.4    67.0   +5.4  FAIL    typical value
-v8_sports              vehicle   CNOSSOS gap 40 km/h                    9.8    -4.8  +14.6  FAIL    propulsion minus rolling, summed
+v8_sports              vehicle   CNOSSOS gap 40 km/h                    9.8    -4.8  +14.6  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_sports              vehicle   CNOSSOS total 40 km/h, 7.5 m          76.5    70.1   +6.4  FAIL    typical value
-v8_sports              vehicle   CNOSSOS gap 50 km/h                    7.0    -6.9  +13.9  FAIL    propulsion minus rolling, summed
+v8_sports              vehicle   CNOSSOS gap 50 km/h                    7.0    -6.9  +13.9  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_sports              vehicle   CNOSSOS total 50 km/h, 7.5 m          78.1    72.9   +5.2  FAIL    typical value
-v8_sports              vehicle   CNOSSOS gap 70 km/h                    0.9    -9.6  +10.5  FAIL    propulsion minus rolling, summed
+v8_sports              vehicle   CNOSSOS gap 70 km/h                    0.9    -9.6  +10.5  INFO    reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)
 v8_sports              vehicle   CNOSSOS total 70 km/h, 7.5 m          79.8    77.5   +2.3  PASS    typical value
 v8_sports              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    84.5    75.0   +9.5  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2572, gear 3)
 vtwin                  tyre      R117 rolling 80 km/h, 7.5 m           72.6       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
@@ -964,6 +1366,16 @@ vtwin                  exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   109.5
 vtwin                  exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   108.4       -      -  INFO    no published value to compare; redline stands for rated rpm
 vtwin                  exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   102.7       -      -  INFO    no published value to compare; redline stands for rated rpm
 vtwin                  exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   105.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin                  propulsion low load nnorm 0.1 (1271 rpm), 7.5 m    71.9    66.8   +5.1  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.04
+vtwin                  propulsion low load nnorm 0.3 (1913 rpm), 7.5 m    80.7    72.9   +7.8  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.06
+vtwin                  propulsion low load nnorm 0.5 (2555 rpm), 7.5 m    85.5    79.0   +6.5  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.08
+vtwin                  propulsion low load nnorm 0.7 (3197 rpm), 7.5 m    90.7    85.1   +5.6  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.07
+vtwin                  propulsion low load nnorm 0.9 (3839 rpm), 7.5 m    93.1    91.2   +1.9  PASS    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.09
+vtwin                  propulsion full load nnorm 0.1 (1271 rpm), 7.5 m    95.1    76.3  +18.8  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin                  propulsion full load nnorm 0.3 (1913 rpm), 7.5 m    96.6    80.9  +15.7  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin                  propulsion full load nnorm 0.5 (2555 rpm), 7.5 m    97.8    85.5  +12.3  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin                  propulsion full load nnorm 0.7 (3197 rpm), 7.5 m    98.5    90.2   +8.3  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin                  propulsion full load nnorm 0.9 (3839 rpm), 7.5 m    99.6    94.8   +4.8  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
 vtwin                  vehicle   CNOSSOS total 50 km/h, 7.5 m          84.6       -      -  BORROW  none: nothing found for two-wheelers
 vtwin_slipon           tyre      R117 rolling 80 km/h, 7.5 m           72.1       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
 vtwin_slipon           engine    block+intake+fan 50 km/h, 1 m         79.0       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
@@ -973,6 +1385,16 @@ vtwin_slipon           exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    99.2
 vtwin_slipon           exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    98.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 vtwin_slipon           exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    91.8       -      -  INFO    no published value to compare; redline stands for rated rpm
 vtwin_slipon           exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    91.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_slipon           propulsion low load nnorm 0.1 (1271 rpm), 7.5 m    62.6    66.8   -4.2  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.04
+vtwin_slipon           propulsion low load nnorm 0.3 (1913 rpm), 7.5 m    69.4    72.9   -3.5  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.06
+vtwin_slipon           propulsion low load nnorm 0.5 (2555 rpm), 7.5 m    74.7    79.0   -4.3  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.08
+vtwin_slipon           propulsion low load nnorm 0.7 (3197 rpm), 7.5 m    78.5    85.1   -6.6  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.06
+vtwin_slipon           propulsion low load nnorm 0.9 (3839 rpm), 7.5 m    81.8    91.2   -9.4  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.09
+vtwin_slipon           propulsion full load nnorm 0.1 (1271 rpm), 7.5 m    86.6    76.3  +10.3  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_slipon           propulsion full load nnorm 0.3 (1913 rpm), 7.5 m    88.1    80.9   +7.2  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_slipon           propulsion full load nnorm 0.5 (2555 rpm), 7.5 m    89.6    85.5   +4.1  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_slipon           propulsion full load nnorm 0.7 (3197 rpm), 7.5 m    90.8    90.2   +0.6  PASS    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_slipon           propulsion full load nnorm 0.9 (3839 rpm), 7.5 m    92.0    94.8   -2.8  PASS    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
 vtwin_slipon           vehicle   CNOSSOS total 50 km/h, 7.5 m          72.9       -      -  BORROW  none: nothing found for two-wheelers
 vtwin_stock            tyre      R117 rolling 80 km/h, 7.5 m           72.6       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
 vtwin_stock            engine    block+intake+fan 50 km/h, 1 m         75.9       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
@@ -982,5 +1404,14 @@ vtwin_stock            exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    76.5
 vtwin_stock            exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    74.5       -      -  INFO    no published value to compare; redline stands for rated rpm
 vtwin_stock            exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    68.2       -      -  INFO    no published value to compare; redline stands for rated rpm
 vtwin_stock            exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    67.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_stock            propulsion low load nnorm 0.1 (1271 rpm), 7.5 m    57.5    66.8   -9.3  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.04
+vtwin_stock            propulsion low load nnorm 0.3 (1913 rpm), 7.5 m    60.0    72.9  -12.9  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.06
+vtwin_stock            propulsion low load nnorm 0.5 (2555 rpm), 7.5 m    62.1    79.0  -16.9  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.08
+vtwin_stock            propulsion low load nnorm 0.7 (3197 rpm), 7.5 m    64.5    85.1  -20.6  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.06
+vtwin_stock            propulsion low load nnorm 0.9 (3839 rpm), 7.5 m    66.0    91.2  -25.2  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 0.09
+vtwin_stock            propulsion full load nnorm 0.1 (1271 rpm), 7.5 m    62.0    76.3  -14.3  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_stock            propulsion full load nnorm 0.3 (1913 rpm), 7.5 m    64.0    80.9  -16.9  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_stock            propulsion full load nnorm 0.5 (2555 rpm), 7.5 m    66.1    85.5  -19.4  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_stock            propulsion full load nnorm 0.7 (3197 rpm), 7.5 m    67.9    90.2  -22.3  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
+vtwin_stock            propulsion full load nnorm 0.9 (3839 rpm), 7.5 m    70.4    94.8  -24.4  FAIL    two tyres, 1.7 L: a motorcycle over 150 cm3; rated 4160 rpm, idle 950; throttle 1.00
 vtwin_stock            vehicle   CNOSSOS total 50 km/h, 7.5 m          65.7       -      -  BORROW  none: nothing found for two-wheelers
-

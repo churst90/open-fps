@@ -1,5 +1,6 @@
 using OpenFPS.Audio.Fmod;
 using OpenFPS.Materials;
+using OpenFPS.Models;
 using OpenFPS.Sound;
 
 namespace OpenFPS.Tests;
@@ -13,10 +14,10 @@ public class SoundCardsTests
 {
     /// <summary>The states that fail against their card now (SoundCards/ratchet.tsv, from AudioLab --cards all).
     /// It may only fall: lower it with the file when a model is fixed.</summary>
-    private const int FailingStates = 472;
+    private const int FailingStates = 739;
 
     /// <summary>The cards whose figures are borrowed. It may only fall as sources are found.</summary>
-    private const int BorrowedCards = 12;
+    private const int BorrowedCards = 13;
 
     private static string RatchetPath([System.Runtime.CompilerServices.CallerFilePath] string here = "")
         => Path.Combine(Path.GetDirectoryName(here)!, "SoundCards", "ratchet.tsv");
@@ -65,6 +66,7 @@ public class SoundCardsTests
             Assert.NotNull(SoundCards.Find(CardKind.Engine, cls.Cnossos == 1 ? "engine-ceiling-1" : "engine-none"));
             Assert.NotNull(SoundCards.Find(CardKind.Exhaust, cls.Cnossos == 1 ? "exhaust-ceiling-1" : "exhaust-none"));
             Assert.NotNull(SoundCards.Find(CardKind.Exhaust, "exhaust-iso5130"));
+            Assert.NotNull(SoundCards.Find(CardKind.Propulsion, VehicleClass.PropulsionClass(v, EngineRating.RatedKilowatts(v.Engine)).Class));
             if (cls.Cnossos is >= 1 and <= 3) Assert.NotNull(SoundCards.Find(CardKind.Vehicle, $"r51-{cls.Cnossos}"));
         }
     }
@@ -89,6 +91,31 @@ public class SoundCardsTests
         Assert.Equal(3, VehicleClass.Of(VehicleProfile.ByName("diesel_truck")).Cnossos);
         Assert.Equal(4, VehicleClass.Of(VehicleProfile.ByName("vtwin_stock")).Cnossos);
         Assert.Equal(0, VehicleClass.Of(VehicleProfile.ByName("f1_v10")).Cnossos);
+    }
+
+    [Fact]
+    public void PropulsionClassIsReadFromWhatTheVehicleIsNotItsName()
+    {
+        Assert.Equal("rwtuv-car-petrol-1.4-2", VehicleClass.PropulsionClass(VehicleProfile.ByName("i4_economy"), EngineRating.RatedKilowatts(VehicleProfile.ByName("i4_economy").Engine)).Class);
+        Assert.Equal("rwtuv-car-petrol-gt2", VehicleClass.PropulsionClass(VehicleProfile.ByName("i4_midsize"), EngineRating.RatedKilowatts(VehicleProfile.ByName("i4_midsize").Engine)).Class);
+        Assert.Equal("rwtuv-car-diesel-gt2", VehicleClass.PropulsionClass(VehicleProfile.ByName("diesel_i4"), EngineRating.RatedKilowatts(VehicleProfile.ByName("diesel_i4").Engine)).Class);
+        Assert.Equal("rwtuv-ldv-diesel", VehicleClass.PropulsionClass(VehicleProfile.ByName("diesel_cummins"), EngineRating.RatedKilowatts(VehicleProfile.ByName("diesel_cummins").Engine)).Class);
+        Assert.Equal("rwtuv-bus", VehicleClass.PropulsionClass(VehicleProfile.ByName("transit_bus"), EngineRating.RatedKilowatts(VehicleProfile.ByName("transit_bus").Engine)).Class);
+        Assert.Equal("rwtuv-trailer", VehicleClass.PropulsionClass(VehicleProfile.ByName("diesel_truck"), EngineRating.RatedKilowatts(VehicleProfile.ByName("diesel_truck").Engine)).Class);
+        Assert.Equal("rwtuv-moto-gt150", VehicleClass.PropulsionClass(VehicleProfile.ByName("sportbike"), EngineRating.RatedKilowatts(VehicleProfile.ByName("sportbike").Engine)).Class);
+        Assert.Equal("propulsion-none", VehicleClass.PropulsionClass(VehicleProfile.ByName("f1_v10"), EngineRating.RatedKilowatts(VehicleProfile.ByName("f1_v10").Engine)).Class);
+    }
+
+    [Fact]
+    public void RatedSpeedLiesBetweenIdleAndRedline()
+    {
+        foreach (var (name, _) in VehicleProfile.Presets)
+        {
+            var e = VehicleProfile.ByName(name).Engine;
+            float rated = EngineRating.RatedRpm(e);
+            Assert.InRange(rated, e.IdleRpm, e.RedlineRpm);
+            Assert.Equal(e.IdleRpm + 0.5f * (rated - e.IdleRpm), EngineRating.RpmAt(e, 0.5f), 1);
+        }
     }
 
     [Fact]

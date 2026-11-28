@@ -1,13 +1,14 @@
 using System.Numerics;
 using System.Text.RegularExpressions;
 using OpenFPS.Audio.Fmod;
+using OpenFPS.Models;
 using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
 using OpenFPS.Sound.Core.Engine;
 
 namespace OpenFPS.AudioLab.Spikes;
 
-// --cards [preset ... | all] [facts] [nopipe] [nolive]: stage 1 of docs/SOUND_FROM_PHYSICS.md. For each preset it
+// --cards [preset ... | all] [facts] [nopipe] [nolive] [noprop]: stage 1 of docs/SOUND_FROM_PHYSICS.md. For each preset it
 // finds the cards that fit it by what it is (VehicleClass), runs the model in each card state with the live
 // voice's parts (the tyres, the engine, the exhaust, the whole) and the bench for each exhaust pipe on its own,
 // and prints the model against the card, the gap, and pass or fail. It changes no sound; it measures.
@@ -29,14 +30,19 @@ public static partial class CarFrontSpike
     /// take none.</summary>
     private static readonly float HardGroundDb = 10f * MathF.Log10(2f);
 
+    /// <summary>Diagnostic: HeldPropulsion reports the unweighted level, to compare with the stage 2b taps.</summary>
+    private static bool Unweighted;
+
     private sealed record CardRow(string Preset, string Source, string State, string Card, float Model, float? Target, float? Gap, string Result, string Note);
 
     public static int RunCards(string[] args)
     {
         var all = VehicleProfile.Presets.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray();
-        var names = args.Where(x => !x.StartsWith("--") && !x.Contains('=') && x is not ("all" or "facts" or "nopipe" or "nolive")).ToArray();
+        var names = args.Where(x => !x.StartsWith("--") && !x.Contains('=') && x is not ("all" or "facts" or "nopipe" or "nolive" or "noprop" or "parts" or "unw")).ToArray();
         if (names.Length == 0 || args.Contains("all")) names = all;
         if (args.Contains("facts")) return Facts(names);
+        Unweighted = args.Contains("unw");
+        if (args.Contains("parts")) return PartsAtCardStates(names, Arg(args, "nm=") is { } nm ? float.Parse(nm) : 15f);
 
         Console.WriteLine($"Sound cards: model against card, per source and state. Level at 1 m is the voice's own signal in dB(A) free field "
                           + $"(PascalsAtFullScale), 7.5 m is 1 m less {To7_5m:F1} dB, and every model level is shown with the reflecting ground's "
@@ -46,7 +52,7 @@ public static partial class CarFrontSpike
         foreach (string name in names)
         {
             var v = VehicleProfile.ByName(name);
-            foreach (var r in MeasureCards(name, v, args.Contains("nopipe"), args.Contains("nolive")))
+            foreach (var r in MeasureCards(name, v, args.Contains("nopipe"), args.Contains("nolive"), args.Contains("noprop")))
             {
                 rows.Add(r);
                 Console.WriteLine($"{r.Preset,-22} {r.Source,-9} {r.State,-34} {r.Model,7:F1} {(r.Target is { } t ? t.ToString("F1") : "-"),7} "
@@ -64,13 +70,16 @@ public static partial class CarFrontSpike
 
     private static int Facts(string[] names)
     {
-        Console.WriteLine($"{"preset",-22} {"kg",6} {"tyres",5} {"cyl",3} {"L",5} {"fuel",-8} {"redline",7} {"pipes",5}  class");
+        Console.WriteLine($"{"preset",-22} {"kg",6} {"tyres",5} {"cyl",3} {"L",5} {"fuel",-8} {"idle",5} {"rated",6} {"kW",5} {"redline",7} {"pipes",5}  class");
         foreach (string n in names)
         {
             var v = VehicleProfile.ByName(n);
             var cls = VehicleClass.Of(v);
             Console.WriteLine($"{n,-22} {v.MassKg,6:F0} {v.TyreCount,5} {v.Engine.Cylinders,3} {v.Engine.DisplacementLitres,5:F1} {v.Engine.Fuel,-8} "
+                            + $"{v.Engine.IdleRpm,5:F0} {EngineRating.RatedRpm(v.Engine),6:F0} {EngineRating.RatedKilowatts(v.Engine),5:F0} "
                             + $"{v.Engine.RedlineRpm,7:F0} {PipeCount(v),5}  cnossos {cls.Cnossos}, {cls.TyreClass}: {cls.Reason}");
+            var (pc, pr) = VehicleClass.PropulsionClass(v, EngineRating.RatedKilowatts(v.Engine));
+            Console.WriteLine($"{"",-22}   RWTUV {pc}: {pr}");
         }
         return 0;
     }
@@ -135,6 +144,109 @@ public static partial class CarFrontSpike
         return (float)(10 * Math.Log10(Math.Max(ms, 1e-20) / 4e-10)) - 20f * MathF.Log10(Math.Max(1, branches));
     }
 
+    /// <summary>
+    /// The live voice's propulsion (everything but the tyres) held at one engine speed, A-weighted at 1 m, dB. Full
+    /// load: the dyno's viscous brake holds the crank at the rpm with the throttle wide open. Low load (RWTUV's
+    /// Pnorm under 0.1): no brake, and the throttle is whatever holds the rpm unloaded, found by a slow integral
+    /// on the speed error, as the bench's Holding order does. The voice is the one the game plays, so the bay,
+    /// the fan and the airbox are in it. Returns the rpm and throttle it settled at.
+    /// </summary>
+    private static float HeldPropulsion(VehicleProfile v, float rpm, bool full, out float achievedRpm, out float throttle)
+        => HeldPropulsion(v, rpm, full, 0f, CardParts["propulsion"], out achievedRpm, out throttle, out _);
+
+    /// <summary>The same, with the engine's own torque asked of it (Nm; 0 is unloaded, the card's low load) and the
+    /// parts left sounding chosen by a mask. Also returns the torque the brake carried.</summary>
+    private static float HeldPropulsion(VehicleProfile v, float rpm, bool full, float targetNm, Action<EngineVoiceState>? mask,
+        out float achievedRpm, out float throttle, out float brakeNm)
+    {
+        var voice = new EngineVoiceState(v, Rate, 11) { Hearing = LabHearing, TargetSpeed = 0f, CompensateLevel = false };
+        mask?.Invoke(voice);
+        voice.ThrottleOverride = full ? 1f : 0.1f;
+        voice.PlaceAtSpeed(0f);
+        voice.Revive();
+        voice.Driveline.DynoRpm = rpm;
+        var tap = new EngineTapState(voice);
+        var fb = new float[Block]; var rb = new float[Block];
+        const float warmSeconds = 6f, windowSeconds = 0.5f;
+        int warm = (int)(warmSeconds * Rate / Block), blocks = (int)(windowSeconds * Rate / Block);
+        var x = new float[blocks * Block];
+        float brakeAcc = 0f; float integral = 0.1f, slow = voice.Engine.Rpm, thr = 0.1f, rpmAcc = 0f, thrAcc = 0f;
+        for (int b = 0; b < warm + blocks; b++)
+        {
+            voice.SetListener(new Vector3(KerbMetres, EarMetres, 0f) - v.ExhaustOffset);
+            voice.Produce();
+            tap.Render(fb);
+            voice.Consume(rb);
+            slow += (voice.Engine.Rpm - slow) * 0.1f;
+            if (!full)
+            {
+                // The brake holds the crank at the rpm; the throttle that leaves the brake nothing to do is the
+                // throttle that holds it unloaded.
+                float err = (targetNm - voice.Engine.LoadTorque) / v.Engine.PeakTorqueNm;
+                integral = Math.Clamp(integral + err * 0.01f, 0f, 1f);
+                thr = integral;
+                voice.ThrottleOverride = Math.Max(thr, 0.001f);
+            }
+            if (b >= warm)
+            {
+                Array.Copy(rb, 0, x, (b - warm) * Block, Block);
+                rpmAcc += voice.Engine.Rpm; thrAcc += voice.Engine.Throttle; brakeAcc += voice.Engine.LoadTorque;
+            }
+        }
+        achievedRpm = rpmAcc / blocks; throttle = thrAcc / blocks; brakeNm = brakeAcc / blocks;
+        var a = Unweighted ? x : OpenFPS.Sound.StruckThings.AWeighted(x, Rate);
+        double ms = 0;
+        for (int i = 0; i < a.Length; i++) ms += a[i] * (double)a[i];
+        return (float)(10 * Math.Log10(Math.Max(ms / a.Length, 1e-20) / 4e-10)) + 20f * MathF.Log10(v.PascalsAtFullScale);
+    }
+
+    /// <summary>
+    /// Where the propulsion shortfall lives: at each card rpm, the whole propulsion and its parts (block, intake,
+    /// tailpipe) at 7.5 m (hard ground added), unloaded, at a road load (nm=, default 15 Nm, the economy car's 50 km/h
+    /// cruise) and wide open. The brake torque and throttle show what the dyno held.
+    /// </summary>
+    private static int PartsAtCardStates(string[] names, float roadNm)
+    {
+        var masks = new (string Name, Action<EngineVoiceState> Mask)[]
+        {
+            ("whole", CardParts["propulsion"]!),
+            ("block", s => { s.TyreMix = 0; s.ExhaustMix = 0; s.IntakeMix = 0; s.BodyMix = 0; s.FanMix = 0; }),
+            ("intake", s => { s.TyreMix = 0; s.ExhaustMix = 0; s.BlockMix = 0; s.BodyMix = 0; s.FanMix = 0; }),
+            ("pipe", CardParts["exhaust"]!),
+        };
+        Console.WriteLine($"{"preset",-14} {"nnorm",5} {"rpm",5} {"load",-6} {"thr",5} {"brakeNm",7} {"held",5}  {"whole",6} {"block",6} {"intake",6} {"pipe",6}  dB(A) at 7.5 m, hard ground");
+        foreach (string name in names)
+        {
+            var v = VehicleProfile.ByName(name);
+            // The same parts on the road, for the dyno to be checked against: the car driven at a steady speed.
+            foreach (float kmh in new[] { 30f, 50f, 70f })
+            {
+                float whole = Abeam1m(v, kmh, "propulsion", float.NaN, out float r, out int gear, out float load) - To7_5m + HardGroundDb;
+                float eng = Abeam1m(v, kmh, "engine", float.NaN, out _, out _, out _) - To7_5m + HardGroundDb;
+                float pipe = Abeam1m(v, kmh, "exhaust", float.NaN, out _, out _, out _) - To7_5m + HardGroundDb;
+                Console.WriteLine($"{name,-14} road {kmh,3:F0} km/h gear {gear} rpm {r,5:F0} load {load:F2}   whole {whole,6:F1} engine {eng,6:F1} pipe {pipe,6:F1}");
+                foreach (float thr in new[] { 0.04f, 0.07f, 0.15f })
+                {
+                    float p2 = Abeam1m(v, kmh, "exhaust", thr, out float r2, out _, out _) - To7_5m + HardGroundDb;
+                    Console.WriteLine($"{"",-14}   forced throttle {thr:F2}: rpm {r2,5:F0} pipe {p2,6:F1}");
+                }
+            }
+            foreach (float nn in new[] { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f })
+            {
+                float rpm = EngineRating.RpmAt(v.Engine, nn);
+                foreach (var (label, full, nm) in new[] { ("zero", false, 0f), ("road", false, roadNm), ("full", true, 0f) })
+                {
+                    var lv = new float[masks.Length];
+                    for (int i = 0; i < masks.Length; i++)
+                        lv[i] = HeldPropulsion(v, rpm, full, nm, masks[i].Mask, out _, out _, out _) - To7_5m + HardGroundDb;
+                    HeldPropulsion(v, rpm, full, nm, masks[0].Mask, out float held, out float thr, out float brake);
+                    Console.WriteLine($"{name,-14} {nn,5:F1} {rpm,5:F0} {label,-6} {thr,5:F2} {brake,7:F1} {held,5:F0}  {lv[0],6:F1} {lv[1],6:F1} {lv[2],6:F1} {lv[3],6:F1}");
+                }
+            }
+        }
+        return 0;
+    }
+
     private static string Judge(SoundCard card, CardState s, float model, out float? target, out float? gap)
     {
         target = s.LevelDb; gap = null;
@@ -149,7 +261,7 @@ public static partial class CarFrontSpike
         return MathF.Abs(gap.Value) <= CardToleranceDb ? "PASS" : "FAIL";
     }
 
-    private static IEnumerable<CardRow> MeasureCards(string name, VehicleProfile v, bool noPipe, bool noLive)
+    private static IEnumerable<CardRow> MeasureCards(string name, VehicleProfile v, bool noPipe, bool noLive, bool noProp)
     {
         var cls = VehicleClass.Of(v);
         var cache = new Dictionary<(float, string, float), (float Db, float Rpm, int Gear, float Load)>();
@@ -169,6 +281,7 @@ public static partial class CarFrontSpike
         var engineCard = SoundCards.Find(CardKind.Engine, cls.Cnossos == 1 ? "engine-ceiling-1" : "engine-none")!;
         var exhaustCard = SoundCards.Find(CardKind.Exhaust, cls.Cnossos == 1 ? "exhaust-ceiling-1" : "exhaust-none")!;
         var isoCard = SoundCards.Find(CardKind.Exhaust, "exhaust-iso5130")!;
+        var (propClass, propReason) = VehicleClass.PropulsionClass(v, EngineRating.RatedKilowatts(v.Engine));
         var r51 = cls.Cnossos is >= 1 and <= 3 ? SoundCards.Find(CardKind.Vehicle, $"r51-{cls.Cnossos}") : null;
 
         if (noLive) yield break;
@@ -239,6 +352,26 @@ public static partial class CarFrontSpike
             }
         }
 
+        // The propulsion: RWTUV's curve against normalised rpm, the engine held on the dyno at each of the card's
+        // states (low load: free, throttle holding the rpm; full load: wide open against the brake), tyres muted.
+        // Level at 1 m less 20 lg 7.5, plus the reflecting ground (the report's track is ISO 10844).
+        if (!noProp)
+        {
+            var propCard = SoundCards.Find(CardKind.Propulsion, propClass)!;
+            float rated = EngineRating.RatedRpm(v.Engine);
+            foreach (var s in propCard.States)
+            {
+                float rpm = EngineRating.RpmAt(v.Engine, s.NNorm!.Value);
+                bool full = s.Load == "full load";
+                float model = HeldPropulsion(v, rpm, full, out float held, out float thr) - To7_5m + HardGroundDb;
+                string res = propCard.Borrowed ? "BORROW" : Judge(propCard, s, model, out _, out _);
+                Judge(propCard, s, model, out var t, out var g);
+                string off = MathF.Abs(held - rpm) > 0.03f * rpm ? $"; held {held:F0} rpm, not {rpm:F0}" : "";
+                yield return new(name, "propulsion", $"{s.Load} nnorm {s.NNorm:F1} ({rpm:F0} rpm), 7.5 m", propCard.Id, model, t, g, res,
+                    $"{propReason}; rated {rated:F0} rpm, idle {v.Engine.IdleRpm:F0}; throttle {thr:F2}{off}");
+            }
+        }
+
         // The whole vehicle: CNOSSOS totals at 7.5 m and the balance of propulsion and rolling.
         foreach (var s in vehicleCard.States.Where(s => s.Part is "total" or "gap"))
         {
@@ -246,10 +379,10 @@ public static partial class CarFrontSpike
             float model;
             if (s.Part == "gap") model = Level(kmh, "propulsion").Db - Level(kmh, "tyres").Db;
             else model = Level(kmh, "all").Db - To7_5m + HardGroundDb;
-            string res = vehicleCard.Borrowed ? "BORROW" : Judge(vehicleCard, s, model, out _, out _);
+            string res = vehicleCard.Borrowed ? "BORROW" : s.Reference ? "INFO" : Judge(vehicleCard, s, model, out _, out _);
             Judge(vehicleCard, s, model, out var t, out var g);
             yield return new(name, "vehicle", $"CNOSSOS {s.Part} {kmh:F0} km/h" + (s.Part == "total" ? ", 7.5 m" : ""), vehicleCard.Id, model, t, g, res,
-                vehicleCard.Borrowed ? vehicleCard.BorrowedFrom : s.Part == "gap" ? "propulsion minus rolling, summed" : "typical value");
+                vehicleCard.Borrowed ? vehicleCard.BorrowedFrom : s.Reference ? "reference only: a fleet in traffic, not one car (the RWTUV propulsion card judges it)" : s.Part == "gap" ? "propulsion minus rolling, summed" : "typical value");
         }
         if (r51 != null)
         {

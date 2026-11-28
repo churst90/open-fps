@@ -8,8 +8,9 @@ namespace OpenFPS.Sound;
 // card's level. The data is cards.json beside this file, embedded; this file reads it from a string, so the
 // tests and the lab read the same cards (stage 1 of the plan).
 
-/// <summary>What a card is a card of. The three sources of a vehicle, and the vehicle as a whole.</summary>
-public enum CardKind { Tyre, Engine, Exhaust, Vehicle }
+/// <summary>What a card is a card of. The three sources of a vehicle, the vehicle as a whole, and its propulsion
+/// (engine, intake and exhaust together, keyed on normalised rpm: RWTUV's table 6.7).</summary>
+public enum CardKind { Tyre, Engine, Exhaust, Vehicle, Propulsion }
 
 /// <summary>Whether the card's level is something the source does or something it must stay under.</summary>
 public enum CardLevelKind
@@ -39,8 +40,11 @@ public sealed record CardState(
     string Position,        // where: "abeam, hemisphere", "45 degrees to the outlet axis"
     float? SpeedKmh,
     float? RpmFraction,     // of rated rpm, for a stationary state
-    string Load,            // steady cruise, wide open throttle, coast-by, none
-    string Surface);        // the ground a tyre rolls on, or ""
+    string Load,            // steady cruise, wide open throttle, coast-by, none; low load or full load for a propulsion card
+    string Surface,         // the ground a tyre rolls on, or ""
+    float? NNorm = null,    // (n - idle) / (rated - idle): where in its rev range an engine was measured
+    float? HeightM = null,  // the microphone's height, when the source gives one
+    bool Reference = false); // printed beside the model but never judged: a fleet mean, not one vehicle
 
 /// <summary>One card: a source kind, the vehicles it applies to by what they are, its states, and its citation.</summary>
 public sealed record SoundCard(
@@ -96,7 +100,8 @@ public static class SoundCards
                 states.Add(new CardState(
                     Str(s, "part"), Num(s, "levelDb"), Num(s, "rangeLowDb"), Num(s, "rangeHighDb"),
                     Str(s, "weighting"), Num(s, "distanceM") ?? 1f, OptStr(s, "position"),
-                    Num(s, "speedKmh"), Num(s, "rpmFraction"), OptStr(s, "load"), OptStr(s, "surface")));
+                    Num(s, "speedKmh"), Num(s, "rpmFraction"), OptStr(s, "load"), OptStr(s, "surface"),
+                    Num(s, "nnorm"), Num(s, "heightM"), s.TryGetProperty("reference", out var rf) && rf.GetBoolean()));
             }
             if (states.Count == 0) throw new InvalidDataException($"card {id} has no states");
             list.Add(new SoundCard(id, kind, Str(c, "applies"), Str(c, "class"), levelKind, citation,
@@ -149,6 +154,58 @@ public readonly record struct VehicleClass(int Cnossos, string TyreClass, string
         if (mass <= LightMaxKg && tyres <= 4) return new(1, tyreClass, $"{mass:F0} kg on {tyres} tyres: light (category 1)");
         if (tyres <= 6) return new(2, tyreClass, $"{mass:F0} kg on {tyres} tyres: two axles, twin rear tyres (category 2)");
         return new(3, tyreClass, $"{mass:F0} kg on {tyres} tyres: three or more axles (category 3)");
+    }
+
+    /// <summary>High performance in RWTUV's table 6.7: more than 140 kW and more than 70 kW per tonne.</summary>
+    public const float HighPerfKw = 140f, HighPerfKwPerTonne = 70f;
+
+    /// <summary>The displacement lines of the car classes, litres.</summary>
+    public const float SmallLitres = 1.4f, MidLitres = 2f;
+
+    /// <summary>A motorcycle's displacement line in table 6.7, litres (150 cm3).</summary>
+    public const float SmallBikeLitres = 0.15f;
+
+    /// <summary>The cabin length at which a body is a bus's, metres: a van's is under 5, a school bus's is 11.</summary>
+    public const float BusCabinMetres = 6f;
+
+    /// <summary>
+    /// The RWTUV table 6.7 class of a road vehicle, by what it is: two tyres is a motorcycle (by displacement); more
+    /// than six tyres is a trailer truck; a long cabin on six tyres is a bus, otherwise a rigid truck by mass; a
+    /// four-wheeler is a car or, over the van-tyre mass line, a light duty vehicle, by fuel, displacement and for
+    /// the big engines power (rated kilowatts, which the physics' torque curve gives: the sound may not name it, so
+    /// the caller passes it from <c>EngineRating</c> in OpenFPS.Models). "propulsion-none" for a vehicle the table does not cover. The reason says how.
+    /// </summary>
+    public static (string Class, string Reason) PropulsionClass(VehicleProfile v, float ratedKilowatts)
+    {
+        var e = v.Engine;
+        bool diesel = e.Fuel == FuelType.Diesel;
+        string fuel = diesel ? "diesel" : "petrol";
+        string litres = $"{e.DisplacementLitres:F1} L";
+        if (v.TyreCount <= 2)
+            return e.DisplacementLitres <= SmallBikeLitres
+                ? ("rwtuv-moto-le150", $"two tyres, {litres}: a motorcycle of 150 cm3 or less")
+                : ("rwtuv-moto-gt150", $"two tyres, {litres}: a motorcycle over 150 cm3");
+        if (e.RedlineRpm > RoadRedlineRpm) return ("propulsion-none", $"redline {e.RedlineRpm:F0} rpm: no road class");
+        float mass = v.MassKg;
+        if (v.TyreCount > 6) return ("rwtuv-trailer", $"{v.TyreCount} tyres, {mass:F0} kg: three or more axles, a trailer truck");
+        if (v.TyreCount > 4)
+        {
+            if (v.Body.CabinLengthM >= BusCabinMetres) return ("rwtuv-bus", $"{v.TyreCount} tyres, a {v.Body.CabinLengthM:F0} m cabin: a bus");
+            return mass <= 7500f ? ("rwtuv-rigid-lt7.5", $"{v.TyreCount} tyres, {mass:F0} kg: a rigid truck up to 7.5 t")
+                 : mass <= 14000f ? ("rwtuv-rigid-7.5-14", $"{v.TyreCount} tyres, {mass:F0} kg: a rigid truck of 7.5 to 14 t")
+                 : ("rwtuv-rigid-14-28", $"{v.TyreCount} tyres, {mass:F0} kg: a rigid truck of 14 to 28 t");
+        }
+        if (mass > C2MinKg) return ($"rwtuv-ldv-{fuel}", $"{mass:F0} kg on 4 tyres, {fuel}: a light duty vehicle");
+        if (e.DisplacementLitres < SmallLitres && !diesel) return ("rwtuv-car-petrol-lt1.4", $"{fuel}, {litres}: a car under 1.4 L");
+        if (e.DisplacementLitres <= MidLitres)
+            return diesel ? ("rwtuv-car-diesel-lt2", $"{fuel}, {litres}: a diesel car of 2 L or less")
+                          : ("rwtuv-car-petrol-1.4-2", $"{fuel}, {litres}: a car of 1.4 to 2 L");
+        float kw = ratedKilowatts;
+        float perTonne = kw / (mass / 1000f);
+        bool highPerf = kw > HighPerfKw && perTonne > HighPerfKwPerTonne;
+        string cls = diesel ? (highPerf ? "rwtuv-car-diesel-gt2-hp" : "rwtuv-car-diesel-gt2")
+                            : (highPerf ? "rwtuv-car-petrol-gt2-hp" : "rwtuv-car-petrol-gt2");
+        return (cls, $"{fuel}, {litres}, {kw:F0} kW and {perTonne:F0} kW/t: a car over 2 L{(highPerf ? ", high performance" : "")}");
     }
 
     /// <summary>The class key of the vehicle's whole-vehicle card ("cnossos-1" and so on), or "" for none.</summary>
