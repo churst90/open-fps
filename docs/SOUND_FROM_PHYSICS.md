@@ -116,6 +116,29 @@ without a model, the check is that its played level at driver 1 is the card's le
 
 ## 5. The first case: road vehicles, and the economy car at cruise
 
+### A vehicle is three sources
+
+Cody, 2026-11-27: "vehicles are 3 things: wheel noise on the ground whatever that ground is. you have the engine
+noise itself and then you have the exhaust and that exhaust comes out of a pipe(s) and those are I would guess
+slightly different per pipe. so each of these 3 things should probably have their own 0 to 1 scale as well."
+
+So a vehicle has a card and a driver for each source, and the whole vehicle is checked as well:
+
+| source | where it is in the model | driver | its own card |
+|---|---|---|---|
+| each tyre on its ground | the tyre voices, per wheel, with the ground's material | speed, load on the wheel, the ground | the tyre's rolling noise at a speed on a reference surface (EU tyre label, UN R117 coast-by), with the ground's correction (CNOSSOS road surfaces) |
+| the engine: the block, and the intake leaving through the bay | `Block`, the intake, `EngineBayLeakage` | rpm and load | the engine's level at 1 m against rpm and load |
+| each exhaust pipe | each outlet of the exhaust network (`TailpipeCount`) | the gas through that pipe: rpm and charge, as the network splits it | the stationary exhaust test at 0.5 m from the outlet (ISO 5130) |
+| the whole vehicle | the sum, heard | all of the above | ISO 362 pass-by, CNOSSOS propulsion and rolling at steady speed |
+
+Each pipe is its own source because pipes differ: length, silencer, where they leave the body, and the share of
+the gas each takes. Ground other than the reference surface takes its published correction where there is one
+(porous asphalt, concrete, cobbles) and is marked borrowed where there is none (gravel, grass, wet). The whole
+vehicle's cards check that the three add up; a part that passes its own card while the whole fails says the
+balance between parts is off.
+
+### Published states
+
 Published states for a car, each a card state:
 
 | state | standard | what it gives |
@@ -172,9 +195,10 @@ game level when anything audible moves.
 
 0. The survey and this plan. Done 2026-11-27.
 1. The card and the check. A card format in data; an AudioLab instrument that runs a kind at each card state and
-   prints model against card; the test and its tolerance; the ratchet's count. Cards for the road presets from
-   ISO 5130, ISO 362 and CNOSSOS. Output: a table of every road preset, pass or fail at each state. No sound
-   changes.
+   prints model against card; the test and its tolerance; the ratchet's count. Cards for the road presets, one
+   per source (each tyre on the reference surface, the engine, each exhaust pipe) and one for the whole vehicle,
+   from the EU tyre label and UN R117, published engine levels at 1 m, ISO 5130, ISO 362 and CNOSSOS. Output: a
+   table of every road preset, pass or fail per source and state. No sound changes. Started 2026-11-27.
 2. The economy car at cruise, and every engine that fails stage 1's table. Follow the failing state stage by stage
    (tap the exhaust network between port and tailpipe; the block and intake against load), name the part of the
    model that is off, fix it for every engine. Idle and full throttle kept where their cards pass. Renders of the
