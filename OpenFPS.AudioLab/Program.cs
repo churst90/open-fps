@@ -43,7 +43,9 @@ string[] usage =
     "  --engine-orders <preset> [rpm=] [thr=] [wav]  order content, band balance, centroid",
     "  --engine-trace <preset> [idle|off] [rpm= thr= sec= dumpfrom=] [rigid]",
     "                                                rpm, manifold pressure and torque each quarter second",
-    "  --engine-gallery [preset]                     every preset's orders side by side",
+    "  --engine-taps <preset ...> [rpm= thrs=0.06,0.25,0.5,1 sec= last=]",
+    "                                                the exhaust stage by stage, the intake and the block's mechanisms against load",
+    "  --engine-gallery [preset]                   every preset's orders side by side",
     "  --engine-alias [preset] [rpm=] [rates=]       whether a breakdown at the redline is the engine's or the sample rate's",
     "  --engine-solver                               the intake valve solver on one dumped state",
     "  --engine-cost [preset ...] [kmh=] [sec=] [body=off] [rate=]",
@@ -539,6 +541,12 @@ if (args.Contains("--engine-trace"))
     int tcode = OpenFPS.AudioLab.Spikes.EngineOrderSpike.Trace(args);
     Log.CloseAndFlush();
     Environment.Exit(tcode);
+}
+if (args.Contains("--engine-taps"))
+{
+    int tapcode = args.Contains("cruise") ? OpenFPS.AudioLab.Spikes.CarFrontSpike.RunTaps(args) : OpenFPS.AudioLab.Spikes.EngineTapsSpike.Run(args);
+    Log.CloseAndFlush();
+    Environment.Exit(tapcode);
 }
 if (args.Contains("--engine-gallery"))
 {

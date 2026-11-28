@@ -480,6 +480,8 @@ internal sealed class ExhaustNetwork
     {
         PortSum = _portSumAcc;
         _portSumAcc = 0f;
+        var taps = Lab.Taps;
+        if (taps != null) { taps.Samples++; taps.Port += (double)PortSum * PortSum; }
         var a = _scratchA.AsSpan();
         var y = _scratchY.AsSpan();
         var b = _scratchB.AsSpan();
@@ -514,6 +516,7 @@ internal sealed class ExhaustNetwork
                     var col = _collector[gi];
                     var mid = _branch[gi].Chain[0];
                     var (back, on) = Junction.Two(col.ArriveFar(), mid.ArriveNear(), col.Admittance, mid.Admittance, loss * col.Admittance * 0.3f);
+                    if (taps != null) taps.Merge += (double)on * on / _branch.Length;
                     if (_branch[gi].Turbine is { } t)
                     {
                         var (through, reflected) = t.Split(on);
@@ -628,6 +631,7 @@ internal sealed class ExhaustNetwork
                     // Read once: ArriveFar advances the line, and a second read runs the pipe at half
                     // its delay.
                     float atEnd = up.ArriveFar();
+                    if (taps != null && i == 0) taps.BeforeMuffler += (double)atEnd * atEnd / _branch.Length;
                     var (back, on) = Junction.Two(atEnd, down.ArriveNear(), up.Admittance, down.Admittance,
                                                   loss * MathF.Min(up.Admittance, down.Admittance) * 0.25f);
                     up.PushBackward(back);
@@ -641,12 +645,14 @@ internal sealed class ExhaustNetwork
             // The open end.
             var tail = chain[^1];
             float arriving = tail.ArriveFar();
+            if (taps != null) taps.AfterMuffler += (double)arriving * arriving / _branch.Length;
             var (reflected, u) = br.End.Process(arriving);
             tail.PushBackward(reflected);
             br.ExitVelocity = u / tail.Area;
             float direct = br.End.Radiate(u, _airDensity);
             float jet = br.Jet.Process(br.ExitVelocity + br.MeanVelocity, br.MeanVelocity, _x.JetNoiseLevel, _tailK);
             br.Radiated = direct + jet;
+            if (taps != null) { taps.Direct += (double)direct * direct / _branch.Length; taps.Jet += (double)jet * jet / _branch.Length; }
 
             // The can radiates straight into the air. ShellLevel is the whole conversion from chamber
             // pressure (thousands of pascals) to pressure at a metre (tens) as one measured ratio; see
@@ -655,6 +661,7 @@ internal sealed class ExhaustNetwork
             {
                 br.ShellRadiated = br.Shell.Process(chamberPressure) * _x.Muffler.ShellLevel;
                 br.Radiated += br.ShellRadiated;
+                if (taps != null) taps.Shell += (double)br.ShellRadiated * br.ShellRadiated / _branch.Length;
             }
 
             // Each pipe from its own place once the listener is known; otherwise the sum at one point.

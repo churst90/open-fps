@@ -58,6 +58,10 @@ public sealed class LabLevers
     /// <summary>Every valve of an engine shut for the pipes, so the network can be tested on its own (EngineSynth).</summary>
     public bool RigidValves { get; set; }
 
+    /// <summary>Mean-square sums of what an engine's exhaust network and block carry at each stage, kept while an
+    /// instrument runs it (EngineTaps; `--engine-taps`). Null in the game: nothing is summed.</summary>
+    public EngineTaps? Taps { get; set; }
+
     /// <summary>One tailpipe heard on its own (its branch's index), scaled up by the branch count so the level is
     /// comparable (EngineSynth's exhaust; `pipe=`); -1 is every pipe.</summary>
     public int SoloTailpipe { get; set; } = -1;
@@ -85,4 +89,29 @@ public sealed class LabLevers
     /// <summary>A scripted Driver's Braking order stands on the pedal to the tyres' limit instead of asking
     /// its own 0.7 of the old 7.5 m/s² (VehicleSpike --hard-stop). Never set in a game.</summary>
     public bool FullBrake { get; set; }
+}
+
+/// <summary>
+/// Where an engine's sound is made, stage by stage, as running sums of squares: the exhaust network from the
+/// valves to the open end, the intake, and the block's mechanisms. Written by EngineSynth and ExhaustNetwork
+/// only while <see cref="LabLevers.Taps"/> is set, so the game pays nothing. The exhaust stages up to the open
+/// end are the wave arriving at that point of a branch, pascals in the pipe, not pressure at a metre: they are
+/// for telling which stage a change of load acts on, not for a level at the ear.
+/// </summary>
+public sealed class EngineTaps
+{
+    /// <summary>Samples summed since <see cref="Clear"/>.</summary>
+    public long Samples;
+    public double Port, Merge, BeforeMuffler, AfterMuffler, Direct, Jet, Shell, Intake, IntakeRaw, Knock, Thud, Valves, Whine, Block;
+    public double Charge, Load;
+
+    public void Clear()
+    {
+        Samples = 0;
+        Port = Merge = BeforeMuffler = AfterMuffler = Direct = Jet = Shell = Intake = IntakeRaw = Knock = Thud = Valves = Whine = Block = 0;
+        Charge = Load = 0;
+    }
+
+    /// <summary>A sum of squares as decibels re 20 micropascals, per sample.</summary>
+    public double Db(double sumSquares) => 10 * Math.Log10(Math.Max(1e-30, sumSquares / Math.Max(1, Samples)) / (2e-5 * 2e-5));
 }

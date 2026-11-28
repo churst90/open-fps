@@ -982,6 +982,15 @@ public sealed partial class EngineSynth
         float overRated = e.Fuel == FuelType.Diesel ? 1f : MathF.Max(1f, rpm / BlockLawReferenceRpm);
         Block = (knockOut + thud + mech + whine) * BlockRadiationGain * overRated * overRated
               + (StarterOut = StarterSound() * StarterMix) + Turbo();
+        if (_lab.Taps is { } taps)
+        {
+            float k = BlockRadiationGain * overRated * overRated;
+            taps.Knock += (double)(knockOut * k) * (knockOut * k); taps.Thud += (double)(thud * k) * (thud * k);
+            taps.Valves += (double)(mech * k) * (mech * k); taps.Whine += (double)(whine * k) * (whine * k);
+            taps.Block += (double)Block * Block; taps.Intake += (double)Intake * Intake;
+            taps.IntakeRaw += (double)_intake.Radiated * _intake.Radiated;
+            taps.Charge += _map; taps.Load += load;
+        }
     }
 
     // ── The turbocharger ──────────────────────────────────────────────────────────────────────
