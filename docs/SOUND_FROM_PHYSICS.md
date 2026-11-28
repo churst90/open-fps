@@ -354,9 +354,9 @@ Notes:
 
 ## 8. Decisions
 
-Cody answered 2026-11-27: decisions 2 to 5 approved as proposed; decision 1 he asked for a recommendation on.
+Cody approved all five on 2026-11-27 (decision 1 as recommended).
 
-1. The tolerance for a check. Recommended, awaiting Cody: the card's own range where it gives one; otherwise
+1. The tolerance for a check. Approved 2026-11-27: the card's own range where it gives one; otherwise
    3 dB for a typical value; a limit passes at or under the limit. 3 dB because single cars of one class scatter
    2 to 3 dB around CNOSSOS's fleet mean, survey-grade measurements carry 1.5 to 3 dB of their own, and a 3 dB
    change is about the smallest a listener notices in a running sound. A gap (propulsion against rolling) takes

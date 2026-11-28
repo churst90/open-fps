@@ -29,8 +29,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
    working, from its physics) and a test against the card; nothing set by hand. Survey: docs/HAND_SET_LEVELS.md.
    Stage 1 done 2026-11-27 (cards, `OpenFPS.AudioLab --cards`, SoundCardsTests, 472 failing states). Next is
    stage 2: the engine and its pipes against the tyres at cruise (economy car at 50 km/h: propulsion 13.4 dB
-   under rolling, card 6.9), and the pipes 5 to 17 dB over their borrowed ceiling. Decisions 2 to 5 approved;
-   (Cody) to confirm the tolerance (recommended: the card's range, else 3 dB).
+   under rolling, card 6.9), and the pipes 5 to 17 dB over their borrowed ceiling. All five decisions approved.
 2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
