@@ -85,7 +85,7 @@ Why 7.5 m (ISO 362, ISO 3095) and 1 m (ANSI S3.5) were chosen; closed-form near-
 
 ## Stage 2b (propulsion at cruise: the card, the rpm law, the drivetrain)
 
-Read in full or in the parts named (text in dl/<folder>/text.txt, the PDFs stay out of git):
+Read in full or in the parts named (PDFs and text extracts kept locally under dl/, out of git: the repo is public):
 - TRL/RWTUV, "Noise reduction by road vehicle noise" project report PR SE/652/03 (2003), folder circabc_noise_reduction:
   sections 3 (propulsion function), 5 (source ranking, 5.2 drivetrain) and 6 (tables 6.2 and 6.4 to 6.7).
 - IMAGINE D11 (2007), folder imagine_d11: 2.2, 2.3, 3.1.1, 3.6.3, 3.6.4, 4.4.2 to 4.4.6 (fuel, van and age corrections).
