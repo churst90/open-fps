@@ -31,8 +31,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
    Stage 3A merged: RWTUV propulsion cards on normalised rpm, ratchet 739. Stage 3B (the block's rpm law,
    branch sound-cards-3, renders in inbox/sound-cards-stage3-2026-11-27/) is held: anchored at rated speed it
    lowers idle 3 to 15 dB and fails five tests of approved idle and cabin balance. Against the cards the model
-   is quiet at no load (idle, free rev) while cruise matches. Stage 3c running (Cody 2026-11-28): why an
-   unloaded engine is too quiet, one physical rule with no special cases, tried behind a lab lever only.
+   is quiet at no load (idle, free rev) while cruise matches. Stage 3c merged (lab only): the economy car
+   idles at 15.6 kPa manifold against 28 to 42 kPa in a service manual; wall heat (Woschni) is real but only
+   9 % of it; the card's free-rev state explains 1 to 3 dB. Next: the engine's fuel use against published
+   engine maps, then the level. (Cody)
    Found on main, not caused by stage 3: VehicleMotionTests.APresetBecomesTheRightKindOfThing fails (car range
    2892 against 3000, line 398).
 2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
