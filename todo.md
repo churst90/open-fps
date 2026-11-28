@@ -34,7 +34,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
    is quiet at no load (idle, free rev) while cruise matches. Stage 3c merged (lab only): the economy car
    idles at 15.6 kPa manifold against 28 to 42 kPa in a service manual; wall heat (Woschni) is real but only
    9 % of it; the card's free-rev state explains 1 to 3 dB. Next: the engine's fuel use against published
-   engine maps, then the level. (Cody)
+   engine maps, then the level. Stage 3d running (Cody 2026-11-28: "let's crack this egg").
    Found on main, not caused by stage 3: VehicleMotionTests.APresetBecomesTheRightKindOfThing fails (car range
    2892 against 3000, line 398).
 2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
