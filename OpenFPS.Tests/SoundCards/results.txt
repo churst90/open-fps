@@ -1,0 +1,986 @@
+preset                 source    state                                model    card    gap  result  note
+boxer4                 tyre      R117 rolling 80 km/h, 7.5 m           75.3    74.0   +1.3  FAIL    a limit; label class not assigned (no tyre width in the data)
+boxer4                 tyre      CNOSSOS rolling 30 km/h, 1 m          76.6    82.3   -5.7  FAIL    typical value
+boxer4                 tyre      CNOSSOS rolling 40 km/h, 1 m          81.6    86.4   -4.8  FAIL    typical value
+boxer4                 tyre      CNOSSOS rolling 50 km/h, 1 m          85.3    89.6   -4.3  FAIL    typical value
+boxer4                 tyre      CNOSSOS rolling 70 km/h, 1 m          90.9    94.5   -3.6  FAIL    typical value
+boxer4                 engine    block+intake+fan 30 km/h, 1 m         64.3    80.6  -16.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4                 engine    block+intake+fan 40 km/h, 1 m         63.6    81.6  -18.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4                 engine    block+intake+fan 50 km/h, 1 m         62.0    82.7  -20.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4                 engine    block+intake+fan 70 km/h, 1 m         62.7    84.9  -22.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4                 exhaust   pipe 1/1 30 km/h, 1 m                 97.1    80.6  +16.5  FAIL    bench at 1942 rpm, load 0.08; pipes sum 97.1, live voice all pipes 88.7
+boxer4                 exhaust   pipe 1/1 40 km/h, 1 m                 92.2    81.6  +10.6  FAIL    bench at 1889 rpm, load 0.00; pipes sum 92.2, live voice all pipes 88.5
+boxer4                 exhaust   pipe 1/1 50 km/h, 1 m                 89.1    82.7   +6.4  FAIL    bench at 1693 rpm, load 0.00; pipes sum 89.1, live voice all pipes 85.2
+boxer4                 exhaust   pipe 1/1 70 km/h, 1 m                 90.6    84.9   +5.7  FAIL    bench at 1801 rpm, load 0.00; pipes sum 90.6, live voice all pipes 86.3
+boxer4                 exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   102.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+boxer4                 exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    95.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+boxer4                 vehicle   CNOSSOS gap 30 km/h                   12.6    -1.7  +14.3  FAIL    propulsion minus rolling, summed
+boxer4                 vehicle   CNOSSOS total 30 km/h, 7.5 m          71.9    67.0   +4.9  FAIL    typical value
+boxer4                 vehicle   CNOSSOS gap 40 km/h                    7.8    -4.8  +12.6  FAIL    propulsion minus rolling, summed
+boxer4                 vehicle   CNOSSOS total 40 km/h, 7.5 m          72.6    70.1   +2.5  PASS    typical value
+boxer4                 vehicle   CNOSSOS gap 50 km/h                    0.4    -6.9   +7.3  FAIL    propulsion minus rolling, summed
+boxer4                 vehicle   CNOSSOS total 50 km/h, 7.5 m          71.1    72.9   -1.8  PASS    typical value
+boxer4                 vehicle   CNOSSOS gap 70 km/h                   -4.1    -9.6   +5.5  FAIL    propulsion minus rolling, summed
+boxer4                 vehicle   CNOSSOS total 70 km/h, 7.5 m          74.9    77.5   -2.6  PASS    typical value
+boxer4                 vehicle   R51 pass-by 50 km/h wide open, 7.5 m    81.8    75.0   +6.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1863, gear 4)
+boxer4_street          tyre      R117 rolling 80 km/h, 7.5 m           75.3    74.0   +1.3  FAIL    a limit; label class not assigned (no tyre width in the data)
+boxer4_street          tyre      CNOSSOS rolling 30 km/h, 1 m          76.8    82.3   -5.5  FAIL    typical value
+boxer4_street          tyre      CNOSSOS rolling 40 km/h, 1 m          81.8    86.4   -4.6  FAIL    typical value
+boxer4_street          tyre      CNOSSOS rolling 50 km/h, 1 m          85.5    89.6   -4.1  FAIL    typical value
+boxer4_street          tyre      CNOSSOS rolling 70 km/h, 1 m          90.8    94.5   -3.7  FAIL    typical value
+boxer4_street          engine    block+intake+fan 30 km/h, 1 m         64.0    80.6  -16.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4_street          engine    block+intake+fan 40 km/h, 1 m         63.2    81.6  -18.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4_street          engine    block+intake+fan 50 km/h, 1 m         62.0    82.7  -20.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4_street          engine    block+intake+fan 70 km/h, 1 m         65.5    84.9  -19.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+boxer4_street          exhaust   pipe 1/1 30 km/h, 1 m                 72.7    80.6   -7.9  PASS    bench at 1941 rpm, load 0.08; pipes sum 72.7, live voice all pipes 73.8
+boxer4_street          exhaust   pipe 1/1 40 km/h, 1 m                 76.4    81.6   -5.2  PASS    bench at 1888 rpm, load 0.00; pipes sum 76.4, live voice all pipes 73.2
+boxer4_street          exhaust   pipe 1/1 50 km/h, 1 m                 73.5    82.7   -9.2  PASS    bench at 1693 rpm, load 0.00; pipes sum 73.5, live voice all pipes 69.6
+boxer4_street          exhaust   pipe 1/1 70 km/h, 1 m                 76.1    84.9   -8.8  PASS    bench at 1801 rpm, load 0.00; pipes sum 76.1, live voice all pipes 71.7
+boxer4_street          exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    81.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+boxer4_street          exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    75.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+boxer4_street          vehicle   CNOSSOS gap 30 km/h                   -2.3    -1.7   -0.6  PASS    propulsion minus rolling, summed
+boxer4_street          vehicle   CNOSSOS total 30 km/h, 7.5 m          61.7    67.0   -5.3  FAIL    typical value
+boxer4_street          vehicle   CNOSSOS gap 40 km/h                   -7.9    -4.8   -3.1  FAIL    propulsion minus rolling, summed
+boxer4_street          vehicle   CNOSSOS total 40 km/h, 7.5 m          64.8    70.1   -5.3  FAIL    typical value
+boxer4_street          vehicle   CNOSSOS gap 50 km/h                  -15.0    -6.9   -8.1  FAIL    propulsion minus rolling, summed
+boxer4_street          vehicle   CNOSSOS total 50 km/h, 7.5 m          68.1    72.9   -4.8  FAIL    typical value
+boxer4_street          vehicle   CNOSSOS gap 70 km/h                  -17.9    -9.6   -8.3  FAIL    propulsion minus rolling, summed
+boxer4_street          vehicle   CNOSSOS total 70 km/h, 7.5 m          73.3    77.5   -4.2  FAIL    typical value
+boxer4_street          vehicle   R51 pass-by 50 km/h wide open, 7.5 m    69.9    75.0   -5.1  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1863, gear 4)
+charger440             tyre      R117 rolling 80 km/h, 7.5 m           74.0    74.0    0.0  FAIL    a limit; label class not assigned (no tyre width in the data)
+charger440             tyre      CNOSSOS rolling 30 km/h, 1 m          74.6    82.3   -7.7  FAIL    typical value
+charger440             tyre      CNOSSOS rolling 40 km/h, 1 m          80.0    86.4   -6.4  FAIL    typical value
+charger440             tyre      CNOSSOS rolling 50 km/h, 1 m          84.1    89.6   -5.5  FAIL    typical value
+charger440             tyre      CNOSSOS rolling 70 km/h, 1 m          89.7    94.5   -4.8  FAIL    typical value
+charger440             engine    block+intake+fan 30 km/h, 1 m         75.3    80.6   -5.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+charger440             engine    block+intake+fan 40 km/h, 1 m         75.6    81.6   -6.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+charger440             engine    block+intake+fan 50 km/h, 1 m         75.1    82.7   -7.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+charger440             engine    block+intake+fan 70 km/h, 1 m         73.9    84.9  -11.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+charger440             exhaust   pipe 1/2 30 km/h, 1 m                 96.4    80.6  +15.8  FAIL    bench at 1798 rpm, load 0.08; pipes sum 99.2, live voice all pipes 88.1
+charger440             exhaust   pipe 2/2 30 km/h, 1 m                 96.1    80.6  +15.5  FAIL    bench at 1798 rpm, load 0.08; pipes sum 99.2, live voice all pipes 88.1
+charger440             exhaust   pipe 1/2 40 km/h, 1 m                 95.2    81.6  +13.6  FAIL    bench at 1756 rpm, load 0.07; pipes sum 97.7, live voice all pipes 88.8
+charger440             exhaust   pipe 2/2 40 km/h, 1 m                 94.0    81.6  +12.4  FAIL    bench at 1756 rpm, load 0.07; pipes sum 97.7, live voice all pipes 88.8
+charger440             exhaust   pipe 1/2 50 km/h, 1 m                 86.2    82.7   +3.5  FAIL    bench at 1652 rpm, load 0.01; pipes sum 89.4, live voice all pipes 83.7
+charger440             exhaust   pipe 2/2 50 km/h, 1 m                 86.7    82.7   +4.0  FAIL    bench at 1652 rpm, load 0.01; pipes sum 89.4, live voice all pipes 83.7
+charger440             exhaust   pipe 1/2 70 km/h, 1 m                 86.1    84.9   +1.2  FAIL    bench at 1680 rpm, load 0.00; pipes sum 88.8, live voice all pipes 83.3
+charger440             exhaust   pipe 2/2 70 km/h, 1 m                 85.6    84.9   +0.7  FAIL    bench at 1680 rpm, load 0.00; pipes sum 88.8, live voice all pipes 83.3
+charger440             exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   100.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+charger440             exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   101.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+charger440             exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    95.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+charger440             exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    95.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+charger440             vehicle   CNOSSOS gap 30 km/h                   13.8    -1.7  +15.5  FAIL    propulsion minus rolling, summed
+charger440             vehicle   CNOSSOS total 30 km/h, 7.5 m          71.1    67.0   +4.1  FAIL    typical value
+charger440             vehicle   CNOSSOS gap 40 km/h                    9.1    -4.8  +13.9  FAIL    propulsion minus rolling, summed
+charger440             vehicle   CNOSSOS total 40 km/h, 7.5 m          72.2    70.1   +2.1  PASS    typical value
+charger440             vehicle   CNOSSOS gap 50 km/h                    0.5    -6.9   +7.4  FAIL    propulsion minus rolling, summed
+charger440             vehicle   CNOSSOS total 50 km/h, 7.5 m          70.0    72.9   -2.9  PASS    typical value
+charger440             vehicle   CNOSSOS gap 70 km/h                   -5.4    -9.6   +4.2  FAIL    propulsion minus rolling, summed
+charger440             vehicle   CNOSSOS total 70 km/h, 7.5 m          73.2    77.5   -4.3  FAIL    typical value
+charger440             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    85.7    75.0  +10.7  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2172, gear 3)
+cummins_compound       tyre      R117 rolling 80 km/h, 7.5 m           73.7    73.0   +0.7  FAIL    a limit; label class not assigned (no tyre width in the data)
+cummins_compound       tyre      CNOSSOS rolling 30 km/h, 1 m          75.8    82.3   -6.5  FAIL    typical value
+cummins_compound       tyre      CNOSSOS rolling 40 km/h, 1 m          81.2    86.4   -5.2  FAIL    typical value
+cummins_compound       tyre      CNOSSOS rolling 50 km/h, 1 m          84.3    89.6   -5.3  FAIL    typical value
+cummins_compound       tyre      CNOSSOS rolling 70 km/h, 1 m          89.5    94.5   -5.0  FAIL    typical value
+cummins_compound       engine    block+intake+fan 30 km/h, 1 m         82.1    80.6   +1.5  FAIL    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+cummins_compound       engine    block+intake+fan 40 km/h, 1 m         81.1    81.6   -0.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+cummins_compound       engine    block+intake+fan 50 km/h, 1 m         82.4    82.7   -0.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+cummins_compound       engine    block+intake+fan 70 km/h, 1 m         82.3    84.9   -2.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+cummins_compound       exhaust   pipe 1/1 30 km/h, 1 m                 96.8    80.6  +16.2  FAIL    bench at 2060 rpm, load 0.05; pipes sum 96.8, live voice all pipes 94.4
+cummins_compound       exhaust   pipe 1/1 40 km/h, 1 m                 93.4    81.6  +11.8  FAIL    bench at 1619 rpm, load 0.00; pipes sum 93.4, live voice all pipes 92.2
+cummins_compound       exhaust   pipe 1/1 50 km/h, 1 m                 94.3    82.7  +11.6  FAIL    bench at 2009 rpm, load 0.00; pipes sum 94.3, live voice all pipes 93.4
+cummins_compound       exhaust   pipe 1/1 70 km/h, 1 m                 93.4    84.9   +8.5  FAIL    bench at 1688 rpm, load 0.00; pipes sum 93.4, live voice all pipes 92.4
+cummins_compound       exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    97.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+cummins_compound       exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    94.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+cummins_compound       vehicle   CNOSSOS gap 30 km/h                   19.5    -1.7  +21.2  FAIL    propulsion minus rolling, summed
+cummins_compound       vehicle   CNOSSOS total 30 km/h, 7.5 m          77.8    67.0  +10.8  FAIL    typical value
+cummins_compound       vehicle   CNOSSOS gap 40 km/h                   12.0    -4.8  +16.8  FAIL    propulsion minus rolling, summed
+cummins_compound       vehicle   CNOSSOS total 40 km/h, 7.5 m          75.9    70.1   +5.8  FAIL    typical value
+cummins_compound       vehicle   CNOSSOS gap 50 km/h                   10.0    -6.9  +16.9  FAIL    propulsion minus rolling, summed
+cummins_compound       vehicle   CNOSSOS total 50 km/h, 7.5 m          77.2    72.9   +4.3  FAIL    typical value
+cummins_compound       vehicle   CNOSSOS gap 70 km/h                    4.0    -9.6  +13.6  FAIL    propulsion minus rolling, summed
+cummins_compound       vehicle   CNOSSOS total 70 km/h, 7.5 m          77.4    77.5   -0.1  PASS    typical value
+cummins_compound       vehicle   R51 pass-by 50 km/h wide open, 7.5 m    94.8    75.0  +19.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2452, gear 4)
+diesel_cummins         tyre      R117 rolling 80 km/h, 7.5 m           73.5    73.0   +0.5  FAIL    a limit; label class not assigned (no tyre width in the data)
+diesel_cummins         tyre      CNOSSOS rolling 30 km/h, 1 m          75.3    82.3   -7.0  FAIL    typical value
+diesel_cummins         tyre      CNOSSOS rolling 40 km/h, 1 m          80.5    86.4   -5.9  FAIL    typical value
+diesel_cummins         tyre      CNOSSOS rolling 50 km/h, 1 m          83.8    89.6   -5.8  FAIL    typical value
+diesel_cummins         tyre      CNOSSOS rolling 70 km/h, 1 m          89.0    94.5   -5.5  FAIL    typical value
+diesel_cummins         engine    block+intake+fan 30 km/h, 1 m         77.2    80.6   -3.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins         engine    block+intake+fan 40 km/h, 1 m         70.6    81.6  -11.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins         engine    block+intake+fan 50 km/h, 1 m         73.0    82.7   -9.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins         engine    block+intake+fan 70 km/h, 1 m         72.4    84.9  -12.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins         exhaust   pipe 1/1 30 km/h, 1 m                 96.6    80.6  +16.0  FAIL    bench at 1960 rpm, load 0.20; pipes sum 96.6, live voice all pipes 84.4
+diesel_cummins         exhaust   pipe 1/1 40 km/h, 1 m                 95.0    81.6  +13.4  FAIL    bench at 1542 rpm, load 0.12; pipes sum 95.0, live voice all pipes 79.1
+diesel_cummins         exhaust   pipe 1/1 50 km/h, 1 m                 96.2    82.7  +13.5  FAIL    bench at 1929 rpm, load 0.15; pipes sum 96.2, live voice all pipes 81.1
+diesel_cummins         exhaust   pipe 1/1 70 km/h, 1 m                 95.5    84.9  +10.6  FAIL    bench at 1644 rpm, load 0.17; pipes sum 95.5, live voice all pipes 80.0
+diesel_cummins         exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    96.9       -      -  INFO    no published value to compare; redline stands for rated rpm; held 2294 rpm
+diesel_cummins         exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    93.5       -      -  INFO    no published value to compare; redline stands for rated rpm
+diesel_cummins         vehicle   CNOSSOS gap 30 km/h                   11.3    -1.7  +13.0  FAIL    propulsion minus rolling, summed
+diesel_cummins         vehicle   CNOSSOS total 30 km/h, 7.5 m          69.3    67.0   +2.3  PASS    typical value
+diesel_cummins         vehicle   CNOSSOS gap 40 km/h                    0.7    -4.8   +5.5  FAIL    propulsion minus rolling, summed
+diesel_cummins         vehicle   CNOSSOS total 40 km/h, 7.5 m          66.3    70.1   -3.8  FAIL    typical value
+diesel_cummins         vehicle   CNOSSOS gap 50 km/h                   -0.3    -6.9   +6.6  FAIL    propulsion minus rolling, summed
+diesel_cummins         vehicle   CNOSSOS total 50 km/h, 7.5 m          69.1    72.9   -3.8  FAIL    typical value
+diesel_cummins         vehicle   CNOSSOS gap 70 km/h                   -6.5    -9.6   +3.1  FAIL    propulsion minus rolling, summed
+diesel_cummins         vehicle   CNOSSOS total 70 km/h, 7.5 m          72.5    77.5   -5.0  FAIL    typical value
+diesel_cummins         vehicle   R51 pass-by 50 km/h wide open, 7.5 m    82.4    75.0   +7.4  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2910, gear 4)
+diesel_cummins_na      tyre      R117 rolling 80 km/h, 7.5 m           73.4    73.0   +0.4  FAIL    a limit; label class not assigned (no tyre width in the data)
+diesel_cummins_na      tyre      CNOSSOS rolling 30 km/h, 1 m          75.1    82.3   -7.2  FAIL    typical value
+diesel_cummins_na      tyre      CNOSSOS rolling 40 km/h, 1 m          80.3    86.4   -6.1  FAIL    typical value
+diesel_cummins_na      tyre      CNOSSOS rolling 50 km/h, 1 m          83.6    89.6   -6.0  FAIL    typical value
+diesel_cummins_na      tyre      CNOSSOS rolling 70 km/h, 1 m          88.9    94.5   -5.6  FAIL    typical value
+diesel_cummins_na      engine    block+intake+fan 30 km/h, 1 m         78.3    80.6   -2.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins_na      engine    block+intake+fan 40 km/h, 1 m         71.8    81.6   -9.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins_na      engine    block+intake+fan 50 km/h, 1 m         76.2    82.7   -6.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins_na      engine    block+intake+fan 70 km/h, 1 m         75.1    84.9   -9.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_cummins_na      exhaust   pipe 1/1 30 km/h, 1 m                104.0    80.6  +23.4  FAIL    bench at 1950 rpm, load 0.27; pipes sum 104.0, live voice all pipes 92.0
+diesel_cummins_na      exhaust   pipe 1/1 40 km/h, 1 m                102.9    81.6  +21.3  FAIL    bench at 1531 rpm, load 0.22; pipes sum 102.9, live voice all pipes 90.5
+diesel_cummins_na      exhaust   pipe 1/1 50 km/h, 1 m                104.0    82.7  +21.3  FAIL    bench at 1918 rpm, load 0.25; pipes sum 104.0, live voice all pipes 91.0
+diesel_cummins_na      exhaust   pipe 1/1 70 km/h, 1 m                104.1    84.9  +19.2  FAIL    bench at 1638 rpm, load 0.29; pipes sum 104.1, live voice all pipes 93.3
+diesel_cummins_na      exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   104.7       -      -  INFO    no published value to compare; redline stands for rated rpm; held 2267 rpm
+diesel_cummins_na      exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   101.6       -      -  INFO    no published value to compare; redline stands for rated rpm; held 1348 rpm
+diesel_cummins_na      vehicle   CNOSSOS gap 30 km/h                   19.3    -1.7  +21.0  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      vehicle   CNOSSOS total 30 km/h, 7.5 m          77.0    67.0  +10.0  FAIL    typical value
+diesel_cummins_na      vehicle   CNOSSOS gap 40 km/h                   11.5    -4.8  +16.3  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      vehicle   CNOSSOS total 40 km/h, 7.5 m          74.5    70.1   +4.4  FAIL    typical value
+diesel_cummins_na      vehicle   CNOSSOS gap 50 km/h                    9.7    -6.9  +16.6  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      vehicle   CNOSSOS total 50 km/h, 7.5 m          76.4    72.9   +3.5  FAIL    typical value
+diesel_cummins_na      vehicle   CNOSSOS gap 70 km/h                    5.5    -9.6  +15.1  FAIL    propulsion minus rolling, summed
+diesel_cummins_na      vehicle   CNOSSOS total 70 km/h, 7.5 m          78.0    77.5   +0.5  PASS    typical value
+diesel_cummins_na      vehicle   R51 pass-by 50 km/h wide open, 7.5 m    86.7    75.0  +11.7  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2115, gear 3)
+diesel_i4              tyre      R117 rolling 80 km/h, 7.5 m           74.1    74.0   +0.1  FAIL    a limit; label class not assigned (no tyre width in the data)
+diesel_i4              tyre      CNOSSOS rolling 30 km/h, 1 m          75.5    82.3   -6.8  FAIL    typical value
+diesel_i4              tyre      CNOSSOS rolling 40 km/h, 1 m          80.2    86.4   -6.2  FAIL    typical value
+diesel_i4              tyre      CNOSSOS rolling 50 km/h, 1 m          84.0    89.6   -5.6  FAIL    typical value
+diesel_i4              tyre      CNOSSOS rolling 70 km/h, 1 m          89.1    94.5   -5.4  FAIL    typical value
+diesel_i4              engine    block+intake+fan 30 km/h, 1 m         67.8    80.6  -12.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_i4              engine    block+intake+fan 40 km/h, 1 m         68.5    81.6  -13.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_i4              engine    block+intake+fan 50 km/h, 1 m         66.8    82.7  -15.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_i4              engine    block+intake+fan 70 km/h, 1 m         67.2    84.9  -17.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+diesel_i4              exhaust   pipe 1/1 30 km/h, 1 m                 58.9    80.6  -21.7  PASS    bench at 1767 rpm, load 0.07; pipes sum 58.9, live voice all pipes 49.5
+diesel_i4              exhaust   pipe 1/1 40 km/h, 1 m                 49.5    81.6  -32.1  PASS    bench at 1587 rpm, load 0.03; pipes sum 49.5, live voice all pipes 41.7
+diesel_i4              exhaust   pipe 1/1 50 km/h, 1 m                 50.8    82.7  -31.9  PASS    bench at 1480 rpm, load 0.03; pipes sum 50.8, live voice all pipes 41.9
+diesel_i4              exhaust   pipe 1/1 70 km/h, 1 m                 53.8    84.9  -31.1  PASS    bench at 1573 rpm, load 0.09; pipes sum 53.8, live voice all pipes 41.1
+diesel_i4              exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    71.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+diesel_i4              exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    60.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+diesel_i4              vehicle   CNOSSOS gap 30 km/h                   -7.6    -1.7   -5.9  FAIL    propulsion minus rolling, summed
+diesel_i4              vehicle   CNOSSOS total 30 km/h, 7.5 m          58.6    67.0   -8.4  FAIL    typical value
+diesel_i4              vehicle   CNOSSOS gap 40 km/h                  -11.8    -4.8   -7.0  FAIL    propulsion minus rolling, summed
+diesel_i4              vehicle   CNOSSOS total 40 km/h, 7.5 m          63.0    70.1   -7.1  FAIL    typical value
+diesel_i4              vehicle   CNOSSOS gap 50 km/h                  -17.3    -6.9  -10.4  FAIL    propulsion minus rolling, summed
+diesel_i4              vehicle   CNOSSOS total 50 km/h, 7.5 m          66.6    72.9   -6.3  FAIL    typical value
+diesel_i4              vehicle   CNOSSOS gap 70 km/h                  -21.9    -9.6  -12.3  FAIL    propulsion minus rolling, summed
+diesel_i4              vehicle   CNOSSOS total 70 km/h, 7.5 m          71.7    77.5   -5.8  FAIL    typical value
+diesel_i4              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    72.3    75.0   -2.7  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1636, gear 4)
+diesel_truck           tyre      R117 rolling 70 km/h, 7.5 m           79.8    75.0   +4.8  FAIL    a limit; label class not assigned (no tyre width in the data)
+diesel_truck           engine    block+intake+fan 50 km/h, 1 m         72.3       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+diesel_truck           exhaust   pipe 1/1 50 km/h, 1 m                 68.6       -      -  BORROW  bench at 1359 rpm, load 0.00; pipes sum 68.6, live voice all pipes 61.4
+diesel_truck           exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    78.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+diesel_truck           exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    71.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+diesel_truck           vehicle   CNOSSOS gap 30 km/h                  -12.4     7.2  -19.6  FAIL    propulsion minus rolling, summed
+diesel_truck           vehicle   CNOSSOS gap 50 km/h                  -19.2     1.8  -21.0  FAIL    propulsion minus rolling, summed
+diesel_truck           vehicle   CNOSSOS gap 70 km/h                  -24.3    -1.3  -23.0  FAIL    propulsion minus rolling, summed
+diesel_truck           vehicle   R51 pass-by 50 km/h wide open, 7.5 m    80.7    82.0   -1.3  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1509, gear 6)
+duramax_compound       tyre      R117 rolling 80 km/h, 7.5 m           74.4    73.0   +1.4  FAIL    a limit; label class not assigned (no tyre width in the data)
+duramax_compound       tyre      CNOSSOS rolling 30 km/h, 1 m          76.7    82.3   -5.6  FAIL    typical value
+duramax_compound       tyre      CNOSSOS rolling 40 km/h, 1 m          80.9    86.4   -5.5  FAIL    typical value
+duramax_compound       tyre      CNOSSOS rolling 50 km/h, 1 m          84.1    89.6   -5.5  FAIL    typical value
+duramax_compound       tyre      CNOSSOS rolling 70 km/h, 1 m          89.5    94.5   -5.0  FAIL    typical value
+duramax_compound       engine    block+intake+fan 30 km/h, 1 m         80.5    80.6   -0.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+duramax_compound       engine    block+intake+fan 40 km/h, 1 m         80.7    81.6   -0.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+duramax_compound       engine    block+intake+fan 50 km/h, 1 m         81.6    82.7   -1.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+duramax_compound       engine    block+intake+fan 70 km/h, 1 m         82.2    84.9   -2.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+duramax_compound       exhaust   pipe 1/1 30 km/h, 1 m                 92.0    80.6  +11.4  FAIL    bench at 1425 rpm, load 0.00; pipes sum 92.0, live voice all pipes 90.9
+duramax_compound       exhaust   pipe 1/1 40 km/h, 1 m                 92.1    81.6  +10.5  FAIL    bench at 1470 rpm, load 0.00; pipes sum 92.1, live voice all pipes 91.2
+duramax_compound       exhaust   pipe 1/1 50 km/h, 1 m                 94.2    82.7  +11.5  FAIL    bench at 1810 rpm, load 0.00; pipes sum 94.2, live voice all pipes 94.2
+duramax_compound       exhaust   pipe 1/1 70 km/h, 1 m                 94.1    84.9   +9.2  FAIL    bench at 1782 rpm, load 0.00; pipes sum 94.1, live voice all pipes 93.6
+duramax_compound       exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   100.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+duramax_compound       exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    95.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+duramax_compound       vehicle   CNOSSOS gap 30 km/h                   15.1    -1.7  +16.8  FAIL    propulsion minus rolling, summed
+duramax_compound       vehicle   CNOSSOS total 30 km/h, 7.5 m          74.4    67.0   +7.4  FAIL    typical value
+duramax_compound       vehicle   CNOSSOS gap 40 km/h                   11.3    -4.8  +16.1  FAIL    propulsion minus rolling, summed
+duramax_compound       vehicle   CNOSSOS total 40 km/h, 7.5 m          75.0    70.1   +4.9  FAIL    typical value
+duramax_compound       vehicle   CNOSSOS gap 50 km/h                   10.7    -6.9  +17.6  FAIL    propulsion minus rolling, summed
+duramax_compound       vehicle   CNOSSOS total 50 km/h, 7.5 m          77.7    72.9   +4.8  FAIL    typical value
+duramax_compound       vehicle   CNOSSOS gap 70 km/h                    4.8    -9.6  +14.4  FAIL    propulsion minus rolling, summed
+duramax_compound       vehicle   CNOSSOS total 70 km/h, 7.5 m          78.2    77.5   +0.7  PASS    typical value
+duramax_compound       vehicle   R51 pass-by 50 km/h wide open, 7.5 m    96.3    75.0  +21.3  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3491, gear 4)
+f1_v10                 tyre      R117 rolling 80 km/h, 7.5 m           68.6       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
+f1_v10                 engine    block+intake+fan 50 km/h, 1 m         81.1       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+f1_v10                 exhaust   pipe 1/2 50 km/h, 1 m                117.2       -      -  BORROW  bench at 3957 rpm, load 0.00; pipes sum 120.3, live voice all pipes 120.3
+f1_v10                 exhaust   pipe 2/2 50 km/h, 1 m                117.5       -      -  BORROW  bench at 3957 rpm, load 0.00; pipes sum 120.3, live voice all pipes 120.3
+f1_v10                 exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   127.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+f1_v10                 exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   127.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+f1_v10                 exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   123.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+f1_v10                 exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   123.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+f1_v10                 vehicle   CNOSSOS total 50 km/h, 7.5 m         103.3       -      -  BORROW  none: no source covers a racing car
+i4_compact             tyre      R117 rolling 80 km/h, 7.5 m           75.1    74.0   +1.1  FAIL    a limit; label class not assigned (no tyre width in the data)
+i4_compact             tyre      CNOSSOS rolling 30 km/h, 1 m          76.6    82.3   -5.7  FAIL    typical value
+i4_compact             tyre      CNOSSOS rolling 40 km/h, 1 m          81.6    86.4   -4.8  FAIL    typical value
+i4_compact             tyre      CNOSSOS rolling 50 km/h, 1 m          85.3    89.6   -4.3  FAIL    typical value
+i4_compact             tyre      CNOSSOS rolling 70 km/h, 1 m          90.4    94.5   -4.1  FAIL    typical value
+i4_compact             engine    block+intake+fan 30 km/h, 1 m         62.6    80.6  -18.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_compact             engine    block+intake+fan 40 km/h, 1 m         62.5    81.6  -19.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_compact             engine    block+intake+fan 50 km/h, 1 m         62.8    82.7  -19.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_compact             engine    block+intake+fan 70 km/h, 1 m         63.8    84.9  -21.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_compact             exhaust   pipe 1/1 30 km/h, 1 m                 59.2    80.6  -21.4  PASS    bench at 2171 rpm, load 0.08; pipes sum 59.2, live voice all pipes 71.5
+i4_compact             exhaust   pipe 1/1 40 km/h, 1 m                 77.1    81.6   -4.5  PASS    bench at 2040 rpm, load 0.00; pipes sum 77.1, live voice all pipes 71.7
+i4_compact             exhaust   pipe 1/1 50 km/h, 1 m                 74.7    82.7   -8.0  PASS    bench at 1951 rpm, load 0.00; pipes sum 74.7, live voice all pipes 69.5
+i4_compact             exhaust   pipe 1/1 70 km/h, 1 m                 77.3    84.9   -7.6  PASS    bench at 2167 rpm, load 0.00; pipes sum 77.3, live voice all pipes 71.5
+i4_compact             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    70.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_compact             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    63.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_compact             vehicle   CNOSSOS gap 30 km/h                   -3.2    -1.7   -1.5  PASS    propulsion minus rolling, summed
+i4_compact             vehicle   CNOSSOS total 30 km/h, 7.5 m          60.5    67.0   -6.5  FAIL    typical value
+i4_compact             vehicle   CNOSSOS gap 40 km/h                   -7.3    -4.8   -2.5  PASS    propulsion minus rolling, summed
+i4_compact             vehicle   CNOSSOS total 40 km/h, 7.5 m          64.7    70.1   -5.4  FAIL    typical value
+i4_compact             vehicle   CNOSSOS gap 50 km/h                  -12.8    -6.9   -5.9  FAIL    propulsion minus rolling, summed
+i4_compact             vehicle   CNOSSOS total 50 km/h, 7.5 m          68.0    72.9   -4.9  FAIL    typical value
+i4_compact             vehicle   CNOSSOS gap 70 km/h                  -16.7    -9.6   -7.1  FAIL    propulsion minus rolling, summed
+i4_compact             vehicle   CNOSSOS total 70 km/h, 7.5 m          73.0    77.5   -4.5  FAIL    typical value
+i4_compact             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    69.4    75.0   -5.6  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2179, gear 4)
+i4_economy             tyre      R117 rolling 80 km/h, 7.5 m           75.1    74.0   +1.1  FAIL    a limit; label class not assigned (no tyre width in the data)
+i4_economy             tyre      CNOSSOS rolling 30 km/h, 1 m          76.6    82.3   -5.7  FAIL    typical value
+i4_economy             tyre      CNOSSOS rolling 40 km/h, 1 m          81.9    86.4   -4.5  FAIL    typical value
+i4_economy             tyre      CNOSSOS rolling 50 km/h, 1 m          85.3    89.6   -4.3  FAIL    typical value
+i4_economy             tyre      CNOSSOS rolling 70 km/h, 1 m          90.7    94.5   -3.8  FAIL    typical value
+i4_economy             engine    block+intake+fan 30 km/h, 1 m         62.9    80.6  -17.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_economy             engine    block+intake+fan 40 km/h, 1 m         62.7    81.6  -18.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_economy             engine    block+intake+fan 50 km/h, 1 m         62.4    82.7  -20.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_economy             engine    block+intake+fan 70 km/h, 1 m         63.5    84.9  -21.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_economy             exhaust   pipe 1/1 30 km/h, 1 m                 63.1    80.6  -17.5  PASS    bench at 2183 rpm, load 0.08; pipes sum 63.1, live voice all pipes 70.5
+i4_economy             exhaust   pipe 1/1 40 km/h, 1 m                 76.9    81.6   -4.7  PASS    bench at 2048 rpm, load 0.00; pipes sum 76.9, live voice all pipes 71.2
+i4_economy             exhaust   pipe 1/1 50 km/h, 1 m                 74.1    82.7   -8.6  PASS    bench at 1955 rpm, load 0.00; pipes sum 74.1, live voice all pipes 68.9
+i4_economy             exhaust   pipe 1/1 70 km/h, 1 m                 76.9    84.9   -8.0  PASS    bench at 2163 rpm, load 0.00; pipes sum 76.9, live voice all pipes 71.4
+i4_economy             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    72.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_economy             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    67.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_economy             vehicle   CNOSSOS gap 30 km/h                   -4.1    -1.7   -2.4  PASS    propulsion minus rolling, summed
+i4_economy             vehicle   CNOSSOS total 30 km/h, 7.5 m          60.5    67.0   -6.5  FAIL    typical value
+i4_economy             vehicle   CNOSSOS gap 40 km/h                   -8.2    -4.8   -3.4  FAIL    propulsion minus rolling, summed
+i4_economy             vehicle   CNOSSOS total 40 km/h, 7.5 m          65.0    70.1   -5.1  FAIL    typical value
+i4_economy             vehicle   CNOSSOS gap 50 km/h                  -13.4    -6.9   -6.5  FAIL    propulsion minus rolling, summed
+i4_economy             vehicle   CNOSSOS total 50 km/h, 7.5 m          68.0    72.9   -4.9  FAIL    typical value
+i4_economy             vehicle   CNOSSOS gap 70 km/h                  -17.0    -9.6   -7.4  FAIL    propulsion minus rolling, summed
+i4_economy             vehicle   CNOSSOS total 70 km/h, 7.5 m          73.2    77.5   -4.3  FAIL    typical value
+i4_economy             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    69.1    75.0   -5.9  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2143, gear 4)
+i4_midsize             tyre      R117 rolling 80 km/h, 7.5 m           75.1    74.0   +1.1  FAIL    a limit; label class not assigned (no tyre width in the data)
+i4_midsize             tyre      CNOSSOS rolling 30 km/h, 1 m          76.4    82.3   -5.9  FAIL    typical value
+i4_midsize             tyre      CNOSSOS rolling 40 km/h, 1 m          81.7    86.4   -4.7  FAIL    typical value
+i4_midsize             tyre      CNOSSOS rolling 50 km/h, 1 m          85.4    89.6   -4.2  FAIL    typical value
+i4_midsize             tyre      CNOSSOS rolling 70 km/h, 1 m          90.4    94.5   -4.1  FAIL    typical value
+i4_midsize             engine    block+intake+fan 30 km/h, 1 m         62.4    80.6  -18.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_midsize             engine    block+intake+fan 40 km/h, 1 m         61.0    81.6  -20.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_midsize             engine    block+intake+fan 50 km/h, 1 m         61.1    82.7  -21.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_midsize             engine    block+intake+fan 70 km/h, 1 m         60.9    84.9  -24.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_midsize             exhaust   pipe 1/1 30 km/h, 1 m                 72.5    80.6   -8.1  PASS    bench at 1896 rpm, load 0.04; pipes sum 72.5, live voice all pipes 74.3
+i4_midsize             exhaust   pipe 1/1 40 km/h, 1 m                 77.9    81.6   -3.7  PASS    bench at 1693 rpm, load 0.00; pipes sum 77.9, live voice all pipes 71.7
+i4_midsize             exhaust   pipe 1/1 50 km/h, 1 m                 73.9    82.7   -8.8  PASS    bench at 1575 rpm, load 0.00; pipes sum 73.9, live voice all pipes 69.1
+i4_midsize             exhaust   pipe 1/1 70 km/h, 1 m                 75.3    84.9   -9.6  PASS    bench at 1632 rpm, load 0.00; pipes sum 75.3, live voice all pipes 69.5
+i4_midsize             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    75.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_midsize             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    73.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_midsize             vehicle   CNOSSOS gap 30 km/h                    0.5    -1.7   +2.2  PASS    propulsion minus rolling, summed
+i4_midsize             vehicle   CNOSSOS total 30 km/h, 7.5 m          62.1    67.0   -4.9  FAIL    typical value
+i4_midsize             vehicle   CNOSSOS gap 40 km/h                   -7.1    -4.8   -2.3  PASS    propulsion minus rolling, summed
+i4_midsize             vehicle   CNOSSOS total 40 km/h, 7.5 m          65.1    70.1   -5.0  FAIL    typical value
+i4_midsize             vehicle   CNOSSOS gap 50 km/h                  -14.2    -6.9   -7.3  FAIL    propulsion minus rolling, summed
+i4_midsize             vehicle   CNOSSOS total 50 km/h, 7.5 m          67.9    72.9   -5.0  FAIL    typical value
+i4_midsize             vehicle   CNOSSOS gap 70 km/h                  -18.3    -9.6   -8.7  FAIL    propulsion minus rolling, summed
+i4_midsize             vehicle   CNOSSOS total 70 km/h, 7.5 m          73.0    77.5   -4.5  FAIL    typical value
+i4_midsize             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    68.9    75.0   -6.1  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1706, gear 4)
+i4_sport               tyre      R117 rolling 80 km/h, 7.5 m           75.2    74.0   +1.2  FAIL    a limit; label class not assigned (no tyre width in the data)
+i4_sport               tyre      CNOSSOS rolling 30 km/h, 1 m          76.5    82.3   -5.8  FAIL    typical value
+i4_sport               tyre      CNOSSOS rolling 40 km/h, 1 m          82.2    86.4   -4.2  FAIL    typical value
+i4_sport               tyre      CNOSSOS rolling 50 km/h, 1 m          85.4    89.6   -4.2  FAIL    typical value
+i4_sport               tyre      CNOSSOS rolling 70 km/h, 1 m          90.9    94.5   -3.6  FAIL    typical value
+i4_sport               engine    block+intake+fan 30 km/h, 1 m         67.2    80.6  -13.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport               engine    block+intake+fan 40 km/h, 1 m         67.6    81.6  -14.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport               engine    block+intake+fan 50 km/h, 1 m         67.6    82.7  -15.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport               engine    block+intake+fan 70 km/h, 1 m         67.9    84.9  -17.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport               exhaust   pipe 1/1 30 km/h, 1 m                 99.2    80.6  +18.6  FAIL    bench at 2284 rpm, load 0.07; pipes sum 99.2, live voice all pipes 91.0
+i4_sport               exhaust   pipe 1/1 40 km/h, 1 m                 95.5    81.6  +13.9  FAIL    bench at 2254 rpm, load 0.00; pipes sum 95.5, live voice all pipes 90.5
+i4_sport               exhaust   pipe 1/1 50 km/h, 1 m                 93.2    82.7  +10.5  FAIL    bench at 2158 rpm, load 0.00; pipes sum 93.2, live voice all pipes 88.1
+i4_sport               exhaust   pipe 1/1 70 km/h, 1 m                 96.8    84.9  +11.9  FAIL    bench at 2406 rpm, load 0.00; pipes sum 96.8, live voice all pipes 90.4
+i4_sport               exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   110.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_sport               exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   104.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_sport               vehicle   CNOSSOS gap 30 km/h                   16.1    -1.7  +17.8  FAIL    propulsion minus rolling, summed
+i4_sport               vehicle   CNOSSOS total 30 km/h, 7.5 m          75.2    67.0   +8.2  FAIL    typical value
+i4_sport               vehicle   CNOSSOS gap 40 km/h                    9.9    -4.8  +14.7  FAIL    propulsion minus rolling, summed
+i4_sport               vehicle   CNOSSOS total 40 km/h, 7.5 m          75.0    70.1   +4.9  FAIL    typical value
+i4_sport               vehicle   CNOSSOS gap 50 km/h                    4.2    -6.9  +11.1  FAIL    propulsion minus rolling, summed
+i4_sport               vehicle   CNOSSOS total 50 km/h, 7.5 m          73.4    72.9   +0.5  PASS    typical value
+i4_sport               vehicle   CNOSSOS gap 70 km/h                    1.2    -9.6  +10.8  FAIL    propulsion minus rolling, summed
+i4_sport               vehicle   CNOSSOS total 70 km/h, 7.5 m          76.9    77.5   -0.6  PASS    typical value
+i4_sport               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    84.9    75.0   +9.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2447, gear 4)
+i4_sport_street        tyre      R117 rolling 80 km/h, 7.5 m           75.4    74.0   +1.4  FAIL    a limit; label class not assigned (no tyre width in the data)
+i4_sport_street        tyre      CNOSSOS rolling 30 km/h, 1 m          77.0    82.3   -5.3  FAIL    typical value
+i4_sport_street        tyre      CNOSSOS rolling 40 km/h, 1 m          81.9    86.4   -4.5  FAIL    typical value
+i4_sport_street        tyre      CNOSSOS rolling 50 km/h, 1 m          85.5    89.6   -4.1  FAIL    typical value
+i4_sport_street        tyre      CNOSSOS rolling 70 km/h, 1 m          90.7    94.5   -3.8  FAIL    typical value
+i4_sport_street        engine    block+intake+fan 30 km/h, 1 m         67.6    80.6  -13.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport_street        engine    block+intake+fan 40 km/h, 1 m         68.3    81.6  -13.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport_street        engine    block+intake+fan 50 km/h, 1 m         67.5    82.7  -15.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport_street        engine    block+intake+fan 70 km/h, 1 m         68.0    84.9  -16.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_sport_street        exhaust   pipe 1/1 30 km/h, 1 m                 84.2    80.6   +3.6  FAIL    bench at 2283 rpm, load 0.07; pipes sum 84.2, live voice all pipes 73.2
+i4_sport_street        exhaust   pipe 1/1 40 km/h, 1 m                 79.3    81.6   -2.3  PASS    bench at 2255 rpm, load 0.00; pipes sum 79.3, live voice all pipes 72.4
+i4_sport_street        exhaust   pipe 1/1 50 km/h, 1 m                 79.0    82.7   -3.7  PASS    bench at 2158 rpm, load 0.00; pipes sum 79.0, live voice all pipes 73.7
+i4_sport_street        exhaust   pipe 1/1 70 km/h, 1 m                 77.7    84.9   -7.2  PASS    bench at 2407 rpm, load 0.00; pipes sum 77.7, live voice all pipes 72.1
+i4_sport_street        exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    93.5       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_sport_street        exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    87.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_sport_street        vehicle   CNOSSOS gap 30 km/h                   -1.8    -1.7   -0.1  PASS    propulsion minus rolling, summed
+i4_sport_street        vehicle   CNOSSOS total 30 km/h, 7.5 m          61.8    67.0   -5.2  FAIL    typical value
+i4_sport_street        vehicle   CNOSSOS gap 40 km/h                   -7.2    -4.8   -2.4  PASS    propulsion minus rolling, summed
+i4_sport_street        vehicle   CNOSSOS total 40 km/h, 7.5 m          65.3    70.1   -4.8  FAIL    typical value
+i4_sport_street        vehicle   CNOSSOS gap 50 km/h                   -9.7    -6.9   -2.8  PASS    propulsion minus rolling, summed
+i4_sport_street        vehicle   CNOSSOS total 50 km/h, 7.5 m          68.5    72.9   -4.4  FAIL    typical value
+i4_sport_street        vehicle   CNOSSOS gap 70 km/h                  -16.2    -9.6   -6.6  FAIL    propulsion minus rolling, summed
+i4_sport_street        vehicle   CNOSSOS total 70 km/h, 7.5 m          73.4    77.5   -4.1  FAIL    typical value
+i4_sport_street        vehicle   R51 pass-by 50 km/h wide open, 7.5 m    71.9    75.0   -3.1  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2450, gear 4)
+i4_turbo               tyre      R117 rolling 80 km/h, 7.5 m           75.3    74.0   +1.3  FAIL    a limit; label class not assigned (no tyre width in the data)
+i4_turbo               tyre      CNOSSOS rolling 30 km/h, 1 m          75.8    82.3   -6.5  FAIL    typical value
+i4_turbo               tyre      CNOSSOS rolling 40 km/h, 1 m          81.5    86.4   -4.9  FAIL    typical value
+i4_turbo               tyre      CNOSSOS rolling 50 km/h, 1 m          85.4    89.6   -4.2  FAIL    typical value
+i4_turbo               tyre      CNOSSOS rolling 70 km/h, 1 m          90.6    94.5   -3.9  FAIL    typical value
+i4_turbo               engine    block+intake+fan 30 km/h, 1 m         67.0    80.6  -13.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_turbo               engine    block+intake+fan 40 km/h, 1 m         65.4    81.6  -16.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_turbo               engine    block+intake+fan 50 km/h, 1 m         64.6    82.7  -18.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_turbo               engine    block+intake+fan 70 km/h, 1 m         65.1    84.9  -19.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i4_turbo               exhaust   pipe 1/1 30 km/h, 1 m                 83.3    80.6   +2.7  FAIL    bench at 2787 rpm, load 0.06; pipes sum 83.3, live voice all pipes 89.4
+i4_turbo               exhaust   pipe 1/1 40 km/h, 1 m                 87.8    81.6   +6.2  FAIL    bench at 2402 rpm, load 0.00; pipes sum 87.8, live voice all pipes 83.9
+i4_turbo               exhaust   pipe 1/1 50 km/h, 1 m                 85.1    82.7   +2.4  FAIL    bench at 2119 rpm, load 0.00; pipes sum 85.1, live voice all pipes 80.1
+i4_turbo               exhaust   pipe 1/1 70 km/h, 1 m                 84.9    84.9    0.0  PASS    bench at 2210 rpm, load 0.00; pipes sum 84.9, live voice all pipes 80.5
+i4_turbo               exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    93.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_turbo               exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    90.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+i4_turbo               vehicle   CNOSSOS gap 30 km/h                   15.3    -1.7  +17.0  FAIL    propulsion minus rolling, summed
+i4_turbo               vehicle   CNOSSOS total 30 km/h, 7.5 m          73.7    67.0   +6.7  FAIL    typical value
+i4_turbo               vehicle   CNOSSOS gap 40 km/h                    3.7    -4.8   +8.5  FAIL    propulsion minus rolling, summed
+i4_turbo               vehicle   CNOSSOS total 40 km/h, 7.5 m          69.1    70.1   -1.0  PASS    typical value
+i4_turbo               vehicle   CNOSSOS gap 50 km/h                   -4.8    -6.9   +2.1  PASS    propulsion minus rolling, summed
+i4_turbo               vehicle   CNOSSOS total 50 km/h, 7.5 m          69.0    72.9   -3.9  FAIL    typical value
+i4_turbo               vehicle   CNOSSOS gap 70 km/h                   -9.6    -9.6    0.0  PASS    propulsion minus rolling, summed
+i4_turbo               vehicle   CNOSSOS total 70 km/h, 7.5 m          73.5    77.5   -4.0  FAIL    typical value
+i4_turbo               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    79.8    75.0   +4.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2631, gear 3)
+i6                     tyre      R117 rolling 80 km/h, 7.5 m           75.4    74.0   +1.4  FAIL    a limit; label class not assigned (no tyre width in the data)
+i6                     tyre      CNOSSOS rolling 30 km/h, 1 m          77.0    82.3   -5.3  FAIL    typical value
+i6                     tyre      CNOSSOS rolling 40 km/h, 1 m          81.7    86.4   -4.7  FAIL    typical value
+i6                     tyre      CNOSSOS rolling 50 km/h, 1 m          85.4    89.6   -4.2  FAIL    typical value
+i6                     tyre      CNOSSOS rolling 70 km/h, 1 m          90.8    94.5   -3.7  FAIL    typical value
+i6                     engine    block+intake+fan 30 km/h, 1 m         64.4    80.6  -16.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6                     engine    block+intake+fan 40 km/h, 1 m         66.7    81.6  -14.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6                     engine    block+intake+fan 50 km/h, 1 m         66.2    82.7  -16.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6                     engine    block+intake+fan 70 km/h, 1 m         65.6    84.9  -19.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6                     exhaust   pipe 1/1 30 km/h, 1 m                 94.0    80.6  +13.4  FAIL    bench at 1724 rpm, load 0.06; pipes sum 94.0, live voice all pipes 84.2
+i6                     exhaust   pipe 1/1 40 km/h, 1 m                 92.9    81.6  +11.3  FAIL    bench at 2306 rpm, load 0.07; pipes sum 92.9, live voice all pipes 87.7
+i6                     exhaust   pipe 1/1 50 km/h, 1 m                 94.9    82.7  +12.2  FAIL    bench at 1958 rpm, load 0.00; pipes sum 94.9, live voice all pipes 91.2
+i6                     exhaust   pipe 1/1 70 km/h, 1 m                 97.2    84.9  +12.3  FAIL    bench at 2045 rpm, load 0.00; pipes sum 97.2, live voice all pipes 91.5
+i6                     exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   104.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+i6                     exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   100.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+i6                     vehicle   CNOSSOS gap 30 km/h                    7.9    -1.7   +9.6  FAIL    propulsion minus rolling, summed
+i6                     vehicle   CNOSSOS total 30 km/h, 7.5 m          68.0    67.0   +1.0  PASS    typical value
+i6                     vehicle   CNOSSOS gap 40 km/h                    9.1    -4.8  +13.9  FAIL    propulsion minus rolling, summed
+i6                     vehicle   CNOSSOS total 40 km/h, 7.5 m          73.8    70.1   +3.7  FAIL    typical value
+i6                     vehicle   CNOSSOS gap 50 km/h                    7.3    -6.9  +14.2  FAIL    propulsion minus rolling, summed
+i6                     vehicle   CNOSSOS total 50 km/h, 7.5 m          75.9    72.9   +3.0  PASS    typical value
+i6                     vehicle   CNOSSOS gap 70 km/h                    2.5    -9.6  +12.1  FAIL    propulsion minus rolling, summed
+i6                     vehicle   CNOSSOS total 70 km/h, 7.5 m          77.6    77.5   +0.1  PASS    typical value
+i6                     vehicle   R51 pass-by 50 km/h wide open, 7.5 m    85.0    75.0  +10.0  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2257, gear 3)
+i6_street              tyre      R117 rolling 80 km/h, 7.5 m           75.3    74.0   +1.3  FAIL    a limit; label class not assigned (no tyre width in the data)
+i6_street              tyre      CNOSSOS rolling 30 km/h, 1 m          76.9    82.3   -5.4  FAIL    typical value
+i6_street              tyre      CNOSSOS rolling 40 km/h, 1 m          81.0    86.4   -5.4  FAIL    typical value
+i6_street              tyre      CNOSSOS rolling 50 km/h, 1 m          85.4    89.6   -4.2  FAIL    typical value
+i6_street              tyre      CNOSSOS rolling 70 km/h, 1 m          91.1    94.5   -3.4  FAIL    typical value
+i6_street              engine    block+intake+fan 30 km/h, 1 m         65.4    80.6  -15.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6_street              engine    block+intake+fan 40 km/h, 1 m         66.6    81.6  -15.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6_street              engine    block+intake+fan 50 km/h, 1 m         65.8    82.7  -16.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6_street              engine    block+intake+fan 70 km/h, 1 m         65.6    84.9  -19.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+i6_street              exhaust   pipe 1/1 30 km/h, 1 m                 64.7    80.6  -15.9  PASS    bench at 1724 rpm, load 0.07; pipes sum 64.7, live voice all pipes 60.1
+i6_street              exhaust   pipe 1/1 40 km/h, 1 m                 67.5    81.6  -14.1  PASS    bench at 2306 rpm, load 0.07; pipes sum 67.5, live voice all pipes 65.9
+i6_street              exhaust   pipe 1/1 50 km/h, 1 m                 73.1    82.7   -9.6  PASS    bench at 1958 rpm, load 0.00; pipes sum 73.1, live voice all pipes 66.2
+i6_street              exhaust   pipe 1/1 70 km/h, 1 m                 71.8    84.9  -13.1  PASS    bench at 2045 rpm, load 0.00; pipes sum 71.8, live voice all pipes 65.9
+i6_street              exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    85.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+i6_street              exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    73.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+i6_street              vehicle   CNOSSOS gap 30 km/h                  -10.1    -1.7   -8.4  FAIL    propulsion minus rolling, summed
+i6_street              vehicle   CNOSSOS total 30 km/h, 7.5 m          59.8    67.0   -7.2  FAIL    typical value
+i6_street              vehicle   CNOSSOS gap 40 km/h                  -11.0    -4.8   -6.2  FAIL    propulsion minus rolling, summed
+i6_street              vehicle   CNOSSOS total 40 km/h, 7.5 m          63.8    70.1   -6.3  FAIL    typical value
+i6_street              vehicle   CNOSSOS gap 50 km/h                  -15.7    -6.9   -8.8  FAIL    propulsion minus rolling, summed
+i6_street              vehicle   CNOSSOS total 50 km/h, 7.5 m          68.0    72.9   -4.9  FAIL    typical value
+i6_street              vehicle   CNOSSOS gap 70 km/h                  -21.1    -9.6  -11.5  FAIL    propulsion minus rolling, summed
+i6_street              vehicle   CNOSSOS total 70 km/h, 7.5 m          73.5    77.5   -4.0  FAIL    typical value
+i6_street              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    70.0    75.0   -5.0  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2260, gear 3)
+mail_truck             tyre      R117 rolling 80 km/h, 7.5 m           75.2    74.0   +1.2  FAIL    a limit; label class not assigned (no tyre width in the data)
+mail_truck             tyre      CNOSSOS rolling 30 km/h, 1 m          77.3    82.3   -5.0  FAIL    typical value
+mail_truck             tyre      CNOSSOS rolling 40 km/h, 1 m          81.8    86.4   -4.6  FAIL    typical value
+mail_truck             tyre      CNOSSOS rolling 50 km/h, 1 m          85.4    89.6   -4.2  FAIL    typical value
+mail_truck             tyre      CNOSSOS rolling 70 km/h, 1 m          90.4    94.5   -4.1  FAIL    typical value
+mail_truck             engine    block+intake+fan 30 km/h, 1 m         65.7    80.6  -14.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+mail_truck             engine    block+intake+fan 40 km/h, 1 m         68.7    81.6  -12.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+mail_truck             engine    block+intake+fan 50 km/h, 1 m         66.4    82.7  -16.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+mail_truck             engine    block+intake+fan 70 km/h, 1 m         68.4    84.9  -16.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+mail_truck             exhaust   pipe 1/1 30 km/h, 1 m                 65.1    80.6  -15.5  PASS    bench at 1414 rpm, load 0.02; pipes sum 65.1, live voice all pipes 64.9
+mail_truck             exhaust   pipe 1/1 40 km/h, 1 m                 67.8    81.6  -13.8  PASS    bench at 1876 rpm, load 0.04; pipes sum 67.8, live voice all pipes 69.4
+mail_truck             exhaust   pipe 1/1 50 km/h, 1 m                 50.9    82.7  -31.8  PASS    bench at 1471 rpm, load 0.07; pipes sum 50.9, live voice all pipes 65.0
+mail_truck             exhaust   pipe 1/1 70 km/h, 1 m                 64.1    84.9  -20.8  PASS    bench at 2057 rpm, load 0.13; pipes sum 64.1, live voice all pipes 67.1
+mail_truck             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    68.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+mail_truck             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    66.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+mail_truck             vehicle   CNOSSOS gap 30 km/h                   -8.1    -1.7   -6.4  FAIL    propulsion minus rolling, summed
+mail_truck             vehicle   CNOSSOS total 30 km/h, 7.5 m          60.4    67.0   -6.6  FAIL    typical value
+mail_truck             vehicle   CNOSSOS gap 40 km/h                   -8.1    -4.8   -3.3  FAIL    propulsion minus rolling, summed
+mail_truck             vehicle   CNOSSOS total 40 km/h, 7.5 m          64.9    70.1   -5.2  FAIL    typical value
+mail_truck             vehicle   CNOSSOS gap 50 km/h                  -15.2    -6.9   -8.3  FAIL    propulsion minus rolling, summed
+mail_truck             vehicle   CNOSSOS total 50 km/h, 7.5 m          68.1    72.9   -4.8  FAIL    typical value
+mail_truck             vehicle   CNOSSOS gap 70 km/h                  -18.5    -9.6   -8.9  FAIL    propulsion minus rolling, summed
+mail_truck             vehicle   CNOSSOS total 70 km/h, 7.5 m          73.0    77.5   -4.5  FAIL    typical value
+mail_truck             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    68.8    75.0   -6.2  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1574, gear 3)
+nascar_v8              tyre      R117 rolling 80 km/h, 7.5 m           71.4       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
+nascar_v8              engine    block+intake+fan 50 km/h, 1 m         80.6       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+nascar_v8              exhaust   pipe 1/2 50 km/h, 1 m                119.3       -      -  BORROW  bench at 3140 rpm, load 0.05; pipes sum 122.9, live voice all pipes 105.6
+nascar_v8              exhaust   pipe 2/2 50 km/h, 1 m                120.4       -      -  BORROW  bench at 3140 rpm, load 0.05; pipes sum 122.9, live voice all pipes 105.6
+nascar_v8              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   122.5       -      -  INFO    no published value to compare; redline stands for rated rpm
+nascar_v8              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   123.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+nascar_v8              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   121.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+nascar_v8              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   122.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+nascar_v8              vehicle   CNOSSOS total 50 km/h, 7.5 m          89.7       -      -  BORROW  none: no source covers a racing car
+pickup_v8              tyre      R117 rolling 80 km/h, 7.5 m           74.1    74.0   +0.1  FAIL    a limit; label class not assigned (no tyre width in the data)
+pickup_v8              tyre      CNOSSOS rolling 30 km/h, 1 m          75.8    82.3   -6.5  FAIL    typical value
+pickup_v8              tyre      CNOSSOS rolling 40 km/h, 1 m          79.9    86.4   -6.5  FAIL    typical value
+pickup_v8              tyre      CNOSSOS rolling 50 km/h, 1 m          84.3    89.6   -5.3  FAIL    typical value
+pickup_v8              tyre      CNOSSOS rolling 70 km/h, 1 m          89.5    94.5   -5.0  FAIL    typical value
+pickup_v8              engine    block+intake+fan 30 km/h, 1 m         67.2    80.6  -13.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8              engine    block+intake+fan 40 km/h, 1 m         69.6    81.6  -12.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8              engine    block+intake+fan 50 km/h, 1 m         67.5    82.7  -15.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8              engine    block+intake+fan 70 km/h, 1 m         68.4    84.9  -16.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8              exhaust   pipe 1/2 30 km/h, 1 m                 80.6    80.6    0.0  PASS    bench at 1604 rpm, load 0.08; pipes sum 83.5, live voice all pipes 76.5
+pickup_v8              exhaust   pipe 2/2 30 km/h, 1 m                 80.4    80.6   -0.2  PASS    bench at 1604 rpm, load 0.08; pipes sum 83.5, live voice all pipes 76.5
+pickup_v8              exhaust   pipe 1/2 40 km/h, 1 m                 83.0    81.6   +1.4  FAIL    bench at 2139 rpm, load 0.10; pipes sum 86.2, live voice all pipes 81.6
+pickup_v8              exhaust   pipe 2/2 40 km/h, 1 m                 83.3    81.6   +1.7  FAIL    bench at 2139 rpm, load 0.10; pipes sum 86.2, live voice all pipes 81.6
+pickup_v8              exhaust   pipe 1/2 50 km/h, 1 m                 78.9    82.7   -3.8  PASS    bench at 1788 rpm, load 0.03; pipes sum 82.2, live voice all pipes 81.6
+pickup_v8              exhaust   pipe 2/2 50 km/h, 1 m                 79.4    82.7   -3.3  PASS    bench at 1788 rpm, load 0.03; pipes sum 82.2, live voice all pipes 81.6
+pickup_v8              exhaust   pipe 1/2 70 km/h, 1 m                 83.0    84.9   -1.9  PASS    bench at 1892 rpm, load 0.01; pipes sum 85.3, live voice all pipes 76.2
+pickup_v8              exhaust   pipe 2/2 70 km/h, 1 m                 81.5    84.9   -3.4  PASS    bench at 1892 rpm, load 0.01; pipes sum 85.3, live voice all pipes 76.2
+pickup_v8              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    93.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    86.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    85.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    84.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8              vehicle   CNOSSOS gap 30 km/h                    1.9    -1.7   +3.6  FAIL    propulsion minus rolling, summed
+pickup_v8              vehicle   CNOSSOS total 30 km/h, 7.5 m          62.3    67.0   -4.7  FAIL    typical value
+pickup_v8              vehicle   CNOSSOS gap 40 km/h                    2.4    -4.8   +7.2  FAIL    propulsion minus rolling, summed
+pickup_v8              vehicle   CNOSSOS total 40 km/h, 7.5 m          66.9    70.1   -3.2  FAIL    typical value
+pickup_v8              vehicle   CNOSSOS gap 50 km/h                   -2.2    -6.9   +4.7  FAIL    propulsion minus rolling, summed
+pickup_v8              vehicle   CNOSSOS total 50 km/h, 7.5 m          68.9    72.9   -4.0  FAIL    typical value
+pickup_v8              vehicle   CNOSSOS gap 70 km/h                  -12.4    -9.6   -2.8  PASS    propulsion minus rolling, summed
+pickup_v8              vehicle   CNOSSOS total 70 km/h, 7.5 m          72.3    77.5   -5.2  FAIL    typical value
+pickup_v8              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    71.2    75.0   -3.8  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2108, gear 3)
+pickup_v8_flowmaster   tyre      R117 rolling 80 km/h, 7.5 m           74.1    74.0   +0.1  FAIL    a limit; label class not assigned (no tyre width in the data)
+pickup_v8_flowmaster   tyre      CNOSSOS rolling 30 km/h, 1 m          75.8    82.3   -6.5  FAIL    typical value
+pickup_v8_flowmaster   tyre      CNOSSOS rolling 40 km/h, 1 m          79.9    86.4   -6.5  FAIL    typical value
+pickup_v8_flowmaster   tyre      CNOSSOS rolling 50 km/h, 1 m          84.0    89.6   -5.6  FAIL    typical value
+pickup_v8_flowmaster   tyre      CNOSSOS rolling 70 km/h, 1 m          89.5    94.5   -5.0  FAIL    typical value
+pickup_v8_flowmaster   engine    block+intake+fan 30 km/h, 1 m         68.6    80.6  -12.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8_flowmaster   engine    block+intake+fan 40 km/h, 1 m         70.5    81.6  -11.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8_flowmaster   engine    block+intake+fan 50 km/h, 1 m         69.8    82.7  -12.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8_flowmaster   engine    block+intake+fan 70 km/h, 1 m         69.8    84.9  -15.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+pickup_v8_flowmaster   exhaust   pipe 1/2 30 km/h, 1 m                 95.4    80.6  +14.8  FAIL    bench at 1596 rpm, load 0.06; pipes sum 98.1, live voice all pipes 85.0
+pickup_v8_flowmaster   exhaust   pipe 2/2 30 km/h, 1 m                 94.8    80.6  +14.2  FAIL    bench at 1596 rpm, load 0.06; pipes sum 98.1, live voice all pipes 85.0
+pickup_v8_flowmaster   exhaust   pipe 1/2 40 km/h, 1 m                 95.8    81.6  +14.2  FAIL    bench at 2125 rpm, load 0.08; pipes sum 98.6, live voice all pipes 90.0
+pickup_v8_flowmaster   exhaust   pipe 2/2 40 km/h, 1 m                 95.3    81.6  +13.7  FAIL    bench at 2125 rpm, load 0.08; pipes sum 98.6, live voice all pipes 90.0
+pickup_v8_flowmaster   exhaust   pipe 1/2 50 km/h, 1 m                 89.5    82.7   +6.8  FAIL    bench at 1791 rpm, load 0.00; pipes sum 92.0, live voice all pipes 89.2
+pickup_v8_flowmaster   exhaust   pipe 2/2 50 km/h, 1 m                 88.4    82.7   +5.7  FAIL    bench at 1791 rpm, load 0.00; pipes sum 92.0, live voice all pipes 89.2
+pickup_v8_flowmaster   exhaust   pipe 1/2 70 km/h, 1 m                 91.1    84.9   +6.2  FAIL    bench at 1893 rpm, load 0.00; pipes sum 95.0, live voice all pipes 90.7
+pickup_v8_flowmaster   exhaust   pipe 2/2 70 km/h, 1 m                 92.7    84.9   +7.8  FAIL    bench at 1893 rpm, load 0.00; pipes sum 95.0, live voice all pipes 90.7
+pickup_v8_flowmaster   exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   104.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8_flowmaster   exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   107.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8_flowmaster   exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    96.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8_flowmaster   exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    94.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 30 km/h                   10.4    -1.7  +12.1  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   vehicle   CNOSSOS total 30 km/h, 7.5 m          69.1    67.0   +2.1  PASS    typical value
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 40 km/h                   12.0    -4.8  +16.8  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   vehicle   CNOSSOS total 40 km/h, 7.5 m          74.7    70.1   +4.6  FAIL    typical value
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 50 km/h                    6.3    -6.9  +13.2  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   vehicle   CNOSSOS total 50 km/h, 7.5 m          73.8    72.9   +0.9  PASS    typical value
+pickup_v8_flowmaster   vehicle   CNOSSOS gap 70 km/h                    2.6    -9.6  +12.2  FAIL    propulsion minus rolling, summed
+pickup_v8_flowmaster   vehicle   CNOSSOS total 70 km/h, 7.5 m          77.0    77.5   -0.5  PASS    typical value
+pickup_v8_flowmaster   vehicle   R51 pass-by 50 km/h wide open, 7.5 m    81.1    75.0   +6.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2162, gear 3)
+police_interceptor     tyre      R117 rolling 80 km/h, 7.5 m           74.6    74.0   +0.6  FAIL    a limit; label class not assigned (no tyre width in the data)
+police_interceptor     tyre      CNOSSOS rolling 30 km/h, 1 m          74.8    82.3   -7.5  FAIL    typical value
+police_interceptor     tyre      CNOSSOS rolling 40 km/h, 1 m          80.7    86.4   -5.7  FAIL    typical value
+police_interceptor     tyre      CNOSSOS rolling 50 km/h, 1 m          84.9    89.6   -4.7  FAIL    typical value
+police_interceptor     tyre      CNOSSOS rolling 70 km/h, 1 m          90.2    94.5   -4.3  FAIL    typical value
+police_interceptor     engine    block+intake+fan 30 km/h, 1 m         69.6    80.6  -11.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_interceptor     engine    block+intake+fan 40 km/h, 1 m         69.2    81.6  -12.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_interceptor     engine    block+intake+fan 50 km/h, 1 m         67.8    82.7  -14.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_interceptor     engine    block+intake+fan 70 km/h, 1 m         68.0    84.9  -16.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_interceptor     exhaust   pipe 1/2 30 km/h, 1 m                 85.3    80.6   +4.7  FAIL    bench at 2400 rpm, load 0.09; pipes sum 87.8, live voice all pipes 78.7
+police_interceptor     exhaust   pipe 2/2 30 km/h, 1 m                 84.3    80.6   +3.7  FAIL    bench at 2400 rpm, load 0.09; pipes sum 87.8, live voice all pipes 78.7
+police_interceptor     exhaust   pipe 1/2 40 km/h, 1 m                 84.2    81.6   +2.6  FAIL    bench at 2083 rpm, load 0.09; pipes sum 87.9, live voice all pipes 85.0
+police_interceptor     exhaust   pipe 2/2 40 km/h, 1 m                 85.4    81.6   +3.8  FAIL    bench at 2083 rpm, load 0.09; pipes sum 87.9, live voice all pipes 85.0
+police_interceptor     exhaust   pipe 1/2 50 km/h, 1 m                 81.7    82.7   -1.0  PASS    bench at 1840 rpm, load 0.02; pipes sum 84.2, live voice all pipes 76.7
+police_interceptor     exhaust   pipe 2/2 50 km/h, 1 m                 80.7    82.7   -2.0  PASS    bench at 1840 rpm, load 0.02; pipes sum 84.2, live voice all pipes 76.7
+police_interceptor     exhaust   pipe 1/2 70 km/h, 1 m                 85.5    84.9   +0.6  FAIL    bench at 1925 rpm, load 0.00; pipes sum 88.0, live voice all pipes 76.8
+police_interceptor     exhaust   pipe 2/2 70 km/h, 1 m                 84.3    84.9   -0.6  PASS    bench at 1925 rpm, load 0.00; pipes sum 88.0, live voice all pipes 76.8
+police_interceptor     exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    92.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_interceptor     exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    91.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_interceptor     exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    85.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_interceptor     exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    86.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_interceptor     vehicle   CNOSSOS gap 30 km/h                    6.6    -1.7   +8.3  FAIL    propulsion minus rolling, summed
+police_interceptor     vehicle   CNOSSOS total 30 km/h, 7.5 m          64.7    67.0   -2.3  PASS    typical value
+police_interceptor     vehicle   CNOSSOS gap 40 km/h                    4.9    -4.8   +9.7  FAIL    propulsion minus rolling, summed
+police_interceptor     vehicle   CNOSSOS total 40 km/h, 7.5 m          69.1    70.1   -1.0  PASS    typical value
+police_interceptor     vehicle   CNOSSOS gap 50 km/h                   -6.8    -6.9   +0.1  PASS    propulsion minus rolling, summed
+police_interceptor     vehicle   CNOSSOS total 50 km/h, 7.5 m          68.2    72.9   -4.7  FAIL    typical value
+police_interceptor     vehicle   CNOSSOS gap 70 km/h                  -10.7    -9.6   -1.1  PASS    propulsion minus rolling, summed
+police_interceptor     vehicle   CNOSSOS total 70 km/h, 7.5 m          73.0    77.5   -4.5  FAIL    typical value
+police_interceptor     vehicle   R51 pass-by 50 km/h wide open, 7.5 m    74.3    75.0   -0.7  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2235, gear 3)
+police_v8              tyre      R117 rolling 80 km/h, 7.5 m           70.6    74.0   -3.4  PASS    a limit; label class not assigned (no tyre width in the data)
+police_v8              tyre      CNOSSOS rolling 30 km/h, 1 m          76.0    82.3   -6.3  FAIL    typical value
+police_v8              tyre      CNOSSOS rolling 40 km/h, 1 m          78.2    86.4   -8.2  FAIL    typical value
+police_v8              tyre      CNOSSOS rolling 50 km/h, 1 m          81.4    89.6   -8.2  FAIL    typical value
+police_v8              tyre      CNOSSOS rolling 70 km/h, 1 m          86.3    94.5   -8.2  FAIL    typical value
+police_v8              engine    block+intake+fan 30 km/h, 1 m         77.5    80.6   -3.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_v8              engine    block+intake+fan 40 km/h, 1 m         75.3    81.6   -6.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_v8              engine    block+intake+fan 50 km/h, 1 m         77.2    82.7   -5.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_v8              engine    block+intake+fan 70 km/h, 1 m         76.7    84.9   -8.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+police_v8              exhaust   pipe 1/2 30 km/h, 1 m                116.3    80.6  +35.7  FAIL    bench at 2493 rpm, load 0.00; pipes sum 119.8, live voice all pipes 116.9
+police_v8              exhaust   pipe 2/2 30 km/h, 1 m                117.2    80.6  +36.6  FAIL    bench at 2493 rpm, load 0.00; pipes sum 119.8, live voice all pipes 116.9
+police_v8              exhaust   pipe 1/2 40 km/h, 1 m                129.1    81.6  +47.5  FAIL    bench at 4147 rpm, load 0.01; pipes sum 132.2, live voice all pipes 111.7
+police_v8              exhaust   pipe 2/2 40 km/h, 1 m                129.3    81.6  +47.7  FAIL    bench at 4147 rpm, load 0.01; pipes sum 132.2, live voice all pipes 111.7
+police_v8              exhaust   pipe 1/2 50 km/h, 1 m                122.3    82.7  +39.6  FAIL    bench at 2730 rpm, load 0.02; pipes sum 124.7, live voice all pipes 114.1
+police_v8              exhaust   pipe 2/2 50 km/h, 1 m                121.1    82.7  +38.4  FAIL    bench at 2730 rpm, load 0.02; pipes sum 124.7, live voice all pipes 114.1
+police_v8              exhaust   pipe 1/2 70 km/h, 1 m                119.8    84.9  +34.9  FAIL    bench at 2688 rpm, load 0.01; pipes sum 122.2, live voice all pipes 116.0
+police_v8              exhaust   pipe 2/2 70 km/h, 1 m                118.4    84.9  +33.5  FAIL    bench at 2688 rpm, load 0.01; pipes sum 122.2, live voice all pipes 116.0
+police_v8              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   121.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_v8              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   120.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_v8              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   124.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_v8              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   125.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+police_v8              vehicle   CNOSSOS gap 30 km/h                   42.6    -1.7  +44.3  FAIL    propulsion minus rolling, summed
+police_v8              vehicle   CNOSSOS total 30 km/h, 7.5 m         101.2    67.0  +34.2  FAIL    typical value
+police_v8              vehicle   CNOSSOS gap 40 km/h                   34.9    -4.8  +39.7  FAIL    propulsion minus rolling, summed
+police_v8              vehicle   CNOSSOS total 40 km/h, 7.5 m          95.6    70.1  +25.5  FAIL    typical value
+police_v8              vehicle   CNOSSOS gap 50 km/h                   34.6    -6.9  +41.5  FAIL    propulsion minus rolling, summed
+police_v8              vehicle   CNOSSOS total 50 km/h, 7.5 m          98.5    72.9  +25.6  FAIL    typical value
+police_v8              vehicle   CNOSSOS gap 70 km/h                   31.8    -9.6  +41.4  FAIL    propulsion minus rolling, summed
+police_v8              vehicle   CNOSSOS total 70 km/h, 7.5 m         100.6    77.5  +23.1  FAIL    typical value
+police_v8              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    93.1    75.0  +18.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2509, gear 3)
+powerstroke73          tyre      R117 rolling 80 km/h, 7.5 m           73.6    73.0   +0.6  FAIL    a limit; label class not assigned (no tyre width in the data)
+powerstroke73          tyre      CNOSSOS rolling 30 km/h, 1 m          74.5    82.3   -7.8  FAIL    typical value
+powerstroke73          tyre      CNOSSOS rolling 40 km/h, 1 m          79.8    86.4   -6.6  FAIL    typical value
+powerstroke73          tyre      CNOSSOS rolling 50 km/h, 1 m          83.5    89.6   -6.1  FAIL    typical value
+powerstroke73          tyre      CNOSSOS rolling 70 km/h, 1 m          88.9    94.5   -5.6  FAIL    typical value
+powerstroke73          engine    block+intake+fan 30 km/h, 1 m         78.5    80.6   -2.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+powerstroke73          engine    block+intake+fan 40 km/h, 1 m         74.2    81.6   -7.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+powerstroke73          engine    block+intake+fan 50 km/h, 1 m         76.1    82.7   -6.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+powerstroke73          engine    block+intake+fan 70 km/h, 1 m         76.3    84.9   -8.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+powerstroke73          exhaust   pipe 1/1 30 km/h, 1 m                 66.4    80.6  -14.2  PASS    bench at 1856 rpm, load 0.18; pipes sum 66.4, live voice all pipes 59.5
+powerstroke73          exhaust   pipe 1/1 40 km/h, 1 m                 61.7    81.6  -19.9  PASS    bench at 1494 rpm, load 0.12; pipes sum 61.7, live voice all pipes 51.3
+powerstroke73          exhaust   pipe 1/1 50 km/h, 1 m                 65.4    82.7  -17.3  PASS    bench at 1869 rpm, load 0.14; pipes sum 65.4, live voice all pipes 56.6
+powerstroke73          exhaust   pipe 1/1 70 km/h, 1 m                 64.5    84.9  -20.4  PASS    bench at 1726 rpm, load 0.14; pipes sum 64.5, live voice all pipes 53.2
+powerstroke73          exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    74.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+powerstroke73          exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    64.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+powerstroke73          vehicle   CNOSSOS gap 30 km/h                    4.0    -1.7   +5.7  FAIL    propulsion minus rolling, summed
+powerstroke73          vehicle   CNOSSOS total 30 km/h, 7.5 m          62.6    67.0   -4.4  FAIL    typical value
+powerstroke73          vehicle   CNOSSOS gap 40 km/h                   -5.6    -4.8   -0.8  PASS    propulsion minus rolling, summed
+powerstroke73          vehicle   CNOSSOS total 40 km/h, 7.5 m          63.4    70.1   -6.7  FAIL    typical value
+powerstroke73          vehicle   CNOSSOS gap 50 km/h                   -7.4    -6.9   -0.5  PASS    propulsion minus rolling, summed
+powerstroke73          vehicle   CNOSSOS total 50 km/h, 7.5 m          66.6    72.9   -6.3  FAIL    typical value
+powerstroke73          vehicle   CNOSSOS gap 70 km/h                  -12.6    -9.6   -3.0  FAIL    propulsion minus rolling, summed
+powerstroke73          vehicle   CNOSSOS total 70 km/h, 7.5 m          71.7    77.5   -5.8  FAIL    typical value
+powerstroke73          vehicle   R51 pass-by 50 km/h wide open, 7.5 m    77.1    75.0   +2.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1472, gear 3)
+school_bus             tyre      R117 rolling 70 km/h, 7.5 m           74.9    75.0   -0.1  PASS    a limit; label class not assigned (no tyre width in the data)
+school_bus             engine    block+intake+fan 50 km/h, 1 m         72.3       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+school_bus             exhaust   pipe 1/1 50 km/h, 1 m                 69.9       -      -  BORROW  bench at 1273 rpm, load 0.11; pipes sum 69.9, live voice all pipes 56.1
+school_bus             exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    73.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+school_bus             exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    69.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+school_bus             vehicle   CNOSSOS gap 30 km/h                   -8.5     7.3  -15.8  FAIL    propulsion minus rolling, summed
+school_bus             vehicle   CNOSSOS gap 50 km/h                  -15.0     2.7  -17.7  FAIL    propulsion minus rolling, summed
+school_bus             vehicle   CNOSSOS gap 70 km/h                  -16.2     0.2  -16.4  FAIL    propulsion minus rolling, summed
+school_bus             vehicle   R51 pass-by 50 km/h wide open, 7.5 m    75.8    78.0   -2.2  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1350, gear 5)
+school_bus_na          tyre      R117 rolling 70 km/h, 7.5 m           75.0    75.0    0.0  PASS    a limit; label class not assigned (no tyre width in the data)
+school_bus_na          engine    block+intake+fan 50 km/h, 1 m         74.6       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+school_bus_na          exhaust   pipe 1/1 50 km/h, 1 m                 79.5       -      -  BORROW  bench at 1268 rpm, load 0.27; pipes sum 79.5, live voice all pipes 66.2
+school_bus_na          exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    80.5       -      -  INFO    no published value to compare; redline stands for rated rpm
+school_bus_na          exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    77.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+school_bus_na          vehicle   CNOSSOS gap 30 km/h                    0.1     7.3   -7.2  FAIL    propulsion minus rolling, summed
+school_bus_na          vehicle   CNOSSOS gap 50 km/h                  -11.6     2.7  -14.3  FAIL    propulsion minus rolling, summed
+school_bus_na          vehicle   CNOSSOS gap 70 km/h                  -10.2     0.2  -10.4  FAIL    propulsion minus rolling, summed
+school_bus_na          vehicle   R51 pass-by 50 km/h wide open, 7.5 m    72.6    78.0   -5.4  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1329, gear 5)
+single                 tyre      R117 rolling 80 km/h, 7.5 m           69.2       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
+single                 engine    block+intake+fan 50 km/h, 1 m         72.2       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+single                 exhaust   pipe 1/1 50 km/h, 1 m                100.5       -      -  BORROW  bench at 4199 rpm, load 0.06; pipes sum 100.5, live voice all pipes 99.0
+single                 exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m   107.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+single                 exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m   102.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+single                 vehicle   CNOSSOS total 50 km/h, 7.5 m          81.9       -      -  BORROW  none: nothing found for two-wheelers
+sportbike              tyre      R117 rolling 80 km/h, 7.5 m           66.7       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
+sportbike              engine    block+intake+fan 50 km/h, 1 m         78.7       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+sportbike              exhaust   pipe 1/1 50 km/h, 1 m                 80.9       -      -  BORROW  bench at 3274 rpm, load 0.02; pipes sum 80.9, live voice all pipes 77.3
+sportbike              exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    96.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+sportbike              exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    89.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+sportbike              vehicle   CNOSSOS total 50 km/h, 7.5 m          65.4       -      -  BORROW  none: nothing found for two-wheelers
+step_van               tyre      R117 rolling 80 km/h, 7.5 m           77.5    73.0   +4.5  FAIL    a limit; label class not assigned (no tyre width in the data)
+step_van               engine    block+intake+fan 50 km/h, 1 m         73.6       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+step_van               exhaust   pipe 1/1 50 km/h, 1 m                 62.8       -      -  BORROW  bench at 1553 rpm, load 0.05; pipes sum 62.8, live voice all pipes 54.0
+step_van               exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    68.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+step_van               exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    63.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+step_van               vehicle   CNOSSOS gap 30 km/h                   -8.4     7.3  -15.7  FAIL    propulsion minus rolling, summed
+step_van               vehicle   CNOSSOS gap 50 km/h                  -14.4     2.7  -17.1  FAIL    propulsion minus rolling, summed
+step_van               vehicle   CNOSSOS gap 70 km/h                  -19.6     0.2  -19.8  FAIL    propulsion minus rolling, summed
+step_van               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    79.9    78.0   +1.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2590, gear 5)
+transit_bus            tyre      R117 rolling 70 km/h, 7.5 m           74.9    75.0   -0.1  PASS    a limit; label class not assigned (no tyre width in the data)
+transit_bus            engine    block+intake+fan 50 km/h, 1 m         74.6       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+transit_bus            exhaust   pipe 1/1 50 km/h, 1 m                 79.5       -      -  BORROW  bench at 1268 rpm, load 0.27; pipes sum 79.5, live voice all pipes 63.8
+transit_bus            exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    80.5       -      -  INFO    no published value to compare; redline stands for rated rpm
+transit_bus            exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    77.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+transit_bus            vehicle   CNOSSOS gap 30 km/h                   -0.5     7.3   -7.8  FAIL    propulsion minus rolling, summed
+transit_bus            vehicle   CNOSSOS gap 50 km/h                  -12.0     2.7  -14.7  FAIL    propulsion minus rolling, summed
+transit_bus            vehicle   CNOSSOS gap 70 km/h                  -10.4     0.2  -10.6  FAIL    propulsion minus rolling, summed
+transit_bus            vehicle   R51 pass-by 50 km/h wide open, 7.5 m    72.5    78.0   -5.5  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1329, gear 5)
+v10                    tyre      R117 rolling 80 km/h, 7.5 m           72.8    74.0   -1.2  PASS    a limit; label class not assigned (no tyre width in the data)
+v10                    tyre      CNOSSOS rolling 30 km/h, 1 m          74.9    82.3   -7.4  FAIL    typical value
+v10                    tyre      CNOSSOS rolling 40 km/h, 1 m          78.9    86.4   -7.5  FAIL    typical value
+v10                    tyre      CNOSSOS rolling 50 km/h, 1 m          82.8    89.6   -6.8  FAIL    typical value
+v10                    tyre      CNOSSOS rolling 70 km/h, 1 m          88.0    94.5   -6.5  FAIL    typical value
+v10                    engine    block+intake+fan 30 km/h, 1 m         86.9    80.6   +6.3  FAIL    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v10                    engine    block+intake+fan 40 km/h, 1 m         86.5    81.6   +4.9  FAIL    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v10                    engine    block+intake+fan 50 km/h, 1 m         86.9    82.7   +4.2  FAIL    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v10                    engine    block+intake+fan 70 km/h, 1 m         83.9    84.9   -1.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v10                    exhaust   pipe 1/2 30 km/h, 1 m                 99.2    80.6  +18.6  FAIL    bench at 2064 rpm, load 0.00; pipes sum 101.3, live voice all pipes 90.2
+v10                    exhaust   pipe 2/2 30 km/h, 1 m                 97.1    80.6  +16.5  FAIL    bench at 2064 rpm, load 0.00; pipes sum 101.3, live voice all pipes 90.2
+v10                    exhaust   pipe 1/2 40 km/h, 1 m                102.7    81.6  +21.1  FAIL    bench at 2412 rpm, load 0.11; pipes sum 105.8, live voice all pipes 96.7
+v10                    exhaust   pipe 2/2 40 km/h, 1 m                102.9    81.6  +21.3  FAIL    bench at 2412 rpm, load 0.11; pipes sum 105.8, live voice all pipes 96.7
+v10                    exhaust   pipe 1/2 50 km/h, 1 m                105.6    82.7  +22.9  FAIL    bench at 3027 rpm, load 0.14; pipes sum 109.0, live voice all pipes 98.9
+v10                    exhaust   pipe 2/2 50 km/h, 1 m                106.4    82.7  +23.7  FAIL    bench at 3027 rpm, load 0.14; pipes sum 109.0, live voice all pipes 98.9
+v10                    exhaust   pipe 1/2 70 km/h, 1 m                110.8    84.9  +25.9  FAIL    bench at 4131 rpm, load 0.19; pipes sum 113.1, live voice all pipes 103.1
+v10                    exhaust   pipe 2/2 70 km/h, 1 m                109.4    84.9  +24.5  FAIL    bench at 4131 rpm, load 0.19; pipes sum 113.1, live voice all pipes 103.1
+v10                    exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   110.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+v10                    exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   111.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v10                    exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   104.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+v10                    exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   104.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v10                    vehicle   CNOSSOS gap 30 km/h                   18.0    -1.7  +19.7  FAIL    propulsion minus rolling, summed
+v10                    vehicle   CNOSSOS total 30 km/h, 7.5 m          75.4    67.0   +8.4  FAIL    typical value
+v10                    vehicle   CNOSSOS gap 40 km/h                   19.8    -4.8  +24.6  FAIL    propulsion minus rolling, summed
+v10                    vehicle   CNOSSOS total 40 km/h, 7.5 m          81.3    70.1  +11.2  FAIL    typical value
+v10                    vehicle   CNOSSOS gap 50 km/h                   18.8    -6.9  +25.7  FAIL    propulsion minus rolling, summed
+v10                    vehicle   CNOSSOS total 50 km/h, 7.5 m          84.2    72.9  +11.3  FAIL    typical value
+v10                    vehicle   CNOSSOS gap 70 km/h                   18.9    -9.6  +28.5  FAIL    propulsion minus rolling, summed
+v10                    vehicle   CNOSSOS total 70 km/h, 7.5 m          89.5    77.5  +12.0  FAIL    typical value
+v10                    vehicle   R51 pass-by 50 km/h wide open, 7.5 m    92.6    75.0  +17.6  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3136, gear 2)
+v12                    tyre      R117 rolling 80 km/h, 7.5 m           73.8    74.0   -0.2  PASS    a limit; label class not assigned (no tyre width in the data)
+v12                    tyre      CNOSSOS rolling 30 km/h, 1 m          75.4    82.3   -6.9  FAIL    typical value
+v12                    tyre      CNOSSOS rolling 40 km/h, 1 m          80.0    86.4   -6.4  FAIL    typical value
+v12                    tyre      CNOSSOS rolling 50 km/h, 1 m          84.0    89.6   -5.6  FAIL    typical value
+v12                    tyre      CNOSSOS rolling 70 km/h, 1 m          89.4    94.5   -5.1  FAIL    typical value
+v12                    engine    block+intake+fan 30 km/h, 1 m         72.6    80.6   -8.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v12                    engine    block+intake+fan 40 km/h, 1 m         76.7    81.6   -4.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v12                    engine    block+intake+fan 50 km/h, 1 m         70.9    82.7  -11.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v12                    engine    block+intake+fan 70 km/h, 1 m         71.0    84.9  -13.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v12                    exhaust   pipe 1/2 30 km/h, 1 m                 93.4    80.6  +12.8  FAIL    bench at 1805 rpm, load 0.08; pipes sum 96.4, live voice all pipes 93.3
+v12                    exhaust   pipe 2/2 30 km/h, 1 m                 93.3    80.6  +12.7  FAIL    bench at 1805 rpm, load 0.08; pipes sum 96.4, live voice all pipes 93.3
+v12                    exhaust   pipe 1/2 40 km/h, 1 m                 98.2    81.6  +16.6  FAIL    bench at 2384 rpm, load 0.11; pipes sum 101.0, live voice all pipes 95.7
+v12                    exhaust   pipe 2/2 40 km/h, 1 m                 97.7    81.6  +16.1  FAIL    bench at 2384 rpm, load 0.11; pipes sum 101.0, live voice all pipes 95.7
+v12                    exhaust   pipe 1/2 50 km/h, 1 m                 90.1    82.7   +7.4  FAIL    bench at 2032 rpm, load 0.05; pipes sum 93.5, live voice all pipes 93.6
+v12                    exhaust   pipe 2/2 50 km/h, 1 m                 90.9    82.7   +8.2  FAIL    bench at 2032 rpm, load 0.05; pipes sum 93.5, live voice all pipes 93.6
+v12                    exhaust   pipe 1/2 70 km/h, 1 m                 96.4    84.9  +11.5  FAIL    bench at 2171 rpm, load 0.03; pipes sum 97.9, live voice all pipes 98.7
+v12                    exhaust   pipe 2/2 70 km/h, 1 m                 92.3    84.9   +7.4  FAIL    bench at 2171 rpm, load 0.03; pipes sum 97.9, live voice all pipes 98.7
+v12                    exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   111.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+v12                    exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   109.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+v12                    exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   100.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+v12                    exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   100.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+v12                    vehicle   CNOSSOS gap 30 km/h                   20.9    -1.7  +22.6  FAIL    propulsion minus rolling, summed
+v12                    vehicle   CNOSSOS total 30 km/h, 7.5 m          78.8    67.0  +11.8  FAIL    typical value
+v12                    vehicle   CNOSSOS gap 40 km/h                   18.4    -4.8  +23.2  FAIL    propulsion minus rolling, summed
+v12                    vehicle   CNOSSOS total 40 km/h, 7.5 m          81.0    70.1  +10.9  FAIL    typical value
+v12                    vehicle   CNOSSOS gap 50 km/h                   10.3    -6.9  +17.2  FAIL    propulsion minus rolling, summed
+v12                    vehicle   CNOSSOS total 50 km/h, 7.5 m          77.2    72.9   +4.3  FAIL    typical value
+v12                    vehicle   CNOSSOS gap 70 km/h                   11.4    -9.6  +21.0  FAIL    propulsion minus rolling, summed
+v12                    vehicle   CNOSSOS total 70 km/h, 7.5 m          83.6    77.5   +6.1  FAIL    typical value
+v12                    vehicle   R51 pass-by 50 km/h wide open, 7.5 m    88.8    75.0  +13.8  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2716, gear 3)
+v6                     tyre      R117 rolling 80 km/h, 7.5 m           75.2    74.0   +1.2  FAIL    a limit; label class not assigned (no tyre width in the data)
+v6                     tyre      CNOSSOS rolling 30 km/h, 1 m          75.6    82.3   -6.7  FAIL    typical value
+v6                     tyre      CNOSSOS rolling 40 km/h, 1 m          81.3    86.4   -5.1  FAIL    typical value
+v6                     tyre      CNOSSOS rolling 50 km/h, 1 m          85.0    89.6   -4.6  FAIL    typical value
+v6                     tyre      CNOSSOS rolling 70 km/h, 1 m          90.7    94.5   -3.8  FAIL    typical value
+v6                     engine    block+intake+fan 30 km/h, 1 m         67.8    80.6  -12.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v6                     engine    block+intake+fan 40 km/h, 1 m         64.2    81.6  -17.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v6                     engine    block+intake+fan 50 km/h, 1 m         64.0    82.7  -18.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v6                     engine    block+intake+fan 70 km/h, 1 m         62.6    84.9  -22.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v6                     exhaust   pipe 1/1 30 km/h, 1 m                 68.1    80.6  -12.5  PASS    bench at 2267 rpm, load 0.08; pipes sum 68.1, live voice all pipes 72.0
+v6                     exhaust   pipe 1/1 40 km/h, 1 m                 62.3    81.6  -19.3  PASS    bench at 1999 rpm, load 0.06; pipes sum 62.3, live voice all pipes 74.1
+v6                     exhaust   pipe 1/1 50 km/h, 1 m                 73.5    82.7   -9.2  PASS    bench at 1936 rpm, load 0.00; pipes sum 73.5, live voice all pipes 68.8
+v6                     exhaust   pipe 1/1 70 km/h, 1 m                 73.1    84.9  -11.8  PASS    bench at 1886 rpm, load 0.00; pipes sum 73.1, live voice all pipes 67.1
+v6                     exhaust   ISO 5130 pipe 1/1 75% of redline, 0.5 m    78.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v6                     exhaust   ISO 5130 pipe 1/1 50% of redline, 0.5 m    83.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+v6                     vehicle   CNOSSOS gap 30 km/h                   -0.6    -1.7   +1.1  PASS    propulsion minus rolling, summed
+v6                     vehicle   CNOSSOS total 30 km/h, 7.5 m          60.9    67.0   -6.1  FAIL    typical value
+v6                     vehicle   CNOSSOS gap 40 km/h                   -5.7    -4.8   -0.9  PASS    propulsion minus rolling, summed
+v6                     vehicle   CNOSSOS total 40 km/h, 7.5 m          64.8    70.1   -5.3  FAIL    typical value
+v6                     vehicle   CNOSSOS gap 50 km/h                  -13.9    -6.9   -7.0  FAIL    propulsion minus rolling, summed
+v6                     vehicle   CNOSSOS total 50 km/h, 7.5 m          67.6    72.9   -5.3  FAIL    typical value
+v6                     vehicle   CNOSSOS gap 70 km/h                  -21.2    -9.6  -11.6  FAIL    propulsion minus rolling, summed
+v6                     vehicle   CNOSSOS total 70 km/h, 7.5 m          73.2    77.5   -4.3  FAIL    typical value
+v6                     vehicle   R51 pass-by 50 km/h wide open, 7.5 m    70.1    75.0   -4.9  PASS    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2287, gear 4)
+v8_bigcam              tyre      R117 rolling 80 km/h, 7.5 m           75.3    74.0   +1.3  FAIL    a limit; label class not assigned (no tyre width in the data)
+v8_bigcam              tyre      CNOSSOS rolling 30 km/h, 1 m          77.2    82.3   -5.1  FAIL    typical value
+v8_bigcam              tyre      CNOSSOS rolling 40 km/h, 1 m          82.0    86.4   -4.4  FAIL    typical value
+v8_bigcam              tyre      CNOSSOS rolling 50 km/h, 1 m          85.3    89.6   -4.3  FAIL    typical value
+v8_bigcam              tyre      CNOSSOS rolling 70 km/h, 1 m          90.7    94.5   -3.8  FAIL    typical value
+v8_bigcam              engine    block+intake+fan 30 km/h, 1 m         76.7    80.6   -3.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_bigcam              engine    block+intake+fan 40 km/h, 1 m         75.7    81.6   -5.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_bigcam              engine    block+intake+fan 50 km/h, 1 m         78.8    82.7   -3.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_bigcam              engine    block+intake+fan 70 km/h, 1 m         76.9    84.9   -8.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_bigcam              exhaust   pipe 1/2 30 km/h, 1 m                 94.9    80.6  +14.3  FAIL    bench at 1652 rpm, load 0.00; pipes sum 98.3, live voice all pipes 93.2
+v8_bigcam              exhaust   pipe 2/2 30 km/h, 1 m                 95.6    80.6  +15.0  FAIL    bench at 1652 rpm, load 0.00; pipes sum 98.3, live voice all pipes 93.2
+v8_bigcam              exhaust   pipe 1/2 40 km/h, 1 m                 92.8    81.6  +11.2  FAIL    bench at 1741 rpm, load 0.00; pipes sum 95.7, live voice all pipes 93.3
+v8_bigcam              exhaust   pipe 2/2 40 km/h, 1 m                 92.7    81.6  +11.1  FAIL    bench at 1741 rpm, load 0.00; pipes sum 95.7, live voice all pipes 93.3
+v8_bigcam              exhaust   pipe 1/2 50 km/h, 1 m                 97.3    82.7  +14.6  FAIL    bench at 2153 rpm, load 0.00; pipes sum 100.0, live voice all pipes 98.5
+v8_bigcam              exhaust   pipe 2/2 50 km/h, 1 m                 96.7    82.7  +14.0  FAIL    bench at 2153 rpm, load 0.00; pipes sum 100.0, live voice all pipes 98.5
+v8_bigcam              exhaust   pipe 1/2 70 km/h, 1 m                 97.7    84.9  +12.8  FAIL    bench at 2083 rpm, load 0.00; pipes sum 100.6, live voice all pipes 94.4
+v8_bigcam              exhaust   pipe 2/2 70 km/h, 1 m                 97.5    84.9  +12.6  FAIL    bench at 2083 rpm, load 0.00; pipes sum 100.6, live voice all pipes 94.4
+v8_bigcam              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   108.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_bigcam              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   108.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_bigcam              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   105.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_bigcam              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   105.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_bigcam              vehicle   CNOSSOS gap 30 km/h                   17.2    -1.7  +18.9  FAIL    propulsion minus rolling, summed
+v8_bigcam              vehicle   CNOSSOS total 30 km/h, 7.5 m          76.9    67.0   +9.9  FAIL    typical value
+v8_bigcam              vehicle   CNOSSOS gap 40 km/h                   12.4    -4.8  +17.2  FAIL    propulsion minus rolling, summed
+v8_bigcam              vehicle   CNOSSOS total 40 km/h, 7.5 m          77.2    70.1   +7.1  FAIL    typical value
+v8_bigcam              vehicle   CNOSSOS gap 50 km/h                   15.1    -6.9  +22.0  FAIL    propulsion minus rolling, summed
+v8_bigcam              vehicle   CNOSSOS total 50 km/h, 7.5 m          83.1    72.9  +10.2  FAIL    typical value
+v8_bigcam              vehicle   CNOSSOS gap 70 km/h                    5.2    -9.6  +14.8  FAIL    propulsion minus rolling, summed
+v8_bigcam              vehicle   CNOSSOS total 70 km/h, 7.5 m          79.6    77.5   +2.1  PASS    typical value
+v8_bigcam              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    85.3    75.0  +10.3  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3040, gear 3)
+v8_blown               tyre      R117 rolling 80 km/h, 7.5 m           75.3    74.0   +1.3  FAIL    a limit; label class not assigned (no tyre width in the data)
+v8_blown               tyre      CNOSSOS rolling 30 km/h, 1 m          76.6    82.3   -5.7  FAIL    typical value
+v8_blown               tyre      CNOSSOS rolling 40 km/h, 1 m          81.5    86.4   -4.9  FAIL    typical value
+v8_blown               tyre      CNOSSOS rolling 50 km/h, 1 m          85.0    89.6   -4.6  FAIL    typical value
+v8_blown               tyre      CNOSSOS rolling 70 km/h, 1 m          90.6    94.5   -3.9  FAIL    typical value
+v8_blown               engine    block+intake+fan 30 km/h, 1 m         76.2    80.6   -4.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_blown               engine    block+intake+fan 40 km/h, 1 m         77.5    81.6   -4.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_blown               engine    block+intake+fan 50 km/h, 1 m         79.1    82.7   -3.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_blown               engine    block+intake+fan 70 km/h, 1 m         78.6    84.9   -6.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_blown               exhaust   pipe 1/2 30 km/h, 1 m                 93.8    80.6  +13.2  FAIL    bench at 1558 rpm, load 0.03; pipes sum 97.1, live voice all pipes 93.9
+v8_blown               exhaust   pipe 2/2 30 km/h, 1 m                 94.3    80.6  +13.7  FAIL    bench at 1558 rpm, load 0.03; pipes sum 97.1, live voice all pipes 93.9
+v8_blown               exhaust   pipe 1/2 40 km/h, 1 m                 92.3    81.6  +10.7  FAIL    bench at 1705 rpm, load 0.00; pipes sum 95.6, live voice all pipes 93.6
+v8_blown               exhaust   pipe 2/2 40 km/h, 1 m                 92.8    81.6  +11.2  FAIL    bench at 1705 rpm, load 0.00; pipes sum 95.6, live voice all pipes 93.6
+v8_blown               exhaust   pipe 1/2 50 km/h, 1 m                 96.6    82.7  +13.9  FAIL    bench at 2097 rpm, load 0.01; pipes sum 99.8, live voice all pipes 95.9
+v8_blown               exhaust   pipe 2/2 50 km/h, 1 m                 96.9    82.7  +14.2  FAIL    bench at 2097 rpm, load 0.01; pipes sum 99.8, live voice all pipes 95.9
+v8_blown               exhaust   pipe 1/2 70 km/h, 1 m                 97.0    84.9  +12.1  FAIL    bench at 2065 rpm, load 0.00; pipes sum 100.3, live voice all pipes 95.0
+v8_blown               exhaust   pipe 2/2 70 km/h, 1 m                 97.5    84.9  +12.6  FAIL    bench at 2065 rpm, load 0.00; pipes sum 100.3, live voice all pipes 95.0
+v8_blown               exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   112.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_blown               exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   112.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_blown               exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   108.1       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_blown               exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   107.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_blown               vehicle   CNOSSOS gap 30 km/h                   19.1    -1.7  +20.8  FAIL    propulsion minus rolling, summed
+v8_blown               vehicle   CNOSSOS total 30 km/h, 7.5 m          78.2    67.0  +11.2  FAIL    typical value
+v8_blown               vehicle   CNOSSOS gap 40 km/h                   13.4    -4.8  +18.2  FAIL    propulsion minus rolling, summed
+v8_blown               vehicle   CNOSSOS total 40 km/h, 7.5 m          77.6    70.1   +7.5  FAIL    typical value
+v8_blown               vehicle   CNOSSOS gap 50 km/h                   12.1    -6.9  +19.0  FAIL    propulsion minus rolling, summed
+v8_blown               vehicle   CNOSSOS total 50 km/h, 7.5 m          80.0    72.9   +7.1  FAIL    typical value
+v8_blown               vehicle   CNOSSOS gap 70 km/h                    5.4    -9.6  +15.0  FAIL    propulsion minus rolling, summed
+v8_blown               vehicle   CNOSSOS total 70 km/h, 7.5 m          79.9    77.5   +2.4  PASS    typical value
+v8_blown               vehicle   R51 pass-by 50 km/h wide open, 7.5 m    84.1    75.0   +9.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3146, gear 3)
+v8_flatplane           tyre      R117 rolling 80 km/h, 7.5 m           73.4    74.0   -0.6  PASS    a limit; label class not assigned (no tyre width in the data)
+v8_flatplane           tyre      CNOSSOS rolling 30 km/h, 1 m          73.6    82.3   -8.7  FAIL    typical value
+v8_flatplane           tyre      CNOSSOS rolling 40 km/h, 1 m          79.4    86.4   -7.0  FAIL    typical value
+v8_flatplane           tyre      CNOSSOS rolling 50 km/h, 1 m          82.9    89.6   -6.7  FAIL    typical value
+v8_flatplane           tyre      CNOSSOS rolling 70 km/h, 1 m          89.0    94.5   -5.5  FAIL    typical value
+v8_flatplane           engine    block+intake+fan 30 km/h, 1 m         77.0    80.6   -3.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_flatplane           engine    block+intake+fan 40 km/h, 1 m         76.0    81.6   -5.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_flatplane           engine    block+intake+fan 50 km/h, 1 m         82.4    82.7   -0.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_flatplane           engine    block+intake+fan 70 km/h, 1 m         72.5    84.9  -12.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_flatplane           exhaust   pipe 1/2 30 km/h, 1 m                100.7    80.6  +20.1  FAIL    bench at 2789 rpm, load 0.10; pipes sum 104.2, live voice all pipes 94.2
+v8_flatplane           exhaust   pipe 2/2 30 km/h, 1 m                101.6    80.6  +21.0  FAIL    bench at 2789 rpm, load 0.10; pipes sum 104.2, live voice all pipes 94.2
+v8_flatplane           exhaust   pipe 1/2 40 km/h, 1 m                101.2    81.6  +19.6  FAIL    bench at 2621 rpm, load 0.10; pipes sum 104.1, live voice all pipes 98.9
+v8_flatplane           exhaust   pipe 2/2 40 km/h, 1 m                100.9    81.6  +19.3  FAIL    bench at 2621 rpm, load 0.10; pipes sum 104.1, live voice all pipes 98.9
+v8_flatplane           exhaust   pipe 1/2 50 km/h, 1 m                100.7    82.7  +18.0  FAIL    bench at 3284 rpm, load 0.12; pipes sum 105.5, live voice all pipes 104.1
+v8_flatplane           exhaust   pipe 2/2 50 km/h, 1 m                103.7    82.7  +21.0  FAIL    bench at 3284 rpm, load 0.12; pipes sum 105.5, live voice all pipes 104.1
+v8_flatplane           exhaust   pipe 1/2 70 km/h, 1 m                 99.1    84.9  +14.2  FAIL    bench at 2867 rpm, load 0.06; pipes sum 101.2, live voice all pipes 103.7
+v8_flatplane           exhaust   pipe 2/2 70 km/h, 1 m                 97.1    84.9  +12.2  FAIL    bench at 2867 rpm, load 0.06; pipes sum 101.2, live voice all pipes 103.7
+v8_flatplane           exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   108.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_flatplane           exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   112.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_flatplane           exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   106.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_flatplane           exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   106.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_flatplane           vehicle   CNOSSOS gap 30 km/h                   21.3    -1.7  +23.0  FAIL    propulsion minus rolling, summed
+v8_flatplane           vehicle   CNOSSOS total 30 km/h, 7.5 m          77.3    67.0  +10.3  FAIL    typical value
+v8_flatplane           vehicle   CNOSSOS gap 40 km/h                   20.2    -4.8  +25.0  FAIL    propulsion minus rolling, summed
+v8_flatplane           vehicle   CNOSSOS total 40 km/h, 7.5 m          82.2    70.1  +12.1  FAIL    typical value
+v8_flatplane           vehicle   CNOSSOS gap 50 km/h                   22.1    -6.9  +29.0  FAIL    propulsion minus rolling, summed
+v8_flatplane           vehicle   CNOSSOS total 50 km/h, 7.5 m          87.5    72.9  +14.6  FAIL    typical value
+v8_flatplane           vehicle   CNOSSOS gap 70 km/h                   15.1    -9.6  +24.7  FAIL    propulsion minus rolling, summed
+v8_flatplane           vehicle   CNOSSOS total 70 km/h, 7.5 m          86.7    77.5   +9.2  FAIL    typical value
+v8_flatplane           vehicle   R51 pass-by 50 km/h wide open, 7.5 m    94.9    75.0  +19.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 3704, gear 3)
+v8_glasspack           tyre      R117 rolling 80 km/h, 7.5 m           75.2    74.0   +1.2  FAIL    a limit; label class not assigned (no tyre width in the data)
+v8_glasspack           tyre      CNOSSOS rolling 30 km/h, 1 m          76.9    82.3   -5.4  FAIL    typical value
+v8_glasspack           tyre      CNOSSOS rolling 40 km/h, 1 m          81.6    86.4   -4.8  FAIL    typical value
+v8_glasspack           tyre      CNOSSOS rolling 50 km/h, 1 m          85.2    89.6   -4.4  FAIL    typical value
+v8_glasspack           tyre      CNOSSOS rolling 70 km/h, 1 m          90.6    94.5   -3.9  FAIL    typical value
+v8_glasspack           engine    block+intake+fan 30 km/h, 1 m         75.7    80.6   -4.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_glasspack           engine    block+intake+fan 40 km/h, 1 m         76.4    81.6   -5.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_glasspack           engine    block+intake+fan 50 km/h, 1 m         74.5    82.7   -8.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_glasspack           engine    block+intake+fan 70 km/h, 1 m         77.8    84.9   -7.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_glasspack           exhaust   pipe 1/2 30 km/h, 1 m                100.3    80.6  +19.7  FAIL    bench at 1579 rpm, load 0.04; pipes sum 103.3, live voice all pipes 91.1
+v8_glasspack           exhaust   pipe 2/2 30 km/h, 1 m                100.2    80.6  +19.6  FAIL    bench at 1579 rpm, load 0.04; pipes sum 103.3, live voice all pipes 91.1
+v8_glasspack           exhaust   pipe 1/2 40 km/h, 1 m                 92.2    81.6  +10.6  FAIL    bench at 1704 rpm, load 0.00; pipes sum 95.3, live voice all pipes 93.3
+v8_glasspack           exhaust   pipe 2/2 40 km/h, 1 m                 92.4    81.6  +10.8  FAIL    bench at 1704 rpm, load 0.00; pipes sum 95.3, live voice all pipes 93.3
+v8_glasspack           exhaust   pipe 1/2 50 km/h, 1 m                 94.5    82.7  +11.8  FAIL    bench at 1492 rpm, load 0.00; pipes sum 97.3, live voice all pipes 90.7
+v8_glasspack           exhaust   pipe 2/2 50 km/h, 1 m                 94.1    82.7  +11.4  FAIL    bench at 1492 rpm, load 0.00; pipes sum 97.3, live voice all pipes 90.7
+v8_glasspack           exhaust   pipe 1/2 70 km/h, 1 m                 96.6    84.9  +11.7  FAIL    bench at 2061 rpm, load 0.00; pipes sum 99.8, live voice all pipes 95.0
+v8_glasspack           exhaust   pipe 2/2 70 km/h, 1 m                 97.0    84.9  +12.1  FAIL    bench at 2061 rpm, load 0.00; pipes sum 99.8, live voice all pipes 95.0
+v8_glasspack           exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   113.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_glasspack           exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   112.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_glasspack           exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   107.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_glasspack           exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   107.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_glasspack           vehicle   CNOSSOS gap 30 km/h                   16.8    -1.7  +18.5  FAIL    propulsion minus rolling, summed
+v8_glasspack           vehicle   CNOSSOS total 30 km/h, 7.5 m          76.3    67.0   +9.3  FAIL    typical value
+v8_glasspack           vehicle   CNOSSOS gap 40 km/h                   13.2    -4.8  +18.0  FAIL    propulsion minus rolling, summed
+v8_glasspack           vehicle   CNOSSOS total 40 km/h, 7.5 m          77.5    70.1   +7.4  FAIL    typical value
+v8_glasspack           vehicle   CNOSSOS gap 50 km/h                    7.8    -6.9  +14.7  FAIL    propulsion minus rolling, summed
+v8_glasspack           vehicle   CNOSSOS total 50 km/h, 7.5 m          76.2    72.9   +3.3  FAIL    typical value
+v8_glasspack           vehicle   CNOSSOS gap 70 km/h                    5.8    -9.6  +15.4  FAIL    propulsion minus rolling, summed
+v8_glasspack           vehicle   CNOSSOS total 70 km/h, 7.5 m          80.0    77.5   +2.5  PASS    typical value
+v8_glasspack           vehicle   R51 pass-by 50 km/h wide open, 7.5 m    85.9    75.0  +10.9  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1881, gear 4)
+v8_mild                tyre      R117 rolling 80 km/h, 7.5 m           74.9    74.0   +0.9  FAIL    a limit; label class not assigned (no tyre width in the data)
+v8_mild                tyre      CNOSSOS rolling 30 km/h, 1 m          75.7    82.3   -6.6  FAIL    typical value
+v8_mild                tyre      CNOSSOS rolling 40 km/h, 1 m          81.2    86.4   -5.2  FAIL    typical value
+v8_mild                tyre      CNOSSOS rolling 50 km/h, 1 m          85.1    89.6   -4.5  FAIL    typical value
+v8_mild                tyre      CNOSSOS rolling 70 km/h, 1 m          90.2    94.5   -4.3  FAIL    typical value
+v8_mild                engine    block+intake+fan 30 km/h, 1 m         72.6    80.6   -8.0  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_mild                engine    block+intake+fan 40 km/h, 1 m         74.9    81.6   -6.7  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_mild                engine    block+intake+fan 50 km/h, 1 m         69.3    82.7  -13.4  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_mild                engine    block+intake+fan 70 km/h, 1 m         73.1    84.9  -11.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_mild                exhaust   pipe 1/2 30 km/h, 1 m                 92.3    80.6  +11.7  FAIL    bench at 1621 rpm, load 0.05; pipes sum 95.3, live voice all pipes 86.7
+v8_mild                exhaust   pipe 2/2 30 km/h, 1 m                 92.3    80.6  +11.7  FAIL    bench at 1621 rpm, load 0.05; pipes sum 95.3, live voice all pipes 86.7
+v8_mild                exhaust   pipe 1/2 40 km/h, 1 m                 97.1    81.6  +15.5  FAIL    bench at 1680 rpm, load 0.07; pipes sum 100.1, live voice all pipes 90.6
+v8_mild                exhaust   pipe 2/2 40 km/h, 1 m                 97.2    81.6  +15.6  FAIL    bench at 1680 rpm, load 0.07; pipes sum 100.1, live voice all pipes 90.6
+v8_mild                exhaust   pipe 1/2 50 km/h, 1 m                 94.8    82.7  +12.1  FAIL    bench at 1463 rpm, load 0.05; pipes sum 97.5, live voice all pipes 87.9
+v8_mild                exhaust   pipe 2/2 50 km/h, 1 m                 94.2    82.7  +11.5  FAIL    bench at 1463 rpm, load 0.05; pipes sum 97.5, live voice all pipes 87.9
+v8_mild                exhaust   pipe 1/2 70 km/h, 1 m                100.8    84.9  +15.9  FAIL    bench at 2040 rpm, load 0.10; pipes sum 103.7, live voice all pipes 93.6
+v8_mild                exhaust   pipe 2/2 70 km/h, 1 m                100.7    84.9  +15.8  FAIL    bench at 2040 rpm, load 0.10; pipes sum 103.7, live voice all pipes 93.6
+v8_mild                exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   102.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_mild                exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   101.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_mild                exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   100.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_mild                exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   100.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_mild                vehicle   CNOSSOS gap 30 km/h                   12.2    -1.7  +13.9  FAIL    propulsion minus rolling, summed
+v8_mild                vehicle   CNOSSOS total 30 km/h, 7.5 m          70.7    67.0   +3.7  FAIL    typical value
+v8_mild                vehicle   CNOSSOS gap 40 km/h                   10.3    -4.8  +15.1  FAIL    propulsion minus rolling, summed
+v8_mild                vehicle   CNOSSOS total 40 km/h, 7.5 m          74.3    70.1   +4.2  FAIL    typical value
+v8_mild                vehicle   CNOSSOS gap 50 km/h                    3.4    -6.9  +10.3  FAIL    propulsion minus rolling, summed
+v8_mild                vehicle   CNOSSOS total 50 km/h, 7.5 m          72.7    72.9   -0.2  PASS    typical value
+v8_mild                vehicle   CNOSSOS gap 70 km/h                    4.3    -9.6  +13.9  FAIL    propulsion minus rolling, summed
+v8_mild                vehicle   CNOSSOS total 70 km/h, 7.5 m          78.4    77.5   +0.9  PASS    typical value
+v8_mild                vehicle   R51 pass-by 50 km/h wide open, 7.5 m    84.2    75.0   +9.2  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1777, gear 4)
+v8_muscle              tyre      R117 rolling 80 km/h, 7.5 m           75.3    74.0   +1.3  FAIL    a limit; label class not assigned (no tyre width in the data)
+v8_muscle              tyre      CNOSSOS rolling 30 km/h, 1 m          76.7    82.3   -5.6  FAIL    typical value
+v8_muscle              tyre      CNOSSOS rolling 40 km/h, 1 m          81.6    86.4   -4.8  FAIL    typical value
+v8_muscle              tyre      CNOSSOS rolling 50 km/h, 1 m          85.8    89.6   -3.8  FAIL    typical value
+v8_muscle              tyre      CNOSSOS rolling 70 km/h, 1 m          90.8    94.5   -3.7  FAIL    typical value
+v8_muscle              engine    block+intake+fan 30 km/h, 1 m         76.0    80.6   -4.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_muscle              engine    block+intake+fan 40 km/h, 1 m         76.3    81.6   -5.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_muscle              engine    block+intake+fan 50 km/h, 1 m         75.2    82.7   -7.5  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_muscle              engine    block+intake+fan 70 km/h, 1 m         77.0    84.9   -7.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_muscle              exhaust   pipe 1/2 30 km/h, 1 m                 97.6    80.6  +17.0  FAIL    bench at 1575 rpm, load 0.05; pipes sum 101.0, live voice all pipes 91.0
+v8_muscle              exhaust   pipe 2/2 30 km/h, 1 m                 98.4    80.6  +17.8  FAIL    bench at 1575 rpm, load 0.05; pipes sum 101.0, live voice all pipes 91.0
+v8_muscle              exhaust   pipe 1/2 40 km/h, 1 m                 90.5    81.6   +8.9  FAIL    bench at 1705 rpm, load 0.00; pipes sum 94.5, live voice all pipes 91.4
+v8_muscle              exhaust   pipe 2/2 40 km/h, 1 m                 92.3    81.6  +10.7  FAIL    bench at 1705 rpm, load 0.00; pipes sum 94.5, live voice all pipes 91.4
+v8_muscle              exhaust   pipe 1/2 50 km/h, 1 m                 92.5    82.7   +9.8  FAIL    bench at 1490 rpm, load 0.00; pipes sum 95.3, live voice all pipes 87.6
+v8_muscle              exhaust   pipe 2/2 50 km/h, 1 m                 92.1    82.7   +9.4  FAIL    bench at 1490 rpm, load 0.00; pipes sum 95.3, live voice all pipes 87.6
+v8_muscle              exhaust   pipe 1/2 70 km/h, 1 m                 94.8    84.9   +9.9  FAIL    bench at 2065 rpm, load 0.00; pipes sum 98.6, live voice all pipes 95.6
+v8_muscle              exhaust   pipe 2/2 70 km/h, 1 m                 96.2    84.9  +11.3  FAIL    bench at 2065 rpm, load 0.00; pipes sum 98.6, live voice all pipes 95.6
+v8_muscle              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   111.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_muscle              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   108.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_muscle              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   103.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_muscle              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   106.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_muscle              vehicle   CNOSSOS gap 30 km/h                   16.2    -1.7  +17.9  FAIL    propulsion minus rolling, summed
+v8_muscle              vehicle   CNOSSOS total 30 km/h, 7.5 m          75.4    67.0   +8.4  FAIL    typical value
+v8_muscle              vehicle   CNOSSOS gap 40 km/h                   11.4    -4.8  +16.2  FAIL    propulsion minus rolling, summed
+v8_muscle              vehicle   CNOSSOS total 40 km/h, 7.5 m          75.9    70.1   +5.8  FAIL    typical value
+v8_muscle              vehicle   CNOSSOS gap 50 km/h                    4.8    -6.9  +11.7  FAIL    propulsion minus rolling, summed
+v8_muscle              vehicle   CNOSSOS total 50 km/h, 7.5 m          74.4    72.9   +1.5  PASS    typical value
+v8_muscle              vehicle   CNOSSOS gap 70 km/h                    5.5    -9.6  +15.1  FAIL    propulsion minus rolling, summed
+v8_muscle              vehicle   CNOSSOS total 70 km/h, 7.5 m          79.8    77.5   +2.3  PASS    typical value
+v8_muscle              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    83.1    75.0   +8.1  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1889, gear 4)
+v8_open_headers        tyre      R117 rolling 80 km/h, 7.5 m           74.9    74.0   +0.9  FAIL    a limit; label class not assigned (no tyre width in the data)
+v8_open_headers        tyre      CNOSSOS rolling 30 km/h, 1 m          76.8    82.3   -5.5  FAIL    typical value
+v8_open_headers        tyre      CNOSSOS rolling 40 km/h, 1 m          81.5    86.4   -4.9  FAIL    typical value
+v8_open_headers        tyre      CNOSSOS rolling 50 km/h, 1 m          85.7    89.6   -3.9  FAIL    typical value
+v8_open_headers        tyre      CNOSSOS rolling 70 km/h, 1 m          90.5    94.5   -4.0  FAIL    typical value
+v8_open_headers        engine    block+intake+fan 30 km/h, 1 m         75.8    80.6   -4.8  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_open_headers        engine    block+intake+fan 40 km/h, 1 m         76.4    81.6   -5.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_open_headers        engine    block+intake+fan 50 km/h, 1 m         75.1    82.7   -7.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_open_headers        engine    block+intake+fan 70 km/h, 1 m         77.6    84.9   -7.3  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_open_headers        exhaust   pipe 1/2 30 km/h, 1 m                106.6    80.6  +26.0  FAIL    bench at 1572 rpm, load 0.05; pipes sum 109.6, live voice all pipes 94.3
+v8_open_headers        exhaust   pipe 2/2 30 km/h, 1 m                106.6    80.6  +26.0  FAIL    bench at 1572 rpm, load 0.05; pipes sum 109.6, live voice all pipes 94.3
+v8_open_headers        exhaust   pipe 1/2 40 km/h, 1 m                 98.1    81.6  +16.5  FAIL    bench at 1707 rpm, load 0.00; pipes sum 101.9, live voice all pipes 96.6
+v8_open_headers        exhaust   pipe 2/2 40 km/h, 1 m                 99.5    81.6  +17.9  FAIL    bench at 1707 rpm, load 0.00; pipes sum 101.9, live voice all pipes 96.6
+v8_open_headers        exhaust   pipe 1/2 50 km/h, 1 m                100.7    82.7  +18.0  FAIL    bench at 1491 rpm, load 0.00; pipes sum 103.2, live voice all pipes 95.4
+v8_open_headers        exhaust   pipe 2/2 50 km/h, 1 m                 99.5    82.7  +16.8  FAIL    bench at 1491 rpm, load 0.00; pipes sum 103.2, live voice all pipes 95.4
+v8_open_headers        exhaust   pipe 1/2 70 km/h, 1 m                102.6    84.9  +17.7  FAIL    bench at 2065 rpm, load 0.00; pipes sum 105.9, live voice all pipes 100.1
+v8_open_headers        exhaust   pipe 2/2 70 km/h, 1 m                103.1    84.9  +18.2  FAIL    bench at 2065 rpm, load 0.00; pipes sum 105.9, live voice all pipes 100.1
+v8_open_headers        exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   121.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_open_headers        exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   118.0       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_open_headers        exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m   116.9       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_open_headers        exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   115.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_open_headers        vehicle   CNOSSOS gap 30 km/h                   19.5    -1.7  +21.2  FAIL    propulsion minus rolling, summed
+v8_open_headers        vehicle   CNOSSOS total 30 km/h, 7.5 m          78.8    67.0  +11.8  FAIL    typical value
+v8_open_headers        vehicle   CNOSSOS gap 40 km/h                   17.1    -4.8  +21.9  FAIL    propulsion minus rolling, summed
+v8_open_headers        vehicle   CNOSSOS total 40 km/h, 7.5 m          81.1    70.1  +11.0  FAIL    typical value
+v8_open_headers        vehicle   CNOSSOS gap 50 km/h                   12.5    -6.9  +19.4  FAIL    propulsion minus rolling, summed
+v8_open_headers        vehicle   CNOSSOS total 50 km/h, 7.5 m          80.9    72.9   +8.0  FAIL    typical value
+v8_open_headers        vehicle   CNOSSOS gap 70 km/h                   11.5    -9.6  +21.1  FAIL    propulsion minus rolling, summed
+v8_open_headers        vehicle   CNOSSOS total 70 km/h, 7.5 m          84.8    77.5   +7.3  FAIL    typical value
+v8_open_headers        vehicle   R51 pass-by 50 km/h wide open, 7.5 m    92.0    75.0  +17.0  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 1882, gear 4)
+v8_sports              tyre      R117 rolling 80 km/h, 7.5 m           75.1    74.0   +1.1  FAIL    a limit; label class not assigned (no tyre width in the data)
+v8_sports              tyre      CNOSSOS rolling 30 km/h, 1 m          76.1    82.3   -6.2  FAIL    typical value
+v8_sports              tyre      CNOSSOS rolling 40 km/h, 1 m          80.5    86.4   -5.9  FAIL    typical value
+v8_sports              tyre      CNOSSOS rolling 50 km/h, 1 m          84.8    89.6   -4.8  FAIL    typical value
+v8_sports              tyre      CNOSSOS rolling 70 km/h, 1 m          90.8    94.5   -3.7  FAIL    typical value
+v8_sports              engine    block+intake+fan 30 km/h, 1 m         68.4    80.6  -12.2  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_sports              engine    block+intake+fan 40 km/h, 1 m         74.0    81.6   -7.6  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_sports              engine    block+intake+fan 50 km/h, 1 m         70.8    82.7  -11.9  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_sports              engine    block+intake+fan 70 km/h, 1 m         69.8    84.9  -15.1  PASS    borrowed ceiling: vehicle.cnossos.cat1, propulsion, as a ceiling
+v8_sports              exhaust   pipe 1/2 30 km/h, 1 m                 95.3    80.6  +14.7  FAIL    bench at 1599 rpm, load 0.06; pipes sum 97.9, live voice all pipes 85.6
+v8_sports              exhaust   pipe 2/2 30 km/h, 1 m                 94.4    80.6  +13.8  FAIL    bench at 1599 rpm, load 0.06; pipes sum 97.9, live voice all pipes 85.6
+v8_sports              exhaust   pipe 1/2 40 km/h, 1 m                 95.4    81.6  +13.8  FAIL    bench at 2126 rpm, load 0.08; pipes sum 98.3, live voice all pipes 89.1
+v8_sports              exhaust   pipe 2/2 40 km/h, 1 m                 95.3    81.6  +13.7  FAIL    bench at 2126 rpm, load 0.08; pipes sum 98.3, live voice all pipes 89.1
+v8_sports              exhaust   pipe 1/2 50 km/h, 1 m                 91.8    82.7   +9.1  FAIL    bench at 1884 rpm, load 0.06; pipes sum 95.2, live voice all pipes 90.9
+v8_sports              exhaust   pipe 2/2 50 km/h, 1 m                 92.6    82.7   +9.9  FAIL    bench at 1884 rpm, load 0.06; pipes sum 95.2, live voice all pipes 90.9
+v8_sports              exhaust   pipe 1/2 70 km/h, 1 m                 90.4    84.9   +5.5  FAIL    bench at 1888 rpm, load 0.01; pipes sum 94.3, live voice all pipes 90.9
+v8_sports              exhaust   pipe 2/2 70 km/h, 1 m                 92.0    84.9   +7.1  FAIL    bench at 1888 rpm, load 0.01; pipes sum 94.3, live voice all pipes 90.9
+v8_sports              exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   105.3       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_sports              exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   107.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_sports              exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    96.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_sports              exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    94.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+v8_sports              vehicle   CNOSSOS gap 30 km/h                   10.3    -1.7  +12.0  FAIL    propulsion minus rolling, summed
+v8_sports              vehicle   CNOSSOS total 30 km/h, 7.5 m          69.4    67.0   +2.4  PASS    typical value
+v8_sports              vehicle   CNOSSOS gap 40 km/h                    9.8    -4.8  +14.6  FAIL    propulsion minus rolling, summed
+v8_sports              vehicle   CNOSSOS total 40 km/h, 7.5 m          73.5    70.1   +3.4  FAIL    typical value
+v8_sports              vehicle   CNOSSOS gap 50 km/h                    7.0    -6.9  +13.9  FAIL    propulsion minus rolling, summed
+v8_sports              vehicle   CNOSSOS total 50 km/h, 7.5 m          75.1    72.9   +2.2  PASS    typical value
+v8_sports              vehicle   CNOSSOS gap 70 km/h                    0.9    -9.6  +10.5  FAIL    propulsion minus rolling, summed
+v8_sports              vehicle   CNOSSOS total 70 km/h, 7.5 m          76.8    77.5   -0.7  PASS    typical value
+v8_sports              vehicle   R51 pass-by 50 km/h wide open, 7.5 m    81.5    75.0   +6.5  FAIL    a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm 2572, gear 3)
+vtwin                  tyre      R117 rolling 80 km/h, 7.5 m           69.6       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
+vtwin                  engine    block+intake+fan 50 km/h, 1 m         77.8       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+vtwin                  exhaust   pipe 1/2 50 km/h, 1 m                101.2       -      -  BORROW  bench at 1945 rpm, load 0.07; pipes sum 103.1, live voice all pipes 98.8
+vtwin                  exhaust   pipe 2/2 50 km/h, 1 m                 98.6       -      -  BORROW  bench at 1945 rpm, load 0.07; pipes sum 103.1, live voice all pipes 98.8
+vtwin                  exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m   106.5       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin                  exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m   105.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin                  exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    99.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin                  exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m   102.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin                  vehicle   CNOSSOS total 50 km/h, 7.5 m          81.6       -      -  BORROW  none: nothing found for two-wheelers
+vtwin_slipon           tyre      R117 rolling 80 km/h, 7.5 m           69.1       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
+vtwin_slipon           engine    block+intake+fan 50 km/h, 1 m         75.9       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+vtwin_slipon           exhaust   pipe 1/2 50 km/h, 1 m                 92.6       -      -  BORROW  bench at 1944 rpm, load 0.08; pipes sum 94.8, live voice all pipes 86.2
+vtwin_slipon           exhaust   pipe 2/2 50 km/h, 1 m                 90.8       -      -  BORROW  bench at 1944 rpm, load 0.08; pipes sum 94.8, live voice all pipes 86.2
+vtwin_slipon           exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    96.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_slipon           exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    95.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_slipon           exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    88.8       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_slipon           exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    88.6       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_slipon           vehicle   CNOSSOS total 50 km/h, 7.5 m          69.9       -      -  BORROW  none: nothing found for two-wheelers
+vtwin_stock            tyre      R117 rolling 80 km/h, 7.5 m           69.6       -      -  BORROW  none: motorcycle tyres and slicks are outside R117
+vtwin_stock            engine    block+intake+fan 50 km/h, 1 m         72.9       -      -  BORROW  borrowed ceiling: none: no absolute propulsion level taken for this class
+vtwin_stock            exhaust   pipe 1/2 50 km/h, 1 m                 65.5       -      -  BORROW  bench at 1940 rpm, load 0.08; pipes sum 67.8, live voice all pipes 65.7
+vtwin_stock            exhaust   pipe 2/2 50 km/h, 1 m                 63.9       -      -  BORROW  bench at 1940 rpm, load 0.08; pipes sum 67.8, live voice all pipes 65.7
+vtwin_stock            exhaust   ISO 5130 pipe 1/2 75% of redline, 0.5 m    73.4       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_stock            exhaust   ISO 5130 pipe 2/2 75% of redline, 0.5 m    71.5       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_stock            exhaust   ISO 5130 pipe 1/2 50% of redline, 0.5 m    65.2       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_stock            exhaust   ISO 5130 pipe 2/2 50% of redline, 0.5 m    64.7       -      -  INFO    no published value to compare; redline stands for rated rpm
+vtwin_stock            vehicle   CNOSSOS total 50 km/h, 7.5 m          62.6       -      -  BORROW  none: nothing found for two-wheelers
+

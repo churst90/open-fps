@@ -2,6 +2,16 @@
 
 ## 2026-11-27
 
+- Sound cards, stage 1 of docs/SOUND_FROM_PHYSICS.md. A card is a published measurement with states, a top state and
+  a citation (`OpenFPS.Sound/SoundCards.cs`, data in `OpenFPS.Sound/cards.json`, 22 cards, 12 borrowed). A vehicle is
+  checked as three sources and a whole: each tyre on its ground (R117, CNOSSOS rolling), the engine, each exhaust
+  pipe alone (bench, `SoloTailpipe`), and the vehicle total and propulsion-minus-rolling gap (CNOSSOS, R51). The
+  instrument is `OpenFPS.AudioLab --cards [preset|all] [facts] [nopipe] [nolive]`. Result for every road preset
+  is in docs/SOUND_FROM_PHYSICS.md ("Stage 1 results"): 564 states fail, kept as a ratchet in
+  `OpenFPS.Tests/SoundCards/ratchet.tsv` that may only shrink. The economy car is 4 to 6 dB under CNOSSOS on its
+  tyres and 4.3 to 6.5 dB under in total at 7.5 m. No game sound, render, stream, wire hash or door fingerprint
+  changed. `CarFrontSpike.RenderTaps` and `OctaveA` gained a defaulted half-span parameter for the instrument.
+
 - The cruise fix Cody asked for ("yes build the cruise fix") was not built, because the cause named for it was
   wrong (docs/LOUDNESS_AT_THE_EAR.md, section 5, "The load clamp is inert at cruise"). With the economy car held
   at its cruise on the bench, forcing `load` (EngineSynth.cs:666) from 0 to 1 moves the exhaust 0.1 dB: it reaches

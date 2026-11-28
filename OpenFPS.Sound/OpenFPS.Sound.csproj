@@ -30,6 +30,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The sound cards (SoundCards.cs): published measurements the models are checked against. Data, no gains. -->
+    <EmbeddedResource Include="cards.json" LogicalName="OpenFPS.Sound.cards.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- TransientSound travels in WorldAudioEvent, positionally (decision 4: the attribute stays, the
          bytes stay). Its sources are in OpenFPS.Common's wire hash. -->
     <PackageReference Include="MemoryPack" Version="1.22.0" />

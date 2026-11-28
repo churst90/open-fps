@@ -60,6 +60,7 @@ string[] usage =
     "  --shift-trace [preset] [top=]                 what the game's driver does with the gearbox in town",
     "  --tap-balance [preset ...] [parts|front|frontparts|whoosh|pipe|port|turbo|knock|squeal|shifts|cost|nan|audit|placed|seed=N]",
     "                                                each machine's rear voice against its front voice",
+    "  --cards [preset ... | all] [facts] [nopipe]   sound cards (stage 1 of docs/SOUND_FROM_PHYSICS.md): model against card per source and state, each exhaust pipe on its own",
     "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav]",
     "                                                the whole voice from in front, behind, and passing at 10 km/h",
     "  --binaural-input                              a mono voice through the binaural stage in FMOD against the HRTF alone",
@@ -794,6 +795,11 @@ if (args.Contains("--wide-sources"))
 if (args.Contains("--car-fronts"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.CarFrontSpike.Run(args));
+}
+
+if (args.Contains("--cards"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.CarFrontSpike.RunCards(args));
 }
 
 if (args.Contains("--tap-balance"))

@@ -582,6 +582,7 @@ OpenFPS.Sound/ShapedNoise.cs	Sound
 OpenFPS.Sound/Signals.cs	Sound	
 OpenFPS.Sound/SlidingDoor.cs	Sound	
 OpenFPS.Sound/SmallMachines.cs	Sound	
+OpenFPS.Sound/SoundCards.cs	Sound	
 OpenFPS.Sound/Spectrum.cs	Sound	
 OpenFPS.Sound/StruckModes.cs	Sound	
 OpenFPS.Sound/StruckThings.cs	Sound	

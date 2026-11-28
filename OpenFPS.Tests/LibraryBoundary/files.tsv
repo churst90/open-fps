@@ -457,6 +457,7 @@ OpenFPS.Sound/ShapedNoise.cs	lib	Sound
 OpenFPS.Sound/Signals.cs	lib	Sound	
 OpenFPS.Sound/SlidingDoor.cs	lib	Sound	
 OpenFPS.Sound/SmallMachines.cs	lib	Sound	
+OpenFPS.Sound/SoundCards.cs	lib	Sound	
 OpenFPS.Sound/Spectrum.cs	lib	Sound	
 OpenFPS.Sound/StruckModes.cs	lib	Sound	
 OpenFPS.Sound/StruckThings.cs	lib	Sound	

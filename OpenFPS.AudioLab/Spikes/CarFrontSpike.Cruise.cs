@@ -355,7 +355,8 @@ public static partial class CarFrontSpike
     private static (float[] Main, float[] Front, float Rpm, int Gear, float Load) RenderTaps(
                                                            VehicleProfile v, float speed, float seconds, bool split,
                                                            float throttle, float ambient,
-                                                           Action<EngineVoiceState>? mute, bool compensate)
+                                                           Action<EngineVoiceState>? mute, bool compensate,
+                                                           float halfSpan = CruiseHalfSpan)
     {
         var voice = new EngineVoiceState(v, Rate, 11)
         {
@@ -375,7 +376,7 @@ public static partial class CarFrontSpike
         for (int b = 0; b < warm + blocks; b++)
         {
             float t = (b - warm) * Block / (float)Rate;
-            Vector3 local = new(KerbMetres, EarMetres, -(-CruiseHalfSpan + speed * t));
+            Vector3 local = new(KerbMetres, EarMetres, -(-halfSpan + speed * t));
             voice.SetListener(local - placed);
             voice.Produce();
             tap.Render(fb);
@@ -596,9 +597,10 @@ public static partial class CarFrontSpike
         }
     }
 
-    private static (float[] Bands, float A) OctaveA(float[] x, float speed, float at, float scaleDb = 0f)
+    private static (float[] Bands, float A) OctaveA(float[] x, float speed, float at, float scaleDb = 0f,
+                                                    float halfSpan = CruiseHalfSpan)
     {
-        float t = (at + CruiseHalfSpan) / speed;
+        float t = (at + halfSpan) / speed;
         int count = (int)(WindowSeconds * Rate);
         int n = 1; while (n * 2 <= count) n *= 2;
         int from = Math.Clamp((int)(t * Rate) - n / 2, 0, x.Length - n);
