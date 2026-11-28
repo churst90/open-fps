@@ -50,6 +50,7 @@ public static class LoadSweepSpike
             }
             else if (VehicleProfile.Presets.ContainsKey(arg)) names.Add(arg);
         }
+        if (args.Contains("grid")) return Grid(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
         if (revs) return RevCard(names.Count == 0 ? new List<string> { "i4_economy" } : names, Arg(args, "rev=") is { } rv ? rv.Split(',').Select(float.Parse).ToArray() : new[] { 2f, 5f, 10f });
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "i4_midsize", "v6", "pickup_v8", "diesel_i4" });
 
@@ -216,6 +217,46 @@ public static class LoadSweepSpike
         }
         rows.Reverse();
         return rows;
+    }
+
+    /// <summary>`grid`: the engine held at the brake mean effective pressures an engine map is taken at (0, 1, 2, 4, 8 bar and full
+    /// load), one line per point, with what a map reports (fuel flow, brake thermal efficiency, MAP) and the model's gross indicated
+    /// efficiency, FMEP and PMEP, so the model can be set beside EPA's engine maps (stage 3d of docs/SOUND_FROM_PHYSICS.md). A point
+    /// above what the engine makes at that speed is left out. Tab separated, for a script.</summary>
+    private static int Grid(List<string> names, string rpmSpec, float seconds, float window)
+    {
+        Action<LabLevers> lever = l => { l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT"); l.WallHeat = CarFrontSpike.LabOn("LAB_WALL"); };
+        Console.WriteLine("preset\trpm\tbmepAsk\tbmep\tNm\tMAPkPa\tfuelGs\tfuelLhPerL\tbtePct\titeGrossPct\tIMEPg\tPMEP\tFMEP\tevoBar\tqual\tres%");
+        foreach (string name in names)
+        {
+            var v = VehicleProfile.ByName(name);
+            var e = v.Engine;
+            float vd = MathF.PI * 0.25f * MathF.Pow(e.BoreMm * 1e-3f, 2) * e.StrokeMm * 1e-3f * e.Cylinders;
+            float k = (e.Strokes == 2 ? 2f : 4f) * MathF.PI;
+            float lhv = e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f;
+            float rho = e.Fuel == FuelType.Diesel ? 0.83f : 0.74f;
+            foreach (float rpm in Rpms(e, rpmSpec))
+            {
+                var (thr, nm) = Scan(v, rpm, lever);
+                float full = nm[^1];
+                var bench = new Bench(v, rpm, lever);
+                foreach (float ask in new[] { 99f, 8f, 4f, 2f, 1f, 0f })
+                {
+                    float target = ask >= 99f ? full : ask * 1e5f * vd / k;
+                    if (ask < 99f && target > 0.97f * full) continue;
+                    float t = ask >= 99f ? 1f : ThrottleFor(thr, nm, target);
+                    var (b, i, p, tq) = bench.Hold(t, seconds, window);
+                    var r = Measure(name, v, rpm, "g", t, tq, bench, b, i, p);
+                    float rps = bench.Engine.Rpm;
+                    float fuelKgS = r.FuelLh * rho / 3600f;
+                    float brakeW = tq * 2f * MathF.PI * rps / 60f;
+                    float indW = r.ImepGross * 1e5f * vd * rps / (e.Strokes == 2 ? 60f : 120f);
+                    float bmep = tq * k / vd / 1e5f;
+                    Console.WriteLine($"{name}\t{rps:F0}\t{(ask >= 99f ? "full" : ask.ToString("F0"))}\t{bmep:F2}\t{tq:F1}\t{r.MapKpa:F1}\t{fuelKgS * 1000f:F3}\t{r.FuelLh / (vd * 1000f):F3}\t{100f * brakeW / MathF.Max(1e-9f, fuelKgS * lhv):F1}\t{100f * indW / MathF.Max(1e-9f, fuelKgS * lhv):F1}\t{r.ImepGross:F2}\t{r.Pmep:F2}\t{r.Fmep:F2}\t{r.EvoBar:F2}\t{r.Quality:F2}\t{r.ResidualPct:F1}");
+                }
+            }
+        }
+        return 0;
     }
 
     private static string? Arg(string[] args, string key) => args.FirstOrDefault(a => a.StartsWith(key))?[key.Length..];

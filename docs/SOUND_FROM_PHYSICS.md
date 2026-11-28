@@ -657,3 +657,86 @@ The card's state (`--load-sweep revs`)
   in full supports it, and it is not to go into the game on this evidence.
 - Not measured: the five stage 3B tests (CarFrontTests idle front against behind, TwoOutletMachineTests, two CabinTests,
   CityFleetVoiceTests) with the levers on; no test hook reads the lever, so their states were not reproduced.
+
+## Stage 3d results
+
+Question: is the model's efficiency off the real engine maps, and is that why an unloaded engine is quiet? Answer for
+petrol: no. The efficiency is on the maps to within a few points. The quiet is not a cylinder-state fault. Nothing was
+built: no rule is needed for petrol efficiency, and no sound changed (game, renders, streams, wire hash and door
+fingerprint are untouched; the only code change is the lab's `--load-sweep grid`).
+
+### The maps (EPA public domain, read from the downloaded data; the files themselves are not committed)
+
+EPA NVFEL "ALPHA" engine maps and the benchmarking test-data packages, from
+<https://www.epa.gov/vehicle-and-fuel-emissions-testing/combining-data-complete-engine-alpha-maps> and
+<https://www.epa.gov/vehicle-and-fuel-emissions-testing/benchmarking-advanced-low-emission-light-duty-vehicle-technology>.
+Used: Mazda 2.0 L (2014), Mazda 2.5 L Skyactiv-G (2018), Toyota 2.5 L A25A-FKS (2018) as the naturally aspirated
+petrols; Honda 1.5 L L15B7 turbo (2016) and Ford 1.6 L EcoBoost (2013) as turbo petrols; BMW 3.0 L N57 diesel (2015,
+sheet "Engine Mapping v2"); Chevrolet 2.5 L (2013), sheet "Motored Friction". Channels: BMEP, BSFC and brake thermal
+efficiency, fuel meter flow, spark timing, intake manifold pressure, lambda, cam phases; for the N57 the in-cylinder
+analysis channels CAS_EAIMEP, CAS_EANMEP, CAS_EAPMEP, CAS_EACA50, CAS_EACA90 and P_INTAKE.
+Downloads live in `research_notes/Sound from physics/dl/` (gitignored).
+
+### The model on the same grid (`--load-sweep grid`, levers off)
+
+`OpenFPS.AudioLab --load-sweep grid <preset> [rpm=...] [sec=3] [win=1]` holds idle and 1000, 1500, 2000, 3000, 4000
+rpm at BMEP 8, 4, 2, 1, 0 bar and full load, and prints fuel, brake and gross indicated efficiency, IMEP, PMEP, FMEP,
+MAP, EVO pressure, burn quality and residual. Brake thermal efficiency, i4_economy (per cent, rpm idle/1000/1500/2000/
+3000/4000):
+
+| Load | Model | Maps (NA petrol, nearest rpm) |
+|---|---|---|
+| Full | 44.5 45.3 44.6 44.3 39.2 37.9 | 30 to 37 |
+| BMEP 8 | 40.8 40.1 41.0 39.4 36.8 34.6 | 33 to 39 |
+| BMEP 4 | 32.2 31.9 31.7 31.1 29.3 26.4 | 31 to 35 |
+| BMEP 2 | 24.2 23.5 22.5 22.1 19.8 18.0 | 22 to 25 |
+| BMEP 1 | 15.6 13.3 14.5 14.0 12.7 10.9 | 14 to 21 |
+
+i4_midsize is the same within 1 point (full 45.1 to 39.1, BMEP 4 34.7 to 29.3). With WallHeat on, economy full load is
+40.9 to 35.6 and the part-load values drop 1 to 3 points.
+
+Where the model leaves the maps, and by how much:
+- Full load and BMEP 8, 4 to 9 points too efficient, and full load is 13 bar BMEP from idle to 2000 rpm (a naturally
+  aspirated engine makes 8 to 10 bar at 1000 rpm). One heat constant is anchored at the peak-torque rpm only.
+- Part load, within the maps' spread at BMEP 1 to 4.
+- No-load fuel 15 to 45 % over: economy 0.29, 0.46, 0.75, 0.98, 1.68, 2.5 L/h per litre at idle, 1000, 1500, 2000,
+  3000, 4000 rpm; maps 0.33 to 0.39, 0.52 to 0.72, 0.71 to 0.89, 1.17 to 1.38, 1.72 to 2.0 (the idle row is under).
+- Diesel (diesel_i4 against the N57): brake efficiency 52 to 55 % at 8 bar and 1000 to 1500 rpm against the map's 37 to
+  40 %; gross indicated efficiency 62 to 71 % against about 45 % (N57: IMEPn over brake leaves 1.2 bar of friction and
+  pumping at 8 bar). This is 10 to 17 points too high and is the one clearly wrong efficiency. Fuel at 8 bar is
+  1.35 L/h per litre against the map's 2.0. Real diesels do not pass about 46 %.
+- MAP: real maps run 41 to 50 kPa at BMEP 2 and 58 to 80 at 4 against the model's 28 to 33 and 41 to 44; idle 25 to
+  28 kPa against 15.5. Their fresh share of the manifold charge is 0.5 to 0.6 at light load, the model's 0.7 to 0.83.
+- Spark: the maps run 25 to 45 degrees BTDC at part load against 19 to 25 in the model; the Mazda 2.0 idles at 28.
+
+### The split into terms
+
+- Friction. The EPA Chevrolet 2.5 L motored FMEP is 0.88, 1.08, 1.43, 1.95, 2.5 bar at 1000 to 5000 rpm; the preset
+  economy car makes 1.31, 1.67, 2.02, 2.37 (1.2 to 1.5 times). It is a preset constant, not a rule, and it lowers
+  efficiency, so correcting it would raise it further at part load.
+- Wall heat: Woschni, in the model behind WallHeat, worth 1 to 4 points (stage 3c).
+- Combustion phasing, burn duration at high residual, low density: the maps give spark and (N57) CA50 and CA90 but the
+  model's spark is later than the maps' by 6 to 20 degrees and its burn stays quick at 10 to 16 % residual. No source was
+  read in full for the burn law, so nothing is built. The efficiency does not need it: the model is already on the maps.
+- Full-load excess and the missing manifold charge heating: open, both lower the model's full-load efficiency toward the maps.
+
+### What turns cylinder state into level
+
+The cards at full load show it. EVO pressure is 5.3 to 5.4 bar from 766 to 4081 rpm and BMEP and efficiency are on the
+maps, yet the economy car's whole at 7.5 m is 7 to 14 dB under the card at full load, as under at no load (8 to 23).
+So the quiet is in the radiation, not the thermodynamics. Parts, dB(A) at 7.5 m, economy, nnorm 0.1/0.3/0.5/0.7/0.9:
+- block no load 43.0, 45.5, 48.8, 50.2, 51.8 (about 15 log N); full 43.3, 48.5, 51.3, 52.7, 54.1.
+- tailpipe no load 25.9, 29.3, 41.8, 39.4, 37.9, falling with rpm at constant load above 0.5, which no exhaust does;
+  full 26.9, 33.6, 46.6, 60.5, 57.7, 34 dB in a 3.1x rpm span (58 log N) then down at 0.9.
+- whole no load 44.8, 49.0, 50.0, 53.3, 54.0 against the card's 53, 59, 65, 71, 77 (41 log N); full 53.4 to 64.4 against
+  60.3 to 78.3 (31 log N). The model rises 15 to 19 log N.
+- At low rpm the whole is the intake (51.2 at full, 0.1) with the pipe 24 dB under it.
+The block's rpm law (stage 3c, another 12 log N) and the tailpipe's rpm law and its fall above 0.5 of rated are the
+terms to fix next, each with its own source; the efficiency is not.
+
+### Not done
+
+No lever or rule was built, so there is no "sound with the rule on", no before and after table, no `--cards parts` run
+on the other presets, and the five tests stage 3B broke (CarFrontTests idle front against behind, TwoOutletMachineTests
+bus engine against tailpipe, the two CabinTests, CityFleetVoiceTests) were not recomputed; they stay as stage 3c left them.
+The midsize and diesel grids were run with levers off only. Turbo petrols were compared by their maps only.

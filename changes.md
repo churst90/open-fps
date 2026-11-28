@@ -2,6 +2,12 @@
 
 ## 2026-11-28
 
+- Sound cards, stage 3d (is the efficiency off the engine maps): measured against EPA ALPHA and benchmarking maps with the
+  new lab command `--load-sweep grid`. Petrol efficiency is on the maps (part load within the spread, full load 4 to 9 points
+  high); the diesel is 10 to 17 points too efficient; no-load fuel is 15 to 45 % high and the preset friction 1.2 to 1.5 times
+  the EPA motored figure. The quiet at no load and full load is in the block and tailpipe rpm laws, not the cylinder state.
+  No rule, no sound, card, stream, wire hash or door fingerprint changed. Findings in docs/SOUND_FROM_PHYSICS.md "Stage 3d results".
+
 - Sound cards, stage 3c (why an unloaded engine is quiet): `--load-sweep` and engine taps added, and a lab-only lever
   `ImpactSpeed` (off by default) that makes the valve impact grow with rpm. No game sound, stream, wire hash or door
   fingerprint changed. Round two: lab lever `WallHeat` (Woschni, off by default), `--load-sweep revs` (a free rev, the
