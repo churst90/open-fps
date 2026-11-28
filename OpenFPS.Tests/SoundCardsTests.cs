@@ -13,7 +13,7 @@ public class SoundCardsTests
 {
     /// <summary>The states that fail against their card now (SoundCards/ratchet.tsv, from AudioLab --cards all).
     /// It may only fall: lower it with the file when a model is fixed.</summary>
-    private const int FailingStates = 564;
+    private const int FailingStates = 472;
 
     /// <summary>The cards whose figures are borrowed. It may only fall as sources are found.</summary>
     private const int BorrowedCards = 12;
@@ -106,7 +106,8 @@ public class SoundCardsTests
     }
 
     /// <summary>The economy car at 50 km/h, live: its whole vehicle at 7.5 m against CNOSSOS category 1's 72.9
-    /// dB(A). It was 4.9 dB under when the cards were written; it may come nearer and must not go further.</summary>
+    /// dB(A). The model is free field and the card was measured over hard ground, so 10 lg 2 is added to the model
+    /// (SOUND_FROM_PHYSICS.md, Stage 1 results). It was 1.9 dB under; it may come nearer and must not go further.</summary>
     [Fact]
     public void TheEconomyCarAtFiftyHasNotMovedAwayFromItsCard()
     {
@@ -135,8 +136,8 @@ public class SoundCardsTests
         int n = (int)(0.25f * rate), from = a.Length / 2 - n / 2;
         double ms = 0;
         for (int i = 0; i < n; i++) ms += a[from + i] * (double)a[from + i];
-        float total = (float)(10 * Math.Log10(ms / n / 4e-10)) + 20f * MathF.Log10(v.PascalsAtFullScale) - 20f * MathF.Log10(7.5f);
+        float total = (float)(10 * Math.Log10(ms / n / 4e-10)) + 20f * MathF.Log10(v.PascalsAtFullScale) - 20f * MathF.Log10(7.5f) + 10f * MathF.Log10(2f);
         float gap = total - 72.9f;
-        Assert.True(MathF.Abs(gap) <= 4.9f + 0.5f, $"economy car at 50 km/h, 7.5 m: {total:F1} dB(A), {gap:+0.0;-0.0} against the card; it was -4.9");
+        Assert.True(MathF.Abs(gap) <= 1.9f + 0.5f, $"economy car at 50 km/h, 7.5 m: {total:F1} dB(A), {gap:+0.0;-0.0} against the card; it was -1.9");
     }
 }

@@ -6,11 +6,14 @@
   a citation (`OpenFPS.Sound/SoundCards.cs`, data in `OpenFPS.Sound/cards.json`, 22 cards, 12 borrowed). A vehicle is
   checked as three sources and a whole: each tyre on its ground (R117, CNOSSOS rolling), the engine, each exhaust
   pipe alone (bench, `SoloTailpipe`), and the vehicle total and propulsion-minus-rolling gap (CNOSSOS, R51). The
-  instrument is `OpenFPS.AudioLab --cards [preset|all] [facts] [nopipe] [nolive]`. Result for every road preset
-  is in docs/SOUND_FROM_PHYSICS.md ("Stage 1 results"): 564 states fail, kept as a ratchet in
-  `OpenFPS.Tests/SoundCards/ratchet.tsv` that may only shrink. The economy car is 4 to 6 dB under CNOSSOS on its
-  tyres and 4.3 to 6.5 dB under in total at 7.5 m. No game sound, render, stream, wire hash or door fingerprint
-  changed. `CarFrontSpike.RenderTaps` and `OctaveA` gained a defaulted half-span parameter for the instrument.
+  model is free field and the cards were measured over hard ground, so the instrument adds the reflecting ground's
+  3.0 dB to every model level it compares with a card (not to gaps). The instrument is
+  `OpenFPS.AudioLab --cards [preset|all] [facts] [nopipe] [nolive]`. Result for every road preset is in
+  docs/SOUND_FROM_PHYSICS.md ("Stage 1 results"): 472 states fail, kept as a ratchet in
+  `OpenFPS.Tests/SoundCards/ratchet.tsv` that may only shrink. The economy car's tyres are within 2.7 dB of CNOSSOS
+  rolling at every speed and its total at 7.5 m within 3.5 dB; its propulsion is 6.5 to 7.4 dB too far under
+  the tyres at 50 and 70 km/h. No game sound, render, stream, wire hash or door fingerprint changed.
+  `CarFrontSpike.RenderTaps` and `OctaveA` gained a defaulted half-span parameter for the instrument.
 
 - The cruise fix Cody asked for ("yes build the cruise fix") was not built, because the cause named for it was
   wrong (docs/LOUDNESS_AT_THE_EAR.md, section 5, "The load clamp is inert at cruise"). With the economy car held

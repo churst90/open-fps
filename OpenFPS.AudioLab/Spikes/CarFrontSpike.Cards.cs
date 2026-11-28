@@ -16,9 +16,18 @@ public static partial class CarFrontSpike
     /// <summary>The tolerance of a typical-value card without a range of its own, decibels.</summary>
     private const float CardToleranceDb = 3f;
 
-    /// <summary>The 7.5 m level of a source whose 1 m level is known: free field, Lp = LW - 8 - 20 lg r, so
-    /// 20 lg 7.5 below. The card's own ground effect and the hemisphere are not in it.</summary>
+    /// <summary>The 7.5 m level of a source whose 1 m level is known: 20 lg 7.5 below, spherical spreading
+    /// (CNOSSOS's Adiv = 20 lg d + 11). The ground is not in it; see HardGroundDb.</summary>
     private static readonly float To7_5m = 20f * MathF.Log10(KerbMetres);
+
+    /// <summary>The model is metered free field (the lab voice's ground reflection is never set, so
+    /// GroundReflection.Process returns its input); every card here was measured or derived over a hard
+    /// reflecting ground: CNOSSOS's Lp = LW - 8 - 20 lg r is a hemisphere, Adiv = 20 lg d + 11 plus Aground,
+    /// 3 dB under the sphere's LW - 11; R51 and R117 are run on an ISO 10844 track; ISO 5130 stands the
+    /// microphone over the ground. So every model level compared with a card is raised by the reflecting
+    /// ground's incoherent broadband +10 lg 2 first. Gaps (propulsion minus rolling) are differences and
+    /// take none.</summary>
+    private static readonly float HardGroundDb = 10f * MathF.Log10(2f);
 
     private sealed record CardRow(string Preset, string Source, string State, string Card, float Model, float? Target, float? Gap, string Result, string Note);
 
@@ -30,7 +39,8 @@ public static partial class CarFrontSpike
         if (args.Contains("facts")) return Facts(names);
 
         Console.WriteLine($"Sound cards: model against card, per source and state. Level at 1 m is the voice's own signal in dB(A) free field "
-                          + $"(PascalsAtFullScale), and 7.5 m is 1 m less {To7_5m:F1} dB. Tolerance {CardToleranceDb:F0} dB for a typical value; a limit passes at or under it.");
+                          + $"(PascalsAtFullScale), 7.5 m is 1 m less {To7_5m:F1} dB, and every model level is shown with the reflecting ground's "
+                          + $"+{HardGroundDb:F1} dB added, because every card was measured over hard ground (not on gaps). Tolerance {CardToleranceDb:F0} dB for a typical value; a limit passes at or under it.");
         Console.WriteLine($"{"preset",-22} {"source",-9} {"state",-34} {"model",7} {"card",7} {"gap",6}  result  note");
         var rows = new List<CardRow>();
         foreach (string name in names)
@@ -167,7 +177,7 @@ public static partial class CarFrontSpike
         foreach (var s in tyreCard.States)
         {
             if (s.SpeedKmh is not { } kmh) continue;
-            float model = Level(kmh, "tyres").Db - To7_5m;
+            float model = Level(kmh, "tyres").Db - To7_5m + HardGroundDb;
             string res = tyreCard.Borrowed ? "BORROW" : Judge(tyreCard, s, model, out _, out _);
             Judge(tyreCard, s, model, out var t, out var g);
             yield return new(name, "tyre", $"R117 {s.Part} {kmh:F0} km/h, 7.5 m", tyreCard.Id, model, t, g, res,
@@ -175,7 +185,7 @@ public static partial class CarFrontSpike
         }
         foreach (var s in vehicleCard.States.Where(s => s.Part == "rolling"))
         {
-            float model = Level(s.SpeedKmh!.Value, "tyres").Db;
+            float model = Level(s.SpeedKmh!.Value, "tyres").Db + HardGroundDb;
             yield return new(name, "tyre", $"CNOSSOS rolling {s.SpeedKmh:F0} km/h, 1 m", vehicleCard.Id, model, s.LevelDb,
                 model - s.LevelDb, Judge(vehicleCard, s, model, out _, out _), "typical value");
         }
@@ -184,7 +194,7 @@ public static partial class CarFrontSpike
         foreach (var s in engineCard.States)
         {
             float kmh = s.SpeedKmh ?? 50f;
-            float model = Level(kmh, "engine").Db;
+            float model = Level(kmh, "engine").Db + HardGroundDb;
             string res = engineCard.LevelKind == CardLevelKind.None ? "BORROW" : Judge(engineCard, s, model, out _, out _);
             Judge(engineCard, s, model, out var t, out var g);
             yield return new(name, "engine", $"block+intake+fan {kmh:F0} km/h, 1 m", engineCard.Id, model, t, g, res, engineCard.Borrowed ? "borrowed ceiling: " + engineCard.BorrowedFrom : "");
@@ -202,7 +212,7 @@ public static partial class CarFrontSpike
                 var pipes = new List<float>();
                 float held = 0f;
                 for (int p = 0; p < branches; p++)
-                    pipes.Add(PipeOnBench(v, p, branches, live.Rpm, live.Load, one, out held));
+                    pipes.Add(PipeOnBench(v, p, branches, live.Rpm, live.Load, one, out held) + HardGroundDb);
                 float sum = 10f * MathF.Log10(pipes.Sum(d => MathF.Pow(10f, d / 10f)));
                 string off = MathF.Abs(held - live.Rpm) > 0.03f * live.Rpm ? $"; bench held {held:F0} rpm, not the live {live.Rpm:F0}" : "";
                 for (int p = 0; p < branches; p++)
@@ -210,7 +220,7 @@ public static partial class CarFrontSpike
                     string res = exhaustCard.LevelKind == CardLevelKind.None ? "BORROW" : Judge(exhaustCard, s, pipes[p], out _, out _);
                     Judge(exhaustCard, s, pipes[p], out var t, out var g);
                     yield return new(name, "exhaust", $"pipe {p + 1}/{branches} {kmh:F0} km/h, 1 m", exhaustCard.Id, pipes[p], t, g, res,
-                        $"bench at {live.Rpm:F0} rpm, load {live.Load:F2}; pipes sum {sum:F1}, live voice all pipes {live.Db:F1}{off}");
+                        $"bench at {live.Rpm:F0} rpm, load {live.Load:F2}; pipes sum {sum:F1}, live voice all pipes {live.Db + HardGroundDb:F1}{off}");
                 }
             }
             // ISO 5130: held in neutral at 3/4 and 1/2 of the redline (rated rpm is not in the data), 0.5 m, 45 degrees.
@@ -221,7 +231,7 @@ public static partial class CarFrontSpike
                 float rpm = v.Engine.RedlineRpm * s.RpmFraction!.Value;
                 for (int p = 0; p < branches; p++)
                 {
-                    float lvl = PipeOnBench(v, p, branches, rpm, -1f, iso, out float held);
+                    float lvl = PipeOnBench(v, p, branches, rpm, -1f, iso, out float held) + HardGroundDb;
                     string off = MathF.Abs(held - rpm) > 0.03f * rpm ? $"; held {held:F0} rpm" : "";
                     yield return new(name, "exhaust", $"ISO 5130 pipe {p + 1}/{branches} {s.RpmFraction:P0} of redline, 0.5 m", isoCard.Id, lvl, null, null, "INFO",
                         $"no published value to compare; redline stands for rated rpm{off}");
@@ -235,7 +245,7 @@ public static partial class CarFrontSpike
             float kmh = s.SpeedKmh ?? 50f;
             float model;
             if (s.Part == "gap") model = Level(kmh, "propulsion").Db - Level(kmh, "tyres").Db;
-            else model = Level(kmh, "all").Db - To7_5m;
+            else model = Level(kmh, "all").Db - To7_5m + HardGroundDb;
             string res = vehicleCard.Borrowed ? "BORROW" : Judge(vehicleCard, s, model, out _, out _);
             Judge(vehicleCard, s, model, out var t, out var g);
             yield return new(name, "vehicle", $"CNOSSOS {s.Part} {kmh:F0} km/h" + (s.Part == "total" ? ", 7.5 m" : ""), vehicleCard.Id, model, t, g, res,
@@ -245,7 +255,7 @@ public static partial class CarFrontSpike
         {
             var s = r51.States[0];
             var wot = Level(50f, "all", 1f);
-            float model = wot.Db - To7_5m;
+            float model = wot.Db - To7_5m + HardGroundDb;
             yield return new(name, "vehicle", "R51 pass-by 50 km/h wide open, 7.5 m", r51.Id, model, s.RangeHighDb, model - s.RangeHighDb,
                 Judge(r51, s, model, out _, out _),
                 $"a limit; the lab holds 50 km/h with the throttle forced to 1, so the car is not accelerating (rpm {wot.Rpm:F0}, gear {wot.Gear})");

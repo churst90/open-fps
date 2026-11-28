@@ -1,9 +1,5 @@
 # States that fail against their card (AudioLab --cards all, 2026-11-27): preset|source|state. May only shrink.
 boxer4|tyre|R117 rolling 80 km/h, 7.5 m
-boxer4|tyre|CNOSSOS rolling 30 km/h, 1 m
-boxer4|tyre|CNOSSOS rolling 40 km/h, 1 m
-boxer4|tyre|CNOSSOS rolling 50 km/h, 1 m
-boxer4|tyre|CNOSSOS rolling 70 km/h, 1 m
 boxer4|exhaust|pipe 1/1 30 km/h, 1 m
 boxer4|exhaust|pipe 1/1 40 km/h, 1 m
 boxer4|exhaust|pipe 1/1 50 km/h, 1 m
@@ -11,26 +7,17 @@ boxer4|exhaust|pipe 1/1 70 km/h, 1 m
 boxer4|vehicle|CNOSSOS gap 30 km/h
 boxer4|vehicle|CNOSSOS total 30 km/h, 7.5 m
 boxer4|vehicle|CNOSSOS gap 40 km/h
+boxer4|vehicle|CNOSSOS total 40 km/h, 7.5 m
 boxer4|vehicle|CNOSSOS gap 50 km/h
 boxer4|vehicle|CNOSSOS gap 70 km/h
 boxer4|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 boxer4_street|tyre|R117 rolling 80 km/h, 7.5 m
-boxer4_street|tyre|CNOSSOS rolling 30 km/h, 1 m
-boxer4_street|tyre|CNOSSOS rolling 40 km/h, 1 m
-boxer4_street|tyre|CNOSSOS rolling 50 km/h, 1 m
-boxer4_street|tyre|CNOSSOS rolling 70 km/h, 1 m
-boxer4_street|vehicle|CNOSSOS total 30 km/h, 7.5 m
 boxer4_street|vehicle|CNOSSOS gap 40 km/h
-boxer4_street|vehicle|CNOSSOS total 40 km/h, 7.5 m
 boxer4_street|vehicle|CNOSSOS gap 50 km/h
-boxer4_street|vehicle|CNOSSOS total 50 km/h, 7.5 m
 boxer4_street|vehicle|CNOSSOS gap 70 km/h
-boxer4_street|vehicle|CNOSSOS total 70 km/h, 7.5 m
 charger440|tyre|R117 rolling 80 km/h, 7.5 m
 charger440|tyre|CNOSSOS rolling 30 km/h, 1 m
 charger440|tyre|CNOSSOS rolling 40 km/h, 1 m
-charger440|tyre|CNOSSOS rolling 50 km/h, 1 m
-charger440|tyre|CNOSSOS rolling 70 km/h, 1 m
 charger440|exhaust|pipe 1/2 30 km/h, 1 m
 charger440|exhaust|pipe 2/2 30 km/h, 1 m
 charger440|exhaust|pipe 1/2 40 km/h, 1 m
@@ -42,16 +29,16 @@ charger440|exhaust|pipe 2/2 70 km/h, 1 m
 charger440|vehicle|CNOSSOS gap 30 km/h
 charger440|vehicle|CNOSSOS total 30 km/h, 7.5 m
 charger440|vehicle|CNOSSOS gap 40 km/h
+charger440|vehicle|CNOSSOS total 40 km/h, 7.5 m
 charger440|vehicle|CNOSSOS gap 50 km/h
 charger440|vehicle|CNOSSOS gap 70 km/h
-charger440|vehicle|CNOSSOS total 70 km/h, 7.5 m
 charger440|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 cummins_compound|tyre|R117 rolling 80 km/h, 7.5 m
 cummins_compound|tyre|CNOSSOS rolling 30 km/h, 1 m
-cummins_compound|tyre|CNOSSOS rolling 40 km/h, 1 m
-cummins_compound|tyre|CNOSSOS rolling 50 km/h, 1 m
-cummins_compound|tyre|CNOSSOS rolling 70 km/h, 1 m
 cummins_compound|engine|block+intake+fan 30 km/h, 1 m
+cummins_compound|engine|block+intake+fan 40 km/h, 1 m
+cummins_compound|engine|block+intake+fan 50 km/h, 1 m
+cummins_compound|engine|block+intake+fan 70 km/h, 1 m
 cummins_compound|exhaust|pipe 1/1 30 km/h, 1 m
 cummins_compound|exhaust|pipe 1/1 40 km/h, 1 m
 cummins_compound|exhaust|pipe 1/1 50 km/h, 1 m
@@ -66,26 +53,20 @@ cummins_compound|vehicle|CNOSSOS gap 70 km/h
 cummins_compound|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_cummins|tyre|R117 rolling 80 km/h, 7.5 m
 diesel_cummins|tyre|CNOSSOS rolling 30 km/h, 1 m
-diesel_cummins|tyre|CNOSSOS rolling 40 km/h, 1 m
-diesel_cummins|tyre|CNOSSOS rolling 50 km/h, 1 m
-diesel_cummins|tyre|CNOSSOS rolling 70 km/h, 1 m
 diesel_cummins|exhaust|pipe 1/1 30 km/h, 1 m
 diesel_cummins|exhaust|pipe 1/1 40 km/h, 1 m
 diesel_cummins|exhaust|pipe 1/1 50 km/h, 1 m
 diesel_cummins|exhaust|pipe 1/1 70 km/h, 1 m
 diesel_cummins|vehicle|CNOSSOS gap 30 km/h
+diesel_cummins|vehicle|CNOSSOS total 30 km/h, 7.5 m
 diesel_cummins|vehicle|CNOSSOS gap 40 km/h
-diesel_cummins|vehicle|CNOSSOS total 40 km/h, 7.5 m
 diesel_cummins|vehicle|CNOSSOS gap 50 km/h
-diesel_cummins|vehicle|CNOSSOS total 50 km/h, 7.5 m
 diesel_cummins|vehicle|CNOSSOS gap 70 km/h
-diesel_cummins|vehicle|CNOSSOS total 70 km/h, 7.5 m
 diesel_cummins|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_cummins_na|tyre|R117 rolling 80 km/h, 7.5 m
 diesel_cummins_na|tyre|CNOSSOS rolling 30 km/h, 1 m
 diesel_cummins_na|tyre|CNOSSOS rolling 40 km/h, 1 m
-diesel_cummins_na|tyre|CNOSSOS rolling 50 km/h, 1 m
-diesel_cummins_na|tyre|CNOSSOS rolling 70 km/h, 1 m
+diesel_cummins_na|engine|block+intake+fan 30 km/h, 1 m
 diesel_cummins_na|exhaust|pipe 1/1 30 km/h, 1 m
 diesel_cummins_na|exhaust|pipe 1/1 40 km/h, 1 m
 diesel_cummins_na|exhaust|pipe 1/1 50 km/h, 1 m
@@ -97,12 +78,11 @@ diesel_cummins_na|vehicle|CNOSSOS total 40 km/h, 7.5 m
 diesel_cummins_na|vehicle|CNOSSOS gap 50 km/h
 diesel_cummins_na|vehicle|CNOSSOS total 50 km/h, 7.5 m
 diesel_cummins_na|vehicle|CNOSSOS gap 70 km/h
+diesel_cummins_na|vehicle|CNOSSOS total 70 km/h, 7.5 m
 diesel_cummins_na|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_i4|tyre|R117 rolling 80 km/h, 7.5 m
 diesel_i4|tyre|CNOSSOS rolling 30 km/h, 1 m
 diesel_i4|tyre|CNOSSOS rolling 40 km/h, 1 m
-diesel_i4|tyre|CNOSSOS rolling 50 km/h, 1 m
-diesel_i4|tyre|CNOSSOS rolling 70 km/h, 1 m
 diesel_i4|vehicle|CNOSSOS gap 30 km/h
 diesel_i4|vehicle|CNOSSOS total 30 km/h, 7.5 m
 diesel_i4|vehicle|CNOSSOS gap 40 km/h
@@ -110,16 +90,17 @@ diesel_i4|vehicle|CNOSSOS total 40 km/h, 7.5 m
 diesel_i4|vehicle|CNOSSOS gap 50 km/h
 diesel_i4|vehicle|CNOSSOS total 50 km/h, 7.5 m
 diesel_i4|vehicle|CNOSSOS gap 70 km/h
-diesel_i4|vehicle|CNOSSOS total 70 km/h, 7.5 m
+diesel_i4|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 diesel_truck|tyre|R117 rolling 70 km/h, 7.5 m
 diesel_truck|vehicle|CNOSSOS gap 30 km/h
 diesel_truck|vehicle|CNOSSOS gap 50 km/h
 diesel_truck|vehicle|CNOSSOS gap 70 km/h
+diesel_truck|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 duramax_compound|tyre|R117 rolling 80 km/h, 7.5 m
-duramax_compound|tyre|CNOSSOS rolling 30 km/h, 1 m
-duramax_compound|tyre|CNOSSOS rolling 40 km/h, 1 m
-duramax_compound|tyre|CNOSSOS rolling 50 km/h, 1 m
-duramax_compound|tyre|CNOSSOS rolling 70 km/h, 1 m
+duramax_compound|engine|block+intake+fan 30 km/h, 1 m
+duramax_compound|engine|block+intake+fan 40 km/h, 1 m
+duramax_compound|engine|block+intake+fan 50 km/h, 1 m
+duramax_compound|engine|block+intake+fan 70 km/h, 1 m
 duramax_compound|exhaust|pipe 1/1 30 km/h, 1 m
 duramax_compound|exhaust|pipe 1/1 40 km/h, 1 m
 duramax_compound|exhaust|pipe 1/1 50 km/h, 1 m
@@ -131,46 +112,21 @@ duramax_compound|vehicle|CNOSSOS total 40 km/h, 7.5 m
 duramax_compound|vehicle|CNOSSOS gap 50 km/h
 duramax_compound|vehicle|CNOSSOS total 50 km/h, 7.5 m
 duramax_compound|vehicle|CNOSSOS gap 70 km/h
+duramax_compound|vehicle|CNOSSOS total 70 km/h, 7.5 m
 duramax_compound|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i4_compact|tyre|R117 rolling 80 km/h, 7.5 m
-i4_compact|tyre|CNOSSOS rolling 30 km/h, 1 m
-i4_compact|tyre|CNOSSOS rolling 40 km/h, 1 m
-i4_compact|tyre|CNOSSOS rolling 50 km/h, 1 m
-i4_compact|tyre|CNOSSOS rolling 70 km/h, 1 m
 i4_compact|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i4_compact|vehicle|CNOSSOS total 40 km/h, 7.5 m
 i4_compact|vehicle|CNOSSOS gap 50 km/h
-i4_compact|vehicle|CNOSSOS total 50 km/h, 7.5 m
 i4_compact|vehicle|CNOSSOS gap 70 km/h
-i4_compact|vehicle|CNOSSOS total 70 km/h, 7.5 m
 i4_economy|tyre|R117 rolling 80 km/h, 7.5 m
-i4_economy|tyre|CNOSSOS rolling 30 km/h, 1 m
-i4_economy|tyre|CNOSSOS rolling 40 km/h, 1 m
-i4_economy|tyre|CNOSSOS rolling 50 km/h, 1 m
-i4_economy|tyre|CNOSSOS rolling 70 km/h, 1 m
 i4_economy|vehicle|CNOSSOS total 30 km/h, 7.5 m
 i4_economy|vehicle|CNOSSOS gap 40 km/h
-i4_economy|vehicle|CNOSSOS total 40 km/h, 7.5 m
 i4_economy|vehicle|CNOSSOS gap 50 km/h
-i4_economy|vehicle|CNOSSOS total 50 km/h, 7.5 m
 i4_economy|vehicle|CNOSSOS gap 70 km/h
-i4_economy|vehicle|CNOSSOS total 70 km/h, 7.5 m
 i4_midsize|tyre|R117 rolling 80 km/h, 7.5 m
-i4_midsize|tyre|CNOSSOS rolling 30 km/h, 1 m
-i4_midsize|tyre|CNOSSOS rolling 40 km/h, 1 m
-i4_midsize|tyre|CNOSSOS rolling 50 km/h, 1 m
-i4_midsize|tyre|CNOSSOS rolling 70 km/h, 1 m
-i4_midsize|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i4_midsize|vehicle|CNOSSOS total 40 km/h, 7.5 m
 i4_midsize|vehicle|CNOSSOS gap 50 km/h
-i4_midsize|vehicle|CNOSSOS total 50 km/h, 7.5 m
 i4_midsize|vehicle|CNOSSOS gap 70 km/h
-i4_midsize|vehicle|CNOSSOS total 70 km/h, 7.5 m
 i4_sport|tyre|R117 rolling 80 km/h, 7.5 m
-i4_sport|tyre|CNOSSOS rolling 30 km/h, 1 m
-i4_sport|tyre|CNOSSOS rolling 40 km/h, 1 m
-i4_sport|tyre|CNOSSOS rolling 50 km/h, 1 m
-i4_sport|tyre|CNOSSOS rolling 70 km/h, 1 m
 i4_sport|exhaust|pipe 1/1 30 km/h, 1 m
 i4_sport|exhaust|pipe 1/1 40 km/h, 1 m
 i4_sport|exhaust|pipe 1/1 50 km/h, 1 m
@@ -180,93 +136,64 @@ i4_sport|vehicle|CNOSSOS total 30 km/h, 7.5 m
 i4_sport|vehicle|CNOSSOS gap 40 km/h
 i4_sport|vehicle|CNOSSOS total 40 km/h, 7.5 m
 i4_sport|vehicle|CNOSSOS gap 50 km/h
+i4_sport|vehicle|CNOSSOS total 50 km/h, 7.5 m
 i4_sport|vehicle|CNOSSOS gap 70 km/h
 i4_sport|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i4_sport_street|tyre|R117 rolling 80 km/h, 7.5 m
-i4_sport_street|tyre|CNOSSOS rolling 30 km/h, 1 m
-i4_sport_street|tyre|CNOSSOS rolling 40 km/h, 1 m
-i4_sport_street|tyre|CNOSSOS rolling 50 km/h, 1 m
-i4_sport_street|tyre|CNOSSOS rolling 70 km/h, 1 m
 i4_sport_street|exhaust|pipe 1/1 30 km/h, 1 m
-i4_sport_street|vehicle|CNOSSOS total 30 km/h, 7.5 m
-i4_sport_street|vehicle|CNOSSOS total 40 km/h, 7.5 m
-i4_sport_street|vehicle|CNOSSOS total 50 km/h, 7.5 m
+i4_sport_street|exhaust|pipe 1/1 40 km/h, 1 m
 i4_sport_street|vehicle|CNOSSOS gap 70 km/h
-i4_sport_street|vehicle|CNOSSOS total 70 km/h, 7.5 m
 i4_turbo|tyre|R117 rolling 80 km/h, 7.5 m
 i4_turbo|tyre|CNOSSOS rolling 30 km/h, 1 m
-i4_turbo|tyre|CNOSSOS rolling 40 km/h, 1 m
-i4_turbo|tyre|CNOSSOS rolling 50 km/h, 1 m
-i4_turbo|tyre|CNOSSOS rolling 70 km/h, 1 m
 i4_turbo|exhaust|pipe 1/1 30 km/h, 1 m
 i4_turbo|exhaust|pipe 1/1 40 km/h, 1 m
 i4_turbo|exhaust|pipe 1/1 50 km/h, 1 m
+i4_turbo|exhaust|pipe 1/1 70 km/h, 1 m
 i4_turbo|vehicle|CNOSSOS gap 30 km/h
 i4_turbo|vehicle|CNOSSOS total 30 km/h, 7.5 m
 i4_turbo|vehicle|CNOSSOS gap 40 km/h
-i4_turbo|vehicle|CNOSSOS total 50 km/h, 7.5 m
-i4_turbo|vehicle|CNOSSOS total 70 km/h, 7.5 m
 i4_turbo|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i6|tyre|R117 rolling 80 km/h, 7.5 m
-i6|tyre|CNOSSOS rolling 30 km/h, 1 m
-i6|tyre|CNOSSOS rolling 40 km/h, 1 m
-i6|tyre|CNOSSOS rolling 50 km/h, 1 m
-i6|tyre|CNOSSOS rolling 70 km/h, 1 m
 i6|exhaust|pipe 1/1 30 km/h, 1 m
 i6|exhaust|pipe 1/1 40 km/h, 1 m
 i6|exhaust|pipe 1/1 50 km/h, 1 m
 i6|exhaust|pipe 1/1 70 km/h, 1 m
 i6|vehicle|CNOSSOS gap 30 km/h
+i6|vehicle|CNOSSOS total 30 km/h, 7.5 m
 i6|vehicle|CNOSSOS gap 40 km/h
 i6|vehicle|CNOSSOS total 40 km/h, 7.5 m
 i6|vehicle|CNOSSOS gap 50 km/h
+i6|vehicle|CNOSSOS total 50 km/h, 7.5 m
 i6|vehicle|CNOSSOS gap 70 km/h
+i6|vehicle|CNOSSOS total 70 km/h, 7.5 m
 i6|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 i6_street|tyre|R117 rolling 80 km/h, 7.5 m
-i6_street|tyre|CNOSSOS rolling 30 km/h, 1 m
-i6_street|tyre|CNOSSOS rolling 40 km/h, 1 m
-i6_street|tyre|CNOSSOS rolling 50 km/h, 1 m
-i6_street|tyre|CNOSSOS rolling 70 km/h, 1 m
 i6_street|vehicle|CNOSSOS gap 30 km/h
 i6_street|vehicle|CNOSSOS total 30 km/h, 7.5 m
 i6_street|vehicle|CNOSSOS gap 40 km/h
 i6_street|vehicle|CNOSSOS total 40 km/h, 7.5 m
 i6_street|vehicle|CNOSSOS gap 50 km/h
-i6_street|vehicle|CNOSSOS total 50 km/h, 7.5 m
 i6_street|vehicle|CNOSSOS gap 70 km/h
-i6_street|vehicle|CNOSSOS total 70 km/h, 7.5 m
 mail_truck|tyre|R117 rolling 80 km/h, 7.5 m
-mail_truck|tyre|CNOSSOS rolling 30 km/h, 1 m
-mail_truck|tyre|CNOSSOS rolling 40 km/h, 1 m
-mail_truck|tyre|CNOSSOS rolling 50 km/h, 1 m
-mail_truck|tyre|CNOSSOS rolling 70 km/h, 1 m
 mail_truck|vehicle|CNOSSOS gap 30 km/h
 mail_truck|vehicle|CNOSSOS total 30 km/h, 7.5 m
 mail_truck|vehicle|CNOSSOS gap 40 km/h
-mail_truck|vehicle|CNOSSOS total 40 km/h, 7.5 m
 mail_truck|vehicle|CNOSSOS gap 50 km/h
-mail_truck|vehicle|CNOSSOS total 50 km/h, 7.5 m
 mail_truck|vehicle|CNOSSOS gap 70 km/h
-mail_truck|vehicle|CNOSSOS total 70 km/h, 7.5 m
 pickup_v8|tyre|R117 rolling 80 km/h, 7.5 m
 pickup_v8|tyre|CNOSSOS rolling 30 km/h, 1 m
 pickup_v8|tyre|CNOSSOS rolling 40 km/h, 1 m
-pickup_v8|tyre|CNOSSOS rolling 50 km/h, 1 m
-pickup_v8|tyre|CNOSSOS rolling 70 km/h, 1 m
+pickup_v8|exhaust|pipe 1/2 30 km/h, 1 m
+pickup_v8|exhaust|pipe 2/2 30 km/h, 1 m
 pickup_v8|exhaust|pipe 1/2 40 km/h, 1 m
 pickup_v8|exhaust|pipe 2/2 40 km/h, 1 m
+pickup_v8|exhaust|pipe 1/2 70 km/h, 1 m
 pickup_v8|vehicle|CNOSSOS gap 30 km/h
-pickup_v8|vehicle|CNOSSOS total 30 km/h, 7.5 m
 pickup_v8|vehicle|CNOSSOS gap 40 km/h
-pickup_v8|vehicle|CNOSSOS total 40 km/h, 7.5 m
 pickup_v8|vehicle|CNOSSOS gap 50 km/h
-pickup_v8|vehicle|CNOSSOS total 50 km/h, 7.5 m
-pickup_v8|vehicle|CNOSSOS total 70 km/h, 7.5 m
 pickup_v8_flowmaster|tyre|R117 rolling 80 km/h, 7.5 m
 pickup_v8_flowmaster|tyre|CNOSSOS rolling 30 km/h, 1 m
 pickup_v8_flowmaster|tyre|CNOSSOS rolling 40 km/h, 1 m
-pickup_v8_flowmaster|tyre|CNOSSOS rolling 50 km/h, 1 m
-pickup_v8_flowmaster|tyre|CNOSSOS rolling 70 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 1/2 30 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 2/2 30 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 1/2 40 km/h, 1 m
@@ -276,25 +203,26 @@ pickup_v8_flowmaster|exhaust|pipe 2/2 50 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 1/2 70 km/h, 1 m
 pickup_v8_flowmaster|exhaust|pipe 2/2 70 km/h, 1 m
 pickup_v8_flowmaster|vehicle|CNOSSOS gap 30 km/h
+pickup_v8_flowmaster|vehicle|CNOSSOS total 30 km/h, 7.5 m
 pickup_v8_flowmaster|vehicle|CNOSSOS gap 40 km/h
 pickup_v8_flowmaster|vehicle|CNOSSOS total 40 km/h, 7.5 m
 pickup_v8_flowmaster|vehicle|CNOSSOS gap 50 km/h
+pickup_v8_flowmaster|vehicle|CNOSSOS total 50 km/h, 7.5 m
 pickup_v8_flowmaster|vehicle|CNOSSOS gap 70 km/h
 pickup_v8_flowmaster|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 police_interceptor|tyre|R117 rolling 80 km/h, 7.5 m
 police_interceptor|tyre|CNOSSOS rolling 30 km/h, 1 m
-police_interceptor|tyre|CNOSSOS rolling 40 km/h, 1 m
-police_interceptor|tyre|CNOSSOS rolling 50 km/h, 1 m
-police_interceptor|tyre|CNOSSOS rolling 70 km/h, 1 m
 police_interceptor|exhaust|pipe 1/2 30 km/h, 1 m
 police_interceptor|exhaust|pipe 2/2 30 km/h, 1 m
 police_interceptor|exhaust|pipe 1/2 40 km/h, 1 m
 police_interceptor|exhaust|pipe 2/2 40 km/h, 1 m
+police_interceptor|exhaust|pipe 1/2 50 km/h, 1 m
+police_interceptor|exhaust|pipe 2/2 50 km/h, 1 m
 police_interceptor|exhaust|pipe 1/2 70 km/h, 1 m
+police_interceptor|exhaust|pipe 2/2 70 km/h, 1 m
 police_interceptor|vehicle|CNOSSOS gap 30 km/h
 police_interceptor|vehicle|CNOSSOS gap 40 km/h
-police_interceptor|vehicle|CNOSSOS total 50 km/h, 7.5 m
-police_interceptor|vehicle|CNOSSOS total 70 km/h, 7.5 m
+police_interceptor|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 police_v8|tyre|CNOSSOS rolling 30 km/h, 1 m
 police_v8|tyre|CNOSSOS rolling 40 km/h, 1 m
 police_v8|tyre|CNOSSOS rolling 50 km/h, 1 m
@@ -320,17 +248,18 @@ powerstroke73|tyre|R117 rolling 80 km/h, 7.5 m
 powerstroke73|tyre|CNOSSOS rolling 30 km/h, 1 m
 powerstroke73|tyre|CNOSSOS rolling 40 km/h, 1 m
 powerstroke73|tyre|CNOSSOS rolling 50 km/h, 1 m
-powerstroke73|tyre|CNOSSOS rolling 70 km/h, 1 m
+powerstroke73|engine|block+intake+fan 30 km/h, 1 m
 powerstroke73|vehicle|CNOSSOS gap 30 km/h
-powerstroke73|vehicle|CNOSSOS total 30 km/h, 7.5 m
 powerstroke73|vehicle|CNOSSOS total 40 km/h, 7.5 m
 powerstroke73|vehicle|CNOSSOS total 50 km/h, 7.5 m
 powerstroke73|vehicle|CNOSSOS gap 70 km/h
-powerstroke73|vehicle|CNOSSOS total 70 km/h, 7.5 m
 powerstroke73|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
+school_bus|tyre|R117 rolling 70 km/h, 7.5 m
 school_bus|vehicle|CNOSSOS gap 30 km/h
 school_bus|vehicle|CNOSSOS gap 50 km/h
 school_bus|vehicle|CNOSSOS gap 70 km/h
+school_bus|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
+school_bus_na|tyre|R117 rolling 70 km/h, 7.5 m
 school_bus_na|vehicle|CNOSSOS gap 30 km/h
 school_bus_na|vehicle|CNOSSOS gap 50 km/h
 school_bus_na|vehicle|CNOSSOS gap 70 km/h
@@ -339,9 +268,11 @@ step_van|vehicle|CNOSSOS gap 30 km/h
 step_van|vehicle|CNOSSOS gap 50 km/h
 step_van|vehicle|CNOSSOS gap 70 km/h
 step_van|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
+transit_bus|tyre|R117 rolling 70 km/h, 7.5 m
 transit_bus|vehicle|CNOSSOS gap 30 km/h
 transit_bus|vehicle|CNOSSOS gap 50 km/h
 transit_bus|vehicle|CNOSSOS gap 70 km/h
+v10|tyre|R117 rolling 80 km/h, 7.5 m
 v10|tyre|CNOSSOS rolling 30 km/h, 1 m
 v10|tyre|CNOSSOS rolling 40 km/h, 1 m
 v10|tyre|CNOSSOS rolling 50 km/h, 1 m
@@ -349,6 +280,7 @@ v10|tyre|CNOSSOS rolling 70 km/h, 1 m
 v10|engine|block+intake+fan 30 km/h, 1 m
 v10|engine|block+intake+fan 40 km/h, 1 m
 v10|engine|block+intake+fan 50 km/h, 1 m
+v10|engine|block+intake+fan 70 km/h, 1 m
 v10|exhaust|pipe 1/2 30 km/h, 1 m
 v10|exhaust|pipe 2/2 30 km/h, 1 m
 v10|exhaust|pipe 1/2 40 km/h, 1 m
@@ -366,10 +298,9 @@ v10|vehicle|CNOSSOS total 50 km/h, 7.5 m
 v10|vehicle|CNOSSOS gap 70 km/h
 v10|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v10|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
+v12|tyre|R117 rolling 80 km/h, 7.5 m
 v12|tyre|CNOSSOS rolling 30 km/h, 1 m
 v12|tyre|CNOSSOS rolling 40 km/h, 1 m
-v12|tyre|CNOSSOS rolling 50 km/h, 1 m
-v12|tyre|CNOSSOS rolling 70 km/h, 1 m
 v12|exhaust|pipe 1/2 30 km/h, 1 m
 v12|exhaust|pipe 2/2 30 km/h, 1 m
 v12|exhaust|pipe 1/2 40 km/h, 1 m
@@ -389,20 +320,10 @@ v12|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v12|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v6|tyre|R117 rolling 80 km/h, 7.5 m
 v6|tyre|CNOSSOS rolling 30 km/h, 1 m
-v6|tyre|CNOSSOS rolling 40 km/h, 1 m
-v6|tyre|CNOSSOS rolling 50 km/h, 1 m
-v6|tyre|CNOSSOS rolling 70 km/h, 1 m
 v6|vehicle|CNOSSOS total 30 km/h, 7.5 m
-v6|vehicle|CNOSSOS total 40 km/h, 7.5 m
 v6|vehicle|CNOSSOS gap 50 km/h
-v6|vehicle|CNOSSOS total 50 km/h, 7.5 m
 v6|vehicle|CNOSSOS gap 70 km/h
-v6|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_bigcam|tyre|R117 rolling 80 km/h, 7.5 m
-v8_bigcam|tyre|CNOSSOS rolling 30 km/h, 1 m
-v8_bigcam|tyre|CNOSSOS rolling 40 km/h, 1 m
-v8_bigcam|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_bigcam|tyre|CNOSSOS rolling 70 km/h, 1 m
 v8_bigcam|exhaust|pipe 1/2 30 km/h, 1 m
 v8_bigcam|exhaust|pipe 2/2 30 km/h, 1 m
 v8_bigcam|exhaust|pipe 1/2 40 km/h, 1 m
@@ -418,12 +339,9 @@ v8_bigcam|vehicle|CNOSSOS total 40 km/h, 7.5 m
 v8_bigcam|vehicle|CNOSSOS gap 50 km/h
 v8_bigcam|vehicle|CNOSSOS total 50 km/h, 7.5 m
 v8_bigcam|vehicle|CNOSSOS gap 70 km/h
+v8_bigcam|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_bigcam|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_blown|tyre|R117 rolling 80 km/h, 7.5 m
-v8_blown|tyre|CNOSSOS rolling 30 km/h, 1 m
-v8_blown|tyre|CNOSSOS rolling 40 km/h, 1 m
-v8_blown|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_blown|tyre|CNOSSOS rolling 70 km/h, 1 m
 v8_blown|exhaust|pipe 1/2 30 km/h, 1 m
 v8_blown|exhaust|pipe 2/2 30 km/h, 1 m
 v8_blown|exhaust|pipe 1/2 40 km/h, 1 m
@@ -439,11 +357,13 @@ v8_blown|vehicle|CNOSSOS total 40 km/h, 7.5 m
 v8_blown|vehicle|CNOSSOS gap 50 km/h
 v8_blown|vehicle|CNOSSOS total 50 km/h, 7.5 m
 v8_blown|vehicle|CNOSSOS gap 70 km/h
+v8_blown|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_blown|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
+v8_flatplane|tyre|R117 rolling 80 km/h, 7.5 m
 v8_flatplane|tyre|CNOSSOS rolling 30 km/h, 1 m
 v8_flatplane|tyre|CNOSSOS rolling 40 km/h, 1 m
 v8_flatplane|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_flatplane|tyre|CNOSSOS rolling 70 km/h, 1 m
+v8_flatplane|engine|block+intake+fan 50 km/h, 1 m
 v8_flatplane|exhaust|pipe 1/2 30 km/h, 1 m
 v8_flatplane|exhaust|pipe 2/2 30 km/h, 1 m
 v8_flatplane|exhaust|pipe 1/2 40 km/h, 1 m
@@ -462,10 +382,6 @@ v8_flatplane|vehicle|CNOSSOS gap 70 km/h
 v8_flatplane|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_flatplane|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_glasspack|tyre|R117 rolling 80 km/h, 7.5 m
-v8_glasspack|tyre|CNOSSOS rolling 30 km/h, 1 m
-v8_glasspack|tyre|CNOSSOS rolling 40 km/h, 1 m
-v8_glasspack|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_glasspack|tyre|CNOSSOS rolling 70 km/h, 1 m
 v8_glasspack|exhaust|pipe 1/2 30 km/h, 1 m
 v8_glasspack|exhaust|pipe 2/2 30 km/h, 1 m
 v8_glasspack|exhaust|pipe 1/2 40 km/h, 1 m
@@ -481,12 +397,10 @@ v8_glasspack|vehicle|CNOSSOS total 40 km/h, 7.5 m
 v8_glasspack|vehicle|CNOSSOS gap 50 km/h
 v8_glasspack|vehicle|CNOSSOS total 50 km/h, 7.5 m
 v8_glasspack|vehicle|CNOSSOS gap 70 km/h
+v8_glasspack|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_glasspack|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_mild|tyre|R117 rolling 80 km/h, 7.5 m
 v8_mild|tyre|CNOSSOS rolling 30 km/h, 1 m
-v8_mild|tyre|CNOSSOS rolling 40 km/h, 1 m
-v8_mild|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_mild|tyre|CNOSSOS rolling 70 km/h, 1 m
 v8_mild|exhaust|pipe 1/2 30 km/h, 1 m
 v8_mild|exhaust|pipe 2/2 30 km/h, 1 m
 v8_mild|exhaust|pipe 1/2 40 km/h, 1 m
@@ -501,12 +415,9 @@ v8_mild|vehicle|CNOSSOS gap 40 km/h
 v8_mild|vehicle|CNOSSOS total 40 km/h, 7.5 m
 v8_mild|vehicle|CNOSSOS gap 50 km/h
 v8_mild|vehicle|CNOSSOS gap 70 km/h
+v8_mild|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_mild|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_muscle|tyre|R117 rolling 80 km/h, 7.5 m
-v8_muscle|tyre|CNOSSOS rolling 30 km/h, 1 m
-v8_muscle|tyre|CNOSSOS rolling 40 km/h, 1 m
-v8_muscle|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_muscle|tyre|CNOSSOS rolling 70 km/h, 1 m
 v8_muscle|exhaust|pipe 1/2 30 km/h, 1 m
 v8_muscle|exhaust|pipe 2/2 30 km/h, 1 m
 v8_muscle|exhaust|pipe 1/2 40 km/h, 1 m
@@ -520,13 +431,11 @@ v8_muscle|vehicle|CNOSSOS total 30 km/h, 7.5 m
 v8_muscle|vehicle|CNOSSOS gap 40 km/h
 v8_muscle|vehicle|CNOSSOS total 40 km/h, 7.5 m
 v8_muscle|vehicle|CNOSSOS gap 50 km/h
+v8_muscle|vehicle|CNOSSOS total 50 km/h, 7.5 m
 v8_muscle|vehicle|CNOSSOS gap 70 km/h
+v8_muscle|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_muscle|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_open_headers|tyre|R117 rolling 80 km/h, 7.5 m
-v8_open_headers|tyre|CNOSSOS rolling 30 km/h, 1 m
-v8_open_headers|tyre|CNOSSOS rolling 40 km/h, 1 m
-v8_open_headers|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_open_headers|tyre|CNOSSOS rolling 70 km/h, 1 m
 v8_open_headers|exhaust|pipe 1/2 30 km/h, 1 m
 v8_open_headers|exhaust|pipe 2/2 30 km/h, 1 m
 v8_open_headers|exhaust|pipe 1/2 40 km/h, 1 m
@@ -546,9 +455,6 @@ v8_open_headers|vehicle|CNOSSOS total 70 km/h, 7.5 m
 v8_open_headers|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
 v8_sports|tyre|R117 rolling 80 km/h, 7.5 m
 v8_sports|tyre|CNOSSOS rolling 30 km/h, 1 m
-v8_sports|tyre|CNOSSOS rolling 40 km/h, 1 m
-v8_sports|tyre|CNOSSOS rolling 50 km/h, 1 m
-v8_sports|tyre|CNOSSOS rolling 70 km/h, 1 m
 v8_sports|exhaust|pipe 1/2 30 km/h, 1 m
 v8_sports|exhaust|pipe 2/2 30 km/h, 1 m
 v8_sports|exhaust|pipe 1/2 40 km/h, 1 m
@@ -558,8 +464,10 @@ v8_sports|exhaust|pipe 2/2 50 km/h, 1 m
 v8_sports|exhaust|pipe 1/2 70 km/h, 1 m
 v8_sports|exhaust|pipe 2/2 70 km/h, 1 m
 v8_sports|vehicle|CNOSSOS gap 30 km/h
+v8_sports|vehicle|CNOSSOS total 30 km/h, 7.5 m
 v8_sports|vehicle|CNOSSOS gap 40 km/h
 v8_sports|vehicle|CNOSSOS total 40 km/h, 7.5 m
 v8_sports|vehicle|CNOSSOS gap 50 km/h
+v8_sports|vehicle|CNOSSOS total 50 km/h, 7.5 m
 v8_sports|vehicle|CNOSSOS gap 70 km/h
 v8_sports|vehicle|R51 pass-by 50 km/h wide open, 7.5 m
