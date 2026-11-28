@@ -1,0 +1,211 @@
+using OpenFPS.Models;
+using OpenFPS.Sound;
+using OpenFPS.Sound.Core;
+using OpenFPS.Sound.Core.Engine;
+
+namespace OpenFPS.AudioLab.Spikes;
+
+// --load-sweep <preset ...> [rpms=idle,2000,3500,0.85r] [sec=6] [win=2] [lever=...]: stage 3c of docs/SOUND_FROM_PHYSICS.md.
+// The engine held at one rpm on the dyno (a viscous brake, as --engine-taps), stepped through overrun (throttle shut),
+// zero brake torque, and 5, 10, 25, 50 and 100 % of the torque it makes wide open at that rpm. The throttle for each
+// share is found first on a scan (torque against throttle, interpolated), then the states are measured on a fresh
+// engine one after another, each held `sec` seconds with the last `win` read. For each state: block, intake and
+// tailpipe (the engine's own outputs, Pa at 1 m, free field, no bay) and their sum, A-weighted and unweighted, and the
+// cylinder's state: manifold pressure, plate, trapped mass, residual, burn quality, mean effective pressures (gross,
+// pumping, friction, net), pressure at exhaust opening, peak pressure and its steepest rise, fuel flow. It reads only.
+// `rpms=` takes numbers, `idle`, and `0.85r` (a share of the rated speed).
+public static class LoadSweepSpike
+{
+    private const int Sr = 44100;
+
+    public sealed record State(string Label, float Frac, bool Overrun);
+
+    private static readonly State[] States =
+    {
+        new("overrun", 0f, true), new("zero", 0f, false), new("5%", 0.05f, false), new("10%", 0.10f, false),
+        new("25%", 0.25f, false), new("50%", 0.50f, false), new("100%", 1f, false),
+    };
+
+    public sealed record Row(string Preset, float Rpm, string State, float Throttle, float Nm, float MapKpa, float Pedal, float IdleAir,
+        float TrappedMg, float ResidualPct, float Quality, float ImepGross, float Pmep, float Fmep, float ImepNet,
+        float EvoBar, float PeakBar, float RiseBarDeg, float FuelLh,
+        float BlockA, float IntakeA, float PipeA, float WholeA, float BlockU, float IntakeU, float PipeU, float WholeU);
+
+    public static int Run(string[] args)
+    {
+        float seconds = 6f, window = 2f;
+        string rpmSpec = "idle,2000,3500,0.85r";
+        var names = new List<string>();
+        foreach (var arg in args)
+        {
+            if (arg.StartsWith("--")) continue;
+            int eq = arg.IndexOf('=');
+            if (eq > 0)
+            {
+                string k = arg[..eq], val = arg[(eq + 1)..];
+                if (k == "sec") seconds = float.Parse(val);
+                else if (k == "win") window = float.Parse(val);
+                else if (k == "rpms") rpmSpec = val;
+            }
+            else if (VehicleProfile.Presets.ContainsKey(arg)) names.Add(arg);
+        }
+        if (names.Count == 0) names.AddRange(new[] { "i4_economy", "i4_midsize", "v6", "pickup_v8", "diesel_i4" });
+
+        Console.WriteLine("Load sweep: the engine held at one rpm on the dyno. Levels are the engine's own outputs at 1 m, free field, no bay or cabin; dB re 20 uPa, A-weighted (A) and unweighted (U).");
+        Console.WriteLine("Nm is the torque the engine delivers to the brake (gas torque less mechanical friction, pumping inside the gas). MAP in kPa. thr is the pedal asked; plate is the pedal after its lag (a diesel's is fuel).");
+        Console.WriteLine("IMEPg gross is the compression and expansion strokes, PMEP the exhaust and intake strokes (negative is a loss), FMEP the mechanical friction model, net = g + p - f; all bar over the swept volume of every cylinder.");
+        Console.WriteLine($"{"preset",-12} {"rpm",5} {"state",-8} {"thr",5} {"Nm",6} {"MAP",5} {"plate",5} {"idleA",5} {"trapmg",6} {"res%",5} {"qual",5} {"IMEPg",6} {"PMEP",6} {"FMEP",5} {"net",6} {"Pevo",5} {"Ppk",5} {"dp/dθ",5} {"fuel",5}   "
+                        + $"{"blockA",6} {"intkA",6} {"pipeA",6} {"wholeA",6}   {"blockU",6} {"intkU",6} {"pipeU",6} {"wholeU",6}");
+        foreach (string name in names)
+        {
+            var v = VehicleProfile.ByName(name);
+            foreach (float rpm in Rpms(v.Engine, rpmSpec))
+                foreach (var r in Sweep(name, v, rpm, seconds, window)) Print(r);
+        }
+        return 0;
+    }
+
+    private static void Print(Row r)
+        => Console.WriteLine($"{r.Preset,-12} {r.Rpm,5:F0} {r.State,-8} {r.Throttle,5:F3} {r.Nm,6:F1} {r.MapKpa,5:F1} {r.Pedal,5:F3} {r.IdleAir,5:F3} {r.TrappedMg,6:F1} {r.ResidualPct,5:F1} {r.Quality,5:F2} "
+                           + $"{r.ImepGross,6:F2} {r.Pmep,6:F2} {r.Fmep,5:F2} {r.ImepNet,6:F2} {r.EvoBar,5:F2} {r.PeakBar,5:F1} {r.RiseBarDeg,5:F2} {r.FuelLh,5:F2}   "
+                           + $"{r.BlockA,6:F1} {r.IntakeA,6:F1} {r.PipeA,6:F1} {r.WholeA,6:F1}   {r.BlockU,6:F1} {r.IntakeU,6:F1} {r.PipeU,6:F1} {r.WholeU,6:F1}");
+
+    private static IEnumerable<float> Rpms(EngineProfile e, string spec)
+    {
+        var seen = new List<float>();
+        float rated = EngineRating.RatedRpm(e);
+        foreach (string tok in spec.Split(','))
+        {
+            float rpm = tok == "idle" ? e.IdleRpm : tok.EndsWith('r') ? float.Parse(tok[..^1]) * rated : float.Parse(tok);
+            rpm = Math.Min(rpm, 0.95f * e.RedlineRpm);
+            if (seen.Any(s => MathF.Abs(s - rpm) < 0.05f * rpm)) continue;
+            seen.Add(rpm);
+            yield return rpm;
+        }
+    }
+
+    /// <summary>A fresh engine, cranked, idled, and put on the dyno at a speed; the driver steps it.</summary>
+    private sealed class Bench
+    {
+        public readonly EngineSynth Engine;
+        public readonly EngineTaps Taps = new();
+        private readonly Driveline _dl;
+        private readonly Driver _driver;
+        private readonly float _rpm;
+        public Bench(VehicleProfile v, float rpm, Action<LabLevers>? lever)
+        {
+            var lab = new LabLevers { Taps = Taps };
+            lever?.Invoke(lab);
+            Engine = new EngineSynth(v.Engine, Sr, 7) { Lab = lab };
+            _dl = new Driveline(v);
+            _driver = new Driver(_dl, Engine);
+            _rpm = rpm;
+            Advance(new DriveOrder(DriverAction.Cranking, 0.5f), 0.5f);
+            Advance(new DriveOrder(DriverAction.Idling, 1.5f), 1.5f);
+        }
+
+        public (float[] Block, float[] Intake, float[] Pipe, float Nm) Hold(float throttle, float settle, float window)
+        {
+            var order = new DriveOrder(DriverAction.Holding, settle + window, _rpm, throttle);
+            int n = (int)((settle + window) * Sr), from = (int)(settle * Sr);
+            var b = new float[n - from]; var i = new float[n - from]; var p = new float[n - from];
+            double tq = 0;
+            float dt = 1f / Sr, phase = 0f;
+            for (int k = 0; k < n; k++, phase += dt)
+            {
+                if (k == from) Taps.Clear();
+                _driver.Apply(order, phase, dt);
+                _dl.Step(Engine, dt);
+                if (k >= from) { b[k - from] = Engine.Block; i[k - from] = Engine.Intake; p[k - from] = Engine.Exhaust; tq += Engine.Torque; }
+            }
+            return (b, i, p, (float)(tq / (n - from)));
+        }
+
+        private void Advance(DriveOrder order, float seconds)
+        {
+            int n = (int)(seconds * Sr);
+            float dt = 1f / Sr, phase = 0f;
+            for (int k = 0; k < n; k++, phase += dt) { _driver.Apply(order, phase, dt); _dl.Step(Engine, dt); }
+        }
+    }
+
+    private static readonly float[] ScanGrid =
+    {
+        0f, 0.02f, 0.035f, 0.045f, 0.055f, 0.065f, 0.08f, 0.10f, 0.12f, 0.15f, 0.18f, 0.22f, 0.27f, 0.33f, 0.40f, 0.50f, 0.62f, 0.75f, 0.88f, 1f,
+    };
+
+    /// <summary>Throttle against brake torque at one rpm, on one engine run through the grid.</summary>
+    public static (float[] Thr, float[] Nm) Scan(VehicleProfile v, float rpm, Action<LabLevers>? lever = null)
+    {
+        var bench = new Bench(v, rpm, lever);
+        var nm = new float[ScanGrid.Length];
+        for (int k = 0; k < ScanGrid.Length; k++) nm[k] = bench.Hold(ScanGrid[k], 1.6f, 0.4f).Nm;
+        return (ScanGrid, nm);
+    }
+
+    /// <summary>The throttle that gives a torque, linearly between scan points (torque rises with throttle).</summary>
+    private static float ThrottleFor(float[] thr, float[] nm, float target)
+    {
+        if (target <= nm[0]) return thr[0];
+        for (int k = 1; k < nm.Length; k++)
+            if (nm[k] >= target)
+            {
+                float f = (target - nm[k - 1]) / MathF.Max(1e-6f, nm[k] - nm[k - 1]);
+                return thr[k - 1] + f * (thr[k] - thr[k - 1]);
+            }
+        return thr[^1];
+    }
+
+    public static IEnumerable<Row> Sweep(string name, VehicleProfile v, float rpm, float seconds, float window, Action<LabLevers>? lever = null)
+    {
+        var (thr, nm) = Scan(v, rpm, lever);
+        float full = nm[^1];
+        var bench = new Bench(v, rpm, lever);
+        // Highest load first would leave the exhaust hot for the light states; the other way leaves it cool for the heavy
+        // ones. Down from full, as a vehicle backing off, and long enough (sec) for the gas to follow.
+        var order = States.Reverse().ToArray();
+        var rows = new List<Row>();
+        foreach (var s in order)
+        {
+            float t = s.Overrun ? 0f : s.Frac == 0f ? ThrottleFor(thr, nm, 0f) : ThrottleFor(thr, nm, s.Frac * full);
+            var (b, i, p, tq) = bench.Hold(t, seconds, window);
+            rows.Add(Measure(name, v, rpm, s.Label, t, tq, bench, b, i, p));
+        }
+        rows.Reverse();
+        return rows;
+    }
+
+    private static Row Measure(string name, VehicleProfile v, float rpm, string label, float thr, float nm, Bench bench, float[] b, float[] i, float[] p)
+    {
+        var e = v.Engine;
+        var t = bench.Taps;
+        double samples = Math.Max(1, t.Samples);
+        float cycles = (float)(t.Degrees / e.CycleDegrees);
+        float swept = MathF.PI * 0.25f * (e.BoreMm * 1e-3f) * (e.BoreMm * 1e-3f) * (e.StrokeMm * 1e-3f);   // one cylinder, m^3
+        float vd = swept * e.Cylinders;
+        float perBar = 1f / MathF.Max(1e-9f, cycles * vd) / 1e5f;
+        float gross = (float)t.WorkGross * perBar, pump = (float)t.WorkPump * perBar;
+        // Friction as the model charges it: torque times the angle turned, over the cycle's swept volume.
+        float fricNm = e.FrictionNm + e.FrictionNmPerKrpm * rpm * 1e-3f;
+        float fmep = fricNm * (e.CycleDegrees * MathF.PI / 180f) / vd / 1e5f;
+        double ev = t.Samples == 0 ? 0 : t.TrappedCount;
+        float eventsPerSec = e.Cylinders * rpm / (e.Strokes == 2 ? 60f : 120f);
+        float fuelKgS = ev > 0 ? (float)(t.FuelKg / ev) * eventsPerSec : 0f;
+        float fuelLh = fuelKgS * 3600f / (e.Fuel == FuelType.Diesel ? 0.83f : 0.74f);
+        var wholeSig = new float[b.Length];
+        for (int k = 0; k < b.Length; k++) wholeSig[k] = b[k] + i[k] + p[k];
+        float L(float[] x, bool a) => Db(a ? StruckThings.AWeighted(x, Sr) : x);
+        return new Row(name, bench.Engine.Rpm, label, thr, nm, (float)(t.Charge / samples) / 1000f, (float)(t.Pedal / samples), (float)(t.PlateAir / samples),
+            ev > 0 ? (float)(t.Trapped / ev) * 1e6f : 0f, ev > 0 ? (float)(t.Residual / ev) * 100f : 0f, ev > 0 ? (float)(t.Quality / ev) : 0f,
+            gross, pump, fmep, gross + pump - fmep,
+            t.EvoCount > 0 ? (float)(t.EvoBar / t.EvoCount) : 0f, t.PeakCount > 0 ? (float)(t.PeakBar / t.PeakCount) : 0f, t.PeakCount > 0 ? (float)(t.PeakRise / t.PeakCount) : 0f, fuelLh,
+            L(b, true), L(i, true), L(p, true), L(wholeSig, true), L(b, false), L(i, false), L(p, false), L(wholeSig, false));
+    }
+
+    private static float Db(float[] x)
+    {
+        double ms = 0;
+        foreach (float s in x) ms += s * (double)s;
+        return (float)(10 * Math.Log10(Math.Max(ms / Math.Max(1, x.Length), 1e-20) / 4e-10));
+    }
+}

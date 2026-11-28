@@ -161,6 +161,7 @@ public static partial class CarFrontSpike
     {
         var voice = new EngineVoiceState(v, Rate, 11) { Hearing = LabHearing, TargetSpeed = 0f, CompensateLevel = false };
         mask?.Invoke(voice);
+        if (System.Environment.GetEnvironmentVariable("LAB_IMPACT") == "1") voice.Engine.Lab = new LabLevers { ImpactSpeed = true };
         voice.ThrottleOverride = full ? 1f : 0.1f;
         voice.PlaceAtSpeed(0f);
         voice.Revive();
