@@ -2,6 +2,16 @@
 
 ## 2026-11-27
 
+- Sound cards, stage 2 (the engine and its pipes at cruise): measured, no sound changed. Lab-only taps behind
+  `LabLevers.Taps` (`EngineTaps`, filled by `EngineSynth` and `ExhaustNetwork` only when set) and
+  `OpenFPS.AudioLab --engine-taps [cruise [wot]] <preset ...>` read the exhaust at the port, before and after the
+  muffler and at the open end, the block's knock, thud, valve clicks and whine, and the intake, against load and
+  at the driver's cruise. Findings, in docs/SOUND_FROM_PHYSICS.md ("Stage 2 results"): the economy car's cruise
+  load (15 Nm at 50 km/h) is what the road asks; the block and the tailpipe follow the cylinder; nothing in the
+  road-car voice is a drivetrain, which is the likeliest missing source and would not touch the idle. Published
+  facts were search-result snippets only. Cards, ratchet, renders, streams, wire hash and door fingerprint are
+  unchanged.
+
 - Sound cards, stage 1 of docs/SOUND_FROM_PHYSICS.md. A card is a published measurement with states, a top state and
   a citation (`OpenFPS.Sound/SoundCards.cs`, data in `OpenFPS.Sound/cards.json`, 22 cards, 12 borrowed). A vehicle is
   checked as three sources and a whole: each tyre on its ground (R117, CNOSSOS rolling), the engine, each exhaust

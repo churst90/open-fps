@@ -352,6 +352,95 @@ Notes:
   ceiling, totals now over). From here it may only shrink. `SoundCardsTests` also holds the borrowed count (12) and
   one live check of the economy car at 50 km/h.
 
+## Stage 2 results
+
+Stage 2 asked why the economy car's propulsion is far too quiet against its tyres at cruise (gap -13.4 dB at
+50 km/h against -6.9, -17.0 against -9.6 at 70) and why it grows too slowly with speed. The answer so far is a
+finding, not a fix: no sound changed, and no rule in the engine or the exhaust is shown to be off.
+
+### What was added
+
+Lab-only taps, behind `LabLevers.Taps` (an `EngineTaps` object; null in the game, so the live path pays one null
+test per exhaust step and per block sample). They read the exhaust network at the port, before and after the
+muffler, direct (open-end radiation) and jet, and the block's knock, thud, valve clicks and whine, the intake
+before and after its airbox, the charge pressure and load. Two instruments:
+
+- `--engine-taps <preset ...> [rpm= thrs= sec= last=]`: the engine held at one rpm on the dyno, at each throttle.
+- `--engine-taps cruise [wot] <preset ...> [speeds=]`: the live voice at a steady speed, in the gear and at the
+  throttle the driver picks (`wot`: the same speed with the throttle forced to 1).
+
+Levels are unweighted dB re 20 uPa. The exhaust stages before the open end are waves in the pipe, not pressure at
+a metre. Where the instrument cannot hold a state: the dyno holds rpm by a viscous brake, so its 0.06 throttle is
+a no-load state at the engine's own friction (torque 11 Nm), not a driven cruise; the cruise instrument takes
+the driver's gear and throttle, so its loads are the road's.
+
+### Published facts used (all search-result snippets only; no paper was read in full)
+
+Austen and Priede 1959: engine noise grows about as speed cubed, with little change with load, petrol much less at
+low load than diesel. Raff: petrol load effect small beyond a transition speed. An Egyptian study of a silenced
+exhaust at 2000 rpm: flat to about 60 percent load. A JGL note: about 10 dB from no load to full load. CNOSSOS-EU
+(Directive 2021/1226 Table F-1, read) gives propulsion minus rolling of -1.7, -4.8, -6.9 and -9.6 dB at 30, 40,
+50 and 70 km/h, which with the tyre card means propulsion grows only 6.2 dB from 30 to 70 km/h. The JRC CNOSSOS
+report (acceleration, gradient and propulsion sections) was downloaded but not yet read.
+
+### Measured, economy car (i4_economy)
+
+Live voice at cruise, the driver's gear (port and stages are unweighted):
+
+| km/h | gear | rpm  | throttle | Nm | MAP bar | load | port dB | after muffler | tailpipe direct | block | intake |
+|------|------|------|----------|----|---------|------|---------|---------------|-----------------|-------|--------|
+| 30   | 2    | 2214 | 0.06     | 7  | 0.25    | 0.00 | 165.2   | 136.2         | 64.7            | 70.9  | 51.4   |
+| 40   | 3    | 2018 | 0.06     | 10 | 0.27    | 0.00 | 166.3   | 136.4         | 66.1            | 70.9  | 49.4   |
+| 50   | 4    | 1918 | 0.06     | 15 | 0.28    | 0.00 | 168.3   | 137.2         | 67.9            | 71.8  | 49.0   |
+| 70   | 5    | 2142 | 0.08     | 24 | 0.34    | 0.05 | 170.0   | 138.8         | 70.3            | 73.6  | 49.5   |
+
+The same speeds with the throttle forced to 1: 141 to 166 Nm, MAP 1.01, tailpipe direct 82 to 87 dB, block
+85.4 to 85.8, intake 67 to 77.
+
+On the dyno at 1920 rpm, throttle 0.06, 0.09, 0.12, 0.16, 0.20, 0.25, 1.0: torque 11, 42, 81, 121, 143, 156, 169 Nm;
+tailpipe direct 66.2, 72.3, 77.5, 81.7, 83.8, 85.1, 86.1 dB; block 71.1, 76.0, 80.0, 82.7, 84.0, 84.7, 85.2 dB (thud
+69.3 to 85.2; knock 26 to 44; valve clicks 65 to 66 at every load; whine 51). The muffler takes 19.0 dB at no load
+and 18.8 at full load: it is linear. The jet term is 40 to 60 dB under the pipe at every load.
+
+### Measured, pickup (pickup_v8_flowmaster)
+
+Cruise 30 to 70 km/h: gear 2 to 4, 1634 to 2179 rpm, throttle 0.05 to 0.07, 22 to 60 Nm, MAP 0.22 to 0.26; tailpipe
+direct 90.4 to 94.6 dB, block 72.8 to 74.9. Forced to full throttle: 586 to 654 Nm, tailpipe direct 100.6 to 101.8,
+block 89.6 to 90.5. On the dyno at 1800 rpm from 0.06 to 1.0 throttle the tailpipe rises only 7.5 dB (93.5 to
+101.1), the block 14.4 dB (75.2 to 89.6).
+
+### What the measurements say
+
+1. Road load is not the cause. At 50 km/h the economy car asks 15 Nm at 1918 rpm, 3.0 kW at the crank, and 1.6 kW
+   at 30 km/h; for a 1,200 kg car with rolling resistance 0.012 and a drag area of 0.65 m2 that is the right
+   size (my arithmetic, not a sourced figure). The engine's zero-torque MAP at 2,000 rpm, about 0.25 bar, is where
+   a real engine's lies. The cruise load is small because the road asks little.
+2. The block follows the cylinder: its thud term follows the gauge pressure and falls 16 dB from full load to
+   no load, the knock 18 dB, the valve clicks not at all, the whole block 14 dB. The snippets say about 10 dB
+   (JGL) and "petrol much less at low load" (Austen and Priede), so the block is within 4 dB of what is
+   published, and not a rule that explains 6.5 dB.
+3. The economy car's tailpipe falls 20 dB from full load to no load because its port pulse does (166.6 against
+   186.5 dB, the blowdown over a cylinder at 0.26 bar); the pickup's falls 7.5 dB because its long cam overlap
+   keeps a strong pulse at the port at no load. Both are the cylinder and the cam, from data. The snippet that says
+   a silenced exhaust is flat to 60 percent load holds for the economy car as modelled too: its tailpipe is
+   4.4 dB under full at load 0.66.
+4. The growth with speed cannot come from the engine's load rules: the driver keeps 1,900 to 2,200 rpm at
+   every cruise speed (gear 2 to 5), so rpm does not rise, and the load rises only 0.00 to 0.05. Real propulsion
+   grows 6.2 dB between 30 and 70 km/h. The model's rises 1.5 dB.
+5. Nothing in the road-car voice is a drivetrain: no gearbox, final drive, driveshaft or wheel-bearing noise. That
+   source is the one that exists only when the car moves, grows with speed, and is absent at idle in neutral. It is
+   the likeliest missing part, and the only one that would raise cruise without raising the idle (any rule that
+   lifts the no-load block or pipe lifts the idle, which was approved by ear, because idle is also a no-load state).
+
+### Not done, and why
+
+No sound was changed. A change to the block's or the pipe's load dependence would move the idle, and the figures
+for it are single snippet values. A drivetrain voice is a new source and needs a published measurement read in full
+and Cody's decision, not an anchor set to the card. The cards, results.txt and ratchet.tsv are unchanged; no render,
+stream, wire hash or door fingerprint changed, and there are no stage 2 renders because there is nothing to hear.
+Stage 2b, if wanted: read the JRC report's propulsion section and a gearbox and final drive noise source in full,
+then decide.
+
 ## 8. Decisions
 
 Cody approved all five on 2026-11-27 (decision 1 as recommended).
