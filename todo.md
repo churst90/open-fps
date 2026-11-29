@@ -37,9 +37,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
    pressure) closes the load span (model 12 to 27 dB, card 8 at idle speed to 1 at rated), and a smooth inertia
    force and a stand-in piston slap add under 1.5 dB on cars. The block lacks the engine's mechanical sources:
    impacts at clearances (slap with a sourced impact velocity, bearing knock at load reversal), valvetrain and
-   timing drive, injection, accessories. Next (Cody's word): a design survey, no sound change, of each mechanical
-   source a real engine has, the few numbers it needs from the engine's own data, what the code has, ranked by
-   published share.
+   timing drive, injection, accessories. The survey is merged
+   (docs/ENGINE_MECHANICAL_SOURCES.md, research only): one published share chart (one engine, 2500 rpm) ranks
+   slap, injection, gears, oil pump, valves; most sources have no numeric rule found. Next, on Cody's answers to
+   its four decisions: piston slap first, its impact speed from the piston's own motion across its clearance.
    Separate fault for later: the diesel's gross indicated efficiency is 62 to 71 % against about 45 %.
    Found on main, not caused by stage 3: VehicleMotionTests.APresetBecomesTheRightKindOfThing fails (car range
    2892 against 3000, line 398).
