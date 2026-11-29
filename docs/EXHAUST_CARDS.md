@@ -880,3 +880,72 @@ masking or by coherence).
 No sound changes and no change in OpenFPS.Sound; AudioLab builds at 0 warnings and only docs changed, so no test run is needed.
 Wire hash d1569359043b and door fingerprint d163818bf3ff are unchanged. Downloads are in `research_notes/Idle by octave/dl/`
 (not committed).
+
+## 17. The idle's body (the card as an instrument; no lever built)
+
+Why: section 16 found 125 Hz 10 to 17 dB short and no source with a figure behind it. This section turns the card into an
+instrument and a ratchet, measures each candidate at the real microphones, and says which has a published law. None has.
+
+### The instrument and the ratchet
+
+`--idle-card [preset ...]` (`OpenFPS.AudioLab/Spikes/IdleCardMeasure.cs`, `IdleCardSpike.cs`) renders each car standing warm at idle
+through the voice the game builds (the `--car-fronts` path: `EngineVoiceState` with its two taps, the front one with block and
+intake, the rear one with pipe and shell, each a metre from its place on the body, then 1/d). The microphones are J2889-1's: on the
+line across the front, 2 m either side, 1.2 m up; the two are added by energy and halved. Octaves are summed from the spectrum
+(Welch, 1.4 s Hann) with the A weighting, and printed beside the Volpe min, median and max (`OpenFPS.Sound/idle_octave_card.json`,
+the 19 cars' third octaves added to octaves, Table 39 of DOT HS 811 496). It prints free field and over a hard ground (each tap
+mirrored in a rigid plane, coherent), the pad being asphalt; the lab had no ground, so the ground is the instrument's. The ratchet is
+on the ground figure: `OpenFPS.Tests/IdleOctaveCardTests.cs` with `OpenFPS.Tests/SoundCards/idle_octave_ratchet.tsv`. A band may not
+get further from the fleet by more than 0.5 dB, and the file is lowered when a band gets nearer by more than 1.5 dB.
+
+### Why this is lower than section 16
+
+Section 16 took the bench output at 1 m and subtracted 6 dB, as if every part sat 2 m from the microphone. The microphones are at the
+front and the tailpipe is at the rear, about 4 m away, so the pipe, which was all the model had at 63 to 125 Hz, falls a further
+6 to 7 dB. The front tap (block and intake) has to carry the idle there, and below 250 Hz it has almost nothing. Model minus the
+Volpe median, over ground, dB(A) (free field is 3 to 6 dB lower in the low bands):
+
+| band | i4_economy | i4_midsize | v6 | pickup_v8 |
+|---|---|---|---|---|
+| 63 Hz | -11.8 | -8.2 | -22.2 | -6.9 |
+| 125 Hz | -27.4 | -19.6 | -24.1 | -14.2 |
+| 250 Hz | -13.4 | -7.0 | -12.2 | -2.7 |
+| 500 Hz | -11.5 | -7.6 | -6.7 | -0.5 |
+| 1 kHz | -2.5 | -4.7 | -6.2 | -0.5 |
+| 2 kHz | -3.7 | +0.1 | -1.1 | +4.4 |
+| 4 kHz | -5.3 | -2.7 | -4.7 | +0.9 |
+| 8 kHz | -7.8 | -2.4 | -6.1 | -11.7 |
+| overall | -4.1 | -2.7 | -4.2 | +1.4 |
+
+The sportbike, the diesel four and the transit bus print without a card: Volpe has no motorcycle and no diesel bus.
+
+### What each candidate gives at the microphones (economy four, over ground)
+
+- The block's low radiation, stage 3e chain (`LAB_ACCEL=1`): 125 Hz 13.3 to 29.9 dB(A), so the deficit goes from -27.4 to -10.8 (61 %
+  of the gap); 63 Hz +2; 250 Hz and 1 to 8 kHz unchanged. Midsize 125 Hz -19.6 to -11.5, v6 -24.1 to -13.8. But the chain's level is not
+  a source: `AccelAnchor` is set so the idle's total thud energy equals the old thud's (`docs/SOUND_FROM_PHYSICS.md`, stage 3e), and
+  that energy sat below 40 Hz. The chain moves the same energy up to where the ear and the fleet are; it does not say how much energy
+  a block radiates. Any absolute level I gave it would be read off the Volpe median, which the brief forbids.
+- Inertia forces (`LAB_INERTIA=1`): no change at idle, the second-order force is too small at 750 rpm.
+- Accessories (`LAB_ACCESSORIES=1`): 125 Hz 13.3 to 11.1 (the idle throttle moves), 250 Hz 29.4 to 24.3. Down, not up.
+- Intake orifice: the front tap holds block and intake together; under 250 Hz it is 8 to 17 dB(A), so the intake adds nothing there, and it is a 4 to 8 kHz source.
+- Exhaust shell and pipe: the rear tap is 14 dB(A) at 125 Hz and 29 at 250 Hz over ground, 4 m from the microphones.
+- Engine bay as a partly closed box: not modelled apart from the bay shading of the taps; no figure for its low-frequency
+  insertion loss at idle.
+
+### Why no lever
+
+A rule needs a published level, not a shape. The shape (combustion pressure through the structure, radiating as acceleration) is in
+the model and closes 61 % of the 125 Hz gap on the economy four, but its level is the old thud's, not a source's. No absolute figure
+for a petrol block's radiated third-octave level at idle was found (section 16 searched the Volpe, SAE, Acta Acustica and B&K
+reports; the Anderton and AVL falling-spectrum summary is second-hand and gives a shape, not a level). What would settle it: one
+engine's no-load third-octave sound power or 1 m level on a test cell, or a structure attenuation curve (cylinder pressure level
+minus radiated level, by third octave) for a petrol block. With either, `BlockAcceleration`'s anchor stops being the old thud and
+becomes a sourced level, and the renders follow.
+
+### Not done, and unchanged
+
+No `LabLevers` switch, no engine change, no renders (the lever closes none of the gap by a rule). Stage 3e's lever is the one already
+in `LabLevers`; this task only measured it. Not run: the replays with `DOTNET_PROCESSOR_COUNT=4`, and the server, GTK, Windows
+and AudioLab builds beyond AudioLab and Tests (no engine or wire code changed; AudioLab and Tests build at 0 warnings). Wire hash
+d1569359043b and door fingerprint d163818bf3ff are unchanged (one embedded JSON added to OpenFPS.Sound, not in either hash).
