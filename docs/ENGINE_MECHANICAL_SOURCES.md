@@ -33,6 +33,9 @@ Shares are Dolatabadi's Fig. 1 (from Kanda et al. 1990, a 3-cylinder water-coole
 
 ### Piston slap
 
+Built in stage 1, lab only: see "Stage 1 results: piston slap" below, which supersedes the survey's notes on the
+impact speed and piston mass in this section.
+
 The side thrust changes sign near top and bottom dead centre and the skirt crosses the clearance and hits the liner. Dolatabadi measured three slap events per cycle on a 96 mm bore, 62.1 mm stroke single; some valve events coincide with slap events and become less apparent as speed rises. His mean prediction against measurement was 106.59 against 109.45 dB over 3500 rpm at 40 Nm to 4250 rpm at 42 Nm, a rise of about 3 dB. He calls slap the largest mechanical source. Singh gives its band, 2300 to 8000 Hz, set by the skirt-liner gap. Guo found noise rising 6 dB from 30 to 75 % load and 1 dB more to 100 % because the wall warms and the gap closes: the load law is a gap law, not a thrust law.
 
 Numbers: skirt clearance (Narayan uses 0.05 mm with SAE W30), piston mass, pin offset, oil viscosity. The code's piston mass is geometric scaling from one 474 g piston and is a lower bound. Impact velocity: no closed form found. Dolatabadi Eq. 12 equates surface velocity to impact velocity and Narayan Eq. 5.15 gives impact energy as force times squeeze distance; neither gives velocity from thrust and clearance. The next source to get is Ungar and Ross 1965, not read.
