@@ -78,9 +78,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
    the missing body. The card is an instrument now (`--idle-card`, J2889-1 microphones, ratchet IdleOctaveCardTests;
    section 17): over ground 125 Hz is 14 to 27 dB(A) short. The stage 3e block chain closes 61 % of it but its level
    copies the old thud. The published structure attenuation curve (Lucas / AVL) is open only as a plot that cannot
-   be read below 500 Hz (section 18); the table is in SAE 2013-01-1659 (Shahlari), not open. Waiting on Cody:
-   inbox/idle-accel-2026-11-29/, the idle and coast-to-idle with LAB_ACCEL off and on (economy idle 125 Hz +14.5 dB),
-   is that shape the body? Then the spark at idle (model about 19 degrees, Suzuki 5 to 17).
+   be read below 500 Hz (section 18); the table is in SAE 2013-01-1659 (Shahlari), not open. Cody heard
+   inbox/idle-accel-2026-11-29/ (LAB_ACCEL off and on): "a little better but it is an improvement for sure". The chain
+   overshoots under load (stage 3e), so next (branch idle-body-rule): the physical path for the idle's 63 to 250 Hz
+   that holds the load cards (block roll on its mounts, covers and sump, or the chain's drive split), lab lever,
+   renders off, LAB_ACCEL and the new lever, with a full-load pull. Then the spark at idle (model about 19 degrees, Suzuki 5 to 17).
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
