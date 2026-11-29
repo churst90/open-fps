@@ -52,7 +52,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
    stationary levels the model is under on every preset checked (economy -3.5 to -6.5 dB, V6 -3, diesel -8 to
    -10, sports bike -7.5), never over. Overrun (throttle shut, coasting) is as loud as full load or louder (88.1
    against 79.4 dB(A) at 3,600 rpm on the economy car). No published insertion loss per muffler kind was found.
-   Three decisions for Cody in the doc: the overrun rule first, then the idle manifold, then the card's top state.
+   Overrun merged (lab lever BurnHeatsPipe, off; docs/EXHAUST_CARDS.md section 10): the pipe gas pushed back into
+   an unburned cylinder was still at pipe heat; a cylinder that did not burn now heats nothing. Coasting falls 2
+   to 8 dB above about 3,500 rpm, but not at 2,000 rpm or on the economy car at 3,481 (still 9 dB over its full
+   load), because the model never cuts fuel on overrun. Renders in inbox/exhaust-overrun-2026-11-28/ (Cody).
+   Next, Cody's word: a fuel cut on overrun as the ECU rule real cars follow, sourced; then the idle manifold.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
