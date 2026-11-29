@@ -62,6 +62,8 @@
     <Compile Include="..\OpenFPS.AudioLab\Spikes\DistantUpdatesRig.cs" Link="Linked\DistantUpdatesRig.cs" />
     <!-- The click measure AudioLab reads its moving-echoes captures with. -->
     <Compile Include="..\OpenFPS.AudioLab\Spikes\TopOctaveSteps.cs" Link="Linked\TopOctaveSteps.cs" />
+    <!-- The idle at the J2889-1 microphones by octave, which AudioLab runs as its idle-card instrument. -->
+    <Compile Include="..\OpenFPS.AudioLab\Spikes\IdleCardMeasure.cs" Link="Linked\IdleCardMeasure.cs" />
     <!-- The physics guards' walks, drives, traffic, trains and ballistics, which AudioLab runs as its physics-replay instrument. -->
     <Compile Include="..\OpenFPS.AudioLab\Spikes\PhysicsReplays*.cs" Exclude="..\OpenFPS.AudioLab\Spikes\PhysicsReplaySpike.cs" Link="Linked\%(Filename)%(Extension)" />
   </ItemGroup>

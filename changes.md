@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- The idle's body (docs/EXHAUST_CARDS.md section 17): AudioLab `--idle-card` renders each car at warm idle through the game's two-tap
+  voice at the J2889-1 microphones (2 m either side of the front, 1.2 m up, free field and over a hard ground) and prints octaves in
+  dB(A) beside the Volpe min, median and max (`OpenFPS.Sound/idle_octave_card.json`); `IdleOctaveCardTests` ratchets the deficit per
+  band for four cars. At the real microphones the tailpipe is 4 m off, so 125 Hz is 14 to 27 dB short, not 10 to 17. The stage 3e chain
+  (`LAB_ACCEL=1`) closes 61 % of it on the economy four but its level is the old thud's, so no published law sets it and no lever was
+  built. No sound change; wire hash d1569359043b and door fingerprint d163818bf3ff unchanged.
 - The idle by octave (docs/EXHAUST_CARDS.md section 16, research only): the Volpe / NHTSA Quieter Cars Phase 2 idle table (19 ICE cars,
   third octaves, J2889-1, 2 m) is the one real idle spectrum found; no test-bed, tailpipe or source-breakdown figure was. Against its
   median, scaled 6 dB from 1 m to 2 m, the model's overall level (55.0 to 55.6 dB(A) against 55.4) and its 1 to 4 kHz are within 3 dB,

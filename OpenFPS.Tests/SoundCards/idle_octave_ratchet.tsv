@@ -1,0 +1,7 @@
+# The idle by octave at the J2889-1 microphones over a hard ground, model minus the Volpe median, dB(A) (AudioLab --idle-card, 2026-11-29).
+# Columns: preset, then 63 125 250 500 1000 2000 4000 8000 Hz, then overall. A band may not get further from the fleet; when one gets
+# nearer by more than a decibel and a half, lower the file.
+i4_economy	-11.8	-27.4	-13.4	-11.5	-2.5	-3.7	-5.3	-7.8	-4.1
+i4_midsize	-8.2	-19.6	-7.0	-7.6	-4.7	0.1	-2.7	-2.4	-2.7
+v6	-22.2	-24.1	-12.2	-6.7	-6.2	-1.1	-4.7	-6.1	-4.2
+pickup_v8	-6.9	-14.2	-2.7	-0.5	-0.5	4.4	0.9	-11.7	1.4

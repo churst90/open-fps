@@ -32,6 +32,8 @@
   <ItemGroup>
     <!-- The sound cards (SoundCards.cs): published measurements the models are checked against. Data, no gains. -->
     <EmbeddedResource Include="cards.json" LogicalName="OpenFPS.Sound.cards.json" />
+    <!-- The idle by octave of a real fleet (Volpe, Table 39): a card whose states are a spectrum (the AudioLab idle-card instrument). -->
+    <EmbeddedResource Include="idle_octave_card.json" LogicalName="OpenFPS.Sound.idle_octave_card.json" />
   </ItemGroup>
 
   <ItemGroup>
