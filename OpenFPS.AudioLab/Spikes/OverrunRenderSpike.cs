@@ -29,6 +29,11 @@ public static class OverrunRenderSpike
     {
         string dir = args.FirstOrDefault(a => a.StartsWith("out="))?[4..] ?? "overrun-renders";
         Directory.CreateDirectory(dir);
+        // scenario= keeps one scenario and tag= goes on the file names; LAB_ACCESSORIES=1 adds the alternator to both variants
+        // (docs/EXHAUST_CARDS.md, The idle's body), so a pair can differ in that lever alone.
+        string only = args.FirstOrDefault(a => a.StartsWith("scenario="))?[9..] ?? "";
+        string tag = args.FirstOrDefault(a => a.StartsWith("tag="))?[4..] ?? "";
+        bool accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
         var names = args.Where(a => VehicleProfile.Presets.ContainsKey(a)).ToList();
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "v6", "pickup_v8", "sportbike" });
         AcousticRegistry.Initialize();
@@ -38,12 +43,13 @@ public static class OverrunRenderSpike
             var v = VehicleProfile.ByName(name);
             foreach (var sc in Scenarios)
             {
+                if (only.Length > 0 && sc.Name != only) continue;
                 var orders = Orders(v, sc, out int coastOrder);
                 // Both renders first: one scale for the pair, the bench's own unless that would clip either one, in
                 // which case both come down by the same amount (the level between them stays what the engine made).
                 var pair = new List<VehicleRender>();
                 foreach (bool on in new[] { false, true })  // false: BurnHeatsPipe alone; true: plus FuelCut
-                    pair.Add(VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = true, FuelCut = on }));
+                    pair.Add(VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = true, FuelCut = on, Accessories = accessories }));
                 var off = pair[0];
                 float pairPeak = 0f;
                 foreach (var q in pair)
@@ -78,7 +84,7 @@ public static class OverrunRenderSpike
                     Console.WriteLine($"             rpm at coast start {r.Rpm[from]:F0}, lowest after 1 s {minRpm:F0} (idle {idle:F0}), first under 95% idle: {(under < 0 ? "never" : $"{(under - from) / (float)Sr:F1} s")}");
                     var slice = new float[to - listenFrom];
                     Array.Copy(mix, listenFrom, slice, 0, slice.Length);
-                    File.WriteAllBytes(Path.Combine(dir, $"{name}-{sc.Name}-{(on ? "burncut" : "burn")}.wav"), VehicleSynth.ToWav16(slice));
+                    File.WriteAllBytes(Path.Combine(dir, $"{name}-{sc.Name}-{(on ? "burncut" : "burn")}{tag}.wav"), VehicleSynth.ToWav16(slice));
                 }
             }
         }

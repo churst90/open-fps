@@ -23,6 +23,14 @@ public static class ExhaustCardsSpike
         return 20 * Math.Log10(ra) + 2.0;
     }
 
+    /// <summary>The lab's levers this instrument reads from the environment, as the other instruments do (LAB_ACCESSORIES, LAB_BURNHEAT, LAB_FUELCUT).</summary>
+    private static LabLevers ExhaustLab(int solo)
+    {
+        var l = new LabLevers { SoloTailpipe = solo };
+        LoadSweepSpike.ApplyEnv(l, null);
+        return l;
+    }
+
     private sealed record Level(float A, float Flat, float[] Bands, float Rpm);
 
     private static Level Measure(VehicleProfile v, float rpm, Vector3 at, int solo, int branches)
@@ -31,7 +39,7 @@ public static class ExhaustCardsSpike
         {
             new(DriverAction.Cranking, 0.5f), new(DriverAction.Idling, 1.5f), new(DriverAction.Holding, 2.5f, rpm, -1f),
         };
-        var r = VehicleSynth.Render(v, orders, seed: 7, listener: at, lab: new() { SoloTailpipe = solo });
+        var r = VehicleSynth.Render(v, orders, seed: 7, listener: at, lab: ExhaustLab(solo));
         int rate = VehicleSynth.SampleRate;
         var pa = new float[r.Exhaust.Length];
         for (int i = 0; i < pa.Length; i++) pa[i] = r.Exhaust[i] * r.PascalsPerUnit;

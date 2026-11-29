@@ -728,6 +728,20 @@ public sealed partial class EngineSynth
 
     private float Friction(float rpm) => Profile.FrictionNm + Profile.FrictionNmPerKrpm * rpm * 1e-3f;
 
+    /// <summary>The alternator's drag on the crank, N m (LabLevers.Accessories): the electrical load over the efficiency
+    /// the machine has at its speed, a power taken at whatever speed the crank turns, so a torque that falls as 1/rpm.
+    /// Efficiency 61 % at the 1800 rpm of idle falling to 45 % at 6000 (Perreault and Caliskan, IEEE Trans. Power
+    /// Electronics 19(3), 2004, Fig. 13, diode-rectified machine at full field); no output below 500 rpm of its own
+    /// shaft, where a Lundell machine has not excited.</summary>
+    public float AccessoryTorque(float rpm)
+    {
+        if (!_lab.Accessories || Profile.ElectricalLoadW <= 0f || rpm < 50f) return 0f;
+        float altRpm = rpm * Profile.AlternatorRatio;
+        float eff = Math.Clamp(0.61f - 0.16f * (altRpm - 1800f) / 4200f, 0.40f, 0.61f);
+        float excited = Math.Clamp((altRpm - 500f) / 500f, 0f, 1f);
+        return excited * Profile.ElectricalLoadW / (eff * rpm * MathF.PI / 30f);
+    }
+
     /// <summary>Lower heating value of the charge per kilogram of it, J/kg: petrol at 14.7:1 gives
     /// 44 MJ/kg of fuel over 15.7 kg of mixture, times the fraction a real burn releases.</summary>
     private const float FuelEnergyPerKg = 2.8e6f * 0.92f;
@@ -1059,7 +1073,7 @@ public sealed partial class EngineSynth
         }
 
         // ── Crank dynamics ───────────────────────────────────────────────────────────────────
-        float friction = Friction(rpm) * (_omega > 0.5f ? 1f : 0f);
+        float friction = (Friction(rpm) + AccessoryTorque(rpm)) * (_omega > 0.5f ? 1f : 0f);
         float net = gasTorque * _torqueScale - friction - LoadTorque;
         float J = e.InertiaKgM2 + MathF.Max(0f, ExternalInertia);
         if (Starter) CrankWithStarter(net, J);

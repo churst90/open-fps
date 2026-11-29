@@ -456,6 +456,13 @@ public sealed record EngineProfile
     public float FrictionNm { get; init; } = 20f;
     [Tunable("Nm per 1000 rpm", 0, 1500, "How much the friction torque rises for each thousand rpm.", Label = "friction rise", Step = 0.1)]
     public float FrictionNmPerKrpm { get; init; } = 9f;
+    /// <summary>Electrical power the machine draws from its alternator with the engine running and nothing special
+    /// on, watts; 0 for an engine with no alternator. Cars measured 140 to 260 W over a test cycle (Hyundai
+    /// Motor Group's EPA alternator application, 2019). The engine pays it at the crank (LabLevers.Accessories).</summary>
+    public float ElectricalLoadW { get; init; }
+    /// <summary>Alternator speed over crank speed. A car's alternator turns about 1800 rpm with the engine at idle
+    /// (Perreault and Caliskan 2004), so 2.4 at 750 rpm.</summary>
+    public float AlternatorRatio { get; init; } = 2.4f;
     [Tunable("Nm", 1, 40000, "The most torque the engine makes.", Label = "peak torque", Step = 1)]
     public float PeakTorqueNm { get => _mechanics.PeakTorqueNm; init => _mechanics = _mechanics with { PeakTorqueNm = value }; }
     [Tunable("rpm", 200, 18000, "The speed at which the engine makes its peak torque.", Label = "peak torque speed", Step = 50)]
@@ -572,6 +579,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.75f, IdleGovernorGain = 1.5f,
         IdleRpm = 720f, RedlineRpm = 5800f,
         InertiaKgM2 = 0.42f, FrictionNm = 53.2f, FrictionNmPerKrpm = 19.6f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 750f, PeakTorqueRpm = 3600f,
         Exhaust = new ExhaustSpec
         {
@@ -754,6 +762,7 @@ public sealed record EngineProfile
         IdleRoughness = 1.0f, IdleGovernorGain = 1.2f,
         IdleRpm = 950f, RedlineRpm = 6800f,
         InertiaKgM2 = 0.38f, FrictionNm = 55f, FrictionNmPerKrpm = 20f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 810f, PeakTorqueRpm = 4200f,
         Exhaust = new ExhaustSpec
         {
@@ -794,6 +803,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.12f, IdleGovernorGain = 0.8f,
         IdleRpm = 680f, RedlineRpm = 6500f,
         InertiaKgM2 = 0.30f, FrictionNm = 42f, FrictionNmPerKrpm = 16f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 530f, PeakTorqueRpm = 4250f,
         Exhaust = new ExhaustSpec
         {
@@ -839,6 +849,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.42f, IdleGovernorGain = 0.9f,
         IdleRpm = 750f, RedlineRpm = 5600f,
         InertiaKgM2 = 0.42f, FrictionNm = 52f, FrictionNmPerKrpm = 18f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 664f, PeakTorqueRpm = 3200f,
         Exhaust = new ExhaustSpec
         {
@@ -911,6 +922,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.25f, IdleGovernorGain = 3f,
         IdleRpm = 780f, RedlineRpm = 6600f,
         InertiaKgM2 = 0.28f, FrictionNm = 46.8f, FrictionNmPerKrpm = 17.2f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 624f, PeakTorqueRpm = 4600f,
         Exhaust = new ExhaustSpec
         {
@@ -945,6 +957,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.1f, IdleGovernorGain = 4f,
         IdleRpm = 900f, RedlineRpm = 9000f,
         InertiaKgM2 = 0.14f, FrictionNm = 34.2f, FrictionNmPerKrpm = 12.6f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 540f, PeakTorqueRpm = 6000f,
         Exhaust = new ExhaustSpec
         {
@@ -980,6 +993,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.05f, IdleGovernorGain = 4f,
         IdleRpm = 750f, RedlineRpm = 6500f,
         InertiaKgM2 = 0.11f, FrictionNm = 12.2f, FrictionNmPerKrpm = 4.5f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 150f, PeakTorqueRpm = 4000f,
         Exhaust = new ExhaustSpec
         {
@@ -1016,6 +1030,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.15f, IdleGovernorGain = 3.5f,
         IdleRpm = 850f, RedlineRpm = 8200f,
         InertiaKgM2 = 0.09f, FrictionNm = 15.2f, FrictionNmPerKrpm = 5.6f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 210f, PeakTorqueRpm = 5500f,
         Exhaust = new ExhaustSpec
         {
@@ -1058,6 +1073,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.09f, IdleGovernorGain = 3.5f,
         IdleRpm = 820f, RedlineRpm = 6800f,
         InertiaKgM2 = 0.11f, FrictionNm = 16f, FrictionNmPerKrpm = 5.2f,
+        ElectricalLoadW = 200f,
         // Torque arrives early and stays: the shape of a boosted engine.
         PeakTorqueNm = 380f, PeakTorqueRpm = 3200f,
         Exhaust = new ExhaustSpec
@@ -1097,6 +1113,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.08f, IdleGovernorGain = 4f,
         IdleRpm = 700f, RedlineRpm = 7000f,
         InertiaKgM2 = 0.2f, FrictionNm = 22.8f, FrictionNmPerKrpm = 8.4f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 300f, PeakTorqueRpm = 4200f,
         Exhaust = new ExhaustSpec
         {
@@ -1133,6 +1150,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.06f, IdleGovernorGain = 4f,
         IdleRpm = 680f, RedlineRpm = 6800f,
         InertiaKgM2 = 0.18f, FrictionNm = 26.6f, FrictionNmPerKrpm = 9.8f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 340f, PeakTorqueRpm = 4500f,
         Exhaust = new ExhaustSpec
         {
@@ -1251,6 +1269,7 @@ public sealed record EngineProfile
         CombustionVariation = 0.02f, IdleRoughness = 0.12f, IdleGovernorGain = 5f,
         IdleRpm = 750f, RedlineRpm = 4400f,
         InertiaKgM2 = 0.3f, FrictionNm = 34.0f, FrictionNmPerKrpm = 11.0f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 450f, PeakTorqueRpm = 1800f,
         Exhaust = new ExhaustSpec
         {
@@ -1323,6 +1342,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.15f, IdleGovernorGain = 3.5f,
         IdleRpm = 700f, RedlineRpm = 6500f,
         InertiaKgM2 = 0.16f, FrictionNm = 19.0f, FrictionNmPerKrpm = 7.0f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 240f, PeakTorqueRpm = 4000f,
         Exhaust = new ExhaustSpec
         {
@@ -1359,6 +1379,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.3f, IdleGovernorGain = 2.5f,
         IdleRpm = 750f, RedlineRpm = 6200f,
         InertiaKgM2 = 0.36f, FrictionNm = 63.8f, FrictionNmPerKrpm = 23.5f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 813f, PeakTorqueRpm = 5000f,
         Exhaust = new ExhaustSpec
         {
@@ -1394,6 +1415,7 @@ public sealed record EngineProfile
         IdleRoughness = 0.05f, IdleGovernorGain = 4f,
         IdleRpm = 750f, RedlineRpm = 7500f,
         InertiaKgM2 = 0.3f, FrictionNm = 45.6f, FrictionNmPerKrpm = 16.8f,
+        ElectricalLoadW = 200f,
         PeakTorqueNm = 620f, PeakTorqueRpm = 5500f,
         Exhaust = new ExhaustSpec
         {
