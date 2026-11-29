@@ -143,7 +143,7 @@ public sealed partial class EngineSynth
     private readonly float _cv, _cp;
     private readonly float _heatScale;
     private float _heatScaleWall;
-    private bool _wall;
+    private bool _wall, _gasHeat;
     private readonly float _torqueScale;
 
     // Crank
@@ -211,6 +211,8 @@ public sealed partial class EngineSynth
     private Mode[] _slapModes = Array.Empty<Mode>();
     /// <summary>The piston slap path's pressure at a metre, this sample, inside <see cref="Block"/> (lab: PistonSlap), for an instrument to read the part on its own.</summary>
     public float SlapOut { get; private set; }
+    /// <summary>The block's parts this sample at the radiated scale, set only while an instrument keeps taps (`--load-sweep idleparts`): the structure knock, the low-passed gas force, the valve impacts through the head and the whine.</summary>
+    public float PartKnock, PartThud, PartValves, PartWhine;
     private bool _accReady;
     private float _structLpK1, _structLpK2, _structLpV1, _structLpV2, _valveLp;
     private readonly float _structLpA, _valveLpA, _knockHpA, _blockLpA;
@@ -686,14 +688,15 @@ public sealed partial class EngineSynth
     /// <summary>Heat the gas gives the walls, W: Woschni's h = 3.26 B^-0.2 p^0.8 T^-0.55 w^0.8 (p in kPa) over the
     /// chamber's area, with w = 2.28 mean piston speed + 0.00324 Vd Tref/(pref Vref) (p - p motored); Jain 2025
     /// (TU Delft MSc) eqs 2.39-2.40 after Woschni 1967. The walls sit at one mean temperature for every engine.</summary>
-    private float WallHeatWatts(float p, float T, float V, float rpm, float pMotored, float pRef, float vRef, float tRef)
+    private float WallHeatWatts(float p, float T, float V, float rpm, float pMotored, float pRef, float vRef, float tRef, bool gasExchange = false)
     {
         const float WallK = 420f;
         if (T <= WallK) return 0f;
         float bore = Profile.BoreMm * 1e-3f;
         float up = 2f * (Profile.StrokeMm * 1e-3f) * rpm / 60f;
         float swept = _pistonArea * 2f * _crankRadius;
-        float w = 2.28f * up + 0.00324f * swept * tRef / (pRef * vRef) * MathF.Max(0f, p - pMotored);
+        // Woschni's gas-exchange constant is 6.18, not 2.28 (no combustion term): the gas swept out past the open valves scrubs the walls.
+        float w = gasExchange ? 6.18f * up : 2.28f * up + 0.00324f * swept * tRef / (pRef * vRef) * MathF.Max(0f, p - pMotored);
         float h = 3.26f * MathF.Pow(bore, -0.2f) * MathF.Pow(p * 1e-3f, 0.8f) * MathF.Pow(T, -0.55f) * MathF.Pow(MathF.Max(w, 0.1f), 0.8f);
         float area = 2f * _pistonArea + MathF.PI * bore * (V / _pistonArea);
         return h * area * (T - WallK);
@@ -901,6 +904,8 @@ public sealed partial class EngineSynth
             cy.Energy += dQ - cy.Pressure * dV;
             if (_wall && cy.PIvc > 0f && liftE <= 1e-5f && liftI <= 1e-5f)
                 cy.Energy -= WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, cy.PIvc * MathF.Pow(cy.VIvc / cy.Volume, _gammaCyl), cy.PIvc, cy.VIvc, cy.TIvc) * _dt;
+            else if (_gasHeat && (liftE > 1e-5f || liftI > 1e-5f))
+                cy.Energy -= WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, 0f, 0f, 1f, 0f, gasExchange: true) * _dt;
 
             // ── Exhaust valve: the boundary between cylinder and primary ─────────────────
             float aE = _exhaust.ArrivedAtValve(c);
@@ -1225,6 +1230,7 @@ public sealed partial class EngineSynth
         if (_lab.Taps is { } taps)
         {
             float k = BlockRadiationGain * overRated * overRated;
+            PartKnock = knockOut * k; PartThud = thud * k; PartValves = mech * k; PartWhine = whine * k;
             taps.Knock += (double)(knockOut * k) * (knockOut * k); taps.Thud += (double)(thud * k) * (thud * k);
             taps.Valves += (double)(mech * k) * (mech * k); taps.Whine += (double)(whine * k) * (whine * k);
             taps.Block += (double)Block * Block; taps.Intake += (double)Intake * Intake;
@@ -1980,6 +1986,7 @@ public sealed partial class EngineSynth
             // Walls take heat, so the same full-load torque needs more of the fuel's energy released.
             if (value.WallHeat && !_wall) { _wall = true; _heatScaleWall = CalibrateHeat(true); }
             else if (!value.WallHeat) _wall = false;
+            _gasHeat = value.GasExchangeHeat;
         }
     }
     private LabLevers _lab = new();
@@ -1998,6 +2005,18 @@ public sealed partial class EngineSynth
     private bool _listenerSet;
 
     // Stryker disable all : diagnostic text for the lab, nothing audible depends on it
+    /// <summary>A cylinder's gas exchange as the lab reads it: pressure and temperature, mass and its burnt part, lifts, the pressure
+    /// at each valve's port (the two waves summed, pascals) and the flows through them (kg/s, positive out of the cylinder).</summary>
+    public readonly record struct CylinderView(float Phase, float Pressure, float Temp, float Mass, float Burnt, float LiftE, float LiftI,
+        float PortE, float PortI, float FlowE, float FlowI, float RunnerBurnt);
+
+    /// <summary>Diagnostic: one cylinder's gas exchange state (see <see cref="CylinderView"/>).</summary>
+    public CylinderView ViewCylinder(int c)
+    {
+        var cy = _cyl[c];
+        return new CylinderView(cy.Phase, cy.Pressure, cy.Temp, cy.Mass, cy.BurntMass, cy.LiftE, cy.LiftI, cy.PortE, cy.PortI, cy.FlowE, cy.FlowI, cy.RunnerBurnt);
+    }
+
     /// <summary>Diagnostic: one line per cylinder.</summary>
     public System.Collections.Generic.IEnumerable<string> DescribeCylinders()
     {

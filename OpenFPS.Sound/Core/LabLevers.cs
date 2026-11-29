@@ -139,6 +139,12 @@ public sealed class LabLevers
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
     /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>
     public bool Accessories { get; set; }
+
+    /// <summary>While the valves are open the gas gives its heat to the walls at Woschni's gas-exchange velocity (6.18 times the
+    /// mean piston speed, no combustion term), so the exhaust kept in the clearance at top dead centre is the cooler, denser gas a
+    /// real engine keeps and the idle's residual follows the Fox, Cheng and Heywood card (EngineSynth; docs/EXHAUST_CARDS.md,
+    /// "The idle's charge and its ticking"). Env LAB_GASHEAT.</summary>
+    public bool GasExchangeHeat { get; set; }
 }
 
 /// <summary>
