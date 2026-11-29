@@ -1,0 +1,241 @@
+# Exhaust cards: mufflers and pipes against published measurements
+
+Research and measurement, 2026-11-28, no sound change: the model's pipes sit 3 to 10 dB under the few published
+stationary levels that could be found (and are unchecked for the V8 pickup and the bus), the muffler kinds have no
+published level differences to hold them to, and the economy car's no-load tailpipe dips because its blowdown pulse
+goes to zero where the cylinder pressure at exhaust opening meets the exhaust back pressure.
+
+Cody asked (2026-11-28) for the mufflers and pipes to be checked against published measurements, "to be on the safe side".
+Each exhaust pipe is its own source with its own 0 to 1 driver and its own card (docs/SOUND_FROM_PHYSICS.md section 3).
+The wire hash (d1569359043b) and the door fingerprint (d163818bf3ff) are unchanged. No game sound, stream or render
+changed. The only code is a lab instrument, `--exhaust-cards` (`OpenFPS.AudioLab/Spikes/ExhaustCardsSpike.cs`), which
+reads and prints.
+
+## 1. What the stationary test is
+
+ISO 5130 is the stationary test, and EU Regulation 540/2014 Annex II 4.2 (read in full, consolidated text) is how type
+approval records it. Microphone 0.5 m from the outlet, 45 degrees to the outlet axis, at outlet height and at least 0.2 m
+above the ground; engine in neutral. The target speed is 3/4 of the rated speed when that is 5000 rpm or less, and 1/2
+of it above (the German registration-document rule for bikes says the same, from the motorradonline article, read in
+full). The recorded value is the largest fast-weighted dB(A) reading, taken over the speed hold and the throttle release
+that follows, from three valid runs within 2 dB(A), at the loudest outlet. The standard's own wording makes the figure
+specific to the vehicle; it is not a limit and carries no limit in the EU for cars. Makers publish it with the rpm.
+
+The model's older `--cards` "ISO 5130" rows used 75 and 50 percent of the redline, steady rms, which are not this rule.
+The new instrument uses the rule (rated rpm from `EngineRating.RatedRpm`), the steady rms over the last second (the
+standard reads a maximum, which for a steady hold is 1 to 2 dB higher; not measured here), +3.0 dB for the hard ground as
+every other card row, per pipe (the other pipes muted) and for the whole.
+
+## 2. Cards found
+
+| Vehicle kind | Published stationary level | At | Source | Firmness |
+| --- | --- | --- | --- | --- |
+| Petrol 1.0 T-GDI, 1.2 MPI, 1.4, 1.6 T-GDI (Kia Europe range) | 75.1, 74, 76.8, 77 dB(A) | 3750 rpm | Kia Austria and Ireland pages, from the type-approval figures: kia.com/at/haendler/swed/kaufberater/motorgeraeuschpegel.html and kia.com/ie/purchase-guide/engine-audio-levels/ | Maker's published type-approval value. Read in part: the tables came through garbled and two pages disagreed on the drive-by value of the 1.6 (70 and 67) but not on the stationary 77 |
+| Petrol V6 turbo | about 82 dB(A) (81.9) | from the same pages | same | One entry; engine speed not confirmed |
+| Light diesel four (Kia range) | 73 to 75 dB(A) | 2850 to 3000 rpm | same | Same as the petrols |
+| Sports bike, 999 cc, 199 PS at 13500 | 95 dB(A) (BMW S 1000 RR, 2018) | rule says 6750 rpm; the page gives none | motorraddatenbank page, read in full; the German bike tables put the Suzuki GSX-R1000R and Ducati at 95 too (search snippet) | Registration value |
+| Car, 350Z, stock UK back box with aftermarket Y-pipe | 81 dB at 4500 rpm, 0.5 m | | A forum post (snippet) | Forum grade. Not used as a card |
+| Motorcycle half throttle, stock against a loud aftermarket pipe | 98 against 116 dB, SAE J1287 geometry | | A magazine page (snippet) | Vendor test, one bike. Shows the size of the gap only |
+
+Not found: a V8 pickup, a bus or a truck stationary value (the UK VCA table is an ASP.NET form that refused a plain
+fetch, and its "cars and noise" page returned 403; the Australian Green Vehicle Guide carries no noise field); no EU or
+UK type-approval table for a V6 or V8 petrol car other than the one V6 above; no measured level difference between a stock
+muffler and a chambered, glasspack or straight-pipe system on the same engine in a test with the standard's geometry (the
+forum and magazine reports are different distances, different rpm and no baseline). The makers' own sound ratings
+(Flowmaster "mild, moderate, aggressive") carry no dB(A) and are marketing labels.
+
+Transmission and insertion loss per muffler kind, from what the search found (all snippets, none of the PDFs was
+opened in full, so none of this is a card; it fixes the shape only):
+- A reactive muffler (expansion chamber, resonator) has a series of humps and zero-attenuation frequencies between
+  them, and attenuates well at low frequency (patent text quoting the textbook; Munjal's book was not reached).
+- A dissipative (absorptive) muffler's loss is "generally an inclined straight line against frequency", effective above
+  about 500 Hz and poor at the firing frequency (same source).
+- A European conference paper puts dissipative silencers' loss at mid frequencies, 250 Hz to 2 kHz, and reactive silencers'
+  large loss in narrow bands.
+- A perforated pipe with loose packing behaves like an open expansion chamber below about 400 Hz (a result found only as a
+  snippet), which is the closest published thing to a glasspack.
+- Insertion loss is a system figure; transmission loss is the muffler's own. There is no standard way to turn either into
+  octave bands, so numbers differ with the method (SAE 2016-01-1317, the abstract only).
+
+Open sources for per-band curves with numbers (Munjal, Selamet, the Kentucky Vibro-Acoustics muffler webinar,
+core.ac.uk theses) were found but not read.
+
+## 3. The model against the cards
+
+Instrument: `--exhaust-cards [preset ...]`. The ISO rule rpm for each preset, one second steady, +3.0 dB ground. The
+published values are maximum readings from other cars of the same kind, so the gap is a size, not a pass or a fail.
+
+| Preset (what it stands for) | Rated rpm | Rule rpm | Model dB(A) | Published | Gap |
+| --- | --- | --- | --- | --- | --- |
+| i4_economy | 4900 | 3675 | 70.5 | 74 to 77 at 3750 | -3.5 to -6.5 |
+| i4_midsize | 4730 | 3548 | 75.0 | 77 at 3750 (1.6 T-GDI) | -2 |
+| v6 | 5230 | 2615 | 78.9 | about 82 | -3 (rule rpm 2615, not the real car's) |
+| pickup_v8, two outlets | 4420 | 3315 | 87.6 and 89.0 per pipe, 91.1 whole | none found | unchecked |
+| diesel_i4 | 3160 | 2370 | 64.9 | 73 to 75 at 2850 to 3000 | -8 to -10 (a lower redline than the real diesels: the rule rpm is 2370 against about 3000) |
+| sportbike | 11770 | 5885 | 87.5 | 95 at about 6750 | -7.5 (rpm 13 percent under, worth about 2 to 3 dB) |
+| transit_bus | 1850 | 1388 | 81.1 | none found | unchecked |
+
+By band, unweighted, whole, at the rule rpm (63, 125, 250, 500, 1k, 2k, 4k, 8k Hz), dB:
+
+| Preset | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | unweighted total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| i4_economy | 50.9 | 61.0 | 68.2 | 75.0 | 56.2 | 49.9 | 34.9 | 25.2 | 75.7 |
+| i4_midsize | 62.4 | 71.6 | 75.8 | 78.4 | 59.9 | 51.4 | 40.6 | 32.1 | 81.4 |
+| v6 | 54.1 | 69.7 | 82.1 | 80.2 | 66.2 | 59.8 | 45.4 | 35.6 | 84.4 |
+| pickup_v8 (whole) | 81.0 | 74.7 | 97.7 | 89.0 | 79.8 | 78.4 | 67.1 | 59.5 | 98.5 |
+| diesel_i4 | 50.9 | 75.5 | 67.3 | 60.6 | 53.8 | 48.1 | 34.6 | 27.5 | 76.2 |
+| sportbike | 56.7 | 63.0 | 90.4 | 84.9 | 78.9 | 82.9 | 68.1 | 56.4 | 92.3 |
+| transit_bus | 90.8 | 75.6 | 73.8 | 79.5 | 78.5 | 70.8 | 59.0 | 50.5 | 91.7 |
+
+(A narrow band at 500 Hz on the economy car, 75.0, stands 19 dB above its 1 kHz band: the tailpipe's pipe resonance and
+its firing orders; the published data has no band table to check it against.) The per-pipe rows are in the
+instrument's output; on the pickup the two pipes are 87.6 and 89.0, within 1.4 dB of each other, as two outlets of one
+bank pair should be.
+
+What is off, by size: the stock-muffler cars are 2 to 6 dB under, the diesel 8 to 10, the bike 7.5. None is over. The
+diesel and the bike use presets whose redline is lower than the real engines', so part of their gap is the rule's
+rpm and not the pipe. The bus and the pickup could not be judged.
+
+## 4. The muffler kinds on the same engine
+
+Instrument: `--exhaust-cards swap`. The engine and everything else stay; the muffler is replaced by each kind's own
+default spec (`StraightPipe`, `Chambered40`, `Glasspack`, `Stock`). Whole, dB(A), at the ISO rule, and the model's
+insertion loss against the straight pipe.
+
+| Preset | Straight | Chambered | Glasspack | Stock | IL chambered | IL glasspack | IL stock |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| i4_economy | 93.5 | 92.5 | 90.7 | 70.5 | 1.0 | 2.8 | 23.0 |
+| i4_midsize | 103.5 | 96.7 | 98.3 | 75.0 | 6.9 | 5.2 | 28.5 |
+| v6 | 108.1 | 102.7 | 104.0 | 78.9 | 5.4 | 4.1 | 29.2 |
+| pickup_v8 | 107.1 | 99.3 | 102.1 | 76.8 | 7.8 | 5.1 | 30.4 |
+| diesel_i4 | 94.7 | 90.0 | 91.3 | 64.0 | 4.7 | 3.4 | 30.6 |
+| sportbike | 110.3 | 103.9 | 104.4 | 78.2 | 6.5 | 5.9 | 32.2 |
+| transit_bus | 103.4 | 91.8 | 99.4 | 72.7 | 11.6 | 4.0 | 30.7 |
+
+Stock is the preset's own muffler on the economy and midsize cars and the V6, so those rows repeat.
+
+Insertion loss by octave band (63 to 8 kHz), dB, the V6 as the example, then the spread over the seven:
+- Chambered: -4.2, 4.5, 5.9, 4.0, 7.9, 9.9, 5.2, 11.7. Negative at 63 Hz on six of seven presets (the chambers amplify
+  below their first quarter-wave: real, an insertion loss can be negative at a resonance).
+- Glasspack: 0.9, 9.3, 5.6, 4.5, 3.1, 4.5, 4.5, 7.9. Low at 63 Hz and rising toward 8 kHz on the shape the sources
+  describe, but 3 to 8 dB, where a packed silencer of a metre gives 15 to 30 dB at 1 to 4 kHz (textbook value, not
+  re-read here).
+- Stock: 16.9, 36.9, 24.8, 26.5, 34.9, 39.4, 46.6, 44.4 on the V6; over the seven 13 to 24 at 63 Hz, 27 to 40 at 125,
+  and 36 to 47 at 4 to 8 kHz.
+
+Against the sources: the shapes agree (reactive loses low and humps; the packed kind loses more with frequency), and
+the stock can is the quietest by 20 dB over both aftermarket kinds, as a type-approved muffler is. The sizes cannot
+be held to a published table: none was found for the same engine, and what the sources say is qualitative. What
+is on record, loosely: a stock-to-aftermarket gap of about 18 dB on a motorcycle at half throttle (a vendor test), and
+the model's stock-to-straight gap of 23 to 32 dB.
+
+## 5. Why the economy car's no-load tailpipe falls from idle
+
+The instruments: `--load-sweep i4_economy` (the cylinder's state at overrun, zero torque, 5, 10, 25, 50 and 100 percent
+of the torque at each rpm; pipe level at 1 m, free field) and `--engine-taps` (the pulse at the port and at each stage).
+
+At zero brake torque the pipe at 1 m, dB(A): 45.7 at 749 rpm, 54.4 at 1200, 59.8 at 1700, 60.7 at 2000, 56.6 at 2300,
+55.8 at 2800, 64.9 at 3600, 63.8 at 4400. It rises from idle to 2000 rpm, dips 5 dB between 2000 and 2800, then rises.
+SOUND_FROM_PHYSICS.md saw the same dip in its `--cards` tables.
+
+The pulse at the exhaust port against rpm and the stages after it (engine-taps, dB re 20 micropascals, throttles that leave
+the torque near zero): port 165.3, 171.1, 170.8, 167.8, 165.5, 163.0, 165.3 at 800, 1200, 1700, 2000, 2200, 2600, 3200
+rpm and 175.4 at 3640; before the muffler 152.0 to 162.8, after it 135.1 to 142.0; the open end ("direct") 63.6, 68.0,
+69.8, 66.4, 65.2, 64.2, 66.3 and 71.4 at 3640. The muffler's output varies 7 dB while the port varies 12: the
+stages after the port follow the port, compressed.
+
+The falling term is the size of the blowdown at exhaust opening, which is proportional to the cylinder pressure at
+exhaust opening less the back pressure at the valve. At zero torque the cylinder pressure at exhaust opening (EVO) rises
+with rpm because friction does: 0.82, 0.95, 0.97, 1.07, 1.14, 1.23, 1.34 bar at 749, 1700, 2000, 2300, 2800, 3600,
+4400 rpm. Back pressure at the valve was not printed; the null's place (EVO 1.07 to 1.22 bar) says it is about 1.1 to 1.2 bar. The pulse is large where EVO is below it (idle: the pipe's
+gas rushes into the cylinder), goes through a null where the two are equal, and grows again above. The null is
+where the dip is: the lowest pipe level at each rpm is the state where EVO is 1.07 to 1.22 bar (5 percent load at 750 to 2000 rpm, zero torque at 2300). Evidence from the same
+sweep: at 2000 rpm the pipe is 60.7 dB(A) at zero torque, 53.6 at 5 percent of the torque (EVO 1.15), 59.9 at 10, 66.3 at
+25; at 1700 rpm 59.8, 52.1, 58.8, 65.8; at 750 rpm 45.7, 39.9, 50.6, 60.6. Between zero torque and 5 percent load
+the pipe falls 6 to 7 dB, then rises 20 dB by 25 percent: a U against load around the null at every rpm.
+
+Why the null sits on "no load" for this engine: the zero-torque manifold pressure is low and does not rise with rpm as
+friction does (mean MAP at zero torque 15.6, 21.5, 20.7, 22.6, 12.2, 14.3, 18.8, 24.4 kPa; trapped mass 70, 92, 81, 83,
+89, 94, 102, 111 mg). From 2000 to 2300 rpm the MAP falls 10 kPa while the trapped mass rises 7 percent: the plate opens 20 percent (0.051 to 0.061) while the mean manifold
+pressure drops, which is where the intake's tuning shows (the intake's raw level jumps 73 to 85 dB between 2000 and 2200
+rpm); the cause of the manifold dip itself was not traced. So EVO at zero torque climbs through the back pressure over 2000 to 2800 rpm.
+
+Do real engines do this? Not found cited. The null is physics, since a blowdown pulse is proportional to the pressure
+difference at the valve. Whether a real engine at no load in neutral sits on it is another matter: a real car idles at a
+manifold pressure of about 30 to 40 kPa (from memory, not cited here) against the model's 15 to 25, which would put the
+real EVO higher and the null at a lower rpm or none. JGL Acoustics (snippet) puts full load only about 10 dB over no load,
+and no source found shows a dip with rpm at no load. So the model's mechanism is physical but the zero-torque
+manifold pressure is lower than a real engine's; this stage did not establish which side is wrong. The model's
+zero-torque load is the low-pressure end of the card's idea of "no load".
+
+A larger finding in the same table: on overrun (throttle shut, engine driven) the pipe is as loud as full load and louder
+above 3000 rpm: 74.0 dB(A) at 2000 rpm against 73.7 at full throttle, 88.1 at 3581 rpm against 79.4 at full throttle,
+83.3 at 4374 against 79.6. At overrun the cylinder is at 0.09 to 0.7 bar at exhaust opening, so the exhaust gas rushes
+in. Real exhausts on overrun are quiet apart from fuel-cut pops, and the in-rush wave in the pipe is a rarefaction no
+deeper than the gas pressure itself (about 1 bar), where a full-load blowdown is plus 4 bar. By that reasoning the
+overrun should be about 15 dB under full load, not equal or over. No measurement was found; the reasoning is mine and
+unproven. This is the thing most likely to matter for the game: every lift-off and every engine-braking coast plays it.
+
+## 6. What the 0 to 1 driver of each pipe is, and whether the card's top state is the right 1
+
+Today the driver is not one number. Each pipe is fed by the gas of the cylinders collected into it
+(`ExhaustSpec.CollectorGroups`): the blowdown pulse at each cylinder's exhaust opening (set by the cylinder pressure at
+exhaust opening less back pressure, which is set by the trapped mass, the burn and the rpm), the exhaust gas
+temperature (idle to full-load Celsius, a lag of 1.2 s heating and 3.5 s cooling), and the mass flow
+(`_massFlowLp`) that carries the jet and the pipe's wall losses. The jet and the pipe's own flow noise ride the mass flow.
+So "0 to 1" is the engine's rpm and load together, two axes, and the pipe's level is not monotonic in either, as the
+dip and the overrun above show.
+
+The card's top state, ISO 5130, is not a "1". It is a no-load, mid-rpm hold (3/4 of rated for the economy car, 3675 rpm)
+in neutral, taken to check a pipe is as approved, not to say how loud the pipe gets. Full load at 4400 rpm is 16 dB over
+it on the economy car (zero torque 63.8 at 4400 rpm against 79.6 at full load, A-weighted at 1 m). A pipe's top state is
+full load at the rated speed: the R51 pass-by at full throttle includes the tyres, so no card for the pipe alone covers it
+and none was found. The sensible card, the one for "1", is the stationary level with the engine under load, which the
+type approvals do not publish; the stationary value is the card for a middle state at best.
+
+## 7. What a fix would be, and what it would move
+
+Proposed as rules, not levels, in this order:
+
+1. The blowdown must be bounded by physics at both signs. The pipe's pressure on overrun (the in-rush) should not exceed
+   a rarefaction of about the ambient pressure, and the wave amplitude should follow the pressure ratio across the valve,
+   with the sign. If the current in-rush is a number, it comes from a choked valve flow into a cylinder at 0.05 bar; the
+   check is a solver one: the exhaust pulse on overrun from the cylinder model against the same pulse at full load. A fix
+   would change every lift-off and coast sound on every engine; the approved idles and cruises have throttle but no load
+   in some states and need a listen. It would not change the live idle or the full-throttle sound (the overrun alone).
+2. The zero-torque manifold pressure of the model against a real engine's (30 to 40 kPa at idle, from memory): found from
+   the friction model (`FrictionNm`, `FrictionNmPerKrpm`) and the pumping loss. A rule: the friction mean pressure
+   as a function of rpm from a published curve (Heywood or Chen-Flynn), which the model's economy car already follows at
+   1.67 bar at 2000 rpm. Moving it moves the dip and every idle-to-cruise sound; the idle was approved by ear.
+3. The stationary card: swap the redline stand-in for the rated rule in `--cards` (the instrument here already does), and
+   read the maximum fast-weighted value, not the steady mean. This changes no sound.
+4. The muffler kinds: no change proposed until a published insertion-loss curve per kind is found (Munjal's tables, the
+   Kentucky webinar, a thesis on the packed silencer). The glasspack's 3 to 8 dB is small against a textbook figure, but the
+   textbook figure was not read here.
+
+Approved sounds a fix would move: fix 1 would move lift-off and coasts on every preset (the live voice has them
+approved by ear), and the police car, the bus air-brake stops and the freight deceleration if they go through overrun;
+fix 2 would move the idle-to-cruise of every spark-ignition preset, including the approved idles. Neither is planned; both are for Cody.
+
+## 8. Decisions for Cody
+
+1. Is the overrun pipe level (as loud as full load) to be corrected as a rule (fix 1)? It is the clearest finding, but
+   it is the one that changes approved coasts. The recommended answer: yes, after a listen at a `/tp` spot on a coast.
+2. Does the zero-torque manifold pressure move toward a real engine's (fix 2)? It changes the idle and every idle-to-cruise.
+   The recommended answer: not until fix 1 is heard, since the dip may be a smaller matter once the overrun is right.
+3. Is the stationary ISO 5130 level the pipe's card, or does the pipe get a full-load card as its "1"? None is published
+   for the pipe alone. The recommended answer: keep the stationary level as the card for the middle state and say so.
+
+## 9. What could not be found, and how the sources were read
+
+- Read in full: EU Regulation 540/2014 Annex II (the stationary test, consolidated text); the motorradonline article
+  on the stationary test; the motorraddatenbank entry for the S 1000 RR.
+- Read in part or as snippets: the Kia tables (garbled, two pages disagree on one drive-by figure), the German bike
+  figures, the muffler-type descriptions (patent texts and a conference snippet), the forum and magazine level
+  comparisons, JGL Acoustics (via SOUND_FROM_PHYSICS.md). None of the muffler papers' PDFs was opened.
+- Not found: any stationary figure for a V8 pickup, a bus or a truck; a stock-against-aftermarket comparison with the
+  standard's geometry; a per-band transmission-loss table per kind; a published curve of exhaust level against load
+  from no load down to overrun.
+- Not done: no maximum-reading mode in the instrument (the model reads a steady rms); no sweep of the other
+  presets for the zero-torque null (only the economy car); no test run; no cross-machine run of the new instrument
+  (it is lab only and not in the replays).
