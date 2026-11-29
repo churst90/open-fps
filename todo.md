@@ -85,9 +85,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
    gas at exhaust opening is hot (1700 to 1800 K) but there is too little of it, and the retard quietens the idle 2 to 3
    dB, because the idle sits just under the blowdown null (0.74 to 0.89 bar against about 1.1). Every route toward a real
    idle has lowered the pipe for that reason. Section 21 (`--pipe-split`): the null is physical. At idle the
-   pipe is in-rush and displacement, both present and reaching the open end, so the pipe's source is complete. Next (branch
-   block-law): a published absolute level for a petrol block at idle (Anderton/Priede's law, a test-cell spectrum, or the
-   attenuation table), to set LAB_ACCEL's level from a source instead of the old thud's.
+   pipe is in-rush and displacement, both present and reaching the open end, so the pipe's source is complete. Section 22
+   (LAB_BLOCKP, Stoffels' attenuation for five aluminium petrol fours): combustion pressure through the block is 30 dB
+   under the idle's 125 Hz and 5 to 22 dB too loud at full load, so the body is structure excitation (slap, bearings,
+   valvetrain), not combustion; Shahlari's table would give the same kind of curve and is not worth buying. Next: a
+   measured level for the mechanical excitation at idle (Stoffels 3.1, Figs. 3.53 and 3.54, or Anderton / SAE 820363).
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
