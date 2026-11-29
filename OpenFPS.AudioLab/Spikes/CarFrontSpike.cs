@@ -120,7 +120,7 @@ public static partial class CarFrontSpike
                 var voice = new EngineVoiceState(v, Rate, 11) { Hearing = LabHearing, TargetSpeed = 0f, SplitVoices = true, AmbientCelsius = ambient };
                 voice.BayLeakage = 0f; voice.TyreMix = 0f;
                 voice.PlaceAtSpeed(0f); voice.Revive();
-                voice.Engine.Lab = new OpenFPS.Sound.Core.LabLevers { ImpactSpeed = LabOn("LAB_IMPACT"), WallHeat = LabOn("LAB_WALL") };
+                voice.Engine.Lab = MakeLab(v, null);
                 var tap = new EngineTapState(voice);
                 // On the axis in front, and in the plane of the fan beside the car.
                 foreach (var (where, at) in new[] { ("ahead", new Vector3(0f, 0.7f, v.FrontTapZ + 1f)), ("beside", new Vector3(1f, 0.7f, v.FrontTapZ)) })
@@ -254,7 +254,7 @@ public static partial class CarFrontSpike
         if (!float.IsNaN(BayOverride)) voice.BayLeakage = BayOverride;
         voice.PlaceAtSpeed(speed);
         voice.Revive();
-        voice.Engine.Lab = new OpenFPS.Sound.Core.LabLevers { ImpactSpeed = LabOn("LAB_IMPACT"), WallHeat = LabOn("LAB_WALL") };
+        voice.Engine.Lab = MakeLab(v, null);
         return voice;
     }
 

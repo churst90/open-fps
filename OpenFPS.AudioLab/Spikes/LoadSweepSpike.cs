@@ -50,6 +50,47 @@ public static class LoadSweepSpike
             }
             else if (VehicleProfile.Presets.ContainsKey(arg)) names.Add(arg);
         }
+        if (args.Contains("response"))
+        {
+            // The radiated-pressure path's gain at 100, 300, 620, 1240 and 2500 Hz, from an impulse through the filter code (stage 3e).
+            var fr = new double[] { 100, 300, 620, 1240, 2500 };
+            float eta = EtaEnv() > 0f ? EtaEnv() : OpenFPS.Sound.Core.Engine.EngineSynth.DefaultBlockLossFactor;
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var (f0, a, fa) = OpenFPS.Sound.Core.Engine.EngineSynth.BlockPathFor(VehicleProfile.ByName(n).Engine);
+                var g = OpenFPS.Sound.Core.Engine.EngineSynth.AccelPathResponseDb(f0, eta, fa, 44100f, fr);
+                Console.WriteLine($"{n} mode {f0:F0} Hz eta {eta:F3} (Q {1f / eta:F0}) a {a * 100:F1} cm ka=1 at {fa:F0} Hz: " + string.Join("  ", fr.Select((f, i) => $"{f:F0} Hz {g[i]:F1} dB")));
+            }
+            return 0;
+        }
+        if (args.Contains("bands"))
+        {
+            // Octave band levels of the block at full load at nnorm 0.9 (stage 3e round three): unweighted dB at 1 m, same reference as the rows.
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                foreach (float nn in new[] { 0.1f, 0.9f })
+                    foreach (float thr in new[] { 0f, 1f })
+                    {
+                        float rpm = EngineRating.RpmAt(v.Engine, nn);
+                        // No load is the throttle that gives zero brake torque (the card's state), not a closed throttle, where the
+                        // engine is motoring and the gas force is a fraction of what it is when the engine only carries itself.
+                        float t = thr;
+                        if (thr == 0f) { var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v)); t = ThrottleFor(sg, sn, 0f); }
+                        var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                        var (b, _, _, _) = bench.Hold(t, seconds, window);
+                        Console.WriteLine($"{n} nnorm {nn:F1} {rpm:F0} rpm {(thr > 0 ? "full" : "no")} load (throttle {t:F2}), peak gas {bench.Taps.GasPeakN:F0} N, peak inertia {bench.Taps.InertiaPeakN:F0} N, slap hits {bench.Taps.SlapHits:F0}, block: " + string.Join("  ", OctaveBands(b).Select(x => $"{x.Hz:F0} Hz {x.Db:F1}")));
+                    }
+            }
+            return 0;
+        }
+        if (args.Contains("anchors"))
+        {
+            // The BlockAcceleration anchor of each engine, as "preset anchor" lines (stage 3e).
+            foreach (var n in names.Count == 0 ? VehicleProfile.Presets.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList() : names)
+                Console.WriteLine($"{n} {AccelAnchorFor(VehicleProfile.ByName(n)):R}");
+            return 0;
+        }
         if (args.Contains("grid")) return Grid(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
         if (revs) return RevCard(names.Count == 0 ? new List<string> { "i4_economy" } : names, Arg(args, "rev=") is { } rv ? rv.Split(',').Select(float.Parse).ToArray() : new[] { 2f, 5f, 10f });
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "i4_midsize", "v6", "pickup_v8", "diesel_i4" });
@@ -63,7 +104,7 @@ public static class LoadSweepSpike
         {
             var v = VehicleProfile.ByName(name);
             foreach (float rpm in Rpms(v.Engine, rpmSpec))
-                foreach (var r in Sweep(name, v, rpm, seconds, window, l => { l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT"); l.WallHeat = CarFrontSpike.LabOn("LAB_WALL"); })) Print(r);
+                foreach (var r in Sweep(name, v, rpm, seconds, window, l => ApplyEnv(l, null))) Print(r);
         }
         return 0;
     }
@@ -99,12 +140,20 @@ public static class LoadSweepSpike
         {
             var lab = new LabLevers { Taps = Taps };
             lever?.Invoke(lab);
+            if (lab.BlockAcceleration && lab.AccelAnchor == 0f) lab.AccelAnchor = AccelAnchorFor(v);
             Engine = new EngineSynth(v.Engine, Sr, 7) { Lab = lab };
             _dl = new Driveline(v);
             _driver = new Driver(_dl, Engine);
             _rpm = rpm;
             Advance(new DriveOrder(DriverAction.Cranking, 0.5f), 0.5f);
             Advance(new DriveOrder(DriverAction.Idling, 1.5f), 1.5f);
+        }
+
+        /// <summary>Idle with no load for a while with the taps cleared, so the instrument can read what the engine does at its own idle.</summary>
+        public void IdleTaps(float seconds)
+        {
+            Taps.Clear();
+            Advance(new DriveOrder(DriverAction.Idling, seconds), seconds);
         }
 
         public (float[] Block, float[] Intake, float[] Pipe, float Nm) Hold(float throttle, float settle, float window)
@@ -173,6 +222,68 @@ public static class LoadSweepSpike
         }
     }
 
+    private static float EtaEnv() => float.TryParse(System.Environment.GetEnvironmentVariable("LAB_ETA"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float e) ? e : 0f;
+
+    /// <summary>Octave band levels, 63 Hz to 8 kHz (edges at the centre over and times the square root of two), unweighted, dB re the rows' reference.</summary>
+    private static List<(float Hz, float Db)> OctaveBands(float[] x)
+    {
+        int n = 1; while (n * 2 <= x.Length) n *= 2;
+        var re = new double[n]; var im = new double[n];
+        double win = 0;
+        for (int i = 0; i < n; i++) { double w = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / n); re[i] = x[i] * w; win += w * w; }
+        for (int i = 1, j = 0; i < n; i++) { int bit = n >> 1; for (; (j & bit) != 0; bit >>= 1) j ^= bit; j ^= bit; if (i < j) (re[i], re[j]) = (re[j], re[i]); }
+        for (int len = 2; len <= n; len <<= 1)
+        {
+            double ang = -2 * Math.PI / len;
+            for (int i = 0; i < n; i += len)
+                for (int k = 0; k < len / 2; k++)
+                {
+                    double wr = Math.Cos(ang * k), wi = Math.Sin(ang * k);
+                    int p = i + k, q = i + k + len / 2;
+                    double tr = re[q] * wr - im[q] * wi, ti = re[q] * wi + im[q] * wr;
+                    re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti;
+                }
+        }
+        var res = new List<(float, float)>();
+        foreach (float fc in new[] { 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f })
+        {
+            double lo = fc / Math.Sqrt(2), hi = fc * Math.Sqrt(2), ms = 0;
+            for (int k = 1; k < n / 2; k++)
+            {
+                double f = k * (double)Sr / n;
+                if (f >= lo && f < hi) ms += 2 * (re[k] * re[k] + im[k] * im[k]) / ((double)n * win);
+            }
+            res.Add((fc, (float)(10 * Math.Log10(Math.Max(ms, 1e-20) / 4e-10))));
+        }
+        return res;
+    }
+
+    private static readonly Dictionary<string, float> AnchorCache = new();
+
+    /// <summary>The scale that gives the acceleration thud the old thud's level at this engine's own idle, no load (stage 3e):
+    /// sqrt(sum of the old thud squared / sum of the acceleration signal squared) over 6 s of idle, from the engine's own
+    /// state, one number per engine and not a table.</summary>
+    public static float AccelAnchorFor(VehicleProfile v)
+    {
+        string key = v.Name ?? v.Engine.GetHashCode().ToString();
+        if (AnchorCache.TryGetValue(key, out float a)) return a;
+        var bench = new Bench(v, v.Engine.IdleRpm, l => { l.BlockAcceleration = true; l.AccelAnchor = 1f; l.BlockLossFactor = EtaEnv(); l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA"); l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP"); });
+        bench.IdleTaps(6f);
+        a = (float)Math.Sqrt(bench.Taps.ThudRef / Math.Max(1e-30, bench.Taps.ThudAcc));
+        AnchorCache[key] = a;
+        return a;
+    }
+
+    /// <summary>Sets the lab levers every instrument reads from the environment (LAB_IMPACT, LAB_WALL, LAB_ACCEL).</summary>
+    public static void ApplyEnv(LabLevers l, VehicleProfile? v)
+    {
+        l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT");
+        l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
+        l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
+        l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
+        if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
+    }
+
     private static readonly float[] ScanGrid =
     {
         0f, 0.02f, 0.035f, 0.045f, 0.055f, 0.065f, 0.08f, 0.10f, 0.12f, 0.15f, 0.18f, 0.22f, 0.27f, 0.33f, 0.40f, 0.50f, 0.62f, 0.75f, 0.88f, 1f,
@@ -225,7 +336,7 @@ public static class LoadSweepSpike
     /// above what the engine makes at that speed is left out. Tab separated, for a script.</summary>
     private static int Grid(List<string> names, string rpmSpec, float seconds, float window)
     {
-        Action<LabLevers> lever = l => { l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT"); l.WallHeat = CarFrontSpike.LabOn("LAB_WALL"); };
+        Action<LabLevers> lever = l => ApplyEnv(l, null);
         Console.WriteLine("preset\trpm\tbmepAsk\tbmep\tNm\tMAPkPa\tfuelGs\tfuelLhPerL\tbtePct\titeGrossPct\tIMEPg\tPMEP\tFMEP\tevoBar\tqual\tres%");
         foreach (string name in names)
         {
@@ -265,7 +376,7 @@ public static class LoadSweepSpike
     /// engine held at the same rpm unloaded and at full load. Prints the load the rev carries (IMEP, net torque share).</summary>
     private static int RevCard(List<string> names, float[] revSeconds)
     {
-        Action<LabLevers> lever = l => { l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT"); l.WallHeat = CarFrontSpike.LabOn("LAB_WALL"); };
+        Action<LabLevers> lever = l => ApplyEnv(l, null);
         float[] nns = { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f };
         Console.WriteLine("Free rev idle -> rated in neutral (the engine loaded by its own inertia), levels on the way up within 0.04 nnorm; held = dyno at that rpm. dB(A) at 1 m, whole.");
         Console.WriteLine($"{"preset",-11} {"rev s",5} {"nnorm",5} {"rpm",5} {"thr",5} {"Nm",6} {"share%",6} {"IMEPg",6} {"PMEP",6} {"revWhole",8} {"revBlk",6} {"revPipe",7} | {"heldZeroWhole",13} {"blk",5} {"pipe",5} {"zeroIMEPg",9} | {"heldFullWhole",13} {"fullNm",6}");

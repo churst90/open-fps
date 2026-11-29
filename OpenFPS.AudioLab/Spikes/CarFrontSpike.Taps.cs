@@ -31,7 +31,7 @@ public static partial class CarFrontSpike
                 voice.PlaceAtSpeed(speed);
                 voice.Revive();
                 var taps = new EngineTaps();
-                voice.Engine.Lab = new LabLevers { ImpactSpeed = LabOn("LAB_IMPACT"), WallHeat = LabOn("LAB_WALL"), Taps = taps };
+                voice.Engine.Lab = MakeLab(v, taps);
                 var fb = new float[Block]; var rb = new float[Block];
                 int warm = (int)(3f * Rate / Block), meas = (int)(2f * Rate / Block);
                 double tq = 0, thr = 0; long n = 0;

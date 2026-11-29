@@ -63,6 +63,28 @@ public sealed class LabLevers
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
     public bool WallHeat { get; set; }
 
+    /// <summary>The block's low path radiates what a force-driven block radiates (EngineSynth.AccelPathCoefficients): the velocity of
+    /// its first mode times the square root of the radiation efficiency of a compact source going non-compact, instead of the
+    /// pressure through a 180 Hz pole (stage 3e, round three). w^2 under ka = 1, w to the mode, 1/w above.</summary>
+    public bool BlockAcceleration { get; set; }
+
+    /// <summary>With BlockAcceleration, take round one's path (the summed pressure's second difference through a 180 Hz pole) instead of the chain. Env LAB_ACCEL=r1.</summary>
+    public bool AccelRoundOne { get; set; }
+
+    /// <summary>The pistons' reciprocating inertia force (slider-crank, m_rec from the bore) joins the gas force in the block's low signal (EngineSynth; stage 3e round four). Env LAB_INERTIA.</summary>
+    public bool Inertia { get; set; }
+
+    /// <summary>Each reversal of the piston's side thrust gives the structure one impulse through the knock resonators (EngineSynth; stage 3e round four). Env LAB_SLAP.</summary>
+    public bool PistonSlap { get; set; }
+
+    /// <summary>The loss factor of the block's first mode for that path (1 / Q); 0 takes EngineSynth.DefaultBlockLossFactor. Env LAB_ETA.</summary>
+    public float BlockLossFactor { get; set; }
+
+    /// <summary>The scale from pascals per second squared to the thud's old units, found by the instrument as the engine's
+    /// own idle, no load: sqrt(sum of the old thud squared / sum of the acceleration squared) from <see cref="EngineTaps.ThudRef"/>
+    /// and <see cref="EngineTaps.ThudAcc"/>, so the thud at idle is the level that was approved.</summary>
+    public float AccelAnchor { get; set; }
+
     /// <summary>Every valve of an engine shut for the pipes, so the network can be tested on its own (EngineSynth).</summary>
     public bool RigidValves { get; set; }
 
@@ -112,6 +134,10 @@ public sealed class EngineTaps
     public long Samples;
     public double Port, Merge, BeforeMuffler, AfterMuffler, Direct, Jet, Shell, Intake, IntakeRaw, Knock, Thud, Valves, Whine, Block;
     public double Charge, Load;
+    /// <summary>Sums of squares of the old thud and of the acceleration signal before the anchor (BlockAcceleration), for calibrating.</summary>
+    public double ThudRef, ThudAcc;
+    /// <summary>The largest gas force and reciprocating inertia force of one piston since Clear, newtons; slap reversals counted.</summary>
+    public double GasPeakN, InertiaPeakN, SlapHits;
 
     // The cylinders' own state, summed while an instrument runs the engine (`--load-sweep`). Sums and counts, so the
     // instrument divides: the work over a stroke group (J, gauge pressure over the volume change), the crank angle
@@ -127,6 +153,8 @@ public sealed class EngineTaps
         Samples = 0;
         Port = Merge = BeforeMuffler = AfterMuffler = Direct = Jet = Shell = Intake = IntakeRaw = Knock = Thud = Valves = Whine = Block = 0;
         Charge = Load = 0;
+        ThudRef = ThudAcc = 0;
+        GasPeakN = InertiaPeakN = SlapHits = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise);

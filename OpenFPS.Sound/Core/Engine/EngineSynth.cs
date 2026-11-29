@@ -168,6 +168,21 @@ public sealed partial class EngineSynth
 
     // Block noise
     private float _blockLp, _knockHp;
+    // The block's radiated-pressure path (lab: BlockAcceleration): coefficients and state, see AccelPathCoefficients. Built on
+    // first use, because the lab lever that sets its loss factor is assigned after construction.
+    private readonly double[] _accC = new double[10], _accZ = new double[8];
+    private float _accModeHz, _accRadiusM;
+    // Round one's path (lab: AccelRoundOne): the summed pressure's second difference through the block's 180 Hz pole.
+    private float _r1X1, _r1X2, _r1Lp;
+    /// <summary>
+    /// Mass of the piston by geometric similarity (mass goes as the bore cubed) from one measured piston: 474 g for the
+    /// 96 mm bore of a GM L83, as quoted by an engine-builders' article. No source read gives piston mass against bore as a
+    /// formula (Taylor and Heywood were not available in full), and the pin, rings and rod small end are not added, so
+    /// this is a lower bound of the reciprocating mass.
+    /// </summary>
+    public static float PistonMassKg(float boreM) => 0.474f * MathF.Pow(boreM / 0.096f, 3f);
+    private float _recMassKg, _rodRatioInv;
+    private bool _accReady;
     private float _structLpK1, _structLpK2, _structLpV1, _structLpV2, _valveLp;
     private readonly float _structLpA, _valveLpA, _knockHpA, _blockLpA;
     /// <summary>
@@ -215,6 +230,74 @@ public sealed partial class EngineSynth
         }
     }
 
+
+    /// <summary>Default loss factor of the block's first mode, 0.05 (a loss factor eta is 1/Q). A damping table for metal structures
+    /// gives a viscous damping ratio of 0.02 to 0.04 for continuous structures and 0.03 to 0.07 with joints; the loss factor is twice
+    /// that, 0.04 to 0.08 and 0.06 to 0.14.</summary>
+    public const float DefaultBlockLossFactor = 0.05f;
+
+    /// <summary>The block's size as the radius of the sphere of equal volume. Per cylinder a slab one and a quarter bores long
+    /// (bore and water jacket), two bores wide and (two strokes + one bore) high (crank throw and deck): V = cylinders x
+    /// 1.25 bore x 2 bore x (2 stroke + bore), a = (3V / 4 pi)^(1/3). From bore, stroke and cylinder count only.</summary>
+    public static float BlockRadius(float boreM, float strokeM, int cylinders)
+    {
+        float v = cylinders * 1.25f * boreM * 2f * boreM * (2f * strokeM + boreM);
+        return MathF.Cbrt(3f * v / (4f * MathF.PI));
+    }
+
+    /// <summary>The path's pieces: the block's first mode (the first structural resonator, 620 Hz at a 125 mm bore, scaled by
+    /// the bore), the block's radius, and the frequency where its radiation goes from compact to efficient, ka = 1, i.e. c / (2 pi a).</summary>
+    public static (float ModeHz, float RadiusM, float KaOneHz) BlockPathFor(EngineProfile e)
+    {
+        float bore = MathF.Max(0.05f, e.BoreMm * 1e-3f);
+        float a = BlockRadius(bore, e.StrokeMm * 1e-3f, Math.Max(1, e.Cylinders));
+        return (620f * MathF.Sqrt(0.125f / bore), a, 343f / (2f * MathF.PI * a));
+    }
+
+    /// <summary>The radiated-pressure path, the textbook chain for a force-driven block. (1) Structure: a single mode's velocity
+    /// over force is s / (m s^2 + c s + k): stiffness-controlled (w F) under the mode, mass-controlled (F / (w m)) over it, a peak
+    /// of Q = 1 / eta at it (a constant-skirt-gain band pass, RBJ). (2) Radiation: pressure goes as sqrt(sigma) times velocity,
+    /// sigma = (ka)^2 / (1 + (ka)^2) of a pulsating sphere, so sqrt(sigma) is the magnitude of a first-order high pass at ka = 1.
+    /// Net: w^2 under ka = 1, w from there to the mode, 1/w above it. c holds b0,b1,b2,a1,a2 of the band pass, then the
+    /// high pass's b0, b1 and a1 at indices 5, 6 and 8.</summary>
+    public static void AccelPathCoefficients(float modeHz, float eta, float kaOneHz, float rate, double[] c)
+    {
+        double w0 = 2.0 * Math.PI * Math.Min(modeHz, rate * 0.45) / rate, cs = Math.Cos(w0), sn = Math.Sin(w0);
+        double a = sn * eta / 2.0, a0 = 1.0 + a;
+        c[0] = sn / 2 / a0; c[1] = 0; c[2] = -sn / 2 / a0; c[3] = -2 * cs / a0; c[4] = (1 - a) / a0;
+        double k = Math.Tan(Math.PI * Math.Min(kaOneHz, rate * 0.45) / rate);
+        c[5] = 1 / (1 + k); c[6] = -1 / (1 + k); c[7] = 0; c[8] = (k - 1) / (1 + k); c[9] = 0;
+    }
+
+    /// <summary>One sample through the path; z is its state.</summary>
+    public static double AccelPathStep(double[] c, double[] z, double x)
+    {
+        double y = c[0] * x + c[2] * z[1] - c[3] * z[2] - c[4] * z[3];
+        z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y;
+        double o = c[5] * y + c[6] * z[4] - c[8] * z[6];
+        z[4] = y; z[6] = o;
+        return o;
+    }
+
+    /// <summary>The path's gain in dB (unit input) at each frequency,
+    /// measured by an impulse through <see cref="AccelPathStep"/> itself, for the lab.</summary>
+    public static double[] AccelPathResponseDb(float hz, float eta, float kaOneHz, float rate, double[] freqs)
+    {
+        var c = new double[10]; var z = new double[8];
+        AccelPathCoefficients(hz, eta, kaOneHz, rate, c);
+        int n = (int)(rate * 2);
+        var h = new double[n];
+        for (int i = 0; i < n; i++) h[i] = AccelPathStep(c, z, i == 0 ? 1.0 : 0.0);
+        var r = new double[freqs.Length];
+        for (int k = 0; k < freqs.Length; k++)
+        {
+            double re = 0, im = 0, w = 2 * Math.PI * freqs[k] / rate;
+            for (int i = 0; i < n; i++) { re += h[i] * Math.Cos(w * i); im -= h[i] * Math.Sin(w * i); }
+            r[k] = 20 * Math.Log10(Math.Sqrt(re * re + im * im) + 1e-30);
+        }
+        return r;
+    }
+
     private Mode[] _knockModes = Array.Empty<Mode>();
     /// <summary>The block and head, as the knock and the valves reach the air through them: one set of
     /// structural modes, two copies because the two drives are in different units.</summary>
@@ -237,6 +320,7 @@ public sealed partial class EngineSynth
         public float Mass, Energy, BurntMass;  // kg, J, kg
         public float Volume, Pressure, Temp;
         public float Phase;                    // degrees after this cylinder's firing TDC
+        public float SideThrust;               // N, last sample's side thrust of the piston on the liner (lab: PistonSlap)
         public float LiftE, LiftI;             // metres
         public float ExhaustB, IntakeB;        // last outgoing wave
         // Each valve's last two volume velocities and the residual's slope its last solve ended on: the
@@ -276,6 +360,8 @@ public sealed partial class EngineSynth
         _rodLength = _crankRadius * e.RodRatio;
         float bore = e.BoreMm * 1e-3f;
         _pistonArea = MathF.PI * 0.25f * bore * bore;
+        _recMassKg = PistonMassKg(bore);
+        _rodRatioInv = _crankRadius / MathF.Max(1e-6f, _rodLength);
         float swept = _pistonArea * 2f * _crankRadius;
         _clearanceVolume = swept / MathF.Max(1.5f, e.CompressionRatio - 1f);
         _cv = Gas.R / (_gammaCyl - 1f);
@@ -320,6 +406,10 @@ public sealed partial class EngineSynth
             _structKnock[i].Set(hz, q, rate, structWeight[i]);
             _structValves[i].Set(hz, q, rate, structWeight[i]);
         }
+
+        // The block's first mode and size for the lab's radiated-pressure path (BlockPathFor); built on first use.
+        _accModeHz = structHz[0] * sizeScale;
+        _accRadiusM = BlockRadius(bore, e.StrokeMm * 1e-3f, Math.Max(1, e.Cylinders));
 
         _exhaust = new ExhaustNetwork(e, rate, seed);
         _intake = new IntakeNetwork(e, rate);
@@ -891,6 +981,37 @@ public sealed partial class EngineSynth
                 knockTempWgt += wgt;
             }
             blockLow += cy.Pressure - Gas.Atmosphere;
+            if (_lab.Inertia || _lab.PistonSlap || cylTaps != null)
+            {
+                // The reciprocating mass's force on the crank along the bore, F = -m r w^2 (cos t + (r/L) cos 2t) (slider-crank,
+                // load-independent, grows as rpm squared), added to the gas force; the block gets both as one pressure through
+                // the piston area. The side thrust on the liner is (gas + inertia) tan(rod angle) (Dolatabadi et al. 2015, Eq. 1).
+                float th = phase * (MathF.PI / 180f);
+                float sn = MathF.Sin(th);
+                float fGas = (cy.Pressure - Gas.Atmosphere) * _pistonArea;
+                float fIn = -_recMassKg * _crankRadius * _omega * _omega * (MathF.Cos(th) + _rodRatioInv * MathF.Cos(2f * th));
+                if (cylTaps != null)
+                {
+                    cylTaps.GasPeakN = Math.Max(cylTaps.GasPeakN, Math.Abs(fGas));
+                    cylTaps.InertiaPeakN = Math.Max(cylTaps.InertiaPeakN, Math.Abs(fIn));
+                }
+                if (_lab.Inertia) blockLow += fIn / _pistonArea;
+                if (_lab.PistonSlap)
+                {
+                    float sp = _rodRatioInv * sn;
+                    float side = (fGas + fIn) * sp / MathF.Sqrt(MathF.Max(1e-6f, 1f - sp * sp));
+                    // Each reversal of the side thrust sends the piston across its clearance to the other wall: one impulse, sized
+                    // by the thrust's step over that sample (the rate of the thrust at the reversal, a stand-in for the lateral
+                    // impact velocity; no published form), in the knock drive's own units (pascals per second at the piston).
+                    if ((side > 0f) != (cy.SideThrust > 0f) && cy.SideThrust != 0f)
+                    {
+                        float hit = MathF.Abs(side - cy.SideThrust) / _pistonArea * _rate;
+                        knock += hit;
+                        if (cylTaps != null) cylTaps.SlapHits++;
+                    }
+                    cy.SideThrust = side;
+                }
+            }
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
@@ -974,6 +1095,29 @@ public sealed partial class EngineSynth
         // between 800 Hz and 2.5 kHz, where a diesel's identity lives: a formless low roar.
         _blockLp += _blockLpA * (blockLow - _blockLp);
         float thud = _blockLp * 5.0e-8f;
+        if (_lab.BlockAcceleration && _lab.AccelRoundOne)
+        {
+            float acc1 = (blockLow - 2f * _r1X1 + _r1X2) * (_rate * _rate);
+            _r1X2 = _r1X1; _r1X1 = blockLow;
+            _r1Lp += _blockLpA * (acc1 - _r1Lp);
+            if (_lab.Taps is { } t1) { t1.ThudRef += (double)thud * thud; t1.ThudAcc += (double)_r1Lp * _r1Lp; }
+            thud = _r1Lp * _lab.AccelAnchor;
+        }
+        else if (_lab.BlockAcceleration)
+        {
+            // The textbook chain: structure (velocity of a force-driven mode), radiation (sqrt of the efficiency of a compact
+            // source going non-compact), see AccelPathCoefficients. Above the mode it falls at -6 dB per octave and no second
+            // low pass is added. AccelAnchor sets the level at the engine's own idle (see LabLevers).
+            if (!_accReady)
+            {
+                float eta = _lab.BlockLossFactor > 0f ? _lab.BlockLossFactor : DefaultBlockLossFactor;
+                AccelPathCoefficients(_accModeHz, eta, 343f / (2f * MathF.PI * _accRadiusM), _rate, _accC);
+                _accReady = true;
+            }
+            float acc = (float)AccelPathStep(_accC, _accZ, blockLow);
+            if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)acc * acc; }
+            thud = acc * _lab.AccelAnchor;
+        }
         // A seat's contact lasts a fraction of a millisecond, so its force has little above a couple
         // of kilohertz; then the head rings, and the same steep top lets it out.
         _valveLp += _valveLpA * (_click.Process() - _valveLp);

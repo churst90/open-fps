@@ -2,6 +2,41 @@
 
 ## 2026-11-28
 
+- Sound cards, stage 3e round four: the reciprocating inertia force and piston slap, two new lab levers (`LAB_INERTIA`,
+  `LAB_SLAP`, off by default; `LAB_ACCEL=r1` restores round one's path as an option; `--load-sweep bands` now prints peak gas
+  and inertia force and slap hits and holds the card's no-load throttle). The inertia force, m r w^2 (cos t + lambda cos 2t)
+  per cylinder with the piston mass from the bore (geometric similarity from one published 474 g piston, NOT a Taylor or
+  Heywood formula, a lower bound), is added to the gas force through the piston area; slap is an impulse at each sign change
+  of the side thrust (the impulse's size is a stand-in, no source gives one). Result: the load span does not fall with rpm as
+  the card's does, on any path; the whole moves 0.0 to 0.6 dB, the block's octave bands move in one band only (the second
+  order, up to 10 dB), the v6, v8 and the in-line six cancel to zero, slap moves no band by more than 0.3 dB, idle moves 0.0
+  to 1.4 dB before re-anchoring. At the card's no load the inertia peak is 0.01 to 0.72 of the gas peak (at full load 0.01
+  to 0.24). The load-independent source the card has is not a smooth force; it needs impacts at clearances with a sourced
+  size. No game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  docs/SOUND_FROM_PHYSICS.md "Round four".
+- Sound cards, stage 3e round three: the lever's path is now the textbook chain, a force-driven mode's velocity (loss
+  factor 0.05, Q 20) times the square root of the radiation efficiency of a compact source going non-compact, with the
+  block's size taken from bore, stroke and cylinder count (`EngineSynth.BlockRadius`; ka = 1 at 211 to 399 Hz). New lab
+  lever `BlockLossFactor` (env `LAB_ETA`) and `--load-sweep bands` (octave bands of the block). It does not fix the overshoot:
+  no-load slopes 72 to 80 on the petrol cars (card 39 to 42), full-load gaps +2 to +25 dB, the city table moves by up to 16
+  dB, and a band spectrum puts the extra output at 250 Hz to 1 kHz (42 to 60 dB on the i4). The cause is the force at the mode
+  at full load against the idle anchor, not the shape of the filter (loss factor 0.14 changes slopes by 3 to 9). The lever
+  stays off; no game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  docs/SOUND_FROM_PHYSICS.md "Round three: the textbook chain".
+
+- Sound cards, stage 3e round two: the lever's filter is now the response of a force-driven single mode (a resonant
+  second-order high-pass and a two-pole low-pass at the block's first mode, 642 to 795 Hz; +12 dB per octave under it, a
+  peak, -12 above), replacing the one that rose at +6 dB per octave to Nyquist; `--load-sweep response` prints its
+  magnitude. It does not fix the overshoot: no-load slopes 64 to 83 per log10 rpm (card 39 to 42), full-load gaps +3 to +27
+  dB, and the city table moves by up to 20 dB. The lever stays off; no game sound, stream, wire hash (d1569359043b) or door
+  fingerprint (d163818bf3ff) changed. Details in docs/SOUND_FROM_PHYSICS.md "Round two: the corrected path".
+
+- Sound cards, stage 3e (should the block radiate its surface acceleration): lab lever `LabLevers.BlockAcceleration`
+  (env `LAB_ACCEL=1`, off by default) with one anchor per engine taken from its own idle, and `--load-sweep anchors`. It
+  closes most of the no-load gap on the petrol presets (block slope 16 to 25 up to 41 to 52 dB per log10 rpm) but overshoots
+  at full load by 8 to 13 dB and moves the approved city sounds, so it is not adopted. Sources read and not read are listed
+  in docs/SOUND_FROM_PHYSICS.md "Stage 3e results". No game sound, stream, wire hash or door fingerprint changed.
+
 - Sound cards, stage 3d (is the efficiency off the engine maps): measured against EPA ALPHA and benchmarking maps with the
   new lab command `--load-sweep grid`. Petrol efficiency is on the maps (part load within the spread, full load 4 to 9 points
   high); the diesel is 10 to 17 points too efficient; no-load fuel is 15 to 45 % high and the preset friction 1.2 to 1.5 times

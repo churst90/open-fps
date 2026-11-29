@@ -156,6 +156,14 @@ public static partial class CarFrontSpike
 
     /// <summary>The same, with the engine's own torque asked of it (Nm; 0 is unloaded, the card's low load) and the
     /// parts left sounding chosen by a mask. Also returns the torque the brake carried.</summary>
+    /// <summary>The lab levers an instrument sets on a voice's engine, read from LAB_IMPACT, LAB_WALL and LAB_ACCEL.</summary>
+    public static OpenFPS.Sound.Core.LabLevers MakeLab(VehicleProfile v, OpenFPS.Sound.Core.EngineTaps? taps)
+    {
+        var l = new OpenFPS.Sound.Core.LabLevers { Taps = taps };
+        LoadSweepSpike.ApplyEnv(l, v);
+        return l;
+    }
+
     public static bool LabOn(string name) => System.Environment.GetEnvironmentVariable(name) == "1";
 
     private static float HeldPropulsion(VehicleProfile v, float rpm, bool full, float targetNm, Action<EngineVoiceState>? mask,
@@ -163,7 +171,7 @@ public static partial class CarFrontSpike
     {
         var voice = new EngineVoiceState(v, Rate, 11) { Hearing = LabHearing, TargetSpeed = 0f, CompensateLevel = false };
         mask?.Invoke(voice);
-        voice.Engine.Lab = new LabLevers { ImpactSpeed = LabOn("LAB_IMPACT"), WallHeat = LabOn("LAB_WALL") };
+        voice.Engine.Lab = MakeLab(v, null);
         voice.ThrottleOverride = full ? 1f : 0.1f;
         voice.PlaceAtSpeed(0f);
         voice.Revive();
