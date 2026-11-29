@@ -487,3 +487,148 @@ exhaust classes (131 passed, 1 skipped, 1 failed: `VehicleMotionTests.APresetBec
 main). Five builds at 0 warnings. No wire type, door or stream file is touched and the lever is off, so the wire hash
 (d1569359043b) and door fingerprint (d163818bf3ff) are unchanged by construction; the two wire-bytes guards pass and
 RenderFingerprint, EmitterStreamReplay and the replays are unchanged. No tool printing the two values was run.
+
+## 13. The idle's charge and its ticking
+
+The economy car idles with a charge about half a real idle's and sounds like ticking and an upper-end rattle. Section 12
+named the missing term as residual and backflow dilution at low manifold pressure. This section measures the residual
+against a published card, names the term that is off, builds one rule behind a lab lever, and says why it is not the answer.
+
+### The card
+
+Fox, Cheng and Heywood (SAE 931025) give the residual mass fraction as
+y = 1.266 * OF/N * (Pi/Pe)^-0.87 * sqrt|Pe - Pi| + 0.632 * (phi * Pi/Pe)^-0.74 / rc,
+with OF the overlap factor (valve overlap degrees times the smaller valve's flow area over the bore swept volume), N rpm,
+Pi and Pe the intake and exhaust pressure in kPa and rc the compression ratio. The paper itself was not reachable; the
+form is read from a thesis that quotes it (Jain 2025, TU Delft), the units are assumed (degrees, cm, cm3 per cylinder, rpm,
+kPa), and the card is firm only for OF 0.52 to 1.43. The presets' overlap factors come out at 0.000 to 0.03, far below that
+range, so the first term is nil and the card reads as the clearance term alone: 25 % at 15 kPa on the economy and midsize
+cars, 24 % on the V6, 22 % on the pickup, 20 % on the sportbike, 16 % and 15 % on the diesel and the bus. `--residual-card`
+prints it. Read it as "about a quarter at a throttled idle", not as a figure to fit to.
+
+### Model against the card (lever off), idle
+
+| Preset | MAP kPa | Trapped mg | Residual | Card at 15 kPa |
+|---|---|---|---|---|
+| i4_economy | 15.6 | 70 | 14.3 % | 25 % |
+| i4_midsize | 14.4 | 101 | 16.0 % | 25 % |
+| v6 | 15.9 | 102 | 19.5 % | 24 % |
+| pickup_v8 | 18.2 | 130 | 32.5 % | 22 % |
+| sportbike | 36.9 | 92 | 27.5 % | 20 % |
+| diesel_i4 | 101 | 798 | 4.8 % | not a throttled engine |
+| transit_bus | 101 | 1444 | 4.6 % | not a throttled engine |
+
+The three throttled cars sit 5 to 11 points under the card; the pickup and the sportbike sit over it. Nothing here is per
+preset: they differ by overlap, compression ratio and MAP.
+
+### The term that is off
+
+The residual is the burnt mass left in the cylinder when the intake valve closes. At TDC on the economy car the retained
+exhaust is 10.7 mg at 1356 K and 0.99 bar. A real engine's retained exhaust at TDC is about 900 to 1000 K, because the
+gas has been cooling against the head, piston and ports for the whole exhaust stroke. The model's cylinder wall heat
+(`WallHeat`) acts only with both valves shut, so while the exhaust valve is open the gas loses nothing to the walls and
+the retained charge is too hot and too thin. The overlap flows are small (the exhaust valve returns 1.5 mg, the intake takes
+2.5 mg out over 2.5 ms) and the runner carry behaves as designed; they are not the term.
+
+### The rule: lab lever GasExchangeHeat
+
+`LabLevers.GasExchangeHeat` (`LAB_GASHEAT=1`, off by default) applies Woschni's gas-exchange form of the heat-transfer
+coefficient while either valve is open: the constant 6.18 times the mean piston speed, with no combustion term, the same
+rule that `WallHeat` uses with both valves shut (there 2.28 times the piston speed plus the combustion term). One rule,
+no level, no constant per preset, no branch on idle. The correlation is the test.
+
+On the economy car at idle: TDC temperature 1356 K to 954 K, retained mass 10.7 to 15.1 mg, residual 14.3 to 17.7 %
+(card 25 %), MAP 15.6 to 16.9 kPa, trapped mass 70 to 75.5 mg. The other throttled presets move the same way, by 0.6 to 4
+points of residual at idle; the diesel and the bus, which are unthrottled, do not move (4.8 to 4.9 and 4.6 to 4.6). Idle
+rpm holds 749 to 751 in every row; the idle controller does not hunt and nothing misfires.
+
+### Why it is not the answer: the pipe falls
+
+The economy car's idle tailpipe goes from 45.7 to 40.7 dB(A) with the lever on, the wrong way for the body of the idle.
+The pipe's pulse follows the cylinder pressure at exhaust opening less the back pressure (about 1.1 bar); the idle's
+pressure there is 0.82 bar, below the blowdown null, so a cooler, fuller charge that lifts it to 0.87 bar moves the cylinder
+toward the null and the pulse shrinks before it grows. Brackets on the economy idle, diagnosis only, none left in the code:
+
+| Case | MAP | Pressure at exhaust opening | Pipe, dB(A) |
+|---|---|---|---|
+| base | 15.6 kPa | 0.82 bar | 45.7 |
+| residual held at 25 % | about 20 kPa | 1.02 bar | 36.4 |
+| spark 10 degrees | 17.0 kPa | 0.93 bar | 41.5 |
+| LAB_WALL | 18.2 kPa | 0.75 bar | 47.9 |
+| WALL, GASHEAT, ACCESSORIES and spark 10 together | 20.5 kPa | 1.01 bar | 34.2 |
+| load row at MAP 29.9 kPa | 29.9 kPa | 1.43 bar | 52.1 |
+| load row at MAP 42.9 kPa | 42.9 kPa | 2.05 bar | 58.6 |
+
+The dip is a passing stage. At a real idle's MAP (28 to 42 kPa) the pipe would be 52 to 60 dB(A), 7 to 15 dB over today.
+No term tried takes MAP past about 21 kPa; at 30 to 40 kPa the model still has 1.2 to 3 bar of net IMEP to spare, so the
+next question is the gross indicated efficiency and the idle losses, not the residual. That is not this task.
+
+Spark: the model idles at about 19 degrees BTDC before the idle trim (`SparkAngle`). Real idle timing from Suzuki service
+manuals is about 5 to 17 degrees (Swift G13 9 to 15, Vitara J20 5 to 15, Grand Vitara M16 7 to 17; initial 5 plus or minus
+3); the M13A figure was not found. Retarding to 10 degrees lifts MAP only to 17.0 kPa and drops the pipe 4 dB, as the table
+shows. It is a candidate for a sourced rule, not changed here.
+
+### Full load, 2000 rpm, stationary card (lever on against off)
+
+Full load at idle rpm moves 0.6 dB on the economy pipe (66.7 to 66.1 at 760 rpm), over the 0.5 dB limit. At 2000 rpm the
+full-load pipe moves 0.0 to 0.8 dB on every preset (economy 73.7 to 73.5, midsize 76.4 to 76.2, v6 75.0 to 74.9, pickup
+92.0 to 91.6, sportbike 84.1 to 83.8, diesel 75.3 to 75.2, bus 90.0 to 89.2). The diesel at 3664 rpm moves 3.8 dB because
+its turbo held 197 kPa off and 239 kPa on; that row is the boost, not the rule. Torque rises 1 to 6 Nm (economy 166.1 to
+168.9 Nm at 760 rpm) because the cooler gas exchange fills the cylinder 1 to 2 % more (trapped 443 to 449 mg). My reading,
+not measured: the gas is cooled through blowdown and the exhaust stroke, so the blowdown pulse is smaller. Reported, not tuned.
+
+No-load 2000 rpm rows, the proxy for the 50 km/h cruise (a cruise check was not run separately), pipe dB(A) off to on:
+economy 60.7 to 60.7, midsize 68.5 to 65.6, v6 65.3 to 63.4, pickup 79.6 to 80.2, sportbike 78.3 to 78.1, diesel 62.1 to
+62.0, bus 81.0 to 80.3. Midsize and V6 move more than 1 dB; the midsize zero-torque point itself shifts (MAP 12.0 to 13.6).
+
+The ISO 5130 stationary card at three quarters of rated rpm (`--exhaust-cards`), pipe dB(A) off to on: economy 70.5 to
+71.6, midsize 75.0 to 74.0, v6 78.9 to 79.4, pickup pipe 1 87.6 to 88.3 and pipe 2 89.0 to 92.0, diesel 64.9 to 64.9,
+sportbike 87.5 to 87.1, bus 81.1 to 81.0. The pickup's second pipe moves 3 dB. The lever is off in the game, so none of this
+reaches a sound; it is the cost of turning the rule on.
+
+The five stage 3B tests with the lever on (a temporary hook, removed): CarFrontTests, TwoOutletMachineTests (with
+TheIntakeVoiceCarriesSomethingWorthHearing) and CabinTests pass; CityFleetVoiceTests.EveryCityVehicleSoundsAsApproved fails
+because at least eleven city vehicles move against the approved table, by up to 2.1 dB (i4_turbo low band 91.3 against
+89.2, vtwin_slipon low 97.7 against 95.8, police_interceptor low 80.8 against 78.9). With the lever off all five pass.
+Turning the rule on would mean approving the fleet again by ear.
+
+### Part B: where the 1 to 4 kHz shelf comes from
+
+`--load-sweep idleparts <preset> rpms=idle,2000` splits the block's output at 1 m by octave and by part. At idle,
+A-weighted, the block's 1 kHz, 2 kHz and 4 kHz octaves are 57.3, 56.6 and 50.5 dB on the economy car, 56.1, 56.9 and 50.9
+on the midsize and 56.6, 58.2 and 52.4 on the V6. The valve part has 57.3, 56.6 and 50.5 on the economy car in the same
+octaves (57.6, 55.4, 49.1 unweighted), so the valve part is the shelf: it equals the block there to within 0.1 dB. Knock is
+4 dB in those octaves, thud is below -35 dB above 1 kHz, the accessory whine is two tones near 250 and 500 Hz, and the
+remainder is below -80 dB. Overall A-weighted the valves are 60.8 dB of the block's 60.8. At 2000 rpm the valves are 66.8
+of 66.9 (midsize 66.8 of 66.9, V6 68.1 of 68.2) and the knock 24.5, 22.7 and 23.1.
+
+Against docs/ENGINE_MECHANICAL_SOURCES.md: Kanda's chart gives the valvetrain 4.2 % of the engine's mechanical noise, and
+seating noise goes with rpm squared. The model's valve part is the whole block at idle and 99 % of it at 2000 rpm, where
+4.2 % would be 14 dB below it; the other mechanical parts are not at their Kanda shares either, so the ratio is not a
+direct test, but the shelf is the valve part alone. The rise from 750 to 2000 rpm is 6.0 dB on the economy valve part
+against 8.5 dB for a power that goes as rpm squared, so the level is not being driven by the seating law. This is measured
+and reported only. No fix is built: a sourced rule for how loud the valve part is against the combustion and thud parts at
+idle is the next piece, and it would move every approved idle.
+
+### Part C: the midsize car stalled on coasting to idle with the fuel cut
+
+The i4_midsize coast-to-idle with `BurnHeatsPipe` and `FuelCut` on and `Accessories` off died (peak -37.7 dBFS), while with
+`Accessories` on it idled. The cause was not the restore threshold. The cut engaged on the start flare (pedal shut, rpm above
+idle + 700), and the idle air controller's integral wound down to zero through the cut, so when the car pulled away at about
+2.2 s the plate was shut and the engine died. The fix is in the fuel cut's rule: `_idleIntegral` holds while the fuel is cut,
+as an engine computer holds its idle valve on deceleration. It is a rule on the controller, not on a preset.
+`ExhaustOverrunTests.ACarPullsAwayAfterAStartFlareWithTheCutOn` fails without it (rpm 0) and passes with it. Coast-to-idle
+with both levers on now: midsize starts at 3866 rpm and its lowest is 619, economy 4509 and 678, pickup 3328 and 327. The
+pickup dips under idle with and without the cut; that is the queued restore-dip item, not this one. The fix is in the
+earlier commit 8ca54c69 and acts only with `FuelCut` on, which is off by default.
+
+### Guards, wire hash and door fingerprint
+
+Run with the lever off: the CLAUDE.md guard list and the new IdleResidualTests (198 passed), the four physics replays one by
+one (DrivingReplayTests, RailReplayTests, MovementReplayTests, PhysicsCrossMachine), plain and with
+`-e DOTNET_PROCESSOR_COUNT=4` (36 each, all passed), and the engine and exhaust classes (152 passed, 2 skipped, 1 failed:
+`VehicleMotionTests.APresetBecomesTheRightKindOfThing`, which fails on main). The server, GTK client, AudioLab, Tests and
+the Windows client (`-p:EnableWindowsTargeting=true`) build at 0 warnings. The wire hash (d1569359043b) and the door
+fingerprint (d163818bf3ff) are unchanged: no wire type, door or stream file is touched, the lever and the fuel cut are off
+by default, and WorldWireBytes, EnvironmentWireBytes and RenderFingerprint pass; no tool printing the two values was run.
+No render could change in the game. No renders were made, since nothing lifts the pipe.

@@ -85,4 +85,19 @@ public class ExhaustOverrunTests
         Assert.True(t.HeatJ > 0.0);
         Assert.False(new LabLevers().FuelCut);
     }
+
+    // The start flare passes the cut-in speed with the pedal shut. The idle controller used to wind its air shut
+    // through the cut, so fuel came back with the plate closed, and the midsize car, pulling away half a second
+    // later at 1,000 rpm, died; the controller now holds its air while the fuel is cut.
+    [Fact]
+    public void ACarPullsAwayAfterAStartFlareWithTheCutOn()
+    {
+        var v = VehicleProfile.ByName("i4_midsize");
+        var orders = new List<DriveOrder>
+        {
+            new(DriverAction.Cranking, 0.6f), new(DriverAction.Idling, 1.5f), new(DriverAction.Accelerating, 3f, 60f / 3.6f),
+        };
+        var r = VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = true, FuelCut = true });
+        Assert.True(r.Rpm[^1] > v.Engine.IdleRpm, $"rpm at the end {r.Rpm[^1]:F0}");
+    }
 }

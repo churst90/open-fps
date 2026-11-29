@@ -65,6 +65,53 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("gasexchange"))
+        {
+            // The cylinders' gas exchange at the throttle that gives zero brake torque at each rpm (docs/EXHAUST_CARDS.md, The idle's
+            // charge): per cycle and cylinder, the state at intake opening, overlap top dead centre, exhaust closing and intake closing,
+            // and what each valve passed between intake opening and exhaust closing. Levers from the environment.
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                foreach (float rpm in Rpms(v.Engine, rpmSpec))
+                {
+                    var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
+                    float t = ThrottleFor(sg, sn, 0f);
+                    var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                    Console.WriteLine(GasExchange(v, bench, t, seconds, window, n, rpm));
+                }
+            }
+            return 0;
+        }
+        if (args.Contains("idleparts"))
+        {
+            // The block split into its parts by octave (docs/EXHAUST_CARDS.md, The idle's charge and its ticking), unweighted and A-weighted, dB re
+            // 20 uPa at 1 m, at the idle's zero-torque throttle (rpms=idle) or at another rpm with no load (rpms=2000). Parts: structure knock, thud
+            // (the low-passed gas force), valves (impacts through the head), whine, and the rest of the block (starter, turbo, slap, if on).
+            _octaveCentres = new[] { 31.5f, 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f };
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                foreach (string tok in rpmSpec.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    float rpm = tok == "idle" ? v.Engine.IdleRpm : float.Parse(tok);
+                    var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
+                    float t = ThrottleFor(sg, sn, 0f);
+                    var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                    var kn = new List<float>(); var th = new List<float>(); var va = new List<float>(); var wh = new List<float>();
+                    var (b, _, _, _) = bench.Hold(t, seconds, window, eng => { kn.Add(eng.PartKnock); th.Add(eng.PartThud); va.Add(eng.PartValves); wh.Add(eng.PartWhine); });
+                    var rest = new float[b.Length];
+                    for (int k = 0; k < b.Length; k++) rest[k] = b[k] - kn[k] - th[k] - va[k] - wh[k];
+                    Console.WriteLine($"{n} {bench.Engine.Rpm:F0} rpm, throttle {t:F3}; bands 31.5 63 125 250 500 1k 2k 4k 8k Hz");
+                    foreach (var (label, sig) in new[] { ("block", b), ("knock", kn.ToArray()), ("thud", th.ToArray()), ("valves", va.ToArray()), ("whine", wh.ToArray()), ("rest", rest) })
+                    {
+                        Console.WriteLine($"  {label,-6} U {Db(sig),5:F1} | " + string.Join(" ", OctaveBands(sig).Select(x => $"{x.Db,5:F1}")));
+                        Console.WriteLine($"  {label,-6} A {Db(StruckThings.AWeighted(sig, Sr)),5:F1} | " + string.Join(" ", OctaveBands(StruckThings.AWeighted(sig, Sr)).Select(x => $"{x.Db,5:F1}")));
+                    }
+                }
+            }
+            return 0;
+        }
         if (args.Contains("idlebands"))
         {
             // The engine's own idle by octave from 31.5 Hz to 8 kHz (docs/EXHAUST_CARDS.md, The idle's body): block, intake and
@@ -142,6 +189,65 @@ public static class LoadSweepSpike
         return 0;
     }
 
+    private static string GasExchange(VehicleProfile v, Bench bench, float throttle, float settle, float window, string name, float rpm)
+    {
+        var e = v.Engine;
+        int nc = e.Cylinders;
+        var prev = new EngineSynth.CylinderView[nc];
+        double[] acc = new double[24]; int cycles = 0;
+        // per cylinder running values for the cycle in progress
+        var inOverlap = new bool[nc]; var flowE = new double[nc]; var flowI = new double[nc]; var pE = new double[nc]; var pI = new double[nc]; var nO = new int[nc];
+        var gotIvo = new bool[nc]; var gotTdc = new bool[nc]; var gotEvc = new bool[nc]; var gotIvc = new bool[nc];
+        var rec = new double[nc][];
+        for (int c = 0; c < nc; c++) rec[c] = new double[24];
+        float dt = 1f / Sr;
+        var (b, i, p, nm) = bench.Hold(throttle, settle, window, eng =>
+        {
+            for (int c = 0; c < nc; c++)
+            {
+                var cv = eng.ViewCylinder(c);
+                var pv = prev[c];
+                var r = rec[c];
+                bool wrapped = cv.Phase < pv.Phase;
+                if (wrapped)
+                {
+                    if (gotIvc[c] && gotEvc[c])
+                    {
+                        for (int k = 0; k < 24; k++) acc[k] += r[k];
+                        cycles++;
+                    }
+                    Array.Clear(r); flowE[c] = flowI[c] = pE[c] = pI[c] = 0; nO[c] = 0; gotIvo[c] = gotTdc[c] = gotEvc[c] = gotIvc[c] = false;
+                }
+                // overlap: both valves off the seat
+                bool both = cv.LiftE > 1e-5f && cv.LiftI > 1e-5f;
+                if (both)
+                {
+                    if (!gotIvo[c]) { gotIvo[c] = true; r[0] = cv.Pressure; r[1] = cv.Temp; r[2] = cv.Mass; r[3] = cv.Burnt; }
+                    flowE[c] += cv.FlowE * dt; flowI[c] += cv.FlowI * dt; pE[c] += cv.PortE; pI[c] += cv.PortI; nO[c]++;
+                    r[8] = flowE[c]; r[9] = flowI[c];
+                    r[10] = nO[c] > 0 ? pE[c] / nO[c] : 0; r[11] = nO[c] > 0 ? pI[c] / nO[c] : 0;
+                    r[12] = nO[c] * dt * 1000.0;
+                }
+                if (!gotTdc[c] && pv.Phase < 360f && cv.Phase >= 360f) { gotTdc[c] = true; r[4] = cv.Pressure; r[5] = cv.Temp; r[6] = cv.Mass; r[7] = cv.Burnt; }
+                if (!gotEvc[c] && pv.LiftE > 1e-5f && cv.LiftE <= 1e-5f && cv.Phase > 300f) { gotEvc[c] = true; r[13] = cv.Pressure; r[14] = cv.Temp; r[15] = cv.Mass; r[16] = cv.Burnt; }
+                if (!gotIvc[c] && pv.LiftI > 1e-5f && cv.LiftI <= 1e-5f && cv.Phase > 360f) { gotIvc[c] = true; r[17] = cv.Pressure; r[18] = cv.Temp; r[19] = cv.Mass; r[20] = cv.Burnt; }
+                prev[c] = cv;
+            }
+        });
+        double d = Math.Max(1, cycles);
+        string Mg(double x) => (x * 1e6 / d).ToString("F1");
+        string Bar(double x) => (x / 1e5 / d).ToString("F3");
+        double map = bench.Taps.Charge / Math.Max(1, bench.Taps.Samples) / 1000.0;
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"{name} {bench.Engine.Rpm:F0} rpm, throttle {throttle:F3}, MAP {map:F1} kPa, {cycles} cycles of {nc} cylinders, overlap open {acc[12] / d:F1} ms");
+        sb.AppendLine($"  at intake opening  : p {Bar(acc[0])} bar  T {acc[1] / d:F0} K  mass {Mg(acc[2])} mg  burnt {Mg(acc[3])} mg");
+        sb.AppendLine($"  at overlap TDC     : p {Bar(acc[4])} bar  T {acc[5] / d:F0} K  mass {Mg(acc[6])} mg  burnt {Mg(acc[7])} mg");
+        sb.AppendLine($"  at exhaust closing : p {Bar(acc[13])} bar  T {acc[14] / d:F0} K  mass {Mg(acc[15])} mg  burnt {Mg(acc[16])} mg");
+        sb.AppendLine($"  at intake closing  : p {Bar(acc[17])} bar  T {acc[18] / d:F0} K  mass {Mg(acc[19])} mg  burnt {Mg(acc[20])} mg  residual {(acc[20] / Math.Max(1e-12, acc[19])) * 100:F1} %");
+        sb.AppendLine($"  through overlap    : exhaust valve {Mg(acc[8])} mg (positive out of the cylinder), intake valve {Mg(acc[9])} mg (positive out of the cylinder); mean port pressure, exhaust {acc[10] / d / 1000:F1} kPa, intake {acc[11] / d / 1000:F1} kPa (gauge sums of the two waves)");
+        return sb.ToString().TrimEnd();
+    }
+
     private static void Print(Row r)
         => Console.WriteLine($"{r.Preset,-12} {r.Rpm,5:F0} {r.State,-8} {r.Throttle,5:F3} {r.Nm,6:F1} {r.MapKpa,5:F1} {r.Pedal,5:F3} {r.IdleAir,5:F3} {r.TrappedMg,6:F1} {r.ResidualPct,5:F1} {r.Quality,5:F2} "
                            + $"{r.ImepGross,6:F2} {r.Pmep,6:F2} {r.Fmep,5:F2} {r.ImepNet,6:F2} {r.EvoBar,5:F2} {r.PeakBar,5:F1} {r.RiseBarDeg,5:F2} {r.FuelLh,5:F2}   "
@@ -191,7 +297,7 @@ public static class LoadSweepSpike
             Advance(new DriveOrder(DriverAction.Idling, seconds), seconds);
         }
 
-        public (float[] Block, float[] Intake, float[] Pipe, float Nm) Hold(float throttle, float settle, float window)
+        public (float[] Block, float[] Intake, float[] Pipe, float Nm) Hold(float throttle, float settle, float window, Action<EngineSynth>? each = null)
         {
             var order = new DriveOrder(DriverAction.Holding, settle + window, _rpm, throttle);
             int n = (int)((settle + window) * Sr), from = (int)(settle * Sr);
@@ -204,7 +310,7 @@ public static class LoadSweepSpike
                 if (k == from) Taps.Clear();
                 _driver.Apply(order, phase, dt);
                 _dl.Step(Engine, dt);
-                if (k >= from) { b[k - from] = Engine.Block; i[k - from] = Engine.Intake; p[k - from] = Engine.Exhaust; LastSlap[k - from] = Engine.SlapOut; tq += Engine.Torque; }
+                if (k >= from) { each?.Invoke(Engine); b[k - from] = Engine.Block; i[k - from] = Engine.Intake; p[k - from] = Engine.Exhaust; LastSlap[k - from] = Engine.SlapOut; tq += Engine.Torque; }
             }
             return (b, i, p, (float)(tq / (n - from)));
         }
@@ -345,6 +451,7 @@ public static class LoadSweepSpike
         l.BurnHeatsPipe = CarFrontSpike.LabOn("LAB_BURNHEAT");
         l.FuelCut = CarFrontSpike.LabOn("LAB_FUELCUT");
         l.Accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
+        l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
     }
 
