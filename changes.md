@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-11-29
+- The idle by octave (docs/EXHAUST_CARDS.md section 16, research only): the Volpe / NHTSA Quieter Cars Phase 2 idle table (19 ICE cars,
+  third octaves, J2889-1, 2 m) is the one real idle spectrum found; no test-bed, tailpipe or source-breakdown figure was. Against its
+  median, scaled 6 dB from 1 m to 2 m, the model's overall level (55.0 to 55.6 dB(A) against 55.4) and its 1 to 4 kHz are within 3 dB,
+  so the ticking is the right size; 125 Hz is 10 to 17 dB short on all three presets and 250 to 500 Hz 3 to 6 dB on the economy four and
+  v6. Candidates named with file and line (combustion noise past the thud's 180 Hz cut, broadband accessories, the fan), no lever, no
+  OpenFPS.Sound change; wire hash (d1569359043b) and door fingerprint (d163818bf3ff) unchanged; AudioLab builds at 0 warnings, no test
+  run needed.
 - One real idle (docs/EXHAUST_CARDS.md section 15, research only): EPA benchmarking data for a Mazda 2.0 L and a Toyota 2.5 L
   give a warm idle at MAP 22 to 28 kPa, fill 0.37 to 0.53, fuel 9.3 to 9.6 mg per litre per cycle. The model's fuel matches; its MAP
   (14 to 16 kPa) is half and its fill (0.8) double, on about the same air per litre. No cylinder-pressure or indicated-efficiency
