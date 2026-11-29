@@ -481,7 +481,7 @@ internal sealed class ExhaustNetwork
         PortSum = _portSumAcc;
         _portSumAcc = 0f;
         var taps = Lab.Taps;
-        if (taps != null) { taps.Samples++; taps.Port += (double)PortSum * PortSum; }
+        if (taps != null) { taps.Samples++; taps.Port += (double)PortSum * PortSum; taps.Trace?[0].Add(PortSum); }
         var a = _scratchA.AsSpan();
         var y = _scratchY.AsSpan();
         var b = _scratchB.AsSpan();
@@ -631,7 +631,7 @@ internal sealed class ExhaustNetwork
                     // Read once: ArriveFar advances the line, and a second read runs the pipe at half
                     // its delay.
                     float atEnd = up.ArriveFar();
-                    if (taps != null && i == 0) taps.BeforeMuffler += (double)atEnd * atEnd / _branch.Length;
+                    if (taps != null && i == 0) { taps.BeforeMuffler += (double)atEnd * atEnd / _branch.Length; if (br == _branch[0]) taps.Trace?[1].Add(atEnd); }
                     var (back, on) = Junction.Two(atEnd, down.ArriveNear(), up.Admittance, down.Admittance,
                                                   loss * MathF.Min(up.Admittance, down.Admittance) * 0.25f);
                     up.PushBackward(back);
@@ -645,14 +645,14 @@ internal sealed class ExhaustNetwork
             // The open end.
             var tail = chain[^1];
             float arriving = tail.ArriveFar();
-            if (taps != null) taps.AfterMuffler += (double)arriving * arriving / _branch.Length;
+            if (taps != null) { taps.AfterMuffler += (double)arriving * arriving / _branch.Length; if (br == _branch[0]) taps.Trace?[2].Add(arriving); }
             var (reflected, u) = br.End.Process(arriving);
             tail.PushBackward(reflected);
             br.ExitVelocity = u / tail.Area;
             float direct = br.End.Radiate(u, _airDensity);
             float jet = br.Jet.Process(br.ExitVelocity + br.MeanVelocity, br.MeanVelocity, _x.JetNoiseLevel, _tailK);
             br.Radiated = direct + jet;
-            if (taps != null) { taps.Direct += (double)direct * direct / _branch.Length; taps.Jet += (double)jet * jet / _branch.Length; }
+            if (taps != null) { taps.Direct += (double)direct * direct / _branch.Length; taps.Jet += (double)jet * jet / _branch.Length; if (br == _branch[0] && taps.Trace != null) { taps.Trace[3].Add(direct); taps.Trace[4].Add(jet); } }
 
             // The can radiates straight into the air. ShellLevel is the whole conversion from chamber
             // pressure (thousands of pascals) to pressure at a metre (tens) as one measured ratio; see

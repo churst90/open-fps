@@ -62,6 +62,8 @@ string[] usage =
     "  --shift-trace [preset] [top=]                 what the game's driver does with the gearbox in town",
     "  --tap-balance [preset ...] [parts|front|frontparts|whoosh|pipe|port|turbo|knock|squeal|shifts|cost|nan|audit|placed|seed=N]",
     "                                                each machine's rear voice against its front voice",
+    "  --overrun-render [preset ...] [out=dir]       three coasts per preset, lever off and on, as WAVs and a level table (docs/EXHAUST_CARDS.md)",
+    "  --overrun-trace [preset ...] [rpm=3600] [thr=0,1]   the exhaust network's stages (port, before and after the muffler, open end, jet) in the pipe, per throttle (docs/EXHAUST_CARDS.md)",
     "  --exhaust-cards [preset ...] [swap]   ISO 5130 rule levels per pipe and band, and the model's insertion loss per muffler kind (docs/EXHAUST_CARDS.md)",
     "  --cards [preset ... | all] [facts] [nopipe]   sound cards (stage 1 of docs/SOUND_FROM_PHYSICS.md): model against card per source and state, each exhaust pipe on its own",
     "  --slap-renders [preset ...] out=DIR [tag=]    four engine states at game level 2 m from the exhaust, mono; LAB_SLAP=1 for the slap lever",
@@ -816,6 +818,15 @@ if (args.Contains("--slap-renders"))
 if (args.Contains("--car-fronts"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.CarFrontSpike.Run(args));
+}
+
+if (args.Contains("--overrun-render"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.OverrunRenderSpike.Run(args));
+}
+if (args.Contains("--overrun-trace"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.OverrunTraceSpike.Run(args));
 }
 
 if (args.Contains("--exhaust-cards"))

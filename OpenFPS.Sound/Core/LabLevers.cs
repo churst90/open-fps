@@ -126,6 +126,10 @@ public sealed class LabLevers
     /// <summary>A scripted Driver's Braking order stands on the pedal to the tyres' limit instead of asking
     /// its own 0.7 of the old 7.5 m/s² (VehicleSpike --hard-stop). Never set in a game.</summary>
     public bool FullBrake { get; set; }
+
+    /// <summary>The pipe's gas temperature is scaled by the share of the charges that burned (docs/EXHAUST_CARDS.md,
+    /// Overrun): a cylinder that missed heated nothing. Off, the work alone sets it (LAB_BURNHEAT).</summary>
+    public bool BurnHeatsPipe { get; set; }
 }
 
 /// <summary>
@@ -172,4 +176,8 @@ public sealed class EngineTaps
 
     /// <summary>A sum of squares as decibels re 20 micropascals, per sample.</summary>
     public double Db(double sumSquares) => 10 * Math.Log10(Math.Max(1e-30, sumSquares / Math.Max(1, Samples)) / (2e-5 * 2e-5));
+
+    /// <summary>When set (the lab's `--overrun-trace`), the exhaust network's stages as they pass, branch 0 for the three
+    /// after the port: 0 port sum, 1 before the muffler, 2 after it, 3 the open end's direct radiation, 4 the jet.</summary>
+    public List<float>[]? Trace;
 }
