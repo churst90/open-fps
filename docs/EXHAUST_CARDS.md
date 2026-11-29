@@ -997,3 +997,60 @@ the attenuation falls out by subtraction.
 
 No sound, code, stream or render changed; only docs. Wire hash d1569359043b and door fingerprint d163818bf3ff are unchanged. No
 build or test run was needed. Downloads are in `research_notes/Block level/dl/` (ignored, not committed).
+
+## 19. The body under load (idle-body-rule, lab lever `LAB_BODY`)
+
+Question: is there a physical path for the real idle's 63 to 250 Hz body that does not overshoot with load the way the stage 3e
+chain (`LAB_ACCEL=1`) does? The chain is anchored on the idle's motoring pressure, so at full load it adds up to 27 dB against the
+stage 1 cards. Result: no block path built here reaches the Volpe median at idle and stays inside the load cards. Nothing is
+proposed for the game; the lever is kept off by default so the measurements can be repeated. Stopping for Cody's word on the move.
+
+### What was built
+
+`LabLevers.BlockBody` (env `LAB_BODY=force` or `roll`) adds a pressure at 1 m, outside the block's anchor like the slap, in
+`EngineSynth.BodyStep`. It uses the stage 3e structure mode and sphere radiation, but at an absolute scale from the block's mass
+(7100 kg/m3 times the slap's fill, the sphere of the block radius) and rho c a, not an anchor.
+
+- `force`: the cylinders' gas force (cylinder pressure less atmosphere, times piston area) drives the mode. Gas forces are internal
+  to block, head and crank, so the block sees them only through the structure, stiffness-controlled below the mode.
+- `roll`: the only net external torque on the block is the reaction of the crank's net torque, so the block rocks on its mounts with
+  angular acceleration minus the crank torque over the block's roll inertia (0.4 m a^2, a solid sphere), leaked at 5 Hz for the mount
+  rate. Its surface speed is a v, radiated with monopole efficiency. A rolling body is really a quadrupole (efficiency about
+  (ka)^6), so this is an upper bound, not an estimate.
+
+### Measured (ground column of `--idle-card`, dB(A), Volpe median 125 Hz is 40.7)
+
+| economy         | 63 Hz | 125 Hz | 250 Hz | 1 to 4 kHz |
+| off             | 23.7  | 13.3   | 29.4   | unchanged  |
+| LAB_ACCEL       | 25.7  | 29.9   | 30.1   | unchanged  |
+| force           | 23.1  | 13.6   | 29.4   | unchanged  |
+| roll            | 43.2  | 31.0   | 29.4   | unchanged  |
+
+Midsize: off 27.3 / 21.1, accel 28.4 / 29.2, force 27.2 / 21.0, roll 42.3 / 30.9 (63 / 125 Hz). V6 roll: 34.6 / 19.5 against off
+12.3 / 16.7.
+
+- `force` does nothing (0.3 dB at 125 Hz). The structure is stiff below its mode, so the gas force radiates almost nothing there;
+  that is what the model already says.
+- `roll` lifts 125 Hz as far as `LAB_ACCEL` on the fours (31.0 against 29.9), but 63 Hz goes to 43 dB(A), 7 to 8 dB over the Volpe
+  median, and nothing at 250 Hz. A body rocking on soft mounts is a low-frequency source; it cannot fill 125 to 250 Hz.
+- Load, economy, `--load-sweep` block level unweighted at 2000 rpm, full load: off 74.5, roll 85.1 (+10.6), `LAB_ACCEL` 99.8
+  (+25). At 0.85 of rated, full load: off 82.9, roll 91.7 (+8.8), accel 121.6 (+39 as the lab prints the block alone). So roll
+  overshoots the stage 1 cards by less than the chain but still by about 9 to 11 dB, because the crank's net torque grows with
+  load like the cylinder pressure does.
+
+### Not found
+
+- A sourced law that gives the 125 Hz idle body from the block. Oil pan and cover radiation below 1 kHz needs panel mass, damping and
+  area per engine, which no source I could read gives; none was invented.
+- A published engine mount roll mode or block roll inertia rule; the 0.4 m a^2 and the 5 Hz leak are stated assumptions.
+
+### Move, by band, if wanted
+
+Nothing in the block's mechanics here lifts 125 Hz without lifting 63 Hz and load. If the body is to be closed in the model, the
+source is not the block: candidates left are the accessories' broadband noise and the intake and exhaust shells at 125 to 250 Hz,
+each needing its own published card. Waiting for Cody's word. No renders were made (the rule did not meet the acceptance).
+
+### Not changed
+
+Lever off by default; the game never sets it. No stream, render or door changed. Wire hash d1569359043b and door fingerprint
+d163818bf3ff are unchanged.

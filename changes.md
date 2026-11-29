@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-11-29
+- The body under load (docs/EXHAUST_CARDS.md section 19): lab lever `LAB_BODY=force|roll` (`EngineSynth.BodyStep`) tried two block paths
+  for the idle's 125 Hz body at an absolute scale from the block's mass. The cylinders' force through the structure adds 0.3 dB; the
+  crank reaction rocking the block (an upper bound, a real roll is a quadrupole) lifts 125 Hz as far as `LAB_ACCEL` but puts 63 Hz 7 dB
+  over the median and still adds 9 to 11 dB to the block at full load. No rule qualifies, no renders; off by default, no sound change.
+  Wire hash d1569359043b and door fingerprint d163818bf3ff unchanged.
 - The block's level (docs/EXHAUST_CARDS.md section 18, research only): looked for the structure attenuation curve (cylinder pressure
   minus radiated level at 1 m, by third octave) that would set the stage 3e block chain's level. The Lucas and AVL combustion noise
   meters estimate an absolute 1 m level from cylinder pressure and use a curve averaged over diesel engines, but every open source
