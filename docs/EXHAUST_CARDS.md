@@ -949,3 +949,51 @@ No `LabLevers` switch, no engine change, no renders (the lever closes none of th
 in `LabLevers`; this task only measured it. Not run: the replays with `DOTNET_PROCESSOR_COUNT=4`, and the server, GTK, Windows
 and AudioLab builds beyond AudioLab and Tests (no engine or wire code changed; AudioLab and Tests build at 0 warnings). Wire hash
 d1569359043b and door fingerprint d163818bf3ff are unchanged (one embedded JSON added to OpenFPS.Sound, not in either hash).
+
+## 18. The block's level (research, no lever built)
+
+Why: section 17 named the one figure that would turn the stage 3e chain's level from the old thud's into a source's: a structure
+attenuation curve, cylinder pressure level minus radiated level at 1 m, by third octave. This section looked for it in open sources.
+It is not there in a form a rule can use, so nothing was built: no `BlockFromPressure` switch, no `LAB_BLOCKP`, no renders, no
+engine change.
+
+### What the curve is
+
+The combustion noise meters (Lucas Industries Noise Centre, 1980s; AVL's later one) filter the measured cylinder pressure spectrum
+by a "structural attenuation" and then A-weight it. The result is defined as the combustion noise level one metre from the engine
+if only combustion were radiating (Soderberg, Chalmers master's thesis 2013:19, section 2.6). The Lucas curve is the average of the
+structural responses of several diesel engines, each measured as radiated noise at four 1 m positions against cylinder pressure.
+So it estimates an absolute level at 1 m, not a relative index. It is a diesel average. Sandia's HCCI work (Dernotte, Dec and Ji,
+SAE 2014-01-1272, OSTI 1123537) applies "the generic AVL curve" the way the algorithm of Shahlari, Hocking, Kurtz and Ghandhi
+(SAE 2013-01-1659) documents it, and the USCAR light-duty noise guideline recommends one generic curve because "all engines have
+similar attenuation function shape". The meters' shape is stated qualitatively: high attenuation under about 2 kHz, least between
+about 1 and 5 kHz, falling again above (Chalmers, and a Sandia and an Indian diesel thesis that cite it).
+
+### What was not found
+
+- A table or a formula. Every open source that uses the curve shows it as a plot, never as dB by third octave. The one reproduction
+  I could read is Figure 2 of the Sandia paper, on a linear axis from 0 to 10 kHz with the attenuation scale running from -170 to
+  -80 dB. Read off it (to about 3 dB): peak near -88 dB at 2 kHz, about -105 at 5 kHz, about -125 at 10 kHz. Below 500 Hz the curve
+  is a vertical rise at the left edge of that axis, so 31.5 to 500 Hz, the band the idle is short in, cannot be read at all. The
+  axis is also not stated against a unit (the pressure spectrum there is in bar^2/Hz and the sound pressure is taken against 20 uPa), so
+  I cannot say that the offset to a level at 1 m is the figure on the axis.
+- The tabulated values are in the Shahlari paper (a paid SAE paper; its algorithm is said to hold the filter and a Matlab listing)
+  and in Anderton's and Russell's papers, none of which I could open.
+- A petrol figure. I found no structure attenuation curve for a spark-ignition engine, and none that compares a light alloy block
+  with an iron one. A search snippet says a classic study puts a petrol engine's structural force at 1000 Hz about 33 dB below a
+  diesel's. That is the force, not the attenuation, I did not read it in full, and it cannot be applied as a correction.
+- The diesel check (diesel_i4 full load against a measured diesel block level) has no figure to run against either.
+
+### Why nothing was built
+
+The brief's rule needs one published curve to apply as it stands, and the part that matters, 63 to 500 Hz, has no readable value.
+Digitising the linear plot above 1 kHz would give a curve for the band the model already has right (1 to 4 kHz is within 3 dB at the
+microphones), and would invent the band it lacks. Applying the diesel curve unchanged to a petrol block would also be a guess that
+nothing here supports. What would settle it: the tabulated curve from Shahlari et al. or the Lucas meter's published
+third-octave table; or one petrol engine's cylinder pressure and radiated third-octave level at 1 m taken together, from which
+the attenuation falls out by subtraction.
+
+### Not changed
+
+No sound, code, stream or render changed; only docs. Wire hash d1569359043b and door fingerprint d163818bf3ff are unchanged. No
+build or test run was needed. Downloads are in `research_notes/Block level/dl/` (ignored, not committed).

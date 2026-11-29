@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- The block's level (docs/EXHAUST_CARDS.md section 18, research only): looked for the structure attenuation curve (cylinder pressure
+  minus radiated level at 1 m, by third octave) that would set the stage 3e block chain's level. The Lucas and AVL combustion noise
+  meters estimate an absolute 1 m level from cylinder pressure and use a curve averaged over diesel engines, but every open source
+  shows it only as a plot: the one readable (Sandia, linear axis) peaks near -88 dB at 2 kHz and cannot be read under 500 Hz, where the
+  idle is short. No table, no petrol figure, no measured diesel block level. So no `BlockFromPressure` lever, no renders; nothing in
+  the game or lab changed. Wire hash d1569359043b and door fingerprint d163818bf3ff unchanged.
 - The idle's body (docs/EXHAUST_CARDS.md section 17): AudioLab `--idle-card` renders each car at warm idle through the game's two-tap
   voice at the J2889-1 microphones (2 m either side of the front, 1.2 m up, free field and over a hard ground) and prints octaves in
   dB(A) beside the Volpe min, median and max (`OpenFPS.Sound/idle_octave_card.json`); `IdleOctaveCardTests` ratchets the deficit per
