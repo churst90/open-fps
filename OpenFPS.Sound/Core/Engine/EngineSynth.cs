@@ -156,7 +156,7 @@ public sealed partial class EngineSynth
     private float _map = Gas.Atmosphere;
     private float _spool;                      // turbo/blower, 0..1
     private float _portK, _intakeK = 305f;
-    private float _massFlowAcc, _massFlowLp;
+    private float _massFlowAcc, _massFlowLp, _burnAcc, _burnLp = 1f; private int _burnN;
     private int _gasTick;
     private const int GasEvery = 64;
     /// <summary>1/tau for the running mean of valve flow: about four idle cycles.</summary>
@@ -1573,6 +1573,13 @@ public sealed partial class EngineSynth
         float wantK = (Ignition && _omega > 10f)
             ? MathHelper.Lerp(e.Exhaust.GasCelsiusIdle, e.Exhaust.GasCelsiusFull, work) + 273.15f
             : 293f;
+        // A cylinder that did not burn heated nothing: the pipe's gas is the air it passed, not hot product. The work
+        // above is the heat of a firing engine; it is scaled by the share of the charges that actually burned.
+        if (_lab.BurnHeatsPipe)
+        {
+            if (_burnN > 0) { _burnLp += (_burnAcc / _burnN - _burnLp) * MathF.Min(1f, dtSlow / 0.5f); _burnAcc = 0f; _burnN = 0; }
+            wantK = 293f + (wantK - 293f) * MathF.Min(1f, _burnLp);
+        }
         float tau = wantK > _portK ? 1.2f : 3.5f;
         _portK += (wantK - _portK) * MathF.Min(1f, dtSlow / tau);
         _exhaust.UpdateGas(_portK, _massFlowLp);
@@ -1614,6 +1621,7 @@ public sealed partial class EngineSynth
         q = Math.Clamp(q, 0f, 1.15f);
         cy.Quality = q;
         LastBurnQuality = q;
+        _burnAcc += cy.Misfired ? 0f : 1f; _burnN++;
         LastDilution = dilution;
 
         float fuelFrac = e.Fuel == FuelType.Diesel ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : 1f;

@@ -2,6 +2,14 @@
 
 ## 2026-11-28
 
+- Exhaust overrun (lab only): a coasting engine's tailpipe was as loud as full load because the pipe's gas stayed at the
+  work-proxy temperature when no cylinder burned, so the reversing valve flow made a large pulse. New lab lever
+  `LabLevers.BurnHeatsPipe` (off by default, env `LAB_BURNHEAT=1` in `--load-sweep`) scales the pipe's excess temperature by
+  the recent share of burned charges (EngineSynth.cs, UpdateSlow). Overrun at 3500 to 4400 rpm falls 2 to 8 dB, sportbike
+  5 dB; full load, idle and cruise stay within 0.5 dB on the pipe; 2000 rpm overrun and the economy car at 3481 rpm are not
+  fixed (the model has no fuel cut). New instruments `--overrun-trace` and `--overrun-render`; three tests in
+  ExhaustOverrunTests. With the lever off nothing changes: no stream, render, wire hash (d1569359043b) or door
+  fingerprint (d163818bf3ff). Details and numbers: docs/EXHAUST_CARDS.md section 10.
 - Exhaust cards survey: docs/EXHAUST_CARDS.md sets the model's pipes and muffler kinds against the published ISO 5130
   stationary levels (Kia type-approval tables, a bike registration value; none found for a V8 pickup or a bus) and measures
   insertion loss per muffler kind on the same engine. The model is 2 to 6 dB under on the petrol cars, 8 to 10 under on the

@@ -1,0 +1,114 @@
+using OpenFPS.Materials;
+using OpenFPS.Models;
+using OpenFPS.Sound;
+using OpenFPS.Sound.Core;
+using OpenFPS.Sound.Core.Engine;
+
+namespace OpenFPS.AudioLab.Spikes;
+
+// --overrun-render [preset ...] [out=dir]: docs/EXHAUST_CARDS.md, "Overrun". Each preset driven through three
+// coasts, once with the BurnHeatsPipe lever off and once on, the car's exhaust, intake and tyres summed at the
+// bench's own scale (the off render's pascals per unit, so the pair is level for level). One WAV each, the coast
+// with a second of the speed before it, and the rms, peak and band shares of the coast segment printed.
+public static class OverrunRenderSpike
+{
+    private const int Sr = VehicleSynth.SampleRate;
+
+    private sealed record Scenario(string Name, float Kmh, float HoldSeconds, float CoastSeconds);
+
+    private static readonly Scenario[] Scenarios =
+    {
+        new("lift-off-80", 80f, 1.5f, 5f),
+        new("long-coast-100", 100f, 0.5f, 12f),
+        new("engine-brake-50", 50f, 2f, 7f),
+    };
+
+    public static int Run(string[] args)
+    {
+        string dir = args.FirstOrDefault(a => a.StartsWith("out="))?[4..] ?? "overrun-renders";
+        Directory.CreateDirectory(dir);
+        var names = args.Where(a => VehicleProfile.Presets.ContainsKey(a)).ToList();
+        if (names.Count == 0) names.AddRange(new[] { "i4_economy", "v6", "pickup_v8", "sportbike" });
+        AcousticRegistry.Initialize();
+        Console.WriteLine("preset       scenario          lever  coast rms dBFS  peak dBFS  clip   share <250 Hz / 250-2k / >2k  (coast segment)");
+        foreach (string name in names)
+        {
+            var v = VehicleProfile.ByName(name);
+            foreach (var sc in Scenarios)
+            {
+                var orders = Orders(v, sc, out int coastOrder);
+                VehicleRender? off = null;
+                foreach (bool on in new[] { false, true })
+                {
+                    var r = VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = on });
+                    off ??= r;
+                    float scale = r.PascalsPerUnit / off.PascalsPerUnit;
+                    var mix = new float[r.Exhaust.Length];
+                    for (int i = 0; i < mix.Length; i++) mix[i] = (r.Exhaust[i] + r.Intake[i] + r.Tyres[i]) * scale;
+                    int from = r.OrderStart[coastOrder], to = mix.Length;
+                    int listenFrom = Math.Max(0, from - Sr);
+                    double sum = 0; float peak = 0f, whole = 0f;
+                    for (int i = from; i < to; i++) { sum += (double)mix[i] * mix[i]; peak = MathF.Max(peak, MathF.Abs(mix[i])); }
+                    foreach (float x in mix) whole = MathF.Max(whole, MathF.Abs(x));
+                    var (lo, mid, hi) = Shares(mix, from, to);
+                    float rms = MathF.Sqrt((float)(sum / Math.Max(1, to - from)));
+                    Console.WriteLine($"{name,-12} {sc.Name,-17} {(on ? "on " : "off")}   {20 * MathF.Log10(MathF.Max(1e-9f, rms)),8:F1}   {20 * MathF.Log10(MathF.Max(1e-9f, peak)),8:F1}   {(whole < 1f ? "none" : "CLIPS")}   {lo:P0} / {mid:P0} / {hi:P0}");
+                    var slice = new float[to - listenFrom];
+                    Array.Copy(mix, listenFrom, slice, 0, slice.Length);
+                    File.WriteAllBytes(Path.Combine(dir, $"{name}-{sc.Name}-{(on ? "on" : "off")}.wav"), VehicleSynth.ToWav16(slice));
+                }
+            }
+        }
+        return 0;
+    }
+
+    private static List<DriveOrder> Orders(VehicleProfile v, Scenario sc, out int coastOrder)
+    {
+        float target = sc.Kmh / 3.6f;
+        // Seconds to reach the speed, found on a scratch engine so the coast starts where the speed is reached.
+        float approach = 60f;
+        {
+            var cal = new Driveline(v);
+            var eng = new EngineSynth(v.Engine, Sr, 11);
+            var drv = new Driver(cal, eng);
+            float dt = 1f / Sr;
+            foreach (var o in new[] { new DriveOrder(DriverAction.Cranking, 0.6f), new DriveOrder(DriverAction.Idling, 1.5f) })
+                for (int i = 0, n = (int)(o.Seconds * Sr); i < n; i++) { drv.Apply(o, i * dt, dt); cal.Step(eng, dt); }
+            var acc = new DriveOrder(DriverAction.Accelerating, 60f, target);
+            float t = 0f;
+            for (int i = 0, n = (int)(acc.Seconds * Sr); i < n; i++, t += dt)
+            {
+                drv.Apply(acc, i * dt, dt);
+                cal.Step(eng, dt);
+                if (cal.Speed >= target) { approach = t + dt; break; }
+            }
+        }
+        var orders = new List<DriveOrder>
+        {
+            new(DriverAction.Cranking, 0.6f),
+            new(DriverAction.Idling, 1.5f),
+            new(DriverAction.Accelerating, approach, target),
+            new(DriverAction.Cruising, sc.HoldSeconds, target),
+            new(DriverAction.Coasting, sc.CoastSeconds),
+        };
+        coastOrder = 4;
+        return orders;
+    }
+
+    private static (float Low, float Mid, float High) Shares(float[] x, int from, int to)
+    {
+        int n = 1 << 15;
+        if (to - from < n) return (0, 0, 0);
+        var c = new System.Numerics.Complex[n];
+        for (int i = 0; i < n; i++) c[i] = x[to - n + i] * (0.5 - 0.5 * Math.Cos(2 * Math.PI * i / n));
+        Spectrum.Fft(c);
+        double lo = 0, mid = 0, hi = 0;
+        for (int k = 1; k < n / 2; k++)
+        {
+            double f = (double)k * Sr / n, e = c[k].Real * c[k].Real + c[k].Imaginary * c[k].Imaginary;
+            if (f < 250) lo += e; else if (f < 2000) mid += e; else hi += e;
+        }
+        double all = lo + mid + hi;
+        return ((float)(lo / all), (float)(mid / all), (float)(hi / all));
+    }
+}

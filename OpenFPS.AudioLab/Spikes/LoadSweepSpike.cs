@@ -36,6 +36,7 @@ public static class LoadSweepSpike
         float seconds = 6f, window = 2f;
         string rpmSpec = "idle,2000,3500,0.85r";
         bool revs = args.Contains("revs");
+        StagesOn = args.Contains("stages");
         var names = new List<string>();
         foreach (var arg in args)
         {
@@ -281,6 +282,7 @@ public static class LoadSweepSpike
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
         l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
         l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
+        l.BurnHeatsPipe = CarFrontSpike.LabOn("LAB_BURNHEAT");
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
     }
 
@@ -311,6 +313,9 @@ public static class LoadSweepSpike
         return thr[^1];
     }
 
+    /// <summary>`stages` on the command line: one line per state of what the exhaust network carries at each stage (EngineTaps).</summary>
+    public static bool StagesOn;
+
     public static IEnumerable<Row> Sweep(string name, VehicleProfile v, float rpm, float seconds, float window, Action<LabLevers>? lever = null)
     {
         var (thr, nm) = Scan(v, rpm, lever);
@@ -325,6 +330,11 @@ public static class LoadSweepSpike
             float t = s.Overrun ? 0f : s.Frac == 0f ? ThrottleFor(thr, nm, 0f) : ThrottleFor(thr, nm, s.Frac * full);
             var (b, i, p, tq) = bench.Hold(t, seconds, window);
             rows.Add(Measure(name, v, rpm, s.Label, t, tq, bench, b, i, p));
+            if (StagesOn)
+            {
+                var k = bench.Taps;
+                Console.WriteLine($"  stages {name} {bench.Engine.Rpm:F0} {s.Label,-8} port {k.Db(k.Port):F1} merge {k.Db(k.Merge):F1} preM {k.Db(k.BeforeMuffler):F1} postM {k.Db(k.AfterMuffler):F1} direct {k.Db(k.Direct):F1} jet {k.Db(k.Jet):F1} shell {k.Db(k.Shell):F1} dB re 20 uPa in the pipe");
+            }
         }
         rows.Reverse();
         return rows;

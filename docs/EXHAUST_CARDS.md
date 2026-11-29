@@ -239,3 +239,69 @@ fix 2 would move the idle-to-cruise of every spark-ignition preset, including th
 - Not done: no maximum-reading mode in the instrument (the model reads a steady rms); no sweep of the other
   presets for the zero-torque null (only the economy car); no test run; no cross-machine run of the new instrument
   (it is lab only and not in the replays).
+
+## 10. Overrun
+
+Lab only, behind `LabLevers.BurnHeatsPipe` (off by default; AudioLab env `LAB_BURNHEAT=1`). Nothing reaches the game.
+
+Published evidence: none found for the tailpipe level of a motored (fuel-cut) engine against full load. What exists is
+the mechanism (a closed throttle with the fuel cut passes air and no combustion product, the exhaust is cool and the
+pulses are weak), seen only in patent text and abstracts. The card therefore rests on the mechanism, not on a figure,
+and the only figure we can hold the model to is the one already in section 7: a coasting engine is not louder than full
+load. The model has overrun 0.3 to 14 dB above it (economy car 74.0 against 73.7 dB(A) at 2000 rpm, 88.1 against 79.4 at
+3600, 83.3 against 79.6 at 4374).
+
+Where it goes wrong (`--overrun-trace i4_economy rpm=3600 thr=0,1`, dB re 20 uPa in the pipe):
+
+| stage        | closed throttle | full load |
+|--------------|-----------------|-----------|
+| port, rms    | 187.9 (-64 to +123 kPa) | 182.0 (-14 to +63 kPa) |
+| before muffler | 174.4         | 175.0     |
+| after muffler  | 146.8         | 154.1     |
+| direct, tail | 93.5            | 84.8      |
+
+The valve and the muffler are doing their jobs. The port is wrong: with the throttle closed the exhaust valve reverses
+a large mass of pipe gas into the cylinder (26 mg to 137 mg a cycle), and the pipe's gas is still at the work-proxy
+temperature `_portK` (`0.3 rpm/redline + 0.7 open`, no fuel term), that is, hot, though no cylinder has burned. A hot
+reversing gas through the orifice gives a big pulse, and the larger the speed of sound the louder and the more of the
+pulse is in the low bands. At 3600 rpm the charges misfire (burn quality 0.02), so nothing heated the pipe.
+
+The rule (EngineSynth.cs, UpdateSlow, just before the `_portK` lag; the share is gathered in DecideCharge): the pipe's
+excess temperature over ambient is scaled by the recent share of cylinders that burned, `_burnLp`, a 0.5 s lag of the
+fraction of charges not misfired. A cylinder that did not burn heated nothing. One rule for every engine and state: at
+full load, idle and cruise the share is 1 and the line is unchanged; no state is named and no constant is a level.
+
+Measured with `--load-sweep` on seven presets, lever off then on (out/cmp in the work folder; pipe dB(A) at the tailpipe
+unless said):
+
+| preset, rpm      | off  | on   | change |
+|------------------|------|------|--------|
+| economy 3481 overrun | 88.6 | 86.8 | -1.8 |
+| economy 4141 overrun | 85.6 | 82.5 | -3.1 |
+| midsize 3486 overrun | 93.3 | 85.0 | -8.3 |
+| midsize 4004 overrun | 93.6 | 85.6 | -8.0 |
+| v6 3480 overrun      | 90.8 | 88.6 | -2.2 |
+| v6 4421 overrun      | 84.9 | 82.0 | -2.9 |
+| pickup_v8 3478 overrun | 94.3 | 91.4 | -2.9 |
+| pickup_v8 3732 overrun | 90.7 | 91.7 | +1.0 |
+| sportbike 9946 overrun | 100.2 | 95.0 | -5.2 |
+| 2000 rpm overrun, every preset | unchanged | unchanged | 0.0 |
+| diesel, bus, idle rows | unchanged | unchanged | 0.0 |
+
+Full load, idle and the 50 km/h cruise stay within 0.5 dB on the pipe. The exceptions, all at low load: midsize 4020 rpm
+zero throttle +0.9, midsize 2002 rpm 5 percent -0.7, economy 4165 rpm zero -0.6, and one whole-vehicle dB(A) of +1.2
+(midsize 3568 rpm, full load). Nothing moves by more than 0.5 dB at full load on the pipe (the largest is -0.3).
+
+Not solved, and not hidden:
+
+- Economy overrun at 3481 rpm is still about 9 dB above its full load (86.8 against 77.7). The rule only helps where the
+  charges misfire; the mean share there is not near zero.
+- At 2000 rpm the model still burns on a closed throttle, so the overrun levels there do not move (74.0 against 73.7).
+  The cause is that the model has no fuel cut: a real engine stops injecting on overrun, this one keeps burning what
+  little air and heavy residual it has.
+- Closed-throttle manifold pressure is 6 to 10 kPa and the residual is heavy; reversion is larger than a real engine's.
+- Pickup V8 at 3732 rpm rose by 1.0 dB.
+
+Decisions for Cody: whether the model gets a fuel cut on closed throttle above idle (a separate rule, which would also
+settle the 2000 rpm rows), and whether closed-throttle MAP gets its own look. The lever is not in the game until the
+renders (`inbox/exhaust-overrun-2026-11-28/`) have been heard.
