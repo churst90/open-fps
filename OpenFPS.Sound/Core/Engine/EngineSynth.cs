@@ -1649,7 +1649,10 @@ public sealed partial class EngineSynth
         {
             float err = ((GovernedRpm > 0f ? GovernedRpm : e.IdleRpm) - _rpmSlow) / e.IdleRpm;
             float rising = (_rpmFast - _rpmSlow) / e.IdleRpm;         // where it is heading
-            _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
+            // While the fuel is cut the controller holds its air where it was, as an engine computer holds its idle
+            // valve on deceleration: winding it shut against an rpm the cut itself is pulling down left the plate
+            // closed when fuel came back, and the engine stalled (lab: FuelCut).
+            if (!_fuelCut) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
             _idleAir = Math.Clamp(_idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd), 0f, idleCap);
             // The fast half of idle control is the spark, which changes torque within a cycle and stops
             // the plenum's lag making a slow surge (a carburetted engine has none; its low gain says so).
