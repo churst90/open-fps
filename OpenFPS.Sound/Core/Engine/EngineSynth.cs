@@ -172,6 +172,16 @@ public sealed partial class EngineSynth
     // first use, because the lab lever that sets its loss factor is assigned after construction.
     private readonly double[] _accC = new double[10], _accZ = new double[8];
     private float _accModeHz, _accRadiusM;
+    // Round one's path (lab: AccelRoundOne): the summed pressure's second difference through the block's 180 Hz pole.
+    private float _r1X1, _r1X2, _r1Lp;
+    /// <summary>
+    /// Mass of the piston by geometric similarity (mass goes as the bore cubed) from one measured piston: 474 g for the
+    /// 96 mm bore of a GM L83, as quoted by an engine-builders' article. No source read gives piston mass against bore as a
+    /// formula (Taylor and Heywood were not available in full), and the pin, rings and rod small end are not added, so
+    /// this is a lower bound of the reciprocating mass.
+    /// </summary>
+    public static float PistonMassKg(float boreM) => 0.474f * MathF.Pow(boreM / 0.096f, 3f);
+    private float _recMassKg, _rodRatioInv;
     private bool _accReady;
     private float _structLpK1, _structLpK2, _structLpV1, _structLpV2, _valveLp;
     private readonly float _structLpA, _valveLpA, _knockHpA, _blockLpA;
@@ -310,6 +320,7 @@ public sealed partial class EngineSynth
         public float Mass, Energy, BurntMass;  // kg, J, kg
         public float Volume, Pressure, Temp;
         public float Phase;                    // degrees after this cylinder's firing TDC
+        public float SideThrust;               // N, last sample's side thrust of the piston on the liner (lab: PistonSlap)
         public float LiftE, LiftI;             // metres
         public float ExhaustB, IntakeB;        // last outgoing wave
         // Each valve's last two volume velocities and the residual's slope its last solve ended on: the
@@ -349,6 +360,8 @@ public sealed partial class EngineSynth
         _rodLength = _crankRadius * e.RodRatio;
         float bore = e.BoreMm * 1e-3f;
         _pistonArea = MathF.PI * 0.25f * bore * bore;
+        _recMassKg = PistonMassKg(bore);
+        _rodRatioInv = _crankRadius / MathF.Max(1e-6f, _rodLength);
         float swept = _pistonArea * 2f * _crankRadius;
         _clearanceVolume = swept / MathF.Max(1.5f, e.CompressionRatio - 1f);
         _cv = Gas.R / (_gammaCyl - 1f);
@@ -968,6 +981,37 @@ public sealed partial class EngineSynth
                 knockTempWgt += wgt;
             }
             blockLow += cy.Pressure - Gas.Atmosphere;
+            if (_lab.Inertia || _lab.PistonSlap || cylTaps != null)
+            {
+                // The reciprocating mass's force on the crank along the bore, F = -m r w^2 (cos t + (r/L) cos 2t) (slider-crank,
+                // load-independent, grows as rpm squared), added to the gas force; the block gets both as one pressure through
+                // the piston area. The side thrust on the liner is (gas + inertia) tan(rod angle) (Dolatabadi et al. 2015, Eq. 1).
+                float th = phase * (MathF.PI / 180f);
+                float sn = MathF.Sin(th);
+                float fGas = (cy.Pressure - Gas.Atmosphere) * _pistonArea;
+                float fIn = -_recMassKg * _crankRadius * _omega * _omega * (MathF.Cos(th) + _rodRatioInv * MathF.Cos(2f * th));
+                if (cylTaps != null)
+                {
+                    cylTaps.GasPeakN = Math.Max(cylTaps.GasPeakN, Math.Abs(fGas));
+                    cylTaps.InertiaPeakN = Math.Max(cylTaps.InertiaPeakN, Math.Abs(fIn));
+                }
+                if (_lab.Inertia) blockLow += fIn / _pistonArea;
+                if (_lab.PistonSlap)
+                {
+                    float sp = _rodRatioInv * sn;
+                    float side = (fGas + fIn) * sp / MathF.Sqrt(MathF.Max(1e-6f, 1f - sp * sp));
+                    // Each reversal of the side thrust sends the piston across its clearance to the other wall: one impulse, sized
+                    // by the thrust's step over that sample (the rate of the thrust at the reversal, a stand-in for the lateral
+                    // impact velocity; no published form), in the knock drive's own units (pascals per second at the piston).
+                    if ((side > 0f) != (cy.SideThrust > 0f) && cy.SideThrust != 0f)
+                    {
+                        float hit = MathF.Abs(side - cy.SideThrust) / _pistonArea * _rate;
+                        knock += hit;
+                        if (cylTaps != null) cylTaps.SlapHits++;
+                    }
+                    cy.SideThrust = side;
+                }
+            }
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
@@ -1051,7 +1095,15 @@ public sealed partial class EngineSynth
         // between 800 Hz and 2.5 kHz, where a diesel's identity lives: a formless low roar.
         _blockLp += _blockLpA * (blockLow - _blockLp);
         float thud = _blockLp * 5.0e-8f;
-        if (_lab.BlockAcceleration)
+        if (_lab.BlockAcceleration && _lab.AccelRoundOne)
+        {
+            float acc1 = (blockLow - 2f * _r1X1 + _r1X2) * (_rate * _rate);
+            _r1X2 = _r1X1; _r1X1 = blockLow;
+            _r1Lp += _blockLpA * (acc1 - _r1Lp);
+            if (_lab.Taps is { } t1) { t1.ThudRef += (double)thud * thud; t1.ThudAcc += (double)_r1Lp * _r1Lp; }
+            thud = _r1Lp * _lab.AccelAnchor;
+        }
+        else if (_lab.BlockAcceleration)
         {
             // The textbook chain: structure (velocity of a force-driven mode), radiation (sqrt of the efficiency of a compact
             // source going non-compact), see AccelPathCoefficients. Above the mode it falls at -6 dB per octave and no second

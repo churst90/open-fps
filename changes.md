@@ -2,6 +2,18 @@
 
 ## 2026-11-28
 
+- Sound cards, stage 3e round four: the reciprocating inertia force and piston slap, two new lab levers (`LAB_INERTIA`,
+  `LAB_SLAP`, off by default; `LAB_ACCEL=r1` restores round one's path as an option; `--load-sweep bands` now prints peak gas
+  and inertia force and slap hits and holds the card's no-load throttle). The inertia force, m r w^2 (cos t + lambda cos 2t)
+  per cylinder with the piston mass from the bore (geometric similarity from one published 474 g piston, NOT a Taylor or
+  Heywood formula, a lower bound), is added to the gas force through the piston area; slap is an impulse at each sign change
+  of the side thrust (the impulse's size is a stand-in, no source gives one). Result: the load span does not fall with rpm as
+  the card's does, on any path; the whole moves 0.0 to 0.6 dB, the block's octave bands move in one band only (the second
+  order, up to 10 dB), the v6, v8 and the in-line six cancel to zero, slap moves no band by more than 0.3 dB, idle moves 0.0
+  to 1.4 dB before re-anchoring. At the card's no load the inertia peak is 0.01 to 0.72 of the gas peak (at full load 0.01
+  to 0.24). The load-independent source the card has is not a smooth force; it needs impacts at clearances with a sourced
+  size. No game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  docs/SOUND_FROM_PHYSICS.md "Round four".
 - Sound cards, stage 3e round three: the lever's path is now the textbook chain, a force-driven mode's velocity (loss
   factor 0.05, Q 20) times the square root of the radiation efficiency of a compact source going non-compact, with the
   block's size taken from bore, stroke and cylinder count (`EngineSynth.BlockRadius`; ka = 1 at 211 to 399 Hz). New lab

@@ -69,10 +69,18 @@ public static class LoadSweepSpike
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
                 var v = VehicleProfile.ByName(n);
-                float rpm = EngineRating.RpmAt(v.Engine, 0.9f);
-                var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
-                var (b, _, _, _) = bench.Hold(1f, seconds, window);
-                Console.WriteLine($"{n} {rpm:F0} rpm full load, block: " + string.Join("  ", OctaveBands(b).Select(x => $"{x.Hz:F0} Hz {x.Db:F1}")));
+                foreach (float nn in new[] { 0.1f, 0.9f })
+                    foreach (float thr in new[] { 0f, 1f })
+                    {
+                        float rpm = EngineRating.RpmAt(v.Engine, nn);
+                        // No load is the throttle that gives zero brake torque (the card's state), not a closed throttle, where the
+                        // engine is motoring and the gas force is a fraction of what it is when the engine only carries itself.
+                        float t = thr;
+                        if (thr == 0f) { var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v)); t = ThrottleFor(sg, sn, 0f); }
+                        var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                        var (b, _, _, _) = bench.Hold(t, seconds, window);
+                        Console.WriteLine($"{n} nnorm {nn:F1} {rpm:F0} rpm {(thr > 0 ? "full" : "no")} load (throttle {t:F2}), peak gas {bench.Taps.GasPeakN:F0} N, peak inertia {bench.Taps.InertiaPeakN:F0} N, slap hits {bench.Taps.SlapHits:F0}, block: " + string.Join("  ", OctaveBands(b).Select(x => $"{x.Hz:F0} Hz {x.Db:F1}")));
+                    }
             }
             return 0;
         }
@@ -259,7 +267,7 @@ public static class LoadSweepSpike
     {
         string key = v.Name ?? v.Engine.GetHashCode().ToString();
         if (AnchorCache.TryGetValue(key, out float a)) return a;
-        var bench = new Bench(v, v.Engine.IdleRpm, l => { l.BlockAcceleration = true; l.AccelAnchor = 1f; l.BlockLossFactor = EtaEnv(); });
+        var bench = new Bench(v, v.Engine.IdleRpm, l => { l.BlockAcceleration = true; l.AccelAnchor = 1f; l.BlockLossFactor = EtaEnv(); l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA"); l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP"); });
         bench.IdleTaps(6f);
         a = (float)Math.Sqrt(bench.Taps.ThudRef / Math.Max(1e-30, bench.Taps.ThudAcc));
         AnchorCache[key] = a;
@@ -271,7 +279,9 @@ public static class LoadSweepSpike
     {
         l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT");
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
-        if (CarFrontSpike.LabOn("LAB_ACCEL")) { l.BlockAcceleration = true; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
+        l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
+        l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
+        if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
     }
 
     private static readonly float[] ScanGrid =

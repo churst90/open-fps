@@ -1163,6 +1163,8 @@ from the pressure force as the pressure force's share at the anchor-dominant ban
 as a second input to the same path, with the piston and rod masses taken from the bore and stroke by a stated rule, is the
 test that would say. Not built, as asked.
 
+Round four built it and the reading did not hold: see "Round four: the reciprocating inertia force and piston slap" below.
+
 #### Wire hash and door fingerprint
 
 After the round-three build: the wire hash is d1569359043b (unchanged, so no joint server and client deploy) and the door
@@ -1175,3 +1177,149 @@ overlapping modes (the single mode overstates the peak). No inertia force or pis
 no listening. The anchor is still taken at the idle, which is the cause of the full-load overshoot above; a second anchor at
 a loaded point would fix the level there and not the shape, and was not tried because the brief asks for one anchor. The
 lever stays off; nothing in the game changed.
+
+### Round four: the reciprocating inertia force and piston slap
+
+The question: does the card's load span fall with rpm because a load-independent force (the reciprocating inertia) takes over
+from the gas force, with the code giving the block only the gas force? Answer, measured: no. The inertia force changes the
+whole by 0.0 to 0.6 dB on the approved path and on rounds one and three, and the span does not fall. What it does and why it
+cannot show is below. Nothing in the game changed; both new levers are off by default.
+
+What was built (lab only; `LAB_INERTIA=1` and `LAB_SLAP=1`, each independent of `LAB_ACCEL`):
+
+1. Inertia. Per cylinder, F = -m r w^2 (cos t + lambda cos 2t), lambda = r / L from the code's crank radius and rod length
+   (slider-crank, the force along the bore on the crank). It is added to that cylinder's gas force where the block force is
+   summed: `blockLow` is gauge pressure, so the inertia force goes in as F / piston area, and neither term is rescaled.
+2. The reciprocating mass comes from the bore: `EngineSynth.PistonMassKg(bore)`, 0.474 kg at 96 mm times (bore / 96 mm)^3.
+   There is NO formula from Taylor or Heywood behind this: I could not find one. The only anchor is a published 474 g piston
+   for a GM L83 (an article; the bore is not stated there and 96 mm is my assumption), the cube is geometric similarity, and
+   the rod's small end, the pin and the rings are not added, so the mass is a lower bound. The figures on the sportbike (about
+   13 kN at 10,700 rpm) rest on this.
+3. Piston slap. The side thrust on the liner is (gas + inertia) tan(phi), sin(phi) = lambda sin(t) (Dolatabadi et al., J. Sound
+   Vib. 352, 2015, Eq. 1). Each sign change of the thrust is one impulse through the knock resonators, sized by the step of the
+   thrust over that sample times the rate. THAT SIZE IS NOT SOURCED: the paper takes the surface vibration velocity as the
+   impact velocity (its Eq. 12, energy conservation) and gives no closed form for the impact velocity from the thrust, so the
+   thrust rate is a stand-in I chose. Slap does run: 200 to 3400 hits per measuring window (two per cylinder per revolution,
+   `slap hits` in `--load-sweep bands`).
+4. Measured through the approved lever-off path and through round one's path (`LAB_ACCEL=r1`, the second difference of the
+   block force through the 180 Hz pole, restored as an option) and round three's chain (`LAB_ACCEL=1`).
+5. The anchor stays one per engine at its own idle with no load, and is taken again with the force in.
+
+Idle before re-anchoring: with the inertia force in, the idle's block signal rose by 0.4 dB (i4_economy), 0.6 (i4_midsize),
+1.4 (sportbike), 0.1 (diesel_i4) and 0.0 (v6, pickup_v8, school_bus), on round one's path; round three's path the same to
+0.2 dB. The anchors moved by those amounts and no more.
+
+#### The forces
+
+Peak force per cylinder, N: the gas force is (gauge pressure) x (piston area) at each sample, the maximum over the measuring
+window and the cylinders, taken before any filter, and NOT a sum over cylinders. The inertia force is the formula above.
+The no-load state is the throttle that gives zero brake torque (the card's no load), found by the same scan the card uses.
+
+| preset | nnorm | rpm | no load: gas / inertia / inertia over gas | full load: gas / inertia / inertia over gas |
+|---|---|---|---|---|
+| i4_economy | 0.1 | 1165 | 1800 / 257 / 0.14 | 33367 / 266 / 0.01 |
+| i4_economy | 0.9 | 4485 | 10443 / 3813 / 0.37 | 49449 / 3964 / 0.08 |
+| i4_midsize | 0.1 | 1148 | 4673 / 444 / 0.10 | 42829 / 456 / 0.01 |
+| i4_midsize | 0.9 | 4332 | 9631 / 6326 / 0.66 | 54273 / 6544 / 0.12 |
+| v6 | 0.1 | 1135 | 2481 / 414 / 0.17 | 54377 / 429 / 0.01 |
+| v6 | 0.9 | 4775 | 15722 / 7332 / 0.47 | 74552 / 7604 / 0.10 |
+| pickup_v8 | 0.1 | 982 | 3834 / 369 / 0.10 | 50306 / 385 / 0.01 |
+| pickup_v8 | 0.9 | 4038 | 18817 / 6256 / 0.33 | 79299 / 6514 / 0.08 |
+| diesel_i4 | 0.1 | 991 | 27618 / 384 / 0.01 | 44900 / 390 / 0.01 |
+| diesel_i4 | 0.9 | 2919 | 30251 / 3372 / 0.11 | 88514 / 3519 / 0.04 |
+| sportbike | 0.1 | 2347 | 2254 / 617 / 0.27 | 52202 / 641 / 0.01 |
+| sportbike | 0.9 | 10723 | 17894 / 12895 / 0.72 | 56279 / 13253 / 0.24 |
+| school_bus | 0.1 | 815 | 42290 / 567 / 0.01 | 74475 / 579 / 0.01 |
+| school_bus | 0.9 | 1735 | 44081 / 2602 / 0.06 | 130833 / 2775 / 0.02 |
+
+A correction to my own first reading. My first bands run held "no load" at a closed throttle, where the engine is motoring and
+the peak gas force on the i4_economy was 482 N; the card's no load is 1.8 kN at 0.1 and 10.4 kN at 0.9 (the compression
+stroke with the throttle that just carries the engine). On that closed throttle the inertia peak was five to nine times the
+gas peak, and the inertia line stood 21 dB out of its octave band; at the card's no load it is 0.4 times the gas peak on the
+i4_economy and 0.7 on the sportbike, and the same line moves by 2 to 5 dB. The bands table below uses the card's state. The
+inertia force is at most 0.72 of the gas force at no load and 0.24 at full load.
+
+#### Octave bands of the block
+
+Change when the inertia force is put in (round one's path, dB, nnorm 0.9, 125 Hz band for the cars and the 500 Hz band for the
+sportbike, where twice the rotation frequency lies; every other band moves by 1.4 dB or less on all presets):
+
+| preset | no load | full load |
+|---|---|---|
+| i4_economy | -2.4 (125 Hz) | -3.8 |
+| i4_midsize | +4.8 (125 Hz) | -5.6 |
+| diesel_i4 | -5.3 (125 Hz) | -1.8 |
+| sportbike | +7.8 (500 Hz) | -9.7 |
+| v6, pickup_v8, school_bus | 0.0 | 0.0 |
+
+The inertia force lifts or lowers exactly one band: the one holding the second order (twice the rotation frequency), because
+the primary term sums to zero across the cylinders of an in-line four and both orders sum to zero on the v6, the v8 and the
+in-line six bus (their lines are exactly zero, which is balance, not a missing term). It lowers the band at full load because
+the inertia force opposes the gas peak near the top of the stroke. At nnorm 0.1 it moves nothing by more than 0.6 dB (the
+sportbike's 63 Hz band falls 5.7 dB at no load). Adding slap changes no band by more than 0.3 dB.
+
+#### The load span
+
+Whole dB(A) at 7.5 m, full minus no load, nnorm 0.1, 0.5, 0.9. Card, then the approved path (off), round one with the inertia
+force and slap, round three with them:
+
+| preset | card | off | round one, inertia and slap | round three, inertia and slap |
+|---|---|---|---|---|
+| i4_economy | 7.3 4.3 1.3 | 8.6 10.0 10.4 | 14.9 17.7 15.8 | 15.6 24.1 13.0 |
+| i4_midsize | 8.2 4.8 1.4 | 10.9 7.9 6.2 | 16.4 19.8 17.5 | 18.1 24.7 12.5 |
+| v6 | 6.4 8.0 9.6 | 9.8 7.5 16.1 | 17.9 17.5 16.7 | 26.6 20.3 5.8 |
+| pickup_v8 | 6.4 8.0 9.6 | 16.5 10.1 3.0 | 17.0 17.1 13.8 | 17.2 22.4 13.7 |
+| diesel_i4 | 6.4 3.8 1.2 | 13.0 17.7 17.3 | 14.4 17.6 15.2 | 15.2 16.2 19.5 |
+| sportbike | 9.5 6.5 3.6 | 3.8 6.3 4.7 | 5.6 12.1 10.1 | 13.3 17.2 12.0 |
+| school_bus | 8.6 4.9 1.2 | 11.5 15.6 19.7 | 12.8 16.7 16.6 | 12.4 15.9 22.9 |
+
+The card's span falls with rpm on four presets (7.3 to 1.3, 8.2 to 1.4, 6.4 to 1.2, 8.6 to 1.2). The model's does not on any
+path: the approved path's span is unchanged by the inertia force and slap to 0.1 dB, and rounds one and three move by 0.0 to
+0.4 dB on the cars (the sportbike's round-one spans fall by 1.3 and 3.0 dB at nnorm 0.5 and 0.9, 13.4 to 12.1 and 13.1 to
+10.1, and are still 3 times the card's at 0.9). The no-load gap and slope tables change by 0.0 to 0.5 dB.
+
+At idle, 0.75 and 1.0 of rated, the largest whole-level change from the inertia force and slap over the zero, road and full
+states is 0.0 dB(A) on the v6, the pickup, the school bus; 0.1 on the diesel; 1.1 to 1.3 on the two in-line fours and 5.9 on
+the sportbike (round one, in the overrun state at 11,700 rpm, where the gas force is smallest); on the approved path 0.3 dB or
+less. Unweighted the in-line fours move 5 dB and the sportbike 8.7 in the same state (the second-order line, 0.7 kHz and
+below, which the A-weighting takes down).
+
+#### The stage 3B tests and the city (a temporary hook, removed before the commit)
+
+The hook sets round three's path, the inertia force and slap on every engine the tests build, with an anchor taken again for
+each of the 45 engines. (A first pass of mine ran a stale test build without the hook and passed everything; it was thrown
+away, the Tests project was rebuilt with the hook and these are the rebuilt results.) Of the 26 tests in CarFront,
+TwoOutletMachine and Cabin, 25 pass; `TheIntakeVoiceCarriesSomethingWorthHearing` fails at -0.986 against a range ending at -1,
+as it did in round three, which also failed `AHatchbackInsideIsAsLoudAsOne` (that one passes now). `EveryCityVehicleSoundsAsApproved`
+fails as in round three. Largest band move per preset in the city (round three, then with the inertia force and slap), dB:
+boxer4_street +13.6 / +13.0, i4_compact +10.3 / +8.9, i4_economy +11.1 / +10.0, i4_midsize +12.9 / +11.1, i4_sport_street
++7.3 / +6.7, mail_truck +9.7 / +7.7, vtwin_stock +6.9 / +5.6 (low), diesel_i4 +4.1 / +4.0, v6 +16.3 / +16.3, i6_street +14.3 /
++14.3, diesel_truck +10.4 / +10.4, police_interceptor +9.5 / +9.5, step_van +9.0 / +9.0, transit_bus +5.3 / +5.3; the rest
+within 0.4 dB of round three. The largest move is still the v6's +16.3 dB, and the inertia force removes at most 2 dB of it.
+
+#### Which part carried it, what is left, and why it cannot show
+
+Neither carries the load span. The inertia force enters as a smooth sum of two lines at once and twice the rotation frequency
+(75 and 150 Hz at 4,485 rpm), and at the card's no-load state its peak is only 0.1 to 0.7 of the gas force's. The gas force's
+dp over each cylinder's pressure pulse is broadband from about 250 Hz to 2 kHz, so the whole's no-load level at nnorm 0.9
+(gaps off: -7 to -23 dB(A) to the card) is set by the gas harmonics, not by two low lines that the A-weighting takes down by
+10 to 20 dB. Slap, as built, is a one-sample impulse of a few hundred newtons at each reversal through the knock resonators,
+small against the dp drive; adding it moved no band by more than 0.3 dB. Its size is a stand-in; a clearance-based impact velocity
+with a source might be larger and was not found.
+
+What is left, as a statement of what the structure needs: the card's no load at high rpm is louder than the model's by 7
+to 23 dB(A) on the approved path with a source the code does not have. The measured candidates are the ones outside this round:
+the block's impacts from clearances (slap with a sourced impact velocity, crankshaft bearing knock at load reversal, which
+the code does not model at all, an inertia reversal at the bearing at TDC), valvetrain and chain noise growing with rpm, and
+a second anchor at a loaded point. The coordinator's remark is borne out by the numbers: a smooth inertia force carries only
+the first two orders, and it takes impacts at clearances to make it audible.
+
+#### Wire hash and door fingerprint
+
+The wire hash is d1569359043b and the door fingerprint is d163818bf3ff, both unchanged.
+
+#### Not done
+
+No source for the piston mass scaling or for the slap's impact size (both said above). No crankshaft bearing knock. No second
+anchor. No listening. The rod, pin and ring masses are not in the reciprocating mass. Both levers stay off; no game sound,
+stream or render changed.
