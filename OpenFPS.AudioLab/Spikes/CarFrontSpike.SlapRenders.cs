@@ -19,6 +19,7 @@ public static partial class CarFrontSpike
         var names = args.Where(a => !a.StartsWith("--") && !a.Contains('=') && VehicleProfile.Presets.ContainsKey(a)).ToList();
         if (names.Count == 0) names = new() { "i4_economy", "diesel_i4", "pickup_v8", "sportbike" };
         string dir = args.FirstOrDefault(a => a.StartsWith("out="))?[4..] ?? ".";
+        string only = args.FirstOrDefault(a => a.StartsWith("state="))?[6..] ?? "";
         string tag = args.FirstOrDefault(a => a.StartsWith("tag="))?[4..] ?? (LabOn("LAB_SLAP") ? "slap_on" : "slap_off");
         Directory.CreateDirectory(dir);
         int[] oct = { 63, 125, 250, 500, 1000, 2000, 4000, 8000 };
@@ -29,17 +30,24 @@ public static partial class CarFrontSpike
             float rated = EngineRating.RatedRpm(v.Engine), idle = v.Engine.IdleRpm;
             var start = new List<DriveOrder> { new(DriverAction.Cranking, 0.8f), new(DriverAction.Idling, 1f) };
             List<DriveOrder> Make(params DriveOrder[] more) { var l = new List<DriveOrder>(start); l.AddRange(more); return l; }
+            // A free rev has no starter: the driver's Revving leaves it off, so the engine must already be running when
+            // the rev begins. A diesel fires only after its four cranking revolutions and then flares, and a second of
+            // idling was not enough (it was still at 384 rpm, never fired, and the rev "reached 170 rpm": a silent file).
+            float lead = v.Engine.Fuel == FuelType.Diesel ? 3.5f : 1f;
+            var revStart = new List<DriveOrder> { new(DriverAction.Cranking, 0.8f), new(DriverAction.Idling, lead) };
             var states = new (string Name, List<DriveOrder> Orders, float Skip)[]
             {
                 ("idle", Make(new DriveOrder(DriverAction.Idling, 6f)), 1.8f),
                 ("hold2000_noload", Make(new DriveOrder(DriverAction.Holding, 6f, MathF.Max(2000f, idle * 1.3f), 0.05f)), 1.8f),
-                ("rev085", Make(new DriveOrder(DriverAction.Revving, 8f, 0.85f * rated)), 1.8f),
+                ("rev085", new List<DriveOrder>(revStart) { new DriveOrder(DriverAction.Revving, 8f, 0.85f * rated) }, 0.8f + lead),
                 ("full075", Make(new DriveOrder(DriverAction.Holding, 6f, 0.75f * rated, 1f)), 1.8f),
             };
             foreach (var (name, orders, skip) in states)
             {
+                if (only.Length > 0 && name != only) continue;
                 var lab = MakeLab(v, null);
                 var r = VehicleSynth.Render(v, orders, seed: 5, listener: null, mix: null, lab: lab);
+                if (LabOn("LAB_SLAP_LOG")) foreach (var line in r.Log) if (line.Contains("s  ")) Console.WriteLine($"   [{n} {name}] {line}");
                 int from = (int)(skip * r.SampleRate);
                 int len = r.Exhaust.Length - from;
                 var mono = new float[len];

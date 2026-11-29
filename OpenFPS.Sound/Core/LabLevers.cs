@@ -130,6 +130,10 @@ public sealed class LabLevers
     /// <summary>The pipe's gas temperature is scaled by the share of the charges that burned (docs/EXHAUST_CARDS.md,
     /// Overrun): a cylinder that missed heated nothing. Off, the work alone sets it (LAB_BURNHEAT).</summary>
     public bool BurnHeatsPipe { get; set; }
+
+    /// <summary>The engine computer shuts the injectors off on overrun (docs/EXHAUST_CARDS.md, Fuel cut on overrun):
+    /// pedal shut and the speed above idle plus a margin, for a short delay; fuel returns near idle (LAB_FUELCUT).</summary>
+    public bool FuelCut { get; set; }
 }
 
 /// <summary>

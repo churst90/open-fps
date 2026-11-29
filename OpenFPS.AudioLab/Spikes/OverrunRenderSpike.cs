@@ -7,7 +7,7 @@ using OpenFPS.Sound.Core.Engine;
 namespace OpenFPS.AudioLab.Spikes;
 
 // --overrun-render [preset ...] [out=dir]: docs/EXHAUST_CARDS.md, "Overrun". Each preset driven through three
-// coasts, once with the BurnHeatsPipe lever off and once on, the car's exhaust, intake and tyres summed at the
+// coasts, once with the BurnHeatsPipe lever alone (the state heard on 2026-11-28) and once with it and FuelCut, the car's exhaust, intake and tyres summed at the
 // bench's own scale (the off render's pascals per unit, so the pair is level for level). One WAV each, the coast
 // with a second of the speed before it, and the rms, peak and band shares of the coast segment printed.
 public static class OverrunRenderSpike
@@ -21,6 +21,8 @@ public static class OverrunRenderSpike
         new("lift-off-80", 80f, 1.5f, 5f),
         new("long-coast-100", 100f, 0.5f, 12f),
         new("engine-brake-50", 50f, 2f, 7f),
+        // A long coast that runs on down to idle, so the fuel's return is heard.
+        new("coast-to-idle-60", 60f, 1f, 45f),
     };
 
     public static int Run(string[] args)
@@ -30,19 +32,31 @@ public static class OverrunRenderSpike
         var names = args.Where(a => VehicleProfile.Presets.ContainsKey(a)).ToList();
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "v6", "pickup_v8", "sportbike" });
         AcousticRegistry.Initialize();
-        Console.WriteLine("preset       scenario          lever  coast rms dBFS  peak dBFS  clip   share <250 Hz / 250-2k / >2k  (coast segment)");
+        Console.WriteLine("preset       scenario          variant    coast rms dBFS  peak dBFS  clip   share <250 Hz / 250-2k / >2k  (coast segment)");
         foreach (string name in names)
         {
             var v = VehicleProfile.ByName(name);
             foreach (var sc in Scenarios)
             {
                 var orders = Orders(v, sc, out int coastOrder);
-                VehicleRender? off = null;
+                // Both renders first: one scale for the pair, the bench's own unless that would clip either one, in
+                // which case both come down by the same amount (the level between them stays what the engine made).
+                var pair = new List<VehicleRender>();
+                foreach (bool on in new[] { false, true })  // false: BurnHeatsPipe alone; true: plus FuelCut
+                    pair.Add(VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = true, FuelCut = on }));
+                var off = pair[0];
+                float pairPeak = 0f;
+                foreach (var q in pair)
+                {
+                    float qs = q.PascalsPerUnit / off.PascalsPerUnit;
+                    for (int i = 0; i < q.Exhaust.Length; i++) pairPeak = MathF.Max(pairPeak, MathF.Abs((q.Exhaust[i] + q.Intake[i] + q.Tyres[i]) * qs));
+                }
+                float pairGain = pairPeak > 0.89f ? 0.89f / pairPeak : 1f;
+                if (pairGain < 1f) Console.WriteLine($"             (pair scaled by {20 * MathF.Log10(pairGain):F1} dB so neither clips)");
                 foreach (bool on in new[] { false, true })
                 {
-                    var r = VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = on });
-                    off ??= r;
-                    float scale = r.PascalsPerUnit / off.PascalsPerUnit;
+                    var r = pair[on ? 1 : 0];
+                    float scale = r.PascalsPerUnit / off.PascalsPerUnit * pairGain;
                     var mix = new float[r.Exhaust.Length];
                     for (int i = 0; i < mix.Length; i++) mix[i] = (r.Exhaust[i] + r.Intake[i] + r.Tyres[i]) * scale;
                     int from = r.OrderStart[coastOrder], to = mix.Length;
@@ -52,10 +66,19 @@ public static class OverrunRenderSpike
                     foreach (float x in mix) whole = MathF.Max(whole, MathF.Abs(x));
                     var (lo, mid, hi) = Shares(mix, from, to);
                     float rms = MathF.Sqrt((float)(sum / Math.Max(1, to - from)));
-                    Console.WriteLine($"{name,-12} {sc.Name,-17} {(on ? "on " : "off")}   {20 * MathF.Log10(MathF.Max(1e-9f, rms)),8:F1}   {20 * MathF.Log10(MathF.Max(1e-9f, peak)),8:F1}   {(whole < 1f ? "none" : "CLIPS")}   {lo:P0} / {mid:P0} / {hi:P0}");
+                    Console.WriteLine($"{name,-12} {sc.Name,-17} {(on ? "burn+cut" : "burn only")}   {20 * MathF.Log10(MathF.Max(1e-9f, rms)),8:F1}   {20 * MathF.Log10(MathF.Max(1e-9f, peak)),8:F1}   {(whole < 1f ? "none" : "CLIPS")}   {lo:P0} / {mid:P0} / {hi:P0}");
+                    // rpm through the coast: the lowest after the first second, and when it first came under idle.
+                    float idle = v.Engine.IdleRpm, minRpm = float.MaxValue; int under = -1;
+                    for (int i = from + Sr; i < to; i++)
+                    {
+                        if (r.Rpm[i] < 50f) continue;
+                        minRpm = MathF.Min(minRpm, r.Rpm[i]);
+                        if (under < 0 && r.Rpm[i] < 0.95f * idle) under = i;
+                    }
+                    Console.WriteLine($"             rpm at coast start {r.Rpm[from]:F0}, lowest after 1 s {minRpm:F0} (idle {idle:F0}), first under 95% idle: {(under < 0 ? "never" : $"{(under - from) / (float)Sr:F1} s")}");
                     var slice = new float[to - listenFrom];
                     Array.Copy(mix, listenFrom, slice, 0, slice.Length);
-                    File.WriteAllBytes(Path.Combine(dir, $"{name}-{sc.Name}-{(on ? "on" : "off")}.wav"), VehicleSynth.ToWav16(slice));
+                    File.WriteAllBytes(Path.Combine(dir, $"{name}-{sc.Name}-{(on ? "burncut" : "burn")}.wav"), VehicleSynth.ToWav16(slice));
                 }
             }
         }

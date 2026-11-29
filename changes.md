@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-11-28
+- Fuel cut on overrun (lab only): the engine computer shuts the injectors with the pedal shut and rpm above idle + 700 for 0.3 s, and fuel
+  returns at once below idle + 300 or with the pedal. Lab lever `FuelCut` (`LAB_FUELCUT=1`), off by default, and a cut charge counts as not
+  burned for `BurnHeatsPipe` (use both: the cut alone leaves the pipe hot). The 400 rpm offset and 0.3 s delay are Haltech defaults; the 300 rpm
+  restore margin is unsourced. Overrun against full load at 3500 rpm on i4_midsize goes from +10.4 to +0.9 dB(A), and the 2000 rpm rows move on
+  v6 and the pickup. Overrun pops stop while cut. Game physics does not read the synth. No game sound, stream, wire hash (d1569359043b) or
+  door fingerprint (d163818bf3ff) changed. `--overrun-render` now renders `BurnHeatsPipe` alone against both levers, one scale per pair
+  (scaled down together when either would clip), with a coast-to-idle scenario. The slap renders' diesel free rev was silent because the
+  script started the rev before the diesel had fired; it now idles 3.5 s first. Details in docs/EXHAUST_CARDS.md, section 11.
 - Piston slap, stage 1 of the mechanical sources: each piston is a point mass crossing its skirt clearance under side thrust (gas plus inertia
   times tan phi), striking the far wall with impulse m v, fed into its own copy of the block structure modes per cylinder. Lab lever
   `PistonSlap` (`LAB_SLAP=1`), off by default; idle is re-anchored per engine (`SlapKeep`) and agrees within 0.5 dB, full-throttle anchors hold.
