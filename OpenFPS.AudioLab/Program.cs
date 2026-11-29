@@ -548,6 +548,12 @@ if (args.Contains("--engine-trace"))
     Log.CloseAndFlush();
     Environment.Exit(tcode);
 }
+if (args.Contains("--pipe-split"))
+{
+    int splitcode = OpenFPS.AudioLab.Spikes.PipeSplitSpike.Run(args);
+    Log.CloseAndFlush();
+    Environment.Exit(splitcode);
+}
 if (args.Contains("--engine-taps"))
 {
     int tapcode = args.Contains("cruise") ? OpenFPS.AudioLab.Spikes.CarFrontSpike.RunTaps(args) : OpenFPS.AudioLab.Spikes.EngineTapsSpike.Run(args);

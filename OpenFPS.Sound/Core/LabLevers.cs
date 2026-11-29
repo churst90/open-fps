@@ -215,4 +215,26 @@ public sealed class EngineTaps
     /// <summary>When set (the lab's `--overrun-trace`), the exhaust network's stages as they pass, branch 0 for the three
     /// after the port: 0 port sum, 1 before the muffler, 2 after it, 3 the open end's direct radiation, 4 the jet.</summary>
     public List<float>[]? Trace;
+
+    /// <summary>When set (the lab's `--pipe-split`), the exhaust valve's flow split into its three parts and each part's
+    /// effect at the port and at the open end, sample by sample (see <see cref="ValveSplit"/>).</summary>
+    public ValveSplit? Split;
+}
+
+/// <summary>
+/// The exhaust valve's volume velocity (summed over cylinders), split by what the flow is, and what each part does
+/// at the port and at the open end. Part 0 is the blowdown (out of the cylinder from exhaust opening until it first
+/// reaches the port's pressure), 1 the displacement (out of the cylinder after that, the piston pushing), 2 the in-rush
+/// (into the cylinder); 3 is the whole, as the engine runs it. Parts 0 to 2 are each sent alone down a copy of the
+/// exhaust network, which is linear between valve and open end, so the three add to the whole. Port is the pressure
+/// at the valve ends (pascals), Open the pipe's direct radiation at 1 m before the jet noise, Flow the flow (m/s of the
+/// primary). Written only while an instrument holds it.
+/// </summary>
+public sealed class ValveSplit
+{
+    public const int Parts = 4;
+    public readonly List<float>[] Port = Enumerable.Range(0, Parts).Select(_ => new List<float>()).ToArray();
+    public readonly List<float>[] Open = Enumerable.Range(0, Parts).Select(_ => new List<float>()).ToArray();
+    public readonly List<float>[] Exit = Enumerable.Range(0, Parts).Select(_ => new List<float>()).ToArray();
+    public readonly List<float>[] Flow = Enumerable.Range(0, Parts).Select(_ => new List<float>()).ToArray();
 }
