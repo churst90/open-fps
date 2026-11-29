@@ -65,6 +65,33 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("pressuretest"))
+        {
+            // The block's pressure radiation (LAB_BLOCKP) by third octave, A-weighted, dB at 1 m, at a rpm and a throttle (thr=, default 0.25), with the
+            // brake mean effective pressure that gives: the check of its level against Stoffels' Fig. 3.55 (4 bar BMEP, 2000 rpm, direct combustion noise).
+            float thr = 0.25f;
+            foreach (var a in args) if (a.StartsWith("thr=")) thr = float.Parse(a[4..]);
+            _bandHalfWidth = Math.Pow(2, 1.0 / 6);
+            _octaveCentres = new[] { 100f, 125f, 160f, 200f, 250f, 315f, 400f, 500f, 630f, 800f, 1000f, 1250f, 1600f, 2000f, 2500f, 3150f };
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                foreach (string tok in rpmSpec.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    float rpm = float.Parse(tok);
+                    var bench = new Bench(v, rpm, l => { ApplyEnv(l, v); l.BlockFromPressure = true; });
+                    var th = new List<float>();
+                    var (b, _, _, nm) = bench.Hold(thr, seconds, window, eng => th.Add(eng.PartThud));
+                    var e = v.Engine;
+                    float vd = MathF.PI * 0.25f * (e.BoreMm * 1e-3f) * (e.BoreMm * 1e-3f) * (e.StrokeMm * 1e-3f) * e.Cylinders;
+                    float bmep = nm * e.CycleDegrees * MathF.PI / 180f / vd / 1e5f;
+                    var sig = StruckThings.AWeighted(th.ToArray(), Sr);
+                    Console.WriteLine($"{n} {bench.Engine.Rpm:F0} rpm thr {thr:F2} {nm:F0} Nm BMEP {bmep:F1} bar: thud A overall {Db(sig):F1}");
+                    Console.WriteLine("  " + string.Join(" ", OctaveBands(sig).Select(x => $"{x.Hz:F0}:{x.Db:F1}")));
+                }
+            }
+            return 0;
+        }
         if (args.Contains("gasexchange"))
         {
             // The cylinders' gas exchange at the throttle that gives zero brake torque at each rpm (docs/EXHAUST_CARDS.md, The idle's
@@ -408,6 +435,7 @@ public static class LoadSweepSpike
     /// <summary>Octave band levels, 63 Hz to 8 kHz (edges at the centre over and times the square root of two), unweighted, dB re the rows' reference.</summary>
     private static float[] _octaveCentres = { 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f };
 
+    private static double _bandHalfWidth = Math.Sqrt(2);
     private static List<(float Hz, float Db)> OctaveBands(float[] x)
     {
         int n = 1; while (n * 2 <= x.Length) n *= 2;
@@ -430,7 +458,7 @@ public static class LoadSweepSpike
         var res = new List<(float, float)>();
         foreach (float fc in _octaveCentres)
         {
-            double lo = fc / Math.Sqrt(2), hi = fc * Math.Sqrt(2), ms = 0;
+            double half = _bandHalfWidth, lo = fc / half, hi = fc * half, ms = 0;
             for (int k = 1; k < n / 2; k++)
             {
                 double f = k * (double)Sr / n;
@@ -492,6 +520,7 @@ public static class LoadSweepSpike
         l.Accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.SparkReserve = CarFrontSpike.LabOn("LAB_SPARK");
+        l.BlockFromPressure = CarFrontSpike.LabOn("LAB_BLOCKP");
         string body = System.Environment.GetEnvironmentVariable("LAB_BODY") ?? "";
         if (body is "1" or "force" or "roll") { l.BlockBody = true; l.BlockBodyDrive = body == "roll" ? 1 : 0; }
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }

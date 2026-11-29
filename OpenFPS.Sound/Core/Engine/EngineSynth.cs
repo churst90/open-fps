@@ -183,6 +183,9 @@ public sealed partial class EngineSynth
     private float _accModeHz, _accRadiusM;
     // Round one's path (lab: AccelRoundOne): the summed pressure's second difference through the block's 180 Hz pole.
     private float _r1X1, _r1X2, _r1Lp;
+    // The block's published structure attenuation (lab: BlockFromPressure), see PressureRadiation.
+    private float _prX1, _prX2, _prLp1, _prLp2;
+    private float _prLpA;
     // The body path (lab: BlockBody): the same structure and radiation filters at an absolute scale, see BodyStep.
     private readonly double[] _bodyC = new double[10], _bodyZ = new double[8];
     private float _bodyScale, _bodyRollInv, _bodyLeak, _bodyRoll, _bodyHpIn, _bodyHpOut;
@@ -432,6 +435,7 @@ public sealed partial class EngineSynth
         _structLpA = OnePole.AlphaFor(5500f, rate);
         _knockHpA = OnePole.AlphaFor(700f, rate);
         _blockLpA = OnePole.AlphaFor(180f, rate);
+        _prLpA = OnePole.AlphaFor(PressureRadiationCornerHz, rate);
         _valveLpA = OnePole.AlphaFor(2000f, rate);
         // The 3.6 kHz mode is the head and valve covers: without it the clatter measured 24-28 dB down
         // at 4 kHz where the research puts it at 18, and a diesel sounded choked.
@@ -1198,6 +1202,12 @@ public sealed partial class EngineSynth
             if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)acc * acc; }
             thud = acc * _lab.AccelAnchor;
         }
+        float pressureOut = 0f;
+        if (_lab.BlockFromPressure && e.Fuel != FuelType.Diesel)
+        {
+            pressureOut = PressureRadiation(blockLow);
+            thud = 0f;
+        }
         float bodyOut = _lab.BlockBody ? BodyStep(blockLow, net) : 0f;
         float slapOut = 0f;
         if (_lab.PistonSlap)
@@ -1251,12 +1261,12 @@ public sealed partial class EngineSynth
         // 2014); without this the bike was all pipe. Nothing at or below 6,000 changes.
         float overRated = e.Fuel == FuelType.Diesel ? 1f : MathF.Max(1f, rpm / BlockLawReferenceRpm);
         Block = (knockOut + thud + mech + whine) * (_lab.PistonSlap ? _lab.SlapKeep : 1f) * BlockRadiationGain * overRated * overRated
-              + slapOut + bodyOut + (StarterOut = StarterSound() * StarterMix) + Turbo();
+              + slapOut + bodyOut + pressureOut + (StarterOut = StarterSound() * StarterMix) + Turbo();
         if (_lab.Taps is { } taps)
         {
             float k = BlockRadiationGain * overRated * overRated;
-            PartKnock = knockOut * k; PartThud = thud * k; PartValves = mech * k; PartWhine = whine * k;
-            taps.Knock += (double)(knockOut * k) * (knockOut * k); taps.Thud += (double)(thud * k) * (thud * k);
+            PartKnock = knockOut * k; PartThud = thud * k + pressureOut; PartValves = mech * k; PartWhine = whine * k;
+            taps.Knock += (double)(knockOut * k) * (knockOut * k); taps.Thud += (double)(thud * k + pressureOut) * (thud * k + pressureOut);
             taps.Valves += (double)(mech * k) * (mech * k); taps.Whine += (double)(whine * k) * (whine * k);
             taps.Block += (double)Block * Block; taps.Intake += (double)Intake * Intake;
             taps.IntakeRaw += (double)_intake.Radiated * _intake.Radiated;
@@ -1264,6 +1274,31 @@ public sealed partial class EngineSynth
             taps.Pedal += _pedal; taps.PlateAir += _idleAir;
             taps.Degrees += _omega * (180.0 / Math.PI) * _dt;
         }
+    }
+
+    /// <summary>The block's structure attenuation at 1 kHz, unweighted, dB: the cylinder's pressure level minus what the block radiates at a
+    /// metre, as the five aluminium in-line fours of Stoffels (Cambridge PhD 2007, Fig. 3.51, 1.6 to 2.0 L) show it. Read off the plot: the
+    /// A-weighted curve (about -146 dB at 200 Hz, -125 at 400, -113 at 630, -105 at 1 kHz, -94 at 1.6 kHz, -90 at 2.5 kHz) with the A
+    /// weighting taken out is a 12 dB per octave rise, 10^(this/20) times (f / 1 kHz)^2, within 3 dB from 315 Hz to 2.5 kHz, so the block
+    /// radiates the pressure's second derivative: its fit over those bands is this figure, about 1.5 dB spread.</summary>
+    public const float StructureAttenuationAt1kHzDb = -104.4f;
+    /// <summary>Where the published curve stops rising (about 2.5 to 3 kHz) and the radiation above is left to the knock path, Hz.</summary>
+    public const float PressureRadiationCornerHz = 3500f;
+    private static readonly float PressureRadiationScale = MathF.Pow(10f, StructureAttenuationAt1kHzDb / 20f) / (4f * MathF.PI * MathF.PI * 1.0e6f);
+
+    /// <summary>
+    /// The block's radiation of its cylinders' pressure (lab: BlockFromPressure), pascals at a metre, outside the block's anchor: the summed
+    /// gauge pressure's second derivative times c, where |H(f)| = 10^(StructureAttenuationAt1kHzDb / 20) (f / 1 kHz)^2 is the published
+    /// structure attenuation, so c = that / (2 pi 1 kHz)^2; then two poles at <see cref="PressureRadiationCornerHz"/>. The published curve
+    /// begins at 200 Hz: the law below it extends the same slope, which is not a measurement.
+    /// </summary>
+    private float PressureRadiation(float summedGaugePa)
+    {
+        float acc = (summedGaugePa - 2f * _prX1 + _prX2) * (_rate * _rate);
+        _prX2 = _prX1; _prX1 = summedGaugePa;
+        _prLp1 += _prLpA * (acc - _prLp1);
+        _prLp2 += _prLpA * (_prLp1 - _prLp2);
+        return _prLp2 * PressureRadiationScale;
     }
 
     /// <summary>

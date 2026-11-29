@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- A sourced level for the block (docs/EXHAUST_CARDS.md section 22): lab lever `LAB_BLOCKP` (`LabLevers.BlockFromPressure`, off by
+  default) makes the petrol block the summed cylinder pressure's second derivative times one constant, from Stoffels' (Cambridge 2007)
+  average structure attenuation for five aluminium petrol fours. It does not give the idle its body (front 125 Hz about 6 dB(A), ground
+  under 3 dB, 63 Hz worse on three cars) and at full load the block is 5 to 22 dB too loud, so nothing is turned on. Named the
+  document that would settle it (the structure-excitation spectra in the same thesis, or Anderton's law). New lab instrument
+  `--load-sweep pressuretest`. No sound change with the lever off. Wire hash and door fingerprint unchanged (see the commit).
 - The pipe at idle (docs/EXHAUST_CARDS.md section 21): lab instrument `--pipe-split` splits the exhaust valve's flow into blowdown,
   displacement and in-rush and sends each alone down the exhaust network (the parts sum to the whole within -37 dB). At idle on the
   economy, midsize and V6 the sound is in-rush and displacement; the blowdown is about 60 dB down (the cylinder opens below the port
