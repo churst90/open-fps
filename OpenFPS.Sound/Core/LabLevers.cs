@@ -134,6 +134,11 @@ public sealed class LabLevers
     /// <summary>The engine computer shuts the injectors off on overrun (docs/EXHAUST_CARDS.md, Fuel cut on overrun):
     /// pedal shut and the speed above idle plus a margin, for a short delay; fuel returns near idle (LAB_FUELCUT).</summary>
     public bool FuelCut { get; set; }
+
+    /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
+    /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
+    /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>
+    public bool Accessories { get; set; }
 }
 
 /// <summary>

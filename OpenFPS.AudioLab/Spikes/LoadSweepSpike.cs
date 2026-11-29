@@ -65,6 +65,31 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("idlebands"))
+        {
+            // The engine's own idle by octave from 31.5 Hz to 8 kHz (docs/EXHAUST_CARDS.md, The idle's body): block, intake and
+            // tailpipe and their sum, unweighted then A-weighted, dB re 20 uPa at 1 m, free field, at the throttle that gives zero brake torque
+            // at idle. Levers read from the environment (LAB_ACCESSORIES, LAB_BURNHEAT, LAB_FUELCUT).
+            _octaveCentres = new[] { 31.5f, 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f };
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                float rpm = v.Engine.IdleRpm;
+                var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
+                float t = ThrottleFor(sg, sn, 0f);
+                var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                var (b, i, p, _) = bench.Hold(t, seconds, window);
+                var whole = new float[b.Length];
+                for (int k = 0; k < b.Length; k++) whole[k] = b[k] + i[k] + p[k];
+                Console.WriteLine($"{n} idle {bench.Engine.Rpm:F0} rpm, throttle {t:F3}, MAP {bench.Taps.Charge / Math.Max(1, bench.Taps.Samples) / 1000.0:F1} kPa; bands 31.5 63 125 250 500 1k 2k 4k 8k Hz");
+                foreach (var (label, sig) in new[] { ("block", b), ("intake", i), ("pipe", p), ("whole", whole) })
+                {
+                    Console.WriteLine($"  {label,-6} U {Db(sig),5:F1} | " + string.Join(" ", OctaveBands(sig).Select(x => $"{x.Db,5:F1}")));
+                    Console.WriteLine($"  {label,-6} A {Db(StruckThings.AWeighted(sig, Sr)),5:F1} | " + string.Join(" ", OctaveBands(StruckThings.AWeighted(sig, Sr)).Select(x => $"{x.Db,5:F1}")));
+                }
+            }
+            return 0;
+        }
         if (args.Contains("bands"))
         {
             // Octave band levels of the block at full load at nnorm 0.9 (stage 3e round three): unweighted dB at 1 m, same reference as the rows.
@@ -236,6 +261,8 @@ public static class LoadSweepSpike
     private static float EtaEnv() => float.TryParse(System.Environment.GetEnvironmentVariable("LAB_ETA"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float e) ? e : 0f;
 
     /// <summary>Octave band levels, 63 Hz to 8 kHz (edges at the centre over and times the square root of two), unweighted, dB re the rows' reference.</summary>
+    private static float[] _octaveCentres = { 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f };
+
     private static List<(float Hz, float Db)> OctaveBands(float[] x)
     {
         int n = 1; while (n * 2 <= x.Length) n *= 2;
@@ -256,7 +283,7 @@ public static class LoadSweepSpike
                 }
         }
         var res = new List<(float, float)>();
-        foreach (float fc in new[] { 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f })
+        foreach (float fc in _octaveCentres)
         {
             double lo = fc / Math.Sqrt(2), hi = fc * Math.Sqrt(2), ms = 0;
             for (int k = 1; k < n / 2; k++)
@@ -317,6 +344,7 @@ public static class LoadSweepSpike
         if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);
         l.BurnHeatsPipe = CarFrontSpike.LabOn("LAB_BURNHEAT");
         l.FuelCut = CarFrontSpike.LabOn("LAB_FUELCUT");
+        l.Accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
     }
 
@@ -468,7 +496,7 @@ public static class LoadSweepSpike
         float perBar = 1f / MathF.Max(1e-9f, cycles * vd) / 1e5f;
         float gross = (float)t.WorkGross * perBar, pump = (float)t.WorkPump * perBar;
         // Friction as the model charges it: torque times the angle turned, over the cycle's swept volume.
-        float fricNm = e.FrictionNm + e.FrictionNmPerKrpm * rpm * 1e-3f;
+        float fricNm = e.FrictionNm + e.FrictionNmPerKrpm * rpm * 1e-3f + bench.Engine.AccessoryTorque(rpm);
         float fmep = fricNm * (e.CycleDegrees * MathF.PI / 180f) / vd / 1e5f;
         double ev = t.Samples == 0 ? 0 : t.TrappedCount;
         float eventsPerSec = e.Cylinders * rpm / (e.Strokes == 2 ? 60f : 120f);

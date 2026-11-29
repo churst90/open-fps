@@ -382,3 +382,108 @@ speedway lift-offs, the police car, buses at stops, air-brake stops.
 
 Listening: `inbox/fuel-cut-2026-11-28/` holds each coast twice, `-burn` (`BurnHeatsPipe` alone) and `-burncut` (both),
 one scale for the pair, no clipping (a pair is scaled down together when either would clip).
+
+## 12. The idle's body
+
+Cody, 2026-11-29, listening to the coast to idle: at idle he hears only the ticking and the upper-end rattle of the
+engine, and expects the engine with full body. The brief's lead was a charge too small at no load, so the blowdown
+that gives an exhaust its body is weak and the ticks stand alone. This section measures that and builds the one
+physical term the evidence names (the alternator), which turns out not to be the cause.
+
+### Cards
+
+Found:
+- Idle manifold pressure: Suzuki Jimny M13 service manual 6A1-6 (p. 487), 59 to 73 kPa gauge vacuum, so 28 to 42 kPa
+  absolute (already read in docs/SOUND_FROM_PHYSICS.md, stage 3c). The model idles at 14 to 18 kPa on the three small
+  engines. Firm for one engine; no second source was found.
+- Alternator load: Hyundai 2019 measurements put the average electrical draw on a cycle near 192 W; Perreault 2004
+  (alternator efficiency, 61 % at idle falling with speed) gives the conversion to shaft power. The PDFs were read
+  under `research_notes/Idle body/dl/` (ignored, not committed).
+
+Not found:
+- A published tailpipe level at idle for a petrol car near the economy car (stationary-test data is at half or three
+  quarters of rated rpm, not at idle).
+- A published idle spectrum, or the firing-order share against the mechanical share at idle.
+- The Chen-Flynn coefficients (the friction check was therefore not made against a correlation; `FrictionNm` stands).
+- A real idle recording in the repo: the `inbox` idle files are renders of this model, not references.
+
+### What the idle is made of today
+
+`--load-sweep idlebands` (new) splits the engine's own idle by octave, dB at 1 m free field, throttle at zero brake
+torque. A-weighted, lever off:
+
+| preset | rpm | MAP kPa | block | intake | pipe | whole |
+| --- | --- | --- | --- | --- | --- | --- |
+| i4_economy | 750 | 15.7 | 61.0 | 44.7 | 46.1 | 61.2 |
+| i4_midsize | 751 | 14.4 | 61.0 | 49.3 | 50.3 | 61.6 |
+| v6 | 681 | 15.9 | 60.7 | 48.0 | 44.6 | 61.0 |
+| pickup_v8 | 601 | 39.7 | 64.8 | 38.4 | 80.0 | 80.1 |
+| sportbike | 1305 | 37.0 | 72.8 | 39.1 | 78.1 | 79.2 |
+
+The three small engines idle at 61 dB(A) and the block is the whole of it: the pipe is 15 dB below. The block's
+1 to 4 kHz octaves sit at 56 to 57 dB (unweighted) and do not change with load (the block reads 60 dB(A) at idle,
+5, 10 and 25 % load on the economy car), so this is Cody's ticking and rattle: the structure's response to the
+combustion pressure rise (6 bar per degree at idle), always present. The body is the pipe at 63 to 250 Hz (62 to 69 dB
+unweighted on the small cars), 15 to 20 dB under the block in A-weighting. The pickup and the sportbike already idle at
+MAP 37 to 40 kPa with a pipe at 80 dB(A) and are not thin. So the thin idle is the three small petrol engines, and
+the pipe's weakness there is the charge. Side and 3 m behind were not measured: `--car-fronts` gives front and rear
+taps only.
+
+### Why the charge is small
+
+Per firing, the economy model burns about 4 mg of fuel and traps 70 mg of gas, 14 % residual. A 1.3 litre engine at
+28 to 42 kPa traps about 134 mg per cylinder and burns about 5.6 mg per firing at a published idle fuel flow. The
+fuel is the same; the trapped mass is twice as much. So the model's gap is not fresh charge: a real idle runs on a
+charge that is roughly half exhaust and backflow dilution (a fresh share of 0.5 to 0.6), and the model's 14 % residual
+makes a charge that is fresh and small. That dilution is the missing term, and it is not built: it is set by valve
+overlap and the intake and exhaust pressures, and it needs the valve events of each engine as data. This is my
+reading of the Jimny and Heywood figures, not a cited number.
+
+What the sources do name is a loss the model leaves out. A real engine at idle also carries its alternator. The model
+had friction (FMEP 1.22 bar) and pumping (PMEP -0.85 bar) only.
+
+### The lever (Accessories)
+
+`LabLevers.Accessories` (`LAB_ACCESSORIES=1`) adds the alternator's torque at the crank: the machine's electrical load
+over the alternator's efficiency, as a constant-power load, so the torque falls as 1 over the shaft speed. Efficiency
+runs from 61 % at 1,800 alternator rpm down by 0.16 over 4,200 rpm (Perreault), clamped to 40 to 61 %; the alternator is
+unexcited below 500 alternator rpm. `EngineProfile.ElectricalLoadW` (200 W on the cars and pickups, 0 elsewhere) and
+`AlternatorRatio` (2.4) are data about the machine. Code: `EngineSynth.AccessoryTorque` and the friction line in the
+crank dynamics; `Friction()` and the heat calibration are untouched.
+
+Measured, lever off then on (`--load-sweep`, zero brake torque):
+- i4_economy at 749 rpm: MAP 15.6 to 18.1 kPa, trapped 70 to 79 mg, residual 14.3 to 11.6 %, pressure at exhaust
+  opening 0.82 to 0.95 bar, tailpipe 45.7 to 40.6 dB(A) (down 5), whole 61.0 to 60.9.
+- i4_midsize 750: MAP 14.4 to 15.1, tailpipe 50.3 to 49.5. v6 681: MAP 15.9 to 17.4, pipe 44.1 to 43.6. pickup_v8 and
+  sportbike: no change (the sportbike has no load; the pickup idles above the null).
+- 2,000 rpm no load: MAP up 0.5 to 0.8 kPa, whole within 0.6 dB. 3,500 and 4,100 rpm: within 0.3 dB.
+- Full load: within 0.5 dB on the pipe on every preset and rpm; the whole moved +0.8 (economy 3,563 rpm) and +1.3
+  (midsize 3,568 rpm), which is the sweep's own spread (the pipe at those rows moved under 0.3).
+- With BurnHeatsPipe and FuelCut also on (economy, v6, pickup, idle and 2,000 rpm): the same, idle pipe 45.3 to 41.6 on
+  the economy car.
+- Stationary card (`--exhaust-cards`, now reading the env levers): economy 70.5 to 71.3 dB(A), midsize 75.0 to 74.0,
+  v6 78.9 to 78.9, pickup 91.1 to 91.2, diesel 64.9 to 65.2. The deficit against type approval does not close.
+- The no-load dip at 2,000 to 2,800 rpm does not close.
+
+Why the pipe falls at idle: the pulse is proportional to the pressure at exhaust opening less the back pressure, and
+the idle sits just under the null at about 1.1 bar. Raising the charge raises the opening pressure toward the null
+from below, so the pulse gets smaller before it grows. Only a charge that carries the opening pressure well over the
+null, as 28 to 42 kPa with twice the trapped mass would, makes the body. The alternator alone moves the idle the wrong
+way for the tailpipe and by 2.4 kPa for the charge.
+
+Idle steadiness: rpm held at 749 to 751 in every sweep row; the idle governor does not hunt with the lever on.
+
+The stage 3B tests with the lever on (a temporary environment hook in the engine, not committed): TwoOutletMachine and
+Cabin pass (TheIntakeVoiceCarriesSomethingWorthHearing included); CarFrontTests.AnIdlingHatchbackIsLouderInFrontThanBehind
+fails, front minus behind 4.8 dB against the 6 to 14 dB range (the idle tailpipe at the rear is quieter, which the lever
+causes); CityFleetVoiceTests.EveryCityVehicleSoundsAsApproved fails on i4_turbo, 0.3 to 0.4 dB over the approved table.
+With the lever off all five pass.
+
+Verdict: the lever is real physics and off by default, and does not give the idle its body. The next term is the
+residual and backflow dilution at low manifold pressure.
+
+Guards: the CLAUDE.md list (194), the four replays plain and with DOTNET_PROCESSOR_COUNT=4 (36 each), the engine and
+exhaust classes (131 passed, 1 skipped, 1 failed: `VehicleMotionTests.APresetBecomesTheRightKindOfThing`, which fails on
+main). Five builds at 0 warnings. No wire type, door or stream file is touched and the lever is off, so the wire hash
+(d1569359043b) and door fingerprint (d163818bf3ff) are unchanged by construction; the two wire-bytes guards pass and
+RenderFingerprint, EmitterStreamReplay and the replays are unchanged. No tool printing the two values was run.

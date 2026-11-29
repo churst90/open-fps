@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-11-29
+- The idle's body: lab lever `Accessories` (LAB_ACCESSORIES=1, off by default) puts the alternator's torque on the
+  crank (`EngineProfile.ElectricalLoadW`, 200 W on cars and pickups, over an alternator efficiency from Perreault 2004).
+  It does not give the idle its body: MAP rises only 0.5 to 2.5 kPa and the economy car's idle tailpipe falls 5 dB, because
+  the exhaust-opening pressure moves toward the blowdown null. The cause measured is a charge about half a real idle's
+  (MAP 14 to 18 kPa against 28 to 42, residual 14 %); the ticking is the block's 1 to 4 kHz, constant with load. The
+  missing term, residual and backflow dilution at low MAP, is not built. New `--load-sweep idlebands`; `--exhaust-cards`
+  and `--overrun-render` read the lever (`scenario=`, `tag=`). No game sound, stream, wire hash or door fingerprint
+  change. Details in docs/EXHAUST_CARDS.md section 12; renders in inbox/idle-body-2026-11-29 (not tracked).
+
 ## 2026-11-28
 - Fuel cut on overrun (lab only): the engine computer shuts the injectors with the pedal shut and rpm above idle + 700 for 0.3 s, and fuel
   returns at once below idle + 300 or with the pedal. Lab lever `FuelCut` (`LAB_FUELCUT=1`), off by default, and a cut charge counts as not
