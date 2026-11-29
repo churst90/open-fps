@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- One real idle (docs/EXHAUST_CARDS.md section 15, research only): EPA benchmarking data for a Mazda 2.0 L and a Toyota 2.5 L
+  give a warm idle at MAP 22 to 28 kPa, fill 0.37 to 0.53, fuel 9.3 to 9.6 mg per litre per cycle. The model's fuel matches; its MAP
+  (14 to 16 kPa) is half and its fill (0.8) double, on about the same air per litre. No cylinder-pressure or indicated-efficiency
+  figure at idle was found, so the exhaust-opening pressure against the 1.1 bar null stays open. No lever, no OpenFPS.Sound
+  change; wire hash (d1569359043b) and door fingerprint (d163818bf3ff) unchanged; AudioLab builds at 0 warnings, no test run
+  needed.
 - The idle's work and losses: new `--load-sweep idlebalance` instrument prints each term per cycle in bar. At idle the model's
   gross indicated efficiency is 43 to 47 % and its friction 0.8 to 1.2 bar against about 0.4 bar of sub-assembly friction in the
   open Lubricants 2019 paper; the fuel per litre matches ORNL's idle figure. No one term is shown wrong against a figure I could
