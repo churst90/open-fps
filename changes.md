@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-11-29
+- The idle's spark and friction (docs/EXHAUST_CARDS.md section 20): lab lever `LAB_SPARK` (`LabLevers.SparkReserve`) blends the spark
+  table toward 8 degrees at light load, from two EPA benchmark engines (one holds 7 to 9 degrees below about 0.1 bar BMEP, the other
+  shows no reserve). Pressure at exhaust opening at idle rises 0.08 to 0.12 bar and the gas is already hot (1700 to 1800 K); the
+  shortfall is the mass of gas, not its temperature. But the idle gets quieter (pipe -1.8 to -3.0 dB, 63 to 250 Hz worse by up to 2.3
+  dB), so IdleOctaveCardTests would fail with it on. No friction lever: its scaling is not sourced. Off by default, no sound change.
+  New lab output: `--load-sweep ... idlebalance` prints the fuel's energy shares and the gas at exhaust opening. Wire hash a4a488a085f2
+  and door fingerprint d163818bf3ff unchanged.
 - The body under load (docs/EXHAUST_CARDS.md section 19): lab lever `LAB_BODY=force|roll` (`EngineSynth.BodyStep`) tried two block paths
   for the idle's 125 Hz body at an absolute scale from the block's mass. The cylinders' force through the structure adds 0.3 dB; the
   crank reaction rocking the block (an upper bound, a real roll is a quadrupole) lifts 125 Hz as far as `LAB_ACCEL` but puts 63 Hz 7 dB

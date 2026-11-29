@@ -113,6 +113,11 @@ public static class LoadSweepSpike
                     float fConst = e.FrictionNm * cyc, fSpeed = e.FrictionNmPerKrpm * rad * 1e-3f * cyc, acc = bench.Engine.AccessoryTorque(rad) * cyc;
                     float net = gross + pump - fConst - fSpeed - acc;
                     Console.WriteLine($"{n} {rad:F0} rpm thr {t:F3} MAP {tp.Charge / Math.Max(1, tp.Samples) / 1000:F1} kPa: fuel {fuelBar:F2} heat {heatBar:F2} gross {gross:F2} pump {pump:F2} fric-const {fConst:F2} fric-speed {fSpeed:F2} acc {acc:F2} net {net:F2} bar; gross/fuel {gross / Math.Max(1e-6f, fuelBar):P0} gross/heat {gross / Math.Max(1e-6f, heatBar):P0} heat-gross {heatBar - gross:F2} bar");
+                    // The fuel's energy as shares (no wall heat unless LAB_WALL): work on the piston, unburned, heat left in the gas at exhaust opening
+                    // (heat released less gross work; with LAB_WALL the walls' share is inside it), and the gas there.
+                    float fb = MathF.Max(1e-6f, fuelBar);
+                    double evn = Math.Max(1, tp.EvoCount);
+                    Console.WriteLine($"   shares of fuel: work {gross / fb:P0} unburned {(fuelBar - heatBar) / fb:P0} left at exhaust opening {(heatBar - gross) / fb:P0}; at exhaust opening p {tp.EvoBar / evn:F2} bar T {tp.EvoTemp / evn:F0} K mass {tp.EvoMass / evn * 1e6:F1} mg (residual {100 * tp.Residual / Math.Max(1, tp.TrappedCount):F0} % of the charge at intake closing)");
                 }
             }
             return 0;
@@ -486,6 +491,7 @@ public static class LoadSweepSpike
         l.FuelCut = CarFrontSpike.LabOn("LAB_FUELCUT");
         l.Accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
+        l.SparkReserve = CarFrontSpike.LabOn("LAB_SPARK");
         string body = System.Environment.GetEnvironmentVariable("LAB_BODY") ?? "";
         if (body is "1" or "force" or "roll") { l.BlockBody = true; l.BlockBodyDrive = body == "roll" ? 1 : 0; }
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }

@@ -154,6 +154,11 @@ public sealed class LabLevers
     /// (the block's mass, size and mode; no anchor), 1 the crank's reaction torque rocking the block (an upper bound, with the efficiency
     /// of a pulsating source). Env LAB_BODY=force or roll.</summary>
     public int BlockBodyDrive { get; set; }
+
+    /// <summary>The engine computer's torque reserve: at the lightest loads the spark is held near 8 degrees BTDC and the map's spark
+    /// comes back as the fuel per litre per cycle rises past 9.8 to 11.3 mg, one law for every spark engine (EngineSynth.SparkAngle;
+    /// docs/EXHAUST_CARDS.md section 20). Off, the spark is the map's alone. Env LAB_SPARK.</summary>
+    public bool SparkReserve { get; set; }
 }
 
 /// <summary>
@@ -183,6 +188,8 @@ public sealed class EngineTaps
     public double WorkGross, WorkPump, Degrees, Pedal, PlateAir;
     /// <summary>The body path's sum of squares (pascals at a metre; LabLevers.BlockBody).</summary>
     public double Body;
+    /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass and the burnt (residual plus last cycle's) part of it.</summary>
+    public double EvoTemp, EvoMass, EvoBurnt;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
     /// <summary>Per cylinder: the highest pressure and the steepest rise (bar per crank degree) since its cycle began.</summary>
     public float[] CylPeak = Array.Empty<float>(), CylRise = Array.Empty<float>();
@@ -197,6 +204,7 @@ public sealed class EngineTaps
         Slap = SlapV = SlapVMax = SlapJ = 0;
         Body = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
+        EvoTemp = EvoMass = EvoBurnt = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise);
     }
