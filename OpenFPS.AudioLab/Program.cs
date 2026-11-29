@@ -63,6 +63,7 @@ string[] usage =
     "  --tap-balance [preset ...] [parts|front|frontparts|whoosh|pipe|port|turbo|knock|squeal|shifts|cost|nan|audit|placed|seed=N]",
     "                                                each machine's rear voice against its front voice",
     "  --cards [preset ... | all] [facts] [nopipe]   sound cards (stage 1 of docs/SOUND_FROM_PHYSICS.md): model against card per source and state, each exhaust pipe on its own",
+    "  --slap-renders [preset ...] out=DIR [tag=]    four engine states at game level 2 m from the exhaust, mono; LAB_SLAP=1 for the slap lever",
     "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav]",
     "                                                the whole voice from in front, behind, and passing at 10 km/h",
     "  --binaural-input                              a mono voice through the binaural stage in FMOD against the HRTF alone",
@@ -804,6 +805,11 @@ if (args.Contains("--extent-walk"))
 if (args.Contains("--wide-sources"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.WideSourcesSpike.Run(args));
+}
+
+if (args.Contains("--slap-renders"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.CarFrontSpike.SlapRenders(args));
 }
 
 if (args.Contains("--car-fronts"))

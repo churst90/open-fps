@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-11-28
+- Piston slap, stage 1 of the mechanical sources: each piston is a point mass crossing its skirt clearance under side thrust (gas plus inertia
+  times tan phi), striking the far wall with impulse m v, fed into its own copy of the block structure modes per cylinder. Lab lever
+  `PistonSlap` (`LAB_SLAP=1`), off by default; idle is re-anchored per engine (`SlapKeep`) and agrees within 0.5 dB, full-throttle anchors hold.
+  Clearance and piston mass are sourced (SAE 1943, Mahle); the block mass share `SlapBlockFill` 0.4 is not, there is no oil film and no
+  tilt. It closes at most 1.1 dB of the load span. `PistonMassKg` is now 404 bore^3 (about 25 % lighter), which also moves the lab inertia
+  lever. No game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  docs/ENGINE_MECHANICAL_SOURCES.md, "Stage 1 results: piston slap".
 
 - Engine mechanical sources survey: docs/ENGINE_MECHANICAL_SOURCES.md ranks the block's impact and drive sources (slap,
   valves, injection, gears, oil pump, accessories), says what is sourced and what could not be found (impact velocity,
