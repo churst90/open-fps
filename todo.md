@@ -9,7 +9,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Local `main` is about 60 commits past the last push (`6d58867c`, 2026-11-18, tagged `library/v0.3.0`). The last
+- Local `main` is about 65 commits past the last push (`6d58867c`, 2026-11-18, tagged `library/v0.3.0`). The last
   deploy was 3fc38430512b on 2026-10-08. Wire hash d1569359043b and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
@@ -33,8 +33,13 @@ Keep this file short: an item that is done leaves it, with its record in changes
    lowers idle 3 to 15 dB and fails five tests of approved idle and cabin balance. Against the cards the model
    is quiet at no load (idle, free rev) while cruise matches. Stages 3c and 3d merged (lab only). Against EPA
    engine maps the petrol efficiency is right and no-load fuel is even 15 to 45 % high, so a thin charge is not
-   the cause. The clue: the block's low path radiates cylinder pressure, which cannot grow with rpm; a structure
-   radiates its acceleration (40 log N against the card's 31 to 41). Stage 3e tests that behind a lab lever.
+   the cause. Stage 3e merged (lab only, four rounds): no filter on the block's one force (gas
+   pressure) closes the load span (model 12 to 27 dB, card 8 at idle speed to 1 at rated), and a smooth inertia
+   force and a stand-in piston slap add under 1.5 dB on cars. The block lacks the engine's mechanical sources:
+   impacts at clearances (slap with a sourced impact velocity, bearing knock at load reversal), valvetrain and
+   timing drive, injection, accessories. Next (Cody's word): a design survey, no sound change, of each mechanical
+   source a real engine has, the few numbers it needs from the engine's own data, what the code has, ranked by
+   published share.
    Separate fault for later: the diesel's gross indicated efficiency is 62 to 71 % against about 45 %.
    Found on main, not caused by stage 3: VehicleMotionTests.APresetBecomesTheRightKindOfThing fails (car range
    2892 against 3000, line 398).
