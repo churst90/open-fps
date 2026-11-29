@@ -75,9 +75,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
    the same fuel and air as the model; no published idle cylinder-pressure trace was found, so the pipe has no card
    yet. The idle by octave merged (section 16, Volpe/NHTSA fleet of 19 cars at J2889-1 microphones): overall and 1 to 4
    kHz right within 3 dB, so the ticking is the right size; 125 Hz 10 to 17 dB short and 250 to 500 Hz 3 to 6 short,
-   the missing body. Next (branch idle-body-source): the card as an instrument and a ratchet test, then the source
-   that fills 125 to 500 Hz from a sourced law, lab lever, renders if it closes half the gap. Then the spark at idle
-   (model about 19 degrees, Suzuki 5 to 17).
+   the missing body. The card is an instrument now (`--idle-card`, J2889-1 microphones, ratchet IdleOctaveCardTests;
+   section 17): over ground 125 Hz is 14 to 27 dB(A) short. The stage 3e block chain closes 61 % of it but its level
+   copies the old thud. Next (branch idle-body-level): the block's level from the published structure attenuation
+   curve (Lucas CAV / AVL) applied to the model's own cylinder pressure, lab lever, renders if it closes half the gap.
+   Then the spark at idle (model about 19 degrees, Suzuki 5 to 17).
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
