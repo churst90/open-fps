@@ -498,7 +498,6 @@ Synth video (inbox, transcribed): ours is the more physical model; these are wha
   differential whine, clutch engagement, driveline clunk on load reversal, a dog-box's clunk, the synchro.
 - Tyres: tread-block noise from the pattern, the tyre cavity's air resonance (about 200-250 Hz), stones
   picked up and thrown, the surface under each wheel (the rail grooves' clack is approved by ear 2026-10-08).
-- Check our pipes against published muffler and exhaust measurements.
 - F1 above about 12,300 rpm: model the pulses steepening at high pressure (a small 1D gas-flow solver in the
   primaries), the fault the convolution approach cannot fix either.
 

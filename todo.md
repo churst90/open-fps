@@ -39,12 +39,18 @@ Keep this file short: an item that is done leaves it, with its record in changes
    impacts at clearances (slap with a sourced impact velocity, bearing knock at load reversal), valvetrain and
    timing drive, injection, accessories. The survey is merged
    (docs/ENGINE_MECHANICAL_SOURCES.md, research only): one published share chart (one engine, 2500 rpm) ranks
-   slap, injection, gears, oil pump, valves; most sources have no numeric rule found. Next, on Cody's answers to
-   its four decisions: piston slap first, its impact speed from the piston's own motion across its clearance.
+   slap, injection, gears, oil pump, valves; most sources have no numeric rule found. Cody 2026-11-28: go. Next: piston
+   slap behind a lab lever, its impact speed from the piston's own motion across its clearance (branch engine-slap).
    Separate fault for later: the diesel's gross indicated efficiency is 62 to 71 % against about 45 %.
    Found on main, not caused by stage 3: VehicleMotionTests.APresetBecomesTheRightKindOfThing fails (car range
    2892 against 3000, line 398).
-2. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
+2. Mufflers and pipes against published measurements (Cody, 2026-11-28: "its own thing, to be on the safe
+   side"). Each exhaust pipe is its own source with its own 0 to 1 driver (the gas through it) and card, the
+   stationary test at 0.5 m (ISO 5130), as docs/SOUND_FROM_PHYSICS.md section 3 sets out. Not yet checked: each
+   silencer kind (stock, chambered, slip-on, open) against published levels of the real thing, and why the
+   economy car's tailpipe at no load falls as rpm rises from idle. Research and measurement first, no sound
+   change. May run beside item 1: it touches the exhaust network, not the block.
+3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
    louder ahead and quieter behind by the convective factor, a power of (1 - M cos θ) whose exponent depends on
@@ -54,33 +60,33 @@ Keep this file short: an item that is done leaves it, with its record in changes
    pass-bys at 50 and 300 km/h; then one rule for every moving source, so nothing changes for a still one. The
    balance of a car's parts coming against going was measured 2026-11-19 (B2, docs/DONE_2026-11.md): within 3.5
    dB for 16 of 19 presets, the rest loud pipes beaming behind, as approved.
-3. Ship (Cody): push, then the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
+4. Ship (Cody): push, then the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
    server; hearing it in the real game is what clears docs/LISTEN_QUEUE.md.
-4. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll (a box dragged, a barrel
+5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll (a box dragged, a barrel
    rolling), and beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
    step 9, people as eleven parts that fall when hit or shot, which the living world's fights and a driver pulled
    from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
    dropped thing's, a hollow box of plate walls.
-5. A living world, stage 1 (docs/LIVING_WORLD.md): every traffic driver a person in the controlling seat, the
+6. A living world, stage 1 (docs/LIVING_WORLD.md): every traffic driver a person in the controlling seat, the
    vehicle's voice name retired, nothing heard differently. May run beside item 4. Stage 2's perception query
    ("how loud is this source at that point", server side) is designed into the sound library before its next
    tag. The plan's six decisions are Cody's.
-6. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
+7. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
    rule its revert found (a walker at the kerb gives way to a body that will sweep the end of its crossing);
    then bodies overlapping inside junctions (21) and holds short at merges (287); then lane changes and
    junctions that list their roads; breakdowns, flashers and tow trucks last, each from a cause that exists.
-7. Sound sources (docs/SOUND_SOURCES.md): stages 0 and 1, stage 2 beside them, then as its section 5.3 allows.
+8. Sound sources (docs/SOUND_SOURCES.md): stages 0 and 1, stage 2 beside them, then as its section 5.3 allows.
    Its first sound Cody hears is a song from its top on a test source (stage 3 or 5).
-8. Answered and not built:
+9. Answered and not built:
    - the lightning cue at the flash (docs/BACKLOG.md, "Decisions (Cody)"): one pulse per return stroke, three or
      four timbres rendered for Cody to choose;
    - a beacon behind a wall asked of the simulator, `/beacons path new|old`, compared by Cody at the barn;
    - a made-up map's weather as static or changing, the creator's setting, sunny, calm and 75 °F unless set.
-9. A source heard from the whole of itself, steps 6 to 8 (docs/RUNNING_WATER.md 15.9): crowds as seat blocks,
+10. A source heard from the whole of itself, steps 6 to 8 (docs/RUNNING_WATER.md 15.9): crowds as seat blocks,
     far traffic along the roads, a path per near piece. The fire's renders on step 5's cut, to check its
     approved sound stands.
-10. Then detail, in this order: weather as a system and wind on things (docs/MATTER.md 5.3, docs/REAL_WEATHER.md);
+11. Then detail, in this order: weather as a system and wind on things (docs/MATTER.md 5.3, docs/REAL_WEATHER.md);
     footsteps through the structure; the struck sounds from Cody's notes; cars in full detail; the world's lots,
     addresses and roads (docs/WORLD_STREAMING.md); then the living world's stages 2 onward.
 
