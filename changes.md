@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- The idle's work and losses: new `--load-sweep idlebalance` instrument prints each term per cycle in bar. At idle the model's
+  gross indicated efficiency is 43 to 47 % and its friction 0.8 to 1.2 bar against about 0.4 bar of sub-assembly friction in the
+  open Lubricants 2019 paper; the fuel per litre matches ORNL's idle figure. No one term is shown wrong against a figure I could
+  read (SAE 890836 and the MIT thesis were unreachable), the two errors pull opposite ways, so no lever is built. Ruled out and
+  the way forward are in docs/EXHAUST_CARDS.md section 14. No game sound, stream, wire hash (d1569359043b) or door
+  fingerprint (d163818bf3ff) changes.
 - The idle's charge: lab lever `GasExchangeHeat` (`LAB_GASHEAT=1`, off by default) applies Woschni's gas-exchange heat
   transfer (6.18 times mean piston speed, no combustion term) while either valve is open. The retained exhaust at TDC was
   1356 K against about 950 K in a real engine, because the model cooled the gas only with both valves shut. On the economy

@@ -83,6 +83,40 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("idlebalance"))
+        {
+            // The idle's energy balance per cycle in bar of mean effective pressure (docs/EXHAUST_CARDS.md section 14), at the zero-torque
+            // throttle: the fuel's energy, the heat the model releases, gross work, pumping, friction by its parts, accessories, and what is
+            // left for the exhaust and the walls. Levers from the environment.
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                var e = v.Engine;
+                foreach (float rpm in Rpms(e, rpmSpec))
+                {
+                    var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
+                    float t = ThrottleFor(sg, sn, 0f);
+                    var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                    bench.Hold(t, seconds, window);
+                    var tp = bench.Taps;
+                    float swept = MathF.PI * 0.25f * (e.BoreMm * 1e-3f) * (e.BoreMm * 1e-3f) * (e.StrokeMm * 1e-3f);
+                    float vd = swept * e.Cylinders;
+                    float cycles = (float)(tp.Degrees / e.CycleDegrees);
+                    float perBar = 1f / MathF.Max(1e-9f, cycles * vd) / 1e5f;
+                    double ev = Math.Max(1, tp.TrappedCount);
+                    float cylBar = e.Cylinders / vd / 1e5f;
+                    float fuelBar = (float)(tp.FuelKg / ev) * (e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f) * cylBar;
+                    float heatBar = (float)(tp.HeatJ / ev) * cylBar;
+                    float gross = (float)tp.WorkGross * perBar, pump = (float)tp.WorkPump * perBar;
+                    float rad = bench.Engine.Rpm;
+                    float cyc = e.CycleDegrees * MathF.PI / 180f / vd / 1e5f;
+                    float fConst = e.FrictionNm * cyc, fSpeed = e.FrictionNmPerKrpm * rad * 1e-3f * cyc, acc = bench.Engine.AccessoryTorque(rad) * cyc;
+                    float net = gross + pump - fConst - fSpeed - acc;
+                    Console.WriteLine($"{n} {rad:F0} rpm thr {t:F3} MAP {tp.Charge / Math.Max(1, tp.Samples) / 1000:F1} kPa: fuel {fuelBar:F2} heat {heatBar:F2} gross {gross:F2} pump {pump:F2} fric-const {fConst:F2} fric-speed {fSpeed:F2} acc {acc:F2} net {net:F2} bar; gross/fuel {gross / Math.Max(1e-6f, fuelBar):P0} gross/heat {gross / Math.Max(1e-6f, heatBar):P0} heat-gross {heatBar - gross:F2} bar");
+                }
+            }
+            return 0;
+        }
         if (args.Contains("idleparts"))
         {
             // The block split into its parts by octave (docs/EXHAUST_CARDS.md, The idle's charge and its ticking), unweighted and A-weighted, dB re

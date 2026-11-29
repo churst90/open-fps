@@ -632,3 +632,56 @@ the Windows client (`-p:EnableWindowsTargeting=true`) build at 0 warnings. The w
 fingerprint (d163818bf3ff) are unchanged: no wire type, door or stream file is touched, the lever and the fuel cut are off
 by default, and WorldWireBytes, EnvironmentWireBytes and RenderFingerprint pass; no tool printing the two values was run.
 No render could change in the game. No renders were made, since nothing lifts the pipe.
+
+## 14. The idle's work and losses
+
+Question: why does the model idle on half a real engine's air (zero-torque MAP 14 to 18 kPa against 28 to 42)? Answer: no
+single term could be shown wrong against a figure I could read, so nothing is built; the balance, the two terms that look
+wrong in opposite directions, and what is needed to settle them are below. New instrument: `--load-sweep <presets>
+idlebalance rpms=idle` prints each term per cycle in bar at the zero-torque throttle (levers from the environment).
+
+### Published figures read
+
+- Friction by sub-assembly, motored, 1000 rpm, oil at 90 C (Lubricants 2019, 7, 105, "Investigations of the Friction Losses of
+  Different Engine Concepts, Part 2", read in full in the open-access PDF, sections 3.1 to 3.3). Gasoline engine 2 (1.99 L,
+  CR 8.6): valve train with timing drive and seals 0.16 bar; main bearings 0.07; big ends about 0.03; piston group about
+  0.13 to 0.17 (gasoline engine 1, 1.78 L, 0.17 at 1000 rpm motored, 90 C). Together about 0.4 bar. It leaves out the oil pump,
+  water pump and alternator. The same paper shows load raising each part: piston group 0.17 motored to 0.35 at 40 bar peak
+  pressure and 1000 rpm; main bearings 0.05 to 0.31 at 70 bar; so friction is not a load-free constant.
+- Idle fuel (ORNL Fact of the Week #861, Argonne data, no load, accessories off): 2.0 L compacts 0.16 and 0.17 gal/h, which is
+  0.61 to 0.64 L/h or 0.31 L/h per litre; a 2.5 L sedan about 1.0 L/h.
+- Not found: FMEP at idle from SAE 890836 (Patton, Nitschke, Heywood) or SAE 2003-01-0725 (Sandoval and Heywood), both paywalled;
+  the MIT thesis behind the latter answered 429 and was not read. PMEP at idle, gross and net IMEP at idle, and idle combustion
+  (burn duration, cycle-to-cycle variation, combustion efficiency) were not found in anything I could read. The Suzuki idle
+  MAP and timing are from sections 12 and 13.
+
+### The model's balance at idle (lever off, bar per cycle)
+
+| preset | MAP kPa | fuel (44 MJ/kg) | heat released | gross | pumping | friction const | friction per rpm | accessories | net |
+|---|---|---|---|---|---|---|---|---|---|
+| i4_economy 750 rpm | 15.7 | 4.20 | 4.02 | 1.88 | -0.85 | 0.96 | 0.27 | 0 | -0.19 |
+| i4_midsize 751 rpm | 14.4 | 3.79 | 3.54 | 1.64 | -0.86 | 0.61 | 0.17 | 0 | -0.01 |
+| v6 681 rpm | 15.9 | 3.98 | 4.13 | 1.87 | -0.85 | 0.97 | 0.24 | 0 | -0.19 |
+
+The wall heat is not in the default model: heat released less gross (2.1 to 2.3 bar) is everything the exhaust carries.
+Gross indicated efficiency (gross over fuel) is 43 to 47 %. Fuel per litre matches ORNL (model 0.26 to 0.29 L/h per litre
+against 0.31), so the fresh charge is not the error. With `LAB_WALL=1` the economy car goes to MAP 18.2 kPa, fuel 4.83, gross
+1.98, gross over fuel 41 %; with `LAB_ACCESSORIES=1` MAP 18.1 kPa, gross 2.24, accessories 0.33, 46 %.
+
+### What is off, and why it is not built
+
+- The gross indicated efficiency at idle, 43 to 47 % (39 to 43 % with the wall heat), is higher than a petrol engine at a
+  throttled, retarded, dilute idle can give; it is the model's full-load calibration (`_heatScale`) carried to a point where
+  real heat loss, burn time and combustion efficiency are all worse. I have no read figure for it, so it is a candidate only.
+- The friction, 1.22 bar on the economy car, is about three times the 0.4 bar the sub-assemblies add up to, and it is
+  load-free while the paper shows it rising with load. A friction that rises with peak pressure would lower the idle's
+  friction but would also lower the throttle and the MAP the idle needs, the wrong way for the ear. It would also move full
+  load unless each profile's constants were refitted, and a refit per profile is a per-preset number.
+- Ruled out as the one cause: fuel (matches), accessories and wall heat and gas-exchange heat (MAP 18 to 21 kPa at most), the
+  residual (14 to 17 % against about 25 %, worth about 15 % of density).
+- The two errors pull opposite ways: lower friction wants less air, a lower efficiency wants more. Fixing either alone could
+  move the idle further from a real one, so neither was built. The way forward is a heat-loss law at idle fitted to a sourced
+  indicated-efficiency curve plus a load-dependent friction from SAE 890836, built together behind one lever; it needs those
+  figures, which I could not read.
+
+No lever, test or render changed; no game sound, stream, wire hash or door fingerprint moves.
