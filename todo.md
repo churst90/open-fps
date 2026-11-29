@@ -81,9 +81,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
    be read below 500 Hz (section 18); the table is in SAE 2013-01-1659 (Shahlari), not open. Cody heard
    inbox/idle-accel-2026-11-29/ (LAB_ACCEL off and on): "a little better but it is an improvement for sure". The chain
    overshoots under load (stage 3e). Section 19 (LAB_BODY force and roll): nothing in the block's mechanics lifts 125 Hz
-   without also lifting 63 Hz and full load. So next (branch idle-spark): the pipe at idle, through the spark (model about
-   19 degrees, Suzuki 5 to 17) and the friction (model 1.2 bar against about 0.6 sourced), which together set the idle's
-   efficiency and the pressure at exhaust opening (0.74 to 0.89 bar, under the 1.1 blowdown null).
+   without also lifting 63 Hz and full load. Section 20 (LAB_SPARK, a torque reserve from the Toyota A25A's EPA map): the
+   gas at exhaust opening is hot (1700 to 1800 K) but there is too little of it, and the retard quietens the idle 2 to 3
+   dB, because the idle sits just under the blowdown null (0.74 to 0.89 bar against about 1.1). Every route toward a real
+   idle has lowered the pipe for that reason. Next (branch idle-pipe): a card at the rear of real cars at idle, and whether
+   the null is as deep in a real exhaust (the piston's displacement flow is a source at the null too).
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
