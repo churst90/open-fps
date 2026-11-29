@@ -794,3 +794,89 @@ residual card says about 25 %).
   warm-idle cylinder-pressure trace (any engine of 1 to 3.5 L, with MAP) from a thesis or an SAE paper behind the paywall.
 
 Downloads for this section are in `research_notes/One real idle/dl/` (not committed).
+
+## 16. The idle by octave (research and measurement, no sound change)
+
+Why: Cody (2026-11-29) hears the economy car's idle as only the ticking and the upper-end rattle, and expects the engine with full
+body. This section sets the model's idle beside every real idle spectrum I could find, by octave, and says which bands are short.
+
+### What was found
+
+One source of idle spectra for ordinary petrol cars, and it is not an engine paper:
+
+- Volpe / NHTSA, "Quieter Cars and the Safety of Blind Pedestrians", Phase 2 final report (Table 39 "Idle A-weighted levels, dB(A), ICE vehicles, measured (uncorrected)"): 19 internal-combustion cars and light trucks, one-third
+  octave bands 12.5 Hz to 10 kHz, stationary and warm, measured to SAE J2889-1: microphone line at the front of the vehicle,
+  2 m either side of the centreline, 1.2 m up (the report's Figure 3), on an asphalt test pad. The Phase 1 report gives the same cars
+  as bar charts at 3.66 m. Engines are 1.4 to 5.7 L, four to eight cylinders, so the table is a fleet, not one engine. I added the
+  third octaves into octaves by energy (the script is in the ignored downloads). Its overall idle level is 52.6 to 60.1 dB(A),
+  median 55.4.
+
+Not found, after the Volpe, SAE, Acta Acustica and B&K Technical Review searches:
+
+- No whole-engine idle spectrum on a test bed at 1 m (octave or sound power). Bench papers give loaded or run-up levels, never a warm idle.
+- No tailpipe spectrum at 0.5 m at idle for a petrol car.
+- No source breakdown of a running idle by band (combustion, mechanical, intake, exhaust, fan, accessories). The old rules of thumb
+  (combustion and mechanical noise each about equal at idle on a petrol engine) have no octave split behind them that I could open.
+  So what fills 125 to 500 Hz at idle is not known to me from a figure; the table below says only how much is missing.
+
+### The model against the fleet
+
+Model: `--load-sweep idlebands <preset> rpms=idle`, whole voice, A-weighted, at 1 m in free field, taken down 6.0 dB to 2 m by the
+inverse-square law. Real: the Volpe fleet median at 2 m, which lies on pavement (up to 3 to 6 dB of ground reflection the model does
+not have) and above an ambient floor of 30 to 40 dB(A) that props up the lowest bands (63 to 250 Hz): there the real figure is an upper
+bound on the car, so the shortfall below is a lower bound. All dB(A).
+
+| band | real min / median / max | i4_economy | i4_midsize | v6 | part that makes the model's band |
+|---|---|---|---|---|---|
+| 63 Hz | 32.5 / 35.5 / 37.1 | 27.1 (-8.4) | 33.5 (-2.0) | 18.4 (-17.1) | pipe firing harmonics; thud is 22 dB at 1 m |
+| 125 Hz | 37.9 / 40.7 / 46.8 | 23.9 (-16.8) | 30.2 (-10.5) | 24.1 (-16.6) | pipe; block 16 dB at 1 m |
+| 250 Hz | 40.1 / 42.8 / 45.4 | 38.6 (-4.2) | 43.0 (+0.2) | 37.8 (-5.0) | pipe 44, accessory whine 32, block 33 |
+| 500 Hz | 43.9 / 46.9 / 50.7 | 40.7 (-6.2) | 42.9 (-4.0) | 44.0 (-2.9) | valves 46 to 50, pipe 35 to 42 |
+| 1 kHz | 46.1 / 51.3 / 53.8 | 51.4 (+0.1) | 50.2 (-1.1) | 50.6 (-0.7) | valves |
+| 2 kHz | 46.4 / 49.6 / 55.4 | 50.6 (+1.0) | 51.0 (+1.4) | 52.3 (+2.7) | valves |
+| 4 kHz | 44.3 / 47.3 / 54.9 | 44.9 (-2.4) | 46.0 (-1.3) | 46.9 (-0.4) | valves, then intake |
+| 8 kHz | 35.0 / 39.7 / 48.7 | 35.0 (-4.7) | 39.3 (-0.4) | 38.6 (-1.1) | intake (41 dB at 1 m; block 30) |
+| overall | 52.6 / 55.4 / 60.1 | 55.0 | 55.6 | 55.1 | |
+
+Numbers in brackets are model minus real median. The model's overall level is right on all three presets, as is everything from 1 to
+4 kHz (within 3 dB). The ticking and rattle Cody hears are therefore not too loud: they are the right size, and the body under them is
+short.
+
+### The bands that are off
+
+- 125 Hz: 10 to 17 dB short on every preset. The model has here only the tailpipe's firing harmonics (the 5th harmonic of the 25 Hz
+  firing frequency on a four) and 15 dB of block. Real idle has 38 to 47 dB(A) here with the pad's ambient at about 35, so at least
+  10 dB is missing even on the fleet's quietest car, and more against the loudest.
+- 63 Hz: short by 2 (midsize) to 17 dB (v6). The v6 fires at 34 Hz at 681 rpm, so only the second firing harmonic (68 Hz) falls in this octave and it is weak there, so this band swings with the engine. It lies below the ambient floor, so I would not weigh it.
+- 250 to 500 Hz: 3 to 6 dB short on the economy four and the v6. Midsize is on the median at 250 Hz.
+- 8 kHz, economy only: 4.7 dB short; the airbox takes 13 dB off its intake, a pinned figure, so I leave it.
+
+### Which real source is missing, and where it would live
+
+I have no figure that apportions the real idle, so these are candidates, ordered by how well the model's own structure points at them.
+The model is built so that the block part is one anchored mechanism sum, which is why nothing breaks the 125 to 500 Hz gap but the pipe:
+
+1. Combustion noise through the block below 500 Hz. The thud is the cylinder pressure low-passed at 180 Hz
+   (`OpenFPS.Sound/Core/Engine/EngineSynth.cs:429`, `:1152`) and, in the lab path, the textbook structure and radiation chain
+   (`:1168`) that falls at 6 dB per octave above its mode; at 125 Hz it is 15 dB at 1 m on the economy four and 0.8 dB at 250 Hz. The
+   real law is the Anderton / AVL combustion-noise spectrum: broad, falling at about 10 dB per octave from a peak near 200 to 400 Hz
+   at idle, rather than a low-pass cut at 180 Hz. The pressure rise at idle is also uncertain (section 15: the model's fill is
+   double, its manifold pressure half), so this source and the open fill question may be one finding.
+2. Mechanical and accessory noise, 125 to 500 Hz: the crank and cam drive, the oil pump and the alternator. The model has the accessory
+   whine as a two-tone at 250 and 500 Hz only (`EngineSynth.cs:1204-1210`, `AccessoryWhineOrder`, 32 dB at 1 m) and nothing broadband
+   below the valves' shelf (`:1186`).
+3. Cooling fan and radiator: idle warm, the model's fan is off (0.00 of full speed in `--car-fronts`; `CoolingFan` and `ElectricFan` in
+   `OpenFPS.Sound/Vehicles.cs:786-893`). A real electric fan cycles on in the fleet's tests, with a blade-pass hum and broadband at
+   100 to 500 Hz. This would add to the real figure, not the model's, and is a reason the real median is a little high.
+4. The exhaust shell and the body (radiated from the underbody and the catalyst can, not the tailpipe): the pipe model already splits shell and
+   pipe (`EngineSynth.cs:1097-1099`); the shell's low-frequency share has no published idle figure I found.
+
+No figure or law I found fixes any of these, so no lever is proposed. What would settle it: one engine's idle third-octave
+spectrum at 1 m from a test cell (a thesis or a paywalled SAE paper), and an idle source apportionment (a noise-source ranking by
+masking or by coherence).
+
+### Not changed
+
+No sound changes and no change in OpenFPS.Sound; AudioLab builds at 0 warnings and only docs changed, so no test run is needed.
+Wire hash d1569359043b and door fingerprint d163818bf3ff are unchanged. Downloads are in `research_notes/Idle by octave/dl/`
+(not committed).
