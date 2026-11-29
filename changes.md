@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-11-29
+- The idle's charge: lab lever `GasExchangeHeat` (`LAB_GASHEAT=1`, off by default) applies Woschni's gas-exchange heat
+  transfer (6.18 times mean piston speed, no combustion term) while either valve is open. The retained exhaust at TDC was
+  1356 K against about 950 K in a real engine, because the model cooled the gas only with both valves shut. On the economy
+  idle the residual goes 14.3 to 17.7 % (Fox, Cheng and Heywood card about 25 %, firm only as its clearance term) and MAP
+  15.6 to 16.9 kPa, but the idle tailpipe falls 45.7 to 40.7 dB(A): the exhaust-opening pressure moves toward the blowdown
+  null. Brackets show it is a passing stage; a real idle's MAP would give a pipe 7 to 15 dB over today, and nothing tried
+  takes MAP past 21 kPa, so the next question is the idle's gross efficiency and losses. Full load moves 0.6 dB on the
+  economy pipe at 760 rpm (reported, not tuned). With the lever on CityFleetVoiceTests fails by up to 2.1 dB. The valve
+  part makes the block's whole 1 to 4 kHz shelf at idle (`--load-sweep idleparts`); not changed. New `--residual-card`.
+  Also the fuel cut now holds the idle air controller's integral while the fuel is cut: with the cut on, a car that cut on
+  its start flare died at pull-away (test `ACarPullsAwayAfterAStartFlareWithTheCutOn`). No game sound, stream, wire hash
+  (d1569359043b) or door fingerprint (d163818bf3ff) change; both levers are off. Details in docs/EXHAUST_CARDS.md section 13.
 - The idle's body: lab lever `Accessories` (LAB_ACCESSORIES=1, off by default) puts the alternator's torque on the
   crank (`EngineProfile.ElectricalLoadW`, 200 W on cars and pickups, over an alternator efficiency from Perreault 2004).
   It does not give the idle its body: MAP rises only 0.5 to 2.5 kPa and the economy car's idle tailpipe falls 5 dB, because
