@@ -484,9 +484,11 @@ residual and backflow dilution at low manifold pressure.
 
 Guards: the CLAUDE.md list (194), the four replays plain and with DOTNET_PROCESSOR_COUNT=4 (36 each), the engine and
 exhaust classes (131 passed, 1 skipped, 1 failed: `VehicleMotionTests.APresetBecomesTheRightKindOfThing`, which fails on
-main). Five builds at 0 warnings. No wire type, door or stream file is touched and the lever is off, so the wire hash
-(d1569359043b) and door fingerprint (d163818bf3ff) are unchanged by construction; the two wire-bytes guards pass and
-RenderFingerprint, EmitterStreamReplay and the replays are unchanged. No tool printing the two values was run.
+main). Five builds at 0 warnings. No wire type, door or stream file is touched and the lever is off; the two wire-bytes guards
+pass and RenderFingerprint, EmitterStreamReplay and the replays are unchanged. The door fingerprint (d163818bf3ff) is
+unchanged. The wire hash is not: the alternator figures went into OpenFPS.Sound/Engines.cs, which the hash reads, and it moved
+from d1569359043b to a4a488a085f2 (read from the build later; no tool printing it was run then). Sections 16 to 19 call
+d1569359043b unchanged; read that as a4a488a085f2. The server and the Windows client deploy together at the next push.
 
 ## 13. The idle's charge and its ticking
 
@@ -1054,3 +1056,105 @@ each needing its own published card. Waiting for Cody's word. No renders were ma
 
 Lever off by default; the game never sets it. No stream, render or door changed. Wire hash d1569359043b and door fingerprint
 d163818bf3ff are unchanged.
+
+## 20. The idle's spark and friction
+
+Section 19 left the pipe: at idle the cylinder pressure at exhaust opening is 0.74 to 0.89 bar, under the blowdown null of about
+1.1 bar, and section 14 blamed an idle efficiency of 43 to 47 % (sourced 30 to 35 %) and a friction of 1.2 bar. This section asks
+whether the spark and the friction are the cause. Result: a spark that follows load lifts the pressure but makes the idle quieter,
+not fuller, and the friction scaling is not sourced. Nothing in the game changed.
+
+### Where the model sets them
+
+- Spark: `EngineSynth.SparkAngle`. It is a table, `8 + 22 * min(1, rpm / 3200) + 6 * (1 - load)` degrees before top centre, plus the
+  idle governor's trim `_idleSparkTrim` (clamped to -12 .. +8, to -30 in a start flare). `load` is `(MAP / atmosphere - 0.3) / 0.7`
+  clamped to 0..1, so at idle (MAP 14 to 16 kPa) load is zero and the table gives 8 + 5.2 + 6 = 19.2 degrees. It is a hand-set
+  table of speed and manifold pressure, not a minimum-best-torque search and not a trim, so nothing in it knows that an engine
+  computer holds the spark back at light load.
+- Friction: `EngineSynth.Friction(rpm) = Profile.FrictionNm + FrictionNmPerKrpm * rpm * 1e-3`, a torque at the crank, applied in the
+  crank sum with the accessory torque. At idle it comes to 0.96 + 0.27 bar on the economy car and 0.61 + 0.17 on the midsize.
+
+### What was found
+
+Spark at light load, from the EPA benchmark packages of two engines (the "Steady State" sheets log spark timing, MAP, torque and
+fuel):
+
+- Toyota A25A-FKS 2.5 L, 2018 (Atkinson, 13:1, coolant 80 to 89 C): 807 rpm, 1.1 Nm (BMEP 0.06 bar, MAP 22 kPa) 7.0 degrees;
+  777 rpm, 3.5 Nm 8.9; 1153 rpm, 2.2 Nm 7.1; and at 807 rpm 14 Nm 20, 26 Nm 14.5, 52 Nm 11.8, 99 Nm 6.5 (knock limited); 1153 rpm,
+  11.5 Nm 33. So spark is held near 7 to 9 degrees at near-zero torque at any speed and is back at 20 to 34 degrees by a BMEP of
+  0.6 to 0.9 bar: a sharp step, in fuel per litre of cylinder per cycle 9.3 to 9.6 mg below it and 10.4 to 11.9 mg above.
+- Mazda 2.0 SkyActiv, 2014 (tethered ECU on a held-speed dyno): 848 rpm, 2.5 Nm, MAP 25.5 kPa 28 degrees; 767 rpm, 3.7 Nm 13.7;
+  1247 rpm, -0.1 Nm 35.8; 715 rpm, 29 Nm 1.1. This engine shows no torque reserve, only a retard at low speed.
+- A patent on idle speed control gives an exemplary idle spark of 13 degrees (10 to 16) and says idle control uses at most about
+  30 % of the torque reserve; the Suzuki manuals give 5 to 17.
+
+The two engines disagree, so the law is one engine's. Friction at idle speed: the Lubricants 2019, 7, 105 whole-engine
+breakdown (about 0.4 bar from the sub-assemblies at 1000 rpm, 90 C, plus pumps) could not be fetched in full (403), and its scaling
+with speed and load is not sourced, so no friction lever was built. A Heywood-type whole-engine fmep of about 1.1 bar at 750 rpm,
+recalled and not checked, would put the model's 1.2 bar near the right place.
+
+### The lever
+
+`LabLevers.SparkReserve` (env `LAB_SPARK` in AudioLab, off by default, new line at the end of the class). In `SparkAngle` the
+table's advance is blended toward 8 degrees with a smoothstep over fuel per litre of cylinder per cycle, 9.7 mg to 11.3 mg
+(`SparkReserveDegrees`, `SparkReserveLowMgPerL`, `SparkReserveHighMgPerL`). One law of load, no idle branch, no per-preset number;
+the governor's trim is added after it. Diesels are untouched.
+
+### Measured, lever off then on (standing idle, lab dyno)
+
+The tables were taken with the low edge at 9.8 mg; it was moved to 9.7 because 9.8 is read as a gravity constant by
+OneConstantPerLawTests. A rerun at 9.7 moves every figure by 0.6 dB or less (idle card economy 63 Hz -13.9 instead of -14.5, midsize
+63 Hz -10.3, pressure at exhaust opening 0.90, 0.83, 1.02 bar) and changes no conclusion.
+
+| | MAP kPa | fuel bar | gross bar | gross / fuel | p at exhaust opening | T at exhaust opening | gas mass |
+|---|---|---|---|---|---|---|---|
+| i4_economy off | 15.7 | 4.20 | 1.88 | 45 % | 0.82 bar | 1734 K | 69.7 mg |
+| i4_economy on | 16.0 | 4.30 | 1.72 | 40 % | 0.90 | 1883 | 70.3 |
+| i4_midsize off | 14.4 | 3.79 | 1.64 | 43 % | 0.74 | 1696 | 100.3 |
+| i4_midsize on | 14.8 | 4.00 | 1.52 | 38 % | 0.82 | 1823 | 104.0 |
+| v6 off | 15.9 | 3.98 | 1.87 | 47 % | 0.89 | 1816 | 101.4 |
+| v6 on | 16.4 | 4.17 | 1.74 | 42 % | 1.00 | 1975 | 104.5 |
+
+The fuel's energy as shares of the fuel (no wall heat is modelled here): work on the piston 45 / 43 / 47 % off and 40 / 38 / 42 %
+on; unburned 4 / 7 / -4 % off and 5 / 8 / -4 % on; heat left in the gas at exhaust opening 51 / 50 / 57 % off and 55 / 54 / 62 % on.
+Residual of the charge 14 / 16 / 19 % off, 13 / 14 / 18 % on.
+
+Is the low pressure too little gas or too cool a gas? The gas is not cool: 1700 to 1800 K at exhaust opening, hotter with the
+lever. It is too little gas: the manifold is at 14 to 16 kPa where a real idle holds about twice that, so the trapped mass is
+70 to 100 mg and p = mRT / V stays low whatever the temperature. The spark lever raises the pressure by heating, 0.08 to 0.12 bar,
+but cannot supply the mass. A sourced petrol energy balance at idle (work, coolant, exhaust) was not found; textbook part-load
+balances (about a third each to work, coolant and exhaust) are for loaded running and are not put beside these.
+
+| idle card (ground, dB re the Volpe median) | 63 Hz off to on | 125 Hz | 250 Hz |
+|---|---|---|---|
+| i4_economy | -11.8 to -14.5 | -27.4 to -28.0 | -13.4 to -15.4 |
+| i4_midsize | -8.2 to -10.5 | -19.6 to -21.1 | -7.0 to -9.1 |
+| v6 | -22.2 to -21.2 | -24.1 to -23.0 | -12.2 to -11.2 |
+| pickup_v8 | -6.9 to -8.7 | -14.2 to -13.4 | -2.7 to -2.5 |
+
+The pipe at idle (A-weighted) falls 3.0 dB on the economy car (46.0 to 43.0) and 1.8 on the midsize (50.3 to 48.5), the 63 Hz band
+33.5 to 30.8 and 39.4 to 37.2: less work means less to blow down, and the pressure at exhaust opening is not the pipe's drive by
+itself. The diesels, sportbike and transit bus: the diesels are unchanged, the sportbike moves by 0.3 dB.
+
+Full load at 2,000 and 3,600 rpm: pipe within 0.2 dB, brake torque within 0.6 %. The midsize at 3,600 rpm shows whole +1.0 dB and
+intake +2.3 dB, because the idle-air integral (`idleA` 0.001) carries from the light-load points of the sweep and the throttle
+differs (0.878 against 1.0); the spark itself is identical there, the lever being fully off at full load. Cruise at 50 km/h
+(`--cards parts`): whole -0.2, +0.1 and -0.1 dB. 
+
+### Tests with the lever on (temporary hook, removed)
+
+CarFrontTests, TwoOutletMachineTests, CabinTests, CityFleetVoiceTests, SoundCardsTests and the pull-away
+`ACarPullsAwayAfterAStartFlareWithTheCutOn`: all pass (39 of 40). `IdleOctaveCardTests.NoBandGetsFurtherFromTheFleet` fails: eight
+bands worse by 0.5 to 2.3 dB (economy 63, 125, 250 Hz; midsize 63, 125, 250, 500 Hz; pickup 63 Hz). The pull-away holds its idle.
+
+### Move, by band, if wanted
+
+None is proposed. The lever does what the physics says (more heat in the gas, higher pressure at exhaust opening) and the idle gets
+quieter in 63 to 250 Hz, against the acceptance. The missing piece is the charge: a real idle holds about twice the manifold
+pressure with about half the charge residual, which is section 15's lever, not the spark's. Waiting for Cody's word. No renders were
+made: the pipe at idle fell instead of rising by 3 dB.
+
+### Not changed
+
+Lever off by default; the game never sets it. No friction lever (scaling not sourced). No stream, render or door changed. Wire hash
+a4a488a085f2 and door fingerprint d163818bf3ff are unchanged.

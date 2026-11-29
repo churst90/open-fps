@@ -49,7 +49,7 @@ public static class OverrunRenderSpike
                 // which case both come down by the same amount (the level between them stays what the engine made).
                 var pair = new List<VehicleRender>();
                 foreach (bool on in new[] { false, true })  // false: BurnHeatsPipe alone; true: plus FuelCut
-                    pair.Add(VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = true, FuelCut = on, Accessories = accessories, GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT") }));
+                    pair.Add(VehicleSynth.Render(v, orders, seed: 11, lab: new LabLevers { BurnHeatsPipe = true, FuelCut = on, Accessories = accessories, GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT"), SparkReserve = CarFrontSpike.LabOn("LAB_SPARK") }));
                 var off = pair[0];
                 float pairPeak = 0f;
                 foreach (var q in pair)

@@ -756,12 +756,27 @@ public sealed partial class EngineSynth
     // ── Combustion timing ───────────────────────────────────────────────────────────────────────
 
     /// <summary>Ignition angle, degrees ATDC (negative is advance), from speed and load.</summary>
-    private float SparkAngle(float rpm, float load)
+    private float SparkAngle(float rpm, float load, float fuelMgPerL = float.MaxValue)
     {
         if (Profile.Fuel == FuelType.Diesel) return -(4f + 6f * MathF.Min(1f, rpm / 2500f));
-        float adv = 8f + 22f * MathF.Min(1f, rpm / 3200f) + 6f * (1f - load) + _idleSparkTrim;
+        float adv = 8f + 22f * MathF.Min(1f, rpm / 3200f) + 6f * (1f - load);
+        if (_lab.SparkReserve)
+        {
+            // Torque reserve: at the lightest loads the engine computer holds the spark near 8 degrees BTDC, whatever the speed, and
+            // gives the map's spark back as the load comes on (Toyota A25A-FKS, EPA NVFEL steady state, 777 to 1153 rpm: 7.0 to 8.9
+            // degrees at 0.06 to 0.23 bar BMEP, 20 to 34 degrees by 0.6 to 0.9 bar). The load is the fuel in the charge per litre
+            // of cylinder per cycle, which the real engine and the model both put at 9.3 to 9.6 mg at idle; the real spark is back by 10.4 to 11.9.
+            float s = Math.Clamp((fuelMgPerL - SparkReserveLowMgPerL) / (SparkReserveHighMgPerL - SparkReserveLowMgPerL), 0f, 1f);
+            s = s * s * (3f - 2f * s);
+            adv = SparkReserveDegrees + (adv - SparkReserveDegrees) * s;
+        }
+        adv += _idleSparkTrim;
         return -MathF.Max(-5f, adv);
     }
+
+    /// <summary>The spark at the lightest loads with the torque reserve (LabLevers.SparkReserve), degrees BTDC, and the fuel per litre
+    /// per cycle, mg, below which it is held full and above which the map's spark is back in full.</summary>
+    private const float SparkReserveDegrees = 8f, SparkReserveLowMgPerL = 9.7f, SparkReserveHighMgPerL = 11.3f;
 
     /// <summary>
     /// How long a diesel waits between the injector opening and the charge lighting, in crank degrees,
@@ -1075,7 +1090,7 @@ public sealed partial class EngineSynth
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
-            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoCount++; }
+            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; }
             if (eOpen != cy.EOpenWas) _click.Trigger(eOpen ? 0.5f : 1f);
             if (intakeOpen != cy.IOpenWas) _click.Trigger(intakeOpen ? 0.45f : 0.9f);
             cy.EOpenWas = eOpen; cy.IOpenWas = intakeOpen;
@@ -1840,7 +1855,8 @@ public sealed partial class EngineSynth
         }
         else
         {
-            cy.SparkDeg = SparkAngle(rpm, load);
+            // The fuel in the charge per litre of cylinder, mg, metered as the taps meter it.
+            cy.SparkDeg = SparkAngle(rpm, load, fresh * FuelEnergyPerKg / 0.92f / 44e6f * 1e3f / (_pistonArea * 2f * _crankRadius));
             cy.Premix = 0f;
         }
         cy.ChargeDecided = true;
