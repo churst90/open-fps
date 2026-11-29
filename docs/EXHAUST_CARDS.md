@@ -707,3 +707,90 @@ No lever, test or render changed; no game sound, stream, wire hash or door finge
   100 times larger than in the centimetres used above: economy and midsize 0.0 to 0.1, v6 0.3, pickup 0.9, sports bike
   3.2. The small cars' residual card stays about 25 % either way; the pickup and the sports bike would read a few per cent
   higher.
+
+## 15. One real idle
+
+Question: do real small petrol engines idle on the model's air (MAP 14 to 16 kPa, fill 0.8), and is a real idle's exhaust-opening
+pressure above the blowdown null (about 1.1 bar)? Answer: real idles run at MAP 22 to 28 kPa on a fill of 0.37 to 0.53, but on
+about the same fuel and 10 to 35 % less air per litre than the model; the cylinder pressure at exhaust opening was not found. Nothing
+is built and OpenFPS.Sound is unchanged.
+
+### Figures read (engine, conditions, source, part read)
+
+All from the US EPA National Vehicle and Fuel Emissions Laboratory engine-benchmarking data packages (public steady-state engine
+maps, Tier 2 fuel, warm engine, "Steady State" sheet of each Test Data workbook: speed, torque, MAP, air by laminar flow element, fuel
+by meter, lambda). Fill is air per cycle (g/s times 120 over rpm) over manifold density at 300 K (MAP over 287.05 times 300) times
+the displacement; at 320 K every fill is 6 % lower. "Stoich" means air taken from fuel flow times lambda times 14.3, because the
+Mazda's air meter reads 11 to 13 to 1 at low flow against 14.3 at load (it under-reads about 20 % at idle flow).
+
+| Engine | rpm, torque | MAP kPa | air g/s | fuel g/s | fill, measured air | fill, stoich air | fuel mg/L/cycle | air g/s/L |
+|---|---|---|---|---|---|---|---|---|
+| Mazda 2.0 L SkyActiv, 14:1 (package dated 2018-03) | 848, 2.5 Nm | 25.5 | 1.54 | 0.136 | 0.37 | 0.47 | 9.6 | 0.77 |
+| same | 922, 1.4 Nm | 25.2 | 1.71 | 0.143 | 0.38 | 0.46 | 9.3 | 0.86 |
+| same | 997, 2.1 Nm | 24.5 | 1.93 | 0.160 | 0.41 | 0.48 | 9.6 | 0.97 |
+| same | 1247, -0.1 Nm | 22.4 | 2.29 | 0.182 | 0.42 | 0.48 | 8.8 | 1.15 |
+| Toyota 2.5 L A25A-FKS (package dated 2020-07) | 807, 1.1 Nm | 22.1 | not read | 0.155 | not read | 0.53 | 9.3 | 0.91 (stoich) |
+| Toyota A25A-FKS | 777, 3.5 Nm | 22.3 | not read | 0.155 | not read | about 0.53 | 9.6 | about 0.9 (stoich) |
+| Chevrolet 2.5 L Ecotec LCV (Malibu), earlier read | 1000, 28 Nm | 38.5 | 5.12 | | 0.55 | | 0.32 to 0.45 L/h per L | 2.05 |
+
+The Mazda's zero-torque MAP, read down its load line at 848 rpm (2.5, 10, 20 Nm: 25.5, 29.9, 37.6 kPa), is about 25 kPa; the
+Toyota's is 22 kPa at 807 rpm. The Suzuki manuals (earlier, 26 to 48 kPa) agree. Fuel per litre per cycle is 9.3 to 9.6 mg on both
+engines: the same as ORNL's idle fuel (about 10.2 at 750 rpm) and the model's 8.6 to 9.5. So the earlier two figures do not
+disagree about fuel; they disagree about MAP because MAP is what the real engine needs to pass its air, not what the fuel pins.
+
+The Mazda's motoring sheet gives the load a real engine's idle must carry as well: zero fuel at 894 rpm, -5.3 Nm (BMEP -0.34 bar,
+cold-ish test cell), -10.6 Nm at 1015 rpm (-0.67 bar); this is net motored friction plus pumping at wide-open-ish closed throttle,
+the same order as the model's net of -0.5 to -0.9 bar at overrun. Not read in detail.
+
+### Not found
+
+- Cylinder pressure at idle (exhaust-opening pressure, peak and its angle, IMEP): no indicator trace at idle or the lightest load
+  in any open source I could reach. The EPA packages hold none (no cylinder-pressure channels in the steady-state sheets, the
+  FEV reports and the SAE 2015-01-1140 and 2019-01-0249 papers give none); a web search turned up only method papers.
+- Indicated efficiency at idle: none. Net brake figures exist (Mazda BTE 3.9 % at 848 rpm, 2.5 Nm) but brake efficiency at
+  zero torque says nothing about gross indicated efficiency.
+- Injection time with injector flow: not given in the packages (the "Injector Fuel Flow" column is a calibration estimate and at
+  idle differs from the fuel meter by 10 to 40 %, so the fuel meter was used).
+- A service-manual data list with MAF and MAP on one warm idle for one engine of 1.0 to 3.5 L, other than those above, was not
+  reached (manual sites refused or truncated).
+
+### The model, same measures
+
+`--load-sweep i4_economy i4_midsize v6 [gasexchange | idlebalance] rpms=idle`, zero-torque throttle, levers off (default sweep, at
+749, 750 and 681 rpm). Fresh air is trapped mass times (1 - residual); fill is fresh air over manifold density at 300 K times the
+displacement.
+
+| | model i4_economy 1.60 L | model i4_midsize 2.49 L | model v6 3.46 L | real (Mazda 2.0, Toyota 2.5) |
+|---|---|---|---|---|
+| MAP kPa | 15.6 | 14.4 | 15.9 | 22 to 28 |
+| fill | 0.83 | 0.81 | 0.77 | 0.37 to 0.53 |
+| fuel mg/L/cycle | 9.5 | 8.6 | 9.1 | 9.3 to 9.6 |
+| air g/s/L (at the model's rpm; real read near 850) | 0.94 | 0.85 | 0.81 | 0.77 (0.68 scaled to 750 rpm); stoich 0.91 at 807 |
+| pressure at exhaust opening, bar | 0.82 | 0.74 | 0.89 | not found |
+| peak pressure, bar | 6.3 | 5.5 | 5.7 | not found |
+| gross indicated efficiency | 45 % | 43 % | 47 % | not found |
+
+Fuel is not off. MAP is low by 7 to 13 kPa (a real idle's is 1.5 to 1.8 times the model's). Fill is high by a factor of 1.6 to 2.2
+against the measured-air Mazda and 1.5 to 1.6 against the stoich-air figures. The model's air per litre is 10 to 38 % above the
+Mazda's measured air and within about 5 % of the Toyota's stoich figure: the model passes about the right air and
+needs a manifold pressure half of what a real engine has to pass it. Trapped mass in the cylinder (fill times MAP) is the same
+in model and real to within 10 %, so the cylinder's own pressure at intake closing is of the same order; the difference sits in what
+the real engine does between manifold and cylinder, which the model's gas exchange does not show (the model's intake valve and
+port are less restrictive, or its trapped charge is larger relative to the air it passes: trapped 14 to 19 % residual, a real
+residual card says about 25 %).
+
+### Verdict
+
+- Off: MAP (low by 7 to 13 kPa, a ratio of 0.5 to 0.65) and fill (0.8 against 0.4 to 0.5). Not off: fuel per litre per cycle; air
+  per litre within about 10 to 40 %.
+- Exhaust-opening pressure at idle against the 1.1 bar null: not measured. By the trapped-mass argument above the real cylinder
+  holds about the model's mass and so reaches about the model's 0.75 to 0.9 bar if its burn and heat loss are alike, which puts it
+  below the null and the idle pulse negative; but a lower real gross efficiency (the section 14 finding: 30 to 35 % implied,
+  model 43 to 47 %) leaves more heat in the gas at exhaust opening and would lift the pressure above the model's. These pull in
+  opposite directions and no trace settles it. I cannot say the real pulse is positive or negative.
+- No law named wrong. The one place to look, should the pipe be settled, is not the idle fuel but the intake: the real engine
+  holds twice the manifold pressure for the same air, so something between plenum and cylinder (valve lift and timing at idle,
+  the throttle's leakage, late intake closing) passes less per kPa than the model's intake does. What would settle it: a
+  warm-idle cylinder-pressure trace (any engine of 1 to 3.5 L, with MAP) from a thesis or an SAE paper behind the paywall.
+
+Downloads for this section are in `research_notes/One real idle/dl/` (not committed).
