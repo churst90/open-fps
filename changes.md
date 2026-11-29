@@ -2,6 +2,10 @@
 
 ## 2026-11-28
 
+- Engine mechanical sources survey: docs/ENGINE_MECHANICAL_SOURCES.md ranks the block's impact and drive sources (slap,
+  valves, injection, gears, oil pump, accessories), says what is sourced and what could not be found (impact velocity,
+  bearing knock, a block loss factor), and proposes one stage per source. Research only: no code, game sound, stream, wire
+  hash (d1569359043b) or door fingerprint (d163818bf3ff) changed.
 - Sound cards, stage 3e round four: the reciprocating inertia force and piston slap, two new lab levers (`LAB_INERTIA`,
   `LAB_SLAP`, off by default; `LAB_ACCEL=r1` restores round one's path as an option; `--load-sweep bands` now prints peak gas
   and inertia force and slap hits and holds the card's no-load throttle). The inertia force, m r w^2 (cos t + lambda cos 2t)
