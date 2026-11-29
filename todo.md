@@ -63,8 +63,15 @@ Keep this file short: an item that is done leaves it, with its record in changes
    rattle with no body. Measured 2026-11-29 (docs/EXHAUST_CARDS.md section 12): the small engines' idle is all block,
    its 1 to 4 kHz octaves fixed at 56 to 57 dB, the pipe 15 dB under; the idle charge is half a real one's (MAP 14
    to 18 kPa against 28 to 42, residual 14 %). The alternator's load merged as lab lever Accessories (off): sourced,
-   but it moves the pipe toward the blowdown null (-5 dB). Next (branch idle-residual): the residual at low MAP
-   against Fox, Cheng and Heywood's correlation, what makes the ticking, and a midsize stall on coast to idle.
+   but it moves the pipe toward the blowdown null (-5 dB). Idle residual merged 2026-11-29 (lab lever
+   GasExchangeHeat, off; docs/EXHAUST_CARDS.md section 13): the retained gas was 1356 K against about 950, and
+   Woschni's gas-exchange heat brings the residual from 14 to 18 % (card about 25 %), but MAP only to 17 kPa and the
+   pipe 5 dB down, still short of the null; with it on, the city fleet's approved levels move up to 2.1 dB. The
+   ticking is the valvetrain: it is the whole of the block's 1 to 4 kHz at idle, and nothing else in the block
+   fills that range. The fuel cut's start-flare stall is fixed (the idle air holds while the fuel is cut). Next:
+   the engine's gross efficiency and losses at idle against published idle IMEP or fuel (no term found lifts MAP
+   past 21 kPa against a real 28 to 42; reconcile with stage 3d's EPA finding); the spark at idle (model about 19
+   degrees, Suzuki manuals 5 to 17); then the valve part's level and a mid-band combustion body.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
