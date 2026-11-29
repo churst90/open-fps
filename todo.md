@@ -55,8 +55,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
    Overrun merged (lab lever BurnHeatsPipe, off; docs/EXHAUST_CARDS.md section 10): the pipe gas pushed back into
    an unburned cylinder was still at pipe heat; a cylinder that did not burn now heats nothing. Coasting falls 2
    to 8 dB above about 3,500 rpm, but not at 2,000 rpm or on the economy car at 3,481 (still 9 dB over its full
-   load), because the model never cuts fuel on overrun. Renders in inbox/exhaust-overrun-2026-11-28/ (Cody).
-   Next, Cody's word: a fuel cut on overrun as the ECU rule real cars follow, sourced; then the idle manifold.
+   load), because the model never cuts fuel on overrun. Cody heard the renders 2026-11-28: "fine, maybe slightly
+   better". Next, Cody's go the same day: the engine computer's fuel cut on overrun, sourced (branch fuel-cut);
+   then the idle manifold.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
