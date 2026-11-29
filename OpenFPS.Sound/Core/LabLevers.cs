@@ -159,6 +159,13 @@ public sealed class LabLevers
     /// comes back as the fuel per litre per cycle rises from 9.7 to 11.3 mg, one law for every spark engine (EngineSynth.SparkAngle;
     /// docs/EXHAUST_CARDS.md section 20). Off, the spark is the map's alone. Env LAB_SPARK.</summary>
     public bool SparkReserve { get; set; }
+
+    /// <summary>A spark-ignition block radiates its cylinders' pressure through a published structure attenuation: the summed gauge
+    /// pressure's second time derivative at the level of Stoffels' five aluminium four-cylinder blocks (Cambridge PhD 2007, Fig. 3.51),
+    /// at an absolute level in pascals at a metre instead of the old thud's, outside the block's anchor (EngineSynth.PressureRadiation;
+    /// docs/EXHAUST_CARDS.md section 22). Diesels keep the old thud. Env LAB_BLOCKP. The sibling of BlockAcceleration: it replaces the
+    /// thud, so setting both is the same as setting this alone.</summary>
+    public bool BlockFromPressure { get; set; }
 }
 
 /// <summary>

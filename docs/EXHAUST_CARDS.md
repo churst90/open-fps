@@ -1240,3 +1240,62 @@ mass, which is section 15's charge.
 
 No lever, no render, no stream. New lab instrument `--pipe-split`; two read-only properties on `ExhaustNetwork` (`DirectRadiated`,
 `ExitFlow`); the split exists only when a lab sets `EngineTaps.Split`.
+
+
+## 22. A sourced level for the block
+
+Searched for a published absolute level of the engine block at idle, to give the stage 3e block chain (`AccelAnchor`, LAB_ACCEL) a
+level that comes from a source and not from the old thud's energy. One petrol figure exists and it was built as a lab lever
+(`LAB_BLOCKP`, `LabLevers.BlockFromPressure`, off by default). It does not give the idle its body and it fails the load rule, so it
+stays a lever and nothing is turned on.
+
+### The figure
+
+Stoffels (Cambridge PhD, 2007, Fig. 3.51) gives the average structure attenuation, cylinder pressure to radiated sound at 1 m, for five
+1.6 to 2.0 L aluminium in-line-four petrol engines, measured by detonation in a non-rotating engine. Read off the plot (about 3 dB
+reading error): about -105 dB(A) per third octave at 1 kHz, a 12 dB per octave rise below the knee and two one-poles at 3.5 kHz above
+2.5 kHz. Below 200 Hz it is an extrapolation, not a measurement. Unweighted it is radiated pressure = c times the second derivative of
+the cylinder pressure, with c from -104.4 dB at 1 kHz (the A-weighting taken off). Searched and not usable: Bies and Hansen's casing
+law (UFC 3-450-01 Eq. B-6, Tables B-16 and B-17, PWL = 93 + 10 log hp plus corrections) is for industrial diesel and gas engines at rated
+power with no load term; the Anderton and SAE 820363 laws were not available in a readable copy. No block-material term is sourced
+(the five engines are aluminium), so applying the figure to the iron V8s is an assumption.
+
+### The rule
+
+`EngineSynth.PressureRadiation` (`OpenFPS.Sound/Core/Engine/EngineSynth.cs`): the summed gauge cylinder pressure, differentiated twice
+and low-passed at 3.5 kHz, times `PressureRadiationScale`. One law in the engine's own quantities (the computed cylinder pressures
+and so bore, rpm and load); no per-preset number, no idle branch. With the lever on, petrol engines replace the old thud with it,
+and it goes to the block output after the block radiation gain; diesels keep the old thud (the figure is petrol).
+
+### Measurements, lever on against off
+
+Idle card (`--idle-card`, front tap, dB(A) at 125 Hz against the Volpe median 40.7): the law gives the front tap only 6 to 7 dB(A)
+at 125 Hz; the ground figure at 125 Hz moves -0.1 to +2.5 dB, under the 3 dB bar for renders. 63 Hz gets worse on the economy
+(-11.8 to -16.8 against the median), the V6 (-22.2 to -27.0) and the midsize (-8.2 to -9.3), so the idle card ratchet would fail.
+250 Hz and up are unchanged. The pickup V8 is unchanged; the sportbike moves -1 dB at 125 Hz; diesel_i4 and transit_bus do not move.
+
+Stationary card (`--cards parts`, block column, dB(A) at 7.5 m, full load): economy 1995 rpm 48.5 to 57.2, 2825 rpm 51.3 to 67.8,
+3655 rpm 52.7 to 72.2, 4485 rpm 54.1 to 76.6; pickup V8 1790 rpm 52.5 to 56.7, 2510 rpm 55.8 to 66.6, 3345 rpm 57.5 to 74.6, 4125 rpm
+58.9 to 78.3. The whole moves by up to 12.5 dB on the economy (2.9, 8.9, 6.2, 12.5) and 0.3 to 3.6 dB on the pickup at full load. At no load the block rises 3 to 8 dB above 2800 rpm on the economy (51.8 to 59.7 at 4485 rpm). The pipe does not move, and the cruise at 50 km/h on the card does not change. The
+second derivative of the pressure makes the block grow with load and rpm far faster than the cars' front figures do, so the rule "full
+load within 1 dB" fails by 5 to 22 dB at the block and up to 12.5 dB at the whole.
+
+Closure check (`--load-sweep pressuretest`, economy at 2000 rpm): the thud tap alone reads 56 dB(A) overall at 0.7 bar BMEP, 63.5 at 4
+bar, 67 at 6 bar, 75 at 12 bar, with the third-octave 125 and 200 to 315 Hz bands (the firing harmonics) 40 to 55 dB(A). Stoffels'
+Figs. 3.55 and 3.56 give the direct combustion share at 2000 rpm and 4 bar BMEP as 13 to 27 dB(A) at 125 to 250 Hz against a measured
+34 to 51: so at those bands the combustion pressure is not the source, the structure's excitation is. The reference level of his
+combustion figure is not stated, so the model's absolute agreement with his curve was not closed.
+
+### Verdict
+
+Combustion pressure through the published attenuation does not supply the idle's body: at idle it is 30 dB or more under the Volpe
+125 Hz, and the same law at load is too loud. The body is structure excitation (piston slap, bearings, valvetrain, which the idle
+has at its own load-dependent levels). The one document that would settle it: Stoffels chapter 3.1 and Figs. 3.53 and 3.54 (the
+measured radiated spectra and the load-dependent transfer of structure-borne excitation), or a readable copy of Anderton's engine
+noise law or SAE 820363, either of which gives an absolute radiated level at idle per bore and speed.
+
+### Not done
+
+Renders (the lift is under 3 dB). The coast-to-idle and light pull-away runs, and the named test classes with a lever hook, were not
+run: the full-load card above already fails the rule by far more than any test margin. The iron-block assumption is not tested.
+New lab instrument `--load-sweep pressuretest` (rpm and throttle, A-weighted third octaves of the thud tap and the BMEP it gives).
