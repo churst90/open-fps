@@ -685,3 +685,25 @@ against 0.31), so the fresh charge is not the error. With `LAB_WALL=1` the econo
   figures, which I could not read.
 
 No lever, test or render changed; no game sound, stream, wire hash or door fingerprint moves.
+
+### What the idle fuel pins (added on merge)
+
+- At idle the net work is zero, so with the fuel held to the ORNL figure, gross work equals friction plus pumping. The
+  efficiency and the friction are then one finding, not two that pull apart: if the friction is near the paper's 0.4 bar
+  plus the pumps and alternator (about 0.6 bar, the pumps unsourced), the gross must fall to about 1.3 to 1.5 bar, an
+  indicated efficiency of about 30 to 35 % on the same fuel. Fixing both together moves the fuel little.
+- The fuel also pins the MAP, through the fill. The economy car's 4.20 bar of fuel is 9.5 mg per litre per cycle, 140 mg of
+  air, about 0.8 of what the manifold's density at 15.7 kPa would put in. The ORNL fuel at the Suzuki manual's 28 to 42 kPa
+  would mean a fill of 0.3 to 0.45. Either a real idle fills its cylinders far worse than the model does (more residual,
+  more backflow in the overlap, a hotter charge), or the two figures belong to engines and conditions too different to
+  compare. Correcting the efficiency and friction at fixed fuel does not raise the MAP.
+- For the pipe, the pressure at exhaust opening follows the charge's pressure (the MAP times the fill) and the share of
+  its heat left unconverted. A lower efficiency leaves more in the gas, so the pipe moves toward the blowdown null at
+  1.1 bar before it rises past it.
+- The next figure is one engine's own idle data: MAP, air mass flow (MAF, g/s) and injection time together, from a service
+  manual's data list or a published OBD log. That gives the real fill at idle against the model's 0.8. Until that pair is
+  read, neither the losses nor the fill should be changed.
+- Units of Fox's overlap factor, checked: the thesis quotes a valid range of 0.52 to 1.43. In metres the presets come out
+  100 times larger than in the centimetres used above: economy and midsize 0.0 to 0.1, v6 0.3, pickup 0.9, sports bike
+  3.2. The small cars' residual card stays about 25 % either way; the pickup and the sports bike would read a few per cent
+  higher.
