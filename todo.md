@@ -68,10 +68,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
    Woschni's gas-exchange heat brings the residual from 14 to 18 % (card about 25 %), but MAP only to 17 kPa and the
    pipe 5 dB down, still short of the null; with it on, the city fleet's approved levels move up to 2.1 dB. The
    ticking is the valvetrain: it is the whole of the block's 1 to 4 kHz at idle, and nothing else in the block
-   fills that range. The fuel cut's start-flare stall is fixed (the idle air holds while the fuel is cut). Next:
-   the engine's gross efficiency and losses at idle against published idle IMEP or fuel (no term found lifts MAP
-   past 21 kPa against a real 28 to 42; reconcile with stage 3d's EPA finding); the spark at idle (model about 19
-   degrees, Suzuki manuals 5 to 17); then the valve part's level and a mid-band combustion body.
+   fills that range. The fuel cut's start-flare stall is fixed (the idle air holds while the fuel is cut). Idle
+   losses measured (section 14, no lever): gross efficiency 43 to 47 %, friction 1.2 bar against about 0.6, but
+   the idle fuel matches ORNL, so those two are one finding, and the MAP gap is the cylinder's fill (model about
+   0.8). Next (branch idle-fill, research): one real engine's idle data together (MAP, air flow, injection time) and a
+   published idle cylinder-pressure trace, the card for the blowdown. Then the spark at idle (model about 19
+   degrees, Suzuki 5 to 17), the valve part's level, and a mid-band combustion body.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
