@@ -56,8 +56,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
    an unburned cylinder was still at pipe heat; a cylinder that did not burn now heats nothing. Coasting falls 2
    to 8 dB above about 3,500 rpm, but not at 2,000 rpm or on the economy car at 3,481 (still 9 dB over its full
    load), because the model never cuts fuel on overrun. Cody heard the renders 2026-11-28: "fine, maybe slightly
-   better". Next, Cody's go the same day: the engine computer's fuel cut on overrun, sourced (branch fuel-cut);
-   then the idle manifold.
+   better". Fuel cut on overrun merged the same day (lab lever FuelCut, off; docs/EXHAUST_CARDS.md section 11):
+   pedal shut above idle + 700 rpm for 0.3 s (Haltech's default offset and delay), fuel back below idle + 300
+   (unsourced margin). With BurnHeatsPipe, coasting comes within about 1.7 dB of full load on every preset; overrun
+   pops go while the fuel is cut. Renders in inbox/fuel-cut-2026-11-28/ (Cody). Then the idle manifold.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
