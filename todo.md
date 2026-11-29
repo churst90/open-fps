@@ -84,8 +84,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
    without also lifting 63 Hz and full load. Section 20 (LAB_SPARK, a torque reserve from the Toyota A25A's EPA map): the
    gas at exhaust opening is hot (1700 to 1800 K) but there is too little of it, and the retard quietens the idle 2 to 3
    dB, because the idle sits just under the blowdown null (0.74 to 0.89 bar against about 1.1). Every route toward a real
-   idle has lowered the pipe for that reason. Next (branch idle-pipe): a card at the rear of real cars at idle, and whether
-   the null is as deep in a real exhaust (the piston's displacement flow is a source at the null too).
+   idle has lowered the pipe for that reason. Section 21 (`--pipe-split`): the null is physical. At idle the
+   pipe is in-rush and displacement, both present and reaching the open end, so the pipe's source is complete. Next (branch
+   block-law): a published absolute level for a petrol block at idle (Anderton/Priede's law, a test-cell spectrum, or the
+   attenuation table), to set LAB_ACCEL's level from a source instead of the old thud's.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
