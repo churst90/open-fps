@@ -20,7 +20,7 @@ Shares are Dolatabadi's Fig. 1 (from Kanda et al. 1990, a 3-cylinder water-coole
 
 | Mechanism | rpm law | load law | share | numbers needed | rule source | what the code has | test |
 |---|---|---|---|---|---|---|---|
-| Piston slap | impact at each side-thrust sign change, 3 per cycle measured (Dolatabadi); +3 dB for 3500 to 4250 rpm | thrust rises with load, clearance closes as the wall warms (Guo: +6 dB from 30 to 75 % load, +1 dB from 75 to 100 %) | 33 % (Kanda via Dolatabadi); about 25 % with timing gear rattle (Challen, summary only) | skirt clearance, piston mass, pin offset, oil film | impact energy goes into the block, surface velocity equals impact velocity (Dolatabadi Eq. 12); radiated power sigma rho c v^2 A (Narayan Eq. 5.16); no closed form for impact velocity found | `EngineSynth.cs` 1005-1020 stand-in `hit` from side thrust; `PistonMassKg` line 183; lab lever `LAB_SLAP`, off | octave bands and no-load slope against the RWTUV card |
+| Piston slap | impact at each side-thrust sign change, 3 per cycle measured (Dolatabadi); +3 dB for 3500 to 4250 rpm | thrust rises with load, clearance closes as the wall warms (Guo: +6 dB from 30 to 75 % load, +1 dB from 75 to 100 %) | 33 % (Kanda via Dolatabadi); about 25 % with timing gear rattle (Challen, summary only) | skirt clearance, piston mass, pin offset, oil film | impact energy goes into the block, surface velocity equals impact velocity (Dolatabadi Eq. 12); radiated power sigma rho c v^2 A (Narayan Eq. 5.16); no closed form for impact velocity found | `EngineSynth.SlapStep` (stage 1, see "Stage 1 results: piston slap"); `PistonMassKg(bore)`; lab lever `LAB_SLAP`, off | octave bands and no-load slope against the RWTUV card |
 | Crank bearing knock | once per firing at force reversal | follows peak gas force | not found | main and big-end clearance, oil film | none found; Narayan 3.8 says only that clearances make noise | none | none yet |
 | Valvetrain | opening, seating and bounce impacts (Narayan 3.4); "40 log N" for valves, slap, gears and chain together (Anderton, summary only); major above 2000 to 3300 rpm on a six (Anderton and Zheng via Narayan) | none | 4.2 % at 2500 rpm | cam ramp velocity, lash, follower type, valve mass, spring rate | three sources named (Narayan 3.4); no seating-velocity rule found | `EngineSynth.cs` 1005-1020 `_click.Trigger` (exhaust 0.5/1.0, intake 0.45/0.9); 1123-1134 `mech` with `impactRpm`; `ValvetrainLevel` per preset (0.3 to 1.3) | band energy against rpm |
 | Timing drive | tooth mesh at tooth count times speed; band 4000 Hz (Singh Table 1) | torsional input from firing | gear 5.9 % | drive type, tooth count, backlash | band only (Singh) | none | none yet |
@@ -37,7 +37,7 @@ The side thrust changes sign near top and bottom dead centre and the skirt cross
 
 Numbers: skirt clearance (Narayan uses 0.05 mm with SAE W30), piston mass, pin offset, oil viscosity. The code's piston mass is geometric scaling from one 474 g piston and is a lower bound. Impact velocity: no closed form found. Dolatabadi Eq. 12 equates surface velocity to impact velocity and Narayan Eq. 5.15 gives impact energy as force times squeeze distance; neither gives velocity from thrust and clearance. The next source to get is Ungar and Ross 1965, not read.
 
-Model entry: an impulse at each sign change, driving the block modes above 2 kHz, sized by a sourced velocity once there is one. Stage 3e's stand-in added under 1.5 dB on cars, which is why its size matters.
+Model entry (built in stage 1, lab only): an impulse at each sign change, driving the block modes above 2 kHz, sized by a sourced velocity once there is one. Stage 3e's stand-in added under 1.5 dB on cars, which is why its size matters.
 
 ### Crank bearing knock
 
@@ -97,7 +97,7 @@ This is a ranking from one chart, not a measurement per class, and each stage's 
 
 One stage per source, biggest share first.
 
-1. Piston slap with a sourced impact velocity (needs Ungar and Ross 1965 or another source).
+1. Piston slap: the piston's own motion across the clearance gives the impact velocity (built, lab only; see "Stage 1 results").
 2. Valvetrain from cam ramp, lash and follower type, replacing `ValvetrainLevel`.
 3. Fuel injection (diesel pump, rail, petrol injectors).
 4. Timing drive (tone from tooth counts, rattle).
@@ -155,3 +155,58 @@ Slap: a dry tick in the 2 to 8 kHz band on petrol cars and a harder clatter on d
 - Narayan, S. 2016, PhD thesis, University of Roma Tre.
 - US EPA 1974, "Preliminary Cost and Technology Information on Medium and Heavy Duty Trucks" (public domain).
 - Summaries only: see Reading status.
+
+## Stage 1 results: piston slap
+
+Built 2026-11-28 on branch engine-slap, lab only: `PistonSlap` (env `LAB_SLAP=1`) is off by default and the game path is unchanged with it off. Nothing was tuned; every number is sourced or marked as not.
+
+### What the model does
+
+Each piston is a point mass in its skirt clearance with m y'' = F_side, F_side = (gas force + reciprocating inertia force) tan(phi), sin(phi) = (r/L) sin(theta) (Dolatabadi Eq. 1). The piston rests on the wall the thrust presses it to, leaves from rest when the thrust changes sign, crosses the diametral clearance c and strikes the other wall at the integrated speed. The strike is plastic (restitution 0), so the impulse is m v, the smallest an impact can have. The impulse is delivered as a half-sine pulse whose length is the Hertz contact time of a cylinder in a bore, t = 2.87 (m^2 / (R E*^2 v))^0.2, with R = 2 r_p^2 / c and E* from aluminium on cast iron (72 and 110 GPa, Poisson 0.33 and 0.27, textbook values, not read in this task). That comes to about 70 microseconds, roughly three samples, so the pulse's length changes the spectrum little: the skirt strike is close to an impulse for everything the block radiates below about 6 kHz.
+
+The impulse drives its own copy of the six block structure modes (same frequencies and Q as the valves' bank, own state) divided by the block mass, so the bank's first output is the block's surface velocity J/M. Pressure at 1 m is rho c a v with a the block radius (Narayan Eq. 5.16 with sigma 1 above ka = 1; Dolatabadi Eq. 12 used literally, the whole block moving at the impact speed, would give about 119 dB and was rejected). The structure modes top out near 4.3 kHz on a 96 mm bore, so the 4 to 8 kHz band is carried only by the modal skirts and the two 5.5 kHz poles that follow; Singh's 2300 to 8000 Hz band for slap is not fully reached by the modes.
+
+Taps (`EngineTaps`): `Slap` (power), `SlapHits`, `SlapV`, `SlapVMax`, `SlapJ`. `AudioLab --load-sweep` prints the slap's own dB(A) and unweighted level, hits per cylinder per cycle, and mean and maximum impact speed. `--load-sweep slapkeep` prints the idle re-anchor per preset.
+
+### Sources and what is not sourced
+
+- Skirt clearance: 0.00075 in per inch of piston diameter, cold, diametral, aluminium piston (SAE Maintenance Methods Coordinating Committee, "Pistons to Fit Reconditioned Cylinders", 1943, read via govinfo). Mahle's Hemi 6.4 L drop-in forged 4032 piston gives 0.0025 to 0.0033 in at 4.09 in bore, midpoint 0.00071 per inch, so the two agree. Mahle racing forgings run 0.0009 to 0.0016 per inch. A warm engine runs tighter than cold; the model has no warming.
+- Piston mass: 453 g at 4.090 in (Mahle Hemi 6.4 L drop-in), which is 0.404 g per cubic centimetre of bore cubed; `PistonMassKg(bore) = 404 bore^3`. Mahle racing pistons run 0.44 to 0.49. No diesel piston rule was found, so a diesel piston is a lower bound. Whether the 453 g includes the pin is not stated. This replaces the old 474 g at 96 mm (0.536), so `PistonMassKg` now returns about 25 % less; the inertia lever (`LAB_INERTIA`, lab only) moves with it and its round-four numbers are not the same as before.
+- Pin offset: no rule was read, so none is built.
+- Oil squeeze film: not modelled. The film would cushion the strike and spread it in time; the plastic strike is the unsoftened upper bound on the impulse's sharpness, and the lower bound on its size.
+- Piston tilt (secondary motion, the piston rocking about the pin as well as translating): left out. It would add a second strike per crossing at the skirt's other end and make the speed at the skirt's top and bottom differ; it needs the pin offset and the skirt profile, neither of which is sourced.
+- `SlapBlockFill = 0.4`: the share of a solid iron sphere of the block's radius taken as the block's mass that moves with the impact. NOT SOURCED. It sets the absolute level of the slap. It is the one constant the slap's size depends on beyond the sourced clearance and mass.
+
+### Idle re-anchor
+
+The approved idle must not move. The instrument finds, per engine, `SlapKeep` = sqrt(1 - slap power / (block power - slap power)) from six seconds of the engine's own idle, and the block's other parts (knock, thud, valves, whine) are scaled by it with the lever on. Values (`--load-sweep slapkeep`): i4_economy 0.9986, i4_midsize 0.9886, v6 0.9814, pickup_v8 0.9988, diesel_i4 0.9981, school_bus 0.9981, sportbike 0.9919. The slap is 10 to 17 dB under the idle block on all seven, so the scale is within 2 % of 1.
+
+Lever off against on at the lowest idle row (no load), dB(A) whole: i4_economy 61.0 to 61.2, i4_midsize 61.5 to 61.8, v6 60.6 to 61.1, pickup_v8 65.9 to 66.0, diesel_i4 67.2 to 67.5, school_bus 72.3 to 72.2, sportbike 78.9 to 78.9. Unweighted whole and block move 0.0 to 0.5 dB. The v6 sits at the 0.5 dB limit.
+
+### Measured, lever off against on
+
+Engines at the four speeds (idle, 2,000, 3,500 and 0.85 of rated), no load, 5, 10, 25, 50 and 100 % pedal (`--load-sweep`, whole dB(A) at 1 m, off to on):
+
+- Whole at full load is unchanged within 0.6 dB everywhere. The 1.6 L anchors (82 to 86 dB) hold: i4_economy 83.2 to 83.6 and i4_midsize 84.9 to 85.0 at 0.85 of rated; the 13 L six's 97 to 100 dB anchor is the diesel and school_bus rows, 100.1 to 100.0 and 103.7 to 103.7 (their level is not in the lever's reach).
+- No load moves up by 0.0 to 1.2 dB on the petrol cars at 2,000 rpm and above, and 0.0 to 0.5 on the diesels, bus and bike.
+- The slap's own level is 49 to 85 dB(A): i4_economy 50 at idle, 60 at 2,000, 66 at 3,500, 65 to 73 at 0.85 of rated; the 14,000 rpm sportbike 84 to 85 at 10,000.
+- Impact speed: mean 0.10 to 0.53 m/s and maximum 0.20 to 1.58 m/s, rising with rpm and a little with load. Sportbike's 1.58 m/s is at 10,000 rpm full load.
+- Hits: 6 per cylinder per four-stroke cycle on nearly every row (4.6 to 10 at the edges). Dolatabadi measured three events per cycle on his single; the model has six wall strikes where the thrust changes sign twice around each of the two firing-adjacent turns. The extra strikes are small (the larger ones carry most of the energy), but the count does not match, and no tuning was done to make it.
+- Load span closure against the RWTUV card (about 8 dB at idle falling to about 1 at rated; the model's 12 to 27): whole 100 % minus no load, off then on: i4_economy 6.9 to 6.9 at idle, 7.0 to 6.5 at 2,000, 9.6 to 8.5 at 3,500; i4_midsize 7.9 to 7.7, 5.8 to 5.8, 10.1 to 9.5; v6 9.8 to 9.4, 6.5 to 6.2, 4.5 to 4.3; pickup_v8 21.2 to 21.1, 11.6 to 11.5, 5.3 to 5.3; diesel_i4 10.8 to 10.4, 17.9 to 18.3, 12.1 to 12.2; school_bus 11.5 to 11.6, 18.6 to 18.5, 16.4 to 16.4; sportbike 4.3 to 4.4, 4.6 to 4.6, 5.9 to 5.7. The slap closes at most 1.1 dB of the span (i4_economy at 3,500) and mostly none: it is 9 to 17 dB under the whole, so a level that rises 3 to 5 dB with load cannot fill the gap. The span the card shows at high rpm is not closed by this source.
+- Dolatabadi 2015 (+3 dB from 3,500 to 4,250 rpm): i4_economy's slap at full load goes from 67.5 to 72.6 dB(A) (+5), no load 66.2 to 65.3 (-1); i4_midsize full 70.1 to 70.1 (0). The rise is in the right direction on one engine and absent on another; the engine is a 4-cylinder, not his 96 mm single, and no 96 by 62.1 mm single was run.
+- Guo 2015 (+6 dB from 30 to 75 % load, +1 dB from 75 to 100 %): i4_economy at 2,000 rpm the slap goes 59.9 (no load) 59.9 (25 %) 62.1 (50 %) 62.8 (100 %). That is +2.2 dB over the 25 to 50 % step and +0.7 dB over 50 to 100 %: the thrust alone gives the shape (a rise then a flattening) at about a third of the size. The rest of Guo's +6 dB probably needs the clearance to close as the engine warms, which is not built.
+- `--cards parts`: `--cards parts` on all seven presets, 103 rows each, dB(A) at 7.5 m on hard ground, lever off against on: intake and pipe columns are identical; whole moves by at most +2.4 dB (i4_midsize road load at 0.9 of rated, 54.9 to 57.3; i4_economy no load at 0.9, 54.0 to 55.5) and the engine (block) column by at most +3.9 dB, in the same few high-rpm, low-load rows where the slap is within a few dB of the block. Elsewhere under 1 dB.
+
+### Stage 3B tests with the lever on
+
+The five test states of stage 3B were run with the lever on (a temporary uncommitted environment hook in the engine's lever field, removed afterwards; the tests pass no lab): CarFrontTests, TwoOutletMachineTests (including TheIntakeVoiceCarriesSomethingWorthHearing), CabinTests and CityFleetVoiceTests, 27 tests, all pass. The intake test's margin under round four's levers was -0.986 and is not worse with this lever on.
+
+### What this does not do
+
+The slap is a sourced, physical, small addition. It does not close the load span and its absolute level rests on one unsourced constant. It was off in every approved render, and is off in the game. Whether it should become the game's path depends on what Cody hears (`inbox/engine-slap-2026-11-28/`).
+
+### Renders and guards
+
+Renders (`inbox/engine-slap-2026-11-28/`, gitignored): four presets by four states, off and on, game level, no clipping. RMS moves by at most 0.3 dB; octave bands move by under 0.7 dB except i4_economy at 2 and 4 kHz (+1.3 to +3.5 dB at the loaded and revving states) and the sportbike's 1 kHz at its free rev (+1.2). diesel_i4's free rev to 0.85 of rated is near silent (-61 dBFS) with the lever off and on: the scripted rev cuts that engine out; it is not caused by the slap.
+
+Guards pass: LibraryBoundary and the rest of the CLAUDE.md list (194 tests), the four replays plain and with DOTNET_PROCESSOR_COUNT=4 (36 each), and the engine classes (239 passed, 1 skipped, 1 failed: `VehicleMotionTests.APresetBecomesTheRightKindOfThing`, which also fails on main). OneConstantPerLaw caught a bare 1.2 and 343 in the slap's radiation constant; it now reads `Air.Reference`. Five builds at 0 warnings. No wire type, door or stream file is touched and the lever is off, so the wire hash (d1569359043b) and door fingerprint (d163818bf3ff) are unchanged by construction; the two wire-bytes guards pass. No tool printing the two values was found in the time, so they were not re-printed.

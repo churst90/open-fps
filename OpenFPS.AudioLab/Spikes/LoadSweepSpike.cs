@@ -29,7 +29,8 @@ public static class LoadSweepSpike
     public sealed record Row(string Preset, float Rpm, string State, float Throttle, float Nm, float MapKpa, float Pedal, float IdleAir,
         float TrappedMg, float ResidualPct, float Quality, float ImepGross, float Pmep, float Fmep, float ImepNet,
         float EvoBar, float PeakBar, float RiseBarDeg, float FuelLh,
-        float BlockA, float IntakeA, float PipeA, float WholeA, float BlockU, float IntakeU, float PipeU, float WholeU);
+        float BlockA, float IntakeA, float PipeA, float WholeA, float BlockU, float IntakeU, float PipeU, float WholeU,
+        float SlapA = 0f, float SlapU = 0f, float HitsPerCycle = 0f, float SlapVMean = 0f, float SlapVMax = 0f);
 
     public static int Run(string[] args)
     {
@@ -79,9 +80,15 @@ public static class LoadSweepSpike
                         if (thr == 0f) { var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v)); t = ThrottleFor(sg, sn, 0f); }
                         var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
                         var (b, _, _, _) = bench.Hold(t, seconds, window);
-                        Console.WriteLine($"{n} nnorm {nn:F1} {rpm:F0} rpm {(thr > 0 ? "full" : "no")} load (throttle {t:F2}), peak gas {bench.Taps.GasPeakN:F0} N, peak inertia {bench.Taps.InertiaPeakN:F0} N, slap hits {bench.Taps.SlapHits:F0}, block: " + string.Join("  ", OctaveBands(b).Select(x => $"{x.Hz:F0} Hz {x.Db:F1}")));
+                        Console.WriteLine($"{n} nnorm {nn:F1} {rpm:F0} rpm {(thr > 0 ? "full" : "no")} load (throttle {t:F2}), peak gas {bench.Taps.GasPeakN:F0} N, peak inertia {bench.Taps.InertiaPeakN:F0} N, slap hits {bench.Taps.SlapHits:F0}, slap own {bench.Taps.Db(bench.Taps.Slap):F1} dB, slap v mean {bench.Taps.SlapV / Math.Max(1, bench.Taps.SlapHits):F3} max {bench.Taps.SlapVMax:F3} m/s, block: " + string.Join("  ", OctaveBands(b).Select(x => $"{x.Hz:F0} Hz {x.Db:F1}")));
                     }
             }
+            return 0;
+        }
+        if (args.Contains("slapkeep"))
+        {
+            foreach (var n in names.Count == 0 ? VehicleProfile.Presets.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList() : names)
+                Console.WriteLine($"{n} {SlapKeepFor(VehicleProfile.ByName(n)):R}");
             return 0;
         }
         if (args.Contains("anchors"))
@@ -99,7 +106,7 @@ public static class LoadSweepSpike
         Console.WriteLine("Nm is the torque the engine delivers to the brake (gas torque less mechanical friction, pumping inside the gas). MAP in kPa. thr is the pedal asked; plate is the pedal after its lag (a diesel's is fuel).");
         Console.WriteLine("IMEPg gross is the compression and expansion strokes, PMEP the exhaust and intake strokes (negative is a loss), FMEP the mechanical friction model, net = g + p - f; all bar over the swept volume of every cylinder.");
         Console.WriteLine($"{"preset",-12} {"rpm",5} {"state",-8} {"thr",5} {"Nm",6} {"MAP",5} {"plate",5} {"idleA",5} {"trapmg",6} {"res%",5} {"qual",5} {"IMEPg",6} {"PMEP",6} {"FMEP",5} {"net",6} {"Pevo",5} {"Ppk",5} {"dp/dθ",5} {"fuel",5}   "
-                        + $"{"blockA",6} {"intkA",6} {"pipeA",6} {"wholeA",6}   {"blockU",6} {"intkU",6} {"pipeU",6} {"wholeU",6}");
+                        + $"{"blockA",6} {"intkA",6} {"pipeA",6} {"wholeA",6}   {"blockU",6} {"intkU",6} {"pipeU",6} {"wholeU",6}   {"slapA",5} {"slapU",5} {"hit/cy",6} {"vMean",5} {"vMax",5}");
         foreach (string name in names)
         {
             var v = VehicleProfile.ByName(name);
@@ -112,7 +119,7 @@ public static class LoadSweepSpike
     private static void Print(Row r)
         => Console.WriteLine($"{r.Preset,-12} {r.Rpm,5:F0} {r.State,-8} {r.Throttle,5:F3} {r.Nm,6:F1} {r.MapKpa,5:F1} {r.Pedal,5:F3} {r.IdleAir,5:F3} {r.TrappedMg,6:F1} {r.ResidualPct,5:F1} {r.Quality,5:F2} "
                            + $"{r.ImepGross,6:F2} {r.Pmep,6:F2} {r.Fmep,5:F2} {r.ImepNet,6:F2} {r.EvoBar,5:F2} {r.PeakBar,5:F1} {r.RiseBarDeg,5:F2} {r.FuelLh,5:F2}   "
-                           + $"{r.BlockA,6:F1} {r.IntakeA,6:F1} {r.PipeA,6:F1} {r.WholeA,6:F1}   {r.BlockU,6:F1} {r.IntakeU,6:F1} {r.PipeU,6:F1} {r.WholeU,6:F1}");
+                           + $"{r.BlockA,6:F1} {r.IntakeA,6:F1} {r.PipeA,6:F1} {r.WholeA,6:F1}   {r.BlockU,6:F1} {r.IntakeU,6:F1} {r.PipeU,6:F1} {r.WholeU,6:F1}   {r.SlapA,5:F1} {r.SlapU,5:F1} {r.HitsPerCycle,6:F2} {r.SlapVMean,5:F3} {r.SlapVMax,5:F3}");
 
     private static IEnumerable<float> Rpms(EngineProfile e, string spec)
     {
@@ -133,6 +140,7 @@ public static class LoadSweepSpike
     {
         public readonly EngineSynth Engine;
         public readonly EngineTaps Taps = new();
+        public float[] LastSlap = Array.Empty<float>();
         private readonly Driveline _dl;
         private readonly Driver _driver;
         private readonly float _rpm;
@@ -141,6 +149,7 @@ public static class LoadSweepSpike
             var lab = new LabLevers { Taps = Taps };
             lever?.Invoke(lab);
             if (lab.BlockAcceleration && lab.AccelAnchor == 0f) lab.AccelAnchor = AccelAnchorFor(v);
+            if (lab.PistonSlap && lab.SlapKeep == 1f && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) lab.SlapKeep = SlapKeepFor(v);
             Engine = new EngineSynth(v.Engine, Sr, 7) { Lab = lab };
             _dl = new Driveline(v);
             _driver = new Driver(_dl, Engine);
@@ -161,6 +170,7 @@ public static class LoadSweepSpike
             var order = new DriveOrder(DriverAction.Holding, settle + window, _rpm, throttle);
             int n = (int)((settle + window) * Sr), from = (int)(settle * Sr);
             var b = new float[n - from]; var i = new float[n - from]; var p = new float[n - from];
+            LastSlap = new float[n - from];
             double tq = 0;
             float dt = 1f / Sr, phase = 0f;
             for (int k = 0; k < n; k++, phase += dt)
@@ -168,7 +178,7 @@ public static class LoadSweepSpike
                 if (k == from) Taps.Clear();
                 _driver.Apply(order, phase, dt);
                 _dl.Step(Engine, dt);
-                if (k >= from) { b[k - from] = Engine.Block; i[k - from] = Engine.Intake; p[k - from] = Engine.Exhaust; tq += Engine.Torque; }
+                if (k >= from) { b[k - from] = Engine.Block; i[k - from] = Engine.Intake; p[k - from] = Engine.Exhaust; LastSlap[k - from] = Engine.SlapOut; tq += Engine.Torque; }
             }
             return (b, i, p, (float)(tq / (n - from)));
         }
@@ -259,6 +269,28 @@ public static class LoadSweepSpike
     }
 
     private static readonly Dictionary<string, float> AnchorCache = new();
+    private static readonly Dictionary<string, float> KeepCache = new();
+    private static bool _findingKeep;
+
+    /// <summary>The scale the block's other parts take with PistonSlap on, so the block at the engine's own idle, no load, keeps the
+    /// level that was approved: sqrt(1 - slap power / (block power - slap power)) over 6 s of idle, from the engine's own state.
+    /// Printed by `--load-sweep slapkeep`; 0 means the slap alone is louder than the approved idle block.</summary>
+    public static float SlapKeepFor(VehicleProfile v)
+    {
+        string key = v.Name ?? v.Engine.GetHashCode().ToString();
+        if (KeepCache.TryGetValue(key, out float k)) return k;
+        _findingKeep = true;
+        try
+        {
+            var bench = new Bench(v, v.Engine.IdleRpm, l => { ApplyEnv(l, null); l.PistonSlap = true; l.SlapKeep = 1f; });
+            bench.IdleTaps(6f);
+            double slap = bench.Taps.Slap, others = bench.Taps.Block - slap;
+            k = others <= 0 ? 0f : (float)Math.Sqrt(Math.Max(0.0, 1.0 - slap / others));
+        }
+        finally { _findingKeep = false; }
+        KeepCache[key] = k;
+        return k;
+    }
 
     /// <summary>The scale that gives the acceleration thud the old thud's level at this engine's own idle, no load (stage 3e):
     /// sqrt(sum of the old thud squared / sum of the acceleration signal squared) over 6 s of idle, from the engine's own
@@ -281,6 +313,7 @@ public static class LoadSweepSpike
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
         l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
         l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
+        if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
     }
 
@@ -437,7 +470,9 @@ public static class LoadSweepSpike
             ev > 0 ? (float)(t.Trapped / ev) * 1e6f : 0f, ev > 0 ? (float)(t.Residual / ev) * 100f : 0f, ev > 0 ? (float)(t.Quality / ev) : 0f,
             gross, pump, fmep, gross + pump - fmep,
             t.EvoCount > 0 ? (float)(t.EvoBar / t.EvoCount) : 0f, t.PeakCount > 0 ? (float)(t.PeakBar / t.PeakCount) : 0f, t.PeakCount > 0 ? (float)(t.PeakRise / t.PeakCount) : 0f, fuelLh,
-            L(b, true), L(i, true), L(p, true), L(wholeSig, true), L(b, false), L(i, false), L(p, false), L(wholeSig, false));
+            L(b, true), L(i, true), L(p, true), L(wholeSig, true), L(b, false), L(i, false), L(p, false), L(wholeSig, false),
+            bench.Engine.Lab.PistonSlap ? L(bench.LastSlap, true) : 0f, bench.Engine.Lab.PistonSlap ? L(bench.LastSlap, false) : 0f,
+            t.Degrees > 0 ? (float)(t.SlapHits / (t.Degrees / e.CycleDegrees) / e.Cylinders) : 0f, t.SlapHits > 0 ? (float)(t.SlapV / t.SlapHits) : 0f, (float)t.SlapVMax);
     }
 
     private static float Db(float[] x)

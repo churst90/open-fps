@@ -175,13 +175,33 @@ public sealed partial class EngineSynth
     // Round one's path (lab: AccelRoundOne): the summed pressure's second difference through the block's 180 Hz pole.
     private float _r1X1, _r1X2, _r1Lp;
     /// <summary>
-    /// Mass of the piston by geometric similarity (mass goes as the bore cubed) from one measured piston: 474 g for the
-    /// 96 mm bore of a GM L83, as quoted by an engine-builders' article. No source read gives piston mass against bore as a
-    /// formula (Taylor and Heywood were not available in full), and the pin, rings and rod small end are not added, so
-    /// this is a lower bound of the reciprocating mass.
+    /// Mass of the piston from its bore: 0.404 g per cubic centimetre of bore cubed, Mahle's relative mass G / D^3 of the one
+    /// replacement piston in its motorsport catalogue sold as the factory part, the forged 6.4 L Hemi drop-in (453 g, 4.090 in
+    /// bore; its weight column, read as the piston). Its racing pistons run 0.44 to 0.49 on the same page set. No rule for diesel
+    /// pistons was found (they are heavier for their bore), so a diesel's piston is a lower bound. Before 2026-11-28 this was
+    /// 474 g at 96 mm cubed (an article), 0.536 g/cm^3 by the same measure.
     /// </summary>
-    public static float PistonMassKg(float boreM) => 0.474f * MathF.Pow(boreM / 0.096f, 3f);
+    public static float PistonMassKg(float boreM) => 404f * boreM * boreM * boreM;
+
+    /// <summary>
+    /// The running skirt clearance, diametral, as a fraction of the bore: 0.00075 in per inch of piston diameter at the skirt
+    /// (SAE Maintenance Methods Coordinating Committee, "Pistons to Fit Reconditioned Cylinders", 1943, for aluminium pistons;
+    /// Mahle's drop-in Hemi gives 0.0025 to 0.0033 in at 4.09 in, midpoint 0.00071 per inch). Mahle's racing forgings run 0.0009
+    /// to 0.0016 per inch (4032 against 2618). It is the cold fit; a warm engine runs tighter, which is not modelled.
+    /// </summary>
+    public const float SkirtClearancePerBore = 0.00075f;
+
+    /// <summary>The share of the block's envelope that is metal. NOT SOURCED: a cast-iron four of 1.6 L is about 25 to 30 kg in an
+    /// envelope that would be 66 kg solid, which gives 0.4; an aluminium block is lighter and is not told apart.</summary>
+    public const float SlapBlockFill = 0.4f;
     private float _recMassKg, _rodRatioInv;
+    // Piston slap (lab: PistonSlap): the sideways motion of each piston across its skirt clearance, the force pulse of each
+    // impact, and the structure it rings. See SlapStep.
+    private float _slapHalfGap, _slapRhoCA;        // m; pressure at 1 m per m/s of the block's surface velocity (rho c a)
+    private float _slapDrive, _slapLp1, _slapLp2;  // per-unit scale from impulse to velocity per sample, then the two low-pass states
+    private Mode[] _slapModes = Array.Empty<Mode>();
+    /// <summary>The piston slap path's pressure at a metre, this sample, inside <see cref="Block"/> (lab: PistonSlap), for an instrument to read the part on its own.</summary>
+    public float SlapOut { get; private set; }
     private bool _accReady;
     private float _structLpK1, _structLpK2, _structLpV1, _structLpV2, _valveLp;
     private readonly float _structLpA, _valveLpA, _knockHpA, _blockLpA;
@@ -321,6 +341,10 @@ public sealed partial class EngineSynth
         public float Volume, Pressure, Temp;
         public float Phase;                    // degrees after this cylinder's firing TDC
         public float SideThrust;               // N, last sample's side thrust of the piston on the liner (lab: PistonSlap)
+        public float SlapY, SlapV;             // m, m/s: the piston's sideways place within the clearance and speed (lab: PistonSlap)
+        public int SlapWall;                   // -1, 0, +1: the wall it rests on, 0 in flight
+        public int PulseK, PulseN;             // the impact's force pulse: sample reached of the whole
+        public float PulseJ;                   // N s of the impact
         public float LiftE, LiftI;             // metres
         public float ExhaustB, IntakeB;        // last outgoing wave
         // Each valve's last two volume velocities and the residual's slope its last solve ended on: the
@@ -410,6 +434,23 @@ public sealed partial class EngineSynth
         // The block's first mode and size for the lab's radiated-pressure path (BlockPathFor); built on first use.
         _accModeHz = structHz[0] * sizeScale;
         _accRadiusM = BlockRadius(bore, e.StrokeMm * 1e-3f, Math.Max(1, e.Cylinders));
+
+        // Piston slap's structure: the same six modes as the valves', on their own state so the two never share a ring, driven by
+        // the impact's impulse as a velocity of the block: v = J / M, M the block's mass, cast iron (7100 kg/m^3) filling
+        // SlapBlockFill of the block's envelope (BlockRadius's sphere), then pressure at a metre by a surface of radius a moving at v:
+        // p = rho c sqrt(sigma) v a / r, sigma 1 above ka = 1 (Narayan Eq. 5.16; Dolatabadi 2015 Eq. 12 for the surface velocity).
+        _slapHalfGap = 0.5f * SkirtClearancePerBore * bore;
+        _slapModes = new Mode[structHz.Length];
+        float wa = 0f;
+        for (int i = 0; i < structHz.Length; i++)
+        {
+            float hz = structHz[i] * sizeScale;
+            _slapModes[i].Set(hz, MathF.PI * hz * 0.006f, rate, structWeight[i]);
+            wa += _slapModes[i].A * structWeight[i];
+        }
+        float blockMass = 7100f * SlapBlockFill * (4f / 3f) * MathF.PI * _accRadiusM * _accRadiusM * _accRadiusM;
+        _slapDrive = 1f / (blockMass * MathF.Max(1e-6f, wa));
+        _slapRhoCA = OpenFPS.Materials.Air.Reference.Density * OpenFPS.Materials.Air.ReferenceSpeedOfSound * _accRadiusM;
 
         _exhaust = new ExhaustNetwork(e, rate, seed);
         _intake = new IntakeNetwork(e, rate);
@@ -773,6 +814,7 @@ public sealed partial class EngineSynth
         float portPeak = 0f;
         float knock = 0f;
         float blockLow = 0f;
+        float slapJ = 0f;
         float knockTempAcc = 0f, knockTempWgt = 0f;
         float massOut = 0f;
         float intakeFlow = 0f;
@@ -996,21 +1038,7 @@ public sealed partial class EngineSynth
                     cylTaps.InertiaPeakN = Math.Max(cylTaps.InertiaPeakN, Math.Abs(fIn));
                 }
                 if (_lab.Inertia) blockLow += fIn / _pistonArea;
-                if (_lab.PistonSlap)
-                {
-                    float sp = _rodRatioInv * sn;
-                    float side = (fGas + fIn) * sp / MathF.Sqrt(MathF.Max(1e-6f, 1f - sp * sp));
-                    // Each reversal of the side thrust sends the piston across its clearance to the other wall: one impulse, sized
-                    // by the thrust's step over that sample (the rate of the thrust at the reversal, a stand-in for the lateral
-                    // impact velocity; no published form), in the knock drive's own units (pascals per second at the piston).
-                    if ((side > 0f) != (cy.SideThrust > 0f) && cy.SideThrust != 0f)
-                    {
-                        float hit = MathF.Abs(side - cy.SideThrust) / _pistonArea * _rate;
-                        knock += hit;
-                        if (cylTaps != null) cylTaps.SlapHits++;
-                    }
-                    cy.SideThrust = side;
-                }
+                if (_lab.PistonSlap) slapJ += SlapStep(ref cy, fGas + fIn, sn, cylTaps);
             }
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
@@ -1118,6 +1146,17 @@ public sealed partial class EngineSynth
             if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)acc * acc; }
             thud = acc * _lab.AccelAnchor;
         }
+        float slapOut = 0f;
+        if (_lab.PistonSlap)
+        {
+            float ring = 0f;
+            for (int i = 0; i < _slapModes.Length; i++) ring += _slapModes[i].Step(slapJ * _slapDrive);
+            _slapLp1 += _structLpA * (ring - _slapLp1);
+            _slapLp2 += _structLpA * (_slapLp1 - _slapLp2);
+            slapOut = _slapLp2 * _slapRhoCA;
+            SlapOut = slapOut;
+            if (_lab.Taps is { } ts) ts.Slap += (double)slapOut * slapOut;
+        }
         // A seat's contact lasts a fraction of a millisecond, so its force has little above a couple
         // of kilohertz; then the head rings, and the same steep top lets it out.
         _valveLp += _valveLpA * (_click.Process() - _valveLp);
@@ -1158,8 +1197,8 @@ public sealed partial class EngineSynth
         // block is as loud as its stock exhaust (49 % against 43 % at 5,000 rpm; Lu & Jen, Inter-noise
         // 2014); without this the bike was all pipe. Nothing at or below 6,000 changes.
         float overRated = e.Fuel == FuelType.Diesel ? 1f : MathF.Max(1f, rpm / BlockLawReferenceRpm);
-        Block = (knockOut + thud + mech + whine) * BlockRadiationGain * overRated * overRated
-              + (StarterOut = StarterSound() * StarterMix) + Turbo();
+        Block = (knockOut + thud + mech + whine) * (_lab.PistonSlap ? _lab.SlapKeep : 1f) * BlockRadiationGain * overRated * overRated
+              + slapOut + (StarterOut = StarterSound() * StarterMix) + Turbo();
         if (_lab.Taps is { } taps)
         {
             float k = BlockRadiationGain * overRated * overRated;
@@ -1171,6 +1210,58 @@ public sealed partial class EngineSynth
             taps.Pedal += _pedal; taps.PlateAir += _idleAir;
             taps.Degrees += _omega * (180.0 / Math.PI) * _dt;
         }
+    }
+
+    /// <summary>
+    /// One cylinder's piston across its skirt clearance for one sample (lab: PistonSlap), returning the impulse its impact gives the
+    /// block this sample, N s. The piston is a point mass m on the line across the bore, m y'' = F_side, F_side = (gas + inertia force)
+    /// tan(phi), phi the rod's angle (Dolatabadi 2015, Eq. 1). It rests on the wall the thrust presses it to; when the thrust turns it
+    /// leaves, crosses the gap (c, the running clearance) and strikes the other wall at the speed the integration gives. The strike is
+    /// plastic (the oil film and the skirt's give leave no rebound, so momentum m v is the least it can pass; no coefficient of
+    /// restitution was found), and its force is a half sine whose length is the Hertz contact time of the skirt on the liner.
+    /// No oil squeeze film is modelled; nor the piston's tilt about its pin (secondary motion), which would make two strikes, top
+    /// and bottom of the skirt, and a rocking one; each needs the skirt's profile and the pin's offset, for which no rule was read.
+    /// </summary>
+    private float SlapStep(ref Cylinder cy, float thrust, float sinTheta, EngineTaps? taps)
+    {
+        float sp = _rodRatioInv * sinTheta;
+        float side = thrust * sp / MathF.Sqrt(MathF.Max(1e-6f, 1f - sp * sp));
+        cy.SideThrust = side;
+        float h = _slapHalfGap;
+        if (cy.SlapWall != 0)
+        {
+            // Pressed on its wall while the thrust points into it; otherwise it leaves from rest.
+            if (side * cy.SlapWall > 0f) goto pulse;
+            cy.SlapWall = 0; cy.SlapV = 0f;
+        }
+        cy.SlapV += side / _recMassKg * _dt;
+        cy.SlapY += cy.SlapV * _dt;
+        if (cy.SlapY >= h || cy.SlapY <= -h)
+        {
+            float v = MathF.Abs(cy.SlapV);
+            cy.SlapWall = cy.SlapY > 0f ? 1 : -1;
+            cy.SlapY = cy.SlapWall * h; cy.SlapV = 0f;
+            if (v > 1e-4f)
+            {
+                // Hertz: t = 2.87 (m^2 / (R E*^2 v))^(1/5); R of the skirt against the liner it nearly fits, E* of aluminium (72 GPa,
+                // 0.33) on cast iron (110 GPa, 0.27); textbook values, not read in this task.
+                const float eStar = 4.84e10f;
+                float rp = MathF.Sqrt(_pistonArea / MathF.PI);
+                float rEff = 2f * rp * rp / MathF.Max(1e-6f, 2f * h);
+                float tc = 2.87f * MathF.Pow(_recMassKg * _recMassKg / (rEff * eStar * eStar * v), 0.2f);
+                int n = Math.Clamp((int)MathF.Round(tc * _rate), 1, 24);
+                // A second strike inside the first's pulse adds to it: the pulse restarts with both impulses.
+                float remaining = cy.PulseN > 0 ? cy.PulseJ * (cy.PulseN - cy.PulseK) / cy.PulseN : 0f;
+                cy.PulseJ = _recMassKg * v + remaining; cy.PulseN = n; cy.PulseK = 0;
+                if (taps != null) { taps.SlapHits++; taps.SlapV += v; taps.SlapVMax = Math.Max(taps.SlapVMax, v); taps.SlapJ += _recMassKg * v; }
+            }
+        }
+        pulse:
+        if (cy.PulseN == 0) return 0f;
+        float w = MathF.Sin(MathF.PI * (cy.PulseK + 0.5f) / cy.PulseN) * MathF.Sin(MathF.PI / (2f * cy.PulseN));
+        float j = cy.PulseJ * w;
+        if (++cy.PulseK >= cy.PulseN) { cy.PulseN = 0; cy.PulseK = 0; cy.PulseJ = 0f; }
+        return j;
     }
 
     /// <summary>The cylinder's state into the lab's taps (`--load-sweep`): the work of each stroke group and the cycle's

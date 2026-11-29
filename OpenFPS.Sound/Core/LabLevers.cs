@@ -74,8 +74,15 @@ public sealed class LabLevers
     /// <summary>The pistons' reciprocating inertia force (slider-crank, m_rec from the bore) joins the gas force in the block's low signal (EngineSynth; stage 3e round four). Env LAB_INERTIA.</summary>
     public bool Inertia { get; set; }
 
-    /// <summary>Each reversal of the piston's side thrust gives the structure one impulse through the knock resonators (EngineSynth; stage 3e round four). Env LAB_SLAP.</summary>
+    /// <summary>Each piston moves sideways across its skirt clearance under the side thrust and strikes the liner at the speed that
+    /// gives; the strike's impulse rings the block's structure in its own path (EngineSynth.SlapStep; docs/ENGINE_MECHANICAL_SOURCES.md,
+    /// stage 1). Env LAB_SLAP.</summary>
     public bool PistonSlap { get; set; }
+
+    /// <summary>With PistonSlap, the scale the block's other parts (knock, thud, valves, whine) are given so the block at the
+    /// engine's own idle, no load, is the level that was approved: sqrt(1 - slap power / block power) found by the instrument
+    /// (LoadSweepSpike.SlapKeepFor). One number per engine, taken from its own idle; 1 leaves them.</summary>
+    public float SlapKeep { get; set; } = 1f;
 
     /// <summary>The loss factor of the block's first mode for that path (1 / Q); 0 takes EngineSynth.DefaultBlockLossFactor. Env LAB_ETA.</summary>
     public float BlockLossFactor { get; set; }
@@ -138,6 +145,8 @@ public sealed class EngineTaps
     public double ThudRef, ThudAcc;
     /// <summary>The largest gas force and reciprocating inertia force of one piston since Clear, newtons; slap reversals counted.</summary>
     public double GasPeakN, InertiaPeakN, SlapHits;
+    /// <summary>The piston slap path's sum of squares (pascals at a metre), the strikes' speeds summed and largest (m/s) and their impulses summed (N s) since Clear.</summary>
+    public double Slap, SlapV, SlapVMax, SlapJ;
 
     // The cylinders' own state, summed while an instrument runs the engine (`--load-sweep`). Sums and counts, so the
     // instrument divides: the work over a stroke group (J, gauge pressure over the volume change), the crank angle
@@ -155,6 +164,7 @@ public sealed class EngineTaps
         Charge = Load = 0;
         ThudRef = ThudAcc = 0;
         GasPeakN = InertiaPeakN = SlapHits = 0;
+        Slap = SlapV = SlapVMax = SlapJ = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise);
