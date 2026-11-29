@@ -80,9 +80,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
    copies the old thud. The published structure attenuation curve (Lucas / AVL) is open only as a plot that cannot
    be read below 500 Hz (section 18); the table is in SAE 2013-01-1659 (Shahlari), not open. Cody heard
    inbox/idle-accel-2026-11-29/ (LAB_ACCEL off and on): "a little better but it is an improvement for sure". The chain
-   overshoots under load (stage 3e), so next (branch idle-body-rule): the physical path for the idle's 63 to 250 Hz
-   that holds the load cards (block roll on its mounts, covers and sump, or the chain's drive split), lab lever,
-   renders off, LAB_ACCEL and the new lever, with a full-load pull. Then the spark at idle (model about 19 degrees, Suzuki 5 to 17).
+   overshoots under load (stage 3e). Section 19 (LAB_BODY force and roll): nothing in the block's mechanics lifts 125 Hz
+   without also lifting 63 Hz and full load. So next (branch idle-spark): the pipe at idle, through the spark (model about
+   19 degrees, Suzuki 5 to 17) and the friction (model 1.2 bar against about 0.6 sourced), which together set the idle's
+   efficiency and the pressure at exhaust opening (0.74 to 0.89 bar, under the 1.1 blowdown null).
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
