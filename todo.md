@@ -60,8 +60,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
    pedal shut above idle + 700 rpm for 0.3 s (Haltech's default offset and delay), fuel back below idle + 300
    (unsourced margin). With BurnHeatsPipe, coasting comes within about 1.7 dB of full load on every preset; overrun
    pops go while the fuel is cut. Cody heard them 2026-11-29: fine. He also said the economy car's idle is a thin tick and
-   rattle with no body; next, the idle's body (branch idle-body): the zero-torque manifold pressure, 12 to 24 kPa
-   against a real 30 to 40.
+   rattle with no body. Measured 2026-11-29 (docs/EXHAUST_CARDS.md section 12): the small engines' idle is all block,
+   its 1 to 4 kHz octaves fixed at 56 to 57 dB, the pipe 15 dB under; the idle charge is half a real one's (MAP 14
+   to 18 kPa against 28 to 42, residual 14 %). The alternator's load merged as lab lever Accessories (off): sourced,
+   but it moves the pipe toward the blowdown null (-5 dB). Next (branch idle-residual): the residual at low MAP
+   against Fox, Cheng and Heywood's correlation, what makes the ticking, and a midsize stall on coast to idle.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
