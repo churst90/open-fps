@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- The pipe at idle (docs/EXHAUST_CARDS.md section 21): lab instrument `--pipe-split` splits the exhaust valve's flow into blowdown,
+  displacement and in-rush and sends each alone down the exhaust network (the parts sum to the whole within -37 dB). At idle on the
+  economy, midsize and V6 the sound is in-rush and displacement; the blowdown is about 60 dB down (the cylinder opens below the port
+  pressure). The displacement is in the pipe's source and is not lost on the way, so the null is physical and no lever was built. No
+  rear idle card was found (Volpe has side-line reverse pass-bys only), so `--idle-card` has no rear column. No sound change. Wire
+  hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
 - The idle's spark and friction (docs/EXHAUST_CARDS.md section 20): lab lever `LAB_SPARK` (`LabLevers.SparkReserve`) blends the spark
   table toward 8 degrees at light load, from two EPA benchmark engines (one holds 7 to 9 degrees below about 0.1 bar BMEP, the other
   shows no reserve). Pressure at exhaust opening at idle rises 0.08 to 0.12 bar and the gas is already hot (1700 to 1800 K); the

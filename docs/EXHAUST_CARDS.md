@@ -1158,3 +1158,85 @@ made: the pipe at idle fell instead of rising by 3 dB.
 
 Lever off by default; the game never sets it. No friction lever (scaling not sourced). No stream, render or door changed. Wire hash
 a4a488a085f2 and door fingerprint d163818bf3ff are unchanged.
+
+## 21. The pipe at idle: a rear card, and whether the blowdown null is real
+
+Lab only. No lever was built: the model drops no sourced part of the valve's flow. No stream, render or door changed. Wire hash
+a4a488a085f2 and door fingerprint d163818bf3ff are unchanged.
+
+### A rear card
+
+None found. The Volpe front card (SAE J2889-1: 2 m either side of the car, 1.2 m up) is the only stationary idle spectrum we hold.
+Volpe Phase 1 and 2 (reports v9474 and v9475) measure the rear only as 5 to 6 mph reverse pass-bys on the side line, which are not a
+behind-the-car idle. The IISc thesis on exhaust-noise prediction (Krishna Mohan Kumar, 2018) gives the blowdown and displacement mass
+flow of a diesel at load and says nothing of idle or no load. So `--idle-card` gets no rear column and IdleOctaveCardTests no new
+ratchet: there is nothing to hold a number to. A rear card needs a tailpipe measurement at idle from a cited source.
+
+### The instrument
+
+`--pipe-split <presets> [sec=] [rpm= thrs=]` (`PipeSplitSpike`, lab only). The exhaust valve is a nonlinear boundary solved against a
+linear waveguide (`SolveValve`); the pipe sees the orifice's volume velocity. Between the valve and the open end the network is
+linear, so one part of that flow can be sent alone down a shadow copy of the network and the parts add to the whole
+(`LabLevers.ValveSplit`, `EngineSynth.SplitStep`; off unless a lab sets `EngineTaps.Split`). Each step of each cylinder's valve flow
+goes into one part: in-rush if the flow is into the cylinder; blowdown if it is out and the cylinder has not yet reached the port
+pressure since the valve opened; displacement if it is out after that. The sum of the three against the whole is -37 to -57 dB at the
+firing frequency and its next two harmonics (the check column), so the split loses nothing.
+
+### What the valve flow is at idle
+
+Levels at the firing frequency f, 2f and 3f. Port is the pressure at the valve ends (dB re 20 uPa), open is the pipe's direct
+radiation at 1 m (dB re 20 uPa, before jet noise), flow is the volume velocity summed over cylinders (dB re 1 litre/s).
+
+| car, part | port f | 2f | 3f | open f | 2f | 3f | flow f | 2f | 3f |
+|---|---|---|---|---|---|---|---|---|---|
+| i4_economy 760 rpm, f 25.3 Hz | | | | | | | | | |
+| blowdown | 95.1 | 101.6 | 86.0 | -7.4 | -0.4 | -13.1 | -55.3 | -56.8 | -60.5 |
+| displacement | 156.7 | 144.1 | 113.9 | 53.3 | 41.6 | 14.8 | 5.4 | -13.4 | -31.0 |
+| in-rush | 154.1 | 158.7 | 141.2 | 50.6 | 56.2 | 42.2 | 2.6 | 1.3 | -3.8 |
+| whole | 159.9 | 159.3 | 141.0 | 56.5 | 56.8 | 41.8 | 8.5 | 1.9 | -4.0 |
+| i4_midsize 747 rpm, f 24.9 Hz | | | | | | | | | |
+| blowdown | 90.4 | 94.0 | 79.8 | -10.8 | -7.1 | -16.9 | -58.9 | -62.0 | -63.4 |
+| displacement | 148.8 | 139.4 | 110.3 | 47.3 | 38.6 | 13.7 | -0.7 | -16.8 | -33.1 |
+| in-rush | 155.8 | 157.0 | 138.6 | 54.2 | 56.0 | 42.9 | 6.2 | 1.0 | -3.8 |
+| whole | 157.6 | 157.3 | 138.5 | 56.0 | 56.3 | 42.8 | 8.0 | 1.2 | -3.6 |
+| v6 686 rpm, f 34.3 Hz | | | | | | | | | |
+| blowdown | 98.4 | 96.8 | 68.3 | -4.4 | -3.3 | -15.5 | -59.4 | -46.8 | -51.5 |
+| displacement | 156.0 | 117.1 | 99.4 | 53.6 | 17.4 | 9.4 | -0.3 | -26.2 | -25.4 |
+| in-rush | 161.9 | 134.8 | 121.7 | 59.5 | 35.1 | 29.9 | 5.5 | -8.3 | -5.0 |
+| whole | 162.8 | 133.8 | 121.7 | 60.4 | 34.1 | 30.2 | 6.4 | -9.5 | -4.8 |
+
+The parts do not add as levels, because they carry different phases. At idle the sound is in-rush and displacement; the blowdown
+is about 60 dB under the whole at the open end. The model's cylinder is at 0.74 to 0.89 bar when the exhaust valve opens, below the
+port's 1.1 bar, so nothing blows down: the gas comes back in first (in-rush) and is then pushed out (displacement). That is the null:
+at idle there is no blowdown pulse.
+
+### Is the displacement flow in the model's pipe source, and is it lost on the way?
+
+It is in the source: the pipe's drive is the valve's whole flow, and the displacement is a large part of it. At the open end and at f
+it is 3.2 dB under the whole on the economy car, 8.7 on the midsize and 6.8 on the V6. It is not cancelled or lost between valve and
+open end. It goes through the same linear network as the other parts (sum check above), and the volume velocity out of the open end is
+6 to 9.5 dB under the valve's at f (the reactive muffler's low-frequency transmission loss), the same for every part. So the null
+is not an artefact of a missing source term.
+
+### How deep is the null at the open end
+
+The displacement is a floor under it: at f the open end can be no more than 3 to 9 dB under the whole while the displacement is
+present, and the in-rush and displacement do not cancel (the economy's whole is 3.2 dB over the displacement alone and 5.9 dB over the
+in-rush alone). The blowdown is 60 dB down and decides nothing.
+
+With load the blowdown arrives (economy car held at 750 rpm, open f: whole 56.0 at throttle 0.03; blowdown 63.2 against whole 62.2
+at 0.05; blowdown 74.4 against displacement 61.9 and in-rush 40.1 at 0.25). At 2000 rpm and throttle 0.03 the blowdown is zero and
+the in-rush leads. No source figure for the depth of a blowdown null at idle in a petrol engine was found; the IISc thesis (diesel, at
+load) shows the blowdown carrying most of the flow and the displacement following after bottom dead centre, which is the division the
+model makes at load.
+
+### Verdict
+
+The null is physical and the displacement source is present; no lever. This agrees with section 19 (no block path gives the idle
+its body) and section 20 (the spark reserve quietens it): the pipe's source terms are not what is missing. The idle is short of gas
+mass, which is section 15's charge.
+
+### Not changed
+
+No lever, no render, no stream. New lab instrument `--pipe-split`; two read-only properties on `ExhaustNetwork` (`DirectRadiated`,
+`ExitFlow`); the split exists only when a lab sets `EngineTaps.Split`.

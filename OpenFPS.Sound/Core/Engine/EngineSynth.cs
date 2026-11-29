@@ -368,6 +368,7 @@ public sealed partial class EngineSynth
         public float RunnerBurnt;              // burnt fraction of the gas in this cylinder's runner, 0..1
         public float ExhaustUMean, IntakeUMean; // slow mean volume velocity through each valve, m^3/s
         public float PortE, PortI, FlowE, FlowI; // diagnostics: port acoustic pressure, valve mass flow
+        public bool SplitCrossed, SplitOpen;   // lab (`--pipe-split`): the cylinder has reached the port's pressure this exhaust event; the valve was open last sample
         // This cycle's combustion, decided at intake valve closing.
         public float HeatTotal, SparkDeg, BurnDeg, BurnPrev, Quality;
         public float PIvc, VIvc, TIvc;         // the charge at intake valve closing: Woschni's reference state and the motored pressure
@@ -929,6 +930,7 @@ public sealed partial class EngineSynth
             // ── Exhaust valve: the boundary between cylinder and primary ─────────────────
             float aE = _exhaust.ArrivedAtValve(c);
             float bE;
+            float splitU = 0f, splitM = 0f, splitZ = 0f;
             if (liftE > 1e-5f)
             {
                 float area = ValveArea(e.ExhaustValve, liftE);
@@ -946,6 +948,7 @@ public sealed partial class EngineSynth
                 cy.ExhaustU1 = (bE - aE) / Z;
                 cy.ExhaustUMean += (mdot / Gas.Density(Gas.Atmosphere, rhoPipeK) - cy.ExhaustUMean) * _dt * MeanFlowRate;
                 cy.PortE = aE + bE; cy.FlowE = mdot;
+                splitU = cy.ExhaustU1; splitM = mdot; splitZ = Z;
                 // mdot > 0 leaves the cylinder.
                 float dm = mdot * _dt;
                 if (dm > 0f)
@@ -990,6 +993,7 @@ public sealed partial class EngineSynth
                 cy.PopLeft--;
             }
             _exhaust.PushFromValve(c, bE);
+            if (_shadow != null) SplitStep(c, ref cy, liftE > 1e-5f, splitZ, splitU, splitM);
 
             // ── Intake valve: the boundary between runner and cylinder ───────────────────
             float aI = _intake.ArrivedAtValve(c);
@@ -1111,6 +1115,7 @@ public sealed partial class EngineSynth
 
         // ── Pipes ────────────────────────────────────────────────────────────────────────────
         _exhaust.Step();
+        if (_shadow != null) SplitRecord();
         _intake.SetValveFlow(intakeFlow);
         _intake.Step();
         // The turbine's tone leaves by the tailpipe (see Turbo): last sample's, the turbo being worked
@@ -1775,6 +1780,7 @@ public sealed partial class EngineSynth
         float tau = wantK > _portK ? 1.2f : 3.5f;
         _portK += (wantK - _portK) * MathF.Min(1f, dtSlow / tau);
         _exhaust.UpdateGas(_portK, _massFlowLp);
+        if (_shadow != null) foreach (var sh in _shadow) sh.UpdateGas(_portK, _massFlowLp);
     }
 
     /// <summary>
@@ -2044,6 +2050,7 @@ public sealed partial class EngineSynth
         set
         {
             _lab = value; _exhaust.Lab = value;
+            if (value.Taps?.Split != null && _shadow == null) _shadow = Enumerable.Range(0, 3).Select(_ => new ExhaustNetwork(Profile, _rate, _seed)).ToArray();
             // Walls take heat, so the same full-load torque needs more of the fuel's energy released.
             if (value.WallHeat && !_wall) { _wall = true; _heatScaleWall = CalibrateHeat(true); }
             else if (!value.WallHeat) _wall = false;
@@ -2052,12 +2059,50 @@ public sealed partial class EngineSynth
     }
     private LabLevers _lab = new();
 
+    // The lab's valve-flow split (`--pipe-split`, ValveSplit): three copies of the exhaust network, each fed one part of the
+    // valve's volume velocity (blowdown, displacement, in-rush) and nothing else. Null in a game.
+    private ExhaustNetwork[]? _shadow;
+    private readonly float[] _splitU = new float[4];
+
+    private void SplitStep(int c, ref Cylinder cy, bool open, float z, float u, float mdot)
+    {
+        int part = -1;
+        if (open)
+        {
+            float pPort = Gas.Atmosphere + cy.PortE;
+            if (!cy.SplitOpen) cy.SplitCrossed = cy.Pressure <= pPort;
+            else if (!cy.SplitCrossed && cy.Pressure <= pPort) cy.SplitCrossed = true;
+            part = mdot < 0f ? 2 : cy.SplitCrossed ? 1 : 0;
+            _splitU[part] += u; _splitU[3] += u;
+        }
+        cy.SplitOpen = open;
+        for (int k = 0; k < 3; k++)
+        {
+            float a = _shadow![k].ArrivedAtValve(c);
+            _shadow[k].PushFromValve(c, k == part ? a + z * u : a);
+        }
+    }
+
+    private void SplitRecord()
+    {
+        var sp = _lab.Taps!.Split!;
+        for (int k = 0; k < 3; k++)
+        {
+            _shadow![k].Step();
+            sp.Port[k].Add(_shadow[k].PortSum); sp.Open[k].Add(_shadow[k].DirectRadiated); sp.Flow[k].Add(_splitU[k]); sp.Exit[k].Add(_shadow[k].ExitFlow);
+            _splitU[k] = 0f;
+        }
+        sp.Port[3].Add(_exhaust.PortSum); sp.Open[3].Add(_exhaust.DirectRadiated); sp.Flow[3].Add(_splitU[3]); sp.Exit[3].Add(_exhaust.ExitFlow);
+        _splitU[3] = 0f;
+    }
+
     /// <summary>Where the listener stands, in the machine's frame (x across, y up, z forward, origin
     /// at the exhaust part), so each tailpipe radiates from its own place; untold, the pipes sum at one
     /// point. See <see cref="ExhaustNetwork.SetListener"/>.</summary>
     public void SetListener(Vector3 machineFrame)
     {
         _exhaust.SetListener(machineFrame);
+        if (_shadow != null) foreach (var sh in _shadow) sh.SetListener(machineFrame);
         _listener = machineFrame;
         _listenerSet = true;
         _runner?.SetListener(machineFrame);

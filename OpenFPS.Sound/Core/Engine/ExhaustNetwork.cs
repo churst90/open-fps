@@ -403,6 +403,12 @@ internal sealed class ExhaustNetwork
     /// <see cref="Radiated"/>, which includes the can, a six-fold change in it read as three decibels.</summary>
     public float PipeRadiated { get; private set; }
 
+    /// <summary>The pipes' linear radiation alone, without the jet's noise: what `--pipe-split` reads at the open end.</summary>
+    public float DirectRadiated { get; private set; }
+
+    ///<summary>The volume velocity out of the open ends, m^3/s, summed over the tailpipes: what the valves sent less what the pipes stored.</summary>
+    public float ExitFlow { get; private set; }
+
     /// <summary>
     /// Retunes every pipe for the gas now in the system. Called a few hundred times a second, not
     /// per sample: it has square roots in it.
@@ -600,7 +606,7 @@ internal sealed class ExhaustNetwork
         }
 
         // ── Each branch: the chain of pipes to the open end ──────────────────────────────────
-        float radiated = 0f, shell = 0f, pipe = 0f;
+        float radiated = 0f, shell = 0f, pipe = 0f, directSum = 0f, exitFlow = 0f;
         foreach (var br in _branch)
         {
             var chain = br.Chain;
@@ -687,10 +693,14 @@ internal sealed class ExhaustNetwork
             radiated += heard;
             shell += br.ShellRadiated;
             pipe += direct + jet;
+            directSum += direct;
+            exitFlow += u;
         }
         Radiated = radiated;
         ShellRadiated = shell;
         PipeRadiated = pipe;
+        DirectRadiated = directSum;
+        ExitFlow = exitFlow;
     }
 
     /// <summary>Everything the console might want to print about the geometry.</summary>
