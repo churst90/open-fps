@@ -145,6 +145,15 @@ public sealed class LabLevers
     /// real engine keeps and the idle's residual follows the Fox, Cheng and Heywood card (EngineSynth; docs/EXHAUST_CARDS.md,
     /// "The idle's charge and its ticking"). Env LAB_GASHEAT.</summary>
     public bool GasExchangeHeat { get; set; }
+
+    /// <summary>The block's low-frequency body as a path of its own, on top of the approved thud (EngineSynth.BodyStep; docs/EXHAUST_CARDS.md
+    /// section 19). Env LAB_BODY.</summary>
+    public bool BlockBody { get; set; }
+
+    /// <summary>With BlockBody, which drive: 0 the cylinders' force through the block's structure and radiation at an absolute scale
+    /// (the block's mass, size and mode; no anchor), 1 the crank's reaction torque rocking the block (an upper bound, with the efficiency
+    /// of a pulsating source). Env LAB_BODY=force or roll.</summary>
+    public int BlockBodyDrive { get; set; }
 }
 
 /// <summary>
@@ -172,6 +181,8 @@ public sealed class EngineTaps
     // turned, and per event the pressure at exhaust opening, the peak pressure and its steepest rise, the charge
     // trapped at intake closing, its burnt fraction, the burn's quality and the heat it will release.
     public double WorkGross, WorkPump, Degrees, Pedal, PlateAir;
+    /// <summary>The body path's sum of squares (pascals at a metre; LabLevers.BlockBody).</summary>
+    public double Body;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
     /// <summary>Per cylinder: the highest pressure and the steepest rise (bar per crank degree) since its cycle began.</summary>
     public float[] CylPeak = Array.Empty<float>(), CylRise = Array.Empty<float>();
@@ -184,6 +195,7 @@ public sealed class EngineTaps
         ThudRef = ThudAcc = 0;
         GasPeakN = InertiaPeakN = SlapHits = 0;
         Slap = SlapV = SlapVMax = SlapJ = 0;
+        Body = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise);

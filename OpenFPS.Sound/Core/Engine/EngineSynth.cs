@@ -183,6 +183,10 @@ public sealed partial class EngineSynth
     private float _accModeHz, _accRadiusM;
     // Round one's path (lab: AccelRoundOne): the summed pressure's second difference through the block's 180 Hz pole.
     private float _r1X1, _r1X2, _r1Lp;
+    // The body path (lab: BlockBody): the same structure and radiation filters at an absolute scale, see BodyStep.
+    private readonly double[] _bodyC = new double[10], _bodyZ = new double[8];
+    private float _bodyScale, _bodyRollInv, _bodyLeak, _bodyRoll, _bodyHpIn, _bodyHpOut;
+    private bool _bodyReady;
     /// <summary>
     /// Mass of the piston from its bore: 0.404 g per cubic centimetre of bore cubed, Mahle's relative mass G / D^3 of the one
     /// replacement piston in its motorsport catalogue sold as the factory part, the forged 6.4 L Hemi drop-in (453 g, 4.090 in
@@ -1174,6 +1178,7 @@ public sealed partial class EngineSynth
             if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)acc * acc; }
             thud = acc * _lab.AccelAnchor;
         }
+        float bodyOut = _lab.BlockBody ? BodyStep(blockLow, net) : 0f;
         float slapOut = 0f;
         if (_lab.PistonSlap)
         {
@@ -1226,7 +1231,7 @@ public sealed partial class EngineSynth
         // 2014); without this the bike was all pipe. Nothing at or below 6,000 changes.
         float overRated = e.Fuel == FuelType.Diesel ? 1f : MathF.Max(1f, rpm / BlockLawReferenceRpm);
         Block = (knockOut + thud + mech + whine) * (_lab.PistonSlap ? _lab.SlapKeep : 1f) * BlockRadiationGain * overRated * overRated
-              + slapOut + (StarterOut = StarterSound() * StarterMix) + Turbo();
+              + slapOut + bodyOut + (StarterOut = StarterSound() * StarterMix) + Turbo();
         if (_lab.Taps is { } taps)
         {
             float k = BlockRadiationGain * overRated * overRated;
@@ -1239,6 +1244,43 @@ public sealed partial class EngineSynth
             taps.Pedal += _pedal; taps.PlateAir += _idleAir;
             taps.Degrees += _omega * (180.0 / Math.PI) * _dt;
         }
+    }
+
+    /// <summary>
+    /// The block's low-frequency body (lab: BlockBody), pascals at a metre, added to the block outside its anchor like the slap.
+    /// Drive 0: the cylinders' force (gauge pressure times piston area, summed) through a single structural mode of modal mass M
+    /// (the block's, from SlapBlockFill of its envelope): velocity per force is s / (M (s^2 + eta w0 s + w0^2)), then the radiation of a
+    /// pulsating source, p = rho c a sqrt(sigma) v / r, sigma = (ka)^2 / (1 + (ka)^2). No anchor: the level is the block's mass and size.
+    /// Drive 1: the block rocking on its mounts. The crank's reaction on the block is the torque that spins the crank, the net of
+    /// the cylinders' torque, friction and load; above the mounts' roll mode the block's roll velocity is that torque over its roll
+    /// inertia (a solid sphere's 0.4 M a^2) and w, the surface at the radius a moves at that times a. It is radiated with the
+    /// monopole's efficiency, which is generous: a body that only rolls changes no volume and radiates as a quadrupole (smaller by about (ka)^4).
+    /// </summary>
+    private float BodyStep(float blockLowPa, float crankNetNm)
+    {
+        if (!_bodyReady)
+        {
+            float eta = _lab.BlockLossFactor > 0f ? _lab.BlockLossFactor : DefaultBlockLossFactor;
+            AccelPathCoefficients(_accModeHz, eta, 343f / (2f * MathF.PI * _accRadiusM), _rate, _bodyC);
+            float mass = 7100f * SlapBlockFill * (4f / 3f) * MathF.PI * _accRadiusM * _accRadiusM * _accRadiusM;
+            float rhoCA = OpenFPS.Materials.Air.Reference.Density * OpenFPS.Materials.Air.ReferenceSpeedOfSound * _accRadiusM;
+            _bodyScale = rhoCA / (mass * 2f * MathF.PI * _accModeHz);
+            _bodyRollInv = 1f / (0.4f * mass * _accRadiusM * _accRadiusM);
+            _bodyLeak = 1f - 2f * MathF.PI * 5f / _rate;
+            _bodyReady = true;
+        }
+        float y;
+        if (_lab.BlockBodyDrive == 1)
+        {
+            _bodyRoll = _bodyRoll * _bodyLeak + crankNetNm * _bodyRollInv * _dt;
+            float v = _bodyRoll * _accRadiusM;
+            float o = (float)(_bodyC[5] * v + _bodyC[6] * _bodyHpIn - _bodyC[8] * _bodyHpOut);
+            _bodyHpIn = v; _bodyHpOut = o;
+            y = o * OpenFPS.Materials.Air.Reference.Density * OpenFPS.Materials.Air.ReferenceSpeedOfSound * _accRadiusM;
+        }
+        else y = (float)AccelPathStep(_bodyC, _bodyZ, blockLowPa * _pistonArea) * _bodyScale;
+        if (_lab.Taps is { } t) t.Body += (double)y * y;
+        return y;
     }
 
     /// <summary>
