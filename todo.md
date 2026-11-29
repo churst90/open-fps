@@ -46,10 +46,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
    2892 against 3000, line 398).
 2. Mufflers and pipes against published measurements (Cody, 2026-11-28: "its own thing, to be on the safe
    side"). Each exhaust pipe is its own source with its own 0 to 1 driver (the gas through it) and card, the
-   stationary test at 0.5 m (ISO 5130), as docs/SOUND_FROM_PHYSICS.md section 3 sets out. Not yet checked: each
-   silencer kind (stock, chambered, slip-on, open) against published levels of the real thing, and why the
-   economy car's tailpipe at no load falls as rpm rises from idle. Research and measurement first, no sound
-   change. May run beside item 1: it touches the exhaust network, not the block.
+   stationary test at 0.5 m (ISO 5130), as docs/SOUND_FROM_PHYSICS.md section 3 sets out.
+   Measured 2026-11-28 (docs/EXHAUST_CARDS.md, `--exhaust-cards`, no sound change): against EU type-approval
+   stationary levels the model is under on every preset checked (economy -3.5 to -6.5 dB, V6 -3, diesel -8 to
+   -10, sports bike -7.5), never over. Overrun (throttle shut, coasting) is as loud as full load or louder (88.1
+   against 79.4 dB(A) at 3,600 rpm on the economy car). No published insertion loss per muffler kind was found.
+   Three decisions for Cody in the doc: the overrun rule first, then the idle manifold, then the card's top state.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
