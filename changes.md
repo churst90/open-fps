@@ -2,6 +2,14 @@
 
 ## 2026-11-28
 
+- Exhaust cards survey: docs/EXHAUST_CARDS.md sets the model's pipes and muffler kinds against the published ISO 5130
+  stationary levels (Kia type-approval tables, a bike registration value; none found for a V8 pickup or a bus) and measures
+  insertion loss per muffler kind on the same engine. The model is 2 to 6 dB under on the petrol cars, 8 to 10 under on the
+  diesel, 7.5 under on the sports bike. The economy car's no-load tailpipe dip is the blowdown going through a null where
+  the cylinder pressure at exhaust opening meets the back pressure; the larger finding is that overrun is as loud as full
+  load. Only code added: the lab instrument `--exhaust-cards [preset ...] [swap]` (OpenFPS.AudioLab/Spikes/ExhaustCardsSpike.cs,
+  hooked in Program.cs); it reads and prints. No game sound, stream, render, wire hash (d1569359043b) or door fingerprint
+  (d163818bf3ff) changed.
 - Engine mechanical sources survey: docs/ENGINE_MECHANICAL_SOURCES.md ranks the block's impact and drive sources (slap,
   valves, injection, gears, oil pump, accessories), says what is sourced and what could not be found (impact velocity,
   bearing knock, a block loss factor), and proposes one stage per source. Research only: no code, game sound, stream, wire
