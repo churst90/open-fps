@@ -158,6 +158,15 @@ public sealed partial class EngineSynth
     private float _portK, _intakeK = 305f;
     private float _massFlowAcc, _massFlowLp, _burnAcc, _burnLp = 1f; private int _burnN;
     private int _gasTick;
+    // The engine computer's overrun fuel cut (LabLevers.FuelCut): whether the injectors are shut, and how long the
+    // conditions to shut them have held.
+    private bool _fuelCut; private float _fuelCutHeld;
+    /// <summary>Whether the engine computer has the injectors shut (LabLevers.FuelCut).</summary>
+    public bool FuelCutOn => _fuelCut;
+    // Fuel returns at idle + 300 rpm and is shut again only above that + 400 (Haltech's default activation offset,
+    // so it does not chatter), after the pedal has been shut for 0.3 s (Haltech: 200-500 ms at low rpm). The idle
+    // margin is staged, not sourced: published rules are absolute rpm (docs/EXHAUST_CARDS.md, Fuel cut on overrun).
+    private const float CutRestoreAboveIdle = 300f, CutHysteresis = 400f, CutDelaySeconds = 0.3f, CutPedalShut = 0.02f;
     private const int GasEvery = 64;
     /// <summary>1/tau for the running mean of valve flow: about four idle cycles.</summary>
     private const float MeanFlowRate = 1.5f;
@@ -1671,6 +1680,18 @@ public sealed partial class EngineSynth
             if (_burnN > 0) { _burnLp += (_burnAcc / _burnN - _burnLp) * MathF.Min(1f, dtSlow / 0.5f); _burnAcc = 0f; _burnN = 0; }
             wantK = 293f + (wantK - 293f) * MathF.Min(1f, _burnLp);
         }
+        if (_lab.FuelCut)
+        {
+            float restore = e.IdleRpm + CutRestoreAboveIdle;
+            bool pedalShut = Throttle < CutPedalShut && Ignition && _omega > 10f;
+            if (_fuelCut) { if (!pedalShut || rpm < restore) { _fuelCut = false; _fuelCutHeld = 0f; } }
+            else if (pedalShut && rpm > restore + CutHysteresis)
+            {
+                _fuelCutHeld += dtSlow;
+                if (_fuelCutHeld >= CutDelaySeconds) _fuelCut = true;
+            }
+            else _fuelCutHeld = 0f;
+        }
         float tau = wantK > _portK ? 1.2f : 3.5f;
         _portK += (wantK - _portK) * MathF.Min(1f, dtSlow / tau);
         _exhaust.UpdateGas(_portK, _massFlowLp);
@@ -1694,6 +1715,15 @@ public sealed partial class EngineSynth
 
         if (!firing) { cy.ChargeDecided = false; cy.HeatTotal = 0f; return; }
         if (rpm > e.RedlineRpm + 120f) { cy.ChargeDecided = false; cy.HeatTotal = 0f; return; } // limiter
+
+        // The engine computer's overrun cut: no injection, so nothing to burn and no unburnt fuel to pop in the pipe.
+        // The charge counts as not burned for BurnHeatsPipe.
+        if (_fuelCut)
+        {
+            cy.ChargeDecided = false; cy.HeatTotal = 0f; cy.Misfired = false;
+            _burnN++;
+            return;
+        }
 
         // The walk, stepped once per firing event. Memory 0.72 spans about three events.
         _mixtureWalk = _mixtureWalk * 0.72f + 0.69f * Gaussian();

@@ -305,3 +305,80 @@ Not solved, and not hidden:
 Decisions for Cody: whether the model gets a fuel cut on closed throttle above idle (a separate rule, which would also
 settle the 2000 rpm rows), and whether closed-throttle MAP gets its own look. The lever is not in the game until the
 renders (`inbox/exhaust-overrun-2026-11-28/`) have been heard.
+
+## 11. Fuel cut on overrun
+
+A real engine computer stops injecting when the driver has lifted off and the engine is turning fast; the model kept
+burning what little air it had, so the overrun tailpipe stayed too loud. Lab lever `FuelCut` (`LAB_FUELCUT=1`), off by
+default, chained to `BurnHeatsPipe`. It is not in the game.
+
+The published rule (deceleration fuel cut, DFCO). The sources were read for the conditions, not for any sound:
+- Haltech support, "Decel", "Decel Min RPM" and "Decel Cut Delay Time" (support.haltech.com/portal/en/kb/articles/decel,
+  decel-elite, decel-min-rpm, decel-cut-delay-time): throttle shut below a threshold, rpm above a cut-in speed that is an
+  offset above idle (default 400 rpm), a delay of 200 to 500 ms before the cut, fuel back when rpm falls under the
+  restore speed or the pedal is touched.
+- HP Tuners CORE ECU Parameter Guide, Engine Protection, Deceleration Fuel Cut (docs.hptuners.com; parameters "DFCO
+  Enabled", "Engine Speed Minimum Threshold" and its "Hysteresis", "Delay", "Enable Throttle Position", "Enable Engine
+  Coolant Temperature Minimum"): the same shape, with a restore speed below the cut-in speed (hysteresis), a pedal
+  threshold and a warm engine required.
+- rusEFI `dfco.cpp` and wiki "Fuel" (rusefi.com/docs/html/dfco_8cpp_source.html): throttle under a threshold, rpm over a
+  threshold, coolant over a minimum, a delay timer, hysteresis on rpm.
+- VEMS "soft fuel cut" (vems.hu/vt/help/v3/v3_soft_fuel_cut.html): some ECUs return fuel gradually; most return it at once.
+
+Not found: a published cut-in speed as a share of idle for a given car, and any figure for how fast real fuel returns
+(only that it returns, sometimes with an enrichment pulse). Coolant is not modelled here; the engine is assumed warm.
+
+The rule as built (`EngineSynth.UpdateSlow`, line 1683, and `DecideCharge`, line 1721), one rule for every engine:
+- Pedal shut (throttle under 0.02, ignition on) and rpm above idle + 300 + 400 for 0.3 s: the injectors shut.
+- Fuel returns at once when rpm falls under idle + 300 or the pedal opens. The 400 is Haltech's default offset and the
+  0.3 s is inside Haltech's range. The 300 rpm restore margin is my staging, not sourced: it keeps the restore above
+  the idle governor's reach so the engine does not stall.
+- A cut charge does not burn, heats nothing, cannot misfire, and counts as not burned for `BurnHeatsPipe`, so the pipe
+  cools and the two levers chain. `FuelCut` alone leaves the pipe hot (its temperature comes from the work proxy) and
+  overrun is then louder (i4_economy 77.7 dB(A) against 74.0 at 1991 rpm, 89.3 against 86.8 at 3481). Use both.
+- The inputs are the pedal, rpm and the engine's own idle speed. No level, gain, per-preset number or sound state.
+
+Diesel: the fuel fraction already follows the pedal (`0.04 + 0.96 pedal`), so at overrun a diesel injects a 4 percent
+floor. The cut shuts the charge for a diesel too, which is what a real diesel does (injection stops on overrun apart from
+the governor's idle fuel). Carburettor and older engines: a carburettor has no cut, it burns lean on overrun and pops.
+The model has no flag for it. Proposed, not added: a data field `FuelDelivery` (Injected or Carburetted) on the engine,
+with `FuelCut` applying only to Injected. No preset is declared a carburettor today, so nothing needs it yet; add it
+with the first one. `IdleGovernorGain` is documented as 0 for a carburettor, but no preset has 0.
+
+Pops: `OverrunPopRate` (0.5 to 14 across the presets) needs a misfired cylinder. While the engine is cut nothing
+misfires, so the pops are gone during the cut and can return only below the restore speed, near idle. They are neither
+removed nor retuned; they follow from the rule. Real cars that pop on overrun do so with the cut disabled or a tune that
+keeps fuel in, which is what the lever off represents.
+
+Engine braking: game physics (server and client) never reads the synth; only `EngineProcessor` and `ClientGameSession`
+reference it. The bench `VehicleSynth.Render` feeds the synth's load torque back, so only the bench's coast-down changes:
+a cut engine slows faster (sportbike engine-brake-50 fell to 1581 rpm in one second, against 2261 burn-only).
+
+Measured (`--load-sweep`, whole-engine dB(A), overrun minus full load at the same rpm; four configurations: base,
+`BurnHeatsPipe`, `FuelCut`, both). Base against both levers:
+- i4_economy 1992 rpm +0.2 / +1.7, 3481 +7.6 / +0.6, 4141 +2.6 / -0.1.
+- i4_midsize 1994 +1.5 / +1.6, 3486 +10.4 / +0.9, 4004 +8.7 / +1.2.
+- v6 1993 +0.3 / 0.0, 3480 +6.7 / -1.8, 4421 -2.8 / -5.7.
+- pickup_v8 1991 -0.3 / -8.1, 3478 +1.9 / -1.6, 3732 -2.1 / -0.4.
+- diesel_i4 1993 -23.9 / -24.8, 3489 -21.2 / -24.5. sportbike 2000 -4.3 / -8.4, 9946 -3.9 / -6.8.
+- transit_bus 1992 -12.8 / -12.6, 2363 -13.3 / -14.7.
+
+Idle rows move under 0.5 dB except i4_midsize and the sportbike at the closed-pedal "zero" rows (-0.6 to -3.8 dB),
+which are overrun by definition. Rows with the pedal open (5 to 100 percent) moved up to 1 to 2 dB on i4_midsize and
+the pickup in some configurations, including `BurnHeatsPipe` alone, which has no effect there; that much is the sweep's
+own spread. The sportbike 5 percent row at 2001 rpm fell 4.4 to 4.7 dB with the cut, which is not noise: its 5 percent
+pedal reads under the 0.02 throttle threshold or the throttle reads lower than the pedal. Not yet looked into. The 50
+km/h cruise check was not run separately; the cruise sweep rows are the 2000 rpm rows above.
+
+Restore (`--overrun-render`, coast-to-idle-60, both levers): the rpm falls to idle and settles with no stall. The
+lowest rpm after the first second is 677 on i4_economy (idle 750), 622 on v6 (680), 366 on pickup_v8 (600) and 1576 on
+sportbike (idle 1300; it has not reached idle in 45 s). These are the same order as burn-only (676, 624, 292, 1941). The
+renders' peaks sit at the lift-off, up to 2 dB higher in the cut files for the pickup engine-brake and the sportbike
+pairs; the restore itself shows no measured thump. Cody should listen at the lift-off.
+
+Approved sounds: the lever is lab only, so with it off nothing moves (the guards and the replays pass). If it were
+switched on in the game, everything that coasts above idle + 700 rpm would lose its overrun pops and quieten: traffic and
+speedway lift-offs, the police car, buses at stops, air-brake stops.
+
+Listening: `inbox/fuel-cut-2026-11-28/` holds each coast twice, `-burn` (`BurnHeatsPipe` alone) and `-burncut` (both),
+one scale for the pair, no clipping (a pair is scaled down together when either would clip).
