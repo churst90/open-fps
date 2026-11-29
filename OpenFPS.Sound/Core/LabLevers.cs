@@ -156,7 +156,7 @@ public sealed class LabLevers
     public int BlockBodyDrive { get; set; }
 
     /// <summary>The engine computer's torque reserve: at the lightest loads the spark is held near 8 degrees BTDC and the map's spark
-    /// comes back as the fuel per litre per cycle rises past 9.8 to 11.3 mg, one law for every spark engine (EngineSynth.SparkAngle;
+    /// comes back as the fuel per litre per cycle rises from 9.7 to 11.3 mg, one law for every spark engine (EngineSynth.SparkAngle;
     /// docs/EXHAUST_CARDS.md section 20). Off, the spark is the map's alone. Env LAB_SPARK.</summary>
     public bool SparkReserve { get; set; }
 }

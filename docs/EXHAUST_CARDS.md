@@ -484,9 +484,11 @@ residual and backflow dilution at low manifold pressure.
 
 Guards: the CLAUDE.md list (194), the four replays plain and with DOTNET_PROCESSOR_COUNT=4 (36 each), the engine and
 exhaust classes (131 passed, 1 skipped, 1 failed: `VehicleMotionTests.APresetBecomesTheRightKindOfThing`, which fails on
-main). Five builds at 0 warnings. No wire type, door or stream file is touched and the lever is off, so the wire hash
-(d1569359043b) and door fingerprint (d163818bf3ff) are unchanged by construction; the two wire-bytes guards pass and
-RenderFingerprint, EmitterStreamReplay and the replays are unchanged. No tool printing the two values was run.
+main). Five builds at 0 warnings. No wire type, door or stream file is touched and the lever is off; the two wire-bytes guards
+pass and RenderFingerprint, EmitterStreamReplay and the replays are unchanged. The door fingerprint (d163818bf3ff) is
+unchanged. The wire hash is not: the alternator figures went into OpenFPS.Sound/Engines.cs, which the hash reads, and it moved
+from d1569359043b to a4a488a085f2 (read from the build later; no tool printing it was run then). Sections 16 to 19 call
+d1569359043b unchanged; read that as a4a488a085f2. The server and the Windows client deploy together at the next push.
 
 ## 13. The idle's charge and its ticking
 

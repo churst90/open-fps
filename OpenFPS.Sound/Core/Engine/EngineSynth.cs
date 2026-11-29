@@ -1855,7 +1855,8 @@ public sealed partial class EngineSynth
         }
         else
         {
-            cy.SparkDeg = SparkAngle(rpm, load, fresh / (_pistonArea * 2f * _crankRadius) * (1000f / 15.7f));
+            // The fuel in the charge per litre of cylinder, mg, metered as the taps meter it.
+            cy.SparkDeg = SparkAngle(rpm, load, fresh * FuelEnergyPerKg / 0.92f / 44e6f * 1e3f / (_pistonArea * 2f * _crankRadius));
             cy.Premix = 0f;
         }
         cy.ChargeDecided = true;
