@@ -70,6 +70,7 @@ string[] usage =
     "  --slap-renders [preset ...] out=DIR [tag=]    four engine states at game level 2 m from the exhaust, mono; LAB_SLAP=1 for the slap lever",
     "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav]",
     "                                                the whole voice from in front, behind, and passing at 10 km/h",
+    "  --chain-torque [preset ...] [rpm=a,b] [thrs=a,b] [sec=]  the torque that rocks the engine: crank net torque and piston inertia torque, rms and how far they cancel (section 24)",
     "  --chain-law [preset ...]                       the inertia chain's laws: mounts, plate mobility and radiation per newton, car sheet against block wall (section 23; LAB_CHAIN=1|gas|inertia turns the lever on elsewhere)",
     "  --idle-card [preset ...] [sec=]                each car at warm idle at the J2889-1 microphones by octave, dB(A), beside the Volpe fleet (docs/EXHAUST_CARDS.md section 17)",
     "  --binaural-input                              a mono voice through the binaural stage in FMOD against the HRTF alone",
@@ -833,6 +834,11 @@ if (args.Contains("--slap-renders"))
 if (args.Contains("--car-fronts"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.CarFrontSpike.Run(args));
+}
+
+if (args.Contains("--chain-torque"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.ChainLawSpike.RunTorque(args));
 }
 
 if (args.Contains("--chain-law"))

@@ -1446,3 +1446,116 @@ inertia. It fails four checks, so it stays off: 63 Hz overshoots by 15 dB, the f
 assumed, and the roll mode sits near the idle's first order, so the idle level is sensitive to the 3 mm choice. Not built: the V-bank angle (the
 shaking forces are summed on one axis), engine internal modes and the direct structure-borne path above the rigid-body model, a frame or deck
 plate for bikes and mowers, and a throttle-scripted pull-away render.
+
+## 24. The mount-shake body at its level
+
+Cody heard section 23's renders and said that is the body he means and it sounds good. The mechanism is right: the gas torque's reaction
+through the roll mount into the car's sheet metal. What was wrong is the level (idle front about 25 dB over off, 63 Hz 9 to 16 dB over the
+Volpe card, 125 Hz 4 to 16 dB under it) and how it grows (full-load block up 11 to 22 dB where the rule is 1 dB, idle load span 16 to
+20 dB against RWTUV's 8, no-load growth 9.5 to 13.6 dB per doubling of rpm against 7.5 to 10). This section replaces each assumption that
+set those levels with a derivation where an open figure exists, builds the result as lab lever `LAB_CHAIN=body`, and measures it.
+Everything is behind the lever, off by default, in OpenFPS.Sound/Core, so the wire hash a4a488a085f2 and the door fingerprint
+d163818bf3ff are unchanged.
+
+### What was replaced, and from what
+
+| Section 23 assumption | Now | Source |
+|---|---|---|
+| One 1 m2 sheet of 0.75 mm, loss 0.05, point mobility 0.018 m/s/N | The whole car: power in = F^2 Re(Y), Y the attachment's mobility; energy spread over the body-in-white; radiated from the car's own panels | Derived (below) |
+| Shelf corners 100 and 180 Hz | Removed. An eight-section first-order pole and zero cascade whose slope is the law's own (f to the 1/4 in pressure, about 1.5 dB per octave) | Derived: the law's exponent |
+| High pass at the sheet's statistical frequency | Same rule on the whole shell (`BodyStatisticalHz`), so nothing is cut in the band | Cremer and Heckl, as before |
+| 3 mm mount sag, damping 0.1, engine mass 2.4 times the block, roll inertia 0.4 M a^2 | Kept. Bounce 9.1 Hz and roll 14.4 Hz | Assumed; no open figure found |
+
+New constants, in `CarShell` (OpenFPS.Sound/Core/Engine/BodyChain.cs lines 39 to 46): `BodyMassShare` 0.25 of the curb mass for the
+body-in-white, `SteelShare` 0.7 of the car's box area 2(LW+LH+WH) that is panel, `IsolationRatio` 10. The shell loss factor is
+`Plate.CarSheet`'s 0.05. All are assumptions with a physical reading and no open figure behind them: the CORDIS lightweight-body reports
+give body-in-white masses (115 to 229 kg for whole shells) but no mass share, and no attachment-stiffness rule or treated-panel loss factor
+was found in an open thesis, note or report. The 10 times rule is the textbook isolation rule (the receiver's dynamic stiffness at least
+ten times the mount's). Cross-check by derivation: the infinite-beam mobility of a 100 by 60 by 1.4 mm box rail at 125 Hz is about
+1.7e-4 m/s/N, a dynamic stiffness of about 3.3 N/um, against about 0.33 N/um for the mount, so ten times holds for a box-section
+attachment. The mount constants stay where they were (BodyChain.cs lines 63 and 64).
+
+### The law (BodyChain.cs lines 80 to 111, 131, 135, 139)
+
+1. Where the mount lands. Power into the body is F^2 Re(Y_att), with Re(Y) = omega / (10 K sqrt 2) from the isolation rule. It rises with
+   frequency, so the power tilts from 63 toward 125 Hz, and it is far under the 0.018 m/s/N of a free thin sheet, which is most of why
+   section 23's chain was so loud.
+2. Where the power goes. Energy E = P / (eta omega) spread over the shell mass; radiated power is the panel area times Maidanik's sigma times
+   rho c v^2. Written out, p^2/F^2 = (rho c)^2 sigma A_p Re(Y) / (4 pi eta omega M_b). Re(Y) grows as omega, so omega cancels and the
+   pressure goes as f^(1/4). `--chain-law` prints the level per newton for each car.
+3. The mount: unchanged and assumed. The share of a force through it is 1.12 at 12.5 Hz, 0.17 at 25, 0.036 at 63, 0.016 at 125.
+4. The torque. The reaction on the block is minus the crank's true torque. The simulation's net torque lacks the pistons' inertia torque,
+   `chainT` supplies it, and their sum is the true torque, so the sign is right as written. They oppose (correlation -0.9). `--chain-torque`
+   prints the power left after they add, as a share of the sum of their separate powers. It is lowest where the inertia torque matches the
+   gas torque, at about 2,000 to 3,000 rpm at light throttle (0.13 to 0.21) and at 6,100 rpm at full throttle on the I4 (0.16), and is never
+   zero, so there is no rpm at which the chain's torque cancels.
+5. The thud. `LAB_CHAIN=body-nothud` silences the old 180 Hz thud so the chain is the only low body. It moves the idle card's 63 Hz up
+   1 to 4 dB (table below), so the two partly oppose there. It is not what sets the level, so `body` (thud kept) is the mode to judge.
+6. The shelf. Removed in the body mode; `ShelfZeroHz` and `ShelfPoleHz` stay for the old mode only.
+
+### Measured (lever against off)
+
+Idle card, dB(A) on the ground column at 63, 125 and 250 Hz (Volpe median 35.5, 40.7, 42.8):
+
+| Car | off | section 23 chain | body | body-nothud |
+|---|---|---|---|---|
+| i4_economy | 23.7, 13.3, 29.4 | 51.1, 35.4, 29.4 | 25.7, 16.0, 29.4 | 27.5, 17.8, 29.4 |
+| i4_midsize | 27.3, 21.1, 35.8 | 51.0, 36.8, 35.8 | 26.9, 21.6, 35.8 | 27.6, 22.0, 35.8 |
+| v6 | 13.3, 16.6, 30.6 | 44.2, 24.9, 30.6 | 14.8, 16.6, 30.6 | 16.3, 16.5, 30.6 |
+| pickup_v8 | 28.6, 26.5, 40.1 | 44.3, 30.0, 40.1 | 28.8, 26.4, 40.1 | 29.0, 26.4, 40.1 |
+| sportbike | 48.6, 51.7, 60.2 | 65.3, 51.4, 60.3 | 53.1, 51.7, 60.2 | 53.4, 51.3, 60.1 |
+| diesel_i4 | 34.2, 30.1, 27.9 | 68.2, 55.3, 45.2 | 38.9, 28.6, 29.5 | 42.7, 29.2, 27.6 |
+| transit_bus | 28.1, 29.9, 36.5 | 57.1, 54.0, 49.1 | 14.6, 28.4, 36.8 | 19.1, 27.4, 36.1 |
+
+The body law does not reproduce the 125 Hz lift section 23's sheet gave (economy 35.4); it moves the economy's 125 Hz from 13.3 to 16.0.
+
+Block card (`--cards parts`), block level, off against body, at 0.1, 0.5 and 0.9 of rated speed, and cruise at 50 km/h:
+
+| Car | no load | full load | cruise 50 |
+|---|---|---|---|
+| i4_economy | 43.0 / 48.8 / 51.8 against 43.0 / 48.8 / 52.2 | 43.3 / 51.3 / 54.1 against 44.5 / 51.3 / 54.0 | 47.9 against 47.9 |
+| i4_midsize | 42.0 / 49.6 / 51.4 against 42.0 / 49.7 / 52.4 | 43.6 / 51.2 / 53.8 against 45.0 / 51.3 / 53.6 | 46.6 against 46.6 |
+| v6 | 44.2 / 50.6 / 54.0 against 44.2 / 50.6 / 54.1 | 46.0 / 53.7 / 57.1 against 46.2 / 53.8 / 57.1 | 49.5 against 49.5 |
+| pickup_v8 | 47.4 / 54.2 / 57.2 against the same | 48.3 / 55.8 / 58.9 against 48.3 / 55.9 / 59.0 | 53.0 against 53.0 |
+| diesel_i4 | 50.4 / 59.2 / 63.7 against the same | 63.3 / 77.0 / 81.7 against the same | 52.3 against 52.3 |
+| transit_bus | 57.3 / 61.9 / 64.9 against the same | 65.0 / 70.9 / 73.7 against the same | 60.2 against 60.1 |
+
+The full-load rule (within 1 dB of off) holds at 0.5 and 0.9 of rated speed on every car, and at 0.1 the economy is 1.2 dB over and the
+midsize 1.4 over. Cruise is within 0.1 dB. The section 23 chain was 17 to 22 dB up at 0.1 and 11 to 20 at 0.9 on the cars.
+
+The body mode leaves the growth per doubling and the idle load span at off's own values, so it neither fixes nor worsens them: no-load
+growth 4.9 and 5.3 against off's 4.7 and 5.7 (economy), the idle span 8.8 against 8.6 (economy), 11.0 against 10.9 (midsize), 9.8 on the
+V6, 16.5 on the pickup. The span the chain made (16 to 20 dB) is gone only because the body adds almost nothing to the block card. The
+growth and span misses that remain (the pickup's 16.5, the V6 and diesel growth) are off's, and are not this section's.
+
+Coast to idle and the slow pass-by (`--overrun-render`, `--car-fronts`, game level, both native libs, economy, midsize and V6): idle front
+rms off -45.3, -45.8, -45.7 dBFS; section 23 -20.1, -21.2, -19.4; body -33.5, -35.9, -40.7. In the economy's front, off to body is
+14.7 dB in each of the 31, 63, 125 and 250 Hz octaves (9.8 on the midsize, 6.5 on the V6), where section 23 was 28. Above 500 Hz the three
+agree to within 2 dB. Pass-by at 10 km/h rms off -46.4, -44.4, -46.9; section 23 -27.1, -23.6, -28.1; body -43.1, -38.1, -45.6. Coast to
+idle rms (economy) off -25.4, section 23 -18.8, body -24.7. No file clips and no render has a gap other than its first window.
+
+Not reconciled: the idle card (A-weighted at the J2889 microphones, no idle lift) moves 0 to 2.7 dB at 63 and 125 Hz, while the
+car-fronts renders move 6.5 to 14.7 dB across 31 to 250 Hz. Physical level (`level=physical`) gives the same 16 dB as game level, so the idle
+lift is not the cause. I did not find why the two instruments differ. Listen to the renders before trusting either number.
+
+### Tests with the lever on
+
+A temporary hook (removed before the commit) made the body mode the default for every engine the tests build. Failures:
+- CarFrontTests.TheFanIsHeardFromTheFrontOnAHotDay: the fan adds 0.9 dB at the front tap (asserted to add more).
+- CityFleetVoiceTests.EveryCityVehicleSoundsAsApproved: the low band moves +3.5 dB (diesel_i4), +3.7 (diesel_truck), +0.7 (i4_midsize),
+  -0.8 (i4_turbo).
+- CabinTests: AHatchbackInsideIsAsLoudAsOne (76.9 dB against 45 to 70) and AnIdlingEngineIsLiftedByTheLoudnessLaw (18.5 against 9.8 to 15.8).
+- IdleOctaveCardTests.NoBandGetsFurtherFromTheFleet: three bands got better than the ratchet (economy 63 Hz, 125 Hz and V6 63 Hz), none worse.
+TwoOutletMachine, SoundCards, ExhaustOverrun and StarterInCabin passed.
+
+### Verdict and not done
+
+The derived law is a small source. It passes the 1 dB full-load and cruise rule, and the growth and span stay as off has them, but it does
+not reproduce the body at the level section 23 gave it: in the renders it is 6.5 to 14.7 dB over off at idle, 10 to 20 dB under section 23's, with the
+same shake. Whether that is the level Cody wants is for his ear. To reach section 23's level would need another source (a stiffer
+coupling than the isolation rule gives, a smaller body share, or the engine's internal structure-borne path), and each is an assumption
+this section could not source. The lever stays off.
+
+Not done: no open source for the 10 times rule, the body mass share or the panel loss factor; the mount stiffness, damping, engine mass and
+roll inertia are still section 23's numbers; the two instruments' disagreement; V-bank angle, engine internal modes and a deck for bikes and
+mowers; the lever is not in the game.
