@@ -1299,3 +1299,150 @@ noise law or SAE 820363, either of which gives an absolute radiated level at idl
 Renders (the lift is under 3 dB). The coast-to-idle and light pull-away runs, and the named test classes with a lever hook, were not
 run: the full-load card above already fails the rule by far more than any test margin. The iron-block assumption is not tested.
 New lab instrument `--load-sweep pressuretest` (rpm and throttle, A-weighted third octaves of the thud tap and the BMEP it gives).
+
+## 23. The inertia chain
+
+Lab lever `LAB_CHAIN` (`LabLevers.InertiaChain`, off by default; `LAB_CHAIN=gas` or `inertia` keeps one drive). It asks whether the
+idle's missing 125 Hz body is the engine shaking on its mounts into the car's steel panels. Sections 19 and 22 showed the block's own
+mechanics and the combustion pressure through Stoffels' attenuation do not give it. Code: `OpenFPS.Sound/Core/Engine/BodyChain.cs`, hooked
+at `EngineSynth` after `bodyOut` (the chain step) and in the force loop (where `fIn * lever` and `fIn` are summed). Nothing outside `Core/`
+changed, so the wire hash and the door fingerprint stay.
+
+### What it adds over what exists
+
+- `LAB_INERTIA` adds the reciprocating force into `blockLow`, the 180 Hz low-passed pressure that feeds the thud tap: a force that goes
+  straight into a radiation gain. It moves the block 0 to 1 dB (docs/ENGINE_PARTS_LEDGER.md) because it has no mounts and no sheet: the
+  force at orders 1 and 2 (12 to 25 Hz at idle) is far under the 125 Hz band.
+- `LAB_SLAP` (`SlapStep`, `SlapBlockFill` 0.4, not sourced) rings the block's structure modes with the side-thrust impulse. At idle the
+  `--idle-card` moves 125 Hz by 0.0 dB on all four cars (13.3, 21.1, 16.6, 26.5 dB(A), before and after). Slap is not part of the chain:
+  the side force is the (gas + inertia) force times the tangent of the rod angle, a small share of the shaking force, and it goes through
+  the block wall, which is where `LAB_SLAP` already puts it.
+- The chain adds what neither has: the engine as a body on its mounts (bounce and roll), the crank's reaction torque (the gas torque the
+  sim's crank equation makes the net torque, plus the inertia torque it leaves out), the force into the body, and a sheet's mobility and
+  radiation.
+
+### The law, step by step, with sources
+
+1. Forces. Reciprocating inertia `F = -m r w^2 (cos th + lambda cos 2th)` per cylinder (slider-crank kinematics, the engine's own bore,
+   stroke, rod length, firing order) with piston mass `PistonMassKg(bore) = 404 bore^3` (the existing Mahle fit). Gas torque is the crank's
+   net torque from the computed cylinder pressures; the block's reaction is minus that. The inertia torque `sum(fIn * lever)` is added
+   because the sim's crank equation leaves it out. Derived, no new constant.
+2. Engine on mounts (derived; assumed numbers marked). Mass: 2.4 times the model's iron-fill block mass (assumed; a 1.6 L four comes out
+   at 103 kg, V6 235, V8 352, diesel four 177, bus 492). Mounts from a static deflection of 3 mm (assumed): bounce 9.1 Hz, roll 14.4 Hz
+   (roll inertia 0.4 M a^2, assumed), damping ratio 0.1 (rubber; assumed). Powertrain-mount papers put roll under 14 Hz and body modes
+   above 30 to 35 Hz, which these match. The force into the body is the spring and damper force. Transmissibility at 12.5, 25, 63 and
+   125 Hz: 1.12, 0.17, 0.036, 0.016.
+3. The panel (`Plate.CarSheet`: 0.75 mm steel, 1 m^2, perimeter 4 m, loss factor 0.05; all assumed, typical body-in-white gauge and a
+   treated sheet). Infinite-plate point mobility `1 / (8 sqrt(B' m''))` (Cremer and Heckl) = 0.018 m/s per N. Radiated power from the energy
+   balance `W = eta w M v^2` with Maidanik's sub-critical efficiency; the pressure at a metre is `p^2 = W rho c / (4 pi)`: 70.7, 69.2 and
+   67.8 dB re 20 uPa per newton at 63, 125 and 250 Hz. The critical frequency is 15.9 kHz, so everything here is far under it. Below the
+   statistical frequency `1 / (eta n)` = 47 Hz (n = modes per Hz, sqrt(3) A / (h c_L) = 0.43) the sheet answers as separate modes, not a
+   field, so the model high-passes there (12 dB per octave). Applied as a flat gain at 125 Hz, a shelf following the f^(-1/4) slope, and
+   that high pass (`BodyChain.Step`).
+4. The block's wall from the same formulas (`Plate.BlockWall`: 5 mm aluminium, 0.1 m^2, loss factor 0.05): 72.8, 71.5 and 70.2 dB per
+   newton at 63, 125 and 250 Hz, only 2.3 dB more than the car sheet. So per newton the two radiate alike. What separates the two paths is
+   the force: through the mounts a firing-rate force is down 36 dB at 125 Hz; into the block wall it is the cylinder's own force, and that
+   path is unknown (a cylinder's force into the wall is not a point load), so no level is claimed for it.
+
+`--chain-law [preset...]` prints these laws and the per-preset masses and mount transmissibilities.
+
+### One law for every piston engine
+
+Every number comes from the engine's own bore, stroke, rod, cylinders, firing order and computed pressures, plus the mount, mass-ratio and
+sheet assumptions above, stated once in `BodyChain`. There is no per-preset constant and no idle branch. A motorcycle takes it with its
+frame as the sheet, a mower with its deck, a bus with its body shell; those are different `Plate` and mount sets, not built: the lab
+applies the car sheet to every preset, and none of those panels was measured, so that is the open part. The bus and diesel numbers below
+show what it costs.
+
+### Measurements, lever on against off
+
+Idle card (`--idle-card`, ground column, dB(A); Volpe median 35.5, 40.7, 42.8 at 63, 125, 250 Hz):
+
+| preset | 63 Hz | 125 Hz | 250 Hz | overall |
+|---|---|---|---|---|
+| i4_economy | 23.7 to 51.1 | 13.3 to 35.4 | 29.4 unchanged | 51.4 to 54.5 |
+| i4_midsize | 27.3 to 51.0 | 21.1 to 36.8 | unchanged | 52.8 to 55.3 |
+| v6 | 13.3 to 44.3 | 16.6 to 25.0 | unchanged | 51.3 to 54.4 |
+| pickup_v8 | 28.6 to 44.3 | 26.5 to 30.1 | unchanged | 56.9 to 58.7 |
+| sportbike | 48.6 to 65.3 | 51.7 to 51.4 | unchanged | 73.9 to 74.4 |
+| diesel_i4 | 34.2 to 68.3 | 30.1 to 55.4 | 27.9 to 45.2 | 59.8 to 69.7 |
+| transit_bus | 28.1 to 57.1 | 29.9 to 54.2 | 36.5 to 49.2 | 51.0 to 62.0 |
+
+The 125 Hz lift on the cars is 3.6 to 22 dB (economy 22), over the 3 dB bar, so renders were made. The median is a check, never a fit: the
+economy and midsize land 4 to 6 dB under it at 125 Hz, but 63 Hz overshoots by 15 dB (51 against 35.5) on both, and 250 Hz does not move.
+Ablation: gas torque alone (`LAB_CHAIN=gas`) reproduces the table (economy 125 Hz 35.4); inertia alone (`LAB_CHAIN=inertia`) moves 125 Hz by
+under 0.2 dB on the cars (63 Hz +1.3 on the economy, +6.7 on the V6). The inertia force has only orders 1 and 2, which at idle are 12.5 and
+25 Hz, under the sheet's statistical frequency. So the idle body this lever gives is the gas torque's reaction through the roll mount, not
+inertia. The sportbike's inertia alone lifts 63 Hz from 48.6 to 63.8 because its second order reaches 100 Hz near 3,000 rpm.
+
+Stationary card (`--cards parts`, block column dB(A) at 7.5 m, hard ground; whole in brackets), off to on:
+
+| preset | cruise 50 km/h | no load, nnorm 0.1 | full load 0.1 | full load 0.5 | full load 0.9 |
+|---|---|---|---|---|---|
+| i4_economy | 47.9 to 52.5 (57.5 to 58.0) | 43.0 to 45.3 | 43.3 to 65.8 (53.4 to 66.1) | 51.3 to 69.3 (60.0 to 69.7) | 54.1 to 71.4 (64.4 to 70.6) |
+| i4_midsize | 46.6 to 51.2 (56.6 to 57.2) | 42.0 to 46.7 | 43.6 to 66.4 (54.7 to 66.6) | 51.2 to 71.7 (62.5 to 72.2) | 53.8 to 73.6 (65.3 to 73.1) |
+| v6 | 49.5 to 53.1 (56.6 to 57.7) | 44.2 to 47.2 | 46.0 to 67.3 (57.2 to 67.4) | 53.7 to 70.5 (63.1 to 72.0) | 57.1 to 68.8 (77.9 to 78.8) |
+| pickup_v8 | 53.0 to 53.1 | 47.4 to 49.9 | 48.3 to 66.0 (69.4 to 71.8) | 55.8 to 72.4 (73.3 to 75.5) | 58.9 to 73.3 (75.6 to 77.5) |
+| diesel_i4 | 52.3 to 63.6 | 50.4 to 61.1 | 63.3 to 71.0 | 77.0 to 80.0 | 81.7 to 84.3 |
+| transit_bus | 60.2 to 68.7 | 57.3 to 66.6 | 65.0 to 70.0 | 70.9 to 74.2 | 73.7 to 76.7 |
+
+The full-load rule (within 1 dB at the stationary card and the car fronts) fails: at full load the block moves 11 to 22 dB on the four
+cars and the whole 1 to 12.7 dB; cruise at 50 km/h moves the whole by 0.5 to 1.1 dB on the three cars and the block by 4.6. The move is all
+under 250 Hz: the pipe column does not change, and the tests below put the live voice's low band up 15 to 22 dB. The rule fails, so
+nothing is turned on, and this waits for Cody's word.
+
+Growth (block dB(A) at 7.5 m, nnorm 0.1 to 0.9, dB per doubling of rpm; load is no load to full load), off / on, against the free published
+trend (RWTUV table 6.7, quoted in `docs/SOUND_FROM_PHYSICS.md`, 1.4 to 2 L petrol cars: 25 to 33 dB per decade, 7.5 to 10 per doubling;
+load adds 8 dB at idle and 0.6 dB at rated speed):
+
+| preset | rpm, no load | rpm, full load | load at nnorm 0.1 | load at nnorm 0.9 |
+|---|---|---|---|---|
+| i4_economy | 4.5 / 11.7 | 5.6 / 2.9 | 0.3 / 20.5 | 2.3 / 3.3 |
+| i4_midsize | 4.9 / 13.6 | 5.3 / 3.8 | 1.6 / 19.7 | 2.4 / 0.9 |
+| v6 | 4.7 / 9.5 | 5.4 / 0.7 | 1.8 / 20.1 | 3.1 / 1.9 |
+| pickup_v8 | 4.8 / 4.7 | 5.2 / 3.6 | 0.9 / 16.1 | 1.7 / 13.8 |
+| sportbike | 8.2 / 10.9 | 10.3 / 7.1 | 1.0 / 9.5 | 5.6 / 1.2 |
+| diesel_i4 | 8.5 / 5.3 | 11.7 / 8.5 | 12.9 / 9.9 | 18.0 / 15.0 |
+| transit_bus | 7.0 / 3.9 | 8.0 / 6.2 | 7.7 / 3.4 | 8.8 / 5.8 |
+
+With the chain the no-load rpm growth is 9.5 to 13.6 dB per doubling on three of the cars (published 7.5 to 10; the old 4.5 to 4.9 is under
+it), and the load span at idle is 16 to 20 dB (published 8; the old A-weighted figure was 0.3 to 1.8, the unweighted 20 to 23). The load
+span at rated speed is 1 to 3 dB against 0.6, close. The full-load rpm growth falls to 0.7 to 3.8, under the published figure. So the chain
+fixes the rpm shape at no load and overshoots the load span at idle (the gas torque pulse is the load-dependent part, as with `LAB_BODY`).
+
+What it implies for the old thud (`5.0e-8f`, EngineSynth.cs, the 180 Hz gauge pressure that grows 17 to 21 dB with load): the chain's main
+drive is the same gas torque, so it carries the same load dependence, does not relieve the thud and cannot replace it; added on top it
+doubles the load span. A body with the right idle and the published load span needs a part that is load independent and grows with rpm
+squared (the ledger's first-ranked missing part), not a second combustion-driven one. The thud is not changed here.
+
+Coast to idle (`--overrun-render scenario=coast-to-idle-60`, with `LAB_CHAIN=1`): coast rms -25.4 to -18.7 dBFS (economy), -24.3 to -18.6
+(midsize), -25.2 to -20.5 (V6); the share under 250 Hz goes from 53, 77 and 63 % to 100 %. The level follows the run down with the revs; no
+overshoot appeared at idle, but the whole coast is a low rumble. Light pull-away: the car-front instrument's 10 km/h pass-by at 2 m stands
+in (no throttle-scripted pull-away exists): 49.7 to 68.1 dB (economy), 51.3 to 71.8 (midsize), 49.0 to 66.9 (V6).
+
+Tests with a temporary hook (the lever on by default from an environment variable, removed before the commit): CarFrontTests,
+TwoOutletMachineTests, CabinTests, CityFleetVoiceTests, SoundCardsTests, IdleOctaveCardTests and ExhaustOverrunTests: 8 of 46 failed.
+TwoOutletMachineTests, SoundCardsTests and ExhaustOverrunTests passed.
+- CarFrontTests.TheFanIsHeardFromTheFrontOnAHotDay: the fan adds 0.0 dB at the front tap (asserted to add more).
+- CityFleetVoiceTests.EveryCityVehicleSoundsAsApproved: the live voice's low band up 15.0 dB (i4_economy), 22.2 (i4_midsize), 15.8 (i4_compact),
+  24.2 (diesel_i4), 22.1 (diesel_truck), 21.2 (mail_truck), 20.7 (step_van), 16.1 (transit_bus); the mid band moves 0 to 9 dB on the cars.
+- CabinTests: three fail (hatchback inside 90.6 dB against a 45 to 70 window; inside 89.7 against outside 94.3; the idle lift 17.5 where the law says 5.3).
+- StarterInCabinTests, caught by the same filter: the seat is 5.4 dB (bus) and 3.2 dB (interceptor) under the kerb above 300 Hz.
+- IdleOctaveCardTests.NoBandGetsFurtherFromTheFleet: 63 Hz is +15.6 against -11.8 in the ratchet on the economy, +15.5 against -8.2 on the
+  midsize, +8.8 against -22.2 on the V6, +8.8 against -6.9 on the pickup (three worse, the V6 nearer); 125 Hz is better on all four (-5.3 against
+  -27.4, -3.9 against -19.6, -15.7 against -24.1, -10.6 against -14.2); the pickup's overall gets worse (+3.2 against +1.4).
+
+Renders (lever off and on; i4_economy, i4_midsize, v6; game level, both native libs): idle front at 2 m, a 10 km/h pass-by and the 45 s coast
+to idle, in `inbox/inertia-chain-2026-11-29/` (not committed). Idle front rms -45.2, -45.7, -45.8 dBFS off and -20.3, -21.4, -19.5 on; the 63,
+125 and 250 Hz octaves are up 25 to 30 dB each and 500 Hz and above are unchanged to within 2 dB or lower. No file clips; the only silent 50 ms
+window is one at the start of each pass-by.
+
+### Verdict and not done
+
+The chain is a physical route to the idle's 125 Hz, and it reaches the card on the economy and midsize (35.4 and 36.8 against a median 40.7),
+where block radiation and combustion pressure through the block did not. The gas torque's reaction through the roll mount does it, not
+inertia. It fails four checks, so it stays off: 63 Hz overshoots by 15 dB, the full-load rule fails (block +11 to 22 dB), the idle load span is
+16 to 20 dB against 8, and the diesel and the bus overshoot at every band. The mount stiffness, the mass ratio and the sheet's loss factor are
+assumed, and the roll mode sits near the idle's first order, so the idle level is sensitive to the 3 mm choice. Not built: the V-bank angle (the
+shaking forces are summed on one axis), engine internal modes and the direct structure-borne path above the rigid-body model, a frame or deck
+plate for bikes and mowers, and a throttle-scripted pull-away render.

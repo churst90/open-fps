@@ -166,6 +166,14 @@ public sealed class LabLevers
     /// docs/EXHAUST_CARDS.md section 22). Diesels keep the old thud. Env LAB_BLOCKP. The sibling of BlockAcceleration: it replaces the
     /// thud, so setting both is the same as setting this alone.</summary>
     public bool BlockFromPressure { get; set; }
+
+    /// <summary>The moving parts' inertia and the gas torque shake the engine on its mounts, and the force the mounts give the body radiates from a steel
+    /// sheet (EngineSynth.ChainStep, BodyChain; docs/EXHAUST_CARDS.md section 23). Adds a pressure at a metre to the block's output, outside its anchor.
+    /// Env LAB_CHAIN.</summary>
+    public bool InertiaChain { get; set; }
+
+    /// <summary>With InertiaChain, which drives: bit 1 the crank's net torque (gas, friction, load), bit 2 the pistons' inertia torque and shaking force; 3 both. Env LAB_CHAIN=gas|inertia (default both).</summary>
+    public int InertiaChainParts { get; set; } = 3;
 }
 
 /// <summary>
@@ -195,6 +203,8 @@ public sealed class EngineTaps
     public double WorkGross, WorkPump, Degrees, Pedal, PlateAir;
     /// <summary>The body path's sum of squares (pascals at a metre; LabLevers.BlockBody).</summary>
     public double Body;
+    /// <summary>The inertia chain's sum of squares (pascals at a metre; LabLevers.InertiaChain) and of the force the mounts give the body (N).</summary>
+    public double Chain, ChainForce;
     /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass and the burnt (residual plus last cycle's) part of it.</summary>
     public double EvoTemp, EvoMass, EvoBurnt;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
@@ -209,7 +219,7 @@ public sealed class EngineTaps
         ThudRef = ThudAcc = 0;
         GasPeakN = InertiaPeakN = SlapHits = 0;
         Slap = SlapV = SlapVMax = SlapJ = 0;
-        Body = 0;
+        Body = 0; Chain = ChainForce = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoTemp = EvoMass = EvoBurnt = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
