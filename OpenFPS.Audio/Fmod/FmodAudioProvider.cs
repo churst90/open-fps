@@ -676,6 +676,11 @@ public partial class FmodAudioProvider : IAudioProvider
         public bool Leaving;
 
         public Vector3 Position; 
+        /// <summary>Where the sound now reaching the listener left the source (AudioPhysics.Emission), carried
+        /// forward to now: the source itself when still, or when it rides with the listener.</summary>
+        public Vector3 HeardFrom;
+        /// <summary>The pressure its motion lends toward where it heads (AudioPhysics.ConvectiveGain); 1 when still.</summary>
+        public float Convective = 1f;
         public Vector3 ApparentPosition; 
         public Vector3 CurrentApparentPosition; 
         /// <summary>When <see cref="CurrentApparentPosition"/> was last moved, for its turn rate.</summary>
@@ -4577,20 +4582,34 @@ public partial class FmodAudioProvider : IAudioProvider
             ? 0 : now - active.LastAttributeAt;
         if (positionAge > active.WorstPositionAge) active.WorstPositionAge = positionAge;
 
-        Vector3 targetPos = (active.ApparentPosition != Vector3.Zero) ? active.ApparentPosition : active.Position;
-        // A reflection carries no velocity (EngineEchoState), so this leaves it where it is.
-        targetPos = DeadReckon(active, targetPos, now);
+        // A moving source is heard from where its sound left, not where it is (docs/MOVING_SOURCES.md). The
+        // vehicle you sit in and its cabin paths ride with you, and a reflection carries no velocity.
+        Vector3 sourceNow = DeadReckon(active, active.Position, now);
+        bool ridesWithYou = active.FollowsListener || active.EngineState is { Interior: true } || active.TapState is { CabinPath: > 0 };
+        if (ridesWithYou || active.Velocity == Vector3.Zero)
+        {
+            active.HeardFrom = sourceNow;
+            active.Convective = 1f;
+        }
+        else
+        {
+            active.HeardFrom = OpenFPS.Sound.Core.AudioPhysics.Emission(lPosVec, sourceNow, active.Velocity, _speedOfSound).Point;
+            active.Convective = OpenFPS.Sound.Core.AudioPhysics.ConvectiveGain(lPosVec, active.HeardFrom, active.Velocity, _speedOfSound);
+        }
+
+        Vector3 targetPos = (active.ApparentPosition != Vector3.Zero && active.ApparentPosition != active.Position)
+            ? DeadReckon(active, active.ApparentPosition, now) : active.HeardFrom;
         if (active.ApparentPosition != Vector3.Zero && active.ApparentPosition != active.Position)
         {
             float bias = Math.Clamp(active.CurrentBleed / (active.CurrentBleed + active.CurrentAperture + 0.001f), 0f, 1f);
-            targetPos = Vector3.Lerp(active.ApparentPosition, active.Position, bias);
+            targetPos = Vector3.Lerp(active.ApparentPosition, active.HeardFrom, bias);
         }
 
         // Part of the listener: under their head this tick, not eased (the ease is for sounds in the world).
         if (active.FollowsListener)
         {
             targetPos = lPosVec + active.ListenerOffset;
-            active.Position = targetPos; active.ApparentPosition = targetPos;
+            active.Position = targetPos; active.ApparentPosition = targetPos; active.HeardFrom = targetPos;
             active.CurrentApparentPosition = targetPos;
         }
         else active.CurrentApparentPosition = TurnToward(active, lPosVec, targetPos, now);
@@ -4600,7 +4619,7 @@ public partial class FmodAudioProvider : IAudioProvider
             Vector3 rel = active.CurrentApparentPosition - lPosVec;
             float bearing = MathF.Atan2(rel.X, rel.Z) * (180f / MathF.PI);
             float doppler = OpenFPS.Sound.Core.AudioPhysics.DopplerFactor(
-                lPosVec, _listenerVel, DeadReckon(active, active.Position, now), active.Velocity, speedOfSound: _speedOfSound);
+                lPosVec, _listenerVel, active.HeardFrom, active.Velocity, speedOfSound: _speedOfSound);
             Console.WriteLine($"[ATRACE],{now:F4},{active.EntityId},{active.CurrentApparentPosition.X:F3},"
                             + $"{active.CurrentApparentPosition.Y:F3},{active.CurrentApparentPosition.Z:F3},"
                             + $"{bearing:F2},{rel.Length():F3},{doppler:F5},{positionAge * 1000.0:F1},{active.CurrentOcclusion:F3}");
@@ -4758,10 +4777,10 @@ public partial class FmodAudioProvider : IAudioProvider
         float roomGainBonus = MathHelper.Lerp(1.0f, active.RoomGain, 0.5f);
 
         // The distance law, here for every voice: FMOD applies none (Rolloff.NoneMin). One law, in
-        // Loudness, so a test can check a balance without a sound card. From where the source is, not
-        // where it is heard from: round a building the heard point is a direction.
+        // Loudness, so a test can check a balance without a sound card. From where the sound left the
+        // source, not where it is heard from: round a building the heard point is a direction.
         float distAtten = Loudness.RenderedGain(1.0f, active.MinDistance, active.Range,
-                                                Vector3.Distance(lPosVec, active.Position));
+                                                Vector3.Distance(lPosVec, active.HeardFrom));
 
         // The cone by hand on a 2D binaural channel (a 3D fallback channel uses FMOD's): full inside
         // the inner cone, ConeOutsideVolume past the outer, smooth between.
@@ -4785,7 +4804,7 @@ public partial class FmodAudioProvider : IAudioProvider
         else if (active.SaState != null && active.ConeInside < 360f && active.Direction != Vector3.Zero)
         {
             // Where the horn points is a fact about the horn, not about the route the sound took.
-            Vector3 toListener = lPosVec - active.Position;
+            Vector3 toListener = lPosVec - active.HeardFrom;
             if (toListener.LengthSquared() > 1e-6f)
             {
                 float cos = Vector3.Dot(Vector3.Normalize(active.Direction), Vector3.Normalize(toListener));
@@ -4802,7 +4821,7 @@ public partial class FmodAudioProvider : IAudioProvider
         // The fade is the channel's own (FadeTo): set without it, read here for what is fed ahead of the fader.
         if (active.FadeGain != active.FadeToGain && active.Channel.getDSPClock(out _, out ulong fadeNow) == RESULT.OK)
             active.FadeGain = FadeAt(active, fadeNow);
-        float volume = active.BaseVolume * finalVolFactor * roomGainBonus * distAtten * coneAtten
+        float volume = active.BaseVolume * finalVolFactor * roomGainBonus * distAtten * coneAtten * active.Convective
                        * (active.OverloadExempt || active.IsReflection ? 1f : _overloadGain)
                        * EarGain(active, lPosVec, dt);   // the law in loudness units (FmodAudioProvider.Ear.cs)
         // The last stop before a shared stage: a value that is not finite would be sent to the reverb buses and the master.
@@ -4814,13 +4833,13 @@ public partial class FmodAudioProvider : IAudioProvider
         active.LastVolume = volume * active.FadeGain;
         active.Channel.setVolume(volume);
 
-        // Doppler by hand on a 2D binaural channel (a 3D fallback voice gets FMOD's), from the real
-        // source position carried forward to now (DeadReckon), not the apparent one.
+        // Doppler by hand on a 2D binaural channel (a 3D fallback voice gets FMOD's), from where the sound
+        // left the source (HeardFrom), not the apparent point: the pitch then falls when the sound from
+        // abeam arrives, not when the source is abeam (a semitone early at 300 km/h, 50 m off).
         if (active.SaState != null)
         {
-            Vector3 sourceNow = DeadReckon(active, active.Position, Clock.Now);
             float doppler = OpenFPS.Sound.Core.AudioPhysics.DopplerFactor(
-                lPosVec, _listenerVel, sourceNow, active.Velocity, speedOfSound: _speedOfSound);
+                lPosVec, _listenerVel, active.HeardFrom, active.Velocity, speedOfSound: _speedOfSound);
             float basePitch = (active.GranularState != null || active.SynthState != null || active.EngineState != null || active.EchoState != null) ? 1.0f : active.Pitch;
 
             // An engine reflection reads the source's ring behind its play cursor, so the read rate and
@@ -4879,7 +4898,7 @@ public partial class FmodAudioProvider : IAudioProvider
 
         WatchForPops(active, lPosVec);
 
-        float sourceDist = Vector3.Distance(lPosVec, active.Position);
+        float sourceDist = Vector3.Distance(lPosVec, active.HeardFrom);
         // A room rings with what the source radiates, not what its cone lets through to you. A
         // loudspeaker radiates a share of its on-axis level all round (Radiator.RadiatedGain): the own-room
         // send is taken ahead of its beam, the listener's room's after it.

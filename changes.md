@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-11-30
+- A moving source is heard from where its sound left it, louder toward where it heads (docs/MOVING_SOURCES.md, todo item 3). New
+  `AudioPhysics.Emission` (the emission time, Rienstra and Hirschberg eq. 9.19) and `AudioPhysics.ConvectiveGain` ((1 - M cos θ)^-2, eqs.
+  9.20 and 9.24); the mixer places every moving voice, its Doppler, distance law, cone and room sends from that point and multiplies its
+  volume by the gain. Still voices, the car you sit in, its cabin paths and reflections are unchanged. New instrument `--moving-source`:
+  the mixer was off by up to 14 degrees, 105 cents and 2.4 dB on a 300 km/h pass; the rule matches the exact solution. The lab's
+  `--car-fronts cruise` takes the same gain. Every moving voice's level and pitch timing change in game; wire hash a4a488a085f2 and door
+  fingerprint d163818bf3ff unchanged.
 - A bigger cam (docs/EXHAUST_CARDS.md section 28), lab only. `cam=current|lunati|comp` on any AudioLab instrument runs `v8_bigcam` with a real
   big-block cam card (Lunati 40110927, Comp 11-752-14: advertised, 0.050 in, gross lift, lobe separation mapped to `CamLobe`, ramp solved
   from the 0.050 in duration, no number by ear); no preset changed. `--engine-trace` now reads the lab levers' environment, and
