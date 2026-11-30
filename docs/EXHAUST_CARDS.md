@@ -1559,3 +1559,112 @@ this section could not source. The lever stays off.
 Not done: no open source for the 10 times rule, the body mass share or the panel loss factor; the mount stiffness, damping, engine mass and
 roll inertia are still section 23's numbers; the two instruments' disagreement; V-bank angle, engine internal modes and a deck for bikes and
 mowers; the lever is not in the game.
+
+
+## 25. Does a small engine blow down at idle
+
+Research and measurement, lab only. The answer is that no law was found wrong in a way that brings a small car's exhaust opening
+over the port's pressure, so no lever was built. The two instruments disagreed because of the measurement, not the model. Wire hash
+a4a488a085f2 and door fingerprint d163818bf3ff are unchanged; no stream or render changed.
+
+### The two instruments (step 0)
+
+Section 24 saw `--idle-card` add 0 to 2.7 dB at 63 and 125 Hz for `LAB_CHAIN=body` on i4_economy, and an idle front 2 m render (measured
+with sox sinc 88-177 Hz) rise 14.6 dB. The renders were measured wrongly. Sox's `sinc 88-177` has a transition band far wider than the
+octave, so the 31 and 63 Hz energy leaks into it. Checked on the raw physical front tap of the economy car (Welch spectrum, Hann
+windows of 0.34 s, octaves from the centre over and under the square root of two, dB re 20 uPa at 1 m, off against body):
+
+| octave | 31 | 63 | 125 | 250 | 500 |
+|---|---|---|---|---|---|
+| FFT, unweighted | 57.1 to 73.1 | 48.5 to 59.1 | 31.2 to 31.1 | 39.0 to 39.0 | 42.2 to 42.2 |
+| sox default sinc, same band | | 44.0 to 59.3 | 48.3 to 63.6 | 47.1 to 62.3 | |
+| sox sinc with 8191 taps, 88-177 | | | 30.7 to 34.2 | | |
+
+The body lever adds 16 dB at 31 Hz and 10.6 dB at 63 Hz and nothing at 125 Hz and above. The card is right: it A-weights (63 Hz
+minus 26 dB, 31 Hz minus 39) and so shows the 63 Hz octave's 10 dB (its front tap column, 17.3 to 27.3 dB(A)) but nothing at 125 Hz.
+The renders' lift is the 31 and 63 Hz octaves, unweighted, and it is real; the 14.6 dB was read in the wrong band. Where the body
+sits, 31 and 63 Hz, an ear at game level hears it as a thump, and the card does not count it. So the card's A-weighting hides the
+band the chain works in; judge it with the unweighted octave levels. `--car-fronts level=physical` now prints the front and rear tap's
+octave levels from 31 Hz, unweighted and A-weighted (`IdleCardMeasure.OctaveLevels`), so no render is measured by sox's band filter.
+
+### Real cylinder pressure at exhaust opening (step 1): not found
+
+Searched: theses (OSU, Chalmers, UWTSD, Nottingham, Brunel by title and abstract), Pico's guided-test library, SAE abstracts, patents. No
+open source gives a firing idle trace of a 1.4 to 2.5 L petrol engine read at its EVO. What was found:
+
+- Pico Technology's guided test, "In-cylinder pressure (idle)": a trace with injection and ignition disabled, so motored, with no
+  engine or rpm: on the intake stroke the cylinder goes to minus 650 to minus 750 mbar gauge (a manifold of about 26 to 36 kPa
+  absolute, as the EPA engines' 22 to 28 in section 15), and at the end of the expansion stroke the pressure sits below atmospheric
+  ("a depression pocket") before it rises at EVO. This is the motored case, not combustion: it shows what the pressure at EVO would
+  be with no heat added.
+- A polytropic exponent of about 1.3 for both compression and expansion (the textbook figure in the combustion-state patent US 5,076,098
+  and the diagnostics patent US 9,903,293; the expansion index is lowest at stoichiometric and rises lean; a turbocharged diesel's
+  compression index is 1.33 to 1.38 in SAE 2017-01-2252, its abstract). Not idle figures.
+- Nothing for the engine, rpm, MAP or IMEP of a firing idle trace.
+
+### Real exhaust port pressure at idle (step 2)
+
+Time-mean exhaust back pressure at idle on a warm petrol engine: under 1.5 psi (10 kPa) generally, GM's service limit 1.25 psi
+(8.6 kPa), an ASE study guide's hot-idle limit 0.5 psi (3.5 kPa). These are service limits on the mean, read at an upstream oxygen sensor
+port with a gauge, not measurements of a pulse, so they bound the mean only. A patent on exhaust flow metering says the pulsations at
+idle reach up to 600 percent of the mean (an unreadable scan; no absolute figure read). The pipe's own mean in the model at idle
+(`--load-sweep gasexchange`, the exhaust port's mean gauge pressure over the overlap) is minus 0.2 to minus 2.9 kPa, inside the service
+limits on the low side. So the mean port pressure is not the part to doubt: the null sits at about 1.0 to 1.1 bar; what decides it is the
+cylinder.
+
+### The model against them (step 3)
+
+`--load-sweep <presets> idlebalance rpms=idle` now also prints cylinder 0's cycle-averaged trace: peak and angle, EVO angle and pressure,
+the expansion polytrope from the peak to EVO and from 20 degrees after the peak (past the burn), and the compression polytrope.
+Lever off:
+
+| | i4_economy | i4_midsize | v6 | pickup_v8 |
+|---|---|---|---|---|
+| rpm, MAP kPa | 750, 15.7 | 751, 14.4 | 681, 15.9 | 601, 39.6 |
+| IMEPg bar, gross over fuel | 1.88, 45 % | 1.64, 43 % | 1.87, 47 % | 4.10, 43 % |
+| peak bar at angle ATDC | 6.67 at 17.5 | 5.65 at 18.0 | 6.10 at 19.0 | 14.6 at 16.0 |
+| EVO angle ATDC, Pevo bar | 144, 0.84 | 144, 0.74 | 134, 0.93 | 116, 2.22 |
+| gas at EVO, K | 1734 | 1696 | 1816 | 1717 |
+| expansion n, peak to EVO / after peak+20 | 1.03 / 1.26 | 1.02 / 1.25 | 0.96 / 1.21 | 0.92 / 1.18 |
+| compression n | 1.33 | 1.33 | 1.33 | 1.33 |
+| residual, fill (section 15) | 14 %, 0.83 | 16 %, 0.81 | 19 %, 0.77 | 18 % |
+| mean exhaust port, kPa gauge | -1.2 | -2.9 | -0.2 | -0.5 |
+
+With `LAB_WALL=1` (the existing wall-heat lever): economy MAP 18.2 kPa, gross over fuel 41 %, peak 7.69 bar, Pevo 0.75, expansion n
+1.15 / 1.40; midsize Pevo 0.65, n 1.09 / 1.36; V6 Pevo 0.83, n 1.05 / 1.33. The sourced exponent of about 1.3 lies between the lever's
+off (1.21 to 1.26 after the burn) and on (1.33 to 1.40).
+
+### Which law is off
+
+None that crosses the null. The reasons:
+
+- Compression exponent 1.33 and peak at 17 to 19 degrees after top centre are in the ordinary range. The expansion exponent after the
+  burn, 1.21 to 1.26, is 0.04 to 0.09 under the 1.3 of the sources: no heat leaves the gas, which is the missing wall heat of section
+  14. Putting it in lowers Pevo (0.65 to 0.83), farther from the null.
+- Lower efficiency (section 14's sourced 30 to 35 % against the model's 43 to 47 %) leaves up to about 0.5 bar of fuel energy more in the
+  gas at EVO, a rise of the order of 15 % in its temperature (1734 to about 2000 K) and so of Pevo (0.82 to about 0.95 bar), by the ideal
+  gas law at the same trapped mass. Reaching 1.1 bar needs about 2300 K at EVO, which no burned gas of an idling engine has after
+  expansion over a ratio of ten.
+- Trapped mass: derived from the EPA Mazda 2.0 L at 848 rpm (air 1.54 g/s, fuel 0.136 g/s, 25 percent residual), 79 mg per cylinder in
+  0.5 L. At CR 14 and EVO at 144 degrees (V about 13 times the clearance) the gas law gives 0.76 bar at the model's 1700 K and 1.03 bar at
+  2300 K. So a real small engine of that size is also under the null unless it is hotter than any burned gas can be.
+- The pickup's idle is a cam that opens at 116 degrees with a fill of 0.4 (MAP 39.6 kPa): Pevo 2.2 bar, above the null, as the V8 section
+  19 found. That is the big cam, not a law.
+
+So the model's small cars sit below the null with the real engine's trapped mass, and the sourced figures that exist (a motored idle
+trace below atmospheric at EVO, mean back pressure of a few kPa) agree. What a firing trace would add is whether the real burn leaves the
+cylinder above 1.1 bar for a small engine: the bounds above say not, but an indicated trace of a 1.4 to 2.5 L engine at idle with
+MAP and the exhaust port pressure would settle it. Without it the pipe's idle blowdown stays a null, as sections 19 and 21 said, and
+the idle body the mount-shake chain cannot reach is not in the pipe by this evidence.
+
+### Not done
+
+No lever was built (no law found wrong, and no per-preset number or idle branch is justified by this evidence). Not read: a firing idle
+trace, a measured pipe pulse at idle, the Nottingham and Brunel theses' text (repositories answered 404 or a bot check), SAE papers
+behind the paywall. The Pico figures are a diagnostics page, not a measurement report.
+
+New lab output only: `OpenFPS.Sound/Core/LabLevers.cs` (`EngineTaps.TraceP`, `TraceT`, `TraceN`, `EvoPhase`, filled for cylinder 0
+while an instrument holds taps), `EngineSynth` (two lines filling them), `IdleCardMeasure.OctaveLevels`, the `--car-fronts level=physical`
+octave print, and the `--load-sweep idlebalance` trace line. Guards named in CLAUDE.md, the four replays plain and with
+`DOTNET_PROCESSOR_COUNT=4`, and the engine classes pass; only VehicleMotionTests.APresetBecomesTheRightKindOfThing fails, as expected.
+Five builds (server, GTK client, AudioLab, Tests, Windows client) at 0 warnings.

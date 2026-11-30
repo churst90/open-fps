@@ -118,7 +118,22 @@ public static class IdleCardMeasure
     /// <summary>Adds a signal's A-weighted power in each octave (and in all, last) to <paramref name="acc"/>, by Welch's method: Hann windows of
     /// 1.4 s, half overlapped. The octave is the nominal one, edges at the centre over and times the square root of two, which is
     /// the third octaves summed (the cars' figures were added from third octaves) to a few hundredths of a decibel.</summary>
-    static void Add(double[] acc, float[] x, int skip)
+    static void Add(double[] acc, float[] x, int skip) => Add(acc, x, skip, Bands, AWeightPower);
+
+    /// <summary>Octave levels of a pressure signal (pascals), unweighted and A-weighted, by the same Welch method as the card, for the
+    /// car-fronts renders. Section 25 found that sox's default sinc band filter leaks the 31 and 63 Hz octaves into its 88 to 177 Hz band
+    /// (a 15 dB lift there against 3.5 dB with an 8191 tap filter), so renders are judged here, not by sox.</summary>
+    public static (int[] Bands, double[] Flat, double[] A) OctaveLevels(float[] x)
+    {
+        int[] bands = { 31, 63, 125, 250, 500, 1000, 2000, 4000 };
+        var flat = new double[bands.Length + 1]; var a = new double[bands.Length + 1];
+        Add(flat, x, (int)(0.1f * Rate), bands, _ => 1.0);
+        Add(a, x, (int)(0.1f * Rate), bands, AWeightPower);
+        double[] Db(double[] p) => p.Select(v => 10 * Math.Log10(Math.Max(1e-30, v) / 4e-10)).ToArray();
+        return (bands, Db(flat)[..bands.Length], Db(a)[..bands.Length]);
+    }
+
+    static void Add(double[] acc, float[] x, int skip, int[] Bands, Func<double, double> weight)
     {
         int hop = Welch / 2, count = 0;
         var re = new double[Welch]; var im = new double[Welch];
@@ -134,7 +149,7 @@ public static class IdleCardMeasure
             {
                 double f = k * (double)Rate / Welch;
                 // One-sided power spectrum: 2 |X|^2 over (N sum w^2) gives mean square per bin.
-                double e = 2 * (re[k] * re[k] + im[k] * im[k]) / ((double)Welch * wsum) * AWeightPower(f);
+                double e = 2 * (re[k] * re[k] + im[k] * im[k]) / ((double)Welch * wsum) * weight(f);
                 band[Bands.Length] += e;
                 for (int b = 0; b < Bands.Length; b++)
                     if (f >= Bands[b] / Math.Sqrt(2) && f < Bands[b] * Math.Sqrt(2)) { band[b] += e; break; }

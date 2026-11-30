@@ -145,6 +145,23 @@ public static class LoadSweepSpike
                     float fb = MathF.Max(1e-6f, fuelBar);
                     double evn = Math.Max(1, tp.EvoCount);
                     Console.WriteLine($"   shares of fuel: work {gross / fb:P0} unburned {(fuelBar - heatBar) / fb:P0} left at exhaust opening {(heatBar - gross) / fb:P0}; at exhaust opening p {tp.EvoBar / evn:F2} bar T {tp.EvoTemp / evn:F0} K mass {tp.EvoMass / evn * 1e6:F1} mg (residual {100 * tp.Residual / Math.Max(1, tp.TrappedCount):F0} % of the charge at intake closing)");
+                    // Cylinder 0's cycle-averaged trace (docs/EXHAUST_CARDS.md section 25): peak and its angle, the pressure at exhaust opening
+                    // and its angle, and the expansion polytrope n = -ln(p2/p1)/ln(V2/V1) from the peak to exhaust opening and from 20 degrees
+                    // after the peak (past the burn) to it. Phase 0 is firing top dead centre. Also the compression polytrope, 90 degrees before
+                    // top dead centre to 20 before.
+                    {
+                        float r = e.StrokeMm * 0.5e-3f, bo = e.BoreMm * 1e-3f, L = r * e.RodRatio;
+                        float sw = MathF.PI * 0.25f * bo * bo * 2f * r, vc = sw / MathF.Max(1.5f, e.CompressionRatio - 1f);
+                        double Vol(double deg) { double t = deg * Math.PI / 180; return vc + MathF.PI * 0.25 * bo * bo * (r * (1 - Math.Cos(t)) + L - Math.Sqrt(L * L - r * r * Math.Sin(t) * Math.Sin(t))); }
+                        double P(int k) => tp.TraceN[k] > 0 ? tp.TraceP[k] / tp.TraceN[k] : double.NaN;
+                        double Pa(double deg) => P((int)(deg * 2));
+                        int pk = 0; for (int k = 0; k < 360; k++) { if (tp.TraceN[k] > 0 && (tp.TraceN[pk] == 0 || P(k) > P(pk))) pk = k; }
+                        double evoPh = tp.EvoPhase / evn, evoP = Pa(Math.Round(evoPh));
+                        double Poly(double a, double b) => -Math.Log(Pa(b) / Pa(a)) / Math.Log(Vol(b) / Vol(a));
+                        double pkDeg = pk / 2.0;
+                        Console.WriteLine($"   cylinder 0: peak {P(pk) / 1e5:F2} bar at {pkDeg:F1} deg ATDC; exhaust opens at {evoPh:F1} deg ({(evoPh <= 180 ? evoPh : evoPh - 360):F0} deg after TDC), p {evoP / 1e5:F2} bar, V ratio to TDC {Vol(evoPh) / vc:F2}; "
+                                          + $"expansion n peak to EVO {Poly(pkDeg, Math.Round(evoPh)):F2}, from peak+20 {Poly(pkDeg + 20, Math.Round(evoPh)):F2}; compression n 90 to 20 deg before TDC: {Poly(e.CycleDegrees - 90, e.CycleDegrees - 20):F2}; p at -20 deg {Pa(e.CycleDegrees - 20) / 1e5:F2} bar, p at -90 deg {Pa(e.CycleDegrees - 90) / 1e5:F2} bar");
+                    }
                 }
             }
             return 0;

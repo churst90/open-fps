@@ -81,6 +81,12 @@ public static partial class CarFrontSpike
                 Dump(Path.Combine(raw, $"{n}.{tag}.idle_{pos}.rear.f32"), r);
                 Dump(Path.Combine(raw, $"{n}.{tag}.idle_{pos}.heard.f32"), heard);
                 if (wav) PassBySpike.Wav(Path.Combine(outDir, $"{n}_{tag}_idle_{pos}.wav"), st.Select(x => x * wavScale).ToArray());
+                if (!Game)
+                    foreach (var (label, sig) in new[] { ("front tap", f), ("rear tap", r) })
+                    {
+                        var (ob, flat, aw) = IdleCardMeasure.OctaveLevels(sig);
+                        Console.WriteLine($"  {label} octaves dB SPL/dB(A): " + string.Join("  ", ob.Select((b, k) => $"{b} {flat[k]:F1}/{aw[k]:F1}")));
+                    }
                 Console.WriteLine($"{n,-20} idle {pos}: taps at 1 m rear {Db(r),5:F1} front {Db(f),5:F1}; heard {Db(heard),5:F1} dB (unweighted{(Game ? ", game: dBFS + 94" : "")})");
             }
             var (ph, pst, peak) = PassBy(v, 10f / 3.6f, 2f, ambient);
