@@ -16,7 +16,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// ICE cars passing at 10 km/h measure 56.6 to 59.9 dB(A) on the pass-by microphones (2 m from the
 /// path's centreline, 1.2 m up).
 ///
-///   --car-fronts [preset ...] [out=DIR] [raw=DIR] [tag=NAME] [ambient=C] [sec=S] [nowav] [level=game|physical]
+///   --car-fronts [preset ...] [out=DIR] [raw=DIR] [tag=NAME] [ambient=C] [sec=S] [nowav] [side] [level=game|physical]
 ///   --car-fronts tailpipe [preset ...]     the tailpipe alone at idle and at the ISO 5130 stationary-test speed
 ///   --car-fronts fan [preset ...]          the cooling fan alone
 ///   --car-fronts cruise [preset ...] [speed=KMH] [throttle=X] [parts|noparts]
@@ -63,7 +63,7 @@ public static partial class CarFrontSpike
         float seconds = float.TryParse(Arg(args, "sec="), out var s) ? s : 12f;
         bool wav = !args.Contains("nowav");
         BayOverride = float.TryParse(Arg(args, "bay="), out var bo) ? bo : float.NaN;
-        var names = args.Where(x => !x.StartsWith("--") && !x.Contains('=') && x != "nowav").ToArray();
+        var names = args.Where(x => !x.StartsWith("--") && !x.Contains('=') && x is not ("nowav" or "side")).ToArray();
         Console.WriteLine(Game ? $"Game level: loudness law at {LabHearing.Compression:F2}, idle lift on; numbers are dBFS-referenced (0 dB = full scale)"
                                : "Physical level: pascals, dB SPL");
         if (names.Length == 0) names = new[] { "i4_economy", "i4_midsize", "v8_mild", "diesel_i4", "police_interceptor" };
@@ -73,10 +73,10 @@ public static partial class CarFrontSpike
         foreach (var n in names)
         {
             var v = MachineRegistry.VehicleFor(n);
-            foreach (bool front in new[] { true, false })
+            foreach (string where in args.Contains("side") ? new[] { "front", "rear", "side" } : new[] { "front", "rear" })
             {
-                var (f, r, heard, st) = Stationary(v, front, seconds, ambient);
-                string pos = front ? "front2m" : "rear2m";
+                var (f, r, heard, st) = Stationary(v, where, seconds, ambient);
+                string pos = where + "2m";
                 Dump(Path.Combine(raw, $"{n}.{tag}.idle_{pos}.front.f32"), f);
                 Dump(Path.Combine(raw, $"{n}.{tag}.idle_{pos}.rear.f32"), r);
                 Dump(Path.Combine(raw, $"{n}.{tag}.idle_{pos}.heard.f32"), heard);
@@ -269,12 +269,13 @@ public static partial class CarFrontSpike
     /// centreline, facing it. Returns both taps at a metre, the sum as it reaches the listener
     /// (spherical spreading and flight time from each tap), and that sum binaurally.
     /// </summary>
-    static (float[] Front, float[] Rear, float[] Heard, float[] Stereo) Stationary(VehicleProfile v, bool inFront, float seconds, float ambient)
+    static (float[] Front, float[] Rear, float[] Heard, float[] Stereo) Stationary(VehicleProfile v, string where, float seconds, float ambient)
     {
         var voice = Voice(v, 0f, ambient);
         var tap = new EngineTapState(voice);
         float half = v.LengthMetres * 0.5f;
-        var listener = new Vector3(0f, 1.2f, inFront ? half + 2f : -half - 2f);
+        bool inFront = where == "front", abeam = where == "side";
+        var listener = abeam ? new Vector3(2f, 1.2f, 0f) : new Vector3(0f, 1.2f, inFront ? half + 2f : -half - 2f);
         voice.SetListener(listener - v.ExhaustSlot);
         int warm = Rate / Block, blocks = (int)(seconds * Rate / Block);
         var fb = new float[Block]; var rb = new float[Block];
@@ -286,7 +287,7 @@ public static partial class CarFrontSpike
             if (b < warm) continue;
             for (int i = 0; i < Block; i++) { front[(b - warm) * Block + i] = fb[i] * scale; rear[(b - warm) * Block + i] = rb[i] * scale; }
         }
-        Console.WriteLine($"  {(inFront ? "in front" : "behind  ")}: {State(voice)}");
+        Console.WriteLine($"  {where,-6}: {State(voice)}");
         var ft = FrontTap(v); var rt = v.ExhaustSlot;
         float dF = Vector3.Distance(listener, ft), dR = Vector3.Distance(listener, rt);
         var fh = Delay(v, front, dF); var rh = Delay(v, rear, dR);
@@ -297,12 +298,20 @@ public static partial class CarFrontSpike
         Phonon.IPLVector3 Dir(Vector3 p)
         {
             var d = p - listener;
+            // Abeam, facing the car across its side (-x): the right hand is toward the rear (-z).
+            if (abeam) return Norm(new Phonon.IPLVector3 { x = -d.Z, y = d.Y, z = d.X });
             float sign = inFront ? 1f : -1f;      // facing -z in front of the car, +z behind it
             var s = Vector3.Normalize(new Vector3(sign * d.X, d.Y, sign * d.Z));
             return new Phonon.IPLVector3 { x = s.X, y = s.Y, z = s.Z };
         }
         var st = Binaural(fh, Enumerable.Repeat(Dir(ft), fh.Length).ToArray(), rh, Enumerable.Repeat(Dir(rt), rh.Length).ToArray());
         return (front, rear, heard, st);
+    }
+
+    static Phonon.IPLVector3 Norm(Phonon.IPLVector3 q)
+    {
+        float l = MathF.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
+        return new Phonon.IPLVector3 { x = q.x / l, y = q.y / l, z = q.z / l };
     }
 
     /// <summary>The flight time and the spreading for a fixed distance (see <see cref="Spread"/>).</summary>

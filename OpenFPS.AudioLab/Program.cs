@@ -68,10 +68,11 @@ string[] usage =
     "  --cards [preset ... | all] [facts] [nopipe]   sound cards (stage 1 of docs/SOUND_FROM_PHYSICS.md): model against card per source and state, each exhaust pipe on its own",
     "  --residual-card [preset ...] [map=15,20,35,60,100] [pe=101.3]   Fox, Cheng and Heywood's residual gas fraction for each preset's cam and valves (docs/EXHAUST_CARDS.md)",
     "  --slap-renders [preset ...] out=DIR [tag=]    four engine states at game level 2 m from the exhaust, mono; LAB_SLAP=1 for the slap lever",
-    "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav]",
+    "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav] [side]",
     "                                                the whole voice from in front, behind, and passing at 10 km/h",
     "  --chain-torque [preset ...] [rpm=a,b] [thrs=a,b] [sec=]  the torque that rocks the engine: crank net torque and piston inertia torque, rms and how far they cancel (section 24)",
     "  --chain-law [preset ...]                       the inertia chain's laws: mounts, plate mobility and radiation per newton, car sheet against block wall (section 23; LAB_CHAIN=1|gas|inertia turns the lever on elsewhere)",
+    "  --idle-rear [preset ...] [sec=] [swap] [flat] [free]   idle front, rear and side by octave with pipe, block and valves split out (docs/EXHAUST_CARDS.md section 27)",
     "  --idle-card [preset ...] [sec=]                each car at warm idle at the J2889-1 microphones by octave, dB(A), beside the Volpe fleet (docs/EXHAUST_CARDS.md section 17)",
     "  --binaural-input                              a mono voice through the binaural stage in FMOD against the HRTF alone",
     "  --loudness-law   the candidate laws of docs/LOUDNESS_AT_THE_EAR.md as a table (--game-levels set=law renders them)",
@@ -844,6 +845,11 @@ if (args.Contains("--chain-torque"))
 if (args.Contains("--chain-law"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.ChainLawSpike.Run(args));
+}
+
+if (args.Contains("--idle-rear"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.IdleRearSpike.Run(args));
 }
 
 if (args.Contains("--idle-card"))

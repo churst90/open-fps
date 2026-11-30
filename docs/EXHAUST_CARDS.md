@@ -1743,3 +1743,132 @@ scale to 0.36 at the rear; with `LAB_CHAIN=1` the big cams keep the low rumble (
 Not read: the Nottingham and Brunel theses (the repositories answered a bot check or timed out), the SAE papers behind the paywall. No idle
 COV for a big cam was found. The completeness term and the burn scaling are only as good as `BurnDuration` and the Wiebe shape they sit on.
 Lever off is the default; on is for listening.
+
+## 27. The car from behind at idle
+
+Research and measurement, lab only. No law was found wrong with a sourced figure, so no lever was built. Cody (11-29) said the valve
+clatter seems too loud, or the engine too quiet, and that the front of a car is louder than the back where the exhaust is. The
+instrument `--idle-rear` answers where each part sits; the sourced figures for the rear are few and mostly soft. Wire hash a4a488a085f2
+and door fingerprint d163818bf3ff are unchanged; no stream or render of the game changed.
+
+### The instrument (step 3)
+
+`--idle-rear [preset ...] [sec=S] [swap] [flat] [free]` runs the engine voice as the game builds it, warm at idle, and reads its two
+taps at five microphone places, 1.2 m up, over a rigid ground (each tap mirrored in it), 1/d from each tap's place on the body, octaves
+31 Hz to 8 kHz by the idle card's Welch method (never sox's default sinc), A-weighted and flat: the J2889-1 front plane (2 m either
+side at the front bumper, the Volpe card's), the same pair at the rear bumper (NHTSA's "rear plane"), the centreline 2 m ahead of the
+front bumper and 2 m behind the rear one, and abeam. The parts: pipe is the rear tap; valves is the front tap less the same voice with
+`ValvetrainLevel` 0 (the same seed, so the difference is the valve part alone); block is the rest of the front tap. `swap` runs the
+muffler kinds on one car. It has no body shadow: a tap is heard by 1/d wherever the microphone is, so what the car's body does between
+the engine and a microphone behind it is not in the table.
+
+### What is sourced (steps 1 and 2)
+
+Front against rear on a real idling car, from open sources:
+
+- NHTSA's FMVSS 141 final rule (81 FR 90416, 2016, VRTC stationary directivity): for the ICE cars "the sound pressure level behind the
+  vehicle was 6 to 10 dB lower than that directly in front of the vehicle"; for hybrids and EVs with a speaker 12 to 15 dB. Four ICE
+  cars in all (the same research used three hybrids and one EV); the notice gives no distance or car per figure.
+- The Phase 3 comparison of the J2889-1 pair against a pair at the rear plane gave about 2.3 dBA lower at the rear plane and 4.5 dBA
+  lower on the centreline (a search-result summary of the rule's analysis; the RIA itself would not download, so this one is not read
+  at the source).
+
+The rear level of one car, stock against aftermarket:
+
+- A Mustang owners' muffler table: open pipe 91 dB at idle against 80 to 87 dB with mufflers (distance not stated, a forum table).
+- A Porsche 993 owner (Rennlist): 63 dB at idle at 15 ft behind and 2 ft up, A-weighted, stock; the same thread lists a motorsport
+  muffler at 75.1 to 79.9 dB at idle.
+- A Corvette side-pipe thread: 81 to 84 dB unbaffled and 71 to 75 dB muffled, phone apps.
+- SAE J2825 at idle (0.5 m, 45 degrees from the outlet, 92 dBA limit), motorcycles: a 2009 touring bike stock 78.4 dB and with slip-on
+  mufflers 84.6 dB (6 dB over); Kawasaki forum, stock about 85, a silencer 3.5 dB over, none 11 dB over.
+- Vendor and shop pages: a stock car 70 to 80 dB at idle and a straight pipe 100 to 110 dB; another page 82 dB for a straight-through
+  muffler on a test pipe. Weighting, meter and distance not stated.
+
+No open source was found that gives the front and the rear levels of one idling car together with the muffler, nor an idle tailpipe
+spectrum of a stock car against an aftermarket one on the same car with the same meter. The rear-plane figures above are the best there
+is; the two NHTSA numbers are the only measure of front against rear, and they are for stock cars.
+
+### The model, unchanged (steps 3 and 4)
+
+dB(A), the energy mean of each microphone group, 1.2 m up, over a rigid ground:
+
+| car (muffler) | front plane | rear plane | front minus rear plane | centre front minus centre rear |
+|---|---|---|---|---|
+| i4_economy (stock) | 51.3 | 46.2 | +5.1 | +4.6 |
+| i4_midsize (stock) | 52.8 | 48.1 | +4.7 | +2.0 |
+| v6 (stock) | 51.4 | 45.2 | +6.1 | +6.0 |
+| pickup_v8 (stock) | 57.0 | 59.5 | -2.5 | -6.3 |
+| v8_mild (absorptive) | 61.9 | 73.5 | -11.6 | -12.8 |
+| police_interceptor (stock) | 56.3 | 63.7 | -7.4 | -8.7 |
+| v8_muscle (chambered 40) | 76.7 | 87.4 | -10.7 | -14.3 |
+| v8_bigcam (chambered 40) | 80.7 | 91.5 | -10.8 | -14.1 |
+
+The Volpe fleet's idle (19 cars, the front plane, 1.4 to 5.7 L) runs 52.5 to 60.1 dB(A), median 55.7. The three small cars sit inside
+it. With a stock muffler the V8 presets sit in or just over it (v8_muscle 63.6, v8_bigcam 68.4 at the front plane when the swap
+gives them the stock muffler), and with the 40-series chambered muffler they sit 21 and 25 dB over the fleet median and 17 and 21 over its loudest car; a
+Flowmaster-class muffler is louder than stock at idle on a real V8, but there is no fleet figure for it.
+
+The parts, front plane, 1 kHz, 2 kHz and 4 kHz octaves, i4_economy: whole 48.8, 45.8, 42.0; valves 48.8, 45.7, 41.7; block 17.9, 26.4,
+30.3. The valve part is the whole of the front's 1 to 4 kHz on all three small cars (midsize and V6 within 0.5 dB), 12 to 31 dB over the
+rest of the front tap. Against the fleet median (51.3, 49.6, 47.3) the whole is 2.5, 3.8 and 5.3 dB under.
+
+Which part is off:
+
+1. **Clatter too loud at the front: the share is wrong, not the level.** The valve part carries the whole 1 to 4 kHz at a level that
+   matches the fleet's. Turning it down would take the cars off the Volpe card by 3 to 5 dB more. The valve law was not the cause: section
+   13 found the valve part equals the whole block in the shelf at idle, and Kanda gives the valvetrain 4.2 percent of mechanical noise at
+   2500 rpm (14 dB under the rest), against 12 to 31 dB over it here. The rest of the engine's mid band (the card is the whole engine's)
+   is missing under the valve part, and the 125 Hz body is 10 to 17 dB short (sections 16 to 24). So "the clatter is too loud, or the
+   engine is quiet" is the second: the clatter is at the card's level and what should sit under it does not. No lever turns it down.
+2. **Pipe too quiet at the rear: no, for the small cars.** Their pipe is 38.7 dB(A) at the rear plane against the block's 28.6; the
+   pipe holds the rear below 500 Hz and the front tap's clatter, going round, the rest (see 3).
+3. **Block heard too strongly from behind: only by the instrument.** On the economy car the rear plane's 1 to 4 kHz (42.2, 41.1,
+   36.1) is the valve part, 4.6 to 6.6 dB under the front's, with the pipe 21 to 41 dB under it. That is 1/d only; a body between the engine
+   and a microphone behind it takes some of it off. The front minus the rear is then 5.1 against NHTSA's 6 to 10 (directly in front
+   against behind, our "centre" pair gives 4.6) and 2.3 to 4.5 dBA (planes): inside the sourced spread, so the small cars have no
+   fault to find.
+4. **Muffler loss at idle: the largest gap, and soft.** The model's stock muffler is 22.9 dB under the chambered at the V8 muscle car's
+   rear plane (64.5 against 87.4; the big cam 74.0 against 91.5; the economy car's 46.2 against 65.5 with no muffler). The sourced
+   differences between stock and aftermarket at idle are 3.5 to 6 dB (the motorcycles), 4 to 11 dB (open pipe against the Mustang
+   mufflers), and the straight pipe 7.8 dB over the chambered in the model against that 4 to 11. The Porsche's 63 dB at 15 ft (4.6 m)
+   is 70 dB at 2 m by 1/d, and the stock V8 presets at the rear plane are 64.5 and 74.0, so they bracket it from 6 dB under to 4 dB over
+   (a stock car, one speaker position, A-weighted by an app or a meter of unknown class). So the chambered V8 at idle sits well over any open
+   figure for an aftermarket muffler against a stock one, but every open figure is a motorcycle or a forum table with the distance
+   unstated, and section 4 found no insertion-loss figure for the muffler kinds. This is a question for a card, not a law proved wrong.
+5. **V8s: the back is louder than the front by 11 to 14 dB, the opposite of Cody's report and of the 6 to 10 dB.** With the stock
+   muffler the same cars are -0.9 and -5.6 dB (still not 6 to 10 the other way). The sum of causes is items 1 and 4: the front has no
+   body under its clatter (the muscle car's block at the front plane is 29 to 54 dB(A) under its pipe from 63 to 500 Hz; the
+   fleet's 125 Hz median is 40.7 and the model's block there 20.6), and the chambered muffler lets the pipe through. The
+   hood-open case is the engine bay's own sound close by, where this plane at 2 m does not apply.
+
+### Swap at idle (the Flowmaster comparison)
+
+Rear plane, dB(A), whole, A-weighted (the muffler kinds on one car, `--idle-rear swap`):
+
+| car | straight | chambered | glasspack | stock |
+|---|---|---|---|---|
+| i4_economy | 65.5 | 64.4 | 61.2 | 46.2 |
+| v8_muscle | 95.2 | 85.9 | 93.1 | 64.5 |
+| v8_bigcam | 100.2 | 91.5 | 96.1 | 74.0 |
+
+The V8 presets' own mufflers are tuned chambered ones (87.4 and 91.5), 1.5 dB over the kind's default in the table. The chambered
+muffler is 1 to 9 dB under a straight pipe on these three cars and the stock one 18 to 21 dB under the chambered and 19 to 31 under the
+straight pipe.
+
+### Decision
+
+Nothing built. The only law whose output could be tied to a sourced front-against-rear figure is the pipe's loss through the muffler,
+and the sourced differences are motorcycle and forum numbers. The figure that would settle it: one car's idle tailpipe level (A-weighted,
+a stated distance and angle, a stated meter) with its stock muffler and with a named aftermarket one (a Flowmaster 40 on a Mustang or a
+Chevrolet V8 is the common pair), or the Phase 3 VRTC stationary table by car (the 360 degree scan the rule's 6 to 10 dB came from),
+which would give the front and rear of each car and the muffler it had.
+
+### Renders and what to listen for
+
+Four cars at game level (both native libraries), 15 s of idle, standing 2 m ahead of the front bumper, 2 m behind the rear bumper and
+abeam at 2 m (`--car-fronts ... side level=game`). In the inbox, not committed (`inbox/exhaust-rear-2026-11-29/`). Levels as `--car-fronts` prints them
+(unweighted, dBFS plus 94): economy 51.7 front, 56.3 rear, 51.2 side; V6 51.6, 54.5, 53.1; muscle car
+63.3, 75.7, 70.1; big cam 65.1, 77.6, 72.1. No gaps (each second within 2.5 dB of the mean). The muscle car's rear render clips: its peak
+is full scale with a flat-factor of 24 dB, because the lab's WAV has no master limiter; the game's has one. Check by ear: the economy
+car and the V6 should be louder behind (a low rumble at the pipe) with the clatter in front; the V8s are louder behind by 12 dB, which
+is the model's own answer, not a finding that it is right.
