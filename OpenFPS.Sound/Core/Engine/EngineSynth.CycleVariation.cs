@@ -43,7 +43,8 @@ public sealed partial class EngineSynth
         float pBar = MathF.Max(0.05f, pIvc * MathF.Pow(r, 1.3f) / 1e5f), t = MathF.Max(250f, tIvc * MathF.Pow(r, 0.3f));
         float s = FlameSpeedRef * MathF.Pow(t / 298f, FlameTempExponent) * MathF.Pow(pBar / 1.01325f, FlamePressureExponent) * FlameSpeedRatio(dilution);
         float nu = MathF.Pow(t / 300f, 1.7f) / pBar;
-        return Math.Clamp(FlameLawDegrees * MathF.Cbrt(MathF.Max(100f, rpm) * nu) * MathF.Pow(s, -2f / 3f), 20f, 400f);
+        float k = _lab.FlameConstant > 0f ? _lab.FlameConstant : FlameLawDegrees, power = _lab.FlameSpeedPower > 0f ? _lab.FlameSpeedPower : 2f / 3f;
+        return Math.Clamp(k * MathF.Cbrt(MathF.Max(100f, rpm) * nu) * MathF.Pow(s, -power), 20f, 400f);
     }
 
     /// <summary>The flame's speed against its undiluted speed at a burnt fraction of the charge.</summary>

@@ -203,6 +203,10 @@ public sealed class LabLevers
 
     /// <summary>A fixed spark, degrees before TDC, for a dyno engine whose spark the test held (the Intek's magneto, 19); 0 leaves the map's. Env LAB_SPARKFIX.</summary>
     public float FixedSparkBtdc { get; set; }
+
+    /// <summary>The flame law's constant and its exponent on the laminar speed, for fitting; 0 leaves the built-in ones. Env LAB_FLAMEK, LAB_FLAMEE.</summary>
+    public float FlameConstant { get; set; }
+    public float FlameSpeedPower { get; set; }
 }
 
 /// <summary>

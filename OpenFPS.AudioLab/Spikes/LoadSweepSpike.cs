@@ -731,6 +731,8 @@ public static class LoadSweepSpike
         l.FlameLaw = CarFrontSpike.LabOn("LAB_FLAME");
         l.FixedSparkBtdc = float.TryParse(System.Environment.GetEnvironmentVariable("LAB_SPARKFIX"), System.Globalization.CultureInfo.InvariantCulture, out float sf) ? sf : 0f;
         l.BlockFromPressure = CarFrontSpike.LabOn("LAB_BLOCKP");
+        l.FlameConstant = float.TryParse(System.Environment.GetEnvironmentVariable("LAB_FLAMEK"), System.Globalization.CultureInfo.InvariantCulture, out float fk) ? fk : 0f;
+        l.FlameSpeedPower = float.TryParse(System.Environment.GetEnvironmentVariable("LAB_FLAMEE"), System.Globalization.CultureInfo.InvariantCulture, out float fe) ? fe : 0f;
         ApplyChain(l, v);
         string body = System.Environment.GetEnvironmentVariable("LAB_BODY") ?? "";
         if (body is "1" or "force" or "roll") { l.BlockBody = true; l.BlockBodyDrive = body == "roll" ? 1 : 0; }
