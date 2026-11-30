@@ -177,6 +177,7 @@ string[] usage =
     "  --scope-sounds [out=DIR]                      the scope's guidance tone and breath as played, and the M700's sounds",
     "  --admin-gun [out=DIR]                         admin gun reports, its target effects, selectors, teleporter, hand-overs",
     "  --bullet-pass [out=DIR]                       a round's crack or whizz going by a listener, then its report",
+    "  --moving-source [speeds=] [miss=]             a source driven past: placed now, by the emission rule, and exact",
     "  --bullet-round2 [out=DIR]                     the whizz before/after, ricochets, and a round striking each material",
     "  --gun-fit [nij=DIR] [out=] [tag=] [only=ID] [wavs] [grid] [z= pp= bd= td= corner= trail= gap= lead=]",
     "                                                every weapon's report against its own NIJ takes",
@@ -912,6 +913,11 @@ if (args.Contains("--refraction"))
 if (args.Contains("--ground-voice"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.GroundVoiceSpike.Run(args));
+}
+
+if (args.Contains("--moving-source"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.MovingSourceSpike.Run(args));
 }
 
 if (args.Contains("--pass-by"))

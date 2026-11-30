@@ -317,7 +317,8 @@ public static partial class CarFrontSpike
             float reference = oneReference + (twoReference - oneReference) * share;
             float gain = (oneGain * oneReference + (twoGain * twoReference - oneGain * oneReference) * share)
                        / MathF.Max(1e-6f, reference);
-            float spread = Loudness.RenderedGain(gain, reference, range, d) * MasterGain;
+            float spread = Loudness.RenderedGain(gain, reference, range, d) * MasterGain
+                         * OpenFPS.Sound.Core.AudioPhysics.ConvectiveGain(lis, p, new Vector3(speed, 0f, 0f), C);
             mono[i] = content * spread;
             var rel = Vector3.Normalize(p - lis);
             dir[i] = new Phonon.IPLVector3 { x = rel.X, y = rel.Y, z = -rel.Z };
@@ -349,7 +350,8 @@ public static partial class CarFrontSpike
             if (i0 < 0 || i0 + 1 >= n) continue;
             float fr = x - i0;
             float content = (front[i0] * (1f - fr) + front[i0 + 1] * fr) * MathF.Sqrt(share);
-            mono[i] = content * Loudness.RenderedGain(gain, reference, range, d) * MasterGain;
+            mono[i] = content * Loudness.RenderedGain(gain, reference, range, d) * MasterGain
+                    * OpenFPS.Sound.Core.AudioPhysics.ConvectiveGain(lis, p, new Vector3(speed, 0f, 0f), C);
             var rel = Vector3.Normalize(p - lis);
             dir[i] = new Phonon.IPLVector3 { x = rel.X, y = rel.Y, z = -rel.Z };
         }
@@ -406,8 +408,9 @@ public static partial class CarFrontSpike
     }
 
     /// <summary>One outlet heard from where it is when each sample was emitted: flight time by
-    /// iteration (the Doppler is in it), the law's gain at that distance, and the direction the
-    /// spatialiser gets, facing the road (+N).</summary>
+    /// iteration (the Doppler is in it), the law's gain at that distance times the convective gain
+    /// (AudioPhysics.ConvectiveGain, as the mixer gives it), and the direction the spatialiser gets,
+    /// facing the road (+N).</summary>
     private static Stream Hear(float[] src, Vector3 local, float speed, float seconds,
                                float gain, float reference, float range)
     {
@@ -430,7 +433,8 @@ public static partial class CarFrontSpike
             int i0 = (int)MathF.Floor(x);
             if (i0 < 0 || i0 + 1 >= n) continue;
             float fr = x - i0;
-            float spread = Loudness.RenderedGain(gain, reference, range, d) * MasterGain;
+            float spread = Loudness.RenderedGain(gain, reference, range, d) * MasterGain
+                         * OpenFPS.Sound.Core.AudioPhysics.ConvectiveGain(lis, p, new Vector3(speed, 0f, 0f), C);
             mono[i] = (src[i0] * (1f - fr) + src[i0 + 1] * fr) * spread;
             var rel = Vector3.Normalize(p - lis);
             dir[i] = new Phonon.IPLVector3 { x = rel.X, y = rel.Y, z = -rel.Z };

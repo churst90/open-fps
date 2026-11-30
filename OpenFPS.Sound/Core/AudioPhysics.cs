@@ -56,6 +56,53 @@ public static class AudioPhysics
     }
 
     /// <summary>
+    /// Where the sound reaching the listener now left a moving source, and how long ago, s: the emission
+    /// time c·Δ = |L − P(t − Δ)| (Rienstra and Hirschberg, An Introduction to Acoustics, eq. 9.19), the
+    /// source carried back in a straight line at its present velocity. A still source is where it is.
+    /// Approaching, the point is further back than the source; going away, nearer.
+    /// </summary>
+    /// <param name="listenerPos">The listener now.</param>
+    /// <param name="sourcePos">The source now.</param>
+    /// <param name="sourceVel">The source's velocity, m/s; held under Mach 0.95, as the Doppler factor is.</param>
+    /// <param name="speedOfSound">m/s.</param>
+    public static (Vector3 Point, float Seconds) Emission(Vector3 listenerPos, Vector3 sourcePos, Vector3 sourceVel,
+                                                         float speedOfSound = SpeedOfSound)
+    {
+        Vector3 d = listenerPos - sourcePos;
+        float c = MathF.Max(1f, speedOfSound);
+        float v2 = sourceVel.LengthSquared();
+        if (v2 < 1e-6f) return (sourcePos, d.Length() / c);
+        float lim = 0.95f * c;
+        if (v2 > lim * lim) { sourceVel *= lim / MathF.Sqrt(v2); v2 = lim * lim; }
+        // (c² − v²)Δ² − 2(d·v)Δ − d² = 0, the positive root.
+        float dv = Vector3.Dot(d, sourceVel), k = c * c - v2;
+        float lag = (dv + MathF.Sqrt(dv * dv + k * d.LengthSquared())) / k;
+        return (sourcePos - sourceVel * lag, lag);
+    }
+
+    /// <summary>
+    /// The pressure a moving compact source gains toward where it heads, against the same source still at
+    /// the point the sound left: (1 − M cos θ)^-2, θ seen from that point. The far field of a moving point
+    /// volume source and of a moving point force alike (Rienstra and Hirschberg, eqs. 9.20 and 9.24); one
+    /// power is the time compression the Doppler pitch already plays, the other is not heard without it.
+    /// Head on, about ±0.7 dB at 50 km/h, +4.8 and −3.8 dB at 300.
+    /// </summary>
+    /// <param name="listenerPos">The listener now.</param>
+    /// <param name="emittedAt">Where the sound left (<see cref="Emission"/>).</param>
+    /// <param name="sourceVel">The source's velocity, m/s.</param>
+    /// <param name="speedOfSound">m/s.</param>
+    public static float ConvectiveGain(Vector3 listenerPos, Vector3 emittedAt, Vector3 sourceVel,
+                                       float speedOfSound = SpeedOfSound)
+    {
+        Vector3 d = listenerPos - emittedAt;
+        float len = d.Length();
+        if (len < 1e-4f || speedOfSound <= 1e-3f) return 1f;
+        float mr = Math.Clamp(Vector3.Dot(sourceVel, d) / (len * speedOfSound), -0.95f, 0.95f);
+        float k = 1f / (1f - mr);
+        return k * k;
+    }
+
+    /// <summary>
     /// Absorption of sound in air, dB per metre, by ISO 9613-1 (the pure-tone formula): molecular
     /// relaxation of oxygen and nitrogen, above all set by the water in the air. Indoors too. No excess
     /// for obstacles, which are modelled on their own. See docs/CLIENT_NOTES.md, "Air absorption: what
