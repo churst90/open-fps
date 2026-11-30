@@ -25,7 +25,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// shares sum sensibly; the game-level table has the lift on.
 ///
 ///   --car-fronts cruise [preset ...] [speed=KMH] [throttle=X] [parts|noparts]
-///                     [out=DIR] [tag=NAME] [ambient=C] [nowav]
+///                     [out=DIR] [tag=NAME] [ambient=C] [nowav] [trim=DB] [span=M]
 ///
 /// speed= twice (or once) defaults to 30 and 50 km/h downtown. The voice count crosses over by
 /// OpenFPS.Sound.Core.Merging.Share, the game's own rule, over a few metres. With no presets it measures the
@@ -42,7 +42,9 @@ public static partial class CarFrontSpike
         "single", "step_van", "transit_bus", "v6", "v8_mild", "vtwin_slipon", "vtwin_stock",
     };
 
-    private const float KerbMetres = 7.5f, EarMetres = 1.2f, CruiseHalfSpan = 30f;
+    private const float KerbMetres = 7.5f, EarMetres = 1.2f;
+    // span=M lengthens the pass for listening: 30 m either side is two seconds at 110 km/h, too short to hear the car arrive.
+    private static float CruiseHalfSpan = 30f;
     private const float WindowSeconds = 0.25f;
 
     private static int Cruise(string[] args)
@@ -57,6 +59,8 @@ public static partial class CarFrontSpike
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), ".cache", "openfps-build", "car-fronts");
         string tag = Arg(args, "tag=") ?? "now";
         // The lab's 16-bit WAVs have no master limiter: trim=DB lowers every file alike (as the idle set does).
+        if (float.TryParse(Arg(args, "span="), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var spn) && spn > 20f)
+            CruiseHalfSpan = spn;
         cruiseTrimDb = float.TryParse(Arg(args, "trim="), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ctr) ? ctr : 0f;
         bool wav = !args.Contains("nowav");
         Directory.CreateDirectory(outDir);
@@ -358,8 +362,9 @@ public static partial class CarFrontSpike
                                                            VehicleProfile v, float speed, float seconds, bool split,
                                                            float throttle, float ambient,
                                                            Action<EngineVoiceState>? mute, bool compensate,
-                                                           float halfSpan = CruiseHalfSpan)
+                                                           float halfSpan = float.NaN)
     {
+        if (float.IsNaN(halfSpan)) halfSpan = CruiseHalfSpan;
         var voice = new EngineVoiceState(v, Rate, 11)
         {
             Hearing = LabHearing, TargetSpeed = speed, SplitVoices = split, CompensateLevel = compensate,
@@ -601,8 +606,9 @@ public static partial class CarFrontSpike
     }
 
     private static (float[] Bands, float A) OctaveA(float[] x, float speed, float at, float scaleDb = 0f,
-                                                    float halfSpan = CruiseHalfSpan)
+                                                    float halfSpan = float.NaN)
     {
+        if (float.IsNaN(halfSpan)) halfSpan = CruiseHalfSpan;
         float t = (at + halfSpan) / speed;
         int count = (int)(WindowSeconds * Rate);
         int n = 1; while (n * 2 <= count) n *= 2;
@@ -646,6 +652,9 @@ public static partial class CarFrontSpike
         }
         PassBySpike.Wav(Path.Combine(outDir, $"{preset}_{tag}_cruise{kmh:F0}_coming.wav"), coming);
         PassBySpike.Wav(Path.Combine(outDir, $"{preset}_{tag}_cruise{kmh:F0}_going.wav"), going);
+        var whole = new float[p.Stereo.Length];
+        for (int i = 0; i < whole.Length; i++) whole[i] = p.Stereo[i] * trim;
+        PassBySpike.Wav(Path.Combine(outDir, $"{preset}_{tag}_cruise{kmh:F0}_pass.wav"), whole);
     }
 
     private static void WriteSteps(string outDir, string preset, string tag, float kmh, Pass p)
