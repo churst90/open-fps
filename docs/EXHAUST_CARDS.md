@@ -1872,3 +1872,114 @@ abeam at 2 m (`--car-fronts ... side level=game`). In the inbox, not committed (
 is full scale with a flat-factor of 24 dB, because the lab's WAV has no master limiter; the game's has one. Check by ear: the economy
 car and the V6 should be louder behind (a low rumble at the pipe) with the clatter in front; the V8s are louder behind by 12 dB, which
 is the model's own answer, not a finding that it is right.
+
+## 28. A bigger cam
+
+Research and measurement, lab only. Cody (11-30), after hearing the big V8s idle with the lope and the body effect: "can you make the cam
+bigger and beefier to make the cam and idle way more choppy and lopy?" Two real big-block cam cards were run in place of the current cam.
+No game preset changed (`V8BigCam` is as it was), no law was changed, no stall needed a fix. Wire hash a4a488a085f2 and door fingerprint
+d163818bf3ff are unchanged (only AudioLab changed). Renders are in the inbox, not committed.
+
+### The cards (step 1)
+
+Free sources only; no paper bought, no PDF or text of a catalogue kept in the repo. Figures are the maker's, advertised / at 0.050 in,
+intake / exhaust.
+
+    card                          advertised   at 0.050   gross lift in   LSA   rpm range    where read
+    Lunati 40110927 drag race     330 / 340    279 / 289  0.680 / 0.695   110   4400-8200    CNC Motorsports listing, from search summaries (the page itself refused)
+    Comp 11-752-14 drag race      318 / 338    285 / 300  0.824 / 0.800   114   5000-9000    Summit Racing product page (the page text also shows 313 for the intake)
+    Crower 01488 race             309 / 316    276 / 280  0.728 / 0.716   108   4800-8300    crower.com
+    Crane drag roller, 4 rows     286-324 adv  254-284    0.714-0.737     110-114            Racecar Engineering catalogue 2020-21, page 227
+
+None of them lists the intake centreline, an idle speed, an idle vacuum, or a converter for idle (Crane's rows name a converter by stall:
+"3500+", "4000+", "race"). Crower and Crane say only that a radical cam lowers vacuum. The narrow separations the brief named (104 to 108 on
+340 to 360 degrees, big block) are not in free catalogues: the bigger cards are at 110 to 114. Lunati and Comp were taken as the two largest
+with a complete row; Crower 01488 is the same size class and was not run.
+
+So the two cards are bigger than the current cam in lift (17.3 / 17.7 and 20.9 / 20.3 mm against 16.0) and in duration at 0.050 in, but
+not in overlap: 115 and 100 degrees against the current cam's 111 (330 / 324 on centres 246 and 462). The sourced bigger cams are beefier
+but not lopier on the one number that makes a lope.
+
+### The mapping (step 2)
+
+`cam=current|lunati|comp` on any AudioLab instrument (`LabCams.cs`, applied once in `Program.cs` before a vehicle is resolved; it replaces the
+`v8_bigcam` preset's engine only). Each lobe takes: DurationDegrees = the advertised figure; MaxLiftMm = the gross lift in times 25.4;
+CentrelineDegrees from the lobe separation with the preset's own 6 degrees of intake advance (intake centre 360 + LSA - 6, exhaust centre
+360 - LSA - 6; the current cam is the same rule at 108); RampFraction solved so the model's lift law (lift = max x cos2(pi/2 x angle / half
+duration) to the power 0.6 + 2 ramp) gives the card's duration at 0.050 in at the valve, 0.050 x 1.7 (the rocker ratio Crane's rows use).
+That gives ramps 0.065 / 0.061 (Lunati) and 0.012 / 0.022 (Comp), shorter than the current 0.13 because the cards' duration at 0.050 is long
+against their advertised: no number was chosen by ear. The 1.7 is an assumption for Lunati and Comp (Comp's page says only "high-ratio
+rockers"). IdleRpm (900) and IdleMapBar (0.35) stayed the preset's; IdleMapBar is an input only to the idle bypass-area estimate, and the
+manifold pressure at idle is measured (current 72.8 kPa, Lunati 86.4, Comp 87.3): the model needs more idle air on the bigger lobes. No idle
+vacuum was converted because none was found. `--engine-trace` now applies the environment's lab levers as `--load-sweep` does.
+
+### Measured (step 3)
+
+`--load-sweep v8_bigcam rpms=idle cam=...`, held at 900 rpm on the bench, the zero-torque row:
+
+    cam       levers  residual  qual  Pevo  pipe dB(A)  block dB(A)  MAP kPa
+    current   off     46.2      0.45  2.91  94.7        74.2         72.8
+    current   on      46.2      0.53  2.77  90.7        74.1         72.4
+    lunati    off     47.7      0.37  3.16  96.8        73.1         86.3
+    lunati    on      47.7      0.40  2.90  89.6        73.0         86.4
+    comp      off     46.6      0.40  3.53  97.4        73.0         87.2
+    comp      on      46.6      0.48  3.42  91.9        72.9         87.1
+
+`--load-sweep cyclecard rpms=idle sec=4 win=20`:
+
+    cam       lever  COV      partial   misfire   lag-1
+    current   off    14.8 %   3.7 %     0         0.06
+    current   on     35.6 %   21.5 %    1.3 %    -0.06
+    lunati    off    13.9 %   3.4 %     0         0.12
+    lunati    on     45.0 %   26.8 %    2.6 %     0.00
+    comp      off    11.8 %   1.6 %     0         0.06
+    comp      on     47.7 %   26.7 %    3.5 %    -0.02
+
+At 905 rpm the engine fires about 60 times a second, so lever on the weak firings (partial) per second are 13 current, 16 Lunati, 16 Comp;
+missed ones 0.8, 1.6 and 2.1. Lever off the cards are no rougher than the current cam (13.9 and 11.8 against 14.8 %): with less overlap than
+the current cam the modelled residual is not higher (47.7 and 46.6 against 46.2 %, much the same), so the lope the cards add comes from
+the lever's own law at a residual already past the 39 % limit, and from their higher MAP and Pevo spread. The residual is again the model's
+open item (sections 20 to 22), not the cards.
+
+`--engine-trace v8_bigcam idle sec=20` (the car's own driver, after the first 8 s), rpm mean / sd / min / max:
+
+    cam       lever off                lever on
+    current   1290 / 99 / 1067 / 1526  1271 / 59 / 1151 / 1425
+    lunati    1158 / 135 / 784 / 1422  1131 / 90 / 892 / 1341
+    comp      1316 / 129 / 1033 / 1638 1297 / 88 / 1130 / 1500
+
+None stalls, hunts away or races: all three run a hunting idle around 1130 to 1320 rpm, above the 900 the dyno holds (the driver's idle,
+the same for the current cam), and the lope on narrows the spread. No stall means no fix was looked for.
+
+COV against an open figure: no idle COV for a long-overlap race engine was found in free sources. The usual driveability bound for
+production engines (about 10 % COV of IMEP, Heywood) is from memory and not checked here; the lever-off figures (12 to 15 %) are near it,
+the lever-on figures (36 to 48 %) are far past it, as section 26 already said for the current cam. This is a check, not a fit; nothing was
+tuned.
+
+### Renders (step 4)
+
+`--car-fronts v8_bigcam side sec=15 trim=-6 cam=...` for the three cams and tags off, lope, chain, chainlope (LAB_CYCLEVAR, LAB_CHAIN), at
+front, rear and side 2 m: 36 files. Every file peaks at or under -6.2 dBFS, so the -6 trim of Cody's last folder holds for all; none
+clips; the sox flat factor is 0 (two files read 4.4, with a peak 20 dB under full scale and one sample at that level: not clipping); no
+gaps (about 10 ms of leading silence). Steep-filter octaves (sox `sinc -t 4`), difference against the same cam's off, front 31 / 63 Hz:
+chain +9 / +7 (current), +10 / +13 (Lunati), +11 / +9 (Comp); chain and lope +15 / +11, +16 / +17, +16 / +12. Rear: chain and chain and lope
+within 3 dB at 31 and 63 Hz. The lope lowers the level: Lunati 3.7 dB in front and 4.4 behind (7 to 8 dB at 250 Hz), Comp 2 dB, current 1 dB.
+A weak and missing firings count taken from the waveform's envelope does not separate the versions (3 to 5 weak and 7 to 11 missing a
+second at lever off, from eight overlapping pipes); the cycle card above is the count.
+
+### Drive-by (added)
+
+`--car-fronts cruise v8_bigcam speed=KMH [throttle=X] noparts trim=-6 cam=...` (cruise now takes `trim=DB`): 30, 50, 80 and 110 km/h at the
+default throttle, and a full-throttle pass at 50 km/h, for each cam with tags off and chainlope; 60 files, each half-pass (coming, going)
+its own file. The gear and rpm are the model's driver's: 30 km/h 1650 rpm gear 2; 50 km/h 2140 gear 3; 80 km/h 2330 gear 4; 110 km/h
+3200 gear 4; the same for every cam within 25 rpm. `throttle=1` is a real full-load pull (throttle 1.00, gear 3): 3054 rpm current, 2985
+Lunati, 2941 Comp; the pass is 1 to 8 dB louder at the kerb than the cruise one. Peaks -11.3 to -25 dBFS, no clipping, no gaps inside a pass
+(the coming files start 120 ms silent). At 30 km/h the engine is not idling; the lope is there at 1650 rpm and 4 % throttle.
+
+### Not done
+
+No idle or vacuum figure for a big-block roller cam was found, so IdleRpm and the manifold pressure are the preset's and the model's. No
+narrow-separation big-block card of the size in the brief was found free. Lunati 40110927 was read from search summaries, not its page.
+The intake centreline is the preset's 6 degrees of advance. The rocker ratio 1.7 is Crane's, assumed for both cards. Crower 01488 was not
+rendered. Whether a real bigger cam would idle choppier than the model's current one is not answered by these cards: their overlap is
+not larger.

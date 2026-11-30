@@ -100,6 +100,8 @@ public static class EngineOrderSpike
         }
         var v = Override(VehicleProfile.ByName(preset), args);
         var engine = new EngineSynth(v.Engine, Sr, 7) { Lab = new() { RigidValves = args.Contains("rigid"), SoloTailpipe = SoloTailpipe } };
+        // The environment's lab levers (LAB_CYCLEVAR, LAB_CHAIN) apply here as in --load-sweep.
+        LoadSweepSpike.ApplyEnv(engine.Lab, v);
         var dl = new Driveline(v);
         var driver = new Driver(dl, engine);
         foreach (var line in engine.Describe()) Console.WriteLine($"    {line}");

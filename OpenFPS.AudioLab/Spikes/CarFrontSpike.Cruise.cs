@@ -56,6 +56,8 @@ public static partial class CarFrontSpike
         string outDir = Arg(args, "out=") ?? Path.Combine(
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), ".cache", "openfps-build", "car-fronts");
         string tag = Arg(args, "tag=") ?? "now";
+        // The lab's 16-bit WAVs have no master limiter: trim=DB lowers every file alike (as the idle set does).
+        cruiseTrimDb = float.TryParse(Arg(args, "trim="), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ctr) ? ctr : 0f;
         bool wav = !args.Contains("nowav");
         Directory.CreateDirectory(outDir);
         var names = args.Where(x => !x.StartsWith("--") && !x.Contains('=')
@@ -627,13 +629,21 @@ public static partial class CarFrontSpike
         return (e.Select(Db).ToArray(), Db(aTotal));
     }
 
+    private static float cruiseTrimDb;
+
     private static void WriteWavs(string outDir, string preset, string tag, float kmh, Pass p)
     {
+        float trim = MathF.Pow(10f, cruiseTrimDb / 20f);
         int n = p.Stereo.Length / 2, middle = n / 2;
         var coming = new float[middle * 2];
         var going = new float[(n - middle) * 2];
         Array.Copy(p.Stereo, 0, coming, 0, coming.Length);
         Array.Copy(p.Stereo, middle * 2, going, 0, going.Length);
+        if (trim != 1f)
+        {
+            for (int i = 0; i < coming.Length; i++) coming[i] *= trim;
+            for (int i = 0; i < going.Length; i++) going[i] *= trim;
+        }
         PassBySpike.Wav(Path.Combine(outDir, $"{preset}_{tag}_cruise{kmh:F0}_coming.wav"), coming);
         PassBySpike.Wav(Path.Combine(outDir, $"{preset}_{tag}_cruise{kmh:F0}_going.wav"), going);
     }
