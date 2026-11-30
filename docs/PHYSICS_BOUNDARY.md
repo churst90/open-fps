@@ -812,6 +812,8 @@ A session is one working session of an agent, as in docs/GEOMETRY.md.
 
 - Suspension per wheel (springs, dampers, bump stops) replacing `WheelRays.Rest`; a car that can leave the
   ground and land.
+- Trailers as bodies on a hitch joint with the coupling's slack (Cody, 2026-11-30): the bang over a bump is the
+  slack taken up, a loose trailer bounces and lands (docs/BACKLOG.md, Cars in full detail).
 - The drivetrain on the server: the engine's mean torque from its own model (4.4), wheel inertia, the clutch,
   shift time and the gearbox's shift rules, brake torque per wheel with lock-up; crosswind force. The server
   sends gear, clutch, throttle and load; the sound's engine follows them instead of its own driver.
