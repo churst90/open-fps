@@ -96,11 +96,13 @@ Keep this file short: an item that is done leaves it, with its record in changes
    grows too fast with rpm. Cody approved the chain's character ("that's the body"); its level from sourced mounts and
    body (section 24, LAB_CHAIN=body: attachment by the isolation rule, whole shell, panels by the car's size) keeps
    full load and cruise within 1 dB but is 10 to 20 dB under section 23 at idle; the idle card and the car-front renders
-   disagree on how much it adds (2.7 against 14.6 dB at 125 Hz, economy). Renders in inbox/chain-level-2026-11-29. At idle the big-cam V8s open the exhaust at 2.2 to 2.9 bar and the pipe leads the
+   disagreed; section 25 found the sox band filter leaked, and the body adds +16 dB at 31 Hz, +5 at 63, nothing at
+   125 (the approved section 23 chain: +29, +26, +19). Renders in inbox/chain-level-2026-11-29. At idle the big-cam V8s open the exhaust at 2.2 to 2.9 bar and the pipe leads the
    block by 20 dB, as Cody hears a muscle car; the small cars open it at 0.8 to 0.9 bar, under the 1.1 bar null, and
    have no blowdown. Next, in Cody's order (2026-11-29): (a) whether a real small engine's exhaust pulses at idle, from
    free idle cylinder-pressure traces (sections 15 and 21 left it open), since the pipe may carry the body the shake
-   cannot; (b) then cycle-to-cycle combustion variation (BACKLOG), the lope, upstream of both pipe and chain.
+   cannot. Section 25: no open firing idle trace; the model's expansion n is 0.04 to 0.09 under the sourced 1.3, which
+   lowers Pevo further, so the small cars stay under the null and the body is not in the pipe. (b) then cycle-to-cycle combustion variation (BACKLOG), the lope, upstream of both pipe and chain.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
