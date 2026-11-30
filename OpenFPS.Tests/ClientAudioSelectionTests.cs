@@ -426,7 +426,9 @@ public class ClientAudioSelectionTests
         Assert.True(TrainVoiceState.ParseSlotKey(e.PhysicalKey, out _, out _, out int slot));
         var layout = TrainLayout.Sources(TrainProfile.ByName(preset), ModelLibrary.Presets);
         float slotLevel = OpenFPS.Sound.Core.Rail.TrainVoicing.SlotLevelDb(layout);
-        var (slotGain, slotReference) = Law.Place(slotLevel);
+        // The train's kind declares a working distance (ISO 3095, rule (e), docs/LOUDNESS_AT_THE_EAR.md): both placements take it.
+        float working = Law.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf("rail:"));
+        var (slotGain, slotReference) = Law.PlaceWorking(slotLevel, working);
         Assert.Equal(slotLevel, e.EarLevelDb, 3);
         Assert.Equal(slotReference, e.MinDistance, 4);
         Assert.Equal(0f, e.ExtentMetres);
@@ -438,7 +440,7 @@ public class ClientAudioSelectionTests
         int k = Array.IndexOf(plan.Sources, index);
         Assert.True(k >= 0, $"source {index} is not in its voice's plan");
         var (level, extent) = Declared(soundId);
-        var (gain, reference) = Law.Place(level, extent);
+        var (gain, reference) = Law.PlaceWorking(level, extent, working);
         float own = gain * reference;
         float through = plan.Weights[k] * MathF.Pow(10f, (level - slotLevel) / 20f) * slotGain * slotReference;
         _o.WriteLine($"{soundId}: {level:F1} dB, extent {extent:F2} m, carried by voice {slot} at {slotLevel:F1} dB with weight {plan.Weights[k]:F4}; "

@@ -395,7 +395,7 @@ public class VehicleMotionTests : IDisposable
             Assert.Equal(3f, em.MinDistance);
             Assert.Equal(OpenFPS.Sound.PlaybackMode.LoopOne, em.Mode);
         }
-        Assert.Equal(Law.AudibleRange(profile.SourceLevelDb), w.Get<SoundEmitterComponent>(car).Range);
+        Assert.Equal(Law.AudibleRange(profile.SourceLevelDb, Law.InForce(OpenFPS.Models.ModelKindTable.WorkingDistanceOf("engine:i4_economy"))), w.Get<SoundEmitterComponent>(car).Range);
         Assert.Equal(Law.AudibleRange(air.SourceLevelDb), w.Get<SoundEmitterComponent>(plane).Range);
 
         Assert.Equal(new Vector3(profile.WidthMetres, profile.HeightMetres, profile.LengthMetres), w.Get<ColliderComponent>(car).Size);

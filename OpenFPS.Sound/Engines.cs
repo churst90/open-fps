@@ -456,13 +456,6 @@ public sealed record EngineProfile
     public float FrictionNm { get; init; } = 20f;
     [Tunable("Nm per 1000 rpm", 0, 1500, "How much the friction torque rises for each thousand rpm.", Label = "friction rise", Step = 0.1)]
     public float FrictionNmPerKrpm { get; init; } = 9f;
-    /// <summary>Electrical power the machine draws from its alternator with the engine running and nothing special
-    /// on, watts; 0 for an engine with no alternator. Cars measured 140 to 260 W over a test cycle (Hyundai
-    /// Motor Group's EPA alternator application, 2019). The engine pays it at the crank (LabLevers.Accessories).</summary>
-    public float ElectricalLoadW { get; init; }
-    /// <summary>Alternator speed over crank speed. A car's alternator turns about 1800 rpm with the engine at idle
-    /// (Perreault and Caliskan 2004), so 2.4 at 750 rpm.</summary>
-    public float AlternatorRatio { get; init; } = 2.4f;
     [Tunable("Nm", 1, 40000, "The most torque the engine makes.", Label = "peak torque", Step = 1)]
     public float PeakTorqueNm { get => _mechanics.PeakTorqueNm; init => _mechanics = _mechanics with { PeakTorqueNm = value }; }
     [Tunable("rpm", 200, 18000, "The speed at which the engine makes its peak torque.", Label = "peak torque speed", Step = 50)]
@@ -485,6 +478,15 @@ public sealed record EngineProfile
     public ExhaustSpec Exhaust { get; init; } = new();
     public IntakeSpec Intake { get; init; } = new();
     public MechanicalSpec Mechanical { get; init; } = new();
+
+    // Appended last: a stored engine's members keep the order they had.
+    /// <summary>Electrical power the machine draws from its alternator with the engine running and nothing special
+    /// on, watts; 0 for an engine with no alternator. Cars measured 140 to 260 W over a test cycle (Hyundai
+    /// Motor Group's EPA alternator application, 2019). The engine pays it at the crank (LabLevers.Accessories).</summary>
+    public float ElectricalLoadW { get; init; }
+    /// <summary>Alternator speed over crank speed. A car's alternator turns about 1800 rpm with the engine at idle
+    /// (Perreault and Caliskan 2004), so 2.4 at 750 rpm.</summary>
+    public float AlternatorRatio { get; init; } = 2.4f;
 
     // ── Derived ─────────────────────────────────────────────────────────────────────────────────
 
