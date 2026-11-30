@@ -521,12 +521,21 @@ public static class LoadSweepSpike
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.SparkReserve = CarFrontSpike.LabOn("LAB_SPARK");
         l.BlockFromPressure = CarFrontSpike.LabOn("LAB_BLOCKP");
-        string chain = System.Environment.GetEnvironmentVariable("LAB_CHAIN") ?? "";
-        l.InertiaChain = chain is "1" or "gas" or "inertia";
-        l.InertiaChainParts = chain == "gas" ? 1 : chain == "inertia" ? 2 : 3;
+        ApplyChain(l, v);
         string body = System.Environment.GetEnvironmentVariable("LAB_BODY") ?? "";
         if (body is "1" or "force" or "roll") { l.BlockBody = true; l.BlockBodyDrive = body == "roll" ? 1 : 0; }
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }
+    }
+
+    /// <summary>LAB_CHAIN: 1 / gas / inertia (section 23, the old sheet), body (section 24, the derived body law), body-nothud (the same, thud removed).</summary>
+    public static void ApplyChain(LabLevers l, VehicleProfile? v)
+    {
+        string chain = System.Environment.GetEnvironmentVariable("LAB_CHAIN") ?? "";
+        l.InertiaChain = chain is "1" or "gas" or "inertia" or "body" or "body-nothud";
+        l.InertiaChainParts = chain == "gas" ? 1 : chain == "inertia" ? 2 : 3;
+        l.InertiaChainBody = chain is "body" or "body-nothud";
+        l.InertiaChainNoThud = chain == "body-nothud";
+        if (v != null && l.InertiaChainBody) { l.ChainCarMassKg = v.MassKg; l.ChainCarLengthM = v.LengthMetres; l.ChainCarWidthM = v.WidthMetres; l.ChainCarHeightM = v.HeightMetres; }
     }
 
     private static readonly float[] ScanGrid =

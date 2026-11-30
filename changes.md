@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-11-29
+- The mount-shake body at its level (docs/EXHAUST_CARDS.md section 24): lab lever `LAB_CHAIN=body` (`LabLevers.InertiaChainBody`, off by
+  default) keeps section 23's mount and torque and replaces the one 1 m2 sheet and the shelf constants with a statistical energy balance of
+  the whole car: power into the body is F squared times the real part of an attachment mobility that follows the isolation rule (ten times
+  the mount's stiffness), spread over a body-in-white of a quarter of the curb mass and radiated from 0.7 of the car's box. The tilt is the
+  law's own slope (f to the 1/4, an eight-section pole and zero cascade), not 100 and 180 Hz. `LAB_CHAIN=body-nothud` also silences the old
+  thud. The law is a few decibels per newton, so on the block card (no load to full load, 0.1 to 0.9 of rated speed, cruise at 50 km/h) it
+  moves nothing: within 0.5 dB at full load and cruise, up to 1.2 dB at no load, and the growth per doubling and the idle load span are
+  unchanged. The idle card moves 0 to 2.7 dB at 63 and 125 Hz, but the front tap in the car-fronts renders rises 6 to 15 dB across
+  31 to 250 Hz (not reconciled, see section 24), against 25 to 30 dB for section 23's chain. New instrument `--chain-torque`;
+  `--chain-law` prints the body law; `--overrun-render` reads all three modes through `LoadSweepSpike.ApplyChain`. Renders in the inbox,
+  not committed. Wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
 - The inertia chain (docs/EXHAUST_CARDS.md section 23): lab lever `LAB_CHAIN` (`LabLevers.InertiaChain`, `InertiaChainParts`, off by default)
   puts the engine on mounts (bounce 9.1 Hz and roll 14.4 Hz from a 3 mm static deflection), takes the crank's reaction torque and the
   pistons' inertia force into it, and radiates the force the mounts give the body from a 0.75 mm steel sheet (Cremer and Heckl mobility,

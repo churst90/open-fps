@@ -174,6 +174,22 @@ public sealed class LabLevers
 
     /// <summary>With InertiaChain, which drives: bit 1 the crank's net torque (gas, friction, load), bit 2 the pistons' inertia torque and shaking force; 3 both. Env LAB_CHAIN=gas|inertia (default both).</summary>
     public int InertiaChainParts { get; set; } = 3;
+
+    /// <summary>With InertiaChain, the body as a statistical energy balance instead of one thin sheet: the force goes into the body through an
+    /// attachment whose mobility follows the isolation rule, the power spreads over the whole body-in-white and radiates from its panels
+    /// (BodyChain.Shell; docs/EXHAUST_CARDS.md section 24). Env LAB_CHAIN=body.</summary>
+    public bool InertiaChainBody { get; set; }
+
+    /// <summary>With InertiaChainBody, the old thud (the 180 Hz gauge pressure tap) is silenced, so the chain is the engine's only low body.
+    /// Env LAB_CHAIN=body-nothud.</summary>
+    public bool InertiaChainNoThud { get; set; }
+
+    /// <summary>The car the chain's body is sized from (curb mass in kg, outside length, width and height in metres); zero takes a compact
+    /// car (1200 kg, 4.2 by 1.75 by 1.45 m). Set from the vehicle by the instruments (CarFrontSpike.ApplyEnv).</summary>
+    public float ChainCarMassKg { get; set; }
+    public float ChainCarLengthM { get; set; }
+    public float ChainCarWidthM { get; set; }
+    public float ChainCarHeightM { get; set; }
 }
 
 /// <summary>
@@ -205,6 +221,8 @@ public sealed class EngineTaps
     public double Body;
     /// <summary>The inertia chain's sum of squares (pascals at a metre; LabLevers.InertiaChain) and of the force the mounts give the body (N).</summary>
     public double Chain, ChainForce;
+    /// <summary>The chain's torque on the roll mode, split: sums of net squared (the crank's net torque), the inertia torque squared and their product.</summary>
+    public double ChainTorqueNet, ChainTorqueIn, ChainTorqueCross;
     /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass and the burnt (residual plus last cycle's) part of it.</summary>
     public double EvoTemp, EvoMass, EvoBurnt;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
@@ -219,7 +237,7 @@ public sealed class EngineTaps
         ThudRef = ThudAcc = 0;
         GasPeakN = InertiaPeakN = SlapHits = 0;
         Slap = SlapV = SlapVMax = SlapJ = 0;
-        Body = 0; Chain = ChainForce = 0;
+        Body = 0; Chain = ChainForce = 0; ChainTorqueNet = ChainTorqueIn = ChainTorqueCross = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoTemp = EvoMass = EvoBurnt = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;

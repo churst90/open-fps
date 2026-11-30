@@ -30,6 +30,23 @@ public readonly record struct Plate(float ThicknessM, float AreaM2, float Perime
 }
 
 /// <summary>
+/// The car the engine is bolted into, sized from its own dimensions (docs/EXHAUST_CARDS.md section 24). The body-in-white is a quarter of the
+/// curb mass (steel bodies of cars run 25 to 30 %), its sheet is the share of the outside box that is not glass, and its panels' loss factor is
+/// the treated-sheet figure of <see cref="Plate.CarSheet"/>.
+/// </summary>
+public readonly record struct CarShell(float MassKg, float LengthM, float WidthM, float HeightM)
+{
+    public const float BodyMassShare = 0.25f;
+    /// <summary>The share of the outside box's surface that is painted sheet: a car's glass is a quarter to a third of its sides and roof.</summary>
+    public const float SteelShare = 0.7f;
+    /// <summary>How much stiffer the body's attachment is than the mount it holds (the isolation rule: the receiver's mobility an order of magnitude under the isolator's).</summary>
+    public const float IsolationRatio = 10f;
+    public static readonly CarShell Compact = new(1200f, 4.2f, 1.75f, 1.45f);
+    public float BodyMassKg => BodyMassShare * MassKg;
+    public float PanelAreaM2 => SteelShare * 2f * (LengthM * WidthM + LengthM * HeightM + WidthM * HeightM);
+}
+
+/// <summary>
 /// The engine shaking on its mounts into the car's sheet metal, as a pressure at a metre (lab: InertiaChain). Three steps, each from textbook
 /// physics and no per-engine number.
 /// (1) The engine on its mounts: a rigid mass M with a vertical and a roll mode, the mounts sized by static deflection (delta = 3 mm gives
@@ -59,10 +76,14 @@ public sealed class BodyChain
     private readonly double _b0, _b1, _b2, _a1, _a2;
     private double _z1, _z2;
     public Plate Sheet { get; }
+    public CarShell? Shell { get; }
+    // The body law's tilt: first-order sections whose slope follows the law's own exponent (a pink-filter cascade, one section an octave).
+    private readonly float[] _tA = Array.Empty<float>(), _tB = Array.Empty<float>(), _tP = Array.Empty<float>(), _tIn = Array.Empty<float>(), _tOut = Array.Empty<float>();
 
-    public BodyChain(float blockMassKg, float armM, float rate, Plate sheet)
+    public BodyChain(float blockMassKg, float armM, float rate, Plate sheet, CarShell? shell = null)
     {
         Sheet = sheet;
+        Shell = shell;
         _dt = 1f / rate;
         _m = blockMassKg * EngineToBlockMass;
         _arm = armM;
@@ -73,6 +94,23 @@ public sealed class BodyChain
         _inertia = 0.4f * _m * armM * armM;
         _kr = _k * armM * armM;
         _cr = _c * armM * armM;
+        if (shell is { } sh)
+        {
+            // Body law: the tilt is the law's own slope between 63 and 250 Hz, the level its value at 125 Hz.
+            float slope = MathF.Log(BodyPressure(sh, 250f) / BodyPressure(sh, 63f)) / MathF.Log(250f / 63f);
+            int n = 8;
+            _tA = new float[n]; _tB = new float[n]; _tP = new float[n]; _tIn = new float[n]; _tOut = new float[n];
+            float k2t = 2f * rate, mag125 = 1f;
+            for (int i = 0; i < n; i++)
+            {
+                float pHz = 16f * MathF.Pow(2f, i), zHz = pHz * MathF.Pow(2f, -slope);
+                float a2 = 2f * MathF.PI * zHz, b2 = 2f * MathF.PI * pHz;
+                _tA[i] = (1f + k2t / a2) / (1f + k2t / b2); _tB[i] = (1f - k2t / a2) / (1f + k2t / b2); _tP[i] = (1f - k2t / b2) / (1f + k2t / b2);
+                mag125 *= MathF.Sqrt((1f + MathF.Pow(125f / zHz, 2f)) / (1f + MathF.Pow(125f / pHz, 2f)));
+            }
+            _gain = BodyPressure(sh, 125f) / mag125;
+        }
+        else
         _gain = MathF.Sqrt(PressureSquaredPerNewton(sheet, 125f)) / ShelfMagnitude(125f);
         // Shelf (1 + s/wz)/(1 + s/wp), bilinear.
         float k2 = 2f * rate, a = 2f * MathF.PI * ShelfZeroHz, b = 2f * MathF.PI * ShelfPoleHz;
@@ -80,7 +118,7 @@ public sealed class BodyChain
         _sB = (1f - k2 / a) / (1f + k2 / b);
         _shelfPole = (1f - k2 / b) / (1f + k2 / b);
         // Butterworth two-pole high pass at the sheet's statistical frequency.
-        double w0 = 2 * Math.PI * Math.Min(sheet.StatisticalHz, rate * 0.25f) / rate, cs = Math.Cos(w0), al = Math.Sin(w0) / (2 * Math.Sqrt(0.5));
+        double w0 = 2 * Math.PI * Math.Min(shell is { } sh2 ? BodyStatisticalHz(sh2, sheet) : sheet.StatisticalHz, rate * 0.25f) / rate, cs = Math.Cos(w0), al = Math.Sin(w0) / (2 * Math.Sqrt(0.5));
         double a0 = 1 + al;
         _b0 = (1 + cs) / 2 / a0; _b1 = -(1 + cs) / a0; _b2 = _b0; _a1 = -2 * cs / a0; _a2 = (1 - al) / a0;
     }
@@ -89,10 +127,30 @@ public sealed class BodyChain
     private const float ShelfZeroHz = 100f, ShelfPoleHz = 180f;
     private static float ShelfMagnitude(float f) => MathF.Sqrt((1f + f * f / (ShelfZeroHz * ShelfZeroHz)) / (1f + f * f / (ShelfPoleHz * ShelfPoleHz)));
 
+    /// <summary>Panel modes of the whole body per hertz (the sheet's density times the panel area); the body answers as a field of modes above 1 / (eta n).</summary>
+    public static float BodyStatisticalHz(CarShell sh, Plate p) => 1f / (p.LossFactor * (MathF.Sqrt(3f) * sh.PanelAreaM2 / (p.ThicknessM * p.LongitudinalSpeed)));
+
+    /// <summary>The attachment's mobility (real part), m/s per N: |Y| = w / (R K) with K the mount's stiffness and R the isolation ratio, a stiffness-like point
+    /// whose real part is its magnitude over root two (the phase of an infinite beam's or plate's point mobility, which a finite body's modes average to).</summary>
+    public float AttachmentMobility(float f) => 2f * MathF.PI * f / (CarShell.IsolationRatio * _k * MathF.Sqrt(2f));
+
+    /// <summary>Pressure at a metre per newton rms of mount force, Pa/N, by the energy balance over the body: power in F^2 Re(Y), the body's vibration energy
+    /// P / (eta w) spread over its mass, radiated from its panel area with the sheet's sub-critical efficiency, then p^2 = W rho c / (4 pi).</summary>
+    public float BodyPressure(CarShell sh, float f)
+    {
+        float w = 2f * MathF.PI * f;
+        float sigma = RadiationEfficiency(Sheet, f);
+        float pIn = AttachmentMobility(f);
+        float p2 = RoomRhoC * RoomRhoC * sigma * sh.PanelAreaM2 * pIn / (4f * MathF.PI * Sheet.LossFactor * w * sh.BodyMassKg);
+        return MathF.Sqrt(p2);
+    }
+
     /// <summary>The roll mode of the engine on these mounts, Hz.</summary>
     public float RollHz => MathF.Sqrt(_kr / _inertia) / (2f * MathF.PI);
     public float BounceHz => MathF.Sqrt(_k / _m) / (2f * MathF.PI);
     public float EngineMassKg => _m;
+    /// <summary>The mounts' stiffness, N/m (the weight over the static deflection).</summary>
+    public float MountStiffnessNPerM => _k;
 
     /// <summary>Maidanik's sub-critical radiation efficiency of a baffled finite plate (Crocker, Handbook of Noise and Vibration Control), for f under f_c.</summary>
     public static float RadiationEfficiency(Plate p, float f)
@@ -136,8 +194,21 @@ public sealed class BodyChain
         _th += _w * _dt;
         float force = _k * _x + _c * _v + (_kr * _th + _cr * _w) / _arm;
         ForceN = force;
-        float s = _sA * force + _sB * _shelfIn - _shelfPole * _shelfOut;
-        _shelfIn = force; _shelfOut = s;
+        float s;
+        if (Shell != null)
+        {
+            s = force;
+            for (int i = 0; i < _tA.Length; i++)
+            {
+                float o = _tA[i] * s + _tB[i] * _tIn[i] - _tP[i] * _tOut[i];
+                _tIn[i] = s; _tOut[i] = o; s = o;
+            }
+        }
+        else
+        {
+            s = _sA * force + _sB * _shelfIn - _shelfPole * _shelfOut;
+            _shelfIn = force; _shelfOut = s;
+        }
         double xin = s * _gain;
         double y = _b0 * xin + _z1;
         _z1 = _b1 * xin - _a1 * y + _z2;

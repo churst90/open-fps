@@ -552,6 +552,11 @@ public sealed partial class EngineSynth
         lever = _crankRadius * s + _crankRadius * _crankRadius * s * c / root;
     }
 
+    /// <summary>The car the chain's body is sized from: the lab's declared car, or a compact one.</summary>
+    private CarShell ChainShell() => _lab.ChainCarMassKg > 0f
+        ? new CarShell(_lab.ChainCarMassKg, _lab.ChainCarLengthM, _lab.ChainCarWidthM, _lab.ChainCarHeightM)
+        : CarShell.Compact;
+
     /// <summary>The live levers of the mixer this engine plays in, whose <see cref="MixSettings.ValveJetNoise"/>
     /// switches <see cref="BlowdownJet"/> (/valveflow in game, the lab's A/B): its voice's, which the mixer gives
     /// it. One of its own, the shipped mix, when made alone.</summary>
@@ -1205,6 +1210,7 @@ public sealed partial class EngineSynth
             if (_lab.Taps is { } t0) { t0.ThudRef += (double)thud * thud; t0.ThudAcc += (double)acc * acc; }
             thud = acc * _lab.AccelAnchor;
         }
+        if (_lab.InertiaChain && _lab.InertiaChainBody && _lab.InertiaChainNoThud) thud = 0f;
         float pressureOut = 0f;
         if (_lab.BlockFromPressure && e.Fuel != FuelType.Diesel)
         {
@@ -1217,7 +1223,8 @@ public sealed partial class EngineSynth
         {
             // The block's reaction on its mounts is minus the crank's net torque (gas, friction, load: J dw/dt), plus the reciprocating inertia
             // torque the engine's crank speed here leaves out; the shaking force is the pistons' summed inertia force along the bores.
-            _chain ??= new BodyChain(7100f * SlapBlockFill * (4f / 3f) * MathF.PI * _accRadiusM * _accRadiusM * _accRadiusM, _accRadiusM, _rate, Plate.CarSheet);
+            _chain ??= new BodyChain(7100f * SlapBlockFill * (4f / 3f) * MathF.PI * _accRadiusM * _accRadiusM * _accRadiusM, _accRadiusM, _rate, Plate.CarSheet, _lab.InertiaChainBody ? ChainShell() : null);
+            if (_lab.Taps is { } tq) { tq.ChainTorqueNet += (double)net * net; tq.ChainTorqueIn += (double)chainT * chainT; tq.ChainTorqueCross += (double)net * chainT; }
             chainOut = _chain.Step(((_lab.InertiaChainParts & 1) != 0 ? net : 0f) + ((_lab.InertiaChainParts & 2) != 0 ? chainT : 0f), (_lab.InertiaChainParts & 2) != 0 ? chainF : 0f);
             if (_lab.Taps is { } tc) { tc.Chain += (double)chainOut * chainOut; tc.ChainForce += (double)_chain.ForceN * _chain.ForceN; }
         }
