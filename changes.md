@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-11-29
+- The car from behind at idle (docs/EXHAUST_CARDS.md section 27), research and measurement: no law found wrong with a sourced figure,
+  nothing built. New instrument `--idle-rear [preset ...] [swap] [flat] [free]`: the idle by octave 31 Hz to 8 kHz at the J2889-1 front
+  plane, a rear plane, 2 m ahead of and behind the car and abeam, pipe, block and valves split out, and the muffler kinds on one car;
+  `--car-fronts ... side` also renders abeam. Findings: the valve part is the whole of the small cars' front 1 to 4 kHz and sits 2.5 to
+  5.3 dB under the Volpe fleet's median there, so the clatter's level is the card's and the rest of the engine under it is missing, not
+  the valves too loud; the three small cars' front minus rear is +4.7 to +6.1 dB(A), inside NHTSA's 2.3 to 10 dB; the V8s are 11 to 14 dB
+  louder behind (stock muffler -1 to -6, chambered muffler -11), and the model's stock muffler is 18 to 23 dB under its chambered one at
+  the rear against 3.5 to 11 dB in the open figures (motorcycles and forum tables, no car with both). Wire hash a4a488a085f2 and door
+  fingerprint d163818bf3ff unchanged. Renders in the inbox, not committed.
 - Does a small engine blow down at idle (docs/EXHAUST_CARDS.md section 25), research and measurement: no law found wrong, nothing built.
   The section 24 disagreement between the idle card and the car-fronts renders was the renders' band measure (sox's sinc leaks the 31 and
   63 Hz octaves into 125 Hz); `--car-fronts level=physical` now prints each tap's octave levels from 31 Hz, flat and A-weighted. New

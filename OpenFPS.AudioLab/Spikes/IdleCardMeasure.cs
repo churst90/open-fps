@@ -133,6 +133,15 @@ public static class IdleCardMeasure
         return (bands, Db(flat)[..bands.Length], Db(a)[..bands.Length]);
     }
 
+    /// <summary>Mean-square pressure (Pa squared) of a pressure signal in each octave of <paramref name="bands"/> and in all (last), by the
+    /// card's Welch method, flat or A-weighted. For instruments that average several microphones by energy (`--idle-rear`).</summary>
+    public static double[] OctavePower(float[] x, int[] bands, bool aWeighted)
+    {
+        var p = new double[bands.Length + 1];
+        Add(p, x, (int)(0.1f * Rate), bands, aWeighted ? AWeightPower : (_ => 1.0));
+        return p;
+    }
+
     static void Add(double[] acc, float[] x, int skip, int[] Bands, Func<double, double> weight)
     {
         int hop = Welch / 2, count = 0;
