@@ -879,7 +879,7 @@ public sealed partial class EngineSynth
         float load = Math.Clamp((_map / Gas.Atmosphere - 0.3f) / 0.7f, 0f, 1f);
         if (e.Fuel == FuelType.Diesel) load = _pedal;
         var cylTaps = _lab.Taps;
-        if (cylTaps != null && cylTaps.CylPeak.Length != _n) { cylTaps.CylPeak = new float[_n]; cylTaps.CylRise = new float[_n]; }
+        if (cylTaps != null && cylTaps.CylPeak.Length != _n) { cylTaps.CylPeak = new float[_n]; cylTaps.CylRise = new float[_n]; cylTaps.CylWork = new float[_n]; cylTaps.CylPeakAt = new float[_n]; cylTaps.CylEvo = new float[_n]; }
         float intakeK = _intakeK;
         bool firing = Ignition && _omega > 5f && _syncDegrees >= 360f * e.FiringAfterRevolutions;
 
@@ -1106,7 +1106,7 @@ public sealed partial class EngineSynth
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
-            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; }
+            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; cylTaps.CylEvo[c] = cy.Pressure / 1e5f; }
             if (eOpen != cy.EOpenWas) _click.Trigger(eOpen ? 0.5f : 1f);
             if (intakeOpen != cy.IOpenWas) _click.Trigger(intakeOpen ? 0.45f : 0.9f);
             cy.EOpenWas = eOpen; cy.IOpenWas = intakeOpen;
@@ -1417,12 +1417,15 @@ public sealed partial class EngineSynth
         // Expansion and compression are the gross loop; the exhaust and intake strokes of a four-stroke are the pumping loop.
         bool gross = Profile.Strokes == 2 || phase < 180f || phase >= _cycleDeg - 180f;
         if (gross) taps.WorkGross += w; else taps.WorkPump += w;
+        taps.CylWork[c] += w;
         float degPerSample = _omega * (180f / MathF.PI) * _dt;
         if (wrapped)
         {
             if (taps.CylPeak[c] > 0f) { taps.PeakBar += taps.CylPeak[c]; taps.PeakRise += taps.CylRise[c]; taps.PeakCount++; }
-            taps.CylPeak[c] = 0f; taps.CylRise[c] = 0f;
+            taps.Cycles?.Add(new EngineTaps.CycleRecord(c, taps.CylWork[c] / (_pistonArea * 2f * _crankRadius) / 1e5f, taps.CylPeak[c], taps.CylPeakAt[c], taps.CylEvo[c]));
+            taps.CylPeak[c] = 0f; taps.CylRise[c] = 0f; taps.CylWork[c] = 0f; taps.CylPeakAt[c] = 0f;
         }
+        if (cy.Pressure / 1e5f > taps.CylPeak[c]) taps.CylPeakAt[c] = phase;
         taps.CylPeak[c] = MathF.Max(taps.CylPeak[c], cy.Pressure / 1e5f);
         if (c == 0 && phase >= 0f && phase < 720f) { int k = (int)(phase * 2f); taps.TraceP[k] += cy.Pressure; taps.TraceT[k] += cy.Temp; taps.TraceN[k]++; }
         if (degPerSample > 1e-6f) taps.CylRise[c] = MathF.Max(taps.CylRise[c], (cy.Pressure - cy.PressurePrev) / 1e5f / degPerSample);
@@ -1866,16 +1869,27 @@ public sealed partial class EngineSynth
             return;
         }
 
-        // The walk, stepped once per firing event. Memory 0.72 spans about three events.
-        _mixtureWalk = _mixtureWalk * 0.72f + 0.69f * Gaussian();
+        bool varied = _lab.CycleVariation && e.Fuel != FuelType.Diesel;
+        float q;
+        if (varied)
+        {
+            // The mean charge as before; what varies is the flame's own (VaryBurn, below) and the heat by its uncorrelated 2 %.
+            float meanV = 1f - 0.9f * MathF.Pow(Math.Clamp((dilution - 0.30f) / 0.25f, 0f, 1f), 1.5f);
+            q = meanV * (1f + HeatReleaseCov * Gaussian()) * cy.Trim;
+        }
+        else
+        {
+            // The walk, stepped once per firing event. Memory 0.72 spans about three events.
+            _mixtureWalk = _mixtureWalk * 0.72f + 0.69f * Gaussian();
 
-        // A stock engine idles at 15-20% residual and burns cleanly; instability sets in past about
-        // 25% (the EGR tolerance of a spark-ignition engine) and the flame fails around 40%.
-        float cov = e.CombustionVariation
-                  + 0.30f * MathF.Pow(Math.Clamp((dilution - 0.22f) / 0.30f, 0f, 1f), 2f)
-                  + 0.10f * e.IdleRoughness * (1f - load) * MathF.Max(0f, 1f - rpm / 2200f);
-        float mean = 1f - 0.9f * MathF.Pow(Math.Clamp((dilution - 0.30f) / 0.25f, 0f, 1f), 1.5f);
-        float q = mean * (1f + cov * (0.75f * _mixtureWalk + 0.65f * Gaussian())) * cy.Trim;
+            // A stock engine idles at 15-20% residual and burns cleanly; instability sets in past about
+            // 25% (the EGR tolerance of a spark-ignition engine) and the flame fails around 40%.
+            float cov = e.CombustionVariation
+                      + 0.30f * MathF.Pow(Math.Clamp((dilution - 0.22f) / 0.30f, 0f, 1f), 2f)
+                      + 0.10f * e.IdleRoughness * (1f - load) * MathF.Max(0f, 1f - rpm / 2200f);
+            float mean = 1f - 0.9f * MathF.Pow(Math.Clamp((dilution - 0.30f) / 0.25f, 0f, 1f), 1.5f);
+            q = mean * (1f + cov * (0.75f * _mixtureWalk + 0.65f * Gaussian())) * cy.Trim;
+        }
         // Bimodal at the bottom: a weak charge either catches or it does not.
         if (q < 0.45f) q *= 0.55f;
         cy.Misfired = q < 0.18f;
@@ -1919,6 +1933,11 @@ public sealed partial class EngineSynth
             // The fuel in the charge per litre of cylinder, mg, metered as the taps meter it.
             cy.SparkDeg = SparkAngle(rpm, load, fresh * FuelEnergyPerKg / 0.92f / 44e6f * 1e3f / (_pistonArea * 2f * _crankRadius));
             cy.Premix = 0f;
+            if (varied)
+            {
+                cy.BurnDeg = VaryBurn(dilution, cy.BurnDeg, cy.SparkDeg, out float done);
+                cy.HeatTotal *= done;
+            }
         }
         cy.ChargeDecided = true;
     }

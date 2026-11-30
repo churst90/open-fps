@@ -1668,3 +1668,78 @@ while an instrument holds taps), `EngineSynth` (two lines filling them), `IdleCa
 octave print, and the `--load-sweep idlebalance` trace line. Guards named in CLAUDE.md, the four replays plain and with
 `DOTNET_PROCESSOR_COUNT=4`, and the engine classes pass; only VehicleMotionTests.APresetBecomesTheRightKindOfThing fails, as expected.
 Five builds (server, GTK client, AudioLab, Tests, Windows client) at 0 warnings.
+
+## 26. Cycle-to-cycle variation and the lope
+
+Lab lever `LAB_CYCLEVAR=1` (`LabLevers.CycleVariation`, off by default; `EngineSynth.CycleVariation.cs`). Off, `DecideCharge` is what it was,
+byte for byte (the same random draws in the same order).
+
+### What the old code did
+
+`DecideCharge` scaled each cycle's heat by a quality q built from bare constants: a walk shared by the whole engine with memory 0.72, a
+spread of `CombustionVariation` plus 0.30 times a dilution ramp starting at 0.22, a roughness term, and a bimodal fall below q 0.45. None of
+those numbers had a source, and the walk made one cycle follow the last.
+
+### Figures found (free sources only)
+
+- Laminar flame speed against the burnt fraction x of the charge, S/S0 = 1 - 2.06 x^0.77 (Rhodes and Keck, quoted in Heywood's textbook and
+  in the open theses read). It is zero at x = 0.39, so the flame cannot be kept going past about 39 % residual and slows steeply before it.
+- Maldonado and Kaul (ORNL, 2020, open at OSTI): their cycle model takes uncorrelated heat release noise of 2 % and a residual-dependent
+  sigmoid; the lag-1 correlation of consecutive cycles comes from the residual the valves carry over, not from a stochastic walk. Finney et
+  al.'s review of deterministic cyclic variability says the same.
+- Johansson (Lund, SAE 962084, open copy): the flame development angle (the 0 to 0.5 % burn) and burn duration are what vary, and turbulence
+  explains about half the kernel's variance. The 0-0.5 % duration spread was about 0.5 to 0.6 crank degrees at full load and 2.5 times
+  that at light load with residual.
+- COV of IMEP bands, secondary sources only: under 2 % is smooth, 5 to 10 % noticeable, over 10 % misfires and partial burns.
+- Not found: a COV of IMEP at idle for a long-duration cam (a big V8). The model's number below is a check, not a match.
+
+### The rule
+
+Petrol only (diesels keep the old path). The mean charge q (the dilution ramp that sets it, the trim, the bimodal fall) is unchanged,
+so no approved sound is respecified. What changes: the walk and the three bare spread terms are gone; the heat varies by 2 %
+uncorrelated (`HeatReleaseCov`); and the burn's length is scaled by 1 + (KernelSpread / S(x)) times a unit Gaussian, S(x) the Rhodes and Keck
+ratio at the cylinder's own residual, clamped to 90 % of the stopping dilution (`VaryBurn`). A longer burn shifts the heat late, which
+lowers the work, and heat not out by exhaust opening is lost in proportion to the Wiebe burn that is done by then. Ratio check: at the idle
+residual of 0.2, 1/S is 2.5, the same factor as Johansson's light load over full load.
+
+`KernelSpread` (0.05, the relative spread of the burn at full flame speed) is a constant set by the card, not a sourced figure: Johansson's
+spread is of the same order but belongs to one engine. It was set so i4_economy at idle stays near its lever-off COV (9.3 against 8.6 %).
+At 0.10 the stock cars doubled their COV, which no source supports.
+
+### Cycle card (`--load-sweep cyclecard <presets> rpms=idle,1500 sec=4 win=20`)
+
+IMEP is net over the whole cycle at the zero-torque throttle, so it is small and its COV reads high; compare off with on, not with the bands.
+Off, then on (COV, partial burn share, misfires, lag 1, peak angle spread in crank degrees):
+
+    preset               rpm    off COV  on COV   on partial  on misfire  on lag-1  peak angle sd off / on
+    i4_economy           750    8.6 %    9.3 %    0.6 %       0           -0.04     0.3 / 1.9
+    i4_midsize           750    10.1 %   12.5 %   2.2 %       0           -0.11     0.4 / 2.4
+    v6                   680    8.8 %    12.3 %   2.7 %       0           -0.05     0.5 / 3.9
+    pickup_v8            600    5.9 %    8.0 %    0           0           0.03      0.7 / 4.5
+    v8_mild              704    9.1 %    9.0 %    0.1 %       0           0.70      0.3 / 1.4
+    v8_muscle            725    10.0 %   21.3 %   12.3 %      0           0.00      3.5 / 8.5
+    v8_bigcam            905    14.8 %   35.6 %   21.5 %      1.3 %       -0.06     4.5 / 8.2
+    police_interceptor   684    5.6 %    7.4 %    0.1 %       0           -0.02     0.4 / 3.6
+    v10                  754    9.0 %    12.4 %   2.2 %       0           0.27      1.0 / 6.4
+
+Off, the lag-1 was 0.2 to 0.3 on most presets (the walk). On, it is near zero, as the sources say, except v8_mild (0.70, 0.77 off) and
+v10 (0.27, 0.63 off), where it comes from the valves' carry-over and not from a walk. At 1500 rpm and a light throttle the lever-off muscle
+and big cam already show 13 to 14 % partial burns, and on they misfire 25 and 18 %: their modelled residual there is past the flame's limit.
+
+The big cams overshoot. The model's residual at their idle (44 to 46 %) is above the 39 % at which Rhodes and Keck's flame stops, so the
+law, applied honestly, gives them far more roughness than a real big-cam idle has. The fault is the residual (the open item of sections 20
+to 22), not the variation rule. Nothing was tuned to hide it.
+
+### Sound
+
+`--idle-card` by octave, seven cars, lever off against on: all within 1.2 dB at 63, 125 and 250 Hz and 0.3 dB overall, except v6 at 63 Hz
+(+2.4 dB) and pickup_v8 at 63 Hz (+1.6 dB); sportbike, diesels and bus unchanged. `--cards parts` whole, engine and pipe rows differ by up to 1.9 dB. Renders
+(inbox, not committed): the small cars change by about 1 dB or less; v8_muscle loses 3 dB at 31 Hz and its loudest peak falls from full
+scale to 0.36 at the rear; with `LAB_CHAIN=1` the big cams keep the low rumble (muscle +12.8 and +9.7 dB at 31 and 63 Hz over off, bigcam
++8.6 and +6.7) and the lope makes it irregular.
+
+### Not done
+
+Not read: the Nottingham and Brunel theses (the repositories answered a bot check or timed out), the SAE papers behind the paywall. No idle
+COV for a big cam was found. The completeness term and the burn scaling are only as good as `BurnDuration` and the Wiebe shape they sit on.
+Lever off is the default; on is for listening.

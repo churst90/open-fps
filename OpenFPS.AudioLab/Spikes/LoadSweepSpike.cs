@@ -166,6 +166,47 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("cyclecard"))
+        {
+            // The cycle card (docs/EXHAUST_CARDS.md section 26): every completed cycle of every cylinder at the zero-torque throttle, its net
+            // indicated pressure (IMEP, bar), the peak pressure's angle, and the pressure at exhaust opening. COV is the standard deviation
+            // over the mean of IMEP; partial burns are cycles under 75 % of the mean IMEP and over 10 % of it, misfires under 10 %; lag 1 is
+            // the correlation of a cylinder's IMEP with its previous cycle's. Levers from the environment (LAB_CYCLEVAR).
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                foreach (float rpm in Rpms(v.Engine, rpmSpec))
+                {
+                    var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
+                    float t = ThrottleFor(sg, sn, 0f);
+                    var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                    bench.Taps.Cycles = new List<EngineTaps.CycleRecord>();
+                    bench.Hold(t, seconds, window);
+                    var all = bench.Taps.Cycles;
+                    int nc = v.Engine.Cylinders;
+                    var per = new List<EngineTaps.CycleRecord>[nc];
+                    for (int c = 0; c < nc; c++) per[c] = all.Where(r => r.Cyl == c).Skip(1).ToList();
+                    var imep = per.SelectMany(l => l.Select(r => (double)r.ImepBar)).ToArray();
+                    if (imep.Length < 4) { Console.WriteLine($"{n} {rpm:F0} rpm: only {imep.Length} cycles"); continue; }
+                    double mean = imep.Average(), sd = Math.Sqrt(imep.Select(x => (x - mean) * (x - mean)).Average());
+                    int partial = imep.Count(x => x < 0.75 * mean && x >= 0.1 * mean), mis = imep.Count(x => x < 0.1 * mean);
+                    double num = 0, den = 0;
+                    foreach (var l in per)
+                    {
+                        if (l.Count < 3) continue;
+                        double m = l.Average(r => (double)r.ImepBar);
+                        for (int k = 0; k < l.Count; k++) { double d = l[k].ImepBar - m; den += d * d; if (k > 0) num += d * (l[k - 1].ImepBar - m); }
+                    }
+                    var pk = per.SelectMany(l => l.Where(r => r.ImepBar >= 0.1 * mean).Select(r => (double)(r.PeakAt > 360f ? r.PeakAt - 720f : r.PeakAt))).ToArray();
+                    double pkm = pk.Length > 0 ? pk.Average() : 0, pksd = pk.Length > 0 ? Math.Sqrt(pk.Select(x => (x - pkm) * (x - pkm)).Average()) : 0;
+                    var evo = per.Select(l => l.Count > 0 ? l.Average(r => (double)r.EvoBar) : 0).ToArray();
+                    var peakBar = per.SelectMany(l => l.Select(r => (double)r.PeakBar)).ToArray();
+                    Console.WriteLine($"{n} {bench.Engine.Rpm:F0} rpm thr {t:F3}: {imep.Length} cycles, IMEP {mean:F2} bar, COV {100 * sd / Math.Max(1e-9, mean):F1} %, partial {100.0 * partial / imep.Length:F1} %, misfire {100.0 * mis / imep.Length:F1} %, lag-1 {num / Math.Max(1e-12, den):F2}, "
+                                      + $"peak {peakBar.Average():F1} bar (sd {Math.Sqrt(peakBar.Select(x => (x - peakBar.Average()) * (x - peakBar.Average())).Average()):F1}) at {pkm:F1} deg (sd {pksd:F1}), Pevo per cylinder {evo.Min():F2}..{evo.Max():F2} bar");
+                }
+            }
+            return 0;
+        }
         if (args.Contains("idleparts"))
         {
             // The block split into its parts by octave (docs/EXHAUST_CARDS.md, The idle's charge and its ticking), unweighted and A-weighted, dB re
@@ -537,6 +578,7 @@ public static class LoadSweepSpike
         l.Accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.SparkReserve = CarFrontSpike.LabOn("LAB_SPARK");
+        l.CycleVariation = CarFrontSpike.LabOn("LAB_CYCLEVAR");
         l.BlockFromPressure = CarFrontSpike.LabOn("LAB_BLOCKP");
         ApplyChain(l, v);
         string body = System.Environment.GetEnvironmentVariable("LAB_BODY") ?? "";

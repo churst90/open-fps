@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- Cycle-to-cycle variation from the cylinder's own state (docs/EXHAUST_CARDS.md section 26): lab lever `LAB_CYCLEVAR=1`
+  (`LabLevers.CycleVariation`, off by default, `EngineSynth.CycleVariation.cs`). Petrol charges only: the shared walk and the bare spread
+  constants give way to Rhodes and Keck's flame speed at the cylinder's residual (the burn's length varies by 0.05 over S(x)) and ORNL's 2 %
+  uncorrelated heat noise. Mean charge unchanged. New `--load-sweep cyclecard` (per-cycle IMEP, peak angle, Pevo, lag 1 from
+  `EngineTaps.Cycles`). Stock cars come out at 7 to 12 % COV of IMEP (off 6 to 10 %); the big cams overshoot (21 and 36 %) because their
+  modelled idle residual is past the flame's 39 % limit. Lever off changes nothing; wire hash and door fingerprint unchanged.
 - Does a small engine blow down at idle (docs/EXHAUST_CARDS.md section 25), research and measurement: no law found wrong, nothing built.
   The section 24 disagreement between the idle card and the car-fronts renders was the renders' band measure (sox's sinc leaks the 31 and
   63 Hz octaves into 125 Hz); `--car-fronts level=physical` now prints each tap's octave levels from 31 Hz, flat and A-weighted. New
