@@ -494,6 +494,12 @@ Synth video (inbox, transcribed): ours is the more physical model; these are wha
 - Suspension: springs, dampers, bump stops and bushes per wheel from the per-wheel physics; strut knock,
   top-mount clunk, bottoming out, creaks, and body panels and loose trim rattling, each driven by the real
   impulse at that wheel (as the AK video does for collisions and bumps, but modelled, not sampled).
+- Trailers (Cody, 2026-11-30: "trailers on tractors bang when the tractor trailer goes over bumps, or how loose
+  trailers jump around"): a trailer as its own body on a hitch joint (a fifth wheel or a ball), with the coupling's
+  slack. The bang is the slack taken up against its stops, its impulse from the two bodies' relative motion over a
+  bump; an empty or loose trailer bounces on its own springs and lands. The city has no tractor-trailer or towed
+  trailer yet; the riding mower's is a prefab. Needs suspension (physics stage 6) and joints (gap 11); the same
+  mechanism as a freight train's slack run-in (gap 18).
 - Drivetrain: gear whine at the mesh frequency (teeth times shaft speed), helical against straight-cut,
   differential whine, clutch engagement, driveline clunk on load reversal, a dog-box's clunk, the synchro.
 - Tyres: tread-block noise from the pattern, the tyre cavity's air resonance (about 200-250 Hz), stones
