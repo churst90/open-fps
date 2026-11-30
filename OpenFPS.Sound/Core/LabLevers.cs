@@ -190,6 +190,11 @@ public sealed class LabLevers
     public float ChainCarLengthM { get; set; }
     public float ChainCarWidthM { get; set; }
     public float ChainCarHeightM { get; set; }
+
+    /// <summary>Cycle-to-cycle variation of a petrol charge from its own state: the flame's speed falls with the residual (Rhodes and Keck), the
+    /// burn's length and so its phasing vary by the kernel's spread over that speed, and the heat released varies by 2 % uncorrelated. Replaces
+    /// the shared walk and the bare constants of DecideCharge (EngineSynth.CycleVariation; docs/EXHAUST_CARDS.md section 26). Env LAB_CYCLEVAR.</summary>
+    public bool CycleVariation { get; set; }
 }
 
 /// <summary>
@@ -232,6 +237,14 @@ public sealed class EngineTaps
     public double[] TraceP = new double[1440], TraceT = new double[1440], TraceN = new double[1440];
     public double EvoPhase;
 
+    /// <summary>One completed cycle of one cylinder (`--cycle-card`): net indicated pressure over the whole cycle, bar, the peak cylinder pressure, bar,
+    /// the crank angle of that peak, degrees after firing TDC, and the pressure when the exhaust valve opened, bar.</summary>
+    public readonly record struct CycleRecord(int Cyl, float ImepBar, float PeakBar, float PeakAt, float EvoBar);
+    /// <summary>Every cycle completed since <see cref="Clear"/>, in the order the cylinders finished them; null outside `--cycle-card`.</summary>
+    public List<CycleRecord>? Cycles;
+    /// <summary>Per cylinder, since its cycle began: the work (J), the peak pressure's angle and the pressure at exhaust opening.</summary>
+    public float[] CylWork = Array.Empty<float>(), CylPeakAt = Array.Empty<float>(), CylEvo = Array.Empty<float>();
+
     public void Clear()
     {
         Samples = 0;
@@ -244,7 +257,7 @@ public sealed class EngineTaps
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoTemp = EvoMass = EvoBurnt = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
-        Array.Clear(CylPeak); Array.Clear(CylRise);
+        Array.Clear(CylPeak); Array.Clear(CylRise); Array.Clear(CylWork); Array.Clear(CylPeakAt); Array.Clear(CylEvo); Cycles?.Clear();
         Array.Clear(TraceP); Array.Clear(TraceT); Array.Clear(TraceN); EvoPhase = 0;
     }
 

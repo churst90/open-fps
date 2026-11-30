@@ -483,6 +483,7 @@ OpenFPS.Sound/Core/Engine/BodyChain.cs	Sound
 OpenFPS.Sound/Core/Engine/CabinPaths.cs	Sound	
 OpenFPS.Sound/Core/Engine/CoolingSystem.cs	Sound	
 OpenFPS.Sound/Core/Engine/Driveline.cs	Sound	
+OpenFPS.Sound/Core/Engine/EngineSynth.CycleVariation.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.Detail.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.cs	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustNetwork.cs	Sound	
