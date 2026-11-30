@@ -16,7 +16,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// ICE cars passing at 10 km/h measure 56.6 to 59.9 dB(A) on the pass-by microphones (2 m from the
 /// path's centreline, 1.2 m up).
 ///
-///   --car-fronts [preset ...] [out=DIR] [raw=DIR] [tag=NAME] [ambient=C] [sec=S] [nowav] [side] [level=game|physical]
+///   --car-fronts [preset ...] [out=DIR] [raw=DIR] [tag=NAME] [ambient=C] [sec=S] [nowav] [side] [level=game|physical] [trim=DB]
 ///   --car-fronts tailpipe [preset ...]     the tailpipe alone at idle and at the ISO 5130 stationary-test speed
 ///   --car-fronts fan [preset ...]          the cooling fan alone
 ///   --car-fronts cruise [preset ...] [speed=KMH] [throttle=X] [parts|noparts]
@@ -56,7 +56,10 @@ public static partial class CarFrontSpike
         if (args.Contains("fan")) return Fan(args.Where(x => !x.StartsWith("--") && x != "fan").ToArray());
         if (args.Contains("tailpipe")) return Tailpipe(args.Where(x => !x.StartsWith("--") && x != "tailpipe").ToArray());
         Game = Arg(args, "level=") != "physical";
-        float wavScale = Game ? 1f : WavScale;
+        // The lab's WAVs are 16-bit with no master limiter, so a loud pipe at 2 m clips where the game would not; trim=DB
+        // lowers every file of the run alike, which keeps them comparable with each other.
+        float trimDb = float.TryParse(Arg(args, "trim="), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tr) ? tr : 0f;
+        float wavScale = (Game ? 1f : WavScale) * MathF.Pow(10f, trimDb / 20f);
         string outDir = Arg(args, "out=") ?? "/tmp/claude-1000/car-fronts";
         string tag = Arg(args, "tag=") ?? "now";
         float ambient = float.TryParse(Arg(args, "ambient="), out var a) ? a : float.NaN;
