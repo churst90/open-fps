@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-11-30
+- A bigger cam (docs/EXHAUST_CARDS.md section 28), lab only. `cam=current|lunati|comp` on any AudioLab instrument runs `v8_bigcam` with a real
+  big-block cam card (Lunati 40110927, Comp 11-752-14: advertised, 0.050 in, gross lift, lobe separation mapped to `CamLobe`, ramp solved
+  from the 0.050 in duration, no number by ear); no preset changed. `--engine-trace` now reads the lab levers' environment, and
+  `--car-fronts cruise` takes `trim=DB`. The cards are bigger in lift (8 and 31 %) but not in overlap (115 and 100 degrees against 111), so
+  lever off they idle as the current cam (COV 14, 12 against 15 %) and lever on they are rougher (45, 48 against 36 %; partial burns 27
+  against 22 %) and quieter. Nothing stalls in 20 s of idle. Wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged. Renders
+  (36 idle, 60 drive-by) in the inbox, not committed.
+
 ## 2026-11-29
 - Cycle-to-cycle variation from the cylinder's own state (docs/EXHAUST_CARDS.md section 26): lab lever `LAB_CYCLEVAR=1`
   (`LabLevers.CycleVariation`, off by default, `EngineSynth.CycleVariation.cs`). Petrol charges only: the shared walk and the bare spread
