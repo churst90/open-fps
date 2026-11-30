@@ -97,7 +97,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
    body (section 24, LAB_CHAIN=body: attachment by the isolation rule, whole shell, panels by the car's size) keeps
    full load and cruise within 1 dB but is 10 to 20 dB under section 23 at idle; the idle card and the car-front renders
    disagreed; section 25 found the sox band filter leaked, and the body adds +16 dB at 31 Hz, +5 at 63, nothing at
-   125 (the approved section 23 chain: +29, +26, +19). Renders in inbox/chain-level-2026-11-29. At idle the big-cam V8s open the exhaust at 2.2 to 2.9 bar and the pipe leads the
+   125 (the approved section 23 chain: +29, +26, +19). Cody 2026-11-29: no audible difference from off; it stays off. Renders in inbox/chain-level-2026-11-29. At idle the big-cam V8s open the exhaust at 2.2 to 2.9 bar and the pipe leads the
    block by 20 dB, as Cody hears a muscle car; the small cars open it at 0.8 to 0.9 bar, under the 1.1 bar null, and
    have no blowdown. Next, in Cody's order (2026-11-29): (a) whether a real small engine's exhaust pulses at idle, from
    free idle cylinder-pressure traces (sections 15 and 21 left it open), since the pipe may carry the body the shake
