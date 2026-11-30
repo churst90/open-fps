@@ -143,6 +143,10 @@ them, so the shop starts from an interface that works with a screen reader.
 
 ## Decisions for Cody
 
+Cody took all four recommendations on 2026-11-30, after reading the stage 1 results: the flame-law branch waits for
+stage 5; power within 10 % of the published figure; the dyno in the game, off the placement thread; the vacuum gauge
+and the timing light first.
+
 1. Does the flame-law branch wait for stage 5, or merge earlier with the flame law off? Recommended: wait; nothing on
    it changes the game with its levers off, but the mass-balance fix stalls four race presets.
 2. How close must a preset's power come to its published figure once torque is a check, not a target? Recommended:
