@@ -94,7 +94,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
    the engine on its mounts into a steel sheet): gas torque through the roll mount lifts the idle 125 Hz to 25 to 37
    dB(A), but 63 Hz goes 9 to 16 dB past the card and full load 11 to 22 dB; inertia alone gives nothing at idle and
    grows too fast with rpm. Cody approved the chain's character ("that's the body"); its level from sourced mounts and
-   body is in progress (section 24). At idle the big-cam V8s open the exhaust at 2.2 to 2.9 bar and the pipe leads the
+   body (section 24, LAB_CHAIN=body: attachment by the isolation rule, whole shell, panels by the car's size) keeps
+   full load and cruise within 1 dB but is 10 to 20 dB under section 23 at idle; the idle card and the car-front renders
+   disagree on how much it adds (2.7 against 14.6 dB at 125 Hz, economy). Renders in inbox/chain-level-2026-11-29. At idle the big-cam V8s open the exhaust at 2.2 to 2.9 bar and the pipe leads the
    block by 20 dB, as Cody hears a muscle car; the small cars open it at 0.8 to 0.9 bar, under the 1.1 bar null, and
    have no blowdown. Next, in Cody's order (2026-11-29): (a) whether a real small engine's exhaust pulses at idle, from
    free idle cylinder-pressure traces (sections 15 and 21 left it open), since the pipe may carry the body the shake
