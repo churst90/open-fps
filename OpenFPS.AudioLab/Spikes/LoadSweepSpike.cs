@@ -127,6 +127,38 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("aircard"))
+        {
+            // The thesis's cases matched by fresh charge (docs/EXHAUST_CARDS.md section 29): the thesis's loads are shares of its own engine's
+            // wide-open torque, which the model does not make, so each case is run at the throttle that traps the measured mixture per cycle.
+            // Prints the model's residual, mean manifold pressure, COV of IMEP and IMEP beside the measured.
+            Console.WriteLine("case rpm load | mixture mg model/measured | residual | MAP bar | COV % | IMEP bar | partial misfire");
+            foreach (var m in LabIntek.MeasuredCases.Where(m => names.Count == 0 || names.Contains(m.Name)))
+            {
+                var v0 = VehicleProfile.ByName(m.Name);
+                var v = v0 with { Engine = v0.Engine with { IdleRpm = m.Rpm } };
+                var scan = new Bench(v, m.Rpm, l => ApplyEnv(l, v));
+                var mix = new float[ScanGrid.Length];
+                for (int k = 0; k < ScanGrid.Length; k++)
+                {
+                    scan.Hold(ScanGrid[k], 1.6f, 0.4f);
+                    mix[k] = (float)(scan.Taps.FreshKg / Math.Max(1, scan.Taps.TrappedCount) * 1e6);
+                }
+                float t = ThrottleFor(ScanGrid, mix, m.MixtureMg);
+                var bench = new Bench(v, m.Rpm, l => ApplyEnv(l, v));
+                bench.Taps.Cycles = new List<EngineTaps.CycleRecord>();
+                double map = 0; int n = 0;
+                bench.Hold(t, seconds, window, e => { map += e.ManifoldBar; n++; });
+                var tp = bench.Taps;
+                double c = Math.Max(1, tp.TrappedCount);
+                var imep = tp.Cycles.Skip(1).Select(r => (double)r.ImepBar).ToArray();
+                double mean = imep.Length > 0 ? imep.Average() : 0, sd = imep.Length > 0 ? Math.Sqrt(imep.Select(x => (x - mean) * (x - mean)).Average()) : 0;
+                Console.WriteLine($"{m.Name} {m.Rpm,5:F0} {m.LoadPct,3}% | {tp.FreshKg / c * 1e6,5:F1} / {m.MixtureMg,5:F1} | {tp.Residual / c:F3} / {m.Residual:F3} | {map / Math.Max(1, n):F3} / {m.MapBar:F3} | "
+                                  + $"{100 * sd / Math.Max(1e-9, mean),5:F1} / {m.CovPct,5:F1} | {mean:F2} / {m.ImepBar:F2} | "
+                                  + $"{100.0 * imep.Count(x => x < 0.75 * mean && x >= 0.1 * mean) / Math.Max(1, imep.Length):F1}% {100.0 * imep.Count(x => x < 0.1 * mean) / Math.Max(1, imep.Length):F1}% ({imep.Length} cycles, throttle {t:F3})");
+            }
+            return 0;
+        }
         if (args.Contains("fch"))
         {
             // The idle's trapped residual against Fox, Cheng and Heywood's correlation (SAE 931025, as quoted in B. P. Albert's Wisconsin

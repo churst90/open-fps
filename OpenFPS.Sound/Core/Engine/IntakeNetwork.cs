@@ -66,7 +66,8 @@ internal sealed class IntakeNetwork
         for (int c = 0; c < _n; c++)
             _runner[c] = new Pipe(s.RunnerLengthMetres * (1f + 0.03f * MathF.Sin(c * 1.7f)), runnerArea, rate, 1.5f, 0.2f);
 
-        _plenumVolume = MathF.Max(0.1e-3f, s.PlenumLitres * 1e-3f);
+        // The floor only keeps a zero volume finite: a small engine's throttle sits a few cc from its valve (docs/EXHAUST_CARDS.md section 29).
+        _plenumVolume = MathF.Max(0.01e-3f, s.PlenumLitres * 1e-3f);
         _plenumMass = Gas.Density(Gas.Atmosphere, _plenumK) * _plenumVolume;
         _throttleArea = Circle(s.ThrottleDiameterMm);
 
