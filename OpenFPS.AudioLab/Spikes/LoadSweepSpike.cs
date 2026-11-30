@@ -92,6 +92,69 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("residualcard"))
+        {
+            // The residual card (docs/EXHAUST_CARDS.md section 29): an engine at the Wisconsin thesis's speeds and loads, the load a share of
+            // the brake torque at 3060 rpm wide open, each run with IdleRpm set to its own speed so the idle governor stays out. Prints the
+            // trapped residual, manifold pressure, burn quality and the cycle statistics of the cycle card.
+            foreach (var n in names.Count == 0 ? new List<string> { "intek_prod" } : names)
+            {
+                var v0 = VehicleProfile.ByName(n);
+                VehicleProfile At(float rpm) => v0 with { Engine = v0.Engine with { IdleRpm = rpm } };
+                float max = new Bench(At(3060f), 3060f, l => ApplyEnv(l, v0)).Hold(1f, seconds, window).Nm;
+                Console.WriteLine($"{n}: {max:F2} Nm at 3060 rpm wide open; rpm load throttle MAP residual quality IMEP COV partial misfire lag-1");
+                foreach (float rpm in new[] { 1200f, 1750f, 3060f })
+                    foreach (float load in new[] { 0.10f, 0.25f })
+                    {
+                        var v = At(rpm);
+                        var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
+                        float t = ThrottleFor(sg, sn, load * max);
+                        var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                        bench.Taps.Cycles = new List<EngineTaps.CycleRecord>();
+                        double map = 0; int k = 0;
+                        float nm = bench.Hold(t, seconds, window, e => { map += e.ManifoldBar; k++; }).Nm;
+                        var tp = bench.Taps;
+                        double c = Math.Max(1, tp.TrappedCount);
+                        var imep = tp.Cycles.Skip(1).Select(r => (double)r.ImepBar).ToArray();
+                        double mean = imep.Length > 0 ? imep.Average() : 0, sd = imep.Length > 0 ? Math.Sqrt(imep.Select(x => (x - mean) * (x - mean)).Average()) : 0;
+                        double num = 0, den = 0;
+                        for (int j = 0; j < imep.Length; j++) { double d = imep[j] - mean; den += d * d; if (j > 0) num += d * (imep[j - 1] - mean); }
+                        Console.WriteLine($"  {rpm,5:F0} {100 * nm / max,4:F0}% {t:F3} {map / Math.Max(1, k):F3} {tp.Residual / c:F3} {tp.Quality / c:F2} {mean:F2} {100 * sd / Math.Max(1e-9, mean):F1}% "
+                                          + $"{100.0 * imep.Count(x => x < 0.75 * mean && x >= 0.1 * mean) / Math.Max(1, imep.Length):F1}% {100.0 * imep.Count(x => x < 0.1 * mean) / Math.Max(1, imep.Length):F1}% {num / Math.Max(1e-12, den):F2} ({imep.Length} cycles)");
+                        if (args.Contains("gx")) Console.WriteLine(GasExchange(v, new Bench(v, rpm, l => ApplyEnv(l, v)), t, seconds, window, n, rpm));
+                        if (args.Contains("gxtrace")) Console.WriteLine(GasTrace(v, new Bench(v, rpm, l => ApplyEnv(l, v)), t, seconds, window));
+                    }
+            }
+            return 0;
+        }
+        if (args.Contains("fch"))
+        {
+            // The idle's trapped residual against Fox, Cheng and Heywood's correlation (SAE 931025, as quoted in B. P. Albert's Wisconsin
+            // thesis, 2004, eq. 2.2 and 2.3), fitted on engines with an overlap factor of 0.52 to 1.43 deg/m: the model at the zero-torque
+            // throttle at idle rpm, and the correlation at the model's own manifold pressure, with the overlap factor from the model's lobes.
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                var e = v.Engine;
+                float of = OverlapFactor(e);
+                foreach (float rpm in Rpms(e, rpmSpec))
+                {
+                    var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
+                    float t = ThrottleFor(sg, sn, 0f);
+                    var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                    double map = 0; int k = 0;
+                    float nm = bench.Hold(t, seconds, window, x => { map += x.ManifoldBar; k++; }).Nm;
+                    var tp = bench.Taps;
+                    double c = Math.Max(1, tp.TrappedCount);
+                    double pi = 101.325 * map / Math.Max(1, k), pe = 101.325, r = pi / pe;
+                    double first = 1.266 * of / rpm * Math.Pow(r, -0.87) * Math.Sqrt(Math.Abs(pe - pi));
+                    double second = 0.632 / e.CompressionRatio * Math.Pow(r, -0.74);
+                    Console.WriteLine($"{n,-14} {rpm,5:F0} rpm {nm,6:F1} Nm MAP {pi,5:F1} kPa OF {of,5:F2} deg/m: model residual {tp.Residual / c:F3}, "
+                                      + $"correlation {first + second:F3} (overlap {first:F3} + clearance {second:F3}), burn quality {tp.Quality / c:F2}");
+                }
+            }
+            return 0;
+        }
         if (args.Contains("thrscan"))
         {
             // Torque against a fine throttle step at one held rpm, up and then back down on the same engine: an idle can only settle
@@ -107,10 +170,11 @@ public static class LoadSweepSpike
                     foreach (var (pass, list) in new[] { ("up", grid), ("down", Enumerable.Reverse(grid).ToList()) })
                         foreach (float t in list)
                         {
-                            float nm = bench.Hold(t, seconds, window).Nm;
+                            double map = 0; int k = 0;
+                            float nm = bench.Hold(t, seconds, window, e => { map += e.ManifoldBar; k++; }).Nm;
                             var tp = bench.Taps;
-                            double c = Math.Max(1, tp.TrappedCount);
-                            Console.WriteLine($"  {pass,-4} {t:F3} {nm,7:F1} {tp.Residual / c,5:F2} {tp.Quality / c,5:F2} {tp.Misfires / c,5:F2}");
+                            double c = Math.Max(1, tp.TrappedCount), s = Math.Max(1, tp.Samples);
+                            Console.WriteLine($"  {pass,-4} {t:F3} {nm,7:F1} {tp.Residual / c,5:F2} {tp.Quality / c,5:F2} {tp.Misfires / c,5:F2} MAP {map / Math.Max(1, k):F3} plate {tp.PlateAir / s:F4}");
                         }
                 }
             }
@@ -335,6 +399,35 @@ public static class LoadSweepSpike
                 foreach (var r in Sweep(name, v, rpm, seconds, window, l => ApplyEnv(l, null))) Print(r);
         }
         return 0;
+    }
+
+    /// <summary>Cylinder 0 through the overlap, averaged over cycles in 4 degree bins: lifts, cylinder pressure, the two ports' wave sums
+    /// (gauge), each valve's flow (positive out of the cylinder) and the cylinder's mass and burnt mass.</summary>
+    private static string GasTrace(VehicleProfile v, Bench bench, float throttle, float settle, float window)
+    {
+        const int bins = 60; const float from = 270f, w = 4f;
+        var acc = new double[bins, 9]; var n = new int[bins];
+        float dt = 1f / Sr, last = 0f; int cycles = 0;
+        bench.Hold(throttle, settle, window, eng =>
+        {
+            var cv = eng.ViewCylinder(0);
+            if (cv.Phase < last) cycles++;
+            last = cv.Phase;
+            int k = (int)((cv.Phase - from) / w);
+            if (k < 0 || k >= bins) return;
+            acc[k, 0] += cv.LiftE * 1e3; acc[k, 1] += cv.LiftI * 1e3; acc[k, 2] += cv.Pressure / 1e5; acc[k, 3] += cv.PortE / 1e5; acc[k, 4] += cv.PortI / 1e5;
+            acc[k, 5] += cv.FlowE * dt * 1e6; acc[k, 6] += cv.FlowI * dt * 1e6; acc[k, 7] += cv.Mass * 1e6; acc[k, 8] += cv.Burnt * 1e6;
+            n[k]++;
+        });
+        double cyc = Math.Max(1, cycles);
+        var sb = new System.Text.StringBuilder($"  cylinder 0 over {cycles} cycles; deg liftE liftI (mm) p (bar) portE portI (bar, gauge wave sums) flowE flowI (mg per bin, + out) mass burnt (mg)\n");
+        for (int k = 0; k < bins; k++)
+        {
+            if (n[k] == 0) continue;
+            double m = n[k];
+            sb.AppendLine($"  {from + w * k,4:F0} {acc[k, 0] / m,5:F2} {acc[k, 1] / m,5:F2} {acc[k, 2] / m,6:F3} {acc[k, 3] / m,6:F3} {acc[k, 4] / m,6:F3} {acc[k, 5] / cyc,7:F2} {acc[k, 6] / cyc,7:F2} {acc[k, 7] / m,6:F1} {acc[k, 8] / m,6:F1}");
+        }
+        return sb.ToString();
     }
 
     private static string GasExchange(VehicleProfile v, Bench bench, float throttle, float settle, float window, string name, float rpm)
@@ -627,6 +720,32 @@ public static class LoadSweepSpike
     };
 
     /// <summary>Throttle against brake torque at one rpm, on one engine run through the grid.</summary>
+    /// <summary>Fox, Cheng and Heywood's overlap factor in deg/m from the model's own lift law (EngineSynth.Lift): the intake valves'
+    /// diameter times lift from intake opening to where the two lifts cross, plus the exhaust's from there to exhaust closing, over one
+    /// cylinder's displacement. The head diameter stands in for the inner seat diameter.</summary>
+    public static float OverlapFactor(EngineProfile e)
+    {
+        static double Lift(CamLobe lobe, double deg)
+        {
+            double d = deg - lobe.CentrelineDegrees;
+            if (d > 360) d -= 720; else if (d < -360) d += 720;
+            double u = Math.Abs(d) / (lobe.DurationDegrees * 0.5);
+            if (u >= 1) return 0;
+            double w = Math.Cos(Math.PI * 0.5 * u);
+            return lobe.MaxLiftMm * 1e-3 * Math.Pow(w * w, 0.6 + 2 * lobe.RampFraction);
+        }
+        double di = e.IntakeValve.DiameterMm * 1e-3 * e.IntakeValve.Count, de = e.ExhaustValve.DiameterMm * 1e-3 * e.ExhaustValve.Count;
+        double sum = 0, step = 0.05;
+        for (double th = 180; th < 540; th += step)
+        {
+            double li = Lift(e.IntakeCam, th), le = Lift(e.ExhaustCam, th);
+            if (li <= 0 || le <= 0) continue;
+            sum += (li < le ? di * li : de * le) * step;
+        }
+        double vd = Math.PI / 4 * Math.Pow(e.BoreMm * 1e-3, 2) * e.StrokeMm * 1e-3;
+        return (float)(sum / vd);
+    }
+
     public static (float[] Thr, float[] Nm) Scan(VehicleProfile v, float rpm, Action<LabLevers>? lever = null)
     {
         var bench = new Bench(v, rpm, lever);
