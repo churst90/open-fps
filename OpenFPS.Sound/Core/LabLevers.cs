@@ -195,6 +195,14 @@ public sealed class LabLevers
     /// burn's length and so its phasing vary by the kernel's spread over that speed, and the heat released varies by 2 % uncorrelated. Replaces
     /// the shared walk and the bare constants of DecideCharge (EngineSynth.CycleVariation; docs/EXHAUST_CARDS.md section 26). Env LAB_CYCLEVAR.</summary>
     public bool CycleVariation { get; set; }
+
+    /// <summary>A petrol burn's length from the cylinder's own gas at the spark, by Hires, Tabaczynski and Novak's law, with no cliff on the
+    /// charge: a charge fails only where the flame cannot run (EngineSynth.CycleVariation; docs/EXHAUST_CARDS.md section 29). Implies
+    /// CycleVariation. Env LAB_FLAME.</summary>
+    public bool FlameLaw { get; set; }
+
+    /// <summary>A fixed spark, degrees before TDC, for a dyno engine whose spark the test held (the Intek's magneto, 19); 0 leaves the map's. Env LAB_SPARKFIX.</summary>
+    public float FixedSparkBtdc { get; set; }
 }
 
 /// <summary>
@@ -234,6 +242,9 @@ public sealed class EngineTaps
     /// <summary>The fresh (unburnt) mass trapped at the charge decisions and the mass that came through the throttle, kg: at a steady
     /// speed the two are equal, as nothing else lets air in.</summary>
     public double FreshKg, ThrottleKg;
+    /// <summary>At the petrol charge decisions, summed: the spark (degrees after TDC), the burn's length (degrees), the pressure at intake closing (Pa), and the
+    /// gas at the spark as the flame law takes it, compressed from intake closing at n = 1.3 (bar, K).</summary>
+    public double SparkDeg, BurnDeg, PIvc, PSparkBar, TSpark;
     /// <summary>Where a charge's burnt gas comes from, summed: the cylinder's burnt fraction when the exhaust valve closes and its
     /// count, the plenum's burnt fraction at each charge decision, and the mass the intake valves passed each way (kg).</summary>
     public double EvcBurnt, EvcCount, PlenumBurnt, IntakeDrawKg, IntakeRevertKg, ExhaustRevertKg;
@@ -263,7 +274,7 @@ public sealed class EngineTaps
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoTemp = EvoMass = EvoBurnt = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
-        FreshKg = ThrottleKg = 0;
+        FreshKg = ThrottleKg = SparkDeg = BurnDeg = PIvc = PSparkBar = TSpark = 0;
         EvcBurnt = EvcCount = PlenumBurnt = IntakeDrawKg = IntakeRevertKg = ExhaustRevertKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise); Array.Clear(CylWork); Array.Clear(CylPeakAt); Array.Clear(CylEvo); Cycles?.Clear();
         Array.Clear(TraceP); Array.Clear(TraceT); Array.Clear(TraceN); EvoPhase = 0;

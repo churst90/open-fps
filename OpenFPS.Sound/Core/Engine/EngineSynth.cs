@@ -773,6 +773,7 @@ public sealed partial class EngineSynth
     private float SparkAngle(float rpm, float load, float fuelMgPerL = float.MaxValue)
     {
         if (Profile.Fuel == FuelType.Diesel) return -(4f + 6f * MathF.Min(1f, rpm / 2500f));
+        if (_lab.FixedSparkBtdc > 0f) return -_lab.FixedSparkBtdc;
         float adv = 8f + 22f * MathF.Min(1f, rpm / 3200f) + 6f * (1f - load);
         if (_lab.SparkReserve)
         {
@@ -1888,9 +1889,15 @@ public sealed partial class EngineSynth
             return;
         }
 
-        bool varied = _lab.CycleVariation && e.Fuel != FuelType.Diesel;
+        bool flame = _lab.FlameLaw && e.Fuel != FuelType.Diesel;
+        bool varied = (_lab.CycleVariation || flame) && e.Fuel != FuelType.Diesel;
         float q;
-        if (varied)
+        if (flame)
+        {
+            // No cliff: the heat varies by its 2 %, and what the residual costs is the flame's speed (the burn's length, below).
+            q = (1f + HeatReleaseCov * Gaussian()) * cy.Trim;
+        }
+        else if (varied)
         {
             // The mean charge as before; what varies is the flame's own (VaryBurn, below) and the heat by its uncorrelated 2 %.
             float meanV = 1f - 0.9f * MathF.Pow(Math.Clamp((dilution - 0.30f) / 0.25f, 0f, 1f), 1.5f);
@@ -1910,8 +1917,8 @@ public sealed partial class EngineSynth
             q = mean * (1f + cov * (0.75f * _mixtureWalk + 0.65f * Gaussian())) * cy.Trim;
         }
         // Bimodal at the bottom: a weak charge either catches or it does not.
-        if (q < 0.45f) q *= 0.55f;
-        cy.Misfired = q < 0.18f;
+        if (!flame && q < 0.45f) q *= 0.55f;
+        cy.Misfired = flame ? dilution >= FlameStopDilution : q < 0.18f;
         if (cy.Misfired) q = 0.02f;
         q = Math.Clamp(q, 0f, 1.15f);
         cy.Quality = q;
@@ -1953,11 +1960,18 @@ public sealed partial class EngineSynth
             // The fuel in the charge per litre of cylinder, mg, metered as the taps meter it.
             cy.SparkDeg = SparkAngle(rpm, load, fresh * FuelEnergyPerKg / 0.92f / 44e6f * 1e3f / (_pistonArea * 2f * _crankRadius));
             cy.Premix = 0f;
+            if (flame) cy.BurnDeg = FlameBurnDegrees(rpm, dilution, cy.PIvc, cy.VIvc, cy.TIvc, cy.SparkDeg);
             if (varied)
             {
                 cy.BurnDeg = VaryBurn(dilution, cy.BurnDeg, cy.SparkDeg, out float done);
                 cy.HeatTotal *= done;
             }
+        }
+        if (_lab.Taps is { } tb && e.Fuel != FuelType.Diesel)
+        {
+            float r = cy.VIvc / VolumeAt(cy.SparkDeg);
+            tb.SparkDeg += cy.SparkDeg; tb.BurnDeg += cy.BurnDeg; tb.PIvc += cy.PIvc;
+            tb.PSparkBar += cy.PIvc * MathF.Pow(r, 1.3f) / 1e5f; tb.TSpark += cy.TIvc * MathF.Pow(r, 0.3f);
         }
         cy.ChargeDecided = true;
     }
