@@ -192,8 +192,9 @@ per-gram figures are used so the comparison does not depend on the total.
 The ledger closes within 5 per cent of the fuel's energy at the points used for the conclusions. The one term that
 did not close was the cylinder's temperature clamp at 3200 K: without a tap for it, the i6 at 4076 rpm and full load
 closed to 17.8 per cent, and the clamp was 15.1 per cent of the fuel. With `clampJ` printed and subtracted, the
-selected points close within 3 per cent, except the flame law's high-residual points, where it misfires or the burn
-does not finish and the scheduled heat is not the released heat (the Intek at idle and BMEP 2, the i6 at idle). A
+selected points close within 5 per cent, most within 3, except the flame law's high-residual points, where it misfires
+or the burn does not finish and the scheduled heat is not the released heat (the Intek at idle and BMEP 2, the i6 at
+idle). A
 3-second settle on the Intek wall case at 1600 rpm closed to -3.1 per cent at BMEP 2 and 1.2 per cent at full load;
 the 1-second grid's -8.9 per cent at BMEP 2 was the short window. Those unstable points are shown with the tables and
 are not used for the term.
