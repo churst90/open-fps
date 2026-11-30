@@ -88,8 +88,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
    pipe is in-rush and displacement, both present and reaching the open end, so the pipe's source is complete. Section 22
    (LAB_BLOCKP, Stoffels' attenuation for five aluminium petrol fours): combustion pressure through the block is 30 dB
    under the idle's 125 Hz and 5 to 22 dB too loud at full load, so the body is structure excitation (slap, bearings,
-   valvetrain), not combustion; Shahlari's table would give the same kind of curve and is not worth buying. Next: a
-   measured level for the mechanical excitation at idle (Stoffels 3.1, Figs. 3.53 and 3.54, or Anderton / SAE 820363).
+   valvetrain), not combustion; Shahlari's table would give the same kind of curve and is not worth buying.
+   docs/ENGINE_PARTS_LEDGER.md: the block grows 4.5 to 5 dB per doubling of rpm against RWTUV's 7.5 to 10, and the
+   thud (bare `5.0e-8f`) is the load overshoot, 17 to 21 dB from no load to full against 8. Section 23 (LAB_CHAIN,
+   the engine on its mounts into a steel sheet): gas torque through the roll mount lifts the idle 125 Hz to 25 to 37
+   dB(A), but 63 Hz goes 9 to 16 dB past the card and full load 11 to 22 dB; inertia alone gives nothing at idle and
+   grows too fast with rpm. Next: Cody's word on the LAB_CHAIN renders' character (inbox/inertia-chain-2026-11-29).
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
