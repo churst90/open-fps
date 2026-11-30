@@ -521,6 +521,9 @@ public static class LoadSweepSpike
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.SparkReserve = CarFrontSpike.LabOn("LAB_SPARK");
         l.BlockFromPressure = CarFrontSpike.LabOn("LAB_BLOCKP");
+        string chain = System.Environment.GetEnvironmentVariable("LAB_CHAIN") ?? "";
+        l.InertiaChain = chain is "1" or "gas" or "inertia";
+        l.InertiaChainParts = chain == "gas" ? 1 : chain == "inertia" ? 2 : 3;
         string body = System.Environment.GetEnvironmentVariable("LAB_BODY") ?? "";
         if (body is "1" or "force" or "roll") { l.BlockBody = true; l.BlockBodyDrive = body == "roll" ? 1 : 0; }
         if (CarFrontSpike.LabOn("LAB_ACCEL") || System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1") { l.BlockAcceleration = true; l.AccelRoundOne = System.Environment.GetEnvironmentVariable("LAB_ACCEL") == "r1"; l.BlockLossFactor = EtaEnv(); if (v != null) l.AccelAnchor = AccelAnchorFor(v); }

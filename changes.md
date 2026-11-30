@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-11-29
+- The inertia chain (docs/EXHAUST_CARDS.md section 23): lab lever `LAB_CHAIN` (`LabLevers.InertiaChain`, `InertiaChainParts`, off by default)
+  puts the engine on mounts (bounce 9.1 Hz and roll 14.4 Hz from a 3 mm static deflection), takes the crank's reaction torque and the
+  pistons' inertia force into it, and radiates the force the mounts give the body from a 0.75 mm steel sheet (Cremer and Heckl mobility,
+  Maidanik radiation efficiency, a high pass at the sheet's statistical frequency). It lifts the idle card's 125 Hz by 4 to 22 dB on the
+  cars (economy 13.3 to 35.4 against the median 40.7), but the gas torque does that and inertia alone does nothing at idle; 63 Hz
+  overshoots by 15 dB, the full-load block rises 11 to 22 dB and the idle load span is 16 to 20 dB, so it stays off and waits for Cody's
+  word. New instrument `--chain-law`; `--overrun-render` takes `LAB_CHAIN`. Renders in the inbox, not committed. Wire hash and door
+  fingerprint unchanged.
 - A sourced level for the block (docs/EXHAUST_CARDS.md section 22): lab lever `LAB_BLOCKP` (`LabLevers.BlockFromPressure`, off by
   default) makes the petrol block the summed cylinder pressure's second derivative times one constant, from Stoffels' (Cambridge 2007)
   average structure attenuation for five aluminium petrol fours. It does not give the idle its body (front 125 Hz about 6 dB(A), ground

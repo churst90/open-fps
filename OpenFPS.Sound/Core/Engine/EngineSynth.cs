@@ -190,6 +190,8 @@ public sealed partial class EngineSynth
     private readonly double[] _bodyC = new double[10], _bodyZ = new double[8];
     private float _bodyScale, _bodyRollInv, _bodyLeak, _bodyRoll, _bodyHpIn, _bodyHpOut;
     private bool _bodyReady;
+    // The inertia chain (lab: InertiaChain), see ChainStep.
+    private BodyChain? _chain;
     /// <summary>
     /// Mass of the piston from its bore: 0.404 g per cubic centimetre of bore cubed, Mahle's relative mass G / D^3 of the one
     /// replacement piston in its motorsport catalogue sold as the factory part, the forged 6.4 L Hemi drop-in (453 g, 4.090 in
@@ -864,7 +866,7 @@ public sealed partial class EngineSynth
         float portPeak = 0f;
         float knock = 0f;
         float blockLow = 0f;
-        float slapJ = 0f;
+        float slapJ = 0f, chainT = 0f, chainF = 0f;
         float knockTempAcc = 0f, knockTempWgt = 0f;
         float massOut = 0f;
         float intakeFlow = 0f;
@@ -1078,7 +1080,7 @@ public sealed partial class EngineSynth
                 knockTempWgt += wgt;
             }
             blockLow += cy.Pressure - Gas.Atmosphere;
-            if (_lab.Inertia || _lab.PistonSlap || cylTaps != null)
+            if (_lab.Inertia || _lab.PistonSlap || _lab.InertiaChain || cylTaps != null)
             {
                 // The reciprocating mass's force on the crank along the bore, F = -m r w^2 (cos t + (r/L) cos 2t) (slider-crank,
                 // load-independent, grows as rpm squared), added to the gas force; the block gets both as one pressure through
@@ -1093,6 +1095,7 @@ public sealed partial class EngineSynth
                     cylTaps.InertiaPeakN = Math.Max(cylTaps.InertiaPeakN, Math.Abs(fIn));
                 }
                 if (_lab.Inertia) blockLow += fIn / _pistonArea;
+                if (_lab.InertiaChain) { chainT += fIn * lever; chainF += fIn; }
                 if (_lab.PistonSlap) slapJ += SlapStep(ref cy, fGas + fIn, sn, cylTaps);
             }
 
@@ -1209,6 +1212,15 @@ public sealed partial class EngineSynth
             thud = 0f;
         }
         float bodyOut = _lab.BlockBody ? BodyStep(blockLow, net) : 0f;
+        float chainOut = 0f;
+        if (_lab.InertiaChain)
+        {
+            // The block's reaction on its mounts is minus the crank's net torque (gas, friction, load: J dw/dt), plus the reciprocating inertia
+            // torque the engine's crank speed here leaves out; the shaking force is the pistons' summed inertia force along the bores.
+            _chain ??= new BodyChain(7100f * SlapBlockFill * (4f / 3f) * MathF.PI * _accRadiusM * _accRadiusM * _accRadiusM, _accRadiusM, _rate, Plate.CarSheet);
+            chainOut = _chain.Step(((_lab.InertiaChainParts & 1) != 0 ? net : 0f) + ((_lab.InertiaChainParts & 2) != 0 ? chainT : 0f), (_lab.InertiaChainParts & 2) != 0 ? chainF : 0f);
+            if (_lab.Taps is { } tc) { tc.Chain += (double)chainOut * chainOut; tc.ChainForce += (double)_chain.ForceN * _chain.ForceN; }
+        }
         float slapOut = 0f;
         if (_lab.PistonSlap)
         {
@@ -1261,7 +1273,7 @@ public sealed partial class EngineSynth
         // 2014); without this the bike was all pipe. Nothing at or below 6,000 changes.
         float overRated = e.Fuel == FuelType.Diesel ? 1f : MathF.Max(1f, rpm / BlockLawReferenceRpm);
         Block = (knockOut + thud + mech + whine) * (_lab.PistonSlap ? _lab.SlapKeep : 1f) * BlockRadiationGain * overRated * overRated
-              + slapOut + bodyOut + pressureOut + (StarterOut = StarterSound() * StarterMix) + Turbo();
+              + slapOut + bodyOut + chainOut + pressureOut + (StarterOut = StarterSound() * StarterMix) + Turbo();
         if (_lab.Taps is { } taps)
         {
             float k = BlockRadiationGain * overRated * overRated;
