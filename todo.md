@@ -93,7 +93,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
    thud (bare `5.0e-8f`) is the load overshoot, 17 to 21 dB from no load to full against 8. Section 23 (LAB_CHAIN,
    the engine on its mounts into a steel sheet): gas torque through the roll mount lifts the idle 125 Hz to 25 to 37
    dB(A), but 63 Hz goes 9 to 16 dB past the card and full load 11 to 22 dB; inertia alone gives nothing at idle and
-   grows too fast with rpm. Next: Cody's word on the LAB_CHAIN renders' character (inbox/inertia-chain-2026-11-29).
+   grows too fast with rpm. Cody approved the chain's character ("that's the body"); its level from sourced mounts and
+   body is in progress (section 24). At idle the big-cam V8s open the exhaust at 2.2 to 2.9 bar and the pipe leads the
+   block by 20 dB, as Cody hears a muscle car; the small cars open it at 0.8 to 0.9 bar, under the 1.1 bar null, and
+   have no blowdown. Next, in Cody's order (2026-11-29): (a) whether a real small engine's exhaust pulses at idle, from
+   free idle cylinder-pressure traces (sections 15 and 21 left it open), since the pipe may carry the body the shake
+   cannot; (b) then cycle-to-cycle combustion variation (BACKLOG), the lope, upstream of both pipe and chain.
 3. A moving source heard ahead and behind (Cody, 2026-11-27, asking how a car's sound bunches up as it comes and
    spreads as it goes). Today a continuous voice is heard where its source is now, its flight time taken only
    at its start, and its level has no motion term: Doppler moves the pitch alone. In life a moving source is
