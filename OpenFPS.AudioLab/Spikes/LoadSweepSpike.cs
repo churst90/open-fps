@@ -92,6 +92,30 @@ public static class LoadSweepSpike
             }
             return 0;
         }
+        if (args.Contains("thrscan"))
+        {
+            // Torque against a fine throttle step at one held rpm, up and then back down on the same engine: an idle can only settle
+            // where torque rises smoothly with throttle, and a jump or a loop between the two passes is where it hunts or stalls.
+            foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(n);
+                foreach (float rpm in Rpms(v.Engine, rpmSpec))
+                {
+                    var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
+                    Console.WriteLine($"{n} at {rpm:F0} rpm: pass, throttle, Nm, residual, burn quality, misfires per cycle and cylinder");
+                    var grid = Enumerable.Range(0, 21).Select(k => k * 0.004f).ToList();
+                    foreach (var (pass, list) in new[] { ("up", grid), ("down", Enumerable.Reverse(grid).ToList()) })
+                        foreach (float t in list)
+                        {
+                            float nm = bench.Hold(t, seconds, window).Nm;
+                            var tp = bench.Taps;
+                            double c = Math.Max(1, tp.TrappedCount);
+                            Console.WriteLine($"  {pass,-4} {t:F3} {nm,7:F1} {tp.Residual / c,5:F2} {tp.Quality / c,5:F2} {tp.Misfires / c,5:F2}");
+                        }
+                }
+            }
+            return 0;
+        }
         if (args.Contains("gasexchange"))
         {
             // The cylinders' gas exchange at the throttle that gives zero brake torque at each rpm (docs/EXHAUST_CARDS.md, The idle's

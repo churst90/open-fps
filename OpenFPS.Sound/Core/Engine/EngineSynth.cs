@@ -170,7 +170,7 @@ public sealed partial class EngineSynth
     private const int GasEvery = 64;
     /// <summary>1/tau for the running mean of valve flow: about four idle cycles.</summary>
     private const float MeanFlowRate = 1.5f;
-    private readonly float _runnerVolume, _runnerArea, _primaryArea;
+    private readonly float _runnerVolume, _runnerArea, _primaryArea, _primaryVolume;
 
     // Combustion instability shared by the engine: see DecideCharge.
     private float _mixtureWalk;
@@ -371,6 +371,7 @@ public sealed partial class EngineSynth
         // next solve's first guess and first step (SolveValve).
         public float ExhaustU1, ExhaustU2, IntakeU1, IntakeU2, ExhaustSlope, IntakeSlope;
         public float RunnerBurnt;              // burnt fraction of the gas in this cylinder's runner, 0..1
+        public float PrimaryBurnt;             // burnt fraction of the gas in this cylinder's header primary, 0..1
         public float ExhaustUMean, IntakeUMean; // slow mean volume velocity through each valve, m^3/s
         public float PortE, PortI, FlowE, FlowI; // diagnostics: port acoustic pressure, valve mass flow
         public bool SplitCrossed, SplitOpen;   // lab (`--pipe-split`): the cylinder has reached the port's pressure this exhaust event; the valve was open last sample
@@ -489,6 +490,7 @@ public sealed partial class EngineSynth
             _runnerVolume = _runnerArea * e.Intake.RunnerLengthMetres;
             float rp = e.Exhaust.PrimaryDiameterMm * 0.5e-3f;
             _primaryArea = MathF.PI * rp * rp;
+            _primaryVolume = _primaryArea * e.Exhaust.PrimaryLengthMetres;
         }
         _click = new ClickVoice(rate, seed + 5);
 
@@ -968,19 +970,23 @@ public sealed partial class EngineSynth
                 {
                     float frac = MathF.Min(0.5f, dm / MathF.Max(1e-9f, cy.Mass));
                     float leaving = cy.Mass * frac;
+                    float burntShare = cy.BurntMass / MathF.Max(1e-9f, cy.Mass);
                     cy.Energy -= leaving * _cp * cy.Temp;
-                    cy.BurntMass -= leaving * (cy.BurntMass / MathF.Max(1e-9f, cy.Mass));
+                    cy.BurntMass -= leaving * burntShare;
+                    float primaryMass = MathF.Max(1e-6f, _primaryVolume * Gas.Density(Gas.Atmosphere, rhoPipeK));
+                    cy.PrimaryBurnt = Math.Clamp(cy.PrimaryBurnt + leaving * (burntShare - cy.PrimaryBurnt) / primaryMass, 0f, 1f);
                     cy.Mass -= leaving;
                     massOut += leaving;
                 }
                 else if (dm < 0f)
                 {
-                    // Reversion: hot burnt gas from the pipe comes back in.
+                    // Reversion: hot gas from the primary comes back in, burnt only as far as what went out was. Counted all burnt,
+                    // a misfire's unburnt charge came back as exhaust, the next charge could not fire either, and a long cam stalled.
                     float entering = -dm;
                     if (_lab.Taps is { } tr) tr.ExhaustRevertKg += entering;
                     cy.Energy += entering * _cp * rhoPipeK;
                     cy.Mass += entering;
-                    cy.BurntMass += entering;
+                    cy.BurntMass += entering * cy.PrimaryBurnt;
                 }
                 portPeak = MathF.Max(portPeak, MathF.Abs(aE + bE));
                 if (Mix.ValveJetNoise && mdot > 0f) bE += BlowdownJet(ref cy, mdot, area);
