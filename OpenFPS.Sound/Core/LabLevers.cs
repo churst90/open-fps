@@ -228,6 +228,9 @@ public sealed class EngineTaps
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
     /// <summary>Per cylinder: the highest pressure and the steepest rise (bar per crank degree) since its cycle began.</summary>
     public float[] CylPeak = Array.Empty<float>(), CylRise = Array.Empty<float>();
+    /// <summary>Cylinder 0 only, summed per crank degree of the cycle: pressure (Pa), gas temperature (K) and how many samples (`--idle-trace`), and the crank angle at which exhaust opening was seen, summed.</summary>
+    public double[] TraceP = new double[1440], TraceT = new double[1440], TraceN = new double[1440];
+    public double EvoPhase;
 
     public void Clear()
     {
@@ -242,6 +245,7 @@ public sealed class EngineTaps
         EvoTemp = EvoMass = EvoBurnt = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise);
+        Array.Clear(TraceP); Array.Clear(TraceT); Array.Clear(TraceN); EvoPhase = 0;
     }
 
     /// <summary>A sum of squares as decibels re 20 micropascals, per sample.</summary>

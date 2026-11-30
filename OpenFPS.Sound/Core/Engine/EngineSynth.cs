@@ -1106,7 +1106,7 @@ public sealed partial class EngineSynth
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
-            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; }
+            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; }
             if (eOpen != cy.EOpenWas) _click.Trigger(eOpen ? 0.5f : 1f);
             if (intakeOpen != cy.IOpenWas) _click.Trigger(intakeOpen ? 0.45f : 0.9f);
             cy.EOpenWas = eOpen; cy.IOpenWas = intakeOpen;
@@ -1424,6 +1424,7 @@ public sealed partial class EngineSynth
             taps.CylPeak[c] = 0f; taps.CylRise[c] = 0f;
         }
         taps.CylPeak[c] = MathF.Max(taps.CylPeak[c], cy.Pressure / 1e5f);
+        if (c == 0 && phase >= 0f && phase < 720f) { int k = (int)(phase * 2f); taps.TraceP[k] += cy.Pressure; taps.TraceT[k] += cy.Temp; taps.TraceN[k]++; }
         if (degPerSample > 1e-6f) taps.CylRise[c] = MathF.Max(taps.CylRise[c], (cy.Pressure - cy.PressurePrev) / 1e5f / degPerSample);
     }
 

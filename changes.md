@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-29
+- Does a small engine blow down at idle (docs/EXHAUST_CARDS.md section 25), research and measurement: no law found wrong, nothing built.
+  The section 24 disagreement between the idle card and the car-fronts renders was the renders' band measure (sox's sinc leaks the 31 and
+  63 Hz octaves into 125 Hz); `--car-fronts level=physical` now prints each tap's octave levels from 31 Hz, flat and A-weighted. New
+  `--load-sweep idlebalance` line: cylinder 0's peak, EVO angle and pressure and the expansion and compression polytropes (economy Pevo 0.84
+  bar, midsize 0.74, V6 0.93, pickup 2.22; expansion n 1.21 to 1.26 after the burn against about 1.3 sourced). No firing idle trace of a
+  small engine was found in open sources; the bounds put it under 1.1 bar. Wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
 - The mount-shake body at its level (docs/EXHAUST_CARDS.md section 24): lab lever `LAB_CHAIN=body` (`LabLevers.InertiaChainBody`, off by
   default) keeps section 23's mount and torque and replaces the one 1 m2 sheet and the shelf constants with a statistical energy balance of
   the whole car: power into the body is F squared times the real part of an attachment mobility that follows the isolation rule (ten times
