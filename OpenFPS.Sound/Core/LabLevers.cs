@@ -231,6 +231,12 @@ public sealed class EngineTaps
     /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass and the burnt (residual plus last cycle's) part of it.</summary>
     public double EvoTemp, EvoMass, EvoBurnt;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
+    /// <summary>The fresh (unburnt) mass trapped at the charge decisions and the mass that came through the throttle, kg: at a steady
+    /// speed the two are equal, as nothing else lets air in.</summary>
+    public double FreshKg, ThrottleKg;
+    /// <summary>Where a charge's burnt gas comes from, summed: the cylinder's burnt fraction when the exhaust valve closes and its
+    /// count, the plenum's burnt fraction at each charge decision, and the mass the intake valves passed each way (kg).</summary>
+    public double EvcBurnt, EvcCount, PlenumBurnt, IntakeDrawKg, IntakeRevertKg, ExhaustRevertKg;
     /// <summary>Per cylinder: the highest pressure and the steepest rise (bar per crank degree) since its cycle began.</summary>
     public float[] CylPeak = Array.Empty<float>(), CylRise = Array.Empty<float>();
     /// <summary>Cylinder 0 only, summed per crank degree of the cycle: pressure (Pa), gas temperature (K) and how many samples (`--idle-trace`), and the crank angle at which exhaust opening was seen, summed.</summary>
@@ -257,6 +263,8 @@ public sealed class EngineTaps
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
         EvoTemp = EvoMass = EvoBurnt = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
+        FreshKg = ThrottleKg = 0;
+        EvcBurnt = EvcCount = PlenumBurnt = IntakeDrawKg = IntakeRevertKg = ExhaustRevertKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise); Array.Clear(CylWork); Array.Clear(CylPeakAt); Array.Clear(CylEvo); Cycles?.Clear();
         Array.Clear(TraceP); Array.Clear(TraceT); Array.Clear(TraceN); EvoPhase = 0;
     }

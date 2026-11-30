@@ -927,7 +927,9 @@ public sealed partial class EngineSynth
                 if (xb >= 0.999f || since > cy.BurnDeg + 5f)
                 {
                     cy.Burning = false;
-                    cy.BurntMass = cy.Mass;
+                    // Only what burned is exhaust: a misfire or a partial burn leaves its mixture as mixture, and marked
+                    // burnt it came back through the overlap as dilution that misfired the next charges too.
+                    cy.BurntMass += (cy.Mass - cy.BurntMass) * Math.Clamp(cy.Quality, 0f, 1f);
                 }
             }
 
@@ -975,6 +977,7 @@ public sealed partial class EngineSynth
                 {
                     // Reversion: hot burnt gas from the pipe comes back in.
                     float entering = -dm;
+                    if (_lab.Taps is { } tr) tr.ExhaustRevertKg += entering;
                     cy.Energy += entering * _cp * rhoPipeK;
                     cy.Mass += entering;
                     cy.BurntMass += entering;
@@ -1025,18 +1028,22 @@ public sealed partial class EngineSynth
                 cy.PortI = aI + bI; cy.FlowI = mdotOut;
                 intakeFlow += mdotOut;
                 float dm = mdotOut * _dt;                  // positive = cylinder to runner
-                // The runner is a mixed reservoir of fixed mass: reversion raises its burnt fraction,
-                // and a draw carries that fraction and is replaced with clean air. That bounds the
-                // dilution of a big cam's idle; a plug model marked whole charges as burnt.
+                // The runner is a mixed reservoir of fixed mass: reversion raises its burnt fraction and
+                // pushes as much of its own gas on into the plenum, and a draw carries that fraction and
+                // is refilled from the plenum at the plenum's. Burnt gas leaves only through a cylinder: a
+                // plug model marked whole charges as burnt, and refilling with clean air made air from exhaust.
                 float runnerMass = MathF.Max(1e-6f, _runnerVolume * Gas.Density(_map, intakeK));
                 if (dm < 0f)
                 {
                     float entering = -dm;
                     float burntIn = entering * cy.RunnerBurnt;
+                    float plenumBurnt = _intake.PlenumBurnt;
+                    if (_lab.Taps is { } td) td.IntakeDrawKg += entering;
                     cy.Energy += entering * _cp * MathHelper.Lerp(intakeK, 0.6f * _portK, cy.RunnerBurnt);
                     cy.Mass += entering;
                     cy.BurntMass += burntIn;
-                    cy.RunnerBurnt = MathF.Max(0f, cy.RunnerBurnt - burntIn / runnerMass);
+                    cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + entering * (plenumBurnt - cy.RunnerBurnt) / runnerMass, 0f, 1f);
+                    _intake.ExchangeBurnt(-entering * plenumBurnt);
                 }
                 else if (dm > 0f)
                 {
@@ -1046,6 +1053,8 @@ public sealed partial class EngineSynth
                     cy.Energy -= leaving * _cp * cy.Temp;
                     cy.BurntMass -= leaving * burntShare;
                     cy.Mass -= leaving;
+                    if (_lab.Taps is { } tv) tv.IntakeRevertKg += leaving;
+                    _intake.ExchangeBurnt(leaving * cy.RunnerBurnt);
                     cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + leaving * (burntShare - cy.RunnerBurnt) / runnerMass, 0f, 1f);
                 }
             }
@@ -1055,8 +1064,11 @@ public sealed partial class EngineSynth
                 cy.IntakeB = aI;
                 cy.IntakeU1 = cy.IntakeU2 = cy.IntakeSlope = 0f;
                 cy.IntakeUMean -= cy.IntakeUMean * _dt * MeanFlowRate;
-                // What was pushed into the runner mixes on into the plenum and is gone.
-                cy.RunnerBurnt *= 1f - 2.5f * _dt;
+                // What was pushed into the runner mixes on into the plenum, and the plenum's gas back into the runner.
+                float plenumBurnt = _intake.PlenumBurnt;
+                float mixed = (cy.RunnerBurnt - plenumBurnt) * 2.5f * _dt;
+                _intake.ExchangeBurnt(mixed * MathF.Max(1e-6f, _runnerVolume * Gas.Density(_map, intakeK)));
+                cy.RunnerBurnt -= mixed;
             }
             _intake.PushFromValve(c, bI);
 
@@ -1107,6 +1119,7 @@ public sealed partial class EngineSynth
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
             if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; cylTaps.CylEvo[c] = cy.Pressure / 1e5f; }
+            if (cylTaps != null && !eOpen && cy.EOpenWas) { cylTaps.EvcBurnt += cy.BurntMass / MathF.Max(1e-9f, cy.Mass); cylTaps.EvcCount++; }
             if (eOpen != cy.EOpenWas) _click.Trigger(eOpen ? 0.5f : 1f);
             if (intakeOpen != cy.IOpenWas) _click.Trigger(intakeOpen ? 0.45f : 0.9f);
             cy.EOpenWas = eOpen; cy.IOpenWas = intakeOpen;
@@ -1290,7 +1303,7 @@ public sealed partial class EngineSynth
             taps.Block += (double)Block * Block; taps.Intake += (double)Intake * Intake;
             taps.IntakeRaw += (double)_intake.Radiated * _intake.Radiated;
             taps.Charge += _map; taps.Load += load;
-            taps.Pedal += _pedal; taps.PlateAir += _idleAir;
+            taps.Pedal += _pedal; taps.PlateAir += _idleAir; taps.ThrottleKg += _intake.ThrottleFlow * _dt;
             taps.Degrees += _omega * (180.0 / Math.PI) * _dt;
         }
     }
@@ -1906,6 +1919,7 @@ public sealed partial class EngineSynth
         if (_lab.Taps is { } tp)
         {
             tp.FuelKg += fresh * FuelEnergyPerKg / 0.92f * fuelFrac / (e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f);
+            tp.FreshKg += fresh; tp.PlenumBurnt += _intake.PlenumBurnt;
             tp.Trapped += cy.Mass; tp.Residual += dilution; tp.Quality += q; tp.HeatJ += cy.HeatTotal; tp.TrappedCount++;
             if (cy.Misfired) tp.Misfires++;
         }

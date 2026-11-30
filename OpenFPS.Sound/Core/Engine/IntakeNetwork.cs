@@ -29,7 +29,7 @@ internal sealed class IntakeNetwork
 
     // The plenum
     private readonly float _plenumVolume;
-    private float _plenumMass;
+    private float _plenumMass, _plenumBurnt;
     private float _plenumK = 305f;
     private readonly float _throttleArea;
     private float _throttleOpen;
@@ -110,6 +110,7 @@ internal sealed class IntakeNetwork
     public void CopyLumpedFrom(IntakeNetwork o)
     {
         _plenumMass = o._plenumMass;
+        _plenumBurnt = o._plenumBurnt;
         _throttleOpen = o._throttleOpen;
         _throttleFlowMean = o._throttleFlowMean;
         _plenumMean = o._plenumMean;
@@ -120,6 +121,17 @@ internal sealed class IntakeNetwork
     }
 
     public float RunnerImpedance(int cyl) => _runner[cyl].Impedance;
+
+    /// <summary>The mass flow through the throttle this sample, kg/s, into the plenum positive.</summary>
+    public float ThrottleFlow { get; private set; }
+
+    /// <summary>The burnt share of the plenum's gas, 0..1: exhaust a long overlap pushed back up the runners and on
+    /// into the manifold. It comes back with the next charges; counted as air, a big cam burned six times what came
+    /// past its shut plate and idled 400 rpm fast.</summary>
+    public float PlenumBurnt => Math.Clamp(_plenumBurnt / _plenumMass, 0f, 1f);
+
+    /// <summary>Burnt gas into the plenum from the runners (kg, positive) or out of it with a draw (negative).</summary>
+    public void ExchangeBurnt(float kg) => _plenumBurnt = Math.Clamp(_plenumBurnt + kg, 0f, _plenumMass);
 
     /// <summary>Manifold pressure, pascals absolute: the state of the plenum.</summary>
     public float PlenumPressure => _plenumMass * Gas.R * _plenumK / _plenumVolume;
@@ -194,8 +206,11 @@ internal sealed class IntakeNetwork
         // Keep the plenum from overshooting the airbox within one sample.
         float equalise = 0.5f * MathF.Abs(_airboxPressure - pPlenum) / MathF.Max(pPlenum, 1e3f) * _plenumMass / _dt;
         flow = Math.Clamp(flow, -equalise, equalise);
+        // Air in through the plate is clean; gas pushed back out through it takes the plenum's burnt share.
+        if (flow < 0f) _plenumBurnt = MathF.Max(0f, _plenumBurnt + flow * _dt * PlenumBurnt);
         _plenumMass = MathF.Max(1e-6f, _plenumMass + massIn + flow * _dt);
         _throttleFlowMean += _meanAlpha * (flow - _throttleFlowMean);
+        ThrottleFlow = flow;
 
         // ── What gets past the plate is what the airbox hears ────────────────────────────────
         // The throttle flow's fluctuation, plus the plenum's pulsation leaking through the plate's
