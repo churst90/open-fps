@@ -575,6 +575,7 @@ public static class LoadSweepSpike
         if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);
         l.BurnHeatsPipe = CarFrontSpike.LabOn("LAB_BURNHEAT");
         l.FuelCut = CarFrontSpike.LabOn("LAB_FUELCUT");
+        l.RollingByOctave = CarFrontSpike.LabOn("LAB_ROLL");
         l.Accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.SparkReserve = CarFrontSpike.LabOn("LAB_SPARK");

@@ -398,6 +398,7 @@ OpenFPS.Sound/Core/Rail/TrainSynth.cs	lib	Sound
 OpenFPS.Sound/Core/Rail/TrainVoicing.cs	lib	Sound	
 OpenFPS.Sound/Core/RenderRate.cs	lib	Sound	
 OpenFPS.Sound/Core/ReportMeasure.cs	lib	Sound	
+OpenFPS.Sound/Core/RollingOctaves.cs	lib	Sound	
 OpenFPS.Sound/Core/Signals/ChimeHorn.cs	lib	Sound	
 OpenFPS.Sound/Core/Signals/ElectricHorn.cs	lib	Sound	
 OpenFPS.Sound/Core/Signals/ElectronicSiren.cs	lib	Sound	

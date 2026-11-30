@@ -135,6 +135,11 @@ public sealed class LabLevers
     /// pedal shut and the speed above idle plus a margin, for a short delay; fuel returns near idle (LAB_FUELCUT).</summary>
     public bool FuelCut { get; set; }
 
+    /// <summary>Rolling noise in CNOSSOS-EU's octave bands, each at its own speed law for the vehicle's category and the
+    /// road's surface correction (RollingOctaves, docs/VEHICLE_PARTS.md stage 1), instead of one low-passed roar under
+    /// one speed law with the tread's pure tone on top (LAB_ROLL).</summary>
+    public bool RollingByOctave { get; set; }
+
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
     /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>

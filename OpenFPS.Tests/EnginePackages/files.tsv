@@ -523,6 +523,7 @@ OpenFPS.Sound/Core/Rail/TrainSynth.cs	Sound
 OpenFPS.Sound/Core/Rail/TrainVoicing.cs	Sound	
 OpenFPS.Sound/Core/RenderRate.cs	Sound	
 OpenFPS.Sound/Core/ReportMeasure.cs	Sound	
+OpenFPS.Sound/Core/RollingOctaves.cs	Sound	
 OpenFPS.Sound/Core/Signals/ChimeHorn.cs	Sound	
 OpenFPS.Sound/Core/Signals/ElectricHorn.cs	Sound	
 OpenFPS.Sound/Core/Signals/ElectronicSiren.cs	Sound	

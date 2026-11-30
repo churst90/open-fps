@@ -227,6 +227,8 @@ public static class VehicleSynth
         public float RollLp;
         /// <summary>The rolling path's filters at the rate this voice runs at, found on its first sample.</summary>
         internal RollingFilters? Rolling;
+        /// <summary>The rolling path's octave bands (RollingOctaves), made on the first sample that asks for them.</summary>
+        internal RollingOctaves.Bank? Octaves;
         /// <summary>The squeal's note itself (see <see cref="StickSlipVoice"/>).</summary>
         public StickSlipVoice Tone;
     }
@@ -424,10 +426,13 @@ public static class VehicleSynth
     /// <param name="toneScale">How much of the tread tone this call makes, as amplitude. Zero leaves it
     /// out: CabinPaths' wheels each roll and squeal for themselves, and the tread tone, one tone in phase
     /// on every tyre of a size, is played once from under the floor (<see cref="TreadTone"/>).</param>
+    /// <param name="octaves">With <paramref name="rollingPa"/>, each octave band's pressure as a share of it at this speed and on
+    /// this road (RollingOctaves.Pressures): the rolling noise is those bands, and the speed law and tread tone above
+    /// are not used. Null is the roar and tone above.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static float Tyre(TyreProfile t, float speed, float slip, Random rng, ref TyreVoice v, float rollingPa = 0f,
                              float rollingRadius = 0.337f, float sliding = 0f, float sampleRate = SampleRate,
-                             float squealScale = 1f, float toneScale = 1f)
+                             float squealScale = 1f, float toneScale = 1f, float[]? octaves = null)
     {
         // A tyre lets go on the instant and settles over a couple of hundred milliseconds; a stepped
         // demand would click at every corner entry.
@@ -461,7 +466,14 @@ public static class VehicleSynth
         // The roar's normalisation below is from the untouched tone's level; only the tone's share moves.
         float toneOut = tone * toneScale;
         float mix;
-        if (rollingPa > 0f)
+        if (rollingPa > 0f && octaves != null)
+        {
+            // CNOSSOS's octave bands at their own speed laws, the tread inside them (RollingOctaves).
+            var bank = v.Octaves;
+            if (bank == null || bank.Rate != sampleRate) v.Octaves = bank = new RollingOctaves.Bank(sampleRate);
+            mix = bank.Next(noise, octaves) * rollingPa / OutputGain;
+        }
+        else if (rollingPa > 0f)
         {
             // Anchored: roar and tread tone each normalised to unit RMS, mixed in the unanchored path's
             // proportion at 20 m/s, at the declared pressure times the speed law, over the output

@@ -139,6 +139,46 @@ Each new sound is behind a lab lever until Cody has heard it, measured before an
 Stage 5 may run beside 1 to 4. Stage 6 needs 2. Stage 7's accessories may run beside anything; its drivetrain part
 goes with physics stage 6.
 
+## Stage 1 results so far (2026-11-30)
+
+Rolling noise by octave band, behind the lever `LabLevers.RollingByOctave` (env `LAB_ROLL=1`); the game is
+unchanged until Cody has heard it.
+
+- The law: CNOSSOS-EU's rolling noise, L_WR = A_R + B_R lg(v / 70) in the eight octaves from 63 Hz to 8 kHz, for
+  categories 1 to 3, from the amended Table F-1 of Directive (EU) 2021/1226. Categories 0 and 4 take category 1's
+  table. The road's correction comes from the surface's new `RoadSurfaces.Texture` column: concrete takes fine
+  broomed concrete (RIVM 2019-0023, Table F-4, its 70 to 120 km/h range clamped); asphalt is the reference road,
+  and gravel, dirt, snow and ice roll as the reference until an open table for them is found.
+- The level: the bands give the shape only. Their sum stays at the approved anchor, `TyreProfile.ReferenceDb`
+  (84 dB at 1 m at 72 km/h per tyre), which is about 5 dB under the card's own level; the anchor is kept because
+  the tyre's level was approved by ear. With the lever on, the tread tone is left out: the bands already hold it.
+- The bank: each octave is a 6th-order Butterworth band (three sections each side, edges an octave apart), scaled
+  to unit power for white noise. That is 48 biquads per tyre per sample. The coefficients take tens of
+  milliseconds to build, so they are built when the engine voice is made, off the placement path.
+- Three faults found on the way. With one noise shared by all bands, neighbouring bands cancelled at their common
+  edge and the sum came 5 dB low with a tilted spectrum: each band now has its own noise. With 4th-order bands,
+  the loud 1 and 2 kHz bands' skirts filled the quiet octaves (4 kHz read 4 dB over the card): the bands are 6th
+  order now, and their gains are solved from each band's measured leakage into every octave. Where that solve asks
+  a band for negative power (concrete above 2 kHz, where the card falls faster than any skirt), the band is
+  silenced and the others solved again; its octave then reads up to 1.5 dB over the card.
+- Measured, i4_economy's tyres alone at 1 m, dBA, lever on, octaves 63 Hz to 8 kHz then the total:
+
+  | Speed | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | Total |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 50 km/h | 41.9 | 53.8 | 62.0 | 73.4 | 82.6 | 79.1 | 70.2 | 55.7 | 84.8 |
+  | 90 km/h | 53.9 | 65.2 | 70.9 | 80.2 | 90.8 | 88.3 | 79.1 | 66.4 | 93.2 |
+  | 110 km/h | 50.0 | 69.1 | 73.0 | 81.9 | 93.3 | 91.8 | 83.7 | 70.0 | 96.1 |
+
+  From 125 Hz to 8 kHz each octave is within about 1 dB of the card's shape (the card less 5 dB). The 63 Hz
+  octave scatters by a few dB in the lab's short windows. Lever off, the same car reads 84.8 dBA at 50 km/h and
+  94.2 at 90: the level is unchanged, the colour is what moves (the old shaping put 500 Hz level with 1 kHz at
+  50 km/h; the card has 1 kHz 9 dB above it).
+- Tested in `RollingOctavesTests`: the bands sum to the anchor at 72 km/h for each table, and the bank plays each
+  table's shape within 0.6 dB per octave (one octave allowed to 2 dB, the concrete case) and its power within 0.5 dB.
+
+Still to do in stage 1: the tread's pitch sequence, the air cavity's resonance into the cabin, road features met
+wheel by wheel, the generator's road features (decision 2), and open sources for gravel, dirt, snow and ice.
+
 ## Decisions for Cody
 
 1. Should the client run the suspension law itself for the sound (same code, same road profile), or only play what
