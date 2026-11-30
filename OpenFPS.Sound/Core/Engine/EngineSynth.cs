@@ -128,6 +128,11 @@ public sealed partial class EngineSynth
     public float EvoPressureCalibratedBar { get; private set; }
     /// <summary>The heat scale the closed cycle was calibrated to, for the instruments: 1 is a stoichiometric charge burning with no loss beyond the 0.92.</summary>
     public float HeatScaleCalibrated => _heatScale;
+    /// <summary>The heat scale the running charge is given: the wall-heat calibration when the wall lever is on, else the one above.</summary>
+    public float HeatScaleInUse => _wall ? _heatScaleWall : _heatScale;
+    /// <summary>The charge the closed-cycle calibration is run on: air at one atmosphere and 330 K filling the cylinder at intake
+    /// closing, kg. The live engine's trapped charge is measured beside it by the lab's ledger.</summary>
+    public float ClosedCycleChargeKg => Gas.Density(Gas.Atmosphere, 330f) * VolumeAt(Profile.IntakeCam.ClosesDegrees - _cycleDeg);
 
     public readonly EngineProfile Profile;
     private readonly float _rate, _dt;
@@ -939,9 +944,17 @@ public sealed partial class EngineSynth
             // ── Energy: work and heat ────────────────────────────────────────────────────
             cy.Energy += dQ - cy.Pressure * dV;
             if (_wall && cy.PIvc > 0f && liftE <= 1e-5f && liftI <= 1e-5f)
-                cy.Energy -= WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, cy.PIvc * MathF.Pow(cy.VIvc / cy.Volume, _gammaCyl), cy.PIvc, cy.VIvc, cy.TIvc) * _dt;
+            {
+                float qWall = WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, cy.PIvc * MathF.Pow(cy.VIvc / cy.Volume, _gammaCyl), cy.PIvc, cy.VIvc, cy.TIvc) * _dt;
+                cy.Energy -= qWall;
+                if (cylTaps != null) cylTaps.WallJ += qWall;
+            }
             else if (_gasHeat && (liftE > 1e-5f || liftI > 1e-5f))
-                cy.Energy -= WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, 0f, 0f, 1f, 0f, gasExchange: true) * _dt;
+            {
+                float qWall = WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, 0f, 0f, 1f, 0f, gasExchange: true) * _dt;
+                cy.Energy -= qWall;
+                if (cylTaps != null) cylTaps.WallJ += qWall;
+            }
 
             // ── Exhaust valve: the boundary between cylinder and primary ─────────────────
             float aE = _exhaust.ArrivedAtValve(c);
@@ -973,6 +986,7 @@ public sealed partial class EngineSynth
                     float leaving = cy.Mass * frac;
                     float burntShare = cy.BurntMass / MathF.Max(1e-9f, cy.Mass);
                     cy.Energy -= leaving * _cp * cy.Temp;
+                    if (cylTaps != null) cylTaps.HoutE += leaving * _cp * cy.Temp;
                     cy.BurntMass -= leaving * burntShare;
                     float primaryMass = MathF.Max(1e-6f, _primaryVolume * Gas.Density(Gas.Atmosphere, rhoPipeK));
                     cy.PrimaryBurnt = Math.Clamp(cy.PrimaryBurnt + leaving * (burntShare - cy.PrimaryBurnt) / primaryMass, 0f, 1f);
@@ -986,6 +1000,7 @@ public sealed partial class EngineSynth
                     float entering = -dm;
                     if (_lab.Taps is { } tr) tr.ExhaustRevertKg += entering;
                     cy.Energy += entering * _cp * rhoPipeK;
+                    if (cylTaps != null) cylTaps.HinE += entering * _cp * rhoPipeK;
                     cy.Mass += entering;
                     cy.BurntMass += entering * cy.PrimaryBurnt;
                 }
@@ -1046,7 +1061,9 @@ public sealed partial class EngineSynth
                     float burntIn = entering * cy.RunnerBurnt;
                     float plenumBurnt = _intake.PlenumBurnt;
                     if (_lab.Taps is { } td) td.IntakeDrawKg += entering;
-                    cy.Energy += entering * _cp * MathHelper.Lerp(intakeK, 0.6f * _portK, cy.RunnerBurnt);
+                    float tEnter = MathHelper.Lerp(intakeK, 0.6f * _portK, cy.RunnerBurnt);
+                    cy.Energy += entering * _cp * tEnter;
+                    if (cylTaps != null) cylTaps.HinI += entering * _cp * tEnter;
                     cy.Mass += entering;
                     cy.BurntMass += burntIn;
                     cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + entering * (plenumBurnt - cy.RunnerBurnt) / runnerMass, 0f, 1f);
@@ -1058,6 +1075,7 @@ public sealed partial class EngineSynth
                     float leaving = cy.Mass * frac;
                     float burntShare = cy.BurntMass / MathF.Max(1e-9f, cy.Mass);
                     cy.Energy -= leaving * _cp * cy.Temp;
+                    if (cylTaps != null) cylTaps.HoutI += leaving * _cp * cy.Temp;
                     cy.BurntMass -= leaving * burntShare;
                     cy.Mass -= leaving;
                     if (_lab.Taps is { } tv) tv.IntakeRevertKg += leaving;
@@ -1083,7 +1101,9 @@ public sealed partial class EngineSynth
             cy.Mass = MathF.Max(1e-7f, cy.Mass);
             cy.BurntMass = Math.Clamp(cy.BurntMass, 0f, cy.Mass);
             cy.Temp = Math.Clamp(cy.Energy / (cy.Mass * _cv), 200f, 3200f);
-            cy.Energy = cy.Mass * _cv * cy.Temp;
+            float eClamped = cy.Mass * _cv * cy.Temp;
+            if (cylTaps != null) cylTaps.ClampJ += cy.Energy - eClamped;
+            cy.Energy = eClamped;
             cy.PressurePrev = cy.Pressure;
             cy.Pressure = cy.Mass * Gas.R * cy.Temp / cy.Volume;
             if (cylTaps != null) TapCylinder(cylTaps, c, ref cy, phase, wrapped, dV);
@@ -1125,7 +1145,7 @@ public sealed partial class EngineSynth
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
-            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; cylTaps.CylEvo[c] = cy.Pressure / 1e5f; }
+            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoJ += cy.Mass * _cv * cy.Temp; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; cylTaps.CylEvo[c] = cy.Pressure / 1e5f; }
             if (cylTaps != null && !eOpen && cy.EOpenWas) { cylTaps.EvcBurnt += cy.BurntMass / MathF.Max(1e-9f, cy.Mass); cylTaps.EvcCount++; }
             if (eOpen != cy.EOpenWas) _click.Trigger(eOpen ? 0.5f : 1f);
             if (intakeOpen != cy.IOpenWas) _click.Trigger(intakeOpen ? 0.45f : 0.9f);
@@ -1934,6 +1954,7 @@ public sealed partial class EngineSynth
             tp.FuelKg += fresh * FuelEnergyPerKg / 0.92f * fuelFrac / (e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f);
             tp.FreshKg += fresh; tp.PlenumBurnt += _intake.PlenumBurnt;
             tp.Trapped += cy.Mass; tp.Residual += dilution; tp.Quality += q; tp.HeatJ += cy.HeatTotal; tp.TrappedCount++;
+            tp.IvcJ += cy.Mass * _cv * cy.Temp;
             if (cy.Misfired) tp.Misfires++;
         }
         cy.BurnDeg = BurnDuration(rpm, dilution, load);

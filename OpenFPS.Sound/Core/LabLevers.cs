@@ -240,9 +240,15 @@ public sealed class EngineTaps
     public double Chain, ChainForce;
     /// <summary>The chain's torque on the roll mode, split: sums of net squared (the crank's net torque), the inertia torque squared and their product.</summary>
     public double ChainTorqueNet, ChainTorqueIn, ChainTorqueCross;
-    /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass and the burnt (residual plus last cycle's) part of it.</summary>
-    public double EvoTemp, EvoMass, EvoBurnt;
+    /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass, its internal energy and the burnt (residual plus last cycle's) part of it.</summary>
+    public double EvoTemp, EvoMass, EvoBurnt, EvoJ;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
+    /// <summary>At the charge decisions, the trapped gas's internal energy (J) and the heat given to the walls (J), summed over events.</summary>
+    public double IvcJ, WallJ;
+    /// <summary>The energy the cylinder's temperature clamp at 200 or 3200 K takes out of (positive) or gives to (negative) the gas, summed over events.</summary>
+    public double ClampJ;
+    /// <summary>The enthalpy leaving the cylinder through each valve and entering it by reversion, summed over events (J): exhaust out (HoutE) and back in (HinE), intake out (HoutI) and in (HinI).</summary>
+    public double HoutE, HinE, HoutI, HinI;
     /// <summary>The fresh (unburnt) mass trapped at the charge decisions and the mass that came through the throttle, kg: at a steady
     /// speed the two are equal, as nothing else lets air in.</summary>
     public double FreshKg, ThrottleKg;
@@ -276,8 +282,10 @@ public sealed class EngineTaps
         Slap = SlapV = SlapVMax = SlapJ = 0;
         Body = 0; Chain = ChainForce = 0; ChainTorqueNet = ChainTorqueIn = ChainTorqueCross = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
-        EvoTemp = EvoMass = EvoBurnt = 0;
+        EvoTemp = EvoMass = EvoBurnt = EvoJ = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
+        IvcJ = WallJ = HoutE = HinE = HoutI = HinI = 0;
+        ClampJ = 0;
         FreshKg = ThrottleKg = SparkDeg = BurnDeg = PIvc = PSparkBar = TSpark = 0;
         EvcBurnt = EvcCount = PlenumBurnt = IntakeDrawKg = IntakeRevertKg = ExhaustRevertKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise); Array.Clear(CylWork); Array.Clear(CylPeakAt); Array.Clear(CylEvo); Cycles?.Clear();

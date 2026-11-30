@@ -133,7 +133,7 @@ public static class LoadSweepSpike
             // wide-open torque, which the model does not make, so each case is run at the throttle that traps the measured mixture per cycle.
             // Prints the model's residual, pressure at intake closing, CA50, COV of IMEP and IMEP beside the measured.
             // CA50 is the spark plus the Wiebe's (a=5, m=2) half-burned point of the mean burn length; P_IVC is the cylinder at intake closing.
-            Console.WriteLine("case rpm load | mixture mg model/measured | residual | P_IVC kPa | CA50 deg | COV % | IMEP bar | partial misfire");
+            Console.WriteLine("case rpm load | mixture mg model/measured | residual | P_IVC kPa | CA50 deg | COV % | IMEP bar net model/measured | IMEPg J/g model/measured | IMEPnet J/g model/measured | heat scale (share of LHV) | partial misfire");
             foreach (var m in LabIntek.MeasuredCases.Where(m => names.Count == 0 || names.Contains(m.Name)))
             {
                 var v0 = VehicleProfile.ByName(m.Name);
@@ -153,8 +153,12 @@ public static class LoadSweepSpike
                 double c = Math.Max(1, tp.TrappedCount);
                 var imep = tp.Cycles.Skip(1).Select(r => (double)r.ImepBar).ToArray();
                 double mean = imep.Length > 0 ? imep.Average() : 0, sd = imep.Length > 0 ? Math.Sqrt(imep.Select(x => (x - mean) * (x - mean)).Average()) : 0;
+                float vd = MathF.PI * 0.25f * MathF.Pow(v.Engine.BoreMm * 1e-3f, 2) * v.Engine.StrokeMm * 1e-3f;
+                double fresh = tp.FreshKg / c, gross = tp.WorkGross / c, net = (tp.WorkGross + tp.WorkPump) / c;
+                double grossPerG = fresh > 0 ? gross / fresh / 1000.0 : 0, netPerG = fresh > 0 ? net / fresh / 1000.0 : 0;
+                double measPerG = m.ImepBar * 1e5 * vd / (m.MixtureMg * 1e-3);
                 Console.WriteLine($"{m.Name} {m.Rpm,5:F0} {m.LoadPct,3}% | {tp.FreshKg / c * 1e6,5:F1} / {m.MixtureMg,5:F1} | {tp.Residual / c:F3} / {m.Residual:F3} | {tp.PIvc / c / 1e3,5:F1} / {m.PIvcKpa,5:F1} | {(tp.SparkDeg + 0.517 * tp.BurnDeg) / c,5:F1} / {m.Ca50Deg,5:F1} | spark {tp.PSparkBar / c:F2} bar {tp.TSpark / c:F0} K | "
-                                  + $"{100 * sd / Math.Max(1e-9, mean),5:F1} / {m.CovPct,5:F1} | {mean:F2} / {m.ImepBar:F2} | "
+                                  + $"{100 * sd / Math.Max(1e-9, mean),5:F1} / {m.CovPct,5:F1} | {mean:F2} / {m.ImepBar:F2} | {grossPerG:F0} / {measPerG:F0} | {netPerG:F0} / {measPerG:F0} | {bench.Engine.HeatScaleInUse:F2} ({100 * 0.92 * bench.Engine.HeatScaleInUse:F0}%) | "
                                   + $"{100.0 * imep.Count(x => x < 0.75 * mean && x >= 0.1 * mean) / Math.Max(1, imep.Length):F1}% {100.0 * imep.Count(x => x < 0.1 * mean) / Math.Max(1, imep.Length):F1}% ({imep.Length} cycles, throttle {t:F3})");
             }
             return 0;
@@ -416,6 +420,7 @@ public static class LoadSweepSpike
             return 0;
         }
         if (args.Contains("grid")) return Grid(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
+        if (args.Contains("ledger")) return Ledger(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
         if (revs) return RevCard(names.Count == 0 ? new List<string> { "i4_economy" } : names, Arg(args, "rev=") is { } rv ? rv.Split(',').Select(float.Parse).ToArray() : new[] { 2f, 5f, 10f });
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "i4_midsize", "v6", "pickup_v8", "diesel_i4" });
 
@@ -869,6 +874,65 @@ public static class LoadSweepSpike
         }
         return 0;
     }
+
+    /// <summary>`ledger`: the energy ledger of one cylinder-cycle at each point of the map grid (docs/ENGINE_TUNE.md
+    /// stage 1). The fuel's energy (trapped fuel times heating value) is split into brake work, friction by its three
+    /// parts, wall heat, the net enthalpy the exhaust carries out, the net enthalpy the intake brings in, and unburned
+    /// fuel; the gas closure is what the heat released, the indicated work, the wall and the two enthalpy flows do not
+    /// account for. The gross indicated work and the pumping work are printed as the parts of the brake work. Also the
+    /// trapped fresh mass, its fuel, the residual, the indicated work per gram of fresh charge, MAP, spark, CA50, the
+    /// burn length, and the heat scale in use as a share of the heating value. A separate mode from `grid` so the stage
+    /// 3d map table keeps its columns.</summary>
+    private static int Ledger(List<string> names, string rpmSpec, float seconds, float window)
+    {
+        Action<LabLevers> lever = l => ApplyEnv(l, null);
+        Console.WriteLine("preset\trpm\tbmepAsk\tbmep\tNm\tMAPkPa\tfreshMg\tcalMg\tcalRatio\tfuelMg\tres%\tIMEPgJperG\tIMEPnetJperG\tspark\tCA50\tburn\theatScale\tscaleOfLHVpct\t"
+                        + "fuelJ\theatJ\tunburnedJ\tbrakeJ\tfricConstJ\tfricSpeedJ\tfricAccJ\tgrossJ\tpumpJ\twallJ\texhJ\tintJ\tclampJ\tclosureJ\tclosurePct\tevoDUJ\tevoUJ\tivcUJ\twall\tflame");
+        foreach (string name in names)
+        {
+            var v = VehicleProfile.ByName(name);
+            var e = v.Engine;
+            float vd = MathF.PI * 0.25f * MathF.Pow(e.BoreMm * 1e-3f, 2) * e.StrokeMm * 1e-3f * e.Cylinders;
+            float k = (e.Strokes == 2 ? 2f : 4f) * MathF.PI;
+            float lhv = e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f;
+            float cycleRad = e.CycleDegrees * MathF.PI / 180f;
+            foreach (float rpm in Rpms(e, rpmSpec))
+            {
+                var (thr, nm) = Scan(v, rpm, lever);
+                float full = nm[^1];
+                var bench = new Bench(v, rpm, lever);
+                foreach (float ask in new[] { 99f, 8f, 4f, 2f, 1f, 0f })
+                {
+                    float target = ask >= 99f ? full : ask * 1e5f * vd / k;
+                    if (ask < 99f && target > 0.97f * full) continue;
+                    float t = ask >= 99f ? 1f : ThrottleFor(thr, nm, target);
+                    var (b, i, p, tq) = bench.Hold(t, seconds, window);
+                    var tp = bench.Taps;
+                    double ev = Math.Max(1, tp.TrappedCount);
+                    double fresh = tp.FreshKg / ev, fuel = tp.FuelKg / ev;
+                    float rps = bench.Engine.Rpm, bmep = tq * k / vd / 1e5f;
+                    double fuelJ = fuel * lhv, heatJ = tp.HeatJ / ev;
+                    double grossJ = tp.WorkGross / ev, pumpJ = tp.WorkPump / ev;
+                    double fConstJ = e.FrictionNm * cycleRad / e.Cylinders, fSpeedJ = e.FrictionNmPerKrpm * rps * 1e-3f * cycleRad / e.Cylinders;
+                    double fAccJ = bench.Engine.AccessoryTorque(rps) * cycleRad / e.Cylinders;
+                    double fricJ = fConstJ + fSpeedJ + fAccJ;
+                    double wallJ = tp.WallJ / ev, exhJ = (tp.HoutE - tp.HinE) / ev, intJ = (tp.HoutI - tp.HinI) / ev, clampJ = tp.ClampJ / ev;
+                    double brakeJ = grossJ + pumpJ - fricJ;
+                    double closureJ = heatJ - grossJ - pumpJ - wallJ - exhJ - intJ - clampJ;
+                    double imepg = fresh > 0 ? grossJ / fresh / 1000.0 : 0, imepnet = fresh > 0 ? (grossJ + pumpJ) / fresh / 1000.0 : 0;
+                    double spark = tp.SparkDeg / ev, burn = tp.BurnDeg / ev, ca50 = (tp.SparkDeg + 0.5175 * tp.BurnDeg) / ev;
+                    float scale = bench.Engine.HeatScaleInUse;
+                    Console.WriteLine($"{name}\t{rps:F0}\t{(ask >= 99f ? "full" : ask.ToString("F0"))}\t{bmep:F2}\t{tq:F1}\t{tp.Charge / Math.Max(1, tp.Samples) / 1000:F1}\t{fresh * 1e6:F1}\t{bench.Engine.ClosedCycleChargeKg * 1e6:F1}\t{bench.Engine.ClosedCycleChargeKg / Math.Max(1e-12, fresh):F3}\t{fuel * 1e6:F2}\t{100 * tp.Residual / ev:F1}\t"
+                                    + $"{imepg:F0}\t{imepnet:F0}\t{spark:F1}\t{ca50:F1}\t{burn:F1}\t{scale:F2}\t{100 * 0.92 * scale:F0}\t"
+                                    + $"{fuelJ:F1}\t{heatJ:F1}\t{fuelJ - heatJ:F1}\t{brakeJ:F1}\t{fConstJ:F2}\t{fSpeedJ:F2}\t{fAccJ:F2}\t{grossJ:F1}\t{pumpJ:F1}\t{wallJ:F1}\t{exhJ:F1}\t{intJ:F1}\t{clampJ:F1}\t{closureJ:F1}\t{100 * closureJ / Math.Max(1e-9, fuelJ):F1}\t"
+                                    + $"{(tp.EvoJ - tp.IvcJ) / ev:F1}\t{tp.EvoJ / ev:F1}\t{tp.IvcJ / ev:F1}\t{(bench.Engine.Lab.WallHeat ? 1 : 0)}\t{(bench.Engine.Lab.FlameLaw ? 1 : 0)}");
+                }
+            }
+        }
+        return 0;
+    }
+
+
 
     private static string? Arg(string[] args, string key) => args.FirstOrDefault(a => a.StartsWith(key))?[key.Length..];
 
