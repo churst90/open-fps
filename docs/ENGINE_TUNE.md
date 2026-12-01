@@ -1244,3 +1244,343 @@ references, 2705 asset uses, 10 crossings and 0 unsorted; `files.tsv` 640 to 641
   event appears as a positive percentage.
 - The pickup's stage 2 stall is kept as a result. The heat law removes that stall at idle; the friction law's idle
   MAP remains below the band, and that is stage 4's gas-exchange question, not a reason to tune the fuel law.
+
+### Stage 4: the virtual dyno
+
+Measured on `engine-tune-4` on 1 December 2026. The lever is off by default, so the game's spark law, idle air and
+every sound are unchanged; the stage is a lab lever, a map made when it is switched on, and lab measurements. The
+wire hash stays `a4a488a085f2` and the door fingerprint `d163818bf3ff`.
+
+#### The laws and their sources
+
+The dyno runs the calibration procedure a real engine's computer is given: spark swept for the minimum advance that
+gives the best torque (MBT), pulled back where the end gas would knock, fuel set to a target mixture per regime, and
+idle air sized by the controller that holds the preset's idle speed. The laws are the same for every spark-ignition
+engine; only its parts enter.
+
+- **MBT.** The spark is swept from 0 to 50 degrees before top dead centre. A coarse scan brackets the peak, then a
+  golden-section search refines it to 0.1 degree, and the map stores it to 0.5. Heywood defines MBT as the minimum
+  spark advance for best torque and gives the two empirical checks of the optimum: half the charge burned at about
+  10 degrees after top dead centre and the peak pressure at about 16 (Heywood, *Internal Combustion Engine
+  Fundamentals*, 1988, section 9.1 p. 375; the definition is also in section 1.5 p. 19).
+- **The knock limit.** The end gas autoignites when Livengood and Wu's integral of the inverse induction time
+  reaches one (Khan, "Chemical kinetics modelling of combustion processes in SI engines", Leeds PhD 2014, eq. 1.7
+  p. 13; Livengood and Wu, 1955). The induction time is Douaud and Eyzat's (the same thesis, eq. 1.6 p. 13; Douaud
+  and Eyzat, SAE 780080, 1978), used as printed with no fitted multiplier:
+
+  `tau [ms] = 17.68 (ON / 100)^3.402 p[atm]^-1.7 exp(3800 / T[K])`
+
+  The end gas is compressed isentropically from the intake-closing state by the cycle's own pressure,
+  `T_u = T_ivc (p / p_ivc)^((gamma - 1) / gamma)`, with gamma 1.33, the model's cylinder gamma. The integral runs
+  from intake closing until 99 per cent of the charge has burned. The fuel is 95 RON, the minimum research octane
+  number of marketed European unleaded petrol (BS EN 228:2021, table 1); no preset declares an octane, and Douaud
+  and Eyzat's correlation is fitted for 80 to 100.
+- **The mixture.** Part load is stoichiometric, as a closed-loop three-way-catalyst engine holds it; wide-open
+  throttle is enriched to a fuel/air equivalence ratio of 1.1 at the maximum bmep point (Heywood section 7.2
+  p. 281: "with rich-of-stoichiometric mixtures, phi about 1.1"; part-load dilution and the closed-loop
+  stoichiometric operation are on the same page and in section 7.4). The map ramps from 1.0 at load 0.7 to 1.1 at
+  load 1.0.
+- **Idle air.** The idle is a controller holding a speed set-point, with air as the slow actuator and spark as the
+  fast one (Yildiz, Yanakiev, Kolmanovsky and Annaswamy, "Spark Ignition Engine Idle Speed Control", IEEE
+  Transactions on Control Systems Technology, pp. 1-5). The dyno solves the manifold pressure at which the idle's
+  closed cycle makes zero brake torque, and sizes the governor's bypass area from that pressure with the same
+  speed-density estimate the preset's `IdleMapBar` used; the existing governor still trims air and spark to the
+  preset's idle rpm.
+- **The charge.** At each speed and load the intake-closing pressure is `atmosphere (0.3 + 0.7 load)` plus the
+  induction's boost at that speed times the load (the slow model's spool target for a turbo, the crank's share of
+  the redline for a blower), and the charge temperature is 330 K, the closed-cycle calibration's own state. The
+  charge is that ideal-gas mass; residual is not in the dyno.
+- **The heat and the friction.** The heat is the engine's own: the fitted scale when the fuel lever is off, or the
+  trapped fuel's heating value times its combustion efficiency at the map's phi when it is on (stage 3). The
+  friction is the stage 2 law at the point's manifold pressure, or the fitted constant and rise. Wall heat is
+  included when its lever is on. The map is therefore built from the engine the levers make.
+
+The constants, all either published or the model's own:
+
+| quantity | value | source |
+|---|---|---|
+| MBT search range and resolution | 0-50 deg BTDC, 0.1 deg search, 0.5 deg stored | the calibration sweep; the range brackets every preset's law |
+| knock onset | Livengood-Wu integral = 1 | Khan 2014 eq. 1.7 p. 13 |
+| induction time | `17.68 (ON/100)^3.402 p^-1.7 exp(3800/T)`, ms, atm, K | Khan 2014 eq. 1.6 p. 13; Douaud and Eyzat 1978 |
+| fuel octane | 95 RON | BS EN 228:2021 table 1 (the Jersey ATF fuel specification, p. 1) |
+| end-gas gamma | 1.33 | the model's cylinder gamma (`EngineSynth._gammaCyl`) |
+| knock integration stop | 99 per cent burned | the end gas left after that cannot matter |
+| part-load mixture | phi 1.0 | Heywood 1988 section 7.2 p. 281; section 7.4 |
+| full-load mixture | phi 1.1 at maximum bmep | Heywood 1988 section 7.2 p. 281 |
+| enrichment start | load 0.7 | the map's ramp, not a fitted value |
+| idle controller | air and spark to a speed set-point | Yildiz et al., pp. 1-5 |
+| charge pressure | 0.3 to 1 atmosphere from load, plus boost | the model's throttle-from-manifold opening; `TurboTarget` |
+| charge temperature | 330 K | the closed-cycle calibration's own state |
+
+#### The dyno
+
+`LabLevers.VirtualDyno` (env `LAB_DYNO=1` in the lab's `ApplyEnv`) switches it on. The map has seven speeds (idle,
+peak-torque, redline and four between) and six loads (0, 0.25, 0.5, 0.7, 0.85, 1); it is built when the lever is set,
+cached per part set (the `EngineProfile` reference) and lever combination, and read in place of the spark law. With
+the lever off the spark law is the exact expression it was, the idle air is the preset's, and no map is built. The
+test `TheMapIsBuiltWhenTheLeverIsSetAndThenCachedPerPartSet` proves that stepping the engine builds nothing and that
+a second engine on the same parts reads the same map. In the game the lever is set where the voice is built
+(`VoiceBuilds`, off the placement thread); the dyno is never made during `Step`.
+
+A diesel has no spark map: stage 4 replaces a spark table, and compression ignition keeps its injection law. The
+diesel's render pair therefore shows the friction and heat laws only.
+
+The map with the friction and heat laws on, and what it gives with them off:
+
+| preset | idle spark BTDC | peak-rpm spark BTDC | rated spark BTDC | knock-limited cells | dyno idle MAP bar | laws off: knock-limited cells | laws off: peak spark BTDC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| i4_economy | 26.0 | 19.0 | 24.5 | 17/42 | 0.119 | 24/42 | 15.5 |
+| i4_midsize | 26.0 | 19.0 | 23.5 | 17/42 | 0.115 | 24/42 | 16.5 |
+| v6 | 25.5 | 21.0 | 25.5 | 18/42 | 0.119 | 27/42 | 15.5 |
+| i6 | 26.0 | 20.5 | 26.0 | 15/42 | 0.120 | 27/42 | 15.0 |
+| v8_mild | 25.0 | 14.5 | 20.5 | 23/42 | 0.127 | 27/42 | 12.5 |
+| pickup_v8 | 20.5 | 16.5 | 19.0 | 25/42 | 0.131 | 29/42 | 14.0 |
+| boxer4 | 26.0 | 21.5 | 25.5 | 14/42 | 0.121 | 24/42 | 16.0 |
+
+The knock limit binds hardest at low speed and high load, and it binds even at top dead centre in some of those
+cells: the model's indicated work per gram is still high (stage 1), so its peak pressure and end-gas temperature are
+higher than a real engine's. That is reported, not tuned. With the fitted heat scale (the laws off) the integral is
+higher still and the full-load spark is 12.5 to 16.5 degrees before top dead centre, against 14.5 to 21.5 with the
+fuel and friction laws on.
+
+The instrument is the new `dyno` mode of `--load-sweep`, tab separated for a script:
+
+```
+tools/build-local.sh ~/.cache/openfps-build/engine-tune-4 OpenFPS.AudioLab
+cd ~/.cache/openfps-build/engine-tune-4/bin/OpenFPS.AudioLab/debug
+TMPDIR=~/.cache/openfps-build/engine-tune-4/tmp taskset -c 0-5 \
+  dotnet OpenFPS.AudioLab.dll --load-sweep i4_economy i4_midsize v6 i6 v8_mild pickup_v8 boxer4 dyno
+```
+
+with `LAB_FRICTION=1 LAB_HEAT=1` for the laws on and without them for the laws off.
+
+#### The idle
+
+The runs are `--engine-trace <preset> idle sec=20` with `LAB_FRICTION=1 LAB_HEAT=1`, with and without `LAB_DYNO=1`;
+the flame law is off. The mean, minimum and maximum are the last five seconds; MAP is the trace's manifold ratio
+times 101.325 kPa; residual is `res%` and misfires `misf/100`. "Holds" is stage 2's rule: no stall and a speed range
+within 20 per cent of the mean.
+
+| preset | dyno | settled rpm | min-max | MAP kPa | residual % | misfires/100 | holds |
+|---|---|---|---:|---:|---:|---:|---|
+| i4_economy | off | 750 | 735-762 | 14.8 | 18.7 | 0.0 | yes |
+| i4_economy | on | 750 | 732-773 | 14.2 | 20.1 | 0.0 | yes |
+| i4_midsize | off | 751 | 654-830 | 14.2 | 18.8 | 0.0 | hunts |
+| i4_midsize | on | 751 | 724-766 | 14.2 | 20.0 | 0.0 | yes |
+| v6 | off | 681 | 636-733 | 17.4 | 26.2 | 0.0 | yes |
+| v6 | on | 679 | 655-699 | 16.3 | 28.0 | 0.0 | yes |
+| i6 | off | 701 | 668-728 | 21.9 | 34.1 | 0.0 | yes |
+| i6 | on | 694 | 614-764 | 21.2 | 35.2 | 0.0 | hunts |
+| v8_mild | off | 699 | 651-760 | 19.6 | 28.5 | 0.0 | yes |
+| v8_mild | on | 699 | 688-710 | 18.5 | 30.2 | 0.0 | yes |
+| pickup_v8 | off | 599 | 505-689 | 24.2 | 36.5 | 0.0 | hunts |
+| pickup_v8 | on | 606 | 526-676 | 24.4 | 36.4 | 0.0 | hunts |
+| boxer4 | off | 702 | 666-725 | 16.4 | 24.7 | 0.0 | yes |
+| boxer4 | on | 701 | 679-720 | 16.2 | 26.5 | 0.0 | yes |
+
+The dyno-off rows agree with stage 3's both-levers rows within 0.3 kPa and 0.1 point of residual, which is the
+check that the lever off changes nothing. The dyno narrows the i4_midsize's hunt into a hold and the v8_mild's
+range from 109 to 22 rpm, and narrows the i6 into a hunt (150 rpm, 21.6 per cent of its mean). No row stalls or
+misfires. The pickup still hunts.
+
+Every preset's MAP is below the EPA's 25 to 28 kPa band; the pickup is nearest at 24.4 and the i6 next at 21.2. The
+ledger's answer from stages 1 to 3 is the term responsible: the model traps about half the Intek's measured residual
+and its light-load indicated work is still high, so the idle needs too little air; the charge term was stage 3's,
+and what remains is the gas exchange and the heat release, which is stage 5. The friction law lowers the idle MAP
+rather than raising it because its friction is lower than the fitted constants; that is stage 2's result and is not
+retuned here.
+
+#### Full load
+
+The runs are `--load-sweep <preset> ledger rpms=<peak-torque rpm> sec=3 win=1.5` and the same at the rated speed,
+with `LAB_FRICTION=1 LAB_HEAT=1 LAB_DYNO=1`. The settled speed is reported, as in stages 1 and 3. The stage 3 column
+is its fuel-plus-friction-law row (Tables 8 and 14).
+
+**Torque at the peak-torque speed.**
+
+| preset | published Nm | stage 3 Nm | stage 3 miss | dyno on Nm | dyno miss | live/closed charge |
+|---|---:|---:|---:|---:|---:|---:|
+| i4_economy | 150 | 151.8 | +1.2 % | 153.8 | +2.5 % | 1.065 |
+| i4_midsize | 240 | 224.2 | -6.6 % | 225.6 | -6.0 % | 1.029 |
+| v6 | 340 | 345.2 | +1.5 % | 356.2 | +4.8 % | 1.140 |
+| i6 | 300 | 292.0 | -2.7 % | 300.3 | +0.1 % | 1.118 |
+| v8_mild | 420 | 463.7 | +10.4 % | 460.8 | +9.7 % | 1.007 |
+| pickup_v8 | 450 | 500.8 | +11.3 % | 505.3 | +12.3 % | 1.089 |
+| boxer4 | 240 | 236.1 | -1.6 % | 242.0 | +0.8 % | 1.102 |
+
+**Power at the rated speed.**
+
+| preset | published kW | stage 3 kW | stage 3 miss | dyno kW at settled rpm | dyno miss |
+|---|---:|---:|---:|---:|---:|
+| i4_economy | 70 | 80.9 | +15.6 % | 83.4 at 5005 | +19.1 % |
+| i4_midsize | 110 | 93.3 | -15.2 % | 96.7 at 4807 | -12.1 % |
+| v6 | 174 | 172.0 | -1.1 % | 180.8 at 5330 | +3.9 % |
+| i6 | 150 | 147.6 | -1.6 % | 154.3 at 5348 | +2.9 % |
+| v8_mild | 164 | 200.7 | +22.4 % | 203.7 at 4249 | +24.2 % |
+| pickup_v8 | 199 | 230.8 | +16.0 % | 233.7 at 4518 | +17.4 % |
+| boxer4 | 113 | 116.5 | +3.1 % | 120.9 at 4996 | +7.0 % |
+
+Cody's margin is 10 per cent; the misses are reported as they come out and nothing was adjusted to close them.
+The pickup misses the torque check by 12.3 per cent, and the i4_economy, i4_midsize, v8_mild and pickup miss the
+power check. The parts the measurements name:
+
+- `pickup_v8` (torque +12.3, power +17.4): the intake's breathing. It traps 8.9 per cent more fresh charge at the
+  peak than the closed-cycle calibration charge, and its live torque follows the extra air. The published 450 N m is
+  the stock profile.
+- `i4_economy` (power +19.1): the intake's breathing. At the rated speed it traps 11.6 per cent more than the
+  calibration charge, and the run settles at 5005 rpm against the published curve's 4900; the spark is already at
+  its knock limit.
+- `i4_midsize` (power -12.1): the heat release per charge. It traps 8.5 per cent more than the calibration charge
+  at the rated speed and still makes 12.1 per cent less than the published power; its peak torque is also 6.0 per
+  cent low. The breathing is not the shortage.
+- `v8_mild` (power +24.2): the heat release per charge. Its live charge matches the calibration within 0.7 per cent
+  at the peak, so the 9.7 per cent extra torque is the cycle's indicated work per gram, the same term stage 1 found
+  high and stage 3 moved but did not finish.
+
+The i6, v6 and boxer are inside the margin in torque; their power is inside it too except the boxer's +7.0.
+
+#### The tests
+
+`EngineVirtualDynoTests`: 7 passed. They check the MBT search on a synthetic parabola with a known peak at 24 degrees,
+the knock limit retarding to the advance where a synthetic integral reaches one and not before, the induction time
+against the published Douaud-Eyzat value at 10 atm and 1000 K, the mixture at part and full load, the cache and the
+build at lever-set time rather than during stepping, the lever off returning the spark law exactly at five speeds
+and five loads, and a diesel having no spark map.
+
+The commit-time classes:
+
+- `FullyQualifiedName~Engine`: 167 total, 163 passed, 3 failed, 1 skipped. The three are the known
+  `EngineSynthTests.FullLoad_IsMuchLouderThanIdle_AndPulsesAreBiggerInThePipe`, the known
+  `MixerRateTests.AnEngineIdlesOnTheSameNoteAtEitherRate`, and the known
+  `PresetHalvesTests.An_engine_is_stored_and_edited_in_the_shape_it_had`.
+- `Idle|Exhaust|Friction|SoundCards|LoadSweep`: 63 total, 58 passed, 4 failed, 1 skipped. The four are the known
+  `ExhaustOverrunTests.AMissedChargeHeatsNothing...`, `IdleOctaveCardTests.NoBandGetsFurtherFromTheFleet`,
+  `EngineSynthTests.FullLoad...` and `MixerRateTests...`.
+- `Spark|Knock|Dyno|HeatFromFuel|FrictionFromParts`: 46 passed.
+- `EmitterStreamReplay`, `SpokenLinesReplay`, `RenderFingerprint`, `BinauralStages`, `LibraryBoundary`,
+  `EnginePackages`, `OneConstantPerLaw`, `MaterialName`, `PhysicsBoundary`: 108 total, 107 passed; the known
+  `engine.v8_muscle` failed. The first run of this filter, before the surveys' lists were copied, failed
+  `LibraryBoundaryTests.EveryFileIsSorted` and `EnginePackagesTests.EveryFileIsInAPackage` on the two new files;
+  after the lists were copied it is the 107 above.
+- `VoiceIdBand`, `VoiceRegistry`, `VoiceStop`, `ReverbBusPanning`, `ModelKindTable`, `MapScoped`,
+  `WorldWireBytes`, `EnvironmentWireBytes`, `RicochetTable`: 86 passed.
+- Replays with `-e DOTNET_PROCESSOR_COUNT=4`: `DrivingReplay` 6, `RailReplay` 2, `MovementReplay` 20,
+  `PhysicsCrossMachine` 8, all 36 passed.
+
+Every build is 0 warnings: Tests, Server, Client.Gtk, AudioLab and the Windows client with
+`-p:EnableWindowsTargeting=true`.
+
+#### Ratchets
+
+`tools/sound_boundary/run.sh` after the two new files: 1005 types in the universe, 0 crossings, 7023 layering
+edges, 359 statics and 0 unsorted; `files.tsv` 512 to 514 lines, the two added files being `EngineSynth.Dyno.cs` and
+`VirtualDyno.cs`. `allowed.tsv` did not change. `tools/engine_packages/run.sh`: 2110 types, 183097 edges, 1352
+statics, 5990 static references, 2705 asset uses, 10 crossings and 0 unsorted; `files.tsv` 641 to 643 lines, again
+only the two new files. The two ratchet lists are in the code commit.
+
+#### Ready to switch on
+
+Cody's decision is made after hearing; nothing here changes a default.
+
+**What would move.** With `FrictionFromParts`, `HeatFromFuel` and `VirtualDyno` all defaulting on, run locally and
+then restored before the commit: `RenderFingerprint`, `EmitterStreamReplay`, `SpokenLinesReplay`, `DrivingReplay`,
+`RailReplay`, `MovementReplay` and `PhysicsCrossMachine`: 82 total, 81 passed, 1 failed. No stored stream and no
+replay moves. The only failure is the known `RenderFingerprint engine.v8_muscle`, which fails with the levers off
+too: its worst block is 9.73 dB from the stored render with the laws off and 6.72 dB with them on, so the three laws
+do not move any other stored render, and they move that one closer. No file was regenerated.
+
+**The renders.** `--slap-renders` wrote six presets in four states, twice, to
+`~/.cache/openfps-build/engine-tune-4/renders/`: all three levers off (`tag=1_now`) and all three on (`tag=2_laws`).
+The diesel preset is `diesel_i4`. Both runs used `trim=-6` dB, the same gain for every file of both runs, because
+the boxer four's free rev came within 2 dB of full scale; no file is normalised on its own. The folder's
+`README.txt` is written for listening: what each file is, what changed, what to listen for, and every file's RMS
+and peak. The largest peak is -2.1 dBFS, no file clips, and the longest run of exact digital silence is 1.1 ms.
+
+| preset | state | RMS off | peak off | RMS on | peak on | change |
+|---|---|---:|---:|---:|---:|---:|
+| i4_economy | idle | -57.8 | -39.1 | -55.4 | -39.4 | +2.4 dB |
+| i4_economy | hold2000_noload | -55.3 | -43.8 | -55.6 | -44.5 | -0.3 dB |
+| i4_economy | rev085 | -47.0 | -27.1 | -45.9 | -25.8 | +1.1 dB |
+| i4_economy | full075 | -38.7 | -28.7 | -38.6 | -28.1 | +0.1 dB |
+| v6 | idle | -54.1 | -36.7 | -54.4 | -38.4 | -0.3 dB |
+| v6 | hold2000_noload | -54.3 | -38.8 | -53.6 | -38.2 | +0.7 dB |
+| v6 | rev085 | -43.3 | -20.3 | -43.6 | -20.1 | -0.3 dB |
+| v6 | full075 | -43.0 | -31.4 | -42.4 | -30.8 | +0.6 dB |
+| v8_mild | idle | -40.9 | -16.3 | -39.4 | -15.9 | +1.5 dB |
+| v8_mild | hold2000_noload | -30.1 | -16.9 | -36.0 | -16.9 | -5.9 dB |
+| v8_mild | rev085 | -26.2 | -8.9 | -26.7 | -6.3 | -0.5 dB |
+| v8_mild | full075 | -24.0 | -9.9 | -23.4 | -9.6 | +0.6 dB |
+| pickup_v8 | idle | -45.6 | -27.0 | -48.3 | -28.6 | -2.7 dB |
+| pickup_v8 | hold2000_noload | -45.0 | -27.5 | -47.9 | -28.9 | -2.9 dB |
+| pickup_v8 | rev085 | -35.2 | -21.3 | -35.1 | -21.3 | +0.1 dB |
+| pickup_v8 | full075 | -35.3 | -23.9 | -35.3 | -22.9 | +0.0 dB |
+| boxer4 | idle | -45.9 | -23.2 | -44.9 | -23.5 | +1.0 dB |
+| boxer4 | hold2000_noload | -43.8 | -23.2 | -42.6 | -20.6 | +1.2 dB |
+| boxer4 | rev085 | -27.8 | -4.9 | -27.9 | -2.1 | -0.1 dB |
+| boxer4 | full075 | -24.4 | -6.9 | -23.6 | -6.2 | +0.8 dB |
+| diesel_i4 | idle | -55.3 | -43.7 | -55.9 | -46.1 | -0.6 dB |
+| diesel_i4 | hold2000_noload | -45.9 | -37.8 | -56.3 | -45.9 | -10.4 dB |
+| diesel_i4 | rev085 | -49.3 | -38.9 | -50.8 | -40.2 | -1.5 dB |
+| diesel_i4 | full075 | -41.0 | -33.5 | -42.5 | -34.2 | -1.5 dB |
+
+The idle is where the laws act most: the economy four is 2.4 dB louder with them, the mild V8 1.5 dB louder, the
+pickup 2.7 dB quieter and the boxer 1.0 dB louder. The diesel's 2000 rpm no-load state is 10.4 dB quieter because
+its fuel law meters the pedal's own 4 to 96 per cent fuel share, so at 5 per cent pedal the charge is very lean and
+releases little heat; the fitted scale kept the old richer light-load heat. The mild V8's no-load state is 5.9 dB
+quieter for the same light-load reason. Every other state moves by 3 dB or less, and the free rev and full load are
+within 1.5 dB on every preset except the diesel.
+
+**The idle by ear.** With the three laws on, the i6 and the pickup V8 hunt at idle: 614-764 rpm around 694, and
+526-676 around 606. The i4_midsize and the v8_mild hunt less than with the laws off (the i4_midsize's range falls
+from 654-830 to 724-766 and the v8_mild's from 651-760 to 688-710). The v8_mild's free rev starts with a flare to
+about 2,070 rpm before it settles. No preset stalls or misfires in these renders, and the diesel holds its idle.
+
+#### Judgment calls
+
+- The knock integral is severe and binds at full load in every preset, even at top dead centre in the lowest-speed
+  cells. The stage 1 ledger's still-high indicated work per gram and the model's peak pressure are the reason. The
+  law is reported as it comes out, not weakened to make a spark map look like a production calibration; stage 5
+  should re-measure it after the gas exchange.
+- The fuel is 95 RON for every petrol preset. No preset declares an octane and adding an unsourced field would not
+  help; 95 is the European regular minimum and the correlation's own range reaches 100.
+- The end gas is one isentropic compression from intake closing, with no residual, no wall heat and no two-zone
+  energy split. The integral stops at 99 per cent burned. This is the standard cheap end-gas estimate; the dyno is
+  a calibration procedure, not a knock model to be trusted to a degree.
+- The charge pressure and temperature are the closed-cycle calibration's, not a live manifold measurement. The
+  dyno does not model the gas exchange; that is why its idle manifold pressure and the live idle disagree and why
+  the full-load charge ratio differs from one preset to the next.
+- The mixture target is used where there is a fuel law to meter it: with the heat lever on. With the heat lever off
+  the fitted scale has no fuel metering law, so it stays stoichiometric and the map's phi is reported but inert.
+  This is stated rather than hidden.
+- A diesel keeps its injection law and has no spark map. Stage 4's line is the spark table; a compression-ignition
+  engine has neither a spark nor a mixture target in the same sense.
+- The idle air is sized from the dyno's idle solve, but the governor still holds the preset's idle speed. The
+  dyno does not replace the controller.
+- The map cache is one per part set and lever combination, keyed by the `EngineProfile` reference. In the game the
+  lever is set in `VoiceBuilds`, off the placement thread; the test shows stepping builds nothing. A map made in the
+  lab on the main thread is the lab's own.
+- The full-load runs settle 2 to 3 per cent above the requested speed (for example 4081 against 4000), and the
+  tables report the settled speed, as stages 1 and 3 did.
+- The render instrument's start lead was raised from 1 to 5 s for petrol: the big V8 was still cranking at 2.5 s
+  and its free rev was a silent file. The `trim=-6` dB is one gain for every file of both runs, not a per-file
+  normalisation; the boxer four's peak is -2.1 dBFS after it.
+- The `v8_mild` free rev's start flare to about 2,070 rpm is the model's start, not the rev; it is in both states.
+- The known `engine.v8_muscle` fingerprint failure is kept. The laws move it from 9.73 to 6.72 dB, but it is
+  already failing and is not regenerated.
+
+#### What stage 5 should do first
+
+The gas exchange. The idle MAP is below the EPA's 25 to 28 kPa on all seven petrol presets, the residual is above
+30 per cent on the i6, pickup and v8_mild, and stages 1 to 3 name the trapped residual and the light-load charge as
+the term that remains after the heat scale and the friction law. Stage 5's idle-against-the-world work should start
+there: the residual the model traps at the overlap, the pumping it charges, and the idle vacuum against shop
+manuals and cam catalogues, with the i6 idling steadily. The dyno's knock severity and the full-load torque misses
+(pickup high on charge, i4_midsize low on heat release, v8_mild high on indicated work) should be measured again
+after the gas exchange, not tuned now. The vacuum gauge and the timing light are Cody's first shop tools, and this
+stage's maps and idle solve are what they will read.
+
+#### Commits
+
+- `71879623` the virtual dyno, the lab mode and the tests; wire hash `a4a488a085f2`.
+- `59334a60` the render instrument's start lead and trim; wire hash `a4a488a085f2`.
+- The results commit that adds this section; wire hash `a4a488a085f2`.
