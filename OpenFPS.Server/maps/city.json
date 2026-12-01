@@ -913,7 +913,13 @@
      "SpeedLimitKmh": 30.0
     }
    ],
-   "Surfaces": []
+   "Surfaces": [
+    {
+     "FromMetres": 0.0,
+     "ToMetres": 90.0,
+     "Material": "Concrete"
+    }
+   ]
   },
   {
    "Id": "elm_street",
@@ -1156,7 +1162,13 @@
      "SpeedLimitKmh": 50.0
     }
    ],
-   "Surfaces": []
+   "Surfaces": [
+    {
+     "FromMetres": 6.0,
+     "ToMetres": 130.0,
+     "Material": "Concrete"
+    }
+   ]
   },
   {
    "Id": "kiln_street",
@@ -1201,7 +1213,13 @@
      "SpeedLimitKmh": 50.0
     }
    ],
-   "Surfaces": []
+   "Surfaces": [
+    {
+     "FromMetres": 0.0,
+     "ToMetres": 120.0,
+     "Material": "Concrete"
+    }
+   ]
   },
   {
    "Id": "tanner_road",
@@ -1246,7 +1264,13 @@
      "SpeedLimitKmh": 50.0
     }
    ],
-   "Surfaces": []
+   "Surfaces": [
+    {
+     "FromMetres": 0.0,
+     "ToMetres": 124.0,
+     "Material": "Concrete"
+    }
+   ]
   }
  ],
  "Junctions": [
@@ -95038,7 +95062,7 @@
   },
   {
    "EntityId": 6243,
-   "PrefabId": "asphalt_road",
+   "PrefabId": "concrete_floor",
    "Position": {
     "X": 193.0,
     "Y": 0.025,
@@ -130172,16 +130196,16 @@
   },
   {
    "EntityId": 8518,
-   "PrefabId": "asphalt_road",
+   "PrefabId": "concrete_floor",
    "Position": {
     "X": -160.0,
     "Y": 0.025,
-    "Z": -195.0
+    "Z": -201.0
    },
    "Scale": {
     "X": 1.2,
     "Y": 0.5,
-    "Z": 14.2
+    "Z": 13.0
    },
    "Name": "Mill Road carriageway"
   },
@@ -130202,7 +130226,7 @@
   },
   {
    "EntityId": 8520,
-   "PrefabId": "asphalt_road",
+   "PrefabId": "concrete_floor",
    "Position": {
     "X": -100.0,
     "Y": 0.025,
@@ -130232,16 +130256,16 @@
   },
   {
    "EntityId": 8522,
-   "PrefabId": "asphalt_road",
+   "PrefabId": "concrete_floor",
    "Position": {
     "X": -40.0,
     "Y": 0.025,
-    "Z": -195.0
+    "Z": -201.0
    },
    "Scale": {
     "X": 1.2,
     "Y": 0.5,
-    "Z": 14.2
+    "Z": 13.0
    },
    "Name": "Tanner Road carriageway"
   },

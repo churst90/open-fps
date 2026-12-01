@@ -268,6 +268,14 @@ public sealed class RoadNetwork
     {
         foreach (var s in road.Surfaces)
             if (alongMetres >= s.FromMetres && alongMetres < s.ToMetres) return s.Material;
+        // A road's own end has nothing beyond it: it is the stretch's that reaches it (a lane starts at a dead end).
+        if (road.Surfaces.Count > 0)
+        {
+            float length = Length(road.Centreline);
+            if (MathF.Abs(alongMetres - length) < 0.01f)
+                foreach (var s in road.Surfaces)
+                    if (MathF.Abs(s.ToMetres - length) < 0.01f) return s.Material;
+        }
         return RoadData.DefaultSurface;
     }
 

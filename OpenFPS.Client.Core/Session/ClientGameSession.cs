@@ -932,6 +932,7 @@ public sealed partial class ClientGameSession : IDisposable
                 _audioSystem.Driving.SetRoads(null);
                 _audioSystem.SetCrossings(null);
                 _audioSystem.SetCovers(null);
+                _audioSystem.SetJoints(null);
 
                 _expectedEntityCount = manifest.ExpectedEntityCount;
                 _voxelResolution = manifest.VoxelResolution;
@@ -1018,8 +1019,9 @@ public sealed partial class ClientGameSession : IDisposable
                     _audioSystem.Driving.SetRoads(data);
                     _audioSystem.SetCrossings(data?.Crossings);
                     _audioSystem.SetCovers(data?.Covers);
-                    Serilog.Log.Information("MapRoads for {Map}: {Roads} roads, {Crossings} level crossings, {Covers} covers, {Tracks} tracks.",
-                                            roads.MapName, data?.Roads.Count ?? 0, data?.Crossings.Count ?? 0, data?.Covers.Count ?? 0, data?.Tracks.Count ?? 0);
+                    _audioSystem.SetJoints(data?.Joints);
+                    Serilog.Log.Information("MapRoads for {Map}: {Roads} roads, {Crossings} level crossings, {Covers} covers, {Joints} slab joints, {Tracks} tracks.",
+                                            roads.MapName, data?.Roads.Count ?? 0, data?.Crossings.Count ?? 0, data?.Covers.Count ?? 0, data?.Joints.Count ?? 0, data?.Tracks.Count ?? 0);
                 }
                 break;
 

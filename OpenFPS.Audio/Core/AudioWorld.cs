@@ -2791,11 +2791,12 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         return envelope.Climb(angle == 0 ? rail : new RoadRelief.Turned(rail, angle * AngleBucketRadians));
     }
 
-    /// <summary>The strikes to hand this vehicle's voice this frame, rails and covers, or null for none new.</summary>
+    /// <summary>The strikes to hand this vehicle's voice this frame, rails, covers and slab joints, or null for none new.</summary>
     internal OpenFPS.Sound.Core.WheelStrike[]? RoadStrikes(AudioSource src, string preset, double sampledAt)
     {
         bool covers = _audio.Lab.SewerCovers && _covers.Count > 0;
-        if (_crossings.Count == 0 && !covers) return null;
+        bool joints = _audio.Lab.SlabJoints && _joints.Length > 0;
+        if (_crossings.Count == 0 && !covers && !joints) return null;
         var vel = new Vector3(src.State.Velocity.X, 0f, src.State.Velocity.Z);
         float speed = vel.Length();
         var pos = src.State.Position;
@@ -2864,6 +2865,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             }
         }
         if (covers) CoverStrikes(src, preset, sampledAt, speed, vel, ref layout);
+        if (joints) JointStrikes(src, preset, sampledAt, speed, vel, ref layout);
         foreach (var k in _unstruck) _struck.Remove(k);
         return _strikeBatch.Count == 0 ? null : _strikeBatch.ToArray();
     }
@@ -2881,7 +2883,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     public void SetCovers(IReadOnlyList<RoadCoverAt>? covers)
     {
         _covers = covers ?? Array.Empty<RoadCoverAt>();
-        foreach (var k in _struck.Keys.Where(k => k.Rail < 0).ToList()) _struck.Remove(k);
+        foreach (var k in _struck.Keys.Where(k => k.Rail < 0 && k.Rail > JointKeys).ToList()) _struck.Remove(k);
     }
 
     /// <summary>How far ahead a wheel's climb over a cover is asked for, seconds.</summary>
@@ -2961,6 +2963,104 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                     i, sampledAt + t,
                     OpenFPS.Sound.Core.WheelStrikes.PeakPascals(speed, layout.Value.Load[i], cl),
                     OpenFPS.Sound.Core.WheelStrikes.ContactSeconds(speed, cl)));
+            }
+        }
+    }
+
+    // ── Tyres over slab joints (LabLevers.SlabJoints) ─────────────────────────────────────────
+    //
+    // A concrete road's joint is a narrow slot of sealant set below the surface, and the far slab faulted a
+    // fraction of a millimetre above or below the near one (SlabJoints): the climb out of the slot onto the far
+    // slab strikes. Concrete does not ring. As over a cover, the climb is asked for on the pool 3 s ahead.
+
+    private RoadJointAt[] _joints = Array.Empty<RoadJointAt>();
+
+    /// <summary>Struck keys for joints count down from here, below every cover's.</summary>
+    private const int JointKeys = -1_000_000;
+
+    /// <summary>The map's slab joints (null on a map without).</summary>
+    public void SetJoints(IReadOnlyList<RoadJointAt>? joints)
+    {
+        _joints = joints?.ToArray() ?? Array.Empty<RoadJointAt>();
+        foreach (var k in _struck.Keys.Where(k => k.Rail <= JointKeys).ToList()) _struck.Remove(k);
+    }
+
+    /// <summary>A joint's fault in buckets, metres.</summary>
+    private const float RiseBucket = 0.0001f;
+
+    /// <summary>Strikes the climb over a joint was not made in time for.</summary>
+    internal int JointStrikesMissed;
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(TyreEnvelopeKey Tyre, int Rise, int SlotMm, int RecessMm), Task<EnvelopeClimb>> _jointClimbs = new();
+
+    /// <summary>Done once every joint climb asked for so far is made (for tests).</summary>
+    internal Task JointClimbsMade() => Task.WhenAll(_jointClimbs.Values);
+
+    private EnvelopeClimb? JointClimb(TyreEnvelopeKey tyre, int rise, int slotMm, int recessMm)
+    {
+        var task = _jointClimbs.GetOrAdd((tyre, rise, slotMm, recessMm), k => Task.Run(() => MakeJointClimb(k.Tyre, k.Rise, k.SlotMm, k.RecessMm)));
+        return task.IsCompletedSuccessfully ? task.Result : null;
+    }
+
+    /// <summary>Sweeps the tyre over a joint's sealant slot, <paramref name="slotMm"/> wide and <paramref name="recessMm"/>
+    /// deep, onto a far slab <paramref name="rise"/> buckets higher (negative lower).</summary>
+    internal static EnvelopeClimb MakeJointClimb(TyreEnvelopeKey tyre, int rise, int slotMm, int recessMm)
+    {
+        PlacementThread.Heavy("A tyre's climb over a slab joint");
+        var envelope = new TyreEnvelope(tyre.Size, tyre.KPa, tyre.Load * LoadBucketNewtons);
+        float w = 0.001f * slotMm;
+        return envelope.Climb(new RoadRelief.Sum(new RoadRelief[]
+        {
+            new RoadRelief.Groove(0f, w, 0.001f * recessMm),
+            new RoadRelief.Step(w, rise * RiseBucket),
+        }));
+    }
+
+    private void JointStrikes(AudioSource src, string preset, double sampledAt, float speed, Vector3 vel,
+                              ref (Vector3[] At, float[] Load, float[] Radius, TyreEnvelopeKey[] Tyre)? layout)
+    {
+        var pos = src.State.Position;
+        for (int ji = 0; ji < _joints.Length; ji++)
+        {
+            var j = _joints[ji];
+            var off = new Vector3(pos.X - j.Centre.X, 0f, pos.Z - j.Centre.Z);
+            if (off.LengthSquared() > 40f * 40f) continue;
+            layout ??= WheelLayout(preset);
+            var right = new Vector3(j.Ahead.Z, 0f, -j.Ahead.X);
+            float u = Vector3.Dot(vel, j.Ahead);
+            int slotMm = (int)MathF.Round(j.SlotMetres * 1000f), recessMm = (int)MathF.Round(j.RecessMetres * 1000f);
+            for (int i = 0; i < layout.Value.At.Length; i++)
+            {
+                var key = (src.Id, i, JointKeys - ji);
+                bool known = _struck.ContainsKey(key);
+                var p = pos + Vector3.Transform(layout.Value.At[i], src.State.Rotation);
+                var d = new Vector3(p.X - j.Centre.X, 0f, p.Z - j.Centre.Z);
+                float s = Vector3.Dot(d, j.Ahead), across = Vector3.Dot(d, right);
+                if (MathF.Abs(across) > j.HalfWidthMetres || speed < 0.3f || MathF.Abs(u) < 0.2f)
+                {
+                    if (known && MathF.Abs(s) > 2f) _unstruck.Add(key);
+                    continue;
+                }
+                double t = -s / u;
+                if (t < 0)
+                {
+                    // Past it: forget it once well clear, so the next pass strikes again.
+                    if (known && MathF.Abs(s) > 2f) _unstruck.Add(key);
+                    continue;
+                }
+                if (known || t > CoverAskSeconds) continue;
+                int strip = Math.Clamp((int)((across + j.HalfWidthMetres) / (2f * j.HalfWidthMetres) * j.Rises.Length), 0, j.Rises.Length - 1);
+                // Going against the road's way the slabs are met the other way round.
+                int rise = (int)MathF.Round(MathF.Sign(u) * j.Rises[strip] / RiseBucket);
+                var climb = JointClimb(layout.Value.Tyre[i], rise, slotMm, recessMm);
+                if (t > StrikeWithinSeconds) continue;
+                _struck[key] = sampledAt + t;
+                if (climb is not { } cl) { JointStrikesMissed++; continue; }
+                if (cl.PeakSlope <= 0f) continue;
+                _strikeBatch.Add(new OpenFPS.Sound.Core.WheelStrike(
+                    i, sampledAt + t,
+                    OpenFPS.Sound.Core.WheelStrikes.PeakPascals(speed, layout.Value.Load[i], cl),
+                    OpenFPS.Sound.Core.WheelStrikes.ContactSeconds(speed, cl), Ring: 0f));
             }
         }
     }

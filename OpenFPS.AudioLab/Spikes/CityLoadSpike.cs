@@ -348,6 +348,7 @@ public static class CityLoadSpike
                             audio.Driving.SetRoads(roadsData);
                             audio.SetCrossings(roadsData?.Crossings);
                             audio.SetCovers(roadsData?.Covers);
+                            audio.SetJoints(roadsData?.Joints);
                         }
                         break;
 

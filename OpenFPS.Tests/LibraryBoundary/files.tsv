@@ -511,6 +511,7 @@ OpenFPS.World/Repositories/PrefabValidator.cs	host
 OpenFPS.World/RoadMapData.cs	host		
 OpenFPS.World/Roads.cs	host		
 OpenFPS.World/SewerCovers.cs	host		
+OpenFPS.World/SlabJoints.cs	host		
 OpenFPS.World/SurfaceRaster.cs	host		
 OpenFPS.World/TerrainBuilder.cs	host		
 OpenFPS.World/Tiles.cs	host		

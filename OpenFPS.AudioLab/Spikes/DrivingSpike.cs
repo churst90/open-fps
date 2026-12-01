@@ -38,6 +38,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// road, its middle across=METRES out from the line of the car's kerb-side wheels (default 0, the wheels' line
 /// through it), heard from the kerb and the seat; LabLevers.SewerCovers is on for it.
 ///
+/// set=surface (not in all) drives vehicle=PRESET at kmh=KMH (default 50) on asphalt and then on concrete (broomed, its
+/// own rolling-noise table), heard from the kerb 6 m beside the lane and from the seat. set=joints (not in all) drives
+/// the same on a two-lane concrete road with its slab joints (SlabJoints), LabLevers.SlabJoints on for it.
+///
 /// set=ranks (not in all): the provider's own orderings (docs/SPECIAL_CASES_AUDIT.md, S20). Ten cars idle on a
 /// street ahead at 8 to 160 m, alone, then with a garden fire pit 3 m off, then with it 35 m off, then in
 /// moderate rain (six cars from 45 m out and the far fire pit for six traced echo rigs); each second it notes which
@@ -57,6 +61,8 @@ public static class DrivingSpike
     private sealed class Rig
     {
         public readonly WheelDynamics Body;
+        /// <summary>The road under every wheel, as RoadSurfaces indexes it; Unknown leaves the wheel's own.</summary>
+        public byte Surface = RoadSurfaces.Unknown;
         public Rig(VehicleProfile v) { Body = new WheelDynamics(v.Mechanics); }
         public WheelState[] Wire(float speed, float accel)
         {
@@ -65,7 +71,8 @@ public static class DrivingSpike
             for (int i = 0; i < wire.Length; i++)
             {
                 ref var w = ref Body.Wheels[i];
-                wire[i] = WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, 0f);
+                byte surface = Surface != RoadSurfaces.Unknown ? Surface : w.Surface;
+                wire[i] = WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, surface, w.Demand, 0f);
             }
             return wire;
         }
@@ -106,7 +113,8 @@ public static class DrivingSpike
         var scene = new SteamAudioScene(ctx);
         scene.Build(new List<SteamAudioScene.Box> { new(new Vector3(0f, -0.5f, 0f), new Vector3(4000f, 1f, 4000f), Quaternion.Identity, "Asphalt") });
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") != "0",
-            SewerCovers = set.Split(',').Contains("covers") || System.Environment.GetEnvironmentVariable("LAB_COVERS") != "0" } };
+            SewerCovers = set.Split(',').Contains("covers") || System.Environment.GetEnvironmentVariable("LAB_COVERS") != "0",
+            SlabJoints = set.Split(',').Contains("joints") || System.Environment.GetEnvironmentVariable("LAB_JOINTS") != "0" } };
         provider.Traced.Configure(ctx, scene);
 
         var facade = new AudioEngineFacade(provider);
@@ -521,6 +529,54 @@ public static class DrivingSpike
             Pump(1.0);
         }
 
+        // ── A road's surface ─────────────────────────────────────────────────────────────────────
+        void Surface(string surface, bool seated, string label, bool joints = false)
+        {
+            string preset = Arg(args, "vehicle=") ?? "i4_economy";
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            float kmh = float.Parse(Arg(args, "kmh=") ?? "50", ci);
+            var v = MachineRegistry.VehicleFor(preset);
+            float speed = kmh / 3.6f;
+            var rot = Quaternion.Identity;
+            // Five seconds before it passes the listener, five after.
+            var p = new Vector3(1.75f, 0.05f, -4f - 5f * speed);
+            int id = AddVehicle(preset, p, rot);
+            int room = seated ? AddRoom(v, p, rot, out _) : -1;
+            var roomCentre = seated ? AddRoomCentre(v) : Vector3.Zero;
+            var rig = new Rig(v) { Surface = RoadSurfaces.IndexOf(surface) };
+            if (joints)
+            {
+                // A two-lane street running north, the car in its northbound lane, slabs the whole way.
+                var road = new RoadData
+                {
+                    Id = "lab_slabs", Name = "lab", WidthMetres = 7f,
+                    Centreline = { new Vector3(0f, 0f, -200f), new Vector3(0f, 0f, 200f) },
+                    Lanes = { new LaneData { OffsetMetres = 1.75f, Direction = 1 }, new LaneData { OffsetMetres = -1.75f, Direction = -1 } },
+                    Surfaces = { new SurfaceData { FromMetres = 0f, ToMetres = 400f, Material = surface } },
+                };
+                audio.SetJoints(SlabJoints.Derive(new[] { road }));
+            }
+            double last = clock.Elapsed.TotalSeconds;
+            if (!seated) Stand(new Vector3(7.5f, 0f, -4f), -MathF.PI / 2f);
+            perFrame = t =>
+            {
+                float dt = (float)Math.Clamp(t - last, 0.0, 0.05);
+                last = t;
+                p.Z += speed * dt;
+                State(id, p, rot, new Vector3(0f, 0f, speed), rig.Wire(speed, 0f), Sig(false), room, roomCentre);
+                if (seated) Sit(id, v, p, rot, 0f, drives: false);
+            };
+            string on = surface.ToLowerInvariant() + (joints ? " slabs and their joints" : "");
+            Record(label, 10.0, seated
+                ? $"{preset} at {kmh:0} km/h on {on}, from the driver's seat"
+                : $"{preset} at {kmh:0} km/h on {on}, passing the kerb 6 m away at 5 s");
+            perFrame = null;
+            Stand(new Vector3(0f, 0f, -300f), 0f);
+            Remove(id, room);
+            if (joints) audio.SetJoints(null);
+            Pump(1.0);
+        }
+
         // ── The gates and the bell ───────────────────────────────────────────────────────────────
         void Gates(string label)
         {
@@ -796,6 +852,17 @@ public static class DrivingSpike
             {
                 Rails(seated: false, "rails_kerb");
                 Rails(seated: true, "rails_seat");
+            }
+            if (set.Split(',').Contains("surface"))
+                foreach (var surface in new[] { "Asphalt", "Concrete" })
+                {
+                    Surface(surface, seated: false, $"surface_{surface.ToLowerInvariant()}_kerb");
+                    Surface(surface, seated: true, $"surface_{surface.ToLowerInvariant()}_seat");
+                }
+            if (set.Split(',').Contains("joints"))
+            {
+                Surface("Concrete", seated: false, "joints_kerb", joints: true);
+                Surface("Concrete", seated: true, "joints_seat", joints: true);
             }
             if (set.Split(',').Contains("covers"))
             {

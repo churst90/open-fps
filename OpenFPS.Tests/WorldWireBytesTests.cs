@@ -67,7 +67,8 @@ public class WorldWireBytesTests
     {
         var city = MapRepository.LoadFromFile(Path.Combine(AppContext.BaseDirectory, "maps", "city.json"))!;
         string json = MapRoadsBuilder.Build(city, Array.Empty<CrossingRails>()).ToJson();
-        Assert.Equal(Expected.CityRoads, Sha(System.Text.Encoding.UTF8.GetBytes(json)));
+        string sha = Sha(System.Text.Encoding.UTF8.GetBytes(json));
+        Assert.True(sha == Expected.CityRoads, $"the city's roads message is now {sha}");
     }
 
     private static class Expected
@@ -77,9 +78,10 @@ public class WorldWireBytesTests
         // appended (a shut door's gaps, DoorGaps): the portal has two floats more, zero here. 2026-11-18:
         // SoundEmitterComponent.PlugIn appended (a basin's plug is the world's, docs/RUNNING_WATER.md): one bool
         // more, false here. 2026-11-30: RoadMapData.Covers appended (sewer covers derived from the roads, SewerCovers):
-        // the city's roads message carries its 79 covers.
+        // the city's roads message carries its 79 covers. 2026-12-01: Mill Road, Kiln Street, Tanner Road and
+        // Terminal Approach are concrete (gen_city.py, docs/VEHICLE_PARTS.md decision 5): their Surfaces records. Then their 96 slab joints (SlabJoints).
         public const string Definition = "fe6a6e8b41b0eaf9bcf2b3eb47350d4d3f21b21f15aa372d72f345401176d80d";
         public const string TileStream = "e40761c663bb9337d817ce3814e979f91896f28cf198bc06672be7f637419f69";
-        public const string CityRoads = "586eabae5354ca9af24ab2bf437e5695c15e97ef9d5808dc23608c62e4675c96";
+        public const string CityRoads = "c7919664896db4d1bd473c53f7f81417a3a5d617909803764826af59ce706b35";
     }
 }

@@ -1,6 +1,31 @@
 # Changes
 
 ## 2026-12-01
+- Slab joints in the game, and a strike's thump comes into the cabin through the hub (Cody approved both from renders;
+  `LabLevers.SlabJoints` on, `LAB_JOINTS=0` leaves them out in the lab). The cabin was given a strike as the street
+  hears it, the 90 Hz tread-band thump only at what the tyre radiates; a 0.33 m tyre radiates it poorly, but the patch's
+  force comes up through the hub whatever it radiates. The cabin's strike now has the thump at one over the square root
+  of the tyre's radiation efficiency there, a pulsating sphere's (ka)²/(1 + (ka)²): 2.1, six decibels, on a car tyre,
+  less on a truck's (`WheelStrikes.HubLift`, `Cab`). From the seat at 50 km/h the joints' double knock now folds 7.1 dB
+  over the road noise at 100 to 1000 Hz, where it was 4.0; the cabin is 0.3 dB louder overall. Outside nothing moves.
+  The sewer covers and the crossings' rails, already approved, gain the same in the cabin's thump. No open measurement
+  of a car's cabin over a joint or a cleat was found to anchor it to; the radiation law is the reason, not a fit.
+- Slab joints on the concrete streets, lab only (`LabLevers.SlabJoints`, `LAB_JOINTS=1`, `--driving set=joints`; docs/VEHICLE_PARTS.md
+  stage 1). New `SlabJoints` in OpenFPS.World puts a transverse joint every 4.6 m (FHWA T 5040.30) on a road's concrete stretches, a
+  sealant reservoir 13 mm wide with its sealant 3 to 6 mm down (FHWA-HIF-18-019), and faults each slab strip by strip in each lane's
+  own direction to the Rockdale streets' survey (TxDOT 0-7060-1): 0.31 mm mean, a third of them steps up. 96 on the city. They reach
+  the client in the roads message (`RoadMapData.Joints`), and a wheel strikes as its tyre envelope climbs out of the slot onto the far
+  slab. Its own seeded hash takes MurmurHash3's finaliser: plain FNV-1a on seeds differing in their last character skewed the
+  faults' mean to 0.40 mm. The city's roads message text moves (WorldWireBytes); the wire hash moves since OpenFPS.World changed;
+  the door fingerprint does not. Nothing is heard in the game until the lever is on.
+- Concrete streets, waiting on Cody's ear: Mill Road, Kiln Street and Tanner Road round Southgate's square, and Terminal
+  Approach, are broomed concrete slabs (docs/VEHICLE_PARTS.md decision 5). `tools/gen_city.py` gives those roads a Concrete
+  surface record and concrete boxes under them, so their tyres take broomed concrete's own rolling noise (RIVM 2019-0023, Table F-4).
+  From the kerb at 50 km/h it measures about 1 dB louder than asphalt overall, 2 dB more at 63 to 500 Hz and at 2 to 4 kHz, 2 dB
+  less at 8 kHz. `--driving set=surface` renders asphalt against concrete. A lane must now lie on a box of its own road's surface
+  (RoadNetworkTests), which found that a road's dead end read as asphalt: a surface stretch now holds to the road's end when it
+  reaches it (`RoadNetwork.SurfaceAt`). The city's roads message text moves (WorldWireBytes), and the wire hash moves since
+  OpenFPS.World changed; the door fingerprint does not.
 - Sewer covers and the car door's mechanism are in the game, both approved by Cody from renders: `LabLevers.SewerCovers` and
   `LabLevers.CarDoorMechanism` default on. `LAB_COVERS=0` leaves the covers out in the lab, and `--car-door-world mech=0` plays the
   door fitted to the recording. The wire hash does not change (the levers and the lab are outside it), nor does the door fingerprint.

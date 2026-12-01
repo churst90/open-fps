@@ -193,6 +193,10 @@ public sealed class ClientAudioSystem : IAudioHost
     public void SetCovers(IReadOnlyList<RoadCover>? covers)
         => _world.SetCovers(covers?.Select(c => new RoadCoverAt(c.Position, c.RadiusMetres, c.SunkMetres)).ToArray());
 
+    /// <summary>The map's slab joints (null on a map without).</summary>
+    public void SetJoints(IReadOnlyList<RoadJoint>? joints)
+        => _world.SetJoints(joints?.Select(j => new RoadJointAt(j.Position, j.Ahead, j.HalfWidthMetres, j.SlotMetres, j.RecessMetres, j.Rises.ToArray())).ToArray());
+
     /// <summary>
     /// A 20 ms packet of somebody talking, into their stream (TalkerStream), which a voice at their mouth
     /// reads (AudioWorld's talkers). Decoded with the game's codec.
