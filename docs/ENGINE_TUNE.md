@@ -762,6 +762,12 @@ The two `pickup_v8` law rows stalled at 9.8 s. Before the stall they idled at 60
 friction holds the pickup at 600 rpm, 27.3 kPa, which is inside the EPA band, but at 32.8 per cent residual; the law's
 lower friction takes the charge below the stable region and it dies.
 
+The ledger's idle row was run for the same combinations. Its held-rpm zero-torque point agrees with the trace's MAP
+within 1 kPa for the `i4_economy` (16.6 fitted, 12.9 law at 750 rpm) and `i4_midsize` (14.5, 14.0), but its scan
+does not reach zero torque on the `v6` (-5.0, -4.4 N m), `i6` (-4.8, -5.8), `v8_mild` (-38.1, -22.3) or `pickup`
+(-52.5, -32.3), and its `res%` column is scaled by 100 in these holds. The trace is therefore the idle table, and
+the ledger row is reported as the cross-check it is.
+
 The answer to the stage's question is no for the i4s, the v6, v8_mild and boxer4: the law does not move them into
 the EPA's 25 to 28 kPa. Their manifold pressure falls, not rises, because the law's friction at idle is lower than
 the fitted constants. For the `i4_economy` the fitted 17.6 kPa becomes 13.4 with the law; `i4_midsize` 14.7 to 13.5;
