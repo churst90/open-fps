@@ -152,8 +152,9 @@ public sealed class LabLevers
     public bool TreadUniform { get; set; }
 
     /// <summary>Each tyre's air cavity rings on what its wheel carries into the cabin: two peaks near 200 Hz that
-    /// part with speed (TyreCavity, docs/VEHICLE_PARTS.md stage 1). Off, the cabin hears the tyres without it (LAB_CAVITY).</summary>
-    public bool CavityRing { get; set; }
+    /// part with speed (TyreCavity, docs/VEHICLE_PARTS.md stage 1). On in the game since Cody approved it from renders
+    /// on 2026-11-30; off, the cabin hears the tyres without it (LAB_CAVITY=0).</summary>
+    public bool CavityRing { get; set; } = true;
 
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,

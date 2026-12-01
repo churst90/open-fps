@@ -396,6 +396,7 @@ public sealed partial class Catalogue
                 SquealDb = tyrePart.Get("squealDb", tyres.SquealDb),
                 InflationKPa = tyrePart.Get("inflationKPa", tyres.InflationKPa),
                 TreadDepthMm = tyrePart.Get("treadDepthMm", tyres.TreadDepthMm),
+                TreadSpacing = (TreadSpacing)tyrePart.Get("treadSpacing", (int)tyres.TreadSpacing),
             };
         }
 
@@ -516,6 +517,7 @@ public sealed partial class Catalogue
                     ["squealDb"] = v.Tyres.SquealDb,
                     ["inflationKPa"] = v.Tyres.InflationKPa,
                     ["treadDepthMm"] = v.Tyres.TreadDepthMm,
+                    ["treadSpacing"] = (int)v.Tyres.TreadSpacing,
                 },
             },
             new()

@@ -5,6 +5,11 @@ todo.md on 2026-11-27 word for word. Restart the server and update the client fi
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
 
+- The tyre's air cavity in the cabin (approved from renders 2026-11-30, docs/VEHICLE_PARTS.md stage 1): in the
+  city's parking garage, `/tp -16 32 0.3` between the economy car and the V6; E to get into the economy car and
+  drive out onto Main Street. A narrow low hum under the road roar, about 215 Hz, that splits into two notes
+  parting as you speed up (206 and 224 Hz at 50 km/h, 198 and 233 at 100). Clearest above about 80 km/h.
+
 - Tyres by octave band, now the game's rolling noise (approved from renders 2026-11-30, docs/VEHICLE_PARTS.md
   stage 1): passing traffic at `/tp 12 60 0.1` on the city. A broad road roar centred near 1 kHz instead of two
   steady tread tones; the same level. The tread's blocks are in it at 0.3 of the power in a patent's pitch

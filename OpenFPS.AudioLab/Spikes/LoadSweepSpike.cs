@@ -580,7 +580,7 @@ public static class LoadSweepSpike
         if (float.TryParse(System.Environment.GetEnvironmentVariable("LAB_TREAD"), System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture, out var tread)) l.TreadShare = Math.Clamp(tread, 0f, 1f);
         l.TreadUniform = CarFrontSpike.LabOn("LAB_TREAD_EVEN");
-        l.CavityRing = CarFrontSpike.LabOn("LAB_CAVITY");
+        l.CavityRing = System.Environment.GetEnvironmentVariable("LAB_CAVITY") != "0";
         l.Accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.SparkReserve = CarFrontSpike.LabOn("LAB_SPARK");

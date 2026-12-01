@@ -218,7 +218,8 @@ one length, for comparison):
 - The speedway pace car's tyres had 4 tread blocks (`PoliceCar`) where every other treaded tyre has 28 to 96; it
   takes the road interceptor's 60 (Cody, 2026-11-30). The race cars run slicks, no blocks, so no tread.
 
-The tyre's air cavity, lab only (`LabLevers.CavityRing`, `LAB_CAVITY=1`; default off):
+The tyre's air cavity, in the game at `LabLevers.CavityRing` since Cody approved it from renders on 2026-11-30
+(`LAB_CAVITY=0` leaves it out in the lab):
 
 - The law: the air in a tyre is a torus, and its first mode has one wavelength round it, f = c / L with
   L = 2 pi R_eff and R_eff halfway between the rim and the tread (Carlsson and Idoffsson, Chalmers 2022, eq. 2.1 to
@@ -241,7 +242,9 @@ The tyre's air cavity, lab only (`LabLevers.CavityRing`, `LAB_CAVITY=1`; default
   the roof drowns it.
 - Tested in `TyreCavityTests`: the split and centre against Choi's five tyres, one note at rest, each peak's gain
   and width, and unity far from them.
-- Renders: `~/openfps-listen/tyres-cavity` (Cody's ear, 2026-11-30).
+- Renders: `~/openfps-listen/tyres-cavity`, approved by Cody ("sounds good", 2026-11-30).
+- A tyre's tread spacing was lost on a trip through the machine files (`MachineTests`), so a light truck's tyre came
+  back as a passenger's. The tyre part now carries `treadSpacing`.
 
 Still to do in stage 1: road features met wheel by wheel, the generator's road features (decision 2), and open
 sources for gravel, dirt, snow and ice.
