@@ -143,8 +143,9 @@ public sealed class LabLevers
 
     /// <summary>The share of the rolling power the tread's blocks make, against the road's texture, with
     /// <see cref="RollingByOctave"/>: a pulse at each block edge in the octave bands (TreadPitches, docs/VEHICLE_PARTS.md
-    /// stage 1). No source gives the share yet, so it is bracketed by ear; zero, the default, leaves it out.</summary>
-    public float TreadShare { get; set; }
+    /// stage 1). No source gives the share, so it is Cody's ear: 0.3 in the patent's sequence, approved 2026-11-30;
+    /// LAB_TREAD=0 leaves it out.</summary>
+    public float TreadShare { get; set; } = 0.3f;
 
     /// <summary>With <see cref="TreadShare"/>, every block one length instead of the tyre's sequence: the game's old
     /// evenly spaced tread, for comparison.</summary>

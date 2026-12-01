@@ -270,7 +270,7 @@ public sealed record TyreProfile
     public float TreadDepthMm { get => Mechanics.TreadDepthMm; init => Mechanics = Mechanics with { TreadDepthMm = value }; }
 
     /// <summary>How the tread's blocks are spaced round the tyre (TreadPitches): a passenger car's, a light truck's
-    /// or a truck's three lengths in sequence, or all one length. Only LabLevers.TreadShare plays it so far.</summary>
+    /// or a truck's three lengths in sequence, or all one length. LabLevers.TreadShare sets how much of the roll it is.</summary>
     [Tunable("", 0, 0, "How the tread blocks are spaced round the tyre: a passenger car's, a light truck's or a truck's three lengths in sequence, or all one length.", Label = "tread spacing")]
     public TreadSpacing TreadSpacing { get; init; } = TreadSpacing.Passenger;
 
@@ -1405,7 +1405,8 @@ public sealed record VehicleProfile
             UpshiftRpm = 6500f,
             DownshiftRpm = 2200f,
         },
-        Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 4, SurfaceRoughness = 0.4f },
+        // The road interceptor's pursuit tyres: its 4 blocks were a slip, a tread tone at a sixteenth of any other car's.
+        Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 60, SurfaceRoughness = 0.4f },
         MassKg = 1980f, DragArea = 1.05f, RollingResistance = 0.013f,
         ExhaustOffsetZ = -2.2f, IntakeOffsetZ = 1.3f, FrontAxleZ = 1.5f, RearAxleZ = -1.5f,
     };

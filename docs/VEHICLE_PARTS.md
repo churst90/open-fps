@@ -181,8 +181,9 @@ Rolling noise by octave band, `LabLevers.RollingByOctave`: the game's since Cody
 - The city fleet's approved table (`CityFleetVoiceTests`) moved with it: the tyre-led cars 1 to 3 dB down below
   2 kHz and up to 0.6 dB up above it at 50 km/h.
 
-The tread's pitch sequence, behind `LabLevers.TreadShare` (env `LAB_TREAD=0.3`, default 0, so the game is
-unchanged) and `LabLevers.TreadUniform` (`LAB_TREAD_EVEN=1`, every block one length, for comparison):
+The tread's pitch sequence, in the game at `LabLevers.TreadShare` 0.3 since Cody approved it from renders on
+2026-11-30 (`LAB_TREAD=0` leaves it out in the lab), and `LabLevers.TreadUniform` (`LAB_TREAD_EVEN=1`, every block
+one length, for comparison):
 
 - What a tyre had: a block count (`TyreProfile.TreadBlocks`), all blocks one length, and with the octave bands on
   no tread at all. Real treads are not evenly spaced. Even blocks put the pattern's sound into one tone at the
@@ -199,7 +200,7 @@ unchanged) and `LabLevers.TreadUniform` (`LAB_TREAD_EVEN=1`, every block one len
   an even tread leaves them empty and a sequenced one 12 to 13 dB down.
 - What sets the share: nothing found. Liljegren (Chalmers, 2008) measured a tread pattern's sequencing move energy
   between bands while the total barely moved (75.48 dBA as made, 75.37 randomised, 75.65 with three pitches), but
-  no source gives the tread's part of the whole. It is left to the ear.
+  no source gives the tread's part of the whole. Cody's ear set it at 0.3 in the sequence.
 - Measured, one tyre at 72 km/h on the reference road, 68 blocks, radius 0.31 m (block rate 698 Hz), against the
   road alone:
 
@@ -214,8 +215,8 @@ unchanged) and `LabLevers.TreadUniform` (`LAB_TREAD_EVEN=1`, every block one len
 - Tested in `RollingOctavesTests`: the edges go round once in the patent's lengths, a sequenced tread at share 0.3
   keeps every octave within 1.6 dB and the total within 1.2 dB, and the strongest line holds over 40 % of its span
   for even blocks and under 15 % for sequenced ones.
-- The speedway pace car's tyres have 4 tread blocks (`PoliceCar`); every other treaded tyre has 28 to 96. Left as
-  it is until Cody says what it should be.
+- The speedway pace car's tyres had 4 tread blocks (`PoliceCar`) where every other treaded tyre has 28 to 96; it
+  takes the road interceptor's 60 (Cody, 2026-11-30). The race cars run slicks, no blocks, so no tread.
 
 Still to do in stage 1: the air cavity's resonance into the cabin, road features met wheel by wheel, the
 generator's road features (decision 2), and open sources for gravel, dirt, snow and ice.

@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-11-30
+- The tread's blocks in the game (docs/VEHICLE_PARTS.md stage 1), approved by Cody from renders: `LabLevers.TreadShare` is 0.3 by default,
+  each tyre's blocks in its patent sequence; `LAB_TREAD=0` leaves them out in the lab. Rolling noise keeps its level (0.2 to 0.3 dB up) with
+  a rough band at the block rate. The speedway pace car's tyres take 60 blocks, the road interceptor's, instead of a slip's 4; the race cars
+  keep their slicks. The pace car's tyre is in the wire hash, so it moves again: 4e1427df9af1 -> baf08fa16b27.
 - Tyres roll in CNOSSOS-EU's octave bands in the game (docs/VEHICLE_PARTS.md stage 1), approved by Cody from renders: `LabLevers.RollingByOctave`
   is on by default, `LAB_ROLL=0` plays the old roar in the lab. Same level, a broad roar centred near 1 kHz in place of two steady tread tones.
   The bands now follow the speed every 64 samples instead of once per mixer block, which made the stream depend on the block's length. The
