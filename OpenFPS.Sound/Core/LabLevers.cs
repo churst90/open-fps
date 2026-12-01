@@ -266,6 +266,12 @@ public sealed class LabLevers
     /// CycleVariation. Env LAB_FLAME.</summary>
     public bool FlameLaw { get; set; }
 
+    /// <summary>With FlameLaw, the burnt gas slows the laminar flame (Rhodes and Keck, as Heywood 1988 gives it) but the eddies add
+    /// Damkohler's turbulent speed, S_T = S_L + u', with u' = S_p/2 from the turbulence intensity at TDC that scales with mean piston
+    /// speed (Heywood 1988, Fig. 8-11). The eddies' share grows as the laminar flame is diluted, (1 - S_L/S_L0), so the flame survives
+    /// the residual a real idle carries and the undiluted burn is unchanged. Env LAB_TURBULENT.</summary>
+    public bool TurbulentFlame { get; set; }
+
     /// <summary>A fixed spark, degrees before TDC, for a dyno engine whose spark the test held (the Intek's magneto, 19); 0 leaves the map's. Env LAB_SPARKFIX.</summary>
     public float FixedSparkBtdc { get; set; }
 
