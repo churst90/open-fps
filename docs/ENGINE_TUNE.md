@@ -477,3 +477,400 @@ charge term alone takes the i6 off the edge; it does not say every idle is fixed
   clamp shares and torque misses are in Table 4.
 - The wall+flame points at high residual are misfires or partial burns; they are shown in the tables but not used to
   judge a term. The wall and off points, and the wall+flame aircard at the measured charges, are stable.
+
+### Stage 2: friction from the parts
+
+Measured on `engine-tune-2` on 30 November 2026. The lever is off by default, so the game's engines and every sound
+they make are unchanged; the section is lab code and a lab lever. The wire hash stays `a4a488a085f2` and the door
+fingerprint `d163818bf3ff`.
+
+#### The law and its sources
+
+The law is the Patton, Nitschke and Heywood spark-ignition correlation (SAE 890836, 1989) as updated by Sandoval and
+Heywood (SAE 2003-01-0725). Friction mean effective pressure is the sum of crankshaft, reciprocating, valvetrain and
+auxiliary terms, over the engine's displacement and per cycle:
+
+- Crankshaft: main bearings `c_b (mu/mu0) N D_b^3 L_b n_b / (B^2 S n_c)`, seals `c_s D_b / (B^2 S n_c)`, and
+  turbulent oil transport `1.35e-10 N^2 D_b^2 n_b / n_c`. `S` is the stroke, `n_b` the main bearings, `n_c` the
+  cylinders.
+- Reciprocating: piston skirt `c_ps (mu/mu0) S_p / B`; ring tension
+  `c_pr (Ft/Ft0) (1 + 500/N) / B^2`; rod bearings `c_b (mu/mu0) N D_rod^3 L_rod n_rod / (B^2 S n_c)`; ring gas
+  loading `6.89 (p_i/p_a) [0.088 (mu/mu0) r_c + 0.182 (Ft/Ft0) r_c^(1.33 - K S_p)]`.
+- Valvetrain: camshaft `244 (mu/mu0) N n_bcam / (B^2 S n_c) + 4.12`; flat follower
+  `C_ff (1 + 500/N) n_v / (S n_c)`; oscillating hydrodynamic
+  `C_oh (mu/mu0) L_v^1.5 sqrt(N) n_v / (B S n_c)`; oscillating mixed `C_om (1 + 500/N) L_v n_v / (S n_c)`.
+- Auxiliary: `8.3155 + 1.86e-3 N + 7.45e-7 N^2`, the oil pump, water pump and non-charging alternator.
+- Torque is `FMEP V_d / (cycle angle)`: `4 pi` for a four-stroke, `2 pi` for a two-stroke.
+
+The constants and their sources:
+
+| term | constant | value | source |
+|---|---|---|---|
+| main and rod bearing | `c_b` | 3.03e-4 kPa min/rev mm | Kamil et al., IJAME 9 (2014) 1695-1708, Eq. (1) p. 1695 and Eq. (2) p. 1696; Patton et al. 1989 |
+| main seal | `c_s` | 1.22e5 kPa mm^2 | Kamil et al. Eq. (1) p. 1695; Goenka et al. 1992 |
+| turbulent transport | coefficient | 1.35e-10 kPa mm^2 | Kamil et al. Eq. (1) p. 1695; Singh, "A friction prediction model for small SI engines" (Missouri S&T, 2013), section 6.1.1.3 p. 40, gives `D_b^2 N^2 n_b / n_c` |
+| piston skirt | `c_ps` | 294 kPa mm s/m | Kamil et al. Eq. (2) p. 1696 |
+| ring tension | `c_pr` | 4.06e4 kPa mm^2 | Kamil et al. Eq. (2) p. 1696 |
+| ring gas loading | coefficient, base, rise, `K` | 6.89, 0.088, 0.182, 2.38e-2 s/m | Kamil et al. Eq. (5) p. 1697; the worked table's 20.32 kPa on p. 1701 confirms 6.89 and 0.182 where the article's text prints 6.98 and 0.128 |
+| camshaft | coefficient, seal | 244 kPa mm^3, 4.12 kPa | Kamil et al. Eq. (6) p. 1697 |
+| flat follower | `C_ff` | 133 DOHC, 200 SOHC, 400 OHV, kPa mm | Kamil et al. Table 3 p. 1698; Seemann, "A Matlab Model of a 1.6 Liter Engine with Experimental Verification" (Miami, 2012), Table 3 p. 34 |
+| roller follower | `C_rf` | 0.0050, 0.0076, 0.0151 kPa mm min/rev | Kamil et al. Table 3 p. 1698; no preset declares a roller, so the term is not used |
+| oscillating hydrodynamic | `C_oh` | 0.5 (kPa mm min/rev)^1/2 | Kamil et al. Table 3 p. 1698 |
+| oscillating mixed | `C_om` | 10.7 DOHC and SOHC, 32.1 OHV, kPa | Kamil et al. Table 3 p. 1698 (the SOHC direct row prints 107; Seemann Table 3 and the worked 7.30 kPa use 10.7) |
+| auxiliary | constants | 8.3155, 1.86e-3, 7.45e-7 | Kamil et al. Eq. (7) p. 1699; Seemann Eq. (48) p. 34 |
+| speed factor | ring, follower, oscillating mixed | `1 + 500/N` | Sandoval and Heywood 2003, in Kamil et al. p. 1696 and Seemann Eq. (44)-(47) p. 33; the 1989 form is `1 + 1000/N` |
+| ring tension ratio | `Ft/Ft0` | 1 | the correlation's reference ring set; no preset declares a ring tension and no published proportion converts one (Seemann Eq. (44) p. 33) |
+| oil viscosity | `mu/mu0` | 1 | 10W-30 at 100 C is the correlation's reference oil (Kamil et al. p. 1696); the model is warm |
+| cycle angle | | `4 pi` four-stroke, `2 pi` two-stroke | the FMEP's work per cycle definition |
+
+The model already computes pumping from its own gas exchange and the alternator's electrical load in
+`AccessoryTorque`. The correlation's pumping term is therefore omitted; its auxiliary term is kept for the oil and
+water pumps and the non-charging alternator, and the model's loaded alternator is added outside the law. The two are
+not counted twice.
+
+The correlation is a four-stroke spark-ignition fit; the model also has diesel and two-stroke presets. The law is
+written per cycle, so the torque conversion follows `CycleDegrees`. The diesel presets are not in this stage's
+measurement set; their direct-injection and compression-ignition friction is not the correlation's fit, and the
+lever remains a lab lever.
+
+#### The derived parts and their sources
+
+No preset declares a journal size, a main-bearing count, a cam-bearing count or a ring tension. Each is derived from
+what the preset does declare:
+
+- Main journal diameter is 0.65 of the bore and its length 0.55 of its diameter, the midpoints of the published
+  ranges for a four-cylinder petrol engine: Georgiev, "Design a four-cylinder Internal Combustion Engine" (Pamplona,
+  2011), section 11.1 p. 73 (0.5 to 0.8 B; 0.5 to 0.6 d).
+- Rod journal diameter is 0.655 of the bore and its length 0.55 of its diameter, the midpoints of the same study's
+  section 7.4 p. 40 (0.56 to 0.75 B; working width 0.45 to 0.90 d) and section 11.1 p. 73 (0.45 to 0.65 d).
+- Main bearings: one plus half the cylinders in a vee, one plus all the cylinders otherwise (Singh 2013, section
+  6.1.1.3 p. 40).
+- Cam bearings: in a cam-in-block engine the cam runs the crank's length, so it takes the main bearings' count; an
+  overhead cam takes one bearing per cylinder in its bank plus one. The Patton case has five on a four-cylinder
+  SOHC (Kamil et al. Table 4 p. 1700). A twin-cam bank has two cams.
+- Valvetrain row: four valves per cylinder is the modern twin cam and takes DOHC direct acting; a two-valve vee is
+  the pushrod V8 and takes OHV; every other preset takes the SOHC direct-acting row. No preset declares a roller.
+  These are the rows of Kamil et al. Table 3 p. 1698, and they follow the layouts the presets declare.
+- Ring tension ratio is 1, as above.
+- Oil-viscosity ratio is 1, as above.
+- The correlation's `1/N` terms are held at 100 rpm below that speed so a stopped crank has a finite drag; the
+  starter turns at 200 to 300 rpm, where the law is used as printed.
+
+No new `[Tunable]` field was added. The derived parts are:
+
+| preset | bore mm | main journal mm | main length mm | main bearings | rod journal mm | rod length mm | rod bearings | valves | lift mm | cam bearings | valvetrain |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| i4_economy | 79.0 | 51.4 | 28.2 | 5 | 51.7 | 28.5 | 4 | 16 | 9.0 | 10 | DOHC direct |
+| i4_midsize | 90.0 | 58.5 | 32.2 | 5 | 59.0 | 32.4 | 4 | 16 | 9.0 | 10 | DOHC direct |
+| v6 | 94.0 | 61.1 | 33.6 | 4 | 61.6 | 33.9 | 6 | 24 | 10.0 | 16 | DOHC direct |
+| i6 | 84.0 | 54.6 | 30.0 | 7 | 55.0 | 30.3 | 6 | 24 | 9.8 | 14 | DOHC direct |
+| v8_mild | 101.6 | 66.0 | 36.3 | 5 | 66.5 | 36.6 | 8 | 16 | 11.2 | 5 | OHV |
+| pickup_v8 | 96.0 | 62.4 | 34.3 | 5 | 62.9 | 34.6 | 8 | 16 | 12.2 | 5 | OHV |
+| boxer4 | 99.5 | 64.7 | 35.6 | 5 | 65.2 | 35.8 | 4 | 16 | 10.0 | 12 | DOHC direct |
+
+#### The instrument and how to run it
+
+`LabLevers.FrictionFromParts` (env `LAB_FRICTION=1`) switches the engine's `Friction(rpm)` to the law; off, it is
+the fitted `FrictionNm + FrictionNmPerKrpm rpm/1000` exactly. When the lever changes, the engine fits its heat scale
+again through `CalibrationFriction`, which asks the law at one standard atmosphere, so the closed-cycle target is
+unchanged. `EngineSynth.FrictionTorque(rpm)` and `EngineSynth.FrictionTermsAt(rpm, bar)` are read-only for the lab.
+
+The comparison instrument is a new `friction` mode of `--load-sweep`. It prints, tab separated, the fitted and law
+friction in N m and bar of FMEP and the law's twelve terms, at idle, 1000, 1500, 2000, 3000, 4000, 5000 rpm and 0.95
+of the redline, at a standard atmosphere (the law's ring gas loading at `p_i = p_a`):
+
+```
+tools/build-local.sh ~/.cache/openfps-build/engine-tune-2 OpenFPS.AudioLab
+cd ~/.cache/openfps-build/engine-tune-2/bin/OpenFPS.AudioLab/debug
+TMPDIR=~/.cache/openfps-build/engine-tune-2/tmp taskset -c 0-5 \
+  dotnet OpenFPS.AudioLab.dll --load-sweep i4_economy i4_midsize v6 i6 v8_mild pickup_v8 boxer4 friction
+```
+
+The idle runs use `--engine-trace <preset> idle sec=20`; the trace now prints `res%` and `misf/100` beside CA50.
+The full-load and idle ledger runs use `--load-sweep <preset> ledger rpms=<rpm> sec=4 win=2`. The EPA comparison uses
+`--load-sweep i4_midsize grid rpms=1000,1500,2000,3000,4000,5000 sec=3 win=1.5` with and without `LAB_FRICTION=1`,
+whose full-load rows print FMEP, PMEP and brake torque.
+
+#### Fitted against the law
+
+The law is asked at a standard atmosphere here, so its ring gas loading is the wide-open one. The live engine asks
+it at its own manifold pressure; the idle table below is the live one.
+
+| preset | rpm | fitted Nm | fitted bar | law Nm | law bar |
+|---|---:|---:|---:|---:|---:|
+| i4_economy | 750 | 15.6 | 1.225 | 11.7 | 0.917 |
+| i4_economy | 1000 | 16.7 | 1.313 | 11.8 | 0.929 |
+| i4_economy | 1500 | 19.0 | 1.490 | 12.6 | 0.989 |
+| i4_economy | 2000 | 21.2 | 1.667 | 13.6 | 1.071 |
+| i4_economy | 3000 | 25.7 | 2.021 | 16.1 | 1.270 |
+| i4_economy | 4000 | 30.2 | 2.375 | 19.1 | 1.505 |
+| i4_economy | 5000 | 34.7 | 2.729 | 22.5 | 1.770 |
+| i4_economy | 6175 | 40.0 | 3.145 | 26.9 | 2.117 |
+| i4_midsize | 750 | 15.6 | 0.785 | 16.9 | 0.850 |
+| i4_midsize | 1000 | 16.7 | 0.842 | 17.2 | 0.869 |
+| i4_midsize | 1500 | 19.0 | 0.955 | 18.6 | 0.935 |
+| i4_midsize | 2000 | 21.2 | 1.068 | 20.3 | 1.022 |
+| i4_midsize | 3000 | 25.7 | 1.295 | 24.5 | 1.233 |
+| i4_midsize | 4000 | 30.2 | 1.522 | 29.4 | 1.482 |
+| i4_midsize | 5000 | 34.7 | 1.749 | 35.0 | 1.764 |
+| i4_midsize | 5890 | 38.7 | 1.950 | 40.5 | 2.041 |
+| v6 | 680 | 33.3 | 1.210 | 24.1 | 0.875 |
+| v6 | 1000 | 36.4 | 1.324 | 24.3 | 0.884 |
+| v6 | 1500 | 41.3 | 1.502 | 25.7 | 0.936 |
+| v6 | 2000 | 46.2 | 1.680 | 27.7 | 1.008 |
+| v6 | 3000 | 56.0 | 2.036 | 32.6 | 1.186 |
+| v6 | 4000 | 65.8 | 2.393 | 38.4 | 1.396 |
+| v6 | 5000 | 75.6 | 2.749 | 45.0 | 1.635 |
+| v6 | 6460 | 89.9 | 3.269 | 55.8 | 2.030 |
+| i6 | 700 | 28.7 | 1.210 | 20.8 | 0.877 |
+| i6 | 1000 | 31.2 | 1.316 | 21.1 | 0.892 |
+| i6 | 1500 | 35.4 | 1.493 | 22.6 | 0.952 |
+| i6 | 2000 | 39.6 | 1.670 | 24.5 | 1.034 |
+| i6 | 3000 | 48.0 | 2.025 | 29.3 | 1.235 |
+| i6 | 4000 | 56.4 | 2.379 | 34.9 | 1.470 |
+| i6 | 5000 | 64.8 | 2.733 | 41.2 | 1.737 |
+| i6 | 6650 | 78.7 | 3.318 | 53.1 | 2.241 |
+| v8_mild | 700 | 58.8 | 1.496 | 39.2 | 0.996 |
+| v8_mild | 1000 | 64.0 | 1.627 | 38.8 | 0.988 |
+| v8_mild | 1500 | 72.6 | 1.846 | 40.3 | 1.025 |
+| v8_mild | 2000 | 81.2 | 2.065 | 42.8 | 1.089 |
+| v8_mild | 3000 | 98.4 | 2.502 | 49.4 | 1.256 |
+| v8_mild | 4000 | 115.6 | 2.939 | 57.4 | 1.460 |
+| v8_mild | 5000 | 132.8 | 3.377 | 66.6 | 1.693 |
+| v8_mild | 5320 | 138.3 | 3.517 | 69.8 | 1.774 |
+| pickup_v8 | 600 | 51.6 | 1.217 | 43.0 | 1.014 |
+| pickup_v8 | 1000 | 58.0 | 1.368 | 42.1 | 0.993 |
+| pickup_v8 | 1500 | 66.0 | 1.557 | 43.6 | 1.028 |
+| pickup_v8 | 2000 | 74.0 | 1.746 | 46.2 | 1.089 |
+| pickup_v8 | 3000 | 90.0 | 2.123 | 53.0 | 1.249 |
+| pickup_v8 | 4000 | 106.0 | 2.500 | 61.3 | 1.446 |
+| pickup_v8 | 5000 | 122.0 | 2.878 | 71.0 | 1.674 |
+| pickup_v8 | 5320 | 127.1 | 2.999 | 74.3 | 1.753 |
+| boxer4 | 700 | 23.9 | 1.222 | 17.1 | 0.874 |
+| boxer4 | 1000 | 26.0 | 1.330 | 17.5 | 0.894 |
+| boxer4 | 1500 | 29.5 | 1.509 | 18.9 | 0.965 |
+| boxer4 | 2000 | 33.0 | 1.688 | 20.7 | 1.058 |
+| boxer4 | 3000 | 40.0 | 2.046 | 25.0 | 1.281 |
+| boxer4 | 4000 | 47.0 | 2.404 | 30.2 | 1.544 |
+| boxer4 | 5000 | 54.0 | 2.762 | 36.0 | 1.842 |
+| boxer4 | 6175 | 62.2 | 3.182 | 43.7 | 2.234 |
+
+The law's terms for the engine nearest the Chevrolet, the 2.494 L `i4_midsize` (the sheet names a 2.5 L; its bore
+and stroke are the preset's own 90 x 98 mm, not the sheet's, so the comparison is by displacement and speed):
+
+| term | 1000 rpm | 3000 rpm | 5000 rpm |
+|---|---:|---:|---:|
+| crank main | 0.031 | 0.092 | 0.154 |
+| crank seal | 0.022 | 0.022 | 0.022 |
+| crank turbulent | 0.006 | 0.052 | 0.144 |
+| rod bearing | 0.025 | 0.076 | 0.127 |
+| piston skirt | 0.107 | 0.320 | 0.534 |
+| ring tension | 0.075 | 0.058 | 0.055 |
+| ring gas | 0.302 | 0.229 | 0.178 |
+| camshaft | 0.049 | 0.064 | 0.080 |
+| follower | 0.081 | 0.063 | 0.060 |
+| oscillating hydrodynamic | 0.002 | 0.003 | 0.004 |
+| oscillating mixed | 0.059 | 0.046 | 0.043 |
+| auxiliary | 0.109 | 0.206 | 0.362 |
+| **total** | **0.869** | **1.233** | **1.764** |
+
+At a standard atmosphere the law is lower than the fitted figure for every preset except `i4_midsize` above 3000 rpm,
+where the two are within 0.04 bar. The gap is largest for the vee engines: the fitted `v8_mild` asks 3.52 bar at
+5320 rpm where the law gives 1.77, and `pickup_v8` asks 3.00 where the law gives 1.75. The law's build-up is not the
+fitted one: the skirt and auxiliary terms grow with speed, the ring gas loading falls with speed through the
+compression-ratio exponent, and the fixed seal and camshaft-seal terms stay flat.
+
+#### Against the Chevrolet
+
+The Chevrolet sheet is the `Motored Friction` sheet of the 2013 2.5 L Ecotec LCV test data (EPA, 2018-02). It has
+speed, torque, BMEP, ambient pressure and temperature, oil-pan temperature and coolant-out temperature, and nothing
+else: no throttle, no manifold pressure, no spark. It is a warm motored test (oil pan 91.9 to 98.4 C, coolant out
+83.5 to 97.1 C) at 999.7, 1991.4, 3000.1, 3986.0 and 4997.9 rpm, with torque -17.29, -21.14, -28.00, -38.03 and
+-48.80 N m and BMEP -0.884, -1.081, -1.432, -1.945 and -2.495 bar. Motored torque necessarily includes the pumping
+work the test's throttle gave. The sheet does not record the throttle, so the comparison is the law (or the fitted
+friction) plus the model's own motored pumping at wide-open throttle, the smallest pumping the model can give. The
+measured total minus the model's pumping is not claimed to be a measured friction.
+
+The model's full-load rows with the law on settled at 1026, 2046, 3063, 4079 and 5073 rpm; the PMEP is taken from
+the nearest row and the friction from the exact speed in the table above. All values are bar of FMEP, magnitude.
+
+| rpm | fitted | law | model PMEP | fitted + PMEP | law + PMEP | measured motored BMEP |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1000 | 0.842 | 0.869 | 0.07 | 0.912 | 0.939 | 0.884 |
+| 2000 | 1.068 | 1.022 | 0.16 | 1.228 | 1.182 | 1.081 |
+| 3000 | 1.295 | 1.233 | 0.51 | 1.805 | 1.743 | 1.432 |
+| 4000 | 1.522 | 1.482 | 0.71 | 2.232 | 2.192 | 1.945 |
+| 5000 | 1.749 | 1.764 | 0.85 | 2.599 | 2.614 | 2.495 |
+
+The law plus the model's pumping is 0.055 bar above the measured total at 1000 rpm, 0.101 above at 2000, 0.311 above
+at 3000, 0.247 above at 4000 and 0.119 above at 5000. The fitted friction shows the same shape and is 0.028, 0.147,
+0.373, 0.287 and 0.104 above. The law is closer at 2000, 3000 and 4000 and 0.027 bar further at 1000; at 5000 the two
+are within 0.015 of each other. The largest disagreement is the model's pumping at 3000 and 4000, 0.51 and 0.71 bar,
+not the friction law: the law alone is 0.199 bar below the measured total at 3000 and 0.731 below at 5000, which is
+what pumping is expected to fill, but the model fills more of the middle than the measured total leaves.
+
+The other open measured friction found is Knauder, Allmaier, Salhofer and Sams, "Extended friction analysis of a
+passenger car engine", Lubricants 7 (2019) 105, open access. Its measured sub-assemblies at 1000 to 2000 rpm and 90 to
+110 C are of the same size as the law's: main bearings 0.07 bar, big end 0.03 bar, valvetrain 0.16 bar (including the
+timing drive and seals) and piston group 0.13 to 0.17 bar on its gasoline engines. The law's `i4_midsize` at 1000 rpm
+and a standard atmosphere gives main 0.031, rod 0.025, valvetrain 0.049 + 0.081 + 0.002 + 0.059 = 0.191 and piston
+group 0.107 + 0.075 + 0.302 = 0.484 bar. The main bearing is lower, the rod and valvetrain are close, and the piston
+group is higher because the gas-loading term is at wide-open manifold pressure; at the idle manifold pressure it
+falls to about 0.22 bar. The paper's engines are its own, so this is an order check, not a fit.
+
+#### The idle
+
+The runs are `--engine-trace <preset> idle sec=20`; the mean, minimum and maximum are the last five seconds, MAP is
+the mean of the trace's manifold ratio in bar times 101.325 kPa, residual is the trace's `res%` and misfires its
+`misf/100`. The flame law is `LAB_FLAME=1 LAB_FLAMEK=7.48 LAB_FLAMEE=0.3`. "Holds" means no stall and a speed range
+within 20 per cent of the mean; "hunts" is a wider range, "stall" is a stop. The heat scale is the engine's own, as
+stage 1 left it; the only change is the refit when the friction lever changes.
+
+| preset | friction | flame | settled rpm | min-max | MAP kPa | residual % | misfires/100 | holds |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| boxer4 | fitted | off | 698 | 656-727 | 18.1 | 20.9 | 0.0 | yes |
+| boxer4 | fitted | on | 702 | 616-784 | 19.7 | 19.0 | 0.0 | hunts |
+| boxer4 | law | off | 701 | 680-752 | 15.1 | 27.8 | 0.0 | yes |
+| boxer4 | law | on | 698 | 619-777 | 16.4 | 23.5 | 0.0 | hunts |
+| i4_economy | fitted | off | 749 | 718-785 | 17.6 | 14.8 | 0.0 | yes |
+| i4_economy | fitted | on | 750 | 720-775 | 18.5 | 11.9 | 0.0 | yes |
+| i4_economy | law | off | 750 | 712-790 | 13.4 | 20.7 | 0.0 | yes |
+| i4_economy | law | on | 751 | 717-791 | 15.0 | 16.6 | 0.0 | yes |
+| i4_midsize | fitted | off | 745 | 589-865 | 14.7 | 18.1 | 0.0 | hunts |
+| i4_midsize | fitted | on | 746 | 505-933 | 16.6 | 15.6 | 0.0 | hunts |
+| i4_midsize | law | off | 743 | 660-846 | 13.5 | 20.7 | 0.0 | hunts |
+| i4_midsize | law | on | 758 | 513-938 | 15.1 | 17.4 | 0.0 | hunts |
+| i6 | fitted | off | 703 | 654-755 | 23.7 | 31.5 | 0.0 | yes |
+| i6 | fitted | on | 742 | 304-1172 | 28.6 | 29.2 | 0.0 | hunts |
+| i6 | law | off | 741 | 551-975 | 21.4 | 35.5 | 0.0 | hunts |
+| i6 | law | on | 727 | 513-964 | 22.6 | 32.8 | 0.0 | hunts |
+| pickup_v8 | fitted | off | 602 | 510-698 | 27.3 | 32.8 | 0.0 | hunts |
+| pickup_v8 | fitted | on | 597 | 295-941 | 30.9 | 32.3 | 0.0 | hunts |
+| pickup_v8 | law | off | 0 | 0-0 | 101.3 | 0.0 | 0.0 | stall |
+| pickup_v8 | law | on | 0 | 0-0 | 101.3 | 0.0 | 0.0 | stall |
+| v6 | fitted | off | 679 | 623-732 | 19.2 | 22.0 | 0.0 | yes |
+| v6 | fitted | on | 681 | 564-776 | 20.4 | 20.3 | 0.0 | hunts |
+| v6 | law | off | 679 | 642-712 | 15.8 | 28.8 | 0.0 | yes |
+| v6 | law | on | 700 | 579-951 | 17.2 | 24.7 | 0.0 | hunts |
+| v8_mild | fitted | off | 700 | 651-736 | 24.0 | 22.6 | 0.0 | yes |
+| v8_mild | fitted | on | 701 | 583-831 | 25.4 | 22.1 | 0.0 | hunts |
+| v8_mild | law | off | 703 | 611-790 | 19.4 | 29.9 | 0.0 | hunts |
+| v8_mild | law | on | 702 | 481-925 | 21.1 | 28.2 | 0.0 | hunts |
+
+The two `pickup_v8` law rows stalled at 9.8 s. Before the stall they idled at 605 rpm (friction only) and 562 rpm
+(friction and flame), 21 to 30 kPa, 31 to 36 per cent residual, with 0 and 3.2 misfires per 100 cycles. The fitted
+friction holds the pickup at 600 rpm, 27.3 kPa, which is inside the EPA band, but at 32.8 per cent residual; the law's
+lower friction takes the charge below the stable region and it dies.
+
+The answer to the stage's question is no for the i4s, the v6, v8_mild and boxer4: the law does not move them into
+the EPA's 25 to 28 kPa. Their manifold pressure falls, not rises, because the law's friction at idle is lower than
+the fitted constants. For the `i4_economy` the fitted 17.6 kPa becomes 13.4 with the law; `i4_midsize` 14.7 to 13.5;
+`v6` 19.2 to 15.8; `v8_mild` 24.0 to 19.4; `boxer4` 18.1 to 15.1. The i6 is the nearest: 23.7 fitted, 21.4 law, and
+28.6 with the flame law on, but that row hunts from 304 to 1172 rpm. The residual rises with the law for every preset
+that keeps a settled idle, as the smaller charge holds a larger burnt share: `i4_economy` 14.8 to 20.7,
+`i4_midsize` 18.1 to 20.7, `v6` 22.0 to 28.8, `i6` 31.5 to 35.5, `v8_mild` 22.6 to 29.9 and `boxer4` 20.9 to
+27.8; the pickup's pre-stall residual is 36.1 against 32.8 fitted. The v8_mild crosses the 0.3 edge with the law; the
+i6 is already over it at 31.5 and 35.5, and the pickup at 32.8 fitted and 36.1 before its stall. No settled row misfires.
+
+The engine's idle is thus set by more than the rubbing friction: the law's lower friction makes the charge smaller
+and the residual larger, and the model's gas exchange and heat release are what must next be right. That is stage 3
+and stage 4, not a reason to tune the law.
+
+#### Full load
+
+The runs are `--load-sweep <preset> ledger rpms=<peak rpm> sec=4 win=2` with the lever off and on. The full row's
+brake torque and `heatScale` are read. The published figures are the presets' `PeakTorqueNm`; the pickup's is 450 N m
+for the stock profile.
+
+| preset | published Nm | fitted Nm | law Nm | heat off | heat on | heat change |
+|---|---:|---:|---:|---:|---:|---:|
+| i4_economy | 150 | 150.1 | 158.3 | 1.03 | 0.97 | -0.06 |
+| i4_midsize | 240 | 232.2 | 232.9 | 0.99 | 0.99 | +0.00 |
+| v6 | 340 | 333.7 | 363.1 | 1.12 | 1.04 | -0.08 |
+| i6 | 300 | 284.7 | 306.9 | 1.14 | 1.07 | -0.07 |
+| v8_mild | 420 | 430.9 | 441.3 | 0.98 | 0.89 | -0.09 |
+| pickup_v8 | 450 | 483.8 | 505.1 | 1.02 | 0.94 | -0.08 |
+| boxer4 | 240 | 235.7 | 252.6 | 1.11 | 1.05 | -0.06 |
+
+The lever changes the fitted scale in six of the seven: it drops 0.06 to 0.09 when the law's friction is lower,
+because the closed cycle needs less fuel energy for the same target. `i4_midsize` is unchanged because its law
+friction at 4000 rpm is within 0.04 bar of the fitted. The live brake torque rises by 0.7 to 29.4 N m, the
+largest on the v6; the i4_midsize's 0.7 is the row whose scale did not change. The law's lower friction is felt at
+the brake, and the heat scale refit does not fully give it back. Against the
+published peak, the fitted rows are -5.1 to +7.5 per cent; the law's are -3.0 to +12.2 per cent. The largest is the
+pickup, already 7.5 per cent high with the fitted friction and 12.2 per cent high with the law. This is a measurement,
+not a reason to change the scale: the closed-cycle calibration targets peak torque without the live pumping and
+breathing, and the live full-load torque is what the engine delivers.
+
+#### What stage 3 should do first
+
+The friction law is in place behind its lever and needs no constant changed. The idle band and the pickup's stall are
+the stage's unanswered part, and they point at the charge, not the law: the model's full-load pumping at 3000 and
+4000 rpm is 0.51 and 0.71 bar, larger than the EPA total leaves for friction and pumping together, and the idle
+manifold pressures fall when the law removes friction rather than rising toward 25 to 28 kPa. Stage 3's heat law
+should come first: the live trapped charge and a burned-gas specific heat that does not need the 3200 K clamp, then
+re-run the idle, the EPA comparison and the full-load table. Only after that should the gas exchange be judged; the
+flame law's residual dependence is stage 5 and stays off.
+
+#### Tests and guards
+
+The new law tests are `FullyQualifiedName~EngineFrictionFromPartsTests`: 5 passed. They check the Patton worked
+figure's unchanged terms, the Sandoval `500/N` terms, the derived parts for the inline four, the V8 and the boxer,
+the torque conversion, and that the lever off returns the fitted expression exactly and the lever on returns the law
+and then the fitted expression again when switched off.
+
+The commit-time guards, all in one filtered run: `EmitterStreamReplay`, `SpokenLinesReplay`, `BinauralStages`,
+`LibraryBoundary`, `EnginePackages`, `OneConstantPerLaw`, `MaterialName`: 82 passed. The sound classes:
+`FullyQualifiedName~Engine`: 153 total, 149 passed, 3 failed, 1 skipped. The three failures are the known
+`EngineSynthTests.FullLoad_IsMuchLouderThanIdle_AndPulsesAreBiggerInThePipe`, plus
+`MixerRateTests.AnEngineIdlesOnTheSameNoteAtEitherRate` and
+`PresetHalvesTests.An_engine_is_stored_and_edited_in_the_shape_it_had`, neither of which is in the handoff's four.
+The idle and exhaust classes: `Idle|Exhaust|Friction|SoundCards|LoadSweep`: 63 total, 58 passed, 4 failed, 1
+skipped; the four are the known
+`ExhaustOverrunTests.AMissedChargeHeatsNothing_SoTheClosedThrottleFallsAwayFromFullLoad`, the known
+`IdleOctaveCardTests.NoBandGetsFurtherFromTheFleet`, the known `EngineSynthTests.FullLoad...` and
+`MixerRateTests.AnEngineIdlesOnTheSameNoteAtEitherRate`. `RenderFingerprintTests`: 19 total, 18 passed, the known
+`engine.v8_muscle` failed. The replays with `DOTNET_PROCESSOR_COUNT=4`: `DrivingReplayTests` 6, `RailReplayTests` 2,
+`MovementReplayTests` 20, `PhysicsCrossMachine` 8, all passed.
+
+`MixerRateTests.AnEngineIdlesOnTheSameNoteAtEitherRate` is deterministic here: the i4_midsize's strongest order is
+2.0 at 44.1 kHz and 3.5 at 48 kHz, at 741 and 743 rpm. The lever is off in that test, and the new test proves the
+lever-off `FrictionTorque` is the fitted expression exactly, so stage 2 does not change that path. It is most likely
+a stage 1 heat-scale/rate effect. `PresetHalvesTests` fails on the preset's stored shape:
+`ElectricalLoadW` and `AlternatorRatio` appear where the test expects `IdleGovernorGain`; no friction field is in the
+mismatch, and stage 2 added no `[Tunable]` field. Both are reported rather than hidden.
+
+Every build is 0 warnings: Tests, Server, Client.Gtk, AudioLab and the Windows client with
+`-p:EnableWindowsTargeting=true`. The wire hash is `a4a488a085f2`; the door fingerprint is `d163818bf3ff`; no stored
+stream or render was regenerated.
+
+#### Ratchets
+
+`tools/sound_boundary/run.sh` after the new file: 1002 types in the universe, 0 crossings, 7023 layering edges, 357
+statics and 0 unsorted; `files.tsv` 511 to 512 lines, the one added file being `FrictionFromParts.cs`. `allowed.tsv`
+did not change. `tools/engine_packages/run.sh`: 2105 types, 182709 edges, 1344 statics, 5963 static references, 2705
+asset uses, 10 crossings and 0 unsorted; `files.tsv` 640 to 641 lines, again only the new file.
+
+#### Judgment calls
+
+- The IJAME text prints 6.98 and 0.128 in Eq. (5); its own worked table says 20.32 kPa and Seemann's Eq. (45) prints
+  6.89 and 0.182. The law uses 6.89 and 0.182, and the worked-figure test checks the 20.32 kPa.
+- The IJAME text prints 107 for the SOHC direct `C_om`; Seemann's Table 3 and the worked 7.30 kPa use 10.7. The law
+  uses 10.7. No measured preset in this stage is SOHC direct (the fours, sixes and boxer are DOHC; the two V8s are
+  OHV), so the choice does not affect the tables.
+- Sandoval's `1 + 500/N` replaces Patton's `1 + 1000/N` for the ring, follower and oscillating-mixed terms. The
+  worked figure's 7.32, 12.40 and 7.30 are the 1989 values; the law gives 6.40, 10.85 and 6.39 at 3000 rpm.
+- The journal sizes are midpoints of published ranges, not declared parts. The main-bearing count and the cam-bearing
+  rule are sourced per layout; the ring-tension and viscosity ratios are the correlation's reference values.
+- The correlation's pumping is not added because the model has its own; the auxiliary term is kept and the model's
+  loaded alternator is added outside it.
+- The `1/N` terms are held at 100 rpm below that speed. The law is a running-engine fit, not a cranking model; the
+  floor only keeps a stopped crank finite.
+- The Chevrolet sheet has no throttle or MAP, so the measured torque is compared with friction plus the model's
+  wide-open pumping. The model's PMEP is the model's, not the EPA engine's, and the middle-speed excess is reported
+  as a gas-exchange difference.
+- The idle comparison uses the trace, not a prediction. The ledger's idle row is a held-rpm zero-torque point and
+  its `res%` column is scaled by 100 in these holds, so it is not used for the residual table.
+- The pickup stall is kept as a result. It is not tuned away with a throttle floor or a preset special case.
+- The full-load heat scales are measurements. The law's lower friction raises the live torque; the scale refit is
+  the model's existing calibration, not a new tune.
