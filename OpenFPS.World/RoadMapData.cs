@@ -5,7 +5,7 @@ namespace OpenFPS.Common;
 
 /// <summary>
 /// What a driver's client is told about a map's roads (the MapRoads message): roads, junctions, level
-/// crossings, sewer covers and drivable tracks. The client builds the same <see cref="RoadNetwork"/> the server's
+/// crossings, sewer covers, slab joints and drivable tracks. The client builds the same <see cref="RoadNetwork"/> the server's
 /// traffic runs on, so the driving cues and the traffic read one description.
 /// </summary>
 public sealed class RoadMapData
@@ -16,6 +16,8 @@ public sealed class RoadMapData
     public List<DriveTrack> Tracks { get; set; } = new();
     /// <summary>Sewer covers in the carriageways, derived from the roads (SewerCovers).</summary>
     public List<RoadCover> Covers { get; set; } = new();
+    /// <summary>Joints across the concrete carriageways, derived from the roads (SlabJoints).</summary>
+    public List<RoadJoint> Joints { get; set; } = new();
 
     public bool IsEmpty => Roads.Count == 0 && Crossings.Count == 0 && Tracks.Count == 0;
 

@@ -197,3 +197,7 @@ public readonly record struct RailCrossing(Vector3 Centre, Vector3 Along, float 
 /// <summary>A sewer cover as a voiced wheel meets it: its middle, the radius of its iron, and how far it sits below the
 /// road (OpenFPS.Common.RoadCover).</summary>
 public readonly record struct RoadCoverAt(Vector3 Centre, float RadiusMetres, float SunkMetres);
+
+/// <summary>A slab joint as a voiced wheel meets it: where it crosses the centreline, the road's way there, how far
+/// across it reaches, its sealant's slot, and strip by strip the rise met going that way (OpenFPS.Common.RoadJoint).</summary>
+public readonly record struct RoadJointAt(Vector3 Centre, Vector3 Ahead, float HalfWidthMetres, float SlotMetres, float RecessMetres, float[] Rises);

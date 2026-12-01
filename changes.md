@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-01
+- Slab joints on the concrete streets, lab only (`LabLevers.SlabJoints`, `LAB_JOINTS=1`, `--driving set=joints`; docs/VEHICLE_PARTS.md
+  stage 1). New `SlabJoints` in OpenFPS.World puts a transverse joint every 4.6 m (FHWA T 5040.30) on a road's concrete stretches, a
+  sealant reservoir 13 mm wide with its sealant 3 to 6 mm down (FHWA-HIF-18-019), and faults each slab strip by strip in each lane's
+  own direction to the Rockdale streets' survey (TxDOT 0-7060-1): 0.31 mm mean, a third of them steps up. 96 on the city. They reach
+  the client in the roads message (`RoadMapData.Joints`), and a wheel strikes as its tyre envelope climbs out of the slot onto the far
+  slab. Its own seeded hash takes MurmurHash3's finaliser: plain FNV-1a on seeds differing in their last character skewed the
+  faults' mean to 0.40 mm. The city's roads message text moves (WorldWireBytes); the wire hash moves since OpenFPS.World changed;
+  the door fingerprint does not. Nothing is heard in the game until the lever is on.
 - Concrete streets, waiting on Cody's ear: Mill Road, Kiln Street and Tanner Road round Southgate's square, and Terminal
   Approach, are broomed concrete slabs (docs/VEHICLE_PARTS.md decision 5). `tools/gen_city.py` gives those roads a Concrete
   surface record and concrete boxes under them, so their tyres take broomed concrete's own rolling noise (RIVM 2019-0023, Table F-4).

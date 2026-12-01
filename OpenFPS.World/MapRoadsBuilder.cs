@@ -5,9 +5,9 @@ namespace OpenFPS.Server.Core;
 
 /// <summary>
 /// What a client is told about a map's roads (the MapRoads message): the roads and junctions as the map
-/// declares them, the level crossings as the rails lie (CrossingSystem.Rails), the sewer covers as the
-/// roads place them (SewerCovers), and the tracks no train runs on, which are tracks a vehicle can drive
-/// round.
+/// declares them, the level crossings as the rails lie (CrossingSystem.Rails), the sewer covers and slab
+/// joints as the roads place them (SewerCovers, SlabJoints), and the tracks no train runs on, which are tracks
+/// a vehicle can drive round.
 /// </summary>
 public static class MapRoadsBuilder
 {
@@ -39,6 +39,7 @@ public static class MapRoadsBuilder
             data.Crossings.Add(c);
         }
         data.Covers.AddRange(SewerCovers.Derive(data.Roads, data.Junctions));
+        data.Joints.AddRange(SlabJoints.Derive(data.Roads));
         return data;
     }
 }
