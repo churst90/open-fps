@@ -154,9 +154,13 @@ quiet is lost. Interest fades when nothing new is reported. A police scanner, an
 the dispatch traffic: tension, and a way to know where the police are without seeing them. A helicopter (the
 aircraft model) and fire and ambulance crews answering fires and casualties are the same system with other jobs.
 
-Small offences go through the same witnesses. Littering (Cody, 2026-12-01): a player who drops paper or a can where an
-officer sees or hears it is fined. The litter stays where it fell and the wind keeps moving it (BACKLOG, "Air moved by
-things, leaves, impacts"), so it is a loose thing in the world, not a mark on a record.
+Small offences go through the same witnesses. Littering (Cody, 2026-12-01): a player who drops a plastic cup, paper, a
+can or a cigarette butt where an officer sees or hears it is fined. Litter is loose things, not a kind of rubbish:
+each item is a thing with its own mass, shape and material, it stays where it fell, and the wind moves whatever its
+drag can lift (BACKLOG, "Air moved by things, leaves, impacts"). A cup rolls and skitters, paper lifts and slaps, a
+butt barely moves. Money is a loose thing too: a note dropped on a windy day blows away and is anyone's who picks it
+up, coins stay put. Ashtrays (on a bar's tables, by doors, on a bin's lid) are where butts go lawfully, so a butt
+dropped beside one is the offence.
 
 ## 9. Ownership, money and places of business
 
@@ -175,9 +179,9 @@ Each listed by what it already has in the engine; none is a special case.
 - Crack safes and pick locks by ear (detents, tumblers, the bolt's give).
 - Jobs: taxi or bus driver on the route stops; deliveries; a tow truck; a security guard; races at the speedway
   and on the city's roads; a heist on the freight train.
-- Collect litter for recycling (Cody, 2026-12-01): any player who finds the paper and cans blowing about can pick
-  them up and is paid for them at a recycling point. Litter is heard where it skitters, by the same air that moves
-  the leaves.
+- Collect litter for recycling (Cody, 2026-12-01): any player who finds cups, paper and cans blowing about can pick
+  them up and is paid for them at a recycling point by what they are made of. Litter is heard where it skitters, by
+  the same air that moves the leaves.
 - Services that answer: fire crews to fires, ambulances to the hurt, the police to calls.
 - Places with life: a bar, a diner, a market square, a shop with music on its ceiling speakers (the sound sources
   plan), a pawn shop, an ATM, vending machines.

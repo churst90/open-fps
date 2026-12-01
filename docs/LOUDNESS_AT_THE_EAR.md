@@ -354,7 +354,8 @@ Cruise rows, listener 7.5 m off the path, ear 1.2 m, 10 m abeam coming, A-weight
 | transit_bus 70 | 1309, 6, 0.70 | 39.9 | 49.8 | 9.9 | n/a | n/a |
 
 Going away the gaps are 3 to 6 dB smaller for the economy car (the pipe points back). The bus is category 3
-in CNOSSOS, whose table was not taken, so it has no reference here; it is plausible by ear and by the rows.
+in CNOSSOS, whose table was not taken then; the semi is checked against it below ("The semi against CNOSSOS
+category 3").
 Tyres against CNOSSOS rolling, at 1 m and 50 km/h: economy 84.8 (CNOSSOS 86.8), pickup 83.8, bus 87.3. The
 tyres are within 2 to 3 dB of the standard; this is not a tyre problem.
 
@@ -495,6 +496,52 @@ louder than tyres, where CNOSSOS has it 5 dB under): the two compound diesels, t
 propulsion anchor on the level at cruise would have to lower some presets as well as lift others; that is a
 decision about the approved exhausts and not a load rule, and it waits on Cody (todo item 1 stays open, with
 this cause).
+
+### The semi against CNOSSOS category 3 (measured 2026-12-01)
+
+Sean said the semi "sounds like a hard drive in a box". Nothing in the game was changed. Source: CNOSSOS-EU
+category 3 (heavy vehicles), the EU coefficients from RIVM report 2019-0023's erratum (page 98, section 16.29.2),
+which match `RollingOctaves.cs`: rolling A 91.7, 96.2, 98.2, 104.9, 105.1, 98.5, 91.1, 85.6, B 30.0, 33.5,
+31.3, 25.4, 31.8, 37.1, 38.6, 40.6; propulsion A 108.8, 104.2, 103.5, 102.9, 102.6, 98.5, 93.8, 87.5, B 0.0,
+3.0, 4.6, 5.0 (and 5.0 for the rest). CNOSSOS is a fleet's mean in steady traffic, so it is a reference, not a
+target for one truck, and it says nothing about idle.
+
+`--car-fronts diesel_truck cruise speed=50 bands nowav`: the virtual driver holds 1,325 rpm in gear 6 at a
+throttle of 0.18 (70 km/h: 1,286 rpm, gear 7, 0.24). dB(A) at 1 m, octave bands 63 Hz to 8 kHz, then the sum:
+
+| 50 km/h | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | sum |
+|---|---|---|---|---|---|---|---|---|---|
+| game engine (everything but the tyres) | 58.7 | 60.8 | 58.0 | 69.1 | 75.6 | 70.4 | 59.8 | 42.3 | 77.7 |
+| of which exhaust | 56.3 | 59.8 | 56.8 | 60.5 | 60.6 | 56.0 | 38.4 | 30.4 | 66.6 |
+| of which block | 50.1 | 49.7 | 51.6 | 69.0 | 76.6 | 71.2 | 61.0 | 42.9 | 78.4 |
+| CNOSSOS propulsion | 74.6 | 79.2 | 85.6 | 90.3 | 93.2 | 90.3 | 85.4 | 77.0 | 97.1 |
+| game tyres | 46.1 | 62.4 | 73.3 | 86.1 | 88.7 | 83.3 | 74.7 | 67.7 | 91.5 |
+| CNOSSOS rolling | 53.1 | 67.2 | 77.0 | 90.0 | 92.5 | 86.3 | 78.5 | 70.6 | 95.2 |
+
+At 70 km/h the engine sums to 77.3 against CNOSSOS's 98.5, and the tyres to 96.6 against 99.7. The tyres are
+within about 4 dB of the fleet. The engine is 16 to 28 dB short in every band (-16 at 63 Hz, -18 at 125, -28 at
+250, -21 at 500, -18 at 1 kHz, -20 at 2 kHz, -26 at 4 kHz), about 19 dB(A) in all, and its shape is wrong as
+well as its level: CNOSSOS's heavy-vehicle propulsion is loudest at 63 Hz unweighted and falls steadily, where
+the game's is a 1 kHz peak from the block with almost nothing under 500 Hz and the exhaust 12 dB down. A small
+box ringing at 1 kHz with no body under it is the hard drive. In the game the engine is 14 dB under the tyres;
+CNOSSOS has it 1.8 dB over at 50 km/h.
+
+The truck's own propulsion card (TRL/RWTUV heavy truck, `--cards diesel_truck`, at 7.5 m) says where the
+shortfall is: at low load the engine fails by 15.9 to 17.9 dB at every speed from 696 to 1,464 rpm, and at full
+load it passes from 1,080 rpm up (-2.6, +1.3, +1.7). So the full-load level is right and the light-load level is
+not. The load sweep (`--load-sweep diesel_truck`, whole engine at 1 m, dB(A)) shows the span: at 1,326 rpm 79.5
+at zero torque, 84.1 at 5 %, 87.1 at 10 %, 92.3 at 25 %, 96.2 at 50 % and 99.9 at 100 %: about 20 dB from no
+load to full. Austen and Priede (1959, snippet only) say a diesel's noise changes little with load, and the truck's
+card spans 9.1 dB from low to full load at 696 rpm, falling to 1.7 at 1,464. The same sweep's pressure-rise rate is
+1.5 bar per degree at no load against 28 at full load; a direct-injection diesel's light-load combustion is
+premixed after a long ignition delay, which is what keeps it loud, and the model's rise at light load looks too
+gentle. That is a lead, not a measured fact: no free figure for a heavy diesel's rise rate by load has been read
+yet.
+
+What this points to, for Cody to decide when the engine work reaches the diesels: the diesel load span (the
+combustion source at light load), not the exhaust or the tyres. Stage 5 of the engine tune is petrol gas exchange
+and does not touch it. A category 3 propulsion card in octaves (from the table above) would make the shape as well
+as the level checkable; it is not added yet.
 
 ## 6. `/levels`, the listening calibration and Sean's +20 dB
 

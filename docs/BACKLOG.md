@@ -161,8 +161,16 @@ Left by the 2026-10-07 housekeeping; none changes sound.
 - Locks, and a door beacon that says locked or unlocked (Cody, 2026-12-01, after GTA's map icons). Doors have
   no lock yet; LIVING_WORLD section 9 gives shops and houses locked doors. Once they do, the door beacon gets a
   locked form, heard as a change in the blip itself (a dull or closed timbre, in the beacons' knock, bell or low
-  tone family), not a second sound. One decision for Cody: tell every door's lock, or only what a player could
-  know (doors they own or have tried, a shop's opening hours), since a lock cannot be seen from across a street.
+  tone family), not a second sound. The beacon tells the lock and nothing else, on every door (Cody); what a
+  place is and when it opens is on its sign.
+- Signs (Cody, 2026-12-01). A place's name, opening hours and other facts are written on a sign: a thing on a wall,
+  a post or a door, with its text as data and a size for its letters. Signs are a beacon kind of their own and a
+  kind for comma and period. A sign is read only from where it could be read: within the distance its letter
+  height allows, in enough light (a lit sign at night, an unlit one only by day or a torch), and from its front.
+  Proposed keys: P on a sign in reach says its largest line (the name); a read key opens the whole text as a list,
+  line by line at the player's pace, so speech and braille both follow it. Further than legible, the sign is
+  named as "a sign" and its beacon still leads there. Legibility from letter height and light is to be taken from
+  a sign-legibility source, not chosen.
 
 ### Roles, bodies, admin gun, keys
 - `/undo` covers `/put` only: not `/place` or `/spawn`, and not after a reconnect (`/edit undo` covers
@@ -533,6 +541,9 @@ Synth video (inbox, transcribed): ours is the more physical model; these are wha
 
 ### Vehicles
 - Crossing gates are sounds only: no arm in the world, nothing stops a player's car.
+- The semi's engine is about 19 dB(A) under CNOSSOS category 3 at cruise and has no body under 500 Hz (Sean:
+  "a hard drive in a box"). Its full-load level passes its card; light load fails by 16 to 18 dB, a 20 dB load
+  span where a diesel's is a few. The diesel load span is the lead (LOUDNESS_AT_THE_EAR section 5, "The semi").
 - From the driver's seat a horn's first 0.15-0.3 s is about 16 dB louder than the rest (street-life
   honks too): find what lets a loud close source through late.
 - The city's runway is 588 m: only the light single can land and take off on it.
