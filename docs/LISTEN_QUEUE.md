@@ -5,10 +5,14 @@ todo.md on 2026-11-27 word for word. Restart the server and update the client fi
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
 
-- Tyres by octave band (docs/VEHICLE_PARTS.md stage 1, 2026-11-30), lab lever only: renders in
-  `~/openfps-listen/tyres-cnossos`, a small car passing the kerb at 50 and 90 km/h, as now and in the published
-  octave bands. Same level; broad road roar centred near 1 kHz instead of two steady tread tones. Approved, the
-  lever becomes the game's rolling noise.
+- Tyre tread spacing (docs/VEHICLE_PARTS.md stage 1, 2026-11-30), lab lever only: renders in
+  `~/openfps-listen/tyres-tread`, a small car passing the kerb at 50 and 90 km/h with the road alone, with a
+  third of the rolling power from evenly spaced tread blocks, and with the same blocks in a patent's pitch
+  sequence. Even blocks sing one tone (near 420 Hz at 50 km/h, 760 at 90); the sequence spreads it into a rough band. Approved at
+  some share, that share becomes every tyre's.
+- Tyres by octave band, now the game's rolling noise (approved from renders 2026-11-30, docs/VEHICLE_PARTS.md
+  stage 1): passing traffic at `/tp 12 60 0.1` on the city. A broad road roar centred near 1 kHz instead of two
+  steady tread tones; the same level.
 
 - Loudness rule (e) (approved from renders 2026-11-27, docs/LOUDNESS_AT_THE_EAR.md section 8): passing traffic
   in the game, `/tp 12 60 0.1` (7.5 m from Main Street's outer lane) and `/tp 19.5 60 0.1` (15 m). Cars 5 to 9

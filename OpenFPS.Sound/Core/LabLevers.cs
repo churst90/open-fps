@@ -137,8 +137,18 @@ public sealed class LabLevers
 
     /// <summary>Rolling noise in CNOSSOS-EU's octave bands, each at its own speed law for the vehicle's category and the
     /// road's surface correction (RollingOctaves, docs/VEHICLE_PARTS.md stage 1), instead of one low-passed roar under
-    /// one speed law with the tread's pure tone on top (LAB_ROLL).</summary>
-    public bool RollingByOctave { get; set; }
+    /// one speed law with the tread's pure tone on top. On by default since Cody approved it by ear (2026-11-30);
+    /// LAB_ROLL=0 plays the old roar.</summary>
+    public bool RollingByOctave { get; set; } = true;
+
+    /// <summary>The share of the rolling power the tread's blocks make, against the road's texture, with
+    /// <see cref="RollingByOctave"/>: a pulse at each block edge in the octave bands (TreadPitches, docs/VEHICLE_PARTS.md
+    /// stage 1). No source gives the share yet, so it is bracketed by ear; zero, the default, leaves it out.</summary>
+    public float TreadShare { get; set; }
+
+    /// <summary>With <see cref="TreadShare"/>, every block one length instead of the tyre's sequence: the game's old
+    /// evenly spaced tread, for comparison.</summary>
+    public bool TreadUniform { get; set; }
 
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,

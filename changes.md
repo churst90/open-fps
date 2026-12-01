@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-11-30
+- Tyres roll in CNOSSOS-EU's octave bands in the game (docs/VEHICLE_PARTS.md stage 1), approved by Cody from renders: `LabLevers.RollingByOctave`
+  is on by default, `LAB_ROLL=0` plays the old roar in the lab. Same level, a broad roar centred near 1 kHz in place of two steady tread tones.
+  The bands now follow the speed every 64 samples instead of once per mixer block, which made the stream depend on the block's length. The
+  city fleet's approved table moved with it (tyre-led cars 1 to 3 dB down below 2 kHz at 50 km/h). Every road vehicle's rolling sound
+  changes in game; wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
+- The tread's pitch sequence, lab only (`LAB_TREAD=share`, `LAB_TREAD_EVEN=1`; default 0). Tyres had only an evenly spaced block count; now
+  each has a `TreadSpacing` with US4823853A's 64-pitch sequence and its three lengths for passenger, light truck and truck tyres
+  (`TreadPitches`). The blocks strike as pulses mixed into the octave bands at the given share of the power. At share 0.3 an even tread puts
+  48 % of the band around its block rate into one line, the sequence 7 to 10 %; the total moves 0.2 to 0.3 dB. The share has no source and is
+  left to the ear. `TyreProfile.TreadSpacing` is appended to a record in the wire hash: the hash moves a4a488a085f2 -> 4e1427df9af1, so the
+  server and the Windows client deploy together. Door fingerprint unchanged.
 - A moving source is heard from where its sound left it, louder toward where it heads (docs/MOVING_SOURCES.md, todo item 3). New
   `AudioPhysics.Emission` (the emission time, Rienstra and Hirschberg eq. 9.19) and `AudioPhysics.ConvectiveGain` ((1 - M cos θ)^-2, eqs.
   9.20 and 9.24); the mixer places every moving voice, its Doppler, distance law, cone and room sends from that point and multiplies its

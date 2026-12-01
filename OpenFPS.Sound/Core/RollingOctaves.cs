@@ -108,10 +108,14 @@ public static class RollingOctaves
 
         public Bank(float rate) { Rate = rate; _c = Coefficients.At(rate); }
 
-        /// <summary>The bands' sum for one sample of noise uniform in [-1, 1], each at its <paramref name="pressure"/>.</summary>
+        /// <summary>The bands' sum for one sample of noise uniform in [-1, 1], each at its <paramref name="pressure"/>.
+        /// <paramref name="pulse"/> is fed to every band alike on top of each band's noise taken down to
+        /// <paramref name="keep"/>: the tread's block edges (TreadPitches), which at the noise's power per hertz leave
+        /// the octaves above the block rate where the card puts them.</summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        public float Next(float noise, ReadOnlySpan<float> pressure)
+        public float Next(float noise, ReadOnlySpan<float> pressure, float pulse = 0f, float keep = 1f)
         {
+            bool mixed = pulse != 0f || keep != 1f;
             if (!pressure.SequenceEqual(_asked)) Solve(pressure);
             var c = _c.K;
             var z = _z;
@@ -127,6 +131,7 @@ public static class RollingOctaves
                     r ^= r << 13; r ^= r >> 17; r ^= r << 5;
                     x = (r >> 8) * (2f / 16777216f) - 1f;
                 }
+                if (mixed) x = x * keep + pulse;
                 for (int j = 0; j < Coefficients.Stages; j++)
                 {
                     int k = (i * Coefficients.Stages + j) * 5, s = (i * Coefficients.Stages + j) * 2;

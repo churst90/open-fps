@@ -108,6 +108,7 @@ public class PresetHalvesTests
             "TreadBlocks", "SurfaceRoughness", "ReferenceDb", "PeakGripG", "SquealHz", "SquealQ", "SquealDb",
             "LateralShape", "LateralCurvature", "CorneringStiffness", "CorneringStiffnessLoad", "LongitudinalShape",
             "LongitudinalCurvature", "SlipStiffness", "SlipStiffnessLoad", "LoadSensitivity", "InflationKPa", "TreadDepthMm",
+            "TreadSpacing",
         };
         var spec = VehicleSpec.Of("i4_midsize") with { Tyres = TyreProfile.TruckOnAsphalt };
         string json = ModelLibrary.SpecJson(spec);

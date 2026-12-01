@@ -141,8 +141,8 @@ goes with physics stage 6.
 
 ## Stage 1 results so far (2026-11-30)
 
-Rolling noise by octave band, behind the lever `LabLevers.RollingByOctave` (env `LAB_ROLL=1`); the game is
-unchanged until Cody has heard it.
+Rolling noise by octave band, `LabLevers.RollingByOctave`: the game's since Cody approved it from renders
+(2026-11-30); `LAB_ROLL=0` plays the old roar in the lab.
 
 - The law: CNOSSOS-EU's rolling noise, L_WR = A_R + B_R lg(v / 70) in the eight octaves from 63 Hz to 8 kHz, for
   categories 1 to 3, from the amended Table F-1 of Directive (EU) 2021/1226. Categories 0 and 4 take category 1's
@@ -176,8 +176,49 @@ unchanged until Cody has heard it.
 - Tested in `RollingOctavesTests`: the bands sum to the anchor at 72 km/h for each table, and the bank plays each
   table's shape within 0.6 dB per octave (one octave allowed to 2 dB, the concrete case) and its power within 0.5 dB.
 
-Still to do in stage 1: the tread's pitch sequence, the air cavity's resonance into the cabin, road features met
-wheel by wheel, the generator's road features (decision 2), and open sources for gravel, dirt, snow and ice.
+- The bands are set from the speed every 64 samples of the voice's own count, not once per mixer block: set per
+  block, the stream depended on the block's length (`BorrowedVoiceDopplerTests`).
+- The city fleet's approved table (`CityFleetVoiceTests`) moved with it: the tyre-led cars 1 to 3 dB down below
+  2 kHz and up to 0.6 dB up above it at 50 km/h.
+
+The tread's pitch sequence, behind `LabLevers.TreadShare` (env `LAB_TREAD=0.3`, default 0, so the game is
+unchanged) and `LabLevers.TreadUniform` (`LAB_TREAD_EVEN=1`, every block one length, for comparison):
+
+- What a tyre had: a block count (`TyreProfile.TreadBlocks`), all blocks one length, and with the octave bands on
+  no tread at all. Real treads are not evenly spaced. Even blocks put the pattern's sound into one tone at the
+  block rate and its harmonics (US3989780A); makers place three or four block lengths in a sequence that spreads
+  it.
+- The sequence: US4823853A's 64-pitch sequence of small, medium and large blocks, at 17-21-26 for a passenger
+  tyre, 18-21-25 for a light truck and 19-21-24 for a medium or large truck (`TreadPitches`, new
+  `TyreProfile.TreadSpacing`, passenger by default; the heavy truck and the two pickups take theirs). A tyre with
+  another block count takes the sequence stretched or shrunk to it.
+- The sound: a pulse at each block's leading edge as the wheel turns, split between the two samples it falls
+  between, mixed into every octave band's noise as `TreadShare` of its power. Each pulse carries a third over the
+  mean block rate, so above the block rate the lines hold the noise's power per hertz and the card's octaves are
+  kept. Below it a tread has little to give: at share 0.3 the 63 to 250 Hz octaves fall about 1 dB, at share 1
+  an even tread leaves them empty and a sequenced one 12 to 13 dB down.
+- What sets the share: nothing found. Liljegren (Chalmers, 2008) measured a tread pattern's sequencing move energy
+  between bands while the total barely moved (75.48 dBA as made, 75.37 randomised, 75.65 with three pitches), but
+  no source gives the tread's part of the whole. It is left to the ear.
+- Measured, one tyre at 72 km/h on the reference road, 68 blocks, radius 0.31 m (block rate 698 Hz), against the
+  road alone:
+
+  | Case | 63-250 Hz | 500 Hz | 1 kHz | 2 kHz | Total | Strongest line's share of 0.7 to 1.4 times the block rate |
+  |---|---|---|---|---|---|---|
+  | Even, share 0.3 | -0.9 to -1.3 | +3.8 | -0.3 | -0.4 | +0.26 dB | 47.7 % at 698 Hz |
+  | Passenger, share 0.3 | -0.9 to -1.3 | +0.3 | +0.3 | +0.6 | +0.26 dB | 6.8 % at 780 Hz |
+  | Truck, share 0.3 | -1.0 to -1.4 | +1.5 | -0.2 | +0.7 | +0.20 dB | 9.9 % at 708 Hz |
+  | Even, share 1 | below -50 | +7.4 | -0.2 | -1.8 | +1.02 dB | 99.7 % at 698 Hz |
+  | Passenger, share 1 | -12.5 to -13.2 | +0.6 | +1.1 | +1.4 | +0.75 dB | 12.0 % at 780 Hz |
+
+- Tested in `RollingOctavesTests`: the edges go round once in the patent's lengths, a sequenced tread at share 0.3
+  keeps every octave within 1.6 dB and the total within 1.2 dB, and the strongest line holds over 40 % of its span
+  for even blocks and under 15 % for sequenced ones.
+- The speedway pace car's tyres have 4 tread blocks (`PoliceCar`); every other treaded tyre has 28 to 96. Left as
+  it is until Cody says what it should be.
+
+Still to do in stage 1: the air cavity's resonance into the cabin, road features met wheel by wheel, the
+generator's road features (decision 2), and open sources for gravel, dirt, snow and ice.
 
 ## Decisions for Cody
 

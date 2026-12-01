@@ -51,7 +51,13 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     // Each wheel's rolling bands and each axle group's (LabLevers.RollingByOctave), and the CNOSSOS table this vehicle reads.
     private readonly float[][] _octWheel;
     private readonly float[] _octFront = new float[RollingOctaves.Bands], _octRear = new float[RollingOctaves.Bands];
+    // The tread's block edges round the wheel, as the tyre spaces them and evenly (LabLevers.TreadShare, TreadUniform).
+    private readonly float[] _treadEdges, _treadEdgesEven;
     private readonly int _octTable;
+    // Samples until the bands follow the speed again: a grid of the voice's own samples, so the stream is the
+    // same however the mixer cuts it into blocks.
+    private int _octDue;
+    private const int OctaveStride = 64;
     /// <summary>The slip velocity at which one tyre at the limit squeals at its share of the declared
     /// level: a tyre at its peak slip angle at <see cref="SquealReferenceSpeed"/>.</summary>
     private readonly float _squealSlipVelocity;
@@ -634,6 +640,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         _wheelStatic = new float[nw]; _wheelAt = new Vector3[nw];
         _wheelDemand = new float[nw]; _wheelSlipVelocity = new float[nw]; _wheelLoad = new float[nw]; _wheelGain = new float[nw];
         _wheelStickSlip = new float[nw];
+        _treadEdges = TreadPitches.Edges(Vehicle.Tyres.TreadSpacing, Vehicle.Tyres.TreadBlocks);
+        _treadEdgesEven = TreadPitches.Edges(TreadSpacing.Uniform, Vehicle.Tyres.TreadBlocks);
         _octWheel = new float[nw][];
         for (int i = 0; i < nw; i++) _octWheel[i] = new float[RollingOctaves.Bands];
         _octTable = RollingOctaves.TableOf(VehicleClass.Of(v).Cnossos);
@@ -709,8 +717,9 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     }
 
     /// <summary>
-    /// This block's rolling bands (LabLevers.RollingByOctave): each wheel's on the surface under it (the reference
-    /// road when the wheels are not sent), and each axle group's as the mean power of its wheels'.
+    /// The rolling bands now (LabLevers.RollingByOctave), every OctaveStride samples: each wheel's on the surface
+    /// under it (the reference road when the wheels are not sent), and each axle group's as the mean power of its
+    /// wheels'.
     /// </summary>
     private void OctavesNow(OpenFPS.Physics.WheelState[]? wheels)
     {
@@ -1397,7 +1406,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             if (!sent) _wheelGain[k] = 1f;
         }
         bool octaves = Engine.Lab.RollingByOctave;
-        if (octaves) OctavesNow(perWheel ? wheels : null);
+        float tread = Engine.Lab.TreadShare;
+        var edges = Engine.Lab.TreadUniform ? _treadEdgesEven : _treadEdges;
         _wet.Block(_wetWater, _wheelGain, _wetTexture, Driveline.Speed, count);
         float wetMix = TyreMix / DefaultTyreMix;
         double blockSum = 0, tyreSum = 0, outSum = 0;
@@ -1426,6 +1436,11 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             }
             _tyreGear = Driveline.Gear;
             _tyreChirp *= _chirpDecay;
+            if (octaves && --_octDue <= 0)
+            {
+                OctavesNow(perWheel ? wheels : null);
+                _octDue = OctaveStride;
+            }
             // Two axles, two independent tyre noises: one signal at both ends combs against itself as
             // the car goes by and is heard as a car passing inside out.
             float tyreRear, tyreFront;
@@ -1444,17 +1459,17 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                     if (k < _wheelSq.Length) _wheelSq[k] = sq;
                 }
                 tyreRear = VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, 0f, _rng, ref _tyre, _rollingRearPa, _rearRadius, rearSliding, SampleRate,
-                                             octaves: octaves ? _octRear : null);
+                                             octaves: octaves ? _octRear : null, treadShare: tread, treadEdges: edges);
                 tyreFront = VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, 0f, _rng, ref _tyreFront, _rollingFrontPa, _frontRadius, frontSliding, SampleRate,
-                                              octaves: octaves ? _octFront : null);
+                                              octaves: octaves ? _octFront : null, treadShare: tread, treadEdges: edges);
             }
             else
             {
                 AxleSlip(RoadSlip, wheels, out frontSlip, out rearSlip);
                 tyreRear = VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, rearSlip + _tyreChirp, _rng, ref _tyre, _rollingRearPa, _rearRadius, sampleRate: SampleRate,
-                                             octaves: octaves ? _octRear : null);
+                                             octaves: octaves ? _octRear : null, treadShare: tread, treadEdges: edges);
                 tyreFront = VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, frontSlip + _tyreChirp, _rng, ref _tyreFront, _rollingFrontPa, _frontRadius, sampleRate: SampleRate,
-                                              octaves: octaves ? _octFront : null);
+                                              octaves: octaves ? _octFront : null, treadShare: tread, treadEdges: edges);
             }
             float rearTyre = tyreRear * PerAxle * TyreMix;
             float frontTyre = tyreFront * PerAxle * TyreMix;
@@ -1603,11 +1618,11 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                     // Its roar and its squeal: the tread tone is played once, below (CabinPaths.Kind.Tread).
                     float corner = perWheel
                         ? VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, 0f, _rng, ref _cornerTyre[q], _cornerPa[q], _cornerRadius[q], _wheelSq[q], SampleRate,
-                                            toneScale: 0f, octaves: octaves ? _octWheel[q] : null)
+                                            toneScale: 0f, octaves: octaves ? _octWheel[q] : null, treadShare: tread, treadEdges: edges)
                         : VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, (_wheelFront[q] ? frontSlip : rearSlip) + _tyreChirp, _rng,
                                             ref _cornerTyre[q], _cornerPa[q], _cornerRadius[q], sampleRate: SampleRate,
                                             squealScale: 1f / MathF.Sqrt(lay.GroupWheels[q]), toneScale: 0f,
-                                            octaves: octaves ? _octWheel[q] : null);
+                                            octaves: octaves ? _octWheel[q] : null, treadShare: tread, treadEdges: edges);
                     // A rail under this wheel comes in through its arch with the rest of it.
                     if (q < _strikeNow.Length) corner += _strikeNow[q] / (PerAxle * DefaultTyreMix);
                     int pq = lay.PathOfWheel[q];
