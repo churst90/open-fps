@@ -748,6 +748,7 @@ public static class LoadSweepSpike
     {
         l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT");
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
+        l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.FrictionFromParts = CarFrontSpike.LabOn("LAB_FRICTION");
         l.HeatFromFuel = CarFrontSpike.LabOn("LAB_HEAT");
         l.VirtualDyno = CarFrontSpike.LabOn("LAB_DYNO");
@@ -757,6 +758,7 @@ public static class LoadSweepSpike
         if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);
         l.BurnHeatsPipe = CarFrontSpike.LabOn("LAB_BURNHEAT");
         l.FuelCut = CarFrontSpike.LabOn("LAB_FUELCUT");
+        l.TurbulentFlame = CarFrontSpike.LabOn("LAB_TURBULENT");
         l.RollingByOctave = System.Environment.GetEnvironmentVariable("LAB_ROLL") != "0";
         // LAB_TREAD=share of the rolling power from the tread's blocks; LAB_TREAD_EVEN=1 spaces them evenly.
         if (float.TryParse(System.Environment.GetEnvironmentVariable("LAB_TREAD"), System.Globalization.NumberStyles.Float,

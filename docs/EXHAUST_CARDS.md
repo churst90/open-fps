@@ -1983,3 +1983,50 @@ narrow-separation big-block card of the size in the brief was found free. Lunati
 The intake centreline is the preset's 6 degrees of advance. The rocker ratio 1.7 is Crane's, assumed for both cards. Crower 01488 was not
 rendered. Whether a real bigger cam would idle choppier than the model's current one is not answered by these cards: their overlap is
 not larger.
+
+## 29. Stage 5: the idle's residual and the flame that carries it
+
+The gas exchange work began from the Fox, Cheng and Heywood residual correlation (SAE 931025, as printed in the U Tokyo 2011
+thesis appendix D, Eq. D-4): `Xr = C1 (OF/N)(Pi/Pe)^-0.87 sqrt(Pe-Pi) + C2 phi (Pi/Pe)^-0.74 / rc`, with C1 1.266 and C2
+0.632, and `OF = (1.45/B)(107 + 7.8 theta + theta^2)(Lv,max Dv / B^2)`. The thesis's worked case (B 86 mm, Lv,max 8.5 mm,
+Dv 31 mm, theta 14, rc 10.1) gives OF 0.247606052, which the formula reproduces. The lab's `fch` overlap factor is not that
+quantity: it is the lift integral in deg/m, so the "Fox 21 per cent" it printed for the i6 was not the card's own figure.
+With the source's OF the correlation puts the i6 at about 31 per cent at its idle manifold pressure, close to the 28 to 31
+per cent the model traps, so the balance's residual is not the whole fault.
+
+Rhodes and Keck's laminar dilution factor (Heywood, Internal Combustion Engine Fundamentals, Fig. 9-26 and Eq. 9.38),
+`S_L/S_L0 = 1 - 2.06 x^0.77`, reaches zero at x = 0.387. The i6 and pickup idle on the rich side of 0.39 during the start
+flare and cannot recover on the laminar speed alone. LabLevers.GasExchangeHeat is the sourced temperature law for the
+residual (Woschni's gas-exchange heat); it was measured, and on its own it stalls the i6 and pickup, as it did in section
+13. It is not in the all-on set.
+
+The new law is LabLevers.TurbulentFlame (`LAB_TURBULENT`), off by default. It keeps Rhodes and Keck's laminar loss and adds
+Damkohler's turbulent speed, `S_T = S_L + u'`, with `u' = S_p/2` from the turbulence intensity at TDC that scales with mean
+piston speed (Heywood, Fig. 8-11). The eddies' share is weighted by `1 - S_L/S_L0`, so an undiluted charge burns exactly as
+before and the law has no fitted constant and no per-preset number. It was measured with `LAB_SPARK` (the torque reserve)
+and without; the spark does not close the i6/pickup stall.
+
+The idle air controller was checked: it holds the preset's speed with an authority of 3x the idle bypass area; raising that
+to 6x did not clear the stall, and with the balance on the i6 sits at 0.39 residual and the pickup at 0.40. The balance is
+the source of the extra residual; without `LAB_BALANCE` the same engines hold (i6 736-751 rpm at 16 kPa, pickup 594-682 at
+18-20 kPa), but the stage 5 all-on set keeps the balance because it is a stage 4 law.
+
+All-on for stage 5 is the five stage-4 levers plus `LAB_TURBULENT`, `LAB_SPARK`, `LAB_ACCESSORIES` and `LAB_FUELCUT`;
+`LAB_GASHEAT` is excluded because it stalls the same engines. Measured at 12 s, engine trace, all-on:
+
+    preset        rpm          MAP kPa   residual   misfires/100   state
+    i4_economy    750          17        16 %       0              holds
+    i4_midsize    752          15        17 %       0              holds
+    v6            634-728      17-19     25-27 %    0              hunts
+    i6            0            1000      38 %       0              stalls
+    v8_mild       679-702      19        29-31 %    0              holds
+    pickup_v8     0            1000      37 %       0              stalls
+    boxer4        673-698      17-18     23-25 %    0              holds
+    v8_bigcam     579-1182     75-89     37-49 %    0-50           hunts
+    v8_bigcam comp 791-942     90-94     37-49 %    0-50           hunts
+
+The start flare is where the i6 and pickup die: they pass 0.39 residual before the flame law can pull them back, and the
+idle air governor is still winding open. The MAP stays far below the EPA's 25 to 28 kPa (the Jimny manual's 28 to 42 kPa is
+the only per-preset idle vacuum found; no figures were found for the others), and no constant was fitted to move it. The
+low bands of the idle card move with the charge for the holding engines; the stalled ones are named in the render READMEs.
+The stage 4 full-load table, dyno and ledger were rerun with this set and are reported as measured, not tuned.

@@ -109,6 +109,9 @@ until a stage says so.
    idle; maps cached per engine. The spark tables in `Engines.cs` go.
 5. **Idle against the world.** Every preset's idle vacuum against shop manuals and cam catalogues, the flame law on,
    every preset idling steadily (the i6 included). This is when the flame-law branch merges. Renders for Cody.
+   Stage 5 measured 2026-12-01: `LAB_TURBULENT` keeps the i4, i4_midsize, v8_mild and boxer4 idle, the v6 and the big
+   cams hunt, and the i6 and pickup still stall on the balance's 0.39 residual; MAP is 15 to 19 kPa on the stock
+   engines. The sources and the full table are `docs/EXHAUST_CARDS.md` section 29; nothing was fitted to the EPA band.
 6. **Fuel systems.** Carburettor (venturi metering, idle circuit, accelerator pump, power valve, choke), port and
    direct injection. The muscle cars get carburettors.
 7. **Ignition.** Distributor (centrifugal and vacuum advance, points), coil-on-plug computer control.

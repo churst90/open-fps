@@ -42,6 +42,15 @@ public sealed partial class EngineSynth
         float r = vIvc / VolumeAt(sparkDeg);
         float pBar = MathF.Max(0.05f, pIvc * MathF.Pow(r, 1.3f) / 1e5f), t = MathF.Max(250f, tIvc * MathF.Pow(r, 0.3f));
         float s = FlameSpeedRef * MathF.Pow(t / 298f, FlameTempExponent) * MathF.Pow(pBar / 1.01325f, FlamePressureExponent) * FlameSpeedRatio(dilution);
+        if (_lab.TurbulentFlame)
+        {
+            // Damkohler's turbulent flame speed, S_T = S_L + u', keeps a diluted flame alight that the laminar speed alone would
+            // stop: at 31 per cent burnt gas Rhodes and Keck's factor is 0.21, but the eddies add u' = S_p/2 (Heywood's Fig. 8-11).
+            // Their share grows as the laminar flame is diluted, so an undiluted charge burns exactly as it did.
+            float meanPiston = 2f * Profile.StrokeMm * 1e-3f * rpm / 60f;
+            float uPrime = 0.5f * meanPiston;
+            s += uPrime * (1f - FlameSpeedRatio(dilution));
+        }
         float nu = MathF.Pow(t / 300f, 1.7f) / pBar;
         float k = _lab.FlameConstant > 0f ? _lab.FlameConstant : FlameLawDegrees, power = _lab.FlameSpeedPower > 0f ? _lab.FlameSpeedPower : 2f / 3f;
         return Math.Clamp(k * MathF.Cbrt(MathF.Max(100f, rpm) * nu) * MathF.Pow(s, -power), 20f, 400f);
