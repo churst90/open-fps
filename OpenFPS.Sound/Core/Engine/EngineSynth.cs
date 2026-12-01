@@ -2026,7 +2026,10 @@ public sealed partial class EngineSynth
         }
         // Bimodal at the bottom: a weak charge either catches or it does not.
         if (!flame && q < 0.45f) q *= 0.55f;
-        cy.Misfired = flame ? dilution >= FlameStopDilution : q < 0.18f;
+        // Rhodes and Keck's laminar speed stops the flame at 0.39 burnt gas; the turbulent flame law's eddies do not, so
+        // under TurbulentFlame the charge is carried by Damkohler's speed and only a burn too slow to finish loses its heat
+        // (VaryBurn's completeness below), not the laminar extinction.
+        cy.Misfired = flame ? (!_lab.TurbulentFlame && dilution >= FlameStopDilution) : q < 0.18f;
         if (cy.Misfired) q = 0.02f;
         q = Math.Clamp(q, 0f, 1.15f);
         cy.Quality = q;
