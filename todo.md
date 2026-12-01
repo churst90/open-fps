@@ -9,8 +9,8 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Last push `d1f3d0c2` (2026-11-30, GitHub only); the push before was `6d58867c` (2026-11-18, tagged `library/v0.3.0`). The last
-  deploy was 3fc38430512b on 2026-10-08. Wire hash a4a488a085f2 and door fingerprint d163818bf3ff, both changed
+- Last push `c7e2c20c` (2026-11-30, GitHub only, with the CI fix); the push before was `d1f3d0c2` the same day. The last
+  deploy was 3fc38430512b on 2026-10-08. Wire hash 8182cf915766 and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to
