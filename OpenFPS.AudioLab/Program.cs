@@ -11,6 +11,7 @@ using Serilog;
 }
 
 OpenFPS.AudioLab.Spikes.LabCams.Apply(args);
+OpenFPS.AudioLab.Spikes.LabIntek.Apply(args);
 
 // The audio lab: Cody's instruments, the game's audio engine run headless. --help lists them.
 //

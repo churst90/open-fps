@@ -103,6 +103,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
    free idle cylinder-pressure traces (sections 15 and 21 left it open), since the pipe may carry the body the shake
    cannot. Section 25: no open firing idle trace; the model's expansion n is 0.04 to 0.09 under the sourced 1.3, which
    lowers Pevo further, so the small cars stay under the null and the body is not in the pipe. (b) then cycle-to-cycle combustion variation (BACKLOG), the lope, upstream of both pipe and chain. Cody 2026-11-29: the body routes left in section 24 (stiffer mounts, a smaller body share, the block's inner path) are not worth chasing; an engine built to a real engine's specification from its real parts is enough for now. He hears the valve clatter as too loud and the front of the car louder than the back, where the exhaust is. Section 26 merged (lab lever LAB_CYCLEVAR, off): the burn varies from Rhodes and Keck's flame speed at the cylinder's residual; stock cars 7 to 12 % COV, the big cams 21 and 36 % because their modelled idle residual (44 to 46 %) is past the flame's 39 % limit. Section 27 merged (lab only): the valves are the small cars' whole front 1 to 4 kHz and sit 2.5 to 5.3 dB under the Volpe median, so the engine under them is missing, not the clatter too loud; small cars' front minus rear +4.7 to +6.1 dB(A) is inside NHTSA's 2.3 to 10; the V8s are 11 to 14 dB louder behind; stock against chambered muffler 18 to 23 dB at the rear against 3.5 to 11 in open figures (no card). Renders for Cody: inbox/big-v8-idle-2026-11-29 (24 files, trim -6 dB).
+   The engine as a tune (docs/ENGINE_TUNE.md, Cody 2026-11-30): the flame law idles on the edge of misfire because the
+   heat scale is fitted to peak torque (105 % of the fuel's energy on the i6), which leaves light load too efficient.
+   Stages: energy ledger, friction from the parts, heat from the fuel, a virtual dyno for spark, fuel and idle air,
+   idle against real vacuum figures, then carburettors, distributors, induction and faults, the F1 engine, and a
+   mechanic's shop. Stages 1 to 4 merged 2026-12-01 behind lab levers, all off (LAB_BALANCE, LAB_FRICTION, LAB_HEAT,
+   LAB_DYNO); Cody liked the stage 4 renders. Stage 5, the gas exchange, is delegated.
 3. Ship (Cody): push, then the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
    server; hearing it in the real game is what clears docs/LISTEN_QUEUE.md.
 4. Vehicle parts (docs/VEHICLE_PARTS.md, Cody 2026-11-30: "tires and suspension next please, any other part

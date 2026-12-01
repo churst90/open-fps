@@ -99,9 +99,11 @@ public static class EngineOrderSpike
             else if (VehicleProfile.Presets.ContainsKey(arg)) preset = arg;
         }
         var v = Override(VehicleProfile.ByName(preset), args);
-        var engine = new EngineSynth(v.Engine, Sr, 7) { Lab = new() { RigidValves = args.Contains("rigid"), SoloTailpipe = SoloTailpipe } };
+        var taps = new OpenFPS.Sound.Core.EngineTaps();
+        var engine = new EngineSynth(v.Engine, Sr, 7) { Lab = new() { RigidValves = args.Contains("rigid"), SoloTailpipe = SoloTailpipe, Taps = taps } };
         // The environment's lab levers (LAB_CYCLEVAR, LAB_CHAIN) apply here as in --load-sweep.
         LoadSweepSpike.ApplyEnv(engine.Lab, v);
+        engine.Lab = engine.Lab;   // the setter is what switches wall and gas-exchange heat on; changing the levers in place did not
         var dl = new Driveline(v);
         var driver = new Driver(dl, engine);
         foreach (var line in engine.Describe()) Console.WriteLine($"    {line}");
@@ -110,7 +112,7 @@ public static class EngineOrderSpike
                    : new List<DriveOrder> { new(DriverAction.Cranking, 0.6f), new(DriverAction.Idling, idleOnly ? seconds : 2.5f) };
         if (!idleOnly && !off) orders.Add(new(DriverAction.Holding, seconds, rpm > 0 ? rpm : v.Engine.RedlineRpm * 0.5f, thr));
         float dt = 1f / Sr;
-        Console.WriteLine("\n      t    rpm   MAP  idle  thr   Nm    q    dil  port  exh dB  in dB  blk dB  state");
+        Console.WriteLine("\n      t    rpm   MAP  idle  thr   Nm    q    dil  port  exh dB  in dB  blk dB  air g/s fresh g/s  evcB plenB  draw  revI  revE  spark  burn  CA50  res%  misf/100  state");
         double ex = 0, inn = 0, blk = 0, tq = 0, mapAcc = 0; int cnt = 0; bool nan = false;
         float t = 0f;
         foreach (var order in orders)
@@ -127,8 +129,8 @@ public static class EngineOrderSpike
                 if (cnt >= Sr / 4)
                 {
                     if (args.Contains("dump") && t > dumpFrom && t < dumpFrom + 1.1f) foreach (var l in engine.DescribeCylinders()) Console.WriteLine("        " + l);
-                    Console.WriteLine($"  {t,5:F2}  {engine.Rpm,5:F0}  {mapAcc / cnt,4:F2}  {engine.IdleAir,5:F3}  {engine.Throttle,4:F2}  {tq / cnt,5:F0}  {engine.LastBurnQuality,4:F2}  {engine.LastDilution,4:F2}  {engine.PortPeak / 1e5f,4:F2}   {Db2(ex / cnt),5:F1}  {Db2(inn / cnt),5:F1}  {Db2(blk / cnt),5:F1}  {order.Action}{(nan ? "  NaN!" : "")}");
-                    ex = inn = blk = tq = mapAcc = 0; cnt = 0;
+                    Console.WriteLine($"  {t,5:F2}  {engine.Rpm,5:F0}  {mapAcc / cnt,4:F2}  {engine.IdleAir,5:F3}  {engine.Throttle,4:F2}  {tq / cnt,5:F0}  {engine.LastBurnQuality,4:F2}  {engine.LastDilution,4:F2}  {engine.PortPeak / 1e5f,4:F2}   {Db2(ex / cnt),5:F1}  {Db2(inn / cnt),5:F1}  {Db2(blk / cnt),5:F1}  {taps.ThrottleKg * 4e3,7:F1}  {taps.FreshKg * 4e3,7:F1}  {taps.EvcBurnt / Math.Max(1, taps.EvcCount),4:F2} {taps.PlenumBurnt / Math.Max(1, taps.TrappedCount),4:F2}  {taps.IntakeDrawKg * 4e3,5:F1} {taps.IntakeRevertKg * 4e3,5:F1} {taps.ExhaustRevertKg * 4e3,5:F1}  {taps.SparkDeg / Math.Max(1, taps.TrappedCount),5:F1} {taps.BurnDeg / Math.Max(1, taps.TrappedCount),5:F0} {(taps.SparkDeg + 0.517 * taps.BurnDeg) / Math.Max(1, taps.TrappedCount),5:F1}  {100 * taps.Residual / Math.Max(1, taps.TrappedCount),4:F1}  {100 * taps.Misfires / Math.Max(1, taps.TrappedCount),8:F1}  {order.Action}{(nan ? "  NaN!" : "")}");
+                    ex = inn = blk = tq = mapAcc = 0; cnt = 0; taps.Clear();
                 }
             }
         }

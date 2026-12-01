@@ -128,6 +128,15 @@ public sealed partial class EngineSynth
     public float EvoPressureCalibratedBar { get; private set; }
     /// <summary>The heat scale the closed cycle was calibrated to, for the instruments: 1 is a stoichiometric charge burning with no loss beyond the 0.92.</summary>
     public float HeatScaleCalibrated => _heatScale;
+    /// <summary>The heat scale the running charge is given: the wall-heat calibration when the wall lever is on, else the one above.
+    /// With the heat from the fuel it is 1: no scale is used.</summary>
+    public float HeatScaleInUse => _heatFromFuel ? 1f : _wall ? _heatScaleWall : _heatScale;
+
+    /// <summary>Whether the heat comes from the trapped fuel and the gas properties rise with temperature (LabLevers.HeatFromFuel).</summary>
+    public bool HeatFromFuelOn => _heatFromFuel;
+    /// <summary>The charge the closed-cycle calibration is run on: air at one atmosphere and 330 K filling the cylinder at intake
+    /// closing, kg. The live engine's trapped charge is measured beside it by the lab's ledger.</summary>
+    public float ClosedCycleChargeKg => Gas.Density(Gas.Atmosphere, 330f) * VolumeAt(Profile.IntakeCam.ClosesDegrees - _cycleDeg);
 
     public readonly EngineProfile Profile;
     private readonly float _rate, _dt;
@@ -141,16 +150,20 @@ public sealed partial class EngineSynth
     private readonly float _crankRadius, _rodLength, _pistonArea, _clearanceVolume, _cycleDeg;
     private readonly float _gammaCyl = 1.33f;
     private readonly float _cv, _cp;
-    private readonly float _heatScale;
+    private float _heatScale;
     private float _heatScaleWall;
-    private bool _wall, _gasHeat;
+    private bool _wall, _gasHeat, _heatFromFuel;
     private readonly float _torqueScale;
 
     // Crank
     private double _theta;                     // degrees, [0, cycle)
     private float _omega;                      // rad/s
     private float _idleAir, _idleIntegral, _pedal, _rpmFast, _idleSparkTrim;
-    private readonly float _idleAreaFrac;
+    // The idle bypass area as a fraction of the throttle bore: the preset's estimate, and the one in use (the dyno's
+    // when LabLevers.VirtualDyno is on).
+    private float _idleAreaFrac, _idleAreaFracStock;
+    // The petrol charge's fuel/air equivalence ratio now, from the dyno's mixture map when it is on, else 1.
+    private float _chargePhi = 1f;
     private bool _wasRunning;
     private float _rpmSlow;
     private float _map = Gas.Atmosphere;
@@ -170,7 +183,7 @@ public sealed partial class EngineSynth
     private const int GasEvery = 64;
     /// <summary>1/tau for the running mean of valve flow: about four idle cycles.</summary>
     private const float MeanFlowRate = 1.5f;
-    private readonly float _runnerVolume, _runnerArea, _primaryArea;
+    private readonly float _runnerVolume, _runnerArea, _primaryArea, _primaryVolume;
 
     // Combustion instability shared by the engine: see DecideCharge.
     private float _mixtureWalk;
@@ -371,6 +384,7 @@ public sealed partial class EngineSynth
         // next solve's first guess and first step (SolveValve).
         public float ExhaustU1, ExhaustU2, IntakeU1, IntakeU2, ExhaustSlope, IntakeSlope;
         public float RunnerBurnt;              // burnt fraction of the gas in this cylinder's runner, 0..1
+        public float PrimaryBurnt;             // burnt fraction of the gas in this cylinder's header primary, 0..1
         public float ExhaustUMean, IntakeUMean; // slow mean volume velocity through each valve, m^3/s
         public float PortE, PortI, FlowE, FlowI; // diagnostics: port acoustic pressure, valve mass flow
         public bool SplitCrossed, SplitOpen;   // lab (`--pipe-split`): the cylinder has reached the port's pressure this exhaust event; the valve was open last sample
@@ -476,19 +490,16 @@ public sealed partial class EngineSynth
 
         _exhaust = new ExhaustNetwork(e, rate, seed);
         _intake = new IntakeNetwork(e, rate);
-        {
-            // The bypass area that passes the engine's idle air, as a fraction of the throttle bore.
-            float idleFlow = e.IdleMapBar * 1.17f * e.DisplacementLitres * 1e-3f * e.IdleRpm / (e.Strokes == 2 ? 60f : 120f) * 0.85f;
-            float perArea = Gas.Atmosphere * 0.685f / MathF.Sqrt(Gas.R * 305f);
-            float rt = e.Intake.ThrottleDiameterMm * 0.5e-3f;
-            _idleAreaFrac = Math.Clamp(idleFlow / perArea / (MathF.PI * rt * rt * 0.8f), 0.001f, 0.05f);
-        }
+        // The bypass area that passes the idle air, as a fraction of the throttle bore; the dyno replaces this
+        // with the air its idle solve finds when its lever is on.
+        _idleAreaFrac = _idleAreaFracStock = IdleAreaFraction(e.IdleMapBar);
         {
             float rr = e.Intake.RunnerDiameterMm * 0.5e-3f;
             _runnerArea = MathF.PI * rr * rr;
             _runnerVolume = _runnerArea * e.Intake.RunnerLengthMetres;
             float rp = e.Exhaust.PrimaryDiameterMm * 0.5e-3f;
             _primaryArea = MathF.PI * rp * rp;
+            _primaryVolume = _primaryArea * e.Exhaust.PrimaryLengthMetres;
         }
         _click = new ClickVoice(rate, seed + 5);
 
@@ -504,7 +515,7 @@ public sealed partial class EngineSynth
             cy.Temp = 300f;
             cy.Mass = Gas.Density(Gas.Atmosphere, cy.Temp) * cy.Volume;
             cy.BurntMass = 0f;                            // it is air, until it has burnt once
-            cy.Energy = cy.Mass * _cv * cy.Temp;
+            cy.Energy = InternalEnergyJ(cy.Mass, cy.Temp, 0f);
             cy.Pressure = Gas.Atmosphere;
             cy.PressurePrev = cy.Pressure;
             // Real cylinders are not identical: a few per cent, fixed for the life of the engine.
@@ -523,6 +534,8 @@ public sealed partial class EngineSynth
 
         _portK = e.Exhaust.GasCelsiusIdle + 273.15f;
         _rpmSlow = 0f;
+        // Only when a default asks for it (the lab lever is normally set after construction).
+        EnsureDyno();
     }
 
     // ── Geometry helpers ────────────────────────────────────────────────────────────────────────
@@ -742,10 +755,27 @@ public sealed partial class EngineSynth
         float swept = _pistonArea * 2f * _crankRadius;
         float perCycle = imep * swept * _n;               // J per engine cycle
         float torque = perCycle / (_cycleDeg * MathF.PI / 180f);
-        return torque - Friction(rpm);
+        return torque - CalibrationFriction(rpm);
     }
 
-    private float Friction(float rpm) => Profile.FrictionNm + Profile.FrictionNmPerKrpm * rpm * 1e-3f;
+    /// <summary>The friction torque the crank carries at a speed, N m: the preset's fitted constant and rise,
+    /// or the law from the parts under <see cref="LabLevers.FrictionFromParts"/> at the live manifold pressure.</summary>
+    private float Friction(float rpm) => _lab.FrictionFromParts
+        ? (float)FrictionFromParts.TorqueNm(Profile, rpm, _map / 1e5f)
+        : Profile.FrictionNm + Profile.FrictionNmPerKrpm * rpm * 1e-3f;
+
+    /// <summary>The closed cycle is calibrated at one atmosphere, so its friction is too, whatever the live
+    /// manifold pressure is when the lever is switched after the engine has run.</summary>
+    private float CalibrationFriction(float rpm) => _lab.FrictionFromParts
+        ? (float)FrictionFromParts.TorqueNm(Profile, rpm, FrictionFromParts.StandardAmbientBar)
+        : Profile.FrictionNm + Profile.FrictionNmPerKrpm * rpm * 1e-3f;
+
+    /// <summary>The friction torque the crank carries now, for the lab's instruments.</summary>
+    public float FrictionTorque(float rpm) => Friction(rpm);
+
+    /// <summary>The friction law's terms at a speed and absolute manifold pressure, for the lab's instruments.</summary>
+    public FrictionFromParts.Terms FrictionTermsAt(float rpm, float intakeBar)
+        => FrictionFromParts.At(Profile, rpm, intakeBar);
 
     /// <summary>The alternator's drag on the crank, N m (LabLevers.Accessories): the electrical load over the efficiency
     /// the machine has at its speed, a power taken at whatever speed the crank turns, so a torque that falls as 1/rpm.
@@ -765,13 +795,60 @@ public sealed partial class EngineSynth
     /// 44 MJ/kg of fuel over 15.7 kg of mixture, times the fraction a real burn releases.</summary>
     private const float FuelEnergyPerKg = 2.8e6f * 0.92f;
 
+    // ── The gas's properties (lab: HeatFromFuel) ──────────────────────────────────────────────
+    // Off, the cylinder's gas is the constant cv and cp the model has always had. On, the charge's
+    // specific heat comes from CombustionGas at the charge's fuel and equivalence ratio.
+
+    /// <summary>The charge's fuel/air equivalence ratio: petrol is stoichiometric unless the dyno's mixture map
+    /// enriches it; a diesel's fuel is the pedal's share of a stoichiometric charge (the same fuel fraction
+    /// DecideCharge releases).</summary>
+    private float FuelEquivalenceRatio => Profile.Fuel == FuelType.Diesel
+        ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : _chargePhi;
+
+    /// <summary>The share of the cylinder's mass that is burnt gas, the fresh charge's burn progress included.</summary>
+    private float BurntFraction(in Cylinder cy)
+    {
+        float b = cy.Mass > 1e-9f ? cy.BurntMass / cy.Mass : 1f;
+        if (cy.Burning && b < 1f)
+            b += (1f - b) * Math.Clamp(cy.BurnPrev, 0f, 1f) * Math.Clamp(cy.Quality, 0f, 1f);
+        return Math.Clamp(b, 0f, 1f);
+    }
+
+    private float CvAt(float kelvin, float burntFraction) => _heatFromFuel
+        ? (float)CombustionGas.Cv(kelvin, Profile.Fuel, FuelEquivalenceRatio, burntFraction) : _cv;
+
+    private float CpAt(float kelvin, float burntFraction) => _heatFromFuel
+        ? (float)CombustionGas.Cp(kelvin, Profile.Fuel, FuelEquivalenceRatio, burntFraction) : _cp;
+
+    private float EnergyAt(float kelvin, float burntFraction) => _heatFromFuel
+        ? (float)CombustionGas.InternalEnergy(kelvin, Profile.Fuel, FuelEquivalenceRatio, burntFraction) : _cv * kelvin;
+
+    private float EnthalpyAt(float kelvin, float burntFraction) => _heatFromFuel
+        ? (float)CombustionGas.Enthalpy(kelvin, Profile.Fuel, FuelEquivalenceRatio, burntFraction) : _cp * kelvin;
+
+    /// <summary>A mass's internal energy, in the fitted model's multiplication order when the lever is off.</summary>
+    private float InternalEnergyJ(float mass, float kelvin, float burntFraction) => _heatFromFuel
+        ? mass * EnergyAt(kelvin, burntFraction) : mass * _cv * kelvin;
+
+    /// <summary>A mass's flow enthalpy, in the fitted model's multiplication order when the lever is off.</summary>
+    private float FlowEnthalpyJ(float mass, float kelvin, float burntFraction) => _heatFromFuel
+        ? mass * EnthalpyAt(kelvin, burntFraction) : mass * _cp * kelvin;
+
+    /// <summary>The temperature of a cylinder's internal energy, from the gas law off or the NASA polynomials on.</summary>
+    private float TemperatureFromEnergy(float energy, float mass, float burntFraction, float guessKelvin) => _heatFromFuel
+        ? (float)CombustionGas.Temperature(energy / MathF.Max(1e-9f, mass), guessKelvin, Profile.Fuel, FuelEquivalenceRatio, burntFraction)
+        : energy / MathF.Max(1e-9f, mass * _cv);
+
     // ── Combustion timing ───────────────────────────────────────────────────────────────────────
 
-    /// <summary>Ignition angle, degrees ATDC (negative is advance), from speed and load.</summary>
+    /// <summary>Ignition angle, degrees ATDC (negative is advance), from speed and load: the virtual dyno's map when its
+    /// lever is on, else the engine's spark law.</summary>
     private float SparkAngle(float rpm, float load, float fuelMgPerL = float.MaxValue)
     {
         if (Profile.Fuel == FuelType.Diesel) return -(4f + 6f * MathF.Min(1f, rpm / 2500f));
-        float adv = 8f + 22f * MathF.Min(1f, rpm / 3200f) + 6f * (1f - load);
+        if (_lab.FixedSparkBtdc > 0f) return -_lab.FixedSparkBtdc;
+        float adv = _dyno != null ? _dyno.SparkBtdc(rpm, load)
+                                  : 8f + 22f * MathF.Min(1f, rpm / 3200f) + 6f * (1f - load);
         if (_lab.SparkReserve)
         {
             // Torque reserve: at the lightest loads the engine computer holds the spark near 8 degrees BTDC, whatever the speed, and
@@ -789,6 +866,9 @@ public sealed partial class EngineSynth
     /// <summary>The spark at the lightest loads with the torque reserve (LabLevers.SparkReserve), degrees BTDC, and the fuel per litre
     /// per cycle, mg, below which it is held full and above which the map's spark is back in full.</summary>
     private const float SparkReserveDegrees = 8f, SparkReserveLowMgPerL = 9.7f, SparkReserveHighMgPerL = 11.3f;
+
+    /// <summary>The spark advance this engine would use at a speed and load, for the tests and the lab.</summary>
+    internal float SparkAdvanceFor(float rpm, float load) => -SparkAngle(rpm, load);
 
     /// <summary>
     /// How long a diesel waits between the injector opening and the charge lighting, in crank degrees,
@@ -927,18 +1007,29 @@ public sealed partial class EngineSynth
                 if (xb >= 0.999f || since > cy.BurnDeg + 5f)
                 {
                     cy.Burning = false;
-                    cy.BurntMass = cy.Mass;
+                    // Only what burned is exhaust: a misfire or a partial burn leaves its mixture as mixture, and marked
+                    // burnt it came back through the overlap as dilution that misfired the next charges too.
+                    cy.BurntMass += (cy.Mass - cy.BurntMass) * Math.Clamp(cy.Quality, 0f, 1f);
                 }
             }
 
             // ── Energy: work and heat ────────────────────────────────────────────────────
             cy.Energy += dQ - cy.Pressure * dV;
             if (_wall && cy.PIvc > 0f && liftE <= 1e-5f && liftI <= 1e-5f)
-                cy.Energy -= WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, cy.PIvc * MathF.Pow(cy.VIvc / cy.Volume, _gammaCyl), cy.PIvc, cy.VIvc, cy.TIvc) * _dt;
+            {
+                float qWall = WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, cy.PIvc * MathF.Pow(cy.VIvc / cy.Volume, _gammaCyl), cy.PIvc, cy.VIvc, cy.TIvc) * _dt;
+                cy.Energy -= qWall;
+                if (cylTaps != null) cylTaps.WallJ += qWall;
+            }
             else if (_gasHeat && (liftE > 1e-5f || liftI > 1e-5f))
-                cy.Energy -= WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, 0f, 0f, 1f, 0f, gasExchange: true) * _dt;
+            {
+                float qWall = WallHeatWatts(cy.Pressure, cy.Temp, cy.Volume, rpm, 0f, 0f, 1f, 0f, gasExchange: true) * _dt;
+                cy.Energy -= qWall;
+                if (cylTaps != null) cylTaps.WallJ += qWall;
+            }
 
             // ── Exhaust valve: the boundary between cylinder and primary ─────────────────
+            float burntNow = BurntFraction(cy);
             float aE = _exhaust.ArrivedAtValve(c);
             float bE;
             float splitU = 0f, splitM = 0f, splitZ = 0f;
@@ -966,18 +1057,27 @@ public sealed partial class EngineSynth
                 {
                     float frac = MathF.Min(0.5f, dm / MathF.Max(1e-9f, cy.Mass));
                     float leaving = cy.Mass * frac;
-                    cy.Energy -= leaving * _cp * cy.Temp;
-                    cy.BurntMass -= leaving * (cy.BurntMass / MathF.Max(1e-9f, cy.Mass));
+                    float burntShare = cy.BurntMass / MathF.Max(1e-9f, cy.Mass);
+                    float leavingH = FlowEnthalpyJ(leaving, cy.Temp, burntNow);
+                    cy.Energy -= leavingH;
+                    if (cylTaps != null) cylTaps.HoutE += leavingH;
+                    cy.BurntMass -= leaving * burntShare;
+                    float primaryMass = MathF.Max(1e-6f, _primaryVolume * Gas.Density(Gas.Atmosphere, rhoPipeK));
+                    cy.PrimaryBurnt = Math.Clamp(cy.PrimaryBurnt + leaving * (burntShare - cy.PrimaryBurnt) / primaryMass, 0f, 1f);
                     cy.Mass -= leaving;
                     massOut += leaving;
                 }
                 else if (dm < 0f)
                 {
-                    // Reversion: hot burnt gas from the pipe comes back in.
+                    // Reversion: hot gas from the primary comes back in, burnt only as far as what went out was. Counted all burnt,
+                    // a misfire's unburnt charge came back as exhaust, the next charge could not fire either, and a long cam stalled.
                     float entering = -dm;
-                    cy.Energy += entering * _cp * rhoPipeK;
+                    if (_lab.Taps is { } tr) tr.ExhaustRevertKg += entering;
+                    float enteringH = FlowEnthalpyJ(entering, rhoPipeK, 1f);
+                    cy.Energy += enteringH;
+                    if (cylTaps != null) cylTaps.HinE += enteringH;
                     cy.Mass += entering;
-                    cy.BurntMass += entering;
+                    cy.BurntMass += entering * cy.PrimaryBurnt;
                 }
                 portPeak = MathF.Max(portPeak, MathF.Abs(aE + bE));
                 if (Mix.ValveJetNoise && mdot > 0f) bE += BlowdownJet(ref cy, mdot, area);
@@ -1025,27 +1125,38 @@ public sealed partial class EngineSynth
                 cy.PortI = aI + bI; cy.FlowI = mdotOut;
                 intakeFlow += mdotOut;
                 float dm = mdotOut * _dt;                  // positive = cylinder to runner
-                // The runner is a mixed reservoir of fixed mass: reversion raises its burnt fraction,
-                // and a draw carries that fraction and is replaced with clean air. That bounds the
-                // dilution of a big cam's idle; a plug model marked whole charges as burnt.
+                // The runner is a mixed reservoir of fixed mass: reversion raises its burnt fraction and
+                // pushes as much of its own gas on into the plenum, and a draw carries that fraction and
+                // is refilled from the plenum at the plenum's. Burnt gas leaves only through a cylinder: a
+                // plug model marked whole charges as burnt, and refilling with clean air made air from exhaust.
                 float runnerMass = MathF.Max(1e-6f, _runnerVolume * Gas.Density(_map, intakeK));
                 if (dm < 0f)
                 {
                     float entering = -dm;
                     float burntIn = entering * cy.RunnerBurnt;
-                    cy.Energy += entering * _cp * MathHelper.Lerp(intakeK, 0.6f * _portK, cy.RunnerBurnt);
+                    float plenumBurnt = _intake.PlenumBurnt;
+                    if (_lab.Taps is { } td) td.IntakeDrawKg += entering;
+                    float tEnter = MathHelper.Lerp(intakeK, 0.6f * _portK, cy.RunnerBurnt);
+                    float enteringH = FlowEnthalpyJ(entering, tEnter, cy.RunnerBurnt);
+                    cy.Energy += enteringH;
+                    if (cylTaps != null) cylTaps.HinI += enteringH;
                     cy.Mass += entering;
                     cy.BurntMass += burntIn;
-                    cy.RunnerBurnt = MathF.Max(0f, cy.RunnerBurnt - burntIn / runnerMass);
+                    cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + entering * (plenumBurnt - cy.RunnerBurnt) / runnerMass, 0f, 1f);
+                    _intake.ExchangeBurnt(-entering * plenumBurnt);
                 }
                 else if (dm > 0f)
                 {
                     float frac = MathF.Min(0.5f, dm / MathF.Max(1e-9f, cy.Mass));
                     float leaving = cy.Mass * frac;
                     float burntShare = cy.BurntMass / MathF.Max(1e-9f, cy.Mass);
-                    cy.Energy -= leaving * _cp * cy.Temp;
+                    float leavingH = FlowEnthalpyJ(leaving, cy.Temp, BurntFraction(cy));
+                    cy.Energy -= leavingH;
+                    if (cylTaps != null) cylTaps.HoutI += leavingH;
                     cy.BurntMass -= leaving * burntShare;
                     cy.Mass -= leaving;
+                    if (_lab.Taps is { } tv) tv.IntakeRevertKg += leaving;
+                    _intake.ExchangeBurnt(leaving * cy.RunnerBurnt);
                     cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + leaving * (burntShare - cy.RunnerBurnt) / runnerMass, 0f, 1f);
                 }
             }
@@ -1055,16 +1166,22 @@ public sealed partial class EngineSynth
                 cy.IntakeB = aI;
                 cy.IntakeU1 = cy.IntakeU2 = cy.IntakeSlope = 0f;
                 cy.IntakeUMean -= cy.IntakeUMean * _dt * MeanFlowRate;
-                // What was pushed into the runner mixes on into the plenum and is gone.
-                cy.RunnerBurnt *= 1f - 2.5f * _dt;
+                // What was pushed into the runner mixes on into the plenum, and the plenum's gas back into the runner.
+                float plenumBurnt = _intake.PlenumBurnt;
+                float mixed = (cy.RunnerBurnt - plenumBurnt) * 2.5f * _dt;
+                _intake.ExchangeBurnt(mixed * MathF.Max(1e-6f, _runnerVolume * Gas.Density(_map, intakeK)));
+                cy.RunnerBurnt -= mixed;
             }
             _intake.PushFromValve(c, bI);
 
             // ── State ────────────────────────────────────────────────────────────────────
             cy.Mass = MathF.Max(1e-7f, cy.Mass);
             cy.BurntMass = Math.Clamp(cy.BurntMass, 0f, cy.Mass);
-            cy.Temp = Math.Clamp(cy.Energy / (cy.Mass * _cv), 200f, 3200f);
-            cy.Energy = cy.Mass * _cv * cy.Temp;
+            float burntFinal = BurntFraction(cy);
+            cy.Temp = Math.Clamp(TemperatureFromEnergy(cy.Energy, cy.Mass, burntFinal, cy.Temp), 200f, 3200f);
+            float eClamped = InternalEnergyJ(cy.Mass, cy.Temp, burntFinal);
+            if (cylTaps != null) cylTaps.ClampJ += cy.Energy - eClamped;
+            cy.Energy = eClamped;
             cy.PressurePrev = cy.Pressure;
             cy.Pressure = cy.Mass * Gas.R * cy.Temp / cy.Volume;
             if (cylTaps != null) TapCylinder(cylTaps, c, ref cy, phase, wrapped, dV);
@@ -1106,7 +1223,8 @@ public sealed partial class EngineSynth
 
             // Valvetrain: a tick as each valve leaves its seat and a louder one as it lands.
             bool eOpen = liftE > 1e-5f;
-            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; cylTaps.CylEvo[c] = cy.Pressure / 1e5f; }
+            if (cylTaps != null && eOpen && !cy.EOpenWas) { cylTaps.EvoBar += cy.Pressure / 1e5f; cylTaps.EvoTemp += cy.Temp; cylTaps.EvoMass += cy.Mass; cylTaps.EvoJ += InternalEnergyJ(cy.Mass, cy.Temp, burntFinal); cylTaps.EvoBurnt += cy.BurntMass; cylTaps.EvoCount++; cylTaps.EvoPhase += phase; cylTaps.CylEvo[c] = cy.Pressure / 1e5f; }
+            if (cylTaps != null && !eOpen && cy.EOpenWas) { cylTaps.EvcBurnt += cy.BurntMass / MathF.Max(1e-9f, cy.Mass); cylTaps.EvcCount++; }
             if (eOpen != cy.EOpenWas) _click.Trigger(eOpen ? 0.5f : 1f);
             if (intakeOpen != cy.IOpenWas) _click.Trigger(intakeOpen ? 0.45f : 0.9f);
             cy.EOpenWas = eOpen; cy.IOpenWas = intakeOpen;
@@ -1290,7 +1408,7 @@ public sealed partial class EngineSynth
             taps.Block += (double)Block * Block; taps.Intake += (double)Intake * Intake;
             taps.IntakeRaw += (double)_intake.Radiated * _intake.Radiated;
             taps.Charge += _map; taps.Load += load;
-            taps.Pedal += _pedal; taps.PlateAir += _idleAir;
+            taps.Pedal += _pedal; taps.PlateAir += _idleAir; taps.ThrottleKg += _intake.ThrottleFlow * _dt;
             taps.Degrees += _omega * (180.0 / Math.PI) * _dt;
         }
     }
@@ -1869,9 +1987,15 @@ public sealed partial class EngineSynth
             return;
         }
 
-        bool varied = _lab.CycleVariation && e.Fuel != FuelType.Diesel;
+        bool flame = _lab.FlameLaw && e.Fuel != FuelType.Diesel;
+        bool varied = (_lab.CycleVariation || flame) && e.Fuel != FuelType.Diesel;
         float q;
-        if (varied)
+        if (flame)
+        {
+            // No cliff: the heat varies by its 2 %, and what the residual costs is the flame's speed (the burn's length, below).
+            q = (1f + HeatReleaseCov * Gaussian()) * cy.Trim;
+        }
+        else if (varied)
         {
             // The mean charge as before; what varies is the flame's own (VaryBurn, below) and the heat by its uncorrelated 2 %.
             float meanV = 1f - 0.9f * MathF.Pow(Math.Clamp((dilution - 0.30f) / 0.25f, 0f, 1f), 1.5f);
@@ -1891,8 +2015,8 @@ public sealed partial class EngineSynth
             q = mean * (1f + cov * (0.75f * _mixtureWalk + 0.65f * Gaussian())) * cy.Trim;
         }
         // Bimodal at the bottom: a weak charge either catches or it does not.
-        if (q < 0.45f) q *= 0.55f;
-        cy.Misfired = q < 0.18f;
+        if (!flame && q < 0.45f) q *= 0.55f;
+        cy.Misfired = flame ? dilution >= FlameStopDilution : q < 0.18f;
         if (cy.Misfired) q = 0.02f;
         q = Math.Clamp(q, 0f, 1.15f);
         cy.Quality = q;
@@ -1901,12 +2025,29 @@ public sealed partial class EngineSynth
         LastDilution = dilution;
 
         float fuelFrac = e.Fuel == FuelType.Diesel ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : 1f;
-        cy.HeatTotal = fresh * FuelEnergyPerKg * (_wall ? _heatScaleWall : _heatScale) * q * fuelFrac;
+        // The dyno's mixture target, stoichiometric at part load and enriched at full load; off is 1 exactly,
+        // which is the charge the fitted model has always metered.
+        _chargePhi = e.Fuel != FuelType.Diesel && _dyno != null ? _dyno.PhiAt(rpm, load) : 1f;
+        float fuelKg = e.Fuel == FuelType.Diesel
+            ? (float)CombustionGas.TrappedFuelKg(fresh, e.Fuel, fuelFrac)
+            : (float)CombustionGas.TrappedFuelKgAtPhi(fresh, e.Fuel, _chargePhi);
+        if (_heatFromFuel)
+        {
+            // The fuel's own energy, at the efficiency the charge's equivalence ratio gives; the model's
+            // cycle quality stays as the share that catches, but it cannot take the heat above the fuel.
+            double phi = e.Fuel == FuelType.Diesel ? fuelFrac : _chargePhi;
+            double eta = CombustionGas.CombustionEfficiency(phi);
+            cy.HeatTotal = (float)(fuelKg * CombustionGas.LowerHeatingValue(e.Fuel) * eta * Math.Clamp(q, 0f, 1f));
+        }
+        else cy.HeatTotal = fresh * FuelEnergyPerKg * (_wall ? _heatScaleWall : _heatScale) * q * fuelFrac;
         cy.PIvc = cy.Pressure; cy.VIvc = cy.Volume; cy.TIvc = cy.Temp;
         if (_lab.Taps is { } tp)
         {
-            tp.FuelKg += fresh * FuelEnergyPerKg / 0.92f * fuelFrac / (e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f);
+            tp.FuelKg += _heatFromFuel ? fuelKg
+                : fresh * FuelEnergyPerKg / 0.92f * fuelFrac / (e.Fuel == FuelType.Diesel ? 42.5e6f : 44e6f);
+            tp.FreshKg += fresh; tp.PlenumBurnt += _intake.PlenumBurnt;
             tp.Trapped += cy.Mass; tp.Residual += dilution; tp.Quality += q; tp.HeatJ += cy.HeatTotal; tp.TrappedCount++;
+            tp.IvcJ += InternalEnergyJ(cy.Mass, cy.Temp, dilution);
             if (cy.Misfired) tp.Misfires++;
         }
         cy.BurnDeg = BurnDuration(rpm, dilution, load);
@@ -1931,13 +2072,22 @@ public sealed partial class EngineSynth
         else
         {
             // The fuel in the charge per litre of cylinder, mg, metered as the taps meter it.
-            cy.SparkDeg = SparkAngle(rpm, load, fresh * FuelEnergyPerKg / 0.92f / 44e6f * 1e3f / (_pistonArea * 2f * _crankRadius));
+            float fuelMgPerL = _heatFromFuel ? fuelKg * 1e3f / (_pistonArea * 2f * _crankRadius)
+                : fresh * FuelEnergyPerKg / 0.92f / 44e6f * 1e3f / (_pistonArea * 2f * _crankRadius);
+            cy.SparkDeg = SparkAngle(rpm, load, fuelMgPerL);
             cy.Premix = 0f;
+            if (flame) cy.BurnDeg = FlameBurnDegrees(rpm, dilution, cy.PIvc, cy.VIvc, cy.TIvc, cy.SparkDeg);
             if (varied)
             {
                 cy.BurnDeg = VaryBurn(dilution, cy.BurnDeg, cy.SparkDeg, out float done);
                 cy.HeatTotal *= done;
             }
+        }
+        if (_lab.Taps is { } tb && e.Fuel != FuelType.Diesel)
+        {
+            float r = cy.VIvc / VolumeAt(cy.SparkDeg);
+            tb.SparkDeg += cy.SparkDeg; tb.BurnDeg += cy.BurnDeg; tb.PIvc += cy.PIvc;
+            tb.PSparkBar += cy.PIvc * MathF.Pow(r, 1.3f) / 1e5f; tb.TSpark += cy.TIvc * MathF.Pow(r, 0.3f);
         }
         cy.ChargeDecided = true;
     }
@@ -2123,12 +2273,27 @@ public sealed partial class EngineSynth
         get => _lab;
         set
         {
+            bool frictionChanged = value.FrictionFromParts != _lab.FrictionFromParts;
+            bool heatChanged = value.HeatFromFuel != _heatFromFuel;
             _lab = value; _exhaust.Lab = value;
+            _heatFromFuel = value.HeatFromFuel;
             if (value.Taps?.Split != null && _shadow == null) _shadow = Enumerable.Range(0, 3).Select(_ => new ExhaustNetwork(Profile, _rate, _seed)).ToArray();
             // Walls take heat, so the same full-load torque needs more of the fuel's energy released.
-            if (value.WallHeat && !_wall) { _wall = true; _heatScaleWall = CalibrateHeat(true); }
+            if (value.WallHeat && !_wall) { _wall = true; if (!_heatFromFuel) _heatScaleWall = CalibrateHeat(true); }
             else if (!value.WallHeat) _wall = false;
+            // A different friction law changes the torque a closed cycle delivers, so the heat scale is fitted again.
+            // With the heat from the fuel no scale is used; it is fitted again when that lever goes off.
+            if (!_heatFromFuel && (frictionChanged || heatChanged))
+            {
+                _heatScale = CalibrateHeat();
+                if (_wall) _heatScaleWall = CalibrateHeat(true);
+                EvoPressureCalibratedBar = ClosedCycleEvoBar(_heatScale, Profile.PeakTorqueRpm, out _);
+            }
             _gasHeat = value.GasExchangeHeat;
+            // The dyno's map depends on the wall, heat and friction laws, so it is remade when they change; with
+            // its lever off the spark law and the preset's idle air are back.
+            if (value.VirtualDyno) EnsureDyno();
+            else { _dyno = null; _idleAreaFrac = _idleAreaFracStock; }
         }
     }
     private LabLevers _lab = new();
@@ -2215,7 +2380,9 @@ public sealed partial class EngineSynth
         var e = Profile;
         yield return $"{e.Name}: {e.Cylinders} cyl {e.DisplacementLitres:F1} L, bore {e.BoreMm:F0} x stroke {e.StrokeMm:F0}, CR {e.CompressionRatio:F1}";
         yield return $"firing order {e.FiringOrder}, overlap {e.OverlapDegrees:F0} deg (lope {e.CamLope:F2})";
-        yield return $"calibrated: heat scale {_heatScale:F2} -> EVO pressure {EvoPressureCalibratedBar:F1} bar at full load (real engines: 4-6, race cams higher)";
+        yield return _heatFromFuel
+            ? "heat from the fuel: no fitted scale, gas specific heat from the charge's temperature"
+            : $"calibrated: heat scale {_heatScale:F2} -> EVO pressure {EvoPressureCalibratedBar:F1} bar at full load (real engines: 4-6, race cams higher)";
         foreach (var line in _exhaust.Describe()) yield return line;
     }
 

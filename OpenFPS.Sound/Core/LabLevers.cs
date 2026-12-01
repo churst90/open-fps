@@ -63,6 +63,21 @@ public sealed class LabLevers
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
     public bool WallHeat { get; set; }
 
+    /// <summary>Friction from the engine's parts by the Patton, Nitschke and Heywood correlation as updated by
+    /// Sandoval and Heywood, instead of the preset's fitted constant and rise (FrictionFromParts; docs/ENGINE_TUNE.md
+    /// stage 2). The heat scale is calibrated again so full load stays. Env LAB_FRICTION.</summary>
+    public bool FrictionFromParts { get; set; }
+
+    /// <summary>The heat released comes from the trapped fuel's lower heating value times its combustion efficiency, and the
+    /// gas's specific heat rises with temperature (CombustionGas), instead of the preset's fitted heat scale and constant cv
+    /// (docs/ENGINE_TUNE.md stage 3). CalibrateHeat is not used. Env LAB_HEAT.</summary>
+    public bool HeatFromFuel { get; set; }
+
+    /// <summary>The spark and the petrol mixture come from a virtual dyno's maps, built from the engine's own closed cycle
+    /// and cached per engine, instead of the spark law (VirtualDyno; docs/ENGINE_TUNE.md stage 4). The idle air is sized
+    /// from the dyno's idle manifold pressure and the governor still holds the preset's idle speed. Env LAB_DYNO.</summary>
+    public bool VirtualDyno { get; set; }
+
     /// <summary>The block's low path radiates what a force-driven block radiates (EngineSynth.AccelPathCoefficients): the velocity of
     /// its first mode times the square root of the radiation efficiency of a compact source going non-compact, instead of the
     /// pressure through a 180 Hz pole (stage 3e, round three). w^2 under ka = 1, w to the mode, 1/w above.</summary>
@@ -238,6 +253,18 @@ public sealed class LabLevers
     /// burn's length and so its phasing vary by the kernel's spread over that speed, and the heat released varies by 2 % uncorrelated. Replaces
     /// the shared walk and the bare constants of DecideCharge (EngineSynth.CycleVariation; docs/EXHAUST_CARDS.md section 26). Env LAB_CYCLEVAR.</summary>
     public bool CycleVariation { get; set; }
+
+    /// <summary>A petrol burn's length from the cylinder's own gas at the spark, by Hires, Tabaczynski and Novak's law, with no cliff on the
+    /// charge: a charge fails only where the flame cannot run (EngineSynth.CycleVariation; docs/EXHAUST_CARDS.md section 29). Implies
+    /// CycleVariation. Env LAB_FLAME.</summary>
+    public bool FlameLaw { get; set; }
+
+    /// <summary>A fixed spark, degrees before TDC, for a dyno engine whose spark the test held (the Intek's magneto, 19); 0 leaves the map's. Env LAB_SPARKFIX.</summary>
+    public float FixedSparkBtdc { get; set; }
+
+    /// <summary>The flame law's constant and its exponent on the laminar speed, for fitting; 0 leaves the built-in ones. Env LAB_FLAMEK, LAB_FLAMEE.</summary>
+    public float FlameConstant { get; set; }
+    public float FlameSpeedPower { get; set; }
 }
 
 /// <summary>
@@ -271,9 +298,24 @@ public sealed class EngineTaps
     public double Chain, ChainForce;
     /// <summary>The chain's torque on the roll mode, split: sums of net squared (the crank's net torque), the inertia torque squared and their product.</summary>
     public double ChainTorqueNet, ChainTorqueIn, ChainTorqueCross;
-    /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass and the burnt (residual plus last cycle's) part of it.</summary>
-    public double EvoTemp, EvoMass, EvoBurnt;
+    /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass, its internal energy and the burnt (residual plus last cycle's) part of it.</summary>
+    public double EvoTemp, EvoMass, EvoBurnt, EvoJ;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
+    /// <summary>At the charge decisions, the trapped gas's internal energy (J) and the heat given to the walls (J), summed over events.</summary>
+    public double IvcJ, WallJ;
+    /// <summary>The energy the cylinder's temperature clamp at 200 or 3200 K takes out of (positive) or gives to (negative) the gas, summed over events.</summary>
+    public double ClampJ;
+    /// <summary>The enthalpy leaving the cylinder through each valve and entering it by reversion, summed over events (J): exhaust out (HoutE) and back in (HinE), intake out (HoutI) and in (HinI).</summary>
+    public double HoutE, HinE, HoutI, HinI;
+    /// <summary>The fresh (unburnt) mass trapped at the charge decisions and the mass that came through the throttle, kg: at a steady
+    /// speed the two are equal, as nothing else lets air in.</summary>
+    public double FreshKg, ThrottleKg;
+    /// <summary>At the petrol charge decisions, summed: the spark (degrees after TDC), the burn's length (degrees), the pressure at intake closing (Pa), and the
+    /// gas at the spark as the flame law takes it, compressed from intake closing at n = 1.3 (bar, K).</summary>
+    public double SparkDeg, BurnDeg, PIvc, PSparkBar, TSpark;
+    /// <summary>Where a charge's burnt gas comes from, summed: the cylinder's burnt fraction when the exhaust valve closes and its
+    /// count, the plenum's burnt fraction at each charge decision, and the mass the intake valves passed each way (kg).</summary>
+    public double EvcBurnt, EvcCount, PlenumBurnt, IntakeDrawKg, IntakeRevertKg, ExhaustRevertKg;
     /// <summary>Per cylinder: the highest pressure and the steepest rise (bar per crank degree) since its cycle began.</summary>
     public float[] CylPeak = Array.Empty<float>(), CylRise = Array.Empty<float>();
     /// <summary>Cylinder 0 only, summed per crank degree of the cycle: pressure (Pa), gas temperature (K) and how many samples (`--idle-trace`), and the crank angle at which exhaust opening was seen, summed.</summary>
@@ -298,8 +340,12 @@ public sealed class EngineTaps
         Slap = SlapV = SlapVMax = SlapJ = 0;
         Body = 0; Chain = ChainForce = 0; ChainTorqueNet = ChainTorqueIn = ChainTorqueCross = 0;
         WorkGross = WorkPump = Degrees = Pedal = PlateAir = 0;
-        EvoTemp = EvoMass = EvoBurnt = 0;
+        EvoTemp = EvoMass = EvoBurnt = EvoJ = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
+        IvcJ = WallJ = HoutE = HinE = HoutI = HinI = 0;
+        ClampJ = 0;
+        FreshKg = ThrottleKg = SparkDeg = BurnDeg = PIvc = PSparkBar = TSpark = 0;
+        EvcBurnt = EvcCount = PlenumBurnt = IntakeDrawKg = IntakeRevertKg = ExhaustRevertKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise); Array.Clear(CylWork); Array.Clear(CylPeakAt); Array.Clear(CylEvo); Cycles?.Clear();
         Array.Clear(TraceP); Array.Clear(TraceT); Array.Clear(TraceN); EvoPhase = 0;
     }
