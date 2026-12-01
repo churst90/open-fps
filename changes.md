@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-30
+- The car door as a mechanism made of parts, lab only (`CarDoorMechanism`, `LabLevers.CarDoorMechanism`;
+  docs/VEHICLE_PARTS.md stage 5). The economy car's parts reproduce the approved door: the shut's impact within 1.6 dB, the rattle
+  after it duller above 2 kHz (the latch seats 4 ms sooner), the settling knocks 2 to 4 dB quieter, the cabin's swell peaking at
+  25 ms instead of 56; opening within 1 dB. `--car-door ... mech` renders it offline, `--car-door-world` through the mixer from the
+  road and the seat. Nothing is heard in the game until the lever is on. The wire hash moves (a new file in OpenFPS.Sound);
+  the door fingerprint does not.
 - Sewer covers in the city's roads, lab only (`LabLevers.SewerCovers`, `LAB_COVERS=1`, `--driving set=covers`; docs/VEHICLE_PARTS.md
   stage 1). New `SewerCovers` in OpenFPS.World puts one on the centreline at every junction, at each road end and no more than 120 m apart
   (Ten States Standards), each 0 to 13 mm below the road (Connecticut DOT), seeded by the road's id: 79 on the city. They reach the client

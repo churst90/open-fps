@@ -109,7 +109,8 @@ string[] usage =
     "                                                horns on the bench, measured and written",
     "  --siren [preset ...] [sec=20] | drive [map= track=] | voice",
     "                                                each siren mode measured against its spec: level, the horn band's share, sweep rate",
-    "  --car-door [out=] [seed=]                     the car door opening and shutting, for tools/car_door_fit",
+    "  --car-door [out=] [seed=] [mech]              the car door opening and shutting, for tools/car_door_fit; mech: the mechanism's economy car",
+    "  --car-door-world [out=] [mech=0|1] [listen=outside|seat] [at=x,y,z] [stand=x,y,z] [nowarm]  the car door on a street through the mixer and HRTF, at the game's levels",
     "",
     "Machines, aircraft, rail",
     "  --machines [id] [export=DIR]                  what a machine is made of, as the JSON an author writes",
@@ -932,7 +933,16 @@ if (args.Contains("--car-door"))
     System.IO.Directory.CreateDirectory(dir);
     foreach (bool closing in new[] { false, true })
     {
-        var pcm = OpenFPS.Sound.CarDoor.Render(closing, 48000, seed);
+        bool mech = args.Contains("mech");
+        var pcm = mech ? OpenFPS.Sound.CarDoorMechanism.Render(closing, OpenFPS.Sound.CarDoorParts.Economy, 48000, seed)
+                       : OpenFPS.Sound.CarDoor.Render(closing, 48000, seed);
+        if (mech && closing)
+        {
+            var c = OpenFPS.Sound.CarDoorMechanism.Close(OpenFPS.Sound.CarDoorParts.Economy);
+            Console.WriteLine($"  m_eff {c.EffectiveMassKg:F2} kg, seal {c.SealStiffness / 1000f:F1} kN/m ({c.SealOmega / (2 * MathF.PI):F1} Hz); latches {c.Latches}");
+            Console.WriteLine($"  touch {c.TouchAt * 1000:F1} ms, half-latch {c.HalfLatchAt * 1000:F1} ms ({c.HalfLatchDb:F1} dB), seating {c.SeatingAt * 1000:F1} ms, rebound {c.ReboundAt * 1000:F1} ms ({c.ReboundDb:F1} dB), settle {c.SettleAt * 1000:F1} ms");
+            Console.WriteLine($"  cabin: peak {c.PeakPressurePa:F0} Pa at {c.BoomRiseS * 1000:F0} ms, T60 {c.BoomT60S:F2} s");
+        }
         string path = System.IO.Path.Combine(dir, closing ? "car_door_close.wav" : "car_door_open.wav");
         using (var w = new System.IO.BinaryWriter(System.IO.File.Create(path)))
         {
@@ -1026,6 +1036,10 @@ if (args.Contains("--city-load"))
 if (args.Contains("--moving-echoes"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.MovingEchoesSpike.Run(args));
+}
+if (args.Contains("--car-door-world"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.CarDoorWorldSpike.Run(args));
 }
 if (args.Contains("--clap-city"))
 {

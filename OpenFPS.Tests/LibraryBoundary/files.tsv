@@ -344,6 +344,7 @@ OpenFPS.Sound/Breathing.cs	lib	Sound
 OpenFPS.Sound/BulletFlyby.cs	lib	Sound	
 OpenFPS.Sound/BulletImpact.cs	lib	Sound	
 OpenFPS.Sound/CarDoor.cs	lib	Sound	
+OpenFPS.Sound/CarDoorMechanism.cs	lib	Sound	
 OpenFPS.Sound/CarWindow.cs	lib	Sound	
 OpenFPS.Sound/Core/AdminGunSynth.cs	lib	Sound	
 OpenFPS.Sound/Core/Aircraft/AircraftSynth.cs	lib	Sound	

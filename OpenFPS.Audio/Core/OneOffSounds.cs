@@ -1755,7 +1755,9 @@ public sealed class OneOffSounds
             return DoorKnock.Render(knocks, TransientSynth.SampleRate, seed);
         // A car door: a mechanism fitted to a recording, which one knock and one ring could not be.
         if (CarDoor.TryParseKey(sound.SynthKey, out bool closing))
-            return CarDoor.Render(closing, TransientSynth.SampleRate, seed);
+            return _audio.Lab.CarDoorMechanism
+                ? CarDoorMechanism.Render(closing, CarDoorParts.Economy, TransientSynth.SampleRate, seed)
+                : CarDoor.Render(closing, TransientSynth.SampleRate, seed);
         // The simulated models (doors, the key in a lock, a lift door, a car window, breaking glass).
         if (IsDoorModelKey(sound.SynthKey))
             return RenderDoorKey(sound.SynthKey!, _fullScaleDb, _audio.DoorRenders);

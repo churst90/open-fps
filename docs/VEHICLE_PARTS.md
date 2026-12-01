@@ -319,6 +319,27 @@ does not). Behind a lab lever until heard.
 Still to do in stage 1: the covers by ear, the other road features above, and open sources for gravel, dirt,
 snow and ice.
 
+## Stage 5 results so far (2026-11-30)
+
+- The car door as a mechanism, lab only (`CarDoorMechanism`, `LabLevers.CarDoorMechanism`).
+  `CarDoorParts` holds the door in data, each value marked sourced, measured from the game's door, assumed, or
+  anchored to the approved `CarDoor` (which one recording fixed). From the parts come the leaf's effective mass (a
+  third of the whole, hinged at one edge), the seal as a spring from its closing energy (2.78 J, SAE 2014-36-0207)
+  and stroke, the half-latch and full-latch strikes from the leaf's momentum, the bounce on the latch, the skin's
+  loss by band, and the cabin's swell from the air pushed past the seal and out through the vents. Still taken
+  from the recording: each strike's spectrum, the half-latch's share, the loss slope and the latch's stiffness.
+- The economy car against the approved door, eight seeds: the shut's impact within 1.6 dB; 50 to 120 ms after
+  it, within 2 dB below 2 kHz but 3, 5 and 9 dB down in the three top octaves, since the latch seats at 25.7 ms
+  against 30 and the 16 ms skin ring has fallen further; 120 to 400 ms 2 to 4 dB down; the cabin's swell peaks
+  at 25 ms against 56, its boom T60 0.60 s against 0.604. Opening within about 1 dB, the same timings.
+- `--car-door-world` plays both through the mixer and HRTF from the road beside the car and from its seat.
+  Doing so found that the ear model places a new rendered buffer without its measured timbre on the first play,
+  so the first hearing of any one-off is louder than later ones (about 5 dB for the shut here). That is older than
+  this stage and is in docs/BACKLOG.md.
+
+Still to do in stage 5: the mechanism by ear; then the other builds, the sliding van door, the roll-up rear door,
+tailgates, bonnets and locks.
+
 ## Decisions for Cody
 
 1. Should the client run the suspension law itself for the sound (same code, same road profile), or only play what

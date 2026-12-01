@@ -162,6 +162,11 @@ public sealed class LabLevers
     /// approved it from renders on 2026-11-30; off, every tyre meets a 6 mm step the same way (LAB_ENVELOPE=0).</summary>
     public bool RoadEnvelope { get; set; } = true;
 
+    /// <summary>The car door is the mechanism made of parts (CarDoorMechanism, docs/VEHICLE_PARTS.md stage 5), the economy car's
+    /// parts standing in for every car until the other builds exist; off, the approved door fitted to one recording (CarDoor).
+    /// Off until Cody has heard it (--car-door-world mech=1 in the lab).</summary>
+    public bool CarDoorMechanism { get; set; }
+
     /// <summary>A wheel over a sewer cover set below the road is struck as its tyre climbs out over the far rim
     /// (SewerCovers, docs/VEHICLE_PARTS.md stage 1). Off until Cody has heard it (LAB_COVERS=1 in the lab).</summary>
     public bool SewerCovers { get; set; }

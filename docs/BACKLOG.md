@@ -6,6 +6,12 @@ means todo.md. An item is taken into todo.md when its turn comes.
 
 ## Now, by subject
 
+### A first hearing is placed without its timbre
+Found 2026-11-30 by `--car-door-world`: the ear model measures a rendered buffer the first time it plays
+(`FmodAudioProvider.Ear.cs`, `RequestTimbre`), and until the measurement is back the voice is placed without it.
+The car door's first shut was about 5 dB louder than the same shut 4 s later. Every one-off a player hears for
+the first time is placed so: measure the buffer when it is registered, off the mixer thread, before it first plays.
+
 ### Left from the special-cases audit
 Built 2026-10-11 and 12, unheard (docs/SPECIAL_CASES_AUDIT.md; the whole of P0 to P8 is in docs/DONE_2026-10.md).
 - P5: storeys in `MapTracker.Floors` from the building; the glass door's sound key reading the prefab's glazing.
