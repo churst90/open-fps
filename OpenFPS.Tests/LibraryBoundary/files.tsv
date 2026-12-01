@@ -320,8 +320,10 @@ OpenFPS.Physics/PieceBodies.cs	lib	Physics
 OpenFPS.Physics/RicochetLaw.cs	lib	Physics	
 OpenFPS.Physics/RoadGrip.cs	lib	Physics	
 OpenFPS.Physics/RoadLoad.cs	lib	Physics	
+OpenFPS.Physics/RoadRelief.cs	lib	Physics	
 OpenFPS.Physics/RunningGear.cs	lib	Physics	
 OpenFPS.Physics/SharedMovementEngine.cs	lib	Physics	
+OpenFPS.Physics/TyreEnvelope.cs	lib	Physics	
 OpenFPS.Physics/TyreGrip.cs	lib	Physics	
 OpenFPS.Physics/VehicleMechanics.cs	lib	Physics	
 OpenFPS.Physics/VehicleStep.cs	lib	Physics	

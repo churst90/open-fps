@@ -2721,7 +2721,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     private IReadOnlyList<RailCrossing> _crossings = Array.Empty<RailCrossing>();
     private readonly Dictionary<(int Id, int Wheel, int Rail), double> _struck = new();
-    private readonly Dictionary<string, (Vector3[] At, float[] Load, float[] Radius)> _wheelLayouts = new();
+    private readonly Dictionary<string, (Vector3[] At, float[] Load, float[] Radius, TyreEnvelopeKey[] Tyre)> _wheelLayouts = new();
     private readonly List<OpenFPS.Sound.Core.WheelStrike> _strikeBatch = new();
     private readonly List<(int, int, int)> _unstruck = new();
 
@@ -2737,22 +2737,58 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     private const double StrikeWithinSeconds = 0.9;
 
     /// <summary>A preset's wheels where the server's model puts them (WheelDynamics), from the entity's middle.</summary>
-    private (Vector3[] At, float[] Load, float[] Radius) WheelLayout(string preset)
+    private (Vector3[] At, float[] Load, float[] Radius, TyreEnvelopeKey[] Tyre) WheelLayout(string preset)
     {
         if (_wheelLayouts.TryGetValue(preset, out var l)) return l;
         var v = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
         var body = new WheelDynamics(v.Mechanics);
         float cog = v.Running.CentreOfGravityZ;
         int n = body.Wheels.Length;
-        l = (new Vector3[n], new float[n], new float[n]);
+        l = (new Vector3[n], new float[n], new float[n], new TyreEnvelopeKey[n]);
         for (int i = 0; i < n; i++)
         {
             l.At[i] = new Vector3(body.Wheels[i].Y, 0f, body.Wheels[i].X + cog);
             l.Load[i] = body.Wheels[i].StaticLoad;
             l.Radius[i] = body.Wheels[i].Radius;
+            var axle = body.Chassis.Axles[body.Wheels[i].Axle];
+            // Twin tyres share the wheel's load.
+            l.Tyre[i] = new TyreEnvelopeKey(axle.Tyre, (int)MathF.Round(body.Tyre.InflationKPa),
+                (int)MathF.Round(l.Load[i] / Math.Max(1, axle.TyresPerWheel) / LoadBucketNewtons));
         }
         _wheelLayouts[preset] = l;
         return l;
+    }
+
+    // ── How each tyre envelops a rail (LabLevers.RoadEnvelope) ──────────────────────────────────
+    //
+    // A tyre's climb over a rail is some milliseconds of sweeping (TyreEnvelope.Climb): asked for on the pool as
+    // a vehicle comes within 40 m of a crossing, and used once made. A strike due before its climb is made is
+    // struck the old way, so nothing waits here.
+
+    /// <summary>A tyre, its pressure and its load in buckets: what its climb over a rail is made from.</summary>
+    internal readonly record struct TyreEnvelopeKey(TyreSize Size, int KPa, int Load);
+
+    private const float LoadBucketNewtons = 100f;
+    /// <summary>The angle a wheel meets a rail at, in buckets, square to 60 degrees.</summary>
+    private const float AngleBucketRadians = 5f * MathF.PI / 180f;
+    private const int MaxAngleBucket = 12;
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(TyreEnvelopeKey Tyre, int Angle), Task<EnvelopeClimb>> _climbs = new();
+
+    /// <summary>A tyre's climb over a rail met this many buckets off square: made, or asked for and null.</summary>
+    private EnvelopeClimb? RailClimb(TyreEnvelopeKey tyre, int angle)
+    {
+        var task = _climbs.GetOrAdd((tyre, angle), k => Task.Run(() => MakeRailClimb(k.Tyre, k.Angle)));
+        return task.IsCompletedSuccessfully ? task.Result : null;
+    }
+
+    /// <summary>Sweeps the tyre over a crossing's rail.</summary>
+    internal static EnvelopeClimb MakeRailClimb(TyreEnvelopeKey tyre, int angle)
+    {
+        PlacementThread.Heavy("A tyre's climb over a rail");
+        var envelope = new TyreEnvelope(tyre.Size, tyre.KPa, tyre.Load * LoadBucketNewtons);
+        var rail = OpenFPS.Sound.Core.WheelStrikes.CrossingRail;
+        return envelope.Climb(angle == 0 ? rail : new RoadRelief.Turned(rail, angle * AngleBucketRadians));
     }
 
     /// <summary>The strikes to hand this vehicle's voice this frame, or null for none new.</summary>
@@ -2764,7 +2800,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         var pos = src.State.Position;
         _strikeBatch.Clear();
         _unstruck.Clear();
-        (Vector3[] At, float[] Load, float[] Radius)? layout = null;
+        (Vector3[] At, float[] Load, float[] Radius, TyreEnvelopeKey[] Tyre)? layout = null;
+        bool enveloped = _audio.Lab.RoadEnvelope;
         for (int ci = 0; ci < _crossings.Count; ci++)
         {
             var c = _crossings[ci];
@@ -2773,6 +2810,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             layout ??= WheelLayout(preset);
             var across = new Vector3(c.Along.Z, 0f, -c.Along.X);
             float u = Vector3.Dot(vel, across);
+            int angle = 0;
+            if (enveloped && speed >= 0.3f)
+            {
+                angle = Math.Min(MaxAngleBucket, (int)MathF.Round(MathF.Acos(Math.Clamp(MathF.Abs(u) / speed, 0f, 1f)) / AngleBucketRadians));
+                // Asked for now, while the vehicle is still some way off.
+                for (int i = 0; i < layout.Value.Tyre.Length; i++) RailClimb(layout.Value.Tyre[i], angle);
+            }
             var (left, right) = (c.Left, c.Right);
             for (int r = 0; r < 2; r++)
             {
@@ -2805,10 +2849,16 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                     double at = sampledAt + t;
                     _struck[key] = at;
                     float radius = layout.Value.Radius[i];
-                    _strikeBatch.Add(new OpenFPS.Sound.Core.WheelStrike(
-                        i, at,
-                        OpenFPS.Sound.Core.WheelStrikes.PeakPascals(speed, layout.Value.Load[i], OpenFPS.Sound.Core.WheelStrikes.CrossingStepMetres),
-                        OpenFPS.Sound.Core.WheelStrikes.ContactSeconds(speed, radius)));
+                    if (enveloped && RailClimb(layout.Value.Tyre[i], angle) is { } climb)
+                        _strikeBatch.Add(new OpenFPS.Sound.Core.WheelStrike(
+                            i, at,
+                            OpenFPS.Sound.Core.WheelStrikes.PeakPascals(speed, layout.Value.Load[i], climb),
+                            OpenFPS.Sound.Core.WheelStrikes.ContactSeconds(speed, climb)));
+                    else
+                        _strikeBatch.Add(new OpenFPS.Sound.Core.WheelStrike(
+                            i, at,
+                            OpenFPS.Sound.Core.WheelStrikes.PeakPascals(speed, layout.Value.Load[i], OpenFPS.Sound.Core.WheelStrikes.CrossingStepMetres),
+                            OpenFPS.Sound.Core.WheelStrikes.ContactSeconds(speed, radius)));
                 }
             }
         }

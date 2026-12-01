@@ -156,6 +156,12 @@ public sealed class LabLevers
     /// on 2026-11-30; off, the cabin hears the tyres without it (LAB_CAVITY=0).</summary>
     public bool CavityRing { get; set; } = true;
 
+    /// <summary>A wheel over a crossing's rail is struck as its tyre envelops the rail (TyreEnvelope, docs/VEHICLE_PARTS.md
+    /// stage 1): how hard from the steepest climb the tread is given, how long from the climb's length, each tyre its own
+    /// size, pressure and load, and a rail crossed at an angle gentler than one crossed square. Off, every tyre meets a
+    /// 6 mm step the same way (LAB_ENVELOPE=1).</summary>
+    public bool RoadEnvelope { get; set; }
+
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
     /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>

@@ -31,6 +31,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// street life's honk), a right turn off Main Street with and without the brake cue, drifting onto the
 /// lines, rails, a crossing's gates and bell, a light single landing and taking off.
 ///
+/// set=rails takes vehicle=PRESET (default i4_economy) and angle=DEGREES off square (default 0); LAB_ENVELOPE=1
+/// strikes each wheel as its tyre envelops the rail (LabLevers.RoadEnvelope).
+///
 /// set=ranks (not in all): the provider's own orderings (docs/SPECIAL_CASES_AUDIT.md, S20). Ten cars idle on a
 /// street ahead at 8 to 160 m, alone, then with a garden fire pit 3 m off, then with it 35 m off, then in
 /// moderate rain (six cars from 45 m out and the far fire pit for six traced echo rigs); each second it notes which
@@ -98,7 +101,7 @@ public static class DrivingSpike
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("FAIL: no Steam Audio context"); return 1; }
         var scene = new SteamAudioScene(ctx);
         scene.Build(new List<SteamAudioScene.Box> { new(new Vector3(0f, -0.5f, 0f), new Vector3(4000f, 1f, 4000f), Quaternion.Identity, "Asphalt") });
-        var provider = new FmodAudioProvider { Hearing = LabHearing };
+        var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") == "1" } };
         provider.Traced.Configure(ctx, scene);
 
         var facade = new AudioEngineFacade(provider);
@@ -442,12 +445,16 @@ public static class DrivingSpike
         // ── Over the rails ───────────────────────────────────────────────────────────────────────
         void Rails(bool seated, string label)
         {
-            audio.SetCrossings(new[] { new CrossingRails { Name = "test crossing", Centre = Vector3.Zero, Along = Vector3.UnitX, HalfLengthMetres = 7.5f } });
-            var v = MachineRegistry.VehicleFor("i4_economy");
+            // The rails turned off square by angle=, about the point the car crosses them.
+            float off = float.Parse(Arg(args, "angle=") ?? "0", System.Globalization.CultureInfo.InvariantCulture) * MathF.PI / 180f;
+            string preset = Arg(args, "vehicle=") ?? "i4_economy";
+            audio.SetCrossings(new[] { new CrossingRails { Name = "test crossing", Centre = new Vector3(1.75f, 0f, 0f),
+                Along = new Vector3(MathF.Cos(off), 0f, MathF.Sin(off)), HalfLengthMetres = 7.5f } });
+            var v = MachineRegistry.VehicleFor(preset);
             float speed = 30f / 3.6f;
             var rot = Quaternion.Identity;
             var p = new Vector3(1.75f, 0.05f, -45f);
-            int id = AddVehicle("i4_economy", p, rot);
+            int id = AddVehicle(preset, p, rot);
             int room = seated ? AddRoom(v, p, rot, out _) : -1;
             var roomCentre = seated ? AddRoomCentre(v) : Vector3.Zero;
             var rig = new Rig(v);
@@ -462,8 +469,8 @@ public static class DrivingSpike
                 if (seated) Sit(id, v, p, rot, 0f, drives: false);
             };
             Record(label, 10.0, seated
-                ? "hatchback at 30 km/h over a level crossing's two rails, from the driver's seat"
-                : "hatchback at 30 km/h over a level crossing's two rails, heard from the kerb 6 m beside the crossing");
+                ? $"{preset} at 30 km/h over a level crossing's two rails, from the driver's seat"
+                : $"{preset} at 30 km/h over a level crossing's two rails, heard from the kerb 6 m beside the crossing");
             perFrame = null;
             Stand(new Vector3(0f, 0f, -300f), 0f);
             Remove(id, room);

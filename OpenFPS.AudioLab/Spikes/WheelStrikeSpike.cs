@@ -10,6 +10,11 @@ namespace OpenFPS.AudioLab.Spikes;
 /// how long it rings (to -20 and -40 dB of its peak envelope), the octave bands, and how tonal it is (the
 /// strongest line over the median of the spectrum, 100 Hz-8 kHz). Writes strike_KMH.wav (a strike a
 /// second, five of them, scaled so 3 Pa is full scale) when out= is given.
+/// <para>
+/// --wheel-strike envelope: every vehicle's tyres over a crossing's rail at 30 km/h, as the 6 mm step strikes
+/// them and as each tyre envelops the rail (TyreEnvelope, LabLevers.RoadEnvelope): square and at 30 degrees,
+/// peak dB at a metre and the contact time.
+/// </para>
 /// </summary>
 public static class WheelStrikeSpike
 {
@@ -17,6 +22,7 @@ public static class WheelStrikeSpike
 
     public static int Run(string[] args)
     {
+        if (args.Contains("envelope")) return Envelopes();
         string? dir = args.FirstOrDefault(a => a.StartsWith("out=", StringComparison.Ordinal))?[4..];
         if (dir != null) Directory.CreateDirectory(dir);
         Console.WriteLine("\n  A car wheel over a crossing's rail, alone, at a metre.\n");
@@ -51,6 +57,34 @@ public static class WheelStrikeSpike
             }
         }
         if (dir != null) Console.WriteLine($"\n  wrote {dir}/strike_*.wav (3 Pa = full scale)");
+        return 0;
+    }
+
+    private static int Envelopes()
+    {
+        float v = 30f / 3.6f;
+        static float Db(float pa) => 20f * MathF.Log10(MathF.Max(1e-9f, pa) / 20e-6f);
+        Console.WriteLine("\n  Every tyre over a crossing's rail at 30 km/h: the 6 mm step, and enveloped square and at 30 degrees.\n");
+        Console.WriteLine("    vehicle              tyre          kPa  load N   step dB  ms   square dB  ms   30deg dB  ms");
+        var seen = new HashSet<(string, int, int)>();
+        foreach (string id in OpenFPS.Models.MachineRegistry.Ids.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
+        {
+            var veh = OpenFPS.Models.MachineRegistry.VehicleFor(id);
+            var body = new OpenFPS.Physics.WheelDynamics(veh.Mechanics);
+            foreach (var w in body.Wheels.Where(w => w.Y >= 0f))
+            {
+                var axle = body.Chassis.Axles[w.Axle];
+                float each = w.StaticLoad / Math.Max(1, axle.TyresPerWheel);
+                if (!seen.Add((id, w.Axle, (int)each))) continue;
+                var env = new OpenFPS.Physics.TyreEnvelope(axle.Tyre, body.Tyre.InflationKPa, each);
+                var square = env.Climb(WheelStrikes.CrossingRail);
+                var turned = env.Climb(new OpenFPS.Physics.RoadRelief.Turned(WheelStrikes.CrossingRail, MathF.PI / 6f));
+                Console.WriteLine($"    {id,-20} {axle.Tyre.WidthMm:F0}/{axle.Tyre.AspectPercent:F0}R{axle.Tyre.RimInches:0.#}{(axle.TyresPerWheel > 1 ? " x2" : ""),-3} {body.Tyre.InflationKPa,4:F0} {w.StaticLoad,7:F0}"
+                    + $"   {Db(WheelStrikes.PeakPascals(v, w.StaticLoad, WheelStrikes.CrossingStepMetres)),6:F1} {WheelStrikes.ContactSeconds(v, w.Radius) * 1000,4:F0}"
+                    + $"   {Db(WheelStrikes.PeakPascals(v, w.StaticLoad, square)),8:F1} {WheelStrikes.ContactSeconds(v, square) * 1000,4:F0}"
+                    + $"   {Db(WheelStrikes.PeakPascals(v, w.StaticLoad, turned)),7:F1} {WheelStrikes.ContactSeconds(v, turned) * 1000,4:F0}");
+            }
+        }
         return 0;
     }
 

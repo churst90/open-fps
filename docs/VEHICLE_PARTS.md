@@ -246,8 +246,43 @@ The tyre's air cavity, in the game at `LabLevers.CavityRing` since Cody approved
 - A tyre's tread spacing was lost on a trip through the machine files (`MachineTests`), so a light truck's tyre came
   back as a passenger's. The tyre part now carries `treadSpacing`.
 
-Still to do in stage 1: road features met wheel by wheel, the generator's road features (decision 2), and open
-sources for gravel, dirt, snow and ice.
+Road features met wheel by wheel, lab only at `LabLevers.RoadEnvelope` (`LAB_ENVELOPE=1`) until Cody has heard it:
+
+- The law: a rolling tyre does not follow the road point by point; its tread wraps a short obstacle and bridges a
+  gap shorter than its patch. `TyreEnvelope` is Schmeitz's tandem elliptical cams (TU Delft thesis, 2004; the
+  enveloping half of MF-Swift): two superellipse cams a contact spacing apart, each resting on the highest road
+  point under it, in ten tracks across the tread; their mean less the cam height is the road the wheel feels.
+  The shape is the fit for TNO's 205/60R15 at 2.2 bar (MF-Swift 6.2's `TNO_car205_60R15.tir`, the tyre the grip
+  already uses): cams in free radii, the patch from the deflection. Other sizes and pressures take their
+  stiffness by Rhyne's form (Tire Science and Technology 33(3), 2005) as a ratio to that tyre's.
+- The shapes a wheel meets are `RoadRelief`: step, groove, ridge, hump, disc (a pothole or a cover, with its
+  frame's gap), each turned to any angle, and summed. A crossing's rail is a 72 mm head (UIC 60's) 6 mm proud,
+  beside a 65 mm flangeway about 50 mm deep.
+- The strike: the front of the patch meeting an edge. Its pressure is linear in the vertical speed the climb
+  gives the wheel (forward speed times the steepest slope), its length the climb's; both are anchored to the
+  approved rail strike, so a car tyre at 4 kN over a 6 mm step at 30 km/h strikes exactly as before (100 dB at a
+  metre, 17 ms). The front cams climb a 6 mm step 3 mm in 44 mm at a slope of 0.0979; the back cams climb the
+  other 3 mm a patch later, a second, gentler push that is not struck. Only climbs strike.
+- Measured on the reference tyre: a 50 mm groove the width of a flangeway dips the wheel 1.7 mm; a cover under
+  half the tread lifts it half as far as one square under it; the rail head strikes as a 6 mm step does, since
+  the head is wider than the front cams' climb.
+- Every vehicle at 30 km/h (`--wheel-strike envelope`): square on, every tyre within 1.5 dB of the old law; the
+  heavy tyres are the ones that move, a bus's 1.5 dB softer and 20 ms where the old patch rule gave 26 to 28
+  (its patch was 45 % of the radius; the stiff truck tyre's is shorter than that). At 30 degrees a tyre strikes
+  3 dB softer and 1.7 times longer on a motorcycle, 6 dB and twice as long on the small car, 9 dB and nearly
+  three times as long on the widest racing tyres: one side of the tread meets the rail before the other.
+- Where: each wheel's climb is built on the pool the first time a tyre (size, pressure, load to 100 N) meets a
+  rail at an angle (to 5 degrees), marked `PlacementThread.Heavy`; a strike due before it is ready takes the
+  old law. The city's crossings are square, so in the game the change is the heavy vehicles'.
+- Tested in `TyreEnvelopeTests`: the reference tyre's stiffness and patch, Rhyne's trend, steps enveloped to
+  their height and starting later than a rigid wheel's, the flangeway bridged, the cover half met, the anchor,
+  the rail square and oblique, and nothing struck going down.
+- Renders: `~/openfps-listen/tyres-envelope` (`--driving set=rails vehicle= angle=`), the school bus square on
+  and the small car at 30 degrees, from the kerb and the seat, now and enveloped; waiting on Cody. Measured in
+  them: the bus's strikes within 2 dB of now, the small car's two loudest at the kerb 5 dB down.
+
+Still to do in stage 1: the generator's road features (decision 2), which the strike's slap, thump and ring
+weights are there for, and open sources for gravel, dirt, snow and ice.
 
 ## Decisions for Cody
 
