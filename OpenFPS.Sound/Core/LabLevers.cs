@@ -68,6 +68,11 @@ public sealed class LabLevers
     /// stage 2). The heat scale is calibrated again so full load stays. Env LAB_FRICTION.</summary>
     public bool FrictionFromParts { get; set; }
 
+    /// <summary>The heat released comes from the trapped fuel's lower heating value times its combustion efficiency, and the
+    /// gas's specific heat rises with temperature (CombustionGas), instead of the preset's fitted heat scale and constant cv
+    /// (docs/ENGINE_TUNE.md stage 3). CalibrateHeat is not used. Env LAB_HEAT.</summary>
+    public bool HeatFromFuel { get; set; }
+
     /// <summary>The block's low path radiates what a force-driven block radiates (EngineSynth.AccelPathCoefficients): the velocity of
     /// its first mode times the square root of the radiation efficiency of a compact source going non-compact, instead of the
     /// pressure through a 180 Hz pole (stage 3e, round three). w^2 under ka = 1, w to the mode, 1/w above.</summary>

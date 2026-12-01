@@ -356,6 +356,7 @@ OpenFPS.Sound/Core/Engine/BandEq.cs	lib	Sound
 OpenFPS.Sound/Core/Engine/BayRadiation.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/BodyChain.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/CabinPaths.cs	lib	Sound	
+OpenFPS.Sound/Core/Engine/CombustionGas.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/CoolingSystem.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/Driveline.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.CycleVariation.cs	lib	Sound	

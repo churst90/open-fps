@@ -728,6 +728,7 @@ public static class LoadSweepSpike
         l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT");
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
         l.FrictionFromParts = CarFrontSpike.LabOn("LAB_FRICTION");
+        l.HeatFromFuel = CarFrontSpike.LabOn("LAB_HEAT");
         l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
         l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
         if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);
@@ -930,7 +931,7 @@ public static class LoadSweepSpike
                     double spark = tp.SparkDeg / ev, burn = tp.BurnDeg / ev, ca50 = (tp.SparkDeg + 0.5175 * tp.BurnDeg) / ev;
                     float scale = bench.Engine.HeatScaleInUse;
                     Console.WriteLine($"{name}\t{rps:F0}\t{(ask >= 99f ? "full" : ask.ToString("F0"))}\t{bmep:F2}\t{tq:F1}\t{tp.Charge / Math.Max(1, tp.Samples) / 1000:F1}\t{fresh * 1e6:F1}\t{bench.Engine.ClosedCycleChargeKg * 1e6:F1}\t{bench.Engine.ClosedCycleChargeKg / Math.Max(1e-12, fresh):F3}\t{fuel * 1e6:F2}\t{100 * tp.Residual / ev:F1}\t"
-                                    + $"{imepg:F0}\t{imepnet:F0}\t{spark:F1}\t{ca50:F1}\t{burn:F1}\t{scale:F2}\t{100 * 0.92 * scale:F0}\t"
+                                     + $"{imepg:F0}\t{imepnet:F0}\t{spark:F1}\t{ca50:F1}\t{burn:F1}\t{scale:F2}\t{100 * heatJ / Math.Max(1e-9, fuelJ):F0}\t"
                                     + $"{fuelJ:F1}\t{heatJ:F1}\t{fuelJ - heatJ:F1}\t{brakeJ:F1}\t{fConstJ:F2}\t{fSpeedJ:F2}\t{fAccJ:F2}\t{grossJ:F1}\t{pumpJ:F1}\t{wallJ:F1}\t{exhJ:F1}\t{intJ:F1}\t{clampJ:F1}\t{closureJ:F1}\t{100 * closureJ / Math.Max(1e-9, fuelJ):F1}\t"
                                     + $"{(tp.EvoJ - tp.IvcJ) / ev:F1}\t{tp.EvoJ / ev:F1}\t{tp.IvcJ / ev:F1}\t{(bench.Engine.Lab.WallHeat ? 1 : 0)}\t{(bench.Engine.Lab.FlameLaw ? 1 : 0)}");
                 }
