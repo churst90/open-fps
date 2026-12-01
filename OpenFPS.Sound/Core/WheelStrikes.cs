@@ -5,9 +5,12 @@ namespace OpenFPS.Sound.Core;
 /// <summary>
 /// One wheel meeting a step in the road — a rail at a level crossing: which wheel, when (seconds on
 /// <see cref="OpenFPS.Sound.IAudioClock"/>), how hard (peak pascals at a metre) and how long the tyre's
-/// contact patch takes to roll onto it (seconds).
+/// contact patch takes to roll onto it (seconds). <paramref name="Slap"/>, <paramref name="Thump"/> and
+/// <paramref name="Ring"/> weigh the tread's slap on an edge, the tread band's thump and the struck steel's ring
+/// against a rail's (1 each): a road feature's own (RoadStrikes).
 /// </summary>
-public readonly record struct WheelStrike(int Wheel, double At, float Pascals, float ContactSeconds);
+public readonly record struct WheelStrike(int Wheel, double At, float Pascals, float ContactSeconds,
+    float Slap = 1f, float Thump = 1f, float Ring = 1f);
 
 /// <summary>
 /// A tyre struck by a step, wheel by wheel, inside a vehicle's voice. Three things happen, on three
@@ -38,7 +41,10 @@ public sealed class WheelStrikes
     private readonly int[] _pendingWheel = new int[MaxPending];
     private readonly float[] _pendingAmp = new float[MaxPending];
     private readonly float[] _pendingTc = new float[MaxPending];
+    private readonly float[] _pendingSlap = new float[MaxPending], _pendingThumpW = new float[MaxPending], _pendingRing = new float[MaxPending];
     private int _pending;
+    /// <summary>Each wheel's weights for the strike ringing now (WheelStrike.Slap, .Thump, .Ring).</summary>
+    private readonly float[] _slapW, _thumpW, _ringW;
 
     private readonly float _dt;
     private readonly float[] _t, _amp, _onset, _f1, _f2;
@@ -72,6 +78,7 @@ public sealed class WheelStrikes
         _dt = 1f / sampleRate;
         _t = new float[n]; _amp = new float[n]; _onset = new float[n]; _f1 = new float[n]; _f2 = new float[n];
         _z1 = new float[n]; _z2 = new float[n]; _thump = new float[n];
+        _slapW = new float[n]; _thumpW = new float[n]; _ringW = new float[n];
         // A band-pass a little under an octave and a half wide (Q 0.8) round the slap's middle.
         float w0 = MathF.Tau * SlapHz / sampleRate, alpha = MathF.Sin(w0) / (2f * 0.8f), a0 = 1f + alpha;
         _b0 = alpha / a0; _b2 = -alpha / a0; _a1 = -2f * MathF.Cos(w0) / a0; _a2 = (1f - alpha) / a0;
@@ -123,14 +130,14 @@ public sealed class WheelStrikes
         for (float t = 0f; t < 0.06f; t += 1f / rate)
         {
             noise = noise * 1664525u + 1013904223u;
-            float s = Shape(wheel, t, (noise >> 8) / 8388608f - 1f, onset, thumpPeak, ref z1, ref z2);
+            float s = Shape(wheel, t, (noise >> 8) / 8388608f - 1f, onset, thumpPeak, 1f, 1f, 1f, ref z1, ref z2);
             peak = MathF.Max(peak, MathF.Abs(s));
         }
         return MathF.Max(0.05f, peak);
     }
 
     /// <summary>One sample of a strike's shape, unscaled: the slap, the rail, the thump and the cavity.</summary>
-    private float Shape(int wheel, float t, float noise, float onset, float thumpPeak, ref float z1, ref float z2)
+    private float Shape(int wheel, float t, float noise, float onset, float thumpPeak, float slapW, float thumpW, float ringW, ref float z1, ref float z2)
     {
         // The slap: band-passed noise, on in a third of a millisecond. The tread blocks meet the edge one
         // after another as the patch rolls over it, so it lasts a quarter of the patch's time, three to six
@@ -147,7 +154,7 @@ public sealed class WheelStrikes
         float rise = 1f - MathF.Exp(-t / onset);
         float thump = rise * MathF.Sin(MathF.Tau * _f1[wheel] * t) * MathF.Exp(-t / TreadTau) / thumpPeak;
         float cavity = rise * MathF.Sin(MathF.Tau * _f2[wheel] * t) * MathF.Exp(-t / CavityTau);
-        return SlapShare * slap + RailShare * rail + ThumpShare * thump + CavityShare * cavity;
+        return SlapShare * (slapW * slap) + RailShare * (ringW * rail) + ThumpShare * (thumpW * thump) + CavityShare * (thumpW * cavity);
     }
 
     private float PeakFor(int wheel, float contactSeconds) => Lerp(_peaks[wheel], contactSeconds);
@@ -184,6 +191,9 @@ public sealed class WheelStrikes
             _pendingWheel[_pending] = s.Wheel;
             _pendingAmp[_pending] = s.Pascals;
             _pendingTc[_pending] = MathF.Max(0.002f, s.ContactSeconds);
+            _pendingSlap[_pending] = s.Slap;
+            _pendingThumpW[_pending] = s.Thump;
+            _pendingRing[_pending] = s.Ring;
             _pending++;
         }
     }
@@ -203,12 +213,18 @@ public sealed class WheelStrikes
             _amp[w] = _pendingAmp[k] / PeakFor(w, _pendingTc[k]);
             _onset[w] = _pendingTc[k] / 3f;
             _thump[w] = ThumpPeakFor(w, _pendingTc[k]);
+            _slapW[w] = _pendingSlap[k];
+            _thumpW[w] = _pendingThumpW[k];
+            _ringW[w] = _pendingRing[k];
             _z1[w] = _z2[w] = 0f;
             _pending--;
             _pendingAt[k] = _pendingAt[_pending];
             _pendingWheel[k] = _pendingWheel[_pending];
             _pendingAmp[k] = _pendingAmp[_pending];
             _pendingTc[k] = _pendingTc[_pending];
+            _pendingSlap[k] = _pendingSlap[_pending];
+            _pendingThumpW[k] = _pendingThumpW[_pending];
+            _pendingRing[k] = _pendingRing[_pending];
             k--;
         }
     }
@@ -227,7 +243,7 @@ public sealed class WheelStrikes
         }
         _noise = _noise * 1664525u + 1013904223u;
         float noise = (_noise >> 8) / 8388608f - 1f;
-        return _amp[wheel] * Shape(wheel, t, noise, _onset[wheel], _thump[wheel], ref _z1[wheel], ref _z2[wheel]);
+        return _amp[wheel] * Shape(wheel, t, noise, _onset[wheel], _thump[wheel], _slapW[wheel], _thumpW[wheel], _ringW[wheel], ref _z1[wheel], ref _z2[wheel]);
     }
 
     // ── How hard ────────────────────────────────────────────────────────────────────────────────
@@ -247,6 +263,42 @@ public sealed class WheelStrikes
     /// rolling radius on a car tyre) over the speed, seconds.</summary>
     public static float ContactSeconds(float speed, float radius)
         => 0.45f * radius / MathF.Max(0.3f, speed);
+
+    /// <summary>
+    /// The peak pressure at a metre of one wheel over a feature its tyre envelops (TyreEnvelope.Climb), pascals:
+    /// linear in the vertical speed the climb gives the tread (forward speed times the steepest slope), as a
+    /// struck body's sound is linear in the speed of the blow, and in the square root of the load as before.
+    /// Anchored where <see cref="PeakPascals(float, float, float)"/> is, so the two agree on a car tyre at 4 kN
+    /// over a 6 mm step at 30 km/h: what the tyre swallows is now the tyre's, the anchor is still an assumption
+    /// (LabLevers.RoadEnvelope).
+    /// </summary>
+    public static float PeakPascals(float speed, float loadNewtons, OpenFPS.Physics.EnvelopeClimb climb)
+        => 2f * (MathF.Max(0f, speed) * climb.PeakSlope) / (8.33f * AnchorSlope)
+              * MathF.Sqrt(Math.Clamp(loadNewtons / 4000f, 0.1f, 20f));
+
+    /// <summary>How long the strike lasts over a feature the tyre envelops, seconds: the climb's length against
+    /// the reference step's, times the old patch's time onto that step, so the two agree there as the pressures
+    /// do. The front of the patch climbs a 6 mm step in 44 mm, a third of the 138 mm patch the old rule rolled
+    /// on; taken raw, every strike would be three times shorter and brighter than the one Cody approved.</summary>
+    public static float ContactSeconds(float speed, OpenFPS.Physics.EnvelopeClimb climb)
+        => AnchorContactMetres * (climb.RiseMetres / AnchorRiseMetres) / MathF.Max(0.3f, speed);
+
+    /// <summary>The steepest slope the reference tyre (205/60R15 at 220 kPa, 4 kN) is given by a 6 mm step, and
+    /// the length of that climb, metres (TyreEnvelope.Climb, measured by TyreEnvelopeTests).</summary>
+    public const float AnchorSlope = 0.0979f, AnchorRiseMetres = 0.044f;
+
+    /// <summary>The old rule's patch for the reference tyre: 45 % of its rolling radius, metres.</summary>
+    private static readonly float AnchorContactMetres = 0.45f * OpenFPS.Physics.TyreSize.Parse("205/60R15").RollingRadiusMetres;
+
+    /// <summary>
+    /// One rail of a level crossing as a tyre meets it: the head (72 mm wide, as UIC 60's) standing
+    /// <see cref="CrossingStepMetres"/> proud of its panels, and beside it the 65 mm flangeway, about 50 mm deep.
+    /// </summary>
+    public static OpenFPS.Physics.RoadRelief CrossingRail { get; } = new OpenFPS.Physics.RoadRelief.Sum(new OpenFPS.Physics.RoadRelief[]
+    {
+        new OpenFPS.Physics.RoadRelief.Ridge(0f, 0.072f, CrossingStepMetres),
+        new OpenFPS.Physics.RoadRelief.Groove(0.072f, 0.065f, 0.05f),
+    });
 
     /// <summary>
     /// What a planked level crossing is to a tyre, metres: the panels and the rail head are never quite

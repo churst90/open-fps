@@ -347,6 +347,7 @@ public static class CityLoadSpike
                             var roadsData = OpenFPS.Common.RoadMapData.FromJson(roads.Json);
                             audio.Driving.SetRoads(roadsData);
                             audio.SetCrossings(roadsData?.Crossings);
+                            audio.SetCovers(roadsData?.Covers);
                         }
                         break;
 

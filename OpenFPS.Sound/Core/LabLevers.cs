@@ -135,6 +135,37 @@ public sealed class LabLevers
     /// pedal shut and the speed above idle plus a margin, for a short delay; fuel returns near idle (LAB_FUELCUT).</summary>
     public bool FuelCut { get; set; }
 
+    /// <summary>Rolling noise in CNOSSOS-EU's octave bands, each at its own speed law for the vehicle's category and the
+    /// road's surface correction (RollingOctaves, docs/VEHICLE_PARTS.md stage 1), instead of one low-passed roar under
+    /// one speed law with the tread's pure tone on top. On by default since Cody approved it by ear (2026-11-30);
+    /// LAB_ROLL=0 plays the old roar.</summary>
+    public bool RollingByOctave { get; set; } = true;
+
+    /// <summary>The share of the rolling power the tread's blocks make, against the road's texture, with
+    /// <see cref="RollingByOctave"/>: a pulse at each block edge in the octave bands (TreadPitches, docs/VEHICLE_PARTS.md
+    /// stage 1). No source gives the share, so it is Cody's ear: 0.3 in the patent's sequence, approved 2026-11-30;
+    /// LAB_TREAD=0 leaves it out.</summary>
+    public float TreadShare { get; set; } = 0.3f;
+
+    /// <summary>With <see cref="TreadShare"/>, every block one length instead of the tyre's sequence: the game's old
+    /// evenly spaced tread, for comparison.</summary>
+    public bool TreadUniform { get; set; }
+
+    /// <summary>Each tyre's air cavity rings on what its wheel carries into the cabin: two peaks near 200 Hz that
+    /// part with speed (TyreCavity, docs/VEHICLE_PARTS.md stage 1). On in the game since Cody approved it from renders
+    /// on 2026-11-30; off, the cabin hears the tyres without it (LAB_CAVITY=0).</summary>
+    public bool CavityRing { get; set; } = true;
+
+    /// <summary>A wheel over a crossing's rail is struck as its tyre envelops the rail (TyreEnvelope, docs/VEHICLE_PARTS.md
+    /// stage 1): how hard from the steepest climb the tread is given, how long from the climb's length, each tyre its own
+    /// size, pressure and load, and a rail crossed at an angle gentler than one crossed square. On in the game since Cody
+    /// approved it from renders on 2026-11-30; off, every tyre meets a 6 mm step the same way (LAB_ENVELOPE=0).</summary>
+    public bool RoadEnvelope { get; set; } = true;
+
+    /// <summary>A wheel over a sewer cover set below the road is struck as its tyre climbs out over the far rim
+    /// (SewerCovers, docs/VEHICLE_PARTS.md stage 1). Off until Cody has heard it (LAB_COVERS=1 in the lab).</summary>
+    public bool SewerCovers { get; set; }
+
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
     /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>

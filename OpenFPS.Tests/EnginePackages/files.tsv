@@ -326,8 +326,10 @@ OpenFPS.Physics/PieceBodies.cs	Physics
 OpenFPS.Physics/RicochetLaw.cs	Physics	
 OpenFPS.Physics/RoadGrip.cs	Physics	
 OpenFPS.Physics/RoadLoad.cs	Physics	
+OpenFPS.Physics/RoadRelief.cs	Physics	
 OpenFPS.Physics/RunningGear.cs	Physics	
 OpenFPS.Physics/SharedMovementEngine.cs	Physics	
+OpenFPS.Physics/TyreEnvelope.cs	Physics	
 OpenFPS.Physics/TyreGrip.cs	Physics	
 OpenFPS.Physics/VehicleMechanics.cs	Physics	
 OpenFPS.Physics/VehicleStep.cs	Physics	
@@ -523,6 +525,7 @@ OpenFPS.Sound/Core/Rail/TrainSynth.cs	Sound
 OpenFPS.Sound/Core/Rail/TrainVoicing.cs	Sound	
 OpenFPS.Sound/Core/RenderRate.cs	Sound	
 OpenFPS.Sound/Core/ReportMeasure.cs	Sound	
+OpenFPS.Sound/Core/RollingOctaves.cs	Sound	
 OpenFPS.Sound/Core/Signals/ChimeHorn.cs	Sound	
 OpenFPS.Sound/Core/Signals/ElectricHorn.cs	Sound	
 OpenFPS.Sound/Core/Signals/ElectronicSiren.cs	Sound	
@@ -536,6 +539,8 @@ OpenFPS.Sound/Core/SincResampler.cs	Sound
 OpenFPS.Sound/Core/Stove/GasHobSynth.cs	Sound	
 OpenFPS.Sound/Core/Thunder.cs	Sound	
 OpenFPS.Sound/Core/TransientSynth.cs	Sound	
+OpenFPS.Sound/Core/TreadPitches.cs	Sound	
+OpenFPS.Sound/Core/TyreCavity.cs	Sound	
 OpenFPS.Sound/Core/VehicleSynth.cs	Sound	
 OpenFPS.Sound/Core/WeaponSynth.cs	Sound	
 OpenFPS.Sound/Core/WetTyres.cs	Sound	
@@ -633,6 +638,7 @@ OpenFPS.World/Repositories/PrefabTemplate.cs	World
 OpenFPS.World/Repositories/PrefabValidator.cs	World	
 OpenFPS.World/RoadMapData.cs	World	
 OpenFPS.World/Roads.cs	World	
+OpenFPS.World/SewerCovers.cs	World	
 OpenFPS.World/SurfaceRaster.cs	World	
 OpenFPS.World/TerrainBuilder.cs	World	
 OpenFPS.World/Tiles.cs	World	

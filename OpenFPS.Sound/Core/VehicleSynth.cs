@@ -227,8 +227,17 @@ public static class VehicleSynth
         public float RollLp;
         /// <summary>The rolling path's filters at the rate this voice runs at, found on its first sample.</summary>
         internal RollingFilters? Rolling;
+        /// <summary>The rolling path's octave bands (RollingOctaves), made on the first sample that asks for them.</summary>
+        internal RollingOctaves.Bank? Octaves;
         /// <summary>The squeal's note itself (see <see cref="StickSlipVoice"/>).</summary>
         public StickSlipVoice Tone;
+        /// <summary>Where the tread is round the wheel, in turns, and the block whose edge comes next.</summary>
+        public double TreadAt;
+        public int TreadBlock;
+        /// <summary>The part of the last block edge's pulse that falls on the next sample.</summary>
+        public float TreadCarry;
+        /// <summary>Whether <see cref="TreadAt"/> has been given its starting place round the wheel.</summary>
+        public bool TreadPlaced;
     }
 
     /// <summary>
@@ -424,10 +433,19 @@ public static class VehicleSynth
     /// <param name="toneScale">How much of the tread tone this call makes, as amplitude. Zero leaves it
     /// out: CabinPaths' wheels each roll and squeal for themselves, and the tread tone, one tone in phase
     /// on every tyre of a size, is played once from under the floor (<see cref="TreadTone"/>).</param>
+    /// <param name="octaves">With <paramref name="rollingPa"/>, each octave band's pressure as a share of it at this speed and on
+    /// this road (RollingOctaves.Pressures): the rolling noise is those bands, and the speed law and tread tone above
+    /// are not used. Null is the roar and tone above.</param>
+    /// <param name="treadShare">With <paramref name="octaves"/>, the share of the rolling power the tread's blocks make as
+    /// they strike the road, against the road's own texture (LabLevers.TreadShare): a pulse at each block's edge, fed
+    /// through the same bands at the noise's power per hertz, so above the block rate the octaves stay the card's and
+    /// only how much of them repeats with the wheel changes.</param>
+    /// <param name="treadEdges">The block edges round the wheel (TreadPitches.Edges), built where the voice is.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static float Tyre(TyreProfile t, float speed, float slip, Random rng, ref TyreVoice v, float rollingPa = 0f,
                              float rollingRadius = 0.337f, float sliding = 0f, float sampleRate = SampleRate,
-                             float squealScale = 1f, float toneScale = 1f)
+                             float squealScale = 1f, float toneScale = 1f, float[]? octaves = null,
+                             float treadShare = 0f, float[]? treadEdges = null)
     {
         // A tyre lets go on the instant and settles over a couple of hundred milliseconds; a stepped
         // demand would click at every corner entry.
@@ -461,7 +479,19 @@ public static class VehicleSynth
         // The roar's normalisation below is from the untouched tone's level; only the tone's share moves.
         float toneOut = tone * toneScale;
         float mix;
-        if (rollingPa > 0f)
+        if (rollingPa > 0f && octaves != null)
+        {
+            // CNOSSOS's octave bands at their own speed laws, the tread inside them (RollingOctaves).
+            var bank = v.Octaves;
+            if (bank == null || bank.Rate != sampleRate) v.Octaves = bank = new RollingOctaves.Bank(sampleRate);
+            if (treadShare > 0f && treadEdges is { Length: > 2 })
+            {
+                float pulse = TreadPulse(ref v, speed, rollingRadius, treadEdges, rng, sampleRate);
+                mix = bank.Next(noise, octaves, pulse * MathF.Sqrt(treadShare), MathF.Sqrt(1f - treadShare)) * rollingPa / OutputGain;
+            }
+            else mix = bank.Next(noise, octaves) * rollingPa / OutputGain;
+        }
+        else if (rollingPa > 0f)
         {
             // Anchored: roar and tread tone each normalised to unit RMS, mixed in the unanchored path's
             // proportion at 20 m/s, at the declared pressure times the speed law, over the output
@@ -519,6 +549,47 @@ public static class VehicleSynth
         // scrub, and at 0.13 it still sounded clipped at the source. A gentle drive with the range
         // restored after keeps the waveform and leaves the tanh for the rare extreme.
         return MathF.Tanh(y * 0.05f) * 26f;
+    }
+
+    /// <summary>
+    /// The tread's blocks striking the road, one sample: a unit pulse at each block's leading edge as it reaches
+    /// the contact patch, split between the two samples it falls between so its time is not rounded to one.
+    /// Each pulse's power is a third over the mean block rate: the lines then carry uniform noise's power per hertz
+    /// above the block rate, so the octave bands give them the card's levels there. Below it a tread has little to
+    /// give, and only the road's share of the noise is left.
+    /// </summary>
+    private static float TreadPulse(ref TyreVoice v, float speed, float rollingRadius, float[] edges, Random rng, float sampleRate)
+    {
+        int blocks = edges.Length - 1;
+        if (!v.TreadPlaced)
+        {
+            // Each wheel starts somewhere of its own; four wheels with one phase would strike as one.
+            v.TreadPlaced = true;
+            v.TreadAt = rng.NextDouble();
+            int b = Array.BinarySearch(edges, (float)v.TreadAt);
+            v.TreadBlock = Math.Clamp(b >= 0 ? b + 1 : ~b, 1, blocks);
+        }
+        double turns = MathF.Max(speed, 0f) / (2.0 * Math.PI * MathF.Max(0.05f, rollingRadius)) / sampleRate;
+        // Not corrected for the split's loss: that is near the top of the spectrum, above the bands that matter.
+        float amp = MathF.Sqrt(sampleRate / (3f * MathF.Max(1f, (float)(turns * sampleRate) * blocks)));
+        float now = v.TreadCarry;
+        v.TreadCarry = 0f;
+        if (turns <= 0) return now;
+        double from = v.TreadAt, to = from + turns;
+        // A wheel never turns a whole block in one sample (that is a block rate over the sample rate).
+        while (to >= edges[v.TreadBlock])
+        {
+            float late = (float)((edges[v.TreadBlock] - from) / turns);
+            now += (1f - late) * amp;
+            v.TreadCarry += late * amp;
+            if (++v.TreadBlock > blocks)
+            {
+                v.TreadBlock = 1;
+                from -= 1.0; to -= 1.0;
+            }
+        }
+        v.TreadAt = to;
+        return now;
     }
 
     /// <summary>

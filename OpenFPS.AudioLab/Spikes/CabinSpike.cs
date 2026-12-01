@@ -28,7 +28,7 @@ namespace OpenFPS.AudioLab.Spikes;
 ///        cabin's traced reverberation (TracedReverbSet.RideIn), on a street between 15 m brick facades. The
 ///        listener sits where the server seats them; the vehicle drives straight with its wheels as the server
 ///        sends them. Captured to DIR/capture.post.wav with DIR/segments.csv (tools/interaural.py, tools/cabin.py).
-///        paths=off plays the interior from one point.
+///        paths=off plays the interior from one point. LAB_CAVITY=0 leaves the tyres' air cavities out (both modes).
 ///   model out=DIR [cars=i4_economy,transit_bus] [sec=8]   the interior model alone, no HRTF or mixer, every path
 ///        summed, paths on and off, a mono float WAV each (tools/cabin.py model).
 ///   hrtf out=DIR   the HRTF in each path's direction from each seat (tools/cabin.py hrtf).
@@ -125,6 +125,7 @@ public static class CabinSpike
             float speed = kmh / 3.6f;
             var rig = new Rig(v);
             var voice = new EngineVoiceState(v, Rate, 11, cabinPaths: on) { Hearing = LabHearing, TargetSpeed = speed, CompensateLevel = false, Interior = true, LabAlignProbe = LabAlign };
+            voice.Engine.Lab.CavityRing = System.Environment.GetEnvironmentVariable("LAB_CAVITY") != "0";
             voice.PlaceAtSpeed(speed);
             voice.Revive();
             voice.Wheels = rig.Wire(speed, 0f, water);
@@ -234,7 +235,7 @@ public static class CabinSpike
             new(new Vector3(0f, 7.5f, FacadeZ), new Vector3(900f, 15f, 0.4f), Quaternion.Identity, "Brick"),
             new(new Vector3(0f, 7.5f, -FacadeZ), new Vector3(900f, 15f, 0.4f), Quaternion.Identity, "Brick"),
         });
-        var provider = new FmodAudioProvider { Hearing = LabHearing, Mix = LabMix, Options = LabOptions, Lab = new() { EngineAlignProbe = LabAlign, RainRoofInTheWorld = LabRoofInTheWorld } };
+        var provider = new FmodAudioProvider { Hearing = LabHearing, Mix = LabMix, Options = LabOptions, Lab = new() { EngineAlignProbe = LabAlign, RainRoofInTheWorld = LabRoofInTheWorld, CavityRing = System.Environment.GetEnvironmentVariable("LAB_CAVITY") != "0" } };
         provider.Traced.Configure(ctx, scene);
 
         var facade = new AudioEngineFacade(provider);

@@ -151,6 +151,19 @@ public sealed record EngineBaySpec
 /// under the same id), which the members below that are mechanical read and write, so a tyre is still one
 /// thing to whoever edits or stores it.
 /// </summary>
+/// <summary>How a tyre's tread blocks are spaced round it (TreadPitches, US4823853A's three lengths for each class).</summary>
+public enum TreadSpacing
+{
+    /// <summary>Every block the same length: one tone at the block rate and its harmonics.</summary>
+    Uniform,
+    /// <summary>A passenger car's: small, medium and large at 17, 21 and 26.</summary>
+    Passenger,
+    /// <summary>A light truck's: 18, 21 and 25.</summary>
+    LightTruck,
+    /// <summary>A medium or large truck's: 19, 21 and 24.</summary>
+    Truck,
+}
+
 public sealed record TyreProfile
 {
     /// <summary>The physics' half of this tyre: its grip, the shape of its force against slip, its pressure and
@@ -256,6 +269,11 @@ public sealed record TyreProfile
     [Tunable("mm", 0, 30, "Tread depth. A car tyre is 8 mm new and 1.6 at the legal limit. Deeper grooves clear water better.", Label = "tread depth", Step = 0.5)]
     public float TreadDepthMm { get => Mechanics.TreadDepthMm; init => Mechanics = Mechanics with { TreadDepthMm = value }; }
 
+    /// <summary>How the tread's blocks are spaced round the tyre (TreadPitches): a passenger car's, a light truck's
+    /// or a truck's three lengths in sequence, or all one length. LabLevers.TreadShare sets how much of the roll it is.</summary>
+    [Tunable("", 0, 0, "How the tread blocks are spaced round the tyre: a passenger car's, a light truck's or a truck's three lengths in sequence, or all one length.", Label = "tread spacing")]
+    public TreadSpacing TreadSpacing { get; init; } = TreadSpacing.Passenger;
+
     /// <summary>A decent road tyre on dry asphalt.</summary>
     public static TyreProfile SportsOnAsphalt => new();
 
@@ -286,7 +304,7 @@ public sealed record TyreProfile
     public static TyreProfile TruckOnAsphalt => new()
     {
         Mechanics = TyreMechanics.TruckOnAsphalt,
-        TreadBlocks = 96, SurfaceRoughness = 0.72f, ReferenceDb = 85f,
+        TreadBlocks = 96, TreadSpacing = TreadSpacing.Truck, SurfaceRoughness = 0.72f, ReferenceDb = 85f,
         SquealHz = 430f, SquealQ = 9f, SquealDb = 97f,
     };
 
@@ -1101,7 +1119,7 @@ public sealed record VehicleProfile
         SourceLevelDb = 103f,
         Engine = EngineProfile.DieselPickupI4,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 4.31f, 2.33f, 1.52f, 1.13f, 0.86f, 0.68f }, FinalDrive = 3.73f, ShiftSeconds = 0.45f, UpshiftRpm = 3600f, DownshiftRpm = 1300f, WheelRadiusMetres = 0.38f },
-        Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 48, SurfaceRoughness = 0.6f },
+        Tyres = TyreProfile.SportsOnAsphalt with { TreadSpacing = TreadSpacing.LightTruck, TreadBlocks = 48, SurfaceRoughness = 0.6f },
         MassKg = 2200f, DragArea = 1.1f,
         ExhaustOffsetZ = -2.4f, IntakeOffsetZ = 1.8f, FrontAxleZ = 1.6f, RearAxleZ = -1.6f,
     };
@@ -1160,7 +1178,7 @@ public sealed record VehicleProfile
             FinalDrive = 3.55f, ShiftSeconds = 0.55f,
             UpshiftRpm = 2750f, DownshiftRpm = 1250f, WheelRadiusMetres = 0.40f,
         },
-        Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 40, SurfaceRoughness = 0.9f },
+        Tyres = TyreProfile.SportsOnAsphalt with { TreadSpacing = TreadSpacing.LightTruck, TreadBlocks = 40, SurfaceRoughness = 0.9f },
         MassKg = 3200f, DragArea = 1.9f, RollingResistance = 0.012f,
         ExhaustOffsetZ = -2.7f, IntakeOffsetZ = 1.9f, FrontAxleZ = 1.8f, RearAxleZ = -1.8f,
     };
@@ -1387,7 +1405,8 @@ public sealed record VehicleProfile
             UpshiftRpm = 6500f,
             DownshiftRpm = 2200f,
         },
-        Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 4, SurfaceRoughness = 0.4f },
+        // The road interceptor's pursuit tyres: its 4 blocks were a slip, a tread tone at a sixteenth of any other car's.
+        Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 60, SurfaceRoughness = 0.4f },
         MassKg = 1980f, DragArea = 1.05f, RollingResistance = 0.013f,
         ExhaustOffsetZ = -2.2f, IntakeOffsetZ = 1.3f, FrontAxleZ = 1.5f, RearAxleZ = -1.5f,
     };

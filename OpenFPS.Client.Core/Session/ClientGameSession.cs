@@ -931,6 +931,7 @@ public sealed partial class ClientGameSession : IDisposable
                 // A new map's roads come with its data; until then there are none.
                 _audioSystem.Driving.SetRoads(null);
                 _audioSystem.SetCrossings(null);
+                _audioSystem.SetCovers(null);
 
                 _expectedEntityCount = manifest.ExpectedEntityCount;
                 _voxelResolution = manifest.VoxelResolution;
@@ -1010,14 +1011,15 @@ public sealed partial class ClientGameSession : IDisposable
                 break;
 
             case MapRoads roads:
-                // The roads the driving cues plan from (docs/DRIVING_AIDS.md), and the rails the tyres
-                // strike at a level crossing.
+                // The roads the driving cues plan from (docs/DRIVING_AIDS.md), and the rails and covers the
+                // tyres strike.
                 {
                     var data = OpenFPS.Common.RoadMapData.FromJson(roads.Json);
                     _audioSystem.Driving.SetRoads(data);
                     _audioSystem.SetCrossings(data?.Crossings);
-                    Serilog.Log.Information("MapRoads for {Map}: {Roads} roads, {Crossings} level crossings, {Tracks} tracks.",
-                                            roads.MapName, data?.Roads.Count ?? 0, data?.Crossings.Count ?? 0, data?.Tracks.Count ?? 0);
+                    _audioSystem.SetCovers(data?.Covers);
+                    Serilog.Log.Information("MapRoads for {Map}: {Roads} roads, {Crossings} level crossings, {Covers} covers, {Tracks} tracks.",
+                                            roads.MapName, data?.Roads.Count ?? 0, data?.Crossings.Count ?? 0, data?.Covers.Count ?? 0, data?.Tracks.Count ?? 0);
                 }
                 break;
 

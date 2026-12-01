@@ -1,6 +1,40 @@
 # Changes
 
 ## 2026-11-30
+- Sewer covers in the city's roads, lab only (`LabLevers.SewerCovers`, `LAB_COVERS=1`, `--driving set=covers`; docs/VEHICLE_PARTS.md
+  stage 1). New `SewerCovers` in OpenFPS.World puts one on the centreline at every junction, at each road end and no more than 120 m apart
+  (Ten States Standards), each 0 to 13 mm below the road (Connecticut DOT), seeded by the road's id: 79 on the city. They reach the client
+  in the roads message (`RoadMapData.Covers`), and a wheel through one strikes through its tyre envelope as it climbs out over the far
+  rim. The city's roads message text moves (WorldWireBytes); the wire hash moves since OpenFPS.World changed. Nothing is heard in the
+  game until the lever is on.
+- How a tyre swallows what it rolls over, in the game since Cody approved it from renders (`LAB_ENVELOPE=0` leaves it out in the lab,
+  docs/VEHICLE_PARTS.md stage 1). New `TyreEnvelope`, Schmeitz's
+  tandem elliptical cams fitted to TNO's 205/60R15 and carried to other sizes by Rhyne's stiffness, and `RoadRelief`, the shapes a wheel
+  meets (step, groove, ridge, hump, pothole or cover, at any angle). A wheel over a crossing's rail strikes from the
+  steepest climb its own tyre is given, anchored so the small car over 6 mm at 30 km/h is unchanged: square on, every tyre within 1.5 dB of
+  before (a bus's strike 1.5 dB softer and 20 ms instead of 28); at 30 degrees 3 to 9 dB softer and longer. Each tyre's climb is built
+  off the placement thread. `--wheel-strike envelope` prints every vehicle's; `--driving set=rails` takes `vehicle=` and `angle=`. Wire hash baf08fa16b27 and door fingerprint unchanged.
+- The tyre's air cavity into the cabin, in the game since Cody approved it from renders (`LAB_CAVITY=0` leaves it out in the lab,
+  docs/VEHICLE_PARTS.md stage 1). New `TyreCavity`: each wheel's cavity
+  rings at (c -+ v) / 2 pi R_eff from its `TyreSize` (Chalmers 2022, after O'Boy), 5 and 10 dB over what the wheel carries into the cabin
+  (Cao and Bolton's foam test), Q 70 (Choi 2023). In the driver's seat of the small car: peaks at 205 and 223 Hz at 50 km/h, 196 and 234
+  at 100, the level otherwise unchanged. Every car's cabin changes for whoever sits in it; outside the car nothing does. A tyre's tread
+  spacing now survives the machine files (it came back as a passenger tyre's). Wire hash baf08fa16b27 and door fingerprint unchanged.
+- The tread's blocks in the game (docs/VEHICLE_PARTS.md stage 1), approved by Cody from renders: `LabLevers.TreadShare` is 0.3 by default,
+  each tyre's blocks in its patent sequence; `LAB_TREAD=0` leaves them out in the lab. Rolling noise keeps its level (0.2 to 0.3 dB up) with
+  a rough band at the block rate. The speedway pace car's tyres take 60 blocks, the road interceptor's, instead of a slip's 4; the race cars
+  keep their slicks. The pace car's tyre is in the wire hash, so it moves again: 4e1427df9af1 -> baf08fa16b27.
+- Tyres roll in CNOSSOS-EU's octave bands in the game (docs/VEHICLE_PARTS.md stage 1), approved by Cody from renders: `LabLevers.RollingByOctave`
+  is on by default, `LAB_ROLL=0` plays the old roar in the lab. Same level, a broad roar centred near 1 kHz in place of two steady tread tones.
+  The bands now follow the speed every 64 samples instead of once per mixer block, which made the stream depend on the block's length. The
+  city fleet's approved table moved with it (tyre-led cars 1 to 3 dB down below 2 kHz at 50 km/h). Every road vehicle's rolling sound
+  changes in game; wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
+- The tread's pitch sequence, lab only (`LAB_TREAD=share`, `LAB_TREAD_EVEN=1`; default 0). Tyres had only an evenly spaced block count; now
+  each has a `TreadSpacing` with US4823853A's 64-pitch sequence and its three lengths for passenger, light truck and truck tyres
+  (`TreadPitches`). The blocks strike as pulses mixed into the octave bands at the given share of the power. At share 0.3 an even tread puts
+  48 % of the band around its block rate into one line, the sequence 7 to 10 %; the total moves 0.2 to 0.3 dB. The share has no source and is
+  left to the ear. `TyreProfile.TreadSpacing` is appended to a record in the wire hash: the hash moves a4a488a085f2 -> 4e1427df9af1, so the
+  server and the Windows client deploy together. Door fingerprint unchanged.
 - A moving source is heard from where its sound left it, louder toward where it heads (docs/MOVING_SOURCES.md, todo item 3). New
   `AudioPhysics.Emission` (the emission time, Rienstra and Hirschberg eq. 9.19) and `AudioPhysics.ConvectiveGain` ((1 - M cos θ)^-2, eqs.
   9.20 and 9.24); the mixer places every moving voice, its Doppler, distance law, cone and room sends from that point and multiplies its

@@ -76,9 +76,10 @@ public class WorldWireBytesTests
         // 15.6): the emitter has one member more, null here. 2026-10-17: PortalComponent.GapMetres and UndercutMetres
         // appended (a shut door's gaps, DoorGaps): the portal has two floats more, zero here. 2026-11-18:
         // SoundEmitterComponent.PlugIn appended (a basin's plug is the world's, docs/RUNNING_WATER.md): one bool
-        // more, false here.
+        // more, false here. 2026-11-30: RoadMapData.Covers appended (sewer covers derived from the roads, SewerCovers):
+        // the city's roads message carries its 79 covers.
         public const string Definition = "fe6a6e8b41b0eaf9bcf2b3eb47350d4d3f21b21f15aa372d72f345401176d80d";
         public const string TileStream = "e40761c663bb9337d817ce3814e979f91896f28cf198bc06672be7f637419f69";
-        public const string CityRoads = "1794c6f218491f38537875c63a3837ffb35756886a78541cc2ee98a730042a65";
+        public const string CityRoads = "586eabae5354ca9af24ab2bf437e5695c15e97ef9d5808dc23608c62e4675c96";
     }
 }

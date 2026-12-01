@@ -5,6 +5,27 @@ todo.md on 2026-11-27 word for word. Restart the server and update the client fi
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
 
+- Tyres over a sewer cover (renders 2026-11-30 in ~/openfps-listen/sewer-covers, docs/VEHICLE_PARTS.md stage 1;
+  lab only, `LabLevers.SewerCovers`): the small car over covers 13 and 6 mm down and the bus over 13 mm, from the
+  kerb and the seat. In the city they sit on each street's centreline, so a car in its lane straddles them.
+
+- Tyres over a crossing's rails, each tyre wrapping the rail by its own size, pressure and load (approved from
+  renders 2026-11-30, docs/VEHICLE_PARTS.md stage 1): on the east footway beside the Main Street level crossing,
+  `/tp 8 -184 0.2`, 4 m south of the rails. Cars sound as before; buses and trucks strike a little softer and
+  shorter (about 1.5 dB, 20 ms instead of 28). The city's crossings are square, so the angled crossing's softer
+  roll is not in the game yet.
+
+- The tyre's air cavity in the cabin (approved from renders 2026-11-30, docs/VEHICLE_PARTS.md stage 1): in the
+  city's parking garage, `/tp -16 32 0.3` between the economy car and the V6; E to get into the economy car and
+  drive out onto Main Street. A narrow low hum under the road roar, about 215 Hz, that splits into two notes
+  parting as you speed up (206 and 224 Hz at 50 km/h, 198 and 233 at 100). Clearest above about 80 km/h.
+
+- Tyres by octave band, now the game's rolling noise (approved from renders 2026-11-30, docs/VEHICLE_PARTS.md
+  stage 1): passing traffic at `/tp 12 60 0.1` on the city. A broad road roar centred near 1 kHz instead of two
+  steady tread tones; the same level. The tread's blocks are in it at 0.3 of the power in a patent's pitch
+  sequence (approved from renders the same day): a rough band near 400 to 800 Hz that rises with speed, no note.
+  The speedway pace car's tyres now have 60 blocks instead of 4.
+
 - Loudness rule (e) (approved from renders 2026-11-27, docs/LOUDNESS_AT_THE_EAR.md section 8): passing traffic
   in the game, `/tp 12 60 0.1` (7.5 m from Main Street's outer lane) and `/tp 19.5 60 0.1` (15 m). Cars 5 to 9
   dB louder than before, light rail about 3 dB, a car horn under 1 dB; sirens, other trains, talkers and guns

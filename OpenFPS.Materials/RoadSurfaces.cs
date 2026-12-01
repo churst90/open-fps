@@ -9,6 +9,16 @@ namespace OpenFPS.Materials;
 // TODO: confirm the table's number in later editions of Wong.
 public static class RoadSurfaces
 {
+    /// <summary>A surface's texture as rolling noise tables know it: CNOSSOS-EU's reference road, or a surface with its
+    /// own correction (OpenFPS.Sound's RollingOctaves).</summary>
+    public enum Texture : byte
+    {
+        /// <summary>CNOSSOS-EU's reference road, dense asphalt; also what a surface with no open table rolls as.</summary>
+        Reference,
+        /// <summary>Concrete poured in place and finished with a broom.</summary>
+        BroomedConcrete,
+    }
+
     /// <summary>Not on the ground, or a material the table does not know.</summary>
     public const byte Unknown = 0;
 
@@ -18,16 +28,17 @@ public static class RoadSurfaces
     // StickSlip: whether a fully sliding tyre keeps sticking and slipping. On a dry coherent surface it
     // screeches on at a fundamental near 800 Hz with its harmonic, rising with braking (Tan Li, "Tire
     // Braking/Cornering Noise Analysis: Stick/Slip Mechanism", NOISE-CON 2019); loose or icy ground
-    // shears instead, so the slide there is noise.
-    private static readonly (string Material, float Grip, float StickSlip)[] Table =
+    // shears instead, so the slide there is noise. Rolling: the texture rolling noise reads; gravel, dirt, snow
+    // and ice have no open table yet (docs/VEHICLE_PARTS.md stage 1).
+    private static readonly (string Material, float Grip, float StickSlip, Texture Rolling)[] Table =
     {
-        ("", 1f, 1f),                 // 0: unknown, rolls as asphalt
-        ("Asphalt", 1f, 1f),          // 1
-        ("Concrete", 1f, 1f),         // 2
-        ("Gravel", 0.6f / 0.85f, 0f), // 3
-        ("Dirt", 0.68f / 0.85f, 0f),  // 4: an earth road, dry
-        ("Snow", 0.2f / 0.85f, 0f),   // 5: hard-packed
-        ("Ice", 0.1f / 0.85f, 0f),    // 6
+        ("", 1f, 1f, Texture.Reference),                    // 0: unknown, rolls as asphalt
+        ("Asphalt", 1f, 1f, Texture.Reference),             // 1
+        ("Concrete", 1f, 1f, Texture.BroomedConcrete),      // 2
+        ("Gravel", 0.6f / 0.85f, 0f, Texture.Reference),    // 3
+        ("Dirt", 0.68f / 0.85f, 0f, Texture.Reference),     // 4: an earth road, dry
+        ("Snow", 0.2f / 0.85f, 0f, Texture.Reference),      // 5: hard-packed
+        ("Ice", 0.1f / 0.85f, 0f, Texture.Reference),       // 6
     };
 
     private static readonly Dictionary<string, byte> ByName = Build();
@@ -52,4 +63,7 @@ public static class RoadSurfaces
     /// <summary>1 where a fully sliding tyre keeps its stick-slip note (dry, coherent surfaces), 0 where
     /// the slide is broadband (loose or icy ones).</summary>
     public static float StickSlipOf(byte index) => index < Table.Length ? Table[index].StickSlip : 1f;
+
+    /// <summary>The texture a rolling tyre meets on the surface.</summary>
+    public static Texture TextureOf(byte index) => index < Table.Length ? Table[index].Rolling : Texture.Reference;
 }
