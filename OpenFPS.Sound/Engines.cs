@@ -351,6 +351,105 @@ public sealed record MechanicalSpec
     public float TurboIdleSpool { get; init; } = 0f;
 }
 
+/// <summary>How a starter's pinion is driven from its armature.</summary>
+public enum StarterDrive
+{
+    /// <summary>A planetary set between armature and pinion (most cars since the 1990s, heavy trucks' 39MT).</summary>
+    Planetary,
+    /// <summary>The pinion on the armature shaft: a big, slow armature (GM's Delco-Remy until the 1980s).</summary>
+    Direct,
+    /// <summary>A small fast armature driving the pinion through an offset gear (Chrysler's reduction starter, 3.5:1).</summary>
+    OffsetReduction,
+}
+
+/// <summary>How a starter motor's field is made.</summary>
+public enum StarterField
+{
+    /// <summary>Ferrite magnets: the flux is fixed, and falls a little at heavy current as the armature pushes back.</summary>
+    PermanentMagnet,
+    /// <summary>Field coils carrying the armature's current: the flux grows with the current until the iron saturates.</summary>
+    Series,
+    /// <summary>Series coils and a shunt coil across the supply, which holds the free speed down (GM's big starters, 1969).</summary>
+    Compound,
+}
+
+/// <summary>Who lets go of the starter.</summary>
+public enum StartControl
+{
+    /// <summary>A driver holding the key, who lets go a reaction time after hearing the engine run.</summary>
+    Key,
+    /// <summary>A button and the engine computer, which cuts the starter at a set speed between cranking and idle.</summary>
+    Button,
+}
+
+/// <summary>
+/// The starting system: the battery, the cables, the solenoid and the starter motor, described by the
+/// bench tests a shop manual gives (a no-load test and a lock test). The motor's resistance, its flux
+/// law and its losses come out of those two tests, and the cranking speed out of the circuit. Zero means
+/// the rule: a rating from the engine's size, the tests scaled from a measured starter of the same kind,
+/// a battery from the engine's size. docs/STARTERS_AND_FUEL.md gives the sources and the rules.
+/// </summary>
+public sealed record StartingSpec
+{
+    public StarterDrive Drive { get; init; } = StarterDrive.Planetary;
+    public StarterField Field { get; init; } = StarterField.PermanentMagnet;
+    public StartControl Control { get; init; } = StartControl.Key;
+    /// <summary>Teeth on the flywheel's ring gear and on the starter's pinion: the ratio the crank sees.</summary>
+    public int RingTeeth { get; init; } = 130;
+    public int PinionTeeth { get; init; } = 10;
+    /// <summary>Armature turns per pinion turn; 0 by the drive (1 direct, 3.5 offset, 4.5 planetary).</summary>
+    public float ReductionRatio { get; init; }
+    /// <summary>The starter's rating, kW; 0 by the engine's size.</summary>
+    public float RatedKw { get; init; }
+    /// <summary>The no-load test: volts at the motor, amperes, and the pinion's rpm. Zeros scale a measured starter of the same kind.</summary>
+    public float NoLoadVolts { get; init; }
+    public float NoLoadAmps { get; init; }
+    public float NoLoadPinionRpm { get; init; }
+    /// <summary>The lock test: volts at the motor, amperes, and the torque at the pinion, N m.</summary>
+    public float LockVolts { get; init; }
+    public float LockAmps { get; init; }
+    public float LockNm { get; init; }
+    /// <summary>The armature's inertia, kg m^2; 0 by similarity with the rating.</summary>
+    public float ArmatureKgM2 { get; init; }
+    /// <summary>Batteries in parallel and each one's cold cranking amperes (0 by the engine's size).</summary>
+    public int Batteries { get; init; } = 1;
+    public float BatteryCca { get; init; }
+    /// <summary>State of charge, 0..1, and the battery's temperature, degrees C.</summary>
+    public float StateOfCharge { get; init; } = 1f;
+    public float TemperatureC { get; init; } = 20f;
+    /// <summary>The cables and the solenoid's contacts, both ways, milliohms; 0 takes one.</summary>
+    public float CableMilliohms { get; init; }
+}
+
+/// <summary>
+/// A downdraught carburettor, for an engine without injection (LabLevers.Carburettor). Each circuit meters
+/// fuel by the pressure that drives it: the idle circuit by the manifold's vacuum at the idle port, the main
+/// jet by the booster venturi's signal above the head the fuel must lift, the power valve's channel when the
+/// vacuum falls below its spring, and the accelerator pump by the pedal's travel. Part of what is metered
+/// wets the manifold and reaches the cylinders later (Aquino's film). A distributor sparks from the first
+/// revolution; nothing governs the idle but the screw, and nothing cuts the fuel on the overrun.
+/// docs/STARTERS_AND_FUEL.md gives the sources and the rules.
+/// </summary>
+public sealed record CarburettorSpec
+{
+    /// <summary>Whether the engine has one; an injected engine does not.</summary>
+    public bool Fitted { get; init; }
+    /// <summary>Its rated airflow, cubic feet per minute at 1.5 inHg across a four-barrel; zero is Holley's
+    /// rule for the engine, litres times redline times a street engine's 0.85 volumetric efficiency.</summary>
+    public float RatedCfm { get; init; }
+    /// <summary>The accelerator pump's shot on a full stroke, cc: 3 for Holley's "30 cc" pump (30 cc per ten strokes), 5 for the 50 cc.</summary>
+    public float PumpShotCc { get; init; } = 3f;
+    /// <summary>The manifold vacuum below which the power valve opens, inHg; zero is Holley's rule, half the vacuum the engine
+    /// idles at, so a long cam idling at low vacuum does not open it at idle.</summary>
+    public float PowerValveInHg { get; init; }
+    /// <summary>The idle mixture the screw is set to, equivalence ratio: lean best idle, 13.5 to 14.5 to one.</summary>
+    public float IdlePhi { get; init; } = 1.05f;
+    /// <summary>The main jet's mixture once the booster's signal is well above the fuel's head: about 14.3 to one.</summary>
+    public float MainPhi { get; init; } = 1.03f;
+    /// <summary>The mixture with the power valve open: 12.5 to 13 to one at full throttle.</summary>
+    public float PowerPhi { get; init; } = 1.15f;
+}
+
 /// <summary>
 /// An engine, complete. Firing angles and bank assignment are in CYLINDER order, degrees of crank
 /// after cylinder 0 fires, over a 720 degree cycle (360 for a two-stroke).
@@ -487,6 +586,10 @@ public sealed record EngineProfile
     /// <summary>Alternator speed over crank speed. A car's alternator turns about 1800 rpm with the engine at idle
     /// (Perreault and Caliskan 2004), so 2.4 at 750 rpm.</summary>
     public float AlternatorRatio { get; init; } = 2.4f;
+    /// <summary>The battery, cables and starter, as a circuit (LabLevers.Starter).</summary>
+    public StartingSpec Starting { get; init; } = new();
+    /// <summary>The carburettor of an engine without injection (LabLevers.Carburettor).</summary>
+    public CarburettorSpec Carburettor { get; init; } = new();
 
     // ── Derived ─────────────────────────────────────────────────────────────────────────────────
 
@@ -600,6 +703,18 @@ public sealed record EngineProfile
         },
         Intake = new IntakeSpec { RunnerLengthMetres = 0.22f, RunnerDiameterMm = 50f, PlenumLitres = 6f, ThrottleDiameterMm = 95f, AirboxLitres = 5f, SnorkelLengthMetres = 0.3f, SnorkelDiameterMm = 100f, Level = 0.9f, Absorption = 0.15f },
         Mechanical = new MechanicalSpec { ValvetrainLevel = 0.9f, CombustionKnock = 0.06f, AccessoryWhineLevel = 0.08f },
+        // GM's 1969 big-block starter (Delco-Remy 1108392 on the Buick 430): direct drive, compound wound,
+        // a 9-tooth pinion on a 166-tooth ring, 18.4 to 1. Its no-load test at the middle of the manual's
+        // limits (9 V, 45-74 A, 4100-6300 rpm); no lock test is given, so the 1954 Cadillac Delco-Remy's.
+        Starting = new StartingSpec
+        {
+            Drive = StarterDrive.Direct, Field = StarterField.Compound, Control = StartControl.Key,
+            RingTeeth = 166, PinionTeeth = 9,
+            NoLoadVolts = 9f, NoLoadAmps = 60f, NoLoadPinionRpm = 5200f,
+            LockVolts = 5.2f, LockAmps = 460f, LockNm = 14.9f,
+        },
+        // A four-barrel on a dual-plane manifold, sized and jetted by the rules (CarburettorSpec).
+        Carburettor = new CarburettorSpec { Fitted = true },
     };
 
     // ── Four ways to exhaust the same V8 ────────────────────────────────────────────────────────
@@ -871,6 +986,9 @@ public sealed record EngineProfile
         },
         Intake = new IntakeSpec { RunnerLengthMetres = 0.22f, RunnerDiameterMm = 50f, PlenumLitres = 6f, ThrottleDiameterMm = 92f, AirboxLitres = 5f, SnorkelLengthMetres = 0.20f, SnorkelDiameterMm = 95f, Level = 0.30f, Absorption = 0.35f },
         Mechanical = new MechanicalSpec { ValvetrainLevel = 0.7f, CombustionKnock = 0.05f, AccessoryWhineLevel = 0.12f },
+        // Chrysler's reduction starter: a small series motor driving the pinion through an offset gear, 3.5 to 1.
+        Starting = new StartingSpec { Drive = StarterDrive.OffsetReduction, Field = StarterField.Series, Control = StartControl.Key, ReductionRatio = 3.5f },
+        Carburettor = new CarburettorSpec { Fitted = true },
     };
 
     /// <summary>
@@ -976,6 +1094,7 @@ public sealed record EngineProfile
         },
         Intake = new IntakeSpec { RunnerLengthMetres = 0.28f, RunnerDiameterMm = 40f, PlenumLitres = 3.5f, ThrottleDiameterMm = 70f, AirboxLitres = 6f, SnorkelLengthMetres = 0.35f, Level = 0.8f },
         Mechanical = new MechanicalSpec { ValvetrainLevel = 0.6f, CombustionKnock = 0.03f },
+        Starting = new StartingSpec { Drive = StarterDrive.Planetary, Field = StarterField.PermanentMagnet, Control = StartControl.Button },
     };
 
     /// <summary>A 1.6-litre economy four: stock cam, cast manifold into a single system, a quiet
@@ -1325,6 +1444,14 @@ public sealed record EngineProfile
         },
         Intake = new IntakeSpec { RunnerLengthMetres = 0.25f, RunnerDiameterMm = 50f, PlenumLitres = 12f, ThrottleDiameterMm = 100f, AirboxLitres = 30f, SnorkelLengthMetres = 1.2f, SnorkelDiameterMm = 120f, Level = 0.35f, Absorption = 0.5f },
         Mechanical = new MechanicalSpec { ValvetrainLevel = 0.8f, CombustionKnock = 1.3f, AccessoryWhineLevel = 0.2f, TurboWhistleLevel = 0.9f, TurboLagSeconds = 1.4f },
+        // A heavy truck's 39MT: planetary, wound field, 7.3 kW peak on 12 V (Delco Remy's sheet); an 11-tooth
+        // 6/8-pitch pinion on the 113-tooth ring of a heavy six's flywheel (ISX); three batteries. The
+        // batteries' 925 CCA each and the 1.5 mOhm of long cables are estimates.
+        Starting = new StartingSpec
+        {
+            Drive = StarterDrive.Planetary, Field = StarterField.Series, Control = StartControl.Key,
+            RingTeeth = 113, PinionTeeth = 11, RatedKw = 7.3f, Batteries = 3, BatteryCca = 925f, CableMilliohms = 1.5f,
+        },
     };
 
     /// <summary>A 2.5-litre flat four with unequal-length headers: fires evenly every 180 but each
@@ -1398,6 +1525,7 @@ public sealed record EngineProfile
         },
         Intake = new IntakeSpec { RunnerLengthMetres = 0.26f, RunnerDiameterMm = 48f, PlenumLitres = 8f, ThrottleDiameterMm = 90f, AirboxLitres = 8f, SnorkelLengthMetres = 0.4f, SnorkelDiameterMm = 100f, Level = 0.7f },
         Mechanical = new MechanicalSpec { ValvetrainLevel = 0.7f, CombustionKnock = 0.05f },
+        Starting = new StartingSpec { Drive = StarterDrive.Planetary, Field = StarterField.PermanentMagnet, Control = StartControl.Button },
     };
 
     /// <summary>A 6-litre 60-degree V12: two inline-sixes on one crank, 60-degree firing, each bank
@@ -1434,6 +1562,57 @@ public sealed record EngineProfile
         },
         Intake = new IntakeSpec { RunnerLengthMetres = 0.3f, RunnerDiameterMm = 38f, PlenumLitres = 6f, ThrottleDiameterMm = 80f, AirboxLitres = 10f, SnorkelLengthMetres = 0.5f, Level = 0.5f },
         Mechanical = new MechanicalSpec { ValvetrainLevel = 0.5f, CombustionKnock = 0.03f },
+        Starting = new StartingSpec { Drive = StarterDrive.Planetary, Field = StarterField.PermanentMagnet, Control = StartControl.Button },
+    };
+
+    /// <summary>
+    /// An 8-litre quad-turbo W16: two narrow VR8s at 90 degrees on one crank, 86 x 86 mm, four valves a
+    /// cylinder, firing every 45 degrees, two turbochargers on each bank, about 400 kg (Wikipedia "Bugatti
+    /// W16 engine"; the maker's press release of 2022-07-29: 1500 PS and 1600 N m, two-stage sequential
+    /// turbocharging, a titanium exhaust). The published order is not given, so the order here alternates the
+    /// banks at 45 degrees and each bank's turbines at 90, every turbine seeing an even 180; the rpm figures,
+    /// compression and boost are the ones commonly quoted, to confirm. Friction is the per-litre figure the V10
+    /// and the V12 share; the valves are an 86 mm four-valve head's (class).
+    /// </summary>
+    public static EngineProfile W16QuadTurbo => new()
+    {
+        Name = "8.0 W16 quad-turbo",
+        Layout = EngineLayout.Vee,
+        Fuel = FuelType.Petrol, Induction = Induction.Turbocharged, BoostBar = 1.24f,
+        FiringAngles = EvenFire(new[] { 1, 9, 5, 13, 3, 11, 7, 15, 4, 12, 8, 16, 2, 10, 6, 14 }),
+        Bank = HalfBanks(16),
+        BoreMm = 86f, StrokeMm = 86f, RodRatio = 1.65f, CompressionRatio = 9f,
+        // Little overlap, as on any boosted engine: the charge would blow straight through.
+        ExhaustCam = new CamLobe { DurationDegrees = 252f, MaxLiftMm = 10f, RampFraction = 0.2f, CentrelineDegrees = 246f },
+        IntakeCam = new CamLobe { DurationDegrees = 248f, MaxLiftMm = 10.5f, RampFraction = 0.2f, CentrelineDegrees = 478f },
+        ExhaustValve = new ValveSpec { Count = 2, DiameterMm = 28f, DischargeCoefficient = 0.66f },
+        IntakeValve = new ValveSpec { Count = 2, DiameterMm = 33f, DischargeCoefficient = 0.68f },
+        EvoTemperatureK = 1150f, IdleMapBar = 0.35f,
+        IdleRoughness = 0.04f, IdleGovernorGain = 4f,
+        IdleRpm = 800f, RedlineRpm = 6900f,
+        InertiaKgM2 = 0.42f, FrictionNm = 60.7f, FrictionNmPerKrpm = 22.4f,
+        ElectricalLoadW = 200f,
+        // 1600 N m from 2000 to 6000 rpm: the peak taken mid-plateau.
+        PeakTorqueNm = 1600f, PeakTorqueRpm = 4000f,
+        Exhaust = new ExhaustSpec
+        {
+            // Four cylinders to each close-coupled turbine, and each turbine its own system to its own tailpipe.
+            PrimaryLengthMetres = 0.34f, PrimarySpread = 0.03f, PrimaryDiameterMm = 38f,
+            CollectorGroups = new[] { new[] { 0, 2, 3, 1 }, new[] { 4, 6, 7, 5 }, new[] { 8, 10, 11, 9 }, new[] { 12, 14, 15, 13 } },
+            CollectorDiameterMm = 60f, CollectorPipeMetres = 0.35f,
+            Crossover = CrossoverKind.None,
+            MidPipeMetres = 1.2f,
+            Muffler = MufflerSpec.Stock,
+            TailpipeMetres = new[] { 0.4f, 0.44f, 0.42f, 0.46f },
+            TailpipeDiameterMm = 63f,
+            GasCelsiusIdle = 300f, GasCelsiusFull = 750f,
+            WallLossMultiplier = 2.1f,
+            OverrunPopRate = 3f,
+        },
+        Intake = new IntakeSpec { RunnerLengthMetres = 0.26f, RunnerDiameterMm = 36f, PlenumLitres = 8f, ThrottleDiameterMm = 110f, AirboxLitres = 12f, SnorkelLengthMetres = 0.5f, SnorkelDiameterMm = 110f, Level = 0.8f, Absorption = 0.15f },
+        // "Without mechanical noise interference": a quiet valvetrain under four whistling shafts.
+        Mechanical = new MechanicalSpec { ValvetrainLevel = 0.35f, CombustionKnock = 0.03f, TurboWhistleLevel = 0.6f, TurboLagSeconds = 0.5f },
+        Starting = new StartingSpec { Drive = StarterDrive.Planetary, Field = StarterField.PermanentMagnet, Control = StartControl.Button },
     };
 
     /// <summary>
@@ -2120,6 +2299,7 @@ public sealed record EngineProfile
             ["boxer4"] = () => Boxer4,
             ["v10"] = () => V10,
             ["v12"] = () => V12,
+            ["w16"] = () => W16QuadTurbo,
             ["nascar_v8"] = () => NascarV8,
             ["f1_v10"] = () => F1V10,
             ["police_v8"] = () => PoliceV8,

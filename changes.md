@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-01
+- Starters, batteries and carburettors as parts, lab only (docs/STARTERS_AND_FUEL.md). `LabLevers.Starter` (LAB_STARTER):
+  each engine's starter is a DC motor fitted to its two bench tests (series, magnet or compound field; direct, offset or
+  planetary drive) on a battery whose resistance comes from its cold-cranking rating, so the cranking speed, current and
+  sag come out of the circuit; the solenoid lands the pinion 20 ms before its contacts close; a driver on a key lets go a
+  reaction time after the engine outruns the starter, an engine computer halfway to idle. Cranking measures 178 to 259 rpm,
+  the truck's starter draws 1322 A and pulls its batteries to 9 V, and every car catches 0.9 to 1.5 s after the key.
+  `LabLevers.Carburettor` (LAB_CARB) and `LabLevers.IdleScrew` (LAB_SCREW): a four-barrel's idle, main, power-valve and
+  pump circuits through Aquino's wall film, with Metghalchi and Keck's flame speed setting the burn and the misfire limits,
+  fitted to the big-cam V8 and the Charger. Its idle waits on the idle balance (stage 5b). New preset `w16`, the
+  W16 quad-turbo hypercar: four turbines each to its own silencer and tailpipe, all-wheel drive, seven speeds; 104 dB
+  declared, measured on the live voice. The wire hash moves (Engines.cs, Vehicles.cs, RunningGear.cs); the door
+  fingerprint does not. With the levers off nothing in the game changes but the new preset.
 - The engine as a tune, stages 1 to 4, merged with every lever off (docs/ENGINE_TUNE.md): the energy ledger, friction from the
   parts (LAB_FRICTION), heat from the fuel (LAB_HEAT) and the virtual dyno for spark and mixture (LAB_DYNO), with the
   fresh-air work beneath them (the Intek lab, the flame law behind LAB_FLAME). That work's burnt-gas balance, which kept

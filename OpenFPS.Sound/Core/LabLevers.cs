@@ -272,6 +272,20 @@ public sealed class LabLevers
     /// the residual a real idle carries and the undiluted burn is unchanged. Env LAB_TURBULENT.</summary>
     public bool TurbulentFlame { get; set; }
 
+    /// <summary>The starter as a circuit: the battery and cables behind a DC motor fitted to its bench tests, so the cranking speed,
+    /// the current and the whine come out of the engine's own starter (EngineProfile.Starting), and the starter is let go by a
+    /// driver's reaction or the engine computer, not by a constant (EngineSynth.Starting.cs; docs/STARTERS_AND_FUEL.md). Env LAB_STARTER.</summary>
+    public bool Starter { get; set; }
+
+    /// <summary>A carburetted engine's fuel from its carburettor's circuits (EngineProfile.Carburettor), through a wetted manifold,
+    /// with a distributor's spark from the first revolution, no idle spark trim and no overrun cut (EngineSynth.Carburettor.cs;
+    /// docs/STARTERS_AND_FUEL.md). An engine with no carburettor fitted is unchanged. Env LAB_CARB.</summary>
+    public bool Carburettor { get; set; }
+
+    /// <summary>With the carburettor, the idle air from a fixed screw rather than the idle controller, so the engine's own balance
+    /// decides its idle speed. Env LAB_SCREW.</summary>
+    public bool IdleScrew { get; set; }
+
     /// <summary>A fixed spark, degrees before TDC, for a dyno engine whose spark the test held (the Intek's magneto, 19); 0 leaves the map's. Env LAB_SPARKFIX.</summary>
     public float FixedSparkBtdc { get; set; }
 
