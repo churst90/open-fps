@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-01
+- Slab joints in the game, and a strike's thump comes into the cabin through the hub (Cody approved both from renders;
+  `LabLevers.SlabJoints` on, `LAB_JOINTS=0` leaves them out in the lab). The cabin was given a strike as the street
+  hears it, the 90 Hz tread-band thump only at what the tyre radiates; a 0.33 m tyre radiates it poorly, but the patch's
+  force comes up through the hub whatever it radiates. The cabin's strike now has the thump at one over the square root
+  of the tyre's radiation efficiency there, a pulsating sphere's (ka)²/(1 + (ka)²): 2.1, six decibels, on a car tyre,
+  less on a truck's (`WheelStrikes.HubLift`, `Cab`). From the seat at 50 km/h the joints' double knock now folds 7.1 dB
+  over the road noise at 100 to 1000 Hz, where it was 4.0; the cabin is 0.3 dB louder overall. Outside nothing moves.
+  The sewer covers and the crossings' rails, already approved, gain the same in the cabin's thump. No open measurement
+  of a car's cabin over a joint or a cleat was found to anchor it to; the radiation law is the reason, not a fit.
 - Slab joints on the concrete streets, lab only (`LabLevers.SlabJoints`, `LAB_JOINTS=1`, `--driving set=joints`; docs/VEHICLE_PARTS.md
   stage 1). New `SlabJoints` in OpenFPS.World puts a transverse joint every 4.6 m (FHWA T 5040.30) on a road's concrete stretches, a
   sealant reservoir 13 mm wide with its sealant 3 to 6 mm down (FHWA-HIF-18-019), and faults each slab strip by strip in each lane's

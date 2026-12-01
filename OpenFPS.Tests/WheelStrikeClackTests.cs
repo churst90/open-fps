@@ -46,4 +46,29 @@ public class WheelStrikeClackTests
         Assert.True(last < 90, $"it rings {last} ms: a note, not a clack");
         Assert.True(mids - thump > 3, $"the clack is {mids - thump:F1} dB against the thump, A-weighted");
     }
+    /// <summary>The cabin takes the thump at the force the hub carries in, not at what the tyre radiates: about
+    /// six decibels more at the tread mode on a car tyre (WheelStrikes.HubLift), the clack the same, the street's
+    /// strike untouched.</summary>
+    [Fact]
+    public void The_cabin_gets_the_thump_through_the_hub()
+    {
+        float v = 50f / 3.6f;
+        var strikes = new WheelStrikes(new[] { 0.33f }, Rate);
+        float pa = WheelStrikes.PeakPascals(v, 4000f, WheelStrikes.CrossingStepMetres);
+        strikes.Queue(new[] { new WheelStrike(0, 0.0, pa, WheelStrikes.ContactSeconds(v, 0.33f)) });
+        strikes.Drain(0, 0, 0.0, Rate, 1f);
+        var street = new float[Rate / 2];
+        var cab = new float[Rate / 2];
+        for (int i = 0; i < street.Length; i++) { strikes.Advance(i); street[i] = strikes.Out(0); cab[i] = strikes.Cab(0); }
+        // Each band against the 1-2 kHz band, the slap's: BandsDb is a share of the whole.
+        var outside = Spectrum.BandsDb(street, Rate);
+        var inside = Spectrum.BandsDb(cab, Rate);
+        int slap = Array.IndexOf(Spectrum.BandEdges, 1000f);
+        double Lift(int edge) { int k = Array.IndexOf(Spectrum.BandEdges, (float)edge); return (inside[k] - inside[slap]) - (outside[k] - outside[slap]); }
+        float hub = 20f * MathF.Log10(WheelStrikes.HubLift(90f, 0.33f));
+        _o.WriteLine($"hub lift {hub:F1} dB; cabin over street against the slap: 60-125 Hz {Lift(60):+0.0}, 125-250 Hz {Lift(125):+0.0}, 2-4 kHz {Lift(2000):+0.0} dB");
+        Assert.InRange(hub, 5f, 8f);
+        Assert.InRange(Lift(60), hub - 1.5, hub + 0.5);
+        Assert.InRange(Lift(2000), -0.5, 0.5);
+    }
 }

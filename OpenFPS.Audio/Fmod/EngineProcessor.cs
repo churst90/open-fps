@@ -1333,7 +1333,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     public void QueueStrikes(IReadOnlyList<OpenFPS.Sound.Core.WheelStrike> strikes) => _strikes.Queue(strikes);
 
     private readonly OpenFPS.Sound.Core.WheelStrikes _strikes;
-    /// <summary>This sample's strike on each wheel, pascals at a metre, for the cabin's paths.</summary>
+    /// <summary>This sample's strike on each wheel as the cabin takes it (WheelStrikes.Cab), pascals at a metre, for the cabin's paths.</summary>
     private readonly float[] _strikeNow;
     private bool _strikesLeftOver;
     // The block's steady part, followed slowly. Gas trapped in a stopped engine's cylinders pushes steadily and a steady push
@@ -1495,7 +1495,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 for (int k = 0; k < _strikeNow.Length; k++)
                 {
                     float x = _strikes.Out(k);
-                    _strikeNow[k] = x;
+                    _strikeNow[k] = _strikes.Cab(k);
                     if (_wheelFront[k]) sf += x * _wheelGain[k]; else sr += x * _wheelGain[k];
                 }
                 frontTyre += sf * (TyreMix / DefaultTyreMix);
@@ -1639,7 +1639,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                                             ref _cornerTyre[q], _cornerPa[q], _cornerRadius[q], sampleRate: SampleRate,
                                             squealScale: 1f / MathF.Sqrt(lay.GroupWheels[q]), toneScale: 0f,
                                             octaves: octaves ? _octWheel[q] : null, treadShare: tread, treadEdges: edges);
-                    // A rail under this wheel comes in through its arch with the rest of it.
+                    // A rail under this wheel comes in through its arch with the rest of it, its thump through the hub.
                     if (q < _strikeNow.Length) corner += _strikeNow[q] / (PerAxle * DefaultTyreMix);
                     // The cavity rings on all of it, a strike included, and only in here: it reaches the body through the hub.
                     if (cavity != null) corner = cavity.Process(q, corner);

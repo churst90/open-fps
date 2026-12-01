@@ -4,15 +4,15 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- Concrete streets (2026-12-01, docs/VEHICLE_PARTS.md decision 5, not merged until heard): Mill Road, Kiln Street,
+- Concrete streets and their slab joints, in the game (approved from renders 2026-12-01, docs/VEHICLE_PARTS.md
+  decision 5 and stage 1): Mill Road, Kiln Street,
   Tanner Road and Terminal Approach are broomed concrete. Drive a car from the parking garage, `/tp -16 32 0.3`, south
   to Southgate's square and round it, or stand beside one: Mill Road's east footway `/tp -152.5 -200 0.1`, its west
   `/tp -167.5 -200 0.1`, Kiln Street's north footway `/tp -100 -253 0.1`, Terminal Approach `/tp 197.5 85 0.1`. Tyres
   should sound a little coarser than on asphalt, a couple of dB more in the low and the upper middle, a touch less hiss.
-
-- Slab joints (2026-12-01, docs/VEHICLE_PARTS.md stage 1, lab only, not merged until heard): renders in
-  ~/openfps-listen/slab-joints. In the seat, a soft double knock about three times a second at 50 km/h, front wheels
-  then rear; from the kerb, little or nothing over the tyres. Once the lever is on, the same spots as the concrete streets.
+  Driving, a double knock about three times a second at 50 km/h, front wheels then rear, its thump a little fuller
+  than in the first renders (the hub path); from the footways, little or nothing over the tyres. The sewer covers and
+  the level crossings' rails thump the same few dB more from the seat, and are the same from outside.
 
 - The car door as a mechanism, in the game (approved from renders 2026-12-01, docs/VEHICLE_PARTS.md stage 5): get
   into and out of a car in the city's parking garage, `/tp -16 32 0.3`, or stand beside one parked on a street. It

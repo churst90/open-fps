@@ -114,7 +114,7 @@ public static class DrivingSpike
         scene.Build(new List<SteamAudioScene.Box> { new(new Vector3(0f, -0.5f, 0f), new Vector3(4000f, 1f, 4000f), Quaternion.Identity, "Asphalt") });
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") != "0",
             SewerCovers = set.Split(',').Contains("covers") || System.Environment.GetEnvironmentVariable("LAB_COVERS") != "0",
-            SlabJoints = set.Split(',').Contains("joints") || CarFrontSpike.LabOn("LAB_JOINTS") } };
+            SlabJoints = set.Split(',').Contains("joints") || System.Environment.GetEnvironmentVariable("LAB_JOINTS") != "0" } };
         provider.Traced.Configure(ctx, scene);
 
         var facade = new AudioEngineFacade(provider);

@@ -48,6 +48,9 @@ public sealed class WheelStrikes
 
     private readonly float _dt;
     private readonly float[] _t, _amp, _onset, _f1, _f2;
+    /// <summary>Each wheel's strike as the cabin takes it (<see cref="Cab"/>), and how much more of the thump
+    /// that is than reaches the street (<see cref="HubLift"/>).</summary>
+    private readonly float[] _cab, _hubLift;
     /// <summary>Each wheel's slap band-pass (a biquad, direct form II transposed).</summary>
     private readonly float[] _z1, _z2;
     private readonly float _b0, _b2, _a1, _a2;
@@ -70,6 +73,19 @@ public sealed class WheelStrikes
     /// </summary>
     private const float SlapShare = 0.8f, ThumpShare = 0.2f, RailShare = 0.35f, CavityShare = 0.06f;
 
+    /// <summary>
+    /// How much more of the thump the cabin gets than the street, as pressure: one over the square root of the
+    /// tyre's radiation efficiency at its tread mode, a pulsating sphere's (ka)²/(1 + (ka)²) (Kinsler and Frey,
+    /// Fundamentals of Acoustics, ch. 7). Outside, the thump is only what the tyre radiates; inside, the patch's
+    /// force comes up through the hub to the floor and the panels whatever the tyre radiates. About 2.1, six
+    /// decibels, on a 0.33 m car tyre at 90 Hz; the slap, already radiated in full, is the same both sides.
+    /// </summary>
+    internal static float HubLift(float hz, float radius)
+    {
+        float ka = MathF.Tau * hz * radius / 343f;
+        return MathF.Sqrt((1f + ka * ka) / (ka * ka));
+    }
+
     /// <param name="radius">Each wheel's rolling radius, metres, in the order the wire sends the wheels.</param>
     /// <param name="sampleRate">The voice's rate, Hz.</param>
     public WheelStrikes(IReadOnlyList<float> radius, float sampleRate)
@@ -79,6 +95,7 @@ public sealed class WheelStrikes
         _t = new float[n]; _amp = new float[n]; _onset = new float[n]; _f1 = new float[n]; _f2 = new float[n];
         _z1 = new float[n]; _z2 = new float[n]; _thump = new float[n];
         _slapW = new float[n]; _thumpW = new float[n]; _ringW = new float[n];
+        _cab = new float[n]; _hubLift = new float[n];
         // A band-pass a little under an octave and a half wide (Q 0.8) round the slap's middle.
         float w0 = MathF.Tau * SlapHz / sampleRate, alpha = MathF.Sin(w0) / (2f * 0.8f), a0 = 1f + alpha;
         _b0 = alpha / a0; _b2 = -alpha / a0; _a1 = -2f * MathF.Cos(w0) / a0; _a2 = (1f - alpha) / a0;
@@ -91,6 +108,7 @@ public sealed class WheelStrikes
             _f1[i] = 90f * MathF.Sqrt(0.33f / r);
             // One wavelength round the torus's mean circumference, a little inside the rolling radius.
             _f2[i] = 343f / (MathF.PI * 2f * r * 0.85f);
+            _hubLift[i] = HubLift(_f1[i], r);
         }
         _peaks = new float[n][];
         _thumpPeaks = new float[n][];
@@ -130,14 +148,15 @@ public sealed class WheelStrikes
         for (float t = 0f; t < 0.06f; t += 1f / rate)
         {
             noise = noise * 1664525u + 1013904223u;
-            float s = Shape(wheel, t, (noise >> 8) / 8388608f - 1f, onset, thumpPeak, 1f, 1f, 1f, ref z1, ref z2);
+            float s = Shape(wheel, t, (noise >> 8) / 8388608f - 1f, onset, thumpPeak, 1f, 1f, 1f, ref z1, ref z2, out _);
             peak = MathF.Max(peak, MathF.Abs(s));
         }
         return MathF.Max(0.05f, peak);
     }
 
-    /// <summary>One sample of a strike's shape, unscaled: the slap, the rail, the thump and the cavity.</summary>
-    private float Shape(int wheel, float t, float noise, float onset, float thumpPeak, float slapW, float thumpW, float ringW, ref float z1, ref float z2)
+    /// <summary>One sample of a strike's shape, unscaled: the slap, the rail, the thump and the cavity. The
+    /// thump's part of it is also given alone.</summary>
+    private float Shape(int wheel, float t, float noise, float onset, float thumpPeak, float slapW, float thumpW, float ringW, ref float z1, ref float z2, out float thumpPart)
     {
         // The slap: band-passed noise, on in a third of a millisecond. The tread blocks meet the edge one
         // after another as the patch rolls over it, so it lasts a quarter of the patch's time, three to six
@@ -154,7 +173,8 @@ public sealed class WheelStrikes
         float rise = 1f - MathF.Exp(-t / onset);
         float thump = rise * MathF.Sin(MathF.Tau * _f1[wheel] * t) * MathF.Exp(-t / TreadTau) / thumpPeak;
         float cavity = rise * MathF.Sin(MathF.Tau * _f2[wheel] * t) * MathF.Exp(-t / CavityTau);
-        return SlapShare * (slapW * slap) + RailShare * (ringW * rail) + ThumpShare * (thumpW * thump) + CavityShare * (thumpW * cavity);
+        thumpPart = ThumpShare * (thumpW * thump);
+        return SlapShare * (slapW * slap) + RailShare * (ringW * rail) + thumpPart + CavityShare * (thumpW * cavity);
     }
 
     private float PeakFor(int wheel, float contactSeconds) => Lerp(_peaks[wheel], contactSeconds);
@@ -233,18 +253,25 @@ public sealed class WheelStrikes
     public float Out(int wheel)
     {
         float t = _t[wheel];
-        if (t < 0f) return 0f;
+        if (t < 0f) return _cab[wheel] = 0f;
         _t[wheel] = t + _dt;
         if (t > StrikeSeconds)
         {
             _t[wheel] = -1f;
             _active--;
-            return 0f;
+            return _cab[wheel] = 0f;
         }
         _noise = _noise * 1664525u + 1013904223u;
         float noise = (_noise >> 8) / 8388608f - 1f;
-        return _amp[wheel] * Shape(wheel, t, noise, _onset[wheel], _thump[wheel], _slapW[wheel], _thumpW[wheel], _ringW[wheel], ref _z1[wheel], ref _z2[wheel]);
+        float a = _amp[wheel];
+        float s = Shape(wheel, t, noise, _onset[wheel], _thump[wheel], _slapW[wheel], _thumpW[wheel], _ringW[wheel], ref _z1[wheel], ref _z2[wheel], out float thump);
+        _cab[wheel] = a * (s + (_hubLift[wheel] - 1f) * thump);
+        return a * s;
     }
+
+    /// <summary>The same sample of one wheel's strike as the cabin takes it, pascals at a metre: the thump at
+    /// the force the hub carries in (<see cref="HubLift"/>), the rest as outside. Read after <see cref="Out"/>.</summary>
+    public float Cab(int wheel) => _cab[wheel];
 
     // ── How hard ────────────────────────────────────────────────────────────────────────────────
 

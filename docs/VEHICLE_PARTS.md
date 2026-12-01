@@ -305,14 +305,17 @@ does not). Behind a lab lever until heard.
 - Concrete slab joints: transverse joints at 4.6 m (15 ft, FHWA Technical Advisory T 5040.30, 1990; the 2019
   advisory says practice has converged on 15 ft panels), and faulting across them measured to the millimetre in
   the wheel path (LTPP Distress Identification Manual, FHWA-HRT-13-092, JCP 12). Only on a road the generator
-  makes concrete: Mill Road, Kiln Street, Tanner Road and Terminal Approach (decision 5, 2026-12-01). Lab only
-  since 2026-12-01 (`SlabJoints`, `LabLevers.SlabJoints`, `LAB_JOINTS=1`, `--driving set=joints`): each joint is a
+  makes concrete: Mill Road, Kiln Street, Tanner Road and Terminal Approach (decision 5, 2026-12-01). Slab
+  joints since 2026-12-01, in the game since Cody approved them that day (`SlabJoints`, `LabLevers.SlabJoints`,
+  `LAB_JOINTS=0` leaves them out, `--driving set=joints`): each joint is a
   sealant reservoir 13 mm wide, its sealant 3 to 6 mm down (FHWA-HIF-18-019), and the far slab's fault, strip by strip
   across the road, has the Rockdale streets' mean 0.31 mm and spreads of 0.49 mm between joints and 0.74 mm across one
   (TxDOT 0-7060-1, Tables 3.2 to 3.4), each lane faulting in its own traffic's direction. 96 on the city. The tyre sinks
   0.17 mm into the slot, so it climbs out onto a far slab up to 0.8 mm lower: about 80 % of wheel crossings strike, at
   81 to 100 dB peak, contact 0.2 to 4.5 ms; concrete does not ring. At 50 km/h the double knock of front and rear
-  wheels folds 4 dB over the seat's road noise at 100 to 1000 Hz; from the kerb it is under the rolling noise.
+  wheels folded 4 dB over the seat's road noise at 100 to 1000 Hz, faint to Cody; with the thump brought in through the
+  hub at the force it carries rather than what the tyre radiates (`WheelStrikes.HubLift`), 7.1 dB. From the kerb it is
+  under the rolling noise.
 - Patches: at least 0.1 m², their edges settling by age; low severity under 6 mm, moderate 6 to 12, high over
   12 (LTPP manual, ACP 7). Potholes: at least 150 mm across; low under 25 mm deep, moderate 25 to 50, high over 50
   (ACP 8). How many a road of a given age carries has no open figure yet: HDM-4 starts potholes once wide cracking

@@ -174,8 +174,9 @@ public sealed class LabLevers
 
     /// <summary>A wheel over a concrete road's slab joint is struck as its tyre climbs out of the sealant's recess onto
     /// the far slab, faulted as the Rockdale survey measured (SlabJoints, docs/VEHICLE_PARTS.md stage 1): no steel, so
-    /// no ring. Lab only until Cody has heard it (LAB_JOINTS=1).</summary>
-    public bool SlabJoints { get; set; }
+    /// no ring. On in the game since Cody approved it from renders on 2026-12-01, the cabin's thump through the hub
+    /// with it (WheelStrikes.HubLift); LAB_JOINTS=0 leaves the joints out in the lab.</summary>
+    public bool SlabJoints { get; set; } = true;
 
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
