@@ -421,6 +421,8 @@ public static class LoadSweepSpike
         }
         if (args.Contains("grid")) return Grid(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
         if (args.Contains("ledger")) return Ledger(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
+        if (args.Contains("friction")) return FrictionTable(names.Count == 0 ? new List<string> { "i4_economy" } : names,
+            rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000,5000,redline" : rpmSpec);
         if (revs) return RevCard(names.Count == 0 ? new List<string> { "i4_economy" } : names, Arg(args, "rev=") is { } rv ? rv.Split(',').Select(float.Parse).ToArray() : new[] { 2f, 5f, 10f });
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "i4_midsize", "v6", "pickup_v8", "diesel_i4" });
 
@@ -537,7 +539,8 @@ public static class LoadSweepSpike
         float rated = EngineRating.RatedRpm(e);
         foreach (string tok in spec.Split(','))
         {
-            float rpm = tok == "idle" ? e.IdleRpm : tok.EndsWith('r') ? float.Parse(tok[..^1]) * rated : float.Parse(tok);
+            float rpm = tok == "idle" ? e.IdleRpm : tok == "redline" ? 0.95f * e.RedlineRpm
+                : tok.EndsWith('r') ? float.Parse(tok[..^1]) * rated : float.Parse(tok);
             rpm = Math.Min(rpm, 0.95f * e.RedlineRpm);
             if (seen.Any(s => MathF.Abs(s - rpm) < 0.05f * rpm)) continue;
             seen.Add(rpm);
@@ -724,6 +727,7 @@ public static class LoadSweepSpike
     {
         l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT");
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
+        l.FrictionFromParts = CarFrontSpike.LabOn("LAB_FRICTION");
         l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
         l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
         if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);
@@ -913,7 +917,10 @@ public static class LoadSweepSpike
                     float rps = bench.Engine.Rpm, bmep = tq * k / vd / 1e5f;
                     double fuelJ = fuel * lhv, heatJ = tp.HeatJ / ev;
                     double grossJ = tp.WorkGross / ev, pumpJ = tp.WorkPump / ev;
-                    double fConstJ = e.FrictionNm * cycleRad / e.Cylinders, fSpeedJ = e.FrictionNmPerKrpm * rps * 1e-3f * cycleRad / e.Cylinders;
+                    // With LAB_FRICTION the law's whole rubbing friction is in fricConstJ; the split is the fitted model's.
+                    bool law = bench.Engine.Lab.FrictionFromParts;
+                    double fConstJ = (law ? bench.Engine.FrictionTorque(rps) : e.FrictionNm) * cycleRad / e.Cylinders;
+                    double fSpeedJ = law ? 0 : e.FrictionNmPerKrpm * rps * 1e-3f * cycleRad / e.Cylinders;
                     double fAccJ = bench.Engine.AccessoryTorque(rps) * cycleRad / e.Cylinders;
                     double fricJ = fConstJ + fSpeedJ + fAccJ;
                     double wallJ = tp.WallJ / ev, exhJ = (tp.HoutE - tp.HinE) / ev, intJ = (tp.HoutI - tp.HinI) / ev, clampJ = tp.ClampJ / ev;
@@ -933,6 +940,38 @@ public static class LoadSweepSpike
     }
 
 
+
+    /// <summary>`friction`: the preset's fitted friction and the law's, N m and bar of FMEP, and the law's terms one by
+    /// one (docs/ENGINE_TUNE.md stage 2). The law is asked at a standard atmosphere, the pressure the EPA motored sheet
+    /// is taken at; the live engine asks it at its own manifold pressure. The rows are idle, 1000, 1500, 2000, 3000,
+    /// 4000, 5000 rpm and 0.95 of the redline. Tab separated, for a script.</summary>
+    private static int FrictionTable(List<string> names, string rpmSpec)
+    {
+        Console.WriteLine("preset\trpm\tfittedNm\tfittedBar\tlawNm\tlawBar\tcrankMain\tcrankSeal\tcrankTurb\trodBearing\tskirt\tringTension\tringGas\tcamshaft\tfollower\toscHydro\toscMixed\tauxiliary");
+        foreach (string name in names)
+        {
+            var e = VehicleProfile.ByName(name).Engine;
+            var p = FrictionFromParts.Parts(e);
+            Console.WriteLine($"{name}\tparts\tB={e.BoreMm:F1}\tmainJournalMm={p.MainJournalMm:F1}\tmainLengthMm={p.MainLengthMm:F1}"
+                            + $"\tmainBearings={p.MainBearings}\trodJournalMm={p.RodJournalMm:F1}\trodLengthMm={p.RodLengthMm:F1}"
+                            + $"\trodBearings={p.RodBearings}\tvalvesTotal={p.ValvesTotal}\tmaxLiftMm={p.MaxLiftMm:F1}"
+                            + $"\tcamBearings={p.CamBearings}\tvalvetrain={p.Valvetrain}");
+            float vd = e.DisplacementLitres * 1e-3f;
+            float toBar = (e.CycleDegrees * MathF.PI / 180f) / vd / 1e5f;   // N m -> bar of FMEP
+            foreach (float rpm in Rpms(e, rpmSpec))
+            {
+                float fittedNm = e.FrictionNm + e.FrictionNmPerKrpm * rpm * 1e-3f;
+                float lawNm = (float)FrictionFromParts.TorqueNm(e, rpm, FrictionFromParts.StandardAmbientBar);
+                var t = FrictionFromParts.At(e, rpm, FrictionFromParts.StandardAmbientBar);
+                Console.WriteLine($"{name}\t{rpm:F0}\t{fittedNm:F1}\t{fittedNm * toBar:F3}\t{lawNm:F1}\t{t.Total / 100:F3}"
+                                + $"\t{t.CrankMain / 100:F3}\t{t.CrankSeal / 100:F3}\t{t.CrankTurbulent / 100:F3}"
+                                + $"\t{t.RodBearing / 100:F3}\t{t.PistonSkirt / 100:F3}\t{t.RingTension / 100:F3}"
+                                + $"\t{t.RingGasLoad / 100:F3}\t{t.Camshaft / 100:F3}\t{t.Follower / 100:F3}"
+                                + $"\t{t.OscillatingHydrodynamic / 100:F3}\t{t.OscillatingMixed / 100:F3}\t{t.Auxiliary / 100:F3}");
+            }
+        }
+        return 0;
+    }
 
     private static string? Arg(string[] args, string key) => args.FirstOrDefault(a => a.StartsWith(key))?[key.Length..];
 
@@ -987,8 +1026,8 @@ public static class LoadSweepSpike
         float vd = swept * e.Cylinders;
         float perBar = 1f / MathF.Max(1e-9f, cycles * vd) / 1e5f;
         float gross = (float)t.WorkGross * perBar, pump = (float)t.WorkPump * perBar;
-        // Friction as the model charges it: torque times the angle turned, over the cycle's swept volume.
-        float fricNm = e.FrictionNm + e.FrictionNmPerKrpm * rpm * 1e-3f + bench.Engine.AccessoryTorque(rpm);
+        // Friction as the engine charges it (the law under LAB_FRICTION): torque times the angle turned, over the cycle's swept volume.
+        float fricNm = bench.Engine.FrictionTorque(rpm) + bench.Engine.AccessoryTorque(rpm);
         float fmep = fricNm * (e.CycleDegrees * MathF.PI / 180f) / vd / 1e5f;
         double ev = t.Samples == 0 ? 0 : t.TrappedCount;
         float eventsPerSec = e.Cylinders * rpm / (e.Strokes == 2 ? 60f : 120f);

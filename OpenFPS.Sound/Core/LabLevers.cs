@@ -63,6 +63,11 @@ public sealed class LabLevers
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
     public bool WallHeat { get; set; }
 
+    /// <summary>Friction from the engine's parts by the Patton, Nitschke and Heywood correlation as updated by
+    /// Sandoval and Heywood, instead of the preset's fitted constant and rise (FrictionFromParts; docs/ENGINE_TUNE.md
+    /// stage 2). The heat scale is calibrated again so full load stays. Env LAB_FRICTION.</summary>
+    public bool FrictionFromParts { get; set; }
+
     /// <summary>The block's low path radiates what a force-driven block radiates (EngineSynth.AccelPathCoefficients): the velocity of
     /// its first mode times the square root of the radiation efficiency of a compact source going non-compact, instead of the
     /// pressure through a 180 Hz pole (stage 3e, round three). w^2 under ka = 1, w to the mode, 1/w above.</summary>

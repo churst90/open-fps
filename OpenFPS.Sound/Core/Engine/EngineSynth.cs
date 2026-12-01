@@ -146,7 +146,7 @@ public sealed partial class EngineSynth
     private readonly float _crankRadius, _rodLength, _pistonArea, _clearanceVolume, _cycleDeg;
     private readonly float _gammaCyl = 1.33f;
     private readonly float _cv, _cp;
-    private readonly float _heatScale;
+    private float _heatScale;
     private float _heatScaleWall;
     private bool _wall, _gasHeat;
     private readonly float _torqueScale;
@@ -749,10 +749,27 @@ public sealed partial class EngineSynth
         float swept = _pistonArea * 2f * _crankRadius;
         float perCycle = imep * swept * _n;               // J per engine cycle
         float torque = perCycle / (_cycleDeg * MathF.PI / 180f);
-        return torque - Friction(rpm);
+        return torque - CalibrationFriction(rpm);
     }
 
-    private float Friction(float rpm) => Profile.FrictionNm + Profile.FrictionNmPerKrpm * rpm * 1e-3f;
+    /// <summary>The friction torque the crank carries at a speed, N m: the preset's fitted constant and rise,
+    /// or the law from the parts under <see cref="LabLevers.FrictionFromParts"/> at the live manifold pressure.</summary>
+    private float Friction(float rpm) => _lab.FrictionFromParts
+        ? (float)FrictionFromParts.TorqueNm(Profile, rpm, _map / 1e5f)
+        : Profile.FrictionNm + Profile.FrictionNmPerKrpm * rpm * 1e-3f;
+
+    /// <summary>The closed cycle is calibrated at one atmosphere, so its friction is too, whatever the live
+    /// manifold pressure is when the lever is switched after the engine has run.</summary>
+    private float CalibrationFriction(float rpm) => _lab.FrictionFromParts
+        ? (float)FrictionFromParts.TorqueNm(Profile, rpm, FrictionFromParts.StandardAmbientBar)
+        : Profile.FrictionNm + Profile.FrictionNmPerKrpm * rpm * 1e-3f;
+
+    /// <summary>The friction torque the crank carries now, for the lab's instruments.</summary>
+    public float FrictionTorque(float rpm) => Friction(rpm);
+
+    /// <summary>The friction law's terms at a speed and absolute manifold pressure, for the lab's instruments.</summary>
+    public FrictionFromParts.Terms FrictionTermsAt(float rpm, float intakeBar)
+        => FrictionFromParts.At(Profile, rpm, intakeBar);
 
     /// <summary>The alternator's drag on the crank, N m (LabLevers.Accessories): the electrical load over the efficiency
     /// the machine has at its speed, a power taken at whatever speed the crank turns, so a torque that falls as 1/rpm.
@@ -2178,11 +2195,19 @@ public sealed partial class EngineSynth
         get => _lab;
         set
         {
+            bool frictionChanged = value.FrictionFromParts != _lab.FrictionFromParts;
             _lab = value; _exhaust.Lab = value;
             if (value.Taps?.Split != null && _shadow == null) _shadow = Enumerable.Range(0, 3).Select(_ => new ExhaustNetwork(Profile, _rate, _seed)).ToArray();
             // Walls take heat, so the same full-load torque needs more of the fuel's energy released.
             if (value.WallHeat && !_wall) { _wall = true; _heatScaleWall = CalibrateHeat(true); }
             else if (!value.WallHeat) _wall = false;
+            // A different friction law changes the torque a closed cycle delivers, so the heat scale is fitted again.
+            if (frictionChanged)
+            {
+                _heatScale = CalibrateHeat();
+                if (_wall) _heatScaleWall = CalibrateHeat(true);
+                EvoPressureCalibratedBar = ClosedCycleEvoBar(_heatScale, Profile.PeakTorqueRpm, out _);
+            }
             _gasHeat = value.GasExchangeHeat;
         }
     }
