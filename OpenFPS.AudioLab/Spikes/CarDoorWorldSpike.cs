@@ -19,7 +19,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --car-door-world [out=DIR] [mech=0|1] [listen=outside|seat] [at=x,y,z] [stand=x,y,z] [root=DIR/] [nowarm] [debug]:
 /// a car door opened and shut 1.3 s later on a city street, through the whole client path (the mixer and its HRTF), at the game's levels
-/// with no gain added: the approved door (mech=0) or the mechanism's economy car (mech=1, LabLevers.CarDoorMechanism).
+/// with no gain added: the mechanism's economy car (the default, LabLevers.CarDoorMechanism) or the door fitted to one recording (mech=0).
 /// The sounds are the server's (OccupancyService.CarDoorSounds), said from the car at its driver's door. The car is
 /// parked in Main Street against its east kerb, nose north (at= moves it). listen=outside stands in the road 1.5 m out
 /// from the door (/tp 2.4 60.3 0.1), or at stand= (the feet, engine coordinates); listen=seat sits in the driver's seat,
@@ -35,7 +35,7 @@ public static class CarDoorWorldSpike
     {
         string outDir = Arg(args, "out") ?? "/tmp/openfps-car-door";
         string root = Arg(args, "root") ?? AppContext.BaseDirectory;
-        bool mech = Arg(args, "mech") == "1";
+        bool mech = Arg(args, "mech") != "0";
         bool seat = Arg(args, "listen") == "seat";
         var spot = new Vector3(5f, 0.1f, 60f);   // in Main Street against its east kerb, nose north
         if (Arg(args, "at") is { } at) spot = Parse(at);

@@ -164,12 +164,13 @@ public sealed class LabLevers
 
     /// <summary>The car door is the mechanism made of parts (CarDoorMechanism, docs/VEHICLE_PARTS.md stage 5), the economy car's
     /// parts standing in for every car until the other builds exist; off, the approved door fitted to one recording (CarDoor).
-    /// Off until Cody has heard it (--car-door-world mech=1 in the lab).</summary>
-    public bool CarDoorMechanism { get; set; }
+    /// On in the game since Cody approved it from renders on 2026-12-01 (--car-door-world mech=0 plays the old door).</summary>
+    public bool CarDoorMechanism { get; set; } = true;
 
     /// <summary>A wheel over a sewer cover set below the road is struck as its tyre climbs out over the far rim
-    /// (SewerCovers, docs/VEHICLE_PARTS.md stage 1). Off until Cody has heard it (LAB_COVERS=1 in the lab).</summary>
-    public bool SewerCovers { get; set; }
+    /// (SewerCovers, docs/VEHICLE_PARTS.md stage 1). On in the game since Cody approved it from renders on 2026-12-01;
+    /// LAB_COVERS=0 leaves the covers out in the lab.</summary>
+    public bool SewerCovers { get; set; } = true;
 
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
