@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The car door as a mechanism (renders 2026-11-30 in ~/openfps-listen/car-door, docs/VEHICLE_PARTS.md stage 5;
+  lab only, `LabLevers.CarDoorMechanism`): the approved door and the mechanism, opened and shut, from the road
+  beside the car and from the driver's seat. The question is whether they are the same door. The car parked at
+  `/tp 5.0 60.0 0.1` in Main Street, standing at `/tp 2.4 60.3 0.1`.
 
 - Tyres over a sewer cover (renders 2026-11-30 in ~/openfps-listen/sewer-covers, docs/VEHICLE_PARTS.md stage 1;
   lab only, `LabLevers.SewerCovers`): the small car over covers 13 and 6 mm down and the bus over 13 mm, from the

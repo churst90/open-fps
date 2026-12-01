@@ -469,6 +469,7 @@ OpenFPS.Sound/Breathing.cs	Sound
 OpenFPS.Sound/BulletFlyby.cs	Sound	
 OpenFPS.Sound/BulletImpact.cs	Sound	
 OpenFPS.Sound/CarDoor.cs	Sound	
+OpenFPS.Sound/CarDoorMechanism.cs	Sound	
 OpenFPS.Sound/CarWindow.cs	Sound	
 OpenFPS.Sound/Core/AdminGunSynth.cs	Sound	
 OpenFPS.Sound/Core/Aircraft/AircraftSynth.cs	Sound	
