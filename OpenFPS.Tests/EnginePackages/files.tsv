@@ -638,6 +638,7 @@ OpenFPS.World/Repositories/PrefabTemplate.cs	World
 OpenFPS.World/Repositories/PrefabValidator.cs	World	
 OpenFPS.World/RoadMapData.cs	World	
 OpenFPS.World/Roads.cs	World	
+OpenFPS.World/SewerCovers.cs	World	
 OpenFPS.World/SurfaceRaster.cs	World	
 OpenFPS.World/TerrainBuilder.cs	World	
 OpenFPS.World/Tiles.cs	World	

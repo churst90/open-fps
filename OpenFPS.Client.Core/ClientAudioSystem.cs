@@ -189,6 +189,10 @@ public sealed class ClientAudioSystem : IAudioHost
             return new RailCrossing(c.Centre, c.Along, c.HalfLengthMetres, left, right);
         }).ToArray());
 
+    /// <summary>The map's sewer covers (null on a map without).</summary>
+    public void SetCovers(IReadOnlyList<RoadCover>? covers)
+        => _world.SetCovers(covers?.Select(c => new RoadCoverAt(c.Position, c.RadiusMetres, c.SunkMetres)).ToArray());
+
     /// <summary>
     /// A 20 ms packet of somebody talking, into their stream (TalkerStream), which a voice at their mouth
     /// reads (AudioWorld's talkers). Decoded with the game's codec.

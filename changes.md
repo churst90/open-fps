@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-11-30
+- Sewer covers in the city's roads, lab only (`LabLevers.SewerCovers`, `LAB_COVERS=1`, `--driving set=covers`; docs/VEHICLE_PARTS.md
+  stage 1). New `SewerCovers` in OpenFPS.World puts one on the centreline at every junction, at each road end and no more than 120 m apart
+  (Ten States Standards), each 0 to 13 mm below the road (Connecticut DOT), seeded by the road's id: 79 on the city. They reach the client
+  in the roads message (`RoadMapData.Covers`), and a wheel through one strikes through its tyre envelope as it climbs out over the far
+  rim. The city's roads message text moves (WorldWireBytes); the wire hash moves since OpenFPS.World changed. Nothing is heard in the
+  game until the lever is on.
 - How a tyre swallows what it rolls over, in the game since Cody approved it from renders (`LAB_ENVELOPE=0` leaves it out in the lab,
   docs/VEHICLE_PARTS.md stage 1). New `TyreEnvelope`, Schmeitz's
   tandem elliptical cams fitted to TNO's 205/60R15 and carried to other sizes by Rhyne's stiffness, and `RoadRelief`, the shapes a wheel

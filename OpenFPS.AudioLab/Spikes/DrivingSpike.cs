@@ -34,6 +34,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// set=rails takes vehicle=PRESET (default i4_economy) and angle=DEGREES off square (default 0); LAB_ENVELOPE=0
 /// strikes every wheel as a 6 mm step instead of as its tyre envelops the rail (LabLevers.RoadEnvelope).
 ///
+/// set=covers (not in all) drives vehicle=PRESET at 30 km/h over a sewer cover sunk sunk=MM (default 13) below the
+/// road, its middle across=METRES out from the line of the car's kerb-side wheels (default 0, the wheels' line
+/// through it), heard from the kerb and the seat; LabLevers.SewerCovers is on for it.
+///
 /// set=ranks (not in all): the provider's own orderings (docs/SPECIAL_CASES_AUDIT.md, S20). Ten cars idle on a
 /// street ahead at 8 to 160 m, alone, then with a garden fire pit 3 m off, then with it 35 m off, then in
 /// moderate rain (six cars from 45 m out and the far fire pit for six traced echo rigs); each second it notes which
@@ -101,7 +105,8 @@ public static class DrivingSpike
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("FAIL: no Steam Audio context"); return 1; }
         var scene = new SteamAudioScene(ctx);
         scene.Build(new List<SteamAudioScene.Box> { new(new Vector3(0f, -0.5f, 0f), new Vector3(4000f, 1f, 4000f), Quaternion.Identity, "Asphalt") });
-        var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") != "0" } };
+        var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") != "0",
+            SewerCovers = set.Split(',').Contains("covers") || System.Environment.GetEnvironmentVariable("LAB_COVERS") == "1" } };
         provider.Traced.Configure(ctx, scene);
 
         var facade = new AudioEngineFacade(provider);
@@ -478,6 +483,44 @@ public static class DrivingSpike
             Pump(1.0);
         }
 
+        // ── Over a sewer cover ───────────────────────────────────────────────────────────────────
+        void Covers(bool seated, string label)
+        {
+            string preset = Arg(args, "vehicle=") ?? "i4_economy";
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            float sunk = float.Parse(Arg(args, "sunk=") ?? "13", ci) * 0.001f;
+            float across = float.Parse(Arg(args, "across=") ?? "0", ci);
+            var v = MachineRegistry.VehicleFor(preset);
+            float speed = 30f / 3.6f;
+            var rot = Quaternion.Identity;
+            var p = new Vector3(1.75f, 0.05f, -45f);
+            int id = AddVehicle(preset, p, rot);
+            // The kerb-side wheels' line, where the server's model puts them (WheelDynamics).
+            float wheels = new WheelDynamics(v.Mechanics).Wheels.Max(w => w.Y);
+            audio.SetCovers(new[] { new RoadCover { Position = new Vector3(p.X + wheels + across, 0f, 0f), SunkMetres = sunk } });
+            int room = seated ? AddRoom(v, p, rot, out _) : -1;
+            var roomCentre = seated ? AddRoomCentre(v) : Vector3.Zero;
+            var rig = new Rig(v);
+            double last = clock.Elapsed.TotalSeconds;
+            if (!seated) Stand(new Vector3(7.5f, 0f, -4f), -MathF.PI / 2f);
+            perFrame = t =>
+            {
+                float dt = (float)Math.Clamp(t - last, 0.0, 0.05);
+                last = t;
+                p.Z += speed * dt;
+                State(id, p, rot, new Vector3(0f, 0f, speed), rig.Wire(speed, 0f), Sig(false), room, roomCentre);
+                if (seated) Sit(id, v, p, rot, 0f, drives: false);
+            };
+            Record(label, 10.0, seated
+                ? $"{preset} at 30 km/h, its kerb-side wheels over a sewer cover sunk {sunk * 1000f:0} mm, from the driver's seat"
+                : $"{preset} at 30 km/h, its kerb-side wheels over a sewer cover sunk {sunk * 1000f:0} mm, heard from the kerb 6 m beside it");
+            perFrame = null;
+            Stand(new Vector3(0f, 0f, -300f), 0f);
+            Remove(id, room);
+            audio.SetCovers(null);
+            Pump(1.0);
+        }
+
         // ── The gates and the bell ───────────────────────────────────────────────────────────────
         void Gates(string label)
         {
@@ -753,6 +796,11 @@ public static class DrivingSpike
             {
                 Rails(seated: false, "rails_kerb");
                 Rails(seated: true, "rails_seat");
+            }
+            if (set.Split(',').Contains("covers"))
+            {
+                Covers(seated: false, "covers_kerb");
+                Covers(seated: true, "covers_seat");
             }
             if (Want("gates")) Gates("crossing_gates");
             if (Want("aircraft")) Aircraft("piston_single", "aircraft_rollout_single");

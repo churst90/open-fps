@@ -2791,10 +2791,11 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         return envelope.Climb(angle == 0 ? rail : new RoadRelief.Turned(rail, angle * AngleBucketRadians));
     }
 
-    /// <summary>The strikes to hand this vehicle's voice this frame, or null for none new.</summary>
-    internal OpenFPS.Sound.Core.WheelStrike[]? RailStrikes(AudioSource src, string preset, double sampledAt)
+    /// <summary>The strikes to hand this vehicle's voice this frame, rails and covers, or null for none new.</summary>
+    internal OpenFPS.Sound.Core.WheelStrike[]? RoadStrikes(AudioSource src, string preset, double sampledAt)
     {
-        if (_crossings.Count == 0) return null;
+        bool covers = _audio.Lab.SewerCovers && _covers.Count > 0;
+        if (_crossings.Count == 0 && !covers) return null;
         var vel = new Vector3(src.State.Velocity.X, 0f, src.State.Velocity.Z);
         float speed = vel.Length();
         var pos = src.State.Position;
@@ -2862,8 +2863,106 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 }
             }
         }
+        if (covers) CoverStrikes(src, preset, sampledAt, speed, vel, ref layout);
         foreach (var k in _unstruck) _struck.Remove(k);
         return _strikeBatch.Count == 0 ? null : _strikeBatch.ToArray();
+    }
+
+    // ── Tyres over sewer covers (LabLevers.SewerCovers) ─────────────────────────────────────────
+    //
+    // A cover set below the road is a shallow dish the tyre drops into and climbs out of: the climb out over the
+    // far rim strikes, how hard by how deep it sits and how much of the tread meets it. A wheel's path is known a
+    // few seconds ahead, so its climb is asked for on the pool then, and struck under a second ahead once made; a
+    // strike due before its climb is made is let go (counted in CoverStrikesMissed).
+
+    private IReadOnlyList<RoadCoverAt> _covers = Array.Empty<RoadCoverAt>();
+
+    /// <summary>The map's sewer covers (null on a map without).</summary>
+    public void SetCovers(IReadOnlyList<RoadCoverAt>? covers)
+    {
+        _covers = covers ?? Array.Empty<RoadCoverAt>();
+        foreach (var k in _struck.Keys.Where(k => k.Rail < 0).ToList()) _struck.Remove(k);
+    }
+
+    /// <summary>How far ahead a wheel's climb over a cover is asked for, seconds.</summary>
+    private const double CoverAskSeconds = 3.0;
+    /// <summary>A wheel's offset from a cover's middle, across its path, in buckets, metres (its depth is in
+    /// millimetres and its radius in centimetres).</summary>
+    private const float CoverOffsetBucket = 0.05f;
+
+    /// <summary>Strikes the climb over a cover was not made in time for.</summary>
+    internal int CoverStrikesMissed;
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(TyreEnvelopeKey Tyre, int RadiusCm, int SunkMm, int Offset), Task<EnvelopeClimb>> _coverClimbs = new();
+
+    /// <summary>Done once every climb asked for so far is made (for tests, which run frames faster than the pool).</summary>
+    internal Task CoverClimbsMade() => Task.WhenAll(_coverClimbs.Values);
+
+    private EnvelopeClimb? CoverClimb(TyreEnvelopeKey tyre, int radiusCm, int sunkMm, int offset)
+    {
+        var task = _coverClimbs.GetOrAdd((tyre, radiusCm, sunkMm, offset), k => Task.Run(() => MakeCoverClimb(k.Tyre, k.RadiusCm, k.SunkMm, k.Offset)));
+        return task.IsCompletedSuccessfully ? task.Result : null;
+    }
+
+    /// <summary>Sweeps the tyre across a cover <paramref name="radiusCm"/> in radius sunk <paramref name="sunkMm"/>
+    /// below the road, its middle <paramref name="offset"/> buckets to one side of the wheel's path.</summary>
+    internal static EnvelopeClimb MakeCoverClimb(TyreEnvelopeKey tyre, int radiusCm, int sunkMm, int offset)
+    {
+        PlacementThread.Heavy("A tyre's climb out of a sewer cover");
+        var envelope = new TyreEnvelope(tyre.Size, tyre.KPa, tyre.Load * LoadBucketNewtons);
+        return envelope.Climb(new RoadRelief.Disc(0f, offset * CoverOffsetBucket, 0.01f * radiusCm, -0.001f * sunkMm));
+    }
+
+    private void CoverStrikes(AudioSource src, string preset, double sampledAt, float speed, Vector3 vel,
+                              ref (Vector3[] At, float[] Load, float[] Radius, TyreEnvelopeKey[] Tyre)? layout)
+    {
+        var pos = src.State.Position;
+        var ahead = speed >= 0.3f ? vel / speed : Vector3.Zero;
+        var left = new Vector3(-ahead.Z, 0f, ahead.X);
+        for (int ci = 0; ci < _covers.Count; ci++)
+        {
+            var c = _covers[ci];
+            if (new Vector3(pos.X - c.Centre.X, 0f, pos.Z - c.Centre.Z).LengthSquared() > 40f * 40f) continue;
+            layout ??= WheelLayout(preset);
+            int sunkMm = (int)MathF.Round(c.SunkMetres * 1000f), radiusCm = (int)MathF.Round(c.RadiusMetres * 100f);
+            for (int i = 0; i < layout.Value.At.Length; i++)
+            {
+                var key = (src.Id, i, -1 - ci);
+                bool known = _struck.ContainsKey(key);
+                var p = pos + Vector3.Transform(layout.Value.At[i], src.State.Rotation);
+                var d = new Vector3(c.Centre.X - p.X, 0f, c.Centre.Z - p.Z);
+                if (speed < 0.3f || sunkMm == 0)
+                {
+                    if (known && d.Length() > c.RadiusMetres + 2f) _unstruck.Add(key);
+                    continue;
+                }
+                float along = Vector3.Dot(d, ahead), across = Vector3.Dot(d, left);
+                // The climb is out over the far rim, where the wheel's line leaves the iron.
+                float reach = c.RadiusMetres * c.RadiusMetres - across * across;
+                if (reach <= 0f && MathF.Abs(across) > c.RadiusMetres + 0.3f)
+                {
+                    if (known && d.Length() > c.RadiusMetres + 2f) _unstruck.Add(key);
+                    continue;
+                }
+                double t = (along + MathF.Sqrt(MathF.Max(0f, reach))) / speed;
+                if (t < 0)
+                {
+                    if (known && d.Length() > c.RadiusMetres + 2f) _unstruck.Add(key);
+                    continue;
+                }
+                if (known || t > CoverAskSeconds) continue;
+                int offset = (int)MathF.Round(MathF.Abs(across) / CoverOffsetBucket);
+                var climb = CoverClimb(layout.Value.Tyre[i], radiusCm, sunkMm, offset);
+                if (t > StrikeWithinSeconds) continue;
+                _struck[key] = sampledAt + t;
+                if (climb is not { } cl) { CoverStrikesMissed++; continue; }
+                if (cl.PeakSlope <= 0f) continue;
+                _strikeBatch.Add(new OpenFPS.Sound.Core.WheelStrike(
+                    i, sampledAt + t,
+                    OpenFPS.Sound.Core.WheelStrikes.PeakPascals(speed, layout.Value.Load[i], cl),
+                    OpenFPS.Sound.Core.WheelStrikes.ContactSeconds(speed, cl)));
+            }
+        }
     }
 
     /// <summary>The voice of a horn a driver is holding down, one per vehicle.</summary>
@@ -3475,7 +3574,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // full-slide threshold of 1.45: every car rendered a broadband skid in every corner.
             TyreSlip = src.State.TyreDemand,
             Wheels = src.State.Wheels,
-            WheelStrikes = engineKey.Length > 0 ? RailStrikes(src, engineKey, _sources.SampledAt) : null,
+            WheelStrikes = engineKey.Length > 0 ? RoadStrikes(src, engineKey, _sources.SampledAt) : null,
             // The water on the roads, for the vehicles whose wheels the server does not send.
             RoadWaterMm = _sources.RoadWaterMm,
 

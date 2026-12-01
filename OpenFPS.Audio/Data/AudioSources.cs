@@ -193,3 +193,7 @@ public readonly record struct ListenerState
 /// <summary>A level crossing's rails as a voiced wheel meets them: the crossing's middle, the way the rails run, how
 /// far either side of the middle they are crossed, and a point on each rail.</summary>
 public readonly record struct RailCrossing(Vector3 Centre, Vector3 Along, float HalfLengthMetres, Vector3 Left, Vector3 Right);
+
+/// <summary>A sewer cover as a voiced wheel meets it: its middle, the radius of its iron, and how far it sits below the
+/// road (OpenFPS.Common.RoadCover).</summary>
+public readonly record struct RoadCoverAt(Vector3 Centre, float RadiusMetres, float SunkMetres);

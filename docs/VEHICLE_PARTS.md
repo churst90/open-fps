@@ -282,8 +282,42 @@ Road features met wheel by wheel, in the game since Cody approved the renders on
   and the small car at 30 degrees, from the kerb and the seat, before and enveloped; approved by Cody. Measured in
   them: the bus's strikes within 2 dB of now, the small car's two loudest at the kerb 5 dB down.
 
-Still to do in stage 1: the generator's road features (decision 2), which the strike's slap, thump and ring
-weights are there for, and open sources for gravel, dirt, snow and ice.
+The city's road features (decision 2), being built. They are derived, as level crossings are: the generator gives
+each road what it cannot know from the geometry (its age, a concrete surface), and a rule in OpenFPS.World,
+seeded by the road's id, puts the features where a real street's would be. They reach the client in the roads
+message's JSON; the rule is in OpenFPS.World, so the wire hash moves with it. Each is a `RoadRelief` met wheel by
+wheel through the envelope, with its own slap, thump and ring weights (a cast-iron cover rings, a concrete joint
+does not). Behind a lab lever until heard.
+
+- Sewer covers, built (lab only, `LabLevers.SewerCovers`, `--driving set=covers`): one at every junction, at each
+  end of a line, and no more than 120 m apart between (Ten States Standards, 400 ft for sewers of 15 inches or
+  less, as Illinois 35 IAC 370, Wisconsin NR 110.13 and Iowa adopt it), on the street's centreline, where the
+  sanitary sewer runs (Mt. Holly NC, Sunnyvale CA, Sioux Falls SD and Norfolk VA put it there; storm sewers run
+  behind the kerb, Iowa DOT, and are left out). Set flush to 13 mm below the surface (Connecticut DOT's permit
+  specification, minus half an inch); Toronto's TS 4.50 holds a new one to 3 mm under a 3 m straightedge. Where
+  in that range is the road's own, seeded by its id; a cover sinks as the backfill round its frame settles, so an
+  older road's covers will sit lower, once the generator gives roads an age. The iron is 0.8 m across: EN 124's
+  600 mm opening in its frame, the frame's ring assumed. `SewerCovers` puts 79 on the city. A wheel strikes as
+  it climbs out over the far rim, struck iron weighted as the rail is; the climb is made on the pool 3 s ahead.
+  A car in its lane straddles a centreline cover, so mostly turning cars meet them. Measured in the renders at
+  30 km/h, 13 mm: the small car's strike 6 to 9 dB over its pass-by from the kerb, a couple of dB over the road
+  in the seat; the bus's 6 dB over from the kerb.
+- Concrete slab joints: transverse joints at 4.6 m (15 ft, FHWA Technical Advisory T 5040.30, 1990; the 2019
+  advisory says practice has converged on 15 ft panels), and faulting across them measured to the millimetre in
+  the wheel path (LTPP Distress Identification Manual, FHWA-HRT-13-092, JCP 12). Only on a road the generator
+  makes concrete: the city's roads are all asphalt now, and which of them should be concrete is Cody's choice.
+- Patches: at least 0.1 m², their edges settling by age; low severity under 6 mm, moderate 6 to 12, high over
+  12 (LTPP manual, ACP 7). Potholes: at least 150 mm across; low under 25 mm deep, moderate 25 to 50, high over 50
+  (ACP 8). How many a road of a given age carries has no open figure yet: HDM-4 starts potholes once wide cracking
+  covers 20 % of the surface, and a pavement manager's curve (Federal Way, WA) puts a street in poor condition
+  at about three quarters of a 20-year life. Covers go first, then joints; patches and potholes wait for a rate.
+- Speed humps: about 75 mm (3 to 4 inches) over 3.7 m (12 ft), a speed table 6.7 m (22 ft) with a flat top, a
+  foot short of the kerb for drainage (FHWA Traffic Calming ePrimer, module 3), 80 to 150 m apart (260 to 500 ft,
+  ITE's guidance as counties quote it). A hump's slope is a tenth of a step's: it is heard through the suspension
+  (stage 3), not struck.
+
+Still to do in stage 1: the covers by ear, the other road features above, and open sources for gravel, dirt,
+snow and ice.
 
 ## Decisions for Cody
 
@@ -299,3 +333,6 @@ weights are there for, and open sources for gravel, dirt, snow and ice.
    work.
 4. Which vehicles get worn parts by default in the city? Recommended: none until the shop exists; then traffic's age
    decides.
+5. Which of the city's streets should be concrete slabs? Recommended: the old industrial square (Mill Road, Kiln
+   Street, Tanner Road) and Terminal Approach, where heavy vehicles turn; the rest stay asphalt. Their rolling
+   noise changes with them (broomed concrete's own table), so it is heard before it is kept.

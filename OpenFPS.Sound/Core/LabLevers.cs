@@ -162,6 +162,10 @@ public sealed class LabLevers
     /// approved it from renders on 2026-11-30; off, every tyre meets a 6 mm step the same way (LAB_ENVELOPE=0).</summary>
     public bool RoadEnvelope { get; set; } = true;
 
+    /// <summary>A wheel over a sewer cover set below the road is struck as its tyre climbs out over the far rim
+    /// (SewerCovers, docs/VEHICLE_PARTS.md stage 1). Off until Cody has heard it (LAB_COVERS=1 in the lab).</summary>
+    public bool SewerCovers { get; set; }
+
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
     /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>
