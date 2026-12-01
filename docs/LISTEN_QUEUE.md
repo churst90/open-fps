@@ -4,14 +4,14 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- The car door as a mechanism (renders 2026-11-30 in ~/openfps-listen/car-door, docs/VEHICLE_PARTS.md stage 5;
-  lab only, `LabLevers.CarDoorMechanism`): the approved door and the mechanism, opened and shut, from the road
-  beside the car and from the driver's seat. The question is whether they are the same door. The car parked at
-  `/tp 5.0 60.0 0.1` in Main Street, standing at `/tp 2.4 60.3 0.1`.
+- The car door as a mechanism, in the game (approved from renders 2026-12-01, docs/VEHICLE_PARTS.md stage 5): get
+  into and out of a car in the city's parking garage, `/tp -16 32 0.3`, or stand beside one parked on a street. It
+  should sound like the door before: the rattle after the shut a little duller, the settling knocks a little quieter.
 
-- Tyres over a sewer cover (renders 2026-11-30 in ~/openfps-listen/sewer-covers, docs/VEHICLE_PARTS.md stage 1;
-  lab only, `LabLevers.SewerCovers`): the small car over covers 13 and 6 mm down and the bus over 13 mm, from the
-  kerb and the seat. In the city they sit on each street's centreline, so a car in its lane straddles them.
+- Tyres over sewer covers, in the game (approved from renders 2026-12-01, docs/VEHICLE_PARTS.md stage 1): the
+  covers sit on each street's centreline at junctions and road ends. Take a car from the parking garage,
+  `/tp -16 32 0.3`, out onto Main Street, and drive along the centre line or through the middle of a junction. A
+  car keeping to its lane straddles them and hears nothing; a turning car drops a wheel into the junction's cover.
 
 - Tyres over a crossing's rails, each tyre wrapping the rail by its own size, pressure and load (approved from
   renders 2026-11-30, docs/VEHICLE_PARTS.md stage 1): on the east footway beside the Main Street level crossing,

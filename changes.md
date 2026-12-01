@@ -1,5 +1,10 @@
 # Changes
 
+## 2026-12-01
+- Sewer covers and the car door's mechanism are in the game, both approved by Cody from renders: `LabLevers.SewerCovers` and
+  `LabLevers.CarDoorMechanism` default on. `LAB_COVERS=0` leaves the covers out in the lab, and `--car-door-world mech=0` plays the
+  door fitted to the recording. The wire hash does not change (the levers and the lab are outside it), nor does the door fingerprint.
+
 ## 2026-11-30
 - The car door as a mechanism made of parts, lab only (`CarDoorMechanism`, `LabLevers.CarDoorMechanism`;
   docs/VEHICLE_PARTS.md stage 5). The economy car's parts reproduce the approved door: the shut's impact within 1.6 dB, the rattle

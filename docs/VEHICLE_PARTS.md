@@ -316,7 +316,7 @@ does not). Behind a lab lever until heard.
   ITE's guidance as counties quote it). A hump's slope is a tenth of a step's: it is heard through the suspension
   (stage 3), not struck.
 
-Still to do in stage 1: the covers by ear, the other road features above, and open sources for gravel, dirt,
+Still to do in stage 1 (the covers approved by ear and in the game since 2026-12-01): the other road features above, and open sources for gravel, dirt,
 snow and ice.
 
 ## Stage 5 results so far (2026-11-30)
@@ -337,7 +337,7 @@ snow and ice.
   so the first hearing of any one-off is louder than later ones (about 5 dB for the shut here). That is older than
   this stage and is in docs/BACKLOG.md.
 
-Still to do in stage 5: the mechanism by ear; then the other builds, the sliding van door, the roll-up rear door,
+Still to do in stage 5 (the mechanism approved by ear and in the game since 2026-12-01): the other builds, the sliding van door, the roll-up rear door,
 tailgates, bonnets and locks.
 
 ## Decisions for Cody
@@ -356,4 +356,4 @@ tailgates, bonnets and locks.
    decides.
 5. Which of the city's streets should be concrete slabs? Recommended: the old industrial square (Mill Road, Kiln
    Street, Tanner Road) and Terminal Approach, where heavy vehicles turn; the rest stay asphalt. Their rolling
-   noise changes with them (broomed concrete's own table), so it is heard before it is kept.
+   noise changes with them (broomed concrete's own table), so it is heard before it is kept. Cody, 2026-12-01: yes.
