@@ -305,7 +305,7 @@ does not). Behind a lab lever until heard.
 - Concrete slab joints: transverse joints at 4.6 m (15 ft, FHWA Technical Advisory T 5040.30, 1990; the 2019
   advisory says practice has converged on 15 ft panels), and faulting across them measured to the millimetre in
   the wheel path (LTPP Distress Identification Manual, FHWA-HRT-13-092, JCP 12). Only on a road the generator
-  makes concrete: the city's roads are all asphalt now, and which of them should be concrete is Cody's choice.
+  makes concrete: Mill Road, Kiln Street, Tanner Road and Terminal Approach (decision 5, 2026-12-01).
 - Patches: at least 0.1 m², their edges settling by age; low severity under 6 mm, moderate 6 to 12, high over
   12 (LTPP manual, ACP 7). Potholes: at least 150 mm across; low under 25 mm deep, moderate 25 to 50, high over 50
   (ACP 8). How many a road of a given age carries has no open figure yet: HDM-4 starts potholes once wide cracking

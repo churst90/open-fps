@@ -411,8 +411,13 @@ SPAWN = (60.0, 0.15, 122.0)
 box("dirt_floor", BUILT_MIN[0], BUILT_MAX[0], -0.2, 0.0, BUILT_MIN[1], BUILT_MAX[1], name="Ground")
 
 
-def carriageway(x0, x1, z0, z1, name=None):
-    box("asphalt_road", x0, x1, 0.0, 0.05, z0, z1, name=name)
+def carriageway(x0, x1, z0, z1, name=None, prefab="asphalt_road"):
+    box(prefab, x0, x1, 0.0, 0.05, z0, z1, name=name)
+
+
+def concrete(length, start=0.0):
+    """A road record's surface where its carriageway is concrete slabs, from start to length along it."""
+    return [{"FromMetres": start, "ToMetres": length, "Material": "Concrete"}]
 
 
 # ── Roads as data ─────────────────────────────────────────────────────────────────────────────────
@@ -1414,8 +1419,10 @@ prop("ac_condenser", HANGAR_X0 + 2.4, HANGAR_H + 0.6, HANGAR_Z0 + 6.0, name="Han
 # The airport road: Foundry Street carries on east to the terminal.
 carriageway(APRON_X0 - 46.0, TERM_X0 - 6.0, STREETS[2] - KERB, STREETS[2] + KERB, name="Airport Road")
 footway(APRON_X0 - 46.0, TERM_X0 - 6.0, STREETS[2] - WALK, STREETS[2] - KERB, name="Airport Road sidewalk, south side")
-record_road("Terminal Approach", "service", (TERM_X0 - 3.0, STREETS[2]), (TERM_X0 - 3.0, 40.0), 6.0)
-box("asphalt_road", TERM_X0 - 6.0, TERM_X0, 0.0, 0.05, 40.0, STREETS[2] + KERB, name="Terminal approach")
+# Concrete slabs, where the buses and the airport's trucks turn (Cody, 2026-12-01, docs/VEHICLE_PARTS.md decision 5).
+record_road("Terminal Approach", "service", (TERM_X0 - 3.0, STREETS[2]), (TERM_X0 - 3.0, 40.0), 6.0,
+            surface=concrete(STREETS[2] - 40.0))
+box("concrete_floor", TERM_X0 - 6.0, TERM_X0, 0.0, 0.05, 40.0, STREETS[2] + KERB, name="Terminal approach")
 
 # ══ The residential quarter ═══════════════════════════════════════════════════════════════════════
 
@@ -2250,14 +2257,23 @@ VEHICLES.append(VERGE_MOWER)
 #
 # Its traffic has always run a square here, on bare ground: the roads were never laid. Laid last, so
 # every entity before them keeps its id. Its north side is Dock Street. No pavements: the rail fences
-# stand where they would be at the crossings.
+# stand where they would be at the crossings. The square is concrete slabs, an old industrial quarter's
+# roads (Cody, 2026-12-01, docs/VEHICLE_PARTS.md decision 5); the slabs stop at Dock Street's kerb, so
+# the junction is Dock Street's asphalt.
+DOCK_KERB = STREETS[0] - KERB
 for sg_name, a, b in (("Mill Road", (SG_X0, SG_Z1), (SG_X0, SG_Z0)),
                       ("Kiln Street", (SG_X0, SG_Z0), (SG_X1, SG_Z0)),
                       ("Tanner Road", (SG_X1, SG_Z0), (SG_X1, SG_Z1))):
-    record_road(sg_name, "collector", a, b, CARRIAGEWAY)
+    length = abs(b[0] - a[0]) + abs(b[1] - a[1])
+    # Along the record, the slabs start or end where the road leaves Dock Street.
+    on_dock = SG_Z1 - DOCK_KERB
+    surface = (concrete(length, on_dock) if a[1] == SG_Z1 else
+               concrete(length - on_dock) if b[1] == SG_Z1 else concrete(length))
+    record_road(sg_name, "collector", a, b, CARRIAGEWAY, surface=surface)
     x0, x1 = sorted((a[0], b[0]))
     z0, z1 = sorted((a[1], b[1]))
-    carriageway(x0 - KERB, x1 + KERB, z0 - KERB, z1 + KERB, name=f"{sg_name} carriageway")
+    carriageway(x0 - KERB, x1 + KERB, z0 - KERB, min(z1 + KERB, DOCK_KERB), name=f"{sg_name} carriageway",
+                prefab="concrete_floor")
     # The name stops at Dock Street's pavement: past it, walking along Dock Street was being called
     # the side road's name (PlaceNameTests).
     region(sg_name, x0 - KERB, x1 + KERB, 0.0, 6.0, z0 - KERB, min(z1 + KERB, SG_Z1 - WALK))

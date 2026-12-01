@@ -37,14 +37,14 @@ public class RoadNetworkTests
         Assert.True(net.Junctions.Count >= 20);
     }
 
-    /// <summary>Every lane runs on asphalt, sampled every two metres: the road data and the geometry come
-    /// from the same call.</summary>
+    /// <summary>Every lane runs on a carriageway of what its road's record says it is made of there, sampled
+    /// every two metres: the road data and the geometry come from the same call.</summary>
     [Fact]
     public void Every_lane_lies_on_the_road_surface()
     {
         var (_, net, world) = City();
-        var asphalt = EntityDefinitionFactory.StaticDefinitions(world)
-            .Where(d => d.Collider.Shape == ColliderShape.Box && d.Material.Material == "Asphalt")
+        var boxes = EntityDefinitionFactory.StaticDefinitions(world)
+            .Where(d => d.Collider.Shape == ColliderShape.Box)
             .ToList();
         var off = new List<string>();
         foreach (var s in net.Segments)
@@ -52,8 +52,10 @@ public class RoadNetworkTests
             {
                 var p = RoadNetwork.PointAt(s.Path, d);
                 var probe = new Vector3(p.X, 0.03f, p.Z);
-                if (!asphalt.Any(a => GeometryUtils.IsPointInOBB(probe, a.Transform.Position, a.Collider.Size, a.Transform.Rotation)))
-                { off.Add($"{s.Road.Name} lane {s.Lane.OffsetMetres:F1} at ({p.X:F1}, {p.Z:F1})"); break; }
+                string surface = RoadNetwork.SurfaceAt(s.Road, s.StartAlongRoad + s.Lane.Direction * d);
+                if (!boxes.Any(a => a.Material.Material == surface
+                        && GeometryUtils.IsPointInOBB(probe, a.Transform.Position, a.Collider.Size, a.Transform.Rotation)))
+                { off.Add($"{s.Road.Name} lane {s.Lane.OffsetMetres:F1} at ({p.X:F1}, {p.Z:F1}) is not on {surface}"); break; }
             }
         Assert.True(off.Count == 0, string.Join("\n", off.Take(10)));
     }
@@ -120,6 +122,10 @@ public class RoadNetworkTests
         Assert.Equal("Asphalt", RoadNetwork.SurfaceAt(road, 5f));
         Assert.Equal("Concrete", RoadNetwork.SurfaceAt(road, 15f));
         Assert.Equal("Asphalt", RoadNetwork.SurfaceAt(road, 20f));
+        // Where the road ends with the stretch, its end is the stretch's.
+        road.Centreline.AddRange(new[] { Vector3.Zero, new Vector3(0f, 0f, 20f) });
+        Assert.Equal("Concrete", RoadNetwork.SurfaceAt(road, 20f));
+        Assert.Equal("Asphalt", RoadNetwork.SurfaceAt(road, 20.5f));
     }
 
     /// <summary>The generator writes the shipped city.json byte for byte: an unregenerated generator change

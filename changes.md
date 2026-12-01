@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-01
+- Concrete streets, waiting on Cody's ear: Mill Road, Kiln Street and Tanner Road round Southgate's square, and Terminal
+  Approach, are broomed concrete slabs (docs/VEHICLE_PARTS.md decision 5). `tools/gen_city.py` gives those roads a Concrete
+  surface record and concrete boxes under them, so their tyres take broomed concrete's own rolling noise (RIVM 2019-0023, Table F-4).
+  From the kerb at 50 km/h it measures about 1 dB louder than asphalt overall, 2 dB more at 63 to 500 Hz and at 2 to 4 kHz, 2 dB
+  less at 8 kHz. `--driving set=surface` renders asphalt against concrete. A lane must now lie on a box of its own road's surface
+  (RoadNetworkTests), which found that a road's dead end read as asphalt: a surface stretch now holds to the road's end when it
+  reaches it (`RoadNetwork.SurfaceAt`). The city's roads message text moves (WorldWireBytes), and the wire hash moves since
+  OpenFPS.World changed; the door fingerprint does not.
 - Sewer covers and the car door's mechanism are in the game, both approved by Cody from renders: `LabLevers.SewerCovers` and
   `LabLevers.CarDoorMechanism` default on. `LAB_COVERS=0` leaves the covers out in the lab, and `--car-door-world mech=0` plays the
   door fitted to the recording. The wire hash does not change (the levers and the lab are outside it), nor does the door fingerprint.
