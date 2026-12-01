@@ -1595,3 +1595,81 @@ stage's maps and idle solve are what they will read.
 - `71879623` the virtual dyno, the lab mode and the tests; wire hash `a4a488a085f2`.
 - `59334a60` the render instrument's start lead and trim; wire hash `a4a488a085f2`.
 - The results commit that adds this section; wire hash `a4a488a085f2`.
+
+
+### Stage 5, second round
+
+Measured on `engine-tune-5b` at `bff027cc`, 1 December 2026. This round finishes the stage 5 idle: the i6 and pickup
+V8 no longer stall, the idle's energy split is measured on a free idle, and the vacuum, hunts and card are reported
+as they stand. The full measurements and sources are `docs/EXHAUST_CARDS.md` section 30. One engine law changed.
+
+**The law.** The misfire test applied Rhodes and Keck's laminar extinction at 0.387 burnt gas even when
+`LabLevers.TurbulentFlame` was on. The turbulent speed is `S_T = S_L + u'` with `u' = S_p/2` (Damkohler, Heywood
+Fig. 8-11); the laminar stop contradicts it. Under `LAB_TURBULENT` the stop is now skipped. `VaryBurn` still scales
+the heat by the share of the burn that finishes before exhaust opening, so a too-slow burn still loses its heat. No
+constant, no per-preset value. With the lever off the old test runs exactly as before.
+
+**The start.** The first charges are not cold-trapped: the pickup fires at 1.75 s on 2 per cent residual, the i6 at
+6 per cent. What killed them is later: the pickup reaches 38.6 per cent at 5.25 s, then 39.0 per cent at 5.5 s with
+62.5 per cent misfiring and 213 rpm, and stops by 5.76 s; the i6 reaches 38.9 per cent at 9.03 s with a third
+misfiring and stops by 9.28 s. Speeduino's and rusEFI's cranking and after-start enrichment and 5 to 10 degree
+cranking advance are real, but the model's charges already light; the stall was the extinction test. With the fix
+the pickup and i6 hold 20 s at all-on with no misfires.
+
+**The idle, all off and all on (20 s, engine trace; before is stage 5's all-on).**
+
+| preset | off: rpm, range, MAP, residual | before | after all-on: rpm, range, MAP, residual | misfires |
+|---|---|---|---|---|
+| i4_economy | 752, 728-779, 17.0, 13.1 % | held | 751, 731-777, 17.2, 15.7 % | 0 |
+| i4_midsize | 753, 659-859, 14.2, 15.9 % | held | 750, 719-774, 15.2, 17.1 % | 0 |
+| v6 | 680, 631-725, 17.6, 18.3 % | 634-728 | 680, 636-703, 17.4, 26.5 % | 0 |
+| i6 | 700, 663-728, 19.1, 23.7 % | stalls, 0 rpm | 694, 636-763, 21.7, 37.4 % | 0 |
+| v8_mild | 699, 669-746, 22.3, 19.4 % | held | 701, 668-736, 19.0, 30.0 % | 0 |
+| pickup_v8 | 605, 565-639, 23.1, 27.8 % | stalls, 0 rpm | 603, 512-687, 22.9, 42.8 % | 0 |
+| boxer4 | 699, 669-737, 16.8, 18.3 % | held | 697, 674-714, 17.3, 23.7 % | 0 |
+
+**The vacuum.** The free-idle ledger (new `--idle-lab`, 4 s window) puts i4_economy at 17.8 kPa, 176.2 J of fuel,
+72.7 J gross (41.3 per cent), 33.3 J pumping, 26.1 J friction (0.65 bar) and 13.2 J accessories (0.33 bar), with 0 J
+to the walls. Friction is above the 0.4 bar Knauder measured at 1,000 rpm and 90 C; the pumps and alternator are in
+range; pumping is above; combustion efficiency is 96.9 per cent against Heywood's about 95; the walls are the zero.
+`LAB_WALL` takes 56.7 J (27.1 per cent) and drops gross to 34.4 per cent, and the i4 goes to 19.1 kPa. But it is a
+full-load law, not in the all-on set, and on its own the i6 hunts 359 to 1,161 rpm at 20 s; an idle-only wall lever
+stalls the v6 and i6. No new lever: the short term is named and its existing lever is off. The rest of the gap is the
+fill, section 15's finding: 74.2 mg fresh air at 19.1 kPa against the Mazda's 55 mg at 25.5 to 28.5 kPa, a model
+fill of 0.47 to 0.81 against 0.27 to 0.48. MAP is in the published band only on the pickup (22.9) and the i6 with
+wall (28.2); it is not reached on the i4s, v6 or boxer.
+
+**The hunts.** The v6 is the controller: 4.0 per cent COV, no misfires, idle air swinging 0.00037 to 0.00118 and
+spark -12.5 to 0 at a 1.1 to 1.8 s period; it swings 631 to 725 rpm with every lever off too. Gain 1/2/4/6/8/20/50
+gives ranges 654-748 / 631-733 / 636-703 / 652-707 / 654-716 / 656-706 / 613-1069. The published idle controller is
+a feedforward load table plus a gain-scheduled closed loop on throttle and spark (Yildiz et al., MIT); the model has
+no feedforward and one preset gain. A plant-based controller is not built. The pickup (512-687) is controller plus
+combustion (7.7 per cent COV, 0.9 per cent partial); the Comp big cam (845-944) lopes on 8.6 per cent COV and 1.7
+per cent partials with no misfires. The stock v6's 25 rpm target is not met.
+
+**The card.** `docs/EXHAUST_CARDS.md` section 30 has every band off and all-on. The 63/125 Hz bands remain short on
+the i4_economy (12.5/25.1 dB) and the v6 (17.5/22.2 dB), and the i4_midsize's 125 Hz is 20.7 dB short; the laws move
+the low bands by at most 5 dB. The i6 and pickup now have card rows because they idle. `LAB_CHAIN` was not touched.
+
+**Tests, guards, ratchets.** `EngineIdleStage5bTests` (8 tests) passes: no stock preset stalls with all-on, and the
+pickup's 40 per cent charge still takes the laminar stop with `LAB_TURBULENT` off. The guards and engine classes:
+86 + 73 + 29 + 47 (1 skipped, `BigCam_IdlesRougherThanStockCam`) + 23 + 15 + 21 + 32 + 8 = 334 passed and 1 skipped,
+0 failed; the four replays 36 plain and 36 with `DOTNET_PROCESSOR_COUNT=4`; no stored stream, render or replay
+moved with the levers off. `RenderFingerprint` passed, including `engine.v8_muscle`. The surveys' files, types,
+allowed and layer ratchets are unchanged (2,138 types, 184,799 edges, 651 files, 10 crossings). Wire hash
+`fdfae1397eaa`; door fingerprint `d163818bf3ff`. No new `[Tunable]`.
+
+**Renders.** `~/.cache/openfps-build/engine-tune-5b/renders/`: `slap/` 48 files and `game/` 24 files, one gain for
+all 72, `trim=-14 dB`, largest peak 0.927 of full scale, no clipping, longest exact silence 2.2 ms. The README lists
+every file's RMS and peak and names the v6 and pickup hunts and the big cam's lope. The i6's free rev is the reason
+for the 14 dB.
+
+**Readiness.** The extinction fix is a bug fix inside `LAB_TURBULENT`; it is ready to switch on with the stage 5
+set Cody already heard, and it turns the i6 and pickup from stalls into idles. The stage 5 set is not yet a real
+idle: the v6 and pickup hunt, and the stock MAP is 15 to 22 kPa. `LAB_WALL` and `LAB_GASHEAT` stay off. Do not expect
+the published vacuum yet; the next work is the fill and the idle controller, not another loss or gain.
+
+**Commits.**
+
+- `bff027cc` the turbulent extinction fix, `--idle-lab` and `EngineIdleStage5bTests`; wire hash `fdfae1397eaa`.
+- The results commit that adds this section; wire hash `fdfae1397eaa`.
