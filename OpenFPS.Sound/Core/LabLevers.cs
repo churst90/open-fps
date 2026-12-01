@@ -158,9 +158,9 @@ public sealed class LabLevers
 
     /// <summary>A wheel over a crossing's rail is struck as its tyre envelops the rail (TyreEnvelope, docs/VEHICLE_PARTS.md
     /// stage 1): how hard from the steepest climb the tread is given, how long from the climb's length, each tyre its own
-    /// size, pressure and load, and a rail crossed at an angle gentler than one crossed square. Off, every tyre meets a
-    /// 6 mm step the same way (LAB_ENVELOPE=1).</summary>
-    public bool RoadEnvelope { get; set; }
+    /// size, pressure and load, and a rail crossed at an angle gentler than one crossed square. On in the game since Cody
+    /// approved it from renders on 2026-11-30; off, every tyre meets a 6 mm step the same way (LAB_ENVELOPE=0).</summary>
+    public bool RoadEnvelope { get; set; } = true;
 
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,

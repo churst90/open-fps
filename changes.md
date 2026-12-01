@@ -1,13 +1,13 @@
 # Changes
 
 ## 2026-11-30
-- How a tyre swallows what it rolls over, lab only (`LAB_ENVELOPE=1`, docs/VEHICLE_PARTS.md stage 1). New `TyreEnvelope`, Schmeitz's
+- How a tyre swallows what it rolls over, in the game since Cody approved it from renders (`LAB_ENVELOPE=0` leaves it out in the lab,
+  docs/VEHICLE_PARTS.md stage 1). New `TyreEnvelope`, Schmeitz's
   tandem elliptical cams fitted to TNO's 205/60R15 and carried to other sizes by Rhyne's stiffness, and `RoadRelief`, the shapes a wheel
-  meets (step, groove, ridge, hump, pothole or cover, at any angle). With the lever on, a wheel over a crossing's rail strikes from the
+  meets (step, groove, ridge, hump, pothole or cover, at any angle). A wheel over a crossing's rail strikes from the
   steepest climb its own tyre is given, anchored so the small car over 6 mm at 30 km/h is unchanged: square on, every tyre within 1.5 dB of
   before (a bus's strike 1.5 dB softer and 20 ms instead of 28); at 30 degrees 3 to 9 dB softer and longer. Each tyre's climb is built
-  off the placement thread. `--wheel-strike envelope` prints every vehicle's; `--driving set=rails` takes `vehicle=` and `angle=`. Off, nothing
-  changes. Wire hash baf08fa16b27 and door fingerprint unchanged.
+  off the placement thread. `--wheel-strike envelope` prints every vehicle's; `--driving set=rails` takes `vehicle=` and `angle=`. Wire hash baf08fa16b27 and door fingerprint unchanged.
 - The tyre's air cavity into the cabin, in the game since Cody approved it from renders (`LAB_CAVITY=0` leaves it out in the lab,
   docs/VEHICLE_PARTS.md stage 1). New `TyreCavity`: each wheel's cavity
   rings at (c -+ v) / 2 pi R_eff from its `TyreSize` (Chalmers 2022, after O'Boy), 5 and 10 dB over what the wheel carries into the cabin

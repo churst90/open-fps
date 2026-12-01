@@ -31,8 +31,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// street life's honk), a right turn off Main Street with and without the brake cue, drifting onto the
 /// lines, rails, a crossing's gates and bell, a light single landing and taking off.
 ///
-/// set=rails takes vehicle=PRESET (default i4_economy) and angle=DEGREES off square (default 0); LAB_ENVELOPE=1
-/// strikes each wheel as its tyre envelops the rail (LabLevers.RoadEnvelope).
+/// set=rails takes vehicle=PRESET (default i4_economy) and angle=DEGREES off square (default 0); LAB_ENVELOPE=0
+/// strikes every wheel as a 6 mm step instead of as its tyre envelops the rail (LabLevers.RoadEnvelope).
 ///
 /// set=ranks (not in all): the provider's own orderings (docs/SPECIAL_CASES_AUDIT.md, S20). Ten cars idle on a
 /// street ahead at 8 to 160 m, alone, then with a garden fire pit 3 m off, then with it 35 m off, then in
@@ -101,7 +101,7 @@ public static class DrivingSpike
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("FAIL: no Steam Audio context"); return 1; }
         var scene = new SteamAudioScene(ctx);
         scene.Build(new List<SteamAudioScene.Box> { new(new Vector3(0f, -0.5f, 0f), new Vector3(4000f, 1f, 4000f), Quaternion.Identity, "Asphalt") });
-        var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") == "1" } };
+        var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") != "0" } };
         provider.Traced.Configure(ctx, scene);
 
         var facade = new AudioEngineFacade(provider);

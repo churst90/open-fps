@@ -5,6 +5,12 @@ todo.md on 2026-11-27 word for word. Restart the server and update the client fi
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
 
+- Tyres over a crossing's rails, each tyre wrapping the rail by its own size, pressure and load (approved from
+  renders 2026-11-30, docs/VEHICLE_PARTS.md stage 1): on the east footway beside the Main Street level crossing,
+  `/tp 8 -184 0.2`, 4 m south of the rails. Cars sound as before; buses and trucks strike a little softer and
+  shorter (about 1.5 dB, 20 ms instead of 28). The city's crossings are square, so the angled crossing's softer
+  roll is not in the game yet.
+
 - The tyre's air cavity in the cabin (approved from renders 2026-11-30, docs/VEHICLE_PARTS.md stage 1): in the
   city's parking garage, `/tp -16 32 0.3` between the economy car and the V6; E to get into the economy car and
   drive out onto Main Street. A narrow low hum under the road roar, about 215 Hz, that splits into two notes

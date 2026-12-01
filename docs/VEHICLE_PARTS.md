@@ -246,7 +246,8 @@ The tyre's air cavity, in the game at `LabLevers.CavityRing` since Cody approved
 - A tyre's tread spacing was lost on a trip through the machine files (`MachineTests`), so a light truck's tyre came
   back as a passenger's. The tyre part now carries `treadSpacing`.
 
-Road features met wheel by wheel, lab only at `LabLevers.RoadEnvelope` (`LAB_ENVELOPE=1`) until Cody has heard it:
+Road features met wheel by wheel, in the game since Cody approved the renders on 2026-11-30 (`LabLevers.RoadEnvelope`;
+`LAB_ENVELOPE=0` leaves it out in the lab):
 
 - The law: a rolling tyre does not follow the road point by point; its tread wraps a short obstacle and bridges a
   gap shorter than its patch. `TyreEnvelope` is Schmeitz's tandem elliptical cams (TU Delft thesis, 2004; the
@@ -278,7 +279,7 @@ Road features met wheel by wheel, lab only at `LabLevers.RoadEnvelope` (`LAB_ENV
   their height and starting later than a rigid wheel's, the flangeway bridged, the cover half met, the anchor,
   the rail square and oblique, and nothing struck going down.
 - Renders: `~/openfps-listen/tyres-envelope` (`--driving set=rails vehicle= angle=`), the school bus square on
-  and the small car at 30 degrees, from the kerb and the seat, now and enveloped; waiting on Cody. Measured in
+  and the small car at 30 degrees, from the kerb and the seat, before and enveloped; approved by Cody. Measured in
   them: the bus's strikes within 2 dB of now, the small car's two loudest at the kerb 5 dB down.
 
 Still to do in stage 1: the generator's road features (decision 2), which the strike's slap, thump and ring
@@ -291,9 +292,10 @@ weights are there for, and open sources for gravel, dirt, snow and ice.
    placed to the sample, as the rail strikes are.
 2. Should the city's roads get the features a real city's roads have (concrete slab joints, utility covers,
    patches, potholes by age, speed bumps by a rule of the street's use), made by the generator? Recommended: yes;
-   they are what makes driving a street sound like that street.
+   they are what makes driving a street sound like that street. Cody, 2026-11-30: yes.
 3. Should the approved car door be rebuilt as a mechanism that must reproduce it, or kept as it is with new
    mechanisms only for the other doors? Recommended: rebuilt, with the approved render as its test, so a heavier door
-   or a worn latch can follow from the same parts.
+   or a worn latch can follow from the same parts. Cody, 2026-11-30: rebuilt, beside the tyre
+   work.
 4. Which vehicles get worn parts by default in the city? Recommended: none until the shop exists; then traffic's age
    decides.
