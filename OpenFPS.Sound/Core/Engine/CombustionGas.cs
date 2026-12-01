@@ -73,6 +73,12 @@ public static class CombustionGas
     public static double TrappedFuelKg(double freshChargeKg, FuelType fuel, double fuelFraction)
         => Math.Max(0.0, freshChargeKg) / (1.0 + StoichiometricAfr(fuel)) * Math.Clamp(fuelFraction, 0.0, 1.0);
 
+    /// <summary>The fuel mass in a fresh charge at a fuel/air equivalence ratio: F = fresh phi / (AFR + phi),
+    /// which is <see cref="TrappedFuelKg"/> at phi 1 and can go rich, for the dyno's full-load enrichment
+    /// (docs/ENGINE_TUNE.md stage 4).</summary>
+    public static double TrappedFuelKgAtPhi(double freshChargeKg, FuelType fuel, double phi)
+        => Math.Max(0.0, freshChargeKg) * Math.Max(0.0, phi) / (StoichiometricAfr(fuel) + Math.Max(0.0, phi));
+
     /// <summary>Combustion efficiency at a fuel/air equivalence ratio: the spark-ignition points of Heywood
     /// Fig. 3-9 p. 82, joined linearly. Lean is 95 to 98 per cent; rich falls as oxygen runs short.</summary>
     public static double CombustionEfficiency(double equivalenceRatio)

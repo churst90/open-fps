@@ -52,6 +52,27 @@ public static class LoadSweepSpike
             }
             else if (VehicleProfile.Presets.ContainsKey(arg)) names.Add(arg);
         }
+        if (args.Contains("dyno"))
+        {
+            // The virtual dyno's map (docs/ENGINE_TUNE.md stage 4): the spark, the mixture and the knock integral over
+            // speed and load, and the idle manifold pressure its air was sized at. The friction and heat levers come
+            // from the environment (LAB_FRICTION, LAB_HEAT); the dyno is on for the instrument. Diesel presets have no
+            // spark map (compression ignition keeps its injection law).
+            Console.WriteLine("preset\trpm\tload\tsparkBTDC\tphi\tknockIntegral\tknockLimited\tidleMapBar");
+            foreach (string name in names.Count == 0 ? new List<string> { "i4_economy" } : names)
+            {
+                var v = VehicleProfile.ByName(name);
+                var lab = new LabLevers();
+                ApplyEnv(lab, v);
+                lab.VirtualDyno = true;
+                var engine = new EngineSynth(v.Engine, 44100, 11) { Lab = lab };
+                var map = engine.DynoMapNow;
+                if (map == null) { Console.WriteLine($"{name}\tcompression ignition: no spark map"); continue; }
+                foreach (var c in map.Cells)
+                    Console.WriteLine($"{name}\t{c.Rpm:F0}\t{c.Load:F2}\t{c.SparkBtdc:F1}\t{c.Phi:F3}\t{c.KnockIntegral:F3}\t{(c.KnockLimited ? "yes" : "no")}\t{map.IdleMapBar:F3}");
+            }
+            return 0;
+        }
         if (args.Contains("response"))
         {
             // The radiated-pressure path's gain at 100, 300, 620, 1240 and 2500 Hz, from an impulse through the filter code (stage 3e).
@@ -729,6 +750,7 @@ public static class LoadSweepSpike
         l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
         l.FrictionFromParts = CarFrontSpike.LabOn("LAB_FRICTION");
         l.HeatFromFuel = CarFrontSpike.LabOn("LAB_HEAT");
+        l.VirtualDyno = CarFrontSpike.LabOn("LAB_DYNO");
         l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
         l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
         if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);

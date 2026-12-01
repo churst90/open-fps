@@ -159,7 +159,11 @@ public sealed partial class EngineSynth
     private double _theta;                     // degrees, [0, cycle)
     private float _omega;                      // rad/s
     private float _idleAir, _idleIntegral, _pedal, _rpmFast, _idleSparkTrim;
-    private readonly float _idleAreaFrac;
+    // The idle bypass area as a fraction of the throttle bore: the preset's estimate, and the one in use (the dyno's
+    // when LabLevers.VirtualDyno is on).
+    private float _idleAreaFrac, _idleAreaFracStock;
+    // The petrol charge's fuel/air equivalence ratio now, from the dyno's mixture map when it is on, else 1.
+    private float _chargePhi = 1f;
     private bool _wasRunning;
     private float _rpmSlow;
     private float _map = Gas.Atmosphere;
@@ -486,13 +490,9 @@ public sealed partial class EngineSynth
 
         _exhaust = new ExhaustNetwork(e, rate, seed);
         _intake = new IntakeNetwork(e, rate);
-        {
-            // The bypass area that passes the engine's idle air, as a fraction of the throttle bore.
-            float idleFlow = e.IdleMapBar * 1.17f * e.DisplacementLitres * 1e-3f * e.IdleRpm / (e.Strokes == 2 ? 60f : 120f) * 0.85f;
-            float perArea = Gas.Atmosphere * 0.685f / MathF.Sqrt(Gas.R * 305f);
-            float rt = e.Intake.ThrottleDiameterMm * 0.5e-3f;
-            _idleAreaFrac = Math.Clamp(idleFlow / perArea / (MathF.PI * rt * rt * 0.8f), 0.001f, 0.05f);
-        }
+        // The bypass area that passes the idle air, as a fraction of the throttle bore; the dyno replaces this
+        // with the air its idle solve finds when its lever is on.
+        _idleAreaFrac = _idleAreaFracStock = IdleAreaFraction(e.IdleMapBar);
         {
             float rr = e.Intake.RunnerDiameterMm * 0.5e-3f;
             _runnerArea = MathF.PI * rr * rr;
@@ -534,6 +534,8 @@ public sealed partial class EngineSynth
 
         _portK = e.Exhaust.GasCelsiusIdle + 273.15f;
         _rpmSlow = 0f;
+        // Only when a default asks for it (the lab lever is normally set after construction).
+        EnsureDyno();
     }
 
     // ── Geometry helpers ────────────────────────────────────────────────────────────────────────
@@ -797,10 +799,11 @@ public sealed partial class EngineSynth
     // Off, the cylinder's gas is the constant cv and cp the model has always had. On, the charge's
     // specific heat comes from CombustionGas at the charge's fuel and equivalence ratio.
 
-    /// <summary>The charge's fuel/air equivalence ratio: petrol is metered stoichiometric; a diesel's fuel is
-    /// the pedal's share of a stoichiometric charge (the same fuel fraction DecideCharge releases).</summary>
+    /// <summary>The charge's fuel/air equivalence ratio: petrol is stoichiometric unless the dyno's mixture map
+    /// enriches it; a diesel's fuel is the pedal's share of a stoichiometric charge (the same fuel fraction
+    /// DecideCharge releases).</summary>
     private float FuelEquivalenceRatio => Profile.Fuel == FuelType.Diesel
-        ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : 1f;
+        ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : _chargePhi;
 
     /// <summary>The share of the cylinder's mass that is burnt gas, the fresh charge's burn progress included.</summary>
     private float BurntFraction(in Cylinder cy)
@@ -838,12 +841,14 @@ public sealed partial class EngineSynth
 
     // ── Combustion timing ───────────────────────────────────────────────────────────────────────
 
-    /// <summary>Ignition angle, degrees ATDC (negative is advance), from speed and load.</summary>
+    /// <summary>Ignition angle, degrees ATDC (negative is advance), from speed and load: the virtual dyno's map when its
+    /// lever is on, else the engine's spark law.</summary>
     private float SparkAngle(float rpm, float load, float fuelMgPerL = float.MaxValue)
     {
         if (Profile.Fuel == FuelType.Diesel) return -(4f + 6f * MathF.Min(1f, rpm / 2500f));
         if (_lab.FixedSparkBtdc > 0f) return -_lab.FixedSparkBtdc;
-        float adv = 8f + 22f * MathF.Min(1f, rpm / 3200f) + 6f * (1f - load);
+        float adv = _dyno != null ? _dyno.SparkBtdc(rpm, load)
+                                  : 8f + 22f * MathF.Min(1f, rpm / 3200f) + 6f * (1f - load);
         if (_lab.SparkReserve)
         {
             // Torque reserve: at the lightest loads the engine computer holds the spark near 8 degrees BTDC, whatever the speed, and
@@ -861,6 +866,9 @@ public sealed partial class EngineSynth
     /// <summary>The spark at the lightest loads with the torque reserve (LabLevers.SparkReserve), degrees BTDC, and the fuel per litre
     /// per cycle, mg, below which it is held full and above which the map's spark is back in full.</summary>
     private const float SparkReserveDegrees = 8f, SparkReserveLowMgPerL = 9.7f, SparkReserveHighMgPerL = 11.3f;
+
+    /// <summary>The spark advance this engine would use at a speed and load, for the tests and the lab.</summary>
+    internal float SparkAdvanceFor(float rpm, float load) => -SparkAngle(rpm, load);
 
     /// <summary>
     /// How long a diesel waits between the injector opening and the charge lighting, in crank degrees,
@@ -2017,12 +2025,17 @@ public sealed partial class EngineSynth
         LastDilution = dilution;
 
         float fuelFrac = e.Fuel == FuelType.Diesel ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : 1f;
-        float fuelKg = (float)CombustionGas.TrappedFuelKg(fresh, e.Fuel, fuelFrac);
+        // The dyno's mixture target, stoichiometric at part load and enriched at full load; off is 1 exactly,
+        // which is the charge the fitted model has always metered.
+        _chargePhi = e.Fuel != FuelType.Diesel && _dyno != null ? _dyno.PhiAt(rpm, load) : 1f;
+        float fuelKg = e.Fuel == FuelType.Diesel
+            ? (float)CombustionGas.TrappedFuelKg(fresh, e.Fuel, fuelFrac)
+            : (float)CombustionGas.TrappedFuelKgAtPhi(fresh, e.Fuel, _chargePhi);
         if (_heatFromFuel)
         {
             // The fuel's own energy, at the efficiency the charge's equivalence ratio gives; the model's
             // cycle quality stays as the share that catches, but it cannot take the heat above the fuel.
-            double phi = e.Fuel == FuelType.Diesel ? fuelFrac : 1.0;
+            double phi = e.Fuel == FuelType.Diesel ? fuelFrac : _chargePhi;
             double eta = CombustionGas.CombustionEfficiency(phi);
             cy.HeatTotal = (float)(fuelKg * CombustionGas.LowerHeatingValue(e.Fuel) * eta * Math.Clamp(q, 0f, 1f));
         }
@@ -2277,6 +2290,10 @@ public sealed partial class EngineSynth
                 EvoPressureCalibratedBar = ClosedCycleEvoBar(_heatScale, Profile.PeakTorqueRpm, out _);
             }
             _gasHeat = value.GasExchangeHeat;
+            // The dyno's map depends on the wall, heat and friction laws, so it is remade when they change; with
+            // its lever off the spark law and the preset's idle air are back.
+            if (value.VirtualDyno) EnsureDyno();
+            else { _dyno = null; _idleAreaFrac = _idleAreaFracStock; }
         }
     }
     private LabLevers _lab = new();

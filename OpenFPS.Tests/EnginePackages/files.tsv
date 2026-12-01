@@ -486,11 +486,13 @@ OpenFPS.Sound/Core/Engine/CoolingSystem.cs	Sound
 OpenFPS.Sound/Core/Engine/Driveline.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.CycleVariation.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.Detail.cs	Sound	
+OpenFPS.Sound/Core/Engine/EngineSynth.Dyno.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.cs	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustNetwork.cs	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustRadiation.cs	Sound	
 OpenFPS.Sound/Core/Engine/FrictionFromParts.cs	Sound	
 OpenFPS.Sound/Core/Engine/IntakeNetwork.cs	Sound	
+OpenFPS.Sound/Core/Engine/VirtualDyno.cs	Sound	
 OpenFPS.Sound/Core/Engine/Waveguide.cs	Sound	
 OpenFPS.Sound/Core/LabLevers.cs	Sound	
 OpenFPS.Sound/Core/Merging.cs	Sound	

@@ -73,6 +73,11 @@ public sealed class LabLevers
     /// (docs/ENGINE_TUNE.md stage 3). CalibrateHeat is not used. Env LAB_HEAT.</summary>
     public bool HeatFromFuel { get; set; }
 
+    /// <summary>The spark and the petrol mixture come from a virtual dyno's maps, built from the engine's own closed cycle
+    /// and cached per engine, instead of the spark law (VirtualDyno; docs/ENGINE_TUNE.md stage 4). The idle air is sized
+    /// from the dyno's idle manifold pressure and the governor still holds the preset's idle speed. Env LAB_DYNO.</summary>
+    public bool VirtualDyno { get; set; }
+
     /// <summary>The block's low path radiates what a force-driven block radiates (EngineSynth.AccelPathCoefficients): the velocity of
     /// its first mode times the square root of the radiation efficiency of a compact source going non-compact, instead of the
     /// pressure through a 180 Hz pole (stage 3e, round three). w^2 under ka = 1, w to the mode, 1/w above.</summary>

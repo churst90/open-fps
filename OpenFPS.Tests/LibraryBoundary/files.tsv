@@ -361,11 +361,13 @@ OpenFPS.Sound/Core/Engine/CoolingSystem.cs	lib	Sound
 OpenFPS.Sound/Core/Engine/Driveline.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.CycleVariation.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.Detail.cs	lib	Sound	
+OpenFPS.Sound/Core/Engine/EngineSynth.Dyno.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustNetwork.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustRadiation.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/FrictionFromParts.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/IntakeNetwork.cs	lib	Sound	
+OpenFPS.Sound/Core/Engine/VirtualDyno.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/Waveguide.cs	lib	Sound	
 OpenFPS.Sound/Core/LabLevers.cs	lib	Sound	
 OpenFPS.Sound/Core/Merging.cs	lib	Sound	
