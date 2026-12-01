@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-11-30
+- The tyre's air cavity into the cabin, lab only (`LAB_CAVITY=1`, docs/VEHICLE_PARTS.md stage 1). New `TyreCavity`: each wheel's cavity
+  rings at (c -+ v) / 2 pi R_eff from its `TyreSize` (Chalmers 2022, after O'Boy), 5 and 10 dB over what the wheel carries into the cabin
+  (Cao and Bolton's foam test), Q 70 (Choi 2023). In the driver's seat of the small car: peaks at 205 and 223 Hz at 50 km/h, 196 and 234
+  at 100, the level otherwise unchanged. Game default off, so nothing heard changes; wire hash baf08fa16b27 and door fingerprint
+  unchanged.
 - The tread's blocks in the game (docs/VEHICLE_PARTS.md stage 1), approved by Cody from renders: `LabLevers.TreadShare` is 0.3 by default,
   each tyre's blocks in its patent sequence; `LAB_TREAD=0` leaves them out in the lab. Rolling noise keeps its level (0.2 to 0.3 dB up) with
   a rough band at the block rate. The speedway pace car's tyres take 60 blocks, the road interceptor's, instead of a slip's 4; the race cars

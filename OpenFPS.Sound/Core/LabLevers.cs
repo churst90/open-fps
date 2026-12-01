@@ -151,6 +151,10 @@ public sealed class LabLevers
     /// evenly spaced tread, for comparison.</summary>
     public bool TreadUniform { get; set; }
 
+    /// <summary>Each tyre's air cavity rings on what its wheel carries into the cabin: two peaks near 200 Hz that
+    /// part with speed (TyreCavity, docs/VEHICLE_PARTS.md stage 1). Off, the cabin hears the tyres without it (LAB_CAVITY).</summary>
+    public bool CavityRing { get; set; }
+
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
     /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>

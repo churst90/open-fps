@@ -538,6 +538,7 @@ OpenFPS.Sound/Core/Stove/GasHobSynth.cs	Sound
 OpenFPS.Sound/Core/Thunder.cs	Sound	
 OpenFPS.Sound/Core/TransientSynth.cs	Sound	
 OpenFPS.Sound/Core/TreadPitches.cs	Sound	
+OpenFPS.Sound/Core/TyreCavity.cs	Sound	
 OpenFPS.Sound/Core/VehicleSynth.cs	Sound	
 OpenFPS.Sound/Core/WeaponSynth.cs	Sound	
 OpenFPS.Sound/Core/WetTyres.cs	Sound	

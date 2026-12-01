@@ -3452,6 +3452,7 @@ public partial class FmodAudioProvider : IAudioProvider
             engineState.Hearing = Hearing;
             engineState.Mix = Mix;
             engineState.LabAlignProbe = Lab.EngineAlignProbe;
+            engineState.Engine.Lab.CavityRing = Lab.CavityRing;
             engineState.TargetSpeed = emitter.EngineSpeed;
             engineState.Running = emitter.EngineRunning;
             engineState.ServingStop = emitter.ServingStop;

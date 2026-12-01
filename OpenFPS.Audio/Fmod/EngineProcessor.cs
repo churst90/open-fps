@@ -712,6 +712,17 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 _cornerPa[i] = (front ? _rollingFrontPa : _rollingRearPa) * MathF.Sqrt(cl.RollingShare[i]);
                 _cornerRadius[i] = front ? _frontRadius : _rearRadius;
             }
+            // Each wheel's air cavity, from its axle's declared size.
+            if (chassis.Axles.Length > 0)
+            {
+                var cavityRadius = new float[nw];
+                for (int i = 0; i < nw; i++)
+                {
+                    var size = chassis.Axles[Math.Clamp(body.Wheels[i].Axle, 0, chassis.Axles.Length - 1)].Tyre;
+                    cavityRadius[i] = OpenFPS.Sound.Core.TyreCavity.MeanRadius(size.RimInches * 0.0254f * 0.5f, size.UnloadedRadiusMetres);
+                }
+                _cavity = new OpenFPS.Sound.Core.TyreCavity(cavityRadius, sampleRate);
+            }
         }
         else _cabinLayout = null;
     }
@@ -862,6 +873,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// <summary>Per wheel, its own tyre: the rolling noise, squeal and slide of that wheel alone.</summary>
     private readonly VehicleSynth.TyreVoice[] _cornerTyre = Array.Empty<VehicleSynth.TyreVoice>();
     private readonly float[] _cornerPa = Array.Empty<float>(), _cornerRadius = Array.Empty<float>(), _wheelSq = Array.Empty<float>();
+    /// <summary>The air in each wheel's tyre, ringing on what that wheel brings into the cabin (LabLevers.CavityRing).</summary>
+    private readonly OpenFPS.Sound.Core.TyreCavity? _cavity;
     /// <summary>Per path, the panels' mass-law low-pass, and this sample's pressure on the path.</summary>
     private readonly float[] _pathLp = Array.Empty<float>(), _pathNow = Array.Empty<float>();
     /// <summary>The front and rear axles' tread tone phases, for the cabin's tread path.</summary>
@@ -1408,6 +1421,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         bool octaves = Engine.Lab.RollingByOctave;
         float tread = Engine.Lab.TreadShare;
         var edges = Engine.Lab.TreadUniform ? _treadEdgesEven : _treadEdges;
+        bool cavityRing = Engine.Lab.CavityRing;
         _wet.Block(_wetWater, _wheelGain, _wetTexture, Driveline.Speed, count);
         float wetMix = TyreMix / DefaultTyreMix;
         double blockSum = 0, tyreSum = 0, outSum = 0;
@@ -1613,6 +1627,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 _pathNow[ex] += _pathLp[ex] + _sealLeak * exSrc;
                 // Every wheel through its arch and the floor at its corner: its own tyre, squeal and spray.
                 const float TyreToPanels = 0.6f * 0.70710678f;
+                var cavity = cavityRing ? _cavity : null;
+                cavity?.Step(Driveline.Speed);
                 for (int q = 0; q < _cornerTyre.Length; q++)
                 {
                     // Its roar and its squeal: the tread tone is played once, below (CabinPaths.Kind.Tread).
@@ -1625,6 +1641,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                                             octaves: octaves ? _octWheel[q] : null, treadShare: tread, treadEdges: edges);
                     // A rail under this wheel comes in through its arch with the rest of it.
                     if (q < _strikeNow.Length) corner += _strikeNow[q] / (PerAxle * DefaultTyreMix);
+                    // The cavity rings on all of it, a strike included, and only in here: it reaches the body through the hub.
+                    if (cavity != null) corner = cavity.Process(q, corner);
                     int pq = lay.PathOfWheel[q];
                     float src = corner * TyreToPanels * TyreMix;
                     _pathLp[pq] += (src - _pathLp[pq]) * panelA;

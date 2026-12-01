@@ -218,8 +218,33 @@ one length, for comparison):
 - The speedway pace car's tyres had 4 tread blocks (`PoliceCar`) where every other treaded tyre has 28 to 96; it
   takes the road interceptor's 60 (Cody, 2026-11-30). The race cars run slicks, no blocks, so no tread.
 
-Still to do in stage 1: the air cavity's resonance into the cabin, road features met wheel by wheel, the
-generator's road features (decision 2), and open sources for gravel, dirt, snow and ice.
+The tyre's air cavity, lab only (`LabLevers.CavityRing`, `LAB_CAVITY=1`; default off):
+
+- The law: the air in a tyre is a torus, and its first mode has one wavelength round it, f = c / L with
+  L = 2 pi R_eff and R_eff halfway between the rim and the tread (Carlsson and Idoffsson, Chalmers 2022, eq. 2.1 to
+  2.3, after O'Boy 2020). Rolling splits it into a wave with the tread and one against it, (c - v) / L and
+  (c + v) / L. The sizes come from each axle's `TyreSize`, so nothing new is declared and the wire hash stays.
+- Against Choi (Purdue 2023, table 5.6, five tyres at 30 mph): the law's split is 14 to 16 Hz where 12 to 18 Hz was
+  measured, so the load's own split is inside it; its centre is 5 to 11 % under the measured one. The plain law is
+  kept and the gap noted.
+- The level: each peak stands over the wheel's own sound by a set amount, 5 dB for the lower wave and 10 dB for the
+  upper (vertical) one, the two ends of Cao and Bolton's foam test (Inter-Noise 2018: filling the cavity took 5 to
+  10 dB off the rim's two peaks), the upper the stronger at the hub (Choi, figures 5.12 and 5.13). Q 70, from Choi's
+  208 Hz hub-force peak being about 3 Hz wide.
+- Where: the cavity hardly radiates out of the tyre, so it rings only on what each wheel carries into the cabin
+  (rolling, squeal and strikes), through the hub, in `EngineProcessor`'s cabin loop (`TyreCavity`). Outside the car
+  nothing changes. The rail wheel strike keeps its own approved cavity tap.
+- Measured, the small car (195/65R15, 215 Hz at rest) through the game's mixer from the driver's seat, against the
+  lever off: peaks at 205 and 223 Hz at 50 km/h and 196 and 234 Hz at 100 km/h, within one 2.9 Hz bin of the law;
+  7 dB up on the upper wave and 4 dB on the lower in that bin; total level within the run-to-run spread. At 50 km/h
+  the engine still covers the band; at 100 km/h the upper peak stands 5 dB over the cabin round it. Heavy rain on
+  the roof drowns it.
+- Tested in `TyreCavityTests`: the split and centre against Choi's five tyres, one note at rest, each peak's gain
+  and width, and unity far from them.
+- Renders: `~/openfps-listen/tyres-cavity` (Cody's ear, 2026-11-30).
+
+Still to do in stage 1: road features met wheel by wheel, the generator's road features (decision 2), and open
+sources for gravel, dirt, snow and ice.
 
 ## Decisions for Cody
 

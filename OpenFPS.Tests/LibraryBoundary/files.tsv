@@ -413,6 +413,7 @@ OpenFPS.Sound/Core/Stove/GasHobSynth.cs	lib	Sound
 OpenFPS.Sound/Core/Thunder.cs	lib	Sound	
 OpenFPS.Sound/Core/TransientSynth.cs	lib	Sound	
 OpenFPS.Sound/Core/TreadPitches.cs	lib	Sound	
+OpenFPS.Sound/Core/TyreCavity.cs	lib	Sound	
 OpenFPS.Sound/Core/VehicleSynth.cs	lib	Sound	
 OpenFPS.Sound/Core/WeaponSynth.cs	lib	Sound	
 OpenFPS.Sound/Core/WetTyres.cs	lib	Sound	
