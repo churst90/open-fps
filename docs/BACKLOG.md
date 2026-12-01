@@ -158,6 +158,11 @@ Left by the 2026-10-07 housekeeping; none changes sound.
   2026-10-04 (14-29 dB low). The knock (`DoorKnock`) may also be about 20 dB short at 1-2 kHz.
 - The terminal's road-side steel door, automatic if it is the public way in (Cody). The towers' stairwells
   have their push-bar fire doors since 2026-10-11 (one from every storey's corridor).
+- Locks, and a door beacon that says locked or unlocked (Cody, 2026-12-01, after GTA's map icons). Doors have
+  no lock yet; LIVING_WORLD section 9 gives shops and houses locked doors. Once they do, the door beacon gets a
+  locked form, heard as a change in the blip itself (a dull or closed timbre, in the beacons' knock, bell or low
+  tone family), not a second sound. One decision for Cody: tell every door's lock, or only what a player could
+  know (doors they own or have tried, a shop's opening hours), since a lock cannot be seen from across a street.
 
 ### Roles, bodies, admin gun, keys
 - `/undo` covers `/put` only: not `/place` or `/spawn`, and not after a reconnect (`/edit undo` covers
