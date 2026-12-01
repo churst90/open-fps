@@ -156,6 +156,14 @@ and the timing light first.
 4. Which shop tools first, once stage 5 is done? Recommended: the vacuum gauge and the timing light, because they read
    what stages 4 and 5 make.
 
+Merged early, 2026-12-01 (Cody: "since this work is based on the unfinished air branch, let's get what needs to be
+committed if done and sort out what needs to be finalized... merge this work in with main"). Stages 1 to 4 and the
+fresh-air branch under them are on main with every lever off. The fresh-air branch's burnt-gas balance had been
+ungated, and it moved the v8_muscle fingerprint and stalled the long-overlap presets; it is now its own lever,
+`LabLevers.BurntGasBalance` (LAB_BALANCE), and with it off the engine is the one main played before. The stage 4
+renders Cody heard as "now" had it on, so switching stage 4 on in the game means LAB_BALANCE with LAB_FRICTION,
+LAB_HEAT and LAB_DYNO, and the stalls are stage 5's to clear first.
+
 ## Results
 
 ### Stage 1: the energy ledger

@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-01
+- The engine as a tune, stages 1 to 4, merged with every lever off (docs/ENGINE_TUNE.md): the energy ledger, friction from the
+  parts (LAB_FRICTION), heat from the fuel (LAB_HEAT) and the virtual dyno for spark and mixture (LAB_DYNO), with the
+  fresh-air work beneath them (the Intek lab, the flame law behind LAB_FLAME). That work's burnt-gas balance, which kept
+  only what burned as exhaust and sent pushed-back exhaust round the plenum, had no lever; it now has one,
+  `LabLevers.BurntGasBalance` (LAB_BALANCE), off, so the game's engines are unchanged and the v8_muscle fingerprint holds.
+  The wire hash and the door fingerprint do not change.
 - Slab joints in the game, and a strike's thump comes into the cabin through the hub (Cody approved both from renders;
   `LabLevers.SlabJoints` on, `LAB_JOINTS=0` leaves them out in the lab). The cabin was given a strike as the street
   hears it, the 90 Hz tread-band thump only at what the tyre radiates; a 0.33 m tyre radiates it poorly, but the patch's

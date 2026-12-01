@@ -1009,7 +1009,8 @@ public sealed partial class EngineSynth
                     cy.Burning = false;
                     // Only what burned is exhaust: a misfire or a partial burn leaves its mixture as mixture, and marked
                     // burnt it came back through the overlap as dilution that misfired the next charges too.
-                    cy.BurntMass += (cy.Mass - cy.BurntMass) * Math.Clamp(cy.Quality, 0f, 1f);
+                    if (_lab.BurntGasBalance) cy.BurntMass += (cy.Mass - cy.BurntMass) * Math.Clamp(cy.Quality, 0f, 1f);
+                    else cy.BurntMass = cy.Mass;
                 }
             }
 
@@ -1077,7 +1078,7 @@ public sealed partial class EngineSynth
                     cy.Energy += enteringH;
                     if (cylTaps != null) cylTaps.HinE += enteringH;
                     cy.Mass += entering;
-                    cy.BurntMass += entering * cy.PrimaryBurnt;
+                    cy.BurntMass += _lab.BurntGasBalance ? entering * cy.PrimaryBurnt : entering;
                 }
                 portPeak = MathF.Max(portPeak, MathF.Abs(aE + bE));
                 if (Mix.ValveJetNoise && mdot > 0f) bE += BlowdownJet(ref cy, mdot, area);
@@ -1142,8 +1143,12 @@ public sealed partial class EngineSynth
                     if (cylTaps != null) cylTaps.HinI += enteringH;
                     cy.Mass += entering;
                     cy.BurntMass += burntIn;
-                    cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + entering * (plenumBurnt - cy.RunnerBurnt) / runnerMass, 0f, 1f);
-                    _intake.ExchangeBurnt(-entering * plenumBurnt);
+                    if (_lab.BurntGasBalance)
+                    {
+                        cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + entering * (plenumBurnt - cy.RunnerBurnt) / runnerMass, 0f, 1f);
+                        _intake.ExchangeBurnt(-entering * plenumBurnt);
+                    }
+                    else cy.RunnerBurnt = MathF.Max(0f, cy.RunnerBurnt - burntIn / runnerMass);
                 }
                 else if (dm > 0f)
                 {
@@ -1156,7 +1161,7 @@ public sealed partial class EngineSynth
                     cy.BurntMass -= leaving * burntShare;
                     cy.Mass -= leaving;
                     if (_lab.Taps is { } tv) tv.IntakeRevertKg += leaving;
-                    _intake.ExchangeBurnt(leaving * cy.RunnerBurnt);
+                    if (_lab.BurntGasBalance) _intake.ExchangeBurnt(leaving * cy.RunnerBurnt);
                     cy.RunnerBurnt = Math.Clamp(cy.RunnerBurnt + leaving * (burntShare - cy.RunnerBurnt) / runnerMass, 0f, 1f);
                 }
             }
@@ -1166,11 +1171,16 @@ public sealed partial class EngineSynth
                 cy.IntakeB = aI;
                 cy.IntakeU1 = cy.IntakeU2 = cy.IntakeSlope = 0f;
                 cy.IntakeUMean -= cy.IntakeUMean * _dt * MeanFlowRate;
-                // What was pushed into the runner mixes on into the plenum, and the plenum's gas back into the runner.
-                float plenumBurnt = _intake.PlenumBurnt;
-                float mixed = (cy.RunnerBurnt - plenumBurnt) * 2.5f * _dt;
-                _intake.ExchangeBurnt(mixed * MathF.Max(1e-6f, _runnerVolume * Gas.Density(_map, intakeK)));
-                cy.RunnerBurnt -= mixed;
+                // What was pushed into the runner mixes on into the plenum, and the plenum's gas back into the runner
+                // (off, it is gone, and the plenum stays clean air).
+                if (_lab.BurntGasBalance)
+                {
+                    float plenumBurnt = _intake.PlenumBurnt;
+                    float mixed = (cy.RunnerBurnt - plenumBurnt) * 2.5f * _dt;
+                    _intake.ExchangeBurnt(mixed * MathF.Max(1e-6f, _runnerVolume * Gas.Density(_map, intakeK)));
+                    cy.RunnerBurnt -= mixed;
+                }
+                else cy.RunnerBurnt *= 1f - 2.5f * _dt;
             }
             _intake.PushFromValve(c, bI);
 

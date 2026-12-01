@@ -751,6 +751,7 @@ public static class LoadSweepSpike
         l.FrictionFromParts = CarFrontSpike.LabOn("LAB_FRICTION");
         l.HeatFromFuel = CarFrontSpike.LabOn("LAB_HEAT");
         l.VirtualDyno = CarFrontSpike.LabOn("LAB_DYNO");
+        l.BurntGasBalance = CarFrontSpike.LabOn("LAB_BALANCE");
         l.Inertia = CarFrontSpike.LabOn("LAB_INERTIA");
         l.PistonSlap = CarFrontSpike.LabOn("LAB_SLAP");
         if (l.PistonSlap && v != null && !_findingKeep && !CarFrontSpike.LabOn("LAB_SLAP_NOKEEP")) l.SlapKeep = SlapKeepFor(v);

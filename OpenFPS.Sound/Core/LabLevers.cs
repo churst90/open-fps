@@ -63,6 +63,13 @@ public sealed class LabLevers
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
     public bool WallHeat { get; set; }
 
+    /// <summary>The gas's burnt share is kept honestly through the overlap: only what burned is exhaust, reversion from the
+    /// header comes back burnt only as far as what went out was, and exhaust pushed up the runners reaches the plenum and
+    /// returns with the next charges instead of turning into clean air (EngineSynth; docs/ENGINE_TUNE.md). Off, a big cam
+    /// burns several times the air its plate passes; on, the long-overlap presets meet the combustion's dilution limit,
+    /// which stage 5 takes up. The engine-tune renders were made with it on. Env LAB_BALANCE.</summary>
+    public bool BurntGasBalance { get; set; }
+
     /// <summary>Friction from the engine's parts by the Patton, Nitschke and Heywood correlation as updated by
     /// Sandoval and Heywood, instead of the preset's fitted constant and rise (FrictionFromParts; docs/ENGINE_TUNE.md
     /// stage 2). The heat scale is calibrated again so full load stays. Env LAB_FRICTION.</summary>
