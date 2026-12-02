@@ -3042,6 +3042,11 @@ capsules on their sides, whose middles meet the floor along the same line.
    wood: concrete's 0.5 mm Ra makes it pull its whole weight, where wood's finer face does not. Whether 89 is a
    steel drum rolled over rough concrete is for the ear.
 
+**Heard, and redone (Cody, 2026-12-01).** The renders "just sound like white noise", and the tyre squeals are not
+real either. An averaged spectrum through noise has the level and not the events. Step 8 is redone as a contact
+solved in time, one rule with drops, rolls, bounces, the air inside a ball and crumpling paper: docs/CONTACT_IN_TIME.md.
+The law above stays as its level check.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:
