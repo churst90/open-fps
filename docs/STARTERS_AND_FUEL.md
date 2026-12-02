@@ -108,8 +108,11 @@ two sequential stages, 1500 PS and 1600 N m from 2000 to 6000 rpm, a titanium ex
 
 - Firing every 45 degrees. The published order was not found; the one here alternates the banks at 45 degrees and
   each bank's turbines at 90, so every turbine sees an even 180.
-- Four cylinders to each close-coupled turbine, and each turbine its own system to its own tailpipe, behind stock
-  silencers.
+- Four cylinders to each close-coupled turbine, and each turbine its own system to its own tailpipe. The maker's
+  Geneva 2016 release gives a titanium silencer and six tailpipes, four facing rearward and two pointing down
+  ([Bugatti](https://newsroom.bugatti.com/press-releases/geneva-international-motor-show-2016)); the four rearward
+  ones are placed in a cluster at the middle of the diffuser, about 18 by 10 cm (estimate), and the silencer is
+  the straight-through absorptive can.
 - Idle 800 and redline 6900 rpm, compression 9 and boost 1.24 bar gauge are the figures commonly quoted, to confirm.
   Friction is the per-litre figure the V10 and V12 share; the valves are an 86 mm four-valve head's (class).
 - Starter: planetary, magnet field, start button, by rule (2.5 kW).
@@ -120,8 +123,12 @@ two sequential stages, 1500 PS and 1600 N m from 2000 to 6000 rpm, a titanium ex
   gravity are class values (the 458, the C7 Corvette), to confirm. Drag area 0.75 m^2, estimate.
 - Gearbox: seven-speed twin-clutch, 0.08 s shifts. The ratios are by rule: first to 100 km/h and seventh to 420 km/h at
   6700 rpm, geometric between, final drive 3.2.
-- Level: 104 dB declared, the live voice measures 104.6. No published stationary or pass-by figure for the car was
-  found; its successor passes the 72 dB drive-by limit with a real exhaust
-  ([autoevolution](https://www.autoevolution.com/news/the-bugatti-tourbillon-s-v16-passes-strict-72-db-noise-regulations-without-faking-its-exhaust-note-275130.html)),
-  so a homologated hypercar is built quiet and the stock silencers stay. At the J2889-1 idle microphones it measures
-  53.6 dB(A) over ground, inside the Volpe fleet's 52.5 to 60.1. A louder sport exhaust is one line to change.
+- Level: 114 dB declared, the live voice measures 113.8. No published stationary (UN R51) or pass-by figure for the
+  car was found. First fitted with a road car's baffled silencers, the exhaust measured 98.5 dB at full load and 7.6
+  dB under the intake at idle, the only car in the fleet louder at the front than the back: Cody heard "no exhaust,
+  just the front". With the absorptive can the exhaust is 17.7 dB over the intake at idle and 115.6 dB at full load
+  (`--tap-balance`, `--engine-levels`), under the open V10 (120) and V12 (127). Its successor passes the 72 dB
+  drive-by limit with a real exhaust
+  ([autoevolution](https://www.autoevolution.com/news/the-bugatti-tourbillon-s-v16-passes-strict-72-db-noise-regulations-without-faking-its-exhaust-note-275130.html)).
+- Four even banks summed at one point cancel every order below the eighth (each turbine's stream fires every 180
+  degrees, the four 45 degrees apart); the outlets' few centimetres apart bring back only the high end, as on the car.

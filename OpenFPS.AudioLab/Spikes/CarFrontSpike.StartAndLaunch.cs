@@ -55,7 +55,9 @@ public static partial class CarFrontSpike
             foreach (var (what, orders) in new[] { ("launch", launch), ("startstop", startStop) })
             {
                 var lab = MakeLab(v, null);
-                var r = VehicleSynth.Render(v, orders, seed: 5, listener: null, mix: null, lab: lab);
+                // The tailpipes heard from where the listener stands at the key, in the frame of the exhaust part.
+                var at = new Vector3(side, 1.2f - v.ExhaustSlot.Y, -v.ExhaustSlot.Z);
+                var r = VehicleSynth.Render(v, orders, seed: 5, listener: at, mix: null, lab: lab);
                 foreach (var line in r.Log) if (line.Contains("s  ")) Console.WriteLine($"   [{n} {what}] {line.Trim()}");
                 Console.WriteLine($"   [{n} {what}] {Starts(r)}");
                 var st = HeardFromKerb(v, r, side, trim);

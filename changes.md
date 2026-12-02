@@ -10,8 +10,11 @@
   `LabLevers.Carburettor` (LAB_CARB) and `LabLevers.IdleScrew` (LAB_SCREW): a four-barrel's idle, main, power-valve and
   pump circuits through Aquino's wall film, with Metghalchi and Keck's flame speed setting the burn and the misfire limits,
   fitted to the big-cam V8 and the Charger. Its idle waits on the idle balance (stage 5b). New preset `w16`, the
-  W16 quad-turbo hypercar: four turbines each to its own silencer and tailpipe, all-wheel drive, seven speeds; 104 dB
-  declared, measured on the live voice. The wire hash moves (Engines.cs, Vehicles.cs, RunningGear.cs); the door
+  W16 quad-turbo hypercar: four turbines each to its own titanium absorptive silencer and its own rearward tailpipe
+  (four outlets in a cluster at the diffuser), all-wheel drive, seven speeds; 114 dB declared, 113.8 measured on the
+  live voice. First fitted with baffled road silencers its exhaust sat 7.6 dB under the intake ("no exhaust, just the
+  front"); now 17.7 dB over it. The start-and-launch render hears the tailpipes from where the listener stands, so the
+  four outlets spread instead of summing at one point. The wire hash moves (Engines.cs, Vehicles.cs, RunningGear.cs); the door
   fingerprint does not. With the levers off nothing in the game changes but the new preset.
 - The engine as a tune, stages 1 to 4, merged with every lever off (docs/ENGINE_TUNE.md): the energy ledger, friction from the
   parts (LAB_FRICTION), heat from the fuel (LAB_HEAT) and the virtual dyno for spark and mixture (LAB_DYNO), with the

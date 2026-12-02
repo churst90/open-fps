@@ -841,7 +841,7 @@ public sealed record VehicleProfile
         Name = "W16 quad-turbo hypercar",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "w16",
-        SourceLevelDb = 104f,   // 104.6 measured on the live voice: four turbines and four stock cans
+        SourceLevelDb = 114f,   // 113.8 measured on the live voice: four turbines and four titanium absorptive cans
         Engine = EngineProfile.W16QuadTurbo,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 2.72f, 2.14f, 1.69f, 1.33f, 1.05f, 0.82f, 0.65f }, FinalDrive = 3.2f, WheelRadiusMetres = 0.345f, ShiftSeconds = 0.08f, UpshiftRpm = 6700f, DownshiftRpm = 2500f },
         Tyres = TyreProfile.SportsOnAsphalt,

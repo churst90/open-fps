@@ -1602,9 +1602,14 @@ public sealed record EngineProfile
             CollectorDiameterMm = 60f, CollectorPipeMetres = 0.35f,
             Crossover = CrossoverKind.None,
             MidPipeMetres = 1.2f,
-            Muffler = MufflerSpec.Stock,
+            // A titanium silencer (the maker's Geneva 2016 release): a straight-through absorptive can, not a road
+            // car's baffled box, which with four turbines put the exhaust 7.6 dB under the intake at idle.
+            Muffler = MufflerSpec.Glasspack,
             TailpipeMetres = new[] { 0.4f, 0.44f, 0.42f, 0.46f },
             TailpipeDiameterMm = 63f,
+            // Four of the six outlets face rearward under one trim at the middle of the diffuser (the other two point
+            // down); the spacing is an estimate.
+            TailpipeExitsMetres = new[] { new Vector3(-0.09f, 0.05f, 0f), new Vector3(0.09f, 0.05f, 0f), new Vector3(-0.09f, -0.05f, 0f), new Vector3(0.09f, -0.05f, 0f) },
             GasCelsiusIdle = 300f, GasCelsiusFull = 750f,
             WallLossMultiplier = 2.1f,
             OverrunPopRate = 3f,
