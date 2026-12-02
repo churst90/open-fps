@@ -15,7 +15,7 @@ public class AccessoryLoadTests
         new(VehicleProfile.ByName(preset).Engine, Sr, 7) { Lab = new LabLevers { Accessories = on } };
 
     [Fact]
-    public void TheLeverIsOffByDefault() => Assert.False(new LabLevers().Accessories);
+    public void TheLeverIsOnInTheGame() => Assert.True(new LabLevers().Accessories);
 
     [Fact]
     public void WithTheLeverOffThereIsNoTorque() => Assert.Equal(0f, Make("i4_economy", false).AccessoryTorque(750f));

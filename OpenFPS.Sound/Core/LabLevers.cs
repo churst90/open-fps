@@ -67,23 +67,23 @@ public sealed class LabLevers
     /// header comes back burnt only as far as what went out was, and exhaust pushed up the runners reaches the plenum and
     /// returns with the next charges instead of turning into clean air (EngineSynth; docs/ENGINE_TUNE.md). Off, a big cam
     /// burns several times the air its plate passes; on, the long-overlap presets meet the combustion's dilution limit,
-    /// which stage 5 takes up. The engine-tune renders were made with it on. Env LAB_BALANCE.</summary>
-    public bool BurntGasBalance { get; set; }
+    /// which stage 5 takes up. The engine-tune renders were made with it on. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_BALANCE=0 leaves it out in the lab.</summary>
+    public bool BurntGasBalance { get; set; } = true;
 
     /// <summary>Friction from the engine's parts by the Patton, Nitschke and Heywood correlation as updated by
     /// Sandoval and Heywood, instead of the preset's fitted constant and rise (FrictionFromParts; docs/ENGINE_TUNE.md
-    /// stage 2). The heat scale is calibrated again so full load stays. Env LAB_FRICTION.</summary>
-    public bool FrictionFromParts { get; set; }
+    /// stage 2). The heat scale is calibrated again so full load stays. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_FRICTION=0 leaves it out in the lab.</summary>
+    public bool FrictionFromParts { get; set; } = true;
 
     /// <summary>The heat released comes from the trapped fuel's lower heating value times its combustion efficiency, and the
     /// gas's specific heat rises with temperature (CombustionGas), instead of the preset's fitted heat scale and constant cv
-    /// (docs/ENGINE_TUNE.md stage 3). CalibrateHeat is not used. Env LAB_HEAT.</summary>
-    public bool HeatFromFuel { get; set; }
+    /// (docs/ENGINE_TUNE.md stage 3). CalibrateHeat is not used. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_HEAT=0 leaves it out in the lab.</summary>
+    public bool HeatFromFuel { get; set; } = true;
 
     /// <summary>The spark and the petrol mixture come from a virtual dyno's maps, built from the engine's own closed cycle
     /// and cached per engine, instead of the spark law (VirtualDyno; docs/ENGINE_TUNE.md stage 4). The idle air is sized
-    /// from the dyno's idle manifold pressure and the governor still holds the preset's idle speed. Env LAB_DYNO.</summary>
-    public bool VirtualDyno { get; set; }
+    /// from the dyno's idle manifold pressure and the governor still holds the preset's idle speed. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_DYNO=0 leaves it out in the lab.</summary>
+    public bool VirtualDyno { get; set; } = true;
 
     /// <summary>The block's low path radiates what a force-driven block radiates (EngineSynth.AccelPathCoefficients): the velocity of
     /// its first mode times the square root of the radiation efficiency of a compact source going non-compact, instead of the
@@ -154,8 +154,8 @@ public sealed class LabLevers
     public bool BurnHeatsPipe { get; set; }
 
     /// <summary>The engine computer shuts the injectors off on overrun (docs/EXHAUST_CARDS.md, Fuel cut on overrun):
-    /// pedal shut and the speed above idle plus a margin, for a short delay; fuel returns near idle (LAB_FUELCUT).</summary>
-    public bool FuelCut { get; set; }
+    /// pedal shut and the speed above idle plus a margin, for a short delay; fuel returns near idle. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_FUELCUT=0 leaves it out in the lab.</summary>
+    public bool FuelCut { get; set; } = true;
 
     /// <summary>Rolling noise in CNOSSOS-EU's octave bands, each at its own speed law for the vehicle's category and the
     /// road's surface correction (RollingOctaves, docs/VEHICLE_PARTS.md stage 1), instead of one low-passed roar under
@@ -202,8 +202,8 @@ public sealed class LabLevers
 
     /// <summary>The engine drives its alternator: the electrical load of the machine (EngineProfile.ElectricalLoadW) over
     /// the alternator's efficiency at its speed, as a torque at the crank on top of the friction (docs/EXHAUST_CARDS.md,
-    /// The idle's body). Off, the crank carries only friction and the cylinders' pumping (LAB_ACCESSORIES).</summary>
-    public bool Accessories { get; set; }
+    /// The idle's body). Off, the crank carries only friction and the cylinders' pumping. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_ACCESSORIES=0 leaves it out in the lab.</summary>
+    public bool Accessories { get; set; } = true;
 
     /// <summary>While the valves are open the gas gives its heat to the walls at Woschni's gas-exchange velocity (6.18 times the
     /// mean piston speed, no combustion term), so the exhaust kept in the clearance at top dead centre is the cooler, denser gas a
@@ -222,8 +222,8 @@ public sealed class LabLevers
 
     /// <summary>The engine computer's torque reserve: at the lightest loads the spark is held near 8 degrees BTDC and the map's spark
     /// comes back as the fuel per litre per cycle rises from 9.7 to 11.3 mg, one law for every spark engine (EngineSynth.SparkAngle;
-    /// docs/EXHAUST_CARDS.md section 20). Off, the spark is the map's alone. Env LAB_SPARK.</summary>
-    public bool SparkReserve { get; set; }
+    /// docs/EXHAUST_CARDS.md section 20). Off, the spark is the map's alone. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_SPARK=0 leaves it out in the lab.</summary>
+    public bool SparkReserve { get; set; } = true;
 
     /// <summary>A spark-ignition block radiates its cylinders' pressure through a published structure attenuation: the summed gauge
     /// pressure's second time derivative at the level of Stoffels' five aluminium four-cylinder blocks (Cambridge PhD 2007, Fig. 3.51),
@@ -263,19 +263,19 @@ public sealed class LabLevers
 
     /// <summary>A petrol burn's length from the cylinder's own gas at the spark, by Hires, Tabaczynski and Novak's law, with no cliff on the
     /// charge: a charge fails only where the flame cannot run (EngineSynth.CycleVariation; docs/EXHAUST_CARDS.md section 29). Implies
-    /// CycleVariation. Env LAB_FLAME.</summary>
-    public bool FlameLaw { get; set; }
+    /// CycleVariation. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_FLAME=0 leaves it out in the lab.</summary>
+    public bool FlameLaw { get; set; } = true;
 
     /// <summary>With FlameLaw, the burnt gas slows the laminar flame (Rhodes and Keck, as Heywood 1988 gives it) but the eddies add
     /// Damkohler's turbulent speed, S_T = S_L + u', with u' = S_p/2 from the turbulence intensity at TDC that scales with mean piston
     /// speed (Heywood 1988, Fig. 8-11). The eddies' share grows as the laminar flame is diluted, (1 - S_L/S_L0), so the flame survives
-    /// the residual a real idle carries and the undiluted burn is unchanged. Env LAB_TURBULENT.</summary>
-    public bool TurbulentFlame { get; set; }
+    /// the residual a real idle carries and the undiluted burn is unchanged. On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_TURBULENT=0 leaves it out in the lab.</summary>
+    public bool TurbulentFlame { get; set; } = true;
 
     /// <summary>The starter as a circuit: the battery and cables behind a DC motor fitted to its bench tests, so the cranking speed,
     /// the current and the whine come out of the engine's own starter (EngineProfile.Starting), and the starter is let go by a
-    /// driver's reaction or the engine computer, not by a constant (EngineSynth.Starting.cs; docs/STARTERS_AND_FUEL.md). Env LAB_STARTER.</summary>
-    public bool Starter { get; set; }
+    /// driver's reaction or the engine computer, not by a constant (EngineSynth.Starting.cs; docs/STARTERS_AND_FUEL.md). On in the game since Cody approved it by ear (2026-12-01: "all of the switches I've liked can be turned on"); LAB_STARTER=0 leaves it out in the lab.</summary>
+    public bool Starter { get; set; } = true;
 
     /// <summary>A carburetted engine's fuel from its carburettor's circuits (EngineProfile.Carburettor), through a wetted manifold,
     /// with a distributor's spark from the first revolution, no idle spark trim and no overrun cut (EngineSynth.Carburettor.cs;
@@ -338,6 +338,8 @@ public sealed class EngineTaps
     public double IvcJ, WallJ;
     /// <summary>The energy the cylinder's temperature clamp at 200 or 3200 K takes out of (positive) or gives to (negative) the gas, summed over events.</summary>
     public double ClampJ;
+    /// <summary>The enthalpy the rings let past to the crankcase, summed over events (J).</summary>
+    public double RingJ;
     /// <summary>The enthalpy leaving the cylinder through each valve and entering it by reversion, summed over events (J): exhaust out (HoutE) and back in (HinE), intake out (HoutI) and in (HinI).</summary>
     public double HoutE, HinE, HoutI, HinI;
     /// <summary>The fresh (unburnt) mass trapped at the charge decisions and the mass that came through the throttle, kg: at a steady
@@ -376,7 +378,7 @@ public sealed class EngineTaps
         EvoTemp = EvoMass = EvoBurnt = EvoJ = 0;
         EvoBar = EvoCount = PeakBar = PeakRise = PeakCount = Trapped = TrappedCount = Residual = Quality = HeatJ = Misfires = FuelKg = 0;
         IvcJ = WallJ = HoutE = HinE = HoutI = HinI = 0;
-        ClampJ = 0;
+        ClampJ = RingJ = 0;
         FreshKg = ThrottleKg = SparkDeg = BurnDeg = PIvc = PSparkBar = TSpark = 0;
         EvcBurnt = EvcCount = PlenumBurnt = IntakeDrawKg = IntakeRevertKg = ExhaustRevertKg = 0;
         Array.Clear(CylPeak); Array.Clear(CylRise); Array.Clear(CylWork); Array.Clear(CylPeakAt); Array.Clear(CylEvo); Cycles?.Clear();

@@ -4,6 +4,12 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The liked levers, in the game (2026-12-02, changes.md): every engine now runs with the ten switches on. Start a
+  car in the parking garage, `/tp -16 32 0.3`, and drive it out; stand on Main Street, `/tp 7 121 0.2`, for the
+  traffic. Engines should start, idle and pull as in the levers-on renders; say if any car's cruise sounds wrong. A
+  car slowing for the lights or a stop should come down to its idle with no stumble and no rev flare after it; in
+  your own car, lift off at 50 km/h and brake, `/tp -16 32 0.3` and out of the garage.
+
 - Cars already moving when you first hear them, in the game (2026-12-02, changes.md): stand on Main Street,
   `/tp 7 121 0.2`, and turn about or walk along it as cars come into hearing. A car should come in at its cruise, not
   with a second of full throttle followed by two seconds of a lifted foot. Inside a car at speed, the closed cabin has
@@ -99,6 +105,10 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
+- levers-on (2026-12-02): key, starter, idle and launches for eleven cars at the game's level, the ten liked levers
+  on as the game now plays them. Listen for every car starting and settling, the diesel truck restarting after it is
+  switched off, and the mild V8 and the diesel pickup, whose levels changed (up 4.5 dB, down 3.5 dB). Added the
+  same day: nine city cars passing at 50 km/h, before and after, for the city fleet's table, which moved up to 3 dB.
 - carb-idle (2026-12-01): the big cam and the Charger on their carburettors, the screws set to lean best idle, at
   the game's level. Listen for the idle settling on its own after each rev with nothing holding it. The Charger
   floods after its start (docs/STARTERS_AND_FUEL.md, "Left open"). Added the same day: the launches with tyres that

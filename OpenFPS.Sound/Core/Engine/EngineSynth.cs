@@ -169,6 +169,14 @@ public sealed partial class EngineSynth
     private double _theta;                     // degrees, [0, cycle)
     private float _omega;                      // rad/s
     private float _idleAir, _idleIntegral, _pedal, _rpmFast, _idleSparkTrim;
+    // Where the idle governor's integral settles with the engine idling near its target, kept while the pedal is down as
+    // an engine computer keeps its learned idle-air position, so a lift starts from it and not from a shut valve.
+    private float _idleLearned;
+    // Seconds left of the engine computer's dashpot: the throttle has closed from driving and the revs are still on their
+    // way down, so the idle valve is held where it was learned rather than wound shut against a fall it cannot stop. It
+    // lets go after five seconds, longer than any car's coast down to idle, so an idle that stays high is governed again.
+    private float _dashpotLeft;
+    private const float DashpotSeconds = 5f;
     // The idle bypass area as a fraction of the throttle bore: the preset's estimate, and the one in use (the dyno's
     // when LabLevers.VirtualDyno is on).
     private float _idleAreaFrac, _idleAreaFracStock;
@@ -541,6 +549,8 @@ public sealed partial class EngineSynth
         _heatScale = CalibrateHeat();
         EvoPressureCalibratedBar = ClosedCycleEvoBar(_heatScale, e.PeakTorqueRpm, out _);
         _torqueScale = 1f;
+        // The game's levers are the defaults (LabLevers), so an engine never handed a set releases its heat as they say.
+        _heatFromFuel = _lab.HeatFromFuel;
 
         _portK = e.Exhaust.GasCelsiusIdle + 273.15f;
         _rpmSlow = 0f;
@@ -813,7 +823,7 @@ public sealed partial class EngineSynth
     /// enriches it; a diesel's fuel is the pedal's share of a stoichiometric charge (the same fuel fraction
     /// DecideCharge releases).</summary>
     private float FuelEquivalenceRatio => Profile.Fuel == FuelType.Diesel
-        ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : _chargePhi;
+        ? Math.Clamp(_pedal, 0f, 1f) : _chargePhi;
 
     /// <summary>The share of the cylinder's mass that is burnt gas, the fresh charge's burn progress included.</summary>
     private float BurntFraction(in Cylinder cy)
@@ -1198,6 +1208,22 @@ public sealed partial class EngineSynth
                 else cy.RunnerBurnt *= 1f - 2.5f * _dt;
             }
             _intake.PushFromValve(c, bI);
+
+            // ── Rings: blow-by to the crankcase ──────────────────────────────────────────
+            // Every ring pack leaks. Without it a stopped engine held its last compression for ever: a truck switched off
+            // and on again stood against 29 bar trapped 15 degrees before top dead centre, 1,200 N m the starter's
+            // circuit could not beat, and never turned over.
+            if (cy.Pressure > Gas.Atmosphere)
+            {
+                float leaving = MathF.Min(0.5f * cy.Mass,
+                    OrificeFlow(cy.Pressure, MathF.Sqrt(Gas.R * cy.Temp), Gas.Atmosphere, RingLeakM2, AirOrifice) * _dt);
+                float burntShare = cy.BurntMass / MathF.Max(1e-9f, cy.Mass);
+                float leavingH = FlowEnthalpyJ(leaving, cy.Temp, BurntFraction(cy));
+                cy.Energy -= leavingH;
+                if (cylTaps != null) cylTaps.RingJ += leavingH;
+                cy.BurntMass -= leaving * burntShare;
+                cy.Mass -= leaving;
+            }
 
             // ── State ────────────────────────────────────────────────────────────────────
             cy.Mass = MathF.Max(1e-7f, cy.Mass);
@@ -1909,7 +1935,7 @@ public sealed partial class EngineSynth
         float unit = diesel ? 0.3f : _idleAreaFrac;
         float idleCap = diesel ? 1f : 3f * unit;
         float kp = 0.5f * unit, ki = 0.7f * unit, kd = 1.4f * unit;
-        if (!_wasRunning && Ignition && _omega > 5f) { _idleIntegral = MathF.Max(_idleIntegral, 0.9f * unit); _idleAir = _idleIntegral; _idleAirBase = MathF.Max(_idleAirBase, 0.9f * unit); }
+        if (!_wasRunning && Ignition && _omega > 5f) { _idleIntegral = MathF.Max(_idleIntegral, 0.9f * unit); _idleAir = _idleIntegral; _idleLearned = MathF.Max(_idleLearned, 0.9f * unit); _idleAirBase = MathF.Max(_idleAirBase, 0.9f * unit); }
         _wasRunning = Ignition && _omega > 5f;
         _rpmFast += (Rpm - _rpmFast) * MathF.Min(1f, dtSlow * 30f);
         if (pedalUp && Ignition && _omega > 10f)
@@ -1926,8 +1952,10 @@ public sealed partial class EngineSynth
                 // While the fuel is cut the controller holds its air where it was, as an engine computer holds its idle
                 // valve on deceleration: winding it shut against an rpm the cut itself is pulling down left the plate
                 // closed when fuel came back, and the engine stalled (lab: FuelCut).
-                if (!_fuelCut) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
+                _dashpotLeft = err > -0.3f ? 0f : _dashpotLeft - dtSlow;
+                if (!_fuelCut && _dashpotLeft <= 0f) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
                 _idleAir = Math.Clamp(_idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd), 0f, idleCap);
+                if (!_fuelCut && MathF.Abs(err) < 0.1f) _idleLearned += (_idleIntegral - _idleLearned) * MathF.Min(1f, dtSlow);
                 // The fast half of idle control is the spark, which changes torque within a cycle and stops
                 // the plenum's lag making a slow surge (a carburetted engine has none; its low gain says so).
                 // Twelve degrees of retard steadies an idle without flattening a big cam's lope; in a start
@@ -1939,7 +1967,13 @@ public sealed partial class EngineSynth
         }
         else
         {
-            if (!pedalUp) _idleIntegral *= 1f - dtSlow * 0.5f;
+            // Driving, the governor's integral goes back to the learned idle position, not to a shut valve: from nothing,
+            // a lift out of gear dropped a 1.6 with the liked levers' friction from 1,540 to 186 rpm before the integral
+            // caught it, and then flared it to 2,180 (2026-12-02). A carburettor has no computer to learn anything, and
+            // the lab's idle controller has its own feed-forward.
+            bool hold = !_lab.IdleControl && !CarbOn;
+            if (!pedalUp && hold) { _idleIntegral += (_idleLearned - _idleIntegral) * MathF.Min(1f, dtSlow * 0.5f); _dashpotLeft = DashpotSeconds; }
+            else if (!pedalUp) _idleIntegral *= 1f - dtSlow * 0.5f;
             _idleSparkTrim *= 1f - dtSlow * 4f;
             if (_lab.IdleControl) _idleAirBase += (_idleAreaFrac - _idleAirBase) * MathF.Min(1f, dtSlow * 0.5f);
         }
@@ -2068,7 +2102,10 @@ public sealed partial class EngineSynth
         _burnAcc += cy.Misfired ? 0f : 1f; _burnN++;
         LastDilution = dilution;
 
-        float fuelFrac = e.Fuel == FuelType.Diesel ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : 1f;
+        // A diesel's governor meters the fuel and can close the rack to none, as it does above high idle; a floor
+        // under it was a share of the trapped air, so idle boost raised it, and a compound twin with the friction
+        // from its parts could not be held down and ran away to 1,700 rpm.
+        float fuelFrac = e.Fuel == FuelType.Diesel ? Math.Clamp(_pedal, 0f, 1f) : 1f;
         // The dyno's mixture target, stoichiometric at part load and enriched at full load; off is 1 exactly,
         // which is the charge the fitted model has always metered.
         _chargePhi = CarbOn ? Carb.Phi : e.Fuel != FuelType.Diesel && _dyno != null ? _dyno.PhiAt(rpm, load) : 1f;
@@ -2160,6 +2197,10 @@ public sealed partial class EngineSynth
             Subsonic = 2f * gamma / (gamma - 1f);
         }
     }
+    /// <summary>The ring pack's leak, m2: a healthy engine on a leakdown tester (5 % through the tester's 0.040 in
+    /// orifice at 100 psi) has 0.36 mm2, the same compressible-flow law solved for the area that passes the orifice's
+    /// flow, choked to the crankcase.</summary>
+    private const float RingLeakM2 = 0.36e-6f;
     private static readonly OrificeGas ExhaustOrifice = new(Gas.GammaExhaust), AirOrifice = new(Gas.GammaAir);
     private static OrificeGas OrificeFor(float gamma)
         => gamma == Gas.GammaExhaust ? ExhaustOrifice : gamma == Gas.GammaAir ? AirOrifice : new OrificeGas(gamma);
@@ -2330,6 +2371,8 @@ public sealed partial class EngineSynth
             // With the heat from the fuel no scale is used; it is fitted again when that lever goes off.
             if (!_heatFromFuel && (frictionChanged || heatChanged))
             {
+                // Fitted on the spark law, as the constructor fits it: the dyno's map is built on the scale, not under it.
+                _dyno = null;
                 _heatScale = CalibrateHeat();
                 if (_wall) _heatScaleWall = CalibrateHeat(true);
                 EvoPressureCalibratedBar = ClosedCycleEvoBar(_heatScale, Profile.PeakTorqueRpm, out _);

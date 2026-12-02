@@ -72,7 +72,8 @@ public class EngineFrictionFromPartsTests
     public void LeverOff_LeavesTheFittedFrictionExactlyAsBefore()
     {
         var profile = EngineProfile.Inline4Economy;
-        var engine = new EngineSynth(profile, 44100, 1);
+        // On in the game since 2026-12-01; the fitted friction is the lever off.
+        var engine = new EngineSynth(profile, 44100, 1) { Lab = new LabLevers { FrictionFromParts = false } };
         foreach (float rpm in new[] { 0f, 750f, 3000f, 6000f })
             Assert.Equal(profile.FrictionNm + profile.FrictionNmPerKrpm * rpm * 1e-3f, engine.FrictionTorque(rpm));
 

@@ -60,15 +60,15 @@ public class EngineVirtualDynoTests
     }
 
     [Fact]
-    public void TheMapIsBuiltWhenTheLeverIsSetAndThenCachedPerPartSet()
+    public void TheMapIsBuiltWithTheEngineAndThenCachedPerPartSet()
     {
         // A profile of its own so no other test's cached map answers for it.
         var profile = EngineProfile.Inline4Economy with { Name = "dyno cache test" };
-        var a = new EngineSynth(profile, 44100, 1);
-        Assert.Null(a.DynoMapNow);
         int before = EngineSynth.DynoBuilds;
 
-        a.Lab = new LabLevers { VirtualDyno = true };
+        // On in the game since 2026-12-01: the engine's constructor builds the map, off the placement thread
+        // (EngineVoiceState is made in VoiceBuilds).
+        var a = new EngineSynth(profile, 44100, 1);
         var map = a.DynoMapNow;
         Assert.NotNull(map);
         int afterSet = EngineSynth.DynoBuilds;
@@ -81,7 +81,6 @@ public class EngineVirtualDynoTests
 
         // Another engine on the same part set and laws reads the same cached map without a rebuild.
         var b = new EngineSynth(profile, 44100, 2);
-        b.Lab = new LabLevers { VirtualDyno = true };
         Assert.Same(map, b.DynoMapNow);
         Assert.Equal(afterSet, EngineSynth.DynoBuilds);
 
@@ -95,7 +94,7 @@ public class EngineVirtualDynoTests
     public void LeverOffLeavesTheSparkLawExactlyAsBefore()
     {
         var profile = EngineProfile.Inline4Economy with { Name = "dyno spark law test" };
-        var engine = new EngineSynth(profile, 44100, 1);
+        var engine = new EngineSynth(profile, 44100, 1) { Lab = new LabLevers { VirtualDyno = false } };
         foreach (float rpm in new[] { 750f, 1500f, 2500f, 4000f, 6000f })
             foreach (float load in new[] { 0f, 0.25f, 0.5f, 0.75f, 1f })
             {

@@ -50,6 +50,6 @@ public class IdleOctaveCardTests
         var l = new LabLevers();
         Assert.False(l.BlockAcceleration);
         Assert.False(l.Inertia);
-        Assert.False(l.Accessories);
+        Assert.True(l.Accessories);   // on in the game since 2026-12-01
     }
 }

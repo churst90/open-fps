@@ -38,10 +38,14 @@ public class TurboSpoolTests
         _o.WriteLine($"idle spool {idle:F2}");
         foreach (var t in trace) _o.WriteLine($"{t.T:F1}s  {t.Rpm,5:F0} rpm  throttle {t.Throttle:F2}  spool {t.Spool:F2}");
 
-        // Half a second in, pedal down, the shaft is on its way up, not still freewheeling.
+        // Half a second in, pedal down, the shaft is on its way up, not still freewheeling. Measured from its
+        // lowest since the pedal went down: the clutch taking up pulls the revs, and the shaft with them, under
+        // idle first (the duramax 769 to 631 rpm and 0.41 to 0.38 with the liked levers on, 2026-12-02).
         var half = trace.First(t => t.T >= 0.5);
+        float lowest = trace.Where(t => t.T <= 0.5).Min(t => t.Spool);
         Assert.True(half.Throttle > 0.2f, "the driver did not put the pedal down");
-        Assert.True(half.Spool > idle + 0.05f, $"spool {half.Spool:F2} at 0.5 s, idle {idle:F2}: it has not started");
+        Assert.True(half.Spool > lowest + 0.05f,
+            $"spool {half.Spool:F2} at 0.5 s, {lowest:F2} at its lowest, idle {idle:F2}: it has not started");
         // ...and it keeps climbing toward full boost over the pull, lifts at the limiter and all.
         Assert.True(trace.Max(t => t.Spool) > half.Spool + 0.1f, $"it stopped at {trace.Max(t => t.Spool):F2}");
     }

@@ -1920,3 +1920,23 @@ split against the charge's own spread, not add another preset gain; the lever st
 - `d404188a` the controller, `LAB_IDLECTL`, `--idle-control`, `EngineIdleStage5cTests` and the survey lists;
   wire hash `6697bea49384`.
 - The results commit that adds this section; wire hash `6697bea49384`.
+
+## The liked levers on in the game (2026-12-02)
+
+BALANCE, FRICTION, HEAT, DYNO, FLAME, TURBULENT, SPARK, ACCESSORIES, FUELCUT and STARTER are the defaults now; the
+lab's `LAB_X=0` leaves one out. What it took, measured with all ten on:
+
+- A diesel's fuel follows the pedal with no floor (the compound twin ran away to 1,700 rpm on the floor's share of
+  the boosted air).
+- Ring blow-by, 0.36 mm2 choked to the crankcase (a healthy leakdown of 5 %), so a stopped engine loses its
+  compression and the diesel truck restarts.
+- The heat scale fitted on the spark law before the dyno's map is built.
+
+Measured after: the starter lets go of every car in 0.3 to 3 s (the i4_midsize sometimes needs a second turn of the
+key, as it did before); the i4_midsize idles 700 to 790 rpm and is replayed by EngineDetail; the pickup V8 still hunts,
+about 490 to 740; the mild V8's declared level is 116.5 dB and the diesel pickup's 99.5. The push mower's governor
+surges 2,800 to 2,986 rpm: its 163 cc single holds 12.3 N m at full throttle against a published 7.4 (10.9 with WALL
+too; the tractor's twin 34.5 against 27), so it governs at 0.13 of the throttle where the droop, taken over the
+throttle's travel, makes the loop gain three times what it was. The car engines land at or under their figures (the
+i4_midsize 237 against 240, the muscle V8 674 against 750). Why small air-cooled engines come out strong is the next
+item.

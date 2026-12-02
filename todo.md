@@ -42,8 +42,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
    - The carburettor's idle is set to lean best idle on 5b's balance (LAB_SCREW). Open: the Charger floods after its
      start (docs/STARTERS_AND_FUEL.md, "Left open"), and the set has to be made ahead on a bench before the lever
      goes on in the game.
-   - Next: the levers Cody has heard and liked switched on in the game (Cody, 2026-12-01: "all of the switches I've
-     liked can be turned on"), every engine checked and the renders made again, after the Charger's flood.
+   - The ten liked levers are on in the game (2026-12-02, changes.md); CARB and SCREW wait for the Charger's flood.
+     Next, before any push: small air-cooled engines are 28 to 66 % over their published torque with them on (the
+     mower's 163 cc single 12.3 N m against 7.4, 10.9 with WALL; the tractor's twin 34.5 against 27), so the mower's
+     governor surges 2,800 to 2,986 rpm and thick grass hardly slows it; and the freight's EMD 645 wanders about
+     notch 0 with a 12 s period (on main too). Four tests are held for it (SmallMachineTests, EngineDetailTests,
+     MachineVoiceTests' push mower, RailAndSignalTests), each saying why.
    - Starters, carburettors and the W16 hypercar merged (LAB_STARTER, LAB_CARB, LAB_SCREW).
    - The renders waiting on Cody are listed in docs/LISTEN_QUEUE.md, "Lab renders".
 3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
