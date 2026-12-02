@@ -55,7 +55,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
 5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll, has its law and lab renders
    (18.14), which Cody heard as white noise (2026-12-01). It is redone as a contact solved in time
    (docs/CONTACT_IN_TIME.md): one rule for scrapes, rolls, bounces, air inside, paper and crumpling, built in the
-   lab stage by stage; stage 1 is under way. Its four decisions are Cody's. Beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
+   lab stage by stage. Stage 1's drags and rolls passed (Cody, 2026-12-01) and the decisions are made: a contact
+   message on the wire, carpet's pile its own modulus, Hertz's shocks, levels brought down to a sourced figure, thin
+   metal (foil, cans, a car's panels) the first sheets. Next: the level, then its delivery to the game. Beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
    step 9, people as eleven parts that fall when hit or shot, which the living world's fights and a driver pulled
    from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the

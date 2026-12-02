@@ -137,6 +137,13 @@ game calls the solver until stage 7.
    check.
 4. Sheets that crumple (paper, card, foil) need items that declare a thin Plate; which items to declare first.
 
+Cody, 2026-12-01: the drags and the rolls both pass. 2, a contact message on the wire, as recommended. 3, as
+recommended: ContactNoise's sound retires once the solver reaches the game, its law kept as the level check. The
+levels are too loud for Cody (PHYSICS_BOUNDARY.md 18.14, decision 4). 4, thin metal first, related to what exists:
+foil and cans, and a car's body panels as the same thin steel or aluminium Plate, so the crumpling law later serves a
+crash's panels (PHYSICS_BOUNDARY.md stage 19, damage and deformation). Crashes make no sound yet: vehicles have no
+collision voice.
+
 ## 7. Stage 1 as built (2026-12-01)
 
 Lab: `--contact [out=DIR] [only=WORD]` in AudioLab, nineteen cases, written at game level. Nothing in the game calls

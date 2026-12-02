@@ -354,7 +354,7 @@ tailgates, bonnets and locks.
 
 1. Should the client run the suspension law itself for the sound (same code, same road profile), or only play what
    the server sends? Recommended: the client runs it; the wire carries only what gameplay needs, and the sound is
-   placed to the sample, as the rail strikes are.
+   placed to the sample, as the rail strikes are. Cody, 2026-12-01: as recommended.
 2. Should the city's roads get the features a real city's roads have (concrete slab joints, utility covers,
    patches, potholes by age, speed bumps by a rule of the street's use), made by the generator? Recommended: yes;
    they are what makes driving a street sound like that street. Cody, 2026-11-30: yes.
@@ -363,7 +363,7 @@ tailgates, bonnets and locks.
    or a worn latch can follow from the same parts. Cody, 2026-11-30: rebuilt, beside the tyre
    work.
 4. Which vehicles get worn parts by default in the city? Recommended: none until the shop exists; then traffic's age
-   decides.
+   decides. Cody, 2026-12-01: as recommended.
 5. Which of the city's streets should be concrete slabs? Recommended: the old industrial square (Mill Road, Kiln
    Street, Tanner Road) and Terminal Approach, where heavy vehicles turn; the rest stay asphalt. Their rolling
    noise changes with them (broomed concrete's own table), so it is heard before it is kept. Cody, 2026-12-01: yes.
