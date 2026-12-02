@@ -170,9 +170,69 @@ public static partial class CarFrontSpike
         var rear = Hear(r.Exhaust, null, v.ExhaustSlot, out var dRear);
         var front = Hear(r.Intake, null, FrontTap(v), out var dFront);
         var tyres = Hear(r.Tyres, null, tyrePos, out var dTyres);
+        if (Game)
+        {
+            // The game lifts a voice running under its declared level (EngineVoiceState's idle lift); without it an
+            // idle in these files was 10 to 20 dB under what the game plays.
+            var lift = IdleLift(v, r);
+            for (int i = 0; i < n; i++) { rear[i] *= lift[i]; front[i] *= lift[i]; tyres[i] *= lift[i]; }
+        }
         var st = Binaural(rear, dRear, front, dFront);
         var tt = PassBySpike.Render(tyres, dTyres, 256, Phonon.IPL_HRTFINTERPOLATION_BILINEAR);
         for (int i = 0; i < st.Length && i < tt.Length; i++) st[i] += tt[i];
+        if (Game)
+        {
+            // The master's limiter, as the game ends its mix (MasterGain above already holds its makeup).
+            var limiter = new OpenFPS.Audio.Fmod.TruePeakLimiter(r.SampleRate);
+            var limited = new float[st.Length];
+            float most = 0f;
+            for (int s = 0; s < st.Length; s += 1024)
+            {
+                int c = Math.Min(1024, st.Length - s);
+                limiter.Process(st.AsSpan(s, c), limited.AsSpan(s, c), 2);
+                most = MathF.Max(most, limiter.ReductionDb);
+            }
+            Console.WriteLine($"   limiter: most reduction {most:F1} dB");
+            return limited;
+        }
         return st;
+    }
+
+    /// <summary>The game's idle lift per sample, as the engine voice works it: the machine's level at a metre over half a
+    /// second and its spectrum, through EngineProcessor.LiftDb at the road vehicle's working distance, ramped per block.</summary>
+    static float[] IdleLift(VehicleProfile v, VehicleRender r)
+    {
+        int n = r.Exhaust.Length, block = 512;
+        var gain = new float[n];
+        var bands = new OpenFPS.Sound.Hearing.LiveBands(r.SampleRate);
+        var buf = new float[block];
+        float working = ModelKindTable.WorkingDistanceOf(ModelKindTable.IdOf(ModelSynth.Engine, ""));
+        float a = 1f - MathF.Exp(-block / (0.5f * r.SampleRate));
+        double levelMs = 0;
+        float liftDb = 0f, now = 1f;
+        OpenFPS.Sound.Hearing.Timbre? timbre = null;
+        for (int s = 0; s < n; s += block)
+        {
+            int c = Math.Min(block, n - s);
+            double sum = 0;
+            for (int i = 0; i < c; i++)
+            {
+                buf[i] = (r.Exhaust[s + i] + r.Intake[s + i] + r.Tyres[s + i]) * r.PascalsPerUnit;
+                sum += (double)buf[i] * buf[i];
+            }
+            bands.Write(buf.AsSpan(0, c));
+            double ms = sum / c;
+            if (levelMs <= 0 && ms > 0) levelMs = ms; else levelMs += (ms - levelMs) * a;
+            if (bands.Update(0.25f, 1.0f)) timbre = OpenFPS.Sound.Hearing.Timbre.FromBandPowers(bands.BandPowers, "engine", live: true);
+            if (levelMs > 0)
+            {
+                float db = 10f * MathF.Log10((float)levelMs / (20e-6f * 20e-6f) + 1e-12f);
+                float l = OpenFPS.Audio.Fmod.EngineVoiceState.LiftDb(LabHearing, db, timbre, v.SourceLevelDb, working);
+                if (!float.IsNaN(l)) liftDb = l;
+            }
+            float target = MathF.Pow(10f, liftDb / 20f), step = (target - now) / c;
+            for (int i = 0; i < c; i++) { now += step; gain[s + i] = now; }
+        }
+        return gain;
     }
 }
