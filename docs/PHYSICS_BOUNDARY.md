@@ -3042,6 +3042,17 @@ capsules on their sides, whose middles meet the floor along the same line.
    wood: concrete's 0.5 mm Ra makes it pull its whole weight, where wood's finer face does not. Whether 89 is a
    steel drum rolled over rough concrete is for the ear.
 
+**Heard, and redone (Cody, 2026-12-01).** The renders "just sound like white noise", and the tyre squeals are not
+real either. An averaged spectrum through noise has the level and not the events. Step 8 is redone as a contact
+solved in time, one rule with drops, rolls, bounces, the air inside a ball and crumpling paper: docs/CONTACT_IN_TIME.md.
+The law above stays as its level check.
+
+Cody, 2026-12-01: 1, the contact message, as recommended. 2, carpet's pile gets a modulus of its own, used only for
+what lies on it, so the approved footsteps and drops keep the bulk figure. 3, the shocks softened by Hertz, as built.
+4, the levels are too loud ("that seems a bit loud"): the 79 dB shove over wood and the 89 dB drum on concrete come
+down to a sourced figure, not by ear. The solved-in-time drags and rolls both pass (docs/CONTACT_IN_TIME.md), so the
+game's scrape and roll are the solver's, and ContactNoise stays as the level check.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

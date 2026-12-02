@@ -282,7 +282,7 @@ public static class ScrapeRollSpike
     }
 
     /// <summary>The loudest second's RMS as a level at a metre, dB; zero for silence.</summary>
-    private static float LoudestSecondDb(float[] pascals)
+    internal static float LoudestSecondDb(float[] pascals)
     {
         double best = 0;
         int window = Rate, hop = Rate / 10;
