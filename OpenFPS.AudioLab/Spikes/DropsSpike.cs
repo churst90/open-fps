@@ -350,7 +350,7 @@ public static class DropsSpike
     /// <summary>Writes one file, measures it, and prints its line. True when it clips or holds a non-finite sample.
     /// A detailed line adds the tail's fall to 30 dB under its first impact and the octave levels over the first
     /// 300 ms after it, which a round compares with the one before.</summary>
-    private static int Write(string outDir, string name, float[] pcm, List<(float Time, float KnockDb, float PeakDb)> times,
+    internal static int Write(string outDir, string name, float[] pcm, List<(float Time, float KnockDb, float PeakDb)> times,
                              bool detailed = false)
     {
         float peak = 0f;
@@ -434,7 +434,7 @@ public static class DropsSpike
     }
 
     /// <summary>Octave band levels, dBFS, over the first 300 ms after the loudest 5 ms: 125 to 8000 Hz, six bands.</summary>
-    private static string OctaveLine(float[] pcm)
+    internal static string OctaveLine(float[] pcm)
     {
         int window = Math.Max(1, Rate / 200);
         int loudest = 0;
@@ -471,7 +471,7 @@ public static class DropsSpike
         return string.Join(" ", parts);
     }
 
-    private static string Slug(string s) => s.ToLowerInvariant().Replace(' ', '-');
+    internal static string Slug(string s) => s.ToLowerInvariant().Replace(' ', '-');
 
     // ═══ What the server's bodies cost ══════════════════════════════════════════════════════════
 

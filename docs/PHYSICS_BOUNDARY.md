@@ -2963,6 +2963,85 @@ crossing the wire, and a moded `Ring` without gains rendering byte for byte as r
 the Acoustics and Sound laws), so the server and the Windows client deploy together. The door fingerprint is still
 `d163818bf3ff`; no door model file moved and the door render fingerprints pass unchanged.
 
+### 18.14 Step 8, scrape and roll: the law and the lab (2026-12-01)
+
+A contact that lasts is heard from the two surfaces' roughness shaking the two bodies. Sliding and rolling differ
+only in how the roughness gets in; after that both drive the item's modes (`ItemModes.Free`, as a drop's), the
+floor as a plate and, rolling, the item moved as a whole. `OpenFPS.Sound/Core/ContactNoise.cs` holds the law and
+`ContactNoiseVoice.cs` plays it; nothing in either names an item. Lab only: no server or client code calls them
+yet, so nothing in the game is heard differently.
+
+**Sliding.** The power put into vibration is a measured share of the friction power. The anchor is Le Bot,
+Bou-Chakra and Michon (Tribology Letters 41, 2011, 47; HAL hal-00573945), Table 1: stainless sliders on 2 mm plates
+at Ra 5 µm and 6 cm/s put 0.26 to 0.57 per cent of mu N V into vibration; the middle at their 62 g slider is the
+anchor. It is scaled by load (N^0.57, their thick slider against the thin), speed (V^(2 x 0.83)) and roughness
+(Ra^2) from Ben Abdelounis, Le Bot, Perret-Liaudet and Zahouani (Wear 2010; HAL tel-00564502), held to the
+measured range (0.01 to 0.12 m/s, 1 to 15 µm; past the top speed only V grows), and never more than 2 per cent of
+mu N V. The shocks last 1e-4 s on steel (Dang, Perret-Liaudet, Scheibert and Le Bot, arXiv 1310.5252); a softer
+pair's last longer as a Hertz contact's time does, E*^(-2/5) (Johnson, Contact Mechanics, 1985, 11.4), with the
+same impulse, so a soft pair loses its top: 0.67 to 0.88 ms for wood, 0.17 for steel on concrete, 3.9 for
+carpet. The power is shared between the bodies by mobility (Cremer and Heckl, Structure-Borne Sound, 5.7), and the
+sliding contact damps the item's modes while it rubs (eta_c omega = 1700 s^-1 over the face, Le Bot Table 1).
+
+**Rolling.** The round thing follows the floor's profile through the contact's spring (Thompson, Railway Noise and
+Vibration, 2009, chapters 5 and 6; Southampton ISVR TM 859). The profile is self-affine, H = 0.8 (Persson, J. Phys.
+Condens. Matter 17, 2005, R1), Rq = 1.25 Ra, flat below a 2 mm roll-off (an estimate: the table holds only Ra).
+The patch averages away what is shorter than it (Ford and Thompson, J. Sound Vib. 293, 2006, 237); the contact is
+a line for a cylinder and a point otherwise (Johnson 4.2, 4.3). The force can pull no harder than the weight
+presses: past it the thing leaves the floor. The whole item radiates as an oscillating sphere of its volume (Fahy,
+Sound and Structural Vibration, 4.5).
+
+**Three rules found by the renders.**
+- A porous floor is a covering. It makes the contact (its modulus, its shocks), and the structure under it is the
+  plate and its unevenness is the texture: the carpet's own 2 mm is its pile, the soft layer, not a profile to
+  climb. As its own 0.2 m plate the carpet was a light membrane and a rolled drum on it was 97 dB at a metre,
+  louder than on concrete. With nothing known under a covering, the floor radiates nothing.
+- The item's mobility is never less than its wall's as an infinite plate (Cremer and Heckl 5.4: a finite body's
+  mean mobility is its infinite counterpart's). Counted from the few modes worked out, a 1.2 mm drum shell was
+  as stiff as a block in the top bands and a 1 µm roughness pulled its whole weight.
+- A mode rings at its own width once the rubbing stops; the voice had kept the sliding contact's width.
+
+**Measured** (`--scrape-roll`, game level as an engine is: the loudest second is the declared level, 16 dB under
+full scale, placed by the shipped hearing; levels at a metre, from `levels.txt`):
+
+| thing | wood | concrete | carpet on concrete |
+|---|---|---|---|
+| wooden block 2 kg shoved at 3 m/s / dragged at 0.5 | 78.9 / 74.9 | 70.4 / 67.5 | 59.5 / 56.2 |
+| plastic box 1 kg shoved / dragged | 72.7 / 69.6 | 67.2 / 65.1 | 55.4 / 53.1 |
+| steel bar 4.9 kg shoved / dragged | 69.0 / 66.3 | 70.5 / 68.7 | 43.1 / 40.7 |
+| glass bottle 0.5 kg rolled at 1 m/s | 67.4 | 72.4 | 65.2 |
+| steel pipe 2.7 kg rolled | 74.8 | 77.7 | 70.2 |
+| steel drum 19 kg rolled | 57.0 | 88.8 | 68.9 |
+
+The bottle at 0.3 m/s on concrete is 71.1, within 1.3 dB of 1 m/s: on 0.5 mm concrete both pull its whole
+weight. With the anchor's steel shocks unsoftened the wood drags are 3 to 4 dB louder and flat to 4 kHz (the three
+"steel-shocks" files, the bracket for Cody's ear). No file clips, none holds a non-finite sample, and none clicks
+after the landing (second difference against its 33 ms median).
+
+**Tests.** `ContactNoiseTests` (12): the voice plays a band and a mode within 1.5 dB of what it was set; sliding
+grows with speed, load and roughness and never passes 2 per cent of mu N V; a softer pair's shocks are longer and
+its 2 kHz ten times down; a carpet radiates through what it lies on and nothing without it; a mode rings on a tick
+after the rubbing; nothing is heard at rest; a rolled drum ten times rougher than 1 mm is not louder, and 1 µm is
+20 dB quieter; every pressure finite.
+
+**Wire.** Unchanged: the law and the voice are in `OpenFPS.Sound/Core`, which the wire hash leaves out, and the
+lab and tests are not hashed. The door fingerprint is unchanged. `BodyWorld` gains no cylinder: the lab rolls
+capsules on their sides, whose middles meet the floor along the same line.
+
+**Left for the game, and Cody's decisions.**
+1. The delivery. A lasting contact is not a `TransientSound`. Recommended: a contact message (begin with both
+   materials, what lies under a covering, the item's mass and shape and where; then the load, slip and roll each
+   tick; then end), the client building the pair off the placement thread (`Prepare` holds the modes) and hearing
+   each tick there. It moves the wire hash, and `BodyWorld.AddCylinder` goes in with it.
+2. Carpet's modulus. The table's 10 MPa is its backing; pile is nearer 0.1 to 1 MPa. On 10 MPa a 19 kg drum
+   bounces near 60 Hz and the carpet roll stays 69 dB. A pile modulus of its own would quiet it, but the field
+   is in the hashed materials and the bulk figure feeds the approved carpet footsteps and drops.
+3. The shocks: softened by Hertz (as built) or the steel anchor's (the bracket).
+4. The absolute levels: a 2 kg block shoved over wood at 79 dB at a metre is loud; the anchor is a steel slider,
+   and nothing measured for wood or plastic has been found yet. The rolled drum is 89 dB on concrete and 57 on
+   wood: concrete's 0.5 mm Ra makes it pull its whole weight, where wood's finer face does not. Whether 89 is a
+   steel drum rolled over rough concrete is for the ear.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

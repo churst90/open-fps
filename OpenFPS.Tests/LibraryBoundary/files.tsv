@@ -354,6 +354,8 @@ OpenFPS.Sound/Core/AudioPhysics.cs	lib	Sound
 OpenFPS.Sound/Core/Bending.cs	lib	Sound	
 OpenFPS.Sound/Core/BoundaryModel.cs	lib	Sound	
 OpenFPS.Sound/Core/BrakeSqueal.cs	lib	Sound	
+OpenFPS.Sound/Core/ContactNoise.cs	lib	Sound	
+OpenFPS.Sound/Core/ContactNoiseVoice.cs	lib	Sound	
 OpenFPS.Sound/Core/EarTimbres.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/BandEq.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/BayRadiation.cs	lib	Sound	

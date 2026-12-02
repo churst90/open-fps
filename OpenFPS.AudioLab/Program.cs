@@ -221,6 +221,7 @@ string[] usage =
     "                                                old physics path against new over standing points, and the cross-side risks",
     "  --jolt-trial [map=city] [place=magnolia_tx]   Jolt Physics in our scenes: cost, stacking, tunnelling, soft bodies, memory",
     "  --drops [out=DIR] [no-city]                   dropped and thrown things heard from their contacts, old scripted drop beside, and the cost of the server's bodies",
+    "  --scrape-roll [out=DIR]                       things shoved, dragged and rolled over floors, heard from their lasting contacts at game level",
     "  --stair-walk [scene=shapes|city] [sprint] [trace]",
     "                                                up and down real treads, every footfall checked (docs/GEOMETRY.md)",
     "  --enclosure [map= at= walk= step= head= dist=]",
@@ -605,6 +606,10 @@ if (args.Contains("--breath"))
 if (args.Contains("--jolt-trial"))
 {
     Environment.Exit(OpenFPS.AudioLab.JoltTrialSpike.Run(args));
+}
+if (args.Contains("--scrape-roll"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.ScrapeRollSpike.Run(args));
 }
 if (args.Contains("--drops"))
 {
