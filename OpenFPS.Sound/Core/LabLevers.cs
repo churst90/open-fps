@@ -279,7 +279,8 @@ public sealed class LabLevers
 
     /// <summary>A carburetted engine's fuel from its carburettor's circuits (EngineProfile.Carburettor), through a wetted manifold,
     /// with a distributor's spark from the first revolution, no idle spark trim and no overrun cut (EngineSynth.Carburettor.cs;
-    /// docs/STARTERS_AND_FUEL.md). An engine with no carburettor fitted is unchanged. Env LAB_CARB.</summary>
+    /// docs/STARTERS_AND_FUEL.md). An engine with no carburettor fitted is unchanged. Env LAB_CARB. Off in the game until the
+    /// game's driver can pull a carburetted car away (docs/STARTERS_AND_FUEL.md, "The launch holds it off").</summary>
     public bool Carburettor { get; set; }
 
     /// <summary>With the carburettor, the idle air from a fixed screw rather than the idle controller, so the engine's own balance

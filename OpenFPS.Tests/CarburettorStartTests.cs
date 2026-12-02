@@ -30,7 +30,8 @@ public class CarburettorStartTests
     public void TheBreakupStartsAndHoldsTheSetIdle(string preset)
     {
         var v = VehicleProfile.ByName(preset);
-        var s = new EngineSynth(v.Engine) { Lab = Levers(true) };
+        // A fresh profile reference makes this engine set its own screws rather than take a set another test left.
+        var s = new EngineSynth(v.Engine with { Name = preset + ", breakup on" }) { Lab = Levers(true) };
         int rate = RenderRate.Default;
         float dt = 1f / rate, caughtAt = -1f, setAt = -1f, lo = 1e9f, hi = 0f;
         int running = 0;
@@ -60,8 +61,9 @@ public class CarburettorStartTests
         Assert.True(lo > 0.75f * v.Engine.IdleRpm, $"{preset} ran down to {lo:F0} rpm on its set screws");
     }
 
-    /// <summary>With the lever off every step is the one 1d3bbe08 made: the SHA-256 over the first three seconds of the
-    /// twelve-lever start of Rpm, CarbPhi, CarbFilmGrams and ManifoldBar is that commit's.</summary>
+    /// <summary>With the breakup lever off every step is the one the merge makes: the SHA-256 over the first three seconds
+    /// of the twelve-lever start of Rpm, CarbPhi, CarbFilmGrams and ManifoldBar, made again on 1b3fcfc2 after the ten
+    /// liked levers joined this branch (1d3bbe08's hash was made before them).</summary>
     [Fact]
     public void TheLeverOffKeepsTheOldCrank()
     {
@@ -85,6 +87,6 @@ public class CarburettorStartTests
         }
         string hash = Convert.ToHexString(sha.GetHashAndReset());
         _out.WriteLine(hash);
-        Assert.Equal("C818FC1015E617E9D7E92183C630F9003D5400A77EF8060B4AB4A6AEE0FB37CE", hash);
+        Assert.Equal("0766C39060010C862ECA25A014D3406EC823A059344352E42D7CA7CCDFBC892B", hash);
     }
 }
