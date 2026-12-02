@@ -20,7 +20,8 @@ public class BorrowedVoiceDopplerTests
 
     /// <summary>
     /// Blocks rendered before anything is measured: 2.7 s. PlaceAtSpeed leaves the driver to settle, and
-    /// the stock car at 200 km/h swings 5815 -> 6015 -> 5803 rpm over its first two seconds. While the
+    /// the stock car at 200 km/h swings 5815 -> 5877 -> 5819 rpm over its first two seconds (6015 before the
+    /// driver was placed without a step, 2026-12-02). While the
     /// crank sweeps, its period smears and the strongest autocorrelation in a half second can be the
     /// exhaust's fixed resonance near 316 Hz instead: after 64 blocks the two were 0.005 apart, and the
     /// valve solver's tolerance change (2026-10-09) tipped the measure to the pipe. Settled, the crank's
@@ -131,8 +132,8 @@ public class BorrowedVoiceDopplerTests
     /// 1.25 times real time (blocks of 819, 1024 and 1280, as a pitched FMOD channel asks), the stream is the
     /// same to the bit. A reader at the synthesized rate hears the crank's own period; one following the play
     /// position hears it scaled by the rate, which is the Doppler the channel is meant to carry. Measured
-    /// against the crank's revolution at its own rpm, so a measure that wanders to another peak fails here
-    /// rather than passing for a cursor fault.
+    /// against the source stream's own period, so a measure that wanders to another peak fails here rather
+    /// than passing for a cursor fault.
     /// </summary>
     [Theory]
     [InlineData(0.8)]
@@ -163,18 +164,20 @@ public class BorrowedVoiceDopplerTests
         for (int i = 0; i < Samples; i++) if (consumed[i] != reference[i]) differing++;
         Assert.Equal(0, differing);
 
-        // One crank revolution, the strongest period of this V8 settled at speed; searched from 0.6 to 1.45
-        // revolutions, which holds the revolution at every rate here and neither the pipe's resonance nor
-        // the four-stroke cycle.
+        // The source's own strongest period, searched from 0.6 to 1.45 crank revolutions; the echo is measured
+        // against it, not against the revolution itself, as which peak is strongest follows the pipe's gas: a V8
+        // cruising on 0.17 of its throttle (placed at speed, 2026-12-02) brings the pipe's resonance into the
+        // window, where one floored for half a second first had the revolution strongest. A cursor that does not
+        // pitch keeps the source's period, which is inside every window here, so it fails.
         float rev = Rate * 60f / own.Rpm;
-        int from = (int)(0.6f * rev), to = (int)(1.45f * rev);
-        float pOwn = PeriodSamples(own.Output, from, to);
-        float pFollowing = PeriodSamples(following.Output, from, to);
-        _o.WriteLine($"consumed at {rate:F2}: crank revolution {rev:F1} samples ({own.Rpm:F0} rpm); "
-                     + $"own cursor {pOwn:F0}, following {pFollowing:F0} (expected {rev / rate:F1})");
+        float source = PeriodSamples(reference, (int)(0.6f * rev), (int)(1.45f * rev));
+        float pOwn = PeriodSamples(own.Output, (int)(0.6f * source), (int)(1.45f * source));
+        float pFollowing = PeriodSamples(following.Output, (int)(0.6f * source / rate), (int)(1.45f * source / rate));
+        _o.WriteLine($"consumed at {rate:F2}: crank revolution {rev:F1} samples ({own.Rpm:F0} rpm), the source's period {source:F0}; "
+                     + $"own cursor {pOwn:F0}, following {pFollowing:F0} (expected {source / rate:F1})");
 
         // The own cursor may lean a per cent toward its place (EngineEchoState.MaxRateCorrection).
-        Assert.InRange(pOwn, rev * 0.97f, rev * 1.03f);
-        Assert.InRange(pFollowing, rev / rate * 0.97f, rev / rate * 1.03f);
+        Assert.InRange(pOwn, source * 0.97f, source * 1.03f);
+        Assert.InRange(pFollowing, source / rate * 0.97f, source / rate * 1.03f);
     }
 }

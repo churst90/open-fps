@@ -205,7 +205,10 @@ public class CarWindowTests : IDisposable
     /// <summary>
     /// Sitting in the car at 25 m/s: windows down, the outside comes in — the engine and the tyres as the
     /// street hears them at the windows, and the wind from outside the glass — so it is much louder, and
-    /// still no louder than a car at motorway speed with its windows down is (about 85-90 dB).
+    /// still no louder than a car at motorway speed with its windows down is (about 85-90 dB). Much louder above
+    /// 2 kHz, where the glass did its work; unweighted the whole is led by the engine's boom through the floor,
+    /// which the windows do not change. Until 2026-12-02 the car placed at speed floored its pedal and then
+    /// coasted, so the shut cabin had no engine load in it and read 68 dB; cruising it reads 74.
     /// </summary>
     [Fact]
     public void InsideTheCarWindowsDownIsLouder()
@@ -237,7 +240,9 @@ public class CarWindowTests : IDisposable
         var shut = Listen(0f);
         var down = Listen(1f);
         _o.WriteLine($"25 m/s inside: shut {shut.Db:F1} dB ({shut.High:F1} dB above 2 kHz), down {down.Db:F1} dB ({down.High:F1})");
-        Assert.True(down.Db - shut.Db > 6f, $"windows down only {down.Db - shut.Db:F1} dB louder");
+        Assert.True(down.Db - shut.Db > 4f, $"windows down only {down.Db - shut.Db:F1} dB louder");
+        float topGain = down.Db + down.High - (shut.Db + shut.High);
+        Assert.True(topGain > 12f, $"windows down only {topGain:F1} dB louder above 2 kHz");
         Assert.True(down.Db < 90f, $"windows down at 25 m/s was {down.Db:F1} dB");
     }
 

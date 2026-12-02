@@ -4,6 +4,11 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Cars already moving when you first hear them, in the game (2026-12-02, changes.md): stand on Main Street,
+  `/tp 7 121 0.2`, and turn about or walk along it as cars come into hearing. A car should come in at its cruise, not
+  with a second of full throttle followed by two seconds of a lifted foot. Inside a car at speed, the closed cabin has
+  the engine's load in it now, a little more boom through the floor.
+
 - Concrete streets and their slab joints, in the game (approved from renders 2026-12-01, docs/VEHICLE_PARTS.md
   decision 5 and stage 1): Mill Road, Kiln Street,
   Tanner Road and Terminal Approach are broomed concrete. Drive a car from the parking garage, `/tp -16 32 0.3`, south

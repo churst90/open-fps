@@ -1324,7 +1324,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     {
         _speedSmooth = MathF.Max(0f, metresPerSecond);
         Driveline.Teleport(_speedSmooth);
-        Driver.TargetSpeed = _speedSmooth;
+        Driver.Place(_speedSmooth);
 
         // The highest gear between the downshift and upshift points: without the lower bound a truck
         // placed at 40 km/h went in eighth at 600 rpm and changed down twice as its voice started.

@@ -382,6 +382,18 @@ public sealed class VirtualDriver
 
     /// <summary>Target road speed, m/s, as reported from outside.</summary>
     public float TargetSpeed { get; set; }
+
+    /// <summary>
+    /// A driver already doing this speed: the target placed with no step in it. Set alone, the first sample read
+    /// the jump from nought as 56 m/s² wanted, floored the pedal for half a second, overshot 50 km/h by 1.2 m/s
+    /// and coasted two seconds on a shut throttle (every car placed at speed as its voice started).
+    /// </summary>
+    public void Place(float metresPerSecond)
+    {
+        TargetSpeed = _lastTarget = metresPerSecond;
+        _accelEstimate = 0f;
+        _integral = 0f;
+    }
     /// <summary>Whether the engine should be running at all.</summary>
     public bool Running { get; set; } = true;
 
