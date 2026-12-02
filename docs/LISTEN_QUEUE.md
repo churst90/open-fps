@@ -4,6 +4,9 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The freight's EMD holding its notch, in the game (2026-12-02, changes.md): stand on the east footway beside the
+  Main Street level crossing, `/tp 8 -184 0.2`, and `/spawn train freight`. As it comes up and pulls away on the low
+  notches the two engines should beat steadily, not swing up and down two or three times a second.
 - The liked levers, in the game (2026-12-02, changes.md): every engine now runs with the ten switches on. Start a
   car in the parking garage, `/tp -16 32 0.3`, and drive it out; stand on Main Street, `/tp 7 121 0.2`, for the
   traffic. Engines should start, idle and pull as in the levers-on renders; say if any car's cruise sounds wrong. A

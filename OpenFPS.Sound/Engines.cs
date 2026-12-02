@@ -2087,7 +2087,10 @@ public sealed record EngineProfile
         ExhaustValve = new ValveSpec { Count = 4, DiameterMm = 62f, DischargeCoefficient = 0.62f },
         IntakeValve = new ValveSpec { Count = 1, DiameterMm = 170f, DischargeCoefficient = 0.72f },
         EvoTemperatureK = 1040f, IdleMapBar = 1.15f,
-        CombustionVariation = 0.02f, IdleRoughness = 0.1f, IdleGovernorGain = 9f,
+        // The governor set as a fitter sets a Woodward: opened until the engine hunts, then closed. It hunts
+        // from 8.5 (notch 0 swinging 290-340 rpm, fuel shut for part of each 0.4 s cycle); 4 is half that
+        // edge, the textbook 6 dB gain margin, and holds every notch within 4 per cent.
+        CombustionVariation = 0.02f, IdleRoughness = 0.1f, IdleGovernorGain = 4f,
         IdleRpm = 315f, RedlineRpm = 900f, CrankingRpm = 110f,
         InertiaKgM2 = 175f, FrictionNm = 2900f, FrictionNmPerKrpm = 1100f,
         PeakTorqueNm = 31500f, PeakTorqueRpm = 900f,
