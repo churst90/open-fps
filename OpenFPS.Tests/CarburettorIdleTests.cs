@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
 using OpenFPS.Sound.Core.Engine;
@@ -29,11 +30,12 @@ public class CarburettorIdleTests
     public void TheSetIdleHolds(string preset)
     {
         var v = VehicleProfile.ByName(preset);
-        var s = new EngineSynth(v.Engine) { Lab = Levers() };
+        // A fresh profile reference makes this engine set its own screws rather than take a set another test left.
+        var s = new EngineSynth(v.Engine with { Name = preset + ", the set live" }) { Lab = Levers() };
         int rate = RenderRate.Default;
         float dt = 1f / rate, setAt = -1f, lo = 1e9f;
         double rpm = 0, phi = 0; int n = 0;
-        for (int i = 0; i < 50 * rate; i++)
+        for (int i = 0; i < 75 * rate; i++)
         {
             s.Starter = s.HoldStarter(true, dt);
             s.Throttle = s.Starter ? s.StartingPedal : 0f;
@@ -46,5 +48,37 @@ public class CarburettorIdleTests
         Assert.True(setAt > 0f, $"{preset}'s screws were never set");
         Assert.InRange(mean, 0.9f * v.Engine.IdleRpm, 1.1f * v.Engine.IdleRpm);
         Assert.True(lo > 0.75f * v.Engine.IdleRpm, $"{preset} ran down to {lo:F0} rpm on its set screws");
+    }
+
+    /// <summary>A voice built after the bench has its screws already set: it reports the set from its first idle and never
+    /// turns them (the game would make the set in VoiceBuilds, docs/STARTERS_AND_FUEL.md §3; the lever is off in the game
+    /// until the launch is fixed, so the lab turns it on here).</summary>
+    [Theory]
+    [InlineData("v8_bigcam")]
+    [InlineData("charger440")]
+    public void AVoiceStartsAlreadySetWhenTheBenchHasOne(string preset)
+    {
+        var v = VehicleProfile.ByName(preset);
+        var engine = v.Engine with { Name = preset + ", the set ahead" };
+        var bench = new EngineSynth(engine) { Lab = Levers() };
+        var watch = Stopwatch.StartNew();
+        bench.MakeScrewSetAhead();
+        watch.Stop();
+
+        var voice = new EngineSynth(engine) { Lab = Levers() };
+        int rate = RenderRate.Default;
+        float dt = 1f / rate;
+        bool set = false;
+        for (int i = 0; i < 5 * rate && !set; i++)
+        {
+            voice.Starter = voice.HoldStarter(true, dt);
+            voice.Throttle = voice.Starter ? voice.StartingPedal : 0f;
+            voice.Step();
+            string state = voice.CarbScrewState;
+            Assert.False(state.StartsWith("setting") || state.StartsWith("warming"), $"{preset} turned its screws after the build: {state}");
+            set = state.StartsWith("set after");
+        }
+        _out.WriteLine($"{preset}: the set ahead took {watch.Elapsed.TotalSeconds:F1} s; the voice: {voice.CarbScrewState}");
+        Assert.True(set, $"{preset}'s voice did not start on the bench's set");
     }
 }

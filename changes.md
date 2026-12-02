@@ -11,6 +11,21 @@
   0.5 % at its gain of 9 and is unchanged, as are the road diesels, whose 7 to 18 % at idle is firing ripple on a
   small flywheel, not a hunt (their fuel never shuts). Only the freight's sound changes, at low notches: a steady
   beat where there was a swing. The wire hash and the door fingerprint do not change.
+- The carburettor stays off in the game: its own driver cannot pull a carburetted car away. The set now follows
+  Holley's screws and GM's lean drop (1/8 turn at a time from 1-1/2 turns out, highest idle vacuum, a lean step given
+  back at a 50 rpm fall, then the speed screw) and is made once on a bench where a voice is built (`VoiceBuilds`,
+  marked `PlacementThread.Heavy`), 15 s for the big cam and 30 s for the Charger, so a voice starts on it and no screw
+  turns while a player listens. With the breakup rule on the bench sets the big cam 1/8 turn in at 900 rpm (mix 1.16)
+  and the Charger 7/8 turn in at 759 (1.09), both within 2 % of the idle. The catch: driven cold through the game's
+  `VirtualDriver` both start and idle on the set, then both fall at the pull-away to 46 to 360 rpm and 2 km/h. The
+  driver takes the pedal to 0.9 while the clutch drags the engine to 150 rpm; at that speed the manifold is at
+  101 kPa, the idle circuit and the main jet give nothing, and the pump's shot is all liquid on the walls (breakup),
+  reaching the cylinders at phi 5 to 9 and then drying. With the breakup off the same drive pulls away, so the fix
+  would be the pump, the film's law or the driver, all outside the task; `HANDOFF-carb-on.md` says report and stop
+  before switching on, and that is what this does. CARB, SCREW and BREAKUP stay off; the ten liked levers are
+  unchanged. The one hash remade is `TheLeverOffKeepsTheOldCrank`'s (`0766C390...`, the ten levers and engine work on
+  the branch). Lab renders, levers on and the game's defaults, are in `~/.cache/openfps-build/carb-on/renders`; the
+  wire hash and the door fingerprint do not change, and no stored stream or render fingerprint moves.
 - The mower engines' cards are Honda's published torque. The 163 cc single was 7.4 N m at 2,600 rpm and the 494 cc
   twin 27 at 2,800, neither sourced; they are now 9.6 at 2,500 (the GXV160, SAE J1349 net) and 32 at 2,500 (the
   GCV530's 34.3 for 530 cc, by displacement). The card sizes the blade's and the grass's load, so both mowers now load
@@ -63,6 +78,18 @@
   ~/openfps-listen/levers-on. The wire hash and the door fingerprint do not change.
 
 ## 2026-12-01
+- Where a carburettor's fuel goes, lab only (`LabLevers.FuelBreakup`, LAB_BREAKUP; docs/STARTERS_AND_FUEL.md
+  section 3). Each circuit's fuel is spray only where the air at its outlet breaks it up by the gas Weber number:
+  none below the breakup onset (We 13, Hinze; Reitz and Lin and Reitz), all above Reitz's atomization boundary
+  (40.3), a linear blend between (estimate, since 40.3 is disputed). The pump's jet meets the venturi's 7 m/s air at
+  cranking (We 0.5) and is all liquid, so it joins the 0.269 s wall film: the big cam catches at 0.70 s on a 0.40 g
+  film, idles 892 rpm (836 to 912) at 1.22 before the screw set, and its fourth lean turn still stalls it; a held
+  key's restart sets the speed screw at 772 rpm (712 to 830), 1.13. The Charger catches at 0.70 s on 0.37 g, sets
+  after 8 turns at 756 rpm (720 to 792), 1.14. With the lever off every step is bit for bit 1d3bbe08's (a SHA-256
+  test). The first tip-in is lean then rich (the big cam 1.23 to 0.90 to 2.39) where the spray-only path was rich at
+  once; the driver's rapid rev hold still floods the Charger's later blips. Renders in
+  ~/.cache/openfps-build/carb-pump/renders. The wire hash 6697bea49384 and the door fingerprint d163818bf3ff do not
+  change. Not ready to switch on.
 - Scrape and roll, lab only (physics stage 4 step 8, docs/PHYSICS_BOUNDARY.md 18.14). `ContactNoise` hears a lasting
   contact from the two surfaces' roughness: sliding puts a measured share of the friction power into vibration (Le Bot
   et al. 2011, Ben Abdelounis et al. 2010), in shocks lengthened for a softer pair as a Hertz contact's are; rolling

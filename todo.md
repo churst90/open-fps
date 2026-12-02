@@ -39,10 +39,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
      the mean is within 11 rpm and the air steady, and the pickup, i6 and all-off midsize improve; the raw 25 rpm
      band remains, the v6's A/C dip grows, and the smooth all-on engines are a little rougher, so it is not ready
      to switch on.
-   - The carburettor's idle is set to lean best idle on 5b's balance (LAB_SCREW). Open: the Charger floods after its
-     start (docs/STARTERS_AND_FUEL.md, "Left open"), and the set has to be made ahead on a bench before the lever
-     goes on in the game.
-   - The ten liked levers are on in the game (2026-12-02, changes.md); CARB and SCREW wait for the Charger's flood.
+   - The carburettor's set follows Holley and GM (1/8 turn, lean drop) and is made ahead where a voice is built; both
+     carburetted cars start and idle on it. Open: the game's own driver floods their pull-away at about 150 rpm
+     (docs/STARTERS_AND_FUEL.md §4), so the lab driver's blips and the film are not the only things in the way.
+   - The ten liked levers are on in the game (2026-12-02, changes.md); CARB, SCREW and BREAKUP wait for the game
+     driver's pull-away flood.
      Next, before any push: small air-cooled engines make more than their published torque with them on. The mower
      cards are now Honda's figures (the single 9.6 N m at 2,500, the twin 32), which brought the push mower's "works
      harder moving" test back, but the single still makes 11.8 to 13.0 at full throttle and the twin 39.3: thick

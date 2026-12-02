@@ -279,12 +279,18 @@ public sealed class LabLevers
 
     /// <summary>A carburetted engine's fuel from its carburettor's circuits (EngineProfile.Carburettor), through a wetted manifold,
     /// with a distributor's spark from the first revolution, no idle spark trim and no overrun cut (EngineSynth.Carburettor.cs;
-    /// docs/STARTERS_AND_FUEL.md). An engine with no carburettor fitted is unchanged. Env LAB_CARB.</summary>
+    /// docs/STARTERS_AND_FUEL.md). An engine with no carburettor fitted is unchanged. Env LAB_CARB. Off in the game until the
+    /// game's driver can pull a carburetted car away (docs/STARTERS_AND_FUEL.md, "The launch holds it off").</summary>
     public bool Carburettor { get; set; }
 
     /// <summary>With the carburettor, the idle air from a fixed screw rather than the idle controller, so the engine's own balance
     /// decides its idle speed. Env LAB_SCREW.</summary>
     public bool IdleScrew { get; set; }
+
+    /// <summary>With the carburettor, each circuit's fuel is spray only where the air at its outlet breaks the liquid up, by the gas
+    /// Weber number's breakup regimes, and the rest joins the wall film as liquid (Carburettor.Update; docs/STARTERS_AND_FUEL.md).
+    /// Off, every circuit's fuel follows the plate's share as before. Env LAB_BREAKUP.</summary>
+    public bool FuelBreakup { get; set; }
 
     /// <summary>The idle is held by a plant-derived controller instead of the preset's one gain: air feedforward from
     /// the loads the engine knows, a slow gain-scheduled air loop and a fast spark loop holding a reserve below best

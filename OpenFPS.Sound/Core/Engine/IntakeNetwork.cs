@@ -145,7 +145,10 @@ internal sealed class IntakeNetwork
     /// <param name="bypass">Idle bypass as a fraction of the bore area — the idle control's air,
     /// 0 to about 0.04. Real idle air is one to three per cent of the bore.</param>
     public void SetThrottle(float open, float bypass = 0f)
-        => _throttleOpen = 0.0025f + Math.Clamp(bypass, 0f, 0.06f) + 0.9975f * MathF.Pow(Math.Clamp(open, 0f, 1f), 1.6f);
+        => _throttleOpen = 0.0025f + Math.Clamp(bypass, 0f, 0.06f) + PlateShare(open);
+
+    /// <summary>The share of the bore the plate itself opens at this pedal, past its leak and any bypass.</summary>
+    public static float PlateShare(float open) => 0.9975f * MathF.Pow(Math.Clamp(open, 0f, 1f), 1.6f);
 
     /// <summary>Retunes the tract for the intake air.</summary>
     /// <param name="kelvin">Intake air temperature.</param>

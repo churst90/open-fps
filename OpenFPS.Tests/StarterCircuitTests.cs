@@ -21,6 +21,7 @@ public class StarterCircuitTests
         Assert.True(lab.Starter);
         Assert.False(lab.Carburettor);
         Assert.False(lab.IdleScrew);
+        Assert.False(lab.FuelBreakup);
     }
 
     /// <summary>A starter alone turns an engine at a few hundred rpm: the catch is judged past what it can
