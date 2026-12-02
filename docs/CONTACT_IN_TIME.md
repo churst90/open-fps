@@ -99,7 +99,8 @@ game calls the solver until stage 7.
    power shares), which stay as the check on loudness only.
 2. **The floor answers.** The floor's own panel driven by the same force at the same point: a wooden floor's boards
    ring under a dragged box, a slab hardly does. This is the law step 7 left open, "the floor's ring against the
-   dropped thing's" (docs/DONE_2026-11.md, item 9).
+   dropped thing's" (docs/DONE_2026-11.md, item 9). Stage 1 already drives the panel (section 7); what is left is
+   a floor's own build (boards on joists, a slab on the ground) instead of one 20 cm plate of its material.
 3. **Enclosed air.** The ball, the bottle, the drum and the tyre's cavity as air bodies in the same sum.
 4. **Light sheets and the air beside them.** Paper and card: the air's mass, radiation damping, the squeeze film on
    landing.
@@ -123,8 +124,9 @@ game calls the solver until stage 7.
 - Stages 1 to 5 touch new files in OpenFPS.Sound/Core, a public addition to ItemModes and the lab. They may run
   beside the carburettor's idle (carb-idle) and the idle controller (stage 5c), which change EngineSynth and the
   bench. Stage 6 changes VehicleSynth and TyreFriction and runs after both.
-- The wire hash does not move in stages 1 to 6: nothing on the wire changes and no material field is added. Stage 7
-  may move it (section 6, decision 2).
+- Nothing on the wire changes in stages 1 to 6 and no material field is added, but the wire hash covers every file
+  of OpenFPS.Acoustics, so ItemModes' new public face moves it (stage 1: 6697bea49384 to 941dac43d108) and the
+  server and the Windows client go out together. Stage 7 may change the wire itself (section 6, decision 2).
 
 ## 6. Decisions (Cody)
 
@@ -134,3 +136,61 @@ game calls the solver until stage 7.
 3. Once the solver's scrape and roll are approved, ContactNoise's sound is retired and its law kept as the level
    check.
 4. Sheets that crumple (paper, card, foil) need items that declare a thin Plate; which items to declare first.
+
+## 7. Stage 1 as built (2026-12-01)
+
+Lab: `--contact [out=DIR] [only=WORD]` in AudioLab, nineteen cases, written at game level. Nothing in the game calls
+it. Files: OpenFPS.Sound/Core/SurfaceProfile.cs, ProfileTrack.cs and ContactSolver.cs; ItemModes.Body; the tests
+in OpenFPS.Tests/ContactSolverTests.cs.
+
+How it differs from the plan above, and why:
+
+- **The floor answers already.** The force has to push on something, and a rigid floor rang the thing's modes
+  louder than any floor would let it. The floor is the drops' 2 m panel of the floor's material, struck where the
+  thing is, losing across its edges what walks on into the rest of the floor (Lyon and DeJong's edge loss, near one
+  for a slab). Without that loss the panel rang on like a gong and was the loudest thing in every file.
+- **A contact per lane.** A bar lying across its way touches along its length: one lane every roughness cut-off,
+  up to sixteen, each its own Hertz contact with its own height. The thing rises, falls and tips across its way
+  from the lanes' forces, and each lane's force drives the modes by their shape at that point. One contact at the
+  highest lane, as first built, read the bar's bending at a different point each time the highest lane changed
+  and pumped the modes until bars flew half a metre.
+- **One damping for every blow.** Hunt and Crossley's damping is fixed by the pair's table restitution at 1 m/s.
+  Taking each landing's own speed, as Lankarani and Nikravesh do for single impacts, made a resting contact a stiff
+  rod whenever a bump rose under it, and the floor threw the thing.
+- **The modes are stepped exactly under the step's force.** Putting the force in as an impulse left every mode
+  moving a little at rest, a steady pressure that read as 29 dB of sound from a bar lying still.
+- **Settling is a hand letting it down.** The thing is lowered for a quarter of a second, its motion held back
+  over 5 ms, so a bar balanced on one summit tips onto the next before anyone listens.
+
+Measured (dB at 1 m, the loudest second, against step 8's ContactNoise for the same thing where it has one):
+
+| case | solver | ContactNoise |
+|---|---|---|
+| wooden block dragged on wood | 46 | 75 |
+| steel bar dragged on wood | 46 | 66 |
+| steel pipe rolled on wood | 78 | 75 |
+| glass bottle rolled on wood | 71 | 67 |
+| wooden block dragged on concrete | 64 | 68 |
+| steel bar dragged on concrete | 76 | 69 |
+| steel pipe rolled on concrete | 98 | 78 |
+| glass bottle rolled on concrete | 92 | 72 |
+| wooden block dragged on carpet | 67 | 56 |
+
+What the numbers say:
+
+- Rolled on concrete, the bar, the pipe and the bottle are off the floor more than nine tenths of the time, hopping
+  up to 8 to 10 mm and landing sixty to ninety times a second; each landing rings the thing, so the file is a
+  rattle of separate blows, not a hiss. The hops follow from concrete's declared roughness (Ra 0.5 mm, the bumps
+  about 25 mm long): at 1 m/s a 0.6 mm bump that long lifts the thing at about 0.15 m/s, past what gravity can
+  hold down. It is 20 dB over ContactNoise because ContactNoise averages and never leaves the floor. Whether a
+  broom-finished slab is the right floor for every concrete in the game is a materials question, not the solver's.
+- Rolled on wood, the bar and the pipe stay down and chatter on the fine grain: a low rumble with their modes over
+  it, within 4 dB of ContactNoise.
+- Dragged things are quiet: friction carries the thing and makes it stick and slip (the steel bar's speed swings
+  from 0.23 to 0.70 m/s), but in stage 1 friction drives no modes, only the thing's travel. Rubbing that rings a
+  body (a squeal, a squeak) is friction pushing the modes along the surface, and the dragged thing's own face is
+  smooth here; both come with the tyres (stage 6), where the same law is needed.
+- Carpet is treated as a hard, rough floor of carpet's modulus. Real carpet is a soft pile over a hard floor; things
+  rolled on it hop 10 to 26 mm, which no carpet allows. A pile layer is its own law, for a later stage.
+- Cost: one solver takes 0.7 s of one core for each second of sound (the pipe on concrete, sixteen lanes, 2.8 s for
+  4 s). Stage 7 needs it several times cheaper, or fewer lanes, before more than one or two can run in the game.

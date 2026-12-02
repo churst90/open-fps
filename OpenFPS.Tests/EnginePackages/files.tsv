@@ -481,6 +481,7 @@ OpenFPS.Sound/Core/BoundaryModel.cs	Sound
 OpenFPS.Sound/Core/BrakeSqueal.cs	Sound	
 OpenFPS.Sound/Core/ContactNoise.cs	Sound	
 OpenFPS.Sound/Core/ContactNoiseVoice.cs	Sound	
+OpenFPS.Sound/Core/ContactSolver.cs	Sound	
 OpenFPS.Sound/Core/EarTimbres.cs	Sound	
 OpenFPS.Sound/Core/Engine/BandEq.cs	Sound	
 OpenFPS.Sound/Core/Engine/BayRadiation.cs	Sound	
@@ -529,6 +530,7 @@ OpenFPS.Sound/Core/Nature/StreamBed.cs	Sound
 OpenFPS.Sound/Core/Nature/TextureStatistics.cs	Sound	
 OpenFPS.Sound/Core/Nature/WideSources.cs	Sound	
 OpenFPS.Sound/Core/Pneumatics/AirSystem.cs	Sound	
+OpenFPS.Sound/Core/ProfileTrack.cs	Sound	
 OpenFPS.Sound/Core/Rail/ElectricDrive.cs	Sound	
 OpenFPS.Sound/Core/Rail/RailNoise.cs	Sound	
 OpenFPS.Sound/Core/Rail/SteamFrontEnd.cs	Sound	
@@ -548,6 +550,7 @@ OpenFPS.Sound/Core/Signals/SteamWhistle.cs	Sound
 OpenFPS.Sound/Core/Signals/StruckBell.cs	Sound	
 OpenFPS.Sound/Core/SincResampler.cs	Sound	
 OpenFPS.Sound/Core/Stove/GasHobSynth.cs	Sound	
+OpenFPS.Sound/Core/SurfaceProfile.cs	Sound	
 OpenFPS.Sound/Core/Thunder.cs	Sound	
 OpenFPS.Sound/Core/TransientSynth.cs	Sound	
 OpenFPS.Sound/Core/TreadPitches.cs	Sound	

@@ -99,29 +99,7 @@ public static class ItemModes
         float contactX = 0.04f + 0.12f * (float)rng.NextDouble();
         float contactY = 0.04f + 0.12f * (float)rng.NextDouble();
 
-        var (longSide, middle, shortSide) = Extents(shape.Size);
-        switch (shape.Kind)
-        {
-            case ItemShapeKind.Bar:
-                Beam(geometry, longSide, middle, shortSide, massKg, rho, e, contactX);
-                break;
-
-            case ItemShapeKind.Block:
-                Block(geometry, longSide, middle, shortSide, massKg, rho, e, contactX);
-                break;
-
-            case ItemShapeKind.Tube:
-                Tube(geometry, longSide, middle, shape.WallMetres, massKg, rho, e, contactX);
-                break;
-
-            case ItemShapeKind.Plate:
-                Plate(geometry, longSide, middle, shortSide, rho, e, contactX, contactY);
-                break;
-
-            case ItemShapeKind.Shell:
-                Shell(geometry, material, longSide, middle, shape.WallMetres, massKg, rho, e);
-                break;
-        }
+        Shapes(geometry, material, shape, massKg, rho, e, contactX, contactY);
 
         var modes = new List<Mode>(geometry.Count);
         float strongest = 0f;
@@ -159,6 +137,83 @@ public static class ItemModes
         if (strongest > 1e-12f)
             for (int i = 0; i < modes.Count; i++) modes[i] = modes[i] with { Gain = modes[i].Gain / strongest };
         return modes;
+    }
+
+    /// <summary>The shape's geometric modes with the blow at (<paramref name="contactX"/>, <paramref name="contactY"/>),
+    /// fractions of its long and middle sides.</summary>
+    private static void Shapes(List<Geometry> geometry, MaterialProperties material, ItemShape shape, float massKg,
+                               float rho, float e, float contactX, float contactY)
+    {
+        var (longSide, middle, shortSide) = Extents(shape.Size);
+        switch (shape.Kind)
+        {
+            case ItemShapeKind.Bar:
+                Beam(geometry, longSide, middle, shortSide, massKg, rho, e, contactX);
+                break;
+
+            case ItemShapeKind.Block:
+                Block(geometry, longSide, middle, shortSide, massKg, rho, e, contactX);
+                break;
+
+            case ItemShapeKind.Tube:
+                Tube(geometry, longSide, middle, shape.WallMetres, massKg, rho, e, contactX);
+                break;
+
+            case ItemShapeKind.Plate:
+                Plate(geometry, longSide, middle, shortSide, rho, e, contactX, contactY);
+                break;
+
+            case ItemShapeKind.Shell:
+                Shell(geometry, material, longSide, middle, shape.WallMetres, massKg, rho, e);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// One mode as a body to be driven (docs/CONTACT_IN_TIME.md stage 1): its note, its modal mass, its loss factor
+    /// in the material alone and the part of that which is radiation, the area it radiates from times its radiation
+    /// efficiency, and its shape at each of the points it may be touched, normalised to a mean square of one over the
+    /// surface so a modal velocity is the surface's RMS velocity.
+    /// </summary>
+    public readonly record struct BodyMode(float Hz, float ModalMass, float Loss, float RadiationLoss,
+                                           float RadiatingArea, float[] Shape);
+
+    /// <summary>
+    /// The same laws as <see cref="Free(MaterialProperties, ItemShape, float, MaterialProperties, float, float, int)"/>
+    /// without the blow: what a contact solved in time drives, its force decided sample by sample rather than as a
+    /// half-sine. <paramref name="at"/> holds the touch points as fractions of the long and middle sides; nothing
+    /// takes the vibration but the material and the air, because the contact itself is what couples it to a floor.
+    /// </summary>
+    public static List<BodyMode> Body(MaterialProperties material, ItemShape shape, float massKg,
+                                      ReadOnlySpan<Vector2> at, int seed = 0)
+    {
+        var result = new List<BodyMode>();
+        float rho = MathF.Max(1f, material.DensityKgM3);
+        float e = material.YoungsModulusGPa * 1e9f;
+        if (e <= 0f || !shape.IsDeclared || at.Length == 0) return result;
+
+        var perPoint = new List<Geometry>[at.Length];
+        for (int p = 0; p < at.Length; p++)
+        {
+            perPoint[p] = new List<Geometry>(MaxModes);
+            Shapes(perPoint[p], material, shape, massKg, rho, e, at[p].X, at[p].Y);
+        }
+
+        var rng = new Random(seed);
+        for (int m = 0; m < perPoint[0].Count; m++)
+        {
+            var mode = perPoint[0][m];
+            float hz = mode.Hz * (1f + 0.004f * (float)(rng.NextDouble() * 2.0 - 1.0));
+            if (!(hz > 0f) || hz < PanelAcoustics.MinimumRingHz || hz > MaxHz) continue;
+            float omega = MathF.Tau * hz;
+            float radiating = MathF.Max(0f, mode.Sigma) * MathF.Max(0f, mode.Area);
+            float farField = AirDensity * AirSpeed * radiating / (omega * MathF.Max(1e-4f, mode.ModalMass));
+            var shapes = new float[at.Length];
+            for (int p = 0; p < at.Length; p++) shapes[p] = perPoint[p][m].Shape;
+            result.Add(new BodyMode(hz, MathF.Max(1e-4f, mode.ModalMass),
+                                    MathF.Max(1e-5f, material.LossAt(hz)) + farField, farField, radiating, shapes));
+        }
+        return result;
     }
 
     /// <summary>The three sides, longest first; a zero or negative side is no shape at all.</summary>
