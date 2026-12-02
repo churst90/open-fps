@@ -9,7 +9,8 @@ namespace OpenFPS.Sound.Core.Engine;
 /// the main jet when the vacuum falls below its spring, the accelerator pump by the pedal's travel. Fuel
 /// through an orifice goes as the square root of its pressure, as the air through the venturi does, so above
 /// the head the main jet holds its mixture and below it the main jet gives nothing. Part of all of it lands
-/// on the manifold's walls and reaches the cylinders as the film evaporates (Aquino, SAE 810494).
+/// on the manifold's walls, as much as the plate's open share, and reaches the cylinders as the film evaporates
+/// (Aquino, SAE 810494; Hendricks and Sorenson, SAE 900616).
 /// Each circuit is sized as a carburettor is jetted: to the mixture it is set for at one point (the idle
 /// at the manifold pressure the engine idles at, the main jet and the power valve at the rated flow). Sources:
 /// docs/STARTERS_AND_FUEL.md.
@@ -35,6 +36,9 @@ internal sealed class Carburettor
     private const float PumpSeconds = 0.2f;
     /// <summary>The power valve's diaphragm shuts again this much above its opening vacuum, inHg (estimate).</summary>
     private const float PowerValveHysteresisInHg = 0.5f;
+    /// <summary>The wall film's evaporation time constant on a warm engine, s: the mean over Hendricks and Sorenson's
+    /// identification series on a 1.1 L central-injection Ford (SAE 900616), independent of the throttle.</summary>
+    private const float FilmSeconds = 0.269f;
     /// <summary>The mixture's lag through the plenum to the cylinders, s.</summary>
     private const float PlenumSeconds = 0.03f;
 
@@ -89,9 +93,10 @@ internal sealed class Carburettor
 
     /// <summary>
     /// Meters for <paramref name="dt"/> seconds with <paramref name="airKgS"/> through the venturi, the manifold
-    /// at <paramref name="manifoldPa"/> under <paramref name="airboxPa"/>, and the pedal at <paramref name="pedal"/>.
+    /// at <paramref name="manifoldPa"/> under <paramref name="airboxPa"/>, the pedal at <paramref name="pedal"/> and the
+    /// plate open by <paramref name="plateOpen"/> of its bore, past what leaks round it shut.
     /// </summary>
-    public void Update(float dt, float airKgS, float manifoldPa, float airboxPa, float pedal)
+    public void Update(float dt, float airKgS, float manifoldPa, float airboxPa, float pedal, float plateOpen)
     {
         float air = MathF.Max(0f, airKgS);
         float vac = MathF.Max(0f, airboxPa - manifoldPa);
@@ -110,11 +115,11 @@ internal sealed class Carburettor
         _pumpLeft -= pump;
         float metered = _main + power + idle + pump / dt;
 
-        // The wall film (Aquino): the share x lands and the film evaporates with time constant tau. Both
-        // grow with the manifold's pressure, which slows evaporation (warm-engine figures, estimates).
-        float bar = manifoldPa / 1e5f;
-        float x = Math.Clamp(0.25f + 0.35f * bar, 0f, 0.9f), tau = 0.15f + 0.6f * bar;
-        float evaporating = _film / tau;
+        // The wall film (Aquino; Hendricks and Sorenson): the share landing on the walls is the plate's open share,
+        // as fuel let in above the plate strikes the manifold through the throat it opens, and the film
+        // evaporates with one time constant on a warm engine.
+        float x = plateOpen;
+        float evaporating = _film / FilmSeconds;
         _film = MathF.Max(0f, _film + (x * metered - evaporating) * dt);
         float toCylinders = (1f - x) * metered + evaporating;
 

@@ -78,8 +78,12 @@ fuel goes as the square root of its pressure, as the air through the venturi doe
   running engine to lean best idle (below); the plate's edge passes the port and transfer slot over the first
   quarter of its travel (estimate).
 - Accelerator pump: 3 cc on a full stroke (Holley's "30 cc" pump), out through its nozzle in 0.2 s (estimate).
-- Wall film (Aquino, SAE 810494): a share 0.25 + 0.35 x bar lands on the walls and evaporates with 0.15 + 0.6 x bar s
-  (warm-engine figures, estimates).
+- Wall film (Aquino, SAE 810494; Hendricks and Sorenson, SAE 900616): the share landing on the walls is the plate's
+  open share, and the film evaporates in 0.269 s on a warm engine. Hendricks and Sorenson identified both on a warm
+  1.1 L central-injection Ford: X(a) = 1 - cos(1.0844 (a - 7 degrees)), fuel on the walls in proportion to the throat
+  the plate opens, none at small angles and 0.22 at 43.5 degrees; tau the mean of the series, independent of the
+  throttle. Aquino's own warm figure on the 5 L central-injection V8, as Bidan et al. (LAAS 94432, 1994) quote it, is
+  -0.106 + a/46, at most 0.28. The share is the intake's own plate law (IntakeNetwork.PlateShare), not a second one.
 - Combustion: Metghalchi and Keck's laminar flame speed of isooctane against the mixture, 0.263 - 0.847 (phi - 1.13)^2
   m/s, which is zero at 0.57 and 1.69, the limits past which the charge does not light; the burn lengthens as that
   speed to the -2/3; the heat a rich or lean charge releases follows Heywood's combustion efficiency.
@@ -137,7 +141,17 @@ six tenths of the fuel lands on the walls. The starter lets go, the pedal comes 
 nothing burns from 1.5 s to the stop at 2.2 s. Each restart pushes the pedal to 0.4 again, one more pump shot, and the
 same happens at 4.0 and 5.5 s, so the first rev starts from 332 rpm; the rev hold is not what stalls it. The big cam
 idles at 0.55 bar and takes more air at idle, so the same film does not drown it. What decides it is the film's share
-and evaporation time against the manifold pressure (0.25 + 0.35 x bar, 0.15 + 0.6 x bar s), which are estimates.
+and evaporation time against the manifold pressure (0.25 + 0.35 x bar, 0.15 + 0.6 x bar s), which were estimates.
+
+With the published film (branch carb-film, 2026-12-01) the Charger starts, flares to 1,790 rpm and idles at 730 to 800
+with the film at 0.06 g at most. The big cam no longer catches: it idles at 150 to 230 rpm at 101 kPa, mixture 0.22.
+The old film had held 0.3 g of the pump's shot and fed it back over the next half second, which kept the mixture
+near 1.0 until the engine caught at 0.7 s; now the shot reaches the cylinders at once, at a mixture of 9 to 17 that
+does not light, and is spent by 0.4 s. During cranking at a 0.4 pedal the plate is past the transfer slot and the
+venturi's signal (about 95 Pa at 32 g/s) is under the 109 Pa the fuel lifts to the nozzle, so the pump is the only
+fuel. What is not known is where a pump's shot goes: Hendricks's share is for fuel the air carries as spray, and a
+pump squirts a liquid jet into air barely moving. No measurement of it was found; the nozzle's lift and the booster's
+gain that decide the main jet at cranking are estimates as well.
 
 ## 3. The W16 hypercar (Engines.cs W16QuadTurbo, RunningGear.Chiron, Vehicles.Hypercar)
 

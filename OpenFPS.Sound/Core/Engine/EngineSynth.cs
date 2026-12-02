@@ -1966,7 +1966,7 @@ public sealed partial class EngineSynth
         // A diesel has no plate: the pedal is fuel.
         _intake.SetThrottle(diesel ? 1f : pedal, diesel ? 0f : _idleAir);
         _intake.UpdateGas(_intakeK, airbox);
-        if (CarbOn) Carb.Update(dtSlow, _intake.ThrottleFlowMean, _map, airbox, pedal);
+        if (CarbOn) Carb.Update(dtSlow, _intake.ThrottleFlowMean, _map, airbox, pedal, IntakeNetwork.PlateShare(pedal));
         float open = Math.Clamp((_map / Gas.Atmosphere - 0.3f) / 0.7f, 0f, 1f);
 
         // Gas temperature follows the work: quick to heat, slow to cool.
