@@ -43,11 +43,14 @@ Keep this file short: an item that is done leaves it, with its record in changes
      start (docs/STARTERS_AND_FUEL.md, "Left open"), and the set has to be made ahead on a bench before the lever
      goes on in the game.
    - The ten liked levers are on in the game (2026-12-02, changes.md); CARB and SCREW wait for the Charger's flood.
-     Next, before any push: small air-cooled engines are 28 to 66 % over their published torque with them on (the
-     mower's 163 cc single 12.3 N m against 7.4, 10.9 with WALL; the tractor's twin 34.5 against 27), so the mower's
-     governor surges 2,800 to 2,986 rpm and thick grass hardly slows it; and the freight's EMD 645 wanders about
-     notch 0 with a 12 s period (on main too). Four tests are held for it (SmallMachineTests, EngineDetailTests,
-     MachineVoiceTests' push mower, RailAndSignalTests), each saying why.
+     Next, before any push: small air-cooled engines make more than their published torque with them on. The mower
+     cards are now Honda's figures (the single 9.6 N m at 2,500, the twin 32), which brought the push mower's "works
+     harder moving" test back, but the single still makes 11.8 to 13.0 at full throttle and the twin 39.3: thick
+     grass slows the push mower 79 rpm where its test asks 150, and standing it wanders 2,750 to 2,880 rpm
+     too much to replay. The governor's 9 % droop is within the 6 to 15 % flyweight governors are let fall; wall
+     heat takes 2.5 % and the carburettor nothing, so the cause is still open (breathing or friction at this size).
+     The freight's EMD 645 wanders about notch 0 with a 12 s period (on main too). Three tests are held for it
+     (SmallMachineTests, EngineDetailTests, RailAndSignalTests), each saying why.
    - Starters, carburettors and the W16 hypercar merged (LAB_STARTER, LAB_CARB, LAB_SCREW).
    - The renders waiting on Cody are listed in docs/LISTEN_QUEUE.md, "Lab renders".
 3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no

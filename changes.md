@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-02
+- The mower engines' cards are Honda's published torque. The 163 cc single was 7.4 N m at 2,600 rpm and the 494 cc
+  twin 27 at 2,800, neither sourced; they are now 9.6 at 2,500 (the GXV160, SAE J1349 net) and 32 at 2,500 (the
+  GCV530's 34.3 for 530 cc, by displacement). The card sizes the blade's and the grass's load, so both mowers now load
+  their engines 30 and 19 % harder, and the push mower works harder moving than standing again
+  (`MachineVoiceTests`). With the liked levers the engines still make more than the card (the single 11.8 to 13.0 at
+  full throttle, the twin 39.3), so two mower tests stay held (todo.md). The lab's ledger takes an engine preset by
+  name, and `--yard` prints the governor's throttle a second at a time. The mowers' sound changes with their load:
+  the push mower governs on about a fifth of its throttle walking, and the tractor's throttle reads anywhere from 9 to
+  62 % a second apart, which wants hearing. The wire hash and the door fingerprint do not change.
 - A car placed at speed cruises there. When a voice starts for a car already moving, `PlaceAtSpeed` set the virtual
   driver's target with no history, so its first reading took the jump from nought as 56 m/s² wanted: the pedal went to
   the floor for half a second to a second and a half, the car overshot by about a metre a second, and then coasted two

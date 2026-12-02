@@ -61,7 +61,7 @@ public class SmallMachineTests
     /// Thick grass pulls a mower's speed down and the governor brings it back, each in about the right
     /// time; run on the model, not the controller, since this is the sound.
     /// </summary>
-    [Fact(Skip = "Held (2026-12-02, todo.md): with the liked levers on the 163 cc single holds 12.3 N m at full throttle against its published 7.4, so thick grass slows it 69 rpm, not 150. Small air-cooled engines come out 28 to 66 per cent strong under heat from the fuel; that is the next item, before any push.")]
+    [Fact(Skip = "Held (2026-12-02, todo.md): on Honda's published 9.6 N m the grass loads are right, but with the liked levers on the 163 cc single makes 11.8 to 13.0 at full throttle, so thick grass is 73 per cent of what it can give and slows it 79 rpm (2,884 to 2,805), not 150; the governor opens only to 37 per cent. Its 9 per cent droop is within the 6 to 15 that flyweight governors are let fall, so the engine is what is strong: not wall heat (2.5 per cent) and not the carburettor.")]
     public void ThickGrassBogsTheMowerAndItRecovers()
     {
         var synth = new SmallMachineSynth(SmallMachineSpec.PushMower, ModelLibrary.Presets, Sr, 17)

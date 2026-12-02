@@ -2191,7 +2191,9 @@ public sealed record EngineProfile
         IdleRpm = 1600f, RedlineRpm = 3600f,
         // The flywheel only; the blade's inertia is the machine's (ExternalInertia).
         InertiaKgM2 = 0.011f, FrictionNm = 0.8f, FrictionNmPerKrpm = 0.5f,
-        PeakTorqueNm = 7.4f, PeakTorqueRpm = 2600f,
+        // Honda's GXV160, the vertical-shaft engine of this bore and stroke: 9.6 N m net at 2,500 rpm (SAE J1349,
+        // engines.honda.com). It was 7.4, which had no source.
+        PeakTorqueNm = 9.6f, PeakTorqueRpm = 2500f,
         Exhaust = new ExhaustSpec
         {
             PrimaryLengthMetres = 0.15f, PrimaryDiameterMm = 22f,
@@ -2242,7 +2244,9 @@ public sealed record EngineProfile
         IdleRoughness = 0.3f, IdleGovernorGain = 2f,
         IdleRpm = 1500f, RedlineRpm = 3900f,
         InertiaKgM2 = 0.03f, FrictionNm = 2.1f, FrictionNmPerKrpm = 0.9f,
-        PeakTorqueNm = 27f, PeakTorqueRpm = 2800f,
+        // Honda's GCV530 mower twin makes 34.3 N m at 2,500 rpm for 530 cc (Honda R&D Technical Review 12-2); by
+        // displacement, 32 for this 494 cc. It was 27, which had no source.
+        PeakTorqueNm = 32f, PeakTorqueRpm = 2500f,
         Exhaust = new ExhaustSpec
         {
             PrimaryLengthsMetres = new[] { 0.22f, 0.30f }, PrimaryDiameterMm = 26f,

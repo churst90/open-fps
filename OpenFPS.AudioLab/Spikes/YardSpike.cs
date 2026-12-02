@@ -49,6 +49,7 @@ public static class YardSpike
             Console.WriteLine($"    run: peak {peak:F0} dB at 1 m over {seconds:F0} s; wrote {path}");
             // A governed engine's rpm is its load readout: the script checked without listening.
             if (trace.Count > 0) Console.WriteLine($"    rpm by the second: {string.Join(" ", trace.Select(v => v.ToString("F0")))}");
+            if (_throttles.Count > 0) Console.WriteLine($"    throttle by the second: {string.Join(" ", _throttles.Select(v => v.ToString("P0")))}");
 
             if (pass && spec.Cutting != null)
             {
@@ -117,6 +118,9 @@ public static class YardSpike
     /// follows the walking, not the throttle. An air conditioner runs its fan, then the compressor until
     /// the thermostat is satisfied.
     /// </summary>
+    // What the governor asked for, a second at a time beside the rpm: how much throttle is left at the bottom of a bog.
+    private static readonly List<float> _throttles = new();
+
     private static (float[] Pcm, float PeakDb, List<float> RpmTrace) Script(SmallMachineSpec spec, float seconds)
     {
         var synth = new SmallMachineSynth(spec, ModelLibrary.Presets, Sr, 17);
@@ -125,10 +129,11 @@ public static class YardSpike
         var outBuf = new float[n];
         float peak = 0f;
         var trace = new List<float>();
+        _throttles.Clear();
 
         for (int i = 0; i < n; i++)
         {
-            if (spec.EngineKey != null && i % Sr == 0) trace.Add(synth.Rpm);
+            if (spec.EngineKey != null && i % Sr == 0) { trace.Add(synth.Rpm); _throttles.Add(synth.Throttle); }
             float t = i / (float)Sr;
             if (spec.Cutting != null)
             {

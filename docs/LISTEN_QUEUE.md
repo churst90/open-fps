@@ -10,6 +10,11 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   car slowing for the lights or a stop should come down to its idle with no stumble and no rev flare after it; in
   your own car, lift off at 50 km/h and brake, `/tp -16 32 0.3` and out of the garage.
 
+- The mowers on Honda's torque, in the game (2026-12-02, changes.md): the blade and the grass now load each engine
+  as hard as its published figure says. Stand in garden 2 beside the push mower's run (/tp -413.0 -70.0 0.2) and
+  listen for it slowing a little in its passes and catching up at each end; then at the airport verge beside the
+  riding mower (/tp 150.0 90.0 0.2) and listen for a steady drone, not a speed that swings up and down every
+  second or so.
 - Cars already moving when you first hear them, in the game (2026-12-02, changes.md): stand on Main Street,
   `/tp 7 121 0.2`, and turn about or walk along it as cars come into hearing. A car should come in at its cruise, not
   with a second of full throttle followed by two seconds of a lifted foot. Inside a car at speed, the closed cabin has

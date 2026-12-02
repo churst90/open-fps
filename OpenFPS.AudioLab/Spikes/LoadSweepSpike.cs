@@ -50,7 +50,7 @@ public static class LoadSweepSpike
                 else if (k == "win") window = float.Parse(val);
                 else if (k == "rpms") rpmSpec = val;
             }
-            else if (VehicleProfile.Presets.ContainsKey(arg)) names.Add(arg);
+            else if (VehicleProfile.Presets.ContainsKey(arg) || EngineProfile.Presets.ContainsKey(arg)) names.Add(arg);
         }
         if (args.Contains("dyno"))
         {
@@ -61,7 +61,7 @@ public static class LoadSweepSpike
             Console.WriteLine("preset\trpm\tload\tsparkBTDC\tphi\tknockIntegral\tknockLimited\tidleMapBar");
             foreach (string name in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(name);
+                var v = Of(name);
                 var lab = new LabLevers();
                 ApplyEnv(lab, v);
                 lab.VirtualDyno = true;
@@ -80,7 +80,7 @@ public static class LoadSweepSpike
             float eta = EtaEnv() > 0f ? EtaEnv() : OpenFPS.Sound.Core.Engine.EngineSynth.DefaultBlockLossFactor;
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var (f0, a, fa) = OpenFPS.Sound.Core.Engine.EngineSynth.BlockPathFor(VehicleProfile.ByName(n).Engine);
+                var (f0, a, fa) = OpenFPS.Sound.Core.Engine.EngineSynth.BlockPathFor(Of(n).Engine);
                 var g = OpenFPS.Sound.Core.Engine.EngineSynth.AccelPathResponseDb(f0, eta, fa, 44100f, fr);
                 Console.WriteLine($"{n} mode {f0:F0} Hz eta {eta:F3} (Q {1f / eta:F0}) a {a * 100:F1} cm ka=1 at {fa:F0} Hz: " + string.Join("  ", fr.Select((f, i) => $"{f:F0} Hz {g[i]:F1} dB")));
             }
@@ -96,7 +96,7 @@ public static class LoadSweepSpike
             _octaveCentres = new[] { 100f, 125f, 160f, 200f, 250f, 315f, 400f, 500f, 630f, 800f, 1000f, 1250f, 1600f, 2000f, 2500f, 3150f };
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 foreach (string tok in rpmSpec.Split(',', StringSplitOptions.RemoveEmptyEntries))
                 {
                     float rpm = float.Parse(tok);
@@ -120,7 +120,7 @@ public static class LoadSweepSpike
             // trapped residual, manifold pressure, burn quality and the cycle statistics of the cycle card.
             foreach (var n in names.Count == 0 ? new List<string> { "intek_prod" } : names)
             {
-                var v0 = VehicleProfile.ByName(n);
+                var v0 = Of(n);
                 VehicleProfile At(float rpm) => v0 with { Engine = v0.Engine with { IdleRpm = rpm } };
                 float max = new Bench(At(3060f), 3060f, l => ApplyEnv(l, v0)).Hold(1f, seconds, window).Nm;
                 Console.WriteLine($"{n}: {max:F2} Nm at 3060 rpm wide open; rpm load throttle MAP residual quality IMEP COV partial misfire lag-1");
@@ -157,7 +157,7 @@ public static class LoadSweepSpike
             Console.WriteLine("case rpm load | mixture mg model/measured | residual | P_IVC kPa | CA50 deg | COV % | IMEP bar net model/measured | IMEPg J/g model/measured | IMEPnet J/g model/measured | heat scale (share of LHV) | partial misfire");
             foreach (var m in LabIntek.MeasuredCases.Where(m => names.Count == 0 || names.Contains(m.Name)))
             {
-                var v0 = VehicleProfile.ByName(m.Name);
+                var v0 = Of(m.Name);
                 var v = v0 with { Engine = v0.Engine with { IdleRpm = m.Rpm } };
                 var scan = new Bench(v, m.Rpm, l => ApplyEnv(l, v));
                 var mix = new float[ScanGrid.Length];
@@ -191,7 +191,7 @@ public static class LoadSweepSpike
             // throttle at idle rpm, and the correlation at the model's own manifold pressure, with the overlap factor from the model's lobes.
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 var e = v.Engine;
                 float of = OverlapFactor(e);
                 foreach (float rpm in Rpms(e, rpmSpec))
@@ -218,7 +218,7 @@ public static class LoadSweepSpike
             // where torque rises smoothly with throttle, and a jump or a loop between the two passes is where it hunts or stalls.
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 foreach (float rpm in Rpms(v.Engine, rpmSpec))
                 {
                     var bench = new Bench(v, rpm, l => ApplyEnv(l, v));
@@ -244,7 +244,7 @@ public static class LoadSweepSpike
             // and what each valve passed between intake opening and exhaust closing. Levers from the environment.
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 foreach (float rpm in Rpms(v.Engine, rpmSpec))
                 {
                     var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
@@ -262,7 +262,7 @@ public static class LoadSweepSpike
             // left for the exhaust and the walls. Levers from the environment.
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 var e = v.Engine;
                 foreach (float rpm in Rpms(e, rpmSpec))
                 {
@@ -319,7 +319,7 @@ public static class LoadSweepSpike
             // the correlation of a cylinder's IMEP with its previous cycle's. Levers from the environment (LAB_CYCLEVAR).
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 foreach (float rpm in Rpms(v.Engine, rpmSpec))
                 {
                     var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
@@ -360,7 +360,7 @@ public static class LoadSweepSpike
             _octaveCentres = new[] { 31.5f, 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f };
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 foreach (string tok in rpmSpec.Split(',', StringSplitOptions.RemoveEmptyEntries))
                 {
                     float rpm = tok == "idle" ? v.Engine.IdleRpm : float.Parse(tok);
@@ -389,7 +389,7 @@ public static class LoadSweepSpike
             _octaveCentres = new[] { 31.5f, 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f };
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 float rpm = v.Engine.IdleRpm;
                 var (sg, sn) = Scan(v, rpm, l => ApplyEnv(l, v));
                 float t = ThrottleFor(sg, sn, 0f);
@@ -411,7 +411,7 @@ public static class LoadSweepSpike
             // Octave band levels of the block at full load at nnorm 0.9 (stage 3e round three): unweighted dB at 1 m, same reference as the rows.
             foreach (var n in names.Count == 0 ? new List<string> { "i4_economy" } : names)
             {
-                var v = VehicleProfile.ByName(n);
+                var v = Of(n);
                 foreach (float nn in new[] { 0.1f, 0.9f })
                     foreach (float thr in new[] { 0f, 1f })
                     {
@@ -430,14 +430,14 @@ public static class LoadSweepSpike
         if (args.Contains("slapkeep"))
         {
             foreach (var n in names.Count == 0 ? VehicleProfile.Presets.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList() : names)
-                Console.WriteLine($"{n} {SlapKeepFor(VehicleProfile.ByName(n)):R}");
+                Console.WriteLine($"{n} {SlapKeepFor(Of(n)):R}");
             return 0;
         }
         if (args.Contains("anchors"))
         {
             // The BlockAcceleration anchor of each engine, as "preset anchor" lines (stage 3e).
             foreach (var n in names.Count == 0 ? VehicleProfile.Presets.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList() : names)
-                Console.WriteLine($"{n} {AccelAnchorFor(VehicleProfile.ByName(n)):R}");
+                Console.WriteLine($"{n} {AccelAnchorFor(Of(n)):R}");
             return 0;
         }
         if (args.Contains("grid")) return Grid(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
@@ -454,7 +454,7 @@ public static class LoadSweepSpike
                         + $"{"blockA",6} {"intkA",6} {"pipeA",6} {"wholeA",6}   {"blockU",6} {"intkU",6} {"pipeU",6} {"wholeU",6}   {"slapA",5} {"slapU",5} {"hit/cy",6} {"vMean",5} {"vMax",5}");
         foreach (string name in names)
         {
-            var v = VehicleProfile.ByName(name);
+            var v = Of(name);
             foreach (float rpm in Rpms(v.Engine, rpmSpec))
                 foreach (var r in Sweep(name, v, rpm, seconds, window, l => ApplyEnv(l, null))) Print(r);
         }
@@ -885,7 +885,7 @@ public static class LoadSweepSpike
         Console.WriteLine("preset\trpm\tbmepAsk\tbmep\tNm\tMAPkPa\tfuelGs\tfuelLhPerL\tbtePct\titeGrossPct\tIMEPg\tPMEP\tFMEP\tevoBar\tqual\tres%");
         foreach (string name in names)
         {
-            var v = VehicleProfile.ByName(name);
+            var v = Of(name);
             var e = v.Engine;
             float vd = MathF.PI * 0.25f * MathF.Pow(e.BoreMm * 1e-3f, 2) * e.StrokeMm * 1e-3f * e.Cylinders;
             float k = (e.Strokes == 2 ? 2f : 4f) * MathF.PI;
@@ -930,7 +930,7 @@ public static class LoadSweepSpike
                         + "fuelJ\theatJ\tunburnedJ\tbrakeJ\tfricConstJ\tfricSpeedJ\tfricAccJ\tgrossJ\tpumpJ\twallJ\texhJ\tintJ\tclampJ\tclosureJ\tclosurePct\tevoDUJ\tevoUJ\tivcUJ\twall\tflame");
         foreach (string name in names)
         {
-            var v = VehicleProfile.ByName(name);
+            var v = Of(name);
             var e = v.Engine;
             float vd = MathF.PI * 0.25f * MathF.Pow(e.BoreMm * 1e-3f, 2) * e.StrokeMm * 1e-3f * e.Cylinders;
             float k = (e.Strokes == 2 ? 2f : 4f) * MathF.PI;
@@ -986,7 +986,7 @@ public static class LoadSweepSpike
         Console.WriteLine("preset\trpm\tfittedNm\tfittedBar\tlawNm\tlawBar\tcrankMain\tcrankSeal\tcrankTurb\trodBearing\tskirt\tringTension\tringGas\tcamshaft\tfollower\toscHydro\toscMixed\tauxiliary");
         foreach (string name in names)
         {
-            var e = VehicleProfile.ByName(name).Engine;
+            var e = Of(name).Engine;
             var p = FrictionFromParts.Parts(e);
             Console.WriteLine($"{name}\tparts\tB={e.BoreMm:F1}\tmainJournalMm={p.MainJournalMm:F1}\tmainLengthMm={p.MainLengthMm:F1}"
                             + $"\tmainBearings={p.MainBearings}\trodJournalMm={p.RodJournalMm:F1}\trodLengthMm={p.RodLengthMm:F1}"
@@ -1009,6 +1009,13 @@ public static class LoadSweepSpike
         return 0;
     }
 
+    /// <summary>A vehicle preset, or an engine preset (a mower's, a generator's) on the economy car's driveline, which the
+    /// bench only uses to hold the revs.</summary>
+    private static VehicleProfile Of(string name)
+        => VehicleProfile.Presets.ContainsKey(name) || !EngineProfile.Presets.TryGetValue(name, out var make)
+            ? VehicleProfile.ByName(name)
+            : VehicleProfile.ByName("i4_economy") with { Name = name, EngineKey = name, Engine = make() };
+
     private static string? Arg(string[] args, string key) => args.FirstOrDefault(a => a.StartsWith(key))?[key.Length..];
 
     /// <summary>The RWTUV low-load state: a free rev from idle to rated, measured on the way up at each nnorm, against the
@@ -1021,7 +1028,7 @@ public static class LoadSweepSpike
         Console.WriteLine($"{"preset",-11} {"rev s",5} {"nnorm",5} {"rpm",5} {"thr",5} {"Nm",6} {"share%",6} {"IMEPg",6} {"PMEP",6} {"revWhole",8} {"revBlk",6} {"revPipe",7} | {"heldZeroWhole",13} {"blk",5} {"pipe",5} {"zeroIMEPg",9} | {"heldFullWhole",13} {"fullNm",6}");
         foreach (string name in names)
         {
-            var v = VehicleProfile.ByName(name);
+            var v = Of(name);
             float rated = EngineRating.RatedRpm(v.Engine);
             var held = new Dictionary<float, (Row Zero, Row Full)>();
             foreach (float nn in nns)
