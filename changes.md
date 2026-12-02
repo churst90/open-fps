@@ -10,6 +10,32 @@
   it, a mode ringing at its own width once the rubbing stops. `--scrape-roll` renders 31 files at game level: a block,
   a box and a bar shoved and dragged, a bottle, a pipe and a drum rolled, on wood, concrete and carpet on concrete.
   Nothing in the game calls it yet; the wire hash and the door fingerprint do not move.
+- A tyre past its limit on a dry road keeps squealing. The axle voices (the bench's, and the game's when the wheels do
+  not squeal for themselves) slid with no surface, so every slide past a demand of 1.02 turned to the skid's dark noise
+  as on gravel: Cody heard it as bursts of white noise as the Charger pulled away with its wheels spinning.
+  `VehicleSynth.Tyre` takes the surface's stick-slip as `WheelSqueal` does (`RoadSurfaces.StickSlipOf` times
+  `RoadWaterLaw.SquealFactor`), the game's axle path the least over its wheels, the bench dry asphalt. Measured on a
+  1.6 demand at 15 m/s: the note band 26.6 dB over 100-500 Hz on asphalt, -2.9 dB on gravel. In the Charger's launch
+  the 3-8 kHz band fell from -25.7 to -31.6 dB and the squeal rose from -21.2 to -17.5 dB; nothing before the
+  pull-away changed. The wire hash and the door fingerprint do not change.
+- The carburettor's idle set as a mechanic sets it, lab only (`LabLevers.IdleScrew`, LAB_SCREW;
+  docs/STARTERS_AND_FUEL.md section 2). On the running engine, after a warm-up hold, the mixture screw goes 5 % leaner
+  a turn at a time while the idle keeps gaining (Holley's lean best idle, the idle controller's air at the idle speed
+  as the gauge). Then the speed screw is read again on the best mixture, the power valve placed at half the measured
+  vacuum, and nothing touches the idle air after that. On stage 5b's levers the big cam idles at 869 rpm (828 to 909)
+  at a mixture of 1.10, the Charger at 754 (711 to 792) at 1.30. Locked on the best reading's own air, the big cam ran
+  down and stalled in 2 s; set to a fixed 1.05 it stalled too. A set is kept per part set and levers, since it takes
+  15 to 40 s of running. Renders in ~/openfps-listen/carb-idle. The wire hash and the door fingerprint do not change.
+- The engine as a tune, stage 5, third round: the plant-based idle controller behind `LAB_IDLECTL`, off in the game
+  (docs/ENGINE_TUNE.md "Stage 5, third round", docs/EXHAUST_CARDS.md section 31; delegated to DeepSeek). The idle gets
+  the air a known load needs from the engine's own friction air, a slow air loop whose gains come from inertia,
+  manifold fill and the friction slope, and a fast spark loop holding a reserve below MBT found from the engine's own
+  closed cycle. No preset gain is used. The mean is within 11 rpm on every stock preset and the air steadies; the
+  all-off i4_midsize, the all-on pickup and the i6 improve, but the 25 rpm raw band remains on the v6 and pickup, the
+  v6's 20 per cent A/C dip grows from 48 to 102 rpm (its recovery from 3.1 to 0.8 s), and the smooth all-on v8 and
+  boxer add about a point of COV. The big cam's over-60 per cent burnt gas keeps the old governor and lopes. 18 new
+  tests, 72 lab renders; the wire hash 6697bea49384 and door fingerprint d163818bf3ff do not change. Not ready to
+  switch on.
 - Starters, batteries and carburettors as parts, lab only (docs/STARTERS_AND_FUEL.md). `LabLevers.Starter` (LAB_STARTER):
   each engine's starter is a DC motor fitted to its two bench tests (series, magnet or compound field; direct, offset or
   planetary drive) on a battery whose resistance comes from its cold-cranking rating, so the cranking speed, current and

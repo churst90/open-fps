@@ -36,6 +36,16 @@ public sealed partial class EngineSynth
     public bool Firing => Ignition && _syncDegrees >= 360f * FiringRevolutions;
     /// <summary>Torque resisting the crank from whatever it is connected to, Nm. Positive resists.</summary>
     public float LoadTorque { get; set; }
+    /// <summary>The cooling fan's clutch on the crank, Nm, positive resists. A belt-driven fan is a load the engine
+    /// knows; zero for an electric fan, which reaches the crank through the alternator's <see cref="AccessoryTorque"/>.
+    /// The idle controller's load table reads it; nothing in the game sets it yet.</summary>
+    public float FanLoadTorque { get; set; }
+    /// <summary>The air conditioner compressor's clutch on the crank, Nm, positive resists. The idle controller's
+    /// load table reads it; nothing in the game sets it yet.</summary>
+    public float AirConditionerLoadTorque { get; set; }
+    /// <summary>Any other external drag on the crank, Nm, positive resists: the lab's gear-engaged step and the load
+    /// steps (EngineSynth.IdleControl). Zero in the game.</summary>
+    public float ExternalLoadTorque { get; set; }
     /// <summary>Extra rotating inertia the crank has to carry, kg m^2 — the car, reflected through
     /// the gearing. Zero with the clutch down.</summary>
     public float ExternalInertia { get; set; }
@@ -859,6 +869,11 @@ public sealed partial class EngineSynth
             s = s * s * (3f - 2f * s);
             adv = SparkReserveDegrees + (adv - SparkReserveDegrees) * s;
         }
+        // The plant-based idle controller holds a reserve below MBT at the lightest loads so the spark can push both
+        // ways (EngineSynth.IdleControl; Grizzle, CRC Handbook 1996, Idle Speed Control). Its base is the MBT found
+        // from the engine's own closed cycle less ten degrees (s4wiki, Idle torque reserve), and the trim adds to it.
+        if (_lab.IdleControl && !CarbOn && load < 0.3f && rpm < 1.5f * Profile.IdleRpm)
+            adv = MathF.Min(adv, _idleReserveBtdc);
         adv += _idleSparkTrim;
         return -MathF.Max(-5f, adv);
     }
@@ -1242,7 +1257,8 @@ public sealed partial class EngineSynth
 
         // ── Crank dynamics ───────────────────────────────────────────────────────────────────
         float friction = (Friction(rpm) + AccessoryTorque(rpm)) * (_omega > 0.5f ? 1f : 0f);
-        float net = gasTorque * _torqueScale - friction - LoadTorque;
+        float auxLoad = FanLoadTorque + AirConditionerLoadTorque + ExternalLoadTorque;
+        float net = gasTorque * _torqueScale - friction - LoadTorque - auxLoad;
         float J = e.InertiaKgM2 + MathF.Max(0f, ExternalInertia);
         if (Starter) CrankWithStarter(net, J);
         else _omega += net / J * _dt;
@@ -1893,32 +1909,41 @@ public sealed partial class EngineSynth
         float unit = diesel ? 0.3f : _idleAreaFrac;
         float idleCap = diesel ? 1f : 3f * unit;
         float kp = 0.5f * unit, ki = 0.7f * unit, kd = 1.4f * unit;
-        if (!_wasRunning && Ignition && _omega > 5f) { _idleIntegral = MathF.Max(_idleIntegral, 0.9f * unit); _idleAir = _idleIntegral; }
+        if (!_wasRunning && Ignition && _omega > 5f) { _idleIntegral = MathF.Max(_idleIntegral, 0.9f * unit); _idleAir = _idleIntegral; _idleAirBase = MathF.Max(_idleAirBase, 0.9f * unit); }
         _wasRunning = Ignition && _omega > 5f;
         _rpmFast += (Rpm - _rpmFast) * MathF.Min(1f, dtSlow * 30f);
         if (pedalUp && Ignition && _omega > 10f)
         {
-            float err = ((GovernedRpm > 0f ? GovernedRpm : e.IdleRpm) - _rpmSlow) / e.IdleRpm;
-            float rising = (_rpmFast - _rpmSlow) / e.IdleRpm;         // where it is heading
-            // While the fuel is cut the controller holds its air where it was, as an engine computer holds its idle
-            // valve on deceleration: winding it shut against an rpm the cut itself is pulling down left the plate
-            // closed when fuel came back, and the engine stalled (lab: FuelCut).
-            if (!_fuelCut) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
-            _idleAir = Math.Clamp(_idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd), 0f, idleCap);
-            // The fast half of idle control is the spark, which changes torque within a cycle and stops
-            // the plenum's lag making a slow surge (a carburetted engine has none; its low gain says so).
-            // Twelve degrees of retard steadies an idle without flattening a big cam's lope; in a start
-            // flare (over 1.5x idle) the ECU pulls timing to about TDC, as a 12-degree limit left the
-            // flare burning efficiently for seconds.
-            float retardLimit = _rpmSlow > 1.5f * e.IdleRpm ? -30f : -12f;
-            _idleSparkTrim = diesel ? 0f : Math.Clamp(e.IdleGovernorGain * (err * 18f - rising * 36f), retardLimit, 8f);
+            // A charge more than 60 per cent burnt gas is a race cam: the fast loops cannot see a clean cycle there, so
+            // it keeps the old low-gain governor and lopes (the 5b big cam's 8.6 per cent, not a flattened idle). The
+            // schedule is the charge's own dilution, not the preset or the speed (docs/ENGINE_TUNE.md stage 5c).
+            bool raceCam = LastDilution > 0.6f;
+            if (_lab.IdleControl && !CarbOn && !diesel && !raceCam) UpdateIdleControl(e, rpm, dtSlow, unit, idleCap);
+            else
+            {
+                float err = ((GovernedRpm > 0f ? GovernedRpm : e.IdleRpm) - _rpmSlow) / e.IdleRpm;
+                float rising = (_rpmFast - _rpmSlow) / e.IdleRpm;         // where it is heading
+                // While the fuel is cut the controller holds its air where it was, as an engine computer holds its idle
+                // valve on deceleration: winding it shut against an rpm the cut itself is pulling down left the plate
+                // closed when fuel came back, and the engine stalled (lab: FuelCut).
+                if (!_fuelCut) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
+                _idleAir = Math.Clamp(_idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd), 0f, idleCap);
+                // The fast half of idle control is the spark, which changes torque within a cycle and stops
+                // the plenum's lag making a slow surge (a carburetted engine has none; its low gain says so).
+                // Twelve degrees of retard steadies an idle without flattening a big cam's lope; in a start
+                // flare (over 1.5x idle) the ECU pulls timing to about TDC, as a 12-degree limit left the
+                // flare burning efficiently for seconds.
+                float retardLimit = _rpmSlow > 1.5f * e.IdleRpm ? -30f : -12f;
+                _idleSparkTrim = diesel ? 0f : Math.Clamp(e.IdleGovernorGain * (err * 18f - rising * 36f), retardLimit, 8f);
+            }
         }
         else
         {
             if (!pedalUp) _idleIntegral *= 1f - dtSlow * 0.5f;
             _idleSparkTrim *= 1f - dtSlow * 4f;
+            if (_lab.IdleControl) _idleAirBase += (_idleAreaFrac - _idleAirBase) * MathF.Min(1f, dtSlow * 0.5f);
         }
-        if (CarbOn) { if (ScrewIdle) _idleAir = IdleScrew; _idleSparkTrim = 0f; }
+        if (CarbOn) { if (ScrewIdle) _idleAir = ScrewAir(_idleAir, pedalUp && Ignition && _omega > 10f, e.IdleRpm, dtSlow, Gas.Atmosphere); _idleSparkTrim = 0f; }
         float pedalRaw = diesel ? MathF.Max(Throttle, _idleAir) : Throttle;
         _pedal += (pedalRaw - _pedal) * MathF.Min(1f, dtSlow / 0.04f);
         float pedal = _pedal;
@@ -2314,6 +2339,9 @@ public sealed partial class EngineSynth
             // its lever off the spark law and the preset's idle air are back.
             if (value.VirtualDyno) EnsureDyno();
             else { _dyno = null; _idleAreaFrac = _idleAreaFracStock; }
+            // The idle controller's plant is made here, where the voice is built, never during a step; it depends on
+            // the heat and friction laws, so it is made again whenever the levers are set.
+            if (value.IdleControl) { _idlePlantReady = false; BuildIdlePlant(); }
         }
     }
     private LabLevers _lab = new();

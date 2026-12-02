@@ -101,19 +101,21 @@ public static partial class CarFrontSpike
         }
         double air = 0, idleRpm = 0, phi = 0, map = 0; int m = 0;
         float idleLo = 1e9f, idleHi = 0f;
-        for (int i = 0; i < 10 * rate; i++)
+        // Long enough for a carburettor's screws to be set on the running idle (EngineSynth.ScrewAir) and the idle to settle on them.
+        int idleSeconds = LabOn("LAB_SCREW") ? 45 : 10;
+        for (int i = 0; i < idleSeconds * rate; i++)
         {
             s.Starter = s.HoldStarter(true, dt);
             s.Throttle = 0f;
             s.Step();
-            if (trace && i % (rate / 4) == 0) Console.WriteLine($"     idle {i * dt:F2} s  {s.Rpm,5:F0} rpm  MAP {s.ManifoldBar * 101.3f,4:F0} kPa  phi {s.CarbPhi:F2}  film {s.CarbFilmGrams:F2} g  {s.CarbCircuits}");
-            if (i > 6 * rate)
+            if (trace && i % (rate / 4) == 0) Console.WriteLine($"     idle {i * dt:F2} s  {s.Rpm,5:F0} rpm  MAP {s.ManifoldBar * 101.3f,4:F0} kPa  phi {s.CarbPhi:F2}  film {s.CarbFilmGrams:F2} g  {s.CarbCircuits}  {s.CarbScrewState}");
+            if (i > (idleSeconds - 4) * rate)
             {
                 air += s.IdleAirOverBypass; idleRpm += s.Rpm; phi += s.CarbPhi; map += s.ManifoldBar; m++;
                 idleLo = MathF.Min(idleLo, s.Rpm); idleHi = MathF.Max(idleHi, s.Rpm);
             }
         }
-        string carb = s.CarbPhi > 0f ? $", mixture {phi / m:F2}, film {s.CarbFilmGrams:F1} g, MAP {map / m * 101.3:F0} kPa" : "";
+        string carb = s.CarbPhi > 0f ? $", mixture {phi / m:F2}, film {s.CarbFilmGrams:F1} g, MAP {map / m * 101.3:F0} kPa" + (s.CarbScrewState.Length > 0 ? $", screws {s.CarbScrewState}" : "") : "";
         return $"idle {idleRpm / m:F0} rpm ({idleLo:F0}-{idleHi:F0}; declared {v.Engine.IdleRpm:F0}) on {air / m:F2} of the bypass{carb}; cranks at {rpm / count:F0} rpm ({lo:F0}-{hi:F0}; declared {v.Engine.CrankingRpm:F0}), {amps / count:F0} A mean, {peak:F0} A inrush, "
              + $"{low:F1} V at the motor at worst, free {e.StarterFreeRpm:F0} rpm; {v.Engine.Starting.Control} let go at "
              + (released < 0f ? "never" : $"{released:F2} s, {relRpm:F0} rpm");

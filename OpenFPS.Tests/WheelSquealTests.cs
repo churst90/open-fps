@@ -3,6 +3,7 @@ using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
 using OpenFPS.Audio.Fmod;
 using OpenFPS.Physics;
+using OpenFPS.Materials;
 using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
@@ -99,6 +100,52 @@ public class WheelSquealTests
             sum += f * e; weight += e;
         }
         return sum / Math.Max(1e-30, weight);
+    }
+
+    /// <summary>The power between two frequencies, from the same windows as <see cref="CentroidHz"/>, a bin every 8 Hz.</summary>
+    private static double BandEnergy(float[] x, float rate, double lo, double hi)
+    {
+        const int N = 8192;
+        double sum = 0;
+        for (double f = lo; f <= hi; f += 8)
+        {
+            double w = 2 * Math.PI * f / rate, c = 2 * Math.Cos(w);
+            for (int start = 0; start + N <= x.Length && start < 8 * N / 2; start += N / 2)
+            {
+                double s1 = 0, s2 = 0;
+                for (int i = 0; i < N; i++) { double hann = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / N), s0 = x[start + i] * hann + c * s1 - s2; s2 = s1; s1 = s0; }
+                sum += s1 * s1 + s2 * s2 - c * s1 * s2;
+            }
+        }
+        return sum;
+    }
+
+    /// <summary>
+    /// The axle voice slides as the road lets it, as each wheel does: past the limit on dry asphalt a spinning tyre
+    /// keeps squealing, and only on gravel does the slide turn to dark noise. It took no surface and hissed on every
+    /// road, which Cody heard at every launch and one-two shift as bursts of white noise around the squeal (2026-12-01).
+    /// </summary>
+    [Fact]
+    public void The_axle_voice_past_the_limit_squeals_on_asphalt_and_roars_on_gravel()
+    {
+        var tyre = VehicleProfile.ByName("i4_midsize").Tyres;
+        const float demand = 1.6f;
+        float asphalt = RoadSurfaces.StickSlipOf(RoadSurfaces.IndexOf("Asphalt"));
+        float gravel = RoadSurfaces.StickSlipOf(RoadSurfaces.IndexOf("Gravel"));
+        float[] Slide(float stickSlip)
+        {
+            var v = new VehicleSynth.TyreVoice { SlipSmooth = demand };
+            var rng = new Random(4);
+            var y = new float[(int)(Rate * 1.2f)];
+            for (int i = 0; i < y.Length; i++) y[i] = VehicleSynth.Tyre(tyre, 15f, demand, rng, ref v, stickSlip: stickSlip);
+            return y[(int)(Rate * 0.2f)..];
+        }
+        double hz = tyre.SquealHz * TyreFriction.SquealPitch(demand);
+        double NoteOverLow(float[] x) => BandEnergy(x, Rate, hz * 0.8, hz * 1.25) / BandEnergy(x, Rate, 100, 500);
+        double onAsphalt = NoteOverLow(Slide(asphalt)), onGravel = NoteOverLow(Slide(gravel));
+        _o.WriteLine($"note band over 100-500 Hz at demand {demand}: asphalt {10 * Math.Log10(onAsphalt):F1} dB, gravel {10 * Math.Log10(onGravel):F1} dB");
+        Assert.True(onAsphalt > 10, "a tyre spinning on asphalt squeals");
+        Assert.True(onAsphalt > 10 * onGravel, "on gravel the slide is dark");
     }
 
     /// <summary>

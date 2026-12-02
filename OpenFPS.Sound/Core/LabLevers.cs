@@ -286,6 +286,12 @@ public sealed class LabLevers
     /// decides its idle speed. Env LAB_SCREW.</summary>
     public bool IdleScrew { get; set; }
 
+    /// <summary>The idle is held by a plant-derived controller instead of the preset's one gain: air feedforward from
+    /// the loads the engine knows, a slow gain-scheduled air loop and a fast spark loop holding a reserve below best
+    /// torque (EngineSynth.IdleControl; docs/ENGINE_TUNE.md stage 5c). The gains come from the engine's own inertia,
+    /// manifold fill and torque per unit air and per degree of spark, so no gain is fitted per preset. Env LAB_IDLECTL.</summary>
+    public bool IdleControl { get; set; }
+
     /// <summary>A fixed spark, degrees before TDC, for a dyno engine whose spark the test held (the Intek's magneto, 19); 0 leaves the map's. Env LAB_SPARKFIX.</summary>
     public float FixedSparkBtdc { get; set; }
 
