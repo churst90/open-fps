@@ -2348,3 +2348,73 @@ rougher. The next round is the air/spark split against the charge's own spread, 
 - `d404188a` the controller, `LAB_IDLECTL`, `--idle-control`, `EngineIdleStage5cTests` and the survey lists; wire
   hash `6697bea49384`; door fingerprint `d163818bf3ff`.
 - The results commit that adds this section; wire hash `6697bea49384`.
+
+## 32. Where a muffler's losses act (lab lever `MufflerLossLaw`, off)
+
+Cody, 2026-12-02: "diesel engines start and I hear almost no exhaust." Instrument: `--exhaust-cards <preset> parts`
+(the preset's muffler with one loss taken out at a time, against a straight pipe) and `source` (the straight pipe with
+one source setting changed), each with `rpm=N` or `rpm=idle`. dB(A) at 0.5 m, 45 degrees, hard ground.
+
+### Where the diesel's idle goes (lever off)
+
+| Case, 750 rpm | diesel_i4 | i4_economy (1063 to 1167 rpm) |
+| --- | --- | --- |
+| Straight pipe | 75.2 | 91.0 |
+| Straight pipe, no turbine | 83.8 | (none) |
+| Own muffler | 42.5 (insertion loss 32.7) | 67.1 (23.9) |
+| No baffle | 56.3 | |
+
+- The muffler: the diesel's takes 32.7 dB(A) at idle, the petrol's 23.9. EPA Victoria gives a muffler's whole effect as 15
+  to 25 dB(A). The baffle alone is 14 of the diesel's 33.
+- The source: the diesel's straight pipe is 16 dB under the petrol's at idle, although its cylinder pressure at exhaust
+  opening is twice the petrol's (1.91 against 0.89 bar, `--load-sweep grid rpms=idle`). The turbine takes 8.6 of it;
+  without it the diesel is still 7 dB under, and 24 dB under at 250 Hz (70.8 against 94.8). The gas temperature (180
+  against 330 C), the wall loss (2.5 against 1.8) and the mid pipe's length each move it by 1.4 dB or less. Why the
+  higher pressure makes less sound is not found yet.
+
+### The law
+
+Off, a baffled chamber is a flat gain on both travelling waves at every frequency (`Pipe.SetExtraLoss`), and so is the
+packing. That damps the still pressure in a can at low frequency, which a partition does not do. On:
+
+- A partition is a resistance in series between its two chambers (`Junction.Series`): the pressure across it drives the
+  volume velocity through it, and equal pressures lose nothing. The resistance is the orifice's linearised drop, R = 2
+  dp / Q, and dp rises as Q squared, so R rises with the mean flow. It is anchored where the old gain was: at full-load
+  flow a partition passes the preset's share 1 - BaffleLoss / 2 of what the bare area change would. Only partitions
+  carry it (N - 1 for N chambers); the last chamber's far end is the outlet.
+- The packing keeps only its corner's low-pass, not its flat gain.
+- Check against a measured drop: Rakosi (Annals of the University of Oradea, 2015) gives a diesel passenger car's muffler
+  2 to 5 mmHg at no load and 15 to 30 at half load, both at 1500 to 1800 rpm. The model's partitions scaled to the
+  2.8 litre at 1800 rpm and no load give about 11 mmHg against his 12 to 20 scaled. His sound levels (about 90 dB(A) at no
+  load) are not usable as free-field readings and were not used.
+
+### Measured, lever off, partitions only (`LAB_MUFFLER=baffle`), all on (`LAB_MUFFLER=1`)
+
+| Preset, rule rpm | off | partitions | all | published (section 3) |
+| --- | --- | --- | --- | --- |
+| i4_economy 3664 | 71.3 | 77.2 | 79.9 | 74 to 77 |
+| i4_midsize 3546 | 75.0 | 82.9 | | 77 |
+| v6 2612 | 78.1 | 83.7 | 86.0 | about 82 |
+| diesel_i4 2835 | 71.3 | 66.9 | 68.6 | 73 to 75 at 2850 to 3000 |
+| diesel_truck 1168 | 71.1 | 75.2 | 77.4 | |
+| v8_mild 3112 | 104.3 | | 109.6 | |
+| w16 2561 | 93.1 | | 95.8 | |
+| v10 2598 | 108.9 | | 111.9 | |
+
+| Preset, idle | off | partitions | all |
+| --- | --- | --- | --- |
+| diesel_i4 754 | 42.5 | 51.0 | 52.7 |
+| diesel_truck 604 | 60.1 | 64.9 | 67.2 |
+| i4_economy | 67.1 | 77.3 | 79.5 |
+| v6 | 78.9 | 84.0 | 86.3 |
+| v8_mild 733 | 76.9 | | 81.8 |
+| w16 833 | 77.3 | | 79.3 |
+| v10 780 | 89.4 | | 91.5 |
+
+The law raises every engine at idle (2 to 12 dB) and every petrol at the rule speed (3 to 9), so petrols that were 2 to 6
+under their cards go 0 to 6 over. It lowers the light diesel at its card speed, where an unthrottled engine's flow is near
+full and the partitions are near their full-load loss. The diesel's idle gains 10 dB and stays 27 under the economy car,
+so the muffler is not the diesel's problem: the source is (above). Not shipped: it moves every approved engine and does
+not answer the complaint. The economy car's held idle speed rises with it (1167 to 1243 rpm), so the back pressure the
+partitions carry reaches the engine. In this instrument the midsize car stalls at a held idle with the lever off (119 rpm)
+and holds 1290 with it on; that is the instrument's held idle, not the game's free one, and was not followed further.

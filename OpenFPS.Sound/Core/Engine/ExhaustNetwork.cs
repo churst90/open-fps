@@ -39,6 +39,8 @@ internal sealed class ExhaustNetwork
     private readonly float[] _scratchA = new float[20], _scratchY = new float[20], _scratchB = new float[20];
     private readonly float _airDensity = Air.Reference.Density;
     private float _flowLossFraction;
+    // The mean flow as a share of full load's: a baffle's resistance, 2 dp/Q with dp rising as Q squared, follows it.
+    private float _baffleFlow;
     private float _tailK = 293f;
 
     /// <summary>
@@ -100,12 +102,27 @@ internal sealed class ExhaustNetwork
         public (Pipe Neck, Pipe Cavity)?[] ResonatorAt = Array.Empty<(Pipe, Pipe)?>();
         public bool[] IsChamber = Array.Empty<bool>();
 
+        /// <summary>A baffled chamber at chain pipe i: the share of a crossing wave its partition passes at full flow
+        /// (a flat gain in the chamber instead when LabLevers.MufflerLossLaw is off; 1 where there is none), its top's
+        /// loss, and whether a partition follows it (the last chamber's far end is the outlet).</summary>
+        public readonly Dictionary<int, (float Pass, float Alpha, bool Partition)> Baffles = new();
+        public float[] FlatGain = Array.Empty<float>();
+        public float[] FlatAlpha = Array.Empty<float>();
+        public bool[] Partition = Array.Empty<bool>();
+        /// <summary>The packed section at chain pipe i: its flat loss (LabLevers.MufflerLossLaw off) and its corner's.</summary>
+        public readonly Dictionary<int, (float Gain, float Alpha)> Packing = new();
+
         public void Freeze()
         {
             ResonatorAt = new (Pipe, Pipe)?[Chain.Count];
             IsChamber = new bool[Chain.Count];
+            FlatGain = Enumerable.Repeat(1f, Chain.Count).ToArray();
+            FlatAlpha = Enumerable.Repeat(1f, Chain.Count).ToArray();
+            Partition = new bool[Chain.Count];
             foreach (var (i, r) in Resonators) ResonatorAt[i] = r;
             foreach (int i in ChamberIndices) IsChamber[i] = true;
+            foreach (var (i, b) in Baffles) { FlatGain[i] = b.Pass; FlatAlpha[i] = b.Alpha; Partition[i] = b.Partition; }
+            foreach (var (i, k) in Packing) { FlatGain[i] = k.Gain; FlatAlpha[i] = k.Alpha; }
         }
 
         /// <summary>The can, as metal. Null when the muffler has no shell worth modelling.</summary>
@@ -320,8 +337,10 @@ internal sealed class ExhaustNetwork
                     // clean expansion chamber rings, a Flowmaster does not.
                     var chamber = new Pipe(m.ChamberLengthsMetres[i], canArea, _rate, wall, steep);
                     float baffle = Math.Clamp(m.BaffleLoss, 0f, 0.95f);
-                    chamber.SetExtraLoss(1f - 0.5f * baffle, OnePole.AlphaFor(MathHelper.Lerp(12000f, 1500f, baffle), _rate));
+                    float alpha = OnePole.AlphaFor(MathHelper.Lerp(12000f, 1500f, baffle), _rate);
+                    chamber.SetExtraLoss(1f - 0.5f * baffle, alpha);
                     br.Chain.Add(chamber);
+                    if (baffle > 0f) br.Baffles[br.Chain.Count - 1] = (1f - 0.5f * baffle, alpha, i + 1 < m.ChamberLengthsMetres.Length);
                     // Its pressure is what shakes the case.
                     br.ChamberIndices.Add(br.Chain.Count - 1);
                     // Between chambers, a short passage through the partition at pipe area.
@@ -352,6 +371,7 @@ internal sealed class ExhaustNetwork
         float corner = MathHelper.Lerp(9000f, 450f, MathF.Pow(a, 0.8f));
         p.SetExtraLoss(1f - 0.35f * a, OnePole.AlphaFor(corner, _rate));
         br.Chain.Add(p);
+        br.Packing[br.Chain.Count - 1] = (1f - 0.35f * a, OnePole.AlphaFor(corner, _rate));
     }
 
     /// <summary>A Helmholtz resonator hung off the pipe after the last element added: a neck into a
@@ -445,6 +465,7 @@ internal sealed class ExhaustNetwork
 
         float fullLoadFlow = FullLoadMassFlow();
         _flowLossFraction = Math.Clamp(_x.FlowLoss * massFlowKgPerS / MathF.Max(1e-3f, fullLoadFlow), 0f, 1.5f);
+        _baffleFlow = Math.Clamp(massFlowKgPerS / MathF.Max(1e-3f, fullLoadFlow), 0f, 1.5f);
 
         foreach (var br in _branch)
         {
@@ -453,6 +474,9 @@ internal sealed class ExhaustNetwork
             {
                 float t = MathHelper.Lerp(colK, tailK, (i + 0.5f) / count);
                 var p = br.Chain[i];
+                // On, a baffle's loss is at its partition (the step below) and the packing keeps only its corner's.
+                if (br.FlatGain[i] < 1f)
+                    p.SetExtraLoss(Lab.MufflerLossLaw && !(Lab.KeepPackingFlat && !br.IsChamber[i]) ? 1f : br.FlatGain[i], br.FlatAlpha[i]);
                 float rho = Gas.Density(Gas.Atmosphere, t);
                 float cs = Gas.SoundSpeed(t, Gas.GammaExhaust);
                 float mach = flowPerBranch / (rho * cs * p.Area);
@@ -638,8 +662,14 @@ internal sealed class ExhaustNetwork
                     // its delay.
                     float atEnd = up.ArriveFar();
                     if (taps != null && i == 0) { taps.BeforeMuffler += (double)atEnd * atEnd / _branch.Length; if (br == _branch[0]) taps.Trace?[1].Add(atEnd); }
-                    var (back, on) = Junction.Two(atEnd, down.ArriveNear(), up.Admittance, down.Admittance,
-                                                  loss * MathF.Min(up.Admittance, down.Admittance) * 0.25f);
+                    float pass = br.FlatGain[i];
+                    var (back, on) = br.Partition[i] && Lab.MufflerLossLaw
+                        // At full load the partition passes a crossing wave's share `pass` of what the bare area change
+                        // would; its resistance falls with the flow, so at idle it is nearly open.
+                        ? Junction.Series(atEnd, down.ArriveNear(), 1f / up.Admittance, 1f / down.Admittance,
+                                          (1f / up.Admittance + 1f / down.Admittance) * (1f / pass - 1f) * _baffleFlow)
+                        : Junction.Two(atEnd, down.ArriveNear(), up.Admittance, down.Admittance,
+                                       loss * MathF.Min(up.Admittance, down.Admittance) * 0.25f);
                     up.PushBackward(back);
                     down.PushForward(on);
 
