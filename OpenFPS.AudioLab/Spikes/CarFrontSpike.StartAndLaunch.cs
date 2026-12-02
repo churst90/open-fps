@@ -46,10 +46,12 @@ public static partial class CarFrontSpike
                 new(DriverAction.Idling, 3f),
                 new(DriverAction.Accelerating, v.MassKg > 6000f ? 14f : 9f, 45f),
             };
+            float idle = float.TryParse(Arg(args, "idle="), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float idleSec) ? idleSec : 6f;
             var startStop = new List<DriveOrder>
             {
                 new(DriverAction.Off, 0.5f),
-                new(DriverAction.Idling, 6f),
+                new(DriverAction.Idling, idle),
                 new(DriverAction.ShuttingDown, 3.5f),
             };
             foreach (var (what, orders) in new[] { ("launch", launch), ("startstop", startStop) })
@@ -97,12 +99,13 @@ public static partial class CarFrontSpike
             s.Throttle = s.Starter ? s.StartingPedal : 0f;
             if (i > 0 && !s.Starter) { released = i * dt; relRpm = s.Rpm; }
             s.Step();
-            if (trace && i % (rate / 20) == 0) Console.WriteLine($"     {i * dt:F2} s  {s.Rpm,5:F0} rpm  MAP {s.ManifoldBar * 101.3f,4:F0} kPa  phi {s.CarbPhi:F2}  film {s.CarbFilmGrams:F2} g  starter {s.Starter}");
+            if (trace && i % (rate / 20) == 0) Console.WriteLine($"     {i * dt:F2} s  {s.Rpm,5:F0} rpm  MAP {s.ManifoldBar * 101.3f,4:F0} kPa  phi {s.CarbPhi:F2}  film {s.CarbFilmGrams:F2} g  {s.CarbCircuits}  starter {s.Starter}");
         }
         double air = 0, idleRpm = 0, phi = 0, map = 0; int m = 0;
         float idleLo = 1e9f, idleHi = 0f;
         // Long enough for a carburettor's screws to be set on the running idle (EngineSynth.ScrewAir) and the idle to settle on them.
-        int idleSeconds = LabOn("LAB_SCREW") ? 45 : 10;
+        // Long enough for the set (the Charger needs about 49 s), so the renders after the bench start on it.
+        int idleSeconds = LabOn("LAB_SCREW") ? 70 : 10;
         for (int i = 0; i < idleSeconds * rate; i++)
         {
             s.Starter = s.HoldStarter(true, dt);

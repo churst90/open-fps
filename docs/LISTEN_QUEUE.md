@@ -22,6 +22,21 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   `/tp 7 121 0.2`, and turn about or walk along it as cars come into hearing. A car should come in at its cruise, not
   with a second of full throttle followed by two seconds of a lifted foot. Inside a car at speed, the closed cabin has
   the engine's load in it now, a little more boom through the floor.
+- A carburettor's set and the launch that holds it off, lab renders only (CARB, SCREW and BREAKUP stay off in the
+  game; docs/STARTERS_AND_FUEL.md §4): in ~/.cache/openfps-build/carb-on/renders, the v8_bigcam and charger440 launch
+  and 60 s start-stop clips at the game's level, tag on-lab with the levers on and tag off with the game's current
+  defaults. On-lab both catch and idle on the set; the big cam's first rev reaches 49 rpm and both cars' third idle
+  dips to 50 rpm, the lab driver's blips. The game's own driver pull-away flood is not in these files; listen for the
+  set holding the idle and for the blip stalls. No places to stand: lab only.
+
+- A carburettor's pump shot and where it goes, lab renders only (LAB_BREAKUP, off in the game;
+  docs/STARTERS_AND_FUEL.md section 3): in ~/.cache/openfps-build/carb-pump/renders, the v8_bigcam and charger440
+  launch and start-stop clips at the game's level, tag 1_film without the rule and 2_breakup with it. The big cam's
+  1_film start cranks and never idles; 2_breakup catches in 0.7 s on the film, settles about 900 rpm and then the
+  screw set leans it into a stall (the bench; the launch clip keeps running). The Charger's 2_breakup start no longer
+  falls to 74 rpm; its blips put more fuel on the walls, so the second idle and rev after the first blip fall to 50
+  and 180 rpm. Listen for the big cam's cranking turning into an idle and for the pump's rich flare, not an instant
+  wet misfire.
 
 - Concrete streets and their slab joints, in the game (approved from renders 2026-12-01, docs/VEHICLE_PARTS.md
   decision 5 and stage 1): Mill Road, Kiln Street,
