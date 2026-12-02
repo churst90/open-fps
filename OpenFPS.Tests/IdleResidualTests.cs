@@ -12,8 +12,10 @@ public class IdleResidualTests
 {
     private const int Sr = VehicleSynth.SampleRate;
 
+    // Against the base the lever was written on: with wall heat on the v6's idle residual is already 36 per cent and the
+    // lever takes it to 29, so the two are not yet one law (docs/ENGINE_TUNE.md).
     private static EngineSynth Make(string preset, bool on) =>
-        new(VehicleProfile.ByName(preset).Engine, Sr, 7) { Lab = new LabLevers { GasExchangeHeat = on } };
+        new(VehicleProfile.ByName(preset).Engine, Sr, 7) { Lab = new LabLevers { GasExchangeHeat = on, WallHeat = false } };
 
     /// <summary>The mean residual fraction at intake closing over a second at the engine's idle.</summary>
     private static float IdleResidual(string preset, bool on)
