@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The contact level (docs/CONTACT_IN_TIME.md section 9): no renders. The lab bracketed the rolled cases to the floor
+  profile's amplitude and stopped at the material table's declared roughness, so nothing moved in the game and
+  there is nothing to listen to yet. The measurements and the one material question are in the section.
+
 - A contact's floor as a real floor, lab renders only (docs/CONTACT_IN_TIME.md stage 2): in
   ~/.cache/openfps-build/contact-floor/renders, stage 1's cases beside the same cases on a board floor on joists and
   a slab on the ground, and the four new suspended-slab cases. All files are at the game's level, one folder gain of

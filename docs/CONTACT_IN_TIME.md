@@ -306,3 +306,151 @@ What differs from the plan, and why:
   a second; the floor itself has stopped. The wood case's file tail and its mode agree (about 3 s).
 - Carpet is not a structural floor here; it keeps stage 1's plate until the pile law arrives. Its file levels moved
   with the solver's settling, not with a build.
+
+## 9. The level (2026-12-02)
+
+The solver was asked for the level of a dragged or rolled thing, against measured figures (handoff
+`HANDOFF-contact-level.md`). The work found the term, bracketed it in the lab, and stopped at the material table:
+the floor's declared roughness is the term, and the handoff says not to change that table. Nothing in the game
+calls the solver, so nothing the game plays changed.
+
+**Sources.** Lesser, Wells, Vigeant and Celmer, "Contribution of Floor Treatment Characteristics to Background Noise
+Levels in Elementary School Classrooms, Part 2", University of Hartford Acoustics Laboratory report EAC-2011-18,
+30 June 2011: a child-size wooden classroom chair drawn back and forth at about 2 Hz with a 6 to 8 inch stroke over
+floor samples on 3 inch concrete, in a reverberation room by ISO 3741. The A-weighted sound power levels are 55.9
+to 78.0 dBA; VCT 77.3 dBA, polyurethane 78.0 dBA, VCTT carpet 55.9 dBA. At 1 m over a reflecting floor a power
+level reads 8 dB lower (half space), so 48 to 70 dBA; the figure is a power level, not a free-field pressure.
+
+Edwards, Chevillotte, Bécot, Jaouen and Totaro, "Development of a Prediction Model for Indoor Rolling Noise",
+arXiv:2105.04365, 2021: a two-wheel test trolley, 7 kg plus 10 to 30 kg added load (17 to 37 kg), smooth plastic
+wheels 100 mm in diameter, 0.5 to 1.6 m/s, on a 100 mm concrete slab in a two-room ISO 10140-3 transmission suite
+(80 m3 each). The measured normalized level Ln for the smooth wheel on smooth concrete (Fig. 9a, read from the
+figure, +/-2 dB) is about 70 dB overall, with 60 to 62 dB bands at 200 to 400 Hz. A free-field level at 1 m is
+taken as Ln - 4 (the normalized level's reference area and a half space), about 66 dB unweighted. The paper's
+measured relative interpenetration profile (Fig. 11a) for the same smooth wheel and polished concrete is +/-0.05 mm
+over one 0.314 m circumference, low-pass filtered at 20 mm (50 Hz at 1 m/s).
+
+`OpenFPS.Sound/Core/ContactNoise.cs` already holds the measured range the roughness table is used to: 1 to 15 um,
+with the comment that "a concrete slab's 0.5 mm Ra is its trowel marks, not the asperities that rub." The sliding
+law clamps to that range; the solver's rolling profile does not.
+
+**The lab's before table.** All 23 cases are the committed solver: dB at 1 m for the loudest second (the stage 2
+table above has the same before figures, with the floor share, ring and cost). The loudest cases are the steel rolls
+on concrete and the suspended slab, 100.2 dB for the pipe on the suspended slab, 99.6 for the pipe on concrete, 96.2
+for the bar on concrete; the dragged cases are 36.9 to 71.2. The before table is kept in
+`~/.cache/openfps-build/contact-level/scratch/before/table.txt`, with the game-level files beside it.
+
+**Brackets, and the term.** The brackets were run with environment multipliers in trial copies of
+`ContactSolver.cs` and `SurfaceProfile.cs`, then reverted; none is in the tree. On case 11 (steel pipe rolled on
+concrete) the committed before is 99.6 dB; the bracket build's baseline was 100.2 dB, a 0.6 dB difference from a
+semantic no-op in the trial code that was not explained, so the bracket figures below are from their own 100.2 dB
+baseline.
+
+| bracket | case 11 dB | change |
+|---|---:|---:|
+| none | 100.2 | 0 |
+| support loss through the floor (`ItemModes.SupportLoss`, the drop's rule) | 87.9 | -12.3 |
+| floor profile amplitude x 0.5 | 93.5 | -6.7 |
+| floor profile amplitude x 0.1 | 84.3 | -15.9 |
+| contact stiffness x 0.1 / x 10 | 93.9 / 105.7 | -6.3 / +5.5 |
+| Hunt-Crossley damping x 4 | 93.4 | -6.8 |
+| contact force cap x 0.3 of the weight | 95.6 | -4.6 |
+| contact force cap x 3 / x 1 of the weight | 85.6 / 57.9 | -14.6 / -42.3 |
+| body radius x 0.316 / floor radius x 0.316 | 90.2 / 100.2 | -10.0 / 0 |
+| tilt x 10 / jerk off | 98.9 / 100.2 | -1.3 / 0 |
+| roll-off 2.5 mm instead of 25 mm | 98.8 | -1.4 |
+| finest content held to 15 um RMS | 86.5 (from the support build's 88.9) | -2.4 |
+| whole profile held to 15 um Ra | 78.6 (with support loss) | -21.6 from 100.2 |
+
+What the brackets say. The contact's stiffness, damping, force limit and the long waves (the roll-off) are not the
+level: each moves it 0 to 7 dB, and the force limit that would reach the source (one to three weights) is a fitted
+cap, not a law. The floor/thing split and the body's radiation are second order (10 dB for the body radius, none for
+the floor radius). The modes' loss through the floor is a real missing law, the same one the drops take: it lowers
+every steel case by 0.5 to 12 dB (the pipe on concrete 99.6 to 88.9, the bar on concrete 96.2 to 83.8, the slowly
+rolled bar 87.1 to 75.4, the bar dragged on concrete 71.2 to 61.9). It is not enough and it is not the term; the
+plastic box on concrete even rises 2.6 dB (60.4 to 63.0) because the changed modal phase moves the contact, a sign
+that the loss is not the lever. The term is the floor profile's amplitude: scaling the whole profile by 0.1 lowers
+the pipe 15.9 dB, and holding it to the measured contact-scale roughness lowers it to 78.6, within 13 dB of the
+trolley's 66 dB free-field and 8 dB over it once the steel item's own radiation against the trolley's plastic wheel
+is allowed. Holding only the finest content to 15 um lowers it 2.4 dB, so it is the 12.5 to 25 mm waves, not the
+finest bumps, that carry the hops.
+
+**The stop.** The solver's profile is the material table's Ra: `slab on the ground` is 0.5 mm Ra with a 25 mm
+roll-off, Rq 0.625 mm, and a steel item's relative profile is about that Rq. The measured polished concrete profile
+is +/-0.05 mm, Rq of the order of 0.02 mm, ten to thirty times finer, and the measured smooth trolley is about 70 dB
+Ln, not 96 to 100 dB. The only bracket that comes near the source is the contact-scale roughness, the 1 to 15 um
+range ContactNoise already uses. That is a material question: the declared 0.5 mm is a broom or trowel finish, not the
+asperities a rolling contact feels. The handoff says: if the honest answer is that a material's declared roughness is
+wrong, do not change the material table; report it with its source and stop. That is what this section does. The
+support loss is a real law and should go in with the material decision, but alone it leaves the loudest steel rolls
+18 to 24 dB over the trolley and the dragged concrete cases 6 to 7 dB under the chair, so it was not committed as
+the fix.
+
+**Before, brackets and the sourced figures.** The after column is the shipped solver: no rule was applied, so it
+equals the before. `support` is the support-loss bracket above, `15 um` the whole-profile bracket; both are
+measurements, not the code. The source column uses the chair's 69 dBA at 1 m (A-weighted, over a reflecting floor)
+for the dragged hard-floor cases and the trolley's 66 dB at 1 m (unweighted, Ln - 4) for the rolled concrete and
+suspended-slab cases; the solver's table is unweighted dB at 1 m, so the chair comparison is a bound with the
+weighting stated. The difference is the 15 um bracket against the source.
+
+| case | before | after | support | 15 um | source | 15 um - source |
+|---|---:|---:|---:|---:|---:|---:|
+| wooden block dragged on wood | 40.5 | 40.5 | 40.5 | 40.5 | — | — |
+| plastic box dragged on wood | 42.3 | 42.3 | 42.3 | 42.3 | — | — |
+| steel bar dragged on wood | 36.9 | 36.9 | 36.1 | 36.1 | — | — |
+| steel bar rolled on wood | 74.9 | 74.9 | 74.0 | 74.0 | — | — |
+| steel pipe rolled on wood | 74.0 | 74.0 | 73.3 | 73.3 | — | — |
+| glass bottle rolled on wood | 69.0 | 69.0 | 68.5 | 68.5 | — | — |
+| wooden block dragged on concrete | 63.0 | 63.0 | 63.0 | 45.8 | 69 | -23.2 |
+| plastic box dragged on concrete | 60.4 | 60.4 | 63.0 | 47.1 | 69 | -21.9 |
+| steel bar dragged on concrete | 71.2 | 71.2 | 61.9 | 41.2 | 69 | -27.8 |
+| steel bar rolled on concrete | 96.2 | 96.2 | 83.8 | 74.4 | 66 | +8.4 |
+| steel pipe rolled on concrete | 99.6 | 99.6 | 88.9 | 78.6 | 66 | +12.6 |
+| glass bottle rolled on concrete | 91.1 | 91.1 | 83.8 | 74.3 | 66 | +8.3 |
+| wooden block dragged on carpet | 69.6 | 69.6 | 69.6 | 37.9 | — | — |
+| plastic box dragged on carpet | 68.5 | 68.5 | 68.5 | 34.9 | — | — |
+| steel bar dragged on carpet | 59.5 | 59.5 | 58.2 | 39.7 | — | — |
+| steel bar rolled on carpet | 81.6 | 81.6 | 80.6 | 57.7 | — | — |
+| steel pipe rolled on carpet | 79.3 | 79.3 | 78.7 | 57.9 | — | — |
+| glass bottle rolled on carpet | 73.5 | 73.5 | 73.8 | 54.5 | — | — |
+| steel bar rolled slowly on concrete | 87.1 | 87.1 | 75.4 | 65.2 | 66 | -0.8 |
+| wooden block dragged on suspended slab | 70.6 | 70.6 | 70.6 | 52.6 | 69 | -16.4 |
+| plastic box dragged on suspended slab | 66.9 | 66.9 | 67.6 | 49.9 | 69 | -19.1 |
+| steel pipe rolled on suspended slab | 100.2 | 100.2 | 90.1 | 79.6 | 66 | +13.6 |
+| glass bottle rolled on suspended slab | 92.6 | 92.6 | 84.3 | 75.1 | 66 | +9.1 |
+
+The table says the drags were not the complaint, but the chair is the only dragged figure and it is A-weighted
+while the solver's level is not, so the before and support columns are a bound, not a like-for-like check; the 15 um
+clamp's dragged concrete cases are 22 to 28 dB below even that bound and its carpet cases 20 to 35 dB below their
+before. The rolls are 20 to 34 dB over the trolley. The support loss closes 6 to 12 dB of that; the contact-scale
+roughness closes it to 1 to 14 dB, with the remaining few dB the difference between a steel bar or pipe and the
+trolley's plastic wheel. One Ra cannot be both the trowel form the drag rides and the fine asperities the roll
+feels.
+
+**Cost.** No rule shipped, so every case's cost is the before cost in the stage 2 table; the 23 cases stay 1.0 to
+8.1 s for five seconds of sound. The support and 15 um brackets each add 0.0 to 0.3 s (the same solver loop; the
+clamp changes the profile's curvature, not the loop's length). The term's fix would not need a new pass.
+
+**Renders.** None for the ear: no case moved in the shipped code, so there is no after beside a before and no folder
+gain to state. The support bracket's game-level files are in
+`~/.cache/openfps-build/contact-level/scratch/support-renders` for the measurements above; they are not a shipped
+change and have no README. The committed before files stay in `~/.cache/openfps-build/contact-level/scratch/before`.
+
+**Tests and guards.** No new test: there is no rule to pin, and a test of a bracket would pin the table's declared
+roughness, which is the question. The committed solver's tests pass: `ContactSolverTests` 9 of 9, and the guard
+runs below. The full guard list and the replays (each named, plain and with `DOTNET_PROCESSOR_COUNT=4`) pass:
+`ContactSolverTests`, `ContactNoiseTests`, `MaterialContactTests`, `UnderfootMaterialTests` 24; `MaterialNameTests`,
+`MaterialStrikeTests`, `BodyContactsTests`, `LayersInContactTests` 97 (3 skipped Steam Audio); `DroppedThingsTests`,
+`DroppedItemBeaconTests`, `ItemShapeTests`, `HeldItemTests` 49; `LibraryBoundaryTests`, `EnginePackagesTests`,
+`PhysicsBoundaryTests`, `RenderFingerprintTests` 61; `EmitterStreamReplayTests`, `SpokenLinesReplayTests`,
+`VoiceIdBandTests`, `VoiceRegistryTests`, `VoiceStopTests` 73; `BinauralStagesTests`, `ReverbBusPanningTests`,
+`ModelKindTableTests`, `OneConstantPerLawTests`, `MapScopedStateTests` 45; `WorldWireBytesTests`,
+`EnvironmentWireBytesTests`, `RicochetTableTests` 8; `DrivingReplayTests` 6 and 6; `RailReplayTests` 2 and 2;
+`MovementReplayTests` 20 and 20; `PhysicsCrossMachineTests` 8 and 8. No file was added, so the boundary surveys and
+their ratchets are unchanged.
+
+**What is left.** The material table's concrete roughness, or a floor-build field that says which finish a floor
+has; then the support loss and the contact-scale profile can go in together and the rolled cases can be rechecked
+against the trolley. Until then the shipped solver's rolls on concrete are 20 to 34 dB over the measured trolley,
+and the support loss alone is not a fix. Nothing in the game changed; the wire hash is still cb5d52b54ec8 and the
+door fingerprint d163818bf3ff.
