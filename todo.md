@@ -10,7 +10,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 ## Where things stand
 
 - Last push 2026-12-01 (GitHub only): stages 5 and 5b, the starters, the carburettor and the W16; the push before
-  was `c7e2c20c` (2026-11-30). The last
+  was `1349d192` (2026-11-30). The last
   deploy was 3fc38430512b on 2026-10-08. Wire hash 6697bea49384 and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
@@ -36,7 +36,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
    - The engine as a tune: stages 1 to 5b merged. 5b lets the turbulent flame carry the idle past 39 % burnt gas,
      so the i6 and the pickup V8 no longer die after the start flare; the v6 still hunts (about 630 to 730 rpm).
    - Next: stage 5c, the idle controller (a feedforward on the loads, a gain-scheduled loop on air and spark),
-     delegated to DeepSeek; beside it, the carburettor's idle (LAB_CARB, LAB_SCREW) on 5b's balance.
+     delegated to DeepSeek.
+   - The carburettor's idle is set to lean best idle on 5b's balance (LAB_SCREW). Open: the lab driver's rev hold
+     pumps the accelerator pump several times a second, so the Charger stumbles to 143 rpm after a blip (Cody: a
+     foot's own rate on every engine, or leave it); the set has to be made ahead on a bench before the lever goes on
+     in the game.
    - Starters, carburettors and the W16 hypercar merged (LAB_STARTER, LAB_CARB, LAB_SCREW).
    - The renders waiting on Cody are listed in docs/LISTEN_QUEUE.md, "Lab renders".
 3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no

@@ -74,8 +74,9 @@ fuel goes as the square root of its pressure, as the air through the venturi doe
   mixture (14.3:1). Jetted at the rated flow.
 - Power valve: opens below half the idle vacuum by Holley's rule (a long cam idling at low vacuum does not open it at
   idle), closing again 0.5 inHg above (estimate); 12.5 to 13:1 open.
-- Idle circuit: driven by the manifold's vacuum at the idle port, set on the running idle to lean best idle (13.5 to
-  14.5:1); the plate's edge passes the port and transfer slot over the first quarter of its travel (estimate).
+- Idle circuit: driven by the manifold's vacuum at the idle port, jetted at the declared idle and then set on the
+  running engine to lean best idle (below); the plate's edge passes the port and transfer slot over the first
+  quarter of its travel (estimate).
 - Accelerator pump: 3 cc on a full stroke (Holley's "30 cc" pump), out through its nozzle in 0.2 s (estimate).
 - Wall film (Aquino, SAE 810494): a share 0.25 + 0.35 x bar lands on the walls and evaporates with 0.15 + 0.6 x bar s
   (warm-engine figures, estimates).
@@ -93,11 +94,50 @@ fuel goes as the square root of its pressure, as the air through the venturi doe
 
 Fitted: the 7.4 big-cam V8 and the Charger 440, both sized and jetted by the rules.
 
-Measured (LAB_STARTER=1 LAB_CARB=1): the carburettor starts both engines, but its idle cannot be set honestly yet.
-With the idle controller still holding the declared idle, the mixture at idle is 1.35 to 1.39, rich, with 0.2 to 0.3 g
-of film. With the fixed screw alone (LAB_SCREW=1) the engine's own idle balance decides the speed, and that balance
-runs the big-cam V8 at 2500 to 3500 rpm with the other levers off, or stalls it at under 250 rpm with them on. That is
-the idle work handed to DeepSeek (docs/ENGINE_TUNE.md, stage 5b); the carburettor's idle is set again once it lands.
+The idle is set as a mechanic sets it (Holley's idle procedure), once, on the running engine (LAB_SCREW=1,
+EngineSynth.ScrewAir):
+
+1. Warm up: the first hold of the idle speed after the start is not read, since the start's fuel is still settling
+   in the manifold. Read as the best, it beat every turn after it.
+2. Lean best idle: the mixture screw goes 5 % leaner a turn at a time while the idle keeps gaining, and back to the
+   best when a turn loses. At one speed a gain is less air for that speed, so the idle controller stands in for the
+   hand on the speed screw, and its mean air over 3 s (after 1 s of settling) is the gauge. A gain under 1 % is a
+   lope's noise. If the first turn leaner loses, the best is richer and the screw goes that way. At most 20 turns.
+3. The speed screw last, read again on the best mixture, with the power valve placed at half the vacuum then
+   measured. Locked on the best reading's own air instead, the big cam ran down from 900 rpm and stalled in 2 s.
+
+After that nothing touches the idle air: where the idle settles after a rev is the engine's own balance. Where the
+best mixture lies is the engine's own too. Set to a fixed 1.05, the big cam's diluted charge stalled; it wants a
+rich idle.
+
+A set is kept per part set and lever setting, as the dyno's maps are, so only the first engine built of a part set
+pays for it: 15 to 40 s of running at idle, too long to happen where a voice is built. Before the lever goes on in
+the game, the set has to be made ahead, on a bench.
+
+Measured (stage 5b's levers on, LAB_STARTER=1 LAB_CARB=1 LAB_SCREW=1; `--start-launch`, CarburettorIdleTests):
+
+| Engine | Idle, rpm | Range | Declared | Mixture | MAP, kPa | Turns |
+|---|---|---|---|---|---|---|
+| v8_bigcam | 869 | 828 to 909 | 900 | 1.10 | 85 | 4 |
+| charger440 | 754 | 711 to 792 | 750 | 1.30 | 32 | 4 |
+
+On the idle controller alone (LAB_CARB without LAB_SCREW) the mixture is 1.23 and 1.41. The turns a set takes and
+the mixture it ends on vary from run to run by the readings' noise: the same Charger ended at 1.08 after 8 turns
+in `--engine-trace`. With stage 5b's levers off, the big cam's reversion swings its mixture 1.2 to 4.8 and it
+stalls.
+
+Left open: the lab driver's rev hold works the pedal between closed and about 0.6 several times a second. On a
+carburettor every push down is a pump shot, so a held blip runs at a mixture of 4 to 17 with misfires. The pump is
+right; a foot moves slower. The driver is every engine's, and its blips are approved, so it waits for a decision.
+
+Left open: the Charger floods after its start (traced 2026-12-01, LAB_STARTER, LAB_CARB and LAB_SCREW on). It catches
+at 1.2 s with the pedal at 0.4 and runs at 740 rpm with the manifold at 0.99 bar, misfiring lean (0.3 to 0.5) while
+six tenths of the fuel lands on the walls. The starter lets go, the pedal comes up, the plate's air falls from 49 to
+5.6 g/s, and the 0.45 g on the walls evaporates into it: the mixture climbs to 3.4, past the rich limit of 1.69, and
+nothing burns from 1.5 s to the stop at 2.2 s. Each restart pushes the pedal to 0.4 again, one more pump shot, and the
+same happens at 4.0 and 5.5 s, so the first rev starts from 332 rpm; the rev hold is not what stalls it. The big cam
+idles at 0.55 bar and takes more air at idle, so the same film does not drown it. What decides it is the film's share
+and evaporation time against the manifold pressure (0.25 + 0.35 x bar, 0.15 + 0.6 x bar s), which are estimates.
 
 ## 3. The W16 hypercar (Engines.cs W16QuadTurbo, RunningGear.Chiron, Vehicles.Hypercar)
 
