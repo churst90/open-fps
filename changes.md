@@ -16,6 +16,19 @@
   front"); now 17.7 dB over it. The start-and-launch render hears the tailpipes from where the listener stands, so the
   four outlets spread instead of summing at one point. The wire hash moves (Engines.cs, Vehicles.cs, RunningGear.cs); the door
   fingerprint does not. With the levers off nothing in the game changes but the new preset.
+- The engine as a tune, stage 5, the gas exchange, in two rounds, merged with every lever off (docs/ENGINE_TUNE.md
+  "Stage 5" and "Stage 5, second round", docs/EXHAUST_CARDS.md sections 29 and 30; delegated to DeepSeek). The
+  turbulent flame law (`LabLevers.TurbulentFlame`, LAB_TURBULENT: Damkohler's S_T = S_L + u' with u' half the mean
+  piston speed) and the gas-exchange levers' wiring. The second round found the misfire test still applied Rhodes and
+  Keck's laminar extinction at 0.387 burnt gas under the turbulent law; it is skipped there now, and a burn too slow to
+  finish still loses its heat. With the stage-5 set on, the i6 and the pickup V8 hold their idle where they stalled
+  after the start flare; the v6 still hunts (636 to 703 rpm) and the pickup more than with the levers off (512 to 687).
+  A free-idle ledger (`--idle-lab`) puts the economy car's friction at 0.65 bar against Knauder's 0.4 and its fill at
+  0.47 to 0.81 against a real idle's 0.27 to 0.48. The wire hash and the door fingerprint do not change.
+- Start-and-launch renders at the game's level (AudioLab only). Cody: "even though the vehicles are registering at loud
+  levels, the clips still sound very very quiet". The offline render left out the engine voice's idle lift
+  (`EngineVoiceState.LiftDb`), 10 to 20 dB at idle, and its folder trim took 8 dB more. It now works the lift per block
+  as the voice does and ends in the master's limiter; renders in ~/openfps-listen/start-and-launch/4_game_level.
 - The engine as a tune, stages 1 to 4, merged with every lever off (docs/ENGINE_TUNE.md): the energy ledger, friction from the
   parts (LAB_FRICTION), heat from the fuel (LAB_HEAT) and the virtual dyno for spark and mixture (LAB_DYNO), with the
   fresh-air work beneath them (the Intek lab, the flame law behind LAB_FLAME). That work's burnt-gas balance, which kept

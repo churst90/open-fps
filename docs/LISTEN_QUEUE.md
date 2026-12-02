@@ -92,6 +92,17 @@ phase 3's controls) works with Orca (Cody, 2026-10-10); NVDA on the Windows clie
 keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_EDITOR.md 12).
 
 
+## Lab renders
+Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
+- start-and-launch/4_game_level (2026-12-01): key, starter, idle and launches for seven cars at the game's level,
+  the idle lift and the master limiter included. Replaces 2_starters and 3_w16_exhaust, which were 10 to 30 dB too
+  quiet. Listen for the idle's loudness against the launches, and the W16's exhaust behind with its intake in front.
+- engine-tune-5b (2026-12-01, DeepSeek): the stage-5 laws off and on, slap and game folders. The whole folder was
+  turned down 14 dB, so the idles are very quiet; turn up to hear them. Listen for the i6 and pickup V8 idles holding
+  with the laws on, and the v6's surge.
+- engine-tune-bigcam and idle-as-the-game-plays (2026-12-01): the big cam's idle and lope, and the idles as the game
+  places them, front and rear at 2 m.
+
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
