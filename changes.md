@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-02
+- The freight's EMD 645 holds its notch. Its idle governor hunted: notch 0 swung 291 to 342 rpm every 0.4 s, fuel shut
+  for part of each swing, and the test's quarter-second means beat against it into what looked like a 12 s wander.
+  The governor is set as a fitter sets a Woodward, by opening it until the engine hunts and closing it again: the
+  EMD hunts from a gain of 8.5 (8 holds within 2 %), and it now has 4, half that edge, the textbook 6 dB gain margin.
+  Notch 0 holds 314 to 316 rpm, notch 1 399 to 401, and every notch from cold is within 4 % of its speed
+  (`RailAndSignalTests`, no longer held). From notch 3 up the engine was steady already; it now sits 0.2 to 1 %
+  over the notch's speed and swings 2 to 3 % at full load instead of 1 to 1.5 %. The GE in the Amtrak holds within
+  0.5 % at its gain of 9 and is unchanged, as are the road diesels, whose 7 to 18 % at idle is firing ripple on a
+  small flywheel, not a hunt (their fuel never shuts). Only the freight's sound changes, at low notches: a steady
+  beat where there was a swing. The wire hash and the door fingerprint do not change.
 - The mower engines' cards are Honda's published torque. The 163 cc single was 7.4 N m at 2,600 rpm and the 494 cc
   twin 27 at 2,800, neither sourced; they are now 9.6 at 2,500 (the GXV160, SAE J1349 net) and 32 at 2,500 (the
   GCV530's 34.3 for 530 cc, by displacement). The card sizes the blade's and the grass's load, so both mowers now load

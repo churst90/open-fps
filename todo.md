@@ -49,8 +49,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
      grass slows the push mower 79 rpm where its test asks 150, and standing it wanders 2,750 to 2,880 rpm
      too much to replay. The governor's 9 % droop is within the 6 to 15 % flyweight governors are let fall; wall
      heat takes 2.5 % and the carburettor nothing, so the cause is still open (breathing or friction at this size).
-     The freight's EMD 645 wanders about notch 0 with a 12 s period (on main too). Three tests are held for it
-     (SmallMachineTests, EngineDetailTests, RailAndSignalTests), each saying why.
+     Two tests are held for it (SmallMachineTests, EngineDetailTests), each saying why.
    - Starters, carburettors and the W16 hypercar merged (LAB_STARTER, LAB_CARB, LAB_SCREW).
    - The renders waiting on Cody are listed in docs/LISTEN_QUEUE.md, "Lab renders".
 3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
