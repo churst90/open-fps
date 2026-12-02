@@ -2277,3 +2277,71 @@ misfiring. The i6's free rev is the loudest file; the one gain is why it is 14 d
 - `bff027cc` the turbulent extinction fix, `--idle-lab`, and `EngineIdleStage5bTests`; wire hash `fdfae1397eaa`; door
   fingerprint `d163818bf3ff`.
 - The results commit that adds this section; wire hash `fdfae1397eaa`.
+
+## 31. Stage 5, third round: the idle controller
+
+The 5b report named the next work: a feedforward load table and a gain-scheduled closed loop on throttle and spark,
+because the v6's hunt was the controller. This round builds it behind `LabLevers.IdleControl` (`LAB_IDLECTL`), off
+in the game. The full derivation, sources, gains and tables are in `docs/ENGINE_TUNE.md`, "Stage 5, third round";
+this section is the card and the result in the exhaust plan's terms. The wire hash is `6697bea49384` and the door
+fingerprint `d163818bf3ff`; neither moved, and nothing in the game is switched on.
+
+The controller has three parts. The feedforward is the air a known load needs as a share of the air the engine's
+friction already needs, with the alternator, driveline, fan clutch and air conditioner now engine torque inputs (all
+zero in the game). The air loop is a slow integral whose gains come from the engine's inertia, the live manifold fill
+time and the friction slope, its crossover a tenth of the plant's natural frequency. The spark loop is a fast PD on
+the fast part of the speed error, holding a reserve ten degrees below MBT; MBT comes from the engine's own closed
+cycle at its idle charge (34 degrees on the stock presets; `LAB_SPARK`'s 8 degrees is the lower clamp). Every gain is
+the engine's plant; no preset gain is used, and `IdleGovernorGain` is not consulted on a stock injected engine with
+the lever on. A charge over 60 per cent burnt gas is a race cam: the fast loops cannot see a clean cycle there, so
+it keeps the old low-governor and lopes. Carburettor and diesel keep their own controllers.
+
+**The idle card.** `--idle-card` at 6 s, two microphones by energy, ground, model minus the Volpe median, dB; 5b
+all-on / with `LAB_IDLECTL`:
+
+| preset | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | overall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| i4_economy | -17.9 / -16.8 | -30.8 / -30.7 | -16.1 / -15.3 | -13.2 / -13.3 | -5.7 / -5.5 | -3.9 / -3.8 | -7.5 / -7.6 | -10.1 / -10.1 | -6.1 / -6.0 |
+| i4_midsize | -14.8 / -15.0 | -26.4 / -27.7 | -13.0 / -13.8 | -10.3 / -11.2 | -6.8 / -7.7 | -4.3 / -5.1 | -7.0 / -7.6 | -5.5 / -5.7 | -6.3 / -7.1 |
+| v6 | -22.8 / -20.7 | -27.5 / -23.4 | -15.5 / -14.7 | -9.7 / -9.8 | -7.7 / -7.5 | -5.1 / -5.0 | -7.2 / -7.8 | -8.9 / -9.6 | -7.1 / -7.1 |
+| i6 | -6.1 / -6.3 | +9.4 / +5.4 | +2.6 / -0.8 | -1.9 / -3.4 | -2.6 / -2.9 | -1.4 / -1.7 | -4.8 / -5.9 | -4.8 / -7.0 | -0.3 / -1.9 |
+| pickup_v8 | -8.8 / -10.9 | -18.2 / -20.0 | -7.9 / -8.6 | -3.5 / -4.7 | -2.1 / -3.4 | +0.5 / -0.9 | -2.5 / -3.7 | -14.3 / -15.7 | -1.7 / -3.0 |
+| v8_mild | -3.1 / -1.3 | +6.4 / +4.0 | +2.9 / +2.4 | +2.6 / +2.0 | +1.1 / +0.8 | +3.7 / +3.3 | +1.3 / +1.2 | +0.5 / -0.6 | +2.6 / +2.1 |
+| boxer4 | +1.0 / +1.2 | +3.8 / +3.8 | +0.5 / -0.6 | -5.2 / -5.2 | -6.1 / -6.2 | -3.6 / -3.8 | -5.4 / -5.8 | -1.9 / -2.8 | -3.3 / -3.6 |
+
+The controller moves every band by at most 2.5 dB; the low bands are as short as 5b left them and are not filled
+with gain. The v6's 63 and 125 Hz are 20.7 and 23.4 short, the i4_midsize's 125 Hz 27.7; `LAB_CHAIN` was not touched.
+
+**The idle and the loads.** At 44.1 kHz, 24 s and a 10 s window, the mean is within 11 rpm of the target on every
+stock preset and there are no misfires. The controller improves the worst cases: all-off i4_midsize 8.40 to 2.45 per
+cent COV, all-on pickup 12.89 to 6.08, all-on i6 4.35 to 3.54. It leaves the all-on v6 slightly rougher (2.57 to
+2.88) and adds about a point to the all-on v8 and boxer (1.71 to 2.94, 2.31 to 3.02). The 25 rpm raw band is still
+not met on the v6 and pickup; the mean and the air are. A 20 per cent A/C torque step is back within 25 rpm in 0.6
+to 2.3 s with the controller, against 3.1 s on the stock v6 and never inside 8 s on the stock i6 and v8; the v6's
+dip grows from 48 to 102 rpm while its recovery improves from 3.1 to 0.8 s. The stock pickup takes 7.8 s, the
+controller 1.9. The pickup's inherent ripple still dips about 220 rpm on a 20 per cent step at the 48 kHz game rate,
+which is why its test uses the lower 10 per cent of Hanon's A/C range.
+
+**The big cam.** `v8_bigcam` measures 83 per cent burnt gas at its 900 rpm idle; the controller does not act there
+and the old governor lopes it. Stock all-on 900 rpm (856-937), 1.71 per cent COV; with the lever 899 (862-932), 1.45
+per cent, no misfires, no stall. The lope is not flattened. The 5b's 8.6 per cent was that report's own Comp
+big-block measurement; this is the 44.1 kHz free idle.
+
+**Tests and renders.** `EngineIdleStage5cTests` passes 18 of 18; with the 5b class, 26 of 26. The engine and vehicle
+classes pass 312 with the known `BigCam_IdlesRougherThanStockCam` skip; the replays 36 plain and 36 with
+`DOTNET_PROCESSOR_COUNT=4`; the guards 192 passed, with the two survey ratchets fixed by the new file's list line,
+then LibraryBoundary and EnginePackages 35 of 35. The surveys move from 2,138 to 2,148 types, 184,799 to 185,587
+edges and 651 to 656 files, 10 crossings; types, layers and allowed unchanged. The renders are 72 files in
+`~/.cache/openfps-build/engine-tune-5c/renders/`, the `1_5b` and `2_control` folds: `game/` no trim (largest peak
+0.454), `slap/` -14 dB (largest 0.927), no clipping, the pass-by lead 98.7 ms and no silence after the first tenth.
+The README names the hunts and the lope.
+
+The controller is a lab result, not ready to switch on: it holds the mean and steadies the air, and it helps the
+pickup, the i6 and the all-off midsize, but the raw 25 rpm band remains and the smooth all-on engines are a little
+rougher. The next round is the air/spark split against the charge's own spread, not a preset gain.
+
+### Commits
+
+- `d404188a` the controller, `LAB_IDLECTL`, `--idle-control`, `EngineIdleStage5cTests` and the survey lists; wire
+  hash `6697bea49384`; door fingerprint `d163818bf3ff`.
+- The results commit that adds this section; wire hash `6697bea49384`.

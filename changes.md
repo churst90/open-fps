@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-01
+- The engine as a tune, stage 5, third round: the plant-based idle controller behind `LAB_IDLECTL`, off in the game
+  (docs/ENGINE_TUNE.md "Stage 5, third round", docs/EXHAUST_CARDS.md section 31; delegated to DeepSeek). The idle gets
+  the air a known load needs from the engine's own friction air, a slow air loop whose gains come from inertia,
+  manifold fill and the friction slope, and a fast spark loop holding a reserve below MBT found from the engine's own
+  closed cycle. No preset gain is used. The mean is within 11 rpm on every stock preset and the air steadies; the
+  all-off i4_midsize, the all-on pickup and the i6 improve, but the 25 rpm raw band remains on the v6 and pickup, the
+  v6's 20 per cent A/C dip grows from 48 to 102 rpm (its recovery from 3.1 to 0.8 s), and the smooth all-on v8 and
+  boxer add about a point of COV. The big cam's over-60 per cent burnt gas keeps the old governor and lopes. 18 new
+  tests, 72 lab renders; the wire hash 6697bea49384 and door fingerprint d163818bf3ff do not change. Not ready to
+  switch on.
 - Starters, batteries and carburettors as parts, lab only (docs/STARTERS_AND_FUEL.md). `LabLevers.Starter` (LAB_STARTER):
   each engine's starter is a DC motor fitted to its two bench tests (series, magnet or compound field; direct, offset or
   planetary drive) on a battery whose resistance comes from its cold-cranking rating, so the cranking speed, current and

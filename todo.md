@@ -33,10 +33,13 @@ Keep this file short: an item that is done leaves it, with its record in changes
    docs/STARTERS_AND_FUEL.md), everything behind lab levers, all off; the full record to 2026-12-01 is in
    docs/DONE_2026-11.md. Cody approved the idle chain's character (LAB_CHAIN, "that's the body") and the big cam's
    lope, and said an engine built from a real engine's parts is enough for now.
-   - The engine as a tune: stages 1 to 5b merged. 5b lets the turbulent flame carry the idle past 39 % burnt gas,
+   - The engine as a tune: stages 1 to 5c merged. 5b lets the turbulent flame carry the idle past 39 % burnt gas,
      so the i6 and the pickup V8 no longer die after the start flare; the v6 still hunts (about 630 to 730 rpm).
-   - Next: stage 5c, the idle controller (a feedforward on the loads, a gain-scheduled loop on air and spark),
-     delegated to DeepSeek; beside it, the carburettor's idle (LAB_CARB, LAB_SCREW) on 5b's balance.
+   - 5c adds the plant-based idle controller behind LAB_IDLECTL, off (docs/ENGINE_TUNE.md "Stage 5, third round"):
+     the mean is within 11 rpm and the air steady, and the pickup, i6 and all-off midsize improve; the raw 25 rpm
+     band remains, the v6's A/C dip grows, and the smooth all-on engines are a little rougher, so it is not ready
+     to switch on.
+   - Next: the carburettor's idle (LAB_CARB, LAB_SCREW) beside the 5c controller; no stage 6 yet.
    - Starters, carburettors and the W16 hypercar merged (LAB_STARTER, LAB_CARB, LAB_SCREW).
    - The renders waiting on Cody are listed in docs/LISTEN_QUEUE.md, "Lab renders".
 3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
