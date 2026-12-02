@@ -33,7 +33,7 @@ public static class OverrunRenderSpike
         // (docs/EXHAUST_CARDS.md, The idle's body), so a pair can differ in that lever alone.
         string only = args.FirstOrDefault(a => a.StartsWith("scenario="))?[9..] ?? "";
         string tag = args.FirstOrDefault(a => a.StartsWith("tag="))?[4..] ?? "";
-        bool accessories = CarFrontSpike.LabOn("LAB_ACCESSORIES");
+        bool accessories = System.Environment.GetEnvironmentVariable("LAB_ACCESSORIES") != "0";
         var names = args.Where(a => VehicleProfile.Presets.ContainsKey(a)).ToList();
         if (names.Count == 0) names.AddRange(new[] { "i4_economy", "v6", "pickup_v8", "sportbike" });
         AcousticRegistry.Initialize();
@@ -50,7 +50,7 @@ public static class OverrunRenderSpike
                 var pair = new List<VehicleRender>();
                 foreach (bool on in new[] { false, true })  // false: BurnHeatsPipe alone; true: plus FuelCut
                 {
-                    var overrunLab = new LabLevers { BurnHeatsPipe = true, FuelCut = on, Accessories = accessories, GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT"), SparkReserve = CarFrontSpike.LabOn("LAB_SPARK"), };
+                    var overrunLab = new LabLevers { BurnHeatsPipe = true, FuelCut = on, Accessories = accessories, GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT"), SparkReserve = System.Environment.GetEnvironmentVariable("LAB_SPARK") != "0", };
                     LoadSweepSpike.ApplyChain(overrunLab, v);
                     pair.Add(VehicleSynth.Render(v, orders, seed: 11, lab: overrunLab));
                 }

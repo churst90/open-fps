@@ -645,8 +645,11 @@ public class EngineSynthTests
             new(DriverAction.Cranking, 0.5f), new(DriverAction.Idling, 1.5f),
             new(DriverAction.Holding, 4f, 3500f, 1f),
         }, 3);
-        // Measured on real cars: about 25-30 dB between idle and full load at speed.
-        Assert.True(load.ExhaustDb - idle.ExhaustDb > 12f, $"idle {idle.ExhaustDb} dB, load {load.ExhaustDb} dB");
+        // Measured on real cars: about 25-30 dB between idle and full load at speed. The idle is read over its last two
+        // seconds: the render's loudest second is the start's flare once the key is let go after the catch.
+        var settled = idle.Exhaust[^(2 * idle.SampleRate)..].Select(x => x * idle.PascalsPerUnit).ToArray();
+        float idleDb = VehicleSynth.LoudestSecondDb(settled);
+        Assert.True(load.ExhaustDb - idleDb > 12f, $"idle {idleDb} dB (flare {idle.ExhaustDb} dB), load {load.ExhaustDb} dB");
         string idleLine = idle.Log.Last(l => l.Contains("port peak"));
         string loadLine = load.Log.Last(l => l.Contains("port peak"));
         float PortPeak(string l) => float.Parse(l[(l.IndexOf("port peak") + 10)..].Split(' ')[0]);
@@ -748,6 +751,47 @@ public class EngineSynthTests
         Assert.InRange(low, 13.6f, 14.4f);
         Assert.InRange(high, 13.6f, 14.4f);
     }
+
+    /// <summary>
+    /// A car lifting off at 50 km/h and braking out of gear comes down to its idle: the governor waits with its learned
+    /// idle position while the revs fall (the dashpot) instead of winding the valve shut against the fall. From a shut
+    /// valve the i4_midsize with the liked levers on fell from 1,540 to 186 rpm and then flared to 2,180 (2026-12-02).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(CityCars))]
+    public void A_car_lifting_off_comes_down_to_its_idle_without_stalling_or_flaring(string key)
+    {
+        var voice = new EngineVoiceState(MachineRegistry.VehicleFor(key), Sr, 7);
+        voice.PlaceAtSpeed(14f);
+        voice.TargetSpeed = 14f;
+        voice.Revive();
+        var buf = new float[Sr / 100];
+        float idle = voice.Engine.GovernedRpm > 0f ? voice.Engine.GovernedRpm : voice.Engine.Profile.IdleRpm;
+        float low = float.MaxValue, high = 0f;
+        bool declutched = false, reached = false;
+        int b = 0;
+        for (; b < 200; b++) voice.Render(buf);
+        voice.TargetSpeed = 3f;
+        // The stretch with the clutch out and the pedal up, until the driver blips to change down or takes up a gear.
+        for (; b < 800; b++)
+        {
+            voice.Render(buf);
+            bool coasting = voice.Driveline.Clutch < 0.01f && voice.Engine.Throttle < 0.04f;
+            if (coasting) declutched = true;
+            else if (declutched) break;
+            else continue;
+            float rpm = voice.Engine.Rpm;
+            low = MathF.Min(low, rpm);
+            if (rpm < idle * 1.15f) reached = true;
+            if (reached) high = MathF.Max(high, rpm);
+        }
+        string seen = $"{key}: idle {idle:F0}, declutched to {b / 100.0:F2} s, lowest {low:F0}, highest after reaching idle {high:F0} rpm";
+        Assert.True(declutched, $"the driver never declutched; {seen}");
+        Assert.True(low > 0.75f * idle, $"fell too far; {seen}");
+        Assert.True(high < 1.35f * idle, $"flared; {seen}");
+    }
+
+    public static TheoryData<string> CityCars() => new(CityFleetVoiceTests.CityTraffic);
 
     [Trait("Category", "Timing")] // depends on this machine's speed; not run on CI
     [Fact]

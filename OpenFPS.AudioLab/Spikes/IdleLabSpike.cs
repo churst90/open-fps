@@ -76,8 +76,8 @@ public static class IdleLabSpike
                 double fuel = tp.FuelKg / ev, fresh = tp.FreshKg / ev;
                 double lhv = e.Fuel == FuelType.Diesel ? 42.5e6 : 44e6;
                 double fuelJ = fuel * lhv, heatJ = tp.HeatJ / ev, grossJ = tp.WorkGross / ev, pumpJ = tp.WorkPump / ev;
-                double wallJ = tp.WallJ / ev, exhJ = (tp.HoutE - tp.HinE) / ev, intJ = (tp.HoutI - tp.HinI) / ev, clampJ = tp.ClampJ / ev;
-                double closureJ = heatJ - grossJ - pumpJ - wallJ - exhJ - intJ - clampJ;
+                double wallJ = tp.WallJ / ev, exhJ = (tp.HoutE - tp.HinE) / ev, intJ = (tp.HoutI - tp.HinI) / ev, clampJ = tp.ClampJ / ev, ringJ = tp.RingJ / ev;
+                double closureJ = heatJ - grossJ - pumpJ - wallJ - exhJ - intJ - clampJ - ringJ;
                 float cycleRad = e.CycleDegrees * MathF.PI / 180f;
                 double fricJ = engine.FrictionTorque(engine.Rpm) * cycleRad / e.Cylinders;
                 double accJ = engine.AccessoryTorque(engine.Rpm) * cycleRad / e.Cylinders;

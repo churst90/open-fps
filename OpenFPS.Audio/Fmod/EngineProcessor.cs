@@ -560,7 +560,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// it (AudioWorldOptions.CabinPathsOn); false plays the interior from one point.</param>
     public EngineVoiceState(VehicleProfile v, float sampleRate, int seed, bool cabinPaths = true)
     {
-        // The engine, its driveline and its body calibrate themselves: 15-70 ms.
+        // The engine, its driveline and its body calibrate themselves: 15-70 ms, and about 290 ms more the first time an
+        // engine of its kind is built, for its dyno map (cached per part set after that; measured 2026-12-01).
         OpenFPS.Audio.Core.PlacementThread.Heavy("An engine's model");
         Ground = new OpenFPS.Audio.Acoustics.GroundReflection(sampleRate);
         Vehicle = v;

@@ -33,7 +33,7 @@ public static partial class CarFrontSpike
         {
             var v = VehicleProfile.ByName(n);
             float rated = EngineRating.RatedRpm(v.Engine);
-            if (LabOn("LAB_STARTER")) Console.WriteLine($"   [{n}] {CrankingBench(v, args.Contains("trace"))}");
+            if (System.Environment.GetEnvironmentVariable("LAB_STARTER") != "0") Console.WriteLine($"   [{n}] {CrankingBench(v, args.Contains("trace"))}");
             if (args.Contains("crank-only")) continue;
             // A diesel truck's two blips are lower and its pull longer: the orders are on the engine's own scale.
             var launch = new List<DriveOrder>

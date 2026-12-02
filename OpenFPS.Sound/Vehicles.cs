@@ -662,7 +662,7 @@ public sealed record VehicleProfile
         EngineKey = "v8_mild",
         Engine = EngineProfile.V8MildSmallBlock,
         MassKg = 1520f,
-        SourceLevelDb = 112f,
+        SourceLevelDb = 116.5f,   // 116.4 measured (--voice-levels) with the liked levers on, 2026-12-01; 112 before
     };
 
     /// <summary>7.4 litres on a 330-degree cam through 40-series cans: it lopes at idle because the
@@ -1138,8 +1138,9 @@ public sealed record VehicleProfile
         Name = "2.8 turbo-diesel pickup",
         EngineKey = "diesel_i4",
         // 102.5 on the live voice against 88 on the tailpipe bench: at motorway speed the tyres and the
-        // bay's clatter are both louder than the pipe (99.4 with the old 0.30 bay, before 2026-10-05).
-        SourceLevelDb = 103f,
+        // bay's clatter are both louder than the pipe (99.4 with the old 0.30 bay, before 2026-10-05). 99.4 again
+        // with the liked levers on (--voice-levels, 2026-12-01): the fuel follows the pedal with no floor.
+        SourceLevelDb = 99.5f,
         Engine = EngineProfile.DieselPickupI4,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 4.31f, 2.33f, 1.52f, 1.13f, 0.86f, 0.68f }, FinalDrive = 3.73f, ShiftSeconds = 0.45f, UpshiftRpm = 3600f, DownshiftRpm = 1300f, WheelRadiusMetres = 0.38f },
         Tyres = TyreProfile.SportsOnAsphalt with { TreadSpacing = TreadSpacing.LightTruck, TreadBlocks = 48, SurfaceRoughness = 0.6f },

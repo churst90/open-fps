@@ -13,6 +13,35 @@
   cabin at 25 m/s reads 74 dB with the engine under load (68 coasting), so windows down are 5.7 dB louder unweighted
   and 15.6 dB louder above 2 kHz. Every car's sound changes for the first seconds after its voice starts. The wire
   hash and the door fingerprint do not change.
+- The ten engine levers Cody heard and liked are on in the game (Cody, 2026-12-01: "all of the switches I've liked
+  can be turned on"): BALANCE, FRICTION, HEAT, DYNO, FLAME, TURBULENT, SPARK, ACCESSORIES, FUELCUT and STARTER are the
+  `LabLevers` defaults, and the lab's `LAB_X=0` leaves one out. CARB and SCREW stay off until the Charger's flood is
+  fixed. Three things had to change for every engine to start, idle and stop with them on:
+  - A diesel's fuel follows the pedal with no floor. The floor was a share of the trapped air, so idle boost raised it,
+    and the compound twin with the friction from its parts ran away to 1,700 rpm.
+  - The rings leak: 0.36 mm2, a healthy engine on a leakdown tester (5 %), choked to the crankcase. Without it a
+    stopped engine kept its last compression for ever, and the diesel truck switched off and on stood against 29 bar
+    before top dead centre and never turned over.
+  - The heat scale is fitted on the spark law, before the dyno's map, in the constructor and in the lever setter alike.
+  The dyno's map is built with the engine, in VoiceBuilds off the placement thread: about 290 ms the first time each
+  engine is built (44 engines, 8.7 s in all), cached per part set after that. Declared levels measured again with
+  `--voice-levels`: the mild V8 112 to 116.5 dB, the diesel pickup 103 to 99.5. The i4_midsize no longer hunts at idle
+  (700 to 790 rpm); the pickup V8 still does (about 490 to 740). The idle octave ratchet was remade. Small air-cooled
+  engines come out 28 to 66 % over their published torque (the mower's single 12.3 N m against 7.4), so the mower's
+  governor surges 2,800 to 2,986 rpm and thick grass hardly slows it; the freight's EMD 645 wanders about notch 0 with
+  a 12 s period, as it did with the levers off. Four tests are held for these, the next item. The city fleet's
+  approved table moved up to 3 dB (the step van's top up 3.0, the boxer's bottom down 2.7, the diesel truck 7 % higher
+  in its revs) and waits on Cody's ear. A compound turbo's spool is measured from its lowest after the pedal goes
+  down: the clutch taking up pulls the revs and the shaft under idle first. With the levers' friction a car lifting off
+  out of gear stalled and flared (the i4_midsize 1,540 to 186 rpm, then 2,180): the idle governor's integral decayed to
+  a shut valve while driving. It now goes back to the idle position learned at a settled idle, and a dashpot holds it
+  there for up to 5 s while the revs come down, as an engine computer does; every city car now dips no lower than 0.81
+  of its idle and rises no higher than 1.29 after reaching it (EngineSynthTests). A carburettor, which has no computer,
+  and the lab's idle controller keep the old decay to the bit. The economy car at 50 km/h is 2.7 dB under its CNOSSOS
+  card: 0.45 dB of that came with the placed driver, which no longer floors it to catch up, and 0.35 with the levers
+  and the rings' blow-by together. The engine render fingerprint
+  (engine.v8_muscle) was made again. Every engine's render can change. Renders, before and after, in
+  ~/openfps-listen/levers-on. The wire hash and the door fingerprint do not change.
 
 ## 2026-12-01
 - Scrape and roll, lab only (physics stage 4 step 8, docs/PHYSICS_BOUNDARY.md 18.14). `ContactNoise` hears a lasting

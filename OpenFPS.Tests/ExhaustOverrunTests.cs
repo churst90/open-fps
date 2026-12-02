@@ -83,7 +83,7 @@ public class ExhaustOverrunTests
         var (e, t) = Held(false, 3000f, 0f, 1.5f);
         Assert.False(e.FuelCutOn);
         Assert.True(t.HeatJ > 0.0);
-        Assert.False(new LabLevers().FuelCut);
+        Assert.True(new LabLevers().FuelCut);
     }
 
     // The start flare passes the cut-in speed with the pedal shut. The idle controller used to wind its air shut

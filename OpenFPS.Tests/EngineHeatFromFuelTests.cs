@@ -85,7 +85,9 @@ public class EngineHeatFromFuelTests
     public void LeverOffLeavesTheFittedScaleAndTheConstantCvCylinderExactly()
     {
         var profile = EngineProfile.Inline4Economy;
-        var engine = new EngineSynth(profile, 44100, 7);
+        // On in the game since 2026-12-01, with the friction from the parts the scale is calibrated against; stage 1's
+        // scale is the fitted engine, every approved lever off.
+        var engine = new EngineSynth(profile, 44100, 7) { Lab = Fitted() };
         Assert.False(engine.HeatFromFuelOn);
         // Stage 1's i4_economy scale at the stock parts (docs/ENGINE_TUNE.md Table 1).
         Assert.Equal(1.03f, engine.HeatScaleCalibrated, 2);
@@ -95,9 +97,19 @@ public class EngineHeatFromFuelTests
         Assert.True(engine.HeatFromFuelOn);
         Assert.Equal(1f, engine.HeatScaleInUse);
 
-        engine.Lab = new LabLevers { HeatFromFuel = false };
+        engine.Lab = Fitted();
         Assert.False(engine.HeatFromFuelOn);
         Assert.Equal(1.03f, engine.HeatScaleCalibrated, 2);
         Assert.Equal(engine.HeatScaleCalibrated, engine.HeatScaleInUse);
     }
+
+    [Fact]
+    public void TheLeverIsOnInTheGame() => Assert.True(new LabLevers().HeatFromFuel);
+
+    /// <summary>The fitted engine the approved levers replaced: all ten off.</summary>
+    private static LabLevers Fitted() => new()
+    {
+        BurntGasBalance = false, FrictionFromParts = false, HeatFromFuel = false, VirtualDyno = false, FuelCut = false,
+        Accessories = false, SparkReserve = false, FlameLaw = false, TurbulentFlame = false, Starter = false,
+    };
 }
