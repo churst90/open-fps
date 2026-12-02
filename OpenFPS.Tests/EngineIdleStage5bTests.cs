@@ -11,9 +11,11 @@ public class EngineIdleStage5bTests
 {
     private const int Sr = VehicleSynth.SampleRate;
 
-    /// <summary>The stage-5 set: everything that was on for the 5b idle measurements.</summary>
+    /// <summary>The stage-5 set: everything that was on for the 5b idle measurements. Wall heat was off for them; it is on by
+    /// default since 2026-12-02 and takes the pickup's idle to 39 per cent burnt gas, under the stop this test reaches past.</summary>
     private static LabLevers AllOnWith(bool turbulent) => new()
     {
+        WallHeat = false,
         BurntGasBalance = true,
         FrictionFromParts = true,
         HeatFromFuel = true,

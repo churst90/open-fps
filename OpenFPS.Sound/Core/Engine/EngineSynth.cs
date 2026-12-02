@@ -177,6 +177,7 @@ public sealed partial class EngineSynth
     // lets go after five seconds, longer than any car's coast down to idle, so an idle that stays high is governed again.
     private float _dashpotLeft;
     private const float DashpotSeconds = 5f;
+    private bool _flarePending;
     // The idle bypass area as a fraction of the throttle bore: the preset's estimate, and the one in use (the dyno's
     // when LabLevers.VirtualDyno is on).
     private float _idleAreaFrac, _idleAreaFracStock;
@@ -191,7 +192,7 @@ public sealed partial class EngineSynth
     private int _gasTick;
     // The engine computer's overrun fuel cut (LabLevers.FuelCut): whether the injectors are shut, and how long the
     // conditions to shut them have held.
-    private bool _fuelCut; private float _fuelCutHeld;
+    private bool _fuelCut; private float _fuelCutHeld, _cutLastRpm, _cutFall;
     /// <summary>Whether the engine computer has the injectors shut (LabLevers.FuelCut).</summary>
     public bool FuelCutOn => _fuelCut;
     // Fuel returns at idle + 300 rpm and is shut again only above that + 400 (Haltech's default activation offset,
@@ -551,6 +552,8 @@ public sealed partial class EngineSynth
         _torqueScale = 1f;
         // The game's levers are the defaults (LabLevers), so an engine never handed a set releases its heat as they say.
         _heatFromFuel = _lab.HeatFromFuel;
+        _wall = _lab.WallHeat;
+        if (_wall && !_heatFromFuel) _heatScaleWall = CalibrateHeat(true);
 
         _portK = e.Exhaust.GasCelsiusIdle + 273.15f;
         _rpmSlow = 0f;
@@ -1935,7 +1938,7 @@ public sealed partial class EngineSynth
         float unit = diesel ? 0.3f : _idleAreaFrac;
         float idleCap = diesel ? 1f : 3f * unit;
         float kp = 0.5f * unit, ki = 0.7f * unit, kd = 1.4f * unit;
-        if (!_wasRunning && Ignition && _omega > 5f) { _idleIntegral = MathF.Max(_idleIntegral, 0.9f * unit); _idleAir = _idleIntegral; _idleLearned = MathF.Max(_idleLearned, 0.9f * unit); _idleAirBase = MathF.Max(_idleAirBase, 0.9f * unit); }
+        if (!_wasRunning && Ignition && _omega > 5f) { _idleIntegral = MathF.Max(_idleIntegral, 0.9f * unit); _idleAir = _idleIntegral; _idleLearned = MathF.Max(_idleLearned, 0.9f * unit); _idleAirBase = MathF.Max(_idleAirBase, 0.9f * unit); _flarePending = true; }
         _wasRunning = Ignition && _omega > 5f;
         _rpmFast += (Rpm - _rpmFast) * MathF.Min(1f, dtSlow * 30f);
         if (pedalUp && Ignition && _omega > 10f)
@@ -1952,6 +1955,12 @@ public sealed partial class EngineSynth
                 // While the fuel is cut the controller holds its air where it was, as an engine computer holds its idle
                 // valve on deceleration: winding it shut against an rpm the cut itself is pulling down left the plate
                 // closed when fuel came back, and the engine stalled (lab: FuelCut).
+                // The start flare is held like a blip's lift, at the air learned to hold the idle: wound shut through the
+                // flare, the plate was closed when the speed came back down, and with wall heat taking its share of the
+                // idle's torque a 1.6 fell from its flare to 261 rpm and was cranked again (2026-12-02). The start is over
+                // once the starter has let go near idle; the sweep up through idle on the way into the flare is not that.
+                if (_flarePending && err < -0.3f) { _dashpotLeft = DashpotSeconds; _idleIntegral = MathF.Min(_idleIntegral, _idleLearned); _flarePending = false; }
+                else if (!Starter && MathF.Abs(err) < 0.1f) _flarePending = false;
                 _dashpotLeft = err > -0.3f ? 0f : _dashpotLeft - dtSlow;
                 if (!_fuelCut && _dashpotLeft <= 0f) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
                 _idleAir = Math.Clamp(_idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd), 0f, idleCap);
@@ -2017,7 +2026,14 @@ public sealed partial class EngineSynth
         }
         if (_lab.FuelCut && !CarbOn)
         {
-            float restore = e.IdleRpm + CutRestoreAboveIdle;
+            // Fuel comes back sooner the faster the speed is falling, as an engine computer raises its reinstatement
+            // speed with the fall: a charge injected now burns about two cycles later, so the restore leads by the rpm
+            // lost in those two cycles. In gear the car's weight holds the fall to a few hundred rpm a second and the
+            // cut runs as before; a free-falling start flare got fuel back too late, and with wall heat on the midsize
+            // car reached its clutch at 615 rpm and died (2026-12-02).
+            if (dtSlow > 0f) _cutFall += (MathF.Max(0f, _cutLastRpm - rpm) / dtSlow - _cutFall) * MathF.Min(1f, dtSlow / 0.05f);
+            _cutLastRpm = rpm;
+            float restore = e.IdleRpm + CutRestoreAboveIdle + _cutFall * 2f * 120f / MathF.Max(rpm, e.IdleRpm);
             bool pedalShut = Throttle < CutPedalShut && Ignition && _omega > 10f;
             if (_fuelCut) { if (!pedalShut || rpm < restore) { _fuelCut = false; _fuelCutHeld = 0f; } }
             else if (pedalShut && rpm > restore + CutHysteresis)

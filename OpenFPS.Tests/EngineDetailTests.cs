@@ -157,7 +157,7 @@ public class EngineDetailTests
 
     /// <summary>A far mower runs its engine reduced: standing, it replays its cycles for much of the time,
     /// and plays within a decibel of the same mower in full.</summary>
-    [Fact(Skip = "Held (2026-12-02, todo.md): with the liked levers on the push mower's single makes 11.8 to 13.0 N m against Honda's published 9.6, so it governs near a fifth of the throttle, where the plate is steepest, and wanders 2,750 to 2,880 rpm; it replays 26 blocks in 20 s, not 187.")]
+    [Fact]
     public void AFarMowerRunsReducedWithinADecibel()
     {
         double Level(EngineDetail detail, out int replayed)

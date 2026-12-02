@@ -560,7 +560,7 @@ public static class LoadSweepSpike
         float rated = EngineRating.RatedRpm(e);
         foreach (string tok in spec.Split(','))
         {
-            float rpm = tok == "idle" ? e.IdleRpm : tok == "redline" ? 0.95f * e.RedlineRpm
+            float rpm = tok == "idle" ? e.IdleRpm : tok == "peak" ? e.PeakTorqueRpm : tok == "redline" ? 0.95f * e.RedlineRpm
                 : tok.EndsWith('r') ? float.Parse(tok[..^1]) * rated : float.Parse(tok);
             rpm = Math.Min(rpm, 0.95f * e.RedlineRpm);
             if (seen.Any(s => MathF.Abs(s - rpm) < 0.05f * rpm)) continue;
@@ -747,7 +747,7 @@ public static class LoadSweepSpike
     public static void ApplyEnv(LabLevers l, VehicleProfile? v)
     {
         l.ImpactSpeed = CarFrontSpike.LabOn("LAB_IMPACT");
-        l.WallHeat = CarFrontSpike.LabOn("LAB_WALL");
+        l.WallHeat = System.Environment.GetEnvironmentVariable("LAB_WALL") != "0";
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.FrictionFromParts = System.Environment.GetEnvironmentVariable("LAB_FRICTION") != "0";
         l.HeatFromFuel = System.Environment.GetEnvironmentVariable("LAB_HEAT") != "0";

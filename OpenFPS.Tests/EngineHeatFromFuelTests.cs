@@ -110,6 +110,6 @@ public class EngineHeatFromFuelTests
     private static LabLevers Fitted() => new()
     {
         BurntGasBalance = false, FrictionFromParts = false, HeatFromFuel = false, VirtualDyno = false, FuelCut = false,
-        Accessories = false, SparkReserve = false, FlameLaw = false, TurbulentFlame = false, Starter = false,
+        Accessories = false, SparkReserve = false, FlameLaw = false, TurbulentFlame = false, Starter = false, WallHeat = false,
     };
 }

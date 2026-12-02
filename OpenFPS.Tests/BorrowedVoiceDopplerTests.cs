@@ -169,8 +169,12 @@ public class BorrowedVoiceDopplerTests
         // cruising on 0.17 of its throttle (placed at speed, 2026-12-02) brings the pipe's resonance into the
         // window, where one floored for half a second first had the revolution strongest. A cursor that does not
         // pitch keeps the source's period, which is inside every window here, so it fails.
+        // It is read over the settled stretch the echo plays, a quarter second behind the source's cursor: over the
+        // whole stream the settling crank's period smeared it, and with wall heat on the pipe's peak at 0.75 of a
+        // revolution won the run while the stream's own measure still found the revolution (2026-12-02).
         float rev = Rate * 60f / own.Rpm;
-        float source = PeriodSamples(reference, (int)(0.6f * rev), (int)(1.45f * rev));
+        int heard = WarmBlocks * Block - (int)(0.25f * Rate);
+        float source = PeriodSamples(reference[heard..(heard + 24 * Block)], (int)(0.6f * rev), (int)(1.45f * rev));
         float pOwn = PeriodSamples(own.Output, (int)(0.6f * source), (int)(1.45f * source));
         float pFollowing = PeriodSamples(following.Output, (int)(0.6f * source / rate), (int)(1.45f * source / rate));
         _o.WriteLine($"consumed at {rate:F2}: crank revolution {rev:F1} samples ({own.Rpm:F0} rpm), the source's period {source:F0}; "
