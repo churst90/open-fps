@@ -55,7 +55,7 @@ public readonly record struct FloorBuild(
     /// and Monteiro's 150 m/s).</summary>
     public const float SoilDensityKgM3 = 1800f, SoilWaveSpeed = 150f;
 
-    // Hertz and the air: the same constants ItemModes carries, named here so the floor's law is whole in one file.
+    // The air the modes radiate into; the radiation laws are ItemModes', not copies.
     private static readonly float AirDensity = Air.Reference.Density;
     private static readonly float AirSpeed = AcousticConstants.SpeedOfSound;
 
@@ -171,8 +171,8 @@ public readonly record struct FloorBuild(
             double hz = n * n * Math.PI / (2 * Length * Length) * Math.Sqrt(e * inertia / perLength);
             if (hz > ItemModes.MaxHz) break;
             float hzf = (float)hz * (1f + 0.004f * (float)(rng.NextDouble() * 2 - 1));
-            float sigma = PlateSigma(hzf, fc, JoistSpacing, Length)
-                          * Dipole(hzf, MathF.Min(JoistSpacing, Length) * 0.5f);
+            float sigma = ItemModes.PlateSigma(hzf, fc, JoistSpacing, Length)
+                          * ItemModes.Dipole(hzf, MathF.Min(JoistSpacing, Length) * 0.5f);
             float radiating = sigma * (float)area;
             float far = AirDensity * AirSpeed * radiating / (MathF.Tau * hzf * (float)mass);
             var shape = new float[along.Length];
@@ -221,7 +221,7 @@ public readonly record struct FloorBuild(
         {
             if (modes.Count >= MaxModes) break;
             float hz = hz0 * (1f + 0.004f * (float)(rng.NextDouble() * 2 - 1));
-            float sigma = PlateSigma(hz, fc, a, b) * Dipole(hz, MathF.Min(a, b) * 0.5f);
+            float sigma = ItemModes.PlateSigma(hz, fc, a, b) * ItemModes.Dipole(hz, MathF.Min(a, b) * 0.5f);
             float radiating = sigma * area;
             float far = AirDensity * AirSpeed * radiating / (MathF.Tau * hz * MathF.Max(1e-4f, modal));
             float loss = Deck.LossAt(hz) + StructureLoss + far
@@ -281,38 +281,5 @@ public readonly record struct FloorBuild(
         double omega = Math.Tau * Math.Max(1, hz);
         double group = 2 * Math.Sqrt(omega) * Math.Pow(bending / perArea, 0.25);
         return (float)(group * 2 * (a + b) / (Math.PI * omega * a * b));
-    }
-
-    /// <summary>A free plate's two faces cancel towards a dipole until its edges are a wavelength apart; the same
-    /// factor ItemModes puts under Maidanik's radiation efficiency (Fahy, Sound and Structural Vibration, 2nd ed.,
-    /// section 4.5; Morse and Ingard, Theoretical Acoustics, 1968, chapter 7).</summary>
-    private static float Dipole(float hz, float a)
-    {
-        float x = MathF.Tau * hz / AirSpeed * MathF.Max(1e-4f, a);
-        return x * x / (1f + x * x);
-    }
-
-    /// <summary>
-    /// A simply supported plate's radiation efficiency: Maidanik's edge and corner radiation below coincidence, about
-    /// one above it (Maidanik, J. Acoust. Soc. Am. 34 (1962) 809; Leppington, Broadbent and Heron, J. Sound Vib. 61
-    /// (1978) 1), the same law ItemModes uses.
-    /// </summary>
-    private static float PlateSigma(float f, float fc, float a, float b)
-    {
-        if (!(fc > 0f) || float.IsInfinity(fc)) return 1f;
-        float lc = AirSpeed / fc, area = a * b, perimeter = 2f * (a + b);
-        if (f >= fc)
-        {
-            float above = 1f / MathF.Sqrt(MathF.Max(1e-3f, 1f - fc / f));
-            float near = MathF.Sqrt(a / lc) + MathF.Sqrt(b / lc);
-            return MathF.Min(above, near);
-        }
-        float alpha = MathF.Sqrt(f / fc);
-        float g1 = f < fc / 2f ? 4f / MathF.Pow(MathF.PI, 4f) * (1f - 2f * alpha * alpha)
-                                  / (alpha * MathF.Sqrt(1f - alpha * alpha)) : 0f;
-        float g2 = ((1f - alpha * alpha) * MathF.Log((1f + alpha) / (1f - alpha)) + 2f * alpha)
-                   / (4f * MathF.PI * MathF.PI * MathF.Pow(1f - alpha * alpha, 1.5f));
-        float sigma = lc * lc / area * g1 + perimeter * lc / area * g2;
-        return Math.Clamp(sigma, 1e-5f, MathF.Sqrt(a / lc) + MathF.Sqrt(b / lc));
     }
 }

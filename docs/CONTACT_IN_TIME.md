@@ -206,7 +206,8 @@ What the numbers say:
 
 Lab: `--contact [out=DIR] [only=WORD]` in AudioLab, twenty-three cases, written at game level. Nothing in the game
 calls it. Files: OpenFPS.Sound/Core/FloorBuild.cs (new), ContactSolver.cs, OpenFPS.AudioLab/Spikes/ContactSpike.cs and
-OpenFPS.Tests/ContactSolverTests.cs. The wire hash stays 4bdfba6f59ec and the door fingerprint d163818bf3ff.
+OpenFPS.Tests/ContactSolverTests.cs. The floor's modes radiate by ItemModes' own laws (`Dipole` and `PlateSigma`, made
+public for it), so the wire hash moves 4bdfba6f59ec to cb5d52b54ec8; the door fingerprint stays d163818bf3ff.
 
 **The floor's build.** A floor is now the build a real floor has, not one 20 cm plate of its material. The deck or
 slab is a simply supported plate between its supports (Leissa's plate law, the one ItemModes already uses); under a
