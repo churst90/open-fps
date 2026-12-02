@@ -727,6 +727,28 @@ public class EngineSynthTests
         Assert.InRange(dl.Speed, 0f, 1.5f);
     }
 
+    /// <summary>A car placed at 50 km/h, as a voice starts for a car already moving, cruises there: no floored
+    /// pedal to catch up with a speed it already has, and no coast after the overshoot.</summary>
+    [Fact]
+    public void VirtualDriver_PlacedAtSpeedCruises()
+    {
+        var voice = new EngineVoiceState(MachineRegistry.VehicleFor("i4_economy"), Sr, 7);
+        voice.PlaceAtSpeed(14f);
+        voice.TargetSpeed = 14f;
+        voice.Revive();
+        var buf = new float[Sr / 100];
+        float most = 0f, low = float.MaxValue, high = 0f;
+        for (int b = 0; b < 300; b++)
+        {
+            voice.Render(buf);
+            most = MathF.Max(most, voice.Engine.Throttle);
+            low = MathF.Min(low, voice.Driveline.Speed); high = MathF.Max(high, voice.Driveline.Speed);
+        }
+        Assert.True(most < 0.5f, $"the pedal went to {most:F2} on a car already doing its speed");
+        Assert.InRange(low, 13.6f, 14.4f);
+        Assert.InRange(high, 13.6f, 14.4f);
+    }
+
     [Trait("Category", "Timing")] // depends on this machine's speed; not run on CI
     [Fact]
     public void EngineProcessor_RendersFiniteAudio_InRealTimeBudget()

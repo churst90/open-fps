@@ -1,5 +1,19 @@
 # Changes
 
+## 2026-12-02
+- A car placed at speed cruises there. When a voice starts for a car already moving, `PlaceAtSpeed` set the virtual
+  driver's target with no history, so its first reading took the jump from nought as 56 m/s² wanted: the pedal went to
+  the floor for half a second to a second and a half, the car overshot by about a metre a second, and then coasted two
+  seconds on a shut throttle back down. `VirtualDriver.Place` sets the target with no step in it. An i4 placed at
+  50 km/h now holds 0.06 to 0.12 of its throttle and 13.9 to 14.0 m/s from the first block; before, 1.00 then 0.00 and
+  13.9 to 15.0. Three tests had been written against the floor-and-coast and are restated: the borrowed-voice Doppler
+  period is measured against the source stream's own strongest period (a V8 cruising on 0.17 of its throttle has the
+  pipe's resonance, 367 samples, stronger than its crank revolution, 493); the wet road's "below 1 kHz" is four poles,
+  not one (the one-pole shelf let the wet hiss through as +2.0 dB of bottom, the band itself +1.0); and the closed
+  cabin at 25 m/s reads 74 dB with the engine under load (68 coasting), so windows down are 5.7 dB louder unweighted
+  and 15.6 dB louder above 2 kHz. Every car's sound changes for the first seconds after its voice starts. The wire
+  hash and the door fingerprint do not change.
+
 ## 2026-12-01
 - Scrape and roll, lab only (physics stage 4 step 8, docs/PHYSICS_BOUNDARY.md 18.14). `ContactNoise` hears a lasting
   contact from the two surfaces' roughness: sliding puts a measured share of the friction power into vibration (Le Bot

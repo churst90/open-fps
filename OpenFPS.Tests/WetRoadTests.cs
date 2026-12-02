@@ -277,7 +277,10 @@ public class WetRoadTests
     // ── The sound ─────────────────────────────────────────────────────────────────────────────
 
     /// <summary>One car's whole voice, alone, held at a speed with this water under every wheel: its RMS
-    /// above 2 kHz and below 1 kHz, pascals at a metre.</summary>
+    /// above 2 kHz and below 1 kHz, pascals at a metre. Four poles below 1 kHz, so the band is a band and not a
+    /// shelf: one pole let the wet hiss through at -6 dB an octave, and once the engine cruised under the tyre
+    /// rather than coasting louder than it (the driver placed at speed, 2026-12-02) the leak read as +2 dB of
+    /// bottom that the band itself does not have (+1.0).</summary>
     private static (double High, double Low, bool Finite) Voice(string preset, float kmh, float water, bool inside = false)
     {
         const int rate = 48000;
@@ -293,7 +296,7 @@ public class WetRoadTests
         var buf = new float[512];
         for (int b = 0; b < rate / 512; b++) voice.Render(buf);
         double hi = 0, lo = 0; bool finite = true;
-        float hp1 = 0, hpIn = 0, hp2 = 0, hpIn2 = 0, lp = 0;
+        float hp1 = 0, hpIn = 0, hp2 = 0, hpIn2 = 0, lp1 = 0, lp2 = 0, lp3 = 0, lp4 = 0;
         float aHi = MathF.Exp(-2f * MathF.PI * 2000f / rate), aLo = 1f - MathF.Exp(-2f * MathF.PI * 1000f / rate);
         int n = 0;
         for (int b = 0; b < 2 * rate / 512; b++)
@@ -305,8 +308,8 @@ public class WetRoadTests
                 finite &= float.IsFinite(x);
                 hp1 = aHi * (hp1 + x - hpIn); hpIn = x;
                 hp2 = aHi * (hp2 + hp1 - hpIn2); hpIn2 = hp1;
-                lp += aLo * (x - lp);
-                hi += hp2 * hp2; lo += lp * lp; n++;
+                lp1 += aLo * (x - lp1); lp2 += aLo * (lp1 - lp2); lp3 += aLo * (lp2 - lp3); lp4 += aLo * (lp3 - lp4);
+                hi += hp2 * hp2; lo += lp4 * lp4; n++;
             }
         }
         return (Math.Sqrt(hi / n), Math.Sqrt(lo / n), finite);
