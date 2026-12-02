@@ -74,6 +74,11 @@ public sealed class LabLevers
     /// two; LAB_MUFFLER=baffle).</summary>
     public bool KeepPackingFlat { get; set; }
 
+    /// <summary>A turbine passes the engine's pulses as measured turbines do, losing about 1.5 dB below its housing's corner,
+    /// where off it halves every low wave (6 dB) on an unsourced figure (ExhaustNetwork; docs/EXHAUST_CARDS.md). Off in the
+    /// game until Cody has heard it; LAB_TURBINE=1 turns it on in the lab.</summary>
+    public bool TurbineLossMeasured { get; set; }
+
     /// <summary>The gas's burnt share is kept honestly through the overlap: only what burned is exhaust, reversion from the
     /// header comes back burnt only as far as what went out was, and exhaust pushed up the runners reaches the plenum and
     /// returns with the next charges instead of turning into clean air (EngineSynth; docs/ENGINE_TUNE.md). Off, a big cam

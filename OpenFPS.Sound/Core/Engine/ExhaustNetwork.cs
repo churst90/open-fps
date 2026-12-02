@@ -61,12 +61,34 @@ internal sealed class ExhaustNetwork
         /// shaft work. A rotor is a poor absorber and a fair mirror.</summary>
         private readonly float _reflect;
 
-        public Turbine(float rate, float cornerHz, float pass, float reflect)
+        private readonly float _rate, _radius;
+        private float _alphaMeasured;
+
+        /// <summary>A turbine's transmission loss in the direction of the flow below a Helmholtz number of 0.2, about 1.5 dB,
+        /// set by its flow losses; read from the plot of three passenger-car turbochargers (Tiikoja, TalTech thesis 2014,
+        /// figure 26).</summary>
+        private const float MeasuredLowLossDb = 1.5f;
+        /// <summary>The Helmholtz number where the same turbines' loss has risen by about 3 dB over the low band, the
+        /// housing's free volume acting as a small expansion chamber (same figure; read from the plot).</summary>
+        private const float MeasuredCornerHe = 0.3f;
+        private static readonly float MeasuredPass = MathF.Pow(10f, -MeasuredLowLossDb / 20f);
+
+        /// <summary>LabLevers.TurbineLossMeasured: the measured pass and corner instead of the halving at 2.5 kHz.</summary>
+        public bool Measured;
+
+        public Turbine(float rate, float cornerHz, float pass, float reflect, float inletRadius)
         {
             _alpha = OnePole.AlphaFor(cornerHz, rate);
             _pass = pass;
             _reflect = reflect;
+            _rate = rate;
+            _radius = inletRadius;
+            SetGas(Gas.SoundSpeed(800f, Gas.GammaExhaust));
         }
+
+        /// <summary>The corner follows the gas's sound speed at the inlet, as the Helmholtz number does.</summary>
+        public void SetGas(float soundSpeed) =>
+            _alphaMeasured = OnePole.AlphaFor(MeasuredCornerHe * soundSpeed / (2f * MathF.PI * _radius), _rate);
 
         /// <summary>Splits a wave heading into the downpipe into what gets through and what comes
         /// back. The remainder — neither transmitted nor reflected — is the shaft work.</summary>
@@ -74,8 +96,8 @@ internal sealed class ExhaustNetwork
 
         public (float Through, float Back) Split(float incoming)
         {
-            _lp += _alpha * (incoming - _lp);
-            float through = _lp * _pass;
+            _lp += (Measured ? _alphaMeasured : _alpha) * (incoming - _lp);
+            float through = _lp * (Measured ? MeasuredPass : _pass);
             return (through, (incoming - through) * _reflect);
         }
     }
@@ -211,7 +233,7 @@ internal sealed class ExhaustNetwork
                 // Turbocharged only: a blower has nothing in the exhaust, and a turbine would take
                 // 17 dB off a supercharged V8.
                 Turbine = e.Induction == Induction.Turbocharged
-                        ? new Turbine(rate, 2500f, 0.5f, 0.5f) : null,
+                        ? new Turbine(rate, 2500f, 0.5f, 0.5f, MathF.Sqrt(colArea / MathF.PI)) : null,
             };
             // Mid pipe from the merge to the muffler.
             br.Chain.Add(new Pipe(_x.MidPipeMetres * (1f + 0.03f * b), tailArea, rate, wall, steep));
@@ -462,6 +484,8 @@ internal sealed class ExhaustNetwork
             _collector[i].SetGas(colK, Gas.GammaExhaust, share / (rho * cs * _collector[i].Area));
         }
         _crossTube?.SetGas(colK, Gas.GammaExhaust, 0f);
+        foreach (var tb in _branch)
+            if (tb.Turbine is { } turbine) { turbine.Measured = Lab.TurbineLossMeasured; turbine.SetGas(Gas.SoundSpeed(colK, Gas.GammaExhaust)); }
 
         float fullLoadFlow = FullLoadMassFlow();
         _flowLossFraction = Math.Clamp(_x.FlowLoss * massFlowKgPerS / MathF.Max(1e-3f, fullLoadFlow), 0f, 1.5f);
