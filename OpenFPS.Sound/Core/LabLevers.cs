@@ -286,6 +286,11 @@ public sealed class LabLevers
     /// decides its idle speed. Env LAB_SCREW.</summary>
     public bool IdleScrew { get; set; }
 
+    /// <summary>With the carburettor, each circuit's fuel is spray only where the air at its outlet breaks the liquid up, by the gas
+    /// Weber number's breakup regimes, and the rest joins the wall film as liquid (Carburettor.Update; docs/STARTERS_AND_FUEL.md).
+    /// Off, every circuit's fuel follows the plate's share as before. Env LAB_BREAKUP.</summary>
+    public bool FuelBreakup { get; set; }
+
     /// <summary>The idle is held by a plant-derived controller instead of the preset's one gain: air feedforward from
     /// the loads the engine knows, a slow gain-scheduled air loop and a fast spark loop holding a reserve below best
     /// torque (EngineSynth.IdleControl; docs/ENGINE_TUNE.md stage 5c). The gains come from the engine's own inertia,

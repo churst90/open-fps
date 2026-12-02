@@ -144,16 +144,104 @@ idles at 0.55 bar and takes more air at idle, so the same film does not drown it
 and evaporation time against the manifold pressure (0.25 + 0.35 x bar, 0.15 + 0.6 x bar s), which were estimates.
 
 With the published film (branch carb-film, 2026-12-01) the Charger starts, flares to 1,790 rpm and idles at 730 to 800
-with the film at 0.06 g at most. The big cam no longer catches: it idles at 150 to 230 rpm at 101 kPa, mixture 0.22.
-The old film had held 0.3 g of the pump's shot and fed it back over the next half second, which kept the mixture
-near 1.0 until the engine caught at 0.7 s; now the shot reaches the cylinders at once, at a mixture of 9 to 17 that
-does not light, and is spent by 0.4 s. During cranking at a 0.4 pedal the plate is past the transfer slot and the
-venturi's signal (about 95 Pa at 32 g/s) is under the 109 Pa the fuel lifts to the nozzle, so the pump is the only
-fuel. What is not known is where a pump's shot goes: Hendricks's share is for fuel the air carries as spray, and a
-pump squirts a liquid jet into air barely moving. No measurement of it was found; the nozzle's lift and the booster's
-gain that decide the main jet at cranking are estimates as well.
+with the film at 0.06 g at most. The big cam's start was left open there: during cranking at a 0.4 pedal the plate is
+past the transfer slot and the venturi's signal (about 95 Pa at 32 g/s) is under the 109 Pa the fuel lifts to the
+nozzle, so the pump is the only fuel, and where its shot goes is the breakup rule in §3.
 
-## 3. The W16 hypercar (Engines.cs W16QuadTurbo, RunningGear.Chiron, Vehicles.Hypercar)
+## 3. Where the fuel goes: breakup
+
+The pump's shot is the only fuel while a carburetted engine cranks, and where it goes decides whether the engine
+catches. `LabLevers.FuelBreakup` (LAB_BREAKUP, off) answers it with one law for every circuit and every carburetted
+engine: a liquid only leaves its circuit as spray if the air at the outlet breaks it up, and otherwise lands on the
+manifold's walls and reaches the cylinders through the film. Off, every circuit's fuel follows the plate's share as
+before, so no stored output moves.
+
+The gas Weber number is the ratio of the air's dynamic pressure on the liquid to surface tension, We = rho_a U^2 d /
+sigma, with U the relative speed between the air and the liquid and d the liquid's scale (the discharge hole's
+diameter). A liquid jet breaks up in the second wind-induced regime above We 13 and is atomized at the nozzle above
+We 40.3 (Reitz's regimes; Ranz's and Lin and Reitz's boundaries); a low-viscosity drop in a shock breaks above We 13
+(Hinze), and Pilch and Erdman's compilation puts the droplet threshold at 12. The share between those boundaries is
+a linear blend, an estimate: the sources give the regimes, not a share. The pump's discharge scale is Holley's
+0.031 in stock primary "shooter" on a 750 cfm 4150, the main jet's and idle port's are the 1 mm metering orifices
+Arias measured; gasoline's surface tension is 0.022 N/m at 15.6 C. The air speeds come from the air the model already
+meters: the pump's jet meets the venturi's mean speed at the outlet, from the carburettor's rated cfm at 1.5 inHg;
+the main nozzle meets the booster's, the venturi's speed times the square root of the booster's 2.5 gain; the idle
+port meets the plate gap's, from four 1.688 in throttle bores at the plate's open share plus its leak, at most the
+speed of sound. Spray then takes Hendricks and Sorenson's plate share and the rest of the metered fuel is liquid on
+the walls, evaporating with the film's 0.269 s.
+
+At cranking the pump's jet is slow and the venturi's air is slower: the shot leaves at about 4 m/s from each hole
+and the venturi's mean speed is about 7 m/s at 32 g/s, so We is about 0.5, far below 13. Every drop of the shot is
+liquid and joins the film; its peak is 0.40 g on the big cam and 0.37 g on the Charger. The big cam then catches on
+the film's evaporation, where the old spray-only path sent the shot to the cylinders at once at a mixture of 9 to 17
+and spent it by 0.4 s. At load the main nozzle's booster air is over 100 m/s and the pump's venturi air is over 60,
+so both are atomized; at idle the plate's gap air is faster still, so the idle port's fuel is spray.
+
+Measured with the twelve levers on (the stage-5b engine levers with the starter, carburettor and screw), `--start-launch <preset> crank-only trace` (rpm, MAP, phi and film every
+0.05 s while cranking and every 0.25 s at idle), with and without LAB_BREAKUP:
+
+| Engine | Breakup | Catch | Crank phi, peak / mean | Film peak | Flare | Idle | Mixture |
+|---|---|---|---|---|---|---|---|
+| v8_bigcam | off | none | 17.7 / 3.3 | 0.08 g | none | 190 rpm (148-229), screws warming | 0.22 |
+| v8_bigcam | on | 0.70 s | 10.6 / 2.4 | 0.40 g | 1,400 rpm | 892 rpm (836-912) before the set; 772 (712-830) after it | 1.22, then 1.13 |
+| charger440 | off | 0.70 s, a stall to 74 rpm, then it recovers | 12.5 / 2.5 (2,561 at 0.05 s) | 0.08 g | 1,786 rpm | 749 rpm (693-801), the set still on the speed screw | 1.10 |
+| charger440 | on | 0.70 s | 2.9 / 1.8 (219 at 0.05 s) | 0.37 g | 1,362 rpm | 756 rpm (720-792), set after 8 turns | 1.14 |
+
+The mean is over 0.10 to 0.85 s; the 0.05 s figures are the shot arriving before any air has been drawn. The big
+cam's set is where a finding lies, not the breakup rule: its fourth lean turn crosses the diluted charge's lean
+limit and stalls it at 28.5 s. The bench, whose key is released after the starter's let-go, is left cranking with the
+pedal up and ends at 194 rpm; a held key (CarburettorStartTests) restarts it with a fresh pump shot, and the speed
+screw is then read during the recovery, leaving 772 rpm, 14 % below the declared 900. That is the screw's set's own
+behaviour around a stall; a mechanic's stall guard or a richer idle jet would be a change to the set, which is not
+this lever's.
+
+The full launches (`--start-launch <preset>`, the twelve levers on) put the start, two blips and the pull-away
+through the driver. The big cam with the lever on idles through all three idle phases (674-1470, 604-1216 and
+589-1242 rpm) and no rev stalls (2,915 and 3,921 rpm); off, it never idles (50-2423, 621-1101, 558-1291). The
+Charger stalls in both: off its idle phases fall to 153 and 50 rpm and it pulls away at 211 rpm; on its first idle
+falls to 50 rpm and its second rev reaches 180 rpm before it recovers and pulls away at 825. The driver's rev hold
+works the pedal several times a second, and with the rule each push is liquid on the walls at the low blip air
+flows; the film from several pushes in a row is what the Charger's second idle and rev fall through. The rule did
+not touch the driver; the existing "Left open" on its blips stands.
+
+The first tip-in from idle, from `--engine-trace <preset> idle blip sec=6` (phi every 0.25 s), shows the carburettor's
+lean dip before the rich tail: the big cam goes from 1.23 to 0.90 and then 2.39, the Charger from 1.45 to 1.04 and
+then 1.65. Off, the Charger's first sample is 1.94: the spray is rich at once and there is no lean dip. No measured
+air/fuel trace for a carburettor was found; Haltech describes a carburettor's lean spike and long rich tail, and the
+closest published numbers are Ladommatos and Rose's port-injected 25:1 spike and about 10:1 rich dip (Proc. IMechE
+212 D, 1998, abstract). The driver's later samples (25.95, 10.49 and so on) are its rapid pumping, the existing open
+item.
+
+Sources, by file in research_notes/Carburettor/dl/ where one was fetched:
+
+- Hinze, AIChE Journal 1(3), 1955, pp. 289-295: the critical Weber number for a low-viscosity drop in a shock is 13
+  (the abstract's lowest case).
+- Reitz's thesis (Princeton, 1978) and Reitz and Bracco, Physics of Fluids 25, 1982, p. 1730: the four jet regimes.
+  Lin and Reitz, Annual Review of Fluid Mechanics 30, 1998, pp. 85-105, gives the boundaries used here, Rayleigh
+  below 0.4, first wind-induced to 13, second wind-induced to 40.3, atomization above.
+- Trettel, "Reevaluating the jet breakup regime diagram", Atomization and Sprays 2020 (preprint at engrxiv 740):
+  the same conventional boundaries, with the caution that Ranz's 13 and Reitz's 40.3 are theoretical and 40.3 was
+  miscalculated. The blend between them is therefore an estimate.
+- Pilch and Erdman, International Journal of Multiphase Flow 13(6), 1987, pp. 741-757: the droplet critical Weber
+  number is 12, bag breakup 12 to 50 (the Indian Institute of Science review, 2019, table 1, PDF p. 2, reproduces it).
+- Heywood, Internal Combustion Engine Fundamentals, 1988, chapter 7, pp. 282 and 314-318 (PDF pages 156 and 172-174):
+  fuel enters as a liquid jet, most of it impacts the throttle plate and manifold floor at low air flows, a venturi
+  over 100 m/s atomizes it, the throttle's edge makes the finest drops at small openings, and a warm film's time
+  constant is of order 2 s.
+- Arias, Numerical and Experimental Study of Small Engine Carburetors, Wisconsin 2005, sections 2.3.2 and 2.5 (thesis
+  pages 25 and 33-35; PDF pages 47 and 55-57): carburettor metering orifices are around 1 mm, the fuel leaves the tube at about 1 m/s, the venturi
+  throat is about 60 m/s, and Hinze's critical Weber number puts the largest stable drop at 14.5.
+- Miller, Mixture Preparation in Automotive Spark-Ignition Engines, UCL 1992, sections 1.2.1 and 1.4.4 (PDF pages
+  18 and 30): Finlay's carburettor droplets are 6 to 8 micrometres at the lightest loads and about 70 at wide open, and
+  the throttle's edge atomizes further at part load.
+- Holley's tuning instructions 199R7849-2 (PDF p. 7: pump nozzles 0.025 to 0.052 in, stamped with the hole size) and its 750
+  cfm 4150 sheet (0.031 in primary shooter); the Holley 4150 and Brawler sheets give the 1.688 in throttle bore and
+  1.25 to 1.38 in venturi. The product pages returned a Cloudflare challenge, so the figures are from their
+  specification tables as indexed.
+- Engineering ToolBox's liquids table (CRC): gasoline's surface tension in air at 15.6 C is 0.022 N/m.
+
+
+## 4. The W16 hypercar (Engines.cs W16QuadTurbo, RunningGear.Chiron, Vehicles.Hypercar)
 
 An 8.0 litre W16: two narrow-angle VR8 banks at 90 degrees, 86 x 86 mm, 64 valves, about 400 kg, four turbochargers in
 two sequential stages, 1500 PS and 1600 N m from 2000 to 6000 rpm, a titanium exhaust

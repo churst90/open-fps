@@ -4,6 +4,15 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- A carburettor's pump shot and where it goes, lab renders only (LAB_BREAKUP, off in the game;
+  docs/STARTERS_AND_FUEL.md section 3): in ~/.cache/openfps-build/carb-pump/renders, the v8_bigcam and charger440
+  launch and start-stop clips at the game's level, tag 1_film without the rule and 2_breakup with it. The big cam's
+  1_film start cranks and never idles; 2_breakup catches in 0.7 s on the film, settles about 900 rpm and then the
+  screw set leans it into a stall (the bench; the launch clip keeps running). The Charger's 2_breakup start no longer
+  falls to 74 rpm; its blips put more fuel on the walls, so the second idle and rev after the first blip fall to 50
+  and 180 rpm. Listen for the big cam's cranking turning into an idle and for the pump's rich flare, not an instant
+  wet misfire.
+
 - Concrete streets and their slab joints, in the game (approved from renders 2026-12-01, docs/VEHICLE_PARTS.md
   decision 5 and stage 1): Mill Road, Kiln Street,
   Tanner Road and Terminal Approach are broomed concrete. Drive a car from the parking garage, `/tp -16 32 0.3`, south
