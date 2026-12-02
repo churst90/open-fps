@@ -97,7 +97,7 @@ public static partial class CarFrontSpike
             s.Throttle = s.Starter ? s.StartingPedal : 0f;
             if (i > 0 && !s.Starter) { released = i * dt; relRpm = s.Rpm; }
             s.Step();
-            if (trace && i % (rate / 20) == 0) Console.WriteLine($"     {i * dt:F2} s  {s.Rpm,5:F0} rpm  MAP {s.ManifoldBar * 101.3f,4:F0} kPa  phi {s.CarbPhi:F2}  film {s.CarbFilmGrams:F2} g  starter {s.Starter}");
+            if (trace && i % (rate / 20) == 0) Console.WriteLine($"     {i * dt:F2} s  {s.Rpm,5:F0} rpm  MAP {s.ManifoldBar * 101.3f,4:F0} kPa  phi {s.CarbPhi:F2}  film {s.CarbFilmGrams:F2} g  {s.CarbCircuits}  starter {s.Starter}");
         }
         double air = 0, idleRpm = 0, phi = 0, map = 0; int m = 0;
         float idleLo = 1e9f, idleHi = 0f;

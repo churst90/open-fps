@@ -11,6 +11,7 @@ public sealed partial class EngineSynth
 {
     private Carburettor? _carb;
     private float _carbIdleMapBar;
+    private bool _carbBreakup;
 
     /// <summary>The carburettor, jetted at the idle the screw is set to: the declared idle's manifold pressure, or the
     /// dyno's idle solve with its lever on, so the idle jet and the screw agree on one point.</summary>
@@ -19,12 +20,13 @@ public sealed partial class EngineSynth
         get
         {
             float idleMap = _dyno?.IdleMapBar ?? Profile.IdleMapBar;
-            if (_carb == null || idleMap != _carbIdleMapBar)
+            if (_carb == null || idleMap != _carbIdleMapBar || _carbBreakup != _lab.FuelBreakup)
             {
                 // The air through the plate at idle: the screw's bypass and the closed plate's leak, choked.
                 float sized = idleMap * 1.17f * Profile.DisplacementLitres * 1e-3f * Profile.IdleRpm / (Profile.Strokes == 2 ? 60f : 120f) * 0.85f;
-                _carb = new Carburettor(Profile, idleMap, sized * (_idleAreaFrac + ClosedPlateLeak) / MathF.Max(1e-4f, _idleAreaFrac));
+                _carb = new Carburettor(Profile, idleMap, sized * (_idleAreaFrac + ClosedPlateLeak) / MathF.Max(1e-4f, _idleAreaFrac), _lab.FuelBreakup);
                 _carbIdleMapBar = idleMap;
+                _carbBreakup = _lab.FuelBreakup;
             }
             return _carb;
         }

@@ -53,6 +53,18 @@
   ~/openfps-listen/levers-on. The wire hash and the door fingerprint do not change.
 
 ## 2026-12-01
+- Where a carburettor's fuel goes, lab only (`LabLevers.FuelBreakup`, LAB_BREAKUP; docs/STARTERS_AND_FUEL.md
+  section 3). Each circuit's fuel is spray only where the air at its outlet breaks it up by the gas Weber number:
+  none below the breakup onset (We 13, Hinze; Reitz and Lin and Reitz), all above Reitz's atomization boundary
+  (40.3), a linear blend between (estimate, since 40.3 is disputed). The pump's jet meets the venturi's 7 m/s air at
+  cranking (We 0.5) and is all liquid, so it joins the 0.269 s wall film: the big cam catches at 0.70 s on a 0.40 g
+  film, idles 892 rpm (836 to 912) at 1.22 before the screw set, and its fourth lean turn still stalls it; a held
+  key's restart sets the speed screw at 772 rpm (712 to 830), 1.13. The Charger catches at 0.70 s on 0.37 g, sets
+  after 8 turns at 756 rpm (720 to 792), 1.14. With the lever off every step is bit for bit 1d3bbe08's (a SHA-256
+  test). The first tip-in is lean then rich (the big cam 1.23 to 0.90 to 2.39) where the spray-only path was rich at
+  once; the driver's rapid rev hold still floods the Charger's later blips. Renders in
+  ~/.cache/openfps-build/carb-pump/renders. The wire hash 6697bea49384 and the door fingerprint d163818bf3ff do not
+  change. Not ready to switch on.
 - Scrape and roll, lab only (physics stage 4 step 8, docs/PHYSICS_BOUNDARY.md 18.14). `ContactNoise` hears a lasting
   contact from the two surfaces' roughness: sliding puts a measured share of the friction power into vibration (Le Bot
   et al. 2011, Ben Abdelounis et al. 2010), in shocks lengthened for a softer pair as a Hertz contact's are; rolling
