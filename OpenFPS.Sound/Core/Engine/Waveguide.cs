@@ -370,6 +370,15 @@ internal static class Junction
         float pj = 2f * (yA * aFromA + yB * aFromB) / MathF.Max(1e-12f, yA + yB + loss);
         return (pj - aFromA, pj - aFromB);
     }
+
+    /// <summary>Two pipes through a resistance <paramref name="r"/> (Pa s/m^3) in series, a perforated partition: the
+    /// pressure across it drives the volume velocity through it, so equal pressures on both sides lose nothing.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static (float BackIntoA, float OnIntoB) Series(float aFromA, float aFromB, float zA, float zB, float r)
+    {
+        float u = 2f * (aFromA - aFromB) / MathF.Max(1e-12f, r + zA + zB);
+        return (aFromA - u * zA, aFromB + u * zB);
+    }
 }
 
 /// <summary>

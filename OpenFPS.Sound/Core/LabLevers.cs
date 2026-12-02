@@ -63,6 +63,22 @@ public sealed class LabLevers
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
     public bool WallHeat { get; set; } = true;
 
+    /// <summary>A muffler's losses act where they physically do: a partition is a resistance to the flow through it, rising
+    /// with the flow as an orifice's does, so it takes little at idle and nothing from the still pressure in a can; the
+    /// packing takes only above its corner. Off, both are a flat gain on every wave at every frequency, which took 14 dB(A)
+    /// of a diesel's 33 at idle (ExhaustNetwork; docs/EXHAUST_CARDS.md). Off in the game until Cody has heard it; LAB_MUFFLER=1
+    /// turns it on in the lab.</summary>
+    public bool MufflerLossLaw { get; set; }
+
+    /// <summary>With MufflerLossLaw on, the packing's flat loss is kept and only the partitions move (the lab's split of the
+    /// two; LAB_MUFFLER=baffle).</summary>
+    public bool KeepPackingFlat { get; set; }
+
+    /// <summary>A turbine passes the engine's pulses as measured turbines do, losing about 1.5 dB below its housing's corner,
+    /// where off it halves every low wave (6 dB) on an unsourced figure (ExhaustNetwork; docs/EXHAUST_CARDS.md). Off in the
+    /// game until Cody has heard it; LAB_TURBINE=1 turns it on in the lab.</summary>
+    public bool TurbineLossMeasured { get; set; }
+
     /// <summary>The gas's burnt share is kept honestly through the overlap: only what burned is exhaust, reversion from the
     /// header comes back burnt only as far as what went out was, and exhaust pushed up the runners reaches the plenum and
     /// returns with the next charges instead of turning into clean air (EngineSynth; docs/ENGINE_TUNE.md). Off, a big cam
