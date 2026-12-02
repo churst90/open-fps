@@ -94,6 +94,9 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
+- carb-idle (2026-12-01): the big cam and the Charger on their carburettors, the screws set to lean best idle, at
+  the game's level. Listen for the idle settling on its own after each rev with nothing holding it, and the Charger's
+  stumble after its first rev (the lab driver pumping the pedal).
 - start-and-launch/4_game_level (2026-12-01): key, starter, idle and launches for seven cars at the game's level,
   the idle lift and the master limiter included. Replaces 2_starters and 3_w16_exhaust, which were 10 to 30 dB too
   quiet. Listen for the idle's loudness against the launches, and the W16's exhaust behind with its intake in front.

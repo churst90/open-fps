@@ -38,7 +38,8 @@ internal sealed class Carburettor
     /// <summary>The mixture's lag through the plenum to the cylinders, s.</summary>
     private const float PlenumSeconds = 0.03f;
 
-    private readonly float _afr, _head, _kMain, _kPower, _kIdle, _pumpKgPerStroke, _pvOpenPa;
+    private readonly float _afr, _head, _kMain, _kPower, _pumpKgPerStroke;
+    private float _kIdle, _pvOpenPa;
     private float _main, _pumpLeft, _film, _lastPedal, _fuelLp, _airLp;
     private bool _powerOpen;
 
@@ -70,6 +71,17 @@ internal sealed class Carburettor
         _kIdle = idleAir * c.IdlePhi / _afr / MathF.Sqrt(MathF.Max(1000f, idleVac));
         _pumpKgPerStroke = c.PumpShotCc * 1e-6f * FuelDensity;
         _pvOpenPa = c.PowerValveInHg > 0f ? c.PowerValveInHg * 3386.4f : 0.5f * idleVac;
+    }
+
+    /// <summary>The idle mixture screw: the idle circuit's flow over the root of the vacuum at its port, kg/s/Pa^0.5. It
+    /// leaves the factory at the mixture the carburettor names at the declared idle; a mechanic turns it from there.</summary>
+    public float IdleJet { get => _kIdle; set => _kIdle = MathF.Max(0f, value); }
+
+    /// <summary>Places the power valve's opening at half the idle's vacuum as measured on the running engine (Holley's rule),
+    /// unless the carburettor names its own spring.</summary>
+    public void SetPowerValve(EngineProfile e, float idleVacuumPa)
+    {
+        if (e.Carburettor.PowerValveInHg <= 0f) _pvOpenPa = 0.5f * MathF.Max(1000f, idleVacuumPa);
     }
 
     /// <summary>Mass flow over the root of the venturi's depression, kg/s/Pa^0.5.</summary>

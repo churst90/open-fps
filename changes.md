@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-01
+- The carburettor's idle set as a mechanic sets it, lab only (`LabLevers.IdleScrew`, LAB_SCREW;
+  docs/STARTERS_AND_FUEL.md section 2). On the running engine, after a warm-up hold, the mixture screw goes 5 % leaner
+  a turn at a time while the idle keeps gaining (Holley's lean best idle, the idle controller's air at the idle speed
+  as the gauge). Then the speed screw is read again on the best mixture, the power valve placed at half the measured
+  vacuum, and nothing touches the idle air after that. On stage 5b's levers the big cam idles at 869 rpm (828 to 909)
+  at a mixture of 1.10, the Charger at 754 (711 to 792) at 1.30. Locked on the best reading's own air, the big cam ran
+  down and stalled in 2 s; set to a fixed 1.05 it stalled too. A set is kept per part set and levers, since it takes
+  15 to 40 s of running. Renders in ~/openfps-listen/carb-idle. The wire hash and the door fingerprint do not change.
 - Starters, batteries and carburettors as parts, lab only (docs/STARTERS_AND_FUEL.md). `LabLevers.Starter` (LAB_STARTER):
   each engine's starter is a DC motor fitted to its two bench tests (series, magnet or compound field; direct, offset or
   planetary drive) on a battery whose resistance comes from its cold-cranking rating, so the cranking speed, current and

@@ -44,7 +44,7 @@ string[] usage =
     "  --voice-levels [preset ...] [sweep] [parts]   the game's whole vehicle voice at 1 m against its declared level",
     "  --engine-levels                               every machine's tailpipe alone, offline: headroom and crest factor",
     "  --engine-orders <preset> [rpm=] [thr=] [wav]  order content, band balance, centroid",
-    "  --engine-trace <preset> [idle|off] [rpm= thr= sec= dumpfrom=] [rigid]",
+    "  --engine-trace <preset> [idle|off] [blip] [rpm= thr= sec= dumpfrom=] [rigid]",
     "                                                rpm, manifold pressure and torque each quarter second",
     "  --engine-taps <preset ...> [rpm= thrs=0.06,0.25,0.5,1 sec= last=]",
     "                                                the exhaust stage by stage, the intake and the block's mechanisms against load",

@@ -1918,7 +1918,7 @@ public sealed partial class EngineSynth
             if (!pedalUp) _idleIntegral *= 1f - dtSlow * 0.5f;
             _idleSparkTrim *= 1f - dtSlow * 4f;
         }
-        if (CarbOn) { if (ScrewIdle) _idleAir = IdleScrew; _idleSparkTrim = 0f; }
+        if (CarbOn) { if (ScrewIdle) _idleAir = ScrewAir(_idleAir, pedalUp && Ignition && _omega > 10f, e.IdleRpm, dtSlow, Gas.Atmosphere); _idleSparkTrim = 0f; }
         float pedalRaw = diesel ? MathF.Max(Throttle, _idleAir) : Throttle;
         _pedal += (pedalRaw - _pedal) * MathF.Min(1f, dtSlow / 0.04f);
         float pedal = _pedal;

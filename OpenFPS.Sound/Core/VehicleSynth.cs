@@ -143,7 +143,7 @@ public static class VehicleSynth
             if (order.Action == DriverAction.Revving)
                 log[^1] += $"  (reached {peakRpm:F0})";
             else if (order.Action == DriverAction.Idling && minRpm < float.MaxValue)
-                log[^1] += $"  ({minRpm:F0}-{peakRpm:F0} rpm, hunting {peakRpm - minRpm:F0}, weakest burn {minQ:F2}, MAP {engine.ManifoldBar:F2} bar, port peak {engine.PortPeak / 1e5f:F2} bar)";
+                log[^1] += $"  ({minRpm:F0}-{peakRpm:F0} rpm, hunting {peakRpm - minRpm:F0}, weakest burn {minQ:F2}, MAP {engine.ManifoldBar:F2} bar, port peak {engine.PortPeak / 1e5f:F2} bar{(engine.CarbScrewState.Length > 0 ? ", screws " + engine.CarbScrewState : "")})";
             else if (order.Action == DriverAction.Holding)
                 log[^1] += $"  (MAP {engine.ManifoldBar:F2} bar, port peak {engine.PortPeak / 1e5f:F2} bar, throttle {engine.Throttle:F2})";
             else if (order.Action is DriverAction.Accelerating or DriverAction.Cruising or DriverAction.Coasting or DriverAction.Braking)
