@@ -544,6 +544,9 @@ On the economy car at idle: TDC temperature 1356 K to 954 K, retained mass 10.7 
 points of residual at idle; the diesel and the bus, which are unthrottled, do not move (4.8 to 4.9 and 4.6 to 4.6). Idle
 rpm holds 749 to 751 in every row; the idle controller does not hunt and nothing misfires.
 
+With wall heat on in the game (2026-12-02) the base moves: the v6's idle residual is 36 % with this lever off and 29 %
+with it on, so the two heat terms are not yet one law. `IdleResidualTests` holds wall heat off to test this lever alone.
+
 ### Why it is not the answer: the pipe falls
 
 The economy car's idle tailpipe goes from 45.7 to 40.7 dB(A) with the lever on, the wrong way for the body of the idle.

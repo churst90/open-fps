@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-02
+- Wall heat is on in the game (Cody, 2026-12-02: "I like the heat rule you added"). The cylinder walls take heat at
+  Woschni's rate, 10 to 35 per cent of the fuel, and the heat scale keeps full load where it was. What it exposed:
+  the idle governor wound its air shut through a start flare, so a 1.6 fell to 261 rpm and the starter cranked it
+  again; the first flare after a start now arms the dashpot a blip's lift had. The fuel cut's restore speed rises
+  with how fast the speed falls (two cycles of lead), so a free-falling start flare no longer cuts fuel. The city
+  fleet's small diesel and step van cruise at about 1,950 rpm instead of 1,550 (Cody: "2k rpm sounds fine"); the
+  idle octave card's 63 to 250 Hz came 2 to 4 dB nearer the Volpe fleet and 8 kHz fell about 1 dB on three cars.
+  Held with reasons: the push mower's thick-grass slowing (73 rpm against 150), the pickup's controller mean (573
+  against 575, LAB_IDLECTL off), the hatchback's front over behind (5.5 dB against NHTSA's 6), and the gas-exchange
+  heat lever's test now runs on wall heat off (with it on the v6's idle residual is already 36 per cent). The muscle
+  car's render fingerprint is made again. Wire hash 4bdfba6f59ec and door fingerprint d163818bf3ff do not change.
 - The freight's EMD 645 holds its notch. Its idle governor hunted: notch 0 swung 291 to 342 rpm every 0.4 s, fuel shut
   for part of each swing, and the test's quarter-second means beat against it into what looked like a 12 s wander.
   The governor is set as a fitter sets a Woodward, by opening it until the engine hunts and closing it again: the
