@@ -6,7 +6,7 @@
   and what is under it decides how it loses. The lab's `--contact` now has twenty-three cases; the board floor's
   fundamental is 16.0 Hz and its board bays 197.4 Hz, the dragged block's floor share is 19.1 dB on the boards
   against 5.2 dB on the slab, and the slab's share is 5.9 dB under stage 1's plate (the test's same-lane figure is
-  5.5 dB). The floor's own longest ring is 3.33 s on the boards, 0.43 s on the suspended slab and 0.01 s on the
+  5.0 dB). The floor's own longest ring is 3.33 s on the boards, 0.43 s on the suspended slab and 0.01 s on the
   ground. Stage 1's figures move where their floor is now built: wood dragged/rolled 1.6 to 8.9 dB down, concrete
   dragged 1.0 to 5.0 dB down, concrete rolled 0.8 to 1.5 dB up, and the carpet cases 0.8 to 8.1 dB up because the
   solver now settles each mode at its load before the drag. Cost's most expensive case is 8.1 s for five seconds of

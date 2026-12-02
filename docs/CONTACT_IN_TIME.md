@@ -275,7 +275,7 @@ What the numbers say:
   is 19.1 dB on the boards and 5.2 dB on the slab, the plastic box's 24.9 against 3.6. The boards ring for 3.33 s
   after the thing stops; the slab on the ground rings 0.01 s, its ground loss above critical at these notes.
 - The slab on the ground answers less than stage 1's plate: its share is 5.2 dB against the old plate's 11.1 dB for
-  the same dragged block, 5.9 dB less; the test's same-lane comparison is 5.5 dB. Its absolute floor pressure is
+  the same dragged block, 5.9 dB less; the test's same-lane comparison is 5.0 dB. Its absolute floor pressure is
   higher (78.8 against 63.0 dB) because the thing itself moves more on the softer slab (its whole-body source is 73.6
   against 51.9 dB), and the file is 1 dB quieter, not louder. The share, which is what "answers" means here, falls.
 - The suspended slab is between the two: 8.3 Hz, a 0.43 s ring, a floor share of 10.9 to 13.5 dB for the drags.
