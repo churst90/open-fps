@@ -367,6 +367,7 @@ OpenFPS.Sound/Core/Engine/EngineSynth.Carburettor.cs	lib	Sound
 OpenFPS.Sound/Core/Engine/EngineSynth.CycleVariation.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.Detail.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.Dyno.cs	lib	Sound	
+OpenFPS.Sound/Core/Engine/EngineSynth.IdleControl.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.Starting.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustNetwork.cs	lib	Sound	
