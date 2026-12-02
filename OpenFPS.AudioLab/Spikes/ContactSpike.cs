@@ -12,21 +12,19 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --contact [out=DIR] [only=WORD]
 ///
-/// A contact solved in time (docs/CONTACT_IN_TIME.md stage 1): a wooden block, a plastic box and a steel bar dragged by
-/// a hand over wood, concrete and carpet; a steel bar, a steel pipe and a glass bottle rolled over them. Each is one
-/// <see cref="ContactSolver"/> on the floor's own <see cref="SurfaceProfile"/>, the floor a 2 m panel as the dropped
-/// things strike it. Rendered at game level as step 8's scrape and roll were (the loudest second sixteen decibels under
+/// A contact solved in time (docs/CONTACT_IN_TIME.md stages 1 and 2): a wooden block, a plastic box and a steel bar
+/// dragged by a hand, a steel bar, a steel pipe and a glass bottle rolled; a wooden block and a plastic box dragged
+/// and a steel pipe and a glass bottle rolled on a timber floor on joists, a slab on the ground and a suspended slab.
+/// Each is one <see cref="ContactSolver"/> on the floor's own <see cref="SurfaceProfile"/>, over the <see cref="FloorBuild"/>
+/// the case names. Rendered at game level as step 8's scrape and roll were (the loudest second sixteen decibels under
 /// full scale, placed by the shipped hearing), so the two can be heard side by side. Each file's level at a metre, how
-/// much of the time the thing was off the floor, its landings, its speed and its octaves are printed.
+/// much of the time the thing was off the floor, its landings, its speed, its octaves, the floor's share of the level
+/// and the floor's ring after the thing stops are printed. Stage 1's cases keep their names and now stand on the build
+/// that fits their floor: wood on joists, concrete on the ground.
 /// </summary>
 public static class ContactSpike
 {
     private const int Rate = TransientSynth.SampleRate;
-
-    private static readonly string[] FloorMaterials = { "Wood", "Concrete", "Carpet" };
-
-    private static readonly ItemShape FloorPanel = new(ItemShapeKind.Plate, new Vector3(
-        DroppedThings.FloorPanelWidthMetres, DroppedThings.FloorPanelHeightMetres, DroppedThings.FloorPanelThicknessMetres));
 
     private readonly record struct Thing(string Name, float MassKg, string Material, ItemShape Shape, float Radius);
 
@@ -45,6 +43,9 @@ public static class ContactSpike
         new("glass bottle", 0.5f, "Glass", new ItemShape(ItemShapeKind.Shell, new Vector3(0.28f, 0.08f, 0.08f)), 0.04f),
     };
 
+    /// <summary>One floor the lab plays on: the build it names, and whether it carries stage 1's whole set.</summary>
+    private readonly record struct FloorCase(string Key, string BuildName, FloorBuild Build, bool WholeSet);
+
     public static int Run(string[] args)
     {
         AcousticRegistry.Initialize();
@@ -57,41 +58,94 @@ public static class ContactSpike
         var hearing = HearingSettings.FromEnvironment();
         Console.WriteLine($"A contact solved in time: game level, compression {hearing.Compression:F2}; writing to {outDir}\n");
 
-        Console.WriteLine("  floor      Ra mm  cut-off mm  Rq mm   summit R mm  restitution  mu s/k");
-        foreach (var material in FloorMaterials)
+        var floors = Floors();
+        Console.WriteLine("  floor build                         Ra mm  cut-off mm  Rq mm   summit R mm  restitution  mu s/k");
+        foreach (var floor in floors)
         {
-            var p = AcousticRegistry.GetProperties(material);
-            var profile = new SurfaceProfile(p, Seed(material));
-            Console.WriteLine($"  {material,-9} {p.RoughnessMm,6:0.####} {profile.CutoffMetres * 1e3,10:0.##} {profile.RqMetres * 1e3,6:0.###} " +
+            var p = floor.Build.Deck;
+            var profile = new SurfaceProfile(p, Seed(floor.Key));
+            Console.WriteLine($"  {floor.BuildName,-34} {p.RoughnessMm,6:0.####} {profile.CutoffMetres * 1e3,10:0.##} {profile.RqMetres * 1e3,6:0.###} " +
                               $"{1e3 / profile.CurvatureRms,12:0.###} {p.Restitution,12:0.##}  {p.StaticFriction:0.##}/{p.KineticFriction:0.##}");
+        }
+        Console.WriteLine();
+        Console.WriteLine("  floor build                         fundamental Hz  board/bay mode Hz  modes");
+        foreach (var floor in floors)
+        {
+            var modes = floor.Build.Modes(new[] { 0.2f, 0.5f, 0.8f }, floor.Build.ContactAcross, 3);
+            Console.WriteLine($"  {floor.BuildName,-34} {floor.Build.FundamentalHz,14:0.0} {floor.Build.DeckFundamentalHz,19:0.0}  {modes.Count,5}");
         }
         Console.WriteLine();
 
         int bad = 0, n = 0;
-        foreach (var floor in FloorMaterials)
+        FloorCase ground = floors[1];
+        foreach (var floor in floors.Where(f => f.WholeSet))
         {
             foreach (var item in Dragged)
             {
                 n++;
-                string stem = $"{n:00}-{DropsSpike.Slug(item.Name)}-dragged-on-{DropsSpike.Slug(floor)}";
-                if (only is null || stem.Contains(only)) bad += Heard(outDir, stem, hearing, item, floor, speed: 0.5f, roll: false);
+                string stem = $"{n:00}-{DropsSpike.Slug(item.Name)}-dragged-on-{DropsSpike.Slug(floor.Key)}";
+                if (only is null || Matches(stem, floor, only)) bad += Heard(outDir, stem, hearing, item, floor, speed: 0.5f, roll: false);
             }
             foreach (var item in Rolled)
             {
                 n++;
-                string stem = $"{n:00}-{DropsSpike.Slug(item.Name)}-rolled-on-{DropsSpike.Slug(floor)}";
-                if (only is null || stem.Contains(only)) bad += Heard(outDir, stem, hearing, item, floor, speed: 1f, roll: true);
+                string stem = $"{n:00}-{DropsSpike.Slug(item.Name)}-rolled-on-{DropsSpike.Slug(floor.Key)}";
+                if (only is null || Matches(stem, floor, only)) bad += Heard(outDir, stem, hearing, item, floor, speed: 1f, roll: true);
             }
         }
         n++;
         string slow = $"{n:00}-steel-bar-rolled-slowly-on-concrete";
-        if (only is null || slow.Contains(only)) bad += Heard(outDir, slow, hearing, Rolled[0], "Concrete", speed: 0.25f, roll: true);
+        if (only is null || Matches(slow, ground, only)) bad += Heard(outDir, slow, hearing, Rolled[0], ground, speed: 0.25f, roll: true);
+        foreach (var floor in floors.Where(f => !f.WholeSet))
+        {
+            foreach (var item in Dragged)
+            {
+                if (item != Dragged[0] && item != Dragged[1]) continue;
+                n++;
+                string stem = $"{n:00}-{DropsSpike.Slug(item.Name)}-dragged-on-{DropsSpike.Slug(floor.Key)}";
+                if (only is null || Matches(stem, floor, only)) bad += Heard(outDir, stem, hearing, item, floor, speed: 0.5f, roll: false);
+            }
+            foreach (var item in Rolled)
+            {
+                if (item != Rolled[1] && item != Rolled[2]) continue;
+                n++;
+                string stem = $"{n:00}-{DropsSpike.Slug(item.Name)}-rolled-on-{DropsSpike.Slug(floor.Key)}";
+                if (only is null || Matches(stem, floor, only)) bad += Heard(outDir, stem, hearing, item, floor, speed: 1f, roll: true);
+            }
+        }
 
         Console.WriteLine(bad == 0
             ? "\nEvery file is below full scale and holds only finite samples."
             : $"\n{bad} file(s) clip or hold a non-finite sample.");
         return bad == 0 ? 0 : 1;
     }
+
+    /// <summary>The floors the lab names. Figures are in <see cref="FloorBuild"/>'s summary: a 16 mm deck on 38 x
+    /// 235 mm joists at 400 mm over 4.2 m with a plasterboard ceiling; a 120 mm slab on the ground; a 200 mm
+    /// suspended slab on 9 m; stage 1's panel for carpet, whose pile is a later law.</summary>
+    private static FloorCase[] Floors()
+    {
+        var wood = AcousticRegistry.GetProperties("Wood");
+        var concrete = AcousticRegistry.GetProperties("Concrete");
+        var carpet = AcousticRegistry.GetProperties("Carpet");
+        return new[]
+        {
+            new FloorCase("wood", "timber boards on joists",
+                FloorBuild.Joists(wood, span: 4.2f, spacing: 0.4f, joistWidth: 0.038f, joistDepth: 0.235f,
+                                  deckThickness: 0.016f, ceilingKgM2: 10f, structureLoss: 0.04f), WholeSet: true),
+            new FloorCase("concrete", "slab on the ground",
+                FloorBuild.Slab(concrete, span: 8f, width: 8f, thickness: 0.12f, FloorUnder.Ground, structureLoss: 0f),
+                WholeSet: true),
+            new FloorCase("carpet", "stage 1's plate",
+                FloorBuild.Plate(carpet, width: 2f, height: 2f, thickness: 0.2f), WholeSet: true),
+            new FloorCase("suspended-slab", "suspended slab",
+                FloorBuild.Slab(concrete, span: 9f, width: 9f, thickness: 0.2f, FloorUnder.Air, structureLoss: 0.04f),
+                WholeSet: false),
+        };
+    }
+
+    private static bool Matches(string stem, FloorCase floor, string only)
+        => stem.Contains(only) || floor.Key.Contains(only) || floor.BuildName.Contains(only);
 
     /// <summary>One floor's surface: the same floor is the same field in every run.</summary>
     private static int Seed(string floor)
@@ -101,10 +155,10 @@ public static class ContactSpike
         return h;
     }
 
-    private static int Heard(string outDir, string stem, HearingSettings hearing, Thing item, string floorMaterial, float speed, bool roll)
+    private static int Heard(string outDir, string stem, HearingSettings hearing, Thing item, FloorCase floor, float speed, bool roll)
     {
-        var floorProps = AcousticRegistry.GetProperties(floorMaterial);
-        var profile = new SurfaceProfile(floorProps, Seed(floorMaterial));
+        var floorProps = floor.Build.Deck;
+        var profile = new SurfaceProfile(floorProps, Seed(floor.Key));
         var (longSide, middle, _) = Sides(item.Shape.Size);
 
         float[] across;
@@ -141,14 +195,18 @@ public static class ContactSpike
         }
 
         var setup = new ContactSolver.Setup(AcousticRegistry.GetProperties(item.Material), item.MassKg, item.Shape,
-                                            floorProps, FloorPanel, across, touch, item.Radius, flat, Seed(stem));
+                                            floor.Build, across, touch, item.Radius, flat, Seed(stem));
         if (System.Environment.GetEnvironmentVariable("CONTACT_MODES") == "1")
+        {
             foreach (var m in ItemModes.Body(setup.Item, item.Shape, item.MassKg, touch, setup.Seed))
                 Console.WriteLine($"        {m.Hz,8:F0} Hz  modal {m.ModalMass,7:G3} kg  loss {m.Loss:G3} (air {m.RadiationLoss:G3})  sigma S {m.RadiatingArea:G3} m2  shape {m.Shape.Min():F2}..{m.Shape.Max():F2}");
+            foreach (var m in floor.Build.Modes(new[] { 0.2f, 0.5f, 0.8f }, floor.Build.ContactAcross, setup.Seed + 1))
+                Console.WriteLine($"      F {m.Hz,8:F1} Hz  modal {m.ModalMass,7:G3} kg  loss {m.Loss:G3}  sigma S {m.RadiatingArea:G3} m2");
+        }
         var clock = Stopwatch.StartNew();
         var solver = new ContactSolver(setup, profile, 0.0, 0.0, 0.0);
-        float moving = 3f;
-        var pascals = new float[(int)((moving + 1f) * Rate)];
+        const float moving = 3f, tail = 2f;
+        var pascals = new float[(int)((moving + tail) * Rate)];
         int tick = Rate / 30;
         double openShare = 0;
         long landings = 0;
@@ -162,13 +220,13 @@ public static class ContactSpike
             if (roll) solver.Roll(v);
             else solver.Drag(v);
             solver.Render(pascals.AsSpan(at, Math.Min(tick, pascals.Length - at)));
+            var (b, f, w) = solver.TakeSources();
+            var (open, land, newtons, rise, modeSpeed) = solver.TakeCounts();
             if (time < moving)
             {
-                var (b, f, w) = solver.TakeSources();
                 sources[0] += Math.Pow(10, b / 10);
                 sources[1] += Math.Pow(10, f / 10);
                 sources[2] += Math.Pow(10, w / 10);
-                var (open, land, newtons, rise, modeSpeed) = solver.TakeCounts();
                 openShare += open;
                 landings += land;
                 peakNewtons = Math.Max(peakNewtons, newtons);
@@ -194,14 +252,19 @@ public static class ContactSpike
             for (int i = 0; i < pascals.Length; i++) pcm[i] = pascals[i] * gain;
         }
         int bad = DropsSpike.Write(outDir, stem + ".wav", pcm, new List<(float, float, float)>());
+        float ring = floor.Build.LongestRing(new[] { 0.2f, 0.5f, 0.8f }, floor.Build.ContactAcross, Seed(stem));
+        double floorDb = Db(sources[1]), thingDb = Db(sources[0] + sources[2]);
         Console.WriteLine($"      {declared:F1} dB at 1 m (loudest second); off the floor {100 * openShare / Math.Max(1, ticks):F1} % of the time, " +
                           $"{landings} landings, highest {peakRise * 1e3:F2} mm; peak force {peakNewtons:F0} N, mode {peakMode * 1e3:F1} mm/s; mean speed {speedSum / Math.Max(1, ticks):F2} m/s; {cost:F1} s to solve; " +
                           $"octaves {DropsSpike.OctaveLine(pcm)}");
-        string Db(double sum) => (10 * Math.Log10(Math.Max(1e-30, sum / Math.Max(1, ticks)))).ToString("F1");
-        Console.WriteLine($"      sources at 1 m: thing's modes {Db(sources[0])} dB, floor's {Db(sources[1])} dB, the thing whole {Db(sources[2])} dB; " +
+        Console.WriteLine($"      floor share {floorDb - thingDb:F1} dB (floor {floorDb:F1}, thing {thingDb:F1} at 1 m); " +
+                          $"floor ring (longest mode) {ring:F2} s; " +
+                          $"sources at 1 m: thing's modes {Db(sources[0]):F1} dB, floor's {floorDb:F1} dB, the thing whole {Db(sources[2]):F1} dB; " +
                           $"speed {slowest:F2} to {fastest:F2} m/s past half a second");
         return bad;
     }
+
+    private static double Db(double energy) => 10 * Math.Log10(Math.Max(1e-30, energy));
 
     private static (float, float, float) Sides(Vector3 size)
     {

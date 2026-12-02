@@ -8,22 +8,33 @@ using Xunit;
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// A contact solved in time (docs/CONTACT_IN_TIME.md stage 1): a floor's profile is the same field every time at its
-/// material's roughness, nothing sounds at rest, a bar rolled over rough concrete leaves the floor and lands, faster is
-/// louder, and the modes a solver drives are the drops' own.
+/// A contact solved in time (docs/CONTACT_IN_TIME.md stages 1 and 2): a floor's profile is the same field every time at
+/// its material's roughness, nothing sounds at rest, a bar rolled over rough concrete leaves the floor and lands, faster
+/// is louder, the modes a solver drives are the drops' own, a board floor carries more of a drag than a slab, a slab on
+/// the ground answers no more than stage 1's plate, and the board floor's fundamental is where real floors put it.
 /// </summary>
 public class ContactSolverTests
 {
     private static readonly ItemShape RoundBar = new(ItemShapeKind.Bar, new Vector3(1f, 0.025f, 0.025f));
     private static readonly ItemShape Block = new(ItemShapeKind.Block, new Vector3(0.2f, 0.2f, 0.2f));
-    private static readonly ItemShape Panel = new(ItemShapeKind.Plate, new Vector3(
-        DroppedThings.FloorPanelWidthMetres, DroppedThings.FloorPanelHeightMetres, DroppedThings.FloorPanelThicknessMetres));
-
     public ContactSolverTests() => AcousticRegistry.Initialize();
 
     private static MaterialProperties P(string name) => AcousticRegistry.GetProperties(name);
 
-    private static ContactSolver Rolled(string floor)
+    // The builds the lab names: 16 mm boards on 38 x 235 mm joists at 400 mm over 4.2 m under a plasterboard
+    // ceiling (Nightingale and Bosmans 1999, SR079); a 120 mm slab on the ground (Amick and Monteiro 2005); a
+    // 200 mm suspended slab on 9 m; and stage 1's 2 m, 20 cm panel.
+    private static FloorBuild WoodFloor()
+        => FloorBuild.Joists(P("Wood"), span: 4.2f, spacing: 0.4f, joistWidth: 0.038f, joistDepth: 0.235f,
+                             deckThickness: 0.016f, ceilingKgM2: 10f, structureLoss: 0.04f);
+
+    private static FloorBuild GroundSlab()
+        => FloorBuild.Slab(P("Concrete"), span: 8f, width: 8f, thickness: 0.12f, FloorUnder.Ground, structureLoss: 0f);
+
+    private static FloorBuild StageOne(MaterialProperties material)
+        => FloorBuild.Plate(material, width: 2f, height: 2f, thickness: 0.2f);
+
+    private static ContactSolver Rolled(FloorBuild floor)
     {
         const int lanes = 8;
         var across = new float[lanes];
@@ -34,15 +45,15 @@ public class ContactSolverTests
             across[l] = f - 0.5f;
             touch[l] = new Vector2(f, 0.5f);
         }
-        var setup = new ContactSolver.Setup(P("Metal"), 3.85f, RoundBar, P(floor), Panel, across, touch, 0.0125f, 0f, 5);
-        return new ContactSolver(setup, new SurfaceProfile(P(floor), 11), 0, 0, 0);
+        var setup = new ContactSolver.Setup(P("Metal"), 3.85f, RoundBar, floor, across, touch, 0.0125f, 0f, 5);
+        return new ContactSolver(setup, new SurfaceProfile(floor.Deck, 11), 0, 0, 0);
     }
 
-    private static ContactSolver Dragged(string floor)
+    private static ContactSolver Dragged(FloorBuild floor)
     {
-        var setup = new ContactSolver.Setup(P("Wood"), 2f, Block, P(floor), Panel, new[] { -0.05f, 0.05f },
+        var setup = new ContactSolver.Setup(P("Wood"), 2f, Block, floor, new[] { -0.05f, 0.05f },
                                             new[] { new Vector2(0.2f, 0.25f), new Vector2(0.2f, 0.75f) }, 0f, 0.2f, 5);
-        return new ContactSolver(setup, new SurfaceProfile(P(floor), 11), 0, 0, 0);
+        return new ContactSolver(setup, new SurfaceProfile(floor.Deck, 11), 0, 0, 0);
     }
 
     private static float[] Play(ContactSolver solver, float seconds)
@@ -86,22 +97,22 @@ public class ContactSolverTests
     [Fact]
     public void Nothing_sounds_at_rest()
     {
-        var rolled = Rolled("Concrete");
-        var dragged = Dragged("Wood");
+        var rolled = Rolled(GroundSlab());
+        var dragged = Dragged(WoodFloor());
         rolled.Roll(0f);
         dragged.Drag(0f);
-        foreach (var solver in new[] { rolled, dragged })
+        foreach (var (name, solver) in new[] { ("rolled on the slab", rolled), ("dragged on the board floor", dragged) })
         {
             var pcm = Play(solver, 0.5f);
             // 20 µPa at a metre is the threshold of hearing; a resting thing is far under it.
-            Assert.True(Rms(pcm) < 2e-5, $"RMS {Rms(pcm):G3} Pa at rest");
+            Assert.True(Rms(pcm) < 2e-5, $"{name}: RMS {Rms(pcm):G3} Pa at rest");
         }
     }
 
     [Fact]
     public void A_bar_rolled_over_rough_concrete_hops_and_lands()
     {
-        var solver = Rolled("Concrete");
+        var solver = Rolled(GroundSlab());
         solver.Roll(1f);
         var pcm = Play(solver, 0.5f);
         var (open, landings, newtons, rise, _) = solver.TakeCounts();
@@ -115,8 +126,8 @@ public class ContactSolverTests
     [Fact]
     public void Rolled_faster_is_louder()
     {
-        var slow = Rolled("Concrete");
-        var fast = Rolled("Concrete");
+        var slow = Rolled(GroundSlab());
+        var fast = Rolled(GroundSlab());
         slow.Roll(0.25f);
         fast.Roll(1f);
         double quiet = Rms(Play(slow, 0.5f)), loud = Rms(Play(fast, 0.5f));
@@ -126,7 +137,7 @@ public class ContactSolverTests
     [Fact]
     public void A_dragged_block_is_carried_along()
     {
-        var solver = Dragged("Concrete");
+        var solver = Dragged(GroundSlab());
         solver.Drag(0.5f);
         var pcm = Play(solver, 0.5f);
         Assert.All(pcm, v => Assert.True(float.IsFinite(v)));
@@ -146,4 +157,50 @@ public class ContactSolverTests
             Assert.Contains(free, m => Math.Abs(m.Hz / mode.Hz - 1) < 0.01);
         Assert.All(body, m => Assert.True(m.ModalMass > 0 && m.Loss > 0 && m.Shape.Length == 1));
     }
+
+    [Fact]
+    public void A_board_floor_carries_more_of_a_drag_than_a_slab()
+    {
+        var board = Dragged(WoodFloor());
+        var slab = Dragged(GroundSlab());
+        board.Drag(0.5f);
+        slab.Drag(0.5f);
+        Play(board, 0.75f);
+        Play(slab, 0.75f);
+        double boardShare = Share(board.TakeSources()), slabShare = Share(slab.TakeSources());
+        Assert.True(boardShare > slabShare + 4,
+            $"board floor {boardShare:F1} dB over the thing, slab {slabShare:F1} dB");
+    }
+
+    [Fact]
+    public void A_slab_on_the_ground_answers_no_more_than_stage_ones_plate()
+    {
+        var slab = Dragged(GroundSlab());
+        var plate = Dragged(StageOne(P("Concrete")));
+        slab.Drag(0.5f);
+        plate.Drag(0.5f);
+        Play(slab, 0.75f);
+        Play(plate, 0.75f);
+        double slabShare = Share(slab.TakeSources()), plateShare = Share(plate.TakeSources());
+        // The ground's share of the level is no more than stage 1's plate's, and no more than 10 dB under it.
+        Assert.True(slabShare <= plateShare + 0.5, $"slab on the ground {slabShare:F1} dB, stage 1's plate {plateShare:F1} dB");
+        Assert.True(slabShare > plateShare - 10, $"slab on the ground {slabShare:F1} dB is more than 10 dB under stage 1's {plateShare:F1} dB");
+    }
+
+    [Fact]
+    public void A_board_floor_fundamental_is_where_floors_are()
+    {
+        var build = WoodFloor();
+        // Light-frame floors run 10 to 30 Hz (NRC, Control of Floor Vibration, 1999); SR079's 4.2 m floor is 11.6
+        // to 15.3 Hz, and this build's 4.2 m joists with their deck and ceiling are near the lower end.
+        Assert.InRange(build.FundamentalHz, 10f, 30f);
+        // The board between 400 mm joists is the plate law's bay mode, the 100 to 300 Hz the 16 mm OSB deck puts it.
+        Assert.InRange(build.DeckFundamentalHz, 100f, 300f);
+        var modes = build.Modes(new[] { 0.2f, 0.4f, 0.6f, 0.8f }, 0.5f, seed: 7);
+        Assert.NotEmpty(modes);
+        Assert.InRange(modes[0].Hz, 10f, 30f);
+    }
+
+    private static double Share((double Body, double Floor, double Whole) sources)
+        => sources.Floor - 10 * Math.Log10(Math.Pow(10, sources.Body / 10) + Math.Pow(10, sources.Whole / 10));
 }

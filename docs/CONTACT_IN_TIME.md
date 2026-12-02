@@ -201,3 +201,108 @@ What the numbers say:
   rolled on it hop 10 to 26 mm, which no carpet allows. A pile layer is its own law, for a later stage.
 - Cost: one solver takes 0.7 s of one core for each second of sound (the pipe on concrete, sixteen lanes, 2.8 s for
   4 s). Stage 7 needs it several times cheaper, or fewer lanes, before more than one or two can run in the game.
+
+## 8. Stage 2 as built (2026-12-02)
+
+Lab: `--contact [out=DIR] [only=WORD]` in AudioLab, twenty-three cases, written at game level. Nothing in the game
+calls it. Files: OpenFPS.Sound/Core/FloorBuild.cs (new), ContactSolver.cs, OpenFPS.AudioLab/Spikes/ContactSpike.cs and
+OpenFPS.Tests/ContactSolverTests.cs. The floor's modes radiate by ItemModes' own laws (`Dipole` and `PlateSigma`, made
+public for it), so the wire hash moves 4bdfba6f59ec to cb5d52b54ec8; the door fingerprint stays d163818bf3ff.
+
+**The floor's build.** A floor is now the build a real floor has, not one 20 cm plate of its material. The deck or
+slab is a simply supported plate between its supports (Leissa's plate law, the one ItemModes already uses); under a
+timber deck the joists are simply supported beams carrying one bay of deck and ceiling (Rayleigh I section 170;
+Blevins table 8-1). The force that touches the deck drives the deck's own bay modes and the joists' whole-floor modes;
+the deck's edge loss is how its bending gets into the joists and on into the rest of the floor. A slab on the ground
+loses its bending wave into the soil as a half-space takes it, the impedance rho c per unit area, so its modes are
+heavy damped and it hardly answers; a suspended slab loses across its edges like stage 1's panel and keeps the
+damping real concrete floors have. The lab names the build; the solver never looks at a material's or a case's name.
+Carpet keeps stage 1's plate: a carpet's pile is its own law, still a later stage, and the note in section 7 stands.
+
+The figures in the build are open ones: 16 mm OSB on 38 x 235 mm joists at 400 mm, screwed at 300 mm (Nightingale and
+Bosmans, Building Acoustics 6 (1999) 269, section 2); a 4.2 m span and bare-floor damping about 2 % of critical
+(SR079, The vibration performance of timber floors, BRANZ, 1998, section 3.3); light-frame floors 10 to 30 Hz (NRC,
+Control of Floor Vibration, 1999); 120 mm slab on the ground and a 150 m/s soil wave with the soil carrying the wave
+below 100 Hz (Amick and Monteiro, SPIE 5933, 2005); suspended concrete floors damped at 2 to 5 % of critical
+(Structure Magazine, "Vibration of Reinforced Concrete Floor Systems", 2015); a 200 mm suspended slab on 9 m, in the
+150 to 250 mm and domestic span range (estimate). The soil density, 1,800 kg/m3, is an estimate for a compact
+sub-base; the half-space impedance is Richart, Hall and Woods, Vibrations of Soils and Foundations, 1970, chapter 4.
+The library is described in FloorBuild's summary comment, source by source.
+
+How the game could know a floor's build from geometry, without building it here: a floor brush already carries its
+thickness and the material of its top surface, and the room or ground below it says whether it is over air or on the
+ground. A slab is the floor's own thickness; a timber deck is the top board or sheet, with the joist section, spacing
+and span coming from the building's construction (the generator that lays the floor out), not from a per-map table.
+The solver needs only the deck material and thickness, the panel span and width, what is under it, the joist section
+and spacing, the ceiling's weight per square metre and the build's damping.
+
+Measured (dB at 1 m, the loudest second; stage 1's figures are the same cases before this build; floor share is the
+floor's pressure against the thing's, modes and whole body together; ring is the longest T60 of the floor's driven
+modes, seconds; cost is the solver's wall time for the five-second lab render):
+
+| case | stage 1 | stage 2 | floor share dB | ring s | cost s |
+|---|---:|---:|---:|---:|---:|
+| wooden block dragged on wood | 46.2 | 40.5 | 19.1 | 3.33 | 3.2 |
+| plastic box dragged on wood | 48.7 | 42.3 | 24.9 | 3.33 | 3.0 |
+| steel bar dragged on wood | 45.8 | 36.9 | 13.6 | 3.35 | 7.2 |
+| steel bar rolled on wood | 78.7 | 74.9 | 9.8 | 3.34 | 8.1 |
+| steel pipe rolled on wood | 78.2 | 74.0 | 6.2 | 3.33 | 6.9 |
+| glass bottle rolled on wood | 70.6 | 69.0 | 7.1 | 3.34 | 3.6 |
+| wooden block dragged on concrete | 64.0 | 63.0 | 5.2 | 0.01 | 2.2 |
+| plastic box dragged on concrete | 64.5 | 60.4 | 3.6 | 0.01 | 1.9 |
+| steel bar dragged on concrete | 76.2 | 71.2 | -6.9 | 0.01 | 1.3 |
+| steel bar rolled on concrete | 95.4 | 96.2 | -22.5 | 0.01 | 3.4 |
+| steel pipe rolled on concrete | 98.1 | 99.6 | -28.8 | 0.01 | 3.5 |
+| glass bottle rolled on concrete | 91.5 | 91.1 | -34.1 | 0.01 | 3.0 |
+| wooden block dragged on carpet | 66.9 | 69.6 | 20.9 | 0.08 | 2.6 |
+| plastic box dragged on carpet | 64.7 | 68.5 | 27.1 | 0.08 | 2.1 |
+| steel bar dragged on carpet | 51.4 | 59.5 | 4.4 | 0.08 | 1.0 |
+| steel bar rolled on carpet | 79.8 | 81.6 | 18.1 | 0.08 | 4.0 |
+| steel pipe rolled on carpet | 78.5 | 79.3 | 18.6 | 0.08 | 4.2 |
+| glass bottle rolled on carpet | 71.0 | 73.5 | 26.4 | 0.08 | 2.5 |
+| steel bar rolled slowly on concrete | 87.0 | 87.1 | -19.0 | 0.01 | 3.2 |
+| wooden block dragged on suspended slab | — | 70.6 | 13.5 | 0.43 | 1.6 |
+| plastic box dragged on suspended slab | — | 66.9 | 10.9 | 0.43 | 1.6 |
+| steel pipe rolled on suspended slab | — | 100.2 | -21.2 | 0.42 | 3.5 |
+| glass bottle rolled on suspended slab | — | 92.6 | -26.9 | 0.42 | 2.1 |
+
+What the numbers say:
+
+- The board floor stands on its false floor at 16.0 Hz, its boards between 400 mm joists at 197.4 Hz. The sources put
+  a light-frame floor's fundamental at 10 to 30 Hz, SR079's 4.2 m floors at 11.6 to 15.3 Hz, and Nightingale's 16 mm
+  deck over 400 mm bays changes its behaviour at 200 to 250 Hz, where the fasteners stop acting as points. The deck
+  bay is the plate law's first mode on those figures; both checks pass.
+- A dragged thing puts far more of its level into the board floor than into the slab: the wooden block's floor share
+  is 19.1 dB on the boards and 5.2 dB on the slab, the plastic box's 24.9 against 3.6. The boards ring for 3.33 s
+  after the thing stops; the slab on the ground rings 0.01 s, its ground loss above critical at these notes.
+- The slab on the ground answers less than stage 1's plate: its share is 5.2 dB against the old plate's 11.1 dB for
+  the same dragged block, 5.9 dB less; the test's same-lane comparison is 5.0 dB. Its absolute floor pressure is
+  higher (78.8 against 63.0 dB) because the thing itself moves more on the softer slab (its whole-body source is 73.6
+  against 51.9 dB), and the file is 1 dB quieter, not louder. The share, which is what "answers" means here, falls.
+- The suspended slab is between the two: 8.3 Hz, a 0.43 s ring, a floor share of 10.9 to 13.5 dB for the drags.
+  Its rolled pipe and bottle are thing-dominated, as on concrete (-21 and -27 dB).
+- Cost: the most expensive case is the steel bar rolled on the board floor, 8.1 s for five seconds of sound (1.6 s
+  of one core per second); the same case before the build took 3.5 s for four seconds (0.9). The two explanations are
+  the floor's two mode families, 24 modes against stage 1's 12, and the lab's extra second of tail. The pipe on
+  concrete, stage 1's quoted 0.7 s per second, is 2.7 s for four seconds before and 3.4 s for five seconds after,
+  0.68 either way. The new suspended-slab cases cost 1.6 to 3.5 s for five seconds (0.32 to 0.70 s per second).
+- The stage-1 figures that move because the floor is now built: the wood dragged and rolled cases fall 1.6 to 8.9 dB
+  (the old 20 cm wood plate was a gong under a light board floor's place), concrete's dragged cases fall 1.0 to 5.0
+  dB and its rolled rise 0.8 to 1.5 dB, and the carpet cases, whose plate is unchanged, rise 0.8 to 8.1 dB because the
+  solver now settles every mode at the load it carries before the drag starts; the quiet start is what lets the rest
+  test stay at 20 µPa.
+
+What differs from the plan, and why:
+
+- The plan asked for the deck, joists and what is under it; built as two mode families driven by one force. They are
+  component modes, not a coupled solution: the deck's edge loss stands for what its bending hands to the joists, and
+  the joist modes carry the deck's mass. A full coupled plate-on-beams solve would be a later refinement; it would
+  move the levels, not the qualitative answer this stage was asked for.
+- The slab on the ground's loss is the soil's radiation, not a loss factor fitted to make it quiet. Its low modes are
+  over-damped (loss above one, the stepping caps the damping ratio at a half) and its high modes lose less, so the
+  slab's answer is all transient and no ring.
+- The ring column is the floor's own longest mode decay, T60 = 2.2 / (loss * Hz), not the file tail. The tail also
+  holds the thing coming to rest on the floor, and on the slab that is the only thing left after a few hundredths of
+  a second; the floor itself has stopped. The wood case's file tail and its mode agree (about 3 s).
+- Carpet is not a structural floor here; it keeps stage 1's plate until the pile law arrives. Its file levels moved
+  with the solver's settling, not with a build.

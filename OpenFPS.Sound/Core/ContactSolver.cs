@@ -5,12 +5,14 @@ using OpenFPS.Materials;
 namespace OpenFPS.Sound.Core;
 
 /// <summary>
-/// A lasting contact worked out sample by sample (docs/CONTACT_IN_TIME.md stage 1): a thing resting on a floor, pressed
-/// into it by its weight, carried along it by a hand or rolling, and the force between them decided at four times the
-/// sample rate from how far the two overlap. The force drives the thing's modes and the floor's at the points that
-/// touch, and its own motion up and down; each mode radiates from its velocity, the thing's whole body from the rate
-/// its acceleration changes. Nothing here is a recorded or averaged sound: a hop over a bump, a corner catching and
-/// letting go, a box juddering as it sticks and slips, all come out of the force.
+/// A lasting contact worked out sample by sample (docs/CONTACT_IN_TIME.md stages 1 and 2): a thing resting on a floor,
+/// pressed into it by its weight, carried along it by a hand or rolling, and the force between them decided at four
+/// times the sample rate from how far the two overlap. The force drives the thing's modes and the floor's at the
+/// points that touch, and its own motion up and down; each mode radiates from its velocity, the thing's whole body from
+/// the rate its acceleration changes. The floor is the <see cref="FloorBuild"/> the case names: a deck or slab between
+/// its supports, the joists under a timber deck, and what is under it. Nothing here is a recorded or averaged sound: a
+/// hop over a bump, a corner catching and letting go, a box juddering as it sticks and slips, all come out of the
+/// force.
 ///
 /// The contact is Hertz's, k d^1.5 with k = 4/3 E* sqrt(R) (Johnson, Contact Mechanics, 1985, section 4.2), with Hunt
 /// and Crossley's damping, k d^1.5 (1 + a d') (J. Appl. Mech. 42 (1975) 440): the force is zero where the two meet and
@@ -49,7 +51,7 @@ public sealed class ContactSolver
     /// <summary>What sets a contact going.</summary>
     public readonly record struct Setup(
         MaterialProperties Item, float MassKg, ItemShape Shape,
-        MaterialProperties Floor, ItemShape FloorPanel,
+        FloorBuild Floor,
         float[] LanesAcross, Vector2[] Touch, float RoundRadius, float FlatLength, int Seed);
 
     private static readonly float AirDensity = Air.Reference.Density;
@@ -100,18 +102,18 @@ public sealed class ContactSolver
         _tiltInertia = lanes > 1 ? _mass * (span * span + thickness * thickness) / 12.0 : 0;
 
         // Hertz: both surfaces' moduli across their faces, the body's curvature and the summits'.
-        double e1 = Math.Max(1e5, setup.Item.AcrossGrainGPa * 1e9), e2 = Math.Max(1e5, setup.Floor.AcrossGrainGPa * 1e9);
-        double nu1 = setup.Item.Poisson, nu2 = setup.Floor.Poisson;
+        double e1 = Math.Max(1e5, setup.Item.AcrossGrainGPa * 1e9), e2 = Math.Max(1e5, setup.Floor.Deck.AcrossGrainGPa * 1e9);
+        double nu1 = setup.Item.Poisson, nu2 = setup.Floor.Deck.Poisson;
         double eStar = 1 / ((1 - nu1 * nu1) / e1 + (1 - nu2 * nu2) / e2);
         double summit = 1 / Math.Max(1e-3, floor.CurvatureRms);
         double radius = setup.RoundRadius > 0f ? 1 / (1 / setup.RoundRadius + 1 / summit) : summit;
         _stiffness = 4.0 / 3.0 * eStar * Math.Sqrt(radius);
-        float restitution = MathF.Min(setup.Item.Restitution ?? 0.1f, setup.Floor.Restitution ?? 0.1f);
+        float restitution = MathF.Min(setup.Item.Restitution ?? 0.1f, setup.Floor.Deck.Restitution ?? 0.1f);
         _damping = 3 * (1 - restitution * restitution) / (4 * RestitutionSpeed);
 
         float mu = setup.Item.KineticFriction ?? setup.Item.StaticFriction ?? 0.5f;
-        float floorMu = setup.Floor.KineticFriction ?? setup.Floor.StaticFriction ?? 0.5f;
-        float staticMu = setup.Item.StaticFriction ?? mu, floorStatic = setup.Floor.StaticFriction ?? floorMu;
+        float floorMu = setup.Floor.Deck.KineticFriction ?? setup.Floor.Deck.StaticFriction ?? 0.5f;
+        float staticMu = setup.Item.StaticFriction ?? mu, floorStatic = setup.Floor.Deck.StaticFriction ?? floorMu;
         _kineticMu = Math.Sqrt(mu * floorMu);
         _staticMu = Math.Max(_kineticMu, Math.Sqrt(staticMu * floorStatic));
         // Mindlin: the contact's tangential stiffness, 8 G* a, per newton of load, at the thing's weight.
@@ -128,15 +130,12 @@ public sealed class ContactSolver
         _body = new Modes(ItemModes.Body(setup.Item, setup.Shape, _mass, setup.Touch, setup.Seed), _dt);
         // The floor is struck where the thing is: its shape sampled every five centimetres along the line, starting
         // a little in from a panel's edge, the next panel as the line leaves this one.
-        var (panelLong, _, _) = Sides(setup.FloorPanel.Size);
-        _floorLength = Math.Max(0.1, panelLong);
+        _floorLength = Math.Max(0.1, setup.Floor.Length);
         _floorStart = 0.15;
         int points = (int)Math.Ceiling(_floorLength / 0.05) + 1;
-        var along = new Vector2[points];
-        for (int p = 0; p < points; p++) along[p] = new Vector2(Math.Min(1f, p * 0.05f / (float)_floorLength), 0.37f);
-        var panelModes = ItemModes.Body(setup.Floor, setup.FloorPanel, PanelMass(setup.Floor, setup.FloorPanel), along,
-                                        setup.Seed + 1);
-        _floor = new Modes(panelModes.ConvertAll(m => m with { Loss = m.Loss + (float)EdgeLoss(setup.Floor, setup.FloorPanel, m.Hz) }), _dt);
+        var along = new float[points];
+        for (int p = 0; p < points; p++) along[p] = Math.Min(1f, p * 0.05f / (float)_floorLength);
+        _floor = new Modes(setup.Floor.Modes(along, setup.Floor.ContactAcross, setup.Seed + 1), _dt);
 
         _fir = Decimator(64, 20000.0 / (SampleRate * Oversample));
         _ring = new double[_fir.Length];
@@ -206,27 +205,38 @@ public sealed class ContactSolver
         }
     }
 
-    /// <summary>A quarter of a second with nothing heard: the thing is let down onto the floor as a hand lowers it,
-    /// every motion held back over five milliseconds (slow enough to let it tip onto its next summit, quick enough
-    /// that it does not bounce there), so it comes to rest with its modes bent under its weight, as a thing that has
-    /// lain there a while does.</summary>
+    /// <summary>Let down onto the floor as a hand lowers it: every motion held back over five milliseconds (slow
+    /// enough to let it tip onto its next summit, quick enough that it does not bounce there), in four rounds of a
+    /// sixteenth of a second, each ending with the modes still where their load holds them. The rounds settle the
+    /// thing onto the floor's own give, so the first heard step has no load left to release.</summary>
     private void Settle()
     {
-        int steps = SampleRate * Oversample / 4;
         double hold = Math.Exp(-_dt / 0.005);
-        for (int i = 0; i < steps; i++)
+        int steps = SampleRate * Oversample / 16;
+        for (int round = 0; round < 4; round++)
         {
-            Step();
-            _vz *= hold;
-            _spin *= hold;
-            _body.Hold(hold);
-            _floor.Hold(hold);
+            for (int i = 0; i < steps; i++)
+            {
+                Step();
+                _vz *= hold;
+                _spin *= hold;
+                _body.Hold(hold);
+                _floor.Hold(hold);
+            }
+            _body.Quiet();
+            _floor.Quiet();
+            _lastAcceleration = Newtons / _mass - OpenFPS.Physics.Earth.StandardGravity;
+            _vz = 0;
+            _spin = 0;
+            // The closing speed is a step's difference, so after the floor is stilled its last difference would
+            // read as a blow on the first quiet step; take the floor's new place as the reference instead.
+            _track.At(_s, _height);
+            double along = (_floorStart + _s) / _floorLength;
+            along -= Math.Floor(along);
+            double floorDown = _floor.Displacement(along * (_floor.Points - 1));
+            for (int l = 0; l < _across.Length; l++)
+                _lastDelta[l] = _height[l] + floorDown - (_z + _across[l] * _tilt + _body.Displacement(l));
         }
-        _body.Quiet();
-        _floor.Quiet();
-        _lastAcceleration = 0;
-        _vz = 0;
-        _spin = 0;
         _open = _closed = _landings = 0;
         _peakNewtons = _peakRise = 0;
         _heardBody = _heardFloor = _heardJerk = 0;
@@ -335,27 +345,6 @@ public sealed class ContactSolver
         return (longSide, a + b + c - longSide - shortSide, shortSide);
     }
 
-    /// <summary>
-    /// What a floor panel loses across its edges, as a loss factor: the floor goes on past the panel, so a bending wave
-    /// that reaches an edge walks on instead of coming back. Power leaving a plate of area S across edges of length L
-    /// is the loss c_g L / (pi omega S) (Lyon and DeJong, Theory and Application of Statistical Energy Analysis, 1995,
-    /// section 11.4, with the whole wave passing), c_g twice the bending wave speed, sqrt(omega) (B / m'')^(1/4).
-    /// For a 2 m panel of a 20 cm slab it is near one, and the panel answers a contact as the endless floor does,
-    /// without ringing on after it.
-    /// </summary>
-    private static double EdgeLoss(MaterialProperties floor, ItemShape panel, double hz)
-    {
-        var (a, b, h) = Sides(panel.Size);
-        double e = Math.Max(1e5, floor.YoungsModulusGPa * 1e9), nu = floor.Poisson;
-        double bending = e * h * h * h / (12 * (1 - nu * nu)), perArea = Math.Max(1, floor.DensityKgM3) * h;
-        double omega = 2 * Math.PI * Math.Max(1, hz);
-        double group = 2 * Math.Sqrt(omega) * Math.Pow(bending / perArea, 0.25);
-        return group * 2 * (a + b) / (Math.PI * omega * a * b);
-    }
-
-    private static float PanelMass(MaterialProperties floor, ItemShape panel)
-        => MathF.Max(1f, floor.DensityKgM3) * MathF.Abs(panel.Size.X * panel.Size.Y * panel.Size.Z);
-
     /// <summary>A windowed-sinc low-pass (Blackman) for taking the steps down to the sample rate.</summary>
     private static double[] Decimator(int taps, double cutoff)
     {
@@ -382,7 +371,7 @@ public sealed class ContactSolver
     private sealed class Modes
     {
         private readonly int _n;
-        private readonly double[] _q, _v, _f, _a11, _a12, _a21, _a22, _compliance, _radiation;
+        private readonly double[] _q, _v, _f, _held, _a11, _a12, _a21, _a22, _compliance, _radiation;
         private readonly float[][] _shape;
 
         public int Points { get; }
@@ -393,6 +382,7 @@ public sealed class ContactSolver
             _q = new double[_n];
             _v = new double[_n];
             _f = new double[_n];
+            _held = new double[_n];
             _a11 = new double[_n];
             _a12 = new double[_n];
             _a21 = new double[_n];
@@ -438,6 +428,7 @@ public sealed class ContactSolver
             for (int k = 0; k < _n; k++)
             {
                 double held = _f[k] * _compliance[k];
+                _held[k] = held;
                 double q = _q[k] - held, v = _v[k];
                 _q[k] = held + _a11[k] * q + _a12[k] * v;
                 _v[k] = _a21[k] * q + _a22[k] * v;
@@ -462,7 +453,15 @@ public sealed class ContactSolver
         }
 
         /// <summary>Every mode still, where it hangs under the load: the settling is not heard.</summary>
-        public void Quiet() => Array.Clear(_v);
+        public void Quiet()
+        {
+            for (int k = 0; k < _n; k++)
+            {
+                _q[k] = _held[k];
+                _v[k] = 0;
+                _f[k] = 0;
+            }
+        }
 
         private double Shape(int k, double point)
         {

@@ -460,7 +460,7 @@ public static class ItemModes
     /// sides. It is nearly silent where ka is much below one (Fahy, Sound and Structural Vibration, 2nd ed.,
     /// section 4.5; Morse and Ingard, Theoretical Acoustics, 1968, chapter 7).
     /// </summary>
-    private static float Dipole(float hz, float a)
+    public static float Dipole(float hz, float a)
     {
         float x = MathF.Tau * hz / AirSpeed * MathF.Max(1e-4f, a);
         return x * x / (1f + x * x);
@@ -474,7 +474,7 @@ public static class ItemModes
     /// coincidence, about one above it (Maidanik, J. Acoust. Soc. Am. 34 (1962) 809; Leppington, Broadbent
     /// and Heron, J. Sound Vib. 61 (1978) 1).
     /// </summary>
-    private static float PlateSigma(float f, float fc, float a, float b)
+    public static float PlateSigma(float f, float fc, float a, float b)
     {
         if (!(fc > 0f) || float.IsInfinity(fc)) return 1f;
         float lc = AirSpeed / fc, area = a * b, perimeter = 2f * (a + b);

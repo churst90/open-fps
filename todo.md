@@ -11,7 +11,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 - Last push 2026-12-01 (GitHub only): stages 5 and 5b, the starters, the carburettor and the W16; the push before
   was `1349d192` (2026-11-30). The last
-  deploy was 3fc38430512b on 2026-10-08. Wire hash 4bdfba6f59ec and door fingerprint d163818bf3ff, both changed
+  deploy was 3fc38430512b on 2026-10-08. Wire hash cb5d52b54ec8 and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.3;
@@ -69,7 +69,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
    (docs/CONTACT_IN_TIME.md): one rule for scrapes, rolls, bounces, air inside, paper and crumpling, built in the
    lab stage by stage. Stage 1's drags and rolls passed (Cody, 2026-12-01) and the decisions are made: a contact
    message on the wire, carpet's pile its own modulus, Hertz's shocks, levels brought down to a sourced figure, thin
-   metal (foil, cans, a car's panels) the first sheets. Next: the level, then its delivery to the game. Beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
+   metal (foil, cans, a car's panels) the first sheets. Stage 2, the floor's build, is in the lab (2026-12-02). Next: the level, then its delivery to the game. Beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
    step 9, people as eleven parts that fall when hit or shot, which the living world's fights and a driver pulled
    from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
