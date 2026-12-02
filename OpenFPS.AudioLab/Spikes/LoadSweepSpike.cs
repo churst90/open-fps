@@ -759,6 +759,7 @@ public static class LoadSweepSpike
         l.BurnHeatsPipe = CarFrontSpike.LabOn("LAB_BURNHEAT");
         l.FuelCut = CarFrontSpike.LabOn("LAB_FUELCUT");
         l.TurbulentFlame = CarFrontSpike.LabOn("LAB_TURBULENT");
+        l.IdleControl = CarFrontSpike.LabOn("LAB_IDLECTL");
         l.Starter = CarFrontSpike.LabOn("LAB_STARTER");
         l.Carburettor = CarFrontSpike.LabOn("LAB_CARB");
         l.IdleScrew = CarFrontSpike.LabOn("LAB_SCREW");
