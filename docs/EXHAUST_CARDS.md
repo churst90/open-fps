@@ -2371,6 +2371,14 @@ one source setting changed), each with `rpm=N` or `rpm=idle`. dB(A) at 0.5 m, 45
   without it the diesel is still 7 dB under, and 24 dB under at 250 Hz (70.8 against 94.8). The gas temperature (180
   against 330 C), the wall loss (2.5 against 1.8) and the mid pipe's length each move it by 1.4 dB or less. Why the
   higher pressure makes less sound is not found yet.
+- It is the cylinders, not the pipes. `--exhaust-cards <preset> source pipes=<other>` prints the sum of the pressures at
+  the exhaust valves beside the radiated level and puts the other preset's exhaust, straight, with no turbine, on this
+  engine. At idle the diesel's valves carry 148 and 137 dB at 125 and 250 Hz against the petrol's 165 and 162. The
+  diesel's engine into the petrol's exhaust: 144.8 dB at 250 Hz at the valves, 84.0 dB(A) radiated. The petrol's engine
+  into the diesel's exhaust: 162.6 dB at 250 Hz, 93.2 dB(A). The 63 Hz band is within 10 dB either way. Section 13 found
+  the petrol's idle pressure at exhaust opening below the back pressure (0.82 to 0.89 bar against about 1.1), so its
+  pulse at the valve is an inflow; the diesel's is an outflow from 1.9 bar, larger and smoother. Which one a real pair
+  of engines shows needs a sourced idle spectrum at the port or the tailpipe; none was found (2026-12-02).
 
 ### The law
 
