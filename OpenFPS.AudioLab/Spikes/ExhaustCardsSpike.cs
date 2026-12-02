@@ -6,7 +6,7 @@ using OpenFPS.Sound.Core.Engine;
 
 namespace OpenFPS.AudioLab.Spikes;
 
-// --exhaust-cards [preset ...] [swap] [parts] [source] [rpm=N|idle]: docs/EXHAUST_CARDS.md. Measures what ISO 5130 / EU 540/2014 measure: the
+// --exhaust-cards [preset ...] [swap] [parts] [source [pipes=preset]] [rpm=N|idle]: docs/EXHAUST_CARDS.md. Measures what ISO 5130 / EU 540/2014 measure: the
 // engine in neutral at the rule's speed (3/4 of rated speed when rated is 5000 rpm or less, 1/2 above), 0.5 m from
 // the outlet at 45 degrees, hard ground. Each pipe alone, then the whole, as dB(A) and unweighted, with octave bands
 // 63 Hz to 8 kHz. With "swap" the same engine gets each muffler kind in turn (the kind's default spec) and the table
@@ -31,7 +31,7 @@ public static class ExhaustCardsSpike
         return l;
     }
 
-    private sealed record Level(float A, float Flat, float[] Bands, float Rpm);
+    private sealed record Level(float A, float Flat, float[] Bands, float Rpm, float[] PortBands);
 
     private static Level Measure(VehicleProfile v, float rpm, Vector3 at, int solo, int branches)
     {
@@ -50,7 +50,17 @@ public static class ExhaustCardsSpike
         msA /= pa.Length - from; ms /= pa.Length - from;
         float trim = -20f * MathF.Log10(Math.Max(1, solo >= 0 ? branches : 1)) * 0f;
         float adj = solo >= 0 ? -20f * MathF.Log10(Math.Max(1, branches)) : 0f;
-        // Octave bands from a 2^15-sample Hann window at the end.
+        float[] bands = OctaveBands(pa, rate).Select(x => x + adj + trim).ToArray();
+        float acc = 0; int cnt = 0;
+        for (int i = pa.Length - rate; i < r.Rpm.Length; i++) { acc += r.Rpm[i]; cnt++; }
+        return new Level((float)(10 * Math.Log10(Math.Max(msA, 1e-20) / 4e-10)) + adj + Ground,
+                         (float)(10 * Math.Log10(Math.Max(ms, 1e-20) / 4e-10)) + adj + Ground,
+                         bands.Select(x => x + Ground).ToArray(), acc / Math.Max(1, cnt), OctaveBands(r.Port, rate));
+    }
+
+    /// <summary>Octave bands, dB re 20 uPa, from a 2^15-sample Hann window at the end of <paramref name="pa"/> (pascals).</summary>
+    private static float[] OctaveBands(float[] pa, int rate)
+    {
         int n = 1 << 15;
         var c = new Complex[n];
         double wsum = 0;
@@ -69,13 +79,9 @@ public static class ExhaustCardsSpike
                 double f = (double)k * rate / n;
                 if (f >= lo && f < hi) e += (c[k].Real * c[k].Real + c[k].Imaginary * c[k].Imaginary) * 2.0 / ((double)n * wsum);
             }
-            bands[b] = (float)(10 * Math.Log10(Math.Max(e, 1e-20) / 4e-10)) + adj + trim;
+            bands[b] = (float)(10 * Math.Log10(Math.Max(e, 1e-20) / 4e-10));
         }
-        float acc = 0; int cnt = 0;
-        for (int i = pa.Length - rate; i < r.Rpm.Length; i++) { acc += r.Rpm[i]; cnt++; }
-        return new Level((float)(10 * Math.Log10(Math.Max(msA, 1e-20) / 4e-10)) + adj + Ground,
-                         (float)(10 * Math.Log10(Math.Max(ms, 1e-20) / 4e-10)) + adj + Ground,
-                         bands.Select(x => x + Ground).ToArray(), acc / Math.Max(1, cnt));
+        return bands;
     }
 
     private static float PowerSum(IEnumerable<float> db) => 10f * MathF.Log10(db.Sum(d => MathF.Pow(10f, d / 10f)));
@@ -128,6 +134,13 @@ public static class ExhaustCardsSpike
                 cases.Add(("gas 330 C", v0 with { Engine = e0 with { Exhaust = x0 with { GasCelsiusIdle = 330f } } }));
                 cases.Add(("wall 1.8", v0 with { Engine = e0 with { Exhaust = x0 with { WallLossMultiplier = 1.8f } } }));
                 cases.Add(("short mid", v0 with { Engine = e0 with { Exhaust = x0 with { MidPipeMetres = 1.2f } } }));
+                // pipes=<preset>: another engine's whole exhaust, straight, with no turbine, to say whether the cylinder
+                // or what it opens into sets the pulse.
+                if (args.FirstOrDefault(a => a.StartsWith("pipes=")) is { } pp)
+                {
+                    var other = VehicleProfile.ByName(pp[6..]).Engine.Exhaust with { Muffler = MufflerSpec.StraightPipe };
+                    cases.Add(("pipes " + pp[6..], v0 with { Engine = e0 with { Induction = Induction.NaturallyAspirated, Exhaust = other } }));
+                }
             }
             Level? straight = null;
             foreach (var (lbl, v) in cases)
@@ -139,6 +152,8 @@ public static class ExhaustCardsSpike
                 for (int p = 0; p < pipes.Count; p++)
                     Console.WriteLine($"{name,-14} {lbl + " pipe " + (p + 1) + "/" + count,-22} {pipes[p].Rpm,5:F0} {pipes[p].A,6:F1} {pipes[p].Flat,6:F1}  {Bands(pipes[p].Bands)}");
                 Console.WriteLine($"{name,-14} {lbl + " whole",-22} {whole.Rpm,5:F0} {whole.A,6:F1} {whole.Flat,6:F1}  {Bands(whole.Bands)}");
+                // The sum of the pressures at the valves, before any pipe: where the source is weak, it is weak here.
+                if (args.Contains("source")) Console.WriteLine($"{name,-14} {lbl + " at the valves",-22} {"",5} {"",6} {"",6}  {Bands(whole.PortBands)}");
                 if (swap || parts || args.Contains("source"))
                 {
                     if (lbl == "straight") straight = whole;
