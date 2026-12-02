@@ -103,6 +103,12 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 - engine-tune-bigcam and idle-as-the-game-plays (2026-12-01): the big cam's idle and lope, and the idles as the game
   places them, front and rear at 2 m.
 
+- scrape-roll (2026-12-01): a wooden block, a plastic box and a steel bar shoved at 3 m/s and dragged at 0.5, a glass
+  bottle, a steel pipe and a 19 kg drum rolled at 1 m/s, on wood, concrete and carpet laid on concrete, at the game's
+  level; levels.txt gives each file's level at a metre. Listen for wood against concrete against carpet, whether the
+  "steel-shocks" drags (the anchor's shocks, unsoftened) sound truer than the plain ones, and whether the drum on
+  concrete (89 dB) and the block shoved over wood (79 dB) are too loud.
+
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).

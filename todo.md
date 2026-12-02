@@ -14,14 +14,14 @@ Keep this file short: an item that is done leaves it, with its record in changes
   deploy was 3fc38430512b on 2026-10-08. Wire hash 6697bea49384 and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
-- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to
-  0.3; engine packages (docs/ENGINE_PACKAGES.md) all stages but a few leftovers (backlog, "Left from the
-  special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages 0 to 3 and stage 4's steps 1 to 7; geometry
-  (docs/GEOMETRY.md) stages 1 to 4 and the first half of 6, stage 5 held; a source heard from the whole of
-  itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound sources (docs/SOUND_SOURCES.md) designed, decisions
-  answered 2026-11-19, nothing built; the player's units (docs/REAL_WEATHER.md) stages 1 to 3; loudness at the
-  ear (docs/LOUDNESS_AT_THE_EAR.md) rule (e) built and on, 2026-11-27; sound levels from
-  published measurements (docs/SOUND_FROM_PHYSICS.md) planned 2026-11-27; a living world (docs/LIVING_WORLD.md) designed 2026-11-27.
+- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.3;
+  engine packages (docs/ENGINE_PACKAGES.md) all stages but a few leftovers (backlog, "Left from the special-cases
+  audit"); physics (docs/PHYSICS_BOUNDARY.md) stages 0 to 3 and stage 4's steps 1 to 7 and step 8 in the lab;
+  geometry (docs/GEOMETRY.md) stages 1 to 4 and the first half of 6, stage 5 held; a source heard from the whole of
+  itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound sources (docs/SOUND_SOURCES.md) designed, decisions answered
+  2026-11-19, nothing built; the player's units (docs/REAL_WEATHER.md) stages 1 to 3; loudness at the ear
+  (docs/LOUDNESS_AT_THE_EAR.md) rule (e) built and on, 2026-11-27; sound levels from published measurements
+  (docs/SOUND_FROM_PHYSICS.md) planned 2026-11-27; a living world (docs/LIVING_WORLD.md) designed 2026-11-27.
 
 ## Next, in order
 
@@ -45,8 +45,8 @@ Keep this file short: an item that is done leaves it, with its record in changes
    that could make sound on a vehicle"): the tyre and the road first (rolling noise ignores the road surface now),
    then suspension in the physics, suspension heard, body and load with trailers, doors per kind (beside 1 to 4),
    brakes, drivetrain and accessories. Four decisions in the plan are Cody's.
-5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll (a box dragged, a barrel
-   rolling), and beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
+5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll, has its law and lab renders
+   (18.14); its delivery to the game, carpet's pile modulus and the shocks wait on Cody. Beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
    step 9, people as eleven parts that fall when hit or shot, which the living world's fights and a driver pulled
    from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the

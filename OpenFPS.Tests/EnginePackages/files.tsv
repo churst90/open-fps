@@ -479,6 +479,8 @@ OpenFPS.Sound/Core/AudioPhysics.cs	Sound
 OpenFPS.Sound/Core/Bending.cs	Sound	
 OpenFPS.Sound/Core/BoundaryModel.cs	Sound	
 OpenFPS.Sound/Core/BrakeSqueal.cs	Sound	
+OpenFPS.Sound/Core/ContactNoise.cs	Sound	
+OpenFPS.Sound/Core/ContactNoiseVoice.cs	Sound	
 OpenFPS.Sound/Core/EarTimbres.cs	Sound	
 OpenFPS.Sound/Core/Engine/BandEq.cs	Sound	
 OpenFPS.Sound/Core/Engine/BayRadiation.cs	Sound	

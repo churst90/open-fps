@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-01
+- Scrape and roll, lab only (physics stage 4 step 8, docs/PHYSICS_BOUNDARY.md 18.14). `ContactNoise` hears a lasting
+  contact from the two surfaces' roughness: sliding puts a measured share of the friction power into vibration (Le Bot
+  et al. 2011, Ben Abdelounis et al. 2010), in shocks lengthened for a softer pair as a Hertz contact's are; rolling
+  follows the floor's self-affine profile through the contact's spring (Thompson, Persson), never pulling harder than
+  the weight. Both drive the item's modes, the floor as a plate and, rolling, the whole item. A porous floor is a
+  covering over the plate beneath it, and an item's mobility is never less than its wall's. `ContactNoiseVoice` plays
+  it, a mode ringing at its own width once the rubbing stops. `--scrape-roll` renders 31 files at game level: a block,
+  a box and a bar shoved and dragged, a bottle, a pipe and a drum rolled, on wood, concrete and carpet on concrete.
+  Nothing in the game calls it yet; the wire hash and the door fingerprint do not move.
 - Starters, batteries and carburettors as parts, lab only (docs/STARTERS_AND_FUEL.md). `LabLevers.Starter` (LAB_STARTER):
   each engine's starter is a DC motor fitted to its two bench tests (series, magnet or compound field; direct, offset or
   planetary drive) on a battery whose resistance comes from its cold-cranking rating, so the cranking speed, current and
