@@ -505,6 +505,7 @@ OpenFPS.Sound/Core/Engine/IntakeNetwork.cs	Sound
 OpenFPS.Sound/Core/Engine/StarterMotor.cs	Sound	
 OpenFPS.Sound/Core/Engine/VirtualDyno.cs	Sound	
 OpenFPS.Sound/Core/Engine/Waveguide.cs	Sound	
+OpenFPS.Sound/Core/FloorBuild.cs	Sound	
 OpenFPS.Sound/Core/LabLevers.cs	Sound	
 OpenFPS.Sound/Core/Merging.cs	Sound	
 OpenFPS.Sound/Core/MixSettings.cs	Sound	

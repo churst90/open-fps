@@ -380,6 +380,7 @@ OpenFPS.Sound/Core/Engine/IntakeNetwork.cs	lib	Sound
 OpenFPS.Sound/Core/Engine/StarterMotor.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/VirtualDyno.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/Waveguide.cs	lib	Sound	
+OpenFPS.Sound/Core/FloorBuild.cs	lib	Sound	
 OpenFPS.Sound/Core/LabLevers.cs	lib	Sound	
 OpenFPS.Sound/Core/Merging.cs	lib	Sound	
 OpenFPS.Sound/Core/MixSettings.cs	lib	Sound	

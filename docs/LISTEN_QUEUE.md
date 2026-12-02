@@ -4,6 +4,15 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- A contact's floor as a real floor, lab renders only (docs/CONTACT_IN_TIME.md stage 2): in
+  ~/.cache/openfps-build/contact-floor/renders, stage 1's cases beside the same cases on a board floor on joists and
+  a slab on the ground, and the four new suspended-slab cases. All files are at the game's level, one folder gain of
+  0 dB, no file trimmed per level or normalised. Listen to a dragged block and box on the boards against the slab:
+  the boards should ring at their own note, about 16 Hz under the boards between the joists and a bright board bay
+  near 200 Hz, and the slab should answer with a short thud and no ring. The suspended slab should sit between them,
+  a low ring a little under half a second. The stage-1 before files are the same things on the old 20 cm plate; the
+  wood ones are louder there because that plate was a gong, not a floor. No places to stand: lab only.
+
 - The freight's EMD holding its notch, in the game (2026-12-02, changes.md): stand on the east footway beside the
   Main Street level crossing, `/tp 8 -184 0.2`, and `/spawn train freight`. As it comes up and pulls away on the low
   notches the two engines should beat steadily, not swing up and down two or three times a second.
