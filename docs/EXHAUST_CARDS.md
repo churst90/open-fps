@@ -2030,3 +2030,250 @@ idle air governor is still winding open. The MAP stays far below the EPA's 25 to
 the only per-preset idle vacuum found; no figures were found for the others), and no constant was fitted to move it. The
 low bands of the idle card move with the charge for the holding engines; the stalled ones are named in the render READMEs.
 The stage 4 full-load table, dyno and ledger were rerun with this set and are reported as measured, not tuned.
+
+
+## 30. Stage 5, second round: every stock engine idles
+
+The stage 5 idle had two stalls: the i6 and the pickup V8 crossed 0.39 burnt gas and the laminar extinction test
+stopped a flame the model's own turbulent law was carrying. This round fixes that law, measures the idle's energy
+split on a free idle rather than a held one, and says where the vacuum and the hunts still stand. One engine law
+changed; nothing else in the engine moved with the levers off.
+
+### The start, in words
+
+The pickup and i6 do not die on their first charge. At 1.75 s the pickup's first firing is at 1746 rpm on 2 per cent
+residual, and the i6's at 2102 rpm on 6 per cent: both light. The pickup's flare then crosses 39 per cent at 2.25 s
+and, under the old extinction test, 100 per cent of that charge misfired; it recovers as the idle air opens. What
+kills it later is the settled idle: at 5.25 s it is at 645 rpm and 38.6 per cent, at 5.5 s at 213 rpm and 39.0 per
+cent with 62.5 per cent misfiring, and by 5.76 s it is stopped. The i6 is slower: it sits at 725 to 770 rpm and 34 to
+37 per cent for seconds, reaches 38.9 per cent at 9.03 s with a third of the charges misfiring, and is at 54 rpm by
+9.28 s on 39.3 per cent. The 39 per cent is exactly Rhodes and Keck's zero (Heywood, Internal Combustion Engine
+Fundamentals, Fig. 9-26 and Eq. 9.38, `S_L/S_L0 = 1 - 2.06 x^0.77`, zero at 0.387), and the old test applied it even
+when `LabLevers.TurbulentFlame` had added Damkohler's `S_T = S_L + u'`.
+
+The candidates a real calibration carries were tested against their sources. Speeduino's manual (Cranking and ASE
+pages) gives a cranking ignition advance of 5 to 10 degrees before top dead centre and an after-start enrichment of
+about 5 per cent hot, 50 per cent cold, lasting 1 to 2 s hot and up to 20 s cold, over the cranking enrichment.
+rusEFI's cranking page gives 0.6 to 0.8 lambda while cranking, a 1.2 after-start multiplier for a number of cycles,
+5 to 10 degrees of cranking advance (5 to 15 less than idle), and an idle air valve held at about 50 per cent while
+cranking. The model's first charges already trap 2 to 6 per cent residual and light without any of this; extra fuel
+or less advance would not carry the later 39 per cent charge. The idle air is not slow either: it is at 0.005 of the
+bore at 1.75 s and 0.001 by 2.0 s, so it is open and then closing, not winding open while the flame dies. The stall
+is the extinction test, not the start mixture, spark or valve.
+
+The law now reads: under `TurbulentFlame` the laminar stop is not applied; `VaryBurn` still scales the heat by the
+share of the burn that finishes before exhaust opening, so a charge too slow to finish still loses heat. It has no
+new constant and no per-preset number. Measured with the all-on set at 20 s, the i6 holds 636 to 763 rpm (mean 694)
+at 21.7 kPa and the pickup 512 to 687 (mean 603) at 22.9 kPa, no misfires; before the law both were at 0 rpm and
+1,000 kPa by 9.3 and 5.8 s. The pickup still hunts more than the others.
+
+### The idle's vacuum and its losses
+
+The free-idle ledger is a new instrument, `--idle-lab <presets> ledger sec=12 win=4` (the source is
+`OpenFPS.AudioLab/Spikes/IdleLabSpike.cs`; the watch mode prints speed, manifold pressure, idle air and burn every
+20 ms). It runs the driver's crank and idle with no brake, clears the taps after the start, and divides by the
+cycles trapped in the window, so it measures the idle the car actually holds. The stage-1 `--load-sweep ledger` holds
+the speed on the dyno and its zero-throttle point is still the start-recovery air, not the free idle; the numbers
+below are the free ones.
+
+i4_economy at 750 rpm, all-on, per cylinder-cycle; the second column is the same with `LAB_WALL=1`:
+
+| term | all-on | with wall heat |
+|---|---:|---:|
+| MAP, kPa | 17.8 | 19.1 |
+| fresh air, mg | 62.5 | 74.2 |
+| residual | 15.6 % | 16.5 % |
+| fuel energy, J | 176.2 | 209.3 |
+| heat released, J | 170.7 | 203.2 |
+| gross work, J | 72.7 (41.3 %) | 72.0 (34.4 %) |
+| pumping, J | -33.3 | -32.5 |
+| wall heat, J | 0.0 (0.0 %) | 56.7 (27.1 %) |
+| exhaust enthalpy, J | 142.3 | 124.3 |
+| intake enthalpy, J | -12.0 | -17.8 |
+| friction, J (bar) | 26.1 (0.65) | 26.3 (0.65) |
+| accessories, J (bar) | 13.2 (0.33) | 13.0 (0.33) |
+| brake, J | 0.0 | 0.2 |
+
+The terms against the published figures:
+
+- **Friction** is 0.65 bar at 750 rpm on the model. Knauder et al., Lubricants 2019, 7, 105, measured 0.4 bar for the
+  sub-assemblies at 1,000 rpm and 90 C (valvetrain 0.16, mains 0.07, big ends 0.03, piston group 0.13 to 0.17),
+  excluding the pumps. The model is above that, not short.
+- **Oil and water pumps and the alternator**: the Patton, Nitschke and Heywood auxiliary term is 8.3 kPa, and the
+  loaded 200 W alternator at the idle is 0.26 bar by Perreault's efficiency and the measured Toyota alternator load;
+  the model's 0.33 bar is in that range. `LAB_ACCESSORIES` is on.
+- **Pumping** is 0.83 bar at 17.8 kPa, higher than a real idle's, because the model needs a lower MAP to make the
+  same work; it is a loss that is too large, not too small.
+- **Combustion efficiency** is 96.9 per cent (170.7 of 176.2 J). Heywood's warmed petrol engine is about 95 per cent
+  (2 to 3 per cent HC plus 1 to 2 per cent CO); the model is two points high, worth under half a kPa, not the gap.
+- **Heat to the walls** is the one term that is zero in the all-on set. Woschni's law is already in the model behind
+  `LabLevers.WallHeat` (`LAB_WALL`, off by default); on, it takes 56.7 J, 27.1 per cent of the fuel, and the gross
+  efficiency falls from 41.3 to 34.4 per cent. I did not find an open, idle-specific coolant-plus-oil percentage to
+  put beside that figure; the energy-balance diagrams (MIT 2.61 lecture 18 after Heywood Fig. 12-1) separate "to
+  coolant" and "combustion chamber wall heat transfer", and a warm idle cannot send zero to either. The model's zero
+  is the short term by construction, and its own wall law puts the split in the range where the rest of the terms sit.
+- **Gross indicated efficiency** is 41.3 per cent with the wall off and 34.4 per cent with it on. The full-load
+  indicated efficiency of a real petrol engine is about 35 to 40 per cent, and a throttled, dilute idle is lower, so
+  34.4 is not high; 41.3 is. No idle-specific indicated-efficiency curve was found, so this is a check, not a fit.
+
+The short term is therefore the wall heat. The existing lever is the fix and is off by default; it is not in the
+stage-5 all-on set, which is why the all-on MAP stays low. It does not close the gap on its own: with it on, the
+i4_economy is at 19.1 kPa, the i6 at 28.2 kPa (but hunting 359 to 1,161 rpm at 20 s), the pickup at 26.1 kPa, and the
+v6 at 18.3 kPa. The remaining difference is the fill: the i4 traps 74.2 mg of fresh air at 19.1 kPa, where the EPA's
+Mazda 2.0 traps about 55 mg at 25.5 to 28.5 kPa; the model's fill is 0.47 to 0.81 against the measured 0.27 to 0.48.
+That is section 15's finding, not a missing loss, and no loss can move it without over-filling the cylinder.
+
+An idle-only wall-heat lever was tried: apply Woschni's heat when the pedal is shut and the speed is below 1.5 times
+the idle. It stalls the v6 and i6, because the step in wall loss arrives while the idle's torque reserve is at its
+thinnest. A full `LAB_WALL` at idle at 20 s lets the i6 hunt 359 to 1,161 rpm. Neither is shipped, and no second
+lever was added: the wall heat lever already exists and is off, and a new lever that stalls is not a fix.
+
+### The hunts
+
+The v6 with all-on holds 636 to 703 rpm at the 0.25 s trace (67 rpm), and a 20 ms watch of the same idle shows 624
+to 729 rpm (105 rpm) with a slow period of about 1.1 to 1.8 s. The idle air swings 0.00037 to 0.00118 and the spark
+-12.5 to 0 degrees; the burn quality stays at 1 and the cycle card's COV of IMEP is 4.0 per cent with no misfires.
+With every lever off the v6 swings 631 to 725 rpm, so the stage-5 laws did not create the hunt. `LAB_BALANCE=0`
+narrows it to 662 to 697; the balance's residual changes the amplitude but is not the only cause. The governor gain
+sweep is the controller's signature: gain 1 gives 654 to 748, 2 gives 631 to 733, 4 (the preset) 636 to 703, 6 gives
+652 to 707, 8 gives 654 to 716, 20 gives 656 to 706, and 50 goes unstable at 613 to 1,069. The published idle-speed
+controller is a feedforward load table plus a closed loop, typically gain-scheduled, on the throttle and spark
+(Yildiz et al., MIT, "Adaptive Posicast Controller for the Idle Speed Control Problem", introduction): the model has
+no feedforward, so its integral carries the accessory load, and one preset gain serves every engine. That is the
+controller, not the combustion. A plant-based feedforward or gain schedule would be a new law; it was not built,
+because the model has no stored plant (inertia, plenum, torque sensitivity) and a gain from these sweeps would be a
+fit. The measured figure is reported: the stock v6 does not hold 25 rpm.
+
+The pickup (512 to 687 rpm) is both: COV 7.7 per cent, 0.9 per cent partial burns, and the same air-and-spark surge.
+The Comp big cam holds 845 to 944 rpm, COV 8.6 per cent, 1.7 per cent partial burns, no misfires; its lope is the
+overlap and residual (82 to 92 per cent MAP is not the issue; the residual is 40 per cent), and a big cam is allowed
+to lope. The stage-5 table's 0 to 50 misfires per hundred on the big cams are gone with the extinction fix.
+
+### The idle card
+
+`--idle-card` at warm idle, two microphones by energy, ground, model minus the Volpe median, dB; off / all-on:
+
+| preset | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | overall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| i4_economy | -11.8 / -12.5 | -27.4 / -25.1 | -13.4 / -13.0 | -11.5 / -11.6 | -2.5 / -2.4 | -3.7 / -3.7 | -5.3 / -5.3 | -7.8 / -8.2 | -4.1 / -4.1 |
+| i4_midsize | -8.2 / -9.1 | -19.6 / -20.7 | -7.0 / -8.6 | -7.6 / -7.8 | -4.7 / -4.6 | +0.1 / +0.1 | -2.7 / -2.9 | -2.4 / -3.4 | -2.7 / -2.8 |
+| v6 | -22.2 / -17.5 | -24.1 / -22.2 | -12.2 / -10.9 | -6.7 / -7.2 | -6.2 / -6.6 | -1.1 / -1.8 | -4.7 / -4.9 | -6.1 / -6.9 | -4.2 / -4.7 |
+| i6 | -2.7 / -1.1 | +12.5 / +15.0 | +5.5 / +7.7 | +2.3 / +1.6 | -1.0 / -1.0 | +3.1 / +2.8 | -1.4 / -1.4 | -1.6 / -2.9 | +3.0 / +4.0 |
+| pickup_v8 | -6.9 / -4.1 | -14.2 / -13.6 | -2.7 / -2.7 | -0.5 / -1.6 | -0.5 / -0.7 | +4.4 / +4.3 | +0.9 / +1.1 | -11.7 / -12.1 | +1.4 / +1.3 |
+| v8_mild | +0.7 / +2.9 | +11.1 / +12.3 | +9.4 / +8.5 | +8.8 / +5.9 | +1.5 / +0.4 | +7.9 / +5.2 | +0.8 / -0.1 | +1.6 / +2.4 | +6.4 / +4.7 |
+| boxer4 | +2.6 / +6.7 | +7.7 / +9.6 | +6.2 / +6.1 | -1.7 / -2.1 | -5.9 / -6.3 | -0.9 / -1.0 | -4.2 / -4.5 | +0.5 / +0.1 | -0.3 / +0.1 |
+
+The laws move the low bands by at most 5 dB. The 63 and 125 Hz bands stay short on the i4_economy (12.5 and 25.1
+dB) and the v6 (17.5 and 22.2 dB); the i4_midsize's 125 Hz is 20.7 short. The i6 and pickup now appear at all,
+because they now idle. `LAB_CHAIN` and the body chain were not touched. With the MAP not right, the remaining
+shortfall is reported, not filled with gain.
+
+### Tests, guards and ratchets
+
+The new class `EngineIdleStage5bTests` has 8 tests: the seven stock presets (i4_economy, i4_midsize, v6, i6,
+pickup_v8, v8_mild, boxer4) idle at over 400 rpm after a 0.6 s crank and 12 s of idle with every stage-5 lever on,
+and the pickup's idle at more than 40 per cent burnt gas keeps burning with `TurbulentFlame` on while the same
+engine with the lever off still takes the laminar stop. It passed 8 of 8.
+
+The guard and engine runs, each filtered, in this order: guards 86 passed; stream and voice guards 73; render
+fingerprint, binaural and reverb 29; EngineSynth, detail, mutation and continuity 47 passed with 1 skipped
+(`BigCam_IdlesRougherThanStockCam`); friction, heat, dyno and render cost 23; render pool, reflections and switch-off
+15; idle residual, idle card, overrun and radiation 21; knock, sound cards, shared movement and tyre friction 32;
+the four replays 36 plain and 36 with `-e DOTNET_PROCESSOR_COUNT=4`. All passed; no stored stream, render or replay
+moved with the levers off, and `RenderFingerprint` passed, including `engine.v8_muscle`. The two surveys were rerun;
+the EnginePackages and LibraryBoundary files, types, allowed and layer lists are unchanged (2,138 types, 184,799
+edges, 1,368 statics, 6,055 static refs, 2,723 asset uses, 651 files, 10 crossings). The wire hash after the commit is
+`fdfae1397eaa`; the door fingerprint is `d163818bf3ff`; no new `[Tunable]`.
+
+### Renders
+
+`~/.cache/openfps-build/engine-tune-5b/renders/`, 72 16-bit WAVs, one gain for all of them: `trim=-14 dB`. That gain
+was needed because the i6's free rev comes within 0.4 dB of full scale at -6 and clipped at -8; at -14 the largest
+peak is 0.927 of full scale (-0.66 dBFS), no file clips, and the longest run of exact zero is 2.2 ms. The folder's
+`README.txt` lists every file's RMS and peak and what to listen for; the idle files:
+
+| preset | idle off RMS / peak | idle laws RMS / peak |
+|---|---:|---:|
+| i4_economy | -66.2 / -47.5 | -62.3 / -42.4 |
+| i6 | -53.5 / -25.4 | -50.5 / -24.2 |
+| pickup_v8 | -55.5 / -37.5 | -55.1 / -35.9 |
+| v6 | -64.7 / -44.6 | -61.6 / -44.5 |
+| v8_bigcam comp | -37.6 / -21.8 | -40.9 / -21.7 |
+| v8_mild | -49.3 / -23.2 | -46.9 / -24.4 |
+
+`slap/` has 48 files (six presets, four states, off and on); its RMS runs -66.2 to -25.0 dBFS and its peaks -52.3 to
+-0.7 dBFS. `game/` has 24 files (four presets, front 2 m, rear 2 m, pass-by at 10 km/h, off and on); its RMS runs
+-60.2 to -44.3 dBFS and its peaks -44.9 to -25.8 dBFS. The full game level table:
+
+| file | RMS dBFS | peak dBFS |
+|---|---:|---:|
+| i4_economy_1_now_idle_front2m.wav | -59.2 | -40.6 |
+| i4_economy_1_now_idle_rear2m.wav | -54.8 | -41.6 |
+| i4_economy_1_now_passby10.wav | -59.0 | -39.5 |
+| i4_economy_2_laws_idle_front2m.wav | -59.8 | -40.9 |
+| i4_economy_2_laws_idle_rear2m.wav | -54.7 | -42.9 |
+| i4_economy_2_laws_passby10.wav | -59.3 | -39.5 |
+| i6_1_now_idle_front2m.wav | -57.9 | -40.1 |
+| i6_1_now_idle_rear2m.wav | -45.9 | -27.5 |
+| i6_1_now_passby10.wav | -46.7 | -25.8 |
+| i6_2_laws_idle_front2m.wav | -56.1 | -42.2 |
+| i6_2_laws_idle_rear2m.wav | -44.2 | -30.4 |
+| i6_2_laws_passby10.wav | -46.5 | -28.1 |
+| pickup_v8_1_now_idle_front2m.wav | -56.4 | -43.3 |
+| pickup_v8_1_now_idle_rear2m.wav | -44.8 | -34.1 |
+| pickup_v8_1_now_passby10.wav | -55.5 | -37.7 |
+| pickup_v8_2_laws_idle_front2m.wav | -56.9 | -43.3 |
+| pickup_v8_2_laws_idle_rear2m.wav | -46.0 | -35.7 |
+| pickup_v8_2_laws_passby10.wav | -56.1 | -40.2 |
+| v6_1_now_idle_front2m.wav | -59.7 | -42.4 |
+| v6_1_now_idle_rear2m.wav | -56.5 | -44.9 |
+| v6_1_now_passby10.wav | -59.8 | -39.5 |
+| v6_2_laws_idle_front2m.wav | -60.2 | -43.2 |
+| v6_2_laws_idle_rear2m.wav | -53.5 | -44.1 |
+| v6_2_laws_passby10.wav | -57.4 | -39.1 |
+
+The hunts, stalls and misfires are named in the README: the v6 hunts in both folds at idle, the pickup hunts more
+with the laws on, the i6 does not stall and does not misfire with the laws, and the Comp big cam lopes without
+misfiring. The i6's free rev is the loudest file; the one gain is why it is 14 dB down.
+
+### Sources and what was not read
+
+- Rhodes and Keck's laminar factor and its zero: Heywood, Internal Combustion Engine Fundamentals, Fig. 9-26 and Eq.
+  9.38, as already in `EngineSynth.CycleVariation.cs`; Damkohler's `S_T = S_L + u'` with `u' = S_p/2`: Heywood Fig.
+  8-11, already in `EngineSynth.CycleVariation.cs`. The new law adds no constant.
+- Cranking and after-start fuel and spark: Speeduino manual, "Cranking" and "ASE",
+  https://wiki.speeduino.com/en/configuration/Cranking and https://wiki.speeduino.com/en/configuration/ASE; rusEFI
+  wiki, "Cranking", https://wiki.rusefi.com/Cranking/ (read 1 December 2026).
+- Idle speed control structure: Y. Yildiz et al., "Adaptive Posicast Controller for the Idle Speed Control Problem",
+  MIT, 2009, `research_notes/Engine tune/dl/Yildiz-MIT-idle-speed-control.pdf`, introduction and Section I.
+- Friction: Knauder et al., Lubricants 2019, 7, 105, sections 3.1 to 3.3, as read for section 14; Patton, Nitschke
+  and Heywood's auxiliary term, 8.32 kPa, quoted in Kamil 2014, Eq. 7; the loaded alternator from Perreault's
+  efficiency and the Toyota alternator bench, as in section 4.
+- Heat flow: MIT 2.61 Internal Combustion Engines, lecture 18, "Engine heat transfer", after Heywood Fig. 12-1
+  (energy-flow diagram), https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/.
+- Not found free: an idle-specific coolant-plus-oil percentage, and an idle gross-indicated-efficiency curve. The
+  wall figure above is the model's own Woschni run, not a published idle split, and is labelled as such.
+
+### Judgment calls
+
+- The extinction skip is a consistency fix, not a new combustion model: the turbulent speed the lever already adds
+  is what carries the flame, and the burn's completeness still takes its late-burn loss. With `LAB_TURBULENT` off,
+  the old laminar stop is unchanged and no stored sound moves.
+- The wall heat is the short term, but it is a full-load law and is not in the 5b all-on set. Its lever stays off;
+  an idle-only variant was tried and stalls, so the honest result is the low MAP, not a new lever that idles badly.
+- The v6's hunt is the controller's, and fixing it needs a plant model and a feedforward the repo does not have. The
+  gain sweep is reported rather than fitted. The stock v6's 25 rpm target is not met.
+- The pickup's start still flares to about 1,850 rpm and the i6's to about 2,100; a production after-start enrichment
+  and its spark would reduce that, but it is not what killed them and the start's sound is Claude's work.
+- The idle card's low bands are short and the MAP is not right; the report names both and does not fill either with
+  gain or a fitted constant.
+- The renders use -14 dB rather than the stage 4's -6 dB because the i6's free rev clips above -11; the one gain is
+  stated in the README and no file is normalised.
+- The free-idle ledger is a new instrument, and its `--idle-lab` watch and ledger are lab-only; nothing in the game
+  calls them.
+
+### Commits
+
+- `bff027cc` the turbulent extinction fix, `--idle-lab`, and `EngineIdleStage5bTests`; wire hash `fdfae1397eaa`; door
+  fingerprint `d163818bf3ff`.
+- The results commit that adds this section; wire hash `fdfae1397eaa`.

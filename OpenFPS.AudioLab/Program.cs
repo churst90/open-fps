@@ -78,6 +78,7 @@ string[] usage =
     "  --chain-law [preset ...]                       the inertia chain's laws: mounts, plate mobility and radiation per newton, car sheet against block wall (section 23; LAB_CHAIN=1|gas|inertia turns the lever on elsewhere)",
     "  --idle-rear [preset ...] [sec=] [swap] [flat] [free]   idle front, rear and side by octave with pipe, block and valves split out (docs/EXHAUST_CARDS.md section 27)",
     "  --idle-card [preset ...] [sec=]                each car at warm idle at the J2889-1 microphones by octave, dB(A), beside the Volpe fleet (docs/EXHAUST_CARDS.md section 17)",
+    "  --idle-lab [preset ...] ledger|watch [sec=] [win=] [step=]   a free idle's energy split per cycle, or its speed, air and burn at fine steps",
     "  --binaural-input                              a mono voice through the binaural stage in FMOD against the HRTF alone",
     "  --loudness-law   the candidate laws of docs/LOUDNESS_AT_THE_EAR.md as a table (--game-levels set=law renders them)",
     "  --game-levels [out=DIR] [set=measure|road|render|compare|all|ear|wind|faults|faults-ac|faults-squeal|faults-landing|source-faults|parked-off] [cars=a,b] [bad=cone|model] [ear=on|off] [listening=] [calm=]",
@@ -861,6 +862,11 @@ if (args.Contains("--idle-rear"))
 if (args.Contains("--idle-card"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.IdleCardSpike.Run(args));
+}
+
+if (args.Contains("--idle-lab"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.IdleLabSpike.Run(args));
 }
 
 if (args.Contains("--overrun-render"))
