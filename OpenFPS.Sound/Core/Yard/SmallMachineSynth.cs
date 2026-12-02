@@ -59,6 +59,13 @@ public sealed class SmallMachineSynth
     /// <summary>What the engine's detail is doing, for instruments.</summary>
     internal string EngineDetailState => _engine?.DetailState ?? "none";
 
+    /// <summary>The engine's lab levers, for an instrument's A/B; a machine in the game keeps the game's.</summary>
+    internal LabLevers? EngineLab
+    {
+        get => _engine?.Lab;
+        set { if (_engine != null && value != null) _engine.Lab = value; }
+    }
+
     // ── What it is doing, after Step() ──────────────────────────────────────────────────────────
 
     public float Engine { get; private set; }

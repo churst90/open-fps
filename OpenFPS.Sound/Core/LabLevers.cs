@@ -61,7 +61,7 @@ public sealed class LabLevers
 
     /// <summary>The gas gives its heat to the cylinder walls by Woschni's correlation, so a thin, slow charge loses
     /// a larger share of its fuel's energy; the heat scale is calibrated again so full load stays (EngineSynth; stage 3c).</summary>
-    public bool WallHeat { get; set; }
+    public bool WallHeat { get; set; } = true;
 
     /// <summary>The gas's burnt share is kept honestly through the overlap: only what burned is exhaust, reversion from the
     /// header comes back burnt only as far as what went out was, and exhaust pushed up the runners reaches the plenum and

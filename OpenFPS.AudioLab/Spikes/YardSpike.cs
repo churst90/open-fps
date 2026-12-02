@@ -27,6 +27,8 @@ public static class YardSpike
         AcousticRegistry.Initialize();
         float seconds = Arg(args, "sec", 14f), dist = Arg(args, "dist", 3f);
         bool levels = args.Contains("levels"), pass = args.Contains("pass");
+        // gain= writes every file at one fixed gain (dB on pascals), so an A/B keeps its level difference.
+        float gainDb = Arg(args, "gain", float.NaN);
         var presets = args.Where(a => SmallMachineSpec.Presets.ContainsKey(a)).ToList();
         if (presets.Count == 0) presets = SmallMachineSpec.Presets.Keys.ToList();
 
@@ -45,7 +47,7 @@ public static class YardSpike
 
             var (pcm, peak, trace) = Script(spec, seconds);
             string path = Path.Combine(dir, $"yard_{key}.wav");
-            File.WriteAllBytes(path, VehicleSynth.ToWav16(Normalise(pcm)));
+            File.WriteAllBytes(path, VehicleSynth.ToWav16(Scale(pcm, gainDb)));
             Console.WriteLine($"    run: peak {peak:F0} dB at 1 m over {seconds:F0} s; wrote {path}");
             // A governed engine's rpm is its load readout: the script checked without listening.
             if (trace.Count > 0) Console.WriteLine($"    rpm by the second: {string.Join(" ", trace.Select(v => v.ToString("F0")))}");
@@ -55,7 +57,7 @@ public static class YardSpike
             {
                 var by = PassBy(spec, dist);
                 string p2 = Path.Combine(dir, $"yard_{key}_pass.wav");
-                File.WriteAllBytes(p2, VehicleSynth.ToWav16(Normalise(by)));
+                File.WriteAllBytes(p2, VehicleSynth.ToWav16(Scale(by, gainDb)));
                 Console.WriteLine($"    pass: walked past at {dist:F0} m; wrote {p2}");
             }
             Console.WriteLine();
@@ -123,7 +125,7 @@ public static class YardSpike
 
     private static (float[] Pcm, float PeakDb, List<float> RpmTrace) Script(SmallMachineSpec spec, float seconds)
     {
-        var synth = new SmallMachineSynth(spec, ModelLibrary.Presets, Sr, 17);
+        var synth = Make(spec);
         synth.SetListener(new Vector3(0.6f, 1.4f, -1.1f));   // behind and above it, where the operator is
         int n = (int)(seconds * Sr);
         var outBuf = new float[n];
@@ -170,7 +172,8 @@ public static class YardSpike
     {
         const float c = 343f;
         float speed = 1.15f, seconds = 24f;
-        var synth = new SmallMachineSynth(spec, ModelLibrary.Presets, Sr, 17) { Load = 0.5f, GroundSpeed = speed };
+        var synth = Make(spec);
+        synth.Load = 0.5f; synth.GroundSpeed = speed;
         var ear = new Vector3(0f, 1.6f, 0f);
         int n = (int)(seconds * Sr);
         var outBuf = new float[n + Sr];
@@ -198,6 +201,24 @@ public static class YardSpike
 
     private static float _lp;
     private static float OnePoleAlpha(float hz) => 1f - MathF.Exp(-MathF.Tau * hz / Sr);
+
+    /// <summary>A machine as the instrument makes it, its engine's levers from the environment (LAB_WALL).</summary>
+    private static SmallMachineSynth Make(SmallMachineSpec spec)
+    {
+        var synth = new SmallMachineSynth(spec, ModelLibrary.Presets, Sr, 17);
+        if (synth.EngineLab != null)
+            synth.EngineLab = new LabLevers { WallHeat = System.Environment.GetEnvironmentVariable("LAB_WALL") != "0" };
+        return synth;
+    }
+
+    private static float[] Scale(float[] x, float gainDb)
+    {
+        if (float.IsNaN(gainDb)) return Normalise(x);
+        float g = MathF.Pow(10f, gainDb / 20f);
+        var y = new float[x.Length];
+        for (int i = 0; i < x.Length; i++) y[i] = x[i] * g;
+        return y;
+    }
 
     private static float[] Normalise(float[] x)
     {
