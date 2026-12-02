@@ -282,8 +282,9 @@ circuit has neither vacuum nor plate edge; the venturi's signal is under the 109
 main jet gives nothing; only the pump's shot feeds, and with the breakup rule at that air flow all of it lands on the
 walls. The film reaches the cylinders at phi 5 to 9, past the rich limit, and then dries: the engine hangs near
 150 rpm and the car creeps at 2 km/h. With `LAB_BREAKUP=0`, where the shot goes straight to the cylinders, the same
-drive pulls away (the big cam to 2,157 rpm and 6 km/h by 6.6 s, the Charger to 1,939 rpm); with the carburettor off it
-pulls away too. The lab driver's blips are still the separate open item of §2 and §3: with the set ahead and the ten
+drive pulls away (the big cam to 1,793 rpm and 4 km/h by 6.6 s, 20 km/h by 8.4; the Charger to 1,821 rpm, 18 km/h by
+8.4); with the carburettor off it pulls away too (2,157 and 1,939 rpm at 6.6 s). The lab driver's blips are still the
+separate open item of §2 and §3: with the set ahead and the ten
 levers on, the big cam's first rev in the 2026-12-02 renders reaches 49 rpm and both third idles dip to 50 rpm.
 That driver is approved and was left alone.
 
