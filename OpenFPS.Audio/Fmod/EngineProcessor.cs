@@ -800,6 +800,23 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// The slip each axle's tyre voice plays: the overall demand, shared in the proportion the axles'
     /// worst wheels carry it. Without wheels both play the overall figure.
     /// </summary>
+    /// <summary>
+    /// The stick-slip the axle voices slide with when the wheels do not squeal for themselves: the wheels' surfaces and
+    /// water as <see cref="WheelsDrive"/> reads them, the least of them, or dry asphalt when none are sent. Without it
+    /// a tyre past its limit on a dry road hissed as if on gravel.
+    /// </summary>
+    private static float AxleStickSlip(OpenFPS.Physics.WheelState[]? wheels, float water)
+    {
+        if (wheels == null || wheels.Length == 0)
+            return OpenFPS.Materials.RoadSurfaces.StickSlipOf(OpenFPS.Materials.RoadSurfaces.IndexOf(OpenFPS.Materials.RoadSurfaces.Default))
+                 * OpenFPS.Environment.RoadWaterLaw.SquealFactor(OpenFPS.Materials.RoadSurfaces.IndexOf(OpenFPS.Materials.RoadSurfaces.Default), water);
+        float least = 1f;
+        foreach (var w in wheels)
+            least = MathF.Min(least, OpenFPS.Materials.RoadSurfaces.StickSlipOf(w.Surface)
+                                     * OpenFPS.Environment.RoadWaterLaw.SquealFactor(w.Surface, w.WaterMm));
+        return least;
+    }
+
     private void AxleSlip(float overall, OpenFPS.Physics.WheelState[]? wheels, out float front, out float rear)
     {
         front = rear = overall;
@@ -1458,7 +1475,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             // Two axles, two independent tyre noises: one signal at both ends combs against itself as
             // the car goes by and is heard as a car passing inside out.
             float tyreRear, tyreFront;
-            float frontSlip = 0f, rearSlip = 0f;
+            float frontSlip = 0f, rearSlip = 0f, axleStick = 1f;
             if (perWheel)
             {
                 // Each wheel squeals for itself; the axle voices roll and carry their wheels' squeal.
@@ -1480,10 +1497,11 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             else
             {
                 AxleSlip(RoadSlip, wheels, out frontSlip, out rearSlip);
+                axleStick = AxleStickSlip(wheels, fallbackWater);
                 tyreRear = VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, rearSlip + _tyreChirp, _rng, ref _tyre, _rollingRearPa, _rearRadius, sampleRate: SampleRate,
-                                             octaves: octaves ? _octRear : null, treadShare: tread, treadEdges: edges);
+                                             octaves: octaves ? _octRear : null, treadShare: tread, treadEdges: edges, stickSlip: axleStick);
                 tyreFront = VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, frontSlip + _tyreChirp, _rng, ref _tyreFront, _rollingFrontPa, _frontRadius, sampleRate: SampleRate,
-                                              octaves: octaves ? _octFront : null, treadShare: tread, treadEdges: edges);
+                                              octaves: octaves ? _octFront : null, treadShare: tread, treadEdges: edges, stickSlip: axleStick);
             }
             float rearTyre = tyreRear * PerAxle * TyreMix;
             float frontTyre = tyreFront * PerAxle * TyreMix;
@@ -1638,7 +1656,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                         : VehicleSynth.Tyre(Vehicle.Tyres, Driveline.Speed, (_wheelFront[q] ? frontSlip : rearSlip) + _tyreChirp, _rng,
                                             ref _cornerTyre[q], _cornerPa[q], _cornerRadius[q], sampleRate: SampleRate,
                                             squealScale: 1f / MathF.Sqrt(lay.GroupWheels[q]), toneScale: 0f,
-                                            octaves: octaves ? _octWheel[q] : null, treadShare: tread, treadEdges: edges);
+                                            octaves: octaves ? _octWheel[q] : null, treadShare: tread, treadEdges: edges, stickSlip: axleStick);
                     // A rail under this wheel comes in through its arch with the rest of it, its thump through the hub.
                     if (q < _strikeNow.Length) corner += _strikeNow[q] / (PerAxle * DefaultTyreMix);
                     // The cavity rings on all of it, a strike included, and only in here: it reaches the body through the hub.

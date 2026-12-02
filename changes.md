@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-01
+- A tyre past its limit on a dry road keeps squealing. The axle voices (the bench's, and the game's when the wheels do
+  not squeal for themselves) slid with no surface, so every slide past a demand of 1.02 turned to the skid's dark noise
+  as on gravel: Cody heard it as bursts of white noise as the Charger pulled away with its wheels spinning.
+  `VehicleSynth.Tyre` takes the surface's stick-slip as `WheelSqueal` does (`RoadSurfaces.StickSlipOf` times
+  `RoadWaterLaw.SquealFactor`), the game's axle path the least over its wheels, the bench dry asphalt. Measured on a
+  1.6 demand at 15 m/s: the note band 26.6 dB over 100-500 Hz on asphalt, -2.9 dB on gravel. In the Charger's launch
+  the 3-8 kHz band fell from -25.7 to -31.6 dB and the squeal rose from -21.2 to -17.5 dB; nothing before the
+  pull-away changed. The wire hash and the door fingerprint do not change.
 - The carburettor's idle set as a mechanic sets it, lab only (`LabLevers.IdleScrew`, LAB_SCREW;
   docs/STARTERS_AND_FUEL.md section 2). On the running engine, after a warm-up hold, the mixture screw goes 5 % leaner
   a turn at a time while the idle keeps gaining (Holley's lean best idle, the idle controller's air at the idle speed

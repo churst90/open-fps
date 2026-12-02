@@ -127,9 +127,17 @@ in `--engine-trace`. With stage 5b's levers off, the big cam's reversion swings 
 stalls.
 
 Left open: the lab driver's rev hold works the pedal between closed and about 0.6 several times a second. On a
-carburettor every push down is a pump shot, so a held blip runs at a mixture of 4 to 17 with misfires, and the
-Charger's launch clip dips to 143 rpm after its first rev before it recovers. The pump is right; a foot moves
-slower. The driver is every engine's, and its blips are approved, so it waits for a decision.
+carburettor every push down is a pump shot, so a held blip runs at a mixture of 4 to 17 with misfires. The pump is
+right; a foot moves slower. The driver is every engine's, and its blips are approved, so it waits for a decision.
+
+Left open: the Charger floods after its start (traced 2026-12-01, LAB_STARTER, LAB_CARB and LAB_SCREW on). It catches
+at 1.2 s with the pedal at 0.4 and runs at 740 rpm with the manifold at 0.99 bar, misfiring lean (0.3 to 0.5) while
+six tenths of the fuel lands on the walls. The starter lets go, the pedal comes up, the plate's air falls from 49 to
+5.6 g/s, and the 0.45 g on the walls evaporates into it: the mixture climbs to 3.4, past the rich limit of 1.69, and
+nothing burns from 1.5 s to the stop at 2.2 s. Each restart pushes the pedal to 0.4 again, one more pump shot, and the
+same happens at 4.0 and 5.5 s, so the first rev starts from 332 rpm; the rev hold is not what stalls it. The big cam
+idles at 0.55 bar and takes more air at idle, so the same film does not drown it. What decides it is the film's share
+and evaporation time against the manifold pressure (0.25 + 0.35 x bar, 0.15 + 0.6 x bar s), which are estimates.
 
 ## 3. The W16 hypercar (Engines.cs W16QuadTurbo, RunningGear.Chiron, Vehicles.Hypercar)
 

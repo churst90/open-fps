@@ -441,11 +441,14 @@ public static class VehicleSynth
     /// through the same bands at the noise's power per hertz, so above the block rate the octaves stay the card's and
     /// only how much of them repeats with the wheel changes.</param>
     /// <param name="treadEdges">The block edges round the wheel (TreadPitches.Edges), built where the voice is.</param>
+    /// <param name="stickSlip">The surface's stick-slip, 0..1 (RoadSurfaces.StickSlipOf), as <see cref="WheelSqueal"/>
+    /// takes it: on dry asphalt or concrete, 1, a tyre past its limit keeps squealing; only loose or icy ground turns
+    /// the slide to noise. One is dry asphalt, what a road is where nothing says otherwise.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static float Tyre(TyreProfile t, float speed, float slip, Random rng, ref TyreVoice v, float rollingPa = 0f,
                              float rollingRadius = 0.337f, float sliding = 0f, float sampleRate = SampleRate,
                              float squealScale = 1f, float toneScale = 1f, float[]? octaves = null,
-                             float treadShare = 0f, float[]? treadEdges = null)
+                             float treadShare = 0f, float[]? treadEdges = null, float stickSlip = 1f)
     {
         // A tyre lets go on the instant and settles over a couple of hundred milliseconds; a stepped
         // demand would click at every corner entry.
@@ -512,8 +515,8 @@ public static class VehicleSynth
         else mix = (roar * 1.4f + toneOut) * level * 0.3f;
 
         // ── Sliding ──
-        float squeal = TyreFriction.SquealAmount(demand);
-        float skid = TyreFriction.SkidAmount(demand);
+        float squeal = TyreFriction.SquealAmount(demand, stickSlip);
+        float skid = TyreFriction.SkidAmount(demand, stickSlip);
         if (squeal > 1e-3f || skid > 1e-3f)
         {
             // A stationary wheel cannot squeal however hard it is pushed; past walking pace only the
