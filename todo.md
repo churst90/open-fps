@@ -10,7 +10,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 ## Where things stand
 
 - Last push `c7e2c20c` (2026-11-30, GitHub only, with the CI fix); the push before was `d1f3d0c2` the same day. The last
-  deploy was 3fc38430512b on 2026-10-08. Wire hash 8182cf915766 and door fingerprint d163818bf3ff, both changed
+  deploy was 3fc38430512b on 2026-10-08. Wire hash 6697bea49384 and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to
@@ -109,6 +109,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
    idle against real vacuum figures, then carburettors, distributors, induction and faults, the F1 engine, and a
    mechanic's shop. Stages 1 to 4 merged 2026-12-01 behind lab levers, all off (LAB_BALANCE, LAB_FRICTION, LAB_HEAT,
    LAB_DYNO); Cody liked the stage 4 renders. Stage 5, the gas exchange, is delegated.
+   Starters and carburettors (docs/STARTERS_AND_FUEL.md, Cody 2026-12-01) merged behind lab levers, off (LAB_STARTER,
+   LAB_CARB, LAB_SCREW), with the W16 hypercar. Renders for Cody: ~/openfps-listen/start-and-launch/2_starters. The
+   carburettor's idle waits on stage 5b's idle balance.
 3. Ship (Cody): push, then the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
    server; hearing it in the real game is what clears docs/LISTEN_QUEUE.md.
 4. Vehicle parts (docs/VEHICLE_PARTS.md, Cody 2026-11-30: "tires and suspension next please, any other part

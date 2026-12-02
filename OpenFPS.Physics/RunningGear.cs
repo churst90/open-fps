@@ -173,6 +173,18 @@ public static class RunningGear
     };
 
     /// <summary>
+    /// Bugatti Chiron (2016): 285/30ZR20 front, 355/25ZR21 rear, wheelbase 2711 mm, track 1749/1661 mm
+    /// (Bugatti, autotijd.be), discs, all-wheel drive. No turning circle or weight split found. Class: the
+    /// Ferrari 458's mid-engined 42/58 and the C7 Corvette's 0.445 m centre of gravity (to confirm).
+    /// </summary>
+    public static ChassisSpec Chiron => new()
+    {
+        Axles = new[] { Front("285/30ZR20", 1.749f, true, Disc), Rear("355/25ZR21", 1.661f, true, Disc) },
+        FrontWeightShare = 0.42f, CentreOfGravityHeightMetres = 0.445f,
+        MaxSteerAngleRad = UnpublishedLock,
+    };
+
+    /// <summary>
     /// Dodge Viper SRT-10 coupe (2006): P275/35ZR18 front, P345/30ZR19 rear, track 1565/1547 mm,
     /// wheelbase 2510 mm, 49.4/50.6, turning circle 12.34 m kerb to kerb, discs, rear drive (Chrysler
     /// "2006 Viper SRT-10 Specifications"). Class: the 1979 Datsun 280ZX, a front-engined coupe,

@@ -125,6 +125,8 @@ internal sealed class IntakeNetwork
 
     /// <summary>The mass flow through the throttle this sample, kg/s, into the plenum positive.</summary>
     public float ThrottleFlow { get; private set; }
+    /// <summary>The flow through the plate smoothed over about a tenth of a second (12 Hz), kg/s: what a carburettor's venturi meters.</summary>
+    public float ThrottleFlowMean => _throttleFlowMean;
 
     /// <summary>The burnt share of the plenum's gas, 0..1: exhaust a long overlap pushed back up the runners and on
     /// into the manifold. It comes back with the next charges; counted as air, a big cam burned six times what came

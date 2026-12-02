@@ -759,6 +759,9 @@ public static class LoadSweepSpike
         l.BurnHeatsPipe = CarFrontSpike.LabOn("LAB_BURNHEAT");
         l.FuelCut = CarFrontSpike.LabOn("LAB_FUELCUT");
         l.TurbulentFlame = CarFrontSpike.LabOn("LAB_TURBULENT");
+        l.Starter = CarFrontSpike.LabOn("LAB_STARTER");
+        l.Carburettor = CarFrontSpike.LabOn("LAB_CARB");
+        l.IdleScrew = CarFrontSpike.LabOn("LAB_SCREW");
         l.RollingByOctave = System.Environment.GetEnvironmentVariable("LAB_ROLL") != "0";
         // LAB_TREAD=share of the rolling power from the tread's blocks; LAB_TREAD_EVEN=1 spaces them evenly.
         if (float.TryParse(System.Environment.GetEnvironmentVariable("LAB_TREAD"), System.Globalization.NumberStyles.Float,

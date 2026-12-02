@@ -200,7 +200,7 @@ public sealed class Driver
         switch (order.Action)
         {
             case DriverAction.Off:
-                _engine.Ignition = false; _engine.Starter = false; _engine.Throttle = 0f;
+                _engine.Ignition = false; _engine.Starter = _engine.HoldStarter(false, dt); _engine.Throttle = 0f;
                 _dl.Gear = 0; _dl.Clutch = 1f; _dl.Brake = 1f;
                 return;
             case DriverAction.Cranking:
@@ -210,12 +210,12 @@ public sealed class Driver
             case DriverAction.Idling:
                 _engine.Ignition = true;
                 // The starter stays in until it catches.
-                _engine.Starter = _engine.Rpm < e.CrankingRpm * 1.6f && phase < 3f;
-                _engine.Throttle = 0f;
+                _engine.Starter = _engine.StarterLaw ? _engine.HoldStarter(true, dt) : _engine.Rpm < e.CrankingRpm * 1.6f && phase < 3f;
+                _engine.Throttle = _engine.Starter ? _engine.StartingPedal : 0f;
                 _dl.Gear = 0; _dl.Clutch = 1f; _dl.Brake = 1f;
                 return;
             case DriverAction.ShuttingDown:
-                _engine.Ignition = false; _engine.Starter = false; _engine.Throttle = 0f;
+                _engine.Ignition = false; _engine.Starter = _engine.HoldStarter(false, dt); _engine.Throttle = 0f;
                 _dl.Gear = 0; _dl.Clutch = 1f; _dl.Brake = 1f;
                 return;
             case DriverAction.Holding:
@@ -391,7 +391,7 @@ public sealed class VirtualDriver
         var e = _engine.Profile;
         if (!Running)
         {
-            _engine.Ignition = false; _engine.Starter = false; _engine.Throttle = 0f;
+            _engine.Ignition = false; _engine.Starter = _engine.HoldStarter(false, dt); _engine.Throttle = 0f;
             _dl.Gear = 0; _dl.Clutch = 1f; _dl.Brake = 1f;
             return;
         }
@@ -399,7 +399,7 @@ public sealed class VirtualDriver
         // The key is held until it fires and pulls away from the starter's speed, where an engine
         // computer cuts the starter (about 300 rpm). Released on speed alone, the crank passed 1.5
         // times cranking speed before the computer had synchronised: a starter blip and a silent coast.
-        _engine.Starter = !_engine.Firing || _engine.Rpm < e.CrankingRpm * 1.5f;
+        _engine.Starter = _engine.StarterLaw ? _engine.HoldStarter(true, dt) : !_engine.Firing || _engine.Rpm < e.CrankingRpm * 1.5f;
 
         // Estimate the target's acceleration, so the throttle can lead rather than lag.
         _accelEstimate += ((TargetSpeed - _lastTarget) / MathF.Max(dt, 1e-4f) - _accelEstimate) * MathF.Min(1f, dt * 4f);
@@ -495,7 +495,7 @@ public sealed class VirtualDriver
         float mismatch = MathF.Abs(_engine.Rpm - gearRpm);
         if (_dl.Clutch > clutchWas && mismatch > 150f + 0.1f * gearRpm)
             _dl.Clutch = MathF.Min(_dl.Clutch, clutchWas + dt * ClutchLetInPerSecond);
-        _engine.Throttle = throttle;
+        _engine.Throttle = _engine.Starter ? MathF.Max(throttle, _engine.StartingPedal) : throttle;
 
         // Up near the shift point under throttle, early when cruising; down when the revs sag, and
         // down when floored if the lower gear lands under 90 % of the upshift point (kickdown: without

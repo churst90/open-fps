@@ -598,6 +598,7 @@ public sealed record VehicleProfile
             ["boxer4"] = () => Wagon,
             ["v10"] = () => V10Coupe,
             ["v12"] = () => GrandTourer,
+            ["w16"] = () => Hypercar,
             ["nascar_v8"] = () => StockCar,
             ["f1_v10"] = () => FormulaCar,
             ["police_v8"] = () => PoliceCar,
@@ -824,6 +825,28 @@ public sealed record VehicleProfile
         Tyres = TyreProfile.SportsOnAsphalt,
         MassKg = 1420f, DragArea = 0.68f,
         ExhaustOffsetZ = -1.9f, IntakeOffsetZ = -0.4f,
+    };
+
+    /// <summary>
+    /// A quad-turbo W16 hypercar: 1996 kg, all-wheel drive, a seven-speed twin-clutch box (Bugatti Chiron
+    /// figures). No ratios are published, so they are set by rule on a 0.345 m rolling radius: first to
+    /// 100 km/h and seventh to the 420 km/h limit at the change-up speed, geometric between. A twin-clutch
+    /// change has no gap in the drive; 80 ms is the hand-over. The drag area is an estimate.
+    /// </summary>
+    public static VehicleProfile Hypercar => new()
+    {
+        Chassis = RunningGear.Chiron,
+        LengthMetres = 4.54f, WidthMetres = 2.04f, HeightMetres = 1.21f,
+        Body = VehicleBody.Supercar,
+        Name = "W16 quad-turbo hypercar",
+        CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
+        EngineKey = "w16",
+        SourceLevelDb = 114f,   // 113.8 measured on the live voice: four turbines and four titanium absorptive cans
+        Engine = EngineProfile.W16QuadTurbo,
+        Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 2.72f, 2.14f, 1.69f, 1.33f, 1.05f, 0.82f, 0.65f }, FinalDrive = 3.2f, WheelRadiusMetres = 0.345f, ShiftSeconds = 0.08f, UpshiftRpm = 6700f, DownshiftRpm = 2500f },
+        Tyres = TyreProfile.SportsOnAsphalt,
+        MassKg = 1996f, DragArea = 0.75f,
+        ExhaustOffsetZ = -2.0f, IntakeOffsetZ = -0.5f,
     };
 
     public static VehicleProfile Hatchback => new()

@@ -70,6 +70,7 @@ string[] usage =
     "  --exhaust-cards [preset ...] [swap]   ISO 5130 rule levels per pipe and band, and the model's insertion loss per muffler kind (docs/EXHAUST_CARDS.md)",
     "  --cards [preset ... | all] [facts] [nopipe]   sound cards (stage 1 of docs/SOUND_FROM_PHYSICS.md): model against card per source and state, each exhaust pipe on its own",
     "  --residual-card [preset ...] [map=15,20,35,60,100] [pe=101.3]   Fox, Cheng and Heywood's residual gas fraction for each preset's cam and valves (docs/EXHAUST_CARDS.md)",
+    "  --start-launch [preset ...] out=DIR [tag= trim= side=]  a start, two blips, first gear and away, heard from the kerb; and a start and stop",
     "  --slap-renders [preset ...] out=DIR [tag=]    four engine states at game level 2 m from the exhaust, mono; LAB_SLAP=1 for the slap lever",
     "  --car-fronts [preset ...] [tailpipe|fan|cruise] [out= raw= tag= ambient= sec= bay= speed= throttle= parts|noparts] [level=game|physical] [nowav] [side]",
     "                                                the whole voice from in front, behind, and passing at 10 km/h",
@@ -832,6 +833,11 @@ if (args.Contains("--extent-walk"))
 if (args.Contains("--wide-sources"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.WideSourcesSpike.Run(args));
+}
+
+if (args.Contains("--start-launch"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.CarFrontSpike.StartAndLaunch(args));
 }
 
 if (args.Contains("--slap-renders"))

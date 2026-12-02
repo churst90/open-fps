@@ -33,7 +33,7 @@ public sealed partial class EngineSynth
     private float _syncDegrees = float.PositiveInfinity;
     /// <summary>Whether the engine computer has synchronised and the cylinders are being fuelled —
     /// what a driver holding the key is listening for.</summary>
-    public bool Firing => Ignition && _syncDegrees >= 360f * Profile.FiringAfterRevolutions;
+    public bool Firing => Ignition && _syncDegrees >= 360f * FiringRevolutions;
     /// <summary>Torque resisting the crank from whatever it is connected to, Nm. Positive resists.</summary>
     public float LoadTorque { get; set; }
     /// <summary>Extra rotating inertia the crank has to carry, kg m^2 — the car, reflected through
@@ -961,7 +961,7 @@ public sealed partial class EngineSynth
         var cylTaps = _lab.Taps;
         if (cylTaps != null && cylTaps.CylPeak.Length != _n) { cylTaps.CylPeak = new float[_n]; cylTaps.CylRise = new float[_n]; cylTaps.CylWork = new float[_n]; cylTaps.CylPeakAt = new float[_n]; cylTaps.CylEvo = new float[_n]; }
         float intakeK = _intakeK;
-        bool firing = Ignition && _omega > 5f && _syncDegrees >= 360f * e.FiringAfterRevolutions;
+        bool firing = Ignition && _omega > 5f && _syncDegrees >= 360f * FiringRevolutions;
 
         for (int c = 0; c < _n; c++)
         {
@@ -1741,7 +1741,7 @@ public sealed partial class EngineSynth
     private float CrankWithStarter(float engineNet, float J)
     {
         float stall = StarterTorque();
-        float ja = ArmatureKgM2 * StarterSize * StarterReduction * StarterReduction;
+        float ja = _lab.Starter ? Motor.InertiaAtPinion * Motor.Ratio * Motor.Ratio : ArmatureKgM2 * StarterSize * StarterReduction * StarterReduction;
         if (!_starterWas)
         {
             // The pinion goes in against a standing or coasting motor; the clutch takes up when it
@@ -1749,8 +1749,9 @@ public sealed partial class EngineSynth
             _clutchLocked = false;
             _engageKick = 1f;
             _clunkDelay = 0.02f;
+            _contactsIn = 0.02f;
         }
-        float motor = stall * MathF.Max(0f, 1f - _armOmega / StarterFreeOmega);
+        float motor = _lab.Starter ? CircuitTorque() : stall * MathF.Max(0f, 1f - _armOmega / StarterFreeOmega);
         if (_clutchLocked)
         {
             float together = (motor + engineNet) / (J + ja);
@@ -1760,7 +1761,7 @@ public sealed partial class EngineSynth
             {
                 _omega += together * _dt;
                 _armOmega = _omega;
-                _starterLoad = motor / stall;
+                _starterLoad = MathF.Max(0f, motor) / stall;
                 return _omega;
             }
         }
@@ -1774,7 +1775,7 @@ public sealed partial class EngineSynth
             float shared = (J * _omega + ja * _armOmega) / (J + ja);
             _omega = _armOmega = shared;
             _clutchLocked = true;
-            _clackKick = MathF.Min(1f, _clackKick + gap / MathF.Max(1f, StarterFreeOmega) * 4f);
+            _clackKick = MathF.Min(1f, _clackKick + gap / MathF.Max(1f, FreeOmegaAtCrank) * 4f);
         }
         return _omega;
     }
@@ -1783,14 +1784,15 @@ public sealed partial class EngineSynth
     {
         if (!Starter && _starterWas) { _clunkKick = 0.5f; _clunkDelay = 0f; }
         bool engaged = Starter;
-        if (!engaged) _armOmega -= _armOmega * _dt / ArmatureCoastSeconds;   // thrown out: it winds down
+        if (!engaged && _lab.Starter) CoastCircuit();
+        else if (!engaged) _armOmega -= _armOmega * _dt / ArmatureCoastSeconds;   // thrown out: it winds down
         _starterWas = Starter;
-        float free = StarterFreeOmega;
+        float free = FreeOmegaAtCrank;
         float spin = MathF.Min(1f, _armOmega / free);
         if (spin < 1e-3f && _engageKick == 0f && _clunkKick == 0f && _clackKick == 0f && MathF.Abs(_clunk) < 1e-6f) return 0f;
 
         // RMS pressure at a metre while it cranks steadily; everything below comes to about one there.
-        float amp = 20e-6f * MathF.Pow(10f, StarterDbAtOneMetre / 20f) * MathF.Sqrt(StarterSize);
+        float amp = 20e-6f * MathF.Pow(10f, StarterDbAtOneMetre / 20f) * MathF.Sqrt(_lab.Starter ? Motor.RatedKw : StarterSize);
         _starterLoadLp += (_starterLoad - _starterLoadLp) * MathF.Min(1f, _dt * 200f);
         // Load against the steady cranking load: one cranking, more coming up on a compression,
         // nothing while the clutch overruns.
@@ -1806,7 +1808,7 @@ public sealed partial class EngineSynth
         _noiseHp = _noiseHpA * (_noiseHp + pink - _noiseHpIn); _noiseHpIn = pink;
         _noiseLp += (_noiseHp - _noiseLp) * _noiseLpA;
         _noiseLp2 += (_noiseLp - _noiseLp2) * _noiseLpA;
-        float armHz = _armOmega / MathF.Tau * StarterReduction;
+        float armHz = _armOmega / MathF.Tau * (_lab.Starter ? Motor.Ratio * Motor.Reduction : StarterReduction);
         _armPhase += armHz * _dt; _armPhase -= MathF.Floor(_armPhase);
         float ripple = 1f + 0.2f * MathF.Sin(MathF.Tau * CommutatorBars * _armPhase);
         // Thrown out, no current flows: what is left is the armature's bearings and windage.
@@ -1816,7 +1818,7 @@ public sealed partial class EngineSynth
         // 8-14 dB over the noise in a 5 Hz bin in the recordings, louder under load, never quite steady.
         // They make it a whine and not a hiss.
         _meshDrift += ((float)(_rng.NextDouble() * 2 - 1) * 0.006f - _meshDrift) * _dt * 30f;
-        float meshHz = engaged ? _omega / MathF.Tau * RingTeeth * (1f + _meshDrift) : 0f;
+        float meshHz = engaged ? _omega / MathF.Tau * (_lab.Starter ? Profile.Starting.RingTeeth : RingTeeth) * (1f + _meshDrift) : 0f;
         _meshPhase += meshHz * _dt; _meshPhase -= MathF.Floor(_meshPhase);
         float mesh = (MathF.Sin(MathF.Tau * _meshPhase) + 0.3f * MathF.Sin(MathF.Tau * 2f * _meshPhase))
                    * 1.6f * MathF.Min(2f, 0.4f + 0.6f * load) * StarterToneMix;
@@ -1824,7 +1826,8 @@ public sealed partial class EngineSynth
         // The slot whine is magnetic: it rides on speed and current, and goes on as the armature winds down.
         float slot = (MathF.Sin(MathF.Tau * _slotPhase) + 0.35f * MathF.Sin(MathF.Tau * 2f * _slotPhase))
                    * 0.8f * spin * (engaged ? MathF.Min(2f, 0.5f + 0.5f * load) : 0.5f) * StarterToneMix;
-        float whine = (MathF.Sin(MathF.Tau * _armPhase) + 0.25f * MathF.Sin(MathF.Tau * 2f * _armPhase)) * 0.12f * spin * spin + slot;
+        float whine = (MathF.Sin(MathF.Tau * _armPhase) + 0.25f * MathF.Sin(MathF.Tau * 2f * _armPhase)) * 0.12f * spin * spin + slot
+                    + (_lab.Starter ? ReductionMesh(armHz, spin, engaged ? MathF.Min(2f, 0.4f + 0.6f * load) : 0.3f) : 0f);
 
         // The clutch taking up after each compression: a short knock through the housing's modes.
         float k = _clackKick; _clackKick = 0f;
@@ -1915,6 +1918,7 @@ public sealed partial class EngineSynth
             if (!pedalUp) _idleIntegral *= 1f - dtSlow * 0.5f;
             _idleSparkTrim *= 1f - dtSlow * 4f;
         }
+        if (CarbOn) { if (ScrewIdle) _idleAir = IdleScrew; _idleSparkTrim = 0f; }
         float pedalRaw = diesel ? MathF.Max(Throttle, _idleAir) : Throttle;
         _pedal += (pedalRaw - _pedal) * MathF.Min(1f, dtSlow / 0.04f);
         float pedal = _pedal;
@@ -1937,6 +1941,7 @@ public sealed partial class EngineSynth
         // A diesel has no plate: the pedal is fuel.
         _intake.SetThrottle(diesel ? 1f : pedal, diesel ? 0f : _idleAir);
         _intake.UpdateGas(_intakeK, airbox);
+        if (CarbOn) Carb.Update(dtSlow, _intake.ThrottleFlowMean, _map, airbox, pedal);
         float open = Math.Clamp((_map / Gas.Atmosphere - 0.3f) / 0.7f, 0f, 1f);
 
         // Gas temperature follows the work: quick to heat, slow to cool.
@@ -1951,7 +1956,7 @@ public sealed partial class EngineSynth
             if (_burnN > 0) { _burnLp += (_burnAcc / _burnN - _burnLp) * MathF.Min(1f, dtSlow / 0.5f); _burnAcc = 0f; _burnN = 0; }
             wantK = 293f + (wantK - 293f) * MathF.Min(1f, _burnLp);
         }
-        if (_lab.FuelCut)
+        if (_lab.FuelCut && !CarbOn)
         {
             float restore = e.IdleRpm + CutRestoreAboveIdle;
             bool pedalShut = Throttle < CutPedalShut && Ignition && _omega > 10f;
@@ -2030,6 +2035,7 @@ public sealed partial class EngineSynth
         // under TurbulentFlame the charge is carried by Damkohler's speed and only a burn too slow to finish loses its heat
         // (VaryBurn's completeness below), not the laminar extinction.
         cy.Misfired = flame ? (!_lab.TurbulentFlame && dilution >= FlameStopDilution) : q < 0.18f;
+        if (CarbOn && Carburettor.FlameSpeedShare(Carb.Phi) <= 0f) cy.Misfired = true;   // past the mixture's limits
         if (cy.Misfired) q = 0.02f;
         q = Math.Clamp(q, 0f, 1.15f);
         cy.Quality = q;
@@ -2040,7 +2046,7 @@ public sealed partial class EngineSynth
         float fuelFrac = e.Fuel == FuelType.Diesel ? Math.Clamp(0.04f + 0.96f * _pedal, 0f, 1f) : 1f;
         // The dyno's mixture target, stoichiometric at part load and enriched at full load; off is 1 exactly,
         // which is the charge the fitted model has always metered.
-        _chargePhi = e.Fuel != FuelType.Diesel && _dyno != null ? _dyno.PhiAt(rpm, load) : 1f;
+        _chargePhi = CarbOn ? Carb.Phi : e.Fuel != FuelType.Diesel && _dyno != null ? _dyno.PhiAt(rpm, load) : 1f;
         float fuelKg = e.Fuel == FuelType.Diesel
             ? (float)CombustionGas.TrappedFuelKg(fresh, e.Fuel, fuelFrac)
             : (float)CombustionGas.TrappedFuelKgAtPhi(fresh, e.Fuel, _chargePhi);
@@ -2052,7 +2058,7 @@ public sealed partial class EngineSynth
             double eta = CombustionGas.CombustionEfficiency(phi);
             cy.HeatTotal = (float)(fuelKg * CombustionGas.LowerHeatingValue(e.Fuel) * eta * Math.Clamp(q, 0f, 1f));
         }
-        else cy.HeatTotal = fresh * FuelEnergyPerKg * (_wall ? _heatScaleWall : _heatScale) * q * fuelFrac;
+        else cy.HeatTotal = fresh * FuelEnergyPerKg * (_wall ? _heatScaleWall : _heatScale) * q * fuelFrac * (CarbOn ? Carburettor.HeatShare(_chargePhi) : 1f);
         cy.PIvc = cy.Pressure; cy.VIvc = cy.Volume; cy.TIvc = cy.Temp;
         if (_lab.Taps is { } tp)
         {
@@ -2090,6 +2096,7 @@ public sealed partial class EngineSynth
             cy.SparkDeg = SparkAngle(rpm, load, fuelMgPerL);
             cy.Premix = 0f;
             if (flame) cy.BurnDeg = FlameBurnDegrees(rpm, dilution, cy.PIvc, cy.VIvc, cy.TIvc, cy.SparkDeg);
+            if (CarbOn) cy.BurnDeg = MixtureBurn(cy.BurnDeg, _chargePhi);
             if (varied)
             {
                 cy.BurnDeg = VaryBurn(dilution, cy.BurnDeg, cy.SparkDeg, out float done);
