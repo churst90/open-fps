@@ -577,6 +577,7 @@ internal sealed class ExhaustNetwork
             float rhoT = Gas.Density(Gas.Atmosphere, tailK);
             float cT = Gas.SoundSpeed(tailK, Gas.GammaExhaust);
             br.MeanVelocity = flowPerBranch / (rhoT * tail.Area);
+            br.End.StrouhalLaw = Lab.EndStrouhalLaw;
             br.End.Configure(tail.Radius, cT, rhoT, tail.Area, br.MeanVelocity / cT);
         }
     }

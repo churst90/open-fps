@@ -3037,6 +3037,9 @@ public partial class FmodAudioProvider : IAudioProvider
     /// Null in the game.</summary>
     internal Action<int, string>? VoiceStartedForLab { get; set; }
 
+    /// <summary>The live engine voice an entity plays, for the lab to read what it is doing.</summary>
+    internal EngineVoiceState? EngineStateForLab(int entityId) { lock (_lock) return FindActive(entityId)?.EngineState; }
+
     /// <summary>The lab: binaural voices taken out of the pool, as a busy street holds them.</summary>
     private readonly List<SaVoice> _heldForLab = new();
 
@@ -3453,6 +3456,10 @@ public partial class FmodAudioProvider : IAudioProvider
             engineState.Mix = Mix;
             engineState.LabAlignProbe = Lab.EngineAlignProbe;
             engineState.Engine.Lab.CavityRing = Lab.CavityRing;
+            // The laws still off in the game, so an instrument hears the game's own voice with them on.
+            engineState.Engine.Lab.PackedCoreLaw = Lab.PackedCoreLaw;
+            engineState.Engine.Lab.BayCompartmentLaw = Lab.BayCompartmentLaw;
+            engineState.Engine.Lab.EndStrouhalLaw = Lab.EndStrouhalLaw;
             engineState.TargetSpeed = emitter.EngineSpeed;
             engineState.Running = emitter.EngineRunning;
             engineState.ServingStop = emitter.ServingStop;

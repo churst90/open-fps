@@ -81,6 +81,12 @@ public sealed class LabLevers
     /// one flat share leaves as a clean copy (VehicleProfile.EngineBayLeakage). LAB_BAY=1 in the lab.</summary>
     public bool BayCompartmentLaw { get; set; }
 
+    /// <summary>The tailpipe's mean flow takes its share of the reflection only below Strouhal ka/M = 1, where the shed
+    /// vortices can absorb a wave, and leaves the higher orders reflected as without flow (OpenEnd; Peters et al. 1993).
+    /// Off, the share is taken at every frequency. It moves the radiation under 1 dB (docs/EXHAUST_CARDS.md section 36).
+    /// LAB_ENDST=1 in the lab.</summary>
+    public bool EndStrouhalLaw { get; set; }
+
     /// <summary>With MufflerLossLaw on, the packing's flat loss is kept and only the partitions move (the lab's split of the
     /// two; LAB_MUFFLER=baffle).</summary>
     public bool KeepPackingFlat { get; set; }

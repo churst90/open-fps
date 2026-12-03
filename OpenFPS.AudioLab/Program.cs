@@ -56,6 +56,7 @@ string[] usage =
     "                                                what one live voice costs a core",
     "  --engine-jumps [preset ...] [kmh=] [sec=] [blame]",
     "                                                sample-to-sample jumps in the voice alone (crackle)",
+    "  --engine-launch [preset ...] [side=] [kmh=]   the game's engine voice beside you, pulling away flat out",
     "  --engine-live [preset] [kmh=]                 the game's real-time engine path driven past you",
     "  --engine-street [preset ...] [kmh=]           cars down Concrete Row, the buildings answering",
     "  --vehicle[-live] / --vehicle-rev[-live] / --muscle-rev[-live] <preset> [knobs]",
@@ -447,6 +448,12 @@ if (args.Contains("--engine-street"))
     int scode = OpenFPS.AudioLab.Spikes.VehicleSpike.RunStreet(keys, kmhs);
     Log.CloseAndFlush();
     Environment.Exit(scode);
+}
+if (args.Contains("--engine-launch"))
+{
+    int lcode = OpenFPS.AudioLab.Spikes.VehicleSpike.RunLaunch(args);
+    Log.CloseAndFlush();
+    Environment.Exit(lcode);
 }
 if (args.Contains("--engine-live"))
 {

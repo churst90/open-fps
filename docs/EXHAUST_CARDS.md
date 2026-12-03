@@ -2584,3 +2584,29 @@ other cars 3.7 to 5.1): at the V10's idle the pipe loses 16 dB at 125 Hz and 19 
 the bay over it above 500 Hz. Its stationary level packed, 98.5 dB(A), is in the range of published V10 sports cars;
 whether its low revs are too tame is Cody's to hear (renders in ~/openfps-listen/hood-ride, now, packed, and packed
 with the hood).
+
+## 36. The flow's loss at the open end, the glass pack's can, and the launch heard side on (lab lever `EndStrouhalLaw`, off)
+
+The open end took the flow's share of the reflection, (1-M)/(1+M), at every frequency. Peters, Hirschberg, Reijnen and
+Wijnands (J. Fluid Mech. 256, 1993) measured it only where the wave's period is long against the time the flow takes to
+cross the radius (Strouhal ka/M below about 1, measured from 0.065 to 0.33), and with Munt's and Cargill's theory the
+reflection returns to its value without flow near ka/M = pi. `EndStrouhalLaw` splits the two with one pole at ka/M = 1,
+f = U / (2 pi a). At 3,800 rpm, packed, it raises the radiation at 1 m by 0.2 to 0.9 dB on the interceptor, the V10 and
+the glass-pack V8, at either end of the throttle: a correct law, not a level.
+
+`MufflerSpec.Glasspack` kept the chambered silencer's expansion ratio of 6. A glass pack's can is a 3.5-inch body over a
+2.5-inch core (MagnaFlow 13156, JEGS 30287), twice the bore's area, so it is 2 now. The slip-on on the bikes keeps 6,
+the one Cody approved; its can is about five times its bore. The ratio acts only under `PackedCoreLaw`, so no shipped
+render moves.
+
+`--engine-launch <preset ...> [kmh=] [side=]` drives the car past a listener side on through the game's provider, with
+both of the game's voices: the main voice at the tailpipe and the bay's own front voice (`FrontVoice`) at the front,
+split by `Merging.Share` as AudioWorld splits them. At 7.5 m the interceptor, the glass-pack V8 and the truck (ends 3.4
+to 3.6 m apart) and the bus (9.9 m) are fully split; the V10's ends are 1.1 m apart behind the seats and its front voice
+gets 31 % of the bay, as in the game. Cody, 2026-12-03: "sounds great now", where the single voice put the engine on top
+of the exhaust. A live lab render needs a Release build: a debug V10 synthesises at 0.91 times real time on the slow
+cores, never gets a lead ahead and stays silent.
+
+What the side profile shows is the next fix. At 3,800 rpm packed, the wave after the muffler grows 16.6 dB from closed
+throttle to full on the interceptor and 15.3 dB on the V10, but the radiation at 1 m grows 0.7 and 4.7 dB, and the
+interceptor's whole exhaust at 1 m falls from 95.1 to 90.6. A real exhaust grows about 10 dB from no load to full load.

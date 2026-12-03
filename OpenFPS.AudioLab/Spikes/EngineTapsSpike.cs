@@ -4,18 +4,20 @@ using OpenFPS.Sound.Core.Engine;
 
 namespace OpenFPS.AudioLab.Spikes;
 
-// --engine-taps <preset ...> [rpm=] [thrs=0.06,0.25,0.5,1] [sec=10] [last=2]: stage 2 of docs/SOUND_FROM_PHYSICS.md.
+// --engine-taps <preset ...> [rpm=] [thrs=0.06,0.25,0.5,1] [sec=10] [last=2] [bands]: stage 2 of docs/SOUND_FROM_PHYSICS.md.
 // The engine held at one rpm on the dyno (a viscous brake, so the throttle decides the load), at each throttle in
 // turn, with LabLevers.Taps on: what the exhaust network carries at each stage from the valves to the open end, the
 // intake before and after its airbox, and each mechanism of the block. Levels are mean-square over the last
 // seconds, dB re 20 micropascals, and the exhaust stages before the open end are waves in the pipe, not pressure at a
-// metre. It changes no sound; it only reads.
+// metre. `bands` adds the wave after the muffler and the open end's radiation by octave, at the mixer's rate, to show
+// which bands carry a change of load out of the pipe. It changes no sound; it only reads.
 public static class EngineTapsSpike
 {
-    private const int Sr = 44100;
-
     public static int Run(string[] args)
     {
+        bool bands = args.Contains("bands");
+        int Sr = bands ? OpenFPS.Audio.Fmod.MixerQuality.DefaultRate : 44100;
+        var banded = new List<string>();
         float rpm = 0f, seconds = 10f, last = 2f;
         float[] thrs = { 0.06f, 0.25f, 0.5f, 1f };
         var names = new List<string>();
@@ -44,6 +46,7 @@ public static class EngineTapsSpike
             foreach (float thr in thrs)
             {
                 var taps = new EngineTaps();
+                if (bands) taps.Trace = Enumerable.Range(0, 5).Select(_ => new List<float>()).ToArray();
                 var lab = new LabLevers { Taps = taps };
                 LoadSweepSpike.ApplyEnv(lab, v);
                 var engine = new EngineSynth(v.Engine, Sr, 7) { Lab = lab };
@@ -62,7 +65,7 @@ public static class EngineTapsSpike
                     float phase = 0f;
                     for (int i = 0; i < len; i++, phase += dt, t += dt)
                     {
-                        if (t < from) taps.Clear();
+                        if (t < from) { taps.Clear(); if (taps.Trace != null) foreach (var l in taps.Trace) l.Clear(); }
                         driver.Apply(order, phase, dt);
                         dl.Step(engine, dt);
                         if (t >= from) { tq += engine.Torque; ex += (double)engine.Exhaust * engine.Exhaust; rpmAcc += engine.Rpm; n++; }
@@ -74,7 +77,23 @@ public static class EngineTapsSpike
                                 + $"{D(taps.Port)} {D(taps.Merge)} {D(taps.BeforeMuffler)} {D(taps.AfterMuffler)} {D(taps.Direct)} {D(taps.Jet)} {D(taps.Shell)} "
                                 + $"{(10 * Math.Log10(Math.Max(1e-30, ex / n) / 4e-10)),6:F1}  {D(taps.IntakeRaw)} {D(taps.Intake)}  "
                                 + $"{D(taps.Knock)} {D(taps.Thud)} {D(taps.Valves)} {D(taps.Whine)} {D(taps.Block)}");
+                if (taps.Trace != null)
+                    banded.Add($"{name,-14} {thr,5:F2} EVO {taps.EvoBar / Math.Max(1, taps.EvoCount):F2} bar, {taps.EvoTemp / Math.Max(1, taps.EvoCount):F0} K;"
+                             + $" fresh {taps.FreshKg / Math.Max(1, taps.TrappedCount) * 1e6:F0} mg, exhaust back in {taps.ExhaustRevertKg / Math.Max(1, taps.TrappedCount) * 1e6:F0} mg a cycle;"
+                             + $" residual {100.0 * taps.Residual / Math.Max(1, taps.TrappedCount):F1} %; intake back {taps.IntakeRevertKg / Math.Max(1, taps.TrappedCount) * 1e6:F0} mg; misfires {100.0 * taps.Misfires / Math.Max(1, taps.TrappedCount):F1} %");
+                if (taps.Trace != null)
+                    foreach (var (stage, k) in new[] { ("port", 0), ("preM", 1), ("postM", 2), ("direct", 3) })
+                    {
+                        var (hz, flat, _) = IdleCardMeasure.OctaveLevels(taps.Trace[k].ToArray());
+                        if (banded.Count == 0) banded.Add($"{"preset",-14} {"thr",5} {"stage",-6} " + string.Join(" ", hz.Select(h => $"{h,6}")));
+                        banded.Add($"{name,-14} {thr,5:F2} {stage,-6} " + string.Join(" ", flat.Select(d => $"{d,6:F1}")));
+                    }
             }
+        }
+        if (banded.Count > 0)
+        {
+            Console.WriteLine("\nBy octave, dB re 20 uPa (port the valves summed, preM and postM waves either side of the muffler, direct the open end's radiation at 1 m):");
+            foreach (var line in banded) Console.WriteLine(line);
         }
         return 0;
     }
