@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-02
+- The contact level's first pass stopped at the material table (docs/CONTACT_IN_TIME.md section 9, lab only). The
+  brackets put the rolled cases' level in the floor profile's amplitude: scaling it by 0.1 drops the pipe on
+  concrete 15.9 dB, and holding it to the measured contact-scale roughness brings it to 78.6 dB against a measured
+  trolley's about 70 dB Ln (66 dB free-field at a metre); the contact's stiffness, damping, force cap and roll-off
+  move it 0 to 7 dB, and the modes' support loss, a real missing law, lowers it 12.3 dB but not to the source. The
+  measured polished concrete relative profile is +/-0.05 mm over a 20 mm cutoff, where the material table says
+  0.5 mm Ra at 25 mm; that is the material question the handoff says to report rather than change. No code, no test,
+  no render, no stream; the wire hash stays cb5d52b54ec8 and the door fingerprint d163818bf3ff.
 - Wall heat is on in the game (Cody, 2026-12-02: "I like the heat rule you added"). The cylinder walls take heat at
   Woschni's rate, 10 to 35 per cent of the fuel, and the heat scale keeps full load where it was. What it exposed:
   the idle governor wound its air shut through a start flare, so a 1.6 fell to 261 rpm and the starter cranked it
