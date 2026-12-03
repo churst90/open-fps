@@ -2173,7 +2173,10 @@ public sealed record EngineProfile
             CollectorDiameterMm = 57f, CollectorPipeMetres = 0.25f,
             Crossover = CrossoverKind.None,
             MidPipeMetres = 0.15f,
-            Muffler = new MufflerSpec { Kind = MufflerKind.Absorptive, Absorption = 0.4f, AbsorptiveLengthMetres = 0.3f },
+            // A light aircraft's muffler is a steel can, with baffles or without, never named as packed (QAA's
+            // Cessna 172 cans): one chamber the length the packed section had, about 15 cm round on the 57 mm
+            // collector.
+            Muffler = new MufflerSpec { Kind = MufflerKind.Chambered, ChamberLengthsMetres = new[] { 0.3f }, ExpansionRatio = 8f },
             TailpipeMetres = new[] { 0.25f, 0.27f },
             TailpipeDiameterMm = 57f,
             TailpipeExitsMetres = new[] { new Vector3(-0.45f, 0f, 0f), new Vector3(0.45f, 0f, 0f) },
