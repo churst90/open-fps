@@ -2511,7 +2511,45 @@ rule's speed unless marked):
 | i4_midsize | 3,546 | 85.5 | 77.4 | 79.7 / 83.0 | 71.2 / 55.9 |
 | diesel_i4 | 2,290 | 66.1 | 65.8 | 73.4 / 76.5 | 61.1 / 46.4 |
 
-The law reaches every packed silencer, and it moves them a lot: 8 to 15 dB(A) off the motorcycles and the glasspack, with
-1 kHz falling 15 to 20 dB. The bass rises where the can's compliance lowers the pipe's resonance into the band (the single,
-the midsize car) and falls where it moves out of it (the V-twin, the glasspack). Not shipped: the single's renders are for
-Cody's ear, and a law that takes 10 dB off the loud bikes would also need their declared levels measured again.
+Every factory muffler has a packed section too (`MufflerKind.Baffled` builds one behind its chambers), so the law reaches
+31 of the 46 presets, not only the glasspacks. The whole fleet, at the rule's speed, dB(A), off and packed:
+
+| Preset | off | packed | change |
+|---|---|---|---|
+| transit_bus, school_bus_na | 85.5 | 69.5 | -16.0 |
+| vtwin_slipon | 107.0 | 92.5 | -14.5 |
+| police_interceptor | 106.0 | 91.9 | -14.1 |
+| v8_flatplane | 112.9 | 99.3 | -13.6 |
+| v10, v12 | 112.0, 102.3 | 98.5, 88.8 | -13.5 |
+| v8_mild | 109.7 | 97.3 | -12.4 |
+| school_bus | 76.7 | 65.1 | -11.6 |
+| v8_glasspack | 115.4 | 104.2 | -11.2 |
+| boxer4_street | 91.5 | 80.5 | -11.0 |
+| i4_sport | 110.8 | 100.0 | -10.8 |
+| w16 | 95.0 | 84.9 | -10.1 |
+| boxer4 | 102.2 | 92.2 | -10.0 |
+| i6 | 100.3 | 90.8 | -9.5 |
+| step_van | 72.5 | 63.6 | -8.9 |
+| vtwin_stock | 85.5 | 77.0 | -8.5 |
+| i4_midsize | 85.5 | 77.4 | -8.1 |
+| i4_sport_street | 96.6 | 89.1 | -7.5 |
+| diesel_truck | 75.9 | 68.9 | -7.0 |
+| i4_turbo, pickup_v8, powerstroke73 | 94.9, 94.9, 72.1 | 88.6, 88.7, 65.9 | -6.2 to -6.3 |
+| i6_street, mail_truck | 84.0, 77.5 | 78.3, 71.8 | -5.7 |
+| i4_economy | 79.8 | 74.5 | -5.3 |
+| single | 105.4 | 100.3 | -5.1 |
+| i4_compact | 78.2 | 73.5 | -4.7 |
+| sportbike | 96.9 | 93.8 | -3.1 |
+| v6 | 85.9 | 83.7 | -2.2 |
+| diesel_i4 | 66.1 | 65.8 | -0.3 |
+
+Unchanged (no packed section): charger440, the Cummins and Duramax diesels, f1_v10, nascar_v8, pickup_v8_flowmaster,
+police_v8, the four muscle-car V8s with chambered or open pipes, v8_sports, vtwin.
+
+Against the cards of section 2 the law is the better fit. With the muffler law on, the four cars with a published
+stationary level were 2 to 9 dB over it; packed, they are within 2: i4_midsize 77.4 against 77, i4_economy 74.5 against
+74 to 77, v6 83.7 against about 82, sportbike 93.8 against 95 at a rule speed 13 % under the real bike's. Most of what it
+takes is above 500 Hz, 15 to 25 dB at 1 to 4 kHz, which is where a dissipative muffler is said to work (section 2). The
+buses and the trucks have no card; the buses lose 16 dB(A), and Cody heard the diesels as quiet before the turbine law.
+Not shipped: renders of ten presets off and packed are in ~/openfps-listen/packed-fleet for Cody, and turning it on means
+measuring every moved preset's declared level again.

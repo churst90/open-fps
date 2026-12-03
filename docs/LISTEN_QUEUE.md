@@ -161,6 +161,11 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
   game's level. Listen for whether the straw is gone, and whether the bike is now too boomy or too dull at idle. The
   law would change every packed silencer, the V-twin and the glasspack 11 to 15 dB(A) quieter, so those are rendered
   before it goes on.
+- packed-fleet (2026-12-03, docs/EXHAUST_CARDS.md section 34): ten of the 31 presets the packed-core law reaches,
+  launch and start-stop, off (1_now) and on (2_packed), at the game's level. At the kerb they are 0 to 3.6 dB
+  quieter whole and 0.7 to 5.3 dB above 500 Hz; the slip-on's largest limiter cut falls from 21.5 dB to 4.7 and the
+  V10's from 13.1 to 0.2. Listen for whether the cars are smothered and whether the buses are too tame (no card for
+  them), and whether the slip-on still clips on its revs.
 - levers-on (2026-12-02): key, starter, idle and launches for eleven cars at the game's level, the ten liked levers
   on as the game now plays them. Listen for every car starting and settling, the diesel truck restarting after it is
   switched off, and the mild V8 and the diesel pickup, whose levels changed (up 4.5 dB, down 3.5 dB). Added the
