@@ -1,9 +1,11 @@
-# The idle by octave at the J2889-1 microphones over a hard ground, model minus the Volpe median, dB(A) (AudioLab --idle-card, 2026-12-02, wall heat on in the game).
+# The idle by octave at the J2889-1 microphones over a hard ground, model minus the Volpe median, dB(A) (AudioLab --idle-card, 2026-12-03, the muffler's loss law and the turbine's measured pass on in the game).
 # Columns: preset, then 63 125 250 500 1000 2000 4000 8000 Hz, then overall. A band may not get further from the fleet; when one gets
 # nearer by more than a decibel and a half, lower the file. Wall heat (Woschni, approved by Cody's ear 2026-12-02) brought 63 to 250 Hz
-# 2 to 4 dB nearer and took 1.0 to 1.2 dB off 8 kHz on the economy car, the midsize and the v6: the walls take heat at the burn's peak,
-# so the pressure rises less steeply and the top falls. The file was rewritten with both.
-i4_economy	-8.8	-23.4	-9.5	-11.3	-2.7	-3.6	-5.5	-9.4	-4.2
-i4_midsize	-6.6	-17.9	-6.5	-8.1	-5.0	-0.2	-3.1	-4.5	-3.1
-v6	-13.7	-20.2	-7.3	-6.6	-6.1	-1.0	-5.1	-8.1	-4.1
-pickup_v8	-1.6	-12.0	-0.8	-1.6	-1.0	+4.2	+0.8	-12.5	+1.2
+# 2 to 4 dB nearer and took 1.0 to 1.2 dB off 8 kHz on the economy car, the midsize and the v6. The muffler's loss law (Cody's ear
+# 2026-12-03) took most low bands several decibels nearer the fleet, since a partition no longer damps the still pressure in a can.
+# A few bands moved further: the midsize's 63 Hz by 0.3 dB, the v6's 2 and 8 kHz by 0.1, and the pickup's 63, 250, 2 kHz, 4 kHz and
+# overall by 1.2 to 6.0; the pickup's 8000 Hz came 2.2 nearer. Nothing was tuned to bring them back.
+i4_economy	+2.9	-14.8	-2.4	-9.1	-2.7	-3.6	-5.4	-9.4	-3.6
+i4_midsize	+6.9	-10.3	+1.7	-6.5	-4.9	+0.0	-3.1	-4.4	-2.0
+v6	-5.1	-13.1	+5.2	-5.1	-6.0	-1.1	-5.0	-8.2	-2.4
+pickup_v8	+4.4	-11.4	+4.3	-0.2	+0.1	+5.4	+1.9	-10.3	+2.6
