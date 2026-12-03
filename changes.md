@@ -1,6 +1,23 @@
 # Changes
 
 ## 2026-12-02
+- City engines no longer stall at a stop (Cody, 2026-12-02: "some are stalling when I'm staying on the street").
+  Wall heat left the idle with little torque to spare and none of its own damping. The idle governor's integral
+  wound its air shut through an overshoot and kept winding with the valve already shut, so each dip met a closed
+  valve and went deeper; it now stops where the valve is pinned. Away from idle, more than a tenth either side, the
+  governor's rate term is doubled on spark engines with a computer to supply the damping wall heat takes; within a
+  tenth, and on diesels, carburettors and race cams, it keeps the old gain, so the settled idles and their cards are
+  where they were. The virtual driver lets the clutch in from the floor out of neutral, eases the bite as the revs sag
+  under idle, and goes to the brake when asked to stop however gently it is slowing (a Cummins truck had held 5 %
+  throttle on a slipping clutch for eight seconds). CityStopAndGoTests drives the whole city fleet through a street's
+  stops, lights and creeps and holds it to under half a second below 60 per cent of its warm idle and never below 45
+  per cent. Without the governor's change the sport four, the six, the V6 and the police car still died there (0 rpm,
+  9.8 s, 5.3 s, 3.8 s and 1.6 s under); with it none spends any time under, and the lowest is the police car's 418
+  against 682 as the throttle comes on after a stop. The test first measured idle at the start's fast idle, 928 rpm
+  on the police car, and read a fifth's ordinary sag from its warm 680 as a stall. The pickup's dilution test now
+  averages two seconds instead of one cycle: the steadier idle (565 to 704 rpm, from 380 to 815) put the single
+  cycle at 39.9 per cent against a two-second mean of 40.5. The muscle car's render fingerprint is made again; its
+  envelope moves 0.06 dB on average and 0.66 dB at most, in the bench's opening idle.
 - The W16 runs its four turbos as the real engine does: one per bank below 3,800 rpm, all four above (Bugatti's
   Chiron release and evo's review). A flap shuts the second turbine of each bank; it takes 0.2 s to swing and opens 5
   per cent sooner than it shuts, so a speed on the line does not chatter it. With the flaps shut each bank's gas goes
