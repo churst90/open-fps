@@ -139,9 +139,9 @@ public static class VehicleSpike
         float topKmh = args.FirstOrDefault(a => a.StartsWith("kmh=")) is { } ka ? float.Parse(ka[4..]) : 100f;
         var lab = new LabLevers
         {
-            PackedCoreLaw = CarFrontSpike.LabOn("LAB_PACKED"),
-            BayCompartmentLaw = CarFrontSpike.LabOn("LAB_BAY"),
-            EndStrouhalLaw = CarFrontSpike.LabOn("LAB_ENDST"),
+            PackedCoreLaw = CarFrontSpike.LabOn("LAB_PACKED", byDefault: true),
+            BayCompartmentLaw = CarFrontSpike.LabOn("LAB_BAY", byDefault: true),
+            EndStrouhalLaw = CarFrontSpike.LabOn("LAB_ENDST", byDefault: true),
         };
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = lab };
         if (!provider.Initialize()) { Console.WriteLine("  (live playback unavailable)"); return 1; }

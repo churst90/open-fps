@@ -3456,7 +3456,7 @@ public partial class FmodAudioProvider : IAudioProvider
             engineState.Mix = Mix;
             engineState.LabAlignProbe = Lab.EngineAlignProbe;
             engineState.Engine.Lab.CavityRing = Lab.CavityRing;
-            // The laws still off in the game, so an instrument hears the game's own voice with them on.
+            // The game has these laws on; an instrument can turn one off to hear what it does.
             engineState.Engine.Lab.PackedCoreLaw = Lab.PackedCoreLaw;
             engineState.Engine.Lab.BayCompartmentLaw = Lab.BayCompartmentLaw;
             engineState.Engine.Lab.EndStrouhalLaw = Lab.EndStrouhalLaw;

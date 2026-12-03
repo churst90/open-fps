@@ -64,9 +64,10 @@ public class CarburettorStartTests
     /// <summary>With the breakup lever off every step is the one the merge makes: the SHA-256 over the first three seconds
     /// of the twelve-lever start of Rpm, CarbPhi, CarbFilmGrams and ManifoldBar, made again on 1b3fcfc2 after the ten
     /// liked levers joined this branch (1d3bbe08's hash was made before them), again on 2026-12-02 when wall heat went
-    /// on by default, and again on 2026-12-03 when the muffler's loss law and the turbine's measured pass went on. With
-    /// those two off the hash is still 3C5E4ECD88CD1E378F97401E1AEE6C83C71409B2ECBB61A62C5A2F6033E4F3C4, so they are
-    /// the only thing that moved it.</summary>
+    /// on by default, and again on 2026-12-03 when the muffler's loss law and the turbine's measured pass went on (with
+    /// those two off the hash was still 3C5E4ECD88CD1E378F97401E1AEE6C83C71409B2ECBB61A62C5A2F6033E4F3C4, so they were
+    /// the only thing that moved it; with them it was 17AF0B86...), and once more that day when the packed core, the
+    /// engine bay and the open end's Strouhal law went on.</summary>
     [Fact]
     public void TheLeverOffKeepsTheOldCrank()
     {
@@ -90,6 +91,6 @@ public class CarburettorStartTests
         }
         string hash = Convert.ToHexString(sha.GetHashAndReset());
         _out.WriteLine(hash);
-        Assert.Equal("17AF0B86849ED37FD41B5EBB4537DD4C2DE27D0AA3A2749AA92B9D3B14BCF17D", hash);
+        Assert.Equal("4970F0F7CA8B8970A1AA2DEB818FEBAD894E992140A965F08EF83B7E2AB6D675", hash);
     }
 }

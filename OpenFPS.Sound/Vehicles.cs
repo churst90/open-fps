@@ -886,9 +886,10 @@ public sealed record VehicleProfile
         Name = "V-twin cruiser, slip-on cans",
         EngineKey = "vtwin_slipon",
         Engine = EngineProfile.VTwin45SlipOn,
-        // 116 measured, only four decibels under open pipe: that is a straight-through packed can.
-        // The big step on a V-twin is to a baffled muffler (98 dB, stock).
-        SourceLevelDb = 116f,
+        // 119.9 measured on the live voice with the packed core a lined duct: the can's volume holds the
+        // low firing band up, so unweighted it is near open pipe, while the packing takes 1 kHz down
+        // 14 dB. The big step on a V-twin is to a baffled muffler (105 dB, stock).
+        SourceLevelDb = 120f,
     };
 
     /// <summary>A big-block muscle car: long cam, true duals, four-speed.</summary>
@@ -1019,7 +1020,7 @@ public sealed record VehicleProfile
         Name = "2.0 sport compact, cat-back",
         EngineKey = "i4_sport_street",
         Engine = EngineProfile.Inline4SportStreet,
-        SourceLevelDb = 104f,   // 103.9 measured
+        SourceLevelDb = 101f,   // 100.5 measured on the live voice, with the packed core and the bay laws
     };
 
     /// <summary>The flat four with its unequal headers (the burble is the headers, not the can) behind
@@ -1032,7 +1033,7 @@ public sealed record VehicleProfile
         Body = VehicleBody.Saloon,
         LengthMetres = 4.6f,
         Engine = EngineProfile.Boxer4Street,
-        SourceLevelDb = 103f,   // 103.3 measured
+        SourceLevelDb = 99f,   // 98.8 measured on the live voice, with the packed core and the bay laws
     };
 
     /// <summary>The straight six with the factory's can: smooth, and a little hard at the top.</summary>
@@ -1401,9 +1402,8 @@ public sealed record VehicleProfile
         Name = "school bus, no turbo",
         EngineKey = "diesel_bus_na",
         Engine = EngineProfile.DieselBusNaI6,
-        // Thirteen decibels above the turbo bus at the tailpipe, close to it on the whole vehicle: 95
-        // on the live voice.
-        SourceLevelDb = 99f,   // 99.2 measured on the live voice, with the muffler law
+        // Thirteen decibels above the turbo bus at the tailpipe, close to it on the whole vehicle.
+        SourceLevelDb = 94f,   // 94.4 measured on the live voice, with the packed core and the bay laws
     };
 
     public static VehicleProfile Wagon => new()
