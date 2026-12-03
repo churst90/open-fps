@@ -20,6 +20,9 @@ namespace OpenFPS.Tests;
 /// up to 3 dB, the step van's top up 3.0 and the boxer's bottom down 2.7, the diesel truck 7 % higher in its revs.
 /// Changed on purpose 2026-12-02 when wall heat went on (Woschni, LabLevers.WallHeat): the small diesel's and the step van's cruise moved from
 /// about 1,550 to 1,950 rpm, the rest within 2 dB. Both approved by Cody's ear ("2k rpm sounds fine").
+/// Changed on purpose 2026-12-03 when the turbine's measured pass and the muffler's loss law went on in the game
+/// (docs/EXHAUST_CARDS.md sections 32 and 33), by Cody's ear on the cars and trucks: the fleet rose up to 13.5 dB
+/// in the low band, the pickup and the V-twin most, and the turbo four and the W16 4 to 9 dB.
 /// </summary>
 public class CityFleetVoiceTests
 {
@@ -32,27 +35,27 @@ public class CityFleetVoiceTests
     /// and the median rpm there.</summary>
     private static readonly Dictionary<string, (float Low, float Mid, float High, float Rpm)> Approved = new()
     {
-        ["boxer4_street"] = (79.1f, 86.3f, 83.0f, 3318f),
-        ["cummins_compound"] = (106.1f, 103.9f, 94.2f, 2071f),
-        ["diesel_i4"] = (78.8f, 84.2f, 83.6f, 1974f),
-        ["diesel_truck"] = (93.0f, 94.6f, 90.6f, 1529f),
-        ["duramax_compound"] = (107.3f, 106.2f, 93.4f, 1798f),
-        ["i4_compact"] = (74.4f, 84.3f, 82.8f, 2541f),
-        ["i4_economy"] = (73.0f, 83.8f, 82.7f, 2536f),
-        ["i4_midsize"] = (72.3f, 83.4f, 82.6f, 3196f),
-        ["i4_sport_street"] = (91.4f, 95.5f, 86.8f, 3922f),
-        ["i4_turbo"] = (90.6f, 92.4f, 84.4f, 2994f),
-        ["i6_street"] = (72.6f, 83.9f, 83.0f, 2939f),
-        ["mail_truck"] = (72.6f, 82.9f, 82.7f, 2344f),
-        ["pickup_v8_flowmaster"] = (98.3f, 102.8f, 92.0f, 2756f),
-        ["police_interceptor"] = (80.3f, 87.6f, 83.9f, 2707f),
-        ["single"] = (101.6f, 107.4f, 98.6f, 5101f),
-        ["step_van"] = (89.6f, 91.8f, 90.2f, 1946f),
-        ["transit_bus"] = (89.8f, 93.5f, 89.7f, 1988f),
-        ["v6"] = (78.5f, 88.0f, 83.6f, 3920f),
-        ["v8_mild"] = (98.1f, 101.9f, 92.2f, 2149f),
-        ["vtwin_slipon"] = (98.8f, 96.5f, 89.4f, 2650f),
-        ["vtwin_stock"] = (80.2f, 81.5f, 80.8f, 2650f),
+        ["boxer4_street"] = (86.2f, 92.3f, 84.8f, 3319f),
+        ["cummins_compound"] = (110.3f, 107.9f, 94.3f, 2080f),
+        ["diesel_i4"] = (82.9f, 85.2f, 83.7f, 1976f),
+        ["diesel_truck"] = (101.8f, 98.1f, 91.3f, 1527f),
+        ["duramax_compound"] = (112.6f, 111.8f, 96.8f, 1801f),
+        ["i4_compact"] = (82.1f, 87.3f, 83.4f, 2541f),
+        ["i4_economy"] = (80.6f, 85.8f, 82.9f, 2540f),
+        ["i4_midsize"] = (77.4f, 85.4f, 83.0f, 3196f),
+        ["i4_sport_street"] = (95.4f, 99.8f, 91.0f, 3922f),
+        ["i4_turbo"] = (98.4f, 99.2f, 87.7f, 2994f),
+        ["i6_street"] = (78.4f, 89.5f, 84.9f, 2941f),
+        ["mail_truck"] = (80.2f, 83.8f, 82.9f, 2345f),
+        ["pickup_v8_flowmaster"] = (111.8f, 109.1f, 96.5f, 2756f),
+        ["police_interceptor"] = (81.6f, 88.8f, 84.4f, 2707f),
+        ["single"] = (108.3f, 115.0f, 105.2f, 5104f),
+        ["step_van"] = (91.7f, 92.4f, 90.2f, 1942f),
+        ["transit_bus"] = (92.9f, 96.6f, 94.7f, 1989f),
+        ["v6"] = (83.6f, 93.1f, 87.0f, 3921f),
+        ["v8_mild"] = (100.2f, 105.1f, 95.9f, 2149f),
+        ["vtwin_slipon"] = (110.5f, 108.0f, 96.5f, 2650f),
+        ["vtwin_stock"] = (95.1f, 87.9f, 82.3f, 2650f),
     };
 
     /// <summary>Every road vehicle the city map runs (OpenFPS.Server/maps/city.json "Vehicles").</summary>
