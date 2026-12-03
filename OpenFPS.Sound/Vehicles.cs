@@ -761,7 +761,7 @@ public sealed record VehicleProfile
         Name = "V-twin cruiser, stock mufflers",
         EngineKey = "vtwin_stock",
         Engine = EngineProfile.VTwin45Stock,
-        SourceLevelDb = 101f,   // 101.1 measured on the live voice
+        SourceLevelDb = 105f,   // 104.7 measured on the live voice, with the muffler law
     };
 
     /// <summary>The same bike with slip-on cans, which is what most of them are wearing.</summary>
@@ -841,7 +841,7 @@ public sealed record VehicleProfile
         Name = "W16 quad-turbo hypercar",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "w16",
-        SourceLevelDb = 114f,   // 113.8 measured on the live voice: four turbines and four titanium absorptive cans
+        SourceLevelDb = 119f,   // 118.6 measured on the live voice: four turbines at their measured pass and four titanium absorptive cans
         Engine = EngineProfile.W16QuadTurbo,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 2.72f, 2.14f, 1.69f, 1.33f, 1.05f, 0.82f, 0.65f }, FinalDrive = 3.2f, WheelRadiusMetres = 0.345f, ShiftSeconds = 0.08f, UpshiftRpm = 6700f, DownshiftRpm = 2500f },
         Tyres = TyreProfile.SportsOnAsphalt,
@@ -891,7 +891,7 @@ public sealed record VehicleProfile
         LengthMetres = 4.85f, WidthMetres = 1.84f, MassKg = 1500f,
         Engine = EngineProfile.Inline4Midsize25,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 4.1f, 2.4f, 1.55f, 1.15f, 0.86f, 0.67f }, FinalDrive = 3.3f, ShiftSeconds = 0.4f, UpshiftRpm = 5800f, DownshiftRpm = 1300f, WheelRadiusMetres = 0.33f },
-        SourceLevelDb = 98.5f,   // 98.4 measured
+        SourceLevelDb = 94.5f,   // 94.6 measured, with the muffler law
     };
 
     /// <summary>The hot hatch's engine behind a sport cat-back rather than a straight-through pack:
@@ -933,7 +933,7 @@ public sealed record VehicleProfile
         Name = "2.0 hot hatch",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "i4_sport",
-        SourceLevelDb = 119f,
+        SourceLevelDb = 123f,   // 122.8 measured on the live voice, with the muffler law
         Engine = EngineProfile.Inline4Sport,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 3.27f, 2.13f, 1.52f, 1.15f, 0.92f, 0.76f }, FinalDrive = 4.3f, ShiftSeconds = 0.3f, UpshiftRpm = 7800f, DownshiftRpm = 1800f, WheelRadiusMetres = 0.31f },
         Tyres = TyreProfile.SportsOnAsphalt,
@@ -950,7 +950,7 @@ public sealed record VehicleProfile
         Name = "2.0 turbo hatch",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "i4_turbo",
-        SourceLevelDb = 111f,     // 111.1 measured, with the turbine as a flat 6 dB loss
+        SourceLevelDb = 116f,     // 116.4 measured, with the turbine's measured pass
         Engine = EngineProfile.I4Turbo,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 3.4f, 2.05f, 1.42f, 1.06f, 0.84f, 0.68f }, FinalDrive = 3.7f, ShiftSeconds = 0.18f, UpshiftRpm = 6300f, DownshiftRpm = 2000f },
         Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 58, PeakGripG = 1.1f, SquealHz = 880f },
@@ -1279,7 +1279,7 @@ public sealed record VehicleProfile
         Engine = EngineProfile.DieselBusNaI6,
         // Thirteen decibels above the turbo bus at the tailpipe, close to it on the whole vehicle: 95
         // on the live voice.
-        SourceLevelDb = 95f,
+        SourceLevelDb = 99f,   // 99.2 measured on the live voice, with the muffler law
     };
 
     public static VehicleProfile Wagon => new()
