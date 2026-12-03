@@ -61,7 +61,7 @@ public sealed partial class EngineSynth
         Torque = o.Torque; PortPeak = o.PortPeak; LastBurnQuality = o.LastBurnQuality; LastDilution = o.LastDilution;
         Array.Copy(o._cyl, _cyl, _n);
         _intake.CopyLumpedFrom(o._intake);
-        _exhaust.UpdateGas(_portK, _massFlowLp);
+        _exhaust.UpdateGas(_portK, _massFlowLp, Rpm);
         if (o._listenerSet)
         {
             _exhaust.SetListener(o._listener);

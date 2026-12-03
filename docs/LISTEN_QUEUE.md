@@ -4,6 +4,14 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The W16's sequential turbos (2026-12-02, changes.md): lab renders in ~/.cache/openfps-build/w16/renders,
+  `--start-launch w16` from the kerb at 3 m, at the game's level with one gain for the folder. Tag main is the engine
+  before, sequential is the new one, open is the new one with the flaps held open (it should match main). Listen to
+  the idle and the pull-away: one turbo a bank should be a little quieter and drier until about 17 s into the launch,
+  where the second pair comes in at 3,800 rpm, and then the files are the same. In the game, on Main Street at
+  `/tp 7 121 0.2`, `/spawn vehicle w16` parks one beside you; start it and walk round it at idle for the two banks'
+  pipes on either side, then drive it off and listen for the second pair coming in as it pulls through 3,800 rpm.
+
 - A contact's floor as a real floor, lab renders only (docs/CONTACT_IN_TIME.md stage 2): in
   ~/.cache/openfps-build/contact-floor/renders, stage 1's cases beside the same cases on a board floor on joists and
   a slab on the ground, and the four new suspended-slab cases. All files are at the game's level, one folder gain of

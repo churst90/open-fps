@@ -36,6 +36,12 @@ internal sealed class ExhaustNetwork
     private readonly Pipe? _crossTube;              // H-pipe balance tube
     private readonly Branch[] _branch;
     private readonly float[] _valveArrived;
+    // Sequential turbines: for each group, the group whose turbine it shares below the switch speed (-1 for none), and
+    // whether it is that pair's working one. _flapOpen is the shut turbine's flap, 0 shut to 1 open.
+    private readonly int[]? _seqPartner;
+    private readonly bool[]? _seqLead;
+    private readonly float[] _branchFlow;
+    private float _flapOpen = 1f;
     private readonly float[] _scratchA = new float[20], _scratchY = new float[20], _scratchB = new float[20];
     private readonly float _airDensity = Air.Reference.Density;
     private float _flowLossFraction;
@@ -219,6 +225,22 @@ internal sealed class ExhaustNetwork
 
         int branches = cross == CrossoverKind.Merged ? 1 : g;
         _branch = new Branch[branches];
+        _branchFlow = new float[branches];
+        if (_x.SequentialTurbineRpm != null && e.Induction == Induction.Turbocharged && cross == CrossoverKind.None)
+        {
+            _seqPartner = Enumerable.Repeat(-1, g).ToArray();
+            _seqLead = new bool[g];
+            int waiting = -1;
+            for (int bank = 0; bank <= e.Bank.Max(); bank++, waiting = -1)
+                for (int i = 0; i < g; i++)
+                {
+                    if (e.Bank[_groups[i][0]] != bank) continue;
+                    if (waiting < 0) { waiting = i; continue; }
+                    _seqPartner[waiting] = i; _seqPartner[i] = waiting; _seqLead[waiting] = true;
+                    waiting = -1;
+                }
+            _flapOpen = 0f;
+        }
         float tailArea = Circle(_x.TailpipeDiameterMm);
         for (int b = 0; b < branches; b++)
         {
@@ -457,13 +479,29 @@ internal sealed class ExhaustNetwork
     /// </summary>
     /// <param name="portKelvin">Gas temperature at the port.</param>
     /// <param name="massFlowKgPerS">Mean exhaust mass flow of the whole engine.</param>
-    public void UpdateGas(float portKelvin, float massFlowKgPerS)
+    /// <summary>The gas's temperature and flow down the system; <paramref name="rpm"/> works the sequential turbines'
+    /// flaps, which take <paramref name="dt"/> to move (0 sets them where the speed puts them at once).</summary>
+    public void UpdateGas(float portKelvin, float massFlowKgPerS, float rpm = 0f, float dt = 0f)
     {
+        if (_seqPartner != null)
+        {
+            // A little hysteresis, so a speed held at the switch does not chatter the flap; it swings in about a fifth
+            // of a second, as a vacuum or electric actuator does.
+            float at = _x.SequentialTurbineRpm!.Value;
+            float want = rpm >= at * (_flapOpen > 0.5f ? 0.95f : 1f) ? 1f : 0f;
+            _flapOpen = dt <= 0f ? want : _flapOpen + Math.Clamp(want - _flapOpen, -dt / FlapSeconds, dt / FlapSeconds);
+        }
         float ambient = 293f;
         float tailK = ambient + (portKelvin - ambient) * _x.TailCooling;
         _tailK = tailK;
         int branches = _branch.Length;
-        float flowPerBranch = massFlowKgPerS / branches;
+        for (int b = 0; b < branches; b++)
+        {
+            // A pair's gas splits evenly with the flap open; shut, the working turbine takes it all.
+            float even = massFlowKgPerS / branches;
+            bool paired = _seqPartner != null && _seqPartner[b] >= 0;
+            _branchFlow[b] = paired ? 2f * even * (_seqLead![b] ? 1f - 0.5f * _flapOpen : 0.5f * _flapOpen) : even;
+        }
 
         // Temperature falls along the run; each pipe gets the temperature at its position.
         float primK = portKelvin;
@@ -491,8 +529,10 @@ internal sealed class ExhaustNetwork
         _flowLossFraction = Math.Clamp(_x.FlowLoss * massFlowKgPerS / MathF.Max(1e-3f, fullLoadFlow), 0f, 1.5f);
         _baffleFlow = Math.Clamp(massFlowKgPerS / MathF.Max(1e-3f, fullLoadFlow), 0f, 1.5f);
 
-        foreach (var br in _branch)
+        for (int bi = 0; bi < branches; bi++)
         {
+            var br = _branch[bi];
+            float flowPerBranch = _branchFlow[bi];
             int count = br.Chain.Count;
             for (int i = 0; i < count; i++)
             {
@@ -517,6 +557,48 @@ internal sealed class ExhaustNetwork
             br.MeanVelocity = flowPerBranch / (rhoT * tail.Area);
             br.End.Configure(tail.Radius, cT, rhoT, tail.Area, br.MeanVelocity / cT);
         }
+    }
+
+    /// <summary>The sequential turbines' flaps, 0 shut to 1 open (1 on an engine without them).</summary>
+    internal float FlapOpen => _flapOpen;
+    /// <summary>The gas down one system, kg/s.</summary>
+    internal float BranchFlow(int branch) => _branchFlow[branch];
+
+    /// <summary>How long a sequential turbine's flap takes to swing from shut to open, seconds.</summary>
+    private const float FlapSeconds = 0.2f;
+
+    /// <summary>One bank's two collectors and its two turbines. Open, each collector runs to its own turbine as on any
+    /// engine whose systems never meet; shut, the second turbine's flap is a closed end and the two collectors meet at a
+    /// Y ahead of the first, which takes the bank's gas. Between, while the flap swings, the two are mixed by how far
+    /// it has opened.</summary>
+    private void StepSequentialPair(int lead, int second, float loss, EngineTaps? taps, Span<float> a, Span<float> y, Span<float> b)
+    {
+        var colL = _collector[lead]; var colS = _collector[second];
+        var midL = _branch[lead].Chain[0]; var midS = _branch[second].Chain[0];
+        float aL = colL.ArriveFar(), aS = colS.ArriveFar(), aM = midL.ArriveNear(), aMS = midS.ArriveNear();
+        float open = _flapOpen, shut = 1f - open;
+        var (backL, onL) = Junction.Two(aL, aM, colL.Admittance, midL.Admittance, loss * colL.Admittance * 0.3f);
+        var (backS, onS) = Junction.Two(aS, aMS, colS.Admittance, midS.Admittance, loss * colS.Admittance * 0.3f);
+        if (shut > 0f)
+        {
+            a[0] = aL; y[0] = colL.Admittance;
+            a[1] = aS; y[1] = colS.Admittance;
+            a[2] = aM; y[2] = midL.Admittance;
+            Junction.Scatter(a[..3], y[..3], b[..3], loss * (y[0] + y[1]) * 0.3f);
+            backL = open * backL + shut * b[0];
+            backS = open * backS + shut * b[1];
+            onL = open * onL + shut * b[2];
+            // Behind the shut flap the second turbine's own pipe sends back what reaches it, as a closed end does.
+            onS = open * onS + shut * aMS;
+        }
+        if (taps != null) taps.Merge += ((double)onL * onL + (double)onS * onS) / _branch.Length;
+        float toL = open + shut * colL.Admittance / MathF.Max(1e-12f, colL.Admittance + colS.Admittance);
+        if (_branch[lead].Turbine is { } tl) { var (through, back) = tl.Split(onL); onL = through; backL += back * toL; backS += back * (1f - toL); }
+        if (_branch[second].Turbine is { } ts) { var (through, back) = ts.Split(onS); onS = through; backS += back; }
+        colL.PushBackward(backL);
+        colS.PushBackward(backS);
+        midL.PushForward(onL);
+        midS.PushForward(onS);
     }
 
     /// <summary>Exhaust mass flow at redline and full throttle, for scaling the flow losses.</summary>
@@ -567,6 +649,11 @@ internal sealed class ExhaustNetwork
             case CrossoverKind.None:
                 for (int gi = 0; gi < _groups.Length; gi++)
                 {
+                    if (_seqPartner != null && _seqPartner[gi] >= 0)
+                    {
+                        if (_seqLead![gi]) StepSequentialPair(gi, _seqPartner[gi], loss, taps, a, y, b);
+                        continue;
+                    }
                     var col = _collector[gi];
                     var mid = _branch[gi].Chain[0];
                     var (back, on) = Junction.Two(col.ArriveFar(), mid.ArriveNear(), col.Admittance, mid.Admittance, loss * col.Admittance * 0.3f);
