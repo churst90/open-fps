@@ -2610,3 +2610,14 @@ cores, never gets a lead ahead and stays silent.
 What the side profile shows is the next fix. At 3,800 rpm packed, the wave after the muffler grows 16.6 dB from closed
 throttle to full on the interceptor and 15.3 dB on the V10, but the radiation at 1 m grows 0.7 and 4.7 dB, and the
 interceptor's whole exhaust at 1 m falls from 95.1 to 90.6. A real exhaust grows about 10 dB from no load to full load.
+
+The valve is not what holds it. `--engine-taps ... bands` now traces the first cylinder's port while its valve is open
+and counts the samples whose flow the pipe's cap (0.6 of the sound speed over the primary's area) held: none, at either
+throttle, on the interceptor or the V10. The pulse does grow with load: on the interceptor at 3,800 rpm the port's peak
+goes from 0.21 to 0.46 bar and the flow out from 46 to 149 g/s, with the cylinder opening at 0.81 and 5.6 bar. What
+keeps the firing band level is the shut throttle's own pulse: the cylinder opens below the pipe's pressure and takes
+exhaust back at 36 g/s (the V10 69), so a rarefaction as deep as the blowdown's rise stands beside the displacement
+pulse, and their pair puts more into twice the firing rate (500 Hz on a V8) than the full-load pulse does. That is the
+physics of a throttled cylinder, not a fault found. The side profile gets 7 to 10 dB from idle to the pull on the cars,
+rpm and load together, and Cody heard it as right (2026-12-03), so the law stays as it is until a measured part-load port
+trace says otherwise.

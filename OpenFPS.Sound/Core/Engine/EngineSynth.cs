@@ -1079,6 +1079,12 @@ public sealed partial class EngineSynth
                 cy.ExhaustU1 = (bE - aE) / Z;
                 cy.ExhaustUMean += (mdot / Gas.Density(Gas.Atmosphere, rhoPipeK) - cy.ExhaustUMean) * _dt * MeanFlowRate;
                 cy.PortE = aE + bE; cy.FlowE = mdot;
+                if (_lab.Taps is { } tp)
+                {
+                    tp.PortOpen++;
+                    if (MathF.Abs(cy.ExhaustU1) >= 0.99f * capE) tp.PortCapped++;
+                    if (c == 0 && tp.FirstPort is { } fp) { fp[0].Add(aE + bE); fp[1].Add(mdot); fp[2].Add(cy.Pressure); }
+                }
                 splitU = cy.ExhaustU1; splitM = mdot; splitZ = Z;
                 // mdot > 0 leaves the cylinder.
                 float dm = mdot * _dt;

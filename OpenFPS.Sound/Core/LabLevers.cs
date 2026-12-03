@@ -373,6 +373,11 @@ public sealed class EngineTaps
     /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass, its internal energy and the burnt (residual plus last cycle's) part of it.</summary>
     public double EvoTemp, EvoMass, EvoBurnt, EvoJ;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
+    /// <summary>The first cylinder's exhaust port sample by sample while its valve is open: port pressure (Pa above the
+    /// atmosphere), mass flow out (kg/s) and cylinder pressure (Pa); null unless the lab asks. And the samples, over every
+    /// cylinder, whose flow the pipe's cap held.</summary>
+    public List<float>[]? FirstPort;
+    public double PortCapped, PortOpen;
     /// <summary>At the charge decisions, the trapped gas's internal energy (J) and the heat given to the walls (J), summed over events.</summary>
     public double IvcJ, WallJ;
     /// <summary>The energy the cylinder's temperature clamp at 200 or 3200 K takes out of (positive) or gives to (negative) the gas, summed over events.</summary>

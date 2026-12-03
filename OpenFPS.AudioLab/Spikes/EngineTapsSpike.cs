@@ -47,6 +47,7 @@ public static class EngineTapsSpike
             {
                 var taps = new EngineTaps();
                 if (bands) taps.Trace = Enumerable.Range(0, 5).Select(_ => new List<float>()).ToArray();
+                if (bands) taps.FirstPort = Enumerable.Range(0, 3).Select(_ => new List<float>()).ToArray();
                 var lab = new LabLevers { Taps = taps };
                 LoadSweepSpike.ApplyEnv(lab, v);
                 var engine = new EngineSynth(v.Engine, Sr, 7) { Lab = lab };
@@ -65,7 +66,7 @@ public static class EngineTapsSpike
                     float phase = 0f;
                     for (int i = 0; i < len; i++, phase += dt, t += dt)
                     {
-                        if (t < from) { taps.Clear(); if (taps.Trace != null) foreach (var l in taps.Trace) l.Clear(); }
+                        if (t < from) { taps.Clear(); if (taps.Trace != null) foreach (var l in taps.Trace) l.Clear(); if (taps.FirstPort != null) foreach (var l in taps.FirstPort) l.Clear(); taps.PortCapped = taps.PortOpen = 0; }
                         driver.Apply(order, phase, dt);
                         dl.Step(engine, dt);
                         if (t >= from) { tq += engine.Torque; ex += (double)engine.Exhaust * engine.Exhaust; rpmAcc += engine.Rpm; n++; }
@@ -81,6 +82,17 @@ public static class EngineTapsSpike
                     banded.Add($"{name,-14} {thr,5:F2} EVO {taps.EvoBar / Math.Max(1, taps.EvoCount):F2} bar, {taps.EvoTemp / Math.Max(1, taps.EvoCount):F0} K;"
                              + $" fresh {taps.FreshKg / Math.Max(1, taps.TrappedCount) * 1e6:F0} mg, exhaust back in {taps.ExhaustRevertKg / Math.Max(1, taps.TrappedCount) * 1e6:F0} mg a cycle;"
                              + $" residual {100.0 * taps.Residual / Math.Max(1, taps.TrappedCount):F1} %; intake back {taps.IntakeRevertKg / Math.Max(1, taps.TrappedCount) * 1e6:F0} mg; misfires {100.0 * taps.Misfires / Math.Max(1, taps.TrappedCount):F1} %");
+                if (taps.Trace != null)
+                {
+                    var port = taps.Trace[0].ToArray();
+                    var sorted = port.OrderBy(x => x).ToArray();
+                    double mean = port.Average();
+                    if (taps.FirstPort is { } fp && fp[0].Count > 0)
+                        banded.Add($"{name,-14} {thr,5:F2} first port while open: {fp[0].Max() / 1e5:F3} to {fp[0].Min() / 1e5:F3} bar, flow {fp[1].Max() * 1e3:F0} out to {fp[1].Min() * 1e3:F0} g/s,"
+                                 + $" cylinder {fp[2].Max() / 1e5:F2} to {fp[2].Min() / 1e5:F2} bar; flow at the cap {100 * taps.PortCapped / Math.Max(1, taps.PortOpen):F1} % of open samples");
+                    banded.Add($"{name,-14} {thr,5:F2} port pressure, all valves summed: mean {mean / 1e5:F3} bar, 1st {(sorted[sorted.Length / 100] - mean) / 1e5:F3},"
+                             + $" 99th {(sorted[sorted.Length * 99 / 100] - mean) / 1e5:F3}, min {(sorted[0] - mean) / 1e5:F3}, max {(sorted[^1] - mean) / 1e5:F3} bar about the mean");
+                }
                 if (taps.Trace != null)
                     foreach (var (stage, k) in new[] { ("port", 0), ("preM", 1), ("postM", 2), ("direct", 3) })
                     {
