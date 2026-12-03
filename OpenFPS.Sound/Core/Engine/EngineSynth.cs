@@ -2045,8 +2045,8 @@ public sealed partial class EngineSynth
         }
         float tau = wantK > _portK ? 1.2f : 3.5f;
         _portK += (wantK - _portK) * MathF.Min(1f, dtSlow / tau);
-        _exhaust.UpdateGas(_portK, _massFlowLp);
-        if (_shadow != null) foreach (var sh in _shadow) sh.UpdateGas(_portK, _massFlowLp);
+        _exhaust.UpdateGas(_portK, _massFlowLp, rpm, dtSlow);
+        if (_shadow != null) foreach (var sh in _shadow) sh.UpdateGas(_portK, _massFlowLp, rpm, dtSlow);
     }
 
     /// <summary>

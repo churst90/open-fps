@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-02
+- The W16 runs its four turbos as the real engine does: one per bank below 3,800 rpm, all four above (Bugatti's
+  Chiron release and evo's review). A flap shuts the second turbine of each bank; it takes 0.2 s to swing and opens 5
+  per cent sooner than it shuts, so a speed on the line does not chatter it. With the flaps shut each bank's gas goes
+  through its one turbine, and the shut branch answers its pulses as a closed end. Its four tailpipes now sit two to
+  a side by bank, where both lead turbines were on the left before. Measured from the kerb at 3 m: 0.5 to 2.5 dB
+  quieter at idle and up to 3,800 rpm, where each bank breathes through one turbine, and the same as before above
+  it; with the flaps held open the files match the old engine within 0.5 dB. No other engine is sequential. The
+  wire hash moves 430dfc891119 to c0e139665e54 (the server and the Windows client go out together); the door
+  fingerprint stays d163818bf3ff.
 - The levels default to 0.8 (Cody, 2026-12-02: "yes 0.8 sounds good, this should probably be the default"): a loud
   car beside you is 80 per cent of its real difference louder than an everyday sound, not 45. The mix's anchors
   (the pivot, the ceiling, the overload point and the server's audible ranges) stay at the shipped 0.45 as

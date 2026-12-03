@@ -200,6 +200,14 @@ public sealed record ExhaustSpec
     [Tunable("", 0, 1.5, "Cross-section of the balance tube over that of the system pipe. Bigger couples the banks more.", Label = "balance tube area", Step = 0.05)]
     public float CrossoverArea { get; init; } = 0.6f;
 
+    /// <summary>
+    /// Sequential turbocharging: below this speed a flap shuts the second turbine of each bank and the bank's gas all
+    /// goes through its first, so the shut turbine's pipe carries nothing; above it, every turbine works. Null keeps
+    /// every turbine working. The groups of one bank pair in the order they are listed, the first of each pair the
+    /// one that always works. Applies to turbocharged engines whose systems never meet.
+    /// </summary>
+    public float? SequentialTurbineRpm { get; init; }
+
     /// <summary>From the crossover (or collector pipe) to the muffler inlet, metres.</summary>
     [Tunable("m", 0, 8, "Pipe from the crossover or collector pipe to the muffler inlet.", Label = "mid pipe length", Step = 0.05)]
     public float MidPipeMetres { get; init; } = 1.20f;
@@ -1596,11 +1604,14 @@ public sealed record EngineProfile
         PeakTorqueNm = 1600f, PeakTorqueRpm = 4000f,
         Exhaust = new ExhaustSpec
         {
-            // Four cylinders to each close-coupled turbine, and each turbine its own system to its own tailpipe.
+            // Four cylinders to each close-coupled turbine, and each turbine its own system to its own tailpipe. Two-stage
+            // sequential: one turbine to a bank pulls away, and the bank's second joins at about 3,800 rpm (the maker's
+            // press release; evo's Chiron review).
             PrimaryLengthMetres = 0.34f, PrimarySpread = 0.03f, PrimaryDiameterMm = 38f,
             CollectorGroups = new[] { new[] { 0, 2, 3, 1 }, new[] { 4, 6, 7, 5 }, new[] { 8, 10, 11, 9 }, new[] { 12, 14, 15, 13 } },
             CollectorDiameterMm = 60f, CollectorPipeMetres = 0.35f,
             Crossover = CrossoverKind.None,
+            SequentialTurbineRpm = 3800f,
             MidPipeMetres = 1.2f,
             // A titanium silencer (the maker's Geneva 2016 release): a straight-through absorptive can, not a road
             // car's baffled box, which with four turbines put the exhaust 7.6 dB under the intake at idle.
@@ -1608,8 +1619,9 @@ public sealed record EngineProfile
             TailpipeMetres = new[] { 0.4f, 0.44f, 0.42f, 0.46f },
             TailpipeDiameterMm = 63f,
             // Four of the six outlets face rearward under one trim at the middle of the diffuser (the other two point
-            // down); the spacing is an estimate.
-            TailpipeExitsMetres = new[] { new Vector3(-0.09f, 0.05f, 0f), new Vector3(0.09f, 0.05f, 0f), new Vector3(-0.09f, -0.05f, 0f), new Vector3(0.09f, -0.05f, 0f) },
+            // down); the spacing is an estimate. Each bank's turbines sit on its own side, so its two pipes leave on that
+            // side: with one turbine a bank at low speed, the two working pipes are left and right, not both on the left.
+            TailpipeExitsMetres = new[] { new Vector3(-0.09f, 0.05f, 0f), new Vector3(-0.09f, -0.05f, 0f), new Vector3(0.09f, 0.05f, 0f), new Vector3(0.09f, -0.05f, 0f) },
             GasCelsiusIdle = 300f, GasCelsiusFull = 750f,
             WallLossMultiplier = 2.1f,
             OverrunPopRate = 3f,
