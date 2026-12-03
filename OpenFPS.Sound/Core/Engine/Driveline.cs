@@ -448,7 +448,9 @@ public sealed class VirtualDriver
             _integral = 0f;
             return;
         }
-        if (_dl.Gear == 0) _dl.Gear = 1;
+        // From neutral the clutch is let in from the floor, not from the pedal's top where neutral leaves it.
+        bool fromNeutral = _dl.Gear == 0;
+        if (fromNeutral) _dl.Gear = 1;
 
         // Throttle: proportional on the speed error plus what the acceleration demands, with a slow
         // integral so a cruise settles.
@@ -464,7 +466,10 @@ public sealed class VirtualDriver
             _integral = Math.Clamp(_integral + err * 0.08f * dt, -0.3f, 0.5f);
         float throttle = Math.Clamp(need / available + _integral, 0f, 1f);
         float brake = 0f;
-        if (wantAccel < -0.8f) { brake = Math.Clamp(-wantAccel * Driveline.TunedBrakeMps2 / 6f / _dl.MaxBrake, 0f, 1f); throttle = 0f; }
+        // Asked to stop, the foot leaves the throttle for the brake however gently it is slowing. Below the firm-braking
+        // threshold a speed integral frozen by a slipping clutch held a truck's throttle on the stop's own 5 % mark, and
+        // its clutch went in and out at 0.7 m/s for eight seconds while the idle dragged it (2026-12-02).
+        if (wantAccel < -0.8f || TargetSpeed < 0.3f) { brake = Math.Clamp(-wantAccel * Driveline.TunedBrakeMps2 / 6f / _dl.MaxBrake, 0f, 1f); throttle = 0f; }
         _dl.Brake = brake;
 
         float gearRpm = _dl.GearRpm(_dl.Gear);
@@ -472,7 +477,7 @@ public sealed class VirtualDriver
         // to stop crept at 12 km/h, first gear at 1,300 rpm).
         bool stopping = throttle < 0.05f && wantAccel < -0.3f && (_accelEstimate < -0.1f || TargetSpeed < 0.3f)
                         && _gb.RpmFor(TargetSpeed, _dl.Gear) < e.IdleRpm * 1.1f;
-        float clutchWas = _dl.Clutch;
+        float clutchWas = fromNeutral ? 0f : _dl.Clutch;
         if (stopping)
         {
             _dl.Clutch = 0f;
@@ -488,8 +493,12 @@ public sealed class VirtualDriver
             // Ahead of pace, clutch back toward the bite and foot off, gradually over 1 m/s of lead.
             // As a switch it hunted: a bike's revs swung 3,100 to 4,700 every 0.8 s.
             float onPace = Math.Clamp(1f + err * 1f, 0f, 1f);
-            float hold = Math.Clamp(0.25f + over * 3f, _launchBite, 1f);
-            _dl.Clutch = MathHelper.Lerp(_launchBite, hold, onPace);
+            // The bite gives way as the revs sag under idle, as a driver's foot does when the engine bogs: held at the
+            // bite whatever the revs, an idle with little torque to spare (wall heat's) died a quarter second into
+            // every pull-away on the city's streets.
+            float bite = _launchBite * Math.Clamp((_engine.Rpm - 0.7f * e.IdleRpm) / (0.3f * e.IdleRpm), 0f, 1f);
+            float hold = Math.Clamp(0.25f + over * 3f, bite, 1f);
+            _dl.Clutch = MathHelper.Lerp(bite, hold, onPace);
             float toLaunch = Math.Clamp(0.4f + (_launchRpm - _engine.Rpm) / 1500f, 0f, 0.9f);
             throttle = MathHelper.Lerp(MathF.Min(toLaunch, throttle), toLaunch, onPace);
             // Rolled on, not snapped: nine tenths at once flared a bike to 4,300 rpm and the clutch

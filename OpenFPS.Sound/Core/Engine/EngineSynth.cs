@@ -1937,7 +1937,7 @@ public sealed partial class EngineSynth
         // 1.6, one per cent for a 7-litre), so a profile gain means the same on both.
         float unit = diesel ? 0.3f : _idleAreaFrac;
         float idleCap = diesel ? 1f : 3f * unit;
-        float kp = 0.5f * unit, ki = 0.7f * unit, kd = 1.4f * unit;
+        float kp = 0.5f * unit, ki = 0.7f * unit;
         if (!_wasRunning && Ignition && _omega > 5f) { _idleIntegral = MathF.Max(_idleIntegral, 0.9f * unit); _idleAir = _idleIntegral; _idleLearned = MathF.Max(_idleLearned, 0.9f * unit); _idleAirBase = MathF.Max(_idleAirBase, 0.9f * unit); _flarePending = true; }
         _wasRunning = Ignition && _omega > 5f;
         _rpmFast += (Rpm - _rpmFast) * MathF.Min(1f, dtSlow * 30f);
@@ -1947,6 +1947,15 @@ public sealed partial class EngineSynth
             // it keeps the old low-gain governor and lopes (the 5b big cam's 8.6 per cent, not a flattened idle). The
             // schedule is the charge's own dilution, not the preset or the speed (docs/ENGINE_TUNE.md stage 5c).
             bool raceCam = LastDilution > 0.6f;
+            // Wall heat takes the idle's own damping: a cylinder turning slowly gives more of its heat to the walls, so
+            // its torque falls with the speed instead of holding, and the governor's rate term supplies the damping the
+            // engine no longer has. On the city's streets at the old 1.4 the police car's idle swung 320 to 1,100 rpm
+            // after a stop (2026-12-02). Only away from idle: within a tenth of it the settled idle's own wobble, which the
+            // idle cards were matched to, keeps the old gain. A diesel's governor moves the fuel within a cycle, with no
+            // plenum to lag behind; a race cam's rate is its lope and not a trend; a carburettor's idle air is a screw
+            // once it is warm. Each keeps the old gain.
+            bool steady = !diesel && !raceCam && !CarbOn;
+            float kd = 1.4f * unit;
             if (_lab.IdleControl && !CarbOn && !diesel && !raceCam) UpdateIdleControl(e, rpm, dtSlow, unit, idleCap);
             else
             {
@@ -1962,7 +1971,14 @@ public sealed partial class EngineSynth
                 if (_flarePending && err < -0.3f) { _dashpotLeft = DashpotSeconds; _idleIntegral = MathF.Min(_idleIntegral, _idleLearned); _flarePending = false; }
                 else if (!Starter && MathF.Abs(err) < 0.1f) _flarePending = false;
                 _dashpotLeft = err > -0.3f ? 0f : _dashpotLeft - dtSlow;
-                if (!_fuelCut && _dashpotLeft <= 0f) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
+                // The integral stops where the valve it drives is pinned and the error would pin it further, as any
+                // controller with a limited actuator must: wound on down through an overshoot with the valve already shut,
+                // it reached the trough at nothing and had to climb back from there, each dip deeper than the last, until
+                // wall heat's idle stalled after a stop on the city's streets (2026-12-02).
+                if (steady && MathF.Abs(err) > 0.1f) kd = 2.8f * unit;
+                float wants = _idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd);
+                bool pinned = (wants <= 0f && err < 0f) || (wants >= idleCap && err > 0f);
+                if (!_fuelCut && _dashpotLeft <= 0f && !pinned) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
                 _idleAir = Math.Clamp(_idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd), 0f, idleCap);
                 if (!_fuelCut && MathF.Abs(err) < 0.1f) _idleLearned += (_idleIntegral - _idleLearned) * MathF.Min(1f, dtSlow);
                 // The fast half of idle control is the spark, which changes torque within a cycle and stops
