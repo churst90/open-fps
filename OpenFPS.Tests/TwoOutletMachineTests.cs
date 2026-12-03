@@ -188,9 +188,9 @@ public class TwoOutletMachineTests
         Vector3 World(Vector3 local) => new(car.X + local.Z, local.Y, -local.X);
 
         var level = v.SourceLevelDb;
-        var (oneGain, oneReference) = Loudness.Widen(Loudness.PlaceAt(level, Loudness.DefaultCompression), separation);
-        var (twoGain, twoReference) = Loudness.PlaceAt(level, Loudness.DefaultCompression);
-        float range = Loudness.AudibleRange(level, Loudness.DefaultCompression);
+        var (oneGain, oneReference) = Loudness.Widen(Loudness.PlaceAt(level, Loudness.ShippedCompression), separation);
+        var (twoGain, twoReference) = Loudness.PlaceAt(level, Loudness.ShippedCompression);
+        float range = Loudness.AudibleRange(level, Loudness.ShippedCompression);
         float Power(float gain, float reference, Vector3 at)
         {
             float g = Loudness.RenderedGain(gain, reference, range, Vector3.Distance(at, listener));

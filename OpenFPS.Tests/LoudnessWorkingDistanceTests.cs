@@ -52,7 +52,7 @@ public class LoudnessWorkingDistanceTests
     [Fact]
     public void TheCarTableOfSection4()
     {
-        var car = Loudness.PlaceAt(Car, Loudness.DefaultCompression, Loudness.RoadVehicleWorkingMetres);
+        var car = Loudness.PlaceAt(Car, Loudness.ShippedCompression, Loudness.RoadVehicleWorkingMetres);
         Assert.Equal(-13.5f, PlayedDb(car, 7.5f), 0.05f);
         Assert.Equal(-19.5f, PlayedDb(car, 15f), 0.05f);
         Assert.Equal(-25.5f, PlayedDb(car, 30f), 0.05f);
@@ -122,9 +122,9 @@ public class LoudnessWorkingDistanceTests
     [InlineData(159f)]
     public void LoudSourcesKeepTheirLevelUnderAVehicleDistance(float level)
     {
-        var today = Loudness.PlaceAt(level, Loudness.DefaultCompression);
+        var today = Loudness.PlaceAt(level, Loudness.ShippedCompression);
         Assert.True(today.ReferenceDistance > Loudness.RoadVehicleWorkingMetres);
-        var with = Loudness.PlaceAt(level, Loudness.DefaultCompression, Loudness.RoadVehicleWorkingMetres);
+        var with = Loudness.PlaceAt(level, Loudness.ShippedCompression, Loudness.RoadVehicleWorkingMetres);
         foreach (float d in new[] { 1f, 7.5f, 20f, 100f, 400f, 2000f })
             Assert.Equal(PlayedDb(today, d), PlayedDb(with, d), 1e-4f);
     }
@@ -133,7 +133,7 @@ public class LoudnessWorkingDistanceTests
     [Fact]
     public void ItIsContinuousWhereTheLawsReferenceIsW()
     {
-        float c = Loudness.DefaultCompression, w = Loudness.RoadVehicleWorkingMetres;
+        float c = Loudness.ShippedCompression, w = Loudness.RoadVehicleWorkingMetres;
         // The level whose own reference is W.
         float lo = 20f, hi = 175f;
         for (int i = 0; i < 60; i++)
@@ -154,7 +154,7 @@ public class LoudnessWorkingDistanceTests
     [Fact]
     public void AQuietCarStillGains()
     {
-        float c = Loudness.DefaultCompression;
+        float c = Loudness.ShippedCompression;
         var today = Loudness.PlaceAt(90f, c);
         Assert.True(today.ReferenceDistance < Loudness.RoadVehicleWorkingMetres);
         var with = Loudness.PlaceAt(90f, c, Loudness.RoadVehicleWorkingMetres);
@@ -191,11 +191,11 @@ public class LoudnessWorkingDistanceTests
     [Fact]
     public void ARangeGrowsWithTheLiftAndStaysUnderTheCap()
     {
-        float today = Loudness.AudibleRange(70f, Loudness.DefaultCompression);
-        float working = Loudness.AudibleRange(70f, Loudness.DefaultCompression, 7.5f);
+        float today = Loudness.AudibleRange(70f, Loudness.ShippedCompression);
+        float working = Loudness.AudibleRange(70f, Loudness.ShippedCompression, 7.5f);
         // 8.8 dB over the old law is 2.75 times the distance.
         Assert.InRange(working / today, 2.7f, 2.8f);
-        Assert.True(Loudness.AudibleRange(165f, Loudness.DefaultCompression, 7.5f) <= 3000f);
+        Assert.True(Loudness.AudibleRange(165f, Loudness.ShippedCompression, 7.5f) <= 3000f);
     }
 
     [Fact]

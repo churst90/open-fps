@@ -44,6 +44,10 @@ public sealed class ClientSettings
     /// </summary>
     public float LevelCompression { get; set; } = OpenFPS.Sound.Loudness.DefaultCompression;
 
+    /// <summary>The default in force when <see cref="LevelCompression"/> was saved: a player still on it then follows
+    /// the default now. Missing from files saved before it, whose default was the shipped 0.45.</summary>
+    public float LevelCompressionDefault { get; set; }
+
     /// <summary>
     /// How loud the headphones play: dB SPL at the ears of a normal voice at arm's length as the game
     /// plays it; 62.35, the default, is as loud as life. Set by ear with `/listening`. It changes no level
@@ -153,13 +157,21 @@ public sealed class ClientSettings
         try
         {
             if (File.Exists(path))
-                return JsonSerializer.Deserialize<ClientSettings>(File.ReadAllText(path), Json) ?? new ClientSettings();
+                return FollowDefault(JsonSerializer.Deserialize<ClientSettings>(File.ReadAllText(path), Json) ?? new ClientSettings());
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
             Serilog.Log.Warning("Client settings at {Path} could not be read ({Error}); starting from defaults.", path, ex.Message);
         }
         return new ClientSettings();
+    }
+
+    /// <summary>A level saved at the default of its day is no choice, so it moves with the default.</summary>
+    private static ClientSettings FollowDefault(ClientSettings s)
+    {
+        float then = s.LevelCompressionDefault > 0f ? s.LevelCompressionDefault : OpenFPS.Sound.Loudness.ShippedCompression;
+        if (MathF.Abs(s.LevelCompression - then) < 0.005f) s.LevelCompression = OpenFPS.Sound.Loudness.DefaultCompression;
+        return s;
     }
 
     /// <param name="path">The file; the player's settings file by default.</param>
@@ -174,6 +186,7 @@ public sealed class ClientSettings
         // What is playing, unless a run's environment chose it: that is not the player's choice.
         if (hearing != null && !OpenFPS.Sound.Loudness.CompressionFromEnvironment)
             LevelCompression = hearing.Compression;
+        LevelCompressionDefault = OpenFPS.Sound.Loudness.DefaultCompression;
         if (hearing != null && !OpenFPS.Sound.Hearing.EarModel.ListeningFromEnvironment)
             ListeningLevelDb = hearing.ListeningLevelDb;
         // ...and the navigation aids as they are now: a key in game turns them, not this copy.

@@ -23,7 +23,7 @@ public class EarOverloadTests
     [Fact]
     public void APistolBesideYouOverloadsTheEarAndOneDownTheStreetBarely()
     {
-        float c = Loudness.DefaultCompression;
+        float c = Loudness.ShippedCompression;
         Assert.Equal(20.25f, At(c, () => Loudness.OverloadDb(157f, 1f)), 1);
         Assert.Equal(11.25f, At(c, () => Loudness.OverloadDb(157f, 10f)), 1);
         Assert.Equal(2.25f, At(c, () => Loudness.OverloadDb(157f, 100f)), 1);
@@ -36,7 +36,7 @@ public class EarOverloadTests
     [Fact]
     public void ThePlayersLevelSettingDoesNotMoveIt()
     {
-        float shipped = At(Loudness.DefaultCompression, () => Loudness.OverloadDb(157f, 10f));
+        float shipped = At(Loudness.ShippedCompression, () => Loudness.OverloadDb(157f, 10f));
         Assert.Equal(shipped, At(1f, () => Loudness.OverloadDb(157f, 10f)), 3);
         Assert.InRange(At(1f, () => Loudness.OverloadDb(164f, 262f)), 0f, 2f);   // 116 dB at the ear: a breath of it
         Assert.Equal(0f, At(1f, () => Loudness.OverloadDb(92f, 1f)));
@@ -45,7 +45,7 @@ public class EarOverloadTests
     [Fact]
     public void EverydayLoudThingsDoNotOverload()
     {
-        float c = Loudness.DefaultCompression;
+        float c = Loudness.ShippedCompression;
         Assert.Equal(0f, At(c, () => Loudness.OverloadDb(110f, 1f)));   // a jackhammer at a metre
         Assert.Equal(0f, At(c, () => Loudness.OverloadDb(92f, 0.5f)));  // a hand clap
         Assert.Equal(0f, At(c, () => Loudness.OverloadDb(0f, 1f)));     // no level declared
@@ -56,7 +56,7 @@ public class EarOverloadTests
     [Fact]
     public void TheAirTakesItsShare()
     {
-        float c = Loudness.DefaultCompression;
+        float c = Loudness.ShippedCompression;
         float still = At(c, () => Loudness.OverloadDb(157f, 30f));
         float through = At(c, () => Loudness.OverloadDb(157f, 30f, airDb: 2f));
         Assert.Equal(still - 2f * c, through, 2);
@@ -65,7 +65,7 @@ public class EarOverloadTests
     [Fact]
     public void AWallBetweenTakesItsShare()
     {
-        float c = Loudness.DefaultCompression;
+        float c = Loudness.ShippedCompression;
         float open = At(c, () => Loudness.OverloadDb(157f, 10f));
         float walled = At(c, () => Loudness.OverloadDb(157f, 10f, pathGain: 0.1f));   // 20 dB through the wall
         Assert.Equal(open - 20f * c, walled, 1);

@@ -37,7 +37,7 @@ public class ListeningCalibrationTests
     [Fact]
     public void TheReferenceIsTheGamesOwnVoiceAtArmsLength()
     {
-        H.Compression = Loudness.DefaultCompression;
+        H.Compression = Loudness.ShippedCompression;
         float law = 20f * MathF.Log10(H.Place(Speech.LevelDb(Speech.NormalDb)).Gain);
         Assert.Equal(law, ListeningCalibration.ReferenceGainDb(EarModel.DefaultListeningLevelDb), 1);
         // Five decibels quieter headphones: the voice five decibels up.

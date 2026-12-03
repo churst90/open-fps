@@ -108,7 +108,7 @@ public sealed class CrossingSystem
                         SoundId = ModelKindTable.IdOf(ModelSynth.Bell, cd.Bell ?? "crossing_gong"),
                         Mode = PlaybackMode.LoopOne,
                         Volume = 1f,
-                        Range = Loudness.AudibleRange(86f, Loudness.DefaultCompression),
+                        Range = Loudness.AudibleRange(86f, Loudness.ShippedCompression),
                         MinDistance = 3f,
                     }));
 
@@ -179,7 +179,7 @@ public sealed class CrossingSystem
                         SoundId = ModelKindTable.IdOf(ModelSynth.Gate, CrossingGateSpec.Standard.Name),
                         Mode = PlaybackMode.LoopOne,
                         Volume = 1f,
-                        Range = Loudness.AudibleRange(CrossingGateSpec.Standard.ClunkDb, Loudness.DefaultCompression),
+                        Range = Loudness.AudibleRange(CrossingGateSpec.Standard.ClunkDb, Loudness.ShippedCompression),
                         MinDistance = 1f,
                         SynthRunning = false,
                     }));

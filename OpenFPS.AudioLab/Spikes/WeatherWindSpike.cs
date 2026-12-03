@@ -46,7 +46,7 @@ public static class WeatherWindSpike
         string? dir = args.FirstOrDefault(a => a.StartsWith("out=", StringComparison.Ordinal))?.Substring(4);
         float sec = Arg(args, "sec=", 12f);
         if (dir != null) Directory.CreateDirectory(dir);
-        LabHearing.Compression = Loudness.DefaultCompression;
+        LabHearing.Compression = Loudness.ShippedCompression;
         Console.WriteLine($"Loudness law: compression {LabHearing.Compression:F2}, ceiling {LabHearing.RenderCeilingDb:F1} dB SPL at full scale.");
         Console.WriteLine($"Ear law: {EarWind.ReferenceDb} dB at {EarWind.ReferenceSpeed} m/s, {EarWind.DbPerDecade} dB/decade; windward -{EarWind.WindwardDb} dB, lee +{EarWind.LeeDb}, from behind +{EarWind.FromBehindDb}; knee {EarWind.KneeHzPerMetrePerSecond} Hz per m/s.");
 

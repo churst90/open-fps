@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-02
+- The levels default to 0.8 (Cody, 2026-12-02: "yes 0.8 sounds good, this should probably be the default"): a loud
+  car beside you is 80 per cent of its real difference louder than an everyday sound, not 45. The mix's anchors
+  (the pivot, the ceiling, the overload point and the server's audible ranges) stay at the shipped 0.45 as
+  `Loudness.ShippedCompression`, so the server's ranges and the lab's renders do not move; only what the player
+  hears does. A settings file saved at the old default follows the new one; a level the player chose stays
+  (`LevelCompressionDefault` records the default it was saved under). Wire hash 430dfc891119.
 - The contact level's first pass stopped at the material table (docs/CONTACT_IN_TIME.md section 9, lab only). The
   brackets put the rolled cases' level in the floor profile's amplitude: scaling it by 0.1 drops the pipe on
   concrete 15.9 dB, and holding it to the measured contact-scale roughness brings it to 78.6 dB against a measured

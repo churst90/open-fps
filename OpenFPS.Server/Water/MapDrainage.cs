@@ -188,7 +188,7 @@ public static class MapDrainage
             var pos = t.Position;
             s.SoundId = soundId;
             s.Line = points.Select(p => Vector3.Transform(p - pos, unturn)).ToArray();
-            s.Range = MathF.Max(60f, Loudness.AudibleRange(spec.SourceLevelDb + 6f, Loudness.DefaultCompression));
+            s.Range = MathF.Max(60f, Loudness.AudibleRange(spec.SourceLevelDb + 6f, Loudness.ShippedCompression));
             s.MinDistance = 1f;
             s.ExtentMetres = spec.ExtentMetres;
         }
@@ -370,7 +370,7 @@ public static class MapDrainage
                 SoundId = soundId,
                 Mode = PlaybackMode.LoopOne,
                 Volume = 1f,
-                Range = MathF.Max(60f, Loudness.AudibleRange(spec.SourceLevelDb + 6f, Loudness.DefaultCompression)),
+                Range = MathF.Max(60f, Loudness.AudibleRange(spec.SourceLevelDb + 6f, Loudness.ShippedCompression)),
                 MinDistance = 1f,
                 ExtentMetres = spec.ExtentMetres,
                 Line = LineOf(v),
