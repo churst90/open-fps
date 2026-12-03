@@ -76,6 +76,11 @@ public sealed class LabLevers
     /// pipe at its bore (ExhaustNetwork; docs/EXHAUST_CARDS.md section 34). LAB_PACKED=1 in the lab.</summary>
     public bool PackedCoreLaw { get; set; }
 
+    /// <summary>The engine bay is a small room with holes in it, per band (BayCompartment): its liners take the clatter's
+    /// top, its openings and the bonnet's mass law let the low body out, and what leaves rings at the bay's own decay. Off,
+    /// one flat share leaves as a clean copy (VehicleProfile.EngineBayLeakage). LAB_BAY=1 in the lab.</summary>
+    public bool BayCompartmentLaw { get; set; }
+
     /// <summary>With MufflerLossLaw on, the packing's flat loss is kept and only the partitions move (the lab's split of the
     /// two; LAB_MUFFLER=baffle).</summary>
     public bool KeepPackingFlat { get; set; }

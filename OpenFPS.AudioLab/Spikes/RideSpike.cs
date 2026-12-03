@@ -6,7 +6,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --ride sportbike [knobs] out=FILE.wav [top=50] [gain=1.5]: the whole vehicle voice
 /// (<see cref="EngineVoiceState"/>) through `--shift-trace`'s stop-go ride, written at a fixed gain so
-/// variants keep their level differences. Knobs change the preset in the lab only:
+/// variants keep their level differences. The LAB_ levers apply as in the other instruments
+/// (CarFrontSpike.MakeLab). Knobs change the preset in the lab only:
 /// muffler=stock|bikestock|chambered, exp= baffle= absorb= shell= mufflen= steep= taild= colld= jet= pops=
 /// wall= prim= coll= mid= tail= knock= valve= cruiseup= downshift= front= tyres= fan= body= accel=.
 /// </summary>
@@ -57,6 +58,7 @@ public static class RideSpike
 
         const int sr = 44100, block = 512;
         var voice = new EngineVoiceState(v, sr, 11);
+        voice.Engine.Lab = CarFrontSpike.MakeLab(v, null);
         voice.Revive();
         if (Knob("front") is { } fm) voice.FrontMix = fm;
         if (Knob("tyres") is { } tm) voice.TyreMix = tm;

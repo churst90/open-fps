@@ -2553,3 +2553,34 @@ takes is above 500 Hz, 15 to 25 dB at 1 to 4 kHz, which is where a dissipative m
 buses and the trucks have no card; the buses lose 16 dB(A), and Cody heard the diesels as quiet before the turbine law.
 Not shipped: renders of ten presets off and packed are in ~/openfps-listen/packed-fleet for Cody, and turning it on means
 measuring every moved preset's declared level again.
+
+## 35. The engine bay is a room (lab lever `BayCompartmentLaw`, off)
+
+Cody, 2026-12-03, on the packed fleet: the exhaust's tone is good but "really quiet compared to the engine clatter",
+even on the V10, and "it doesn't sound like the engine is under a hood". The bay was one flat pressure share
+(`EngineBaySpec.Leakage`, about -4 dB on a car, the same at every frequency), so the clatter left as a clean copy, and
+the buses and the truck had no bay at all.
+
+`BayCompartment` works the same energy balance per band (125, 500, 2,000 and 8,000 Hz, crossed at 250, 1,000 and
+4,000): what leaves is (openings + bonnet area x its mass-law transmission) / all the absorption, where the liners
+absorb by Delany and Bazley behind a 1,000 rayl fleece facing (flow resistivity from Bies and Hansen's glass-fibre
+law, 7 um fibre), and bare metal and the engine at 0.05. Of what leaves, the mean absorption is the share that left on
+its first flight; the rest is the room's field, which rings at Eyring's decay through Schroeder all-passes spaced at
+the bay's mean free time. A spec with no volume keeps its flat share. Each body now has its own compartment
+(`VehicleProfile.Compartment`): a car, the classic car, the pickup and the van keep their bays with their insides
+described; the truck is a cab-over, the school bus a doghouse, the city bus a rear engine room under a 13 kg/m2 lid
+with 40 mm of lining, the mid-engined supercars a glass-and-steel deck, the stock car and the F1 car thin covers.
+Bikes have none. `--bay-law` prints it all.
+
+A car's bay now lets out -1.0, -3.2, -5.1 and -5.1 dB at the four bands against the flat -4.0, and rings 78 ms at
+the bottom and 32 ms at the top; the buses lose 1.0 to 4.3 dB. On the game's voice (`--ride`, LAB_PACKED=1) it changes
+the whole drive's level by no more than 0.2 dB on the cars and 1.0 dB on the school bus: the hood is a character, not
+the level cure.
+
+The level was two other things. The `--start-launch` renders go through `VehicleSynth`, whose front is the intake and
+the block at full strength with no bay at all, so the packed-fleet files had the clatter at least 4 dB over the game.
+And on the game's voice the packed rule takes the V10 12.5 dB and the flat-plane V8 11.5 dB off the whole drive (the
+other cars 3.7 to 5.1): at the V10's idle the pipe loses 16 dB at 125 Hz and 19 to 25 dB from 1 to 4 kHz, which leaves
+the bay over it above 500 Hz. Its stationary level packed, 98.5 dB(A), is in the range of published V10 sports cars;
+whether its low revs are too tame is Cody's to hear (renders in ~/openfps-listen/hood-ride, now, packed, and packed
+with the hood).

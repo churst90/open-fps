@@ -627,6 +627,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         _bayIntake = new EchoDiffuser(BayScattering, seed + 71, sampleRate);
         _radiation = new OpenFPS.Sound.Core.Engine.ExhaustRadiation(v, sampleRate);
         _bayRadiation = new OpenFPS.Sound.Core.Engine.BayRadiation(v, sampleRate);
+        _compartment = v.Compartment is { } bay ? new OpenFPS.Sound.Core.Engine.BayCompartment(bay, sampleRate, seed + 73) : null;
         // Drums or discs, as the axle doing most of the stopping has.
         var chassis = v.Running;
         _squeal = new OpenFPS.Sound.Core.BrakeSqueal(sampleRate, drums: chassis.MainBrake == OpenFPS.Physics.BrakeKind.Drum, seed: seed + 97);
@@ -1182,6 +1183,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// <summary>Where the bay's noise leaves the vehicle, grille and open floor, and what the body does
     /// to it on the way to the listener. See BayRadiation.</summary>
     private readonly OpenFPS.Sound.Core.Engine.BayRadiation _bayRadiation;
+    /// <summary>The bay as a room per band, for the compartment law; null where the vehicle has no enclosed engine.</summary>
+    private readonly OpenFPS.Sound.Core.Engine.BayCompartment? _compartment;
     /// <summary>The front brakes singing at the end of a stop, on a vehicle whose brakes do. See
     /// BrakeSqueal.</summary>
     private readonly OpenFPS.Sound.Core.BrakeSqueal _squeal;
@@ -1447,6 +1450,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         float windHpA = MathF.Exp(-2f * MathF.PI * 180f * dt);
         float blockSlowA = 1f - MathF.Exp(-2f * MathF.PI * 1f * dt);
         float restStep = dt / 0.5f;
+        bool enclosed = _compartment != null && Engine.Lab.BayCompartmentLaw;
         for (int i = 0; i < count; i++)
         {
             // Smooth the network's speed steps over about 80 ms.
@@ -1573,7 +1577,12 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             // engine: on the school bus the block is 97.7 dB against an 83 dB silenced pipe, and out of
             // the back an idling bus was one sound at its tail. It leaves by the grille and the open
             // floor, shaded by the body (BayRadiation); `bayLevel` is before shading, for the loudness law.
-            float bayLevel = _bayLeak > 0f ? (block - Engine.StarterOut + FrontMix * _bayIntake.Process(Engine.Intake * IntakeMix)) * _bayLeak : 0f;
+            // With the compartment law the bay is a room per band (BayCompartment), and its field is the intake's smear.
+            float bayLevel = 0f;
+            if (_bayLeak > 0f)
+                bayLevel = enclosed
+                    ? _compartment!.Process(block - Engine.StarterOut + FrontMix * Engine.Intake * IntakeMix)
+                    : (block - Engine.StarterOut + FrontMix * _bayIntake.Process(Engine.Intake * IntakeMix)) * _bayLeak;
             float bay = _bayRadiation.Process(bayLevel);
             // The starter hangs under the car on the bellhousing, in no enclosure: through the bay
             // leak it was 16 dB down and a big V8's start could not be heard from the kerb.

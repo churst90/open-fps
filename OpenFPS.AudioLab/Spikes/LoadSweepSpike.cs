@@ -752,6 +752,7 @@ public static class LoadSweepSpike
         l.KeepPackingFlat = System.Environment.GetEnvironmentVariable("LAB_MUFFLER") == "baffle";
         l.TurbineLossMeasured = System.Environment.GetEnvironmentVariable("LAB_TURBINE") != "0";
         l.PackedCoreLaw = CarFrontSpike.LabOn("LAB_PACKED");
+        l.BayCompartmentLaw = CarFrontSpike.LabOn("LAB_BAY");
         l.GasExchangeHeat = CarFrontSpike.LabOn("LAB_GASHEAT");
         l.FrictionFromParts = System.Environment.GetEnvironmentVariable("LAB_FRICTION") != "0";
         l.HeatFromFuel = System.Environment.GetEnvironmentVariable("LAB_HEAT") != "0";

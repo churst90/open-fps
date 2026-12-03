@@ -44,7 +44,9 @@ public static class EngineTapsSpike
             foreach (float thr in thrs)
             {
                 var taps = new EngineTaps();
-                var engine = new EngineSynth(v.Engine, Sr, 7) { Lab = new() { Taps = taps } };
+                var lab = new LabLevers { Taps = taps };
+                LoadSweepSpike.ApplyEnv(lab, v);
+                var engine = new EngineSynth(v.Engine, Sr, 7) { Lab = lab };
                 var dl = new Driveline(v);
                 var driver = new Driver(dl, engine);
                 var orders = new List<DriveOrder>

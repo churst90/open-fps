@@ -876,6 +876,11 @@ if (args.Contains("--idle-rear"))
     Environment.Exit(OpenFPS.AudioLab.Spikes.IdleRearSpike.Run(args));
 }
 
+if (args.Contains("--bay-law"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.BayLawSpike.Run(args));
+}
+
 if (args.Contains("--idle-card"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.IdleCardSpike.Run(args));

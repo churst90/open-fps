@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The engine under a hood (2026-12-03, docs/EXHAUST_CARDS.md section 35, lab lever off): ~/openfps-listen/hood-ride,
+  eight vehicles on the game's own voice through `--ride` at one fixed gain, now, packed, and packed with the bay as a
+  room. The hood should be heard as a change of character, the body through and the rattle held and smeared, not of
+  level. Also asked there: whether the packed V10 and flat-plane V8 are too tame at low revs, and the buses' exhaust.
 - The W16's sequential turbos (2026-12-02, changes.md): lab renders in ~/.cache/openfps-build/w16/renders,
   `--start-launch w16` from the kerb at 3 m, at the game's level with one gain for the folder. Tag main is the engine
   before, sequential is the new one, open is the new one with the flaps held open (it should match main). Listen to

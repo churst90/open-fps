@@ -359,6 +359,7 @@ OpenFPS.Sound/Core/ContactNoiseVoice.cs	lib	Sound
 OpenFPS.Sound/Core/ContactSolver.cs	lib	Sound	
 OpenFPS.Sound/Core/EarTimbres.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/BandEq.cs	lib	Sound	
+OpenFPS.Sound/Core/Engine/BayCompartment.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/BayRadiation.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/BodyChain.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/CabinPaths.cs	lib	Sound	

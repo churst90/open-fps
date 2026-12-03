@@ -484,6 +484,7 @@ OpenFPS.Sound/Core/ContactNoiseVoice.cs	Sound
 OpenFPS.Sound/Core/ContactSolver.cs	Sound	
 OpenFPS.Sound/Core/EarTimbres.cs	Sound	
 OpenFPS.Sound/Core/Engine/BandEq.cs	Sound	
+OpenFPS.Sound/Core/Engine/BayCompartment.cs	Sound	
 OpenFPS.Sound/Core/Engine/BayRadiation.cs	Sound	
 OpenFPS.Sound/Core/Engine/BodyChain.cs	Sound	
 OpenFPS.Sound/Core/Engine/CabinPaths.cs	Sound	
