@@ -253,8 +253,11 @@ internal sealed class Pipe
     private readonly float _wallLoss;
     private float _steepScale;
     private float _extraLossGain = 1f, _extraLossAlpha = 1f;
+    private readonly float _slowest;
+    private float _slowness = 1f;
 
-    public Pipe(float lengthMetres, float areaM2, float rate, float wallLossMultiplier, float steepening)
+    /// <param name="slowest">The most the wave may lag sound (<see cref="Slowness"/>), so the lines are long enough.</param>
+    public Pipe(float lengthMetres, float areaM2, float rate, float wallLossMultiplier, float steepening, float slowest = 1f)
     {
         Length = MathF.Max(0.02f, lengthMetres);
         Area = MathF.Max(1e-5f, areaM2);
@@ -263,7 +266,8 @@ internal sealed class Pipe
         _wallLoss = wallLossMultiplier;
         _steepScale = steepening;
         // Sized for the slowest gas it will ever hold: 250 m/s is below any exhaust or intake air.
-        int longest = (int)(Length / 250f * rate) + 4;
+        _slowest = MathF.Max(1f, slowest);
+        int longest = (int)(Length * _slowest / 250f * rate) + 4;
         _fwd = new WaveLine(longest);
         _bwd = new WaveLine(longest);
         Retune();
@@ -289,8 +293,17 @@ internal sealed class Pipe
 
     private void Retune()
     {
-        _impedance = _rho * _c / Area;
-        _admittance = Area * _areaScale / (_rho * _c);
+        _impedance = _rho * _c / (Area * _slowness);
+        _admittance = Area * _slowness * _areaScale / (_rho * _c);
+    }
+
+    /// <summary>Sound's speed over the wave's: above 1 where the wall is compliant, as a packed core's can makes it. The
+    /// wave's impedance falls by the same factor (its inertance is the bore's, its compliance the larger). Takes effect at
+    /// the next SetGas.</summary>
+    public float Slowness
+    {
+        get => _slowness;
+        set => _slowness = Math.Clamp(value, 1f, _slowest);
     }
 
     /// <summary>Extra loss beyond the wall — a muffler's packing, a baffle. Gain and one-pole alpha per traverse.</summary>
@@ -306,8 +319,8 @@ internal sealed class Pipe
         _rho = Gas.Density(Gas.Atmosphere, kelvin);
         Retune();
         float m = Math.Clamp(meanFlowMach, 0f, 0.4f);
-        _fwd.SetDelay(Length / (_c * (1f + m)) * _rate);
-        _bwd.SetDelay(Length / (_c * (1f - m)) * _rate);
+        _fwd.SetDelay(Length * _slowness / (_c * (1f + m)) * _rate);
+        _bwd.SetDelay(Length * _slowness / (_c * (1f - m)) * _rate);
 
         // Finite-amplitude steepening: beta/(gamma p0), scaled by the profile's setting.
         float beta = (gamma + 1f) * 0.5f;

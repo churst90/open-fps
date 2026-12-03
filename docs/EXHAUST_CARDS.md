@@ -2468,3 +2468,50 @@ at the Kia diesels' speed, inside their 73 to 75, and its idle rises 12 dB. Neit
 are already loud for a stock car, so they are not a check; they rise 4 to 10 dB. On in the game since 2026-12-03 by
 Cody's ear on the cars and trucks; it changes every turbocharged engine, and the pair was heard. `LAB_TURBINE=0` and
 `LAB_MUFFLER=0` turn each off in the lab.
+
+## 34. A packed core is a lined duct (lab lever `PackedCoreLaw`, off)
+
+Cody, 2026-12-03, on the single: "sounds a bit too hollow ... like it's coming through a straw", then "or the exhaust is
+too long I meant". Measured at idle, the single was one tone at 217 Hz with only odd harmonics above it (650, 1,100,
+1,560 Hz): a pipe closed at the valve end, a clarinet. The cause was the silencer. `AddAbsorptive` built it as a plain
+pipe the core's width with a flat loss and a corner on it, so the whole system was one uniform tube.
+
+A stepped header was tried first (38, 44 and 51 mm against 42, 42 and 45). It moved the peaks about 10 Hz and kept the
+odd series, so it is not in the code.
+
+A packed silencer is a perforated core inside a can of fibre, here six times the core's area. The core's plane wave sees
+the packing as its wall. The packing is a rigid-backed layer with Delany and Bazley's impedance and wavenumber (Applied
+Acoustics 3, 1970), and the core's wave is kz² = k0² − 2i·k0·β/a. The layer's depth is the can's volume over the core's
+wall, a(ratio − 1)/2, so at low frequency its compliance is the whole can's. The fibre's flow resistivity is Owens
+Corning's for texturized glass fibre at 100 kg/m³, 4,896 Pa s/m² to ASTM C522 (I. Lee, Ohio State dissertation 2005,
+table 5.1), scaled with the gas's viscosity because it is Darcy's. The perforate is taken as open; Lee's cores were 8 and
+26 % open.
+
+`PackedCore.Fit` reads three things from the law: the slowness (sound's speed over the wave's) and the flat loss at
+150 Hz, where the wall's own loss is matched, and the corner where the packing takes 3 dB more over the section's length,
+found by halving. The pipe's impedance is divided by the slowness and its delay multiplied by it. The fit is redone when
+the gas moves more than 5 K. For the single (45 mm core, ratio 6, 0.15 m, 550 K) the slowness is 2.66, between √6
+(adiabatic, an empty can) and √(1.33 × 6) (isothermal, fibre holding the heat); the flat loss is 0.19 dB and the corner
+471 Hz. Nothing in it is set per preset. `LAB_PACKED=1`.
+
+On the single at idle (the physical level, octave bands against the total) the 217 Hz series goes. The lowest
+peak falls to 129 Hz, those above it (369, 838, then a series from 944 Hz) no longer line up, 125 Hz rises from −9.5 to
+−1.4 dB, 250 falls from −0.7 to −8.9, and 1 kHz sits at −34.6. At the game's level the master limiter's largest cut on
+the launch falls from 14.9 dB to 10.3.
+
+Packed silencers, ISO 5130, dB(A) at 0.5 m with the turbine and muffler laws on (`--exhaust-cards <preset>`, at the
+rule's speed unless marked):
+
+| Preset | rpm | off | packed | 125 Hz off / packed | 1 kHz off / packed |
+|---|---|---|---|---|---|
+| single | idle 2,030 | 100.1 | 93.8 | 96.1 / 103.9 | 86.5 / 67.8 |
+| single | 4,180 | 105.4 | 100.3 | 102.8 / 111.5 | 103.5 / 82.7 |
+| vtwin_slipon | 3,120 | 107.0 | 92.5 | 116.9 / 102.2 | 100.5 / 86.3 |
+| v8_glasspack | 3,285 | 115.4 | 104.2 | 113.7 / 105.1 | 111.2 / 92.6 |
+| i4_midsize | 3,546 | 85.5 | 77.4 | 79.7 / 83.0 | 71.2 / 55.9 |
+| diesel_i4 | 2,290 | 66.1 | 65.8 | 73.4 / 76.5 | 61.1 / 46.4 |
+
+The law reaches every packed silencer, and it moves them a lot: 8 to 15 dB(A) off the motorcycles and the glasspack, with
+1 kHz falling 15 to 20 dB. The bass rises where the can's compliance lowers the pipe's resonance into the band (the single,
+the midsize car) and falls where it moves out of it (the V-twin, the glasspack). Not shipped: the single's renders are for
+Cody's ear, and a law that takes 10 dB off the loud bikes would also need their declared levels measured again.

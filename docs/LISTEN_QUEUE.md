@@ -156,6 +156,11 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
+- single-packed (2026-12-03, docs/EXHAUST_CARDS.md section 34): the single's launch and start-stop with its silencer
+  as a plain pipe (1_now), as a packed can (2_packed), and packed with a stepped header (3_packed_stepped), at the
+  game's level. Listen for whether the straw is gone, and whether the bike is now too boomy or too dull at idle. The
+  law would change every packed silencer, the V-twin and the glasspack 11 to 15 dB(A) quieter, so those are rendered
+  before it goes on.
 - levers-on (2026-12-02): key, starter, idle and launches for eleven cars at the game's level, the ten liked levers
   on as the game now plays them. Listen for every car starting and settling, the diesel truck restarting after it is
   switched off, and the mild V8 and the diesel pickup, whose levels changed (up 4.5 dB, down 3.5 dB). Added the

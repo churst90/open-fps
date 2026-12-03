@@ -70,6 +70,12 @@ public sealed class LabLevers
     /// LAB_MUFFLER=0 turns it off in the lab.</summary>
     public bool MufflerLossLaw { get; set; } = true;
 
+    /// <summary>A packed muffler's core is a lined duct (PackedCore): the can's volume behind the perforate slows the wave
+    /// in it and lowers its impedance below the packing's corner, and the packing's loss and corner come from a measured
+    /// glass fibre's flow resistivity and the can's depth, not from the spec's Absorption figure. Off, the core is a plain
+    /// pipe at its bore (ExhaustNetwork; docs/EXHAUST_CARDS.md section 34). LAB_PACKED=1 in the lab.</summary>
+    public bool PackedCoreLaw { get; set; }
+
     /// <summary>With MufflerLossLaw on, the packing's flat loss is kept and only the partitions move (the lab's split of the
     /// two; LAB_MUFFLER=baffle).</summary>
     public bool KeepPackingFlat { get; set; }

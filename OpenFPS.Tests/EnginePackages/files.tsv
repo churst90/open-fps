@@ -502,6 +502,7 @@ OpenFPS.Sound/Core/Engine/ExhaustNetwork.cs	Sound
 OpenFPS.Sound/Core/Engine/ExhaustRadiation.cs	Sound	
 OpenFPS.Sound/Core/Engine/FrictionFromParts.cs	Sound	
 OpenFPS.Sound/Core/Engine/IntakeNetwork.cs	Sound	
+OpenFPS.Sound/Core/Engine/PackedCore.cs	Sound	
 OpenFPS.Sound/Core/Engine/StarterMotor.cs	Sound	
 OpenFPS.Sound/Core/Engine/VirtualDyno.cs	Sound	
 OpenFPS.Sound/Core/Engine/Waveguide.cs	Sound	

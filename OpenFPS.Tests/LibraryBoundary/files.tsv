@@ -377,6 +377,7 @@ OpenFPS.Sound/Core/Engine/ExhaustNetwork.cs	lib	Sound
 OpenFPS.Sound/Core/Engine/ExhaustRadiation.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/FrictionFromParts.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/IntakeNetwork.cs	lib	Sound	
+OpenFPS.Sound/Core/Engine/PackedCore.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/StarterMotor.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/VirtualDyno.cs	lib	Sound	
 OpenFPS.Sound/Core/Engine/Waveguide.cs	lib	Sound	
