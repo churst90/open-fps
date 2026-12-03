@@ -308,9 +308,12 @@ public sealed record SmallMachineSpec
         Deck = new MowerDeckSpec { DiameterMetres = 0.53f, DepthMetres = 0.095f, ThicknessMm = 1.6f },
         Cutting = new CuttingSpec(),
         Casing = null,
-        // Measured with `--yard mower_push levels`, mowing at 1.15 m/s in ordinary grass: 92 dB, the
-        // engine 91 and the blade in its deck 85.
-        SourceLevelDb = 92f,
+        // Measured with `--yard mower_push levels`, mowing at 1.15 m/s in ordinary grass: 97.8 dB, the
+        // engine and the blade in its deck. The EU outdoor label's guaranteed 96 dB(A) sound power
+        // (AL-KO 475 SP/GL 46: measured 95, guaranteed 96) is 88 dB(A) at a metre over hard ground, and
+        // the model's A-weighted level is 88.6; its energy sits at 125-250 Hz, so the unweighted
+        // measurement is 9.2 dB above that.
+        SourceLevelDb = 98f,
         ExtentMetres = 0.6f,
         WalkedBehind = true,
     };
@@ -335,7 +338,11 @@ public sealed record SmallMachineSpec
         BladeRows = 2,
         Deck = new MowerDeckSpec { DiameterMetres = 1.07f, DepthMetres = 0.11f, ThicknessMm = 2.0f, PanShare = 0.5f },
         Cutting = new CuttingSpec(),
-        SourceLevelDb = 96f,
+        // Measured with `--yard mower_riding levels`: 100.7 dB. The EU outdoor label's guaranteed
+        // 100 dB(A) sound power (Masport TTM102RH: measured 99.3, guaranteed 100, operator 87.6)
+        // is 92 dB(A) at a metre over hard ground, and the model's A-weighted level is 92.3; its
+        // 125-250 Hz energy puts the unweighted measurement 8.4 dB above that.
+        SourceLevelDb = 101f,
         ExtentMetres = 1.6f,
     };
 

@@ -58,14 +58,17 @@ adds its own ring at 520 Hz.
 
 | preset | measured | engine | blade | cutting | compressor | casing |
 |---|---|---|---|---|---|---|
-| mower_push | **92 dB** | 91 | 85 | 47 | — | — |
-| mower_riding | **96 dB** | 95 | 89 | 55 | — | — |
+| mower_push | **97.8 dB** | 97.8 | 85.4 | 46.4 | — | — |
+| mower_riding | **100.7 dB** | 100.3 | 89.4 | 53.3 | — | — |
 | ac_condenser | **65 dB** | — | 62 | — | 62 | 28 |
 | ac_window | **59 dB** | — | 53 | — | 58 | 35 |
 
-92 dB at a metre for a walk-behind is right: published figures for the operator's position are 92 to
-96 dB(A), and the operator is a little over a metre from it. 65 dB at a metre for a condenser is a
-modern quiet unit — manufacturers quote a sound *power* near 72 dB(A), and 72 less ten log of a
+The mowers' figures are since the muffler's loss law went on in the game (2026-12-03). Unweighted at
+a metre, they are 97.8 and 100.7 dB; A-weighted they are 88.6 and 92.3, against the EU outdoor
+label's guaranteed 96 and 100 dB(A) sound power, which is 88 and 92 dB(A) at a metre over hard ground
+(AL-KO 475 SP/GL 46; Masport TTM102RH). The unweighted figures sit 8 to 9 dB above those because a
+mower's energy is at 125-250 Hz, where A-weighting takes it down. 65 dB at a metre for a condenser is
+a modern quiet unit — manufacturers quote a sound *power* near 72 dB(A), and 72 less ten log of a
 hemisphere at a metre is 64.
 
 ## The one counter-intuitive answer

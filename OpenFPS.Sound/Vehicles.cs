@@ -96,6 +96,26 @@ public sealed record EngineBaySpec
     /// </summary>
     public float UnderbodyLossDbPerMetre { get; init; } = 0.6f;
 
+    // The inside, for the per-band law (BayCompartment, LabLevers.BayCompartmentLaw). Areas are estimates from
+    // the parts' sizes, as the openings are. A bonnet liner is 12 to 25 mm in all: a fibre layer of more than 9 mm
+    // under 450 g/m², and a thin foam and fleece facing (Carcoustics, US 2007/0287001 A1). A bulkhead pad on the bay
+    // side is taken as the same kind.
+
+    /// <summary>The air in the bay around the engine, cubic metres. Zero leaves the flat <see cref="Leakage"/>.</summary>
+    public float VolumeM3 { get; init; }
+    /// <summary>The lined area inside, square metres: the bonnet liner and the bulkhead pad.</summary>
+    public float LinerM2 { get; init; }
+    /// <summary>The liner's fibre layer, metres thick and kg/m²: its density sets its flow resistivity.</summary>
+    public float LinerThicknessM { get; init; } = 0.015f;
+    public float LinerKgPerM2 { get; init; } = 0.45f;
+    /// <summary>The rest of the inside, square metres: bare sheet metal, wheel arches and the engine's own surfaces.</summary>
+    public float BareM2 { get; init; }
+    /// <summary>The panel over the engine that radiates to the street, square metres (a bonnet, an engine cover, a bus's
+    /// engine door), and its mass per area with its liner, kg/m²: it passes its mass law's share. A panel that opens
+    /// into the cabin (a cab-over's floor, a doghouse) is not here; it is lining.</summary>
+    public float CoverM2 { get; init; }
+    public float CoverKgPerM2 { get; init; }
+
     /// <summary>The pressure share of the engine's noise that gets out, 0..1:
     /// sqrt(open / (open + absorption)).</summary>
     public float Leakage
@@ -123,26 +143,110 @@ public sealed record EngineBaySpec
     /// absorption 0.9 m^2 of bonnet liner at 0.6, 0.6 m^2 of bulkhead pad at 0.4 and 3 m^2 of bare
     /// metal and engine at 0.05, 0.93 m^2. Leakage 0.63, about -4 dB.
     /// </summary>
-    public static EngineBaySpec Car => new() { GrilleOpenM2 = 0.12f, UndersideOpenM2 = 0.5f, AbsorptionM2 = 0.93f };
+    public static EngineBaySpec Car => new()
+    {
+        GrilleOpenM2 = 0.12f, UndersideOpenM2 = 0.5f, AbsorptionM2 = 0.93f,
+        // A bay about 1.0 x 1.4 x 0.6 m less a 0.3 m^3 engine; a 1.5 m^2 bonnet of 0.75 mm steel and its liner.
+        VolumeM3 = 0.5f, LinerM2 = 1.5f, BareM2 = 3f, CoverM2 = 1.5f, CoverKgPerM2 = 6.3f,
+    };
 
     /// <summary>
     /// A car of the sixties and seventies: no undertray, no bonnet liner, a big grille. Open 0.2 +
     /// 1.0 m^2; absorption a firewall pad and bare metal, 0.3 m^2. Leakage 0.89, about -1 dB.
     /// </summary>
-    public static EngineBaySpec ClassicCar => new() { GrilleOpenM2 = 0.2f, UndersideOpenM2 = 1.0f, AbsorptionM2 = 0.3f };
+    public static EngineBaySpec ClassicCar => new()
+    {
+        GrilleOpenM2 = 0.2f, UndersideOpenM2 = 1.0f, AbsorptionM2 = 0.3f,
+        // A long bay round a big engine, a 1.8 m^2 bonnet of 0.9 mm steel with nothing under it, a jute firewall pad.
+        VolumeM3 = 0.9f, LinerM2 = 0.6f, LinerThicknessM = 0.015f, LinerKgPerM2 = 0.9f, BareM2 = 3.5f,
+        CoverM2 = 1.8f, CoverKgPerM2 = 7.1f,
+    };
 
     /// <summary>
     /// A pickup or a body-on-frame utility: a bigger grille than a car's, and an engine undercover
     /// (skid plate) over the front of a bay floor that is otherwise open between the frame rails.
     /// Open 0.2 + 0.5 m^2; absorption 0.9 m^2. Leakage 0.66, about -3.6 dB.
     /// </summary>
-    public static EngineBaySpec Pickup => new() { GrilleOpenM2 = 0.2f, UndersideOpenM2 = 0.5f, AbsorptionM2 = 0.9f };
+    public static EngineBaySpec Pickup => new()
+    {
+        GrilleOpenM2 = 0.2f, UndersideOpenM2 = 0.5f, AbsorptionM2 = 0.9f,
+        // A taller, wider bay; a 2 m^2 bonnet of 0.8 mm steel with its liner.
+        VolumeM3 = 1.0f, LinerM2 = 1.6f, BareM2 = 4f, CoverM2 = 2f, CoverKgPerM2 = 6.7f,
+    };
 
     /// <summary>
     /// A step van or a delivery truck: an engine under a short bonnet on a truck chassis, open
     /// underneath and barely lined. Open 0.35 + 1.2 m^2; absorption 0.5 m^2. Leakage 0.87.
     /// </summary>
-    public static EngineBaySpec Van => new() { GrilleOpenM2 = 0.35f, UndersideOpenM2 = 1.2f, AbsorptionM2 = 0.5f };
+    public static EngineBaySpec Van => new()
+    {
+        GrilleOpenM2 = 0.35f, UndersideOpenM2 = 1.2f, AbsorptionM2 = 0.5f,
+        // A short bonnet of 0.9 mm steel, unlined; a dash pad.
+        VolumeM3 = 1.0f, LinerM2 = 0.6f, BareM2 = 4f, CoverM2 = 1.4f, CoverKgPerM2 = 7.1f,
+    };
+
+    // The bodies whose engine was declared to leak evenly (VehicleProfile.Compartment): their flat figures stay
+    // the declared ones, and AbsorptionM2 is what the law gives at 500 Hz.
+
+    /// <summary>
+    /// A cab-over truck: the engine under the cab floor, the radiator and charge cooler in an open grille ahead of
+    /// it, the frame rails and the wheel arches open below and at the sides. The cab floor and tunnel are lined
+    /// underneath (25 mm) and pass their sound into the cab, not the street.
+    /// </summary>
+    public static EngineBaySpec CabOver => new()
+    {
+        GrilleOpenM2 = 0.5f, UndersideOpenM2 = 2.5f, AbsorptionM2 = 1.0f,
+        VolumeM3 = 2.5f, LinerM2 = 3f, LinerThicknessM = 0.025f, LinerKgPerM2 = 0.8f, BareM2 = 7f,
+    };
+
+    /// <summary>
+    /// A front-engined bus: the engine under a lined doghouse inside the cabin (its cover is lining, it opens to
+    /// the passengers), breathing out through the front grille and the open floor.
+    /// </summary>
+    public static EngineBaySpec Doghouse => new()
+    {
+        GrilleOpenM2 = 0.4f, UndersideOpenM2 = 1.5f, AbsorptionM2 = 1.2f,
+        VolumeM3 = 1.5f, LinerM2 = 3f, LinerThicknessM = 0.025f, LinerKgPerM2 = 0.8f, BareM2 = 5f,
+    };
+
+    /// <summary>
+    /// A rear-engined city bus: the engine across the back in a lined compartment, 40 mm on its walls and door
+    /// (the thick end of the 20 to 40 mm an under-bonnet absorber is given), a radiator grille in the side, open
+    /// below, and the engine door of 1.5 mm steel radiating behind.
+    /// </summary>
+    public static EngineBaySpec RearBus => new()
+    {
+        GrilleOpenM2 = 0.6f, UndersideOpenM2 = 1.5f, AbsorptionM2 = 2.5f,
+        VolumeM3 = 2.5f, LinerM2 = 4f, LinerThicknessM = 0.04f, LinerKgPerM2 = 1.6f, BareM2 = 5f,
+        CoverM2 = 2.5f, CoverKgPerM2 = 13.4f,
+    };
+
+    /// <summary>
+    /// A mid-engined car: the engine behind the cabin under a vented deck or a glass cover, the bulkhead to the
+    /// cabin lined, the floor under it mostly closed for the diffuser.
+    /// </summary>
+    public static EngineBaySpec MidEngine => new()
+    {
+        GrilleOpenM2 = 0.3f, UndersideOpenM2 = 0.4f, AbsorptionM2 = 0.6f,
+        VolumeM3 = 0.6f, LinerM2 = 0.8f, BareM2 = 3f, CoverM2 = 1.2f, CoverKgPerM2 = 10f,
+    };
+
+    /// <summary>
+    /// A racing car's bay: no liner, no undertray, a grille cut for cooling, a thin bonnet (a stock car's), or a
+    /// formula car's carbon engine cover, open at its back and sides.
+    /// </summary>
+    public static EngineBaySpec RaceCar => new()
+    {
+        GrilleOpenM2 = 0.2f, UndersideOpenM2 = 1.0f, AbsorptionM2 = 0.2f,
+        VolumeM3 = 0.8f, BareM2 = 3.5f, CoverM2 = 1.5f, CoverKgPerM2 = 4.7f,
+    };
+
+    /// <summary>A formula car's engine cover: a 2 mm carbon shell over the engine, open behind and at the sides.</summary>
+    public static EngineBaySpec EngineCover => new()
+    {
+        GrilleOpenM2 = 0.3f, UndersideOpenM2 = 0.4f, AbsorptionM2 = 0.1f,
+        VolumeM3 = 0.3f, BareM2 = 2f, CoverM2 = 1.2f, CoverKgPerM2 = 3.2f,
+    };
 }
 
 /// <summary>
@@ -483,6 +587,18 @@ public sealed record VehicleProfile
     public EngineBaySpec? EngineBay { get; init; } = EngineBaySpec.Car;
 
     /// <summary>
+    /// The bay as a room, for the per-band law (BayCompartment, LabLevers.BayCompartmentLaw): the
+    /// <see cref="EngineBay"/>'s unless a body declares its own (a cab-over, a doghouse, a bus's back, a racing car's
+    /// bay), which changes nothing while the law is off. Null for an engine in no compartment, a motorcycle's.
+    /// </summary>
+    public EngineBaySpec? Compartment
+    {
+        get => _compartment ?? EngineBay;
+        init => _compartment = value;
+    }
+    private readonly EngineBaySpec? _compartment;
+
+    /// <summary>
     /// The engine's cooling fan: a <see cref="BladeRowSpec"/>, as a propeller and a mower blade are. A
     /// car's is electric (<see cref="ElectricFan"/>). A truck's or bus's is belt-driven off the crank,
     /// and at full load is one of the loudest things on it: most of why a bus pulling away roars rather
@@ -761,7 +877,7 @@ public sealed record VehicleProfile
         Name = "V-twin cruiser, stock mufflers",
         EngineKey = "vtwin_stock",
         Engine = EngineProfile.VTwin45Stock,
-        SourceLevelDb = 101f,   // 101.1 measured on the live voice
+        SourceLevelDb = 105f,   // 104.7 measured on the live voice, with the muffler law
     };
 
     /// <summary>The same bike with slip-on cans, which is what most of them are wearing.</summary>
@@ -770,9 +886,10 @@ public sealed record VehicleProfile
         Name = "V-twin cruiser, slip-on cans",
         EngineKey = "vtwin_slipon",
         Engine = EngineProfile.VTwin45SlipOn,
-        // 116 measured, only four decibels under open pipe: that is a straight-through packed can.
-        // The big step on a V-twin is to a baffled muffler (98 dB, stock).
-        SourceLevelDb = 116f,
+        // 119.9 measured on the live voice with the packed core a lined duct: the can's volume holds the
+        // low firing band up, so unweighted it is near open pipe, while the packing takes 1 kHz down
+        // 14 dB. The big step on a V-twin is to a baffled muffler (105 dB, stock).
+        SourceLevelDb = 120f,
     };
 
     /// <summary>A big-block muscle car: long cam, true duals, four-speed.</summary>
@@ -816,6 +933,7 @@ public sealed record VehicleProfile
         LengthMetres = 4.6f, WidthMetres = 2.0f, HeightMetres = 1.2f,
         // Small aluminium panels, a tiny cabin, and an exhaust that barely touches the shell.
         Body = VehicleBody.Supercar,
+        Compartment = EngineBaySpec.MidEngine,
         Name = "Flat-plane V8 supercar",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "v8_flatplane",
@@ -838,10 +956,11 @@ public sealed record VehicleProfile
         Chassis = RunningGear.Chiron,
         LengthMetres = 4.54f, WidthMetres = 2.04f, HeightMetres = 1.21f,
         Body = VehicleBody.Supercar,
+        Compartment = EngineBaySpec.MidEngine,
         Name = "W16 quad-turbo hypercar",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "w16",
-        SourceLevelDb = 114f,   // 113.8 measured on the live voice: four turbines and four titanium absorptive cans
+        SourceLevelDb = 119f,   // 118.6 measured on the live voice: four turbines at their measured pass and four titanium absorptive cans
         Engine = EngineProfile.W16QuadTurbo,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 2.72f, 2.14f, 1.69f, 1.33f, 1.05f, 0.82f, 0.65f }, FinalDrive = 3.2f, WheelRadiusMetres = 0.345f, ShiftSeconds = 0.08f, UpshiftRpm = 6700f, DownshiftRpm = 2500f },
         Tyres = TyreProfile.SportsOnAsphalt,
@@ -891,7 +1010,7 @@ public sealed record VehicleProfile
         LengthMetres = 4.85f, WidthMetres = 1.84f, MassKg = 1500f,
         Engine = EngineProfile.Inline4Midsize25,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 4.1f, 2.4f, 1.55f, 1.15f, 0.86f, 0.67f }, FinalDrive = 3.3f, ShiftSeconds = 0.4f, UpshiftRpm = 5800f, DownshiftRpm = 1300f, WheelRadiusMetres = 0.33f },
-        SourceLevelDb = 98.5f,   // 98.4 measured
+        SourceLevelDb = 94.5f,   // 94.6 measured, with the muffler law
     };
 
     /// <summary>The hot hatch's engine behind a sport cat-back rather than a straight-through pack:
@@ -901,7 +1020,7 @@ public sealed record VehicleProfile
         Name = "2.0 sport compact, cat-back",
         EngineKey = "i4_sport_street",
         Engine = EngineProfile.Inline4SportStreet,
-        SourceLevelDb = 104f,   // 103.9 measured
+        SourceLevelDb = 101f,   // 100.5 measured on the live voice, with the packed core and the bay laws
     };
 
     /// <summary>The flat four with its unequal headers (the burble is the headers, not the can) behind
@@ -914,7 +1033,7 @@ public sealed record VehicleProfile
         Body = VehicleBody.Saloon,
         LengthMetres = 4.6f,
         Engine = EngineProfile.Boxer4Street,
-        SourceLevelDb = 103f,   // 103.3 measured
+        SourceLevelDb = 99f,   // 98.8 measured on the live voice, with the packed core and the bay laws
     };
 
     /// <summary>The straight six with the factory's can: smooth, and a little hard at the top.</summary>
@@ -933,7 +1052,7 @@ public sealed record VehicleProfile
         Name = "2.0 hot hatch",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "i4_sport",
-        SourceLevelDb = 119f,
+        SourceLevelDb = 123f,   // 122.8 measured on the live voice, with the muffler law
         Engine = EngineProfile.Inline4Sport,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 3.27f, 2.13f, 1.52f, 1.15f, 0.92f, 0.76f }, FinalDrive = 4.3f, ShiftSeconds = 0.3f, UpshiftRpm = 7800f, DownshiftRpm = 1800f, WheelRadiusMetres = 0.31f },
         Tyres = TyreProfile.SportsOnAsphalt,
@@ -950,7 +1069,7 @@ public sealed record VehicleProfile
         Name = "2.0 turbo hatch",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "i4_turbo",
-        SourceLevelDb = 111f,     // 111.1 measured, with the turbine as a flat 6 dB loss
+        SourceLevelDb = 116f,     // 116.4 measured, with the turbine's measured pass
         Engine = EngineProfile.I4Turbo,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 3.4f, 2.05f, 1.42f, 1.06f, 0.84f, 0.68f }, FinalDrive = 3.7f, ShiftSeconds = 0.18f, UpshiftRpm = 6300f, DownshiftRpm = 2000f },
         Tyres = TyreProfile.SportsOnAsphalt with { TreadBlocks = 58, PeakGripG = 1.1f, SquealHz = 880f },
@@ -965,7 +1084,7 @@ public sealed record VehicleProfile
         Name = "3.0 straight-six saloon",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "i6",
-        SourceLevelDb = 117f,
+        SourceLevelDb = 119f,   // 119.4 measured on the live voice, with the muffler law
         Engine = EngineProfile.Inline6,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 4.06f, 2.37f, 1.56f, 1.16f, 0.85f, 0.67f }, FinalDrive = 3.15f, ShiftSeconds = 0.3f, UpshiftRpm = 6600f, DownshiftRpm = 1500f },
         Tyres = TyreProfile.SportsOnAsphalt,
@@ -1048,7 +1167,10 @@ public sealed record VehicleProfile
     {
         Name = "5.0 V8 pickup, Flowmaster 40s",
         EngineKey = "pickup_v8_flowmaster",
-        SourceLevelDb = 108f,
+        // 117.0 measured on the live voice at full throttle (68% of redline, the highest the gearbox
+        // reaches), with the muffler law; its 99.9th percentile at the bench was 3.7 dB over the old
+        // declaration's full scale.
+        SourceLevelDb = 117f,
         Engine = EngineProfile.V8SportsFlowmaster40,
     };
 
@@ -1162,6 +1284,7 @@ public sealed record VehicleProfile
         AirSystem = "tractor_trailer",
         EngineBayLeakage = 0.8f,   // engine in the open under a cab, behind an open grille
         EngineBay = null,
+        Compartment = EngineBaySpec.CabOver,
         // Nine paddles of 0.81 m on the crank nose. At the governed 1,800 rpm the tips do 72 m/s (Mach
         // 0.21), all rush: twelve times the mower's blade area at four fifths of its tip speed, six
         // decibels over it on the mower's own anchor.
@@ -1223,6 +1346,7 @@ public sealed record VehicleProfile
         DoorChime = true,
         EngineBayLeakage = 0.8f,   // a doghouse ventilated by grilles, inside the cabin
         EngineBay = null,
+        Compartment = EngineBaySpec.Doghouse,
         // Seven blades of 0.66 m off the crank: the truck's tip speed as it is worked, a third of the
         // blade area.
         CoolingFan = new BladeRowSpec
@@ -1256,6 +1380,7 @@ public sealed record VehicleProfile
         EngineKey = "diesel_bus_na",
         LengthMetres = 12.2f, WidthMetres = 2.6f, HeightMetres = 3.2f,
         EngineAtRear = true,
+        Compartment = EngineBaySpec.RearBus,
         SourceLevelDb = 97f,   // 96.8 measured
         IntakeOffsetZ = -4.9f, ExhaustOffsetZ = -6.0f, ExhaustHeight = 0.6f,
         FrontAxleZ = 3.9f, RearAxleZ = -2.3f,
@@ -1277,9 +1402,8 @@ public sealed record VehicleProfile
         Name = "school bus, no turbo",
         EngineKey = "diesel_bus_na",
         Engine = EngineProfile.DieselBusNaI6,
-        // Thirteen decibels above the turbo bus at the tailpipe, close to it on the whole vehicle: 95
-        // on the live voice.
-        SourceLevelDb = 95f,
+        // Thirteen decibels above the turbo bus at the tailpipe, close to it on the whole vehicle.
+        SourceLevelDb = 94f,   // 94.4 measured on the live voice, with the packed core and the bay laws
     };
 
     public static VehicleProfile Wagon => new()
@@ -1324,6 +1448,7 @@ public sealed record VehicleProfile
         LengthMetres = 5.1f, WidthMetres = 1.95f, HeightMetres = 1.3f,
         Body = VehicleBody.RaceSaloon,
         Name = "NASCAR Cup stock car",
+        Compartment = EngineBaySpec.RaceCar,
         EngineKey = "nascar_v8",
         SourceLevelDb = 130f,
         Engine = EngineProfile.NascarV8,
@@ -1353,6 +1478,7 @@ public sealed record VehicleProfile
         LengthMetres = 5.3f, WidthMetres = 1.9f, HeightMetres = 0.95f,
         Body = VehicleBody.OpenWheeler,
         Name = "V10 formula car",
+        Compartment = EngineBaySpec.EngineCover,
         EngineKey = "f1_v10",
         SourceLevelDb = 133f,
         Engine = EngineProfile.F1V10,

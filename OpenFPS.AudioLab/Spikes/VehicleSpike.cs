@@ -123,6 +123,192 @@ public static class VehicleSpike
     }
 
     /// <summary>
+    /// --engine-launch [preset ...] [side=7.5] [kmh=100]: the game's engine voice, placed as AudioWorld places a car
+    /// (declared level, working distance, the level law live), idling with its middle beside you and then pulling
+    /// away at full throttle along the kerb. The speed is the preset's own launch (Driver and Driveline, the
+    /// Accelerating order), fed to the voice as the server's velocity is, so its follower floors the pedal as it does
+    /// for a hard launch in the game. LAB_PACKED, LAB_BAY and LAB_ENDST reach the voice. Capture with
+    /// OPENFPS_AUDIO_CAPTURE for the binaural master.
+    /// </summary>
+    public static int RunLaunch(string[] args)
+    {
+        AcousticRegistry.Initialize();
+        var presets = args.Where(a => VehicleProfile.Presets.ContainsKey(a)).ToArray();
+        if (presets.Length == 0) presets = new[] { "v10" };
+        float side = args.FirstOrDefault(a => a.StartsWith("side=")) is { } sa ? float.Parse(sa[5..]) : 7.5f;
+        float topKmh = args.FirstOrDefault(a => a.StartsWith("kmh=")) is { } ka ? float.Parse(ka[4..]) : 100f;
+        var lab = new LabLevers
+        {
+            PackedCoreLaw = CarFrontSpike.LabOn("LAB_PACKED", byDefault: true),
+            BayCompartmentLaw = CarFrontSpike.LabOn("LAB_BAY", byDefault: true),
+            EndStrouhalLaw = CarFrontSpike.LabOn("LAB_ENDST", byDefault: true),
+        };
+        var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = lab };
+        if (!provider.Initialize()) { Console.WriteLine("  (live playback unavailable)"); return 1; }
+        try
+        {
+            // On the pavement facing the road (-z), the car's middle straight ahead.
+            var ear = new Vector3(0f, 1.7f, side);
+            var facing = Quaternion.CreateFromYawPitchRoll(MathF.PI, 0f, 0f);
+            provider.UpdateListener(ear, facing, Vector3.Zero, AcousticConstants.GlobalRegionId);
+            for (int i = 0; i < 25; i++) { provider.Update(); Thread.Sleep(8); }
+            int id = -92000;
+            foreach (string preset in presets)
+            {
+                var v = VehicleProfile.ByName(preset);
+                var trace = LaunchTrace(v, topKmh / 3.6f, out float reach);
+                Console.WriteLine($"\n  {preset}: {v.Name}. Beside you at {side:F1} m, idle 4 s, then 0-{topKmh:F0} km/h in {reach:F1} s.");
+                string soundId = OpenFPS.Models.ModelKindTable.IdOf(OpenFPS.Models.ModelSynth.Engine, "");
+                float working = OpenFPS.Models.ModelKindTable.WorkingDistanceOf(soundId);
+                var heading = Quaternion.CreateFromYawPitchRoll(MathF.PI / 2f, 0f, 0f);     // driving +x
+                // Two voices as AudioWorld places them: close enough to tell the ends apart, the main voice moves to the
+                // tailpipe and the bay gets its own at the front (FrontVoice), equal power over the share.
+                var frontSlot = new Vector3(0f, v.FrontTapHeight, v.FrontTapZ);
+                float separation = Vector3.Distance(v.ExhaustSlot, frontSlot);
+                var (pointGain, pointReference) = LabHearing.PlaceWorking(v.SourceLevelDb, working);
+                int frontId = id - 1_000_000;
+                float Share(float x) => OpenFPS.Sound.Core.Merging.Share(separation, Vector3.Distance(ear, new Vector3(x, 0f, 0f)));
+                SpatialEmitter Make(float x, float speed)
+                {
+                    float share = Share(x);
+                    var (gain, reference) = LabHearing.PlaceWorking(v.SourceLevelDb, separation, working);
+                    float one = gain * reference;
+                    reference += (pointReference - reference) * share;
+                    gain = (one + (pointGain * pointReference - one) * share) / MathF.Max(1e-6f, reference);
+                    var middle = new Vector3(x, 0f, 0f);
+                    var at = Vector3.Lerp(middle + Vector3.Transform(v.ExhaustOffset, heading), middle + Vector3.Transform(v.ExhaustSlot, heading), share);
+                    return new()
+                {
+                    EntityId = id, Seed = id,
+                    SoundId = "engine:" + preset,
+                    IsSynth = true,
+                    EngineKey = preset,
+                    EngineSpeed = speed,
+                    EngineRunning = true,
+                    Type = EmitterType.WorldLocked,
+                    Mode = PlaybackMode.LoopOne,
+                    Position = at,
+                    ApparentPosition = at,
+                    Spread = share,
+                    ExtentMetres = separation * (1f - share),
+                    // An open path, as AudioWorld's acoustic path gives one in the clear: zero here is a closed aperture.
+                    ApertureFactor = 1f, EqLow = 1f, EqMid = 1f, EqHigh = 1f,
+                    Direction = Vector3.Transform(Vector3.UnitZ, heading),
+                    Velocity = new Vector3(speed, 0f, 0f),
+                    Volume = gain,
+                    EarLevelDb = v.SourceLevelDb,
+                    WorkingDistance = LabHearing.InForce(working),
+                    Range = LabHearing.AudibleRange(v.SourceLevelDb, working),
+                    MinDistance = reference,
+                    Pitch = 1f,
+                    TargetRegionId = AcousticConstants.GlobalRegionId,
+                };
+                }
+                // The front outlet: a tap on the engine's front ring, placed at the bay.
+                SpatialEmitter Front(float x, float speed)
+                {
+                    var at = new Vector3(x, 0f, 0f) + Vector3.Transform(frontSlot, heading);
+                    return new()
+                    {
+                        EntityId = frontId, Seed = frontId,
+                        SoundId = "engine-intake",
+                        IsSynth = true,
+                        IntakeOfEntity = id,
+                        EngineKey = "",
+                        Type = EmitterType.WorldLocked,
+                        Mode = PlaybackMode.LoopOne,
+                        Position = at, ApparentPosition = at,
+                        ApertureFactor = 1f, EqLow = 1f, EqMid = 1f, EqHigh = 1f,
+                        Velocity = new Vector3(speed, 0f, 0f),
+                        Volume = pointGain * MathF.Sqrt(Share(x)),
+                        EarLevelDb = v.SourceLevelDb,
+                        WorkingDistance = LabHearing.InForce(working),
+                        Range = LabHearing.AudibleRange(v.SourceLevelDb, working),
+                        MinDistance = pointReference,
+                        ExtentMetres = pointReference,
+                        Pitch = 1f,
+                        TargetRegionId = AcousticConstants.GlobalRegionId,
+                    };
+                }
+                // The voice is made off the mixer's thread (VoiceBuilds) and starts when asked for again once it is.
+                for (int i = 0; i < 500 && !provider.IsPlaying(id); i++)
+                {
+                    provider.PlaySpatialSound(Make(0f, 0f));
+                    provider.Update();
+                    Thread.Sleep(10);
+                }
+                if (!provider.IsPlaying(id)) { Console.WriteLine("  (the voice did not start)"); return 1; }
+                bool fronted = Share(0f) > 0f;
+                for (int i = 0; fronted && i < 200 && !provider.IsPlaying(frontId); i++)
+                {
+                    provider.PlaySpatialSound(Front(0f, 0f));
+                    provider.Update();
+                    Thread.Sleep(10);
+                }
+                Console.WriteLine($"  The two ends {separation:F1} m apart; at {side:F1} m the front voice has {Share(0f):P0} of the bay"
+                                + (fronted && !provider.IsPlaying(frontId) ? " (it did not start)" : "."));
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                const float idle = 4f;
+                float after = reach + 4f, lastReport = -10f;
+                while (true)
+                {
+                    float now = (float)clock.Elapsed.TotalSeconds;
+                    if (now > idle + after) break;
+                    float t = MathF.Max(0f, now - idle);
+                    int k = Math.Min(trace.Count - 1, (int)(t / TraceStep));
+                    var (x, speed) = now < idle ? (0f, 0f) : trace[k];
+                    if (t > reach) { var end = trace[^1]; x = end.X + end.Speed * (t - reach); speed = end.Speed; }
+                    provider.UpdateSpatialAttributes(Make(x, speed));
+                    if (fronted) provider.UpdateSpatialAttributes(Front(x, speed));
+                    if (now - lastReport >= 1f)
+                    {
+                        lastReport = now;
+                        var st = provider.EngineStateForLab(id);
+                        Console.WriteLine($"    {now,5:F1}s  {x,6:F1} m along  {speed * 3.6f,5:F0} km/h"
+                                        + (st == null ? "  (no voice)" : $"  {st.Engine.Rpm,5:F0} rpm  throttle {st.Engine.Throttle:F2}  running {st.Engine.Running}  lift {20f * MathF.Log10(MathF.Max(1e-9f, st.LiftNow)):F1} dB  envelope {st.EnvelopeNow:F2}  played {st.Played}  lead {st.Lead}  starves {st.Starves}  primed {st.Primed}"));
+                    }
+                    provider.UpdateListener(ear, facing, Vector3.Zero, AcousticConstants.GlobalRegionId);
+                    provider.Update();
+                    Thread.Sleep(6);
+                }
+                provider.StopSound(id);
+                if (fronted) provider.StopSound(frontId);
+                for (int i = 0; i < 150; i++) { provider.Update(); Thread.Sleep(10); }
+                id--;
+            }
+            return 0;
+        }
+        finally { provider.Dispose(); }
+    }
+
+    private const float TraceStep = 0.01f;
+
+    /// <summary>The preset's own full-throttle launch from rest, every 10 ms: distance and speed.</summary>
+    private static List<(float X, float Speed)> LaunchTrace(VehicleProfile v, float top, out float reach)
+    {
+        const int sr = 22050;
+        const float dt = 1f / sr;
+        var dl = new Driveline(v);
+        var engine = new EngineSynth(v.Engine, sr, 11);
+        var driver = new Driver(dl, engine);
+        foreach (var o in new[] { new DriveOrder(DriverAction.Cranking, 0.6f), new DriveOrder(DriverAction.Idling, 1.5f) })
+            for (int i = 0, n = (int)(o.Seconds * sr); i < n; i++) { driver.Apply(o, i * dt, dt); dl.Step(engine, dt); }
+        var accel = new DriveOrder(DriverAction.Accelerating, 40f, top);
+        var trace = new List<(float, float)>();
+        float x0 = dl.Distance;
+        reach = 40f;
+        int every = (int)(TraceStep * sr);
+        for (int i = 0, n = (int)(accel.Seconds * sr); i < n; i++)
+        {
+            if (i % every == 0) trace.Add((dl.Distance - x0, dl.Speed));
+            driver.Apply(accel, i * dt, dt);
+            dl.Step(engine, dt);
+            if (dl.Speed >= top) { reach = (i + 1) * dt; break; }
+        }
+        return trace;
+    }
+
+    /// <summary>
     /// --engine-street: live cars down Concrete Row (six-storey blocks both sides) heard from its pavement.
     /// The buildings answer with first- and second-order image-source echoes tracked facade by facade, so
     /// they slide and Doppler with the car; the street's reverb and the boundary probes on top.

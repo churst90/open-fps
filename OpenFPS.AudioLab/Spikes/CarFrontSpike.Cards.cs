@@ -166,6 +166,10 @@ public static partial class CarFrontSpike
 
     public static bool LabOn(string name) => System.Environment.GetEnvironmentVariable(name) == "1";
 
+    /// <summary>A lever that is on in the game: on unless the name is set to 0.</summary>
+    public static bool LabOn(string name, bool byDefault) =>
+        byDefault ? System.Environment.GetEnvironmentVariable(name) != "0" : LabOn(name);
+
     private static float HeldPropulsion(VehicleProfile v, float rpm, bool full, float targetNm, Action<EngineVoiceState>? mask,
         out float achievedRpm, out float throttle, out float brakeNm)
     {

@@ -150,6 +150,9 @@ public sealed record MufflerSpec
         Kind = MufflerKind.Absorptive,
         Absorption = 0.62f,
         AbsorptiveLengthMetres = 0.50f,
+        // A 3.5-inch round body over a 2.5-inch core (MagnaFlow 13156, JEGS 30287): the can is twice the bore's area,
+        // where a chambered silencer's is six to nine.
+        ExpansionRatio = 2f,
     };
 
     /// <summary>What a production car leaves the factory with: quiet.</summary>
@@ -1025,7 +1028,8 @@ public sealed record EngineProfile
         {
             // A short dense pack, 350 mm against a car glasspack's 500: at Glasspack's 0.62 it came
             // out within four decibels of open pipe, where a slip-on is halfway to stock.
-            Muffler = MufflerSpec.Glasspack with { Absorption = 0.86f, AbsorptiveLengthMetres = 0.35f },
+            // Its can is a slip-on's, four inches over a 1.75-inch core, about five times the bore; 6 is the one Cody heard.
+            Muffler = MufflerSpec.Glasspack with { Absorption = 0.86f, AbsorptiveLengthMetres = 0.35f, ExpansionRatio = 6f },
             TailpipeMetres = new[] { 0.22f, 0.30f },
             TailpipeDiameterMm = 48f,
             OverrunPopRate = 6f,
@@ -2169,7 +2173,10 @@ public sealed record EngineProfile
             CollectorDiameterMm = 57f, CollectorPipeMetres = 0.25f,
             Crossover = CrossoverKind.None,
             MidPipeMetres = 0.15f,
-            Muffler = new MufflerSpec { Kind = MufflerKind.Absorptive, Absorption = 0.4f, AbsorptiveLengthMetres = 0.3f },
+            // A light aircraft's muffler is a steel can, with baffles or without, never named as packed (QAA's
+            // Cessna 172 cans): one chamber the length the packed section had, about 15 cm round on the 57 mm
+            // collector.
+            Muffler = new MufflerSpec { Kind = MufflerKind.Chambered, ChamberLengthsMetres = new[] { 0.3f }, ExpansionRatio = 8f },
             TailpipeMetres = new[] { 0.25f, 0.27f },
             TailpipeDiameterMm = 57f,
             TailpipeExitsMetres = new[] { new Vector3(-0.45f, 0f, 0f), new Vector3(0.45f, 0f, 0f) },

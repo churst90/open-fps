@@ -139,6 +139,11 @@ internal sealed class ExhaustNetwork
         public bool[] Partition = Array.Empty<bool>();
         /// <summary>The packed section at chain pipe i: its flat loss (LabLevers.MufflerLossLaw off) and its corner's.</summary>
         public readonly Dictionary<int, (float Gain, float Alpha)> Packing = new();
+        /// <summary>The packed section at chain pipe i as a lined duct (LabLevers.PackedCoreLaw): its bore's radius and the
+        /// can's area over the bore's.</summary>
+        public readonly Dictionary<int, (float Radius, float Ratio)> PackedCores = new();
+        /// <summary>The gas temperature each packed section's fit was last made at; absent until the first.</summary>
+        public readonly Dictionary<int, float> PackedAtKelvin = new();
 
         public void Freeze()
         {
@@ -410,7 +415,10 @@ internal sealed class ExhaustNetwork
     /// progressively along the length. Absorption 0.6 takes the corner down to about 700 Hz.</summary>
     private void AddAbsorptive(Branch br, MufflerSpec m, float pipeArea, float wall, float steep)
     {
-        var p = new Pipe(m.AbsorptiveLengthMetres, pipeArea, _rate, wall, steep);
+        // Isothermal gas in the whole can behind the bore's mass is the slowest a packed core can carry a wave.
+        float ratio = MathF.Max(1f, m.ExpansionRatio);
+        var p = new Pipe(m.AbsorptiveLengthMetres, pipeArea, _rate, wall, steep, MathF.Sqrt(Gas.GammaExhaust * ratio));
+        br.PackedCores[br.Chain.Count] = (MathF.Sqrt(pipeArea / MathF.PI), ratio);
         float a = Math.Clamp(m.Absorption, 0f, 1f);
         float corner = MathHelper.Lerp(9000f, 450f, MathF.Pow(a, 0.8f));
         p.SetExtraLoss(1f - 0.35f * a, OnePole.AlphaFor(corner, _rate));
@@ -539,8 +547,22 @@ internal sealed class ExhaustNetwork
                 float t = MathHelper.Lerp(colK, tailK, (i + 0.5f) / count);
                 var p = br.Chain[i];
                 // On, a baffle's loss is at its partition (the step below) and the packing keeps only its corner's.
-                if (br.FlatGain[i] < 1f)
+                if (Lab.PackedCoreLaw && br.PackedCores.TryGetValue(i, out var core))
+                {
+                    // The fit moves slowly with the gas; a few kelvin is far below what it can be heard to change.
+                    if (!br.PackedAtKelvin.TryGetValue(i, out float was) || MathF.Abs(was - t) > 5f)
+                    {
+                        var (slow, gain, corner) = PackedCore.Fit(core.Radius, core.Ratio, p.Length, t, Gas.GammaExhaust);
+                        p.Slowness = slow;
+                        p.SetExtraLoss(gain, OnePole.AlphaFor(corner, _rate));
+                        br.PackedAtKelvin[i] = t;
+                    }
+                }
+                else if (br.FlatGain[i] < 1f)
+                {
+                    p.Slowness = 1f;
                     p.SetExtraLoss(Lab.MufflerLossLaw && !(Lab.KeepPackingFlat && !br.IsChamber[i]) ? 1f : br.FlatGain[i], br.FlatAlpha[i]);
+                }
                 float rho = Gas.Density(Gas.Atmosphere, t);
                 float cs = Gas.SoundSpeed(t, Gas.GammaExhaust);
                 float mach = flowPerBranch / (rho * cs * p.Area);
@@ -555,6 +577,7 @@ internal sealed class ExhaustNetwork
             float rhoT = Gas.Density(Gas.Atmosphere, tailK);
             float cT = Gas.SoundSpeed(tailK, Gas.GammaExhaust);
             br.MeanVelocity = flowPerBranch / (rhoT * tail.Area);
+            br.End.StrouhalLaw = Lab.EndStrouhalLaw;
             br.End.Configure(tail.Radius, cT, rhoT, tail.Area, br.MeanVelocity / cT);
         }
     }

@@ -66,18 +66,37 @@ public sealed class LabLevers
     /// <summary>A muffler's losses act where they physically do: a partition is a resistance to the flow through it, rising
     /// with the flow as an orifice's does, so it takes little at idle and nothing from the still pressure in a can; the
     /// packing takes only above its corner. Off, both are a flat gain on every wave at every frequency, which took 14 dB(A)
-    /// of a diesel's 33 at idle (ExhaustNetwork; docs/EXHAUST_CARDS.md). Off in the game until Cody has heard it; LAB_MUFFLER=1
-    /// turns it on in the lab.</summary>
-    public bool MufflerLossLaw { get; set; }
+    /// of a diesel's 33 at idle (ExhaustNetwork; docs/EXHAUST_CARDS.md). On in the game by Cody's ear (2026-12-03);
+    /// LAB_MUFFLER=0 turns it off in the lab.</summary>
+    public bool MufflerLossLaw { get; set; } = true;
+
+    /// <summary>A packed muffler's core is a lined duct (PackedCore): the can's volume behind the perforate slows the wave
+    /// in it and lowers its impedance below the packing's corner, and the packing's loss and corner come from a measured
+    /// glass fibre's flow resistivity and the can's depth, not from the spec's Absorption figure. Off, the core is a plain
+    /// pipe at its bore (ExhaustNetwork; docs/EXHAUST_CARDS.md section 34). On in the game by Cody's ear (2026-12-03);
+    /// LAB_PACKED=0 turns it off in the lab.</summary>
+    public bool PackedCoreLaw { get; set; } = true;
+
+    /// <summary>The engine bay is a small room with holes in it, per band (BayCompartment): its liners take the clatter's
+    /// top, its openings and the bonnet's mass law let the low body out, and what leaves rings at the bay's own decay. Off,
+    /// one flat share leaves as a clean copy (VehicleProfile.EngineBayLeakage). On in the game by Cody's ear (2026-12-03);
+    /// LAB_BAY=0 turns it off in the lab.</summary>
+    public bool BayCompartmentLaw { get; set; } = true;
+
+    /// <summary>The tailpipe's mean flow takes its share of the reflection only below Strouhal ka/M = 1, where the shed
+    /// vortices can absorb a wave, and leaves the higher orders reflected as without flow (OpenEnd; Peters et al. 1993).
+    /// Off, the share is taken at every frequency. It moves the radiation under 1 dB (docs/EXHAUST_CARDS.md section 36).
+    /// On in the game with the other two (2026-12-03); LAB_ENDST=0 turns it off in the lab.</summary>
+    public bool EndStrouhalLaw { get; set; } = true;
 
     /// <summary>With MufflerLossLaw on, the packing's flat loss is kept and only the partitions move (the lab's split of the
     /// two; LAB_MUFFLER=baffle).</summary>
     public bool KeepPackingFlat { get; set; }
 
     /// <summary>A turbine passes the engine's pulses as measured turbines do, losing about 1.5 dB below its housing's corner,
-    /// where off it halves every low wave (6 dB) on an unsourced figure (ExhaustNetwork; docs/EXHAUST_CARDS.md). Off in the
-    /// game until Cody has heard it; LAB_TURBINE=1 turns it on in the lab.</summary>
-    public bool TurbineLossMeasured { get; set; }
+    /// where off it halves every low wave (6 dB) on an unsourced figure (ExhaustNetwork; docs/EXHAUST_CARDS.md). On in the
+    /// game by Cody's ear (2026-12-03); LAB_TURBINE=0 turns it off in the lab.</summary>
+    public bool TurbineLossMeasured { get; set; } = true;
 
     /// <summary>The gas's burnt share is kept honestly through the overlap: only what burned is exhaust, reversion from the
     /// header comes back burnt only as far as what went out was, and exhaust pushed up the runners reaches the plenum and
@@ -356,6 +375,11 @@ public sealed class EngineTaps
     /// <summary>At exhaust opening, summed over events: the gas's temperature, its mass, its internal energy and the burnt (residual plus last cycle's) part of it.</summary>
     public double EvoTemp, EvoMass, EvoBurnt, EvoJ;
     public double EvoBar, EvoCount, PeakBar, PeakRise, PeakCount, Trapped, TrappedCount, Residual, Quality, HeatJ, Misfires, FuelKg;
+    /// <summary>The first cylinder's exhaust port sample by sample while its valve is open: port pressure (Pa above the
+    /// atmosphere), mass flow out (kg/s) and cylinder pressure (Pa); null unless the lab asks. And the samples, over every
+    /// cylinder, whose flow the pipe's cap held.</summary>
+    public List<float>[]? FirstPort;
+    public double PortCapped, PortOpen;
     /// <summary>At the charge decisions, the trapped gas's internal energy (J) and the heat given to the walls (J), summed over events.</summary>
     public double IvcJ, WallJ;
     /// <summary>The energy the cylinder's temperature clamp at 200 or 3200 K takes out of (positive) or gives to (negative) the gas, summed over events.</summary>

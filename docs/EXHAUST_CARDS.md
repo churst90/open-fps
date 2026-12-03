@@ -2349,7 +2349,7 @@ rougher. The next round is the air/spark split against the charge's own spread, 
   hash `6697bea49384`; door fingerprint `d163818bf3ff`.
 - The results commit that adds this section; wire hash `6697bea49384`.
 
-## 32. Where a muffler's losses act (lab lever `MufflerLossLaw`, off)
+## 32. Where a muffler's losses act (lab lever `MufflerLossLaw`, on in the game)
 
 Cody, 2026-12-02: "diesel engines start and I hear almost no exhaust." Instrument: `--exhaust-cards <preset> parts`
 (the preset's muffler with one loss taken out at a time, against a straight pipe) and `source` (the straight pipe with
@@ -2396,7 +2396,7 @@ packing. That damps the still pressure in a can at low frequency, which a partit
   2.8 litre at 1800 rpm and no load give about 11 mmHg against his 12 to 20 scaled. His sound levels (about 90 dB(A) at no
   load) are not usable as free-field readings and were not used.
 
-### Measured, lever off, partitions only (`LAB_MUFFLER=baffle`), all on (`LAB_MUFFLER=1`)
+### Measured, lever off (`LAB_MUFFLER=0`), partitions only (`LAB_MUFFLER=baffle`), all on (the game since 2026-12-03)
 
 | Preset, rule rpm | off | partitions | all | published (section 3) |
 | --- | --- | --- | --- | --- |
@@ -2422,12 +2422,14 @@ packing. That damps the still pressure in a can at low frequency, which a partit
 The law raises every engine at idle (2 to 12 dB) and every petrol at the rule speed (3 to 9), so petrols that were 2 to 6
 under their cards go 0 to 6 over. It lowers the light diesel at its card speed, where an unthrottled engine's flow is near
 full and the partitions are near their full-load loss. The diesel's idle gains 10 dB and stays 27 under the economy car,
-so the muffler is not the diesel's problem: the source is (above). Not shipped: it moves every approved engine and does
-not answer the complaint. The economy car's held idle speed rises with it (1167 to 1243 rpm), so the back pressure the
+so the muffler is not the diesel's problem: the source is (above). On in the game since 2026-12-03 by Cody's ear on the
+cars and trucks; `LAB_MUFFLER=0` turns it off in the lab. The law moves every approved engine; the diesel's complaint is
+answered by the pair with the turbine's pass (section 33), not this law alone. The economy car's held idle speed rises
+with it (1167 to 1243 rpm), so the back pressure the
 partitions carry reaches the engine. In this instrument the midsize car stalls at a held idle with the lever off (119 rpm)
 and holds 1290 with it on; that is the instrument's held idle, not the game's free one, and was not followed further.
 
-## 33. What a turbine passes (lab lever `TurbineLossMeasured`, off)
+## 33. What a turbine passes (lab lever `TurbineLossMeasured`, on in the game)
 
 The diesel's deficit against its published stationary level was mostly the stand-in's speed. At the rule's 2,370 rpm
 (three quarters of the preset's 3,160) it reads 64.9 dB(A); at the Kia diesels' own 2,925 (`rpm=2925`) it reads 71.7,
@@ -2445,8 +2447,9 @@ acts as a small expansion chamber. The figures are read from the plot (the curve
 to a dB or so.
 
 The lever passes 1.5 dB at the low end and puts the corner at ka 0.3 of the collector's radius at the gas's sound speed
-there. The share it does not pass is reflected as before. `LAB_TURBINE=1`. The loss's rise with mass flow is not
-modelled: the plot does not give it per flow.
+there. The share it does not pass is reflected as before. On in the game since 2026-12-03 by Cody's ear on the cars and
+trucks; `LAB_TURBINE=0` turns it off in the lab. The loss's rise with mass flow is not modelled: the plot does not give
+it per flow.
 
 Stock exhaust, ISO 5130, dB(A) at 0.5 m (`--exhaust-cards <preset> rpm=idle|2925`):
 
@@ -2462,5 +2465,188 @@ Stock exhaust, ISO 5130, dB(A) at 0.5 m (`--exhaust-cards <preset> rpm=idle|2925
 The transit bus does not move: its engine is not turbocharged. With both sourced laws on, the diesel lands at 73.5 dB(A)
 at the Kia diesels' speed, inside their 73 to 75, and its idle rises 12 dB. Neither alone does it: the turbine alone is
 2 dB over, the muffler law alone 4 under. The turbo petrol and the W16 have no published stationary level, and both
-are already loud for a stock car, so they are not a check; they rise 4 to 10 dB. Not shipped: it changes every
-turbocharged engine, and the pair is for Cody's ear.
+are already loud for a stock car, so they are not a check; they rise 4 to 10 dB. On in the game since 2026-12-03 by
+Cody's ear on the cars and trucks; it changes every turbocharged engine, and the pair was heard. `LAB_TURBINE=0` and
+`LAB_MUFFLER=0` turn each off in the lab.
+
+## 34. A packed core is a lined duct (`PackedCoreLaw`, on in the game since 2026-12-03)
+
+Cody, 2026-12-03, on the single: "sounds a bit too hollow ... like it's coming through a straw", then "or the exhaust is
+too long I meant". Measured at idle, the single was one tone at 217 Hz with only odd harmonics above it (650, 1,100,
+1,560 Hz): a pipe closed at the valve end, a clarinet. The cause was the silencer. `AddAbsorptive` built it as a plain
+pipe the core's width with a flat loss and a corner on it, so the whole system was one uniform tube.
+
+A stepped header was tried first (38, 44 and 51 mm against 42, 42 and 45). It moved the peaks about 10 Hz and kept the
+odd series, so it is not in the code.
+
+A packed silencer is a perforated core inside a can of fibre, here six times the core's area. The core's plane wave sees
+the packing as its wall. The packing is a rigid-backed layer with Delany and Bazley's impedance and wavenumber (Applied
+Acoustics 3, 1970), and the core's wave is kz² = k0² − 2i·k0·β/a. The layer's depth is the can's volume over the core's
+wall, a(ratio − 1)/2, so at low frequency its compliance is the whole can's. The fibre's flow resistivity is Owens
+Corning's for texturized glass fibre at 100 kg/m³, 4,896 Pa s/m² to ASTM C522 (I. Lee, Ohio State dissertation 2005,
+table 5.1), scaled with the gas's viscosity because it is Darcy's. The perforate is taken as open; Lee's cores were 8 and
+26 % open.
+
+`PackedCore.Fit` reads three things from the law: the slowness (sound's speed over the wave's) and the flat loss at
+150 Hz, where the wall's own loss is matched, and the corner where the packing takes 3 dB more over the section's length,
+found by halving. The pipe's impedance is divided by the slowness and its delay multiplied by it. The fit is redone when
+the gas moves more than 5 K. For the single (45 mm core, ratio 6, 0.15 m, 550 K) the slowness is 2.66, between √6
+(adiabatic, an empty can) and √(1.33 × 6) (isothermal, fibre holding the heat); the flat loss is 0.19 dB and the corner
+471 Hz. Nothing in it is set per preset. `LAB_PACKED=1`.
+
+On the single at idle (the physical level, octave bands against the total) the 217 Hz series goes. The lowest
+peak falls to 129 Hz, those above it (369, 838, then a series from 944 Hz) no longer line up, 125 Hz rises from −9.5 to
+−1.4 dB, 250 falls from −0.7 to −8.9, and 1 kHz sits at −34.6. At the game's level the master limiter's largest cut on
+the launch falls from 14.9 dB to 10.3.
+
+Packed silencers, ISO 5130, dB(A) at 0.5 m with the turbine and muffler laws on (`--exhaust-cards <preset>`, at the
+rule's speed unless marked):
+
+| Preset | rpm | off | packed | 125 Hz off / packed | 1 kHz off / packed |
+|---|---|---|---|---|---|
+| single | idle 2,030 | 100.1 | 93.8 | 96.1 / 103.9 | 86.5 / 67.8 |
+| single | 4,180 | 105.4 | 100.3 | 102.8 / 111.5 | 103.5 / 82.7 |
+| vtwin_slipon | 3,120 | 107.0 | 92.5 | 116.9 / 102.2 | 100.5 / 86.3 |
+| v8_glasspack | 3,285 | 115.4 | 104.2 | 113.7 / 105.1 | 111.2 / 92.6 |
+| i4_midsize | 3,546 | 85.5 | 77.4 | 79.7 / 83.0 | 71.2 / 55.9 |
+| diesel_i4 | 2,290 | 66.1 | 65.8 | 73.4 / 76.5 | 61.1 / 46.4 |
+
+Every factory muffler has a packed section too (`MufflerKind.Baffled` builds one behind its chambers), so the law reaches
+31 of the 46 presets, not only the glasspacks. The whole fleet, at the rule's speed, dB(A), off and packed:
+
+| Preset | off | packed | change |
+|---|---|---|---|
+| transit_bus, school_bus_na | 85.5 | 69.5 | -16.0 |
+| vtwin_slipon | 107.0 | 92.5 | -14.5 |
+| police_interceptor | 106.0 | 91.9 | -14.1 |
+| v8_flatplane | 112.9 | 99.3 | -13.6 |
+| v10, v12 | 112.0, 102.3 | 98.5, 88.8 | -13.5 |
+| v8_mild | 109.7 | 97.3 | -12.4 |
+| school_bus | 76.7 | 65.1 | -11.6 |
+| v8_glasspack | 115.4 | 104.2 | -11.2 |
+| boxer4_street | 91.5 | 80.5 | -11.0 |
+| i4_sport | 110.8 | 100.0 | -10.8 |
+| w16 | 95.0 | 84.9 | -10.1 |
+| boxer4 | 102.2 | 92.2 | -10.0 |
+| i6 | 100.3 | 90.8 | -9.5 |
+| step_van | 72.5 | 63.6 | -8.9 |
+| vtwin_stock | 85.5 | 77.0 | -8.5 |
+| i4_midsize | 85.5 | 77.4 | -8.1 |
+| i4_sport_street | 96.6 | 89.1 | -7.5 |
+| diesel_truck | 75.9 | 68.9 | -7.0 |
+| i4_turbo, pickup_v8, powerstroke73 | 94.9, 94.9, 72.1 | 88.6, 88.7, 65.9 | -6.2 to -6.3 |
+| i6_street, mail_truck | 84.0, 77.5 | 78.3, 71.8 | -5.7 |
+| i4_economy | 79.8 | 74.5 | -5.3 |
+| single | 105.4 | 100.3 | -5.1 |
+| i4_compact | 78.2 | 73.5 | -4.7 |
+| sportbike | 96.9 | 93.8 | -3.1 |
+| v6 | 85.9 | 83.7 | -2.2 |
+| diesel_i4 | 66.1 | 65.8 | -0.3 |
+
+Unchanged (no packed section): charger440, the Cummins and Duramax diesels, f1_v10, nascar_v8, pickup_v8_flowmaster,
+police_v8, the four muscle-car V8s with chambered or open pipes, v8_sports, vtwin.
+
+Against the cards of section 2 the law is the better fit. With the muffler law on, the four cars with a published
+stationary level were 2 to 9 dB over it; packed, they are within 2: i4_midsize 77.4 against 77, i4_economy 74.5 against
+74 to 77, v6 83.7 against about 82, sportbike 93.8 against 95 at a rule speed 13 % under the real bike's. Most of what it
+takes is above 500 Hz, 15 to 25 dB at 1 to 4 kHz, which is where a dissipative muffler is said to work (section 2). The
+buses and the trucks have no card; the buses lose 16 dB(A), and Cody heard the diesels as quiet before the turbine law.
+Renders of ten presets off and packed went to ~/openfps-listen/packed-fleet; the law went on with sections 35 and 36
+(section 37).
+
+## 35. The engine bay is a room (`BayCompartmentLaw`, on in the game since 2026-12-03)
+
+Cody, 2026-12-03, on the packed fleet: the exhaust's tone is good but "really quiet compared to the engine clatter",
+even on the V10, and "it doesn't sound like the engine is under a hood". The bay was one flat pressure share
+(`EngineBaySpec.Leakage`, about -4 dB on a car, the same at every frequency), so the clatter left as a clean copy, and
+the buses and the truck had no bay at all.
+
+`BayCompartment` works the same energy balance per band (125, 500, 2,000 and 8,000 Hz, crossed at 250, 1,000 and
+4,000): what leaves is (openings + bonnet area x its mass-law transmission) / all the absorption, where the liners
+absorb by Delany and Bazley behind a 1,000 rayl fleece facing (flow resistivity from Bies and Hansen's glass-fibre
+law, 7 um fibre), and bare metal and the engine at 0.05. Of what leaves, the mean absorption is the share that left on
+its first flight; the rest is the room's field, which rings at Eyring's decay through Schroeder all-passes spaced at
+the bay's mean free time. A spec with no volume keeps its flat share. Each body now has its own compartment
+(`VehicleProfile.Compartment`): a car, the classic car, the pickup and the van keep their bays with their insides
+described; the truck is a cab-over, the school bus a doghouse, the city bus a rear engine room under a 13 kg/m2 lid
+with 40 mm of lining, the mid-engined supercars a glass-and-steel deck, the stock car and the F1 car thin covers.
+Bikes have none. `--bay-law` prints it all.
+
+A car's bay now lets out -1.0, -3.2, -5.1 and -5.1 dB at the four bands against the flat -4.0, and rings 78 ms at
+the bottom and 32 ms at the top; the buses lose 1.0 to 4.3 dB. On the game's voice (`--ride`, LAB_PACKED=1) it changes
+the whole drive's level by no more than 0.2 dB on the cars and 1.0 dB on the school bus: the hood is a character, not
+the level cure.
+
+The level was two other things. The `--start-launch` renders go through `VehicleSynth`, whose front is the intake and
+the block at full strength with no bay at all, so the packed-fleet files had the clatter at least 4 dB over the game.
+And on the game's voice the packed rule takes the V10 12.5 dB and the flat-plane V8 11.5 dB off the whole drive (the
+other cars 3.7 to 5.1): at the V10's idle the pipe loses 16 dB at 125 Hz and 19 to 25 dB from 1 to 4 kHz, which leaves
+the bay over it above 500 Hz. Its stationary level packed, 98.5 dB(A), is in the range of published V10 sports cars;
+whether its low revs are too tame is Cody's to hear (renders in ~/openfps-listen/hood-ride, now, packed, and packed
+with the hood).
+
+## 36. The flow's loss at the open end, the glass pack's can, and the launch heard side on (`EndStrouhalLaw`, on in the game since 2026-12-03)
+
+The open end took the flow's share of the reflection, (1-M)/(1+M), at every frequency. Peters, Hirschberg, Reijnen and
+Wijnands (J. Fluid Mech. 256, 1993) measured it only where the wave's period is long against the time the flow takes to
+cross the radius (Strouhal ka/M below about 1, measured from 0.065 to 0.33), and with Munt's and Cargill's theory the
+reflection returns to its value without flow near ka/M = pi. `EndStrouhalLaw` splits the two with one pole at ka/M = 1,
+f = U / (2 pi a). At 3,800 rpm, packed, it raises the radiation at 1 m by 0.2 to 0.9 dB on the interceptor, the V10 and
+the glass-pack V8, at either end of the throttle: a correct law, not a level.
+
+`MufflerSpec.Glasspack` kept the chambered silencer's expansion ratio of 6. A glass pack's can is a 3.5-inch body over a
+2.5-inch core (MagnaFlow 13156, JEGS 30287), twice the bore's area, so it is 2 now. The slip-on on the bikes keeps 6,
+the one Cody approved; its can is about five times its bore. The ratio acts only under `PackedCoreLaw`, so no shipped
+render moves.
+
+`--engine-launch <preset ...> [kmh=] [side=]` drives the car past a listener side on through the game's provider, with
+both of the game's voices: the main voice at the tailpipe and the bay's own front voice (`FrontVoice`) at the front,
+split by `Merging.Share` as AudioWorld splits them. At 7.5 m the interceptor, the glass-pack V8 and the truck (ends 3.4
+to 3.6 m apart) and the bus (9.9 m) are fully split; the V10's ends are 1.1 m apart behind the seats and its front voice
+gets 31 % of the bay, as in the game. Cody, 2026-12-03: "sounds great now", where the single voice put the engine on top
+of the exhaust. A live lab render needs a Release build: a debug V10 synthesises at 0.91 times real time on the slow
+cores, never gets a lead ahead and stays silent.
+
+What the side profile shows is the next fix. At 3,800 rpm packed, the wave after the muffler grows 16.6 dB from closed
+throttle to full on the interceptor and 15.3 dB on the V10, but the radiation at 1 m grows 0.7 and 4.7 dB, and the
+interceptor's whole exhaust at 1 m falls from 95.1 to 90.6. A real exhaust grows about 10 dB from no load to full load.
+
+The valve is not what holds it. `--engine-taps ... bands` now traces the first cylinder's port while its valve is open
+and counts the samples whose flow the pipe's cap (0.6 of the sound speed over the primary's area) held: none, at either
+throttle, on the interceptor or the V10. The pulse does grow with load: on the interceptor at 3,800 rpm the port's peak
+goes from 0.21 to 0.46 bar and the flow out from 46 to 149 g/s, with the cylinder opening at 0.81 and 5.6 bar. What
+keeps the firing band level is the shut throttle's own pulse: the cylinder opens below the pipe's pressure and takes
+exhaust back at 36 g/s (the V10 69), so a rarefaction as deep as the blowdown's rise stands beside the displacement
+pulse, and their pair puts more into twice the firing rate (500 Hz on a V8) than the full-load pulse does. That is the
+physics of a throttled cylinder, not a fault found. The side profile gets 7 to 10 dB from idle to the pull on the cars,
+rpm and load together, and Cody heard it as right (2026-12-03), so the law stays as it is until a measured part-load port
+trace says otherwise.
+
+## 37. The three laws on in the game (2026-12-03)
+
+Cody heard the side-on launches with all three laws and approved them ("everything in there sounds great in the side
+profile"), so `PackedCoreLaw`, `BayCompartmentLaw` and `EndStrouhalLaw` default to on. In the lab LAB_PACKED=0,
+LAB_BAY=0 and LAB_ENDST=0 turn each off again. Four declared levels were measured again on the live voice
+(`--voice-levels`, against the ±3.5 dB of DeclaredSourceLevelMatchesTheLiveVoice); the rest stayed inside it:
+
+- the slip-on V-twin 116 to 120 dB (119.9 measured): its packed cans are a lined duct, near an open pipe unweighted
+  while the packing takes 1 kHz down 14 dB;
+- the sport four 104 to 101 (100.5), the boxer 103 to 99 (98.8) and the school bus 99 to 94 (94.4): the bay keeps
+  their clatter's top in.
+
+On the Volpe idle card (idle_octave_ratchet.tsv) 125 Hz comes 3.9 to 6.5 dB nearer on all four cars and 500 Hz 2.2 to
+3.0 nearer on the three cars; the economy car's 250 Hz goes 2.4 further, the V6's 63 Hz 2.8 and its overall 1.4, the
+pickup's 500 Hz and 1 kHz 1.0 and 1.6. Nothing was tuned to the card.
+
+On the city's cruise (CityFleetVoiceTests) the transit bus falls 5.8 dB in the middle band and 8.6 at the top, the
+sport four, the straight-six and the boxer 4.5 to 5.9 in the middle, the slip-on V-twin 9 to 10 dB in every band, the
+diesel truck 1.5 to 4.4; the mild V8's open can rises 6.1 dB in the low band. The idle loudness lift is now checked
+both ways: unweighted it is the law's, and with the ear model a bass idle is lifted further (the economy car 16.2 dB
+against the law's 10.2).
+
+The aeroplane's flat-four is declared with a packed can (Absorptive, 0.4, 0.3 m), and the packed law makes it bassier,
+so its disc plane is no longer its loudest side (114.4 dB against 115.2 directly below). Whether a light aircraft's
+muffler is packed at all is open; the two Cessna 172 mufflers QAA sells are baffled and plain, and neither names
+packing ([with baffles](https://www.qaa.com/products/aircraft-exhaust-system/cessna-172-rg-muffler-with-internal-baffles),
+[without](https://www.qaa.com/products/aircraft-exhaust-system/new-pma-cessna-172rs-inconel-muffler-no-baffles)).
+

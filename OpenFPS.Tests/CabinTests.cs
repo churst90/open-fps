@@ -83,15 +83,21 @@ public class CabinTests
 
     /// <summary>
     /// The loudness law applies to what the engine is doing now: a car is declared at full load, and
-    /// idling 25 dB under it went uncompressed, under a window air conditioner. Idle lands 0.45 of the way down.
+    /// idling 25 dB under it went uncompressed, under a window air conditioner. With the ear model off, idle
+    /// lands 0.45 of the way down. With it on, the lift also counts the idle's tone: the muffler's laws
+    /// leave an idle mostly bass the ear barely hears, so it is lifted further, never less.
     /// </summary>
     [Fact]
     public void AnIdlingEngineIsLiftedByTheLoudnessLaw()
     {
         var v = MachineRegistry.VehicleFor("i4_economy");
-        float Idle(bool live)
+        float Idle(bool live, bool ear)
         {
-            var voice = new EngineVoiceState(v, Rate, 7) { CompensateLevel = live };
+            var voice = new EngineVoiceState(v, Rate, 7)
+            {
+                CompensateLevel = live,
+                Hearing = new OpenFPS.Sound.Hearing.HearingSettings { EarModelOn = ear },
+            };
             voice.PlaceAtSpeed(0f);
             voice.TargetSpeed = 0f;
             voice.Revive();
@@ -105,10 +111,12 @@ public class CabinTests
             }
             return 10f * MathF.Log10((float)(sum / n) / (20e-6f * 20e-6f));
         }
-        float trueIdle = Idle(false), heard = Idle(true);
+        float trueIdle = Idle(false, false), unweighted = Idle(true, false), heard = Idle(true, true);
         float expected = (v.SourceLevelDb - trueIdle) * (1f - Law.Compression);
-        _o.WriteLine($"idle {trueIdle:F1} dB true, {heard:F1} dB live — lifted {heard - trueIdle:F1}, the law says {expected:F1}");
-        Assert.InRange(heard - trueIdle, expected - 3f, expected + 3f);
+        _o.WriteLine($"idle {trueIdle:F1} dB true, {unweighted:F1} dB under the unweighted law (lifted {unweighted - trueIdle:F1}, "
+                     + $"the law says {expected:F1}), {heard:F1} dB with the ear model (lifted {heard - trueIdle:F1})");
+        Assert.InRange(unweighted - trueIdle, expected - 3f, expected + 3f);
+        Assert.True(heard >= unweighted - 0.5f, $"the ear model lifts the idle {heard - trueIdle:F1} dB, less than the unweighted law's {unweighted - trueIdle:F1}");
     }
 
     [Fact]

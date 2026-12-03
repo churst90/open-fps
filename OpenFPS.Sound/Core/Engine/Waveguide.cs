@@ -253,8 +253,11 @@ internal sealed class Pipe
     private readonly float _wallLoss;
     private float _steepScale;
     private float _extraLossGain = 1f, _extraLossAlpha = 1f;
+    private readonly float _slowest;
+    private float _slowness = 1f;
 
-    public Pipe(float lengthMetres, float areaM2, float rate, float wallLossMultiplier, float steepening)
+    /// <param name="slowest">The most the wave may lag sound (<see cref="Slowness"/>), so the lines are long enough.</param>
+    public Pipe(float lengthMetres, float areaM2, float rate, float wallLossMultiplier, float steepening, float slowest = 1f)
     {
         Length = MathF.Max(0.02f, lengthMetres);
         Area = MathF.Max(1e-5f, areaM2);
@@ -263,7 +266,8 @@ internal sealed class Pipe
         _wallLoss = wallLossMultiplier;
         _steepScale = steepening;
         // Sized for the slowest gas it will ever hold: 250 m/s is below any exhaust or intake air.
-        int longest = (int)(Length / 250f * rate) + 4;
+        _slowest = MathF.Max(1f, slowest);
+        int longest = (int)(Length * _slowest / 250f * rate) + 4;
         _fwd = new WaveLine(longest);
         _bwd = new WaveLine(longest);
         Retune();
@@ -289,8 +293,17 @@ internal sealed class Pipe
 
     private void Retune()
     {
-        _impedance = _rho * _c / Area;
-        _admittance = Area * _areaScale / (_rho * _c);
+        _impedance = _rho * _c / (Area * _slowness);
+        _admittance = Area * _slowness * _areaScale / (_rho * _c);
+    }
+
+    /// <summary>Sound's speed over the wave's: above 1 where the wall is compliant, as a packed core's can makes it. The
+    /// wave's impedance falls by the same factor (its inertance is the bore's, its compliance the larger). Takes effect at
+    /// the next SetGas.</summary>
+    public float Slowness
+    {
+        get => _slowness;
+        set => _slowness = Math.Clamp(value, 1f, _slowest);
     }
 
     /// <summary>Extra loss beyond the wall — a muffler's packing, a baffle. Gain and one-pole alpha per traverse.</summary>
@@ -306,8 +319,8 @@ internal sealed class Pipe
         _rho = Gas.Density(Gas.Atmosphere, kelvin);
         Retune();
         float m = Math.Clamp(meanFlowMach, 0f, 0.4f);
-        _fwd.SetDelay(Length / (_c * (1f + m)) * _rate);
-        _bwd.SetDelay(Length / (_c * (1f - m)) * _rate);
+        _fwd.SetDelay(Length * _slowness / (_c * (1f + m)) * _rate);
+        _bwd.SetDelay(Length * _slowness / (_c * (1f - m)) * _rate);
 
         // Finite-amplitude steepening: beta/(gamma p0), scaled by the profile's setting.
         float beta = (gamma + 1f) * 0.5f;
@@ -391,6 +404,12 @@ internal static class Junction
 /// orders. Modelled as an inverted one-pole low-pass on the reflection (corner at ka ~ 0.9) plus the
 /// end correction as delay; mean flow scales the reflection by (1-M)/(1+M).
 ///
+/// With <see cref="StrouhalLaw"/> the flow takes that share only where it can: the vortices shed at the lip absorb a
+/// wave whose period is long against the time the flow takes to cross the radius (Strouhal ka/M below about 1), and
+/// above that the reflection returns to its value without flow (Peters, Hirschberg, Reijnen and Wijnands, J. Fluid
+/// Mech. 256, 1993, measured at ka/M 0.065 to 0.33 and agreeing with Munt's and Cargill's theory, which returns |R| to
+/// the no-flow value, slightly above it, near ka/M = pi). One pole at ka/M = 1, f = U / (2 pi a), splits the two.
+///
 /// The radiated pressure is the monopole field of the volume velocity leaving the end,
 /// p(r, t) = rho_air / (4 pi r) * dU/dt: the derivative is why the sound outside a pipe is far
 /// brighter than the pressure inside it.
@@ -408,6 +427,10 @@ internal sealed class OpenEnd
     private readonly float[] _endBuf = new float[16];
     private int _endAt;
     private float _z = 1f;
+    private float _stAlpha, _stLp;
+
+    /// <summary>The flow's loss only below Strouhal ka/M = 1 (LabLevers.EndStrouhalLaw); off, at every frequency.</summary>
+    public bool StrouhalLaw;
 
     public OpenEnd(float rate)
     {
@@ -423,6 +446,8 @@ internal sealed class OpenEnd
         // Radiation efficiency saturates at the same ka = 1. See Radiate.
         _radAlpha = OnePole.AlphaFor(fKa1, _rate);
         _reflGain = (1f - m) / (1f + m);
+        // ka/M = 1: the flow crosses the radius in one radian of the wave.
+        _stAlpha = OnePole.AlphaFor(MathF.Max(1f, m * soundSpeed / (2f * MathF.PI * radius)), _rate);
         float corr = radius * MathHelper.Lerp(0.61f, 0.2f, m / 0.35f);
         _endDelay = Math.Clamp(corr / soundSpeed * _rate, 0f, 12f * _rate / At44k.Rate);   // 12 samples at 44.1 kHz: 0.27 ms
         _z = density * soundSpeed / area;
@@ -431,7 +456,7 @@ internal sealed class OpenEnd
     /// <summary>Forgets what it was radiating (WaveLine.Clear).</summary>
     public void Clear()
     {
-        _reflLp = _dcLp = _uPrev = _radLp = 0f;
+        _reflLp = _dcLp = _uPrev = _radLp = _stLp = 0f;
         Array.Clear(_endBuf);
     }
 
@@ -441,7 +466,13 @@ internal sealed class OpenEnd
     {
         // The reflection: low frequencies come back inverted, the top leaves.
         _reflLp += _reflAlpha * (arriving - _reflLp);
-        float r = -_reflLp * _reflGain;
+        float r;
+        if (StrouhalLaw)
+        {
+            _stLp += _stAlpha * (_reflLp - _stLp);
+            r = -(_stLp * _reflGain + (_reflLp - _stLp));
+        }
+        else r = -_reflLp * _reflGain;
         // Bleed DC: a mean flow is not an acoustic wave and must not bounce forever.
         _dcLp += _dcAlpha * (r - _dcLp);
         r -= _dcLp;

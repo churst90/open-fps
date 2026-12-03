@@ -4,6 +4,14 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The engine under a hood, the packed cans and the open end, in the game (2026-12-03, changes.md; docs/EXHAUST_CARDS.md
+  sections 34 to 37): heard and approved from the side-on launches; now hear it in the city. On Main Street,
+  `/tp 7 121 0.2`, cars should pull away with the exhaust over the engine and the clatter under a hood, not beside
+  it. At the bus stops, northbound `/tp 7 -60 0.2` and southbound `/tp -7 86 0.2`, a bus's clatter should be held
+  in, with less rattle at the top than before. In the parking garage, `/tp -16 32 0.3`, `/spawn vehicle vtwin_slipon`
+  and `/spawn vehicle boxer4_street` beside you, start each and walk round it: the slip-on's cans are softer at the top
+  but still near an open pipe in the bass. Also `/spawn aircraft piston_single` there and run it up: its muffler is a
+  plain steel can now, not a packed one; say if it lost or gained too much.
 - The W16's sequential turbos (2026-12-02, changes.md): lab renders in ~/.cache/openfps-build/w16/renders,
   `--start-launch w16` from the kerb at 3 m, at the game's level with one gain for the folder. Tag main is the engine
   before, sequential is the new one, open is the new one with the flaps held open (it should match main). Listen to
@@ -44,15 +52,11 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   pull away with a short sag as the clutch comes in, never fade to nothing and crank again. The sport four still
   hunts at a stop more than the others, about a third either side of its idle, where it used to collapse; say if
   that is too much.
-- A turbocharged car's exhaust with the turbine's measured pass and the muffler's losses where they act, lab renders
-  only (LAB_TURBINE and LAB_MUFFLER, both off in the game; docs/EXHAUST_CARDS.md sections 32 and 33): in
-  ~/.cache/openfps-build/turbine/renders, `--start-launch diesel_i4 i4_turbo w16` heard from the kerb at 3 m, a launch
-  and a start-stop file each, at the game's level with one gain for the folder. Tag 1_off is the game now, 2_turbine the
-  turbine law alone, 3_both both laws. The diesel rises 4 dB(A) with the turbine and 12 with both at idle, and lands at
-  its published 73 to 75 dB(A) at 2,925 rpm only with both. The turbo four and the W16 rise 3 to 7 dB in these files;
-  the lab's limiter takes up to 4.8 dB off the turbo four's 3_both launch and 1.7 off the W16's, so those two are a
-  little under their true level. Listen for the diesel's idle as a diesel's (a knock with body under it, not a quiet
-  tick) and whether the turbo petrols are now too loud for a stock car.
+- The turbine's measured pass and the muffler's losses where they act, in the game since 2026-12-03 (changes.md;
+  docs/EXHAUST_CARDS.md sections 32 and 33): both are on by Cody's ear on the cars and trucks. The diesel's idle is a
+  diesel's now, a knock with body under it rather than a quiet tick, and at 2,925 rpm it lands at its published 73 to 75
+  dB(A); the turbo petrols and the W16 rise 3 to 10 dB. Listen to the city's cars and trucks idling and pulling away, and
+  to the diesel bus at its stop, and say if the turbo petrols are now too loud for a stock car. spots: Claude to add.
 
 - A carburettor's set and the launch that holds it off, lab renders only (CARB, SCREW and BREAKUP stay off in the
   game; docs/STARTERS_AND_FUEL.md §4): in ~/.cache/openfps-build/carb-on/renders, the v8_bigcam and charger440 launch
@@ -160,6 +164,16 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
+- single-packed (2026-12-03, docs/EXHAUST_CARDS.md section 34): the single's launch and start-stop with its silencer
+  as a plain pipe (1_now), as a packed can (2_packed), and packed with a stepped header (3_packed_stepped), at the
+  game's level. Listen for whether the straw is gone, and whether the bike is now too boomy or too dull at idle. The
+  law would change every packed silencer, the V-twin and the glasspack 11 to 15 dB(A) quieter, so those are rendered
+  before it goes on.
+- packed-fleet (2026-12-03, docs/EXHAUST_CARDS.md section 34): ten of the 31 presets the packed-core law reaches,
+  launch and start-stop, off (1_now) and on (2_packed), at the game's level. At the kerb they are 0 to 3.6 dB
+  quieter whole and 0.7 to 5.3 dB above 500 Hz; the slip-on's largest limiter cut falls from 21.5 dB to 4.7 and the
+  V10's from 13.1 to 0.2. Listen for whether the cars are smothered and whether the buses are too tame (no card for
+  them), and whether the slip-on still clips on its revs.
 - levers-on (2026-12-02): key, starter, idle and launches for eleven cars at the game's level, the ten liked levers
   on as the game now plays them. Listen for every car starting and settling, the diesel truck restarting after it is
   switched off, and the mild V8 and the diesel pickup, whose levels changed (up 4.5 dB, down 3.5 dB). Added the
