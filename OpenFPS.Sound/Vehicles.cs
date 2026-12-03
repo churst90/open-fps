@@ -965,7 +965,7 @@ public sealed record VehicleProfile
         Name = "3.0 straight-six saloon",
         CoolingFan = CarRadiatorFan, ElectricFan = ElectricFanSpec.TwoSpeed,
         EngineKey = "i6",
-        SourceLevelDb = 117f,
+        SourceLevelDb = 119f,   // 119.4 measured on the live voice, with the muffler law
         Engine = EngineProfile.Inline6,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 4.06f, 2.37f, 1.56f, 1.16f, 0.85f, 0.67f }, FinalDrive = 3.15f, ShiftSeconds = 0.3f, UpshiftRpm = 6600f, DownshiftRpm = 1500f },
         Tyres = TyreProfile.SportsOnAsphalt,
@@ -1048,7 +1048,10 @@ public sealed record VehicleProfile
     {
         Name = "5.0 V8 pickup, Flowmaster 40s",
         EngineKey = "pickup_v8_flowmaster",
-        SourceLevelDb = 108f,
+        // 117.0 measured on the live voice at full throttle (68% of redline, the highest the gearbox
+        // reaches), with the muffler law; its 99.9th percentile at the bench was 3.7 dB over the old
+        // declaration's full scale.
+        SourceLevelDb = 117f,
         Engine = EngineProfile.V8SportsFlowmaster40,
     };
 
