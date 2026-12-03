@@ -39,6 +39,11 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   `/tp 7 121 0.2`, and turn about or walk along it as cars come into hearing. A car should come in at its cruise, not
   with a second of full throttle followed by two seconds of a lifted foot. Inside a car at speed, the closed cabin has
   the engine's load in it now, a little more boom through the floor.
+- City cars stopping and pulling away, in the game (2026-12-03, changes.md "City engines no longer stall at a stop"):
+  stand on Main Street, `/tp 7 121 0.2`, and wait out a light or two. A car at the stop line should hold its idle and
+  pull away with a short sag as the clutch comes in, never fade to nothing and crank again. The sport four still
+  hunts at a stop more than the others, about a third either side of its idle, where it used to collapse; say if
+  that is too much.
 - A turbocharged car's exhaust with the turbine's measured pass and the muffler's losses where they act, lab renders
   only (LAB_TURBINE and LAB_MUFFLER, both off in the game; docs/EXHAUST_CARDS.md sections 32 and 33): in
   ~/.cache/openfps-build/turbine/renders, `--start-launch diesel_i4 i4_turbo w16` heard from the kerb at 3 m, a launch
