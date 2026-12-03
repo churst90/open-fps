@@ -2349,7 +2349,7 @@ rougher. The next round is the air/spark split against the charge's own spread, 
   hash `6697bea49384`; door fingerprint `d163818bf3ff`.
 - The results commit that adds this section; wire hash `6697bea49384`.
 
-## 32. Where a muffler's losses act (lab lever `MufflerLossLaw`, off)
+## 32. Where a muffler's losses act (lab lever `MufflerLossLaw`, on in the game)
 
 Cody, 2026-12-02: "diesel engines start and I hear almost no exhaust." Instrument: `--exhaust-cards <preset> parts`
 (the preset's muffler with one loss taken out at a time, against a straight pipe) and `source` (the straight pipe with
@@ -2396,7 +2396,7 @@ packing. That damps the still pressure in a can at low frequency, which a partit
   2.8 litre at 1800 rpm and no load give about 11 mmHg against his 12 to 20 scaled. His sound levels (about 90 dB(A) at no
   load) are not usable as free-field readings and were not used.
 
-### Measured, lever off, partitions only (`LAB_MUFFLER=baffle`), all on (`LAB_MUFFLER=1`)
+### Measured, lever off (`LAB_MUFFLER=0`), partitions only (`LAB_MUFFLER=baffle`), all on (the game since 2026-12-03)
 
 | Preset, rule rpm | off | partitions | all | published (section 3) |
 | --- | --- | --- | --- | --- |
@@ -2422,12 +2422,14 @@ packing. That damps the still pressure in a can at low frequency, which a partit
 The law raises every engine at idle (2 to 12 dB) and every petrol at the rule speed (3 to 9), so petrols that were 2 to 6
 under their cards go 0 to 6 over. It lowers the light diesel at its card speed, where an unthrottled engine's flow is near
 full and the partitions are near their full-load loss. The diesel's idle gains 10 dB and stays 27 under the economy car,
-so the muffler is not the diesel's problem: the source is (above). Not shipped: it moves every approved engine and does
-not answer the complaint. The economy car's held idle speed rises with it (1167 to 1243 rpm), so the back pressure the
+so the muffler is not the diesel's problem: the source is (above). On in the game since 2026-12-03 by Cody's ear on the
+cars and trucks; `LAB_MUFFLER=0` turns it off in the lab. The law moves every approved engine; the diesel's complaint is
+answered by the pair with the turbine's pass (section 33), not this law alone. The economy car's held idle speed rises
+with it (1167 to 1243 rpm), so the back pressure the
 partitions carry reaches the engine. In this instrument the midsize car stalls at a held idle with the lever off (119 rpm)
 and holds 1290 with it on; that is the instrument's held idle, not the game's free one, and was not followed further.
 
-## 33. What a turbine passes (lab lever `TurbineLossMeasured`, off)
+## 33. What a turbine passes (lab lever `TurbineLossMeasured`, on in the game)
 
 The diesel's deficit against its published stationary level was mostly the stand-in's speed. At the rule's 2,370 rpm
 (three quarters of the preset's 3,160) it reads 64.9 dB(A); at the Kia diesels' own 2,925 (`rpm=2925`) it reads 71.7,
@@ -2445,8 +2447,9 @@ acts as a small expansion chamber. The figures are read from the plot (the curve
 to a dB or so.
 
 The lever passes 1.5 dB at the low end and puts the corner at ka 0.3 of the collector's radius at the gas's sound speed
-there. The share it does not pass is reflected as before. `LAB_TURBINE=1`. The loss's rise with mass flow is not
-modelled: the plot does not give it per flow.
+there. The share it does not pass is reflected as before. On in the game since 2026-12-03 by Cody's ear on the cars and
+trucks; `LAB_TURBINE=0` turns it off in the lab. The loss's rise with mass flow is not modelled: the plot does not give
+it per flow.
 
 Stock exhaust, ISO 5130, dB(A) at 0.5 m (`--exhaust-cards <preset> rpm=idle|2925`):
 
@@ -2462,5 +2465,6 @@ Stock exhaust, ISO 5130, dB(A) at 0.5 m (`--exhaust-cards <preset> rpm=idle|2925
 The transit bus does not move: its engine is not turbocharged. With both sourced laws on, the diesel lands at 73.5 dB(A)
 at the Kia diesels' speed, inside their 73 to 75, and its idle rises 12 dB. Neither alone does it: the turbine alone is
 2 dB over, the muffler law alone 4 under. The turbo petrol and the W16 have no published stationary level, and both
-are already loud for a stock car, so they are not a check; they rise 4 to 10 dB. Not shipped: it changes every
-turbocharged engine, and the pair is for Cody's ear.
+are already loud for a stock car, so they are not a check; they rise 4 to 10 dB. On in the game since 2026-12-03 by
+Cody's ear on the cars and trucks; it changes every turbocharged engine, and the pair was heard. `LAB_TURBINE=0` and
+`LAB_MUFFLER=0` turn each off in the lab.

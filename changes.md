@@ -1,5 +1,24 @@
 # Changes
 
+## 2026-12-03
+- The turbine's measured pass and the muffler's loss law are on in the game (Cody, 2026-12-03: "The car and truck
+  exhausts sound good"). A muffler's partition is now a resistance to the flow through it, rising with the flow, and
+  the packing takes only above its corner, so a can no longer damps the still pressure at idle; a turbine passes
+  about 1.5 dB below its housing's corner instead of halving every low wave. What a player hears: the city's cars and
+  trucks have their low exhaust back, the diesel's idle is a knock with body under it, the diesel lands at its
+  published 73 to 75 dB(A) at 2,925 rpm only with both laws, and the turbo petrols and the W16 are 4 to 10 dB louder.
+  The declared levels were measured again with `--voice-levels`: i4_sport 123, i4_turbo 116, school_bus_na 99, w16
+  119, vtwin_stock 105 and i4_midsize 94.5 (fa28b4ab), and on this branch the straight-six saloon 119 (the bench's
+  99.9th percentile was 2.4 dB over full scale) and the Flowmaster pickup 117 (117.0 on the live voice at full
+  throttle, 68% of redline). The mowers were re-declared from their EU labels: the push mower 98 dB and the riding
+  mower 101 dB unweighted at a metre, their A-weighted levels 88.6 and 92.3 against the labels' 96 and 100 dB(A)
+  sound power, 88 and 92 at a metre over hard ground (AL-KO 475 SP/GL 46; Masport TTM102RH). The city fleet's
+  approved table is made again (every vehicle moved; the pickup and the V-twins 6 to 15 dB in the low band), the
+  idle octave card with it (most low bands nearer the Volpe fleet, the pickup's 63, 250, 2k and 4k further), along
+  with the carburettor's stored crank (only the two laws move it) and the muscle car's render fingerprint. Wire hash
+  c0e139665e54 to 7b526fbe1119 with fa28b4ab and to 90a368f9ade6 here, as the declared levels live in the hashed
+  Sound sources: the server and the Windows client go out together. The door fingerprint stays d163818bf3ff.
+
 ## 2026-12-02
 - City engines no longer stall at a stop (Cody, 2026-12-02: "some are stalling when I'm staying on the street").
   Wall heat left the idle with little torque to spare and none of its own damping. The idle governor's integral

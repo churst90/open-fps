@@ -44,15 +44,11 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   pull away with a short sag as the clutch comes in, never fade to nothing and crank again. The sport four still
   hunts at a stop more than the others, about a third either side of its idle, where it used to collapse; say if
   that is too much.
-- A turbocharged car's exhaust with the turbine's measured pass and the muffler's losses where they act, lab renders
-  only (LAB_TURBINE and LAB_MUFFLER, both off in the game; docs/EXHAUST_CARDS.md sections 32 and 33): in
-  ~/.cache/openfps-build/turbine/renders, `--start-launch diesel_i4 i4_turbo w16` heard from the kerb at 3 m, a launch
-  and a start-stop file each, at the game's level with one gain for the folder. Tag 1_off is the game now, 2_turbine the
-  turbine law alone, 3_both both laws. The diesel rises 4 dB(A) with the turbine and 12 with both at idle, and lands at
-  its published 73 to 75 dB(A) at 2,925 rpm only with both. The turbo four and the W16 rise 3 to 7 dB in these files;
-  the lab's limiter takes up to 4.8 dB off the turbo four's 3_both launch and 1.7 off the W16's, so those two are a
-  little under their true level. Listen for the diesel's idle as a diesel's (a knock with body under it, not a quiet
-  tick) and whether the turbo petrols are now too loud for a stock car.
+- The turbine's measured pass and the muffler's losses where they act, in the game since 2026-12-03 (changes.md;
+  docs/EXHAUST_CARDS.md sections 32 and 33): both are on by Cody's ear on the cars and trucks. The diesel's idle is a
+  diesel's now, a knock with body under it rather than a quiet tick, and at 2,925 rpm it lands at its published 73 to 75
+  dB(A); the turbo petrols and the W16 rise 3 to 10 dB. Listen to the city's cars and trucks idling and pulling away, and
+  to the diesel bus at its stop, and say if the turbo petrols are now too loud for a stock car. spots: Claude to add.
 
 - A carburettor's set and the launch that holds it off, lab renders only (CARB, SCREW and BREAKUP stay off in the
   game; docs/STARTERS_AND_FUEL.md §4): in ~/.cache/openfps-build/carb-on/renders, the v8_bigcam and charger440 launch
