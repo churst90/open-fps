@@ -2469,7 +2469,7 @@ are already loud for a stock car, so they are not a check; they rise 4 to 10 dB.
 Cody's ear on the cars and trucks; it changes every turbocharged engine, and the pair was heard. `LAB_TURBINE=0` and
 `LAB_MUFFLER=0` turn each off in the lab.
 
-## 34. A packed core is a lined duct (lab lever `PackedCoreLaw`, off)
+## 34. A packed core is a lined duct (`PackedCoreLaw`, on in the game since 2026-12-03)
 
 Cody, 2026-12-03, on the single: "sounds a bit too hollow ... like it's coming through a straw", then "or the exhaust is
 too long I meant". Measured at idle, the single was one tone at 217 Hz with only odd harmonics above it (650, 1,100,
@@ -2551,10 +2551,10 @@ stationary level were 2 to 9 dB over it; packed, they are within 2: i4_midsize 7
 74 to 77, v6 83.7 against about 82, sportbike 93.8 against 95 at a rule speed 13 % under the real bike's. Most of what it
 takes is above 500 Hz, 15 to 25 dB at 1 to 4 kHz, which is where a dissipative muffler is said to work (section 2). The
 buses and the trucks have no card; the buses lose 16 dB(A), and Cody heard the diesels as quiet before the turbine law.
-Not shipped: renders of ten presets off and packed are in ~/openfps-listen/packed-fleet for Cody, and turning it on means
-measuring every moved preset's declared level again.
+Renders of ten presets off and packed went to ~/openfps-listen/packed-fleet; the law went on with sections 35 and 36
+(section 37).
 
-## 35. The engine bay is a room (lab lever `BayCompartmentLaw`, off)
+## 35. The engine bay is a room (`BayCompartmentLaw`, on in the game since 2026-12-03)
 
 Cody, 2026-12-03, on the packed fleet: the exhaust's tone is good but "really quiet compared to the engine clatter",
 even on the V10, and "it doesn't sound like the engine is under a hood". The bay was one flat pressure share
@@ -2585,7 +2585,7 @@ the bay over it above 500 Hz. Its stationary level packed, 98.5 dB(A), is in the
 whether its low revs are too tame is Cody's to hear (renders in ~/openfps-listen/hood-ride, now, packed, and packed
 with the hood).
 
-## 36. The flow's loss at the open end, the glass pack's can, and the launch heard side on (lab lever `EndStrouhalLaw`, off)
+## 36. The flow's loss at the open end, the glass pack's can, and the launch heard side on (`EndStrouhalLaw`, on in the game since 2026-12-03)
 
 The open end took the flow's share of the reflection, (1-M)/(1+M), at every frequency. Peters, Hirschberg, Reijnen and
 Wijnands (J. Fluid Mech. 256, 1993) measured it only where the wave's period is long against the time the flow takes to
@@ -2621,3 +2621,32 @@ pulse, and their pair puts more into twice the firing rate (500 Hz on a V8) than
 physics of a throttled cylinder, not a fault found. The side profile gets 7 to 10 dB from idle to the pull on the cars,
 rpm and load together, and Cody heard it as right (2026-12-03), so the law stays as it is until a measured part-load port
 trace says otherwise.
+
+## 37. The three laws on in the game (2026-12-03)
+
+Cody heard the side-on launches with all three laws and approved them ("everything in there sounds great in the side
+profile"), so `PackedCoreLaw`, `BayCompartmentLaw` and `EndStrouhalLaw` default to on. In the lab LAB_PACKED=0,
+LAB_BAY=0 and LAB_ENDST=0 turn each off again. Four declared levels were measured again on the live voice
+(`--voice-levels`, against the ±3.5 dB of DeclaredSourceLevelMatchesTheLiveVoice); the rest stayed inside it:
+
+- the slip-on V-twin 116 to 120 dB (119.9 measured): its packed cans are a lined duct, near an open pipe unweighted
+  while the packing takes 1 kHz down 14 dB;
+- the sport four 104 to 101 (100.5), the boxer 103 to 99 (98.8) and the school bus 99 to 94 (94.4): the bay keeps
+  their clatter's top in.
+
+On the Volpe idle card (idle_octave_ratchet.tsv) 125 Hz comes 3.9 to 6.5 dB nearer on all four cars and 500 Hz 2.2 to
+3.0 nearer on the three cars; the economy car's 250 Hz goes 2.4 further, the V6's 63 Hz 2.8 and its overall 1.4, the
+pickup's 500 Hz and 1 kHz 1.0 and 1.6. Nothing was tuned to the card.
+
+On the city's cruise (CityFleetVoiceTests) the transit bus falls 5.8 dB in the middle band and 8.6 at the top, the
+sport four, the straight-six and the boxer 4.5 to 5.9 in the middle, the slip-on V-twin 9 to 10 dB in every band, the
+diesel truck 1.5 to 4.4; the mild V8's open can rises 6.1 dB in the low band. The idle loudness lift is now checked
+both ways: unweighted it is the law's, and with the ear model a bass idle is lifted further (the economy car 16.2 dB
+against the law's 10.2).
+
+The aeroplane's flat-four is declared with a packed can (Absorptive, 0.4, 0.3 m), and the packed law makes it bassier,
+so its disc plane is no longer its loudest side (114.4 dB against 115.2 directly below). Whether a light aircraft's
+muffler is packed at all is open; the two Cessna 172 mufflers QAA sells are baffled and plain, and neither names
+packing ([with baffles](https://www.qaa.com/products/aircraft-exhaust-system/cessna-172-rg-muffler-with-internal-baffles),
+[without](https://www.qaa.com/products/aircraft-exhaust-system/new-pma-cessna-172rs-inconel-muffler-no-baffles)).
+

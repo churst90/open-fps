@@ -1,6 +1,20 @@
 # Changes
 
 ## 2026-12-03
+- The packed core, the engine bay and the open end's Strouhal law are on in the game (Cody, 2026-12-03, on the
+  side-on launches: "everything in there sounds great in the side profile"; docs/EXHAUST_CARDS.md sections 34 to 37).
+  A packed can is a lined duct that takes the top progressively, the engine sits in a bay that holds the clatter's
+  top in and lets its body through, and the open end loses the flow's share of the reflection by frequency. What a
+  player hears: an engine under a hood, the clatter held and the exhaust over it; the slip-on V-twin's cans 9 to 10
+  dB softer at cruise; the bus's clatter 6 to 9 dB down above 500 Hz. In the lab LAB_PACKED=0, LAB_BAY=0 and
+  LAB_ENDST=0 turn each off. Declared levels measured again on the live voice: the slip-on V-twin 120, the sport
+  four 101, the boxer 99 and the school bus 94. The aeroplane's flat-four had a packed can no source named, and the
+  packed law made its disc plane quieter than below it; it is now a steel can with one 0.3 m chamber (QAA's Cessna
+  172 mufflers are baffled or plain, never named as packed). The idle loudness test checks the lift both ways, the
+  law's unweighted and the ear model's larger lift on a bass idle. Made again: the city fleet's table, the idle octave
+  card (125 Hz 3.9 to 6.5 dB nearer on all four, the V6's 63 Hz 2.8 further), the carburettor's stored crank and the
+  muscle car's render fingerprint. Wire hash 90a368f9ade6 to 02bbdd38a4ff: the server and the Windows client go out
+  together. The door fingerprint stays d163818bf3ff.
 - The turbine's measured pass and the muffler's loss law are on in the game (Cody, 2026-12-03: "The car and truck
   exhausts sound good"). A muffler's partition is now a resistance to the flow through it, rising with the flow, and
   the packing takes only above its corner, so a can no longer damps the still pressure at idle; a turbine passes

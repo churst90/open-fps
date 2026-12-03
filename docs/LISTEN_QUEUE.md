@@ -4,10 +4,14 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- The engine under a hood (2026-12-03, docs/EXHAUST_CARDS.md section 35, lab lever off): ~/openfps-listen/hood-ride,
-  eight vehicles on the game's own voice through `--ride` at one fixed gain, now, packed, and packed with the bay as a
-  room. The hood should be heard as a change of character, the body through and the rattle held and smeared, not of
-  level. Also asked there: whether the packed V10 and flat-plane V8 are too tame at low revs, and the buses' exhaust.
+- The engine under a hood, the packed cans and the open end, in the game (2026-12-03, changes.md; docs/EXHAUST_CARDS.md
+  sections 34 to 37): heard and approved from the side-on launches; now hear it in the city. On Main Street,
+  `/tp 7 121 0.2`, cars should pull away with the exhaust over the engine and the clatter under a hood, not beside
+  it. At the bus stops, northbound `/tp 7 -60 0.2` and southbound `/tp -7 86 0.2`, a bus's clatter should be held
+  in, with less rattle at the top than before. In the parking garage, `/tp -16 32 0.3`, `/spawn vehicle vtwin_slipon`
+  and `/spawn vehicle boxer4_street` beside you, start each and walk round it: the slip-on's cans are softer at the top
+  but still near an open pipe in the bass. Also `/spawn aircraft piston_single` there and run it up: its muffler is a
+  plain steel can now, not a packed one; say if it lost or gained too much.
 - The W16's sequential turbos (2026-12-02, changes.md): lab renders in ~/.cache/openfps-build/w16/renders,
   `--start-launch w16` from the kerb at 3 m, at the game's level with one gain for the folder. Tag main is the engine
   before, sequential is the new one, open is the new one with the flaps held open (it should match main). Listen to
