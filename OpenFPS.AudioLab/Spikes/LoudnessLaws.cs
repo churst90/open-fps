@@ -11,7 +11,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// </summary>
 public static partial class LoudnessLaws
 {
-    public const float C = Loudness.DefaultCompression;
+    public const float C = Loudness.ShippedCompression;
     public static float Pivot => Loudness.PivotDb;
     /// <summary>The level at the ear, declared units, that plays at the pivot: the shipped mix's 70 dB at 0.45.</summary>
     public static float PivotRendered => Loudness.PivotRenderedDb;

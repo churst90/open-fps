@@ -61,23 +61,28 @@ public static class Loudness
 
     /// <summary>Where a <see cref="PivotDb"/> sound plays, dBFS at its reference: the level the shipped
     /// mix gave it, held whatever the compression.</summary>
-    public static float PivotRenderedDb => (PivotDb - ShippedCeilingDb) * DefaultCompression;
+    public static float PivotRenderedDb => (PivotDb - ShippedCeilingDb) * ShippedCompression;
 
     /// <summary>The level at the ear that plays at full scale, for this compression
     /// (<see cref="Hearing.HearingSettings.Compression"/>).</summary>
     public static float RenderCeilingDbAt(float compression) => PivotDb - PivotRenderedDb / compression;
 
-    /// <summary>What the game shipped with, and what a player who has chosen nothing gets
-    /// (<see cref="Hearing.HearingSettings.Compression"/>, `/levels`).</summary>
-    public const float DefaultCompression = 0.45f;
+    /// <summary>The compression the mix was set at: the pivot's rendered level, the designed playback, the ear's
+    /// reflex and the server's audible ranges hold to it, so a player's `/levels` moves only how far loud and quiet
+    /// spread about the pivot.</summary>
+    public const float ShippedCompression = 0.45f;
+
+    /// <summary>What a player who has chosen nothing gets (<see cref="Hearing.HearingSettings.Compression"/>,
+    /// `/levels`). 0.8 by Cody's ear (2026-12-02): at 0.45 a car beside you was squeezed to the street's level.</summary>
+    public const float DefaultCompression = 0.8f;
     public const float MinCompression = 0.2f;
 
     /// <summary>The compression OPENFPS_LEVEL_COMPRESSION asks for, held to <see cref="MinCompression"/>..1, or
-    /// the default.</summary>
+    /// the shipped one.</summary>
     internal static float CompressionFromEnvironmentOrDefault()
         => float.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_LEVEL_COMPRESSION"),
                           System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v)
-           ? Math.Clamp(v, MinCompression, 1f) : DefaultCompression;
+           ? Math.Clamp(v, MinCompression, 1f) : ShippedCompression;
 
     /// <summary>Whether the environment chose the compression for this run, over any saved setting.</summary>
     public static bool CompressionFromEnvironment => System.Environment.GetEnvironmentVariable("OPENFPS_LEVEL_COMPRESSION") != null;
@@ -207,7 +212,7 @@ public static class Loudness
     {
         float declared = Hearing.ReferenceVoice.LevelDb(Hearing.ReferenceVoice.NormalDb);
         float reference = Math.Clamp(MathF.Pow(10f, (declared - ShippedCeilingDb) / 20f), MinReferenceDistance, MaxReferenceDistance);
-        float rendered = (declared - 20f * MathF.Log10(reference) - ShippedCeilingDb) * DefaultCompression;
+        float rendered = (declared - 20f * MathF.Log10(reference) - ShippedCeilingDb) * ShippedCompression;
         return Hearing.ReferenceVoice.NormalDb - rendered - ReferenceRmsDbfs;
     }
 
@@ -316,7 +321,7 @@ public static class Loudness
         // The ear's reflex, not the player's setting: tied to /levels at "real" (a ceiling near 89 dB)
         // the world gave way 24 dB for a revolver 260 m off, and a little for every hand clap (Cody,
         // 2026-10-02: "does the ducking mean the shooter is very close?").
-        return MathF.Max(0f, (atEar - ShippedCeilingDb) * DefaultCompression);
+        return MathF.Max(0f, (atEar - ShippedCeilingDb) * ShippedCompression);
     }
 
     /// <summary>
@@ -365,7 +370,7 @@ public static class Loudness
     /// The distance at which a source of this level drops to the quietest thing worth rendering under this
     /// compression: what <c>SpatialEmitter.Range</c> should be, from the level rather than by feel. A world
     /// asks its hearing (<see cref="Hearing.HearingSettings.AudibleRange"/>); the server, which has no player,
-    /// says <see cref="DefaultCompression"/>.
+    /// says <see cref="ShippedCompression"/>, the widest range a player at the default or above needs.
     /// </summary>
     public static float AudibleRange(float sourceLevelDb, float compression, float workingDistance = 0f)
     {

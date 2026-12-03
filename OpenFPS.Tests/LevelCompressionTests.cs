@@ -111,4 +111,26 @@ public class LevelCompressionTests
         Assert.True(With(1f, () => Law.PlacedDb(66f)) > With(0.45f, () => Law.PlacedDb(66f)) - 4f, "a beacon fell away at real levels");
         Assert.True(With(1f, () => Law.PlacedDb(122f)) > With(0.45f, () => Law.PlacedDb(122f)) + 15f, "a V8 is no louder at real levels");
     }
+
+    /// <summary>A level saved at the default of its day follows the default (0.45 before 2026-12-02, 0.8 since);
+    /// a level the player chose stays.</summary>
+    [Fact]
+    public void ASavedDefaultFollowsTheDefault()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-levels-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(path, "{ \"LevelCompression\": 0.45 }");
+            Assert.Equal(Loudness.DefaultCompression, OpenFPS.Client.Core.ClientSettings.Load(path).LevelCompression);
+            File.WriteAllText(path, "{ \"LevelCompression\": 0.6 }");
+            Assert.Equal(0.6f, OpenFPS.Client.Core.ClientSettings.Load(path).LevelCompression, 4);
+            var chosen = new OpenFPS.Sound.Hearing.HearingSettings { Compression = Loudness.ShippedCompression };
+            new OpenFPS.Client.Core.ClientSettings().Save(path, chosen);
+            Assert.Equal(Loudness.ShippedCompression, OpenFPS.Client.Core.ClientSettings.Load(path).LevelCompression, 4);
+            Assert.Equal(Loudness.ShippedCompression, new OpenFPS.Sound.Hearing.HearingSettings().Compression);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
 }

@@ -129,7 +129,7 @@ public static class GlassSpike
         Directory.CreateDirectory(dir);
         Directory.CreateDirectory(Path.Combine(dir, "raw"));
         float savedCompression = LabHearing.Compression;
-        LabHearing.Compression = Loudness.DefaultCompression;
+        LabHearing.Compression = Loudness.ShippedCompression;
 
         var takes = new List<(string Name, float[] Pcm)>();
         var rawTakes = new List<(string Name, float[] Pa)>();

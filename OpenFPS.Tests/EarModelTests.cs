@@ -220,7 +220,7 @@ public class EarModelTests
     [Fact]
     public void ANormalVoiceAtArmsLengthPlaysAsLoudAsLife()
     {
-        With(Loudness.DefaultCompression, () =>
+        With(Loudness.ShippedCompression, () =>
         {
             float declared = Speech.LevelDb(Speech.NormalDb);
             var (g, r) = Law.Place(declared);
@@ -238,7 +238,7 @@ public class EarModelTests
     [Fact]
     public void TheLiftIsTheLawWithoutACap()
     {
-        With(Loudness.DefaultCompression, () =>
+        With(Loudness.ShippedCompression, () =>
         {
             float capped = OpenFPS.Audio.Fmod.EngineVoiceState.LiftDb(Law, 61.5f, 99.5f);
             Assert.Equal(20f, capped, 2);

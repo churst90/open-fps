@@ -28,7 +28,9 @@ public sealed class HearingSettings
         get => Volatile.Read(ref _compression);
         set => Volatile.Write(ref _compression, Math.Clamp(value, Loudness.MinCompression, 1f));
     }
-    private float _compression = Loudness.DefaultCompression;
+    // The shipped mix, as the lab, the tests and the stored streams hear it; a player's default comes from the
+    // client's settings (ClientSettings.LevelCompression).
+    private float _compression = Loudness.ShippedCompression;
 
     /// <summary>
     /// The whole ear model on or off: the law's loudness correction, the engine lift's tone term and the
