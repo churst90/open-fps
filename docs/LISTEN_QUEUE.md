@@ -187,6 +187,13 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- A driven car on its suspension (2026-12-03, docs/VEHICLE_PARTS.md stage 2). On the city, take a parked car on
+  the garage's level 0 (`/tp -66.0 62.0 0.3`) and drive it to Main Street (its south end is
+  `/tp 3.0 -120.0 0.1`), then north through the Central Street junction at speed: the junction's 3.5 cm edges, about
+  8 m before and 9 m past its middle, throw the car for a tick or two. Brake hard and turn hard on the way. Listen
+  for the squeal following each wheel's load: lighter on the side that lifts in a corner and on the rear under
+  braking, and silent for a wheel in the air. Say whether a fast kerb or junction edge should be felt more, or
+  less. Nothing new sounds yet: the bump stops and the thump in the cabin are stage 3.
 - Speakers sharing a program keep one track clock (2026-10-17, docs/CLIENT_NOTES.md "Speakers sharing a program").
   On the speedway, in the infield 5 m east of the PA pole (`/tp 5.0 0.0 0.2`): the announcement is one voice from
   the pole, every 20 s, where it was four of the same line 0.9 s apart (a chant, 2.7 s from first to last). The

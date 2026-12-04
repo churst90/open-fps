@@ -11,7 +11,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 - Last push 2026-12-01 (GitHub only): stages 5 and 5b, the starters, the carburettor and the W16; the push before
   was `1349d192` (2026-11-30). The last
-  deploy was 3fc38430512b on 2026-10-08. Wire hash 02bbdd38a4ff and door fingerprint d163818bf3ff, both changed
+  deploy was 3fc38430512b on 2026-10-08. Wire hash d360396bba75 and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.3;
@@ -58,8 +58,8 @@ Keep this file short: an item that is done leaves it, with its record in changes
 3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
    server; hearing it in the real game is what clears docs/LISTEN_QUEUE.md.
 4. Vehicle parts (docs/VEHICLE_PARTS.md, Cody 2026-11-30: "tires and suspension next please, any other part
-   that could make sound on a vehicle"): the tyre and the road first (rolling noise ignores the road surface now),
-   then suspension in the physics, suspension heard, body and load with trailers, doors per kind (beside 1 to 4),
+   that could make sound on a vehicle"): the tyre and the road (stage 1, in part), suspension in the physics
+   (stage 2, done 2026-12-03, docs/VEHICLE_PARTS.md), then suspension heard, body and load with trailers, doors per kind (beside 1 to 4),
    brakes, drivetrain and accessories. Four decisions in the plan are Cody's.
 5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll, has its law and lab renders
    (18.14), which Cody heard as white noise (2026-12-01). It is redone as a contact solved in time

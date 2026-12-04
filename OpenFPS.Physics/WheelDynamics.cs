@@ -181,6 +181,10 @@ public sealed class WheelDynamics
     /// not shed speed beside the cornering at a junction's entry and arrived too fast.</summary>
     public float BrakingUse { get; set; } = 1f;
 
+    /// <summary>Each wheel's load is set from outside before a step (the suspension's tyre forces,
+    /// <see cref="Suspension"/>), not worked out by <see cref="Loads"/> from the accelerations.</summary>
+    public bool LoadsGiven { get; set; }
+
     public float Vx, Vy, YawRate;
     /// <summary>The body's acceleration last step, in its own frame, m/s^2: what the loads moved for.</summary>
     public float Ax, Ay;
@@ -311,6 +315,12 @@ public sealed class WheelDynamics
         _rearStiffness = cr;
     }
 
+    /// <summary>The share of the lateral load transfer axle <paramref name="axle"/> takes (see <see cref="Loads"/>).</summary>
+    public float RollShareOf(int axle) => _rollShare[axle];
+
+    /// <summary>Whether axle <paramref name="axle"/> is in the front group.</summary>
+    public bool IsFrontAxle(int axle) => _axleFront[axle];
+
     /// <summary>K = PKY1 Fz0 sin(2 atan(Fz / (PKY2 Fz0))), newtons per radian.</summary>
     private float CorneringStiffness(float load, float nominal)
         => Tyre.CorneringStiffness * nominal * MathF.Sin(2f * MathF.Atan(load / MathF.Max(1f, Tyre.CorneringStiffnessLoad * nominal)));
@@ -362,7 +372,8 @@ public sealed class WheelDynamics
         for (int i = 0; i < Wheels.Length; i++)
         {
             ref var w = ref Wheels[i];
-            w.Load = w.StaticLoad; w.SlipAngle = w.SlipRatio = w.AngularSpeed = w.Fx = w.Fy = w.Demand = 0f;
+            if (!LoadsGiven) w.Load = w.StaticLoad;
+            w.SlipAngle = w.SlipRatio = w.AngularSpeed = w.Fx = w.Fy = w.Demand = 0f;
         }
     }
 
@@ -464,7 +475,7 @@ public sealed class WheelDynamics
         float yaw = 0f;
         for (int s = 0; s < sub; s++)
         {
-            Loads(Ax, Ay);
+            if (!LoadsGiven) Loads(Ax, Ay);
             Forces(Mass * (wantAccel - YawRate * Vy) + _induced, out float fx, out float fy, out float mz, out _induced);
             float vx0 = Vx;
             Vx += (fx / Mass + YawRate * Vy) * h;

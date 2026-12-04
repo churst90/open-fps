@@ -34,10 +34,11 @@ public static partial class PhysicsReplays
             "up the steepest smooth ground near Magnolia's spawn (7 % on dirt), the pose pitching with it"),
     };
 
-    public const string DriveHeader = "tick\tkeys\tx\ty\tz\theading\tspeed\tsteer\tthrottle\tbrake\tqx\tqy\tqz\tqw\tdemand\tthen per wheel: load_daN angular slip_ratio slip_angle surface demand water";
+    public const string DriveHeader = "tick\tkeys\tx\ty\tz\theading\tspeed\tsteer\tthrottle\tbrake\tqx\tqy\tqz\tqw\tdemand\tthen per wheel: load_daN angular slip_ratio slip_angle surface demand water travel travel_speed";
 
-    /// <summary>One wheel as the wire carries it: load daN, angular speed, slip ratio and angle, surface, demand, water.</summary>
-    private static string Wheel(in WheelState w) => $"{w.LoadDaN}\t{w.AngularSpeed}\t{w.SlipRatio}\t{w.SlipAngle}\t{w.Surface}\t{w.Demand}\t{w.Water}";
+    /// <summary>One wheel as the wire carries it: load daN, angular speed, slip ratio and angle, surface, demand, water,
+    /// spring travel and its speed.</summary>
+    private static string Wheel(in WheelState w) => $"{w.LoadDaN}\t{w.AngularSpeed}\t{w.SlipRatio}\t{w.SlipAngle}\t{w.Surface}\t{w.Demand}\t{w.Water}\t{w.Travel}\t{w.TravelSpeed}";
 
     private static string Wheels(WheelState[]? wheels) => wheels == null ? "-" : string.Join('\t', wheels.Select(w => Wheel(w)));
 
@@ -107,7 +108,7 @@ public static partial class PhysicsReplays
         return sb.ToString();
     }
 
-    public const string MoverHeader = "second\tmover\tname\tx\ty\tz\tyaw\tspeed\tthen per wheel: load_daN angular slip_ratio slip_angle surface demand water";
+    public const string MoverHeader = "second\tmover\tname\tx\ty\tz\tyaw\tspeed\tthen per wheel: load_daN angular slip_ratio slip_angle surface demand water travel travel_speed";
 
     /// <summary>
     /// The city's traffic for <paramref name="seconds"/> on a freshly loaded map, through VehicleSystem as

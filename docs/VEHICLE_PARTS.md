@@ -30,8 +30,8 @@ values before it is allowed to vary.
 - **A wheel meeting a step** (`WheelStrikes`): the level crossing's rails, predicted by the client from the map ahead
   of time and placed at the sample; clack, rail ring and the tread band's thump. Approved 2026-10-08.
 - **The tyre's forces** (`WheelDynamics`): Pacejka's Magic Formula, combined slip, load sensitivity, wet grip.
-- **Suspension**: none. A driven car rests on the mean of four ground rays (`WheelRays.Rest`); traffic on one sample
-  under its middle. Nothing travels, nothing leaves the ground (docs/PHYSICS_BOUNDARY.md gaps 5 and 14).
+- **Suspension**: a driven car stands on springs, dampers and tyres per wheel and leaves the ground (stage 2,
+  2026-12-03); traffic still rests on one sample under its middle.
 - **Body**: the shell as a barrier (docs/GEOMETRY.md stage 6), the body's modes and the cabin as the engine's path
   out (`VehicleBody`), cabin wind noise from one anchor per vehicle. No rattles, no loose load, no creaks.
 - **Doors**: one car door for every vehicle (`CarDoor`), octave bands fitted to one recording and approved
@@ -328,6 +328,42 @@ does not). Behind a lab lever until heard.
 
 Still to do in stage 1 (the covers approved by ear and in the game since 2026-12-01): the other road features above, and open sources for gravel, dirt,
 snow and ice.
+
+## Stage 2 results (2026-12-03)
+
+The body on its springs, in the server's physics for every driven car (`Suspension`, `SuspensionSpec`):
+- Each wheel is a quarter car: the tyre a spring that only pushes (it leaves the ground at no load), the wheel's
+  own mass, and over it the spring, the damper (rebound twice bump), and a bump stop that stiffens as the square
+  of its squeeze and tops out the same way at full droop. The body heaves, pitches and rolls on the four, six or
+  ten of them. It runs in substeps of a quarter radian of its fastest mode (the wheel's hop), semi-implicit.
+- The figures are by kind and sourced (`SuspensionSpec`'s comments): cars 1.2 Hz front and 1.35 rear (0.5 to 1.5
+  Hz, the rear 10 to 20 % above for a flat ride, OptimumG), sports cars 1.5 and 1.65, pickups and vans on leaves 1.45
+  and 1.6, a heavy truck's steer axle 1.5 Hz on leaves and its drive axles 1.0 on air, a school bus on leaves 1.5, a
+  transit bus on air 1.0, the stock car 1.8 and the F1 car 3.5 (OptimumG's sedan racer and high-downforce ranges).
+  Damping 0.3 of critical (the passenger-car mean, Ślaski), 0.7 on the racers. Tyres 230 kN/m rolling for cars,
+  790 kN/m for trucks and buses. The unsprung mass is 11 % of the corner's standing load.
+- The anti-roll bars make up the declared roll gradient (5 degrees per g for a car, 4 sports, 1.5 and 0.5 the
+  racers) from the springs, shared between the axles as the planar model shares its load transfer, so a steady
+  corner moves exactly the load the planar model did; the leaf-sprung and air vehicles have no bars.
+- The body's pitch and roll inertias: pitch 0.95 of the yaw inertia, roll 0.20 M t² (Heydinger's measured
+  vehicles), each less the wheels' own share.
+- Each wheel's ground is a ray at the wheel where the car now is. A wheel drops off an edge at once and climbs one
+  only as steeply as its rolling circle meets it, so a crawl takes a kerb a little at a time.
+- The tyres' loads come from the springs, one tick late, so a light wheel grips less and a wheel in the air not at
+  all. Traffic is unchanged (stage 8).
+
+Measured in the tests (`SuspensionTests`): the economy car bounces at 1.151 Hz against the 1.172 its springs and
+tyres in series give, and its damping ratio comes out 0.289 against 0.3. In a steady half-g corner each axle of the
+economy car, the muscle car, the school bus and the diesel truck moves the planar model's load to the newton, and
+the cars roll 5.00 degrees per g. Off a half-metre ledge the economy car flies, lands at 5.2 times its weight with
+the springs closed 131 mm (onto the stops) and settles. Every preset stands still on its standing loads.
+
+In the stored drives: Main Street at 90 km/h has 3.5 cm steps, where the rear goes light for a tick or two;
+Magnolia's hill is terraced, and its 9 cm step taken at 38 km/h puts three times the car's weight on the front
+before the car flies 0.3 s. The pose followed the wheels' mean before and never showed either.
+
+The wire carries each wheel's travel (2 mm steps) and its speed (0.05 m/s steps) for stage 3: `WheelState` is
+eleven bytes padded to twelve.
 
 ## Stage 5 results so far (2026-11-30)
 

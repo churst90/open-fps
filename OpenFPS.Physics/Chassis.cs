@@ -67,6 +67,101 @@ public sealed record TyreSize
     public override string ToString() => Code;
 }
 
+/// <summary>
+/// A vehicle's suspension as data, by kind (docs/VEHICLE_PARTS.md stage 2). Each wheel's spring is set by
+/// the ride frequency over the mass it carries, k = (2 pi f)^2 m (Giaraffa, OptimumG Tech Tip "Springs &amp;
+/// Dampers", part one), its damper by a share of critical damping, and the anti-roll bars by the roll
+/// gradient. Where a figure is a choice inside a published range, the range is named.
+/// </summary>
+public sealed record SuspensionSpec
+{
+    /// <summary>Ride frequency of the front and the rear axle groups, Hz.</summary>
+    public required float FrontRideHz { get; init; }
+    public required float RearRideHz { get; init; }
+
+    /// <summary>The dampers' share of critical damping, the mean of bump and rebound.</summary>
+    public float DampingRatio { get; init; } = 0.3f;
+
+    /// <summary>Rebound damping over bump damping: about two (Milliken and Milliken 1995; three in Gillespie
+    /// 1992), so a wheel goes up a bump easily and is held from springing back.</summary>
+    public float ReboundOverBump { get; init; } = 2f;
+
+    /// <summary>Wheel travel from standing still to the bump stop, and down to full droop, metres.</summary>
+    public float BumpTravelMetres { get; init; } = 0.10f;
+    public float ReboundTravelMetres { get; init; } = 0.12f;
+
+    /// <summary>
+    /// How far the bump stop is squeezed to carry <see cref="StopLoadFactor"/> times the corner's standing
+    /// load, metres; it stiffens as the square of its squeeze, and past twice this it is solid (rising no
+    /// faster). The same law tops the wheel out at full droop. Unsourced until stage 3's card.
+    /// </summary>
+    public float StopMetres { get; init; } = 0.025f;
+    public float StopLoadFactor { get; init; } = 3f;
+
+    /// <summary>The mass under the spring at each wheel (the wheel, tyre, hub, brake and part of the arms) as
+    /// a share of what the wheel carries standing: 40 kg on a 1,440 kg car's 360 kg corner. Measured
+    /// corners: 26 kg (a small car's rear, Analysis of the influence of additional unsprung mass, AAE
+    /// journal), 35 kg (a parts breakdown), 47 kg (Schramm and Prokop 2025).</summary>
+    public float UnsprungShare { get; init; } = 0.11f;
+
+    /// <summary>One tyre's rolling vertical stiffness, newtons per metre (duals have two).</summary>
+    public float TyreRateNPerMetre { get; init; } = 230_000f;
+
+    /// <summary>Body roll per g of lateral acceleration, degrees; the anti-roll bars make it up from the
+    /// springs. Null for no bars: the springs' own roll stiffness.</summary>
+    public float? RollGradientDegPerG { get; init; }
+
+    /// <summary>
+    /// A passenger car. Ride: 0.5 to 1.5 Hz for passenger cars, the rear 10 to 20 % above the front for a
+    /// flat ride (Giaraffa, OptimumG); 1.2 and 1.35 Hz. Damping 0.3, the passenger car mean (Ślaski).
+    /// Travel 100 mm to the stop and 120 mm of droop (a large sedan's, eng-tips). Roll 5 degrees per g
+    /// (small passenger cars; large 7, sports 4: suspensionsecrets.co.uk; a 2012 Prius measured 4.4).
+    /// Tyre: static 200 to 293 kN/m by size and pressure (Danci, JESI 2025), 269 kN/m (Schramm and Prokop
+    /// 2025), less the 10 to 15 % a car tyre loses rolling (Wong, Theory of Ground Vehicles, 1.6).
+    /// </summary>
+    public static SuspensionSpec Car => new() { FrontRideHz = 1.2f, RearRideHz = 1.35f, RollGradientDegPerG = 5f };
+
+    /// <summary>A sports car: the top of the passenger range, under a sedan racer's 1.5 to 2.0 Hz (OptimumG);
+    /// 4 degrees per g (suspensionsecrets.co.uk); 90 mm of travel (a sports coupe measured, ft86club).</summary>
+    public static SuspensionSpec Sports => new()
+    {
+        FrontRideHz = 1.5f, RearRideHz = 1.65f, RollGradientDegPerG = 4f, BumpTravelMetres = 0.09f, ReboundTravelMetres = 0.09f,
+    };
+
+    /// <summary>A pickup or van on leaf springs behind: a multistage leaf at about 1.6 Hz at kerb weight (US
+    /// patent, multistage leaf spring), the front 10 % under it. No bars: the springs' own roll.</summary>
+    public static SuspensionSpec Pickup => new() { FrontRideHz = 1.45f, RearRideHz = 1.6f };
+
+    /// <summary>
+    /// A heavy truck: a leaf-sprung steer axle near 1.5 Hz (a leaf-spring truck's body peaks at 1.5 and 3 Hz,
+    /// Korea truck vibration survey; body bounce 0.8 to 2.0 Hz, heavy-duty suspension patent) and drive axles
+    /// on air at 1 Hz (about 1 Hz for ride quality; 1 to 2 Hz recommended). Truck tyres: 774 to 874 kN/m at
+    /// rated load (UMTRI, Wong Table 1.11; Michelin 11R22.5 XZA 831), less the 5 % a truck tyre loses rolling.
+    /// </summary>
+    public static SuspensionSpec Truck => new() { FrontRideHz = 1.5f, RearRideHz = 1.0f, TyreRateNPerMetre = 790_000f };
+
+    /// <summary>A bus on leaf springs all round (a school bus): the leaf truck's 1.5 Hz.</summary>
+    public static SuspensionSpec LeafBus => new() { FrontRideHz = 1.5f, RearRideHz = 1.5f, TyreRateNPerMetre = 790_000f };
+
+    /// <summary>A bus on air all round (a transit bus): 1 Hz, damping 0.3 (bus ride comfort studies).</summary>
+    public static SuspensionSpec AirBus => new() { FrontRideHz = 1.0f, RearRideHz = 1.0f, TyreRateNPerMetre = 790_000f };
+
+    /// <summary>A sedan racer without much downforce: 1.5 to 2.0 Hz, 1.0 to 1.8 degrees per g, about 0.7 of
+    /// critical (OptimumG). Travel unsourced, held short.</summary>
+    public static SuspensionSpec SedanRacer => new()
+    {
+        FrontRideHz = 1.8f, RearRideHz = 1.8f, RollGradientDegPerG = 1.5f, DampingRatio = 0.7f,
+        BumpTravelMetres = 0.05f, ReboundTravelMetres = 0.05f,
+    };
+
+    /// <summary>A high-downforce racer: 3.0 to 5.0 Hz, 0.2 to 0.7 degrees per g (OptimumG). Travel unsourced.</summary>
+    public static SuspensionSpec Downforce => new()
+    {
+        FrontRideHz = 3.5f, RearRideHz = 3.5f, RollGradientDegPerG = 0.5f, DampingRatio = 0.7f,
+        BumpTravelMetres = 0.03f, ReboundTravelMetres = 0.03f,
+    };
+}
+
 /// <summary>One axle: where it is, how wide, what it carries, and what it does.</summary>
 public sealed record AxleSpec
 {
@@ -191,6 +286,10 @@ public sealed record ChassisSpec
     /// chapter 6).
     /// </summary>
     public float Ackermann { get; init; } = 1f;
+
+    /// <summary>Its springs, dampers and stops, and the tyres' own spring (<see cref="Physics.Suspension"/>).
+    /// A passenger car's unless the preset says what it is.</summary>
+    public SuspensionSpec Suspension { get; init; } = SuspensionSpec.Car;
 
     /// <summary>
     /// A chassis for a vehicle that declares none, from what it does declare: two axles at its axle

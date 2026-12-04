@@ -78,6 +78,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec CivicTypeR => new()
     {
+        Suspension = SuspensionSpec.Sports,
         Axles = new[] { Front("225/40R18", 1.505f, true, Disc), Rear("225/40R18", 1.530f, false, Disc) },
         FrontWeightShare = 0.604f, CentreOfGravityHeightMetres = 0.513f, YawInertiaIndex = 0.95f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(11.2f, 2.635f, 1.505f),
@@ -154,6 +155,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec MustangGt11 => new()
     {
+        Suspension = SuspensionSpec.Sports,
         Axles = new[] { Front("235/50R18", 1.582f, false, Disc), Rear("235/50R18", 1.598f, true, Disc) },
         FrontWeightShare = 0.54f, CentreOfGravityHeightMetres = 0.532f, YawInertiaIndex = 1.11f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(10.18f, 2.720f, 1.582f),
@@ -167,6 +169,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Ferrari458 => new()
     {
+        Suspension = SuspensionSpec.Sports,
         Axles = new[] { Front("235/35ZR20", 1.672f, false, Disc), Rear("295/35ZR20", 1.606f, true, Disc) },
         FrontWeightShare = 0.42f, CentreOfGravityHeightMetres = 0.445f,
         MaxSteerAngleRad = UnpublishedLock,
@@ -179,6 +182,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Chiron => new()
     {
+        Suspension = SuspensionSpec.Sports,
         Axles = new[] { Front("285/30ZR20", 1.749f, true, Disc), Rear("355/25ZR21", 1.661f, true, Disc) },
         FrontWeightShare = 0.42f, CentreOfGravityHeightMetres = 0.445f,
         MaxSteerAngleRad = UnpublishedLock,
@@ -192,6 +196,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec ViperSrt10 => new()
     {
+        Suspension = SuspensionSpec.Sports,
         Axles = new[] { Front("275/35ZR18", 1.565f, false, Disc), Rear("345/30ZR19", 1.547f, true, Disc) },
         FrontWeightShare = 0.494f, CentreOfGravityHeightMetres = 0.489f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(12.34f, 2.510f, 1.565f),
@@ -204,6 +209,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Db9 => new()
     {
+        Suspension = SuspensionSpec.Sports,
         Axles = new[] { Front("235/40ZR19", 1.570f, false, Disc), Rear("275/35ZR19", 1.560f, true, Disc) },
         FrontWeightShare = 0.50f, CentreOfGravityHeightMetres = 0.489f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(11.5f, 2.740f, 1.570f),
@@ -261,6 +267,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Hilux => new()
     {
+        Suspension = SuspensionSpec.Pickup,
         Axles = new[] { Front("265/65R17", 1.540f, false, Disc), Rear("265/65R17", 1.550f, true, Drum) },
         FrontWeightShare = 0.593f, CentreOfGravityHeightMetres = 0.618f, YawInertiaIndex = 0.89f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(12.8f, 3.085f, 1.540f),
@@ -274,6 +281,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Silverado1500 => new()
     {
+        Suspension = SuspensionSpec.Pickup,
         Axles = new[] { Front("245/70R17", 1.747f, false, Disc), Rear("245/70R17", 1.716f, true, Disc) },
         FrontWeightShare = 0.56f, CentreOfGravityHeightMetres = 0.665f, YawInertiaIndex = 0.89f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(14.4f, 3.645f, 1.747f),
@@ -288,6 +296,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec F250HD => new()
     {
+        Suspension = SuspensionSpec.Pickup,
         Axles = new[] { Front("235/85R16", 1.694f, false, Disc), Rear("235/85R16", 1.633f, true, Drum) },
         FrontWeightShare = 0.576f, CentreOfGravityHeightMetres = 0.747f, YawInertiaIndex = 0.92f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(14.0f, 3.378f, 1.694f),
@@ -300,6 +309,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Silverado2500HD => new()
     {
+        Suspension = SuspensionSpec.Pickup,
         Axles = new[] { Front("245/75R17", 1.748f, false, Disc), Rear("245/75R17", 1.709f, true, Disc) },
         FrontWeightShare = 0.576f, CentreOfGravityHeightMetres = 0.747f, YawInertiaIndex = 0.92f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(16.7f, 4.260f, 1.748f),
@@ -313,6 +323,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Ram2500 => new()
     {
+        Suspension = SuspensionSpec.Pickup,
         Axles = new[] { Front("245/75R16", 1.750f, false, Disc), Rear("245/75R16", 1.727f, true, Drum) },
         FrontWeightShare = 0.597f, CentreOfGravityHeightMetres = 0.651f, YawInertiaIndex = 0.92f,
         MaxSteerAngleRad = ChassisSpec.LockFromTurningCircle(14.5f, 3.523f, 1.750f),
@@ -328,6 +339,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Mt45 => new()
     {
+        Suspension = SuspensionSpec.Pickup,
         Axles = new[]
         {
             Front("225/70R19.5", 2.4f * ChassisSpec.DefaultTrackOverWidth, false, Disc),
@@ -346,6 +358,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Llv => new()
     {
+        Suspension = SuspensionSpec.Pickup,
         Axles = new[] { Front("195/75R14", 1.379f, false, Disc), Rear("195/75R14", 1.379f, true, Drum) },
         FrontWeightShare = 0.504f, CentreOfGravityHeightMetres = 0.736f, YawInertiaIndex = 0.99f,
         MaxSteerAngleRad = UnpublishedLock,
@@ -366,6 +379,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec Cascadia6x4 => new()
     {
+        Suspension = SuspensionSpec.Truck,
         Axles = new[]
         {
             Front("295/75R22.5", 2.037f, false, Disc),
@@ -386,6 +400,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec BlueBirdVision => new()
     {
+        Suspension = SuspensionSpec.LeafBus,
         Axles = new[]
         {
             Front("295/80R22.5", 2.037f, false, Disc),
@@ -404,6 +419,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec XcelsiorXD40 => new()
     {
+        Suspension = SuspensionSpec.AirBus,
         Axles = new[]
         {
             Front("305/70R22.5", 2.184f, false, Disc),
@@ -423,6 +439,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec NascarNextGen => new()
     {
+        Suspension = SuspensionSpec.SedanRacer,
         Axles = new[] { Front("365/35R18", 1.875f, false, Disc), Rear("365/35R18", 1.875f, true, Disc) },
         FrontWeightShare = 0.50f, CentreOfGravityHeightMetres = 0.43f,
         MaxSteerAngleRad = UnpublishedLock,
@@ -438,6 +455,7 @@ public static class RunningGear
     /// </summary>
     public static ChassisSpec F2004 => new()
     {
+        Suspension = SuspensionSpec.Downforce,
         Axles = new[] { Front("305/54R13", 1.470f, false, Disc), Rear("375/44R13", 1.405f, true, Disc) },
         FrontWeightShare = 0.45f, CentreOfGravityHeightMetres = 0.25f,
         MaxSteerAngleRad = UnpublishedLock,

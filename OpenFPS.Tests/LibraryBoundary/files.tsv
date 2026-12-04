@@ -323,6 +323,7 @@ OpenFPS.Physics/RoadLoad.cs	lib	Physics
 OpenFPS.Physics/RoadRelief.cs	lib	Physics	
 OpenFPS.Physics/RunningGear.cs	lib	Physics	
 OpenFPS.Physics/SharedMovementEngine.cs	lib	Physics	
+OpenFPS.Physics/Suspension.cs	lib	Physics	
 OpenFPS.Physics/TyreEnvelope.cs	lib	Physics	
 OpenFPS.Physics/TyreGrip.cs	lib	Physics	
 OpenFPS.Physics/VehicleMechanics.cs	lib	Physics	
