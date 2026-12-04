@@ -2202,7 +2202,8 @@ public sealed record EngineProfile
         CrankingRpm = 600f, RevolutionsBeforeFiring = 1f,
         FiringAngles = new[] { 0f },
         Bank = new[] { 0 },
-        BoreMm = 68f, StrokeMm = 45f, RodRatio = 1.9f, CompressionRatio = 8.5f,
+        // Honda's GXV160 is 8.0 to 1 (engines.honda.com); it was 8.5, which had no source.
+        BoreMm = 68f, StrokeMm = 45f, RodRatio = 1.9f, CompressionRatio = 8.0f,
         // As mild as a cam gets: almost no overlap.
         ExhaustCam = new CamLobe { DurationDegrees = 216f, MaxLiftMm = 6.2f, RampFraction = 0.25f, CentrelineDegrees = 246f },
         IntakeCam = new CamLobe { DurationDegrees = 212f, MaxLiftMm = 6.0f, RampFraction = 0.25f, CentrelineDegrees = 478f },

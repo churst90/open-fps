@@ -441,6 +441,7 @@ public static class LoadSweepSpike
             return 0;
         }
         if (args.Contains("grid")) return Grid(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
+        if (args.Contains("scan")) return ScanTable(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,2000,3500" : rpmSpec);
         if (args.Contains("ledger")) return Ledger(names.Count == 0 ? new List<string> { "i4_economy" } : names, rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000" : rpmSpec, seconds, window);
         if (args.Contains("friction")) return FrictionTable(names.Count == 0 ? new List<string> { "i4_economy" } : names,
             rpmSpec == "idle,2000,3500,0.85r" ? "idle,1000,1500,2000,3000,4000,5000,redline" : rpmSpec);
@@ -840,6 +841,24 @@ public static class LoadSweepSpike
         var nm = new float[ScanGrid.Length];
         for (int k = 0; k < ScanGrid.Length; k++) nm[k] = bench.Hold(ScanGrid[k], 1.6f, 0.4f).Nm;
         return (ScanGrid, nm);
+    }
+
+    /// <summary>`scan`: the torque the bench holds at each throttle of the scan grid, and its share of wide open, at
+    /// each speed: how far a throttle's travel is from its torque, which a governor's droop is set across.</summary>
+    private static int ScanTable(List<string> names, string rpmSpec)
+    {
+        Console.WriteLine("preset\trpm\tthrottle\tNm\tshareOfFull");
+        foreach (string name in names)
+        {
+            var v = Of(name);
+            foreach (float rpm in Rpms(v.Engine, rpmSpec))
+            {
+                var (thr, nm) = Scan(v, rpm, l => ApplyEnv(l, null));
+                for (int k = 0; k < thr.Length; k++)
+                    Console.WriteLine($"{name}\t{rpm:F0}\t{thr[k]:F3}\t{nm[k]:F2}\t{nm[k] / MathF.Max(1e-6f, nm[^1]):F2}");
+            }
+        }
+        return 0;
     }
 
     /// <summary>The throttle that gives a torque, linearly between scan points (torque rises with throttle).</summary>
