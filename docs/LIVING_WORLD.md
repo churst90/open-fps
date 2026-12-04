@@ -252,8 +252,8 @@ Nothing heard changed. The emitter stream, spoken-lines replay, render fingerpri
 the wire hash stays 301607c2b810 and the door fingerprint 2d28dcef761d. The people store moved only in its
 entity-id columns, because the drivers are entities made before the characters and the runtime people:
 `door-events.tsv.gz` (the hands that moved doors, 37 ids higher) and `speech-square.tsv.gz` (Alex's speaker
-id, 9266 to 9303); haunts, doors, Alex's rows and both speech lists are otherwise identical. The store was not
-refreshed. On the city (37 street vehicles; 9,266 entities before the drivers), the traffic tick
+id, 9266 to 9303); haunts, doors, Alex's rows and both speech lists are otherwise identical, and the store was
+refreshed for the ids alone. On the city (37 street vehicles; 9,266 entities before the drivers), the traffic tick
 (VehicleSystem.Update and OccupancySystem.Update) measured 402.8 us before and 387.7, 405.2, 405.9 and
 413.1 us after: three runs 0.6 to 2.5 % above the old one, inside the 10 % rule.
 
