@@ -1000,10 +1000,12 @@ Two commits: the instrument first (`--driving set=ranks`, measured on the old co
   the way into ("outside Hangar entrance"); the five front-entrance names of the city are unchanged ("outside
   Marlow Tower front entrance"). A lobby haunt still needs a door and a hall, stairwell, lobby or corridor, never
   a flat. Haunts before and after: city 15 (2 bus stops, 6 doorways, 5 lobbies, 2 squares) to 150 (2, 141, 5, 2);
-  Albany 13 doorways to 1,512; Magnolia 7 doorways to 831. The two leaves of a bi-parting door are one place.
-- **Unchanged.** The wire hash stays d360396bba75 and the door fingerprint d163818bf3ff; no sound, render or
-  physics replay moved. The people replay's stored haunts and Alex's day move with the law (150 places instead of
-  15) and are not refreshed here (the people stream's replays are Claude's).
+  Albany 13 doorways to 1,512; Magnolia 7 doorways to 831. The two leaves of a bi-parting door are one place. `AlexDay.Choose` weighed
+  each place by its kind, so 141 doorways against 5 lobbies would have taken his nights out of the lobbies (79 %
+  to about 25 %); a kind's weight is now shared among its places (`AlexTests`, a hundred back doors).
+- **Unchanged.** The wire hash stays 301607c2b810 and the door fingerprint 2d28dcef761d; no sound, render or
+  physics replay moved. The people replay's stored haunts, Alex's hour and the door events move with the law
+  (the city's 15 places to 150), refreshed in their own commit.
 
 #### P6. One path model for every asker (0.5 session, or inside P3b)
 

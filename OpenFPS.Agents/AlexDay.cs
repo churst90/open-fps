@@ -33,17 +33,20 @@ public static class AlexDay
 
     /// <summary>
     /// The next place, never the one he is at: weighted by kind for the hour and weather, and by
-    /// distance (half as likely 150 m off).
+    /// distance (half as likely 150 m off). A kind's weight is shared among its places, so a map with
+    /// a hundred back doors does not pull him out of the lobbies at night.
     /// </summary>
     public static Haunt Choose(IReadOnlyList<Haunt> haunts, Haunt? current, Vector2? from, SpeechConditions cond, Random rng)
     {
         var weights = new double[haunts.Count];
+        var counts = new Dictionary<HauntKind, int>();
+        foreach (var h in haunts) counts[h.Kind] = counts.GetValueOrDefault(h.Kind) + 1;
         double total = 0;
         for (int i = 0; i < haunts.Count; i++)
         {
             var h = haunts[i];
             if (h == current && haunts.Count > 1) continue;
-            double w = KindWeight(h.Kind, cond);
+            double w = KindWeight(h.Kind, cond) / counts[h.Kind];
             if (from is { } f) w /= 1.0 + Vector2.Distance(f, new Vector2(h.Stand.X, h.Stand.Z)) / 150.0;
             weights[i] = w;
             total += w;

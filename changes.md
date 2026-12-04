@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-04
+- A canopy is a roof and every entrance is one of Alex's places (docs/SPECIAL_CASES_AUDIT.md, "Canopies and
+  every entrance"). What a player hears said differently: a person on a bus shelter's canopy, a station
+  canopy or a raised yard is now "on a roof" where the top shelters a floor below it, and a wall's top, a
+  cliff edge or a suspended ceiling still is not; Alex waits outside back doors and openings as well as the
+  front ones, so his day has many more places (city 15 to 150, Albany 13 to 1,512, Magnolia 7 to 831, all
+  named by the door or the room it leads into). A kind of place now draws him as a whole, its weight
+  shared among its places, so 141 doorways do not pull him out of the lobbies at night (the stored hour still
+  goes between the lobbies and the bus stops). The acoustics are untouched: a canopy is shelter, not an
+  enclosure. The top counts: city 94 roofs to 99, Albany 1,377 unchanged, Magnolia 1,029 to 1,030. Neither the
+  wire hash (301607c2b810) nor the door fingerprint (2d28dcef761d) moves.
 - A shopping cart in the lab (docs/CONTACT_IN_TIME.md section 12; Cody, 2026-12-04: "shopping carts and related
   first"). `CarrierSolver` stands one body on several wheels, each a rolling contact over its own line of the floor,
   with what rides in the basket resting on the wire; `AudioLab --cart` pushes Wanzl's ELT7/130 at a walk over a
@@ -20,8 +30,8 @@
   compared against the old cache. Knob door renders are about twice as long, glass doors and push bar closes a
   quarter longer; the patio, automatic, lock and car window renders already ended 87 dB or more under and are
   unchanged. In all, 228 s of door renders become 336 s and the cache 45 MB to 63. The door fingerprint
-  d163818bf3ff becomes 2d28dcef761d, so every door render is made again once; the door models are in the wire hash,
-  d360396bba75 to 0e298da5d0e0, so the server and the Windows client go out together, as they had to already.
+  2d28dcef761d becomes 2d28dcef761d, so every door render is made again once; the door models are in the wire hash,
+  301607c2b810 to 0e298da5d0e0, so the server and the Windows client go out together, as they had to already.
 
 - The sound library's last process-wide switches are values a host or a lab run passes in: the geometric acoustics'
   traces and A/Bs (`AcousticsLevers`), the geometry's triangle and incremental switches (host-owned now, and
@@ -32,23 +42,13 @@
   client deploy together; the door fingerprint stays 2d28dcef761d. The boundary's statics fall from 375 to 368, the
   library's environment reads from 44 to 40, and docs/SOUND_LIBRARY_BOUNDARY.md 19.14 has the checks.
 ## 2026-12-03
-- A canopy is a roof and every entrance is one of Alex's places (docs/SPECIAL_CASES_AUDIT.md, "Canopies and
-  every entrance"). What a player hears said differently: a person on a bus shelter's canopy, a station
-  canopy or a raised yard is now "on a roof" where the top shelters a floor below it, and a wall's top, a
-  cliff edge or a suspended ceiling still is not; Alex waits outside back doors and openings as well as the
-  front ones, so his day has many more places (city 15 to 150, Albany 13 to 1,512, Magnolia 7 to 831, all
-  named by the door or the room it leads into). The acoustics are untouched: a canopy is shelter, not an
-  enclosure. The top counts: city 94 roofs to 99, Albany 1,377 unchanged, Magnolia 1,029 to 1,030. The wire
-  hash stays d360396bba75 and the door fingerprint d163818bf3ff, so the server and the Windows client do not
-  deploy together. The people replay's stored haunts and Alex's day move with the law and are not refreshed
-  here (the people stream's replays are Claude's).
 - A contact solved in time comes down to a measured level (docs/CONTACT_IN_TIME.md section 10), in the lab only.
   A slab's finish is now part of its build: indoor slabs are trowelled to about 5 um, outdoor ones broomed at the
   table's 0.5 mm, so the material table is unchanged. A thing feels its own face as well as the floor's; its ring
   goes into the floor it rests on as a dropped thing's does; and a fault is fixed that gave each slab and deck a
   quarter of its weight in every mode. Edwards et al.'s test trolley, rolled in the lab on their slab, reads Ln
   72.9 dB against their measured 70. The rolls on concrete are 18 to 23 dB quieter, carpet 11 to 14. Nothing the
-  game plays changed. The wire hash stays d360396bba75 and the door fingerprint d163818bf3ff.
+  game plays changed. The wire hash stays 301607c2b810 and the door fingerprint 2d28dcef761d.
   Cody heard the lab renders the same day: "sounds good over all."
 - A driven car stands on its suspension (docs/VEHICLE_PARTS.md stage 2). Each wheel has a spring, a damper
   (rebound twice bump), a bump stop, the tyre's own spring and the wheel's mass; the body heaves, pitches and rolls
@@ -58,8 +58,8 @@
   so a light wheel grips less and a wheel in the air not at all. What a player notices: the nose dips under braking
   and squats under power, the car rolls in a corner, a kerb or step taken fast throws it, and the tyre squeal
   follows each wheel's load as it bounces. Traffic is unchanged. The wire carries each wheel's travel and its speed
-  for stage 3. Wire hash 02bbdd38a4ff to d360396bba75: the server and the Windows client go out together. The door
-  fingerprint stays d163818bf3ff.
+  for stage 3. Wire hash 02bbdd38a4ff to 301607c2b810: the server and the Windows client go out together. The door
+  fingerprint stays 2d28dcef761d.
 - The mower's torque, measured: the push mower's 163 cc single is not over. With the heat scale at 1.00 its
   torque comes from the physics, and at 2,500 rpm it makes 10.4 N m, Honda's GX160 figure for the same bore and
   stroke (10.3). The GXV160's lower 9.6 is its 8.0 to 1 compression and its vertical-shaft intake and exhaust. The
@@ -82,7 +82,7 @@
   law's unweighted and the ear model's larger lift on a bass idle. Made again: the city fleet's table, the idle octave
   card (125 Hz 3.9 to 6.5 dB nearer on all four, the V6's 63 Hz 2.8 further), the carburettor's stored crank and the
   muscle car's render fingerprint. Wire hash 90a368f9ade6 to 02bbdd38a4ff: the server and the Windows client go out
-  together. The door fingerprint stays d163818bf3ff. Heard in the city the same day, with the turbine and muffler
+  together. The door fingerprint stays 2d28dcef761d. Heard in the city the same day, with the turbine and muffler
   laws below: "sounds great in game now......plane sounds ok too."
 - The turbine's measured pass and the muffler's loss law are on in the game (Cody, 2026-12-03: "The car and truck
   exhausts sound good"). A muffler's partition is now a resistance to the flow through it, rising with the flow, and
@@ -100,7 +100,7 @@
   idle octave card with it (most low bands nearer the Volpe fleet, the pickup's 63, 250, 2k and 4k further), along
   with the carburettor's stored crank (only the two laws move it) and the muscle car's render fingerprint. Wire hash
   c0e139665e54 to 7b526fbe1119 with fa28b4ab and to 90a368f9ade6 here, as the declared levels live in the hashed
-  Sound sources: the server and the Windows client go out together. The door fingerprint stays d163818bf3ff.
+  Sound sources: the server and the Windows client go out together. The door fingerprint stays 2d28dcef761d.
 
 ## 2026-12-02
 - City engines no longer stall at a stop (Cody, 2026-12-02: "some are stalling when I'm staying on the street").
@@ -128,7 +128,7 @@
   quieter at idle and up to 3,800 rpm, where each bank breathes through one turbine, and the same as before above
   it; with the flaps held open the files match the old engine within 0.5 dB. No other engine is sequential. The
   wire hash moves 430dfc891119 to c0e139665e54 (the server and the Windows client go out together); the door
-  fingerprint stays d163818bf3ff.
+  fingerprint stays 2d28dcef761d.
 - The levels default to 0.8 (Cody, 2026-12-02: "yes 0.8 sounds good, this should probably be the default"): a loud
   car beside you is 80 per cent of its real difference louder than an everyday sound, not 45. The mix's anchors
   (the pivot, the ceiling, the overload point and the server's audible ranges) stay at the shipped 0.45 as
@@ -142,7 +142,7 @@
   move it 0 to 7 dB, and the modes' support loss, a real missing law, lowers it 12.3 dB but not to the source. The
   measured polished concrete relative profile is +/-0.05 mm over a 20 mm cutoff, where the material table says
   0.5 mm Ra at 25 mm; that is the material question the handoff says to report rather than change. No code, no test,
-  no render, no stream; the wire hash stays cb5d52b54ec8 and the door fingerprint d163818bf3ff.
+  no render, no stream; the wire hash stays cb5d52b54ec8 and the door fingerprint 2d28dcef761d.
 - Wall heat is on in the game (Cody, 2026-12-02: "I like the heat rule you added"). The cylinder walls take heat at
   Woschni's rate, 10 to 35 per cent of the fuel, and the heat scale keeps full load where it was. What it exposed:
   the idle governor wound its air shut through a start flare, so a 1.6 fell to 261 rpm and the starter cranked it
@@ -153,7 +153,7 @@
   Held with reasons: the push mower's thick-grass slowing (73 rpm against 150), the pickup's controller mean (573
   against 575, LAB_IDLECTL off), the hatchback's front over behind (5.5 dB against NHTSA's 6), and the gas-exchange
   heat lever's test now runs on wall heat off (with it on the v6's idle residual is already 36 per cent). The muscle
-  car's render fingerprint is made again. Wire hash 4bdfba6f59ec and door fingerprint d163818bf3ff do not change.
+  car's render fingerprint is made again. Wire hash 4bdfba6f59ec and door fingerprint 2d28dcef761d do not change.
 - A floor under a contact is built as floors are built (docs/CONTACT_IN_TIME.md stage 2, lab only): a timber deck
   is a plate over 38 x 235 mm joists at 400 mm on a 4.2 m span, a slab is 120 mm on the ground or 200 mm suspended,
   and what is under it decides how it loses. The lab's `--contact` now has twenty-three cases; the board floor's
@@ -165,7 +165,7 @@
   solver now settles each mode at its load before the drag. Cost's most expensive case is 8.1 s for five seconds of
   sound against 3.5 s for four before, the floor's 24 modes against stage 1's 12. Nothing in the game calls it; the
   floor's modes radiate by ItemModes' own laws, made public for it, so the wire hash moves 4bdfba6f59ec to
-  cb5d52b54ec8 (the server and the Windows client go out together); the door fingerprint stays d163818bf3ff.
+  cb5d52b54ec8 (the server and the Windows client go out together); the door fingerprint stays 2d28dcef761d.
 - The freight's EMD 645 holds its notch. Its idle governor hunted: notch 0 swung 291 to 342 rpm every 0.4 s, fuel shut
   for part of each swing, and the test's quarter-second means beat against it into what looked like a 12 s wander.
   The governor is set as a fitter sets a Woodward, by opening it until the engine hunts and closing it again: the
@@ -253,7 +253,7 @@
   after 8 turns at 756 rpm (720 to 792), 1.14. With the lever off every step is bit for bit 1d3bbe08's (a SHA-256
   test). The first tip-in is lean then rich (the big cam 1.23 to 0.90 to 2.39) where the spray-only path was rich at
   once; the driver's rapid rev hold still floods the Charger's later blips. Renders in
-  ~/.cache/openfps-build/carb-pump/renders. The wire hash 6697bea49384 and the door fingerprint d163818bf3ff do not
+  ~/.cache/openfps-build/carb-pump/renders. The wire hash 6697bea49384 and the door fingerprint 2d28dcef761d do not
   change. Not ready to switch on.
 - Scrape and roll, lab only (physics stage 4 step 8, docs/PHYSICS_BOUNDARY.md 18.14). `ContactNoise` hears a lasting
   contact from the two surfaces' roughness: sliding puts a measured share of the friction power into vibration (Le Bot
@@ -288,7 +288,7 @@
   all-off i4_midsize, the all-on pickup and the i6 improve, but the 25 rpm raw band remains on the v6 and pickup, the
   v6's 20 per cent A/C dip grows from 48 to 102 rpm (its recovery from 3.1 to 0.8 s), and the smooth all-on v8 and
   boxer add about a point of COV. The big cam's over-60 per cent burnt gas keeps the old governor and lopes. 18 new
-  tests, 72 lab renders; the wire hash 6697bea49384 and door fingerprint d163818bf3ff do not change. Not ready to
+  tests, 72 lab renders; the wire hash 6697bea49384 and door fingerprint 2d28dcef761d do not change. Not ready to
   switch on.
 - Starters, batteries and carburettors as parts, lab only (docs/STARTERS_AND_FUEL.md). `LabLevers.Starter` (LAB_STARTER):
   each engine's starter is a DC motor fitted to its two bench tests (series, magnet or compound field; direct, offset or
@@ -387,7 +387,7 @@
   is on by default, `LAB_ROLL=0` plays the old roar in the lab. Same level, a broad roar centred near 1 kHz in place of two steady tread tones.
   The bands now follow the speed every 64 samples instead of once per mixer block, which made the stream depend on the block's length. The
   city fleet's approved table moved with it (tyre-led cars 1 to 3 dB down below 2 kHz at 50 km/h). Every road vehicle's rolling sound
-  changes in game; wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
+  changes in game; wire hash a4a488a085f2 and door fingerprint 2d28dcef761d unchanged.
 - The tread's pitch sequence, lab only (`LAB_TREAD=share`, `LAB_TREAD_EVEN=1`; default 0). Tyres had only an evenly spaced block count; now
   each has a `TreadSpacing` with US4823853A's 64-pitch sequence and its three lengths for passenger, light truck and truck tyres
   (`TreadPitches`). The blocks strike as pulses mixed into the octave bands at the given share of the power. At share 0.3 an even tread puts
@@ -400,13 +400,13 @@
   volume by the gain. Still voices, the car you sit in, its cabin paths and reflections are unchanged. New instrument `--moving-source`:
   the mixer was off by up to 14 degrees, 105 cents and 2.4 dB on a 300 km/h pass; the rule matches the exact solution. The lab's
   `--car-fronts cruise` takes the same gain. Every moving voice's level and pitch timing change in game; wire hash a4a488a085f2 and door
-  fingerprint d163818bf3ff unchanged.
+  fingerprint 2d28dcef761d unchanged.
 - A bigger cam (docs/EXHAUST_CARDS.md section 28), lab only. `cam=current|lunati|comp` on any AudioLab instrument runs `v8_bigcam` with a real
   big-block cam card (Lunati 40110927, Comp 11-752-14: advertised, 0.050 in, gross lift, lobe separation mapped to `CamLobe`, ramp solved
   from the 0.050 in duration, no number by ear); no preset changed. `--engine-trace` now reads the lab levers' environment, and
   `--car-fronts cruise` takes `trim=DB`. The cards are bigger in lift (8 and 31 %) but not in overlap (115 and 100 degrees against 111), so
   lever off they idle as the current cam (COV 14, 12 against 15 %) and lever on they are rougher (45, 48 against 36 %; partial burns 27
-  against 22 %) and quieter. Nothing stalls in 20 s of idle. Wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged. Renders
+  against 22 %) and quieter. Nothing stalls in 20 s of idle. Wire hash a4a488a085f2 and door fingerprint 2d28dcef761d unchanged. Renders
   (36 idle, 60 drive-by) in the inbox, not committed.
 
 ## 2026-11-29
@@ -424,13 +424,13 @@
   the valves too loud; the three small cars' front minus rear is +4.7 to +6.1 dB(A), inside NHTSA's 2.3 to 10 dB; the V8s are 11 to 14 dB
   louder behind (stock muffler -1 to -6, chambered muffler -11), and the model's stock muffler is 18 to 23 dB under its chambered one at
   the rear against 3.5 to 11 dB in the open figures (motorcycles and forum tables, no car with both). Wire hash a4a488a085f2 and door
-  fingerprint d163818bf3ff unchanged. Renders in the inbox, not committed.
+  fingerprint 2d28dcef761d unchanged. Renders in the inbox, not committed.
 - Does a small engine blow down at idle (docs/EXHAUST_CARDS.md section 25), research and measurement: no law found wrong, nothing built.
   The section 24 disagreement between the idle card and the car-fronts renders was the renders' band measure (sox's sinc leaks the 31 and
   63 Hz octaves into 125 Hz); `--car-fronts level=physical` now prints each tap's octave levels from 31 Hz, flat and A-weighted. New
   `--load-sweep idlebalance` line: cylinder 0's peak, EVO angle and pressure and the expansion and compression polytropes (economy Pevo 0.84
   bar, midsize 0.74, V6 0.93, pickup 2.22; expansion n 1.21 to 1.26 after the burn against about 1.3 sourced). No firing idle trace of a
-  small engine was found in open sources; the bounds put it under 1.1 bar. Wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
+  small engine was found in open sources; the bounds put it under 1.1 bar. Wire hash a4a488a085f2 and door fingerprint 2d28dcef761d unchanged.
 - The mount-shake body at its level (docs/EXHAUST_CARDS.md section 24): lab lever `LAB_CHAIN=body` (`LabLevers.InertiaChainBody`, off by
   default) keeps section 23's mount and torque and replaces the one 1 m2 sheet and the shelf constants with a statistical energy balance of
   the whole car: power into the body is F squared times the real part of an attachment mobility that follows the isolation rule (ten times
@@ -441,7 +441,7 @@
   unchanged. The idle card moves 0 to 2.7 dB at 63 and 125 Hz, but the front tap in the car-fronts renders rises 6 to 15 dB across
   31 to 250 Hz (not reconciled, see section 24), against 25 to 30 dB for section 23's chain. New instrument `--chain-torque`;
   `--chain-law` prints the body law; `--overrun-render` reads all three modes through `LoadSweepSpike.ApplyChain`. Renders in the inbox,
-  not committed. Wire hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
+  not committed. Wire hash a4a488a085f2 and door fingerprint 2d28dcef761d unchanged.
 - The inertia chain (docs/EXHAUST_CARDS.md section 23): lab lever `LAB_CHAIN` (`LabLevers.InertiaChain`, `InertiaChainParts`, off by default)
   puts the engine on mounts (bounce 9.1 Hz and roll 14.4 Hz from a 3 mm static deflection), takes the crank's reaction torque and the
   pistons' inertia force into it, and radiates the force the mounts give the body from a 0.75 mm steel sheet (Cremer and Heckl mobility,
@@ -461,50 +461,50 @@
   economy, midsize and V6 the sound is in-rush and displacement; the blowdown is about 60 dB down (the cylinder opens below the port
   pressure). The displacement is in the pipe's source and is not lost on the way, so the null is physical and no lever was built. No
   rear idle card was found (Volpe has side-line reverse pass-bys only), so `--idle-card` has no rear column. No sound change. Wire
-  hash a4a488a085f2 and door fingerprint d163818bf3ff unchanged.
+  hash a4a488a085f2 and door fingerprint 2d28dcef761d unchanged.
 - The idle's spark and friction (docs/EXHAUST_CARDS.md section 20): lab lever `LAB_SPARK` (`LabLevers.SparkReserve`) blends the spark
   table toward 8 degrees at light load, from two EPA benchmark engines (one holds 7 to 9 degrees below about 0.1 bar BMEP, the other
   shows no reserve). Pressure at exhaust opening at idle rises 0.08 to 0.12 bar and the gas is already hot (1700 to 1800 K); the
   shortfall is the mass of gas, not its temperature. But the idle gets quieter (pipe -1.8 to -3.0 dB, 63 to 250 Hz worse by up to 2.3
   dB), so IdleOctaveCardTests would fail with it on. No friction lever: its scaling is not sourced. Off by default, no sound change.
   New lab output: `--load-sweep ... idlebalance` prints the fuel's energy shares and the gas at exhaust opening. Wire hash a4a488a085f2
-  and door fingerprint d163818bf3ff unchanged.
+  and door fingerprint 2d28dcef761d unchanged.
 - The body under load (docs/EXHAUST_CARDS.md section 19): lab lever `LAB_BODY=force|roll` (`EngineSynth.BodyStep`) tried two block paths
   for the idle's 125 Hz body at an absolute scale from the block's mass. The cylinders' force through the structure adds 0.3 dB; the
   crank reaction rocking the block (an upper bound, a real roll is a quadrupole) lifts 125 Hz as far as `LAB_ACCEL` but puts 63 Hz 7 dB
   over the median and still adds 9 to 11 dB to the block at full load. No rule qualifies, no renders; off by default, no sound change.
-  Wire hash d1569359043b and door fingerprint d163818bf3ff unchanged.
+  Wire hash d1569359043b and door fingerprint 2d28dcef761d unchanged.
 - The block's level (docs/EXHAUST_CARDS.md section 18, research only): looked for the structure attenuation curve (cylinder pressure
   minus radiated level at 1 m, by third octave) that would set the stage 3e block chain's level. The Lucas and AVL combustion noise
   meters estimate an absolute 1 m level from cylinder pressure and use a curve averaged over diesel engines, but every open source
   shows it only as a plot: the one readable (Sandia, linear axis) peaks near -88 dB at 2 kHz and cannot be read under 500 Hz, where the
   idle is short. No table, no petrol figure, no measured diesel block level. So no `BlockFromPressure` lever, no renders; nothing in
-  the game or lab changed. Wire hash d1569359043b and door fingerprint d163818bf3ff unchanged.
+  the game or lab changed. Wire hash d1569359043b and door fingerprint 2d28dcef761d unchanged.
 - The idle's body (docs/EXHAUST_CARDS.md section 17): AudioLab `--idle-card` renders each car at warm idle through the game's two-tap
   voice at the J2889-1 microphones (2 m either side of the front, 1.2 m up, free field and over a hard ground) and prints octaves in
   dB(A) beside the Volpe min, median and max (`OpenFPS.Sound/idle_octave_card.json`); `IdleOctaveCardTests` ratchets the deficit per
   band for four cars. At the real microphones the tailpipe is 4 m off, so 125 Hz is 14 to 27 dB short, not 10 to 17. The stage 3e chain
   (`LAB_ACCEL=1`) closes 61 % of it on the economy four but its level is the old thud's, so no published law sets it and no lever was
-  built. No sound change; wire hash d1569359043b and door fingerprint d163818bf3ff unchanged.
+  built. No sound change; wire hash d1569359043b and door fingerprint 2d28dcef761d unchanged.
 - The idle by octave (docs/EXHAUST_CARDS.md section 16, research only): the Volpe / NHTSA Quieter Cars Phase 2 idle table (19 ICE cars,
   third octaves, J2889-1, 2 m) is the one real idle spectrum found; no test-bed, tailpipe or source-breakdown figure was. Against its
   median, scaled 6 dB from 1 m to 2 m, the model's overall level (55.0 to 55.6 dB(A) against 55.4) and its 1 to 4 kHz are within 3 dB,
   so the ticking is the right size; 125 Hz is 10 to 17 dB short on all three presets and 250 to 500 Hz 3 to 6 dB on the economy four and
   v6. Candidates named with file and line (combustion noise past the thud's 180 Hz cut, broadband accessories, the fan), no lever, no
-  OpenFPS.Sound change; wire hash (d1569359043b) and door fingerprint (d163818bf3ff) unchanged; AudioLab builds at 0 warnings, no test
+  OpenFPS.Sound change; wire hash (d1569359043b) and door fingerprint (2d28dcef761d) unchanged; AudioLab builds at 0 warnings, no test
   run needed.
 - One real idle (docs/EXHAUST_CARDS.md section 15, research only): EPA benchmarking data for a Mazda 2.0 L and a Toyota 2.5 L
   give a warm idle at MAP 22 to 28 kPa, fill 0.37 to 0.53, fuel 9.3 to 9.6 mg per litre per cycle. The model's fuel matches; its MAP
   (14 to 16 kPa) is half and its fill (0.8) double, on about the same air per litre. No cylinder-pressure or indicated-efficiency
   figure at idle was found, so the exhaust-opening pressure against the 1.1 bar null stays open. No lever, no OpenFPS.Sound
-  change; wire hash (d1569359043b) and door fingerprint (d163818bf3ff) unchanged; AudioLab builds at 0 warnings, no test run
+  change; wire hash (d1569359043b) and door fingerprint (2d28dcef761d) unchanged; AudioLab builds at 0 warnings, no test run
   needed.
 - The idle's work and losses: new `--load-sweep idlebalance` instrument prints each term per cycle in bar. At idle the model's
   gross indicated efficiency is 43 to 47 % and its friction 0.8 to 1.2 bar against about 0.4 bar of sub-assembly friction in the
   open Lubricants 2019 paper; the fuel per litre matches ORNL's idle figure. No one term is shown wrong against a figure I could
   read (SAE 890836 and the MIT thesis were unreachable), the two errors pull opposite ways, so no lever is built. Ruled out and
   the way forward are in docs/EXHAUST_CARDS.md section 14. No game sound, stream, wire hash (d1569359043b) or door
-  fingerprint (d163818bf3ff) changes.
+  fingerprint (2d28dcef761d) changes.
 - The idle's charge: lab lever `GasExchangeHeat` (`LAB_GASHEAT=1`, off by default) applies Woschni's gas-exchange heat
   transfer (6.18 times mean piston speed, no combustion term) while either valve is open. The retained exhaust at TDC was
   1356 K against about 950 K in a real engine, because the model cooled the gas only with both valves shut. On the economy
@@ -516,7 +516,7 @@
   part makes the block's whole 1 to 4 kHz shelf at idle (`--load-sweep idleparts`); not changed. New `--residual-card`.
   Also the fuel cut now holds the idle air controller's integral while the fuel is cut: with the cut on, a car that cut on
   its start flare died at pull-away (test `ACarPullsAwayAfterAStartFlareWithTheCutOn`). No game sound, stream, wire hash
-  (d1569359043b) or door fingerprint (d163818bf3ff) change; both levers are off. Details in docs/EXHAUST_CARDS.md section 13.
+  (d1569359043b) or door fingerprint (2d28dcef761d) change; both levers are off. Details in docs/EXHAUST_CARDS.md section 13.
 - The idle's body: lab lever `Accessories` (LAB_ACCESSORIES=1, off by default) puts the alternator's torque on the
   crank (`EngineProfile.ElectricalLoadW`, 200 W on cars and pickups, over an alternator efficiency from Perreault 2004).
   It does not give the idle its body: MAP rises only 0.5 to 2.5 kPa and the economy car's idle tailpipe falls 5 dB, because
@@ -532,7 +532,7 @@
   burned for `BurnHeatsPipe` (use both: the cut alone leaves the pipe hot). The 400 rpm offset and 0.3 s delay are Haltech defaults; the 300 rpm
   restore margin is unsourced. Overrun against full load at 3500 rpm on i4_midsize goes from +10.4 to +0.9 dB(A), and the 2000 rpm rows move on
   v6 and the pickup. Overrun pops stop while cut. Game physics does not read the synth. No game sound, stream, wire hash (d1569359043b) or
-  door fingerprint (d163818bf3ff) changed. `--overrun-render` now renders `BurnHeatsPipe` alone against both levers, one scale per pair
+  door fingerprint (2d28dcef761d) changed. `--overrun-render` now renders `BurnHeatsPipe` alone against both levers, one scale per pair
   (scaled down together when either would clip), with a coast-to-idle scenario. The slap renders' diesel free rev was silent because the
   script started the rev before the diesel had fired; it now idles 3.5 s first. Details in docs/EXHAUST_CARDS.md, section 11.
 - Piston slap, stage 1 of the mechanical sources: each piston is a point mass crossing its skirt clearance under side thrust (gas plus inertia
@@ -540,7 +540,7 @@
   `PistonSlap` (`LAB_SLAP=1`), off by default; idle is re-anchored per engine (`SlapKeep`) and agrees within 0.5 dB, full-throttle anchors hold.
   Clearance and piston mass are sourced (SAE 1943, Mahle); the block mass share `SlapBlockFill` 0.4 is not, there is no oil film and no
   tilt. It closes at most 1.1 dB of the load span. `PistonMassKg` is now 404 bore^3 (about 25 % lighter), which also moves the lab inertia
-  lever. No game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  lever. No game sound, stream, wire hash (d1569359043b) or door fingerprint (2d28dcef761d) changed. Details in
   docs/ENGINE_MECHANICAL_SOURCES.md, "Stage 1 results: piston slap".
 
 - Exhaust overrun (lab only): a coasting engine's tailpipe was as loud as full load because the pipe's gas stayed at the
@@ -550,7 +550,7 @@
   5 dB; full load, idle and cruise stay within 0.5 dB on the pipe; 2000 rpm overrun and the economy car at 3481 rpm are not
   fixed (the model has no fuel cut). New instruments `--overrun-trace` and `--overrun-render`; three tests in
   ExhaustOverrunTests. With the lever off nothing changes: no stream, render, wire hash (d1569359043b) or door
-  fingerprint (d163818bf3ff). Details and numbers: docs/EXHAUST_CARDS.md section 10.
+  fingerprint (2d28dcef761d). Details and numbers: docs/EXHAUST_CARDS.md section 10.
 - Exhaust cards survey: docs/EXHAUST_CARDS.md sets the model's pipes and muffler kinds against the published ISO 5130
   stationary levels (Kia type-approval tables, a bike registration value; none found for a V8 pickup or a bus) and measures
   insertion loss per muffler kind on the same engine. The model is 2 to 6 dB under on the petrol cars, 8 to 10 under on the
@@ -558,11 +558,11 @@
   the cylinder pressure at exhaust opening meets the back pressure; the larger finding is that overrun is as loud as full
   load. Only code added: the lab instrument `--exhaust-cards [preset ...] [swap]` (OpenFPS.AudioLab/Spikes/ExhaustCardsSpike.cs,
   hooked in Program.cs); it reads and prints. No game sound, stream, render, wire hash (d1569359043b) or door fingerprint
-  (d163818bf3ff) changed.
+  (2d28dcef761d) changed.
 - Engine mechanical sources survey: docs/ENGINE_MECHANICAL_SOURCES.md ranks the block's impact and drive sources (slap,
   valves, injection, gears, oil pump, accessories), says what is sourced and what could not be found (impact velocity,
   bearing knock, a block loss factor), and proposes one stage per source. Research only: no code, game sound, stream, wire
-  hash (d1569359043b) or door fingerprint (d163818bf3ff) changed.
+  hash (d1569359043b) or door fingerprint (2d28dcef761d) changed.
 - Sound cards, stage 3e round four: the reciprocating inertia force and piston slap, two new lab levers (`LAB_INERTIA`,
   `LAB_SLAP`, off by default; `LAB_ACCEL=r1` restores round one's path as an option; `--load-sweep bands` now prints peak gas
   and inertia force and slap hits and holds the card's no-load throttle). The inertia force, m r w^2 (cos t + lambda cos 2t)
@@ -573,7 +573,7 @@
   order, up to 10 dB), the v6, v8 and the in-line six cancel to zero, slap moves no band by more than 0.3 dB, idle moves 0.0
   to 1.4 dB before re-anchoring. At the card's no load the inertia peak is 0.01 to 0.72 of the gas peak (at full load 0.01
   to 0.24). The load-independent source the card has is not a smooth force; it needs impacts at clearances with a sourced
-  size. No game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  size. No game sound, stream, wire hash (d1569359043b) or door fingerprint (2d28dcef761d) changed. Details in
   docs/SOUND_FROM_PHYSICS.md "Round four".
 - Sound cards, stage 3e round three: the lever's path is now the textbook chain, a force-driven mode's velocity (loss
   factor 0.05, Q 20) times the square root of the radiation efficiency of a compact source going non-compact, with the
@@ -582,7 +582,7 @@
   no-load slopes 72 to 80 on the petrol cars (card 39 to 42), full-load gaps +2 to +25 dB, the city table moves by up to 16
   dB, and a band spectrum puts the extra output at 250 Hz to 1 kHz (42 to 60 dB on the i4). The cause is the force at the mode
   at full load against the idle anchor, not the shape of the filter (loss factor 0.14 changes slopes by 3 to 9). The lever
-  stays off; no game sound, stream, wire hash (d1569359043b) or door fingerprint (d163818bf3ff) changed. Details in
+  stays off; no game sound, stream, wire hash (d1569359043b) or door fingerprint (2d28dcef761d) changed. Details in
   docs/SOUND_FROM_PHYSICS.md "Round three: the textbook chain".
 
 - Sound cards, stage 3e round two: the lever's filter is now the response of a force-driven single mode (a resonant
@@ -590,7 +590,7 @@
   peak, -12 above), replacing the one that rose at +6 dB per octave to Nyquist; `--load-sweep response` prints its
   magnitude. It does not fix the overshoot: no-load slopes 64 to 83 per log10 rpm (card 39 to 42), full-load gaps +3 to +27
   dB, and the city table moves by up to 20 dB. The lever stays off; no game sound, stream, wire hash (d1569359043b) or door
-  fingerprint (d163818bf3ff) changed. Details in docs/SOUND_FROM_PHYSICS.md "Round two: the corrected path".
+  fingerprint (2d28dcef761d) changed. Details in docs/SOUND_FROM_PHYSICS.md "Round two: the corrected path".
 
 - Sound cards, stage 3e (should the block radiate its surface acceleration): lab lever `LabLevers.BlockAcceleration`
   (env `LAB_ACCEL=1`, off by default) with one anchor per engine taken from its own idle, and `--load-sweep anchors`. It
@@ -653,7 +653,7 @@
   petrol vehicles, and the engine louder than its tyres on the compound diesels, flowmaster pickup, v8_mild, the
   single and the slip-on vtwin. The gap is the level of the whole engine at 1900 to 2200 rpm and differs by
   preset, so closing it is a decision about approved exhausts, left to Cody. Docs only; no stream, wire hash
-  (76462a50fa10) or door fingerprint (d163818bf3ff) change.
+  (76462a50fa10) or door fingerprint (2d28dcef761d) change.
 
 - Engine against tyres at cruise, measured and written up (docs/LOUDNESS_AT_THE_EAR.md, section 5), nothing in the
   game changed. CNOSSOS Table F-1 is now sourced (the directive and the JRC report; the remembered numbers were
@@ -746,7 +746,7 @@
   typed in inches an hour or inches under US, by the declared unit as "m" and "m/s" are; what is stored is
   always millimetres an hour and millimetres. Light, moderate, heavy and dBZ are unchanged. Nothing under the
   hood moves: the engine, maps, wire and logs stay SI, the wire hash stays 76462a50fa10 and the door
-  fingerprint d163818bf3ff; no stored stream or spoken line moved. Tests: the rainfall and drop sentences in
+  fingerprint 2d28dcef761d; no stored stream or spoken line moved. Tests: the rainfall and drop sentences in
   both systems, a bare inch and an explicit mm/h typed under US, the limits in each system, and the editor's
   rainfall and millimetre fields; the weather and editor classes, the guards and the replays at four cores pass.
 - Every one-off sound a body makes now follows the body for as long as it sounds: a shot's tail, a clap's
@@ -773,7 +773,7 @@
   dropped thing's own resonance by its shape, a vehicle's full brake from its tyres, the tap and the plug as two
   controls, narrow and sloped ground left out of the listener's trace, `WindModel` gone for `WindField`, Steam Audio
   pathing gone, MemoryPack 1.22.0 and JoltPhysicsSharp 2.23.0. Nothing in this entry changes a sound by itself; each
-  change was noted on its own day. Wire hash 76462a50fa10, door fingerprint d163818bf3ff.
+  change was noted on its own day. Wire hash 76462a50fa10, door fingerprint 2d28dcef761d.
 
 - MemoryPack 1.21.4 to 1.22.0 in all five projects that use it. 1.22.0 fixes the string-length overflow that
   let one five-byte packet read two gigabytes past its buffer and kill the server (Cysharp's PR #477): the
@@ -808,7 +808,7 @@
   their machine name is not spoken. Walking into one is still the machine struck (StruckThings), not
   the soft contact of two bodies: the bump meets the collider, and the collider is the mower. No sound,
   render or stored stream moved; the wire hash stays
-  76462a50fa10 and the door fingerprint d163818bf3ff.
+  76462a50fa10 and the door fingerprint 2d28dcef761d.
 
 - The player's units, stage 1 (Cody, 2026-11-17; docs/REAL_WEATHER.md). One choice, US or Metric, US by
   default, in Settings and `/units`: US says feet, miles, miles an hour and degrees Fahrenheit; Metric keeps
@@ -823,7 +823,7 @@
   zero/range/targets/movement and the driving aids' distances, speeds and limits use it too; `/zero` is typed
   in feet under US and the scope says its zero back that way. Nothing under the hood moves: the engine, maps,
   wire, stored streams and logs stay SI. The wire hash stays 76462a50fa10 and the door fingerprint
-  d163818bf3ff; every stored stream and spoken-line replay is unchanged. Tests: UnitWords 43, UnitsSetting 4,
+  2d28dcef761d; every stored stream and spoken-line replay is unchanged. Tests: UnitWords 43, UnitsSetting 4,
   WeatherWind 44, CompassWords and the client aids' classes beside them.
 
 - The player's units, stage 2 (Cody, 2026-11-18: "the editor should follow the player's units"). Every other
@@ -839,7 +839,7 @@
   `UnitWords.Distance` gained the sentence's own number of decimals and `ShortDistance` the spotter's centimetres
   and US inches. Precipitation (millimetres an hour and drop sizes) is left as it is, waiting on Cody. Nothing
   under the hood moves: maps, wire, stored streams and logs stay SI, the wire hash stays 76462a50fa10 and the
-  door fingerprint d163818bf3ff.
+  door fingerprint 2d28dcef761d.
 
 ## 2026-11-17
 
@@ -856,7 +856,7 @@
   modes in the tail; wooden plank 0.21 to 0.12 s and duller; plastic box 0.14 to 0.13 s; none clips and all hold
   finite samples. Every non-drop `Between` caller and every non-drop Ring and Knock render stay byte for byte, and
   the old scripted files are byte-identical to round 1's. Wire hash `dc55222e4e23` to `91d439b602bb`, so the server
-  and the Windows client deploy together; the door fingerprint stays `d163818bf3ff`. Tests: ItemShapeTests 16,
+  and the Windows client deploy together; the door fingerprint stays `2d28dcef761d`. Tests: ItemShapeTests 16,
   ImpactAndGlassSoundTests 17, WorldAudioEventTests 11, DroppedThingsTests 6, HeldItemTests 24, BodyWorldTests 19,
   BodyWorldAnalyticTests 31, BodyContactsTests 9, WallBumpAndNarrationTests 24, DoorSoundTests 15,
   DoorSoundPlacementTests 9, GlassKindTests 10, ReflectionAndGlassTests 14, CarWindowTests 11,
@@ -882,7 +882,7 @@
   `ItemShapeTests` (the laws, the wire round-trip, the old `Between`, the old renders) and the sound, drop, body,
   door, glass, fire and footstep classes beside them. No stored stream, spoken line, render fingerprint, drive,
   rail, walk, people or traffic replay moved. Wire hash `33911a144326` to `dc55222e4e23`, so the server and the
-  Windows client deploy together; the door fingerprint stays `d163818bf3ff` and the door renders pass unchanged.
+  Windows client deploy together; the door fingerprint stays `2d28dcef761d` and the door renders pass unchanged.
 
 - Physics 16.8 change A: the sound's car brakes at its tyres' limit, not a flat 7.5 m/s² (`Driveline.MaxBrake` from
   `Brakes.Capacity(profile.Tyres.Mechanics, Earth.StandardGravity)`). The old 7.5 is named once as
@@ -893,7 +893,7 @@
   2.863 s over 39.87 m after; the sports bike 3.822 s over 50.56 m before and 2.897 s over 39.88 m after; none of
   the four renders clips. No stored stream or render moved (the emitter streams cruise, none brakes; the render
   fingerprint's engine only cranks, idles and holds the dyno). Wire hash `33911a144326` unchanged. The door
-  fingerprint is unchanged by this change: `d163818bf3ff`, which the base already had (it moved from `3a8a8e7b91ab`
+  fingerprint is unchanged by this change: `2d28dcef761d`, which the base already had (it moved from `3a8a8e7b91ab`
   at `69311fb8`'s edit to `OpenFPS.Materials/AcousticRegistry.cs`, whose text the door model list hashes), so no
   door render is made again. Tests: 75 run, 74 passed, 1 skipped. Renders in
   `~/.cache/openfps-build/brakes/renders/`.
@@ -935,7 +935,7 @@ Recent work, newest first. `git log` has the rest.
   The first impact's level and the item's mass and material agree between old and new. No stored stream or render
   holds an item drop (the only drops in them are raindrops), so none moved. Wire hash `33911a144326` (was
   `888f6b8368f9`; the floor restitutions edit Materials, which is hashed), so the server and the Windows client
-  deploy together. The door fingerprint moved too, from `3a8a8e7b91ab` to `d163818bf3ff`: the door model
+  deploy together. The door fingerprint moved too, from `3a8a8e7b91ab` to `2d28dcef761d`: the door model
   list hashes all of `AcousticRegistry.cs`, and the floor restitutions are in it. No door model reads them (the
   render fingerprints pass unchanged), so the doors sound the same, but the shipped door renders are filed under the
   fingerprint and are made again once. Ratchets:

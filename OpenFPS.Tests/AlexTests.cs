@@ -111,6 +111,18 @@ public class AlexTests
         Assert.True(Share(Noon, HauntKind.BusStop) + Share(Noon, HauntKind.Doorway) > 0.6);
     }
 
+    /// <summary>Every entrance is a doorway haunt now (city 141, Albany 1,512): a kind draws him as a whole, however
+    /// many places it has.</summary>
+    [Fact]
+    public void A_hundred_back_doors_do_not_pull_him_out_of_the_lobby_at_night()
+    {
+        var many = new List<Haunt>(Places);
+        for (int d = 0; d < 100; d++) many.Add(H($"back door {d}", HauntKind.Doorway, 40 + d, 0));
+        double Share(List<Haunt> places, HauntKind k)
+            => Enumerable.Range(0, 2000).Count(i => AlexDay.Choose(places, null, null, Night, new Random(i)).Kind == k) / 2000.0;
+        Assert.InRange(Share(many, HauntKind.Lobby) - Share(Places, HauntKind.Lobby), -0.05, 0.05);
+    }
+
     [Fact]
     public void He_never_chooses_where_he_already_is_and_prefers_somewhere_near()
     {
