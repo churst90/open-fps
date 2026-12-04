@@ -6,6 +6,24 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- The perception query is built (`OpenFPS.Acoustics`): `Hearing`, `SourceLevel`, `Heard` and `Sight`, as designed in
+  docs/SOUND_LIBRARY_BOUNDARY.md section 23. A host makes one `Hearing(IAcousticWorld)` per world and asks
+  `At(sourceId, source, SourceLevel, ear)` for one ear, or the many-ears overload for a few dozen. The answer is dB
+  SPL per band at the ear, the broadband occlusion and where it seemed to come from, before the player's own
+  hearing: no loudness compression, no threshold, no clock, no statics and no environment reads. The source's own
+  id is left out of its rays. `Sight(IAcousticWorld).CanSee(eye, facing, point)` is the line of sight beside it:
+  200 degrees across, 1 km, glass and open doorways let it through, walls, closed doors and vehicles' bodies do not,
+  and `Sight.Light` is where light and fog will gate it. Neither type runs where a host places sounds.
+
+- The move docs/SOUND_LIBRARY_BOUNDARY.md 23.2 asked for: `OpeningGraph`, `RouteAnswers`, the hand-rolled main path
+  (`OpenFPS.Acoustics.MainPath`, the body of `SpatialAcoustics.CalculateMainPath`), the solid boxes
+  (`AcousticBoxes.FromWorld`, `AcousticBox`) and the air's ISO 9613-1 loss (`AirAbsorption`) are in
+  `OpenFPS.Acoustics`, so a server can ask them with no FMOD, Steam Audio or native library. `SpatialAcoustics` and
+  the worker call them where they landed. Nothing a player hears changes. A host that named `SteamAudioScene.Box`
+  now names `OpenFPS.Acoustics.AcousticBox`; a lab that set `RouteAnswers.Lab` sets `RouteAnswers.Retain` (a
+  function); `AudioPhysics.AirLossDb` and `AudioPhysics.AirAttenuationDbPerMetre` are
+  `AirAbsorption.LossDb` and `AirAbsorption.AttenuationDbPerMetre`.
+
 - Door renders run on until 60 dB under their peak (`DoorPhysics.RingOut`, every door model's `Output`), keeping
   every sample they made. Nothing for a host to change; the door fingerprint becomes 2d28dcef761d, so a host's cache
   of door renders is made again once. This closes v0.4.0's first open item.

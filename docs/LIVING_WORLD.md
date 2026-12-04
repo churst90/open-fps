@@ -257,6 +257,52 @@ refreshed for the ids alone. On the city (37 street vehicles; 9,266 entities bef
 (VehicleSystem.Update and OccupancySystem.Update) measured 402.8 us before and 387.7, 405.2, 405.9 and
 413.1 us after: three runs 0.6 to 2.5 % above the old one, inside the 10 % rule.
 
+### Stage 2 as built (2026-12-04)
+
+People now hear and see through the world's own geometry, and the walkers' reactions come from that. In the sound
+library, `OpenFPS.Acoustics.Hearing` answers one ear (`At(sourceId, source, SourceLevel, ear)`) or many
+(`At(sourceId, source, SourceLevel, ears, into)`): dB SPL per band, the broadband occlusion and the apparent
+direction, by the same hand-rolled path the client's voices fall back to. That path goes through the walls
+(`WallTransmission`), by the openings and their door gaps (`OpeningRoutes`), over the ground and round edges
+(`Diffraction`), from the source's reference distance (`SourceLevel.ReferenceMetres`) and through the air
+(`AirAbsorption`, ISO 9613-1); a small room's pressure lift is in it too. The source's own id is left out of its
+rays, so a shot is not blocked by the shooter, and the many-ears call works the source's half of the routes once
+for every ear. `SourceLevel` is the source's own level, not the player's: the loudness law's compression and the
+player's ear are not in it. The server keeps one `Hearing` per map, made from its own fixed things — the same
+solids, rooms, openings and doors a client builds — and remade in the background when a fixed thing changes or a
+door swings; the last good graph answers until the new one lands. Doors and the fixed geometry are on the server's
+`ServerGeometry.Version`, so a door opening changes what the next sound does.
+
+`OpenFPS.Acoustics.Sight` answers whether a person at an eye and facing sees a point: a line of sight through the
+world's boxes, with glass and open doorways letting it through and walls, closed doors and vehicles' bodies not;
+200 degrees across, the binocular field of the two eyes (Spector, "Visual Fields", in Clinical Methods, 3rd ed.,
+1990; Strasburger, Rentschler and Jüttner, Journal of Vision 11(5):13, 2011); and 1 km, where a 1.7 m person is
+5.8 arcminutes tall, above the eye's one arcminute (20/20 Snellen acuity, ANSI Z80.1) but a speck. Light and fog
+are not in the world yet: `Sight.Light` is the one place they will gate it. Nothing uses `Sight` in a reaction yet:
+no existing reaction was a sighted one to put it behind.
+
+A walker hears a world sound when it reaches their ear over 65 dB SPL, about 10 dB over a city street's 55 dB(A)
+(U.S. EPA, Information on Levels of Environmental Noise Requisite to Protect Public Health, 550/9-74-004, 1974).
+What they say comes from the sound's physics, never its name: a short loud knock (a crack, at least 110 dB at a
+metre) is a shot, and a loud lasting sound (at least 100 dB at a metre) is a horn. A crack at 108 dB or more at the
+ear (about 40 m from a 140 dB shot in the open, or closer behind a wall) gets the "near" lines and the raised
+voice; a quieter one that still reached the ear gets the "far" lines; a lasting sound gets the horn lines. The
+nearest three that heard a crack, or the nearest one that heard a lasting sound, speak, and only where a player is
+within 40 m as before; Alex only answers a near crack. The `weapon:` prefix and the `horn` label are gone from the
+decision. The 65 dB and the two source figures are the host's, in `PedestrianSpeech`; the library answers only the
+physical level.
+
+The cost was measured on the city (test `HearingCostTests`): 30 ears and one sound cost 3.4 ms at once, 0.64 ms
+when four ears are asked a tick, against 4.0 us for the old distance-and-nearest loop. The reactions therefore
+freeze their ears where the people stood when the sound came and ask four a tick, so the answer is the same as
+one call and only the words arrive a few ticks later.
+
+Neither store moved. The people store's runs send no world sound to `PedestrianSpeech.Heard` (its vehicles' `Heard`
+is null), so no reaction row exists to change; the spoken-lines replay walks and drives, and its speech is the
+aid's lines, not the walkers' reactions. Both were run and both compare exactly; neither was refreshed. The wire
+hash moves to e096c0e0f3bf because `OpenFPS.Acoustics` is hashed, so the server and the Windows client deploy
+together; the door fingerprint stays 2d28dcef761d.
+
 ## 15. Decisions for Cody
 
 1. The order: drivers as people (stage 1) and the perception query (stage 2) before the remaining library and

@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-04
+- Walkers hear through walls and doors now, not by name (docs/LIVING_WORLD.md section 14, stage 2). A sound is
+  heard when the world's own paths carry it to a person's ear over 65 dB SPL, about 10 dB over a city street's own
+  level (U.S. EPA, 1974); what they say follows from whether it is a loud short knock (a shot) or a loud lasting
+  sound (a horn), never from its synth key or label. The nearest three that heard a crack, or the nearest one that
+  heard a lasting sound, speak, and only where a player is near as before. The sound library gains `Hearing`,
+  `SourceLevel`, `Heard` and `Sight`, and the server keeps one hearing per map from its own solids, rooms, openings
+  and doors, remade in the background when one moves. On the city 30 ears and one sound cost 3.4 ms at once and
+  0.64 ms when spread four ears a tick, against 4 us for the old distance check. The people store and the
+  spoken-lines replay did not move a row (neither sends world sounds to the walkers' reactions) and were not
+  refreshed. The wire hash moves from 301607c2b810 to e096c0e0f3bf, so the server and the Windows client deploy
+  together; the door fingerprint stays 2d28dcef761d.
 - A pushed thing is a body in the physics now (docs/CONTACT_IN_TIME.md section 15, step 3). The cart's frame is a
   box in the world that meets walls and people as everything else does; it stands on its wheels, which roll with
   their tread's resistance, its castors trail, its fixed wheels hold sideways, and two hands steer it by twisting

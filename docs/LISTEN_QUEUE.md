@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Walker reactions through walls and doors (2026-12-04, changes.md): a shot or a horn now reaches a walker only as
+  loud as the walls, doors and air let it, and what they say follows from how loud and sudden it is. Fire a shot or
+  sound a horn from inside a shop or behind a building and listen to who answers and how muffled it is; the place to
+  stand for each is not written yet.
 - Canopies as roofs and every entrance as Alex's (2026-12-03, changes.md): invite Alex to a back door or an
   opening (the hangar's, the garage's street side, a tunnel mouth) and he should treat it as one of his places,
   named by the door or by the room it leads into; a person on a canopy that shelters a floor below should be
