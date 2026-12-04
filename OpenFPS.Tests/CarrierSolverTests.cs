@@ -128,6 +128,30 @@ public class CarrierSolverTests
     }
 
     [Fact]
+    public void The_castors_flutter_a_little_over_flags_and_not_at_all_on_a_trowelled_slab()
+    {
+        // A new castor's race has 0.4 mm of play at its tread; the brush model of its tyre said under a degree of
+        // shimmy on smooth ground and a few over joints. Standing still nothing turns but the settling in its play.
+        (long Knocks, double Degrees) Swung(FloorBuild floor, float speed)
+        {
+            var solver = Cart(floor);
+            solver.Push(speed);
+            Play(solver, 1.5f);
+            var (knocks, degrees, _) = solver.TakeSwivels();
+            return (knocks, degrees);
+        }
+        var still = Swung(Shop(), 0f);
+        Assert.Equal(0, still.Knocks);
+        Assert.True(still.Degrees < 0.01, $"{still.Degrees:F4} degrees standing still");
+        var shop = Swung(Shop(), 1.2f);
+        Assert.Equal(0, shop.Knocks);
+        Assert.True(shop.Degrees < 0.1, $"{shop.Degrees:F2} degrees on the shop slab");
+        var flags = Swung(Flags(), 1.2f);
+        Assert.True(flags.Knocks > 20, $"{flags.Knocks} knocks in the races over 1.8 m of flags");
+        Assert.True(flags.Degrees > 0.1 && flags.Degrees < 5, $"{flags.Degrees:F2} degrees over flags");
+    }
+
+    [Fact]
     public void Over_flags_the_loose_panels_rattle_and_the_cart_is_bright_without_bass()
     {
         // Recordings of carts pushed over car parks put 4 to 27 % of their energy under 500 Hz and most of them 10 to
@@ -163,6 +187,75 @@ public class CarrierSolverTests
             }
         }
         return y;
+    }
+
+    public static TheoryData<string> OtherBuilds()
+    {
+        var keys = new TheoryData<string>();
+        foreach (var (key, _) in PushedBuild.All)
+            if (key != "cart") keys.Add(key);
+        return keys;
+    }
+
+    private static PushedBuild Build(string key) => PushedBuild.All.Single(b => b.Key == key).Build;
+
+    [Theory]
+    [MemberData(nameof(OtherBuilds))]
+    public void Every_pushed_thing_rests_on_its_wheels_and_the_hand_and_stands_silent(string key)
+    {
+        // A hand truck or a bin stands on one axle: the hand holds the rest of it up at the handle, by the lever about
+        // the axle. The others stand on their wheels alone. Standing, each is as silent as the cart.
+        var build = Build(key);
+        var solver = new CarrierSolver(new CarrierSolver.Setup(build, Shop(), Array.Empty<CarrierSolver.Rider>(), 5), 0, 0, 0);
+        double weight = build.MassKg * 9.81, carried = solver.Loads.Sum() + solver.HandNewtons;
+        Assert.InRange(carried, 0.97 * weight, 1.03 * weight);
+        bool oneAxle = build.Casters.All(c => Math.Abs(c.Along - build.Casters[0].Along) < 0.01f);
+        if (oneAxle) Assert.InRange(solver.HandNewtons, 0.2 * weight, 0.8 * weight);
+        else Assert.Equal(0, solver.HandNewtons);
+        foreach (double l in solver.Loads) Assert.True(l > 0.05 * weight, $"{key}: wheels carry {string.Join(", ", solver.Loads.Select(v => v.ToString("F0")))} N");
+        solver.Push(0f);
+        var pcm = Play(solver, 1f);
+        double db = Db(pcm.AsSpan(pcm.Length / 2));
+        Assert.True(db < 10, $"{key}: {db:F1} dB at 1 m standing still");
+    }
+
+    [Theory]
+    [MemberData(nameof(OtherBuilds))]
+    public void Every_pushed_thing_is_louder_over_flags_than_on_a_trowelled_slab(string key)
+    {
+        double Rolled(FloorBuild floor)
+        {
+            var solver = new CarrierSolver(new CarrierSolver.Setup(Build(key), floor, Array.Empty<CarrierSolver.Rider>(), 5), 0, 0, 0);
+            solver.Push(1.2f);
+            var pcm = Play(solver, 1f);
+            Assert.All(pcm, v => Assert.True(float.IsFinite(v)));
+            return Db(pcm.AsSpan(pcm.Length / 4));
+        }
+        double shop = Rolled(Shop()), flags = Rolled(Flags());
+        Assert.True(flags > shop + 10 && flags < 100, $"{key}: shop slab {shop:F1} dB, flags {flags:F1} dB at 1 m");
+    }
+
+    [Fact]
+    public void A_plate_on_the_frame_is_shaken_by_the_frame_and_not_loaded_by_the_wheels()
+    {
+        // The flat-bed's deck: none of its modes moves where the wheels stand, and its odd modes move at its own point,
+        // where the frame shakes it, with the share of its mass each carries, 8 / (pi^2 m n). Its first, at 24 Hz, is
+        // under the lowest ring kept; the first kept is the (3, 1).
+        var build = PushedBuild.FlatBedTrolley;
+        var deck = build.FixedPanels.Single();
+        float[] along = build.Casters.Select(c => c.Along).Append(deck.Along).ToArray();
+        float[] across = build.Casters.Select(c => c.Across).Append(deck.Across).ToArray();
+        int own = along.Length - 1;
+        var modes = CarrierSolver.FixedPlate(deck, along, across, build.Casters.Length, own, own);
+        Assert.NotEmpty(modes);
+        Assert.All(modes, m => Assert.All(m.Shape.Take(build.Casters.Length), v => Assert.Equal(0f, v)));
+        Assert.All(modes.Where(m => m.Shape[own] != 0f), m =>
+        {
+            double mn = 8 / (Math.PI * Math.PI * m.Shape[own]);
+            Assert.Equal(Math.Round(mn), mn, 3);
+            Assert.Equal(1, (int)Math.Round(mn) % 2);
+        });
+        Assert.Equal(8 / (3 * Math.PI * Math.PI), modes.First(m => m.Shape[own] != 0f).Shape[own], 3);
     }
 
     [Fact]

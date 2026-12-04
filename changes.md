@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-04
+- The cart's castors turn, its frame twists, and six more pushed things are in the lab (docs/CONTACT_IN_TIME.md
+  section 14; Cody, 2026-12-04, on the turning castors: "sounds great"). A swivelling castor trails its kingpin, its
+  tyre grips the floor as a brush, and it wobbles and knocks in its race over rough floors. At a run the first
+  castors flew round hundreds of degrees, because a rigid frame lifted one wheel off the paving; the frame now
+  twists as a cart's chassis does, and they flutter 30 to 50 degrees. A hand truck, a wheelie bin, a flat-bed
+  trolley, a pram, a luggage trolley and a hospital bed are parts lists from estimates: things on one axle are held
+  up by the hand, and plates fixed to a frame (a nose plate, a bin's walls, a deck) are shaken by it. Lab and
+  `OpenFPS.Sound/Core` only; the cart's renders moved by a dB or less at a walk. The wire hash (301607c2b810) and
+  the door fingerprint (2d28dcef761d) are unchanged.
 - Every street vehicle's driver is a person in its controlling seat (docs/LIVING_WORLD.md section 14,
   stage 1). Nothing a player hears changes: the voice, words and place of every yell are the same, the wire
   hash stays 301607c2b810 and the door fingerprint 2d28dcef761d. Underneath, the voice name has left the

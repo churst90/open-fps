@@ -10,14 +10,18 @@ using OpenFPS.Sound.Hearing;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --cart [out=DIR] [only=WORD] [still] [modes] [hear=frame|loose|floor|whole]
+/// --cart [build=KEY] [out=DIR] [only=WORD] [still] [modes] [hear=frame|loose|floor|whole] [run] [play=MM]
 ///
 /// A shopping cart pushed at a walk (docs/CONTACT_IN_TIME.md section 11, step 1): Wanzl's ELT7/130 on four castors,
 /// empty and with a tin and a wine bottle in its basket, over a trowelled shop slab, a broomed car park cut into bays,
 /// porcelain tiles and paving flags. Each is one <see cref="CarrierSolver"/>, rendered at game level as the contact
 /// lab's are, so the two can be heard side by side. Each file's level at a metre, its sources, the swivels' knocks, the
 /// riders' landings, the peak force on a wheel and its octaves are printed. "still" leaves the cart standing where it
-/// was let down, which must be silent; "modes" prints the frame's and the riders' modes.
+/// was let down, which must be silent; "modes" prints the frame's and the riders' modes. "run" pushes it at a run
+/// instead of a walk (section 14: the castors shimmy faster than they do at a walk), and "play=" sets the swivels' play,
+/// millimetres (0.2 new; a worn castor's a millimetre, estimate). The swivels' knocks in their races, the widest a castor
+/// turned and how long a tread slipped sideways are printed too. "build=" pushes another of PushedBuild.All instead
+/// of the cart (handtruck, bin, flatbed, pram, luggage, bed), or "all" for each in turn; its files are named by its key.
 ///
 /// The joints (FloorJoints' sources): porcelain at 600 mm with a 3 mm joint, its grout about a millimetre down
 /// (estimate) and its lippage ANSI A108.02's 0.8 mm; flags at 600 mm with a 5 mm joint (estimate), 2 mm of lippage and
@@ -26,7 +30,7 @@ namespace OpenFPS.AudioLab.Spikes;
 public static class CartSpike
 {
     private const int Rate = TransientSynth.SampleRate;
-    private const float Walk = 1.2f;
+    private const float Walk = 1.2f, Running = 3.0f;
 
     private readonly record struct FloorCase(string Key, string Name, FloorBuild Build);
 
@@ -40,23 +44,39 @@ public static class CartSpike
         string? only = Arg(args, "only=");
         bool still = args.Contains("still"), modes = args.Contains("modes");
         Hear = Arg(args, "hear=");
+        float speed = args.Contains("run") ? Running : Walk;
         Directory.CreateDirectory(outDir);
         var hearing = HearingSettings.FromEnvironment();
-        var cart = PushedBuild.ShoppingCart;
-        var steel = AcousticRegistry.GetProperties(cart.Frame);
-        Console.WriteLine($"{cart.Name}: {cart.MassKg:F1} kg, basket floor {cart.BasketFloorKg(steel.DensityKgM3):F2} kg, " +
-                          $"basket {cart.BasketKg(steel.DensityKgM3):F1} kg; pushed at {Walk:F1} m/s; game level, compression " +
-                          $"{hearing.Compression:F2}; writing to {outDir}\n");
+        string key = Arg(args, "build=") ?? "cart";
+        var builds = PushedBuild.All.Where(b => key == "all" || b.Key == key).ToArray();
+        if (builds.Length == 0)
+        {
+            Console.Error.WriteLine($"No build \"{key}\": {string.Join(", ", PushedBuild.All.Select(b => b.Key))} or all.");
+            return 2;
+        }
 
         int bad = 0;
-        foreach (var floor in Floors())
+        foreach (var (name, build) in builds)
         {
-            foreach (var (load, riders) in Loads())
+            var cart = build;
+            if (Arg(args, "play=") is { } play)
             {
-                string stem = $"cart-{floor.Key}-{load}";
-                if (only is not null && !stem.Contains(only, StringComparison.Ordinal)) continue;
-                Console.WriteLine($"  {stem}: {floor.Name}");
-                bad += Heard(outDir, stem, hearing, new CarrierSolver.Setup(cart, floor.Build, riders, Seed(floor.Key)), still, modes);
+                float metres = float.Parse(play, System.Globalization.CultureInfo.InvariantCulture) / 1000f;
+                cart = cart with { Casters = cart.Casters.Select(c => c with { PlayMetres = metres }).ToArray() };
+            }
+            var steel = AcousticRegistry.GetProperties(cart.Frame);
+            Console.WriteLine($"{cart.Name}: {cart.MassKg:F1} kg, basket floor {cart.BasketFloorKg(steel.DensityKgM3):F2} kg, " +
+                              $"basket {cart.BasketKg(steel.DensityKgM3):F1} kg; pushed at {speed:F1} m/s; game level, compression " +
+                              $"{hearing.Compression:F2}; writing to {outDir}\n");
+            foreach (var floor in Floors())
+            {
+                foreach (var (load, riders) in Loads())
+                {
+                    string stem = $"{name}-{floor.Key}-{load}";
+                    if (only is not null && !stem.Contains(only, StringComparison.Ordinal)) continue;
+                    Console.WriteLine($"  {stem}: {floor.Name}");
+                    bad += Heard(outDir, stem, hearing, new CarrierSolver.Setup(cart, floor.Build, riders, Seed(floor.Key)), still, modes, speed);
+                }
             }
         }
         Console.WriteLine(bad == 0
@@ -114,7 +134,7 @@ public static class CartSpike
 
     private static string? Hear;
 
-    private static int Heard(string outDir, string stem, HearingSettings hearing, CarrierSolver.Setup setup, bool still, bool modes)
+    private static int Heard(string outDir, string stem, HearingSettings hearing, CarrierSolver.Setup setup, bool still, bool modes, float speed)
     {
         var clock = Stopwatch.StartNew();
         var solver = new CarrierSolver(setup, 0.0, 0.0, 0.0) { HearOnly = Hear };
@@ -137,17 +157,21 @@ public static class CartSpike
         const float moving = 4f, tail = 1f;
         var pascals = new float[(int)((moving + tail) * Rate)];
         int tick = Rate / 30, ticks = 0;
-        long knocks = 0, hops = 0, rattles = 0;
-        double peak = 0;
+        long knocks = 0, hops = 0, rattles = 0, races = 0;
+        double peak = 0, turned = 0, slipping = 0;
         var sources = new double[6];
         for (int at = 0; at < pascals.Length; at += tick)
         {
             float time = at / (float)Rate;
-            solver.Push(time < moving && !still ? Walk : 0f);
+            solver.Push(time < moving && !still ? speed : 0f);
             solver.Render(pascals.AsSpan(at, Math.Min(tick, pascals.Length - at)));
             var (frame, wheels, riders, floor, whole, loose) = solver.TakeSources();
             var (k, h, r, newtons) = solver.TakeCounts();
+            var (raced, degrees, slipped) = solver.TakeSwivels();
             if (time >= moving) continue;
+            races += raced;
+            turned = Math.Max(turned, degrees);
+            slipping += slipped;
             sources[0] += Math.Pow(10, frame / 10);
             sources[1] += Math.Pow(10, wheels / 10);
             sources[2] += Math.Pow(10, riders / 10);
@@ -178,6 +202,7 @@ public static class CartSpike
                           $"peak {peak:F0} N on a wheel; {cost:F1} s to solve; octaves {DropsSpike.OctaveLine(pcm)}");
         Console.WriteLine($"      sources at 1 m: frame {Db(sources[0]):F1} dB, wheels {Db(sources[1]):F1}, riders {Db(sources[2]):F1}, " +
                           $"floor {Db(sources[3]):F1}, whole bodies {Db(sources[4]):F1}, loose panels {Db(sources[5]):F1}");
+        Console.WriteLine($"      swivels: {races} knocks in their races, turned {turned:F2} degrees at most, a tread slipping {slipping:F2} s");
         return bad;
     }
 

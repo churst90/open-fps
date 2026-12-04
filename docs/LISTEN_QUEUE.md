@@ -158,7 +158,14 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
   shop floor, a car park, tiles, paving flags and a lab slab, empty and with a tin and a wine bottle in the basket, at
   the game's level. Cody heard 1_before as too deep and too smooth. 2_wire is the cart as wire: no bass, the gate,
   flap and tray rattling loose, the bottle full. Listen for a metal clatter with no rumble under it, and whether it
-  is still too dark (its loudest octave is 2 kHz, the recordings' 4 to 8 kHz). The castors do not turn yet.
+  is still too dark (its loudest octave is 2 kHz, the recordings' 4 to 8 kHz). Cody heard 3_swivel, the castors
+  turning, as "sounds great" (2026-12-04).
+- carts, the rest (2026-12-04, docs/CONTACT_IN_TIME.md section 14): 4_twist_walk and 5_twist_run are the cart with
+  its frame able to twist, at a walk and a run; at a run the castors flutter over flags and the car park, and once
+  (loaded, flags) one swings 144 degrees and back. Listen for whether the run's chatter sounds like a real wobbly
+  wheel. 6_more_things is a hand truck, a wheelie bin, a flat-bed, a pram, a luggage trolley and a hospital bed at a
+  walk, all from estimates: listen for whether the bin's 63 Hz hum and the hand truck's 400 Hz nose plate sound real,
+  and whether the hand truck is too loud over flags (95 dB).
 - single-packed (2026-12-03, docs/EXHAUST_CARDS.md section 34): the single's launch and start-stop with its silencer
   as a plain pipe (1_now), as a packed can (2_packed), and packed with a stepped header (3_packed_stepped), at the
   game's level. Listen for whether the straw is gone, and whether the bike is now too boomy or too dull at idle. The

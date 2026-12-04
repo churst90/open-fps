@@ -619,13 +619,13 @@ The loose things' lasting contacts (a box dragged, a barrel rolled) are the same
 message Cody chose, for an item body that slides or rolls. They follow the cart, since the cart's wheels already have
 the vehicle's channel.
 
-**Decisions for Cody.**
-1. A cart's casters on the wire as a vehicle's wheels are (`EntityState.Wheels`, the swivel angle appended), not
-   the contact message. Recommended: a wheel is a wheel, and the client already reads wheel states each tick. The
-   contact message stays for loose items.
-2. Taking hold: E beside a cart takes the handle, E lets go (recommended), or G, the pick-up key.
-3. While you hold a cart, can you still run? Recommended yes, at the cart's own pace: running pushes it harder,
-   and the casters flutter, as they do.
+**Decisions (Cody, 2026-12-04: yes to all three).**
+1. A cart's casters go on the wire as a vehicle's wheels do (`EntityState.Wheels`, the swivel angle appended), not
+   as the contact message: a wheel is a wheel, and the client already reads wheel states each tick. The contact
+   message stays for loose items.
+2. Taking hold: E beside a cart takes the handle, and E again lets go.
+3. While you hold a cart you can still run, at the cart's own pace: running pushes it harder, and the casters
+   flutter, as they do.
 
 ## 12. Step 1 as built: a cart in the lab (2026-12-04)
 
@@ -775,3 +775,82 @@ the empty basket's floor is never rung through its welds. A weld spring of about
 chassis and the basket as its own body would ring it; that is the next step if the empty cart is still too smooth. The
 panels' sizes, masses and play are estimates; the lean angles are guesses at what a used cart's look like. The cart
 is still an octave or two darker than most of the recordings: its loudest octave is 2 kHz, theirs 4 to 8 kHz.
+
+## 14. Steps 2 and 7 as built: castors that turn, a frame that twists, and the other pushed things (2026-12-04)
+
+Cody, 2026-12-04, on the cart with turning castors (3_swivel): "sounds great. the brightness can wait"; the
+brightness and the weld spring of section 13 went to the backlog. Lab and `OpenFPS.Sound/Core` only: nothing the game
+plays changed, and the wire hash (301607c2b810) and the door fingerprint (2d28dcef761d) are unchanged.
+
+**The castor.** A swivelling castor turns about its kingpin and its wheel trails it. Its tyre's patch is a brush of
+eight bristles, each laid down at the front where the floor is, bent as the wheel moves across, and carried back at
+the rolling speed to leave at the rear (Pacejka, Tire and Vehicle Dynamics, chapter 3); the delay across the patch is
+what lets a towed wheel shimmy (Takacs, Orosz and Stepan, Eur. J. Mech. A 28 (2009) 516). A bristle bent past what
+friction holds slips, and that slip is a scrape. The patch's side force acts a trail behind the kingpin and turns
+the wheel; the swivel race's friction, 0.0013 of the joint's load at the race's radius (SKF's thrust ball bearings),
+holds the turn back. Sideways the kingpin rides on the fork's legs, each held square at both ends (12 E I / L^3), and
+its head in the race's play; past the play the race's balls take it, and that knock loads the frame's modes where the
+castor stands. Each tread lane is pushed down its own cross slope by its own force. The fork's legs, the race's
+size and the tyre's depth are estimates, marked so in the code.
+
+**The twist.** The first castors flew round at a run: the front wheel the cart rocked off carried 3 % of the weight
+over flags, hung for tens of milliseconds, kept turning in the air and landed further round, hundreds of degrees in
+a few seconds. A cart's frame is not rigid across its corners: the chassis twists, so all four castors stay on the
+floor over uneven paving. The frame now has a fourth rigid coordinate, its twist, with the inertia of its mass spread
+through the box of its length and width (M L^2 W^2 / 144) and the stiffness of its tube's torsion, G J times the
+length of tube that twists (`PushedBuild.TwistingTube`, 0.34 m for the cart: the rails between the cross tubes). A
+thing with no chassis tube (a bin) is its shell and does not twist.
+
+**The hand on one axle.** A hand truck or a wheelie bin stands on one axle and the hand holds the rest of it up at
+the handle: the hand carries the weight by the lever about the axle (about 47 % of it for both), and holds that place
+as the same spring and damper as section 13's push, 500 N/m and 20 N s/m. Standing on one axle a thing has no pitch
+of its own to fit, so it sets down level.
+
+**Plates fixed to the frame.** A hand truck's nose plate, a bin's walls, a flat-bed's deck and a bed's platform are
+plates on the frame (`BodyPanel`), simply supported (Leissa, Vibration of Plates), each with its modes' masses. The
+frame shakes them where they are fixed; the wheels do not load them, since a wheel stands on the frame, not on a
+plate. Each odd mode moves at the plate's own point by the share of its mass it carries, 8 / (pi^2 m n), and the frame
+loads it there with that mass times its acceleration at the plate (Thomson, Theory of Vibration, section 5.3, base
+excitation). A deck is also touched by what lies on it. A plate radiates as a plate from both faces, at most its 48
+lowest modes. This was found the hard way: with the wheels loading them, a 2 mm platform's 6 Hz modes carried the
+bed's weight and the bin's walls rang at 48 dB standing still.
+
+**At a run.** The cart at 3 m/s with the twist, loudest second at 1 m, unweighted, and how far any castor turned:
+
+| Floor | Walk, empty | Walk, loaded | Run, empty | Run, loaded |
+|---|---|---|---|---|
+| Trowelled shop slab | 53.1 dB, 0 deg | 52.2, 0 | 54.2, 0 | 53.7, 0 |
+| Broomed car park | 81.1, 1.9 | 81.9, 1.8 | 87.0, 36.8 | 87.7, 28.5 |
+| Porcelain tiles | 70.2, 0 | 70.4, 0 | 78.6, 0 | 77.7, 0 |
+| Paving flags | 82.4, 1.2 | 82.2, 1.2 | 88.0, 47.9 | 87.9, 144 |
+| Edwards et al.'s slab | 56.6, 0 | 56.7, 0 | 58.0, 0 | 57.4, 0 |
+
+At a walk the twist moved the levels by a dB or less from 3_swivel. At a run the castors flutter over the rough floors
+and knock in their races 2,400 to 3,000 times in 5 s. Once, loaded over flags, one castor swings 144 degrees and back;
+whether a real castor does that over 2 mm steps at a run is not known, and it is left for Cody's ear.
+
+**The other pushed things (step 7).** Six parts lists in `PushedBuild`, all their figures estimates, marked so: a
+13 kg hand truck on two 250 mm wheels with a 5 mm steel nose plate; a 12.5 kg, 240 litre wheelie bin on two 200 mm
+wheels with six 3.5 mm plastic walls; a 20 kg flat-bed trolley with a 2.5 mm steel deck, its handle pair swivelling;
+an 11 kg aluminium pram with swivelling 180 mm front wheels; a 25 kg steel luggage trolley; and a 120 kg hospital bed
+on four 150 mm castors with a steel platform. `AudioLab --cart build=KEY|all` renders them. At a walk, loudest second
+at 1 m:
+
+| Thing | Shop slab, empty | Car park | Tiles | Flags | Loaded on flags |
+|---|---|---|---|---|---|
+| Hand truck | 56.7 dB | 91.7 | 87.2 | 94.7 | 93.2 |
+| Wheelie bin | 70.8 | 78.6 | 80.9 | 79.9 | 81.3 |
+| Flat-bed | 53.3 | 79.6 | 73.3 | 80.3 | 91.5 |
+| Pram | 53.8 | 71.4 | 65.4 | 71.6 | 82.8 |
+| Luggage trolley | 54.9 | 80.6 | 75.9 | 80.1 | 92.5 |
+| Hospital bed | 52.9 | 75.7 | 70.4 | 80.4 | 84.3 |
+
+Standing, each is under 10 dB at a metre once it has settled. Two of them ring as single notes, and both come from
+their plates' figures: the bin hums at 63 Hz on smooth floors, 20 dB over its neighbouring bands, where a wall's mode
+meets the bin's bounce on its tyres; the hand truck's nose plate rings at its first mode, 402 Hz by Leissa's formula
+for 5 mm steel. A real bin's walls are curved and ribbed, which would raise their lowest modes far above a flat
+plate's; that is a shell's law, not yet here. The hand truck is the loudest thing over rough floors, its frame
+hopping on two hard wheels. Nothing in this table is checked against a recording.
+
+**Left for later.** The bin's walls as a curved shell; the deck driven by the tube's modes as well as the frame's
+rigid motion; a recording of each thing pushed, to check its level. Then step 3, the cart as a body in the physics.

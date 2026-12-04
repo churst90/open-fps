@@ -358,6 +358,15 @@ physics are done.
   editable library kinds since 2026-10-07).
 - Stage 5: traffic lights and accessible pedestrian signals.
 
+### Pushed things (docs/CONTACT_IN_TIME.md sections 13 and 14)
+Shelved by Cody, 2026-12-04: "the brightness can wait ... shelve the rest".
+- The cart's brightness: its loudest octave is 2 kHz, the recordings' 4 to 8 kHz.
+- The weld spring: the empty basket's floor rung through its welds (about 4.8e5 N/m between chassis and basket).
+- A deck or nose plate driven by the chassis tube's modes as well as the frame's rigid motion.
+- The wheelie bin's walls as a curved, ribbed shell, whose lowest modes stand far above a flat plate's; the bin hums
+  at 63 Hz on smooth floors until then.
+- A recording of each pushed thing (hand truck, bin, flat-bed, pram, luggage trolley, bed) to check its level.
+
 ### Left from the 2026-10-01 mutation triage
 [docs/MUTATION_2026-10-01.md](MUTATION_2026-10-01.md)
 - A car stopped for a crossing on a turn can have a front corner up to 0.36 m inside the walkers'
