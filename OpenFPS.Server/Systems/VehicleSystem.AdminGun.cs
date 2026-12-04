@@ -12,6 +12,8 @@ public sealed partial class VehicleSystem
     {
         if (!_byEntity.Remove((mapId, entityId), out var v)) return false;
         _vehicles.Remove(v);
+        // The person in the controlling seat goes with the car.
+        RemoveDriver(mapId, v);
         // A car gone from the kerb frees the door its driver went in by.
         if (v.Park is { } pk) _doorsInUse.Remove((mapId, pk.Spot.Door.Id));
         return true;

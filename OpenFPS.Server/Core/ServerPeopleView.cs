@@ -49,8 +49,9 @@ public sealed class ServerPeopleView : IPeopleWorld
     public void People(List<PersonBody> into)
     {
         into.Clear();
-        _world.Query(new QueryDescription().WithAll<Transform, Velocity, Pedestrian>(),
-            (Entity e, ref Transform t, ref Velocity v, ref Pedestrian p) => into.Add(PersonOf(e, t, v, p)));
+        // A seated driver is a person too, though not a Pedestrian until stage 3.
+        _world.Query(new QueryDescription().WithAll<Transform>().WithAny<Pedestrian, VehicleDriver>(),
+            (Entity e, ref Transform t) => into.Add(PersonOf(e, t)));
         into.Sort(static (a, b) => a.Id.CompareTo(b.Id));
     }
 
@@ -161,11 +162,11 @@ public sealed class ServerPeopleView : IPeopleWorld
     {
         var found = default(PersonBody);
         bool any = false;
-        _world.Query(new QueryDescription().WithAll<Transform, Velocity, Pedestrian>(),
-            (Entity e, ref Transform t, ref Velocity v, ref Pedestrian p) =>
+        _world.Query(new QueryDescription().WithAll<Transform>().WithAny<Pedestrian, VehicleDriver>(),
+            (Entity e, ref Transform t) =>
             {
                 if (any || e.Id != id) return;
-                found = PersonOf(e, t, v, p);
+                found = PersonOf(e, t);
                 any = true;
             });
         person = found;
@@ -209,12 +210,24 @@ public sealed class ServerPeopleView : IPeopleWorld
     public float Ground(Vector3 at)
         => _grid == null ? at.Y : PhysicsUtils.GetGroundHeight(_world, _grid, at, out _);
 
-    private PersonBody PersonOf(Entity e, in Transform t, in Velocity v, in Pedestrian p)
+    private PersonBody PersonOf(Entity e, in Transform t)
     {
+        var velocity = _world.Has<Velocity>(e) ? _world.Get<Velocity>(e).Linear : Vector3.Zero;
+        string voice, pair, character;
+        if (_world.Has<Pedestrian>(e))
+        {
+            var p = _world.Get<Pedestrian>(e);
+            (voice, pair, character) = (p.Voice, p.Pair, p.Character);
+        }
+        else
+        {
+            // A seated driver has no Velocity of its own on the wire: the seat carries the body.
+            (voice, pair, character) = (_world.Get<VehicleDriver>(e).Voice, "", "");
+        }
         bool carried = _world.Has<OccupantComponent>(e);
         var seat = carried ? _world.Get<OccupantComponent>(e) : default;
-        return new PersonBody(e.Id, p.Voice, p.Pair, p.Character, t.Position, t.Rotation, v.Linear,
-            new Vector2(v.Linear.X, v.Linear.Z).Length(), _world.Has<DeadComponent>(e), _world.Has<FrozenComponent>(e),
+        return new PersonBody(e.Id, voice, pair, character, t.Position, t.Rotation, velocity,
+            new Vector2(velocity.X, velocity.Z).Length(), _world.Has<DeadComponent>(e), _world.Has<FrozenComponent>(e),
             !carried, carried ? seat.RootEntityId : -1, carried ? seat.SeatIndex : -1);
     }
 

@@ -100,14 +100,23 @@ public class BusBoardingTests
     }
 
     [Fact]
-    public void ABusThatStopsAtBusStopsHasSeatsButNoDriversSeat()
+    public void ABusThatStopsAtBusStopsHasItsDriversSeatAndPassengerSeats()
     {
         var c = Load();
         var bus = Bus(c);
+        c.Tick(1);                                     // the map's traffic makes its drivers on its first tick
         var seats = c.World.Get<OccupancyComponent>(bus).Seats;
         _o.WriteLine($"City bus 1: {seats.Count} seats");
         Assert.True(seats.Count >= 10, $"a bus with {seats.Count} seats");
-        Assert.DoesNotContain(seats, s => s.Controls);
+        int driver = seats.FindIndex(s => s.Controls);
+        Assert.True(driver >= 0, "the bus has no driver's seat");
+        Assert.Equal(1, seats.Count(s => s.Controls));
+        Entity person = Entity.Null;
+        c.World.Query(new QueryDescription().WithAll<OccupantComponent, VehicleDriver>(),
+            (Entity e, ref OccupantComponent o) => { if (o.RootEntityId == bus.Id) person = e; });
+        Assert.NotEqual(Entity.Null, person);
+        Assert.Equal(driver, c.World.Get<OccupantComponent>(person).SeatIndex);
+        Assert.False(c.World.Has<Pedestrian>(person), "a driver is not a walker yet");
     }
 
     [Fact]

@@ -448,7 +448,9 @@ public sealed partial class CombatService
     private static bool Occupied(World world, Entity root)
     {
         bool any = false;
-        world.Query(new QueryDescription().WithAll<OccupantComponent>(), (ref OccupantComponent o) => { if (o.RootEntityId == root.Id) any = true; });
+        // A driver in the controlling seat is part of the car, and goes with it; a rider is somebody to keep.
+        world.Query(new QueryDescription().WithAll<OccupantComponent>(),
+            (Entity e, ref OccupantComponent o) => { if (o.RootEntityId == root.Id && !world.Has<VehicleDriver>(e)) any = true; });
         return any;
     }
 

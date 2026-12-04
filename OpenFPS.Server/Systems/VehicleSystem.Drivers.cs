@@ -8,6 +8,15 @@ using OpenFPS.Sound;
 namespace OpenFPS.Server.Systems;
 
 /// <summary>
+/// A person sitting in a street vehicle's controlling seat, with their voice. Server-only, like
+/// <see cref="Pedestrian"/>: the client hears the world sound the voice names, never the name itself.
+/// </summary>
+public struct VehicleDriver
+{
+    public string Voice;
+}
+
+/// <summary>
 /// The people driving, out loud. Every car on the street has a driver with a voice, and a driver yells
 /// when something goes wrong: a hard stop, a car coming across while they wait to give way, somebody
 /// standing in the road, a car pulling out in front of them, a train that will not clear the crossing.
@@ -38,17 +47,30 @@ public sealed partial class VehicleSystem
         return t.Position + new Vector3(0f, 1.2f, 0f) - right * 0.9f + forward * 0.3f;
     }
 
+    /// <summary>The voice of the person in the controlling seat; false for a car with nobody in it.</summary>
+    private static bool TryDriverVoice(World world, DemoVehicle v, out string voice)
+    {
+        voice = "";
+        if (v.DriverPerson == Entity.Null || !world.IsAlive(v.DriverPerson)
+            || !world.Has<VehicleDriver>(v.DriverPerson)) return false;
+        voice = world.Get<VehicleDriver>(v.DriverPerson).Voice;
+        return voice.Length > 0;
+    }
+
     /// <summary>The driver says one of these, after a delay, if they have not just said something.</summary>
     private void Yell(string mapId, World world, DemoVehicle v, IReadOnlyList<string> offered, float delay, double clock)
     {
-        if (Heard == null || v.DriverVoice.Length == 0 || clock - v.LastYellAt < YellAgainSeconds) return;
-        var lines = offered.Where(l => Speech.Find(v.DriverVoice, l) != null && l != v.DriverLastLine).ToList();
+        if (Heard == null || !TryDriverVoice(world, v, out string voice) || clock - v.LastYellAt < YellAgainSeconds) return;
+        var lines = offered.Where(l => Speech.Find(voice, l) != null && l != v.DriverLastLine).ToList();
         if (lines.Count == 0) return;
-        var take = Speech.Find(v.DriverVoice, lines[_streetRng.Next(lines.Count)])!;
+        var take = Speech.Find(voice, lines[_streetRng.Next(lines.Count)])!;
         v.LastYellAt = clock;
         v.DriverLastLine = take.Line;
         var t = world.Get<Transform>(v.Entity);
-        Log.Information("Street: the driver of {Name} ({Voice}) yells \"{Text}\"", v.DisplayName, v.DriverVoice, take.Text);
+        string driver = world.Has<NameComponent>(v.DriverPerson)
+            ? world.Get<NameComponent>(v.DriverPerson).Name
+            : "the driver of " + v.DisplayName;
+        Log.Information("Street: {Driver} ({Voice}) yells \"{Text}\"", driver, voice, take.Text);
         Heard(mapId, v.Entity.Id, "speech: " + take.Text, new[]
         {
             new TransientSound
@@ -63,7 +85,7 @@ public sealed partial class VehicleSystem
                 LevelDb = Speech.LevelDb(Speech.ShoutDb),
                 DecaySeconds = take.Seconds,
                 Noisiness = 0.5f,
-                SynthKey = Speech.Key(v.DriverVoice, take.Line),
+                SynthKey = Speech.Key(voice, take.Line),
             },
         });
     }
@@ -77,7 +99,7 @@ public sealed partial class VehicleSystem
 
         foreach (var v in _vehicles)
         {
-            if (v.MapId != mapId || !v.OnStreet || v.DriverVoice.Length == 0 || !world.IsAlive(v.Entity)) continue;
+            if (v.MapId != mapId || !v.OnStreet || !TryDriverVoice(world, v, out _) || !world.IsAlive(v.Entity)) continue;
             var t = world.Get<Transform>(v.Entity);
             var forward = Vector3.Transform(Vector3.UnitZ, t.Rotation);
             forward.Y = 0f;

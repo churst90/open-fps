@@ -124,9 +124,14 @@ public sealed partial class VehicleSystem
         /// <summary>Standing at a bus stop, as the client's air system needs to know.</summary>
         public bool ServingStop;
 
-        /// <summary>The driver's voice ("" for none), what they last yelled and when, and how long
-        /// they have been held at a level crossing.</summary>
-        public string DriverVoice = "";
+        /// <summary>The person in the controlling seat: made when the map's traffic first runs, so
+        /// their voices are drawn in the order the map's vehicles were made. Null with
+        /// <see cref="DriverMade"/> false means not made yet; null with it true means the seat is
+        /// empty, and an empty driver's seat is not driven.</summary>
+        public Entity DriverPerson = Entity.Null;
+        public bool DriverMade;
+        /// <summary>What the driver last yelled and when, and how long they have been held at a
+        /// level crossing.</summary>
         public string DriverLastLine = "";
         public double LastYellAt = double.NegativeInfinity;
         public double LastInTheWayAt = double.NegativeInfinity;
@@ -444,7 +449,8 @@ public sealed partial class VehicleSystem
                 if (air != null) v.Lever = MachinePower.FlightLever(Vector3.Zero);
                 if (profile?.Siren != null) v.Siren = new SirenController(e.Id);
                 v.OnStreet = data.StreetLife != null && profile != null && !isAircraft && !isMachine && !isWalker;
-                if (v.OnStreet) v.DriverVoice = PedestrianSpeech.NextDriverVoice(mapId);
+                if (v.OnStreet && maps.TryGetMap(mapId, out var seatWorld, out _, out _, out _))
+                    SeatTheDriver(seatWorld, e, profile!);
                 if (data.StreetLife != null) _streetLife[mapId] = data.StreetLife;
                 _vehicles.Add(v);
                 _byEntity[(mapId, e.Id)] = v;
@@ -471,6 +477,69 @@ public sealed partial class VehicleSystem
             && (string.IsNullOrEmpty(sp.ForPreset) || vd.Preset.Contains(sp.ForPreset!, StringComparison.OrdinalIgnoreCase)));
     }
 
+    /// <summary>A street vehicle has a controlling seat: seat 0 on a bare traffic body, or one
+    /// appended after a shell's passenger seats so their indices stay as they were.</summary>
+    private static void SeatTheDriver(World world, Entity vehicle, VehicleProfile profile)
+    {
+        if (!world.Has<OccupancyComponent>(vehicle))
+            world.Add(vehicle, new OccupancyComponent { Seats = new List<Seat>() });
+        var seats = world.Get<OccupancyComponent>(vehicle).Seats ??= new List<Seat>();
+        if (seats.Exists(s => s.Controls)) return;
+        seats.Add(DriverSeat(profile));
+    }
+
+    /// <summary>Where the driver sits, as VehicleShell lays a car's driver out: the left of the front row.</summary>
+    private static Seat DriverSeat(VehicleProfile profile)
+        => VehicleCabin.Measure(profile) is { } g
+            ? new Seat { Name = "driver", LocalPosition = new Vector3(-g.Wc * 0.25f, g.FloorTop, g.Front - 0.75f), Controls = true }
+            : new Seat { Name = "rider", LocalPosition = Vector3.Zero, Controls = true };
+
+    /// <summary>
+    /// Puts a person in every street vehicle's controlling seat, once the map has made all its vehicles:
+    /// their voices are drawn in that order, so each keeps the voice NextDriverVoice gives it. The person
+    /// has a body, a walker's health and a voice, but is not a Pedestrian: they join no walk until stage 3.
+    /// The seat carries them (OccupancySystem), and VirtualDriver stays what drives the vehicle.
+    /// </summary>
+    private void EnsureDrivers(string mapId, World world)
+    {
+        if (_maps == null) return;
+        foreach (var v in _vehicles)
+        {
+            if (v.MapId != mapId || !v.OnStreet || v.DriverMade || !world.IsAlive(v.Entity)) continue;
+            v.DriverMade = true;
+            if (!world.Has<OccupancyComponent>(v.Entity)
+                || world.Get<OccupancyComponent>(v.Entity).Seats is not { } seats) continue;
+            int seatIndex = seats.FindIndex(s => s.Controls);
+            if (seatIndex < 0) continue;
+            var t = world.Get<Transform>(v.Entity);
+            var seat = seats[seatIndex];
+            var at = OccupancyService.SeatPosition(t, seat);
+            var facing = Quaternion.CreateFromYawPitchRoll(OccupancyService.SeatYaw(t, seat), 0f, 0f);
+            var person = _maps.SpawnEntity(mapId, w => w.Create(
+                EntityType.NPC,
+                new Transform { Position = at, Rotation = facing, IsDirty = true },
+                new NameComponent { Name = "the driver of " + v.DisplayName },
+                new IdentityComponent { Name = "someone driving", Description = "the driver of " + v.DisplayName },
+                new MaterialComponent { Material = PhysicsConstants.PersonMaterial },
+                new VehicleDriver { Voice = PedestrianSpeech.NextDriverVoice(mapId) },
+                new OccupantComponent { RootEntityId = v.Entity.Id, SeatIndex = seatIndex, Controls = true, BoardedFrom = at },
+                new HealthComponent { Current = 100, Max = 100 }));
+            if (person != Entity.Null) v.DriverPerson = person;
+        }
+    }
+
+    /// <summary>Takes a street vehicle's driver with it: no orphan people when a car goes.</summary>
+    private void RemoveDriver(string mapId, DemoVehicle v)
+    {
+        var person = v.DriverPerson;
+        if (person == Entity.Null) return;
+        v.DriverPerson = Entity.Null;
+        if (_maps == null || !_maps.TryGetMap(mapId, out var world, out _, out _, out _) || !world.IsAlive(person)) return;
+        int id = person.Id;
+        _maps.DestroyEntity(mapId, person);
+        Removed?.Invoke(mapId, id);
+    }
+
     private static void SetOrAdd<T>(World world, Entity e, T component)
     {
         if (world.Has<T>(e)) world.Set(e, component); else world.Add(e, component);
@@ -478,6 +547,7 @@ public sealed partial class VehicleSystem
 
     public void Update(string mapId, World world, float dt)
     {
+        EnsureDrivers(mapId, world);
         UpdateStreetLife(mapId, world, dt);
         // Building doors pulled to behind the people from parked cars.
         _manners.Update(mapId, world, dt);
@@ -485,7 +555,12 @@ public sealed partial class VehicleSystem
         IndexCrosswalks(mapId);
         foreach (var v in _vehicles)
         {
-            if (v.MapId != mapId || !world.IsAlive(v.Entity)) continue;
+            if (v.MapId != mapId) continue;
+            if (!world.IsAlive(v.Entity))
+            {
+                if (v.OnStreet) RemoveDriver(mapId, v);
+                continue;
+            }
             // Somebody shot dead stops where they fell until they are taken off the street (RetireWalker).
             // Frozen by the admin gun: held still, as the dead are, until it wears off.
             if (world.Has<DeadComponent>(v.Entity) || world.Has<OpenFPS.Server.Core.FrozenComponent>(v.Entity))
@@ -496,6 +571,17 @@ public sealed partial class VehicleSystem
             }
             ref var t = ref world.Get<Transform>(v.Entity);
             ref var vel = ref world.Get<Velocity>(v.Entity);
+            // An empty driver's seat is not driven: the car stands where it is.
+            if (v.OnStreet && (v.DriverPerson == Entity.Null || !world.IsAlive(v.DriverPerson)))
+            {
+                v.DriverPerson = Entity.Null;
+                v.Speed = 0f;
+                vel.Linear = Vector3.Zero;
+                v.Wheels?.Halt();
+                if (v.Wheels != null) EncodeWheels(v);
+                if (world.Has<VehicleComponent>(v.Entity)) world.Get<VehicleComponent>(v.Entity).Speed = 0f;
+                continue;
+            }
             v.Phase += dt;
 
             if (v.Line != null)
