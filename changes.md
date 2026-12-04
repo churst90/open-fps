@@ -8,6 +8,7 @@
   quarter of its weight in every mode. Edwards et al.'s test trolley, rolled in the lab on their slab, reads Ln
   72.9 dB against their measured 70. The rolls on concrete are 18 to 23 dB quieter, carpet 11 to 14. Nothing the
   game plays changed. The wire hash stays d360396bba75 and the door fingerprint d163818bf3ff.
+  Cody heard the lab renders the same day: "sounds good over all."
 - A driven car stands on its suspension (docs/VEHICLE_PARTS.md stage 2). Each wheel has a spring, a damper
   (rebound twice bump), a bump stop, the tyre's own spring and the wheel's mass; the body heaves, pitches and rolls
   on them, and leaves the ground when the tyres stop pushing. Ride frequencies, damping, travel, tyre rates and roll

@@ -21,13 +21,6 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   a low ring a little under half a second. The stage-1 before files are the same things on the old 20 cm plate; the
   wood ones are louder there because that plate was a gong, not a floor. No places to stand: lab only.
 
-- A contact's level, lab renders only (docs/CONTACT_IN_TIME.md section 10): in ~/openfps-listen/contact-level,
-  1_before the stage 2 solver and 2_after the same cases with indoor concrete trowelled, the thing's own face, its
-  ring lost into the floor and the slab's weight fixed; four new cases on a broomed slab outdoors and Edwards et
-  al.'s trolley wheel. All at the game's level, one folder gain of 0 dB. Listen for the rolls on concrete 18 to 23 dB
-  quieter and still hopping, the drags on concrete faint, carpet 11 to 14 dB quieter, the broomed slab rougher than
-  the trowelled one, and the trolley a smooth rumble with too much hum near 100 Hz. No places to stand: lab only.
-
 - The freight's EMD holding its notch, in the game (2026-12-02, changes.md): stand on the east footway beside the
   Main Street level crossing, `/tp 8 -184 0.2`, and `/spawn train freight`. As it comes up and pulls away on the low
   notches the two engines should beat steadily, not swing up and down two or three times a second.
