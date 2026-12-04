@@ -41,12 +41,27 @@ public enum FloorUnder : byte
 /// Amick and Monteiro's 100 to 150 mm; a 200 mm suspended slab on 9 m, in the 150 to 250 mm upper-floor range, the
 /// span an estimate. ModeCap, ContactAcross and MinHz are stage 1's panel, which ItemModes cut at 40 Hz and twelve
 /// modes; every built floor uses their defaults.
+///
+/// The finish is how the top was laid, and it is the build's, not the material's: the same concrete is steel
+/// trowelled smooth indoors and broomed rough outdoors for grip (ACI 302.1R-15, Guide to Concrete Floor and Slab
+/// Construction). The material table's roughness is the rough end, so a finish of zero keeps it.
 /// </summary>
 public readonly record struct FloorBuild(
     MaterialProperties Deck, float DeckThickness, float Span, float Width, FloorUnder Under,
     float JoistWidth, float JoistDepth, float JoistSpacing, float CeilingKgM2, float StructureLoss,
-    int ModeCap = 24, float ContactAcross = 0.5f, float MinHz = 0f)
+    int ModeCap = 24, float ContactAcross = 0.5f, float MinHz = 0f, float FinishRaMm = 0f)
 {
+    /// <summary>
+    /// A trowelled indoor slab's roughness, Ra, millimetres: the only measured indoor concrete profile found, a
+    /// polished slab under a 100 mm wheel, reads about 6 µm RMS below 20 mm (Edwards, Chevillotte, Bécot, Jaouen and
+    /// Totaro, arXiv:2105.04365, 2021, Fig. 11a, read off the plot), Ra 5 µm for a Gaussian surface. Inside the
+    /// 1 to 15 µm that contact noise is measured against (ContactNoise).
+    /// </summary>
+    public const float TrowelledRaMm = 0.005f;
+
+    /// <summary>The roughness a contact on this floor feels, Ra, millimetres: the finish, else the deck's own.</summary>
+    public float RoughnessMm => FinishRaMm > 0f ? FinishRaMm : Deck.RoughnessMm;
+
     /// <summary>The most floor modes carried: two dozen is enough for the lowest floor notes and their board modes,
     /// and keeps the solver's cost near twice stage 1's.</summary>
     public const int MaxModes = 24;
@@ -77,10 +92,11 @@ public readonly record struct FloorBuild(
         => new(material, deckThickness, span, spacing, FloorUnder.Air,
                joistWidth, joistDepth, spacing, ceilingKgM2, structureLoss);
 
-    /// <summary>A slab, on the ground or over an air space.</summary>
+    /// <summary>A slab, on the ground or over an air space, with the finish its top was given (zero: the
+    /// material's own roughness).</summary>
     public static FloorBuild Slab(MaterialProperties material, float span, float width, float thickness,
-                                  FloorUnder under, float structureLoss)
-        => new(material, thickness, span, width, under, 0f, 0f, 0f, 0f, structureLoss);
+                                  FloorUnder under, float structureLoss, float finishRaMm = 0f)
+        => new(material, thickness, span, width, under, 0f, 0f, 0f, 0f, structureLoss, FinishRaMm: finishRaMm);
 
     /// <summary>The floor's lowest note, Hz: the joists' first bending mode, or a slab's first plate mode.</summary>
     public float FundamentalHz
@@ -205,7 +221,8 @@ public readonly record struct FloorBuild(
         if (e <= 0f || t <= 0f || a <= 0f || b <= 0f) return;
         float scale = 0.4755f * t * MathF.Sqrt(e / rho);
         float fc = WallTransmission.CriticalHz(e, rho, t);
-        float modal = rho * t * a * b / 4f;
+        // The whole plate's mass: the shape below is 2 sin sin, mean square one, as the joists' sqrt 2 sin is.
+        float modal = rho * t * a * b;
         float area = 2f * a * b;
         var found = new List<(float Hz, int M, int N)>();
         for (int m = 1; m <= 20; m++)

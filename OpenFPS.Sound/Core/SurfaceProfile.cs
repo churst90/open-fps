@@ -3,7 +3,8 @@ using OpenFPS.Materials;
 namespace OpenFPS.Sound.Core;
 
 /// <summary>
-/// A floor's height over the world, metres, from its material's roughness (docs/CONTACT_IN_TIME.md stage 1): the same
+/// A floor's height over the world, metres, from its roughness (docs/CONTACT_IN_TIME.md stage 1; the floor's finish and
+/// the thing's own face, section 10): the same
 /// spot is the same bump every time, and a thing moving faster meets the same bumps sooner. It is a self-affine
 /// surface, as most real ones are (Persson et al., J. Phys.: Condens. Matter 17 (2005) R1): below the roll-off
 /// wavelength its amplitude falls as the wavelength to the Hurst exponent, above it the spectrum is flat, so the
@@ -38,9 +39,26 @@ public sealed class SurfaceProfile
     /// inverse of, so the contact's Hertz radius when a flat face rests on the summits.</summary>
     public double CurvatureRms { get; }
 
-    public SurfaceProfile(MaterialProperties material, int seed)
+    public SurfaceProfile(MaterialProperties material, int seed) : this(material.RoughnessMm, seed)
     {
-        double ra = Math.Max(1e-7, material.RoughnessMm * 1e-3);
+    }
+
+    /// <summary>A floor's profile from the roughness its finish gives it (<see cref="FloorBuild.RoughnessMm"/>).</summary>
+    public SurfaceProfile(FloorBuild floor, int seed) : this(floor.RoughnessMm, seed)
+    {
+    }
+
+    /// <summary>What a thing feels on a floor: the two faces' roughness together, their RMS heights summed in power, as
+    /// a rolling contact's relative roughness is (Edwards et al., arXiv:2105.04365, 2021, eq. 1) and as ContactNoise
+    /// sums them.</summary>
+    public SurfaceProfile(FloorBuild floor, MaterialProperties item, int seed)
+        : this(MathF.Sqrt(floor.RoughnessMm * floor.RoughnessMm + item.RoughnessMm * item.RoughnessMm), seed)
+    {
+    }
+
+    private SurfaceProfile(float roughnessMm, int seed)
+    {
+        double ra = Math.Max(1e-7, roughnessMm * 1e-3);
         RqMetres = 1.25 * ra;
         CutoffMetres = Cutoff(ra);
         _seed = (ulong)(uint)seed * 0x9E3779B97F4A7C15UL + 0x632BE59BD9B4E019UL;
