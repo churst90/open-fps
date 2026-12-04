@@ -2,11 +2,146 @@
 # name	kind	stand x,y,z	facing deg	door	access x,z	edge
 the bus stop, Main Street northbound, by the shelter	BusStop	8.45,0.12,-60.00	-90	-1	7.75,-60	169
 the bus stop, Main Street southbound, by the shelter	BusStop	-8.45,0.12,86.00	90	-1	-7.75,86	180
+outside 1 Elm Street back door	Doorway	-413.50,0.12,-110.13	0	5273	-413.5,-100.4	79
+outside 1 Elm Street front door	Doorway	-410.50,0.09,-101.88	0	5272	-410.4999,-100.4	79
+outside 10 Elm Street back door	Doorway	-325.50,0.12,-81.88	-180	5543	-325.5,-91.6	74
+outside 10 Elm Street front door	Doorway	-327.50,0.09,-90.13	-180	5542	-327.5001,-91.6	74
+outside 11 Elm Street back door	Doorway	-259.50,0.12,-110.13	0	5573	-259.5,-100.4	81
+outside 11 Elm Street front door	Doorway	-256.50,0.09,-101.88	0	5572	-256.4999,-100.4	81
+outside 12 Elm Street back door	Doorway	-259.50,0.12,-81.88	-180	5603	-259.5,-91.6	76
+outside 12 Elm Street front door	Doorway	-261.50,0.09,-90.13	-180	5602	-261.5001,-91.6	76
+outside 13 Elm Street back door	Doorway	-237.50,0.12,-110.13	0	5633	-237.5,-100.4	81
+outside 13 Elm Street front door	Doorway	-234.50,0.09,-101.88	0	5632	-234.4999,-100.4	81
+outside 14 Elm Street back door	Doorway	-237.50,0.12,-81.88	-180	5663	-237.5,-91.6	76
+outside 14 Elm Street front door	Doorway	-239.50,0.09,-90.13	-180	5662	-239.5001,-91.6	76
+outside 15 Elm Street back door	Doorway	-215.50,0.12,-110.13	0	5693	-215.5,-100.4	81
+outside 15 Elm Street front door	Doorway	-212.50,0.09,-101.88	0	5692	-212.4999,-100.4	81
+outside 16 Elm Street back door	Doorway	-215.50,0.12,-81.88	-180	5723	-215.5,-91.6	76
+outside 16 Elm Street front door	Doorway	-217.50,0.09,-90.13	-180	5722	-217.5001,-91.6	76
+outside 17 Birch Street back door	Doorway	-413.50,0.12,-38.13	0	5757	-413.5,-28.4	69
+outside 17 Birch Street front door	Doorway	-410.50,0.09,-29.88	0	5756	-410.4999,-28.4	69
+outside 18 Birch Street back door	Doorway	-413.50,0.12,-8.78	0	5786	-413.5,-7.75	124
+outside 18 Birch Street front door	Doorway	-415.50,0.09,-18.13	-180	5785	-415.5001,-19.6	64
+outside 19 Birch Street back door	Doorway	-391.50,0.12,-38.13	0	5813	-391.5,-28.4	69
+outside 19 Birch Street front door	Doorway	-388.50,0.09,-29.88	0	5812	-388.4999,-28.4	69
+outside 2 Elm Street back door	Doorway	-413.50,0.12,-81.88	-180	5303	-413.5,-91.6	74
+outside 2 Elm Street front door	Doorway	-415.50,0.09,-90.13	-180	5302	-415.5001,-91.6	74
+outside 20 Birch Street back door	Doorway	-391.50,0.12,-8.78	0	5842	-391.5,-7.75	124
+outside 20 Birch Street front door	Doorway	-393.50,0.09,-18.13	-180	5841	-393.5001,-19.6	64
+outside 21 Birch Street back door	Doorway	-369.50,0.12,-38.13	0	5869	-369.5,-28.4	69
+outside 21 Birch Street front door	Doorway	-366.50,0.09,-29.88	0	5868	-366.4999,-28.4	69
+outside 22 Birch Street back door	Doorway	-369.50,0.12,-8.78	0	5898	-369.5,-7.75	124
+outside 22 Birch Street front door	Doorway	-371.50,0.09,-18.13	-180	5897	-371.5001,-19.6	64
+outside 23 Birch Street back door	Doorway	-347.50,0.12,-38.13	0	5925	-347.5,-28.4	69
+outside 23 Birch Street front door	Doorway	-344.50,0.09,-29.88	0	5924	-344.4999,-28.4	69
+outside 24 Birch Street back door	Doorway	-347.50,0.12,-8.78	0	5954	-347.5,-7.75	124
+outside 24 Birch Street front door	Doorway	-349.50,0.09,-18.13	-180	5953	-349.5001,-19.6	64
+outside 25 Birch Street back door	Doorway	-325.50,0.12,-38.13	0	5981	-325.5,-28.4	69
+outside 25 Birch Street front door	Doorway	-322.50,0.09,-29.88	0	5980	-322.4999,-28.4	69
+outside 26 Birch Street back door	Doorway	-325.50,0.12,-8.78	0	6010	-325.5,-7.75	124
+outside 26 Birch Street front door	Doorway	-327.50,0.09,-18.13	-180	6009	-327.5001,-19.6	64
+outside 27 Birch Street back door	Doorway	-259.50,0.12,-38.13	0	6037	-259.5,-28.4	71
+outside 27 Birch Street front door	Doorway	-256.50,0.09,-29.88	0	6036	-256.4999,-28.4	71
+outside 28 Birch Street back door	Doorway	-259.50,0.12,-8.78	0	6066	-259.5,-7.75	126
+outside 28 Birch Street front door	Doorway	-261.50,0.09,-18.13	-180	6065	-261.5001,-19.6	66
+outside 29 Birch Street back door	Doorway	-237.50,0.12,-38.13	0	6093	-237.5,-28.4	71
+outside 29 Birch Street front door	Doorway	-234.50,0.09,-29.88	0	6092	-234.4999,-28.4	71
+outside 3 Elm Street back door	Doorway	-391.50,0.12,-110.13	0	5333	-391.5,-100.4	79
+outside 3 Elm Street front door	Doorway	-388.50,0.09,-101.88	0	5332	-388.4999,-100.4	79
+outside 30 Birch Street back door	Doorway	-237.50,0.12,-8.78	0	6122	-237.5,-7.75	126
+outside 30 Birch Street front door	Doorway	-239.50,0.09,-18.13	-180	6121	-239.5001,-19.6	66
+outside 31 Birch Street back door	Doorway	-215.50,0.12,-38.13	0	6149	-215.5,-28.4	71
+outside 31 Birch Street front door	Doorway	-212.50,0.09,-29.88	0	6148	-212.4999,-28.4	71
+outside 32 Birch Street back door	Doorway	-215.50,0.12,-8.78	0	6178	-215.5,-7.75	126
+outside 32 Birch Street front door	Doorway	-217.50,0.09,-18.13	-180	6177	-217.5001,-19.6	66
+outside 33 Rowan Street back door	Doorway	-413.50,0.12,33.88	0	6209	-413.5,43.6	59
+outside 33 Rowan Street front door	Doorway	-410.50,0.09,42.13	0	6208	-410.4999,43.6	59
+outside 34 Rowan Street back door	Doorway	-413.50,0.12,62.13	-180	6239	-413.5,52.4	54
+outside 34 Rowan Street front door	Doorway	-415.50,0.09,53.88	-180	6238	-415.5001,52.4	54
+outside 35 Rowan Street back door	Doorway	-391.50,0.12,33.88	0	6269	-391.5,43.6	59
+outside 35 Rowan Street front door	Doorway	-388.50,0.09,42.13	0	6268	-388.4999,43.6	59
+outside 36 Rowan Street back door	Doorway	-391.50,0.12,62.13	-180	6299	-391.5,52.4	54
+outside 36 Rowan Street front door	Doorway	-393.50,0.09,53.88	-180	6298	-393.5001,52.4	54
+outside 37 Rowan Street back door	Doorway	-369.50,0.12,33.88	0	6329	-369.5,43.6	59
+outside 37 Rowan Street front door	Doorway	-366.50,0.09,42.13	0	6328	-366.4999,43.6	59
+outside 38 Rowan Street back door	Doorway	-369.50,0.12,62.13	-180	6359	-369.5,52.4	54
+outside 38 Rowan Street front door	Doorway	-371.50,0.09,53.88	-180	6358	-371.5001,52.4	54
+outside 39 Rowan Street back door	Doorway	-347.50,0.12,33.88	0	6389	-347.5,43.6	59
+outside 39 Rowan Street front door	Doorway	-344.50,0.09,42.13	0	6388	-344.4999,43.6	59
+outside 4 Elm Street back door	Doorway	-391.50,0.12,-81.88	-180	5363	-391.5,-91.6	74
+outside 4 Elm Street front door	Doorway	-393.50,0.09,-90.13	-180	5362	-393.5001,-91.6	74
+outside 40 Rowan Street back door	Doorway	-347.50,0.12,62.13	-180	6419	-347.5,52.4	54
+outside 40 Rowan Street front door	Doorway	-349.50,0.09,53.88	-180	6418	-349.5001,52.4	54
+outside 41 Rowan Street back door	Doorway	-325.50,0.12,33.88	0	6449	-325.5,43.6	59
+outside 41 Rowan Street front door	Doorway	-322.50,0.09,42.13	0	6448	-322.4999,43.6	59
+outside 42 Rowan Street back door	Doorway	-325.50,0.12,62.13	-180	6479	-325.5,52.4	54
+outside 42 Rowan Street front door	Doorway	-327.50,0.09,53.88	-180	6478	-327.5001,52.4	54
+outside 43 Rowan Street back door	Doorway	-259.50,0.12,33.88	0	6509	-259.5,43.6	61
+outside 43 Rowan Street front door	Doorway	-256.50,0.09,42.13	0	6508	-256.4999,43.6	61
+outside 44 Rowan Street back door	Doorway	-259.50,0.12,62.13	-180	6539	-259.5,52.4	56
+outside 44 Rowan Street front door	Doorway	-261.50,0.09,53.88	-180	6538	-261.5001,52.4	56
+outside 45 Rowan Street back door	Doorway	-237.50,0.12,33.88	0	6569	-237.5,43.6	61
+outside 45 Rowan Street front door	Doorway	-234.50,0.09,42.13	0	6568	-234.4999,43.6	61
+outside 46 Rowan Street back door	Doorway	-237.50,0.12,62.13	-180	6599	-237.5,52.4	56
+outside 46 Rowan Street front door	Doorway	-239.50,0.09,53.88	-180	6598	-239.5001,52.4	56
+outside 47 Rowan Street back door	Doorway	-215.50,0.12,33.88	0	6629	-215.5,43.6	61
+outside 47 Rowan Street front door	Doorway	-212.50,0.09,42.13	0	6628	-212.4999,43.6	61
+outside 48 Rowan Street back door	Doorway	-215.50,0.12,62.13	-180	6659	-215.5,52.4	56
+outside 48 Rowan Street front door	Doorway	-217.50,0.09,53.88	-180	6658	-217.5001,52.4	56
+outside 49 Alder Street back door	Doorway	-413.50,0.12,105.88	0	6693	-413.5,115.6	49
+outside 49 Alder Street front door	Doorway	-410.50,0.09,114.13	0	6692	-410.4999,115.6	49
+outside 5 Elm Street back door	Doorway	-369.50,0.12,-110.13	0	5393	-369.5,-100.4	79
+outside 5 Elm Street front door	Doorway	-366.50,0.09,-101.88	0	5392	-366.4999,-100.4	79
+outside 50 Alder Street back door	Doorway	-413.50,0.12,134.13	-180	6723	-413.5,124.4	44
+outside 50 Alder Street front door	Doorway	-415.50,0.09,125.88	-180	6722	-415.5001,124.4	44
+outside 51 Alder Street back door	Doorway	-391.50,0.12,105.88	0	6753	-391.5,115.6	49
+outside 51 Alder Street front door	Doorway	-388.50,0.09,114.13	0	6752	-388.4999,115.6	49
+outside 52 Alder Street back door	Doorway	-391.50,0.12,134.13	-180	6783	-391.5,124.4	44
+outside 52 Alder Street front door	Doorway	-393.50,0.09,125.88	-180	6782	-393.5001,124.4	44
+outside 53 Alder Street back door	Doorway	-369.50,0.12,105.88	0	6813	-369.5,115.6	49
+outside 53 Alder Street front door	Doorway	-366.50,0.09,114.13	0	6812	-366.4999,115.6	49
+outside 54 Alder Street back door	Doorway	-369.50,0.12,134.13	-180	6843	-369.5,124.4	44
+outside 54 Alder Street front door	Doorway	-371.50,0.09,125.88	-180	6842	-371.5001,124.4	44
+outside 55 Alder Street back door	Doorway	-347.50,0.12,105.88	0	6873	-347.5,115.6	49
+outside 55 Alder Street front door	Doorway	-344.50,0.09,114.13	0	6872	-344.4999,115.6	49
+outside 56 Alder Street back door	Doorway	-347.50,0.12,134.13	-180	6903	-347.5,124.4	44
+outside 56 Alder Street front door	Doorway	-349.50,0.09,125.88	-180	6902	-349.5001,124.4	44
+outside 57 Alder Street back door	Doorway	-325.50,0.12,105.88	0	6933	-325.5,115.6	49
+outside 57 Alder Street front door	Doorway	-322.50,0.09,114.13	0	6932	-322.4999,115.6	49
+outside 58 Alder Street front door	Doorway	-327.50,0.09,125.88	-180	6962	-327.5001,124.4	44
+outside 59 Alder Street back door	Doorway	-259.50,0.12,105.88	0	6993	-259.5,115.6	51
+outside 59 Alder Street front door	Doorway	-256.50,0.09,114.13	0	6992	-256.4999,115.6	51
+outside 6 Elm Street back door	Doorway	-369.50,0.12,-81.88	-180	5423	-369.5,-91.6	74
+outside 6 Elm Street front door	Doorway	-371.50,0.09,-90.13	-180	5422	-371.5001,-91.6	74
+outside 60 Alder Street back door	Doorway	-259.50,0.12,134.13	-180	7023	-259.5,124.4	46
+outside 60 Alder Street front door	Doorway	-261.50,0.09,125.88	-180	7022	-261.5001,124.4	46
+outside 61 Alder Street back door	Doorway	-237.50,0.12,105.88	0	7053	-237.5,115.6	51
+outside 61 Alder Street front door	Doorway	-234.50,0.09,114.13	0	7052	-234.4999,115.6	51
+outside 62 Alder Street back door	Doorway	-237.50,0.12,134.13	-180	7083	-237.5,124.4	46
+outside 62 Alder Street front door	Doorway	-239.50,0.09,125.88	-180	7082	-239.5001,124.4	46
+outside 63 Alder Street back door	Doorway	-215.50,0.12,105.88	0	7113	-215.5,115.6	51
+outside 63 Alder Street front door	Doorway	-212.50,0.09,114.13	0	7112	-212.4999,115.6	51
+outside 64 Alder Street back door	Doorway	-215.50,0.12,134.13	-180	7143	-215.5,124.4	46
+outside 64 Alder Street front door	Doorway	-217.50,0.09,125.88	-180	7142	-217.5001,124.4	46
+outside 7 Elm Street back door	Doorway	-347.50,0.12,-110.13	0	5453	-347.5,-100.4	79
+outside 7 Elm Street front door	Doorway	-344.50,0.09,-101.88	0	5452	-344.4999,-100.4	79
+outside 8 Elm Street back door	Doorway	-347.50,0.12,-81.88	-180	5483	-347.5,-91.6	74
+outside 8 Elm Street front door	Doorway	-349.50,0.09,-90.13	-180	5482	-349.5001,-91.6	74
+outside 9 Elm Street back door	Doorway	-325.50,0.12,-110.13	0	5513	-325.5,-100.4	79
+outside 9 Elm Street front door	Doorway	-322.50,0.09,-101.88	0	5512	-322.4999,-100.4	79
 outside Brandt Court front entrance	Doorway	-9.13,0.12,153.83	90	3128	-7.75,153.83	182
+outside Hangar back door	Doorway	229.51,0.00,171.90	-90	5238	228,137.75	105
+outside Hangar entrance	Doorway	277.39,0.06,191.00	-90	-1	228,137.75	105
 outside Kestrel House front entrance	Doorway	9.13,0.12,-99.87	-90	1146	7.75,-99.87	169
 outside Marlow Tower front entrance	Doorway	-9.13,0.12,-105.97	90	157	-7.75,-105.97	178
+outside Parking garage, level 0 entrance	Doorway	-11.15,0.00,61.00	90	-1	-7.75,61	180
 outside Selby House front entrance	Doorway	9.13,0.12,160.73	-90	3875	7.75,160.73	173
+outside Terminal apron entrance, north	Doorway	226.52,0.00,89.30	90	5223	226.52,122.25	112
+outside Terminal apron entrance, north	Doorway	225.42,0.08,94.70	-90	5224	225.42,122.25	112
+outside Terminal apron entrance, south	Doorway	225.42,0.08,31.55	-90	5221	225.42,122.25	112
 outside Terminal front entrance	Doorway	195.65,0.05,63.90	-90	5225	190,7.75	123
+outside Tunnel, north portal entrance	Doorway	1.00,0.05,-199.58	0	-1	7.75,-199.575	167
+outside Tunnel, south portal entrance	Doorway	1.00,0.05,-299.33	0	-1	1,-137.75	145
 outside Union Building front entrance	Doorway	9.13,0.12,31.33	-90	1902	7.75,31.33	171
 the lobby of Brandt Court	Lobby	-11.98,0.05,157.08	90	3128	-7.75,157.08	182
 the lobby of Kestrel House	Lobby	11.98,0.05,-103.12	-90	1146	7.75,-103.12	169
