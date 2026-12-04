@@ -14,7 +14,8 @@
   law's unweighted and the ear model's larger lift on a bass idle. Made again: the city fleet's table, the idle octave
   card (125 Hz 3.9 to 6.5 dB nearer on all four, the V6's 63 Hz 2.8 further), the carburettor's stored crank and the
   muscle car's render fingerprint. Wire hash 90a368f9ade6 to 02bbdd38a4ff: the server and the Windows client go out
-  together. The door fingerprint stays d163818bf3ff.
+  together. The door fingerprint stays d163818bf3ff. Heard in the city the same day, with the turbine and muffler
+  laws below: "sounds great in game now......plane sounds ok too."
 - The turbine's measured pass and the muffler's loss law are on in the game (Cody, 2026-12-03: "The car and truck
   exhausts sound good"). A muffler's partition is now a resistance to the flow through it, rising with the flow, and
   the packing takes only above its corner, so a can no longer damps the still pressure at idle; a turbine passes

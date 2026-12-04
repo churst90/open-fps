@@ -4,14 +4,6 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- The engine under a hood, the packed cans and the open end, in the game (2026-12-03, changes.md; docs/EXHAUST_CARDS.md
-  sections 34 to 37): heard and approved from the side-on launches; now hear it in the city. On Main Street,
-  `/tp 7 121 0.2`, cars should pull away with the exhaust over the engine and the clatter under a hood, not beside
-  it. At the bus stops, northbound `/tp 7 -60 0.2` and southbound `/tp -7 86 0.2`, a bus's clatter should be held
-  in, with less rattle at the top than before. In the parking garage, `/tp -16 32 0.3`, `/spawn vehicle vtwin_slipon`
-  and `/spawn vehicle boxer4_street` beside you, start each and walk round it: the slip-on's cans are softer at the top
-  but still near an open pipe in the bass. Also `/spawn aircraft piston_single` there and run it up: its muffler is a
-  plain steel can now, not a packed one; say if it lost or gained too much.
 - The W16's sequential turbos (2026-12-02, changes.md): lab renders in ~/.cache/openfps-build/w16/renders,
   `--start-launch w16` from the kerb at 3 m, at the game's level with one gain for the folder. Tag main is the engine
   before, sequential is the new one, open is the new one with the flaps held open (it should match main). Listen to
@@ -52,12 +44,6 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   pull away with a short sag as the clutch comes in, never fade to nothing and crank again. The sport four still
   hunts at a stop more than the others, about a third either side of its idle, where it used to collapse; say if
   that is too much.
-- The turbine's measured pass and the muffler's losses where they act, in the game since 2026-12-03 (changes.md;
-  docs/EXHAUST_CARDS.md sections 32 and 33): both are on by Cody's ear on the cars and trucks. The diesel's idle is a
-  diesel's now, a knock with body under it rather than a quiet tick, and at 2,925 rpm it lands at its published 73 to 75
-  dB(A); the turbo petrols and the W16 rise 3 to 10 dB. Listen to the city's cars and trucks idling and pulling away, and
-  to the diesel bus at its stop, and say if the turbo petrols are now too loud for a stock car. spots: Claude to add.
-
 - A carburettor's set and the launch that holds it off, lab renders only (CARB, SCREW and BREAKUP stay off in the
   game; docs/STARTERS_AND_FUEL.md §4): in ~/.cache/openfps-build/carb-on/renders, the v8_bigcam and charger440 launch
   and 60 s start-stop clips at the game's level, tag on-lab with the levers on and tag off with the game's current
@@ -160,7 +146,6 @@ Renders not yet heard:
 With a screen reader: the editor (the F12 dialog, Control+B and its Shape kind, the typed-value box,
 phase 3's controls) works with Orca (Cody, 2026-10-10); NVDA on the Windows client is untried. Direct
 keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_EDITOR.md 12).
-
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
