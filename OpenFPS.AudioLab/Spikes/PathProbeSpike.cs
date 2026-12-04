@@ -190,7 +190,7 @@ public static class PathProbeSpike
     /// sounds from — so a placed thing can be set beside an authored one.</summary>
     private static void DescribeEmitters(WorldSnapshot world, SpatialAcoustics acoustics, List<Vector3> srcs)
     {
-        var inScene = SteamAudioScene.BoxesFromWorld(world).Select(b => b.EntityId).ToHashSet();
+        var inScene = AcousticBoxes.FromWorld(world).Select(b => b.EntityId).ToHashSet();
         foreach (var src in srcs)
             foreach (var e in world.Entities.Values)
             {
@@ -320,7 +320,7 @@ public static class PathProbeSpike
             float sl = 0, sm = 0, sh = 0;
             int walls = 0;
             var crossings = new List<Constructions.Crossing>();
-            foreach (var b in SteamAudioScene.BoxesFromWorld(world))
+            foreach (var b in AcousticBoxes.FromWorld(world))
             {
                 if (!GeometryUtils.RayIntersectsOBB(ear, dir, b.Center, b.Size, b.Rotation, out float at) || at > len) continue;
                 if (!GeometryUtils.RayIntersectsOBB(src, -dir, b.Center, b.Size, b.Rotation, out float back)) continue;

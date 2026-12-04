@@ -2,6 +2,7 @@ using System.Numerics;
 using OpenFPS.Materials;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Native.SteamAudio;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -22,7 +23,7 @@ public static class TailBandsSpike
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("FAIL: no context"); return 1; }
         // Flat 01F, as the research measured it: carpet floor, plaster ceiling, one brick and three plaster walls.
         const float W = 8.65f, D = 17.86f, H = 2.73f;
-        var boxes = new List<SteamAudioScene.Box>
+        var boxes = new List<AcousticBox>
         {
             new(new Vector3(0, 0.04f, 0), new Vector3(W, 0.04f, D), Q, "Carpet"),
             new(new Vector3(0, -0.07f, 0), new Vector3(21f, 0.17f, 90f), Q, "Concrete"),
@@ -38,7 +39,7 @@ public static class TailBandsSpike
         if (args.Contains("corridor"))
         {
             // 60 m long (north-south), 3 m wide, 3 m high, concrete; standing in the middle.
-            boxes = new List<SteamAudioScene.Box>
+            boxes = new List<AcousticBox>
             {
                 new(new Vector3(0, -0.1f, 0), new Vector3(3.4f, 0.2f, 60f), Q, "Concrete"),
                 new(new Vector3(0, 3.1f, 0), new Vector3(3.4f, 0.2f, 60f), Q, "Concrete"),

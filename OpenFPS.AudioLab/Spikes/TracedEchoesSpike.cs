@@ -2,6 +2,7 @@ using System.Numerics;
 using OpenFPS.Materials;
 using OpenFPS.Native.SteamAudio;
 using OpenFPS.Audio.SteamAudio;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -19,7 +20,7 @@ public static class TracedEchoesSpike
         var cs = Phonon.DefaultContextSettings();
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("context failed"); return 1; }
         var q = Quaternion.Identity;
-        var boxes = new List<SteamAudioScene.Box> { new(new Vector3(0, -0.25f, 0), new Vector3(600, 0.5f, 600), q, "Asphalt") };
+        var boxes = new List<AcousticBox> { new(new Vector3(0, -0.25f, 0), new Vector3(600, 0.5f, 600), q, "Asphalt") };
         for (int i = 0; i < 12; i++)
         {
             float z = -110f + i * 20f;

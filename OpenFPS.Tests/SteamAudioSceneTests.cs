@@ -4,6 +4,7 @@ using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Geometry;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Tests;
 
@@ -38,7 +39,7 @@ public class SteamAudioSceneTests
         Add(w, 3, new Vector3(0, 0, 0), new Vector3(4, 4, 4), solid: true, shape: ColliderShape.Sphere); // excluded: not a box
         Add(w, 4, new Vector3(0, 0, 0), new Vector3(0, 4, 4), solid: true);                       // excluded: zero extent
 
-        var boxes = SteamAudioScene.BoxesFromWorld(w);
+        var boxes = AcousticBoxes.FromWorld(w);
 
         Assert.Single(boxes);
         Assert.Equal(new Vector3(1, 2, 3), boxes[0].Center);
@@ -51,7 +52,7 @@ public class SteamAudioSceneTests
     {
         var w = new WorldSnapshot();
         Add(w, 7, new Vector3(5, 0, -5), new Vector3(2, 8, 2), solid: true, material: "Wood");
-        var boxes = SteamAudioScene.BoxesFromWorld(w);
+        var boxes = AcousticBoxes.FromWorld(w);
         Assert.Single(boxes);
         Assert.Equal("Wood", boxes[0].Material);
         Assert.Equal(new Vector3(5, 0, -5), boxes[0].Center);
@@ -60,7 +61,7 @@ public class SteamAudioSceneTests
     [Fact]
     public void BoxesFromWorld_EmptyWorld_ReturnsEmpty()
     {
-        Assert.Empty(SteamAudioScene.BoxesFromWorld(new WorldSnapshot()));
+        Assert.Empty(AcousticBoxes.FromWorld(new WorldSnapshot()));
     }
 
     [Fact]
@@ -72,7 +73,7 @@ public class SteamAudioSceneTests
         Add(w, 1, new Vector3(0, 2, 0), new Vector3(4, 4, 4), solid: true);                         // a wall -> included
         Add(w, 2, new Vector3(7, 1.5f, 15), new Vector3(0.5f, 0.5f, 1f), solid: true, soundId: "BEACONS/megaphone"); // emitter -> excluded
 
-        var boxes = SteamAudioScene.BoxesFromWorld(w);
+        var boxes = AcousticBoxes.FromWorld(w);
 
         Assert.Single(boxes);
         Assert.Equal(new Vector3(0, 2, 0), boxes[0].Center); // only the wall, not the beacon

@@ -1,7 +1,8 @@
 using System.Numerics;
 using OpenFPS.Audio.Fmod;
 using OpenFPS.Audio.SteamAudio;
-using Box = OpenFPS.Audio.SteamAudio.SteamAudioScene.Box;
+using Box = OpenFPS.Acoustics.AcousticBox;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Tests;
 

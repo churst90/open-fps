@@ -117,7 +117,7 @@ public class SpatialAcoustics
         if (ReferenceEquals(_reflectionSolidsFor, world.Rooms) && _reflectionSolidsVersion == world.GeometryVersion
             && _reflectionSolids.Count > 0)
             return _reflectionSolids;
-        var boxes = OpenFPS.Audio.SteamAudio.SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var solids = new List<EarlyReflections.Solid>(boxes.Count);
         foreach (var b in boxes) solids.Add(new EarlyReflections.Solid(b.Center, b.Size, b.Rotation, b.Material));
         _reflectionSolids = solids;
@@ -223,7 +223,7 @@ public class SpatialAcoustics
     private OpeningRoutes BuildLocalRoutes(IAcousticWorld world)
     {
         PlacementThread.Heavy("A map's routes through its openings");
-        return OpeningGraph.Build(world, OpenFPS.Audio.SteamAudio.SteamAudioScene.BoxesFromWorld(world),
+        return OpeningGraph.Build(world, AcousticBoxes.FromWorld(world),
                                   p => GetRegionAt(world, p), world.TerrainSolids(), Levers);
     }
 
@@ -252,117 +252,26 @@ public class SpatialAcoustics
         // The emitter and the local player are both left out of every ray, so occlusion is symmetric.
         int ignoreA = entityId != AcousticConstants.GlobalRegionId ? entityId : -1;
         int ignoreB = localPlayerId != AcousticConstants.GlobalRegionId ? localPlayerId : -1;
-        AcousticRays.MultiPointOcclusion(world, listenerPos, sourcePos, out float directOcclusion, out float directBleed, out float eqL, out float eqM, out float eqH, ignoreA, ignoreB, Levers);
-
-        float directDist = Vector3.Distance(listenerPos, sourcePos);
-        Vector3 apparentPos = sourcePos;
-        // Through the walls: the band gains themselves (AcousticRays, WallTransmission).
-        float gainL = eqL, gainM = eqM, gainH = eqH;
-        int listenerRegionId = GetRegionAt(world, listenerPos);
+        // The region before the graph is asked for, as the local graph left it: a doorway's side belongs
+        // to the graph the voice asks, not one built while it asks.
+        int listenerRegion = GetRegionAt(world, listenerPos);
         var routes = RoutesFor(world, listenerPos);
-
-        // The tracer sees boxes only, so a line through a hill passed for nothing. The earth passes nothing:
-        // what comes is over the ground's profile and what stands on it, heard from the top it bends over,
-        // as the simulator's path has it (OpeningRoutes.OverTheGround).
-        if (routes != null && routes.OverTheGround(sourcePos, listenerPos, Atmosphere.SpeedOfSound, out var over, out var top, out bool overFound))
-        {
-            gainL = over.X; gainM = over.Y; gainH = over.Z;
-            directOcclusion = 1f;
-            Vector3 toTop = top - listenerPos;
-            if (overFound && toTop.LengthSquared() > 1e-6f) apparentPos = listenerPos + Vector3.Normalize(toTop) * directDist;
-        }
-
-        // ...and by the openings, where those deliver more (OpeningRoutes): the same rule, and the same
-        // graph, as the simulator's path.
-        if (routes != null
-            && routes.Route(sourcePos, GetRegionAt(world, sourcePos), listenerPos, listenerRegionId, out var route))
-        {
-            var g = OpeningRoutes.Better(new Vector3(gainL, gainM, gainH), route, out bool routeWins);
-            gainL = g.X; gainM = g.Y; gainH = g.Z;
-            // Heard from the opening it arrives through, at the source's own distance: the level has
-            // already paid for the longer way round.
-            Vector3 toOpening = route.Apparent - listenerPos;
-            if (routeWins && toOpening.LengthSquared() > 1e-6f)
-                apparentPos = listenerPos + Vector3.Normalize(toOpening) * directDist;
-        }
-
-        // What the air took, per band (ISO 9613-1): the same law the Steam Audio path uses.
-        var weather = world.Air;
-        var air = AudioPhysics.AirLossDb(directDist, weather.Humidity, weather.Celsius,
-                                         weather.PressureMillibars, weather.AbsorptionMultiplier);
-
-        int regionId = GetRegionAt(world, sourcePos + new Vector3(0, 0.5f, 0));
-        float roomGain = 1.0f;
-        // The small-room lift is pressure building up between surfaces: no surfaces, no lift (an
-        // infield-sized region read as a room took 6 dB off every car on the map).
-        if (world.Rooms != null && world.Rooms.Regions.TryGetValue(regionId, out var region)
-            && RoomAcoustics.IsEnclosure(region))
-        {
-            float volume = RoomAcoustics.Volume(region);   // its flood's air where it flooded
-            roomGain = Math.Clamp(1000.0f / Math.Max(50.0f, volume), 0.5f, 4.0f);
-            if (region.IsIndoor && listenerRegionId == regionId) roomGain *= 1.25f;
-        }
-
-        // The mixer takes each band's gain as the whole of what the path does to it, applied once. The
-        // broadband occlusion is read off them, for whatever ranks voices by it.
-        float occlusion = Math.Min(Math.Min(directOcclusion, 1f - MathF.Max(gainL, MathF.Max(gainM, gainH))),
-                                   AcousticConstants.OcclusionCap);
-        var pathData = new AcousticPathData(occlusion, apparentPos, directDist, 0f, 1f, directBleed, regionId,
-            gainL, gainM, gainH);
-        pathData.RoomGain = roomGain;
-        (pathData.AirLowDb, pathData.AirMidDb, pathData.AirHighDb) = air;
+        var answer = OpenFPS.Acoustics.MainPath.Calculate(world, listenerPos, sourcePos, ignoreA, ignoreB, routes,
+            p => p == listenerPos ? listenerRegion : GetRegionAt(world, p), Atmosphere.SpeedOfSound, Levers);
+        var pathData = new AcousticPathData(answer.Occlusion, answer.ApparentPosition, answer.EffectiveDistance, 0f, 1f,
+            answer.TransmissionBleed, answer.RegionId, answer.GainLow, answer.GainMid, answer.GainHigh);
+        pathData.RoomGain = answer.RoomGain;
+        (pathData.AirLowDb, pathData.AirMidDb, pathData.AirHighDb) = (answer.AirLowDb, answer.AirMidDb, answer.AirHighDb);
         return pathData;
     }
 
     /// <summary>
     /// The place a point is in, for sound: the smallest box that holds it, and in a doorway between two
-    /// rooms, the room on its side (OpeningRoutes.RoomInOpening), never the outdoors. Uses the graph
+    /// rooms, the room on its side (<see cref="Regions.RoomInOpening"/>), never the outdoors. Uses the graph
     /// already built, never builds one: the build asks this, about points outside every opening.
     /// </summary>
     public int GetRegionAt(IAcousticWorld world, Vector3 position)
-    {
-        int region = AcousticRays.RegionAt(world, position);
-        if (region != AcousticConstants.GlobalRegionId) return region;
-        var routes = _routes ?? _localRoutes;
-        return routes != null && RoomInOpening(routes, position, p => AcousticRays.RegionAt(world, p), out int room) ? room : region;
-    }
-
-    /// <summary>
-    /// The room a point standing in an opening belongs to: the place on its side of the opening's middle,
-    /// found by asking <paramref name="boxAt"/> (the place by boxes alone) just past the face on the point's
-    /// side, since an opening's normal points at neither room. False in no opening, or on the open-air
-    /// side of one to the outdoors.
-    /// </summary>
-    /// <remarks>
-    /// A doorway, the wall's own thickness, is in no box, so by box alone it is the outdoors: every
-    /// crossing let the city and the outdoor reverberation in for a step (Cody, 2026-10-03; the outdoor bus
-    /// went from 1 % to 100 % in a stairwell's doorway). Here and not in OpeningRoutes: OpenFPS.Common's
-    /// files are the build hash a login is checked by.
-    /// </remarks>
-    internal static bool RoomInOpening(OpeningRoutes routes, Vector3 point, Func<Vector3, int> boxAt, out int region)
-    {
-        region = AcousticConstants.GlobalRegionId;
-        foreach (var o in routes.Openings)
-        {
-            if (o.NodeA == o.NodeB) continue;
-            Vector3 d = point - o.Centre;
-            float depth = Vector3.Dot(d, o.Normal);
-            if (MathF.Abs(depth) > o.HalfDepth + InOpeningSlack
-                || MathF.Abs(Vector3.Dot(d, o.Across)) > o.HalfWidth + InOpeningSlack
-                || MathF.Abs(Vector3.Dot(d, o.Up)) > o.HalfHeight + InOpeningSlack) continue;
-            Vector3 beyond = point + o.Normal * ((depth >= 0f ? 1f : -1f) * (o.HalfDepth + InOpeningSlack + 0.2f) - depth);
-            int side = boxAt(beyond);
-            if (side != o.RegionA && side != o.RegionB) continue;
-            if (routes.NodeOf(side) == OpeningRoutes.Outside) return false;
-            region = side;
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>Metres past its faces a point still counts as in an opening: a box and the wall beside it
-    /// rarely meet to the centimetre.</summary>
-    private const float InOpeningSlack = 0.15f;
+        => OpenFPS.Acoustics.Regions.At(world, _routes ?? _localRoutes, position);
 
     /// <summary>The region a point is in by the boxes alone, leaving out named places: the room you are
     /// in, as a crossing between rooms is counted. A doorway is in none.</summary>

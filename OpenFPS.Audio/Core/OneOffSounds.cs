@@ -1365,7 +1365,7 @@ public sealed class OneOffSounds
             e.Position = p.Sound.Position;
             e.ApparentPosition = p.Sound.Position;
             e.EffectiveDistance = dist;
-            (e.AirLowDb, e.AirMidDb, e.AirHighDb) = AudioPhysics.AirLossDb(dist, weather.Humidity, weather.Celsius,
+            (e.AirLowDb, e.AirMidDb, e.AirHighDb) = AirAbsorption.LossDb(dist, weather.Humidity, weather.Celsius,
                                                                            weather.PressureMillibars, weather.AbsorptionMultiplier);
             e.EqLow = MathF.Pow(10f, p.EchoLowDb / 20f);
             e.EqMid = 1f;
@@ -1406,7 +1406,7 @@ public sealed class OneOffSounds
         return !Stopped(world, bounce + dir * OffSurfaceMetres, dir, length - OffSurfaceMetres, scratch ?? new List<AcousticBody>());
     }
 
-    /// <summary>What stops a copy, as the reflection scene has it (SteamAudioScene.BoxesFromWorld): a fixed solid box
+    /// <summary>What stops a copy, as the reflection scene has it (AcousticBoxes.FromWorld): a fixed solid box
     /// that is not itself a sound source, or the ground. People and vehicles do not.</summary>
     private static bool StopsCopies(in AcousticBody body)
     {

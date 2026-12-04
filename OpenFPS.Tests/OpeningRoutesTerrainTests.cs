@@ -192,7 +192,7 @@ public class OpeningRoutesTerrainTests
             var field = new Heightfield(posts, 2f, heights, null, new[] { cover });
             var ground = SolidSpec.OfTerrain(1, Vector3.Zero, field, OpenFPS.Audio.SteamAudio.SceneTerrain.Surface);
             using var scene = new OpenFPS.Audio.SteamAudio.SteamAudioScene(ctx);
-            scene.Build(Array.Empty<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box>(), new[] { ground });
+            scene.Build(Array.Empty<AcousticBox>(), new[] { ground });
             using var sim = new OpenFPS.Audio.SteamAudio.SteamAudioSimulator(ctx, maxSources: 2);
             sim.SetScene(scene);
             var source = sim.AcquireSource();

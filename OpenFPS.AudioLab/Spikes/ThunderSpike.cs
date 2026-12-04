@@ -155,7 +155,7 @@ public static class ThunderSpike
         {
             var xz = at.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
             var cityEar = new Vector3(xz[0], 1.7f, xz[1]);
-            var boxes = SteamAudioScene.BoxesFromWorld(world);
+            var boxes = AcousticBoxes.FromWorld(world);
             var solids = boxes.Select(b => new EarlyReflections.Solid(b.Center, b.Size, b.Rotation, b.Material)).ToList();
             Say($"city street at ({xz[0]}, {xz[1]}) (Main Street canyon), {solids.Count} solids: each part placed {ProxyMetres:F0} m out in its direction, as the client places it;");
             Say("  blocked parts take the diffraction over the edge (Maekawa bands); copies as the client gives a sky sound: the strongest "
@@ -436,7 +436,7 @@ public static class ThunderSpike
     /// 50 ms left to the placed copies and faded in to 100 ms (the game plays the trace's late tail
     /// only). The answer to a source at a metre. Empty if Steam Audio is not there.
     /// </summary>
-    private static (float[] L, float[] R) StreetTail(List<SteamAudioScene.Box> boxes, Vector3 ear)
+    private static (float[] L, float[] R) StreetTail(List<AcousticBox> boxes, Vector3 ear)
     {
         try
         {

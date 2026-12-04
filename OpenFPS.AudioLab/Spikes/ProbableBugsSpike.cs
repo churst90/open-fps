@@ -436,14 +436,14 @@ public static class ProbableBugsSpike
     private static int Rooms(string outDir, string room, bool stereoVoice = false)
     {
         var q = Quaternion.Identity;
-        List<SteamAudioScene.Box> boxes;
+        List<AcousticBox> boxes;
         Vector3 ear;
         Room region;
         int I(string m) => AcousticRegistry.GetProperties(m).ResonanceIndex;
         if (room == "street")
         {
             // A street 14 m wide between two terraces 12 m high and 80 m long, asphalt between them.
-            boxes = new List<SteamAudioScene.Box>
+            boxes = new List<AcousticBox>
             {
                 new(new Vector3(0, -0.25f, 0), new Vector3(120f, 0.5f, 120f), q, "Asphalt"),
                 new(new Vector3(-12f, 6f, 0), new Vector3(10f, 12f, 80f), q, "Brick"),
@@ -459,7 +459,7 @@ public static class ProbableBugsSpike
         else if (room == "stair")
         {
             const float W = 3f, D = 6f, H = 9f;
-            boxes = new List<SteamAudioScene.Box>
+            boxes = new List<AcousticBox>
             {
                 new(new Vector3(0, -0.1f, 0), new Vector3(W + 0.4f, 0.2f, D + 0.4f), q, "Tile"),
                 new(new Vector3(0, H + 0.1f, 0), new Vector3(W + 0.4f, 0.2f, D + 0.4f), q, "Concrete"),
@@ -480,7 +480,7 @@ public static class ProbableBugsSpike
         }
         else
         {
-            boxes = new List<SteamAudioScene.Box>
+            boxes = new List<AcousticBox>
             {
                 new(new Vector3(0, 0.04f, 0), new Vector3(8.65f, 0.04f, 17.86f), q, "Carpet"),
                 new(new Vector3(0, -0.07f, 0), new Vector3(21f, 0.17f, 90f), q, "Concrete"),

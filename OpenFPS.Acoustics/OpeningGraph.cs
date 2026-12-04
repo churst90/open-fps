@@ -1,8 +1,6 @@
 using System.Numerics;
-using OpenFPS.Acoustics;
-using OpenFPS.Audio.SteamAudio;
 
-namespace OpenFPS.Audio.Acoustics;
+namespace OpenFPS.Acoustics;
 
 /// <summary>
 /// The world as <see cref="OpeningRoutes"/> wants it: the scene's boxes with the door leaves marked, and
@@ -24,7 +22,7 @@ public static class OpeningGraph
 
     /// <summary>
     /// The graph for the scene the acoustic triangle store holds (docs/GEOMETRY.md stage 1): the same
-    /// openings and places as <see cref="Build(IAcousticWorld, IReadOnlyList{SteamAudioScene.Box}, Func{Vector3, int}?, IReadOnlyList{OpenFPS.Geometry.SolidSpec}?)"/>,
+    /// openings and places as <see cref="Build(IAcousticWorld, IReadOnlyList{AcousticBox}, Func{Vector3, int}?, IReadOnlyList{OpenFPS.Geometry.SolidSpec}?)"/>,
     /// the boxes asked of the store's tiles, and whatever did not change since the last build kept in
     /// <paramref name="cache"/>.
     /// </summary>
@@ -36,10 +34,10 @@ public static class OpeningGraph
         return OpeningRoutes.Build(scene, world.Rooms, Declared(world.Rooms, leaves), regionAt, cache, levers);
     }
 
-    /// <summary>The graph for a scene built from <paramref name="boxes"/> (as <see cref="SteamAudioScene.BoxesFromWorld"/>
+    /// <summary>The graph for a scene built from <paramref name="boxes"/> (as <see cref="AcousticBoxes.FromWorld"/>
     /// makes them, so the leaves stand where the scene has them), with the world's places and openings, and
     /// its tiles of ground (<paramref name="terrains"/>, IAcousticWorld.TerrainSolids), which are no box.</summary>
-    public static OpeningRoutes Build(IAcousticWorld world, IReadOnlyList<SteamAudioScene.Box> boxes, Func<Vector3, int>? regionAt,
+    public static OpeningRoutes Build(IAcousticWorld world, IReadOnlyList<AcousticBox> boxes, Func<Vector3, int>? regionAt,
                                       IReadOnlyList<OpenFPS.Geometry.SolidSpec>? terrains, AcousticsLevers? levers = null)
     {
         var leafList = new List<DoorLeaf>();
@@ -72,7 +70,7 @@ public static class OpeningGraph
             if (leaves.Contains(id)) continue;
             // The gaps in rooms' faces (AcousticVolumeGenerator: open sides, tunnel mouths, doorways with
             // no door) carry their own rectangle; an authored portal is as wide as its author said.
-            bool face = id <= OpenFPS.Acoustics.Systems.AcousticVolumeGenerator.FirstFaceOpeningId;
+            bool face = id <= Systems.AcousticVolumeGenerator.FirstFaceOpeningId;
             // An authored opening with no leaf carries the frame its rooms' floods met (AcousticVolumeGenerator.ApplyFloodOpenings).
             if (map.OpeningFrames.TryGetValue(id, out var frame))
             {

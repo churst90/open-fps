@@ -7,6 +7,7 @@ using OpenFPS.Geometry;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server.Core;
 using OpenFPS.Physics;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Tests;
 
@@ -276,9 +277,9 @@ public class GeometryTerrainTests
     {
         var c = TerrainTiles.Component(Posts, Spacing, Heights((x, z) => 8f), out float baseY);
         var terrain = SolidSpec.OfTerrain(1, new Vector3(125f, baseY, 125f), c.Field(baseY), Audio.SteamAudio.SceneTerrain.Surface);
-        var road = new Audio.SteamAudio.SteamAudioScene.Box(new Vector3(100f, 8.05f, 100f), new Vector3(6f, 0.1f, 20f), Quaternion.Identity, "Asphalt", default, 10);
-        var roof = new Audio.SteamAudio.SteamAudioScene.Box(new Vector3(160f, 13f, 100f), new Vector3(10f, 0.2f, 10f), Quaternion.Identity, "Concrete", default, 11);
-        var boxes = new List<Audio.SteamAudio.SteamAudioScene.Box> { road, roof };
+        var road = new AcousticBox(new Vector3(100f, 8.05f, 100f), new Vector3(6f, 0.1f, 20f), Quaternion.Identity, "Asphalt", default, 10);
+        var roof = new AcousticBox(new Vector3(160f, 13f, 100f), new Vector3(10f, 0.2f, 10f), Quaternion.Identity, "Concrete", default, 11);
+        var boxes = new List<AcousticBox> { road, roof };
         var world = new Audio.SteamAudio.AcousticGeometry(250f).Update(boxes, null, new[] { terrain });
         var all = new AcceptAll();
         Surface Down(float x, float z)

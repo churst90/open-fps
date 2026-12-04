@@ -30,11 +30,13 @@ OpenFPS.Accessibility/UiCue.cs	host
 OpenFPS.Accessibility/UiSounds.cs	host		
 OpenFPS.Accessibility/WallBumps.cs	host		
 OpenFPS.Accessibility/ZoneSettle.cs	host		
+OpenFPS.Acoustics/AcousticBoxes.cs	lib	Acoustics	
 OpenFPS.Acoustics/AcousticConstants.cs	lib	Acoustics	
 OpenFPS.Acoustics/AcousticMap.cs	lib	Acoustics	
 OpenFPS.Acoustics/AcousticRays.cs	lib	Acoustics	
 OpenFPS.Acoustics/AcousticWorld.cs	lib	Acoustics	
 OpenFPS.Acoustics/AcousticsLevers.cs	lib	Acoustics	
+OpenFPS.Acoustics/AirAbsorption.cs	lib	Acoustics	
 OpenFPS.Acoustics/Assemblies.cs	lib	Acoustics	
 OpenFPS.Acoustics/Constructions.cs	lib	Acoustics	
 OpenFPS.Acoustics/Diffraction.cs	lib	Acoustics	
@@ -46,13 +48,17 @@ OpenFPS.Acoustics/ImageSource.cs	lib	Acoustics
 OpenFPS.Acoustics/ItemModes.cs	lib	Acoustics	
 OpenFPS.Acoustics/LayeredFaces.cs	lib	Acoustics	
 OpenFPS.Acoustics/Localisation.cs	lib	Acoustics	
+OpenFPS.Acoustics/MainPath.cs	lib	Acoustics	
 OpenFPS.Acoustics/Opening.cs	lib	Acoustics	
+OpenFPS.Acoustics/OpeningGraph.cs	lib	Acoustics	
 OpenFPS.Acoustics/OpeningRoutes.cs	lib	Acoustics	
 OpenFPS.Acoustics/PanelAcoustics.cs	lib	Acoustics	
 OpenFPS.Acoustics/Refraction.cs	lib	Acoustics	
+OpenFPS.Acoustics/Regions.cs	lib	Acoustics	
 OpenFPS.Acoustics/Room.cs	lib	Acoustics	
 OpenFPS.Acoustics/RoomAcoustics.cs	lib	Acoustics	
 OpenFPS.Acoustics/RoomEchoes.cs	lib	Acoustics	
+OpenFPS.Acoustics/RouteAnswers.cs	lib	Acoustics	
 OpenFPS.Acoustics/SparseAcousticOctree.cs	lib	Acoustics	
 OpenFPS.Acoustics/Systems/AcousticVolumeGenerator.cs	lib	Acoustics	
 OpenFPS.Acoustics/Systems/FaceOpenings.cs	lib	Acoustics	
@@ -79,8 +85,6 @@ OpenFPS.Audio/Acoustics/AsyncAcousticWorker.cs	lib	Audio
 OpenFPS.Audio/Acoustics/CabinWalls.cs	lib	Audio	
 OpenFPS.Audio/Acoustics/EngineReflections.cs	lib	Audio	
 OpenFPS.Audio/Acoustics/GroundReflection.cs	lib	Audio	
-OpenFPS.Audio/Acoustics/OpeningGraph.cs	lib	Audio	
-OpenFPS.Audio/Acoustics/RouteAnswers.cs	lib	Audio	
 OpenFPS.Audio/Acoustics/SpatialAcoustics.cs	lib	Audio	
 OpenFPS.Audio/Acoustics/VehicleShadow.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioBank.cs	lib	Audio	

@@ -30,12 +30,12 @@ public static class SimReverbFieldSpike
 
         // A speedway straight as the generator builds it: a 3.5 m outer wall, a 0.9 m pit wall about
         // twenty metres inside it, and a grandstand deck behind the outer wall.
-        var floor     = new SteamAudioScene.Box(new Vector3(0, -0.25f, 0), new Vector3(400, 0.5f, 400), q, "Grass");
-        var pitWall   = new SteamAudioScene.Box(new Vector3(0, 0.45f, 0), new Vector3(90, 0.9f, 0.4f), q, "Concrete");
-        var outerWall = new SteamAudioScene.Box(new Vector3(0, 1.75f, -22), new Vector3(90, 3.5f, 0.6f), q, "Concrete");
-        var stand     = new SteamAudioScene.Box(new Vector3(0, 6f, -60), new Vector3(200, 12f, 16f), q, "Audience");
+        var floor     = new AcousticBox(new Vector3(0, -0.25f, 0), new Vector3(400, 0.5f, 400), q, "Grass");
+        var pitWall   = new AcousticBox(new Vector3(0, 0.45f, 0), new Vector3(90, 0.9f, 0.4f), q, "Concrete");
+        var outerWall = new AcousticBox(new Vector3(0, 1.75f, -22), new Vector3(90, 3.5f, 0.6f), q, "Concrete");
+        var stand     = new AcousticBox(new Vector3(0, 6f, -60), new Vector3(200, 12f, 16f), q, "Audience");
 
-        var room = new List<SteamAudioScene.Box>
+        var room = new List<AcousticBox>
         {
             new(new Vector3(5, -0.25f, 5), new Vector3(11, 0.5f, 11), q, "Concrete"),  // floor
             new(new Vector3(5, 4.25f, 5),  new Vector3(11, 0.5f, 11), q, "Concrete"),  // ceiling
@@ -44,7 +44,7 @@ public static class SimReverbFieldSpike
             new(new Vector3(10.25f, 2, 5), new Vector3(0.5f, 4, 11), q, "Concrete"),   // east
             new(new Vector3(-0.25f, 2, 5), new Vector3(0.5f, 4, 11), q, "Concrete"),   // west
         };
-        var roofless = new List<SteamAudioScene.Box>(room); roofless.RemoveAt(1);
+        var roofless = new List<AcousticBox>(room); roofless.RemoveAt(1);
 
         Console.WriteLine("place                                RT60 low/mid/high (s)   enclosure    decay today");
         Console.WriteLine("--------------------------------------------------------------------------------------");
@@ -90,7 +90,7 @@ public static class SimReverbFieldSpike
         return energySeparates ? 0 : 2;
     }
 
-    private static float Enc(IReadOnlyList<SteamAudioScene.Box> boxes, Vector3 listener)
+    private static float Enc(IReadOnlyList<AcousticBox> boxes, Vector3 listener)
     {
         var solids = new List<Enclosure.Solid>(boxes.Count);
         foreach (var b in boxes) solids.Add(new Enclosure.Solid(b.Center, b.Size, b.Rotation, b.Material));
@@ -99,7 +99,7 @@ public static class SimReverbFieldSpike
 
     private static float Ratio(float a, float b) => b > 1e-9f ? a / b : float.PositiveInfinity;
 
-    private static SteamAudioSimulator.ReverbResult Row(string name, SteamAudioScene.Box[] boxes, Vector3 listener)
+    private static SteamAudioSimulator.ReverbResult Row(string name, AcousticBox[] boxes, Vector3 listener)
     {
         var r = Measure(boxes, listener);
         var solids = new List<Enclosure.Solid>(boxes.Length);
@@ -110,10 +110,10 @@ public static class SimReverbFieldSpike
         return r;
     }
 
-    private static SteamAudioSimulator.ReverbResult Measure(IReadOnlyList<SteamAudioScene.Box> boxes, Vector3 listener)
+    private static SteamAudioSimulator.ReverbResult Measure(IReadOnlyList<AcousticBox> boxes, Vector3 listener)
     {
         var scene = new SteamAudioScene(_ctx);
-        scene.Build(new List<SteamAudioScene.Box>(boxes));
+        scene.Build(new List<AcousticBox>(boxes));
         var sim = new SteamAudioSimulator(_ctx, maxSources: 4, enableReflections: true, enableDirect: false);
         sim.SetScene(scene);
         IntPtr s = sim.AcquireSource();

@@ -1,6 +1,7 @@
 using System.Numerics;
 using OpenFPS.Geometry;
 using OpenFPS.Materials;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Common;
 
@@ -83,7 +84,7 @@ public static class EntityGeometry
 
     /// <summary>
     /// The surface of a solid box entity. Every physical layer, and the acoustic one unless it is a sound
-    /// source's own box or something that moves (the rule SteamAudioScene.BoxesFromWorld applies). Glass by its
+    /// source's own box or something that moves (the rule AcousticBoxes.FromWorld applies). Glass by its
     /// material's family. Nothing here is read from a name: a box that is a roof is told by what is under it
     /// (Scope.StandsOnRoof), a roof shape by its shape.
     /// </summary>

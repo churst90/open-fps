@@ -8,6 +8,7 @@ using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
 using OpenFPS.Materials;
 using OpenFPS.Native.SteamAudio;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -39,7 +40,7 @@ public static class NanMixSpike
 
         var world = PathProbeSpike.LoadAsClient(OpenFPS.AudioLab.LabPaths.Server(), mapId);
         var acoustics = new SpatialAcoustics();
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         // The door leaf: the thin boxes at the doorway. Opened, it is not there.
         var leaf = boxes.Where(b => Vector3.Distance(new Vector3(b.Center.X, door.Y, b.Center.Z), door) < 0.7f
                                     && MathF.Min(b.Size.X, b.Size.Z) < 0.12f && b.Size.Y > 1.5f && b.Size.Y < 2.5f).ToList();

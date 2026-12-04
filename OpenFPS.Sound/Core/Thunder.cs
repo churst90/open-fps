@@ -733,7 +733,7 @@ public static class Thunder
             if (_alpha.TryGetValue(n, out var a)) return a;
             a = new double[n / 2 + 1];
             for (int i = 1; i <= n / 2; i++)
-                a[i] = AudioPhysics.AirAttenuationDbPerMetre((float)(i * (double)_fs / n), _air.TemperatureC, _air.Humidity, _air.PressureMb);
+                a[i] = AirAbsorption.AttenuationDbPerMetre((float)(i * (double)_fs / n), _air.TemperatureC, _air.Humidity, _air.PressureMb);
             return _alpha.GetOrAdd(n, a);
         }
 
@@ -810,7 +810,7 @@ public static class Thunder
         // across the audible top. Thunder at 24 kHz costs a little memory for a clean top octave.
         foreach (int r in new[] { 24000 })
         {
-            float loss = AudioPhysics.AirAttenuationDbPerMetre(0.4f * r, air.TemperatureC, air.Humidity, air.PressureMb) * nearest;
+            float loss = AirAbsorption.AttenuationDbPerMetre(0.4f * r, air.TemperatureC, air.Humidity, air.PressureMb) * nearest;
             if (loss >= 60f) rate = r; else break;
         }
         return rate;

@@ -7,6 +7,7 @@ using OpenFPS.Sound.Core.Nature;
 using OpenFPS.Models;
 using OpenFPS.Materials;
 using OpenFPS.Environment;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -30,7 +31,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// more headroom renders that much lower and the channel gives it back), multiplied by the loudness
 /// law's gain at the default /levels (Loudness.Place with the source's extent, compression 0.45) and by
 /// 1/r past the reference distance, then by the provider chain's measured +5.5 dB (RainSpike.ProviderDb,
-/// --rain live). The air's three bands (AudioPhysics.AirLossDb) for each source's own distance. Placed
+/// --rain live). The air's three bands (AirAbsorption.LossDb) for each source's own distance. Placed
 /// by equal-power panning on its azimuth, the listener facing north, east to the right, with √2 so
 /// each ear carries the source's whole level as the binaural voice does: NOT the game's HRTF, and no
 /// reflections or reverb. A fountain's taps are each placed from their own place on the city map.
@@ -186,7 +187,7 @@ public static class TextureSpike
             float fullScale = 20e-6f * MathF.Pow(10f, (s.LevelDb + VehicleProfile.PeakHeadroomDb) / 20f);
             float amp = gain * MathF.Min(1f, reference / dist) / fullScale * MathF.Pow(10f, (float)RainSpike.ProviderDb / 20f);
             var x = (float[])s.Pascals.Clone();
-            var air = AudioPhysics.AirLossDb(dist, 50f, 15f, 1013.25f);
+            var air = AirAbsorption.LossDb(dist, 50f, 15f, 1013.25f);
             RainSpike.ThreeEq(x, MathF.Pow(10f, air.Low / 20f), MathF.Pow(10f, air.Mid / 20f), MathF.Pow(10f, air.High / 20f));
             float az = MathF.Atan2(to.X, to.Z);
             float pan = MathF.Sin(az);

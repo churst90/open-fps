@@ -15,6 +15,7 @@ using OpenFPS.Geometry;
 using OpenFPS.Materials;
 using OpenFPS.Physics;
 using OpenFPS.Environment;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -207,7 +208,7 @@ public static class FireSpike
         for (int k = 0; k <= n / 2; k++)
         {
             float f = k * (float)Rate / n;
-            double g = Math.Pow(10, -AudioPhysics.AirAttenuationDbPerMetre(f, 15f, 0.7f) * metres / 20);
+            double g = Math.Pow(10, -AirAbsorption.AttenuationDbPerMetre(f, 15f, 0.7f) * metres / 20);
             buf[k] *= g;
             if (k > 0 && k < n / 2) buf[n - k] *= g;
         }

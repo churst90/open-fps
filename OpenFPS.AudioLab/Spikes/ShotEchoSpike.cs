@@ -26,7 +26,7 @@ public static class ShotEchoSpike
 
         string root = OpenFPS.AudioLab.LabPaths.Server() + System.IO.Path.DirectorySeparatorChar;
         var (world, _) = SirenRouteSpike.Load(root + "maps/" + map + ".json", root + "prefabs", "none", 0f);
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var solids = boxes.Select(b => new EarlyReflections.Solid(b.Center, b.Size, b.Rotation, b.Material)).ToList();
         var into = new List<EarlyReflections.Arrival>();
         EarlyReflections.Find(src, ear, solids, into, 343f, EarlyReflections.MaxOrder, separateFirst: true, flutter: true);

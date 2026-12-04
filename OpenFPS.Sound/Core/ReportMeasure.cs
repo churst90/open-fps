@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Sound.Core;
 
@@ -121,7 +122,7 @@ public static class ReportMeasure
         for (int k = 0; k <= n / 2; k++)
         {
             float f = k * (float)sr / n;
-            double g = Math.Pow(10, -AudioPhysics.AirAttenuationDbPerMetre(f, 20f, 0.5f) * metres / 20);
+            double g = Math.Pow(10, -AirAbsorption.AttenuationDbPerMetre(f, 20f, 0.5f) * metres / 20);
             buf[k] *= g;
             if (k > 0 && k < n / 2) buf[n - k] *= g;
         }

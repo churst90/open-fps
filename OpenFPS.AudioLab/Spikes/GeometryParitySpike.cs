@@ -562,7 +562,7 @@ public static class GeometryParitySpike
         {
             var t = new Tally("EngineReflections.FindReflections (a shot's echoes off faces near the path)");
             tallies.Add(t);
-            var boxes = SteamAudioScene.BoxesFromWorld(newSnap);
+            var boxes = AcousticBoxes.FromWorld(newSnap);
             var acoustic = AcousticGeometry.FromBoxes(boxes, data.TileMetres);
             var oldEchoes = new OpenFPS.Audio.Acoustics.EngineReflections();
             var newEchoes = new OpenFPS.Audio.Acoustics.EngineReflections();
@@ -657,13 +657,13 @@ public static class GeometryParitySpike
         // ── Echoes: EarlyReflections over the box list and over the acoustic triangle world ─────────
         if (only.Contains("echoes"))
         {
-            var boxes = SteamAudioScene.BoxesFromWorld(newSnap);
+            var boxes = AcousticBoxes.FromWorld(newSnap);
             var list = boxes.Select(b => new EarlyReflections.Solid(b.Center, b.Size, b.Rotation, b.Material)).ToList();
             var acoustic = AcousticGeometry.FromBoxes(boxes, data.TileMetres);
             // In woods (a tree's crown, Foliage) and anywhere: a source within forty metres of a listener.
             // Crowns and woods are not solid (no surface sends a sound back off them): where they stand.
             var crowns = newSnap.Entities.Values.Where(e => e.Definition != null && AcousticRegistry.IsLeaves(e.Definition.Material.Material))
-                .Select(e => new SteamAudioScene.Box(e.Transform.Position, Vector3.Max(e.Definition!.Collider.Size, new Vector3(1f)), e.Transform.Rotation, "Foliage")).ToList();
+                .Select(e => new AcousticBox(e.Transform.Position, Vector3.Max(e.Definition!.Collider.Size, new Vector3(1f)), e.Transform.Rotation, "Foliage")).ToList();
             var kinds = new (string Name, int Order, bool Flutter, bool Separate, float Extra)[]
             {
                 ("first order (a sustained sound, the worker)", 1, false, false, EarlyReflections.RangeMetres),
@@ -748,7 +748,7 @@ public static class GeometryParitySpike
         {
             var survey = new Tally("Enclosure.Look survey (192 rays, a bounce, openness)");
             tallies.Add(survey);
-            var boxes = SteamAudioScene.BoxesFromWorld(newSnap);
+            var boxes = AcousticBoxes.FromWorld(newSnap);
             var solids = boxes.Select(b => new Enclosure.Solid(b.Center, b.Size, b.Rotation, b.Material)).ToList();
             var acoustic = AcousticGeometry.FromBoxes(boxes, data.TileMetres);
             int surveys = Math.Max(20, n / 50);
@@ -1186,7 +1186,7 @@ public static class GeometryParitySpike
                 if (def.Region.RoomSize.X > 0) snap.RegionEntityIds.Add(def.EntityId);
             }
             var acoustics = new OpenFPS.Audio.Acoustics.SpatialAcoustics();
-            return OpenFPS.Audio.Acoustics.OpeningGraph.Build(snap, SteamAudioScene.BoxesFromWorld(snap), p => acoustics.GetRegionAt(snap, p), snap.TerrainSolids());
+            return OpenFPS.Acoustics.OpeningGraph.Build(snap, AcousticBoxes.FromWorld(snap), p => acoustics.GetRegionAt(snap, p), snap.TerrainSolids());
         }
         clock.Restart();
         var routesBefore = Routes(before);
@@ -1662,8 +1662,8 @@ public static class GeometryParitySpike
         world.AcousticMap = ClientWorldState.BuildAcousticMap(defs, mapSize, data.MinBound, data.VoxelResolution, data.OcclusionFloor,
                                                               streamed: false, report: false, geometry: serverWorld);
         var acoustics = new OpenFPS.Audio.Acoustics.SpatialAcoustics();
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
-        var graph = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, p => acoustics.GetRegionAt(world, p), world.TerrainSolids());
+        var boxes = AcousticBoxes.FromWorld(world);
+        var graph = OpenFPS.Acoustics.OpeningGraph.Build(world, boxes, p => acoustics.GetRegionAt(world, p), world.TerrainSolids());
         string path = Arg(args, "route", "routes.dump");
         using var w = new StreamWriter(path);
         foreach (var o in graph.Openings)
@@ -1694,16 +1694,16 @@ public static class GeometryParitySpike
                                                               streamed: data.TileMetres > 0, report: false);
         var acoustics = new OpenFPS.Audio.Acoustics.SpatialAcoustics();
         Func<Vector3, int> regionAt = p => acoustics.GetRegionAt(world, p);
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var terrains = world.TerrainSolids();
 
         // Warm both paths once (the first build of anything pays for the JIT).
-        OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains);
-        var leaves = OpenFPS.Audio.Acoustics.OpeningGraph.LeavesOf(world);
-        OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, new AcousticGeometry(data.TileMetres).Update(boxes, leaves, terrains), null, new OpeningRoutes.TileCache());
+        OpenFPS.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains);
+        var leaves = OpenFPS.Acoustics.OpeningGraph.LeavesOf(world);
+        OpenFPS.Acoustics.OpeningGraph.Build(world, new AcousticGeometry(data.TileMetres).Update(boxes, leaves, terrains), null, new OpeningRoutes.TileCache());
 
         var clock = Stopwatch.StartNew();
-        var old = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains);
+        var old = OpenFPS.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains);
         double oldMs = clock.Elapsed.TotalMilliseconds;
         var t = old.BuildTimes;
         Console.WriteLine($"  routes, whole from the box list: {old.Openings.Count} openings over {boxes.Count} boxes in {oldMs:F0} ms: index {t.IndexMs:F0}, "
@@ -1715,7 +1715,7 @@ public static class GeometryParitySpike
         var scene = store.Update(boxes, leaves, terrains);
         double storeMs = clock.Elapsed.TotalMilliseconds;
         clock.Restart();
-        var tiled = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, scene, regionAt, cache);
+        var tiled = OpenFPS.Acoustics.OpeningGraph.Build(world, scene, regionAt, cache);
         double newMs = clock.Elapsed.TotalMilliseconds;
         t = tiled.BuildTimes;
         Console.WriteLine($"  routes, tile by tile from the store: {tiled.Openings.Count} openings in {newMs:F0} ms (the store itself {storeMs:F0} ms, "
@@ -1735,10 +1735,10 @@ public static class GeometryParitySpike
                     Console.WriteLine($"  leg {V(x)} -> {V(y)}: old {V(old.LegGains(x, y, door.Contents, Array.Empty<int>()))}, "
                                     + $"tiled {V(tiled.LegGains(x, y, tiled.Openings.First(o => o.Id == door.Id).Contents, Array.Empty<int>()))}");
                     var reverse = new AcousticsLevers { ReverseGridOrder = true };
-                    var oldRev = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains, reverse);
+                    var oldRev = OpenFPS.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains, reverse);
                     Console.WriteLine($"    old, its boxes met in reverse: {V(oldRev.LegGains(x, y, oldRev.Openings.First(o => o.Id == door.Id).Contents, Array.Empty<int>()))}");
                     var unit = boxes.Select(b => b with { Rotation = b.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(b.Rotation) }).ToList();
-                    var oldUnit = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, unit, regionAt, terrains);
+                    var oldUnit = OpenFPS.Acoustics.OpeningGraph.Build(world, unit, regionAt, terrains);
                     Console.WriteLine($"    old, its turns made unit length: {V(oldUnit.LegGains(x, y, oldUnit.Openings.First(o => o.Id == door.Id).Contents, Array.Empty<int>()))}");
                     foreach (var (b, g) in old.LegBoxes(x, y)) Console.WriteLine($"    old through {V(b.Center)} {V(b.Size)} {b.Material} leaf {b.IsLeaf} {V(g)}");
                     foreach (var (b, g) in tiled.LegBoxes(x, y)) Console.WriteLine($"    tiled through {V(b.Center)} {V(b.Size)} {b.Material} leaf {b.IsLeaf} {V(g)}");
@@ -1764,10 +1764,10 @@ public static class GeometryParitySpike
         // The map's six-digit turns are not quite unit length: the box path's corners scale by the length
         // squared, the triangles normalise first. Made unit, the box grid should answer as the tiles do.
         var unitBoxes = boxes.Select(b => b with { Rotation = b.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(b.Rotation) }).ToList();
-        var gridUnit = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, unitBoxes, regionAt, terrains);
+        var gridUnit = OpenFPS.Acoustics.OpeningGraph.Build(world, unitBoxes, regionAt, terrains);
         CompareRoutes("Box grid, turns made unit, against the tiles", gridUnit, tiled, regionAt, new Random(5), n, show, tallies);
         // For scale: the box grid against itself with its boxes met the other way round.
-        var reversed = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains,
+        var reversed = OpenFPS.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains,
                                                                   new AcousticsLevers { ReverseGridOrder = true });
         CompareRoutes("Control: the box grid against itself, boxes met in reverse", old, reversed, regionAt, new Random(5), n, show, tallies);
 
@@ -1778,24 +1778,24 @@ public static class GeometryParitySpike
         if (moved < 0) moved = 0;
         changed[moved] = changed[moved] with { Center = changed[moved].Center + new Vector3(0.3f, 0, 0) };
         clock.Restart();
-        var oldAfter = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, changed, null, terrains);
+        var oldAfter = OpenFPS.Acoustics.OpeningGraph.Build(world, changed, null, terrains);
         double oldOne = clock.Elapsed.TotalMilliseconds;
         clock.Restart();
         var sceneAfter = store.Update(changed, leaves, terrains);
         double storeOne = clock.Elapsed.TotalMilliseconds;
         clock.Restart();
-        var tiledAfter = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, sceneAfter, null, cache);
+        var tiledAfter = OpenFPS.Acoustics.OpeningGraph.Build(world, sceneAfter, null, cache);
         double newOne = clock.Elapsed.TotalMilliseconds;
         Console.WriteLine($"  one tile changed: whole build {oldOne:F0} ms (sides not checked, as the worker does after a change); tile build {newOne:F0} ms "
                         + $"({cache.Derived} opening(s) derived again, {cache.Kept} kept) after the store's own {storeOne:F0} ms");
         clock.Restart();
-        OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, sceneAfter, null, cache);
+        OpenFPS.Acoustics.OpeningGraph.Build(world, sceneAfter, null, cache);
         Console.WriteLine($"  nothing changed: tile build {clock.Elapsed.TotalMilliseconds:F0} ms ({cache.Derived} derived, {cache.Kept} kept)");
         CompareRoutes("Routes through openings (after one tile changed)", oldAfter, tiledAfter, regionAt, new Random(6), n, show, tallies);
         // Kept and rebuilt tile by tile, it must answer as a build from nothing. Both unasked: a graph
         // keeps its legs coarsely by place, so one asked other questions first may answer from a neighbour's.
-        var fresh = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, new AcousticGeometry(data.TileMetres).Update(changed, leaves, terrains), null, new OpeningRoutes.TileCache());
-        var kept = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, sceneAfter, null, cache);
+        var fresh = OpenFPS.Acoustics.OpeningGraph.Build(world, new AcousticGeometry(data.TileMetres).Update(changed, leaves, terrains), null, new OpeningRoutes.TileCache());
+        var kept = OpenFPS.Acoustics.OpeningGraph.Build(world, sceneAfter, null, cache);
         CompareRoutes("Tile build after a change against a tile build from nothing", fresh, kept, regionAt, new Random(7), n, show, tallies, exact: true);
     }
 

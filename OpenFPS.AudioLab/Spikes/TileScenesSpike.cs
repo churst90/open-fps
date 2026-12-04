@@ -7,6 +7,7 @@ using OpenFPS.Geometry;
 using OpenFPS.Native.SteamAudio;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Materials;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -48,7 +49,7 @@ public static class TileScenesSpike
             var def = EntityDefinitionFactory.From(ecs, e);
             world.Entities[id] = new EntitySnapshot { Id = id, Definition = def, Transform = def.Transform };
         }
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         Console.WriteLine($"  {mapId} at the spawn, {Arg("detail", "medium")}: {world.Entities.Count} entities, {boxes.Count} boxes, {interest.Levels.Count} tiles");
 
         var cs = Phonon.DefaultContextSettings();

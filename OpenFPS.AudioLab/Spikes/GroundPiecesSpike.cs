@@ -6,6 +6,7 @@ using OpenFPS.Geometry;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Materials;
 using OpenFPS.Physics;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -54,7 +55,7 @@ public static class GroundPiecesSpike
             }
             world = snap;
         }
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var ground = new GroundHeights(world.TerrainSolids());
         var kept = SteamAudioScene.WithoutOpenGround(boxes, ground);
         Console.WriteLine($"{mapId}: {boxes.Count} boxes, {kept.Count} kept in the listener's trace, {boxes.Count - kept.Count} left out as open ground");
@@ -133,7 +134,7 @@ public static class GroundPiecesSpike
     }
 
     /// <summary>ebeb7c5b's rule: a broad level slab within a metre of the ground, open to the sky over it.</summary>
-    private static bool OldOpenGround(SteamAudioScene.Box b, Vector3 lo, Vector3 hi, float groundY, Func<Vector3, float, bool> covered)
+    private static bool OldOpenGround(AcousticBox b, Vector3 lo, Vector3 hi, float groundY, Func<Vector3, float, bool> covered)
     {
         if (b.Size.Y > 0.5f || b.Size.X < 1f || b.Size.Z < 1f) return false;
         if (MathF.Abs(Vector3.Transform(Vector3.UnitY, b.Rotation).Y) < 0.99f) return false;

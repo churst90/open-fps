@@ -62,7 +62,7 @@ public static class GeometrySpike
         v.TryGetProperty("Y", out var y) ? y.GetSingle() : 0f,
         v.TryGetProperty("Z", out var z) ? z.GetSingle() : 0f);
 
-    /// <summary>The map's solid boxes, as SteamAudioScene.BoxesFromWorld takes them (solid, no emitter).</summary>
+    /// <summary>The map's solid boxes, as AcousticBoxes.FromWorld takes them (solid, no emitter).</summary>
     private static (Tris W, List<Enclosure.Solid> Solids, Vector3 Spawn, Vector3 Min, Vector3 Size, double Lat0, double Lon0)
         LoadBoxes(string mapPath, string prefabDir)
     {

@@ -1,12 +1,13 @@
 using System.Numerics;
 using OpenFPS.Materials;
 using OpenFPS.Geometry;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Audio.SteamAudio;
 
 /// <summary>
 /// The acoustic scene as a triangle world (docs/GEOMETRY.md stage 1): the boxes of
-/// SteamAudioScene.BoxesFromWorld, tiled, with open ground flagged on their surfaces. One store for
+/// AcousticBoxes.FromWorld, tiled, with open ground flagged on their surfaces. One store for
 /// the Steam Audio tile sub-scenes (TileSceneSet) and Enclosure's survey.
 ///
 /// <para>Incremental: a hash of each tile's boxes says which tiles changed, and open ground (which
@@ -40,13 +41,13 @@ public sealed class AcousticGeometry
     private const float CoverCell = 16f;
 
     /// <summary>A one-off world from a box list (the parity harness, tests).</summary>
-    public static TriangleWorld FromBoxes(IReadOnlyList<SteamAudioScene.Box> boxes, float tileMetres, ISet<int>? leaves = null)
+    public static TriangleWorld FromBoxes(IReadOnlyList<AcousticBox> boxes, float tileMetres, ISet<int>? leaves = null)
         => new AcousticGeometry(tileMetres).Update(boxes, leaves);
 
     /// <summary>Brings the world up to <paramref name="boxes"/>, building only the tiles that changed.
     /// <paramref name="leaves"/> are the door leaves among them, by entity id, flagged
     /// SurfaceFlags.DoorLeaf for the routes through openings.</summary>
-    public TriangleWorld Update(IReadOnlyList<SteamAudioScene.Box> boxes, ISet<int>? leaves = null,
+    public TriangleWorld Update(IReadOnlyList<AcousticBox> boxes, ISet<int>? leaves = null,
                                 IReadOnlyList<SolidSpec>? terrains = null)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -58,15 +59,15 @@ public sealed class AcousticGeometry
         foreach (var t in terrains) if (t.Terrain != null) terrainOf.TryAdd(_builder.KeyOf(t), t);
 
         // Which tile each box is in (the builder's own rule: a box wider than a tile is in the wide piece).
-        var byTile = new Dictionary<TileKey, List<SteamAudioScene.Box>>();
+        var byTile = new Dictionary<TileKey, List<AcousticBox>>();
         foreach (var b in boxes)
         {
             if (b.Size.X <= 0 || b.Size.Y <= 0 || b.Size.Z <= 0) continue;
             var key = _builder.KeyOf(new SolidSpec(b.EntityId, b.Center, b.Rotation, b.Size, default));
-            if (!byTile.TryGetValue(key, out var list)) byTile[key] = list = new List<SteamAudioScene.Box>();
+            if (!byTile.TryGetValue(key, out var list)) byTile[key] = list = new List<AcousticBox>();
             list.Add(b);
         }
-        foreach (var k in terrainOf.Keys) if (!byTile.ContainsKey(k)) byTile[k] = new List<SteamAudioScene.Box>();
+        foreach (var k in terrainOf.Keys) if (!byTile.ContainsKey(k)) byTile[k] = new List<AcousticBox>();
         var raw = new Dictionary<TileKey, long>(byTile.Count);
         foreach (var (k, list) in byTile)
         {
@@ -128,7 +129,7 @@ public sealed class AcousticGeometry
 
     /// <summary>Whether anything whose underside is at least <c>lowest</c> stands over (x, z): what stands
     /// over the ground, filed in a grid so a slab is not tested against every box round it.</summary>
-    private static Func<float, float, float, bool> CoverOf(IReadOnlyList<SteamAudioScene.Box> boxes, float lowestGround)
+    private static Func<float, float, float, bool> CoverOf(IReadOnlyList<AcousticBox> boxes, float lowestGround)
     {
         var cover = new Dictionary<(int, int), List<(Vector3 Min, Vector3 Max)>>();
         foreach (var b in boxes)
@@ -153,14 +154,14 @@ public sealed class AcousticGeometry
     }
 
     /// <summary>A scene box as a solid of the acoustic layer.</summary>
-    public static SolidSpec SpecOf(in SteamAudioScene.Box b, bool openGround, bool leaf = false)
+    public static SolidSpec SpecOf(in AcousticBox b, bool openGround, bool leaf = false)
     {
         var flags = (openGround ? SurfaceFlags.OpenGround : SurfaceFlags.None) | (leaf ? SurfaceFlags.DoorLeaf : SurfaceFlags.None);
         var surface = new Surface(b.Material ?? "", new Construction(b.Size, b.Build), GeometryLayers.Acoustics, flags);
         return SolidSpec.OfShape(b.EntityId, b.Center, b.Rotation, b.Size, surface, b.Form, AcousticRegistry.IsGlass);
     }
 
-    private static long Hash(in SteamAudioScene.Box b)
+    private static long Hash(in AcousticBox b)
     {
         var h = new HashCode();
         h.Add(b.Center); h.Add(b.Size); h.Add(b.Rotation);

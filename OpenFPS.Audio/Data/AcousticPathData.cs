@@ -23,7 +23,7 @@ public struct AcousticPathData
     public float ApertureFactor;
     public float TransmissionBleed; 
     /// <summary>What the air took over this path, dB (positive), per band — ISO 9613-1 at the band
-    /// centres the diffraction model uses. See AudioPhysics.AirLossDb.</summary>
+    /// centres the diffraction model uses. See OpenFPS.Acoustics.AirAbsorption.LossDb.</summary>
     public float AirLowDb, AirMidDb, AirHighDb;
     public int RegionId; 
 

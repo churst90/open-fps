@@ -113,7 +113,7 @@ public static class RainSpike
                 {
                     // In view: the air alone, as the game gives it (RainField.Emitter).
                     var direct = new OpenFPS.Audio.Data.AcousticPathData(0f, survey.Centres[s], survey.Patches[s]!.ReferenceDistance);
-                    (direct.AirLowDb, direct.AirMidDb, direct.AirHighDb) = OpenFPS.Sound.Core.AudioPhysics.AirLossDb(
+                    (direct.AirLowDb, direct.AirMidDb, direct.AirHighDb) = AirAbsorption.LossDb(
                         survey.Patches[s]!.ReferenceDistance, world.Humidity, world.Temperature, world.AirPressure, world.AirAbsorptionMultiplier);
                     paths[s] = direct;
                     continue;

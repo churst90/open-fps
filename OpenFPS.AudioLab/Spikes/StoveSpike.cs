@@ -330,7 +330,7 @@ public static class StoveSpike
         var cs = Phonon.DefaultContextSettings();
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("FAIL: no Steam Audio context"); return 1; }
         var scene = new SteamAudioScene(ctx);
-        scene.Build(boxes.Select(b => new SteamAudioScene.Box(b.C, b.S, Quaternion.Identity, b.M)).ToList());
+        scene.Build(boxes.Select(b => new AcousticBox(b.C, b.S, Quaternion.Identity, b.M)).ToList());
         var provider = new FmodAudioProvider { Lab = Lab };
         provider.Traced.Configure(ctx, scene);
 

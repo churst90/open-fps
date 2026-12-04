@@ -806,9 +806,9 @@ internal sealed class TracedReverbSet
         var v = MachineRegistry.VehicleFor(preset);
         if (VehicleCabin.Measure(v) is { } g)
         {
-            var boxes = new List<SteamAudioScene.Box>();
+            var boxes = new List<AcousticBox>();
             foreach (var (prefab, at, size) in VehicleCabin.Shell(v, g))
-                boxes.Add(new SteamAudioScene.Box(at, size, Quaternion.Identity, VehicleCabin.MaterialOf(prefab)));
+                boxes.Add(new AcousticBox(at, size, Quaternion.Identity, VehicleCabin.MaterialOf(prefab)));
             scene = new SteamAudioScene(context);
             scene.Build(boxes);
             if (scene.IsBuilt)

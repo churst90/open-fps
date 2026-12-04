@@ -54,7 +54,7 @@ public static class ClapRoomSpike
         // The flat, in its own frame: 8.65 x 17.86 x 2.7 m, carpet on concrete, plaster over, plaster
         // walls and the brick outer wall, a sofa. The ear where /tp -14 -85 0.5 puts it.
         var q = Quaternion.Identity;
-        var boxes = new List<SteamAudioScene.Box>
+        var boxes = new List<AcousticBox>
         {
             new(new Vector3(0, 0.04f, 0), new Vector3(8.65f, 0.04f, 17.86f), q, "Carpet"),
             new(new Vector3(0, -0.07f, 0), new Vector3(21f, 0.17f, 90f), q, "Concrete"),

@@ -3,6 +3,7 @@ using System.Numerics;
 using OpenFPS.Materials;
 using OpenFPS.Native.SteamAudio;
 using OpenFPS.Audio.SteamAudio;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -27,7 +28,7 @@ public static class NanWalkSpike
         int steps = int.TryParse(args.FirstOrDefault(a => a.StartsWith("steps="))?[6..], out int st) ? st : 12;
         string root = OpenFPS.AudioLab.LabPaths.Server() + System.IO.Path.DirectorySeparatorChar;
         var (world, _) = SirenRouteSpike.Load(root + "maps/" + mapId + ".json", root + "prefabs", "none", 0f);
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var listenerBoxes = SteamAudioScene.WithoutOpenGround(boxes);
         Console.WriteLine($"  {boxes.Count} boxes, {listenerBoxes.Count} without open ground");
         var cs = Phonon.DefaultContextSettings();

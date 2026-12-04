@@ -2,6 +2,7 @@ using System.Numerics;
 using OpenFPS.Materials;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Native.SteamAudio;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -264,9 +265,9 @@ public static class TailSteadySpike
 
     // ── Places ─────────────────────────────────────────────────────────────────────────────────
 
-    internal static (List<SteamAudioScene.Box>, Vector3) Scene(string room)
+    internal static (List<AcousticBox>, Vector3) Scene(string room)
     {
-        var b = new List<SteamAudioScene.Box>();
+        var b = new List<AcousticBox>();
         if (room == "flat")
         {
             const float W = 8.65f, D = 17.86f;

@@ -72,7 +72,7 @@ public static class PopHuntSpike
             Thread.Sleep(200);
             if (worker.TryGetResult(999_999, out var p0) && p0.Count > 0) break;
         }
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         int earRegion = acoustics.GetRegionAt(world, ear);
         string earName = world.AcousticMap != null && world.AcousticMap.Regions.TryGetValue(earRegion, out var er) ? er.FriendlyName : "";
         Console.WriteLine($"  ear ({ear.X:F1}, {ear.Y:F2}, {ear.Z:F1}) region {earRegion} '{earName}'; Steam Audio {(worker.SteamAudioActive ? "on" : "OFF")}; "
@@ -221,11 +221,11 @@ public static class PopHuntSpike
 
     /// <summary>What the straight line from the ear to where the answer was asked about passes through,
     /// and what the barrier search makes of it.</summary>
-    private static void Line(List<SteamAudioScene.Box> boxes, SpatialAcoustics acoustics, Vector3 ear, Vector3 src, string label)
+    private static void Line(List<AcousticBox> boxes, SpatialAcoustics acoustics, Vector3 ear, Vector3 src, string label)
     {
         Vector3 dir = Vector3.Normalize(src - ear);
         float len = Vector3.Distance(ear, src);
-        var hits = new List<(float At, SteamAudioScene.Box B)>();
+        var hits = new List<(float At, AcousticBox B)>();
         foreach (var b in boxes)
             if (OpenFPS.Geometry.GeometryUtils.RayIntersectsOBB(ear, dir, b.Center, b.Size, b.Rotation, out float at) && at <= len)
                 hits.Add((at, b));

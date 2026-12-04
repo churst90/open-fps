@@ -2,7 +2,8 @@ using System.Numerics;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Materials;
 using OpenFPS.Native.SteamAudio;
-using Box = OpenFPS.Audio.SteamAudio.SteamAudioScene.Box;
+using Box = OpenFPS.Acoustics.AcousticBox;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Tests;
 

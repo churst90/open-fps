@@ -26,15 +26,15 @@ public static class LayersSpike
         var q = Quaternion.Identity;
         var slab = new Vector3(20f, 0.25f, 20f);
         var stud = new WallBuild(0.0125f, 0.6f);
-        SteamAudioScene.Box B(float y, Vector3 size, string m, WallBuild build = default) => new(new Vector3(0, y, 0), size, q, m, build);
-        SteamAudioScene.Box W(float x, string m, float t, WallBuild build = default) => new(new Vector3(x, 1.5f, 0), new Vector3(t, 3f, 20f), q, m, build);
+        AcousticBox B(float y, Vector3 size, string m, WallBuild build = default) => new(new Vector3(0, y, 0), size, q, m, build);
+        AcousticBox W(float x, string m, float t, WallBuild build = default) => new(new Vector3(x, 1.5f, 0), new Vector3(t, 3f, 20f), q, m, build);
         var props = (string m) => AcousticRegistry.GetProperties(m);
         var floorLayers = new List<WallTransmission.Layer>
         {
             new(props("Plaster"), 0.03f, stud), new(props("Concrete"), 0.25f, default),
             new(props("Concrete"), 0.25f, default), new(props("Carpet"), 0.04f, default),
         };
-        var cases = new List<(string Name, List<SteamAudioScene.Box> Boxes, Vector3 Ear, Vector3 Src, (float, float, float)? Model)>
+        var cases = new List<(string Name, List<AcousticBox> Boxes, Vector3 Ear, Vector3 Src, (float, float, float)? Model)>
         {
             ("one 25 cm slab", new() { B(3.125f, slab, "Concrete") }, Up.Ear, Up.Src, null),
             ("two 25 cm slabs 1 m apart", new() { B(2.625f, slab, "Concrete"), B(3.875f, slab, "Concrete") }, Up.Ear, Up.Src, null),
@@ -110,7 +110,7 @@ public static class LayersSpike
     {
         string root = args.FirstOrDefault(a => a.StartsWith("root="))?[5..] ?? AppContext.BaseDirectory;
         var world = PathProbeSpike.LoadAsClient(root, mapId);
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var plan = SteamAudioScene.PlanOf(boxes);
         int sheets = boxes.Count(b => OpenFPS.Acoustics.Constructions.IsSheet(b.Size));
         Console.WriteLine($"  {mapId}: {boxes.Count} boxes, {sheets} sheets; {plan.Constructions} constructions of {plan.Members.Count} layers, "
@@ -139,7 +139,7 @@ public static class LayersSpike
     private static readonly (Vector3 Ear, Vector3 Src) Up = (new Vector3(0.3f, 1.6f, 0.2f), new Vector3(0.8f, 5.2f, 1.1f));
     private static readonly (Vector3 Ear, Vector3 Src) Across = (new Vector3(-4f, 1.6f, 0.3f), new Vector3(4f, 1.5f, -0.2f));
 
-    internal static WorldSnapshot TracerWorld(List<SteamAudioScene.Box> boxes)
+    internal static WorldSnapshot TracerWorld(List<AcousticBox> boxes)
     {
         var world = new ClientWorldState();
         world.Clear(new Vector3(200, 40, 200));

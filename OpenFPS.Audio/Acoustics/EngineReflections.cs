@@ -99,7 +99,7 @@ public sealed class EngineReflections
     private static Dictionary<int, Reflection[]> FindAll(Dictionary<int, Want> wants,
                                                           List<ReflectingSurface> surfaces,
                                                           OpenFPS.Geometry.BvhNode[]? nodes, int[] order,
-                                                          List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box> boxes,
+                                                          List<AcousticBox> boxes,
                                                           OpenFPS.Geometry.TriangleWorld? world)
     {
         OpenFPS.Audio.Core.PlacementThread.Heavy("The engines' reflections");
@@ -126,7 +126,7 @@ public sealed class EngineReflections
     private List<ReflectingSurface> _surfaces = new();
     /// <summary>The boxes the surfaces came from, for the obstruction test: one list, so the mirror and the
     /// obstruction cannot disagree.</summary>
-    private List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box> _boxes = new();
+    private List<AcousticBox> _boxes = new();
     private int _builtFrom = -1;
     private int _lastEntityCount = -1;
 
@@ -196,7 +196,7 @@ public sealed class EngineReflections
     }
 
     private sealed record GeometryBuild(List<ReflectingSurface>? Surfaces, OpenFPS.Geometry.BvhNode[]? Nodes,
-                                        int[]? Order, List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box>? Boxes,
+                                        int[]? Order, List<AcousticBox>? Boxes,
                                         int BuiltFrom, int BodyCount);
 
     private System.Threading.Tasks.Task<GeometryBuild>? _building;
@@ -206,7 +206,7 @@ public sealed class EngineReflections
     private static GeometryBuild BuildGeometry(IAcousticWorld world, int bodyCount, int builtFrom)
     {
         OpenFPS.Audio.Core.PlacementThread.Heavy("The engines' reflections' geometry");
-        var boxes = OpenFPS.Audio.SteamAudio.SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         if (boxes.Count == builtFrom) return new GeometryBuild(null, null, null, boxes, builtFrom, bodyCount);
 
         var surfaces = new List<ReflectingSurface>();
@@ -444,7 +444,7 @@ public sealed class EngineReflections
 
     private static int FirstOrderNear(List<ReflectingSurface> near, List<int> hits,
                                       List<ReflectingSurface> surfaces, OpenFPS.Geometry.BvhNode[]? nodes, int[] order,
-                                      List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box> boxes,
+                                      List<AcousticBox> boxes,
                                       OpenFPS.Geometry.TriangleWorld? world,
                                       Vector3 source, Vector3 listener, float speedOfSound, Span<Reflection> into,
                                       int diffuseTaps = 0, bool nearestPart = true)
@@ -486,7 +486,7 @@ public sealed class EngineReflections
     /// the car can no longer see ("the cars disappear and I hear the ghost of their reflections"). The
     /// ends are pulled in: a bounce point lies on a surface and would block its own leg.
     /// </summary>
-    private static bool Blocked(List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box> boxes,
+    private static bool Blocked(List<AcousticBox> boxes,
                                 OpenFPS.Geometry.TriangleWorld? world, Vector3 a, Vector3 b)
     {
         if (boxes.Count == 0) return false;
@@ -545,7 +545,7 @@ public sealed class EngineReflections
     internal static (float Low, float Mid, float High) EchoAir(in AcousticPathData direct, float directDist, float pathLength)
     {
         if (directDist < 1f)
-            return OpenFPS.Sound.Core.AudioPhysics.AirLossDb(pathLength, 0.5f, 20f, 1013.25f);
+            return AirAbsorption.LossDb(pathLength, 0.5f, 20f, 1013.25f);
         float k = MathF.Max(0f, pathLength) / directDist;
         return (direct.AirLowDb * k, direct.AirMidDb * k, direct.AirHighDb * k);
     }

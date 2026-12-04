@@ -4,6 +4,7 @@ using JoltPhysicsSharp;
 using OpenFPS.Geometry;
 using OpenFPS.Instruments;
 using OpenFPS.Physics;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab;
 
@@ -515,7 +516,7 @@ public static class JoltTrialSpike
         { Console.WriteLine("    no Steam Audio context here (libphonon not found): not measured"); return; }
         bool embree = OpenFPS.Audio.SteamAudio.SteamAudioScene.UseEmbree(ctx);
         Console.WriteLine($"    Embree {(embree ? "on" : "NOT available: default tracer")}");
-        var cityBoxes = new List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box>();
+        var cityBoxes = new List<AcousticBox>();
         foreach (var inst in statics)
         {
             var piece = inst.Piece;
@@ -530,7 +531,7 @@ public static class JoltTrialSpike
         using var citySub = new OpenFPS.Audio.SteamAudio.SteamAudioScene(ctx);
         citySub.Build(cityBoxes);
         using var carSub = new OpenFPS.Audio.SteamAudio.SteamAudioScene(ctx);
-        carSub.Build(new List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box>
+        carSub.Build(new List<AcousticBox>
         {
             new(new Vector3(0f, 0.6f, 0f), new Vector3(1.8f, 0.6f, 4.5f), Quaternion.Identity, "Metal"),
             new(new Vector3(0f, 1.15f, -0.2f), new Vector3(1.6f, 0.5f, 2.2f), Quaternion.Identity, "Glass"),

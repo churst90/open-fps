@@ -19,12 +19,12 @@ public static class ConcreteRow
     private const float BlockHeight = 26f;        // six storeys or so
     private const float SideStreetGap = 14f;
 
-    private static SteamAudioScene.Box Ground() => new(
+    private static AcousticBox Ground() => new(
         new Vector3(0f, -0.25f, 80f), new Vector3(400f, 0.5f, 400f), Quaternion.Identity, "Concrete");
 
-    public static List<SteamAudioScene.Box> Boxes()
+    public static List<AcousticBox> Boxes()
     {
-        var boxes = new List<SteamAudioScene.Box> { Ground() };
+        var boxes = new List<AcousticBox> { Ground() };
         var q = Quaternion.Identity;
 
         // The gaps matter as much as the blocks: a reflection needs a face where it bounces, and a
@@ -40,11 +40,11 @@ public static class ConcreteRow
             float cx = StreetHalfWidth + BlockWidth * 0.5f;
 
             if (gapSide != +1)
-                boxes.Add(new SteamAudioScene.Box(
+                boxes.Add(new AcousticBox(
                     new Vector3(cx, BlockHeight * 0.5f, cz),
                     new Vector3(BlockWidth, BlockHeight, BlockDepth), q, "Concrete"));
             if (gapSide != -1)
-                boxes.Add(new SteamAudioScene.Box(
+                boxes.Add(new AcousticBox(
                     new Vector3(-cx, BlockHeight * 0.5f, cz),
                     new Vector3(BlockWidth, BlockHeight, BlockDepth), q, "Concrete"));
 
@@ -54,7 +54,7 @@ public static class ConcreteRow
         return boxes;
     }
 
-    public static ReflectingSurface[] Surfaces(List<SteamAudioScene.Box> boxes)
+    public static ReflectingSurface[] Surfaces(List<AcousticBox> boxes)
     {
         var all = new List<ReflectingSurface>(boxes.Count * 6);
         Span<ReflectingSurface> six = stackalloc ReflectingSurface[6];
@@ -76,7 +76,7 @@ public static class ConcreteRow
     /// or two away returns inside the ear's fusion window: not an arrival but a change of timbre, the
     /// sense of a wall before touching it.
     /// </summary>
-    public static int Probes(Vector3 listener, List<SteamAudioScene.Box> boxes,
+    public static int Probes(Vector3 listener, List<AcousticBox> boxes,
                                       BoundaryProbe[] into)
     {
         var dirs = BoundaryModel.ProbeDirections;

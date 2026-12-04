@@ -1,6 +1,7 @@
 using OpenFPS.Materials;
 using OpenFPS.Native.SteamAudio;
 using OpenFPS.Audio.SteamAudio;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -24,7 +25,7 @@ public static class SceneCostSpike
         for (int run = 0; run < 4; run++)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var boxes = SteamAudioScene.BoxesFromWorld(world);
+            var boxes = AcousticBoxes.FromWorld(world);
             double tBoxes = sw.Elapsed.TotalMilliseconds;
             full.Build(boxes);
             double tFull = sw.Elapsed.TotalMilliseconds - tBoxes;

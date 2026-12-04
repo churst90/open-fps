@@ -4,7 +4,8 @@ using OpenFPS.Audio.Fmod;
 using OpenFPS.Audio.SteamAudio;
 using Xunit.Abstractions;
 using OpenFPS.Native.SteamAudio;
-using Box = OpenFPS.Audio.SteamAudio.SteamAudioScene.Box;
+using Box = OpenFPS.Acoustics.AcousticBox;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Tests;
 

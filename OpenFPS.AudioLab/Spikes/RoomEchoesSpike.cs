@@ -24,7 +24,7 @@ public static class RoomEchoesSpike
         var src = P(args.First(a => a.StartsWith("src="))[4..]);
         string root = OpenFPS.AudioLab.LabPaths.Server() + System.IO.Path.DirectorySeparatorChar;
         var (world, _) = SirenRouteSpike.Load(root + "maps/" + mapId + ".json", root + "prefabs", "none", 0f);
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var solids = boxes.Select(b => new EarlyReflections.Solid(b.Center, b.Size, b.Rotation, b.Material)).ToList();
         Console.WriteLine($"  {solids.Count} solids; ear ({ear.X:F2}, {ear.Y:F2}, {ear.Z:F2}), source ({src.X:F2}, {src.Y:F2}, {src.Z:F2}), direct {Vector3.Distance(ear, src):F2} m");
         var into = new List<EarlyReflections.Arrival>();

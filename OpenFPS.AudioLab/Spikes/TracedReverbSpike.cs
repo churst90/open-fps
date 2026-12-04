@@ -4,6 +4,7 @@ using OpenFPS.Sound;
 using OpenFPS.Native.SteamAudio;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Materials;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -30,17 +31,17 @@ public static class TracedReverbSpike
         var cs = Phonon.DefaultContextSettings();
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("context failed"); return 1; }
         var q = Quaternion.Identity;
-        var ground = new SteamAudioScene.Box(new Vector3(0, -0.25f, 0), new Vector3(600, 0.5f, 600), q, "Asphalt");
+        var ground = new AcousticBox(new Vector3(0, -0.25f, 0), new Vector3(600, 0.5f, 600), q, "Asphalt");
 
-        var open = new List<SteamAudioScene.Box> { ground };
-        var street = new List<SteamAudioScene.Box> { ground };
+        var open = new List<AcousticBox> { ground };
+        var street = new List<AcousticBox> { ground };
         for (int i = 0; i < 8; i++)
         {
             float z = -70f + i * 20f;
             street.Add(new(new Vector3(-15f, 9f, z), new Vector3(10f, 18f, 20f), q, "Brick"));
             street.Add(new(new Vector3(15f, 9f, z), new Vector3(10f, 18f, 20f), q, "Brick"));
         }
-        var room = new List<SteamAudioScene.Box>
+        var room = new List<AcousticBox>
         {
             ground,
             new(new Vector3(0, 1.5f, -6), new Vector3(12, 3, 0.3f), q, "Concrete"), new(new Vector3(0, 1.5f, 6), new Vector3(12, 3, 0.3f), q, "Concrete"),
@@ -48,18 +49,18 @@ public static class TracedReverbSpike
             new(new Vector3(0, 3.15f, 0), new Vector3(12, 0.3f, 12), q, "Concrete"),
         };
 
-        List<SteamAudioScene.Box> Room(string walls, string floor) => new()
+        List<AcousticBox> Room(string walls, string floor) => new()
         {
             new(new Vector3(0, -0.25f, 0), new Vector3(600, 0.5f, 600), q, floor),
             new(new Vector3(0, 1.5f, -6), new Vector3(12, 3, 0.3f), q, walls), new(new Vector3(0, 1.5f, 6), new Vector3(12, 3, 0.3f), q, walls),
             new(new Vector3(-6, 1.5f, 0), new Vector3(0.3f, 3, 12), q, walls), new(new Vector3(6, 1.5f, 0), new Vector3(0.3f, 3, 12), q, walls),
             new(new Vector3(0, 3.15f, 0), new Vector3(12, 0.3f, 12), q, walls),
         };
-        List<SteamAudioScene.Box> Cabin(string preset)
+        List<AcousticBox> Cabin(string preset)
         {
             var v = MachineRegistry.VehicleFor(preset);
             var g = VehicleCabin.Measure(v)!.Value;
-            var b = new List<SteamAudioScene.Box>();
+            var b = new List<AcousticBox>();
             foreach (var (prefab, at, size) in VehicleCabin.Shell(v, g))
                 b.Add(new(at, size, q, VehicleCabin.MaterialOf(prefab)));
             return b;
@@ -72,16 +73,16 @@ public static class TracedReverbSpike
         // Narrow ground under the listener, ear at 1.6 m (the lab's ear is at x 2): a kerb a step from the
         // feet, a doorway's threshold strip, a ramp walked up, all on a 600 m slab of ground. Nothing may
         // come back inside 25 ms.
-        List<SteamAudioScene.Box> With(params SteamAudioScene.Box[] extra) { var l = new List<SteamAudioScene.Box> { ground }; l.AddRange(extra); return l; }
+        List<AcousticBox> With(params AcousticBox[] extra) { var l = new List<AcousticBox> { ground }; l.AddRange(extra); return l; }
         var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 15f * MathF.PI / 180f);
-        var kerb = With(new SteamAudioScene.Box(new Vector3(1.4f, 0.075f, 0), new Vector3(0.15f, 0.15f, 40f), q, "Concrete"));
-        var threshold = With(new SteamAudioScene.Box(new Vector3(2f, 0.015f, 0), new Vector3(0.9f, 0.03f, 0.2f), q, "Wood"));
-        var ramp = With(new SteamAudioScene.Box(new Vector3(2f, 0.42f, 0), new Vector3(2f, 0.1f, 3f), tilt, "Concrete"));
+        var kerb = With(new AcousticBox(new Vector3(1.4f, 0.075f, 0), new Vector3(0.15f, 0.15f, 40f), q, "Concrete"));
+        var threshold = With(new AcousticBox(new Vector3(2f, 0.015f, 0), new Vector3(0.9f, 0.03f, 0.2f), q, "Wood"));
+        var ramp = With(new AcousticBox(new Vector3(2f, 0.42f, 0), new Vector3(2f, 0.1f, 3f), tilt, "Concrete"));
         // Things that stand on the ground and are not it: they must still answer.
-        var bench = With(new SteamAudioScene.Box(new Vector3(1.4f, 0.225f, 0), new Vector3(0.5f, 0.45f, 1.6f), q, "Wood"));
-        var lowWall = With(new SteamAudioScene.Box(new Vector3(1.4f, 0.45f, 0), new Vector3(0.3f, 0.9f, 4f), q, "Brick"));
-        var table = With(new SteamAudioScene.Box(new Vector3(2f, 0.725f, 0), new Vector3(0.8f, 0.05f, 1.5f), q, "Wood"));
-        var places = new List<(string, List<SteamAudioScene.Box>, Vector3)>
+        var bench = With(new AcousticBox(new Vector3(1.4f, 0.225f, 0), new Vector3(0.5f, 0.45f, 1.6f), q, "Wood"));
+        var lowWall = With(new AcousticBox(new Vector3(1.4f, 0.45f, 0), new Vector3(0.3f, 0.9f, 4f), q, "Brick"));
+        var table = With(new AcousticBox(new Vector3(2f, 0.725f, 0), new Vector3(0.8f, 0.05f, 1.5f), q, "Wood"));
+        var places = new List<(string, List<AcousticBox>, Vector3)>
         {
             ("kerb, as traced", SteamAudioScene.WithoutOpenGround(kerb), new Vector3(2f, 1.6f, 0f)),
             ("threshold, as traced", SteamAudioScene.WithoutOpenGround(threshold), new Vector3(2f, 1.6f, 0f)),
@@ -97,7 +98,7 @@ public static class TracedReverbSpike
             ("concrete room", room, new Vector3(2f, 1.6f, 0f)), ("tiled room", Room("Tile", "Tile"), new Vector3(2f, 1.6f, 0f)),
             ("wood, carpet", Room("Wood", "Carpet"), new Vector3(2f, 1.6f, 0f)),
             // Marlow Tower flat 01F as the city builds it: /tp -14 -85 0.5.
-            ("flat 01F", new List<SteamAudioScene.Box>
+            ("flat 01F", new List<AcousticBox>
             {
                 new(new Vector3(0, 0.04f, 0), new Vector3(8.65f, 0.04f, 17.86f), q, "Carpet"),
                 new(new Vector3(0, -0.07f, 0), new Vector3(21f, 0.17f, 90f), q, "Concrete"),
@@ -323,7 +324,7 @@ public static class TracedReverbSpike
         var cs = Phonon.DefaultContextSettings();
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("context failed"); return 1; }
         var q = Quaternion.Identity;
-        var boxes = new List<SteamAudioScene.Box>
+        var boxes = new List<AcousticBox>
         {
             new(new Vector3(-2.1f, 1.5f, 0f), new Vector3(0.2f, 3f, 6f), q, "Plaster"),   // left
             new(new Vector3(0f, 1.5f, 3.1f), new Vector3(6f, 3f, 0.2f), q, "Plaster"),    // ahead

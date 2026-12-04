@@ -1152,7 +1152,7 @@ public sealed class RainField
         else if (survey.Direct[slot])
         {
             // In view: only the air between, at the patch's distance (ISO 9613-1, as every path).
-            (e.AirLowDb, e.AirMidDb, e.AirHighDb) = AudioPhysics.AirLossDb(extent, _humidity, _temperature, _pressure, _airMultiplier);
+            (e.AirLowDb, e.AirMidDb, e.AirHighDb) = AirAbsorption.LossDb(extent, _humidity, _temperature, _pressure, _airMultiplier);
         }
         else if (_paths[slot] is AcousticPathData p)
         {

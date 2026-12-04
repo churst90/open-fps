@@ -217,13 +217,13 @@ public class LayersInContactTests
         var wall = new LayeredFaces.Solid(new Vector3(0, 1.4f, 0), new Vector3(0.35f, 2.73f, 8f), q, "Brick");
         var leaf = new LayeredFaces.Solid(new Vector3(0, 1.05f, 0), new Vector3(0.05f, 2.1f, 1.1f), q, "Wood", Bonds: false);
         Assert.Empty(Plan(wall, leaf).Members);
-        var boxes = new List<SteamAudioScene.Box>
+        var boxes = new List<AcousticBox>
         {
             new(wall.Center, wall.Size, q, "Brick"),
             new(leaf.Center, leaf.Size, q, "Wood", EntityId: 7, Hung: true),
         };
         Assert.Empty(SteamAudioScene.PlanOf(boxes).Members);
-        Assert.Empty(SteamAudioScene.PlanOf(new List<SteamAudioScene.Box> { boxes[0], boxes[1] with { Hung = false } }, new HashSet<int> { 7 }).Members);
+        Assert.Empty(SteamAudioScene.PlanOf(new List<AcousticBox> { boxes[0], boxes[1] with { Hung = false } }, new HashSet<int> { 7 }).Members);
     }
 
     [Fact]
@@ -239,12 +239,12 @@ public class LayersInContactTests
             Material = new MaterialComponent { Material = "Wood" },
             Portal = new PortalComponent { RegionAId = 1, RegionBId = 2 },
         });
-        Assert.True(Assert.Single(SteamAudioScene.BoxesFromWorld(world.GetSnapshot())).Hung);
+        Assert.True(Assert.Single(AcousticBoxes.FromWorld(world.GetSnapshot())).Hung);
     }
 
     // ── Steam Audio itself (opt-in: see SteamAudioForTests) ────────────────────────────────────
 
-    private static SteamAudioSimulator.DirectResult TraceWhole(List<SteamAudioScene.Box> boxes)
+    private static SteamAudioSimulator.DirectResult TraceWhole(List<AcousticBox> boxes)
     {
         IntPtr ctx = SteamAudioForTests.EmbreeContext;
         using var scene = new SteamAudioScene(ctx);
@@ -263,7 +263,7 @@ public class LayersInContactTests
     {
         AcousticRegistry.Initialize();
         var q = Quaternion.Identity;
-        var floor = new List<SteamAudioScene.Box>
+        var floor = new List<AcousticBox>
         {
             new(new Vector3(0, 2.985f, 0), new Vector3(20f, 0.03f, 20f), q, "Plaster", Stud),
             new(new Vector3(0, 3.125f, 0), Slab, q, "Concrete"), new(new Vector3(0, 3.375f, 0), Slab, q, "Concrete"),
@@ -283,7 +283,7 @@ public class LayersInContactTests
     {
         AcousticRegistry.Initialize();
         var q = Quaternion.Identity;
-        var r = TraceWhole(new List<SteamAudioScene.Box> { new(new Vector3(0, 2.625f, 0), Slab, q, "Concrete"), new(new Vector3(0, 3.875f, 0), Slab, q, "Concrete") });
+        var r = TraceWhole(new List<AcousticBox> { new(new Vector3(0, 2.625f, 0), Slab, q, "Concrete"), new(new Vector3(0, 3.875f, 0), Slab, q, "Concrete") });
         // Steam Audio counts n boxes in a row as (2n + 1)/3 of one (SteamAudioScene.MaterialIndex): 5/3.
         var one = Gains(WallTransmission.BandGains("Concrete", Slab, WallBuild.Solid));
         Assert.True(MathF.Abs(Db(one.X) * 5f / 3f - Db(r.TransLow)) < 0.5f, $"two slabs apart: {Db(r.TransLow):F1} dB, 5/3 of one is {Db(one.X) * 5f / 3f:F1}");
@@ -295,7 +295,7 @@ public class LayersInContactTests
         IntPtr ctx = SteamAudioForTests.EmbreeContext;
         AcousticRegistry.Initialize();
         var q = Quaternion.Identity;
-        var boxes = new List<SteamAudioScene.Box>
+        var boxes = new List<AcousticBox>
         {
             new(new Vector3(0, 2.985f, 0), new Vector3(20f, 0.03f, 20f), q, "Plaster", Stud),
             new(new Vector3(0, 3.125f, 0), Slab, q, "Concrete"), new(new Vector3(0, 3.375f, 0), Slab, q, "Concrete"),

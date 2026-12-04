@@ -21,7 +21,7 @@ public static class EarlyTailSpike
         if (args.Contains("hrtf")) return HrtfDelay();
         string room = args.FirstOrDefault(a => a.StartsWith("room="))?[5..] ?? "flat";
         var (boxes, ear) = room.StartsWith("floor")
-            ? (new List<SteamAudioScene.Box> { new(new Vector3(0, -0.1f, 0), new Vector3(200f, 0.2f, 200f), Quaternion.Identity, "Concrete") },
+            ? (new List<AcousticBox> { new(new Vector3(0, -0.1f, 0), new Vector3(200f, 0.2f, 200f), Quaternion.Identity, "Concrete") },
                new Vector3(0f, float.Parse(room.Length > 5 ? room[5..] : "1.7", System.Globalization.CultureInfo.InvariantCulture), 0f))
             : TailSteadySpike.Scene(room);
         var cs = Phonon.DefaultContextSettings();

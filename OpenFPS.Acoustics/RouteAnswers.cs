@@ -1,7 +1,6 @@
 using System.Numerics;
-using OpenFPS.Acoustics;
 
-namespace OpenFPS.Audio.Acoustics;
+namespace OpenFPS.Acoustics;
 
 /// <summary>
 /// Each voice's last answer from the routes through openings (AsyncAcousticWorker.AskRoutes), kept while
@@ -20,11 +19,12 @@ public sealed class RouteAnswers
     private readonly Dictionary<int, Held> _held = new();
     private OpeningRoutes? _current;
 
-    /// <summary>The lab's levers on its worker, whose RetainSupersededRoutes (AudioLab --stream-walk keep=old)
-    /// keeps answers as before 2026-10-06, about any graph, and leaves a forgotten voice's behind.</summary>
-    public OpenFPS.Sound.Core.LabLevers Lab { get; set; } = new();
+    /// <summary>The lab's switch (AudioLab --stream-walk keep=old), which keeps answers as before 2026-10-06,
+    /// about any graph, and leaves a forgotten voice's behind. A function because the worker's lever can be
+    /// changed after it is given.</summary>
+    public Func<bool>? Retain { get; set; }
 
-    private bool RetainSuperseded => Lab.RetainSupersededRoutes;
+    private bool RetainSuperseded => Retain?.Invoke() == true;
 
     public int Count => _held.Count;
 

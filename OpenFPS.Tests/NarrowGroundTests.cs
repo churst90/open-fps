@@ -2,6 +2,7 @@ using System.Numerics;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Geometry;
 using OpenFPS.Server.Core;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Tests;
 
@@ -15,15 +16,15 @@ namespace OpenFPS.Tests;
 public class NarrowGroundTests
 {
     private static readonly Quaternion Q = Quaternion.Identity;
-    private static readonly SteamAudioScene.Box Ground = new(new Vector3(0, -0.1f, 0), new Vector3(400, 0.2f, 400), Q, "Dirt", default, 1);
+    private static readonly AcousticBox Ground = new(new Vector3(0, -0.1f, 0), new Vector3(400, 0.2f, 400), Q, "Dirt", default, 1);
 
-    private static SteamAudioScene.Box At(int id, float x, float topY, float sx, float thick, float sz, string material = "Concrete")
+    private static AcousticBox At(int id, float x, float topY, float sx, float thick, float sz, string material = "Concrete")
         => new(new Vector3(x, topY - thick * 0.5f, 0), new Vector3(sx, thick, sz), Q, material, default, id);
 
     /// <summary>Whether the whole-map filter leaves the piece out; the tiled store must agree.</summary>
-    private static bool IsOpen(SteamAudioScene.Box piece, params SteamAudioScene.Box[] others)
+    private static bool IsOpen(AcousticBox piece, params AcousticBox[] others)
     {
-        var all = new List<SteamAudioScene.Box> { Ground, piece };
+        var all = new List<AcousticBox> { Ground, piece };
         all.AddRange(others);
         bool whole = !SteamAudioScene.WithoutOpenGround(all).Any(b => b.EntityId == piece.EntityId);
         var world = new AcousticGeometry(250f).Update(all);
@@ -50,12 +51,12 @@ public class NarrowGroundTests
     {
         // 15 degrees: a body walks it; its low end is at the ground and its high end 0.8 m up.
         var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 15f * MathF.PI / 180f);
-        var ramp = new SteamAudioScene.Box(new Vector3(4f, 0.42f, 0), new Vector3(2f, 0.1f, 3f), tilt, "Concrete", default, 20);
+        var ramp = new AcousticBox(new Vector3(4f, 0.42f, 0), new Vector3(2f, 0.1f, 3f), tilt, "Concrete", default, 20);
         var (_, hi) = SteamAudioScene.WorldExtents(ramp);
         Assert.InRange(hi.Y, 0.7f, 0.9f);
         Assert.True(IsOpen(ramp), "ramp");
         var steep = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 60f * MathF.PI / 180f);
-        Assert.False(IsOpen(new SteamAudioScene.Box(new Vector3(4f, 0.6f, 0), new Vector3(2f, 0.1f, 3f), steep, "Wood", default, 21)), "60 degree plank");
+        Assert.False(IsOpen(new AcousticBox(new Vector3(4f, 0.6f, 0), new Vector3(2f, 0.1f, 3f), steep, "Wood", default, 21)), "60 degree plank");
     }
 
     [Fact]
@@ -63,9 +64,9 @@ public class NarrowGroundTests
     {
         // Turned half over about a level axis, a box is the same slab: the old test took either face as the top.
         var over = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI);
-        Assert.True(IsOpen(new SteamAudioScene.Box(new Vector3(5f, 0.05f, 0), new Vector3(4f, 0.1f, 4f), over, "Asphalt", default, 22)), "broad slab");
-        Assert.True(IsOpen(new SteamAudioScene.Box(new Vector3(5f, 0.075f, 0), new Vector3(0.15f, 0.15f, 3f), over, "Concrete", default, 23)), "kerb");
-        Assert.False(IsOpen(new SteamAudioScene.Box(new Vector3(5f, 0.725f, 0), new Vector3(1.5f, 0.05f, 0.8f), over, "Wood", default, 24)), "table top");
+        Assert.True(IsOpen(new AcousticBox(new Vector3(5f, 0.05f, 0), new Vector3(4f, 0.1f, 4f), over, "Asphalt", default, 22)), "broad slab");
+        Assert.True(IsOpen(new AcousticBox(new Vector3(5f, 0.075f, 0), new Vector3(0.15f, 0.15f, 3f), over, "Concrete", default, 23)), "kerb");
+        Assert.False(IsOpen(new AcousticBox(new Vector3(5f, 0.725f, 0), new Vector3(1.5f, 0.05f, 0.8f), over, "Wood", default, 24)), "table top");
     }
 
     [Fact]
@@ -104,14 +105,14 @@ public class NarrowGroundTests
     private const float Spacing = 2f;
 
     /// <summary>Whether the piece is open ground on a hillside rising 0.1 per metre east, in both uses.</summary>
-    private static bool IsOpenOnSlope(SteamAudioScene.Box piece)
+    private static bool IsOpenOnSlope(AcousticBox piece)
     {
         var heights = new float[Posts * Posts];
         for (int j = 0; j < Posts; j++)
             for (int i = 0; i < Posts; i++) heights[j * Posts + i] = 0.1f * i * Spacing;
         var c = TerrainTiles.Component(Posts, Spacing, heights, out float baseY);
         var terrain = SolidSpec.OfTerrain(1, new Vector3(125f, baseY, 125f), c.Field(baseY), SceneTerrain.Surface);
-        var all = new List<SteamAudioScene.Box> { piece };
+        var all = new List<AcousticBox> { piece };
         bool whole = !SteamAudioScene.WithoutOpenGround(all, new GroundHeights(new[] { terrain })).Any();
         var world = new AcousticGeometry(250f).Update(all, null, new[] { terrain });
         var accept = new AcceptAll();
@@ -127,7 +128,7 @@ public class NarrowGroundTests
         // 18 m along the slope (rising 1.8 m): its middle is 0.1*110 = 11 m up and its ends 1.8 m either side.
         var lie = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan(0.1f));
         float cos = MathF.Cos(MathF.Atan(0.1f));
-        SteamAudioScene.Box Along(int id, float over, float thick, float width, string material)
+        AcousticBox Along(int id, float over, float thick, float width, string material)
             => new(new Vector3(110f, 11f + (over - thick * 0.5f) / cos, 100f), new Vector3(18f, thick, width), lie, material, default, id);
         Assert.False(IsOpenOnSlope(Along(60, 0.45f, 0.07f, 0.15f, "Metal")), "rail 0.45 m up, parallel to the slope");
         Assert.True(IsOpenOnSlope(Along(61, 0.15f, 0.15f, 0.15f, "Concrete")), "kerb along the slope");

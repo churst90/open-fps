@@ -74,7 +74,7 @@ internal sealed class TileSceneSet : IDisposable
         public int Triangles;
         public Vector3 Origin;
         public IntPtr Ground, Rest;
-        public List<SteamAudioScene.Box> Boxes = new(), RestBoxes = new();
+        public List<AcousticBox> Boxes = new(), RestBoxes = new();
         public readonly IntPtr[] GroundIn = new IntPtr[2], RestIn = new IntPtr[2], ListenerIn = new IntPtr[2];
         /// <summary>Added to that pair (enabled, and in its list for the next commit).</summary>
         public readonly bool[] InPair = new bool[2];
@@ -128,7 +128,7 @@ internal sealed class TileSceneSet : IDisposable
     /// made now while nothing traces them, and disabled), a tile with nothing left goes. Nothing either
     /// pair traces changes until <see cref="Assemble"/>.
     /// </summary>
-    public void Update(IReadOnlyList<SteamAudioScene.Box> boxes, ISet<int>? leaves = null,
+    public void Update(IReadOnlyList<AcousticBox> boxes, ISet<int>? leaves = null,
                        IReadOnlyList<OpenFPS.Geometry.SolidSpec>? terrains = null)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -172,8 +172,8 @@ internal sealed class TileSceneSet : IDisposable
                 Remove(p.GroundIn[b], pair.Full); Remove(p.RestIn[b], pair.Full); Remove(p.ListenerIn[b], pair.Listener);
                 p.InPair[b] = false;
             }
-        var all = new List<SteamAudioScene.Box>();
-        var listenerBoxes = new List<SteamAudioScene.Box>();
+        var all = new List<AcousticBox>();
+        var listenerBoxes = new List<AcousticBox>();
         foreach (var p in _current.Values)
         {
             if (!p.InPair[b])
@@ -250,7 +250,7 @@ internal sealed class TileSceneSet : IDisposable
     /// <summary>The plan of the constructions the last <see cref="Update"/> found. Diagnostic.</summary>
     public LayeredFaces.Plan LayerPlan => _layers.Plan;
 
-    private void UpdateLayers(IReadOnlyList<SteamAudioScene.Box> boxes, ISet<int>? leaves)
+    private void UpdateLayers(IReadOnlyList<AcousticBox> boxes, ISet<int>? leaves)
     {
         long key = 17;
         foreach (var b in boxes)
@@ -285,7 +285,7 @@ internal sealed class TileSceneSet : IDisposable
         {
             ref readonly var rec = ref piece.Solid(s);
             var surface = piece.Surfaces[rec.Surface];
-            var box = new SteamAudioScene.Box(rec.PlacedAt, rec.BoxSize, rec.BoxRotation, surface.Material,
+            var box = new AcousticBox(rec.PlacedAt, rec.BoxSize, rec.BoxRotation, surface.Material,
                                               surface.Construction.Build, rec.Owner);
             p.Boxes.Add(box);
             if (!surface.Is(SurfaceFlags.OpenGround)) p.RestBoxes.Add(box);

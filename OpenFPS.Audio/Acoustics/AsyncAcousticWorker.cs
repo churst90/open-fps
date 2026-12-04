@@ -186,7 +186,7 @@ public class AsyncAcousticWorker : IDisposable
     public OpenFPS.Sound.Core.LabLevers Lab
     {
         get => _lab;
-        set { _lab = value; _routeCache.Lab = value; }
+        set { _lab = value; _routeCache.Retain = () => _lab.RetainSupersededRoutes; }
     }
     private OpenFPS.Sound.Core.LabLevers _lab = new();
 
@@ -828,7 +828,7 @@ public class AsyncAcousticWorker : IDisposable
         // The air, per band (ISO 9613-1). Once zero here, and a shot two streets away arrived quiet but
         // bright, which reads as small and near.
         var air = world.Air;
-        (path.AirLowDb, path.AirMidDb, path.AirHighDb) = AudioPhysics.AirLossDb(
+        (path.AirLowDb, path.AirMidDb, path.AirHighDb) = AirAbsorption.LossDb(
             dist, air.Humidity, air.Celsius, air.PressureMillibars, air.AbsorptionMultiplier);
 
         if (trace != null && _lentFrom.TryGetValue(req.EntityId, out int lender)) trace += $"; on e{lender}'s source";
@@ -891,7 +891,7 @@ public class AsyncAcousticWorker : IDisposable
                 TransmissionBleed = 0f,
                 RegionId = region,
             };
-            (reflected.AirLowDb, reflected.AirMidDb, reflected.AirHighDb) = AudioPhysics.AirLossDb(
+            (reflected.AirLowDb, reflected.AirMidDb, reflected.AirHighDb) = AirAbsorption.LossDb(
                 a.PathLength, air.Humidity, air.Celsius, air.PressureMillibars, air.AbsorptionMultiplier);
             into.Add(reflected);
             _lastReflectionCount++;
@@ -922,7 +922,7 @@ public class AsyncAcousticWorker : IDisposable
 
     /// <summary>The current scene's boxes, for the barrier search. Replaced whole on a rebuild and only
     /// read afterwards, so no lock.</summary>
-    private List<OpenFPS.Audio.SteamAudio.SteamAudioScene.Box> _barrierBoxes = new();
+    private List<AcousticBox> _barrierBoxes = new();
 
     // ── Routes by the openings, and what they cost ────────────────────────────────────────────
     //
@@ -998,7 +998,7 @@ public class AsyncAcousticWorker : IDisposable
     /// check only ever wrote the report. <paramref name="terrains"/> are the world's tiles of ground, for the
     /// box list (the triangle store has its own).
     /// </summary>
-    private OpeningRoutes BuildRoutes(IAcousticWorld world, List<SteamAudioScene.Box> boxes, List<OpenFPS.Geometry.SolidSpec> terrains,
+    private OpeningRoutes BuildRoutes(IAcousticWorld world, List<AcousticBox> boxes, List<OpenFPS.Geometry.SolidSpec> terrains,
                                       OpenFPS.Geometry.TriangleWorld? geometry, OpeningRoutes.TileCache? cache, bool report)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -1123,7 +1123,7 @@ public class AsyncAcousticWorker : IDisposable
     // A door's rebuild is made off this thread and swapped in when ready: the city's two scenes take
     // about 120 ms (--scene-cost), and occlusion would stand still that long, several times a swing.
     // Replaced scenes are released a few seconds later, once every simulator has the new one.
-    private System.Threading.Tasks.Task<(SteamAudioScene Full, SteamAudioScene Listener, List<SteamAudioScene.Box> Boxes, AcousticMap? Map, OpeningRoutes Routes, OpenFPS.Geometry.TriangleWorld? Geometry)>? _doorBuild;
+    private System.Threading.Tasks.Task<(SteamAudioScene Full, SteamAudioScene Listener, List<AcousticBox> Boxes, AcousticMap? Map, OpeningRoutes Routes, OpenFPS.Geometry.TriangleWorld? Geometry)>? _doorBuild;
     private readonly List<(SteamAudioScene Scene, long At)> _retiredScenes = new();
 
     // ── Tiles arriving and leaving ─────────────────────────────────────────────────────────────
@@ -1166,7 +1166,7 @@ public class AsyncAcousticWorker : IDisposable
     /// <summary>The two scenes for a world: assembled from the tile set's sub-scenes (only the tiles
     /// that changed are built), or, without Embree, built whole.</summary>
     private static (SteamAudioScene Full, SteamAudioScene Listener) ScenesFor(IntPtr ctx, TileSceneSet? set,
-                                                                             List<SteamAudioScene.Box> boxes, ISet<int>? leaves,
+                                                                             List<AcousticBox> boxes, ISet<int>? leaves,
                                                                              List<OpenFPS.Geometry.SolidSpec> terrains)
     {
         if (set != null)
@@ -1186,7 +1186,7 @@ public class AsyncAcousticWorker : IDisposable
     /// the tile set's store, or without Embree a store of the map's own brought up to the same boxes.
     /// </summary>
     private OpenFPS.Geometry.TriangleWorld? GeometryFor(TileSceneSet? set, AcousticGeometry? store,
-                                                                      List<SteamAudioScene.Box> boxes, ISet<int>? leaves,
+                                                                      List<AcousticBox> boxes, ISet<int>? leaves,
                                                                       List<OpenFPS.Geometry.SolidSpec> terrains)
     {
         if (!TrianglesOn) return null;
@@ -1298,7 +1298,7 @@ public class AsyncAcousticWorker : IDisposable
             _buildStartedTicks = OpenFPS.Sound.RealTime.Ticks;
             _buildIsForTiles = tiles;
             RecordDoorPoses(world);
-            var doorBoxes = SteamAudioScene.BoxesFromWorld(world);
+            var doorBoxes = AcousticBoxes.FromWorld(world);
             var doorTerrains = world.TerrainSolids();
             var ctx = _saContext; var forMap = _saSceneMap; var set = _tileScenes;
             // The routes are made again when the openings changed, otherwise at most every few seconds: the
@@ -1311,7 +1311,7 @@ public class AsyncAcousticWorker : IDisposable
             if (routesDue) { _routesPortals = portals; _routesBuiltTicks = OpenFPS.Sound.AudioClockStamps.StampTicks(_clock); }
             var store = _acousticStore;
             var routeCache = _routeTiles;
-            Func<(SteamAudioScene, SteamAudioScene, List<SteamAudioScene.Box>, AcousticMap?, OpeningRoutes, OpenFPS.Geometry.TriangleWorld?)> build = () =>
+            Func<(SteamAudioScene, SteamAudioScene, List<AcousticBox>, AcousticMap?, OpeningRoutes, OpenFPS.Geometry.TriangleWorld?)> build = () =>
             {
                 var parts = System.Diagnostics.Stopwatch.StartNew();
                 var leaves = OpeningGraph.LeavesOf(world);
@@ -1333,7 +1333,7 @@ public class AsyncAcousticWorker : IDisposable
         RecordDoorPoses(world);
         var built = System.Diagnostics.Stopwatch.StartNew();
 
-        var boxes = SteamAudioScene.BoxesFromWorld(world);
+        var boxes = AcousticBoxes.FromWorld(world);
         var terrains = world.TerrainSolids();
         var mapLeaves = OpeningGraph.LeavesOf(world);
         _lastSceneBoxes = boxes.Count;

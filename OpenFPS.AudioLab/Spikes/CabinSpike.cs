@@ -229,7 +229,7 @@ public static class CabinSpike
         var cs = Phonon.DefaultContextSettings();
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("FAIL: no Steam Audio context"); return 1; }
         var scene = new SteamAudioScene(ctx);
-        scene.Build(new List<SteamAudioScene.Box>
+        scene.Build(new List<AcousticBox>
         {
             new(new Vector3(0f, -0.5f, 0f), new Vector3(1200f, 1f, 1200f), Quaternion.Identity, "Asphalt"),
             new(new Vector3(0f, 7.5f, FacadeZ), new Vector3(900f, 15f, 0.4f), Quaternion.Identity, "Brick"),

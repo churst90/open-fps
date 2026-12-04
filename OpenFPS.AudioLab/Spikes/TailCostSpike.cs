@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Numerics;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Native.SteamAudio;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.AudioLab.Spikes;
 
@@ -128,7 +129,7 @@ public static class TailCostSpike
         {
             OpenFPS.Materials.AcousticRegistry.Initialize();
             var q = Quaternion.Identity;
-            var room = new List<SteamAudioScene.Box>
+            var room = new List<AcousticBox>
             {
                 new(new Vector3(0, -0.25f, 0), new Vector3(600, 0.5f, 600), q, "Concrete"),
                 new(new Vector3(0, 1.5f, -6), new Vector3(12, 3, 0.3f), q, "Concrete"), new(new Vector3(0, 1.5f, 6), new Vector3(12, 3, 0.3f), q, "Concrete"),
