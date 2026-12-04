@@ -700,3 +700,78 @@ shopping cart was found.
 **Left for later.** The swivels do not turn yet (step 2's flutter); the cart goes straight. The level on the rough
 floors is the frame's, from an estimated wire and tube, and is not measured anywhere; Cody's ear decides it. The tin
 is a shell lying on its side in one place, its contact one point.
+
+## 13. The cart as wire: loose panels, the wire's own radiation, the push and the fill (2026-12-04)
+
+Cody, 2026-12-04, on section 12's renders: "too deep ... there isn't really any base at all to the carts in real life
+just the clattering of the metal really"; the bottle "rings like a bell"; the flap where a child sits "clangs around
+as you walk", and in a car park a cart "shouldn't sound quiet and smooth". Lab and `OpenFPS.Sound/Core` only, as
+section 12.
+
+**Recordings.** Six recordings of carts pushed outdoors, from Freesound, for analysis only (kyles 453553, enric592
+185729, ryanlouis 366983, Sonicorchestra 434885, Twiggie2000 366131, Robinhood76 389391). Over the whole of each file
+five put 4 to 27 % of their energy under 500 Hz and 11 to 58 % over 5 kHz, their loudest octave 2 to 8 kHz and their
+centroid 2.6 to 6.8 kHz; the sixth, close to a cart on a hollow ramp, is 77 % under 500 Hz. Section 12's cart put 9 to
+14 % under 500 Hz and 0.2 % over 5 kHz on the rough floors, and over 90 % under 500 Hz on the quiet ones, its centroid
+150 Hz to 1.6 kHz.
+
+**A wire is a line, not a ball.** Section 12 heard every frame mode through `ItemModes.Dipole`, a compact body's
+efficiency, (ka)^2 / (1 + (ka)^2). A wire shaken across itself is a two-dimensional dipole: the air slips round it in
+the plane, and its efficiency over its projected area is pi^2 (ka)^3 / 4, levelling at one (Morse and Ingard,
+Theoretical Acoustics, section 7.3). At 100 Hz on a 2 mm radius that is a hundredth of the ball's. The basket floor,
+the chassis tubes and the loose panels now radiate by it (`CarrierSolver.Wire`). This is most of the bass gone.
+
+**Loose panels.** A nesting cart has three panels that hang with play (`LoosePanel`, `LooseSeat`; estimates, none
+published): the back gate, 520 x 400 mm and 2 kg, hung in loops round the top rail and leaning 5 degrees onto its
+stops; the child seat's flap, 400 x 220 mm and 0.8 kg, hung in loops on the handle's rail and lying 10 degrees on the
+gate; the tray under the basket, 700 x 420 mm and 1.5 kg, lying in its brackets. Each seat is a gapped steel contact,
+the wire's radius on wire, which a panel's weight closes; a leaning panel presses its stop with half the sine of its
+lean of its weight and moves there as a third of its mass. A seat moves along its normal as one rigid coordinate under
+the contact and the panel's weight, and when the frame drops away or is shoved under it the contact opens and closes
+again: a rattle, counted. Each panel rings in every mode of its own wire grid up to where a bending wave is a pitch
+long (Mead's periodic beam) or `ItemModes.MaxHz`, simply supported shapes standing for the panel's: past a few
+kilohertz they overlap and the knock is a clatter, not a note. The flap's stop is on the gate, so the flap knocks on
+the gate as the gate knocks on the frame.
+
+**The push.** A cart is not a heave alone: a bump also shoves it back against the hand. Each tread lane's force on the
+floor's slope under it, the height change over what the cart moves in a step, pushes the cart along; the hand holds it
+as a spring and damper, 500 N/m and 20 N s/m, an arm's stiffness and viscosity at rest posture (Mussa-Ivaldi, Hogan
+and Bizzi 1985; Tsuji et al. 1995). The surge is what shoves the gate and flap along their normals, and its jerk is
+heard with the rest of the whole body's.
+
+**The fill.** A full bottle is not an empty one. Liquid inside a shell moves with the wall as an added mass of rho a /
+n per square metre for ring order n (Lamb, Hydrodynamics, section 68; Junger and Feit, chapter 9), 2 fill / n over the
+wall; each mode's order is read from its note over the lowest by the thin ring's law. Each ring mode's note falls by
+the root of one plus that over the shell's mass, and its modal mass rises by it. A thing in the basket also takes
+`JointLoss` for its dry joint on the wire. The wine bottle's lowest ring (n = 2) falls by the root of 2.5, from about
+1.9 kHz to 1,174 Hz, and in the basket its loss is its own 0.0015, the support's and the joint's 0.005; the tin's 0.2
+mm wall carrying 400 g falls by a factor of three, to 107 Hz: a clunk, not a bell.
+
+**What it cost.** The gate has 304 modes, the flap 121 and the tray 368; each step the frame's points load only the
+modes that move there (`ModalBody`, bit-identical), which took a render from 138 s to about 45 s in Debug for 5 s of
+sound.
+
+**Levels.** Pushed at 1.2 m/s for 4 s, loudest second at 1 m, unweighted, with the share of each file's energy under
+500 Hz and over 5 kHz; section 12's in brackets:
+
+| Floor | Empty | Loaded | Under 500 Hz | Over 5 kHz | Rattles, empty |
+|---|---|---|---|---|---|
+| Trowelled shop slab | 53.0 dB (53.4) | 52.3 (57.0) | 28 to 30 % | 17 % | 1,413 |
+| Broomed car park | 82.0 (80.5) | 81.3 (90.2) | 4 % (9) | 6 to 12 % (0.2) | 805 |
+| Porcelain tiles | 71.6 (75.6) | 71.6 (77.8) | 6 to 8 % | 6 to 7 % | 2,084 |
+| Paving flags | 83.0 (80.5) | 82.7 (90.6) | 5 % (14) | 6 to 9 % (0.2) | 699 |
+| Edwards et al.'s slab | 56.5 | 56.7 | 72 to 74 % | 7 % | 1,418 |
+
+On the rough floors the frame is still the loudest source (78 to 79 dB), the whole body's jerk next (77), the panels
+70 and the floor 63 to 67. Its octaves now rise from -25 dB at 63 Hz to a peak at 2 kHz and fall to -15 at 16 kHz,
+Twiggie2000's shape; the other four recordings peak an octave or two higher. On the quiet floors the low end that is
+left is the floor's own slab and the whole body, at a level 30 dB under the rough floors'; Edwards et al.'s slab is a
+drum over a room, and its 72 % is the slab. Loaded, the tin and bottle are 67 dB on the rough floors against the
+frame's 78, where section 12's added 2 to 10 dB. The panels count more rattles on the smooth floors (1,400 to 2,100)
+than on the rough (700 to 800); why is not yet traced.
+
+**Left for later.** The basket floor is still driven only where it is loaded: its shapes are zero at the wheels, so
+the empty basket's floor is never rung through its welds. A weld spring of about 3 E I / p^3, 4.8e5 N/m, between the
+chassis and the basket as its own body would ring it; that is the next step if the empty cart is still too smooth. The
+panels' sizes, masses and play are estimates; the lean angles are guesses at what a used cart's look like. The cart
+is still an octave or two darker than most of the recordings: its loudest octave is 2 kHz, theirs 4 to 8 kHz.

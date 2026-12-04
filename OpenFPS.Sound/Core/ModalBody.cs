@@ -17,10 +17,15 @@ internal sealed class ModalBody
     private readonly int _n;
     private readonly double[] _q, _v, _f, _held, _a11, _a12, _a21, _a22, _compliance, _radiation, _mass;
     private readonly float[][] _shape;
+    // At each whole point, only the modes that move there: a cart's floor grid is still at its wheels.
+    private readonly int[][] _movingAt;
     private readonly bool _kicked;
     private readonly double _dt;
 
     public int Points { get; }
+
+    /// <summary>How many modes it has.</summary>
+    public int Count => _n;
 
     /// <summary>
     /// <paramref name="kicked"/>: each step's force is a kick to the modes' speed before they turn freely, rather
@@ -62,11 +67,25 @@ internal sealed class ModalBody
             _radiation[k] = AirDensity * AirSpeed * Math.Sqrt(m.RadiatingArea / (4 * Math.PI));
             _shape[k] = m.Shape;
         }
+        _movingAt = new int[Points][];
+        for (int p = 0; p < Points; p++)
+        {
+            var moving = new List<int>();
+            for (int k = 0; k < _n; k++)
+                if (_shape[k].Length == 1 || _shape[k][p] != 0f) moving.Add(k);
+            _movingAt[p] = moving.ToArray();
+        }
     }
 
     /// <summary>The surface's movement at a point (a fractional index into the points), metres, up positive.</summary>
     public double Displacement(double point)
     {
+        if (Whole(point) is int p)
+        {
+            double at = 0;
+            foreach (int k in _movingAt[p]) at += Shape(k, p) * _q[k];
+            return at;
+        }
         double sum = 0;
         for (int k = 0; k < _n; k++) sum += Shape(k, point) * _q[k];
         return sum;
@@ -88,6 +107,11 @@ internal sealed class ModalBody
     /// <summary>A force at a point for this step, added to what the other points take.</summary>
     public void Load(double point, double newtons)
     {
+        if (Whole(point) is int p)
+        {
+            foreach (int k in _movingAt[p]) _f[k] += Shape(k, p) * newtons;
+            return;
+        }
         for (int k = 0; k < _n; k++) _f[k] += Shape(k, point) * newtons;
     }
 
@@ -164,6 +188,12 @@ internal sealed class ModalBody
     /// <summary>The speed a mode holds still at under its load: none when the load is held through the step, half a
     /// kick back when kicked, so the kick brings it to rest at the step's middle and the turn back again.</summary>
     private double Still(int k) => _kicked ? -0.5 * _held[k] / (_compliance[k] * _mass[k]) * _dt : 0;
+
+    private int? Whole(double point)
+    {
+        int p = (int)point;
+        return p == point && p >= 0 && p < Points ? p : null;
+    }
 
     private double Shape(int k, double point)
     {

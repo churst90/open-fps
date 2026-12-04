@@ -24,6 +24,10 @@ namespace OpenFPS.Sound.Core;
 /// the wheel's radius, over the floor's own profile and its joints, and the floor's modes at the point it stands. A
 /// thing in the basket rests on the wire under its weight, on a Hertz contact with the wire's radius, and hops when
 /// the frame drops away faster than it can follow.
+///
+/// Some panels hang loose (section 13): a gate in its hinge loops, a flap lying on it, a tray in its brackets. Each
+/// knocks on its seats as a thing in the basket does, wire on wire, and rings in all of its own wire grid's modes up to
+/// where a bending wave is a pitch long: past a few kilohertz they overlap, and the knock is the rattle a cart is.
 /// </summary>
 public sealed class CarrierSolver
 {
@@ -38,8 +42,10 @@ public sealed class CarrierSolver
     public const float SwivelBallRadius = 0.0025f;
 
     /// <summary>Something in the basket: what it is, where it stands on the basket's floor (along forward of the
-    /// frame's middle, across to its left, metres) and the shape its modes come from.</summary>
-    public readonly record struct Rider(string Name, string Material, float MassKg, ItemShape Shape, float Along, float Across);
+    /// frame's middle, across to its left, metres), the shape its modes come from, and how much of its mass is what
+    /// fills it (wine in a bottle, beans in a tin) rather than its shell.</summary>
+    public readonly record struct Rider(string Name, string Material, float MassKg, ItemShape Shape, float Along, float Across,
+                                        float FillKg = 0f);
 
     /// <summary>What sets a carrier going.</summary>
     public readonly record struct Setup(PushedBuild Build, FloorBuild Floor, Rider[] Riders, int Seed);
@@ -47,6 +53,11 @@ public sealed class CarrierSolver
     private static readonly float AirDensity = Air.Reference.Density;
     private const float AirSpeed = AcousticConstants.SpeedOfSound;
     private const double Gravity = OpenFPS.Physics.Earth.StandardGravity;
+
+    /// <summary>The pushing hand as it holds the cart's handle along its way: an arm's endpoint stiffness and
+    /// viscosity at rest posture, a few hundred newtons a metre and some tens of newton-seconds (Mussa-Ivaldi, Hogan
+    /// and Bizzi 1985; Tsuji et al. 1995). Slow beside a knock, it only keeps the cart from drifting off its pace.</summary>
+    private const double HandStiffness = 500, HandDamping = 20;
 
     private readonly double _dt = 1.0 / (SampleRate * Oversample);
     private readonly double[] _fir, _ring;
@@ -56,6 +67,9 @@ public sealed class CarrierSolver
     // each wheel's mount and each rider's place, the wheels first.
     private readonly double _frameMass, _pitchInertia, _rollInertia, _frameJerkToPascals;
     private double _z, _vz, _pitch, _pitchRate, _roll, _rollRate, _lastFrameAcceleration;
+    // How far the cart has surged ahead of the hand that pushes it, and how fast.
+    private double _x, _vx, _lastSurgeAcceleration;
+    private readonly double _surgeMass;
     private readonly float[] _pointAlong, _pointAcross;
     private readonly ModalBody _frame;
     private readonly double[] _pointHeight, _pointYield;
@@ -67,8 +81,10 @@ public sealed class CarrierSolver
     private readonly int _floorPoints;
 
     private double _s, _speed;
-    private long _steps, _knocks, _hops;
-    private double _heardFrame, _heardWheels, _heardRiders, _heardFloor, _heardWhole;
+    private readonly Panel[] _panels;
+    private readonly LooseContact[] _seats;
+    private long _steps, _knocks, _hops, _rattles;
+    private double _heardFrame, _heardWheels, _heardRiders, _heardFloor, _heardWhole, _heardLoose;
     private double _peakNewtons;
 
     private sealed class Wheel
@@ -76,7 +92,7 @@ public sealed class CarrierSolver
         public required Caster Part;
         public required ProfileTrack Track;
         public required float[] Lanes;
-        public required double[] Height, LastDelta;
+        public required double[] Height, LastDelta, LastHeight;
         public required bool[] Touching;
         public required ModalBody Modes;
         public required double Mass, Stiffness, Damping, JointStiffness, JointDamping, JerkToPascals;
@@ -94,6 +110,23 @@ public sealed class CarrierSolver
         public bool Touching = true;
     }
 
+    private sealed class Panel
+    {
+        public required LoosePanel Part;
+        public required ModalBody Modes;
+    }
+
+    /// <summary>One loose panel's seat: the panel's own motion along the seat's normal (R, from where it rests), what
+    /// it presses with and moves as, and the frame point (and other panel's wire) it knocks on.</summary>
+    private sealed class LooseContact
+    {
+        public required LooseSeat Part;
+        public required int Panel, Touch, FramePoint, SeatTouch;
+        public required double Up, Forward, Preload, Mass, Stiffness, Damping, Yield;
+        public double R, Vr, LastDelta;
+        public bool Touching = true;
+    }
+
     public CarrierSolver(Setup setup, double x0, double y0, double heading)
     {
         var build = setup.Build;
@@ -103,14 +136,20 @@ public sealed class CarrierSolver
         var riders = setup.Riders ?? Array.Empty<Rider>();
 
         double casterKg = build.Casters.Sum(c => (double)c.WheelKg + c.ForkKg);
-        _frameMass = Math.Max(0.5, build.MassKg - casterKg);
+        // The loose panels are in the cart's weight but not in its frame: they sit on it through their seats.
+        _frameMass = Math.Max(0.5, build.MassKg - casterKg - build.LoosePanels.Sum(p => p.MassKg));
         // Pitching and rolling as a box of the cart's length, width and height (its mass is spread through it).
         _pitchInertia = _frameMass * (build.LengthMetres * build.LengthMetres + build.HeightMetres * build.HeightMetres) / 12.0;
         _rollInertia = _frameMass * (build.WidthMetres * build.WidthMetres + build.HeightMetres * build.HeightMetres) / 12.0;
         _frameJerkToPascals = JerkToPascals(_frameMass / Math.Max(1f, frameMaterial.DensityKgM3));
+        // Everything but the loose panels surges together: the wheels in their forks, the riders on the wire by friction.
+        _surgeMass = _frameMass + casterKg + riders.Sum(r => r.MassKg);
 
-        _pointAlong = new float[n + riders.Length];
-        _pointAcross = new float[n + riders.Length];
+        var loose = build.LoosePanels;
+        var seatParts = loose.SelectMany((panel, i) => panel.Seats.Select(seat => (Panel: i, Seat: seat))).ToArray();
+        int points = n + riders.Length + seatParts.Length;
+        _pointAlong = new float[points];
+        _pointAcross = new float[points];
         for (int i = 0; i < n; i++)
         {
             _pointAlong[i] = build.Casters[i].Along;
@@ -121,8 +160,13 @@ public sealed class CarrierSolver
             _pointAlong[n + j] = riders[j].Along;
             _pointAcross[n + j] = riders[j].Across;
         }
+        for (int k = 0; k < seatParts.Length; k++)
+        {
+            _pointAlong[n + riders.Length + k] = seatParts[k].Seat.Along;
+            _pointAcross[n + riders.Length + k] = seatParts[k].Seat.Across;
+        }
         _pointHeight = new double[_pointAlong.Length];
-        var frameModes = FrameModes(build, frameMaterial, _frameMass, _pointAlong, _pointAcross, n, setup.Seed);
+        var frameModes = FrameModes(build, frameMaterial, _frameMass, _pointAlong, _pointAcross, n, n + riders.Length, setup.Seed);
         _frame = new ModalBody(frameModes, _dt, kicked: true);
         _pointYield = new double[_pointAlong.Length];
         for (int p = 0; p < _pointYield.Length; p++)
@@ -185,6 +229,7 @@ public sealed class CarrierSolver
                 Lanes = across,
                 Height = new double[lanes],
                 LastDelta = new double[lanes],
+                LastHeight = new double[lanes],
                 Touching = new bool[lanes],
                 Modes = new ModalBody(modes, _dt, kicked: true),
                 Mass = Math.Max(0.01, c.WheelKg + c.ForkKg),
@@ -203,9 +248,12 @@ public sealed class CarrierSolver
         {
             var r = riders[j];
             var material = AcousticRegistry.GetProperties(r.Material);
-            var modes = ItemModes.Body(material, r.Shape, r.MassKg, new[] { new Vector2(0.3f, 0.5f) }, setup.Seed + 11 * j + 5);
+            float fill = Math.Clamp(r.FillKg, 0f, 0.95f * r.MassKg), shell = r.MassKg - fill;
+            var modes = Filled(ItemModes.Body(material, r.Shape, shell, new[] { new Vector2(0.3f, 0.5f) }, setup.Seed + 11 * j + 5),
+                               shell, fill);
+            // It lies on the wire as a joint does, dry and rattling: the joint's loss, whatever its own material keeps.
             for (int k = 0; k < modes.Count; k++)
-                modes[k] = modes[k] with { Loss = modes[k].Loss + ItemModes.SupportLoss(material, frameMaterial, modes[k].Hz) };
+                modes[k] = modes[k] with { Loss = modes[k].Loss + ItemModes.SupportLoss(material, frameMaterial, modes[k].Hz) + JointLoss };
             var body = new ModalBody(modes, _dt, kicked: true);
             double mass = Math.Max(0.01, r.MassKg);
             _riders[j] = new Passenger
@@ -217,6 +265,65 @@ public sealed class CarrierSolver
                 Stiffness = Hertz(material, frameMaterial, wireRadius),
                 Damping = Damping(material, frameMaterial),
                 JerkToPascals = JerkToPascals(r.MassKg / Math.Max(1f, material.DensityKgM3)),
+            };
+        }
+
+        // Each loose panel's grid, touched at each of its own seats and wherever another panel sits on it.
+        _panels = new Panel[loose.Length];
+        var touches = new List<Vector2>[loose.Length];
+        for (int i = 0; i < loose.Length; i++) touches[i] = new List<Vector2>();
+        var touchOf = new int[seatParts.Length];
+        var seatTouchOf = new int[seatParts.Length];
+        for (int k = 0; k < seatParts.Length; k++)
+        {
+            var (panel, seat) = seatParts[k];
+            touchOf[k] = touches[panel].Count;
+            touches[panel].Add(new Vector2(seat.TouchU, seat.TouchV));
+            seatTouchOf[k] = -1;
+            if (seat.OnPanel >= 0 && seat.OnPanel < loose.Length && seat.OnPanel != panel)
+            {
+                seatTouchOf[k] = touches[seat.OnPanel].Count;
+                touches[seat.OnPanel].Add(new Vector2(seat.SeatU, seat.SeatV));
+            }
+        }
+        for (int i = 0; i < loose.Length; i++)
+            _panels[i] = new Panel
+            {
+                Part = loose[i],
+                Modes = new ModalBody(GridModes(frameMaterial, loose[i].MassKg, loose[i].LengthMetres, loose[i].WidthMetres,
+                                                build.WireDiameterMetres, build.WirePitchMetres, touches[i], setup.Seed + 13 * i + 7),
+                                      _dt, kicked: true),
+            };
+        _seats = new LooseContact[seatParts.Length];
+        for (int k = 0; k < seatParts.Length; k++)
+        {
+            var (panel, seat) = seatParts[k];
+            var part = loose[panel];
+            int framePoint = n + riders.Length + k;
+            double up = Math.Clamp(seat.UpShare, 0f, 1f), forward = Math.Sqrt(1 - up * up);
+            double mass = Math.Max(0.01, part.MassKg * Math.Clamp(seat.Moving, 0.05f, 1f));
+            // The seat moves along its normal as up share of the frame point's rise and forward share of the frame's
+            // pitch carrying a point the seat's height above the mounts backward: z + along pitch up, -height pitch along.
+            double lever = up * seat.Along - forward * seat.Height;
+            double seatYield = up * up / _frameMass + forward * forward / _surgeMass + lever * lever / _pitchInertia + up * up * seat.Across * seat.Across / _rollInertia
+                               + up * up * _frame.InverseMass(framePoint)
+                               + (seatTouchOf[k] >= 0 ? _panels[seat.OnPanel].Modes.InverseMass(seatTouchOf[k]) : 0);
+            _seats[k] = new LooseContact
+            {
+                Part = seat,
+                Panel = panel,
+                Touch = touchOf[k],
+                FramePoint = framePoint,
+                SeatTouch = seatTouchOf[k],
+                Up = up,
+                Forward = forward,
+                Preload = part.MassKg * Math.Max(0f, seat.Preload) * Gravity,
+                Mass = mass,
+                // Wire on wire: two crossed cylinders of one radius meet as a ball of that radius on a flat (Johnson,
+                // Contact Mechanics, section 4.2).
+                Stiffness = Hertz(frameMaterial, frameMaterial, wireRadius),
+                Damping = Damping(frameMaterial, frameMaterial),
+                Yield = 1 / mass + _panels[panel].Modes.InverseMass(touchOf[k]) + seatYield,
             };
         }
 
@@ -232,23 +339,24 @@ public sealed class CarrierSolver
     public double Along => _s;
 
     /// <summary>Since the last call, each source's RMS pressure at a metre, dB re 20 µPa: the frame's modes, the
-    /// wheels', the riders', the floor's, and every body moving as a whole.</summary>
-    public (double Frame, double Wheels, double Riders, double Floor, double Whole) TakeSources()
+    /// wheels', the riders', the floor's, every body moving as a whole, and the loose panels' modes.</summary>
+    public (double Frame, double Wheels, double Riders, double Floor, double Whole, double Loose) TakeSources()
     {
         double steps = Math.Max(1, _steps);
         static double Db(double sum, double n) => 10 * Math.Log10(Math.Max(1e-30, sum / n) / 4e-10);
-        var result = (Db(_heardFrame, steps), Db(_heardWheels, steps), Db(_heardRiders, steps), Db(_heardFloor, steps), Db(_heardWhole, steps));
-        _heardFrame = _heardWheels = _heardRiders = _heardFloor = _heardWhole = 0;
+        var result = (Db(_heardFrame, steps), Db(_heardWheels, steps), Db(_heardRiders, steps), Db(_heardFloor, steps),
+                      Db(_heardWhole, steps), Db(_heardLoose, steps));
+        _heardFrame = _heardWheels = _heardRiders = _heardFloor = _heardWhole = _heardLoose = 0;
         _steps = 0;
         return result;
     }
 
     /// <summary>Since the last call: the swivels' knocks (a wheel's play closing again from below), the riders'
-    /// landings, and the most force on any one wheel, newtons.</summary>
-    public (long Knocks, long Hops, double PeakNewtons) TakeCounts()
+    /// landings, the loose panels' knocks on their seats, and the most force on any one wheel, newtons.</summary>
+    public (long Knocks, long Hops, long Rattles, double PeakNewtons) TakeCounts()
     {
-        var result = (_knocks, _hops, _peakNewtons);
-        _knocks = _hops = 0;
+        var result = (_knocks, _hops, _rattles, _peakNewtons);
+        _knocks = _hops = _rattles = 0;
         _peakNewtons = 0;
         return result;
     }
@@ -256,7 +364,13 @@ public sealed class CarrierSolver
     /// <summary>The frame's mass without the castors' moving parts, kg, and its modes at the wheels and riders.</summary>
     internal (double Mass, List<ItemModes.BodyMode> Modes) Frame(Setup setup)
         => (_frameMass, FrameModes(setup.Build, AcousticRegistry.GetProperties(setup.Build.Frame), _frameMass,
-                                   _pointAlong, _pointAcross, _wheels.Length, setup.Seed));
+                                   _pointAlong, _pointAcross, _wheels.Length, _wheels.Length + _riders.Length, setup.Seed));
+
+    /// <summary>For the lab: hear only one source ("frame", "loose", "floor", "whole"), to tell them apart by ear.</summary>
+    internal string? HearOnly { get; set; }
+
+    /// <summary>Each loose panel's name and modes.</summary>
+    internal IEnumerable<(string Name, int Modes)> LooseModes => _panels.Select(p => (p.Part.Name, p.Modes.Count));
 
     /// <summary>What each wheel carries now, newtons.</summary>
     public double[] Loads => _wheels.Select(w => w.Load).ToArray();
@@ -282,10 +396,11 @@ public sealed class CarrierSolver
     /// mode's note falls by the root of the mass it carries over its own; the basket's floor as a grid of wires,
     /// simply supported on the chassis: a plate whose bending stiffness is one wire's E I per pitch and whose mass is
     /// both ways' wire (Leissa, Vibration of Plates, chapter 4; Timoshenko and Woinowsky-Krieger on gridworks), its
-    /// shape zero at the wheels, which stand on the chassis.
+    /// shape zero at the wheels, which stand on the chassis, and at the loose panels' seats past
+    /// <paramref name="onFloor"/>, which are on the chassis or the rim.
     /// </summary>
     internal static List<ItemModes.BodyMode> FrameModes(PushedBuild build, MaterialProperties steel, double frameMass,
-                                                       float[] along, float[] across, int wheels, int seed)
+                                                       float[] along, float[] across, int wheels, int onFloor, int seed)
     {
         int points = along.Length;
         var modes = new List<ItemModes.BodyMode>();
@@ -305,7 +420,7 @@ public sealed class CarrierSolver
         {
             float hz = m.Hz * lower;
             if (hz < PanelAcoustics.MinimumRingHz) continue;
-            float area = 2f * m.RadiatingArea;
+            float area = 2f * Wire(hz, ro) * length * 2f * ro;
             float air = AirDensity * AirSpeed * area / (MathF.Tau * hz * carried);
             modes.Add(new ItemModes.BodyMode(hz, carried, steel.LossAt(hz) + JointLoss + air, air, area, m.Shape));
         }
@@ -316,25 +431,102 @@ public sealed class CarrierSolver
         float perArea = floorKg / (a * b);
         float wireArea = a * b * 2f / pitch * d;
         var grid = new List<ItemModes.BodyMode>();
-        for (int i = 1; i <= 6; i++)
-        for (int k = 1; k <= 6; k++)
+        int most = (int)(a / pitch), mostAcross = (int)(b / pitch);
+        for (int i = 1; i <= most; i++)
+        for (int k = 1; k <= mostAcross; k++)
         {
             double hz = Math.PI / 2 * (i * i / (a * a) + k * k / (b * b)) * Math.Sqrt(stiffness / perArea);
-            if (hz < PanelAcoustics.MinimumRingHz || hz > ItemModes.MaxHz) continue;
+            if (hz > ItemModes.MaxHz) break;
+            if (hz < PanelAcoustics.MinimumRingHz) continue;
             var shape = new float[points];
-            for (int p = wheels; p < points; p++)
+            for (int p = wheels; p < onFloor; p++)
             {
                 double x = Math.Clamp(along[p] / a + 0.5, 0, 1), y = Math.Clamp(across[p] / b + 0.5, 0, 1);
                 shape[p] = (float)(2 * Math.Sin(i * Math.PI * x) * Math.Sin(k * Math.PI * y));
             }
-            float sigma = ItemModes.Dipole((float)hz, d / 2f);
+            float sigma = Wire((float)hz, d / 2f);
             float air = AirDensity * AirSpeed * sigma * wireArea / (MathF.Tau * (float)hz * floorKg);
             grid.Add(new ItemModes.BodyMode((float)hz, floorKg, steel.LossAt((float)hz) + JointLoss + air, air, sigma * wireArea, shape));
         }
-        grid.Sort((x, y) => x.Hz.CompareTo(y.Hz));
-        modes.AddRange(grid.Take(ItemModes.MaxModes));
+        modes.AddRange(grid);
         modes.Sort((x, y) => x.Hz.CompareTo(y.Hz));
         return modes;
+    }
+
+    /// <summary>
+    /// A loose panel of wire as a grid, its modes as the basket floor's but every one of them: a gridwork is a plate
+    /// only while its bending waves are longer than the pitch (half a wave between welds is the wire's own first
+    /// mode between them, Mead's periodic beam), so the modes go up to a pitch per half wave each way or to
+    /// <see cref="ItemModes.MaxHz"/>. Simply supported shapes stand for the panel's: past its first few modes a point
+    /// a pitch in from an edge is driven as anywhere else. Each radiates as its wires' line dipoles.
+    /// </summary>
+    internal static List<ItemModes.BodyMode> GridModes(MaterialProperties steel, float massKg, float length, float width,
+                                                      float wire, float pitch, IReadOnlyList<Vector2> touches, int seed)
+    {
+        var modes = new List<ItemModes.BodyMode>();
+        float a = MathF.Max(0.05f, length), b = MathF.Max(0.05f, width), d = MathF.Max(1e-4f, wire);
+        pitch = MathF.Max(1e-3f, pitch);
+        float e = steel.YoungsModulusGPa * 1e9f, mass = MathF.Max(0.01f, massKg);
+        double speed = Math.Sqrt(e * MathF.PI * d * d * d * d / 64f / pitch / (mass / (a * b)));
+        float wireArea = a * b * 2f / pitch * d;
+        var rng = new Random(seed);
+        int most = (int)(a / pitch), mostAcross = (int)(b / pitch);
+        for (int i = 1; i <= most; i++)
+        for (int k = 1; k <= mostAcross; k++)
+        {
+            double hz = Math.PI / 2 * (i * i / (a * a) + k * k / (b * b)) * speed;
+            if (hz > ItemModes.MaxHz) break;
+            hz *= 1 + 0.004 * (rng.NextDouble() * 2 - 1);
+            if (hz < PanelAcoustics.MinimumRingHz) continue;
+            var shape = new float[Math.Max(1, touches.Count)];
+            for (int p = 0; p < touches.Count; p++)
+                shape[p] = (float)(2 * Math.Sin(i * Math.PI * touches[p].X) * Math.Sin(k * Math.PI * touches[p].Y));
+            float sigma = Wire((float)hz, d / 2f);
+            float air = AirDensity * AirSpeed * sigma * wireArea / (MathF.Tau * (float)hz * mass);
+            modes.Add(new ItemModes.BodyMode((float)hz, mass, steel.LossAt((float)hz) + JointLoss + air, air, sigma * wireArea, shape));
+        }
+        modes.Sort((x, y) => x.Hz.CompareTo(y.Hz));
+        return modes;
+    }
+
+    /// <summary>
+    /// A wire's radiation efficiency over its projected area, a rigid cylinder of radius <paramref name="radius"/>
+    /// shaken across itself: a line dipole of moment 2 pi a^2 U, which puts out rho omega k^2 pi^2 a^4 U^2 / 4 a
+    /// metre, pi^2 (ka)^3 / 4 of rho c 2a U^2 / 2, levelling at one (Morse and Ingard, Theoretical Acoustics,
+    /// section 7.3). A wire is a line, not a ball: the air slips round it in two dimensions, a power of ka quieter
+    /// than <see cref="ItemModes.Dipole"/> where ka is small, which is why a cart has no bass.
+    /// </summary>
+    internal static float Wire(float hz, float radius)
+    {
+        float ka = MathF.Tau * hz / AirSpeed * MathF.Max(1e-4f, radius);
+        float s = MathF.PI * MathF.PI * ka * ka * ka / 4f;
+        return s / (1f + s);
+    }
+
+    /// <summary>
+    /// A shell's ring modes with a liquid inside: the liquid moves with the wall as a mass of rho a / n on each square
+    /// metre of it for ring order n (potential flow in the cylinder, Lamb, Hydrodynamics, section 68; Junger and
+    /// Feit, Sound, Structures and Their Interaction, chapter 9), which is 2 fill / n over the whole wall. Each mode's
+    /// order is read from where its note stands over the lowest's as a thin ring's do, n (n^2 - 1) / sqrt(n^2 + 1).
+    /// It weighs the mode and lowers its note; what rings is a full bottle's clunk, not an empty one's bell.
+    /// </summary>
+    internal static List<ItemModes.BodyMode> Filled(List<ItemModes.BodyMode> modes, float shellKg, float fillKg)
+    {
+        if (fillKg <= 0f || modes.Count == 0) return modes;
+        static double Ring(int n) => n * (n * n - 1.0) / Math.Sqrt(n * n + 1.0);
+        float lowest = modes.Min(m => m.Hz);
+        var filled = new List<ItemModes.BodyMode>(modes.Count);
+        foreach (var m in modes)
+        {
+            double above = m.Hz / lowest * Ring(2);
+            int n = 2;
+            while (n < 64 && Math.Abs(Ring(n + 1) - above) < Math.Abs(Ring(n) - above)) n++;
+            double heavier = 1 + 2.0 * fillKg / (n * Math.Max(0.01f, shellKg));
+            float hz = (float)(m.Hz / Math.Sqrt(heavier));
+            if (hz < PanelAcoustics.MinimumRingHz) continue;
+            filled.Add(m with { Hz = hz, ModalMass = (float)(m.ModalMass * heavier) });
+        }
+        return filled;
     }
 
     /// <summary>Hertz's k = 4/3 E* sqrt(R) for two materials meeting at radius <paramref name="radius"/>
@@ -388,7 +580,7 @@ public sealed class CarrierSolver
     /// milliseconds in four rounds of a sixteenth of a second, the modes stilled where their load holds them.</summary>
     private void LetDown()
     {
-        double weight = (_frameMass + _wheels.Sum(w => w.Mass) + _riders.Sum(r => r.Mass)) * Gravity;
+        double weight = (_frameMass + _wheels.Sum(w => w.Mass) + _riders.Sum(r => r.Mass)) * Gravity + _seats.Sum(s => s.Preload * s.Up);
         double share = weight / Math.Max(1, _wheels.Length);
         // Four wheels on a floor that is not flat do not lie in one plane: the frame takes the plane nearest them
         // (least squares in height, pitch and roll), each wheel hangs from it on its closed swivel, and the soft
@@ -433,10 +625,14 @@ public sealed class CarrierSolver
                     r.Vr *= hold;
                     r.Modes.Hold(hold);
                 }
+                foreach (var s in _seats) s.Vr *= hold;
+                foreach (var p in _panels) p.Modes.Hold(hold);
             }
             _frame.Quiet();
+            foreach (var p in _panels) p.Modes.Quiet();
             _floor.Quiet();
             _vz = _pitchRate = _rollRate = 0;
+            _x = _vx = 0;
             foreach (var w in _wheels)
             {
                 w.Modes.Quiet();
@@ -445,9 +641,9 @@ public sealed class CarrierSolver
             Seat();
             Rebase();
         }
-        _steps = _knocks = _hops = 0;
+        _steps = _knocks = _hops = _rattles = 0;
         _peakNewtons = 0;
-        _heardFrame = _heardWheels = _heardRiders = _heardFloor = _heardWhole = 0;
+        _heardFrame = _heardWheels = _heardRiders = _heardFloor = _heardWhole = _heardLoose = 0;
     }
 
     /// <summary>Each rider set still on the wire where it stands now, its modes bent by its weight and its contact
@@ -465,6 +661,22 @@ public sealed class CarrierSolver
             r.Vr = 0;
             r.Touching = true;
         }
+        foreach (var s in _seats)
+        {
+            s.R = SeatAt(s) - _panels[s.Panel].Modes.Displacement(s.Touch) - Math.Pow(s.Preload / s.Stiffness, 2.0 / 3.0);
+            s.Vr = 0;
+            s.Touching = true;
+        }
+    }
+
+    /// <summary>Where a loose panel's seat is along its normal: up share of the frame point's height, forward share
+    /// of the cart's surge less how far the frame's pitch carries a point the seat's height up, and the wire under it
+    /// if it is a panel's.</summary>
+    private double SeatAt(LooseContact s)
+    {
+        double at = s.Up * _pointHeight[s.FramePoint] + s.Forward * (_x - s.Part.Height * _pitch);
+        if (s.SeatTouch >= 0) at += _panels[s.Part.OnPanel].Modes.Displacement(s.SeatTouch);
+        return at;
     }
 
     /// <summary>The plane z + along pitch + across roll nearest the wheels' heights, by least squares.</summary>
@@ -504,7 +716,10 @@ public sealed class CarrierSolver
             w.Track.At(_s, w.Height);
             double floorDown = _floor.Displacement(FloorPoint(w));
             for (int l = 0; l < w.Lanes.Length; l++)
+            {
                 w.LastDelta[l] = w.Height[l] + floorDown - (w.W + w.Modes.Displacement(l));
+                w.LastHeight[l] = w.Height[l];
+            }
             double joint = w.W - _pointHeight[i];
             w.LastJoint = joint;
             w.LastAcceleration = 0;
@@ -515,7 +730,10 @@ public sealed class CarrierSolver
             r.LastDelta = _pointHeight[_wheels.Length + j] - (r.R + r.Modes.Displacement(0));
             r.LastAcceleration = 0;
         }
+        foreach (var s in _seats)
+            s.LastDelta = SeatAt(s) - (s.R + _panels[s.Panel].Modes.Displacement(s.Touch));
         _lastFrameAcceleration = 0;
+        _lastSurgeAcceleration = 0;
     }
 
     private double Step()
@@ -524,7 +742,8 @@ public sealed class CarrierSolver
         _s += _speed * dt;
         FramePoints();
 
-        double lift = 0, pitchTorque = 0, rollTorque = 0;
+        double lift = 0, pitchTorque = 0, rollTorque = 0, surge = 0;
+        double travelled = _speed * dt;
         double whole = 0, wheelsHeard = 0;
         int n = _wheels.Length;
         for (int i = 0; i < n; i++)
@@ -540,6 +759,9 @@ public sealed class CarrierSolver
                 double delta = w.Height[l] + floorDown - (w.W + w.Modes.Displacement(l));
                 double closing = (delta - w.LastDelta[l]) / dt;
                 w.LastDelta[l] = delta;
+                // The floor's slope under the tread, as the wheel's own edge rides it: the push back as it climbs.
+                double slope = travelled > 1e-9 ? Math.Clamp((w.Height[l] - w.LastHeight[l]) / travelled, -1, 1) : 0;
+                w.LastHeight[l] = w.Height[l];
                 if (delta <= 0)
                 {
                     w.Touching[l] = false;
@@ -549,6 +771,7 @@ public sealed class CarrierSolver
                 double force = Force(w.Stiffness, w.Damping, delta, closing, floorYield + w.Modes.InverseMass(l));
                 if (force <= 0) continue;
                 tread += force;
+                surge -= force * slope;
                 w.Modes.Load(l, force);
                 _floor.Load(floorPoint, -force);
             }
@@ -626,6 +849,41 @@ public sealed class CarrierSolver
             ridersHeard += r.Modes.Advance();
         }
 
+        // The loose panels: each seat a gap that closes as a rider's does, the panel pressed onto it by its share of
+        // its weight; the panels ring after every seat has struck them this step.
+        foreach (var s in _seats)
+        {
+            var panel = _panels[s.Panel].Modes;
+            double delta = SeatAt(s) - (s.R + panel.Displacement(s.Touch));
+            double closing = (delta - s.LastDelta) / dt;
+            s.LastDelta = delta;
+            double force = 0;
+            if (delta > 0)
+            {
+                if (!s.Touching)
+                {
+                    s.Touching = true;
+                    _rattles++;
+                }
+                force = Force(s.Stiffness, s.Damping, delta, closing, s.Yield);
+            }
+            else
+            {
+                s.Touching = false;
+            }
+            panel.Load(s.Touch, force);
+            if (s.SeatTouch >= 0) _panels[s.Part.OnPanel].Modes.Load(s.SeatTouch, -force);
+            _frame.Load(s.FramePoint, -force * s.Up);
+            lift -= force * s.Up;
+            surge -= force * s.Forward;
+            pitchTorque -= force * (s.Up * s.Part.Along - s.Forward * s.Part.Height);
+            rollTorque -= force * s.Up * s.Part.Across;
+            s.Vr += (force - s.Preload) / s.Mass * dt;
+            s.R += s.Vr * dt;
+        }
+        double looseHeard = 0;
+        foreach (var p in _panels) looseHeard += p.Modes.Advance();
+
         double frameAcceleration = lift / _frameMass - Gravity;
         _vz += frameAcceleration * dt;
         _z += _vz * dt;
@@ -637,13 +895,28 @@ public sealed class CarrierSolver
         _lastFrameAcceleration = frameAcceleration;
         whole += _frameJerkToPascals * frameJerk;
 
+        double surgeAcceleration = (surge - HandStiffness * _x - HandDamping * _vx) / _surgeMass;
+        _vx += surgeAcceleration * dt;
+        _x += _vx * dt;
+        double surgeJerk = (surgeAcceleration - _lastSurgeAcceleration) / dt;
+        _lastSurgeAcceleration = surgeAcceleration;
+        whole += _frameJerkToPascals * surgeJerk;
+
         double frameHeard = _frame.Advance(), floorHeard = _floor.Advance();
         _heardFrame += frameHeard * frameHeard;
         _heardWheels += wheelsHeard * wheelsHeard;
         _heardRiders += ridersHeard * ridersHeard;
         _heardFloor += floorHeard * floorHeard;
         _heardWhole += whole * whole;
+        _heardLoose += looseHeard * looseHeard;
         _steps++;
-        return frameHeard + wheelsHeard + ridersHeard + floorHeard + whole;
+        return HearOnly switch
+        {
+            "frame" => frameHeard,
+            "loose" => looseHeard,
+            "floor" => floorHeard,
+            "whole" => whole,
+            _ => frameHeard + wheelsHeard + ridersHeard + floorHeard + whole + looseHeard,
+        };
     }
 }

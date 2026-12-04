@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-04
+- The shopping cart in the lab is wire now, not a drum (docs/CONTACT_IN_TIME.md section 13; Cody, 2026-12-04: "too
+  deep ... just the clattering of the metal really"). Against six recordings of carts pushed outdoors, the cart had
+  ten times too little above 5 kHz and too much under 500 Hz. A wire radiates as a line, not a ball, so the basket,
+  the chassis and the panels lose their bass by physics; the back gate, the child seat's flap and the bottom tray hang
+  loose and knock on their seats as the cart bumps and surges against the hand; a full bottle or tin rings as a
+  filled one, a clunk rather than a bell. Lab and `OpenFPS.Sound/Core` only: nothing the game plays changed; the wire
+  hash (301607c2b810) and the door fingerprint (2d28dcef761d) are unchanged.
 - A canopy is a roof and every entrance is one of Alex's places (docs/SPECIAL_CASES_AUDIT.md, "Canopies and
   every entrance"). What a player hears said differently: a person on a bus shelter's canopy, a station
   canopy or a raised yard is now "on a roof" where the top shelters a floor below it, and a wall's top, a

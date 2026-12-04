@@ -10,7 +10,7 @@ using OpenFPS.Sound.Hearing;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --cart [out=DIR] [only=WORD] [still] [modes]
+/// --cart [out=DIR] [only=WORD] [still] [modes] [hear=frame|loose|floor|whole]
 ///
 /// A shopping cart pushed at a walk (docs/CONTACT_IN_TIME.md section 11, step 1): Wanzl's ELT7/130 on four castors,
 /// empty and with a tin and a wine bottle in its basket, over a trowelled shop slab, a broomed car park cut into bays,
@@ -39,6 +39,7 @@ public static class CartSpike
             ".cache", "openfps-build", "contact-in-time", "carts");
         string? only = Arg(args, "only=");
         bool still = args.Contains("still"), modes = args.Contains("modes");
+        Hear = Arg(args, "hear=");
         Directory.CreateDirectory(outDir);
         var hearing = HearingSettings.FromEnvironment();
         var cart = PushedBuild.ShoppingCart;
@@ -91,16 +92,16 @@ public static class CartSpike
     }
 
     /// <summary>Empty, and with a 450 g tin and a filled 75 cl wine bottle lying in the basket (estimates), each the closed
-    /// shell ItemModes knows.</summary>
+    /// shell ItemModes knows, filled: 400 g of beans in the tin, 750 g of wine in the bottle.</summary>
     private static IEnumerable<(string, CarrierSolver.Rider[])> Loads()
     {
         yield return ("empty", Array.Empty<CarrierSolver.Rider>());
         yield return ("loaded", new[]
         {
             new CarrierSolver.Rider("tin", "Metal", 0.45f,
-                new ItemShape(ItemShapeKind.Shell, new Vector3(0.11f, 0.074f, 0.074f), 0.0002f), 0.15f, 0.1f),
+                new ItemShape(ItemShapeKind.Shell, new Vector3(0.11f, 0.074f, 0.074f), 0.0002f), 0.15f, 0.1f, FillKg: 0.40f),
             new CarrierSolver.Rider("wine bottle", "Glass", 1.25f,
-                new ItemShape(ItemShapeKind.Shell, new Vector3(0.30f, 0.076f, 0.076f), 0.004f), -0.2f, -0.12f),
+                new ItemShape(ItemShapeKind.Shell, new Vector3(0.30f, 0.076f, 0.076f), 0.004f), -0.2f, -0.12f, FillKg: 0.75f),
         });
     }
 
@@ -111,10 +112,12 @@ public static class CartSpike
         return h;
     }
 
+    private static string? Hear;
+
     private static int Heard(string outDir, string stem, HearingSettings hearing, CarrierSolver.Setup setup, bool still, bool modes)
     {
         var clock = Stopwatch.StartNew();
-        var solver = new CarrierSolver(setup, 0.0, 0.0, 0.0);
+        var solver = new CarrierSolver(setup, 0.0, 0.0, 0.0) { HearOnly = Hear };
         if (modes)
         {
             var (frameKg, frameModes) = solver.Frame(setup);
@@ -124,32 +127,36 @@ public static class CartSpike
             foreach (var r in setup.Riders)
             {
                 var material = AcousticRegistry.GetProperties(r.Material);
-                foreach (var m in ItemModes.Body(material, r.Shape, r.MassKg, new[] { new Vector2(0.3f, 0.5f) }, 0))
+                foreach (var m in CarrierSolver.Filled(ItemModes.Body(material, r.Shape, r.MassKg - r.FillKg, new[] { new Vector2(0.3f, 0.5f) }, 0), r.MassKg - r.FillKg, r.FillKg))
                     Console.WriteLine($"      {r.Name,-12} {m.Hz,8:F0} Hz  modal {m.ModalMass,7:G3} kg  loss {m.Loss:G3}  shape {m.Shape[0]:F2}");
             }
+            foreach (var (name, count) in solver.LooseModes)
+                Console.WriteLine($"      {name}: {count} modes");
         }
         double settled = solver.Loads.Sum();
         const float moving = 4f, tail = 1f;
         var pascals = new float[(int)((moving + tail) * Rate)];
         int tick = Rate / 30, ticks = 0;
-        long knocks = 0, hops = 0;
+        long knocks = 0, hops = 0, rattles = 0;
         double peak = 0;
-        var sources = new double[5];
+        var sources = new double[6];
         for (int at = 0; at < pascals.Length; at += tick)
         {
             float time = at / (float)Rate;
             solver.Push(time < moving && !still ? Walk : 0f);
             solver.Render(pascals.AsSpan(at, Math.Min(tick, pascals.Length - at)));
-            var (frame, wheels, riders, floor, whole) = solver.TakeSources();
-            var (k, h, newtons) = solver.TakeCounts();
+            var (frame, wheels, riders, floor, whole, loose) = solver.TakeSources();
+            var (k, h, r, newtons) = solver.TakeCounts();
             if (time >= moving) continue;
             sources[0] += Math.Pow(10, frame / 10);
             sources[1] += Math.Pow(10, wheels / 10);
             sources[2] += Math.Pow(10, riders / 10);
             sources[3] += Math.Pow(10, floor / 10);
             sources[4] += Math.Pow(10, whole / 10);
+            sources[5] += Math.Pow(10, loose / 10);
             knocks += k;
             hops += h;
+            rattles += r;
             peak = Math.Max(peak, newtons);
             ticks++;
         }
@@ -167,10 +174,10 @@ public static class CartSpike
         int bad = DropsSpike.Write(outDir, stem + ".wav", pcm, new List<(float, float, float)>())
                   + (float.IsFinite(declared) ? 0 : 1);
         for (int s = 0; s < sources.Length; s++) sources[s] /= Math.Max(1, ticks);
-        Console.WriteLine($"      {declared:F1} dB at 1 m (loudest second); settled on {settled:F0} N; {knocks} knocks, {hops} landings; " +
+        Console.WriteLine($"      {declared:F1} dB at 1 m (loudest second); settled on {settled:F0} N; {knocks} knocks, {hops} landings, {rattles} rattles; " +
                           $"peak {peak:F0} N on a wheel; {cost:F1} s to solve; octaves {DropsSpike.OctaveLine(pcm)}");
         Console.WriteLine($"      sources at 1 m: frame {Db(sources[0]):F1} dB, wheels {Db(sources[1]):F1}, riders {Db(sources[2]):F1}, " +
-                          $"floor {Db(sources[3]):F1}, whole bodies {Db(sources[4]):F1}");
+                          $"floor {Db(sources[3]):F1}, whole bodies {Db(sources[4]):F1}, loose panels {Db(sources[5]):F1}");
         return bad;
     }
 

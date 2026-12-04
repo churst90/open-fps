@@ -154,11 +154,11 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
-- carts (2026-12-04, docs/CONTACT_IN_TIME.md section 12): a shopping cart pushed at a walk for 4 s over a shop
-  floor, a car park, tiles, paving flags and a lab slab, empty and with a tin and a wine bottle in the basket, at the
-  game's level. Listen for whether it sounds like a cart at all: the wire basket's buzz, the swivels' knocks over
-  the joints, the tin and bottle rattling; and whether the rough floors are too loud against the shop's near silence.
-  The castors do not turn yet, so no wobbly wheel.
+- carts (2026-12-04, docs/CONTACT_IN_TIME.md sections 12 and 13): a shopping cart pushed at a walk for 4 s over a
+  shop floor, a car park, tiles, paving flags and a lab slab, empty and with a tin and a wine bottle in the basket, at
+  the game's level. Cody heard 1_before as too deep and too smooth. 2_wire is the cart as wire: no bass, the gate,
+  flap and tray rattling loose, the bottle full. Listen for a metal clatter with no rumble under it, and whether it
+  is still too dark (its loudest octave is 2 kHz, the recordings' 4 to 8 kHz). The castors do not turn yet.
 - single-packed (2026-12-03, docs/EXHAUST_CARDS.md section 34): the single's launch and start-stop with its silencer
   as a plain pipe (1_now), as a packed can (2_packed), and packed with a stepped header (3_packed_stepped), at the
   game's level. Listen for whether the straw is gone, and whether the bike is now too boomy or too dull at idle. The

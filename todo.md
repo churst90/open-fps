@@ -29,10 +29,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 The order Cody agreed on 2026-12-03, after a review of every plan; the numbered items below are the standing work
 it draws on.
-- Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 and 12), with things a player pushes
+- Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 13), with things a player pushes
   as its first use; Cody, 2026-12-04: "shopping carts and related first", before the ship. Step 1, the cart in the
-  lab, is built (`AudioLab --cart`); next the swivel's flutter (step 2), then the cart as a body (step 3). Section
-  11's three decisions wait for Cody. Then prams, hand trucks, wheelie bins and the rest as data.
+  lab, is built (`AudioLab --cart`) and made wire with loose panels after Cody's first hearing (section 13); next
+  the swivel's flutter (step 2), then the cart as a body (step 3). Section 11's three decisions wait for Cody. Then
+  prams, hand trucks, wheelie bins and the rest as data.
 - Ship (item 3), on Cody's word.
 - Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 5).
 
