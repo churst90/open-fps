@@ -103,19 +103,19 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
 - Everything of 2026-10-14 to 17 is unheard. It is listed with its /tp spots at the top of "Listen in the game"
   (Now, below): doorways, the ground, the wind and the air, running water, the binaural pool, stops without a
   click, your own room's reverb, a car's roof.
-- Door renders that end while they ring (found 2026-10-17; Cody, 2026-12-03: yes, the fix by the rule, now in
-  todo.md). A door model's render stops at a
-  fixed time after its last event, not when its sound has died away, and the voice ends with the buffer, so the
-  step is in the render. Measured on the 228 renders in the door cache and checked against the current code:
-  122 of the 130 knob door keys end above 60 dB under their peak, the worst a close whose last 5 ms are a 33 Hz
-  ring 26 dB under its peak, 81 dB SPL at a metre, cut mid-cycle (KnobDoor's hand close stops 1.0 s after the
-  first blow, its open 0.6 s after the swing); 10 of the 28 glass door keys (the worst a pull door's close, a
-  knock starting 40 ms before the render ends and cut 31 dB under its peak); 3 of 6 push bar closes, 56 dB under.
-  The patio, automatic, lock and car window renders end 87 dB or more under their peaks (the lift door's were not
-  measured). The models were approved by ear, so nothing was changed. The fix by the rule would let each model run
-  on until its sound is 60 dB under its peak (the mixer's silence) and keep every sample it makes now: the approved
-  part unchanged, a longer tail, every door render made again once. Not a fade: the knob door's tail is well above
-  hearing.
+- Door renders run on until they are 60 dB under their peak (2026-12-04, changes.md; found 2026-10-17, Cody
+  2026-12-03: yes). Every sample a door made before is kept to the bit; the render only goes on past where it was
+  cut. Before, 125 of the 130 knob door renders, 15 of the 28 glass door renders and 5 of the 6 push bar closes
+  ended above that (over their last 60 ms): the worst a glass pull door's close, cut 17 dB under its peak, and knob
+  door closes 24 dB under in the frame's 33 Hz ring. Now each ends at 60 dB under, within a dB. Knob door renders
+  are about twice as long (a close 2.1 to 4.0 s on average, an opening 1.8 to 3.2 s), glass doors 1.5 to 1.9 s, push
+  bar closes 1.0 to 1.25 s. The patio, automatic, lock and car window renders already ended 87 dB or more under and
+  are unchanged. The door renders are made again once (all 220 took 15 minutes on six threads in a debug lab build;
+  the Windows client ships them). Listen for the end of each door: the ring should die away, with no click or sudden
+  stop. In Selby House on the city, flat 00B's door between the corridor (`/tp 20.3 157.5 0.1`) and the flat (`/tp
+  23.0 157.5 0.1`) is a knob door: open it and let it close, then shut it by hand. The stairwell's steel door, a
+  push bar, is beside the corridor spot (`/tp 17.5 157.5 0.1`). The glass front door is between the lobby (`/tp 11.8
+  157.4 0.1`) and the street (`/tp 8.0 157.5 0.2`).
 
 Approved 2026-10-09 to 11, so off this list: the hull's blows in time; the cheaper reverb tail; the
 shut glass door leak fix (inbox/pa-leak-2026-10-09); the loudspeaker (inbox/loudspeaker-2026-10-10); the

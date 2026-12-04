@@ -1,5 +1,19 @@
 # Changes
 
+## 2026-12-04
+- A door's sound now dies away before its render ends (docs/LISTEN_QUEUE.md; Cody, 2026-12-03: yes). Each door
+  model's render used to stop at a fixed time after its script's last event, so a voice ended while the frame or
+  the leaf still rang: 125 of the 130 knob door renders, 15 of the 28 glass door renders and 5 of the 6 push bar
+  closes ended less than 60 dB under their peak, the worst 17 dB. One rule in DoorPhysics now runs every model on,
+  step by step as it ran, until the last 60 ms of what is heard (after the 20 kHz low-pass) is 60 dB under the
+  heard peak, or 10 s past the script, which it says in the render's report; the longest run-on was 4.0 s, a knob
+  door close. The samples the script made are kept to the bit; the 220 renders of the city and the two places were
+  compared against the old cache. Knob door renders are about twice as long, glass doors and push bar closes a
+  quarter longer; the patio, automatic, lock and car window renders already ended 87 dB or more under and are
+  unchanged. In all, 228 s of door renders become 336 s and the cache 45 MB to 63. The door fingerprint
+  d163818bf3ff becomes 2d28dcef761d, so every door render is made again once; the door models are in the wire hash,
+  d360396bba75 to 0e298da5d0e0, so the server and the Windows client go out together, as they had to already.
+
 ## 2026-12-03
 - A contact solved in time comes down to a measured level (docs/CONTACT_IN_TIME.md section 10), in the lab only.
   A slab's finish is now part of its build: indoor slabs are trowelled to about 5 um, outdoor ones broomed at the

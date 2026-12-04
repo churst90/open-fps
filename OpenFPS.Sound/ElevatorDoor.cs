@@ -508,6 +508,7 @@ public static class ElevatorDoor
 
         public float[] Output()
         {
+            RingOut(outHi, rate, Tick, Log);
             var sb = new StringBuilder("peaks by part, dB SPL at 1 m:");
             for (int i = 0; i < peaks.Length; i++) sb.Append($" {PeakNames[i]} {20 * Math.Log10(Math.Max(1e-9, peaks[i]) / 2e-5):F0}");
             Log(sb.ToString());

@@ -665,8 +665,12 @@ public static class GlassDoor
 
         // ── One step ─────────────────────────────────────────────────────────────────────────────
 
+        /// <summary>Which way the last step went, so a run-on carries on as the script ended.</summary>
+        private bool lastOpening;
+
         private void Tick(bool opening)
         {
+            lastOpening = opening;
             double torque = 0;
 
             double closer = -(CloserTorque + CloserRate * Math.Max(0, theta));
@@ -976,6 +980,7 @@ public static class GlassDoor
 
         public float[] Output()
         {
+            RingOut(outHi, rate, () => Tick(lastOpening), Log);
             foreach (var kv in contactLog)
                 if (kv.Value.On) Log($"{kv.Value.Start * 1000:F1} ms  {kv.Key}: peak {kv.Value.Peak:F1} N (still touching)");
             var sb = new StringBuilder("peaks by part, dB SPL at 1 m:");

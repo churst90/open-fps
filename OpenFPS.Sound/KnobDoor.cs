@@ -1195,6 +1195,7 @@ public static class KnobDoor
 
         public float[] Output()
         {
+            RingOut(outHi, rate, Tick, Log);
             foreach (var kv in contactLog)
                 if (kv.Value.On) Log($"{kv.Value.Start * 1000:F1} ms  {kv.Key}: peak {kv.Value.Peak:F1} N (still touching)");
             if (StemFolder != null && stems != null)

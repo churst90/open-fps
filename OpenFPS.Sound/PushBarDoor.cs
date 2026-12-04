@@ -565,8 +565,12 @@ public static class PushBarDoor
 
         // ── One step ─────────────────────────────────────────────────────────────────────────────
 
+        /// <summary>Which way the last step went, so a run-on carries on as the script ended.</summary>
+        private bool lastOpening;
+
         private void Tick(bool opening)
         {
+            lastOpening = opening;
             double torque = 0, latchEdgeForce = 0, frameLatch = 0;
 
             double closer = -(CloserTorque + CloserRate * Math.Max(0, theta));
@@ -831,6 +835,7 @@ public static class PushBarDoor
 
         public float[] Output()
         {
+            RingOut(outHi, rate, () => Tick(lastOpening), Log);
             var sb = new StringBuilder("peaks by part, dB SPL at 1 m:");
             for (int i = 0; i < peaks.Length; i++) sb.Append($" {PeakNames[i]} {20 * Math.Log10(Math.Max(1e-9, peaks[i]) / 2e-5):F0}");
             Log(sb.ToString());

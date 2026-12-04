@@ -9,11 +9,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Last push 2026-12-03 (GitHub only): the sound library's tag `library/v0.4.0` and main with it (the contact's level,
-  suspension, the engine bay and packed core on in the game, Cody's decisions); the push before was `57c3719b`
-  (2026-12-01). The last deploy was 3fc38430512b on 2026-10-08. Wire hash d360396bba75 and door fingerprint
-  d163818bf3ff, both changed since the deploy: the server and the Windows client go out together, and the door
-  renders are made again once. Push and deploy only when Cody says so, each time.
+- Last push 2026-12-03 (GitHub only): the sound library's tag `library/v0.4.0` and main with it (the contact's
+  level, suspension, the engine bay and packed core on in the game, Cody's decisions); the push before was
+  `57c3719b` (2026-12-01). The last deploy was 3fc38430512b on 2026-10-08. Wire hash 0e298da5d0e0 and door
+  fingerprint 2d28dcef761d (the door renders run on to 60 dB under, 2026-12-04), both changed since the deploy: the
+  server and the Windows client go out together, and the door renders are made again once. Push and deploy only when
+  Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.4 (0.4
   on 2026-12-03, the perception query designed in its section 23); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
@@ -28,9 +29,6 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 The order Cody agreed on 2026-12-03, after a review of every plan; the numbered items below are the standing work
 it draws on.
-- Door renders that end while they ring (docs/LISTEN_QUEUE.md; Cody, 2026-12-03: yes): each door model runs on
-  until its sound is 60 dB under its peak, keeping every sample it makes now. Before the ship, so the door renders
-  are made again once for both changes.
 - Ship (item 3), on Cody's word.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md), with things a player pushes as its first use:
   a shopping cart (a body grabbed by the handle on a spring joint, fixed and swivelling casters, each wheel a

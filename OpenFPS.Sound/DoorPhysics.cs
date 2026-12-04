@@ -522,11 +522,55 @@ internal static class DoorPhysics
         }
     }
 
-    /// <summary>Down from the internal rate to the output rate through a windowed-sinc low-pass at 20 kHz,
-    /// in pascals divided by <paramref name="fullScale"/>. <paramref name="oversample"/> is how many internal
-    /// steps make one output sample: the doors run at four, a car window, whose stiffest part is a rubber
-    /// lip, at two.</summary>
-    internal static float[] Decimate(List<float> hi, int rate, double fullScale, out double peak, int oversample = Oversample)
+    /// <summary>How far under its peak a model's sound falls before its render may end: the mixer's silence. A
+    /// render cut sooner steps where the voice ends (docs/LISTEN_QUEUE.md; Cody, 2026-12-03).</summary>
+    internal const double RingOutDb = 60;
+
+    /// <summary>What the fall is judged over: two cycles of the lowest ring a door was found cut in (a knob
+    /// door's 33 Hz frame), so a zero crossing is not read as silence.</summary>
+    internal const double RingOutWindowSeconds = 0.06;
+
+    /// <summary>The longest a model runs on past its script; one still sounding then ends there and says so.</summary>
+    internal const double RingOutLongestSeconds = 10;
+
+    /// <summary>
+    /// Runs a model on after its script, by <paramref name="tick"/>, until the last <see cref="RingOutWindowSeconds"/>
+    /// of what is heard (<paramref name="hi"/> through <see cref="Decimate"/>'s low-pass) is <see cref="RingOutDb"/>
+    /// under the heard peak; judged at the internal rate, the ultrasound the low-pass takes out left tails 2 to 3 dB
+    /// short. The script's samples are kept as they are; a render already that quiet gets none added. Returns the
+    /// seconds added.
+    /// </summary>
+    internal static double RingOut(List<float> hi, int rate, Action tick, Action<string> log, int oversample = Oversample)
+    {
+        var h = LowPass(rate, oversample);
+        int half = h.Length / 2;
+        double peak = 0;
+        for (int c = 0; c < hi.Count; c += oversample) peak = Math.Max(peak, Math.Abs(Heard(hi, h, c)));
+        double quiet = peak * Math.Pow(10, -RingOutDb / 20);
+        int window = (int)Math.Ceiling(RingOutWindowSeconds * rate), longest = (int)(RingOutLongestSeconds * rate);
+        int start = hi.Count, ticks = 0;
+        while (ticks < longest && Loudest() > quiet)
+            for (int i = 0; i < window; i++, ticks++) tick();
+        double added = (hi.Count - start) / (double)rate;
+        if (added > 0)
+            log(Loudest() > quiet
+                ? $"rang on {added * 1000:F0} ms and still sounds {20 * Math.Log10(Loudest() / Math.Max(1e-12, peak)):F0} dB under its peak"
+                : $"rang on {added * 1000:F0} ms to {RingOutDb:F0} dB under its peak");
+        return added;
+
+        // The last window whose every output sample has the whole filter inside the buffer.
+        double Loudest()
+        {
+            double m = 0;
+            int end = hi.Count - half;
+            for (int c = Math.Max(0, end - window) / oversample * oversample; c < end; c += oversample)
+                m = Math.Max(m, Math.Abs(Heard(hi, h, c)));
+            return m;
+        }
+    }
+
+    /// <summary>The 20 kHz windowed-sinc low-pass <see cref="Decimate"/> runs, at the internal rate.</summary>
+    private static double[] LowPass(int rate, int oversample)
     {
         int taps = 96 * oversample + 1, half = taps / 2;
         var h = new double[taps];
@@ -539,18 +583,35 @@ internal static class DoorPhysics
             h[i] = sinc * w; sum += h[i];
         }
         for (int i = 0; i < taps; i++) h[i] /= sum;
+        return h;
+    }
+
+    /// <summary>One heard sample, centred on internal sample <paramref name="c"/>; outside the buffer is silence.</summary>
+    private static double Heard(List<float> hi, double[] h, int c)
+    {
+        int half = h.Length / 2;
+        double acc = 0;
+        for (int i = 0; i < h.Length; i++)
+        {
+            int idx = c + i - half;
+            if (idx >= 0 && idx < hi.Count) acc += h[i] * hi[idx];
+        }
+        return acc;
+    }
+
+    /// <summary>Down from the internal rate to the output rate through a windowed-sinc low-pass at 20 kHz,
+    /// in pascals divided by <paramref name="fullScale"/>. <paramref name="oversample"/> is how many internal
+    /// steps make one output sample: the doors run at four, a car window, whose stiffest part is a rubber
+    /// lip, at two.</summary>
+    internal static float[] Decimate(List<float> hi, int rate, double fullScale, out double peak, int oversample = Oversample)
+    {
+        var h = LowPass(rate, oversample);
         int n = hi.Count / oversample;
         var y = new float[n];
         peak = 0;
         for (int j = 0; j < n; j++)
         {
-            int c = j * oversample;
-            double acc = 0;
-            for (int i = 0; i < taps; i++)
-            {
-                int idx = c + i - half;
-                if (idx >= 0 && idx < hi.Count) acc += h[i] * hi[idx];
-            }
+            double acc = Heard(hi, h, j * oversample);
             peak = Math.Max(peak, Math.Abs(acc));
             y[j] = (float)(acc / fullScale);
         }

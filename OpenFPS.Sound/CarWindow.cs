@@ -610,6 +610,7 @@ public static class CarWindow
 
         public float[] Output()
         {
+            RingOut(outHi, rate, Step, Log, Over);
             static string Db(double pa) => $"{20 * Math.Log10(Math.Max(1e-9, pa) / 2e-5):F0}";
             Log($"peaks by part, dB SPL at 1 m: glass {Db(peakGlass)} door {Db(peakDoor)} motor {Db(peakMotor)}");
             var y = Decimate(outHi, rate, PascalsAtFullScale, out double peak, Over);

@@ -6,7 +6,9 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
-Nothing yet.
+- Door renders run on until 60 dB under their peak (`DoorPhysics.RingOut`, every door model's `Output`), keeping
+  every sample they made. Nothing for a host to change; the door fingerprint becomes 2d28dcef761d, so a host's cache
+  of door renders is made again once. This closes v0.4.0's first open item.
 
 ## library/v0.4.0 (2026-12-03)
 
