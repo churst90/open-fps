@@ -66,6 +66,10 @@ public sealed class ServerGeometry
     public int LastChanged { get; private set; }
     public double LastRefreshMs { get; private set; }
 
+    /// <summary>Changes to the geometry a sound path crosses: fixed things refiled and door leaves moved.
+    /// The server's hearing reads it to know when to make its graph again.</summary>
+    public long Version { get; private set; }
+
     /// <summary>
     /// The grid's static half and the triangles brought up to the world's fixed things by what changed
     /// since last filed: changed things refiled, the tiles that held or hold them rebuilt. The same result
@@ -121,6 +125,7 @@ public sealed class ServerGeometry
             if (!(_filed.TryGetValue(e.Id, out var fi) && fi.Entity == e) && grid.RemoveStatic(e)) dropped++;
         _indexedSince.Clear();
         changed += dropped;
+        if (changed > 0 || dirtyTiles.Count > 0 || moversChanged || unindexedChanged) Version++;
         if (dirtyTiles.Count > 0 || moversChanged)
         {
             var tiles = new Dictionary<TileKey, List<SolidSpec>>(dirtyTiles.Count);
@@ -244,6 +249,7 @@ public sealed class ServerGeometry
         _fingerprint = fingerprint;
         grid.SetGeometry(built, unindexed);
         _dirty = false;
+        Version++;
         Prime(world);
     }
 
@@ -289,6 +295,7 @@ public sealed class ServerGeometry
         if (now == _placedAt) return;
         _placedAt = now;
         PlaceMovers(_world, _grid);
+        Version++;
     }
 
     private void PlaceMovers(World world, SpatialGrid<Entity> grid)

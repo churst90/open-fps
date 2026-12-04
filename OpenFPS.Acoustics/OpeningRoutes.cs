@@ -793,13 +793,49 @@ public sealed class OpeningRoutes
     /// </summary>
     public bool Route(Vector3 source, int sourceRegion, Vector3 listener, int listenerRegion, out Answer answer)
     {
+        var scratch = Scratch.Get(this);
+        int sNode = NodeOf(sourceRegion);
+        var sTree = Tree(source, sNode, scratch.SourceTree);
+        var sOut = Exits(sTree, sNode, source, scratch.SourceExits);
+        return RouteFrom(source, sNode, sTree, sOut, listener, listenerRegion, out answer);
+    }
+
+    /// <summary>
+    /// A source's half of a route, worked out once and asked for many ears: its tree out of its place and
+    /// the ways it reaches the outdoors. Read-only after it is made, so a server may hold one while its
+    /// people listen.
+    /// </summary>
+    public sealed class SourceSide
+    {
+        internal readonly SideTree Tree = new();
+        internal readonly List<(int State, float Dist, Vector3 At)> Exits = new();
+        internal Vector3 Source;
+        internal int Node;
+    }
+
+    /// <summary>The source's side of the routes, for <see cref="Route(SourceSide, Vector3, int, out Answer)"/>.</summary>
+    public SourceSide SourceAt(Vector3 source, int sourceRegion)
+    {
+        var side = new SourceSide { Source = source, Node = NodeOf(sourceRegion) };
+        side.Tree.Bind(this);
+        Tree(source, side.Node, side.Tree);
+        Exits(side.Tree, side.Node, source, side.Exits);
+        return side;
+    }
+
+    /// <summary>The routes from a source whose side is already worked out to one listener.</summary>
+    public bool Route(SourceSide source, Vector3 listener, int listenerRegion, out Answer answer)
+        => RouteFrom(source.Source, source.Node, source.Tree, source.Exits, listener, listenerRegion, out answer);
+
+    private bool RouteFrom(Vector3 source, int sNode, SideTree sTree, List<(int State, float Dist, Vector3 At)> sOut,
+                           Vector3 listener, int listenerRegion, out Answer answer)
+    {
         answer = default;
-        int sNode = NodeOf(sourceRegion), lNode = NodeOf(listenerRegion);
+        int lNode = NodeOf(listenerRegion);
         if (sNode == lNode) return false;
         var scratch = Scratch.Get(this);
 
         var lTree = Tree(listener, lNode, scratch.ListenerTree);
-        var sTree = Tree(source, sNode, scratch.SourceTree);
 
         // ── Candidates, shortest first ────────────────────────────────────────────────────────────
         var cand = scratch.Routes;
@@ -816,7 +852,6 @@ public sealed class OpeningRoutes
         // By the outdoors: out of the listener's building, across, and into the source's.
         {
             var lOut = Exits(lTree, lNode, listener, scratch.ListenerExits);
-            var sOut = Exits(sTree, sNode, source, scratch.SourceExits);
             foreach (var (ls, ld, lp) in lOut)
             foreach (var (ss, sd, sp) in sOut)
             {
@@ -2664,7 +2699,7 @@ public sealed class OpeningRoutes
 
     // ═══ Scratch, one per thread ═════════════════════════════════════════════════════════════════
 
-    private sealed class SideTree
+    internal sealed class SideTree
     {
         public float[] Dist = Array.Empty<float>();
         public int[] Prev = Array.Empty<int>();

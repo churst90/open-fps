@@ -2,6 +2,7 @@ using System.Numerics;
 using Arch.Core;
 using OpenFPS.Models;
 using OpenFPS.Common.Components;
+using OpenFPS.Common;
 using OpenFPS.Server.Systems;
 using OpenFPS.Geometry;
 using OpenFPS.Sound;
@@ -442,5 +443,73 @@ public class PedestrianSpeechTests
             nextWalk:;
         }
         Assert.True(through.Count == 0, string.Join("\n", through.Take(10)));
+    }
+}
+
+/// <summary>
+/// The walkers' reactions now come from <see cref="OpenFPS.Acoustics.Hearing"/>: a shot that reaches an
+/// ear over the threshold makes them speak, and a wall in the way can take it below it.
+/// </summary>
+public class PedestrianReactionTests
+{
+    private static readonly SpeechConditions Noon = new(12.5f, 20f, 0f, WeatherType.Clear);
+
+    private sealed class Yes : Random
+    {
+        public override double NextDouble() => 0.0;
+        public override int Next(int maxValue) => 0;
+    }
+
+    private static OpenFPS.Common.WorldSnapshot WallBetween(bool wall)
+    {
+        OpenFPS.Materials.AcousticRegistry.EnsureInitialized();
+        var world = new OpenFPS.Common.WorldSnapshot();
+        if (wall)
+        {
+            var def = new OpenFPS.Common.Networking.EntityDefinition
+            {
+                EntityId = 7001,
+                Type = OpenFPS.Common.Components.EntityType.StaticObject,
+                Transform = new Transform { Position = new Vector3(0f, 1.5f, 5f), Rotation = Quaternion.Identity },
+                Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(20f, 3f, 0.6f), IsSolid = true },
+                Material = new MaterialComponent { Material = "Concrete" },
+            };
+            world.Entities[def.EntityId] = new OpenFPS.Common.EntitySnapshot { Id = def.EntityId, Definition = def, Transform = def.Transform };
+        }
+        return world;
+    }
+
+    private static int Reactions(OpenFPS.Acoustics.Hearing hearing)
+    {
+        var world = World.Create();
+        world.Create(new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity },
+                     new Velocity(), new Pedestrian { Voice = "joel" });
+        world.Create(new Transform { Position = new Vector3(0f, 0f, 10f) }, new Velocity(),
+                     new PlayerComponent { Username = "p" });
+        var speech = new PedestrianSpeech(new Yes()) { HearingFor = _ => hearing };
+        var shot = new TransientSound
+        {
+            Character = SoundCharacter.Knock,
+            Position = new Vector3(0f, 1.5f, 10f),
+            LevelDb = 120f,
+            DecaySeconds = 0.6f,
+            SynthKey = "weapon:akm",
+        };
+        speech.Heard("test", 9001, "shot", new[] { shot }, 0);
+        int reactions = 0;
+        for (double t = 0; t < 1; t += 0.05)
+            speech.Update("test", world, t, Noon, (_, _, s) =>
+            {
+                if (s.SynthKey.Contains("/react_", StringComparison.Ordinal)) reactions++;
+            });
+        return reactions;
+    }
+
+    [Fact]
+    public void AShotInTheOpenIsReactedToAndOneThroughAWallIsNot()
+    {
+        Assert.True(Reactions(new OpenFPS.Acoustics.Hearing(WallBetween(wall: false))) > 0,
+                    "nobody reacted to a shot in the open");
+        Assert.Equal(0, Reactions(new OpenFPS.Acoustics.Hearing(WallBetween(wall: true))));
     }
 }

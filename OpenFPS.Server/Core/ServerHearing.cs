@@ -1,0 +1,97 @@
+using Arch.Core;
+using OpenFPS.Acoustics;
+using OpenFPS.Common;
+using OpenFPS.Geometry;
+
+namespace OpenFPS.Server.Core;
+
+/// <summary>
+/// The server's hearing, one per map, made from its own fixed things: the same solids, rooms, openings and
+/// doors a client builds its sound world from, so a walker hears what a player would. It is read-only over
+/// the snapshot it was made with; a change to the fixed geometry or a door's swing starts a new one in the
+/// background, and the last good one answers until it lands.
+/// </summary>
+public sealed class ServerHearing
+{
+    private sealed class Entry
+    {
+        public long Key = long.MinValue;
+        public Hearing? Hearing;
+        public long BuildingKey = long.MinValue;
+        public Task? Build;
+    }
+
+    private readonly MapManager _maps;
+    private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _lock = new();
+
+    public ServerHearing(MapManager maps) => _maps = maps;
+
+    /// <summary>This map's hearing, as fresh as the last graph made. Null while the first is being made.</summary>
+    public Hearing? For(string mapId)
+    {
+        Entry entry;
+        lock (_lock) entry = _entries.TryGetValue(mapId, out var found) ? found : _entries[mapId] = new Entry();
+        long key = _maps.SoundGeometryVersion(mapId);
+        if (entry.Hearing != null && entry.Key == key) return entry.Hearing;
+        lock (_lock)
+        {
+            if (entry.Build is { IsCompleted: false }) return entry.Hearing;
+            if (!_maps.TryGetMap(mapId, out var world, out _, out _, out _)
+                || !_maps.TryGetMapData(mapId, out var data)) return entry.Hearing;
+            // The entities are read on the tick thread; the graph over the immutable snapshot is built off it.
+            var snapshot = Snapshot(mapId, world, data, key);
+            entry.BuildingKey = key;
+            entry.Build = Task.Run(() =>
+            {
+                var hearing = new Hearing(snapshot);
+                lock (_lock)
+                {
+                    if (entry.BuildingKey != key) return;     // a newer geometry already asked
+                    entry.Hearing = hearing;
+                    entry.Key = key;
+                }
+            });
+            return entry.Hearing;
+        }
+    }
+
+    /// <summary>Makes every loaded map's first hearing in the background (the server's start).</summary>
+    public void Prepare()
+    {
+        foreach (string mapId in _maps.LoadedMapIds.ToList()) For(mapId);
+    }
+
+    /// <summary>The server's fixed things as the client would hold them, with the map's rooms, air and bounds.</summary>
+    private WorldSnapshot Snapshot(string mapId, World world, OpenFPS.Server.Repositories.MapData data, long version)
+    {
+        var definitions = EntityDefinitionFactory.StaticDefinitions(world);
+        var snapshot = new WorldSnapshot
+        {
+            AcousticMap = EntityAcoustics.GenerateRegions(definitions, data.Size, data.MinBound, data.VoxelResolution,
+                                                          data.OcclusionFloor, report: false, floods: _maps.RoomsOf(mapId)),
+            GeometryVersion = version,
+            TileMetres = data.TileMetres,
+            Temperature = data.Temperature,
+            Humidity = data.Humidity,
+            AirPressure = data.AirPressure,
+            AirAbsorptionMultiplier = data.AirAbsorptionMultiplier,
+        };
+        foreach (var def in definitions)
+            snapshot.Entities[def.EntityId] = new EntitySnapshot { Id = def.EntityId, Definition = def, Transform = def.Transform };
+        // The static solids as triangles, as the client holds them: a ray tests the tiles, not every box.
+        if (_maps.TryGetGeometry(mapId, out var geometry))
+        {
+            snapshot.Geometry = geometry.World;
+            if (_maps.TryGetMap(mapId, out _, out _, out var mapGrid, out _))
+                foreach (var e in mapGrid.Unindexed) snapshot.UnindexedStatics.Add(e.Id);
+        }
+        // The fixed solids in the static grid a client has, for the box path (no triangle world).
+        var grid = new SpatialGrid<int>(10f, 400);
+        foreach (var def in definitions)
+            if (def.Type == OpenFPS.Common.Components.EntityType.StaticObject && !def.Moves && def.Collider.IsSolid)
+                grid.AddOverlapping(def.Transform.Position, def.Collider.Size, def.Transform.Rotation, def.EntityId, isStatic: true);
+        snapshot.StaticGrid = grid;
+        return snapshot;
+    }
+}

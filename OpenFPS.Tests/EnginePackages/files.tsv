@@ -44,6 +44,7 @@ OpenFPS.Acoustics/DoorGaps.cs	Acoustics
 OpenFPS.Acoustics/EarlyReflections.cs	Acoustics	
 OpenFPS.Acoustics/Enclosure.cs	Acoustics	
 OpenFPS.Acoustics/GroundAnswer.cs	Acoustics	
+OpenFPS.Acoustics/Hearing.cs	Acoustics	
 OpenFPS.Acoustics/ImageSource.cs	Acoustics	
 OpenFPS.Acoustics/ItemModes.cs	Acoustics	
 OpenFPS.Acoustics/LayeredFaces.cs	Acoustics	
@@ -59,6 +60,7 @@ OpenFPS.Acoustics/Room.cs	Acoustics
 OpenFPS.Acoustics/RoomAcoustics.cs	Acoustics	
 OpenFPS.Acoustics/RoomEchoes.cs	Acoustics	
 OpenFPS.Acoustics/RouteAnswers.cs	Acoustics	
+OpenFPS.Acoustics/Sight.cs	Acoustics	
 OpenFPS.Acoustics/SparseAcousticOctree.cs	Acoustics	
 OpenFPS.Acoustics/Systems/AcousticVolumeGenerator.cs	Acoustics	
 OpenFPS.Acoustics/Systems/FaceOpenings.cs	Acoustics	
@@ -394,6 +396,7 @@ OpenFPS.Server/Core/PlayerStore.cs	game
 OpenFPS.Server/Core/RateLimiter.cs	game	
 OpenFPS.Server/Core/RestingStates.cs	game	
 OpenFPS.Server/Core/ServerGeometry.cs	game	
+OpenFPS.Server/Core/ServerHearing.cs	game	
 OpenFPS.Server/Core/ServerPeopleView.cs	game	
 OpenFPS.Server/Core/SessionManager.cs	game	
 OpenFPS.Server/Core/StandingSpots.cs	game	

@@ -24,7 +24,8 @@ public static class MainPath
     /// </summary>
     public static Answer Calculate(IAcousticWorld world, Vector3 listenerPos, Vector3 sourcePos, int ignoreA, int ignoreB,
                                    OpeningRoutes? routes, Func<Vector3, int> regionAt, float speedOfSound,
-                                   AcousticsLevers? levers = null)
+                                   AcousticsLevers? levers = null, OpeningRoutes.SourceSide? sourceSide = null,
+                                   int sourceRegion = -1, int sourceRoomRegion = -1)
     {
         AcousticRays.MultiPointOcclusion(world, listenerPos, sourcePos, out float directOcclusion, out float directBleed,
                                          out float eqL, out float eqM, out float eqH, ignoreA, ignoreB, levers);
@@ -49,7 +50,10 @@ public static class MainPath
         // ...and by the openings, where those deliver more (OpeningRoutes): the same rule, and the same
         // graph, as the simulator's path.
         if (routes != null
-            && routes.Route(sourcePos, regionAt(sourcePos), listenerPos, listenerRegionId, out var route))
+            && (sourceSide != null
+                ? routes.Route(sourceSide, listenerPos, listenerRegionId, out var route)
+                : routes.Route(sourcePos, sourceRegion >= 0 ? sourceRegion : regionAt(sourcePos), listenerPos,
+                               listenerRegionId, out route)))
         {
             var g = OpeningRoutes.Better(new Vector3(gainL, gainM, gainH), route, out bool routeWins);
             gainL = g.X; gainM = g.Y; gainH = g.Z;
@@ -65,7 +69,7 @@ public static class MainPath
         var air = AirAbsorption.LossDb(directDist, weather.Humidity, weather.Celsius,
                                        weather.PressureMillibars, weather.AbsorptionMultiplier);
 
-        int regionId = regionAt(sourcePos + new Vector3(0, 0.5f, 0));
+        int regionId = sourceRoomRegion >= 0 ? sourceRoomRegion : regionAt(sourcePos + new Vector3(0, 0.5f, 0));
         float roomGain = 1.0f;
         // The small-room lift is pressure building up between surfaces: no surfaces, no lift (an
         // infield-sized region read as a room took 6 dB off every car on the map).

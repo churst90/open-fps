@@ -4,6 +4,7 @@ using OpenFPS.Models;
 using OpenFPS.Common.Components;
 using OpenFPS.Sound;
 using OpenFPS.Environment;
+using OpenFPS.Acoustics;
 
 namespace OpenFPS.Server.Systems;
 
@@ -492,29 +493,102 @@ public sealed partial class PedestrianSpeech
 
     // ── Reactions ──────────────────────────────────────────────────────────────────────────────
     //
-    // A shot or a horn near people, and one or two say something. Only sounds the server makes are heard.
+    // A sound is heard when it reaches a person's ear above their threshold, by the same paths the
+    // player's ears use (Hearing). What they say is decided by how loud and how sudden it is, never by
+    // what it is called: a crack is a loud, short knock; a horn is a loud, lasting one.
 
-    private readonly List<(string Map, string Kind, Vector3 At, double When)> _happened = new();
+    /// <summary>
+    /// A sudden sound is noticed at about 10 dB over the street's own level: 65 dB SPL at the ear over a
+    /// city street's roughly 55 dB(A) (U.S. EPA, Information on Levels of Environmental Noise Requisite
+    /// to Protect Public Health, 550/9-74-004, 1974, Ldn 55 dB(A)).
+    /// </summary>
+    public const float NoticeDb = 65f;
+    /// <summary>A crack's own level at a metre: a shot, a pane going. Quieter knocks are street life, not a
+    /// gunshot, and are not reaction events.</summary>
+    public const float CrackSourceDb = 110f;
+    /// <summary>A horn's own level at a metre. A loud sound that lasts is horn-like (a horn, an alarm).</summary>
+    public const float HornSourceDb = 100f;
+    /// <summary>A crack this loud at the ear is "near": people duck and swear rather than ask what it was.
+    /// About 40 m from a shot in the open (140 dB at a metre, spreading), or closer behind a wall.</summary>
+    public const float ShotNearDb = 108f;
+    /// <summary>How far a reaction is looked for, metres: the old far range, a cost bound only (the level
+    /// decides who is in it).</summary>
+    public const float ReactionRangeMetres = 400f;
+    /// <summary>A person's ear above the feet, metres.</summary>
+    public const float EarHeight = 1.6f;
 
-    /// <summary>Every sound event the server sends (GameServer.EmitWorldAudio); shots and horns are kept.</summary>
-    public void Heard(string mapId, string label, IReadOnlyList<TransientSound> sounds, double now)
+    private readonly record struct Reaction(string Map, int Source, Vector3 At, SourceLevel Level, bool Sudden, double When);
+
+    /// <summary>A reaction's ears, frozen where they stood when the sound came, and asked a few a tick:
+    /// the many-ears routing is not done in one tick on the city (docs/SOUND_LIBRARY_BOUNDARY.md 23.4).</summary>
+    private sealed class PendingReaction
     {
-        if (sounds.Count == 0) return;
-        string? kind = sounds.Any(s => s.SynthKey.StartsWith("weapon:", StringComparison.OrdinalIgnoreCase)) ? "shot"
-                     : string.Equals(label, "horn", StringComparison.OrdinalIgnoreCase) ? "horn" : null;
-        if (kind == null) return;
-        lock (_happened) _happened.Add((mapId, kind, sounds[0].Position, now));
-        if (kind == "horn") HeardHorn(mapId, sounds[0].Position, now);
+        public required Reaction Sound;
+        public required List<(int Id, Vector3 Ear)> Ears;
+        public required Heard[] Heard;
+        public int Next;
     }
 
-    /// <summary>A shot this close is "near": people duck and swear. Further, up to the far range, it is
-    /// somebody asking whether that was a gunshot.</summary>
-    public const float ShotNearMetres = 40f, ShotFarMetres = 400f, HornMetres = 20f;
+    /// <summary>Ears asked a tick: the many-ears call is about 0.16 ms an ear on the city, so four stay
+    /// under the millisecond the design asks. What each ear hears is the same as if all were asked at once,
+    /// because the ears are frozen where they stood when the sound came.</summary>
+    private const int EarsPerTick = 4;
+    private readonly List<PendingReaction> _pending = new();
+
+    /// <summary>The server's hearing for a map, one graph per map (GameServer). Null until it is made.</summary>
+    public Func<string, Hearing?>? HearingFor { get; set; }
+
+    private readonly List<Reaction> _happened = new();
+
+    /// <summary>Every sound event the server sends (GameServer.EmitWorldAudio): a loud, sudden knock or a
+    /// loud, lasting sound is kept for the people to hear.</summary>
+    public void Heard(string mapId, int sourceId, string label, IReadOnlyList<TransientSound> sounds, double now)
+    {
+        if (sounds.Count == 0) return;
+        var loudest = sounds[0];
+        foreach (var sound in sounds) if (sound.LevelDb > loudest.LevelDb) loudest = sound;
+        bool sudden = loudest.Character == SoundCharacter.Knock && loudest.DecaySeconds <= 1.5f
+                      && loudest.LevelDb >= CrackSourceDb;
+        bool lasting = !sudden && loudest.LevelDb >= HornSourceDb && loudest.DecaySeconds >= 0.4f;
+        if (!sudden && !lasting) return;
+        var level = new SourceLevel(loudest.LevelDb, loudest.LevelDb, loudest.LevelDb);
+        lock (_happened) _happened.Add(new Reaction(mapId, sourceId, loudest.Position, level, sudden, now));
+    }
 
     private void React(string mapId, List<(int Id, Vector3 At, Vector3 Forward, float Speed, string Voice)> people,
                        List<(int Id, Vector3 At, float Speed)> players, double now, Action<int, string, TransientSound> say)
     {
-        List<(string Map, string Kind, Vector3 At, double When)> mine;
+        var hearing = HearingFor?.Invoke(mapId);
+        if (hearing == null)
+        {
+            lock (_happened) _happened.RemoveAll(h => h.Map == mapId && now - h.When > 5);
+            return;
+        }
+
+        // The ears of reactions already started, a few a tick; then what they heard is said.
+        int budget = EarsPerTick;
+        for (int i = _pending.Count - 1; i >= 0; i--)
+        {
+            var pending = _pending[i];
+            if (pending.Sound.Map != mapId) continue;
+            int take = Math.Min(budget, pending.Ears.Count - pending.Next);
+            if (take > 0)
+            {
+                var ears = new Vector3[take];
+                for (int e = 0; e < take; e++) ears[e] = pending.Ears[pending.Next + e].Ear;
+                var into = new Heard[take];
+                hearing.At(pending.Sound.Source, pending.Sound.At, pending.Sound.Level, ears, into);
+                Array.Copy(into, 0, pending.Heard, pending.Next, take);
+                pending.Next += take;
+                budget -= take;
+            }
+            if (pending.Next < pending.Ears.Count) continue;
+            _pending.RemoveAt(i);
+            Speak(pending, people, now, say);
+            if (budget == 0) break;
+        }
+
+        List<Reaction> mine;
         lock (_happened)
         {
             mine = _happened.Where(h => h.Map == mapId).ToList();
@@ -522,27 +596,60 @@ public sealed partial class PedestrianSpeech
         }
         foreach (var h in mine)
         {
-            float reach = h.Kind == "shot" ? ShotFarMetres : HornMetres;
-            var near = people.Where(p => Apart(p.At, h.At) < reach
-                                         && players.Any(q => Apart(q.At, p.At) < HeardMetres)
-                                         && _people.TryGetValue((mapId, p.Id), out var pp) && now >= pp.BusyUntil
-                                         && MayReact(mapId, p.Id, h.Kind, Apart(p.At, h.At), now))
-                             .OrderBy(p => Apart(p.At, h.At)).Take(h.Kind == "shot" ? 3 : 1).ToList();
-            int said = 0;
-            foreach (var p in near)
+            // The ears near it and near a player, frozen where they stand; the level at each decides whether
+            // it is heard, and the ears are asked over the next ticks.
+            var near = people.Where(p => Apart(p.At, h.At) < ReactionRangeMetres
+                                         && players.Any(q => Apart(q.At, p.At) < HeardMetres))
+                             .Select(p => (p.Id, Ear: p.At + Vector3.UnitY * EarHeight))
+                             .ToList();
+            if (near.Count == 0) continue;
+            var pending = new PendingReaction
             {
-                var me = _people[(mapId, p.Id)];
-                bool close = Apart(p.At, h.At) < ShotNearMetres;
-                string cat = h.Kind == "horn" ? "react_horn" : close ? "react_gunshot_near" : "react_gunshot_far";
-                double chance = h.Kind == "horn" ? 0.25 : close ? 0.8 : 0.35;
-                if (_rng.NextDouble() >= chance || Speech.LinesOf(me.Voice, cat).Count == 0) continue;
-                var lines = Speech.LinesOf(me.Voice, cat);
-                float effort = h.Kind == "shot" && close ? Speech.RaisedDb : Speech.NormalDb;
-                // Speech after a startle comes a beat later, and not all at once.
-                Say(p, me, lines[_rng.Next(lines.Count)], effort, (float)Uniform(0.3, 1.2) + said * 0.8f, now, say);
-                said++;
-            }
+                Sound = h,
+                Ears = near.Select(e => (e.Id, e.Ear)).ToList(),
+                Heard = new Heard[near.Count],
+            };
+            _pending.Add(pending);
         }
+    }
+
+    /// <summary>What the ears that heard a sound say, once every one of them is answered.</summary>
+    private void Speak(PendingReaction pending, List<(int Id, Vector3 At, Vector3 Forward, float Speed, string Voice)> people,
+                       double now, Action<int, string, TransientSound> say)
+    {
+        var h = pending.Sound;
+        var audible = new List<((int Id, Vector3 At, Vector3 Forward, float Speed, string Voice) Person, float Level)>();
+        for (int i = 0; i < pending.Ears.Count; i++)
+        {
+            var (id, _) = pending.Ears[i];
+            var heard = pending.Heard[i];
+            float level = MathF.Max(heard.LowDb, MathF.Max(heard.MidDb, heard.HighDb));
+            if (level < NoticeDb) continue;
+            if (!MayReact(h.Map, id, h.Sudden, level, now)) continue;
+            var person = people.FirstOrDefault(p => p.Id == id);
+            if (person.Voice == null) continue;     // gone since the sound
+            if (!_people.TryGetValue((h.Map, id), out var me) || now < me.BusyUntil) continue;
+            audible.Add((person, level));
+        }
+        // The nearest that heard it speak, not the loudest: the city does not become a chorus.
+        audible.Sort((a, b) => Apart(a.Person.At, h.At).CompareTo(Apart(b.Person.At, h.At)));
+        int take = h.Sudden ? 3 : 1;
+        int said = 0;
+        foreach (var (p, level) in audible)
+        {
+            if (said >= take) break;
+            var me = _people[(h.Map, p.Id)];
+            bool close = h.Sudden && level >= ShotNearDb;
+            string cat = h.Sudden ? close ? "react_gunshot_near" : "react_gunshot_far" : "react_horn";
+            double chance = h.Sudden ? close ? 0.8 : 0.35 : 0.25;
+            if (_rng.NextDouble() >= chance || Speech.LinesOf(me.Voice, cat).Count == 0) continue;
+            var lines = Speech.LinesOf(me.Voice, cat);
+            float effort = close ? Speech.RaisedDb : Speech.NormalDb;
+            // Speech after a startle comes a beat later, and not all at once.
+            Say(p, me, lines[_rng.Next(lines.Count)], effort, (float)Uniform(0.3, 1.2) + said * 0.8f, now, say);
+            said++;
+        }
+        if (!h.Sudden && audible.Count > 0) HeardHorn(h.Map, h.At, now);
     }
 
     /// <summary>Two people passing on a pavement; one may say hello and the other answer.</summary>

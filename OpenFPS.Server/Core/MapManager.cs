@@ -28,6 +28,16 @@ public partial class MapManager
     /// <summary>Each map's static geometry as triangles (docs/GEOMETRY.md stage 1), beside its grid.</summary>
     private readonly Dictionary<string, ServerGeometry> _geometry = new();
 
+    /// <summary>Counts changes to what a map's sound paths cross: fixed things filed again, tiles arriving,
+    /// and every door leaf's swing. The perception query rebuilds its hearing on a new one.</summary>
+    private readonly Dictionary<string, long> _soundGeometryVersions = new();
+
+    /// <summary>A map's sound geometry changes so far (see <see cref="_soundGeometryVersions"/>).</summary>
+    public long SoundGeometryVersion(string mapId) => _soundGeometryVersions.GetValueOrDefault(mapId);
+
+    private void SoundGeometryChanged(string mapId)
+        => _soundGeometryVersions[mapId] = _soundGeometryVersions.GetValueOrDefault(mapId) + 1;
+
     /// <summary>Whether the server builds triangle worlds (OPENFPS_TRIANGLES=0 off, read here as the host).</summary>
     public bool Triangles { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_TRIANGLES") != "0";
 
@@ -45,7 +55,9 @@ public partial class MapManager
     {
         if (!_maps.TryGetValue(mapId, out var data) || !_geometry.TryGetValue(mapId, out var geometry)) return;
         geometry.Incremental = IncrementalRefresh;
+        long before = geometry.Version;
         geometry.Sync(data.world, data.grid);
+        if (geometry.Version != before) SoundGeometryChanged(mapId);
     }
 
     private readonly Dictionary<string, int> _trackObstructions = new();
@@ -1060,6 +1072,7 @@ public partial class MapManager
         if (_gridDeferred > 0) { _gridDirty.Add(mapId); return; }
         GridRefreshes++;
         if (!_maps.TryGetValue(mapId, out var data)) return;
+        SoundGeometryChanged(mapId);
         // Only what changed, once the map's fixed things have been filed whole (ServerGeometry.Refresh).
         if (Triangles && IncrementalRefresh
             && _geometry.TryGetValue(mapId, out var known) && known.Primed)

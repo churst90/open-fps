@@ -49,6 +49,8 @@ public class GameServer
     private readonly System.Collections.Concurrent.ConcurrentQueue<(string? MapId, int Id)> _dirtyAudioEntities = new();
     private readonly VehicleSystem _vehicles = new();
     private readonly PedestrianSpeech _speech = new();
+    /// <summary>The server's hearing, one graph per map, made from its own fixed things.</summary>
+    private Core.ServerHearing? _hearing;
     private readonly CharacterSystem _characters = new();
     private readonly RailSystem _rail = new();
     private CrossingSystem _crossings = null!;
@@ -334,7 +336,7 @@ public class GameServer
         if (sounds.Count == 0) return;
         if (!_maps.TryGetMap(mapId, out var world, out _, out _, out var lookup)) return;
         // People in the street hear it too, and some of them say so.
-        _speech.Heard(mapId, label, sounds, Clock.Now);
+        _speech.Heard(mapId, sourceEntityId, label, sounds, Clock.Now);
 
         // Where it happened, for the earshot test: the loudest of its own sounds.
         Vector3 at = sounds[0].Position;
@@ -494,6 +496,11 @@ public class GameServer
         _vehicles.AudioChanged = SyncAudioComponent;
         // Now that every sound source exists, size each map's broadcast radius from it.
         _maps.RefreshEarshotRanges();
+        // What reaches a person's ear, from the same paths the client's voices take. The first graph of
+        // each map is made in the background; the last good one answers until a new one lands.
+        _hearing = new Core.ServerHearing(_maps);
+        _speech.HearingFor = _hearing.For;
+        _hearing.Prepare();
         _seats = new OccupancyService(_maps, EmitWorldAudio);
         _hands = new HandsService(_maps) { Carried = SyncAudioComponent, Removed = BroadcastRemoval };
         _store = new PlayerStore(_userRepo, _maps, _hands, Clock);

@@ -98,16 +98,16 @@ public sealed partial class PedestrianSpeech
     }
 
     /// <summary>
-    /// Whether somebody may react to a shot or a horn. A character only to a near shot, and not while
-    /// still catching his breath: a horn he yells at in his own words (homeless_cars), and far shots
-    /// were half of everything he said.
+    /// Whether somebody may react to a sound. A character only to a near crack, and not while still
+    /// catching his breath: a horn he yells at in his own words (homeless_cars), and far shots were half
+    /// of everything he said.
     /// </summary>
-    private bool MayReact(string mapId, int id, string kind, float metres, double now)
+    private bool MayReact(string mapId, int id, bool sudden, float level, double now)
     {
         Panhandler? ph;
         lock (_panhandlers) _panhandlers.TryGetValue((mapId, id), out ph);
         if (ph == null) return true;
-        if (kind != "shot" || metres >= ShotNearMetres || now < ph.NextLine) return false;
+        if (!sudden || level < ShotNearDb || now < ph.NextLine) return false;
         ph.NextLine = now + 8;
         return true;
     }

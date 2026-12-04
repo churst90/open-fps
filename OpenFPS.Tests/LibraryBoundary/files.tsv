@@ -44,6 +44,7 @@ OpenFPS.Acoustics/DoorGaps.cs	lib	Acoustics
 OpenFPS.Acoustics/EarlyReflections.cs	lib	Acoustics	
 OpenFPS.Acoustics/Enclosure.cs	lib	Acoustics	
 OpenFPS.Acoustics/GroundAnswer.cs	lib	Acoustics	
+OpenFPS.Acoustics/Hearing.cs	lib	Acoustics	
 OpenFPS.Acoustics/ImageSource.cs	lib	Acoustics	
 OpenFPS.Acoustics/ItemModes.cs	lib	Acoustics	
 OpenFPS.Acoustics/LayeredFaces.cs	lib	Acoustics	
@@ -59,6 +60,7 @@ OpenFPS.Acoustics/Room.cs	lib	Acoustics
 OpenFPS.Acoustics/RoomAcoustics.cs	lib	Acoustics	
 OpenFPS.Acoustics/RoomEchoes.cs	lib	Acoustics	
 OpenFPS.Acoustics/RouteAnswers.cs	lib	Acoustics	
+OpenFPS.Acoustics/Sight.cs	lib	Acoustics	
 OpenFPS.Acoustics/SparseAcousticOctree.cs	lib	Acoustics	
 OpenFPS.Acoustics/Systems/AcousticVolumeGenerator.cs	lib	Acoustics	
 OpenFPS.Acoustics/Systems/FaceOpenings.cs	lib	Acoustics	
