@@ -246,3 +246,28 @@ each other. Physics stage 4 (bodies) helps pulling a person from a seat and figh
 5. Many players: joining chases, crime-free zones, shared or private story missions, coming back after death.
 6. Story mode: one written story with Cody's characters, or missions any map's owner can write in the editor, or
    both.
+
+Cody, 2026-12-03:
+1. As recommended: the perception query is designed into the library before its next tag and built in stage 2;
+   stage 1 after the loudness work.
+2. Wanted levels: the more wanted a player is, the more the police send (more units, then more resources). Officers
+   run, shoot, drive and talk on the radio. A player can take a police car but cannot be an officer. The level is
+   the dispatch's response to what has been reported and seen (section 8), not a counter of its own, and a player
+   can ask for it by a key and hear it in the scanner and the sirens.
+3. As recommended: joined recorded pieces.
+4. Both in the end: acted and recorded first, and authored timelines for custom story lines.
+5. Many players:
+   - Another player may join a chase and report to the police (a call, as any witness makes), but going after a
+     wanted player is the police's job; the police respond either way.
+   - Safe zones: a place where guns do not fire and no crime can be done. A zone is map data (BACKLOG, "Zones").
+   - Story missions run both in the shared world and alone. On a team, everyone finishes a mission before the next
+     scene plays for all of them. Play offline (a local server) would be a good aside.
+   - A player killed comes back at the map's spawn point for now (see the proposal under decision 7).
+6. All three: one main story written by Claude, stories by map authors, and stories made in the map editor.
+
+Proposed to Cody 2026-12-03, waiting on a yes:
+7. Coming back: a player killed comes back at the nearest place of a kind the map declares (a hospital) and an
+   arrested one at the nearest police station, each with a cost (money, the weapons carried); a map that declares
+   none brings them back at its spawn point.
+8. Names: a "mission" is one piece with its goals; a "story" is missions in order with scenes between them; a
+   "job" is repeatable work (taxi, deliveries, recycling). The editor uses the same three words.

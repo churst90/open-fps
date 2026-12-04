@@ -27,10 +27,19 @@ the first time is placed so: measure the buffer when it is registered, off the m
 Built 2026-10-11 and 12, unheard (docs/SPECIAL_CASES_AUDIT.md; the whole of P0 to P8 is in docs/DONE_2026-10.md).
 - P5: storeys in `MapTracker.Floors` from the building; the glass door's sound key reading the prefab's glazing.
   (Cody) Is a bus shelter's canopy "a roof" to the scope? Which doors do Alex's haunts take as front entrances?
+  Cody, 2026-12-03: a canopy is a roof, and Alex waits at the back door too. Proposed rule for the first: a top
+  stood on is a roof when it shelters a standable floor under it (a canopy, a porch, a carport), not only when a
+  room's air is under it; it changes what the scope and the people tracker say, not the acoustics (a canopy stays
+  shelter, not an enclosure). For the second, `Haunts` takes every entrance `MapTracker.IsEntrance` finds, not
+  doors named "front".
 - P3a: S17 (ask by movement). P6: beacons (their wall test is tuned by ear) and birds asking the worker (by ear).
 - P3d: (Cody) the rain's 40 dB and a bump's 85 dB starting levels.
 - P4: (Cody) the path at the choosers (the worker would be asked about every contender); a budget for sirens,
   horns and talkers.
+  Proposed to Cody 2026-12-03: no budget of their own; sirens, horns and talkers join the one audibility ranking
+  (level at the ear, as engines are), with speech near or to the player and the player's own vehicle never
+  dropped, and a dropped one held until it is loud enough again. The choosers keep counting no path until a heard
+  case says otherwise, since counting walls means asking Steam Audio about every contender.
 - P6, the rain: the pool not yet measured with `--pop-hunt`.
 - P7: an aircraft on a circuit has no ground run, so one whose circuit came down to a runway would be at cruise.
 - P8: S21, `VehicleShadow` on the shared `Diffraction`, deferred until geometry stage 6 gives vehicles bodies.
@@ -368,6 +377,7 @@ physics are done.
   passes alone. Watch for it on GitHub's runners.
 
 ### Zones (Cody)
+- Cody, 2026-12-03: safe zones, where guns do not fire and no crime can be done (docs/LIVING_WORLD.md section 15).
 - Today, indoors, the zone said is the room whose flood holds you (since 2026-10-10: a room is a name and a
   point, its air flooded from its walls); outdoors a zone is a named box in the map, and the smallest box
   you stand in is the one said.

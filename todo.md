@@ -25,6 +25,19 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Next, in order
 
+The order Cody agreed on 2026-12-03, after a review of every plan; the numbered items below are the standing work
+it draws on.
+- Door renders that end while they ring (docs/LISTEN_QUEUE.md; Cody, 2026-12-03: yes): each door model runs on
+  until its sound is 60 dB under its peak, keeping every sample it makes now. Before the ship, so the door renders
+  are made again once for both changes.
+- Ship (item 3), on Cody's word.
+- The sound library's v0.4.0: the perception query designed in (docs/LIVING_WORLD.md section 5, decision 1), the
+  changes since v0.3.0 written up in docs/LIBRARY_CHANGES.md, the tag.
+- Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md), with things a player pushes as its first use:
+  a shopping cart (a body grabbed by the handle on a spring joint, fixed and swivelling casters, each wheel a
+  rolling contact, the basket and its contents rattling), then prams, hand trucks, wheelie bins and the rest as data.
+- Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 5).
+
 1. Sound levels from published measurements (docs/SOUND_FROM_PHYSICS.md): stages 1, 2, 3A, 3c to 3e and piston
    slap merged (lab only or behind lab levers, off); stage 3B held (it lowers approved idles 3 to 15 dB). The block
    lacks the engine's mechanical sources (docs/ENGINE_MECHANICAL_SOURCES.md). Open: the diesel's gross indicated
@@ -74,7 +87,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 6. A living world, stage 1 (docs/LIVING_WORLD.md): every traffic driver a person in the controlling seat, the
    vehicle's voice name retired, nothing heard differently. May run beside item 5. Stage 2's perception query
    ("how loud is this source at that point", server side) is designed into the sound library before its next
-   tag. The plan's six decisions are Cody's.
+   tag. Cody answered the plan's six decisions on 2026-12-03.
 7. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
    rule its revert found (a walker at the kerb gives way to a body that will sweep the end of its crossing);
    then bodies overlapping inside junctions (21) and holds short at merges (287); then lane changes and
@@ -100,6 +113,6 @@ stage 5, diggable ground (until wanted); physics stages 5 and 6 (after stage 4).
 
 - Listening: docs/LISTEN_QUEUE.md, everything built since 2026-10-14 with its /tp spots. Clear it in each play
   session so heard work does not pile up.
-- Door renders that end while they ring (docs/LISTEN_QUEUE.md, first item): run each door model on until its
-  sound is 60 dB under its peak, every door render made again once?
-- The living world's six decisions (docs/LIVING_WORLD.md section 15).
+- Proposals of 2026-12-03 waiting on a yes: coming back after death or arrest, and the names mission, story and
+  job (docs/LIVING_WORLD.md section 15, 7 and 8); a canopy as a roof by rule, and sirens, horns and talkers in the
+  one audibility ranking (docs/BACKLOG.md, "Left from the special-cases audit").

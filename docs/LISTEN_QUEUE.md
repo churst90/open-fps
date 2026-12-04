@@ -103,7 +103,8 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
 - Everything of 2026-10-14 to 17 is unheard. It is listed with its /tp spots at the top of "Listen in the game"
   (Now, below): doorways, the ground, the wind and the air, running water, the binaural pool, stops without a
   click, your own room's reverb, a car's roof.
-- Door renders that end while they ring (Cody, a decision; found 2026-10-17). A door model's render stops at a
+- Door renders that end while they ring (found 2026-10-17; Cody, 2026-12-03: yes, the fix by the rule, now in
+  todo.md). A door model's render stops at a
   fixed time after its last event, not when its sound has died away, and the voice ends with the buffer, so the
   step is in the render. Measured on the 228 renders in the door cache and checked against the current code:
   122 of the 130 knob door keys end above 60 dB under their peak, the worst a close whose last 5 ms are a 33 Hz
