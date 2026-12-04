@@ -626,3 +626,77 @@ the vehicle's channel.
 2. Taking hold: E beside a cart takes the handle, E lets go (recommended), or G, the pick-up key.
 3. While you hold a cart, can you still run? Recommended yes, at the cart's own pace: running pushes it harder,
    and the casters flutter, as they do.
+
+## 12. Step 1 as built: a cart in the lab (2026-12-04)
+
+`CarrierSolver` is section 11's carrier, and `AudioLab --cart` renders it. Lab and `OpenFPS.Sound/Core` only:
+nothing the game plays changed, and the wire hash is unchanged.
+
+**The cart.** `PushedBuild` is a pushed thing's parts list; `PushedBuild.ShoppingCart` is Wanzl's ELT7/130 from
+their brochure: 984 x 592 x 1,095 mm, 131 litres, 21.0 kg, four swivelling 125 mm castors with rubber treads on
+plastic wheels, Tente's 32 mm tread for the width. The basket's 4 mm wire at a 25 mm pitch, the chassis tube, the
+wheel's and fork's masses, the trail, the swivel's 0.2 mm play and where the castors stand are estimates, marked so in
+the code. The basket's floor then weighs 3.5 kg and the frame without its castors 19.4 kg.
+
+**Floors in pieces.** `FloorBuild` gains `FloorJoints`: a square grid of pieces at a pitch, each at its own level
+within the step a laying standard allows between neighbours, the joints between them a width and a depth below the
+lower edge. Tile lippage is ANSI A108.02's 0.8 mm for joints under 6 mm; flags take 2 mm with recessed joints, from
+a UK paving specification (BS 7533 itself was not found open); a sawn slab's cuts have no step. The profile track
+under each wheel carries the joints as it carries the finish, so ContactSolver's floors could have them too.
+
+**The frame.** One rigid body in heave, pitch and roll, its inertias a box's, standing on four wheels. Its modes are
+two families. The chassis is a free-free tube carrying the rest of the cart, so its modes are lowered by the square
+root of what it carries over its own mass: 83 Hz to 4 kHz at a modal mass of 16 kg. The basket's floor is a wire grid
+simply supported at the chassis, a plate whose bending stiffness is one wire's per pitch: 51 to 272 Hz at 3.5 kg, and
+still at the wheels. The air passes through a grid, so it is heard through the wires' own area as line dipoles (Fahy,
+Sound and Structural Vibration, section 4.5), not as a panel. The welds add a loss of 0.005 (Cremer and Heckl's range
+for built-up structures).
+
+**A wheel.** Each castor is a wheel that moves up and down under its swivel. The tread meets the floor as
+ContactSolver's roll does, in lanes across its width over the floor's own profile and joints, loading the floor's
+modes where it stands; the wheel's own modes are its plastic hub's. The swivel is a steel ball race with play: the
+frame's weight closes it, and when a bump throws the frame up faster than the wheel follows, the wheel drops through
+the play and knocks as the frame comes back down. The knocks are counted.
+
+**What rides in it.** A thing in the basket rests on a Hertz contact against the wire, the wire's radius against
+the thing's face, and rings in its own modes (`ItemModes.Body`). It leaves the wire when the frame drops away faster
+than it can follow and lands again; the landings are counted. The lab's load is a 450 g tin and a filled 75 cl wine
+bottle lying down, each `ItemShapeKind.Shell`, the closed thin shell, not `Tube`'s open pipe: as a tube the tin's
+0.2 mm wall bent by centimetres under its own weight.
+
+**Two faults found on the way.**
+- A cart let down at its lowest wheel pressed the other swivels millimetres into their races, about 900 kN, and the
+  solve ran away on the jointed floors. It is now let down on the least-squares plane through what each wheel would
+  stand on, then settled.
+- The tin's ring modes put about two grams under a steel contact as stiff as 6.5e9 N/m^1.5. Stepped as ContactSolver
+  steps its modes, with the force held through the step, a mode moves a little ahead of the contact and gains energy
+  every step; the loaded cart standing still chattered at 81 dB with 5,467 landings in four seconds. Two changes fix
+  it: the contacts' damping is solved implicitly against how much each side yields at that point (its inverse mass,
+  rigid and modal), and the carrier's modes take each step's force as a kick to their speed before they turn, which
+  is symplectic and keeps the energy. Standing still the loaded cart is now 17 dB at a metre in its loudest second,
+  what is left of being let down, and under 10 dB after half a second. ContactSolver keeps
+  the held step and is bit-identical.
+
+**Levels.** Pushed at 1.2 m/s for 4 s, loudest second at 1 m, unweighted:
+
+| Floor | Empty | Knocks | Loaded | Landings |
+|---|---|---|---|---|
+| Trowelled shop slab | 53.4 dB | 0 | 57.0 dB | 26 |
+| Broomed car park, saw cuts at 3.6 m | 80.5 | 477 | 90.2 | 3,122 |
+| Porcelain tiles, 600 mm, 0.8 mm lippage | 75.6 | 102 | 77.8 | 6,345 |
+| Paving flags, 600 mm, 2 mm lippage | 80.5 | 449 | 90.6 | 2,749 |
+
+On the smooth shop floor the cart is quiet and the tin barely lifts. On the rough floors the frame carries it (73 to
+79 dB of it, the floor 58 to 69, the wheels 34 to 41), and the knocks are its texture. Loaded, the tin and bottle
+rattling on the wire add 2 to 10 dB.
+
+**Against a measurement.** On Edwards et al.'s slab (100 mm, 3 m square, polished, over a room; section 10), the
+empty cart's floor term is 55.8 dB at 1 m, about 60 dB as their Ln by the trolley test's conversion, against their
+measured 70 dB for a 17 kg trolley on smooth plastic wheels of 0.2 GPa. The tread is the difference: with the
+registry's plastic (2.5 GPa) in place of rubber (0.02 GPa) the same cart's floor reads about 79 dB Ln. Their wheel's
+modulus is the geometric middle of the two, and so is their level (69.5 against 70). No published level for a pushed
+shopping cart was found.
+
+**Left for later.** The swivels do not turn yet (step 2's flutter); the cart goes straight. The level on the rough
+floors is the frame's, from an estimated wire and tube, and is not measured anywhere; Cody's ear decides it. The tin
+is a shell lying on its side in one place, its contact one point.

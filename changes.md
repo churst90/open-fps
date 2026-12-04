@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-04
+- A shopping cart in the lab (docs/CONTACT_IN_TIME.md section 12; Cody, 2026-12-04: "shopping carts and related
+  first"). `CarrierSolver` stands one body on several wheels, each a rolling contact over its own line of the floor,
+  with what rides in the basket resting on the wire; `AudioLab --cart` pushes Wanzl's ELT7/130 at a walk over a
+  trowelled shop floor, a broomed car park, porcelain tiles and paving flags, empty and with a tin and a bottle. Empty
+  it reads 53 dB at a metre on the shop floor and 76 to 81 on the jointed and rough ones, where the swivels knock;
+  loaded, the rattle adds 2 to 10 dB. On Edwards et al.'s slab its floor brackets their measured trolley by tread:
+  rubber 10 dB under, hard plastic 9 over, their wheel's modulus between. Floors gain joints (`FloorJoints`: a
+  pitch, a joint's width and depth, and the lippage between neighbours). Nothing the game plays changed; the wire hash and the door fingerprint are unchanged.
+
 - A door's sound now dies away before its render ends (docs/LISTEN_QUEUE.md; Cody, 2026-12-03: yes). Each door
   model's render used to stop at a fixed time after its script's last event, so a voice ended while the frame or
   the leaf still rang: 125 of the 130 knob door renders, 15 of the 28 glass door renders and 5 of the 6 push bar

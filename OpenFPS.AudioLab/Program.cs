@@ -621,6 +621,10 @@ if (args.Contains("--contact"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.ContactSpike.Run(args));
 }
+if (args.Contains("--cart"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.CartSpike.Run(args));
+}
 if (args.Contains("--scrape-roll"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.ScrapeRollSpike.Run(args));

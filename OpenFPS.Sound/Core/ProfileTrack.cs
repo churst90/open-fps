@@ -46,7 +46,15 @@ public sealed class ProfileTrack
         if (radius > 0f)
         {
             // Past this the body's own curve is higher than any summit can be: eight RMS heights covers the profile.
+            // A laid floor adds its pieces' step, and as much of a joint's depth as the body can sink into its width.
             double depth = 8 * floor.RqMetres;
+            var joints = floor.Joints;
+            if (joints.Laid)
+            {
+                double half = Math.Min(radius, 0.5 * joints.WidthMetres);
+                double sag = radius - Math.Sqrt(radius * radius - half * half);
+                depth += joints.StepMetres + Math.Min(joints.DepthMetres, sag);
+            }
             double reach = depth < radius ? Math.Sqrt(depth * (2 * radius - depth)) : radius;
             _reach = Math.Max(1, (int)Math.Ceiling(reach / Step));
             _drop = new double[_reach + 1];

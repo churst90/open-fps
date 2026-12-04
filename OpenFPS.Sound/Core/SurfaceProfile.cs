@@ -39,6 +39,9 @@ public sealed class SurfaceProfile
     /// inverse of, so the contact's Hertz radius when a flat face rests on the summits.</summary>
     public double CurvatureRms { get; }
 
+    /// <summary>The pieces the floor is laid in, if it is: their joints and their levels add to the roughness.</summary>
+    public FloorJoints Joints { get; }
+
     public SurfaceProfile(MaterialProperties material, int seed) : this(material.RoughnessMm, seed)
     {
     }
@@ -46,6 +49,7 @@ public sealed class SurfaceProfile
     /// <summary>A floor's profile from the roughness its finish gives it (<see cref="FloorBuild.RoughnessMm"/>).</summary>
     public SurfaceProfile(FloorBuild floor, int seed) : this(floor.RoughnessMm, seed)
     {
+        Joints = floor.Joints;
     }
 
     /// <summary>What a thing feels on a floor: the two faces' roughness together, their RMS heights summed in power, as
@@ -54,6 +58,7 @@ public sealed class SurfaceProfile
     public SurfaceProfile(FloorBuild floor, MaterialProperties item, int seed)
         : this(MathF.Sqrt(floor.RoughnessMm * floor.RoughnessMm + item.RoughnessMm * item.RoughnessMm), seed)
     {
+        Joints = floor.Joints;
     }
 
     private SurfaceProfile(float roughnessMm, int seed)
@@ -119,8 +124,34 @@ public sealed class SurfaceProfile
             double v = (x * _sin[i] + y * _cos[i]) / _wavelength[i] + _shiftY[i];
             h += _amplitude[i] * Lattice(i, u, v);
         }
-        return h;
+        return Joints.Laid ? h + Laid(x, y) : h;
     }
+
+    /// <summary>The height a laid floor's pieces add at (x, y): the piece's own level, or in a joint the lower of the
+    /// two pieces beside it less the joint's depth.</summary>
+    private double Laid(double x, double y)
+    {
+        double pitch = Joints.PitchMetres, half = 0.5 * Joints.WidthMetres;
+        double fx = x / pitch, fy = y / pitch;
+        long ix = (long)Math.Floor(fx), iy = (long)Math.Floor(fy);
+        double dx = (fx - ix) * pitch, dy = (fy - iy) * pitch;
+        double level = Piece(ix, iy);
+        bool joint = false;
+        if (dx < half || dx > pitch - half)
+        {
+            level = Math.Min(level, Piece(dx < half ? ix - 1 : ix + 1, iy));
+            joint = true;
+        }
+        if (dy < half || dy > pitch - half)
+        {
+            level = Math.Min(level, Piece(ix, dy < half ? iy - 1 : iy + 1));
+            joint = true;
+        }
+        return joint ? level - Joints.DepthMetres : level;
+    }
+
+    /// <summary>One piece's level, evenly within half the step either way.</summary>
+    private double Piece(long ix, long iy) => Signed(Hash(_seed, -17, ix, iy)) * 0.5 * Joints.StepMetres;
 
     /// <summary>
     /// The sampling length ISO 4288 measures a roughness over, by how rough it is: 0.25 mm up to Ra 0.1 µm, 0.8 mm to

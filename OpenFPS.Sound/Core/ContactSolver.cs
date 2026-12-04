@@ -64,7 +64,7 @@ public sealed class ContactSolver
     private readonly double _tiltInertia;
     private readonly double _stiffness, _damping, _staticMu, _kineticMu, _tangentialPerNewton;
     private readonly double _jerkToPascals;
-    private readonly Modes _body, _floor;
+    private readonly ModalBody _body, _floor;
     private readonly double _floorStart, _floorLength;
     private readonly double[] _fir;
     private readonly double[] _ring;
@@ -132,7 +132,7 @@ public sealed class ContactSolver
         var body = ItemModes.Body(setup.Item, setup.Shape, _mass, setup.Touch, setup.Seed);
         for (int k = 0; k < body.Count; k++)
             body[k] = body[k] with { Loss = body[k].Loss + ItemModes.SupportLoss(setup.Item, setup.Floor.Deck, body[k].Hz) };
-        _body = new Modes(body, _dt);
+        _body = new ModalBody(body, _dt);
         // The floor is struck where the thing is: its shape sampled every five centimetres along the line, starting
         // a little in from a panel's edge, the next panel as the line leaves this one.
         _floorLength = Math.Max(0.1, setup.Floor.Length);
@@ -140,7 +140,7 @@ public sealed class ContactSolver
         int points = (int)Math.Ceiling(_floorLength / 0.05) + 1;
         var along = new float[points];
         for (int p = 0; p < points; p++) along[p] = Math.Min(1f, p * 0.05f / (float)_floorLength);
-        _floor = new Modes(setup.Floor.Modes(along, setup.Floor.ContactAcross, setup.Seed + 1), _dt);
+        _floor = new ModalBody(setup.Floor.Modes(along, setup.Floor.ContactAcross, setup.Seed + 1), _dt);
 
         _fir = Decimator(64, 20000.0 / (SampleRate * Oversample));
         _ring = new double[_fir.Length];
@@ -351,7 +351,7 @@ public sealed class ContactSolver
     }
 
     /// <summary>A windowed-sinc low-pass (Blackman) for taking the steps down to the sample rate.</summary>
-    private static double[] Decimator(int taps, double cutoff)
+    internal static double[] Decimator(int taps, double cutoff)
     {
         var h = new double[taps];
         double sum = 0, mid = (taps - 1) / 2.0;
@@ -365,116 +365,5 @@ public sealed class ContactSolver
         }
         for (int i = 0; i < taps; i++) h[i] /= sum;
         return h;
-    }
-
-    /// <summary>
-    /// A body's modes, each a damped oscillator stepped exactly under the step's force held constant (its motion about
-    /// where that force would hold it is a decaying rotation), so a mode under a steady load stands still where the
-    /// load bends it and radiates nothing; heard from its velocity: a mode whose surface moves at v radiates
-    /// rho c sigma S v^2, which at a metre over a sphere is rho c v sqrt(sigma S / 4 pi).
-    /// </summary>
-    private sealed class Modes
-    {
-        private readonly int _n;
-        private readonly double[] _q, _v, _f, _held, _a11, _a12, _a21, _a22, _compliance, _radiation;
-        private readonly float[][] _shape;
-
-        public int Points { get; }
-
-        public Modes(List<ItemModes.BodyMode> modes, double dt)
-        {
-            _n = modes.Count;
-            _q = new double[_n];
-            _v = new double[_n];
-            _f = new double[_n];
-            _held = new double[_n];
-            _a11 = new double[_n];
-            _a12 = new double[_n];
-            _a21 = new double[_n];
-            _a22 = new double[_n];
-            _compliance = new double[_n];
-            _radiation = new double[_n];
-            _shape = new float[_n][];
-            Points = _n > 0 ? modes[0].Shape.Length : 1;
-            for (int k = 0; k < _n; k++)
-            {
-                var m = modes[k];
-                double w = 2 * Math.PI * m.Hz, zeta = Math.Min(0.5, m.Loss / 2);
-                double wd = w * Math.Sqrt(1 - zeta * zeta), decay = Math.Exp(-zeta * w * dt);
-                double c = Math.Cos(wd * dt), s = Math.Sin(wd * dt);
-                _a11[k] = decay * (c + zeta * w / wd * s);
-                _a12[k] = decay * s / wd;
-                _a21[k] = -decay * w * w / wd * s;
-                _a22[k] = decay * (c - zeta * w / wd * s);
-                _compliance[k] = 1 / (m.ModalMass * w * w);
-                _radiation[k] = AirDensity * AirSpeed * Math.Sqrt(m.RadiatingArea / (4 * Math.PI));
-                _shape[k] = m.Shape;
-            }
-        }
-
-        /// <summary>The surface's movement at a point (a fractional index into the points), metres, up positive.</summary>
-        public double Displacement(double point)
-        {
-            double sum = 0;
-            for (int k = 0; k < _n; k++) sum += Shape(k, point) * _q[k];
-            return sum;
-        }
-
-        /// <summary>A force at a point for this step, added to what the other points take.</summary>
-        public void Load(double point, double newtons)
-        {
-            for (int k = 0; k < _n; k++) _f[k] += Shape(k, point) * newtons;
-        }
-
-        /// <summary>One step on under the step's forces; returns the pressure the modes radiate.</summary>
-        public double Advance()
-        {
-            double heard = 0;
-            for (int k = 0; k < _n; k++)
-            {
-                double held = _f[k] * _compliance[k];
-                _held[k] = held;
-                double q = _q[k] - held, v = _v[k];
-                _q[k] = held + _a11[k] * q + _a12[k] * v;
-                _v[k] = _a21[k] * q + _a22[k] * v;
-                _f[k] = 0;
-                heard += _radiation[k] * _v[k];
-            }
-            return heard;
-        }
-
-        /// <summary>The fastest any mode's surface moves now, m/s.</summary>
-        public double PeakSpeed()
-        {
-            double peak = 0;
-            for (int k = 0; k < _n; k++) peak = Math.Max(peak, Math.Abs(_v[k]));
-            return peak;
-        }
-
-        /// <summary>Every mode's speed scaled by <paramref name="share"/>, for letting a thing down.</summary>
-        public void Hold(double share)
-        {
-            for (int k = 0; k < _n; k++) _v[k] *= share;
-        }
-
-        /// <summary>Every mode still, where it hangs under the load: the settling is not heard.</summary>
-        public void Quiet()
-        {
-            for (int k = 0; k < _n; k++)
-            {
-                _q[k] = _held[k];
-                _v[k] = 0;
-                _f[k] = 0;
-            }
-        }
-
-        private double Shape(int k, double point)
-        {
-            var shape = _shape[k];
-            if (shape.Length == 1) return shape[0];
-            int i = Math.Clamp((int)point, 0, shape.Length - 2);
-            double t = Math.Clamp(point - i, 0, 1);
-            return shape[i] + (shape[i + 1] - shape[i]) * t;
-        }
     }
 }

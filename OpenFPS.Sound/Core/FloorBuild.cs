@@ -14,6 +14,21 @@ public enum FloorUnder : byte
 }
 
 /// <summary>
+/// A floor laid in pieces: tiles or flags on a square grid, each piece at its own level, the joints between them
+/// filled a little below the lower edge (docs/CONTACT_IN_TIME.md section 12). A piece's level is drawn evenly within
+/// half the <see cref="StepMetres"/> either way, so two neighbours differ by at most the step a laying standard
+/// allows: tile lippage 0.8 mm (1/32 in) for joints under 6 mm and 1.6 mm (1/16 in) for wider ones (ANSI A108.02, as
+/// the Ceramic Tile Education Foundation and Stone World quote it), and 2 mm between flags with recessed filled
+/// joints (a UK paving specification's table; the BS 7533 clause itself was not found open). A sawn slab's joints have
+/// no step. Zero pitch is a floor in one piece.
+/// </summary>
+public readonly record struct FloorJoints(float PitchMetres, float WidthMetres, float DepthMetres, float StepMetres)
+{
+    /// <summary>A floor with joints in it.</summary>
+    public bool Laid => PitchMetres > 0f && WidthMetres > 0f;
+}
+
+/// <summary>
 /// A floor as it is built (docs/CONTACT_IN_TIME.md stage 2): the deck or slab as a plate between its supports, the
 /// joists under a timber deck as beams carrying it, and what is under it. The lab names a build per case; the solver
 /// has one rule for every floor and never looks at a material's name.
@@ -49,7 +64,8 @@ public enum FloorUnder : byte
 public readonly record struct FloorBuild(
     MaterialProperties Deck, float DeckThickness, float Span, float Width, FloorUnder Under,
     float JoistWidth, float JoistDepth, float JoistSpacing, float CeilingKgM2, float StructureLoss,
-    int ModeCap = 24, float ContactAcross = 0.5f, float MinHz = 0f, float FinishRaMm = 0f)
+    int ModeCap = 24, float ContactAcross = 0.5f, float MinHz = 0f, float FinishRaMm = 0f,
+    FloorJoints Joints = default)
 {
     /// <summary>
     /// A trowelled indoor slab's roughness, Ra, millimetres: the only measured indoor concrete profile found, a
