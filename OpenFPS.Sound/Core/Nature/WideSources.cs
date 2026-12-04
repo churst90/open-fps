@@ -23,6 +23,16 @@ public sealed class WideSources
     }
     private bool _enabled = true;
 
+    /// <summary>How many places a tree's crown is heard from round its middle: one per bough
+    /// (FoliageSynth.Boughs). Measured (AudioLab --wide-sources, 2026-10-06) against three. Set at build;
+    /// changing it forgets the layouts made under the old one.</summary>
+    public int TreePlaces
+    {
+        get => _treePlaces;
+        set { _treePlaces = Math.Clamp(value, 1, FoliageSynth.Boughs); Forget(); }
+    }
+    private int _treePlaces = FoliageSynth.Boughs;
+
     /// <summary>How the places share a source's power: each as loud as what it holds (the shipped rule, 2026-10-16),
     /// or held to the middle as before (OPENFPS_EXTENT_RULE=middle, for an A/B).</summary>
     public ExtendedSources.PlaceRule Rule
@@ -45,7 +55,8 @@ public sealed class WideSources
     /// <summary>For the lab: a spread to use at any distance instead of the one the angle asks for; NaN for none.</summary>
     public float ForceSpread { get; set; } = float.NaN;
 
-    /// <summary>The shipped hearing, unless OPENFPS_WIDE_SOURCES=0 or OPENFPS_EXTENT_RULE=middle says otherwise.</summary>
+    /// <summary>The shipped hearing, unless OPENFPS_WIDE_SOURCES=0, OPENFPS_EXTENT_RULE=middle or
+    /// OPENFPS_WIDE_TREE_PLACES says otherwise.</summary>
     public static WideSources FromEnvironment() => From(System.Environment.GetEnvironmentVariable);
 
     /// <summary>The same, from <paramref name="variable"/> instead of the process's environment.</summary>
@@ -53,6 +64,7 @@ public sealed class WideSources
     {
         Enabled = variable("OPENFPS_WIDE_SOURCES") != "0",
         Rule = variable("OPENFPS_EXTENT_RULE") == "middle" ? ExtendedSources.PlaceRule.Middle : ExtendedSources.PlaceRule.Pieces,
+        TreePlaces = int.TryParse(variable("OPENFPS_WIDE_TREE_PLACES"), out int t) && t >= 1 ? t : FoliageSynth.Boughs,
     };
 
     private readonly ConcurrentDictionary<string, Vector3[]?> _layouts = new(StringComparer.OrdinalIgnoreCase);
@@ -81,7 +93,10 @@ public sealed class WideSources
             var (self, presets) = args;
             // A line, a fire's burning area and a wood's crowns are cut at the ear instead.
             if (self.LineLength(key, presets) > 0f || self.IsFire(key) || self.IsWood(key)) return null;
-            var places = presets.Places(key);
+            // A tree's crown has one place per bough, as many as this world hears it from.
+            var places = key.StartsWith("foliage:", StringComparison.OrdinalIgnoreCase)
+                ? ExtendedSources.TreePlacesOf(key, presets, self._treePlaces)
+                : presets.Places(key);
             if (places != null && self._scale != 1f)
                 for (int i = 0; i < places.Length; i++) places[i] *= self._scale;
             return places;

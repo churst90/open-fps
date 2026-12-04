@@ -52,11 +52,6 @@ public static partial class ExtendedSources
     /// <summary>How fast the spread moves, per second: a full swing in about 1.4 s.</summary>
     public const float SlewPerSecond = 0.7f;
 
-    /// <summary>How many places a tree's crown is heard from round its middle: one per bough
-    /// (FoliageSynth.Boughs). Measured (AudioLab --wide-sources, 2026-10-06) against three.</summary>
-    public static int TreePlaces = int.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_WIDE_TREE_PLACES"), out int t) && t >= 1
-        ? Math.Min(t, FoliageSynth.Boughs) : FoliageSynth.Boughs;
-
     /// <summary>How many places a fire pit's bed is heard from round its flames; a bigger fire says its own
     /// (FireSpec.Places, FireSynth.Layout).</summary>
     public const int FirePlaces = 8;
@@ -69,18 +64,18 @@ public static partial class ExtendedSources
     public const int MaxPlaces = 12;
 
     /// <summary>A tree's crown: one place per bough, at the middle of the boughs it stands for.</summary>
-    internal static Vector3[]? TreePlacesOf(string key, IPresets presets)
+    internal static Vector3[]? TreePlacesOf(string key, IPresets presets, int count)
     {
         var spec = presets.Foliage(key[8..]);
-        int n = TreePlaces;
+        int n = count;
         var places = new Vector3[1 + n];
         for (int j = 0; j < n; j++)
         {
             Vector3 sum = Vector3.Zero;
-            int count = 0;
+            int hits = 0;
             for (int b = 0; b < FoliageSynth.Boughs; b++)
-                if (FoliageSynth.PlaceOfBough(b, n) == j) { sum += FoliageSynth.BoughOffset(spec, b); count++; }
-            places[1 + j] = count > 0 ? sum / count : Vector3.Zero;
+                if (FoliageSynth.PlaceOfBough(b, n) == j) { sum += FoliageSynth.BoughOffset(spec, b); hits++; }
+            places[1 + j] = hits > 0 ? sum / hits : Vector3.Zero;
         }
         return places;
     }

@@ -96,7 +96,7 @@ public static class ModelKindTable
                 Headroom = id => ModelLibrary.Presets.Fire(id[5..]).PeakHeadroomDb, Places = id => ExtendedSources.FirePlacesOf(id, ModelLibrary.Presets) },
         new() { Prefix = "foliage", Synth = ModelSynth.Foliage, LibraryKind = ModelLibrary.Kinds.Foliage,
                 Level = id => { var t = ModelLibrary.Presets.Foliage(id[8..]); return (t.SourceLevelDb, t.ExtentMetres); },
-                Headroom = id => ModelLibrary.Presets.Foliage(id[8..]).PeakHeadroomDb, Places = id => ExtendedSources.TreePlacesOf(id, ModelLibrary.Presets) },
+                Headroom = id => ModelLibrary.Presets.Foliage(id[8..]).PeakHeadroomDb },
         // A wood heard as one (WoodChorus): one tree's level, since its synth renders its trees, and the wood's size.
         new() { Prefix = "wood", Synth = ModelSynth.Wood, Level = WoodLevel, Headroom = WoodHeadroom, Places = ExtendedSources.WoodPlacesOf },
         // Running water: its size is its length or its opening, its level declared at its base flow or reference rain.

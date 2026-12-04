@@ -79,7 +79,7 @@ public class WideSourcesTests
     public void TreesAndFountainTapsHavePlacesFiresAndWoodsAreCutAndNothingElseDoes()
     {
         var tree = Wide.Layout("foliage:park_tree", ModelLibrary.Presets)!;
-        Assert.Equal(1 + ExtendedSources.TreePlaces, tree.Length);
+        Assert.Equal(1 + new OpenFPS.Sound.Core.Nature.WideSources().TreePlaces, tree.Length);
         Assert.Equal(Vector3.Zero, tree[0]);
         float reach = ExtendedSources.Reach(tree);
         _o.WriteLine($"tree: {tree.Length} places, reach {reach:F2} m");
