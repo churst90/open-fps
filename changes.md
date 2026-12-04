@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-04
+- Every street vehicle's driver is a person in its controlling seat (docs/LIVING_WORLD.md section 14,
+  stage 1). Nothing a player hears changes: the voice, words and place of every yell are the same, the wire
+  hash stays 301607c2b810 and the door fingerprint 2d28dcef761d. Underneath, the voice name has left the
+  vehicle: a body with a walker's health sits in the driver's seat, the seat carries it with the car, a car
+  whose driver's seat is empty is not driven, and removing a car removes its driver. Drivers are people to
+  the people's laws but not walkers until stage 3. The people store's id columns moved by the 37 new people
+  (`door-events.tsv.gz`, `speech-square.tsv.gz`) and was refreshed for them; the city traffic tick measured
+  402.8 us before and 387.7 to 413.1 us after.
 - The shopping cart in the lab is wire now, not a drum (docs/CONTACT_IN_TIME.md section 13; Cody, 2026-12-04: "too
   deep ... just the clattering of the metal really"). Against six recordings of carts pushed outdoors, the cart had
   ten times too little above 5 kHz and too much under 500 Hz. A wire radiates as a line, not a ball, so the basket,

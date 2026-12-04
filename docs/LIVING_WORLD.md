@@ -235,6 +235,28 @@ streams on every stage that touches people or vehicles.
 Stages 1 and 2 touch different files (VehicleSystem and Agents; the library's acoustics) and may run beside
 each other. Physics stage 4 (bodies) helps pulling a person from a seat and fights; it is not required first.
 
+### Stage 1 as built (2026-12-04)
+
+A street vehicle's driver is now a person in its controlling seat. When a map's traffic first runs, every
+street vehicle gets a body with a walker's health and the voice `NextDriverVoice` gives it, drawn in the order
+the map's vehicles were made, so each vehicle keeps the voice it had. The seat is the left of the front row
+(seat 0 on a body with no cabin, or a seat appended after a shell's passenger seats so their indices stay);
+`OccupancySystem` carries the person with the car. The voice lives on that person, in `VehicleDriver.Voice`,
+not on the vehicle. `VirtualDriver` still drives: the person in the seat is its hands. A car whose controlling
+seat is empty is not driven, and a car that is removed takes its driver with it. Drivers are people to the
+people's view (seated, not on foot), but not `Pedestrian`s yet, so they join no crossing, haunt or walker
+reaction until stage 3. A yell keeps the old driver's window as its place and the car as its source, so it is
+heard exactly where it was; the seat itself is lower and inboard of that window.
+
+Nothing heard changed. The emitter stream, spoken-lines replay, render fingerprints and physics replays pass,
+the wire hash stays 301607c2b810 and the door fingerprint 2d28dcef761d. The people store moved only in its
+entity-id columns, because the drivers are entities made before the characters and the runtime people:
+`door-events.tsv.gz` (the hands that moved doors, 37 ids higher) and `speech-square.tsv.gz` (Alex's speaker
+id, 9266 to 9303); haunts, doors, Alex's rows and both speech lists are otherwise identical. The store was not
+refreshed. On the city (37 street vehicles; 9,266 entities before the drivers), the traffic tick
+(VehicleSystem.Update and OccupancySystem.Update) measured 402.8 us before and 387.7, 405.2, 405.9 and
+413.1 us after: three runs 0.6 to 2.5 % above the old one, inside the 10 % rule.
+
 ## 15. Decisions for Cody
 
 1. The order: drivers as people (stage 1) and the perception query (stage 2) before the remaining library and
