@@ -127,6 +127,10 @@ public sealed class OpeningRoutes
     /// <summary>The scene's terrain, which is no box: it buries every edge at or under its surface.</summary>
     private Ground _ground = Ground.None;
 
+    /// <summary>The lab's levers on this graph's searches: the panels-only A/B, the over-the-top trace and
+    /// whether its box grid walks in reverse. A new graph is the game's.</summary>
+    public AcousticsLevers Levers { get; init; } = new();
+
     public IReadOnlyList<Opening> Openings => _openings;
     public IReadOnlyList<Solid> Solids => _solids;
 
@@ -187,16 +191,18 @@ public sealed class OpeningRoutes
     /// ground, which are no box.
     /// </summary>
     public static OpeningRoutes Build(IReadOnlyList<Solid> solids, AcousticMap? map, IEnumerable<Declared> declared,
-                                      Func<Vector3, int>? regionAt = null, IReadOnlyList<Geometry.SolidSpec>? terrains = null)
+                                      Func<Vector3, int>? regionAt = null, IReadOnlyList<Geometry.SolidSpec>? terrains = null,
+                                      AcousticsLevers? levers = null)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var arr = new Solid[solids.Count];
         for (int i = 0; i < arr.Length; i++) arr[i] = solids[i];
-        var grid = new SolidGrid(arr);
+        levers ??= new AcousticsLevers();
+        var grid = new SolidGrid(arr, levers.ReverseGridOrder);
         double gridMs = clock.Elapsed.TotalMilliseconds;
         var problems = new List<string>();
         var openings = new List<Opening>();
-        var model = new OpeningRoutes(arr, grid, openings, problems) { _ground = Ground.Of(terrains) };
+        var model = new OpeningRoutes(arr, grid, openings, problems) { _ground = Ground.Of(terrains), Levers = levers };
         double solidsMs = clock.Elapsed.TotalMilliseconds - gridMs;
         model.Fill(map, declared, regionAt, null, clock, gridMs, solidsMs);
         return model;
@@ -235,7 +241,7 @@ public sealed class OpeningRoutes
     /// makes it from a box list, keeping what did not change in <paramref name="cache"/>.
     /// </summary>
     public static OpeningRoutes Build(Geometry.TriangleWorld scene, AcousticMap? map, IEnumerable<Declared> declared,
-                                      Func<Vector3, int>? regionAt, TileCache cache)
+                                      Func<Vector3, int>? regionAt, TileCache cache, AcousticsLevers? levers = null)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         int count = 0;
@@ -277,7 +283,8 @@ public sealed class OpeningRoutes
         double solidsMs = clock.Elapsed.TotalMilliseconds;
 
         var index = new TileIndex(scene, offsets);
-        var model = new OpeningRoutes(solids, frames, gains, index, new List<Opening>(), new List<string>()) { _ground = Ground.Of(scene) };
+        var model = new OpeningRoutes(solids, frames, gains, index, new List<Opening>(), new List<string>())
+            { _ground = Ground.Of(scene), Levers = levers ?? new AcousticsLevers() };
         var seen = new HashSet<int>();
         int derived = 0, keptCount = 0;
         Opening? Derive(Declared d)
@@ -429,10 +436,6 @@ public sealed class OpeningRoutes
         }
     }
 
-    /// <summary>For the parity harness only: the box grid hands its boxes back in reverse walk order, to
-    /// measure how far the answers depend on the order boxes are met in. Never set in the game.</summary>
-    public static bool ReverseGridOrderForParity;
-
     /// <summary>For the lab (--barrier-sweep) and the tests: the barrier model as it was before 2026-10-11, the
     /// ways round clear of everything and none through anything. Per thread, so a test that sets it moves no
     /// other test. Never set in the game.</summary>
@@ -441,9 +444,6 @@ public sealed class OpeningRoutes
     /// <summary>For the lab only (--path-probe nogaps): a shut door passes its leaf alone, as before 2026-10-17, to
     /// measure what its gaps add (<see cref="DoorGaps"/>). Read when a graph is built. Never set in the game.</summary>
     public static bool NoDoorGapsForLab;
-
-    /// <summary>For the parity harness only: told every box the over-the-top search crosses.</summary>
-    public static Action<string>? DebugOverTheTop;
 
     /// <summary>How much bigger than a box its bounds are taken to be when finding the boxes near a
     /// segment, metres: a route is checked against boxes grown by its joint, less than this.</summary>
@@ -1357,7 +1357,7 @@ public sealed class OpeningRoutes
         var f = _frames[i];
         float run = Constructions.RunInsideLocal(Vector3.Transform(a - f.Centre, f.Inverse), Vector3.Transform(b - f.Centre, f.Inverse), s.Size);
         return Constructions.Of(t0 * len, t1 * len, AcousticRegistry.GetProperties(s.Material), s.Size, s.Build, 1,
-                                layer ? Constructions.Normal(s.Size, s.Rotation) : Vector3.Zero, _solidGains[i], run);
+                                layer ? Constructions.Normal(s.Size, s.Rotation) : Vector3.Zero, _solidGains[i], run, Levers.PanelsOnly);
     }
 
     /// <summary>
@@ -1918,7 +1918,7 @@ public sealed class OpeningRoutes
                         ref readonly var s = ref _solids[box];
                         WallTransmission.Faces(s.Size, out float thickness, out _, out _);
                         if (run <= thickness) break;
-                        var c = Constructions.Of(0f, run, AcousticRegistry.GetProperties(s.Material), s.Size, s.Build, 1, Vector3.Zero, _solidGains[box], run);
+                        var c = Constructions.Of(0f, run, AcousticRegistry.GetProperties(s.Material), s.Size, s.Build, 1, Vector3.Zero, _solidGains[box], run, Levers.PanelsOnly);
                         notOn[payer].Add(box);
                         alone *= Vector3.Min(c.Gains, _solidGains[box]);
                         scratch.Paid.Add(box);
@@ -2292,9 +2292,9 @@ public sealed class OpeningRoutes
                 more = true;
             }
         }
-        if (DebugOverTheTop != null)
+        if (Levers.OverTheTopTrace is { } trace)
             foreach (var c in crossings)
-                DebugOverTheTop($"crossing {_solids[c.Box].Center} size {_solids[c.Box].Size} s {c.S0:F3}-{c.S1:F3} y {c.Bottom:F3}-{c.Top:F3} included {included.Contains(c.Box)}");
+                trace($"crossing {_solids[c.Box].Center} size {_solids[c.Box].Size} s {c.S0:F3}-{c.S1:F3} y {c.Bottom:F3}-{c.Top:F3} included {included.Contains(c.Box)}");
         if (included.Count == 0 && groundTops.Count == 0) return -1f;
         // Something over an end's head (a ceiling, a canopy): the way out is sideways first, the side
         // search's and the openings' business.
@@ -3044,8 +3044,11 @@ public sealed class OpeningRoutes
         [ThreadStatic] private static int _threadMark;
         [ThreadStatic] private static SolidGrid? _threadStampFor;
 
-        public SolidGrid(Solid[] solids)
+        private readonly bool _reverseOrder;
+
+        public SolidGrid(Solid[] solids, bool reverseOrder)
         {
+            _reverseOrder = reverseOrder;
             _count = solids.Length;
             var lo = new Vector3(float.MaxValue); var hi = new Vector3(float.MinValue);
             var bounds = new (Vector3 Lo, Vector3 Hi)[solids.Length];
@@ -3094,7 +3097,7 @@ public sealed class OpeningRoutes
             int mark = ++_threadMark;
             if (mark == int.MaxValue) { Array.Clear(_threadStamp); _threadMark = mark = 1; }
             Walk(a, b, _threadStamp, mark, into);
-            if (ReverseGridOrderForParity) into.Reverse();
+            if (_reverseOrder) into.Reverse();
         }
 
         /// <summary>Every box in the cells over the ground between the two points, from the height
@@ -3117,7 +3120,7 @@ public sealed class OpeningRoutes
                 float y = _origin.Y + (cy + 0.5f) * Cell;
                 Walk(new Vector3(a.X, y, a.Z), new Vector3(b.X, y, b.Z), _threadStamp, mark, into);
             }
-            if (ReverseGridOrderForParity) into.Reverse();
+            if (_reverseOrder) into.Reverse();
         }
 
         private void Walk(Vector3 a, Vector3 b, int[] stamp, int mark, List<int> into)

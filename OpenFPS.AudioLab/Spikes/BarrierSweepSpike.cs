@@ -22,12 +22,12 @@ namespace OpenFPS.AudioLab.Spikes;
 /// stands in for it in the game's direct path. outdoor takes ears indoors only and sources out of doors, 10 m to
 /// range off, 0.5 m over the ground (the street heard inside). pair=x,y,z;x,y,z spells one ear and source out.
 /// panels compares against every solid charged as one panel whatever way the line goes through it (before
-/// 2026-10-11, Constructions.PanelsOnlyForLab) instead of against the clear ways round only; buried against the
+/// 2026-10-11, AcousticsLevers.PanelsOnly) instead of against the clear ways round only; buried against the
 /// burial of an edge as it was before the rules of 2026-10-11 (OpeningRoutes.OldBurialForLab); terrain against the
 /// ground as no obstacle to a straight segment (OpeningRoutes.GroundNoObstacleForLab), and then a pair is kept when
 /// its line meets a box or goes through the earth. ground takes both ends out of doors (an ear 1.6 m and a source
 /// 0.5 m over the ground, 10 m to range apart): a source behind a rise, a bank or a cutting's side. With pair=,
-/// debug also prints every box the string over the top is given (OpeningRoutes.DebugOverTheTop). drive=x,z;x,z
+/// debug also prints every box the string over the top is given (AcousticsLevers.OverTheTopTrace). drive=x,z;x,z
 /// ear=x,y,z drives a source 0.5 m over the ground between the two points, every half metre, and says how far the
 /// straight leg steps between neighbouring positions, before and after (verbose prints each).
 /// server=DIR reads the maps and prefabs under DIR in place of the checkout's OpenFPS.Server (a map before a change);
@@ -56,19 +56,22 @@ public static class BarrierSweepSpike
         // ground: the ear out of doors too.
         bool bothOut = args.Contains("ground");
         if (bothOut) outdoor = true;
-        void Before(bool on)
-        {
-            if (panels) Constructions.PanelsOnlyForLab = on;
-            else if (buried) OpeningRoutes.OldBurialForLab = on;
-            else if (terrain) OpeningRoutes.GroundNoObstacleForLab = on;
-            else OpeningRoutes.OnlyClearWaysRoundForLab = on;
-        }
-
         var world = PathProbeSpike.LoadAsClient(Arg(args, "server") ?? OpenFPS.AudioLab.LabPaths.Server(), mapId);
         var acoustics = new SpatialAcoustics();
         var routes = acoustics.RoutesFor(world)!;
         var oldAcoustics = new SpatialAcoustics();
         var oldRoutes = oldAcoustics.RoutesFor(world)!;
+        void Before(bool on)
+        {
+            if (panels)
+            {
+                acoustics.Levers.PanelsOnly = on;
+                oldAcoustics.Levers.PanelsOnly = on;
+            }
+            else if (buried) OpeningRoutes.OldBurialForLab = on;
+            else if (terrain) OpeningRoutes.GroundNoObstacleForLab = on;
+            else OpeningRoutes.OnlyClearWaysRoundForLab = on;
+        }
         Vector3 Heard(SpatialAcoustics a, OpeningRoutes r, Vector3 leg, Vector3 src, Vector3 ear)
             => r.Route(src, a.GetRegionAt(world, src), ear, a.GetRegionAt(world, ear), out var answer)
                 ? OpeningRoutes.Better(leg, answer, out _) : leg;
@@ -88,9 +91,9 @@ public static class BarrierSweepSpike
                 Console.WriteLine($"  {(before ? "before" : "after")}: leg {Db3(leg)}, openings {(any ? $"{Db3(new Vector3(answer.Low, answer.Mid, answer.High))} via {answer.Via}" : "none")}");
             }
             Before(false);
-            if (args.Contains("debug")) OpeningRoutes.DebugOverTheTop = Console.WriteLine;
+            if (args.Contains("debug")) routes.Levers.OverTheTopTrace = Console.WriteLine;
             Console.WriteLine(routes.ExplainBarrier(s, e));
-            OpeningRoutes.DebugOverTheTop = null;
+            routes.Levers.OverTheTopTrace = null;
             Console.Write(routes.ExplainLine(s, e));
             return 0;
         }

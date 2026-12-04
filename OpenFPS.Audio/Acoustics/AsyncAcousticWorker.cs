@@ -189,6 +189,15 @@ public class AsyncAcousticWorker : IDisposable
         set { _lab = value; _routeCache.Lab = value; }
     }
     private OpenFPS.Sound.Core.LabLevers _lab = new();
+
+    /// <summary>The lab's levers on this worker's acoustic searches: its world's (SpatialAcoustics.Levers),
+    /// passed to every ray and route graph it makes. Nothing in the game sets one.</summary>
+    public AcousticsLevers Levers
+    {
+        get => _acoustics.Levers;
+        set => _acoustics.Levers = value;
+    }
+
     /// <summary>What produced each source's last direct answer, when <see cref="TraceProvenance"/> is on.</summary>
     public readonly ConcurrentDictionary<int, string> Provenance = new();
 
@@ -991,8 +1000,8 @@ public class AsyncAcousticWorker : IDisposable
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Func<Vector3, int> regionAt = p => _acoustics.GetRegionAt(world, p);
         var model = geometry != null && cache != null && OpenFPS.Geometry.TriangleGeometry.Enabled
-            ? OpeningGraph.Build(world, geometry, report ? regionAt : null, cache)
-            : OpeningGraph.Build(world, boxes, regionAt, terrains);
+            ? OpeningGraph.Build(world, geometry, report ? regionAt : null, cache, Levers)
+            : OpeningGraph.Build(world, boxes, regionAt, terrains, Levers);
         if (!report) return model;
         Console.WriteLine($"[AcousticWorker] Openings: {model.Openings.Count} from the map, {model.Problems.Count} disagreeing with the geometry ({sw.ElapsedMilliseconds} ms).");
         foreach (var problem in model.Problems.Take(20)) Console.WriteLine($"[AcousticWorker]   opening {problem}");

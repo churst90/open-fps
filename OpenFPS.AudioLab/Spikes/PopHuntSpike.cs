@@ -56,12 +56,13 @@ public static class PopHuntSpike
         bool verbose = args.Contains("verbose");
         bool lines = args.Contains("lines");
         // panels: every solid one panel whatever way the line goes through it, as before 2026-10-11.
-        Constructions.PanelsOnlyForLab = args.Contains("panels");
+        bool panelsOnly = args.Contains("panels");
         var rng = new Random((int)Num(args, "seed", 1f));
 
         var world = PathProbeSpike.LoadAsClient(OpenFPS.AudioLab.LabPaths.Server(), mapId);
         var acoustics = new SpatialAcoustics();
         using var worker = new AsyncAcousticWorker(acoustics) { Lab = new() { TraceProvenance = true } };
+        worker.Levers.PanelsOnly = panelsOnly;
         worker.UpdateWorld(world);
         worker.Start();
         var settle = Stopwatch.StartNew();

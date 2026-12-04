@@ -97,10 +97,9 @@ public class FlutterTests
         }
         var into = new List<EarlyReflections.Arrival>();
         var trace = new List<string>();
-        EarlyReflections.FlutterTrace = t => { if (trace.Count < 60) trace.Add(t); };
         EarlyReflections.Find(new Vector3(7f, 1.5f, -10f), new Vector3(-7.5f, 1.6f, -40f), solids, into,
-                              maxOrder: EarlyReflections.MaxOrder, separateFirst: true, flutter: true);
-        EarlyReflections.FlutterTrace = null;
+                              maxOrder: EarlyReflections.MaxOrder, separateFirst: true, flutter: true,
+                              trace: t => { if (trace.Count < 60) trace.Add(t); });
         foreach (var t in trace) _o.WriteLine(t);
         var sw = new Stopwatch();
         double total = 0, worst = 0; int n = 0, flutter = 0;

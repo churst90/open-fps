@@ -34,6 +34,7 @@ OpenFPS.Acoustics/AcousticConstants.cs	lib	Acoustics
 OpenFPS.Acoustics/AcousticMap.cs	lib	Acoustics	
 OpenFPS.Acoustics/AcousticRays.cs	lib	Acoustics	
 OpenFPS.Acoustics/AcousticWorld.cs	lib	Acoustics	
+OpenFPS.Acoustics/AcousticsLevers.cs	lib	Acoustics	
 OpenFPS.Acoustics/Assemblies.cs	lib	Acoustics	
 OpenFPS.Acoustics/Constructions.cs	lib	Acoustics	
 OpenFPS.Acoustics/Diffraction.cs	lib	Acoustics	

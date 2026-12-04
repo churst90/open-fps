@@ -118,11 +118,11 @@ public static class EarlyReflections
     public static void Find(Vector3 source, Vector3 listener, IReadOnlyList<Solid> solids,
                             List<Arrival> into, float speedOfSound = AcousticConstants.SpeedOfSound,
                             int maxOrder = 1, bool separateFirst = false, bool flutter = false, int keep = 0,
-                            float maxExtraPathMetres = RangeMetres)
+                            float maxExtraPathMetres = RangeMetres, Action<string>? trace = null)
     {
         into.Clear();
         if (solids == null || solids.Count == 0) return;
-        FindIn(new Scene(solids, null), source, listener, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres);
+        FindIn(new Scene(solids, null), source, listener, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres, trace);
     }
 
     /// <summary>
@@ -133,11 +133,11 @@ public static class EarlyReflections
     public static void Find(Vector3 source, Vector3 listener, Geometry.TriangleWorld world,
                             List<Arrival> into, float speedOfSound = AcousticConstants.SpeedOfSound,
                             int maxOrder = 1, bool separateFirst = false, bool flutter = false, int keep = 0,
-                            float maxExtraPathMetres = RangeMetres)
+                            float maxExtraPathMetres = RangeMetres, Action<string>? trace = null)
     {
         into.Clear();
         if (world == null || world.InstanceCount == 0) return;
-        FindIn(new Scene(null, world), source, listener, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres);
+        FindIn(new Scene(null, world), source, listener, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres, trace);
     }
 
     /// <summary>The surfaces: a list of boxes (known by index) or a triangle world's acoustic layer (known
@@ -190,7 +190,8 @@ public static class EarlyReflections
     private const float LegEndSlack = 1e-4f;
 
     private static void FindIn(Scene scene, Vector3 source, Vector3 listener, List<Arrival> into, float speedOfSound,
-                               int maxOrder, bool separateFirst, bool flutter, int keep, float maxExtraPathMetres)
+                               int maxOrder, bool separateFirst, bool flutter, int keep, float maxExtraPathMetres,
+                               Action<string>? trace = null)
     {
 
         float direct = Vector3.Distance(source, listener);
@@ -295,7 +296,7 @@ public static class EarlyReflections
         if (Math.Min(maxOrder, MaxOrder) >= 2)
             FindHigherOrders(scene, source, listener, direct, near, nearIndex, into, speedOfSound, Math.Min(maxOrder, MaxOrder), maxExtraPathMetres);
         if (flutter)
-            FindFlutter(scene, source, listener, direct, into, speedOfSound);
+            FindFlutter(scene, source, listener, direct, into, speedOfSound, trace);
 
         // Separate events first, then loudest. Loudest alone keeps the ground and the nearest wall,
         // inside the fusion window and never played, and cuts the far facade's slapback and the flutter.
@@ -465,7 +466,7 @@ public static class EarlyReflections
     /// building keeps and scattering a little more per bounce.
     /// </summary>
     private static void FindFlutter(Scene scene, Vector3 source, Vector3 listener, float direct,
-                                    List<Arrival> into, float speedOfSound)
+                                    List<Arrival> into, float speedOfSound, Action<string>? trace)
     {
         var byNormal = _planes ??= new Dictionary<long, List<(Mirror M, float Offset)>>();
         foreach (var l in byNormal.Values) l.Clear();
@@ -575,7 +576,7 @@ public static class EarlyReflections
                     legSolids.Add(sd); localIndex.Add(streetIds[si]);
                 }
             }
-            FlutterTrace?.Invoke($"pair {a}/{b}: width {width:F1}, faces {groups[a].Count}/{groups[b].Count}, normal {na}");
+            trace?.Invoke($"pair {a}/{b}: width {width:F1}, faces {groups[a].Count}/{groups[b].Count}, normal {na}");
             for (int start = 0; start < 2; start++)
             {
                 var first = start == 0 ? groups[a] : groups[b];
@@ -620,7 +621,7 @@ public static class EarlyReflections
                             clean *= 1f - m.Scattering * 0.5f;
                             break;
                         }
-                        if (!landed) { FlutterTrace?.Invoke($"  start {start} order {n}: crossing {j} at {hit} landed on nothing"); ok = false; break; }
+                        if (!landed) { trace?.Invoke($"  start {start} order {n}: crossing {j} at {hit} landed on nothing"); ok = false; break; }
                         hits[j - 1] = hit;
                         toward = hit;
                     }
@@ -633,7 +634,7 @@ public static class EarlyReflections
                         Vector3 next = j < n ? hits[j] : listener;
                         int skipA = j > 0 ? hitFace[j - 1].Solid : -1;
                         int skipB = j < n ? hitFace[j].Solid : -1;
-                        if (!LegIsClearAmong(prev, next, legSolids, localIndex, skipA, skipB)) { ok = false; FlutterTrace?.Invoke($"  start {start} order {n}: leg {j} blocked"); }
+                        if (!LegIsClearAmong(prev, next, legSolids, localIndex, skipA, skipB)) { ok = false; trace?.Invoke($"  start {start} order {n}: leg {j} blocked"); }
                         prev = next;
                     }
                     if (!ok) continue;
@@ -647,9 +648,6 @@ public static class EarlyReflections
             }
         }
     }
-
-    /// <summary>Diagnostics for tests: what the flutter search made of the planes and why chains died.</summary>
-    public static Action<string>? FlutterTrace;
 
     [ThreadStatic] private static Dictionary<long, List<(Mirror M, float Offset)>>? _planes;
     [ThreadStatic] private static List<List<(Mirror M, float Offset)>>? _planeList;

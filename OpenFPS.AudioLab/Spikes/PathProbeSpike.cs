@@ -34,7 +34,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// explain spells out the barrier search for each source: every box on the line, the routes round the
 /// worst, what each ran into, and the way over the top (OpeningRoutes.ExplainBarrier).
 /// panels charges every solid as one panel whatever way the line goes through it, as before 2026-10-11
-/// (Constructions.PanelsOnlyForLab); without it, the line's boxes gone into by an edge are listed with their run.
+/// (AcousticsLevers.PanelsOnly); without it, the line's boxes gone into by an edge are listed with their run.
 /// fields gives each other place's reverberant field at the ear, the level its reverb bus is set to (OpeningRoutes.FieldAt):
 /// the places next door to the ear's, then any within 30 m.
 /// nogaps shuts every door with its leaf alone, as before 2026-10-17, to measure what a shut door's gaps add (DoorGaps).
@@ -94,7 +94,7 @@ public static class PathProbeSpike
         bool traced = args.Contains("traced");
         Explain = args.Contains("explain");
         worker.Lab.TraceProvenance = Explain;
-        Constructions.PanelsOnlyForLab = args.Contains("panels");
+        worker.Levers.PanelsOnly = args.Contains("panels");
         void Ask(Vector3 at) => worker.EnqueueRequest(new AcousticRequest { EntityId = 997, ListenerPos = at, SourcePos = at + Vector3.UnitX, SourceRadius = 0.1f });
         Measure(worker, acoustics, world, ear, srcs, ref id);
         if (traced && srcs.Count > 0) TracedBinaural.Report(worker.Traced, ear, srcs[0], Ask);
@@ -330,7 +330,8 @@ public static class PathProbeSpike
                 bool layer = !b.Hung && b.Form == null && Constructions.IsSheet(b.Size);
                 crossings.Add(Constructions.Of(at, len - back, AcousticRegistry.GetProperties(b.Material), b.Size, b.Build, 1,
                                                layer ? Constructions.Normal(b.Size, b.Rotation) : Vector3.Zero,
-                                               b.Form == null ? Constructions.RunInside(ear, src, b.Center, b.Size, b.Rotation) : 0f));
+                                               b.Form == null ? Constructions.RunInside(ear, src, b.Center, b.Size, b.Rotation) : 0f,
+                                               worker.Levers.PanelsOnly));
             }
             Console.WriteLine($"      {walls} wall(s) on the line        {sl,6:F1} {sm,6:F1} {sh,6:F1}  each on its own");
             var c = Constructions.Through(crossings, dir);

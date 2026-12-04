@@ -84,8 +84,12 @@ public class SpatialAcoustics
     public OpenFPS.Geometry.TriangleWorld? ReflectionWorldFor(IAcousticWorld world)
     {
         var r = _reflectionWorld;
-        return r != null && OpenFPS.Geometry.TriangleGeometry.Enabled && ReferenceEquals(r.Map, world.Rooms) ? r.World : null;
+        return r != null && ReferenceEquals(r.Map, world.Rooms) ? r.World : null;
     }
+
+    /// <summary>The lab's levers on this world's searches: passed to every ray and route graph it makes, so
+    /// an instrument that flips one reaches no other.</summary>
+    public AcousticsLevers Levers { get; set; } = new();
 
     /// <summary>
     /// The copies of a sound off the surfaces (EarlyReflections.Find): asked of the worker's acoustic
@@ -98,11 +102,11 @@ public class SpatialAcoustics
         var geo = ReflectionWorldFor(world);
         if (geo != null)
         {
-            EarlyReflections.Find(source, listener, geo, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres);
+            EarlyReflections.Find(source, listener, geo, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres, Levers.FlutterTrace);
             return;
         }
         var solids = ReflectionSolids(world);
-        EarlyReflections.Find(source, listener, solids, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres);
+        EarlyReflections.Find(source, listener, solids, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres, Levers.FlutterTrace);
     }
 
     /// <summary>The world's solid boxes for the reflection model, rebuilt when the map or its geometry
@@ -220,7 +224,7 @@ public class SpatialAcoustics
     {
         PlacementThread.Heavy("A map's routes through its openings");
         return OpeningGraph.Build(world, OpenFPS.Audio.SteamAudio.SteamAudioScene.BoxesFromWorld(world),
-                                  p => GetRegionAt(world, p), world.TerrainSolids());
+                                  p => GetRegionAt(world, p), world.TerrainSolids(), Levers);
     }
 
     /// <summary>Where the door leaves near the listener stand, folded into one number.</summary>
@@ -248,7 +252,7 @@ public class SpatialAcoustics
         // The emitter and the local player are both left out of every ray, so occlusion is symmetric.
         int ignoreA = entityId != AcousticConstants.GlobalRegionId ? entityId : -1;
         int ignoreB = localPlayerId != AcousticConstants.GlobalRegionId ? localPlayerId : -1;
-        AcousticRays.MultiPointOcclusion(world, listenerPos, sourcePos, out float directOcclusion, out float directBleed, out float eqL, out float eqM, out float eqH, ignoreA, ignoreB);
+        AcousticRays.MultiPointOcclusion(world, listenerPos, sourcePos, out float directOcclusion, out float directBleed, out float eqL, out float eqM, out float eqH, ignoreA, ignoreB, Levers);
 
         float directDist = Vector3.Distance(listenerPos, sourcePos);
         Vector3 apparentPos = sourcePos;

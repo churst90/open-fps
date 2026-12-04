@@ -29,18 +29,18 @@ public static class OpeningGraph
     /// <paramref name="cache"/>.
     /// </summary>
     public static OpeningRoutes Build(IAcousticWorld world, OpenFPS.Geometry.TriangleWorld scene, Func<Vector3, int>? regionAt,
-                                      OpeningRoutes.TileCache cache)
+                                      OpeningRoutes.TileCache cache, AcousticsLevers? levers = null)
     {
         var leaves = new List<DoorLeaf>();
         world.DoorLeaves(leaves);
-        return OpeningRoutes.Build(scene, world.Rooms, Declared(world.Rooms, leaves), regionAt, cache);
+        return OpeningRoutes.Build(scene, world.Rooms, Declared(world.Rooms, leaves), regionAt, cache, levers);
     }
 
     /// <summary>The graph for a scene built from <paramref name="boxes"/> (as <see cref="SteamAudioScene.BoxesFromWorld"/>
     /// makes them, so the leaves stand where the scene has them), with the world's places and openings, and
     /// its tiles of ground (<paramref name="terrains"/>, IAcousticWorld.TerrainSolids), which are no box.</summary>
     public static OpeningRoutes Build(IAcousticWorld world, IReadOnlyList<SteamAudioScene.Box> boxes, Func<Vector3, int>? regionAt,
-                                      IReadOnlyList<OpenFPS.Geometry.SolidSpec>? terrains)
+                                      IReadOnlyList<OpenFPS.Geometry.SolidSpec>? terrains, AcousticsLevers? levers = null)
     {
         var leafList = new List<DoorLeaf>();
         world.DoorLeaves(leafList);
@@ -52,7 +52,7 @@ public static class OpeningGraph
             solids.Add(new OpeningRoutes.Solid(b.Center, b.Size, b.Rotation, b.Material, b.Build,
                                                b.EntityId != 0 && leaves.Contains(b.EntityId)));
 
-        return OpeningRoutes.Build(solids, world.Rooms, Declared(world.Rooms, leafList), regionAt, terrains);
+        return OpeningRoutes.Build(solids, world.Rooms, Declared(world.Rooms, leafList), regionAt, terrains, levers);
     }
 
     private static IEnumerable<OpeningRoutes.Declared> Declared(AcousticMap? map, List<DoorLeaf> leafList)

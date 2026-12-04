@@ -23,7 +23,7 @@ public static class AcousticRays
     [ThreadStatic] private static List<Constructions.Crossing>? _boxCrossings;
 
     /// <summary>Whether this world's static solids are answered by its triangle world.</summary>
-    public static bool UsesTriangles(IAcousticWorld world) => world.Geometry != null && TriangleGeometry.Enabled;
+    public static bool UsesTriangles(IAcousticWorld world) => world.Geometry != null;
 
     /// <summary>
     /// The things a query has to test as boxes, into per-thread scratch valid until this thread asks again: with a
@@ -55,7 +55,8 @@ public static class AcousticRays
     /// crosses.
     /// </summary>
     private static void StaticOcclusion(IAcousticWorld world, Vector3 nudgedStart, Vector3 nudgedEnd, Vector3 rayDir,
-                                        StaticFilter filter, ref float eqLow, ref float eqMid, ref float eqHigh)
+                                        StaticFilter filter, ref float eqLow, ref float eqMid, ref float eqHigh,
+                                        AcousticsLevers? levers)
     {
         var geo = world.Geometry!;
         float len = Vector3.Dot(nudgedEnd - nudgedStart, rayDir);
@@ -116,7 +117,8 @@ public static class AcousticRays
                     if (!hung && size.X > 0f && Constructions.IsSheet(size)) normal = Constructions.Normal(size, rotation);
                 }
             }
-            list.Add(Constructions.Of(tin, tout, AcousticRegistry.GetProperties(surface.Material), panel, surface.Construction.Build, layers, normal, run));
+            list.Add(Constructions.Of(tin, tout, AcousticRegistry.GetProperties(surface.Material), panel, surface.Construction.Build, layers, normal, run,
+                levers?.PanelsOnly == true));
         }
         var g = Constructions.Through(list, rayDir);
         eqLow *= g.X; eqMid *= g.Y; eqHigh *= g.Z;
@@ -133,9 +135,10 @@ public static class AcousticRays
 
     /// <summary>How blocked the line between two points is, 0 to 1, and the bleed (the mean of what the bands let
     /// through).</summary>
-    public static float OcclusionFactor(IAcousticWorld world, Vector3 start, Vector3 end, out float bleed, int ignoreA = -1, int ignoreB = -1)
+    public static float OcclusionFactor(IAcousticWorld world, Vector3 start, Vector3 end, out float bleed, int ignoreA = -1, int ignoreB = -1,
+                                        AcousticsLevers? levers = null)
     {
-        Occlusion(world, start, end, out float block, out bleed, out _, out _, out _, ignoreA, ignoreB);
+        Occlusion(world, start, end, out float block, out bleed, out _, out _, out _, ignoreA, ignoreB, levers);
         return block;
     }
 
@@ -144,12 +147,13 @@ public static class AcousticRays
     /// Every output is the mean of the five, maxBlock included. Both ignored ids are left out of every ray.
     /// </summary>
     public static void MultiPointOcclusion(IAcousticWorld world, Vector3 start, Vector3 end, out float maxBlock, out float cumulativeBleed,
-                                           out float eqLow, out float eqMid, out float eqHigh, int ignoreA = -1, int ignoreB = -1)
+                                           out float eqLow, out float eqMid, out float eqHigh, int ignoreA = -1, int ignoreB = -1,
+                                           AcousticsLevers? levers = null)
     {
         Vector3 dir = end - start;
         if (dir.LengthSquared() < 0.01f)
         {
-            Occlusion(world, start, end, out maxBlock, out cumulativeBleed, out eqLow, out eqMid, out eqHigh, ignoreA, ignoreB);
+            Occlusion(world, start, end, out maxBlock, out cumulativeBleed, out eqLow, out eqMid, out eqHigh, ignoreA, ignoreB, levers);
             return;
         }
         // Straight up or down the cross product with world up is zero, and normalised NaN: four rays went
@@ -177,7 +181,7 @@ public static class AcousticRays
 
         foreach (var p in sourcePoints)
         {
-            Occlusion(world, start, p, out float b, out float bl, out float el, out float em, out float eh, ignoreA, ignoreB);
+            Occlusion(world, start, p, out float b, out float bl, out float el, out float em, out float eh, ignoreA, ignoreB, levers);
             sumBlock += b;
             sumBleed += bl;
             sumLow += el;
@@ -223,7 +227,8 @@ public static class AcousticRays
     /// block and bleed read off the bands.
     /// </summary>
     public static void Occlusion(IAcousticWorld world, Vector3 start, Vector3 end, out float maxBlock, out float cumulativeBleed,
-                                 out float eqLow, out float eqMid, out float eqHigh, int ignoreA = -1, int ignoreB = -1)
+                                 out float eqLow, out float eqMid, out float eqHigh, int ignoreA = -1, int ignoreB = -1,
+                                 AcousticsLevers? levers = null)
     {
         maxBlock = 0;
         cumulativeBleed = 1.0f;
@@ -243,7 +248,7 @@ public static class AcousticRays
         bool triangles = UsesTriangles(world);
         if (triangles)
             StaticOcclusion(world, nudgedStart, nudgedEnd, rayDir, Filter(world, ignoreA, ignoreB),
-                            ref eqLow, ref eqMid, ref eqHigh);
+                            ref eqLow, ref eqMid, ref eqHigh, levers);
         // 10 m wider than the segment, to catch large static objects such as foundations.
         var bodies = Boxes(world, triangles, center, (dist / 2.0f) + 10.0f, staticOnly: false);
 
@@ -322,7 +327,8 @@ public static class AcousticRays
                         ? Constructions.RunInside(nudgedStart, nudgedEnd, body.Position, body.Size, body.Rotation) : 0f;
                     crossed.Add(Constructions.Of(tIn, tOut, AcousticRegistry.GetProperties(body.Material), panel,
                                                  body.Build, layers,
-                                                 layer ? Constructions.Normal(body.Size, body.Rotation) : Vector3.Zero, run));
+                                                 layer ? Constructions.Normal(body.Size, body.Rotation) : Vector3.Zero, run,
+                                                 levers?.PanelsOnly == true));
                 }
             }
         }

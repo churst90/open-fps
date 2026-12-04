@@ -88,30 +88,26 @@ public static class Constructions
     /// <summary>A crossing of a solid on its own: its gains worked out from its panel, or from what the line
     /// runs through of it (<paramref name="run"/>, <see cref="RunInside"/>).</summary>
     public static Crossing Of(float tIn, float tOut, in MaterialProperties props, Vector3 panel, WallBuild build, int times, Vector3 normal,
-                              float run = 0f)
+                              float run = 0f, bool panelsOnly = false)
     {
         var (l, m, h) = WallTransmission.BandGains(props, panel, build);
-        return Of(tIn, tOut, props, panel, build, times, normal, new Vector3(l, m, h), run);
+        return Of(tIn, tOut, props, panel, build, times, normal, new Vector3(l, m, h), run, panelsOnly);
     }
 
-    /// <summary><see cref="Of(float, float, in MaterialProperties, Vector3, WallBuild, int, Vector3, float)"/>
+    /// <summary><see cref="Of(float, float, in MaterialProperties, Vector3, WallBuild, int, Vector3, float, bool)"/>
     /// with the panel's figure already worked out (<paramref name="asPanel"/>).</summary>
     public static Crossing Of(float tIn, float tOut, in MaterialProperties props, Vector3 panel, WallBuild build, int times, Vector3 normal,
-                              Vector3 asPanel, float run)
+                              Vector3 asPanel, float run, bool panelsOnly = false)
     {
         // A two-leaf build, or an assembly of several stuffs, is not one stuff: a line along it runs in its
-        // cavity, and pays its panel.
-        if (PanelsOnlyForLab || times != 1 || build.LeafMetres > 0f || build.Assembly != 0) run = 0f;
+        // cavity, and pays its panel. The lab's panels-only A/B charges every solid as one panel.
+        if (panelsOnly || times != 1 || build.LeafMetres > 0f || build.Assembly != 0) run = 0f;
         return new Crossing
         {
             In = tIn, Out = tOut, Props = props, Panel = panel, Build = build, Times = times, Normal = normal,
             Run = run, AsPanel = asPanel, Gains = run > 0f ? Along(props, panel, build, run) : asPanel,
         };
     }
-
-    /// <summary>Every solid one panel whatever way the line goes through it, as before 2026-10-11. For the
-    /// lab's before-and-after only.</summary>
-    public static volatile bool PanelsOnlyForLab;
 
     // ═══ A solid gone into by its edge ═══════════════════════════════════════════════════════════════
     //

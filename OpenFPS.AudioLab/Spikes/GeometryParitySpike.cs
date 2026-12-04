@@ -1734,10 +1734,9 @@ public static class GeometryParitySpike
                 {
                     Console.WriteLine($"  leg {V(x)} -> {V(y)}: old {V(old.LegGains(x, y, door.Contents, Array.Empty<int>()))}, "
                                     + $"tiled {V(tiled.LegGains(x, y, tiled.Openings.First(o => o.Id == door.Id).Contents, Array.Empty<int>()))}");
-                    OpeningRoutes.ReverseGridOrderForParity = true;
-                    var oldRev = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains);
+                    var reverse = new AcousticsLevers { ReverseGridOrder = true };
+                    var oldRev = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains, reverse);
                     Console.WriteLine($"    old, its boxes met in reverse: {V(oldRev.LegGains(x, y, oldRev.Openings.First(o => o.Id == door.Id).Contents, Array.Empty<int>()))}");
-                    OpeningRoutes.ReverseGridOrderForParity = false;
                     var unit = boxes.Select(b => b with { Rotation = b.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(b.Rotation) }).ToList();
                     var oldUnit = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, unit, regionAt, terrains);
                     Console.WriteLine($"    old, its turns made unit length: {V(oldUnit.LegGains(x, y, oldUnit.Openings.First(o => o.Id == door.Id).Contents, Array.Empty<int>()))}");
@@ -1746,9 +1745,12 @@ public static class GeometryParitySpike
                 }
                 return;
             }
-            OpeningRoutes.DebugOverTheTop = m => Console.WriteLine("      " + m);
+            old.Levers.OverTheTopTrace = m => Console.WriteLine("      " + m);
+            tiled.Levers.OverTheTopTrace = m => Console.WriteLine("      " + m);
             Console.WriteLine("  OLD:\n" + old.ExplainBarrier(ps, pl));
             Console.WriteLine("  TILED:\n" + tiled.ExplainBarrier(ps, pl));
+            old.Levers.OverTheTopTrace = null;
+            tiled.Levers.OverTheTopTrace = null;
             float fy = MathF.Min(ps.Y, pl.Y) - 1f;
             var c0 = old.ColumnCandidates(ps, pl, fy); var c1 = tiled.ColumnCandidates(ps, pl, fy);
             Console.WriteLine($"  column: old {c0.Count} boxes, tiled {c1.Count}");
@@ -1765,9 +1767,8 @@ public static class GeometryParitySpike
         var gridUnit = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, unitBoxes, regionAt, terrains);
         CompareRoutes("Box grid, turns made unit, against the tiles", gridUnit, tiled, regionAt, new Random(5), n, show, tallies);
         // For scale: the box grid against itself with its boxes met the other way round.
-        OpeningRoutes.ReverseGridOrderForParity = true;
-        var reversed = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains);
-        OpeningRoutes.ReverseGridOrderForParity = false;
+        var reversed = OpenFPS.Audio.Acoustics.OpeningGraph.Build(world, boxes, regionAt, terrains,
+                                                                  new AcousticsLevers { ReverseGridOrder = true });
         CompareRoutes("Control: the box grid against itself, boxes met in reverse", old, reversed, regionAt, new Random(5), n, show, tallies);
 
         // One tile changes, as a door swinging or a tile arriving does: what each way costs, and the
