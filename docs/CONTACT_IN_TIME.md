@@ -449,8 +449,115 @@ runs below. The full guard list and the replays (each named, plain and with `DOT
 `MovementReplayTests` 20 and 20; `PhysicsCrossMachineTests` 8 and 8. No file was added, so the boundary surveys and
 their ratchets are unchanged.
 
-**What is left.** The material table's concrete roughness, or a floor-build field that says which finish a floor
+**What is left.** Done in section 10: the finish is the build's. The material table's concrete roughness, or a floor-build field that says which finish a floor
 has; then the support loss and the contact-scale profile can go in together and the rolled cases can be rechecked
 against the trolley. Until then the shipped solver's rolls on concrete are 20 to 34 dB over the measured trolley,
 and the support loss alone is not a fix. Nothing in the game changed; the wire hash is still cb5d52b54ec8 and the
 door fingerprint d163818bf3ff.
+
+## 10. The level as built (2026-12-03)
+
+Cody, 2026-12-01: the levels are "a bit loud" and come down to a sourced figure, not by ear. Section 9 stopped at the
+material table; the answer is that the finish belongs to the build, not to the material, so the table is unchanged.
+Three laws and one fault went in, and the lab gained the one case with a measurement beside it. Nothing in the game
+calls the solver yet, so nothing the game plays changed.
+
+**The finish is the build's.** A slab's surface is what was done to it while it set: trowelled indoors, broomed
+outdoors (ACI 302.1R-15, Guide to Concrete Floor and Slab Construction). `FloorBuild` gains `FinishRaMm` and
+`RoughnessMm`; with no finish the floor keeps its material's Ra. `FloorBuild.TrowelledRaMm` is 0.005 mm, read from
+Edwards et al.'s measured interpenetration profile for their polished slab (Fig. 11a, about 6 um RMS). The table's
+0.5 mm stays as concrete's own, the broom's, and the outdoor slab keeps it.
+
+**A thing feels both faces.** The profile under a thing is the two surfaces' roughness summed in power,
+sqrt(floor^2 + item^2) Ra (Edwards et al., eq. 1), as ContactNoise already sums them. The things' own Ra are the table's:
+wood 0.01 mm, plastic 0.0008, metal 0.0016, glass 0.00001.
+
+**What the floor takes from a thing on it.** Each of the thing's modes now loses into the floor what a dropped thing's
+does, `ItemModes.SupportLoss`, the drops' law. The floor's 24 modes cannot carry that loss themselves. Without it a
+steel bar's own 0.0002 lets the friction build its ring: the bar dragged on trowelled concrete reached 85.7 dB.
+
+**A fault: the plate's modal mass.** A plate mode's shape is 2 sin sin, whose mean square is one, so its modal mass is
+the whole plate's, as the joists' sqrt 2 sin already carried the whole joist. The code had a quarter of it, so every
+slab and deck answered four times too freely. Only the solver and the lab use `FloorBuild.Modes`; the drops do not.
+
+**Edwards et al.'s trolley.** The lab's last case is their measured configuration (arXiv:2105.04365, Tables 2 and 3):
+a smooth plastic wheel, 50 mm radius, 35 mm wide, E 0.2 GPa, 1,428 kg/m3, Poisson 0.3, their damping ratio 0.4 as a
+loss of 0.8, carrying half of the trolley's 7 kg and the 10 kg added load, at 0.9 m/s over a 100 mm slab 3 m
+square, trowelled. Its floor's level at 1 m is turned into their normalised level: the solver's floor pressure is the
+power of both faces, Lw = Lp + 11 over a sphere; the room below hears one face, -3; Ln = Lw - 10 log(A0 / 4) with
+A0 = 10 m2, -4; two wheels, +3. So Ln = Lp + 7. The floor reads 69.0 dB at 1 m, Ln 72.9 dB against the measured
+70 dB (Fig. 9a, read to +/-2 dB). The slab's own loss near 250 Hz is 0.24 against their measured mean 0.32, about
+1.2 dB of the 2.9. Without the mass fix the trolley's Ln was 81.3.
+
+Section 9 compared the rolls with "66 dB free field", Ln - 4. That ignored that the solver's floor level counts both
+faces of the slab; the like-for-like conversion is the one above.
+
+**The table.** dB at 1 m, the loudest second, unweighted unless marked. `no mass` is the after without the mass fix,
+`no support` without the support loss. `off` is the share of the time the thing was off the floor, `share` the floor's
+level over the thing's. The before is the committed solver of section 9.
+
+| case | before | no mass | no support | after | dBA | off % | share |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| wooden block dragged on wood | 40.5 | 40.5 | 40.2 | 43.1 | 34.0 | 0.0 | 17.9 |
+| plastic box dragged on wood | 42.3 | 42.3 | 41.9 | 40.8 | 34.4 | 0.0 | 21.7 |
+| steel bar dragged on wood | 36.9 | 36.1 | 36.3 | 33.9 | 26.6 | 0.0 | 17.8 |
+| steel bar rolled on wood | 74.9 | 74.0 | 73.6 | 69.6 | 65.0 | 0.0 | 13.8 |
+| steel pipe rolled on wood | 74.0 | 73.3 | 73.6 | 69.6 | 65.0 | 0.2 | 8.1 |
+| glass bottle rolled on wood | 69.0 | 68.5 | 68.6 | 63.1 | 58.2 | 11.0 | 11.4 |
+| wooden block dragged on trowelled concrete | 63.0 | 40.7 | 39.1 | 39.0 | 29.0 | 0.0 | -12.3 |
+| plastic box dragged on trowelled concrete | 60.4 | 42.9 | 39.7 | 39.2 | 34.5 | 0.0 | -17.5 |
+| steel bar dragged on trowelled concrete | 71.2 | 39.0 | 85.7 | 38.4 | 37.9 | 0.0 | -15.6 |
+| steel bar rolled on trowelled concrete | 96.2 | 72.9 | 86.2 | 72.8 | 72.9 | 51.7 | -22.7 |
+| steel pipe rolled on trowelled concrete | 99.6 | 77.1 | 88.8 | 77.1 | 77.2 | 55.9 | -30.5 |
+| glass bottle rolled on trowelled concrete | 91.1 | 73.8 | 82.7 | 73.3 | 74.1 | 74.8 | -40.5 |
+| wooden block dragged on carpet | 69.6 | 69.6 | 58.2 | 58.2 | 40.3 | 2.7 | 8.9 |
+| plastic box dragged on carpet | 68.5 | 68.5 | 54.1 | 54.1 | 31.3 | 6.0 | 15.1 |
+| steel bar dragged on carpet | 59.5 | 58.2 | 54.3 | 46.5 | 30.1 | 0.0 | 13.6 |
+| steel bar rolled on carpet | 81.6 | 80.6 | 71.3 | 70.4 | 44.2 | 40.4 | 18.8 |
+| steel pipe rolled on carpet | 79.3 | 78.7 | 69.1 | 68.4 | 41.8 | 42.5 | 19.5 |
+| glass bottle rolled on carpet | 73.5 | 73.8 | 59.7 | 59.4 | 35.8 | 63.7 | 20.0 |
+| steel bar rolled slowly on trowelled concrete | 87.1 | 64.7 | 80.8 | 64.0 | 63.9 | 9.1 | -21.3 |
+| wooden block dragged on trowelled suspended slab | 70.6 | 47.1 | 42.6 | 41.6 | 31.5 | 0.0 | -6.7 |
+| plastic box dragged on trowelled suspended slab | 66.9 | 43.3 | 41.0 | 39.8 | 34.7 | 0.0 | -16.6 |
+| steel pipe rolled on trowelled suspended slab | 100.2 | 77.2 | 88.1 | 77.0 | 77.1 | 55.6 | -19.3 |
+| glass bottle rolled on trowelled suspended slab | 92.6 | 73.4 | 82.8 | 74.0 | 74.8 | 75.1 | -31.0 |
+| wooden block dragged on broomed slab | new | 62.7 | 56.3 | 59.1 | 49.9 | 40.1 | -7.8 |
+| plastic box dragged on broomed slab | new | 60.1 | 58.4 | 56.0 | 50.6 | 64.0 | -9.7 |
+| steel pipe rolled on broomed slab | new | 89.1 | 98.6 | 88.4 | 86.9 | 92.8 | -30.8 |
+| glass bottle rolled on broomed slab | new | 82.8 | 90.6 | 83.2 | 83.7 | 95.7 | -39.3 |
+| trolley wheel rolled on the test slab | new | 77.2 | 70.6 | 69.0 | 52.6 | 0.0 | 19.1 |
+
+**What moved what.** The finish is the big lever on concrete, about 22 dB. The support loss takes 9 to 14 dB off steel
+on concrete and is the main lever on carpet, 10 to 14 dB. The mass fix takes up to 8 dB (the bar on carpet) and
+6.6 dB off the trolley's floor. The wood cases cross a step in the roll-off: their relative roughness is 10.1 um,
+just over the 10 um where ISO 4288's cut-off goes from 2.5 to 8 mm, and their rolls fell 4 to 5 dB with it.
+
+**Cost.** The 28 cases take 1.0 to 6.0 s to solve five seconds of sound, as before: the laws change the figures in
+the loop, not its length.
+
+**Findings, reported and not tuned.**
+- The drags on trowelled concrete are 29 to 38 dBA, 10 to 40 dB under section 9's chair. The chair is a power level in
+  a reverberation room with stick-slip and the legs' impacts, so it is a bound, not a like-for-like figure.
+- The trolley's spectrum is the wrong shape. Against Fig. 9a it is 15 to 25 dB hot at 80 to 125 Hz, the 8.5 kg
+  wheel's contact resonance on a 0.2 GPa tyre, and 10 to 20 dB short above 250 Hz. The floor's mode cap is not the
+  cause: 96 modes gave 2 to 4 dB more at three times the cost and was not kept. The paper's damping ratio 0.4 is
+  their model's fitted value, not a measurement.
+- The ISO 4288 cut-off step makes the level jump where an Ra crosses 10 um.
+- Steel things still leave a 5 um floor 50 to 75 % of the time when rolled. The trolley's plastic wheel does not.
+- Carpet still has no pile of its own; its modulus is the later law Cody chose (section 6).
+
+**Tests.** `ContactSolverTests` gains four: a floor feels its finish and the thing its own face; a plate mode carries
+the whole plate; a steel bar dragged on a trowelled slab stays under 47 dB at 1 m (33.5 with the support loss, 60.3
+without, within that test's second); and the trolley's Ln is 65 to 75 dB (81.0 without the mass fix). Each fails
+with its law taken out.
+The guard list passes, 192; the sweep by subject (the contact, drop, material and item shape classes) 169, with 3
+Steam Audio tests skipped; `DrivingReplayTests`, `RailReplayTests`, `MovementReplayTests` and
+`PhysicsCrossMachineTests` 36, plain and with `DOTNET_PROCESSOR_COUNT=4`. Five builds at 0 warnings. No file was
+added, so the boundary surveys are unchanged.
+
+**Renders.** Before in `~/.cache/openfps-build/cl2/before`, after in `~/.cache/openfps-build/cl2/after` (log.txt
+beside them), with `no-mass` and `no-support` for the attribution; all at game level, no folder gain.
+
+The wire hash stays d360396bba75 and the door fingerprint d163818bf3ff: no file of OpenFPS.Acoustics or of the door
+models changed. Next is stage 7, the delivery: a contact message on the wire and the client's solvers off the
+placement thread.

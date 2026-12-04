@@ -12,6 +12,8 @@ namespace OpenFPS.Tests;
 /// its material's roughness, nothing sounds at rest, a bar rolled over rough concrete leaves the floor and lands, faster
 /// is louder, the modes a solver drives are the drops' own, a board floor carries more of a drag than a slab, a slab on
 /// the ground answers no more than stage 1's plate, and the board floor's fundamental is where real floors put it.
+/// The level (section 10): a floor feels its finish and the thing its own face, a plate mode carries the whole plate,
+/// a steel bar's ring goes into the floor it slides on, and Edwards et al.'s trolley rolls at its measured level.
 /// </summary>
 public class ContactSolverTests
 {
@@ -30,6 +32,10 @@ public class ContactSolverTests
 
     private static FloorBuild GroundSlab()
         => FloorBuild.Slab(P("Concrete"), span: 8f, width: 8f, thickness: 0.12f, FloorUnder.Ground, structureLoss: 0f);
+
+    private static FloorBuild TrowelledSlab()
+        => FloorBuild.Slab(P("Concrete"), span: 8f, width: 8f, thickness: 0.12f, FloorUnder.Ground, structureLoss: 0f,
+                           finishRaMm: FloorBuild.TrowelledRaMm);
 
     private static FloorBuild StageOne(MaterialProperties material)
         => FloorBuild.Plate(material, width: 2f, height: 2f, thickness: 0.2f);
@@ -199,6 +205,97 @@ public class ContactSolverTests
         var modes = build.Modes(new[] { 0.2f, 0.4f, 0.6f, 0.8f }, 0.5f, seed: 7);
         Assert.NotEmpty(modes);
         Assert.InRange(modes[0].Hz, 10f, 30f);
+    }
+
+    [Fact]
+    public void A_floor_feels_its_finish_and_the_thing_its_own_face()
+    {
+        // The same concrete broomed outdoors keeps the table's roughness; trowelled indoors it is the finish's.
+        Assert.Equal(P("Concrete").RoughnessMm, GroundSlab().RoughnessMm);
+        var trowelled = TrowelledSlab();
+        Assert.Equal(FloorBuild.TrowelledRaMm, trowelled.RoughnessMm);
+        Assert.Equal(1.25 * FloorBuild.TrowelledRaMm * 1e-3, new SurfaceProfile(trowelled, 7).RqMetres, 9);
+        // A wooden face (Ra 10 µm) on it: the two summed in power.
+        var wood = P("Wood");
+        double both = Math.Sqrt(Math.Pow(FloorBuild.TrowelledRaMm, 2) + Math.Pow(wood.RoughnessMm, 2)) * 1e-3;
+        Assert.Equal(1.25 * both, new SurfaceProfile(trowelled, wood, 7).RqMetres, 9);
+    }
+
+    [Fact]
+    public void A_plate_mode_carries_the_whole_plate()
+    {
+        // A plate mode's shape is 2 sin sin, mean square one, so its modal mass is the whole plate's, as a joist's
+        // sqrt 2 sin carries the whole joist. A quarter of it made every slab and deck four times too compliant.
+        var slab = TrowelledSlab();
+        float whole = P("Concrete").DensityKgM3 * 0.12f * 8f * 8f;
+        var modes = slab.Modes(new[] { 0.2f, 0.5f, 0.8f }, slab.ContactAcross, seed: 3);
+        Assert.NotEmpty(modes);
+        Assert.All(modes, m => Assert.InRange(m.ModalMass, whole * 0.9999f, whole * 1.0001f));
+    }
+
+    [Fact]
+    public void A_steel_bar_dragged_on_a_trowelled_slab_loses_its_ring_into_the_floor()
+    {
+        // Steel's own loss is 0.0002; what the floor takes from a thing resting on it is the drops' support loss. Without
+        // it the bar's modes build up under the friction, 60 dB within this second and 86 dB in the lab's third; with
+        // it the drag is about 34 dB.
+        var floor = TrowelledSlab();
+        var steel = P("Metal");
+        var profile = new SurfaceProfile(floor, steel, 11);
+        int lanes = (int)Math.Ceiling(0.025 / profile.CutoffMetres);
+        var across = new float[lanes];
+        var touch = new Vector2[lanes];
+        for (int l = 0; l < lanes; l++)
+        {
+            float f = (l + 0.5f) / lanes;
+            across[l] = (f - 0.5f) * 0.025f;
+            touch[l] = new Vector2(0.2f, f);
+        }
+        var setup = new ContactSolver.Setup(steel, 4.9f, RoundBar, floor, across, touch, 0f, 1f, 5);
+        var solver = new ContactSolver(setup, profile, 0, 0, 0);
+        solver.Drag(0.5f);
+        var pcm = Play(solver, 1.5f);
+        double db = 20 * Math.Log10(Math.Max(1e-12, Rms(pcm.AsSpan(pcm.Length / 3))) / 2e-5);
+        Assert.True(db < 47, $"a steel bar dragged on a trowelled slab: {db:F1} dB at 1 m");
+    }
+
+    [Fact]
+    public void The_trolley_rolls_at_its_measured_level()
+    {
+        // Edwards, Chevillotte, Bécot, Jaouen and Totaro, arXiv:2105.04365 (2021), Tables 2 and 3: a smooth plastic
+        // wheel, 50 mm radius and 35 mm wide, E 0.2 GPa, 1,428 kg/m3, their damping ratio 0.4, carrying half of 17 kg at 0.9 m/s
+        // over a polished 100 mm slab 3 m square. Their measured normalised level below it, Fig. 9a, is about 70 dB.
+        var wheel = P("Plastic");
+        wheel.YoungsModulusGPa = 0.2f;
+        wheel.TransverseModulusGPa = 0f;
+        wheel.DensityKgM3 = 1428f;
+        wheel.PoissonRatio = 0.3f;
+        wheel.LossFactor = 0.8f;
+        wheel.LossExponent = 0f;
+        var slab = FloorBuild.Slab(P("Concrete"), span: 3f, width: 3f, thickness: 0.1f, FloorUnder.Air, structureLoss: 0f,
+                                   finishRaMm: FloorBuild.TrowelledRaMm);
+        var profile = new SurfaceProfile(slab, wheel, 11);
+        int lanes = Math.Clamp((int)Math.Ceiling(0.035 / profile.CutoffMetres), 1, 16);
+        var across = new float[lanes];
+        var touch = new Vector2[lanes];
+        for (int l = 0; l < lanes; l++)
+        {
+            float f = (l + 0.5f) / lanes;
+            across[l] = (f - 0.5f) * 0.035f;
+            touch[l] = new Vector2(f, 0.5f);
+        }
+        var shape = new ItemShape(ItemShapeKind.Block, new Vector3(0.1f, 0.1f, 0.035f));
+        var setup = new ContactSolver.Setup(wheel, 8.5f, shape, slab, across, touch, 0.05f, 0f, 5);
+        var solver = new ContactSolver(setup, profile, 0, 0, 0);
+        solver.Roll(0.9f);
+        Play(solver, 0.25f);
+        solver.TakeSources();
+        Play(solver, 1.5f);
+        // Both faces' power over a sphere, Lw = Lp + 11; one face into the room below, -3; Ln = Lw - 10 log(A0 / 4)
+        // with A0 = 10 m2; two wheels, +3.
+        double ln = solver.TakeSources().Floor + 11 - 3 - 4 + 3;
+        // Read off the plot to +/-2 dB; this slab's loss near 250 Hz is 0.24 against their measured 0.32, 1.2 dB.
+        Assert.InRange(ln, 65, 75);
     }
 
     private static double Share((double Body, double Floor, double Whole) sources)

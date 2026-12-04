@@ -127,7 +127,12 @@ public sealed class ContactSolver
         double volume = _mass / Math.Max(1f, setup.Item.DensityKgM3);
         _jerkToPascals = AirDensity * 1.5 * volume / (4 * Math.PI * AirSpeed) / Math.Sqrt(3);
 
-        _body = new Modes(ItemModes.Body(setup.Item, setup.Shape, _mass, setup.Touch, setup.Seed), _dt);
+        // A thing resting on a floor loses its ring into it as a dropped thing does (ItemModes.SupportLoss): the floor's
+        // few modes cannot carry that loss, and without it a steel bar's 0.0002 lets friction build a squeal.
+        var body = ItemModes.Body(setup.Item, setup.Shape, _mass, setup.Touch, setup.Seed);
+        for (int k = 0; k < body.Count; k++)
+            body[k] = body[k] with { Loss = body[k].Loss + ItemModes.SupportLoss(setup.Item, setup.Floor.Deck, body[k].Hz) };
+        _body = new Modes(body, _dt);
         // The floor is struck where the thing is: its shape sampled every five centimetres along the line, starting
         // a little in from a panel's edge, the next panel as the line leaves this one.
         _floorLength = Math.Max(0.1, setup.Floor.Length);
