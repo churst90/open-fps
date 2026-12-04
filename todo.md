@@ -11,10 +11,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 - Last push 2026-12-04 (GitHub only): the sound library's tag `library/v0.4.0` on `bc8aef4a`, and main with it (the
   contact's level, suspension, the engine bay and packed core on in the game, Cody's decisions); the push before was
-  `57c3719b` (2026-12-01). Since then, local only: the door renders run on to 60 dB under (2026-12-04). The last
-  deploy was 3fc38430512b on 2026-10-08. Wire hash 0e298da5d0e0 and door fingerprint 2d28dcef761d, both changed
-  since the deploy: the server and the Windows client go out together, and the door renders are made again once.
-  Push and deploy only when Cody says so, each time.
+  `57c3719b` (2026-12-01). Since then, local only: the door renders run on to 60 dB under, and the library's last
+  statics passed in by the host (2026-12-04). The last deploy was 3fc38430512b on 2026-10-08. Wire hash 301607c2b810
+  and door fingerprint 2d28dcef761d, both changed since the deploy: the server and the Windows client go out
+  together, and the door renders are made again once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.4 (0.4
   on 2026-12-03, the perception query designed in its section 23); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages

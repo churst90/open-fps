@@ -2862,10 +2862,10 @@ unregenerated. The door models' levers are untouched; their files are the door f
   the other categories unchanged; the 44 environment reads in the library projects fall to 40. No crossing was in
   any of them, so `allowed.tsv` is unchanged; `files.tsv` gains `AcousticsLevers.cs` and loses
   `TriangleGeometry.cs`, and the engine packages' list does the same (crossings stay 10).
-- **The wire hash** changes from d360396bba75 to 0bb06b792976 after the acoustics' commit (Acoustics is hashed)
-  and to 5bfc08e3eed0 after the geometry's (Geometry is hashed); the tree places are under `Sound/Core/`, which the
-  contract does not hash. The door fingerprint stays d163818bf3ff. Nothing sent changed; the server and the
-  Windows client deploy together.
+- **The wire hash** changes from d360396bba75 to 0bb06b792976 after the acoustics' commit (Acoustics is hashed) and
+  to 5bfc08e3eed0 after the geometry's (Geometry is hashed); the tree places are under `Sound/Core/`, which the
+  contract does not hash. The door fingerprint stays d163818bf3ff. Nothing sent changed; the server and the Windows
+  client deploy together. On main, after the door run-on (0e298da5d0e0), it is 301607c2b810.
 - **Checks.** Every project builds with no warnings: the server, the GTK client, the Windows client
   (`-p:EnableWindowsTargeting=true`), the lab and the tests. The guards: 194 passed before the acoustics' commit
   (the first run's two failures were the new file not yet in `files.tsv`; both surveys were rerun and the lists
