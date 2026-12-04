@@ -60,7 +60,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 4. Vehicle parts (docs/VEHICLE_PARTS.md, Cody 2026-11-30: "tires and suspension next please, any other part
    that could make sound on a vehicle"): the tyre and the road (stage 1, in part), suspension in the physics
    (stage 2, done 2026-12-03, docs/VEHICLE_PARTS.md), then suspension heard, body and load with trailers, doors per kind (beside 1 to 4),
-   brakes, drivetrain and accessories. Four decisions in the plan are Cody's.
+   brakes, drivetrain and accessories. Cody has answered all five of the plan's decisions.
 5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll, has its law and lab renders
    (18.14), which Cody heard as white noise (2026-12-01). It is redone as a contact solved in time
    (docs/CONTACT_IN_TIME.md): one rule for scrapes, rolls, bounces, air inside, paper and crumpling, built in the
