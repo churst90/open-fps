@@ -32,6 +32,16 @@
   client deploy together; the door fingerprint stays 2d28dcef761d. The boundary's statics fall from 375 to 368, the
   library's environment reads from 44 to 40, and docs/SOUND_LIBRARY_BOUNDARY.md 19.14 has the checks.
 ## 2026-12-03
+- A canopy is a roof and every entrance is one of Alex's places (docs/SPECIAL_CASES_AUDIT.md, "Canopies and
+  every entrance"). What a player hears said differently: a person on a bus shelter's canopy, a station
+  canopy or a raised yard is now "on a roof" where the top shelters a floor below it, and a wall's top, a
+  cliff edge or a suspended ceiling still is not; Alex waits outside back doors and openings as well as the
+  front ones, so his day has many more places (city 15 to 150, Albany 13 to 1,512, Magnolia 7 to 831, all
+  named by the door or the room it leads into). The acoustics are untouched: a canopy is shelter, not an
+  enclosure. The top counts: city 94 roofs to 99, Albany 1,377 unchanged, Magnolia 1,029 to 1,030. The wire
+  hash stays d360396bba75 and the door fingerprint d163818bf3ff, so the server and the Windows client do not
+  deploy together. The people replay's stored haunts and Alex's day move with the law and are not refreshed
+  here (the people stream's replays are Claude's).
 - A contact solved in time comes down to a measured level (docs/CONTACT_IN_TIME.md section 10), in the lab only.
   A slab's finish is now part of its build: indoor slabs are trowelled to about 5 um, outdoor ones broomed at the
   table's 0.5 mm, so the material table is unchanged. A thing feels its own face as well as the floor's; its ring

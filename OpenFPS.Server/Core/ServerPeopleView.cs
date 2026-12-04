@@ -114,6 +114,39 @@ public sealed class ServerPeopleView : IPeopleWorld
         into.Sort(static (a, b) => a.Id.CompareTo(b.Id));
     }
 
+    public void Entrances(List<EntranceBody> into)
+    {
+        into.Clear();
+        var world = _world;
+        world.Query(new QueryDescription().WithAll<Transform>(), (Entity e, ref Transform t) =>
+        {
+            string beacon = world.Has<IdentityComponent>(e) ? world.Get<IdentityComponent>(e).BeaconCategory : "";
+            bool exit = string.Equals(beacon, Beacons.Exit, StringComparison.OrdinalIgnoreCase);
+            bool portal = world.Has<PortalComponent>(e);
+            if (!exit && !portal) return;
+            int a = -1, b = -1;
+            var size = Vector3.Zero;
+            var position = t.Position;
+            var rotation = t.Rotation;
+            if (portal)
+            {
+                var p = world.Get<PortalComponent>(e);
+                a = p.RegionAId; b = p.RegionBId;
+                size = world.Has<ColliderComponent>(e)
+                    ? world.Get<ColliderComponent>(e).Size
+                    : new Vector3(p.ApertureSize, 2f, 0.1f);
+                if (p.OpeningRotation.LengthSquared() > 1e-6f)
+                {
+                    position = p.OpeningCentre;
+                    rotation = p.OpeningRotation;
+                }
+            }
+            into.Add(new EntranceBody(e.Id, NameOf(e), exit, world.Has<DoorComponent>(e), a, b,
+                                      position, rotation, size));
+        });
+        into.Sort(static (a, b) => a.Id.CompareTo(b.Id));
+    }
+
     public void NamedBoxes(List<NamedBox> into)
     {
         into.Clear();

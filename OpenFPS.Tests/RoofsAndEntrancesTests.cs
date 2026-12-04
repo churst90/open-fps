@@ -110,20 +110,22 @@ public class RoofsAndEntrancesTests
     }
 
     /// <summary>
-    /// On the city a roof is a slab under the sky with a room's air under it. Every slab the generator calls a
-    /// building's roof still is one. What changed: the two bus shelters' canopies (metal_roof), which have no room
-    /// under them; a shelter is street furniture, not a room.
+    /// On the city a roof is a slab under the sky with a room's air or a floor a person could stand on under it.
+    /// Every slab the generator calls a building's roof still is one; the station canopies, sheltering a platform,
+    /// are roofs now, and so are the two bus shelters' canopies (street furniture, not rooms).
     /// </summary>
     [Fact]
-    public void On_the_city_a_roof_is_what_a_room_is_under()
+    public void On_the_city_a_roof_is_what_a_room_or_a_floor_is_under()
     {
         var (ecs, data) = City();
         var c = RoofChanges(ClientSnapshot(ecs, data));
         Say(_o, "city", c);
         Assert.True(c.Same > 1000, $"{c.Same} tops");
-        Assert.All(c.Lost, l => Assert.StartsWith("Bus shelter roof (metal_roof)", l));
-        Assert.Equal(2, c.Lost.Count);
-        Assert.Empty(c.Gained);
+        Assert.Empty(c.Lost);
+        Assert.Equal(3, c.Gained.Count);
+        Assert.All(c.Gained, l => Assert.True(l.StartsWith("Calder Road station canopy (metal_wall)")
+                                          || l.StartsWith("Airport station canopy (metal_wall)")
+                                          || l.StartsWith("Elm Park halt canopy (metal_wall)"), l));
     }
 
     /// <summary>What a name said before (MapTracker.IsEntrance until 2026-10-11): an exit beacon, anything named an

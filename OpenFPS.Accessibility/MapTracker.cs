@@ -288,57 +288,37 @@ public sealed class MapTracker
 
     private static bool Is(string beacon, string category) => string.Equals(beacon, category, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// A way in or out of a building, from what it joins, not what it is called: an exit beacon, or an opening with
-    /// the open air (no region, or one not indoors) on one side and a room on the other. A door is made to be walked
-    /// through; an opening with no leaf is one where a person can (<see cref="WalkedThrough"/>), so a car park's open
-    /// side over its parapet is not a way in and the hangar's open front is.
-    /// </summary>
+    /// <summary>A way in or out of a building, from what it joins, not what it is called: <see cref="Entrances"/>,
+    /// the rule the server's people read too.</summary>
     internal static bool IsEntrance(IAcousticWorld world, in AcousticBody e)
-    {
-        string beacon = e.Beacon ?? "";
-        if (Is(beacon, Beacons.Exit)) return true;
-        int a = e.RegionAId, b = e.RegionBId;
-        if (a == b || Outdoors(world, a) == Outdoors(world, b)) return false;
-        return Is(beacon, Beacons.Door) || WalkedThrough(world, e);
-    }
-
-    /// <summary>How far below an opening's sill the floor may be on either side for a person to walk through it,
-    /// metres: a step.</summary>
-    public const float SillStepMetres = 0.5f;
-
-    /// <summary>Whether a person can walk through an opening: a floor within a step of its sill on both sides. Its
-    /// frame is X across, Y up and Z through.</summary>
-    internal static bool WalkedThrough(IAcousticWorld world, in AcousticBody e)
-    {
-        var size = e.Size;
-        if (size.Y <= 0f) return false;
-        var turn = e.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(e.Rotation);
-        var up = Vector3.Transform(Vector3.UnitY, turn);
-        var through = Vector3.Transform(Vector3.UnitZ, turn);
-        var sill = e.Position - up * (size.Y * 0.5f);
-        foreach (float side in new[] { -1f, 1f })
-        {
-            var above = sill + through * (side * (size.Z * 0.5f + 0.4f)) + new Vector3(0f, SillStepMetres, 0f);
-            if (!SightRays.CastSight(world, above, -Vector3.UnitY, 2f * SillStepMetres, out _, out _, glassBlocks: true)) return false;
-        }
-        return true;
-    }
+        => Entrances.IsEntrance(new AcousticEntranceWorld(world), EntranceOf(e));
 
     /// <summary>An entrance as it is said: a door by its name, and an opening with no leaf by the room it is the way
     /// into (its own name is its prefab's, "Acoustic Portal").</summary>
     internal static string EntranceName(IAcousticWorld world, in AcousticBody e)
+        => Entrances.Name(new AcousticEntranceWorld(world), EntranceOf(e));
+
+    private static EntranceBody EntranceOf(in AcousticBody e)
     {
         string beacon = e.Beacon ?? "";
-        if (Is(beacon, Beacons.Door) || Is(beacon, Beacons.Exit))
-            return Sightline.NameOf(e);
-        int a = e.RegionAId, b = e.RegionBId;
-        int room = Outdoors(world, a) ? b : a;
-        return world.TryGetBody(room, out var r) && !string.IsNullOrWhiteSpace(r.RegionName)
-            ? $"{r.RegionName.Trim()} entrance" : Sightline.NameOf(e);
+        return new EntranceBody(e.Id, Sightline.NameOf(e), Is(beacon, Beacons.Exit), Is(beacon, Beacons.Door),
+                                e.RegionAId, e.RegionBId, e.Position, e.Rotation, e.Size);
     }
 
-    private static bool Outdoors(IAcousticWorld world, int regionId)
-        => regionId == AcousticConstants.GlobalRegionId
-           || (world.TryGetBody(regionId, out var r) && !r.RegionIndoor);
+    /// <summary>The scene view as the entrance rule asks it: its regions, and a look down for a floor.</summary>
+    private readonly struct AcousticEntranceWorld : IEntranceWorld
+    {
+        private readonly IAcousticWorld _world;
+        public AcousticEntranceWorld(IAcousticWorld world) => _world = world;
+
+        public bool Outdoors(int regionId)
+            => regionId == AcousticConstants.GlobalRegionId
+               || (_world.TryGetBody(regionId, out var r) && !r.RegionIndoor);
+
+        public string? RegionName(int regionId)
+            => _world.TryGetBody(regionId, out var r) ? r.RegionName : null;
+
+        public bool FloorNear(Vector3 above, float step, int ownId)
+            => SightRays.CastSight(_world, above, -Vector3.UnitY, 2f * step, out _, out _, glassBlocks: true);
+    }
 }

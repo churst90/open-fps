@@ -969,6 +969,42 @@ Two commits: the instrument first (`--driving set=ranks`, measured on the old co
   manifest field. `Glass.cs` and `AcousticRegistry.cs` are door model sources, so the door render cache's name
   changes and each door is rendered once more; the renders are the same.
 
+**Canopies and every entrance (2026-12-03).** Cody's two P5 decisions built by rule, nothing per map or per name.
+
+- **A canopy is a roof.** `Scope.StandsOnRoof` keeps a roof shape and a top with a room's air under it (within
+  3 m, `RoomAirDepthMetres`), and now also a top that shelters a floor a person could stand on: under its
+  underside the highest floor leaves a person's standing headroom (`BodyConstants.PersonHeight`, 1.8 m) and is
+  within `ShelterDropMetres`, 4.5 m, the clearance under a petrol station canopy or a road bridge. It is still
+  shelter, not an enclosure: no room, no reverb, no indoor flag. `ScopeTests` and
+  `CanopyEntrancesTests.ACanopyIsARoof` hold the cases.
+- **Counts over every top wide enough to stand on.** The totals are unchanged (city 1,441; Albany 13,563;
+  Magnolia 10,768); what the rule calls a roof: city 94 before, 99 after; Albany 1,377 and 1,377; Magnolia 1,029
+  and 1,030. Each changed top, by what it is:
+  - the city's two bus shelter canopies (`metal_roof`, at -7.9 86 2.5 and 7.9 -60 2.5), each 1.9 m over the
+    pavement, no room under them before;
+  - the three station canopies (`metal_wall`): Calder Road at 170.9 60 4.6, Airport at 170.9 300 4.6 and Elm Park
+    halt at -463.8 40 4.6, each sheltering its platform 3.4 m below;
+  - Magnolia's 32099 Buck Court front yard (`grass_floor`) at 680.8 253.8 -6.3, a 52.5 by 0.04 by 83 m slab
+    whose middle has 1.98 m of air over the terrain below it. Standable and sheltering a floor, so the rule calls
+    it a roof; it is the one odd shipped top.
+- **The odd cases, by the same rule.** A tree's crown, where it is a standable top, is a roof (it shelters the
+  ground); no shipped tree crown is a standable solid. A bridge deck is a roof when its floor is within 4.5 m
+  (a test deck 3.8 m over its road is), a higher one is not. A balcony with another balcony under it: the upper
+  is a roof, the lower is not under the open sky. A cliff edge and a wall's top have no floor with headroom under
+  them and are not; a suspended ceiling under a roof is not.
+- **Every entrance is Alex's.** `MapTracker.IsEntrance`'s rule moved to `OpenFPS.Agents/Entrances.cs`
+  (`Entrances`, `EntranceBody`, `IEntranceWorld`), which both `MapTracker` and `Haunts` see; it is written once
+  and each host answers its own floor question. `Haunts` takes every opening that rule accepts, not doors named
+  "entrance", so house backs, the hangar's opening, the garage's street side and the tunnel mouths are places.
+  A door is named by its own name ("outside 1 Elm Street back door"), an opening with no leaf by the room it is
+  the way into ("outside Hangar entrance"); the five front-entrance names of the city are unchanged ("outside
+  Marlow Tower front entrance"). A lobby haunt still needs a door and a hall, stairwell, lobby or corridor, never
+  a flat. Haunts before and after: city 15 (2 bus stops, 6 doorways, 5 lobbies, 2 squares) to 150 (2, 141, 5, 2);
+  Albany 13 doorways to 1,512; Magnolia 7 doorways to 831. The two leaves of a bi-parting door are one place.
+- **Unchanged.** The wire hash stays d360396bba75 and the door fingerprint d163818bf3ff; no sound, render or
+  physics replay moved. The people replay's stored haunts and Alex's day move with the law (150 places instead of
+  15) and are not refreshed here (the people stream's replays are Claude's).
+
 #### P6. One path model for every asker (0.5 session, or inside P3b)
 
 - **Changes.** Birds, beacons and rain patches ask the worker under probe ids, as one-offs do

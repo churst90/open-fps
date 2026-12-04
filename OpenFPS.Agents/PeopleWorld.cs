@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Common;
 using OpenFPS.Geometry;
 using OpenFPS.Physics;
 using OpenFPS.Sound;
@@ -72,6 +73,9 @@ public interface IPeopleWorld : IPhysicsWorld
     void Regions(List<RegionBody> into);
     void Portals(List<PortalBody> into);
     void NamedBoxes(List<NamedBox> into);
+
+    /// <summary>Every opening that might be a way in or out, and every exit beacon, in entity-id order.</summary>
+    void Entrances(List<EntranceBody> into);
 
     bool TryPerson(int id, out PersonBody person);
     bool TryDoor(int id, out DoorBody door);

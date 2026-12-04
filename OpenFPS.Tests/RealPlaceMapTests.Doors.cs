@@ -12,8 +12,9 @@ namespace OpenFPS.Tests;
 public partial class RealPlaceMapTests
 {
     /// <summary>A place's roofs are roofs by their shape (gen_osm's roof forms), as their names said (RoofsAndEntrancesTests).
-    /// The one change, on Magnolia: 15969 North Cooter Street's ceiling, which its roof form leaves under the open sky
-    /// over the house, is that house's roof where it is open.</summary>
+    /// What changed on Magnolia: 15969 North Cooter Street's ceiling, which its roof form leaves under the open sky
+    /// over the house, is that house's roof where it is open; and 32099 Buck Court's front yard, a grass slab whose
+    /// middle shelters the ground 1.98 m below it, is a roof by the same shelter rule.</summary>
     [Theory]
     [MemberData(nameof(Places))]
     public void A_roof_is_a_roof_by_its_shape_not_its_name(string id)
@@ -25,7 +26,8 @@ public partial class RealPlaceMapTests
         RoofsAndEntrancesTests.Say(_o, id, c);
         Assert.True(c.Same > 1000, $"{c.Same} tops");
         Assert.Empty(c.Lost);
-        Assert.All(c.Gained, g => Assert.StartsWith("15969 North Cooter Street ceiling (plaster_wall)", g));
+        Assert.All(c.Gained, g => Assert.True(g.StartsWith("15969 North Cooter Street ceiling (plaster_wall)")
+                                              || g.StartsWith("32099 Buck Court, front yard (grass_floor)"), g));
     }
 
     /// <summary>A place's entrances are its doors and doorways from a room to the open air, as before; the landings

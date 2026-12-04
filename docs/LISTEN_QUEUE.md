@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Canopies as roofs and every entrance as Alex's (2026-12-03, changes.md): invite Alex to a back door or an
+  opening (the hangar's, the garage's street side, a tunnel mouth) and he should treat it as one of his places,
+  named by the door or by the room it leads into; a person on a canopy that shelters a floor below should be
+  said to be on a roof, while a wall's top or a suspended ceiling is not. The sound of the place is unchanged.
 - The W16's sequential turbos (2026-12-02, changes.md): lab renders in ~/.cache/openfps-build/w16/renders,
   `--start-launch w16` from the kerb at 3 m, at the game's level with one gain for the folder. Tag main is the engine
   before, sequential is the new one, open is the new one with the flaps held open (it should match main). Listen to

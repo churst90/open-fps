@@ -147,29 +147,47 @@ public static class ScopeView
 
     /// <summary>How far under the surface somebody stands on a room's air is looked for, metres: a slab, its ceiling
     /// void and a plenum.</summary>
-    public const float RoofDepthMetres = 3f;
+    public const float RoomAirDepthMetres = 3f;
+
+    /// <summary>How far under a top a floor it shelters is looked for, metres: a petrol station canopy's or a road
+    /// bridge's clearance, about 4.5 (a lorry is 4.1 high and needs to pass under either).</summary>
+    public const float ShelterDropMetres = 4.5f;
 
     /// <summary>How far up nothing must be for somebody to be under the open sky, metres: higher than any building.</summary>
     public const float OpenSkyMetres = 1000f;
 
     /// <summary>
     /// Whether somebody standing at <paramref name="feet"/> is on a roof: what they stand on is a roof's own shape (a
-    /// pitched roof from the shape library), or they are under the open sky, in no room, with a room's air under it.
-    /// Not its name: "Marlow Tower stairs, floor 7 to the roof" is a landing indoors, and a roof the generator does not
-    /// call one is still a roof.
+    /// pitched roof from the shape library), or they are under the open sky, in no room, with a room's air or a floor
+    /// a person could stand on under it (a bus shelter, a porch roof, a carport, a petrol station canopy). Not its
+    /// name: "Marlow Tower stairs, floor 7 to the roof" is a landing indoors, and a roof the generator does not call
+    /// one is still a roof.
     /// </summary>
     public static bool StandsOnRoof(WorldSnapshot snap, SpatialService spatial, Vector3 feet)
     {
         var from = feet + new Vector3(0f, 0.3f, 0f);
-        if (!spatial.CastSight(snap, from, -Vector3.UnitY, 1.5f, out _, out float d, glassBlocks: true)) return false;
+        if (!spatial.CastSight(snap, from, -Vector3.UnitY, 1.5f, out var under, out float d, glassBlocks: true)) return false;
         if (spatial.SurfaceFlagsAlong(snap, from, -Vector3.UnitY, 1.5f).HasFlag(OpenFPS.Geometry.SurfaceFlags.Roof)) return true;
         // Under the open sky and in no room: on a suspended ceiling, under the roof, is not on the roof.
         if (Indoors(snap, spatial, feet + new Vector3(0f, 1f, 0f))) return false;
         if (!spatial.UnderOpenSky(snap, feet + new Vector3(0f, 0.1f, 0f), OpenSkyMetres)) return false;
         var top = from - new Vector3(0f, d, 0f);
-        for (float depth = 0.25f; depth <= RoofDepthMetres; depth += 0.25f)
+        for (float depth = 0.25f; depth <= RoomAirDepthMetres; depth += 0.25f)
             if (Indoors(snap, spatial, top - new Vector3(0f, depth, 0f))) return true;
-        return false;
+        // A canopy is shelter, not an enclosure: the air under its underside has standing headroom, and a floor is
+        // below. The underside is the bottom of what stands under the feet, not their surface, so a thick slab's
+        // own depth is not counted as headroom.
+        if (!snap.Entities.TryGetValue(under.Id, out var body)) return false;
+        float underside = top.Y;
+        if (body.Definition.Collider.Size.Y > 0f)
+            underside = body.Transform.Position.Y - 0.5f * body.Definition.Collider.Size.Y;
+        var column = new Vector3(top.X, 0f, top.Z);
+        const float Margin = 0.05f;
+        // The highest floor under the top is the first thing below it; it leaves standing headroom, and lies within
+        // the deepest shelter (no floor answers far below every map).
+        float floor = PhysicsUtils.GetGroundHeight(snap, column with { Y = underside - Margin }, under.Id, out _);
+        if (floor >= underside - BodyConstants.PersonHeight) return false;
+        return floor >= underside - ShelterDropMetres;
     }
 
     /// <summary>Whether a point is in a room (a region declared indoors).</summary>

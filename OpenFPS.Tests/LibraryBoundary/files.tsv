@@ -62,6 +62,7 @@ OpenFPS.Agents/AlexDay.cs	host
 OpenFPS.Agents/CarFollowing.cs	host		
 OpenFPS.Agents/CrossingRules.cs	host		
 OpenFPS.Agents/DoorRules.cs	host		
+OpenFPS.Agents/Entrances.cs	host		
 OpenFPS.Agents/Haunts.cs	host		
 OpenFPS.Agents/HomelessLines.cs	host		
 OpenFPS.Agents/JunctionRules.cs	host		

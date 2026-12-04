@@ -1,4 +1,6 @@
 using System.Numerics;
+using OpenFPS.Common;
+using OpenFPS.Physics;
 using OpenFPS.Server.Repositories;
 
 namespace OpenFPS.Server.Systems;
@@ -51,6 +53,9 @@ public static class HauntFinder
     /// <summary>A shelter's parts this near a bus stop are that stop's shelter, metres.</summary>
     public const float ShelterMetres = 8f;
 
+    /// <summary>Two entrances of the same name nearer than this are one: the two leaves of a bi-parting door.</summary>
+    public const float SameEntranceMetres = 2f;
+
     public static List<Haunt> Find(IPeopleWorld world, MapData data, Pavements paths,
                                    IReadOnlyList<Pavements.Solid> solids)
     {
@@ -99,22 +104,27 @@ public static class HauntFinder
             found.Add(h);
         }
 
-        // ── Front entrances: the pavement outside, and the lobby in ─────────────────────────────
-        var doors = new List<DoorBody>();
-        world.Doors(doors);
-        foreach (var door in doors)
+        // ── Entrances: the pavement outside, and the lobby in ──────────────────────────────────
+        var regions = new List<RegionBody>();
+        world.Regions(regions);
+        var entranceWorld = new PeopleEntranceWorld(world, regions);
+        var entrances = new List<EntranceBody>();
+        world.Entrances(entrances);
+        foreach (var entrance in entrances)
         {
-            if (!world.OpensByHand(door.Id)) continue;
-            string name = door.Name;
-            if (!name.Contains("entrance", StringComparison.OrdinalIgnoreCase)) continue;
-            var centre = door.Doorway.Centre;
-            var rotation = door.Doorway.Rotation;
-            if (centre.Y > 2.5f) continue;                                // an upstairs door
+            if (!Entrances.IsEntrance(entranceWorld, entrance)) continue;
+            DoorBody door = default;
+            bool hasDoor = entrance.Door && world.TryDoor(entrance.Id, out door);
+            if (entrance.Door && !hasDoor) continue;
+            var centre = hasDoor ? door.Doorway.Centre : entrance.Position;
+            var rotation = hasDoor ? door.Doorway.Rotation : entrance.Rotation;
+            float floor = hasDoor ? centre.Y - door.LeafSize.Y * 0.5f : centre.Y - entrance.Size.Y * 0.5f;
+            if (floor > 2.5f) continue;                                   // an upstairs entrance
             var through = Vector3.Transform(Vector3.UnitZ, rotation); through.Y = 0f;
             if (through.LengthSquared() < 1e-6f) continue;
             through = Vector3.Normalize(through);
             // The street side: the key side of a door that has one, else the side nearer a pavement.
-            float street = door.KeyedSide != 0f ? MathF.Sign(door.KeyedSide) : 0f;
+            float street = hasDoor && door.KeyedSide != 0f ? MathF.Sign(door.KeyedSide) : 0f;
             if (street == 0f && !paths.IsEmpty)
             {
                 var plus = centre + through * 2f; var minus = centre - through * 2f;
@@ -123,21 +133,22 @@ public static class HauntFinder
             }
             if (street == 0f) street = 1f;
             var n = through * street;                                     // out, toward the street
-            float floor = centre.Y - door.LeafSize.Y * 0.5f;
-            // Out of the leaf's way: a front door swings out over the pavement, and a door does not
-            // open through somebody standing in its sweep (DoorSystem), so he waits a leaf's width off.
-            float leaf = MathF.Max(door.LeafSize.X, door.LeafSize.Z);
-            var outside = centre + n * MathF.Max(0.9f, leaf + 0.6f); outside.Y = Ground(outside);
+            // A door's leaf swings out over the pavement, and a door does not open through somebody standing in its
+            // sweep (DoorSystem), so he waits a leaf's width off. An opening with no leaf has no sweep to clear.
+            float leaf = hasDoor ? MathF.Max(door.LeafSize.X, door.LeafSize.Z) : 0f;
+            float standOff = hasDoor ? MathF.Max(0.9f, leaf + 0.6f) : 0.9f;
+            var outside = centre + n * standOff; outside.Y = Ground(outside);
             var inside = centre - n * 1.4f;
             if (Pavements.Blocked(solids, new Vector2(inside.X, inside.Z), floor)) inside = centre - n * 0.9f;
             inside.Y = Ground(inside with { Y = floor + 0.3f });
+            string name = Entrances.Name(entranceWorld, entrance);
             string building = BuildingOf(name);
 
-            // Beside the door, back against the wall: a doorway is somewhere to stand out of the way,
+            // Beside the entrance, back against the wall: a doorway is somewhere to stand out of the way,
             // and clear of the leaf's sweep, which reaches a leaf's width past its hinge.
             var along = new Vector3(n.Z, 0f, -n.X);
             Vector3? beside = null;
-            float clear = 1.5f * leaf + 0.4f;
+            float clear = hasDoor ? 1.5f * leaf + 0.4f : 1.0f;
             foreach (float a in new[] { clear, -clear, clear + 1f, -clear - 1f })
             {
                 var p = centre + n * 0.55f + along * a;
@@ -146,14 +157,16 @@ public static class HauntFinder
             if (beside is { } b)
                 found.Add(new Haunt
                 {
-                    Name = $"outside {building} front entrance",
+                    Name = $"outside {name}",
                     Kind = HauntKind.Doorway,
                     Stand = b with { Y = Ground(b) },
                     Facing = MathF.Atan2(n.X, n.Z),
-                    Door = door.Id, Outside = outside, Inside = inside,
+                    Door = hasDoor ? door.Id : -1, Outside = outside, Inside = inside,
                 });
 
-            // Inside, if inside is a hall of some kind and not somebody's flat.
+            // Inside, if inside is a hall of some kind and not somebody's flat. A lobby is entered through its
+            // door, so an opening with no leaf is a way through, not a place to wait inside.
+            if (!hasDoor) continue;
             string? room = world.PlaceAt(inside + new Vector3(0f, 1f, 0f));
             if (room == null || !IsLobby(room))
                 Serilog.Log.Debug("Haunts: {Door} opens onto {Room}, not a lobby.", name, room ?? "nowhere named");
@@ -184,8 +197,6 @@ public static class HauntFinder
         }
 
         // ── Squares and parks ───────────────────────────────────────────────────────────────────
-        var regions = new List<RegionBody>();
-        world.Regions(regions);
         foreach (var r in regions)
         {
             if (r.Indoor || !IsSquare(r.Name)) continue;
@@ -203,6 +214,15 @@ public static class HauntFinder
             found.Add(new Haunt { Name = r.Name, Kind = HauntKind.Square, Stand = stand with { Y = Ground(stand) } });
         }
 
+        // The two leaves of a bi-parting door are one entrance, the same place named twice.
+        var unique = new List<Haunt>(found.Count);
+        foreach (var h in found)
+        {
+            if (!unique.Any(u => u.Kind == h.Kind && u.Name == h.Name && Vector3.Distance(u.Stand, h.Stand) < SameEntranceMetres))
+                unique.Add(h);
+        }
+        found = unique;
+
         // Where each joins the pavements: the nearest point on them it can walk to in a straight line.
         foreach (var h in found)
         {
@@ -219,12 +239,15 @@ public static class HauntFinder
         return found.OrderBy(h => h.Kind).ThenBy(h => h.Name, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>"Marlow Tower" from "Marlow Tower front entrance".</summary>
+    /// <summary>"Marlow Tower" from "Marlow Tower front entrance", "1 Elm Street" from its back door.</summary>
     public static string BuildingOf(string doorName)
     {
-        int at = doorName.IndexOf(" front entrance", StringComparison.OrdinalIgnoreCase);
-        if (at < 0) at = doorName.IndexOf(" entrance", StringComparison.OrdinalIgnoreCase);
-        return at > 0 ? doorName[..at] : doorName;
+        foreach (string suffix in new[] { " front entrance", " back entrance", " entrance", " front door", " back door", " door" })
+        {
+            int at = doorName.IndexOf(suffix, StringComparison.OrdinalIgnoreCase);
+            if (at > 0) return doorName[..at];
+        }
+        return doorName;
     }
 
     /// <summary>A hall inside a front door: a stairwell (its stairs and landings), a lobby, a foyer, a hall or a corridor, and not a flat.</summary>
@@ -233,6 +256,32 @@ public static class HauntFinder
         string r = room.ToLowerInvariant();
         if (r.Contains("flat") || r.Contains("apartment ")) return false;
         return r.Contains("stair") || r.Contains("landing") || r.Contains("lobby") || r.Contains("foyer") || r.Contains("hall") || r.Contains("corridor");
+    }
+
+    /// <summary>The people view as the entrance rule asks it: its regions, and the ground under a sill.</summary>
+    private sealed class PeopleEntranceWorld : IEntranceWorld
+    {
+        private readonly IPeopleWorld _world;
+        private readonly Dictionary<int, RegionBody> _regions;
+        private readonly List<PhysicsBody> _scratch = new();
+
+        public PeopleEntranceWorld(IPeopleWorld world, List<RegionBody> regions)
+        {
+            _world = world;
+            _regions = regions.ToDictionary(r => r.Id);
+        }
+
+        public bool Outdoors(int regionId)
+            => regionId < 0 || (_regions.TryGetValue(regionId, out var r) && !r.Indoor);
+
+        public string? RegionName(int regionId)
+            => _regions.TryGetValue(regionId, out var r) ? r.Name : null;
+
+        public bool FloorNear(Vector3 above, float step, int ownId)
+        {
+            float floor = Footing.GroundOn(_world, above, ownId, null, _scratch, out _);
+            return MathF.Abs(floor - (above.Y - step)) <= step;
+        }
     }
 
     /// <summary>An open place people cross and sit in: a square, a plaza, a park (not its path or its halt).</summary>
