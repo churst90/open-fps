@@ -47,7 +47,7 @@ public partial class MapManager
     /// <summary>The fixed geometry of a map changed (or it loaded): its rooms are to be flooded again.</summary>
     private void RoomsChanged(string mapId)
     {
-        if (!TriangleGeometry.Enabled || !_maps.TryGetValue(mapId, out var m)) return;
+        if (!Triangles || !_maps.TryGetValue(mapId, out var m)) return;
         MapRooms r;
         lock (_rooms) if (!_rooms.TryGetValue(mapId, out r!)) _rooms[mapId] = r = new MapRooms();
         lock (r.Lock) r.Version++;

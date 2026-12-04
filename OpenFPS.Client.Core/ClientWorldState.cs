@@ -92,6 +92,10 @@ public class ClientWorldState
     /// thread and handed to every snapshot.</summary>
     public ClientGeometry Geometry { get; } = new(250f);
 
+    /// <summary>Whether this world builds the static solids as triangles and hands them to the snapshot
+    /// (OPENFPS_TRIANGLES=0 off, read by the host). The box path answers when off.</summary>
+    public bool Triangles { get; init; } = System.Environment.GetEnvironmentVariable("OPENFPS_TRIANGLES") != "0";
+
     /// <summary>The mesh assets the definitions name (docs/GEOMETRY.md 4.4).</summary>
     public MeshAssetFetcher Meshes { get; } = new();
 
@@ -936,7 +940,7 @@ public class ClientWorldState
         snap.MarkerEntityIds.AddRange(_markerEntityIds.Keys);
 
         // The static solids as triangles, as far as the last build has them (ClientGeometry).
-        if (OpenFPS.Geometry.TriangleGeometry.Enabled)
+        if (Triangles)
         {
             if (!_geometryHooked) { Geometry.Published = GeometryPublished; _geometryHooked = true; }
             var (world, stale, unindexed) = Geometry.ForSnapshot(
@@ -1094,7 +1098,7 @@ public class ClientWorldState
     private void GeometryPublished()
     {
         Touch();
-        if (AcousticMap == null || !OpenFPS.Geometry.TriangleGeometry.Enabled) return;
+        if (AcousticMap == null || !Triangles) return;
         RefreshRunner(() =>
         {
             try
@@ -1208,7 +1212,7 @@ public class ClientWorldState
         AcousticMap built;
         lock (_floodLock)
             built = BuildAcousticMap(defs, size, min, res, floor, streamed: TileMetres > 0f, report: false,
-                                     geometry: OpenFPS.Geometry.TriangleGeometry.Enabled ? Geometry.Built : null, rooms: _roomFloods);
+                                     geometry: Triangles ? Geometry.Built : null, rooms: _roomFloods);
 
         lock (_metaLock)
         {

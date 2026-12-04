@@ -271,7 +271,6 @@ OpenFPS.Geometry/Triangles/SolidContact.cs	lib	Geometry
 OpenFPS.Geometry/Triangles/StraightSkeleton.cs	lib	Geometry	
 OpenFPS.Geometry/Triangles/Surfaces.cs	lib	Geometry	
 OpenFPS.Geometry/Triangles/SweptShapes.cs	lib	Geometry	
-OpenFPS.Geometry/Triangles/TriangleGeometry.cs	lib	Geometry	
 OpenFPS.Geometry/Triangles/TriangleWorld.Sweeps.cs	lib	Geometry	
 OpenFPS.Geometry/Triangles/TriangleWorld.cs	lib	Geometry	
 OpenFPS.Geometry/Triangles/TriangleWorldBuilder.cs	lib	Geometry	

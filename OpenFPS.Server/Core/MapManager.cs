@@ -28,6 +28,12 @@ public partial class MapManager
     /// <summary>Each map's static geometry as triangles (docs/GEOMETRY.md stage 1), beside its grid.</summary>
     private readonly Dictionary<string, ServerGeometry> _geometry = new();
 
+    /// <summary>Whether the server builds triangle worlds (OPENFPS_TRIANGLES=0 off, read here as the host).</summary>
+    public bool Triangles { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_TRIANGLES") != "0";
+
+    /// <summary>Whether a refresh files only what changed (OPENFPS_INCREMENTAL_REFRESH=0 off).</summary>
+    public bool IncrementalRefresh { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_INCREMENTAL_REFRESH") != "0";
+
     /// <summary>A map's triangle world and its builder, when the triangle path is on.</summary>
     public bool TryGetGeometry(string mapId, out ServerGeometry geometry) => _geometry.TryGetValue(mapId, out geometry!);
 
@@ -38,6 +44,7 @@ public partial class MapManager
     public void SyncGeometry(string mapId)
     {
         if (!_maps.TryGetValue(mapId, out var data) || !_geometry.TryGetValue(mapId, out var geometry)) return;
+        geometry.Incremental = IncrementalRefresh;
         geometry.Sync(data.world, data.grid);
     }
 
@@ -1054,7 +1061,7 @@ public partial class MapManager
         GridRefreshes++;
         if (!_maps.TryGetValue(mapId, out var data)) return;
         // Only what changed, once the map's fixed things have been filed whole (ServerGeometry.Refresh).
-        if (OpenFPS.Geometry.TriangleGeometry.Enabled && OpenFPS.Geometry.TriangleGeometry.Incremental
+        if (Triangles && IncrementalRefresh
             && _geometry.TryGetValue(mapId, out var known) && known.Primed)
         {
             known.Refresh(data.world, data.grid, g => FileStatics(data.world, g));
@@ -1070,10 +1077,11 @@ public partial class MapManager
         int gridCount = FileStatics(data.world, data.grid);
 
         // The same static geometry as triangles: only the tiles whose solids changed are built again.
-        if (OpenFPS.Geometry.TriangleGeometry.Enabled)
+        if (Triangles)
         {
             if (!_geometry.TryGetValue(mapId, out var geometry))
-                _geometry[mapId] = geometry = new ServerGeometry(data.data.TileMetres > 0f ? data.data.TileMetres : 250f);
+                _geometry[mapId] = geometry = new ServerGeometry(data.data.TileMetres > 0f ? data.data.TileMetres : 250f)
+                    { Incremental = IncrementalRefresh };
             geometry.Rebuild(data.world, data.grid);
             if (geometry.LastBuilt > 0)
                 Log.Information("MapManager: '{Id}' as triangles: {Tris:N0} in {Tiles} tile(s), {Built} built in {Ms:F0} ms.",

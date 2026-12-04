@@ -22,6 +22,10 @@ public sealed class AudioWorldOptions
     /// (OPENFPS_WIDE_SOURCES, OPENFPS_EXTENT_RULE).</summary>
     public WideSources WideSources { get; init; } = new();
 
+    /// <summary>Whether the acoustic worker answers from triangle worlds (the host's OPENFPS_TRIANGLES), or
+    /// from boxes as before them. The client sets it from the same switch its snapshots use.</summary>
+    public bool TrianglesOn { get; set; } = true;
+
     /// <summary>A vehicle's own sound comes into its cabin by its paths, each from where it comes in (CabinPaths);
     /// off plays the interior from one point (OPENFPS_CABIN_PATHS=0).</summary>
     public bool CabinPathsOn { get; set; } = true;

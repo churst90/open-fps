@@ -190,6 +190,10 @@ public class AsyncAcousticWorker : IDisposable
     }
     private OpenFPS.Sound.Core.LabLevers _lab = new();
 
+    /// <summary>Whether this worker answers from triangle worlds (the host's OPENFPS_TRIANGLES): off, every
+    /// search is the box path as before geometry stage 1.</summary>
+    public bool TrianglesOn { get; set; } = true;
+
     /// <summary>The lab's levers on this worker's acoustic searches: its world's (SpatialAcoustics.Levers),
     /// passed to every ray and route graph it makes. Nothing in the game sets one.</summary>
     public AcousticsLevers Levers
@@ -844,7 +848,7 @@ public class AsyncAcousticWorker : IDisposable
                                      AcousticRequest req, int region)
     {
         var geometry = _enclosureWorld;
-        var solids = geometry != null && OpenFPS.Geometry.TriangleGeometry.Enabled ? null : ReflectionSolids();
+        var solids = geometry != null && TrianglesOn ? null : ReflectionSolids();
         if (solids != null && solids.Count == 0) return;
 
         _reflectionScratch ??= new List<EarlyReflections.Arrival>();
@@ -999,7 +1003,7 @@ public class AsyncAcousticWorker : IDisposable
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Func<Vector3, int> regionAt = p => _acoustics.GetRegionAt(world, p);
-        var model = geometry != null && cache != null && OpenFPS.Geometry.TriangleGeometry.Enabled
+        var model = geometry != null && cache != null && TrianglesOn
             ? OpeningGraph.Build(world, geometry, report ? regionAt : null, cache, Levers)
             : OpeningGraph.Build(world, boxes, regionAt, terrains, Levers);
         if (!report) return model;
@@ -1181,11 +1185,11 @@ public class AsyncAcousticWorker : IDisposable
     /// The acoustic scene as triangles (docs/GEOMETRY.md stage 1), what the enclosure survey casts against:
     /// the tile set's store, or without Embree a store of the map's own brought up to the same boxes.
     /// </summary>
-    private static OpenFPS.Geometry.TriangleWorld? GeometryFor(TileSceneSet? set, AcousticGeometry? store,
+    private OpenFPS.Geometry.TriangleWorld? GeometryFor(TileSceneSet? set, AcousticGeometry? store,
                                                                       List<SteamAudioScene.Box> boxes, ISet<int>? leaves,
                                                                       List<OpenFPS.Geometry.SolidSpec> terrains)
     {
-        if (!OpenFPS.Geometry.TriangleGeometry.Enabled) return null;
+        if (!TrianglesOn) return null;
         if (set != null) return set.Geometry;
         return store?.Update(boxes, leaves, terrains);
     }
@@ -1413,7 +1417,7 @@ public class AsyncAcousticWorker : IDisposable
         if (++_reverbTick % ReverbEveryNTicks != 0) return;
 
         var geometry = _enclosureWorld;
-        var survey = geometry != null && OpenFPS.Geometry.TriangleGeometry.Enabled
+        var survey = geometry != null && TrianglesOn
             ? Enclosure.Look(listener, geometry)
             : Enclosure.Look(listener, EnclosureSolids());
         var (low, mid, high) = Enclosure.DecaySeconds(survey);

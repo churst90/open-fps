@@ -784,9 +784,8 @@ public sealed partial class CombatService
         if (Vector3.Dot(normal, velocity) > 0f) normal = -normal;
     }
 
-    /// <summary>The triangle world a map's grid has, when the game asks it.</summary>
-    private static OpenFPS.Geometry.TriangleWorld? GeometryOf(SpatialGrid<Entity> grid)
-        => OpenFPS.Geometry.TriangleGeometry.Enabled ? grid.Geometry : null;
+    /// <summary>The triangle world a map's grid has when the game builds one.</summary>
+    private static OpenFPS.Geometry.TriangleWorld? GeometryOf(SpatialGrid<Entity> grid) => grid.Geometry;
 
     /// <summary>The outward normal of the face of <paramref name="owner"/>'s solid a round met at
     /// <paramref name="at"/>: a short ray along its way, from just before the point to just past it.</summary>
@@ -1010,7 +1009,7 @@ public sealed partial class CombatService
         float length = path.Length();
         if (length < 1e-5f) return false;
         Vector3 dir = path / length;
-        var geometry = OpenFPS.Geometry.TriangleGeometry.Enabled ? grid.Geometry : null;
+        var geometry = grid.Geometry;
         if (geometry != null && LookupFor(world) is { } lookup)
         {
             // The static solids from the triangle world (docs/GEOMETRY.md 3.6): where the path enters the

@@ -29,6 +29,7 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .WriteTo.File(labLog, rollingInterval: RollingInterval.Infinite, shared: true)
     .CreateLogger();
+OpenFPS.Geometry.PerfProbe.Enabled = Environment.GetEnvironmentVariable("OPENFPS_PROFILE") == "1";
 
 Console.WriteLine("=== OpenFPS AudioLab ===");
 Console.WriteLine($"Runtime: {RuntimeInformation.OSDescription} ({RuntimeInformation.ProcessArchitecture})");

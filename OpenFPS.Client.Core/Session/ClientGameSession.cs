@@ -158,6 +158,7 @@ public sealed partial class ClientGameSession : IDisposable
 
         // One clock for the game loop and the mixer: a position is stamped on the clock it is aged on.
         _world = new ClientWorldState { Clock = audioEngine.Clock, Hearing = audioEngine.Hearing };
+        audioEngine.Options.TrianglesOn = _world.Triangles;
         _state = new LocalPlayerState();
         _physics = new ClientPhysicsSystem(_state, new SpatialService());
         _reconciler = new PredictionReconciler(_state, _physics);
@@ -1184,7 +1185,7 @@ public sealed partial class ClientGameSession : IDisposable
             // The rooms flood once the geometry is built (ClientWorldState.GeometryPublished); if it is already, now.
             var map = ClientWorldState.BuildAcousticMap(snapshot.Entities.Values.Select(e => e.Definition),
                 _world.CurrentMapSize, _mapMin, _voxelResolution, _occlusionFloor, streamed: _streamed, report: true,
-                geometry: OpenFPS.Geometry.TriangleGeometry.Enabled ? _world.Geometry.Built : null);
+                geometry: _world.Triangles ? _world.Geometry.Built : null);
             _world.SetAcousticMap(map);
         }
         catch (Exception ex)

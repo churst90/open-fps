@@ -2428,6 +2428,7 @@ public class Program
             .WriteTo.Console()
             .WriteTo.File("logs/server.log", rollingInterval: RollingInterval.Day)
             .CreateLogger();
+        OpenFPS.Geometry.PerfProbe.Enabled = System.Environment.GetEnvironmentVariable("OPENFPS_PROFILE") == "1";
 
         try
         {

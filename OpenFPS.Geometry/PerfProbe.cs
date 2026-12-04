@@ -6,13 +6,14 @@ namespace OpenFPS.Geometry;
 
 /// <summary>
 /// Named timers and counters any thread can write to, and a periodic report: how long a named thing takes
-/// and how often. Off unless <c>OPENFPS_PROFILE=1</c>, and then every entry point is a bool test and a
-/// return, so the probes can stay in the hot paths.
+/// and how often. Off unless a host turns it on from <c>OPENFPS_PROFILE=1</c>, and then every entry point is
+/// a bool test and a return, so the probes can stay in the hot paths.
 /// </summary>
 public static class PerfProbe
 {
-    /// <summary>On when <c>OPENFPS_PROFILE=1</c>. Settable so a test can drive the probe directly.</summary>
-    public static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("OPENFPS_PROFILE") == "1";
+    /// <summary>On when a host has read <c>OPENFPS_PROFILE=1</c>. Settable so a test can drive the probe directly;
+    /// the library reads no environment variable.</summary>
+    public static bool Enabled { get; set; }
 
     private sealed class Entry
     {

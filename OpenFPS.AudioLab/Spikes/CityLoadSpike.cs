@@ -365,7 +365,7 @@ public static class CityLoadSpike
                                     snapshot.Entities.Values.Select(e => e.Definition),
                                     size, data.MinBound, data.VoxelResolution, data.OcclusionFloor,
                                     streamed: false, report: true,
-                                    geometry: TriangleGeometry.Enabled ? world.Geometry.Built : null);
+                                    geometry: world.Triangles ? world.Geometry.Built : null);
                                 world.SetAcousticMap(map);
                             }
                             catch (Exception ex)

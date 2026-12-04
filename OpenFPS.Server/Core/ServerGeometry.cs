@@ -21,6 +21,9 @@ public sealed class ServerGeometry
 
     public ServerGeometry(float tileMetres) => _builder = new TriangleWorldBuilder(tileMetres);
 
+    /// <summary>Whether a refresh files only what changed (the host's OPENFPS_INCREMENTAL_REFRESH).</summary>
+    public bool Incremental { get; set; } = true;
+
     public TriangleWorld World => _builder.Current;
     public TriangleWorldBuilder Builder => _builder;
     public double LastBuildMs => _builder.LastBuildMs;
@@ -306,7 +309,7 @@ public sealed class ServerGeometry
     {
         if (_dirty)
         {
-            if (_primed && TriangleGeometry.Incremental) Refresh(world, grid, _ => 0);
+            if (_primed && Incremental) Refresh(world, grid, _ => 0);
             else Rebuild(world, grid);
             return;
         }

@@ -54,6 +54,7 @@ public class ClientRunner
         }
 
         DiagnosticSwitches.LogSet();
+        OpenFPS.Geometry.PerfProbe.Enabled = System.Environment.GetEnvironmentVariable("OPENFPS_PROFILE") == "1";
 
         _settings = ClientSettings.Load();
         _settings.ApplyNavigationAids();

@@ -92,6 +92,7 @@ internal static partial class GtkClientProgram
         if (!string.IsNullOrWhiteSpace(logPath))
             logCfg = logCfg.WriteTo.File(logPath, shared: true, flushToDiskInterval: TimeSpan.FromSeconds(2));
         Serilog.Log.Logger = logCfg.CreateLogger();
+        OpenFPS.Geometry.PerfProbe.Enabled = Environment.GetEnvironmentVariable("OPENFPS_PROFILE") == "1";
 
         IgnoreSigPipe();
         Serilog.Log.Information("OpenFPS GTK client starting (PID {Pid}).", Environment.ProcessId);

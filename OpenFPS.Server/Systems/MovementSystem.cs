@@ -214,7 +214,7 @@ public static class MovementSystem
         Vector3 checkCylCenter = pos + new Vector3(0, footPadding + (checkHeight / 2f), 0);
 
         IEnumerable<Entity> candidates;
-        var geometry = OpenFPS.Geometry.TriangleGeometry.Enabled ? grid.Geometry : null;
+        var geometry = grid.Geometry;
         if (geometry != null)
         {
             var near = new List<OpenFPS.Geometry.SolidRef>();

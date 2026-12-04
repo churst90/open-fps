@@ -31,7 +31,7 @@ public sealed class ServerPhysicsView : IPhysicsWorld
     {
         _world = world;
         _grid = grid;
-        _triangles = TriangleGeometry.Enabled ? grid.Geometry : null;
+        _triangles = grid.Geometry;
         return this;
     }
 
@@ -118,7 +118,7 @@ public sealed class SnapshotPhysicsView : IPhysicsWorld
     public SnapshotPhysicsView Over(WorldSnapshot snapshot)
     {
         _snapshot = snapshot;
-        _triangles = snapshot.Geometry != null && TriangleGeometry.Enabled ? snapshot.Geometry : null;
+        _triangles = snapshot.Geometry;
         return this;
     }
 

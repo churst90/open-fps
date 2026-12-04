@@ -358,7 +358,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _audio.RoutesSource = () => _acoustics.Routes;
         _loudspeakers = new LoudspeakerVoices(audio) { RenderInPlace = manualAcoustics };
         _stepsTracedInPlace = manualAcoustics;
-        _acousticWorker = new AsyncAcousticWorker(_acoustics, audio.Traced, audio.Clock) { Manual = manualAcoustics, Lab = audio.Lab };
+        _acousticWorker = new AsyncAcousticWorker(_acoustics, audio.Traced, audio.Clock)
+        {
+            Manual = manualAcoustics, Lab = audio.Lab, TrianglesOn = audio.Options.TrianglesOn,
+        };
         _oneOffs.Worker = _acousticWorker;
         // The birds: found from the map's foliage and roofs, heard by the worker's answers (P6), quiet at a bang.
         _birds = new BirdLife(audio, _acoustics, seed)

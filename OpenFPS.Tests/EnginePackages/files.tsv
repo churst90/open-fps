@@ -277,7 +277,6 @@ OpenFPS.Geometry/Triangles/SolidContact.cs	Geometry
 OpenFPS.Geometry/Triangles/StraightSkeleton.cs	Geometry	
 OpenFPS.Geometry/Triangles/Surfaces.cs	Geometry	
 OpenFPS.Geometry/Triangles/SweptShapes.cs	Geometry	
-OpenFPS.Geometry/Triangles/TriangleGeometry.cs	Geometry	
 OpenFPS.Geometry/Triangles/TriangleWorld.Sweeps.cs	Geometry	
 OpenFPS.Geometry/Triangles/TriangleWorld.cs	Geometry	
 OpenFPS.Geometry/Triangles/TriangleWorldBuilder.cs	Geometry	
