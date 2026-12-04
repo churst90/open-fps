@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-04
+- A pushed thing is a body in the physics now (docs/CONTACT_IN_TIME.md section 15, step 3). The cart's frame is a
+  box in the world that meets walls and people as everything else does; it stands on its wheels, which roll with
+  their tread's resistance, its castors trail, its fixed wheels hold sideways, and two hands steer it by twisting
+  the handle. Pushed straight it goes straight, it turns about its fixed axle, it rolls down a ramp and stops at a
+  wall, and let go it rolls to a stop. Nothing in the game makes one yet; taking hold of it is step 4. The binding's
+  point velocity was wrong and is worked out by hand. The wire hash moves from 301607c2b810 to 8284c768d4ba (all of
+  OpenFPS.Physics is in it); the door fingerprint stays 2d28dcef761d. The cart's sound is unchanged.
 - The cart's castors turn, its frame twists, and six more pushed things are in the lab (docs/CONTACT_IN_TIME.md
   section 14; Cody, 2026-12-04, on the turning castors: "sounds great"). A swivelling castor trails its kingpin, its
   tyre grips the floor as a brush, and it wobbles and knocks in its race over rough floors. At a run the first

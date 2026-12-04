@@ -9,12 +9,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Last push 2026-12-04 (GitHub only): the sound library's tag `library/v0.4.0` on `bc8aef4a`, and main with it (the
-  contact's level, suspension, the engine bay and packed core on in the game, Cody's decisions); the push before was
-  `57c3719b` (2026-12-01). Since then, local only: the door renders run on to 60 dB under, and the library's last
-  statics passed in by the host (2026-12-04). The last deploy was 3fc38430512b on 2026-10-08. Wire hash 301607c2b810
-  and door fingerprint 2d28dcef761d, both changed since the deploy: the server and the Windows client go out
-  together, and the door renders are made again once. Push and deploy only when Cody says so, each time.
+- Last push 2026-12-04 (GitHub only): main at `0846471c`, the castors that turn and the six more pushed things.
+  Since then, local only: the cart as a body in the physics (step 3). The last deploy was 3fc38430512b on
+  2026-10-08. Wire hash 8284c768d4ba and door fingerprint 2d28dcef761d, both changed since the deploy: the server
+  and the Windows client go out together, and the door renders are made again once. Push and deploy only when Cody
+  says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.4 (0.4
   on 2026-12-03, the perception query designed in its section 23); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
@@ -32,8 +31,8 @@ it draws on.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 13), with things a player pushes
   as its first use; Cody, 2026-12-04: "shopping carts and related first", before the ship. In the lab: the cart
   (step 1, made wire after Cody's first hearing), its turning castors and twisting frame (step 2), and six more
-  pushed things as data (step 7, section 14). Section 11's three decisions are made. Next the cart as a body in the
-  physics (step 3), then taking hold of it on the server (step 4) and hearing it in the game (step 5).
+  pushed things as data (step 7, section 14). Section 11's three decisions are made. The cart is a body in the
+  physics (step 3, section 15). Next taking hold of it on the server (step 4), then hearing it in the game (step 5).
 - Ship (item 3), on Cody's word.
 - Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 5).
 

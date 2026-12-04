@@ -310,6 +310,7 @@ OpenFPS.Native/SteamAudio/PhononAmbisonics.cs	Native
 OpenFPS.Native/SteamAudio/PhononSim.cs	Native	
 OpenFPS.Physics/BodyConstants.cs	Physics	
 OpenFPS.Physics/BodyWorld.Contacts.cs	Physics	
+OpenFPS.Physics/BodyWorld.Forces.cs	Physics	
 OpenFPS.Physics/BodyWorld.cs	Physics	
 OpenFPS.Physics/Brakes.cs	Physics	
 OpenFPS.Physics/BuiltMesh.cs	Physics	
@@ -324,6 +325,7 @@ OpenFPS.Physics/OnFoot.cs	Physics
 OpenFPS.Physics/PhysicsState.cs	Physics	
 OpenFPS.Physics/PhysicsWorld.cs	Physics	
 OpenFPS.Physics/PieceBodies.cs	Physics	
+OpenFPS.Physics/PushedThing.cs	Physics	
 OpenFPS.Physics/RicochetLaw.cs	Physics	
 OpenFPS.Physics/RoadGrip.cs	Physics	
 OpenFPS.Physics/RoadLoad.cs	Physics	

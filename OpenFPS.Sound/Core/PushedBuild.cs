@@ -1,12 +1,14 @@
 using System.Numerics;
 using OpenFPS.Acoustics;
+using OpenFPS.Physics;
 
 namespace OpenFPS.Sound.Core;
 
-/// <summary>One wheel of a pushed thing: where it stands, its wheel and tread, and how it hangs from the frame
-/// (docs/CONTACT_IN_TIME.md section 12). Along is forward of the frame's middle, across to its left, metres.</summary>
+/// <summary>One wheel of a pushed thing: where it stands, its wheel and tread and the tread's rolling figure
+/// (<see cref="CastorTread"/>), and how it hangs from the frame (docs/CONTACT_IN_TIME.md section 12). Along is
+/// forward of the frame's middle, across to its left, metres.</summary>
 public readonly record struct Caster(
-    float Along, float Across, float DiameterMetres, float TreadWidthMetres, string Tread, string Hub,
+    float Along, float Across, float DiameterMetres, float TreadWidthMetres, string Tread, float Rolling, string Hub,
     float WheelKg, float ForkKg, bool Swivels, float TrailMetres, float PlayMetres);
 
 /// <summary>Where a loose panel touches what holds it (docs/CONTACT_IN_TIME.md section 13). The seat moves with the frame
@@ -56,6 +58,12 @@ public sealed record PushedBuild(
 
     /// <summary>Where the hand holds it, metres along: its back end unless it says.</summary>
     public float Handle => HandleAlong ?? -LengthMetres / 2f;
+
+    /// <summary>The thing as the physics holds it: its box, its wheels and its handle (docs/CONTACT_IN_TIME.md section
+    /// 15). The frame is what it is made of.</summary>
+    public PushedFrame Body => new(Name, MassKg, LengthMetres, WidthMetres, HeightMetres,
+        Casters.Select(c => new PushedWheel(c.Along, c.Across, c.DiameterMetres / 2f, c.Swivels, c.Swivels ? c.TrailMetres : 0f, c.Tread, c.Rolling)).ToArray(),
+        Handle, Frame);
 
     /// <summary>Whether it has a wire basket.</summary>
     public bool HasBasket => BasketLengthMetres > 0f && BasketWidthMetres > 0f && WireDiameterMetres > 0f;
@@ -191,8 +199,8 @@ public sealed record PushedBuild(
         0f, 0f, 0f, 0f, 0f,
         new[]
         {
-            new Caster(0.33f, 0.20f, 0.18f, 0.035f, "Rubber", "Plastic", 0.2f, 0.1f, Swivels: true, TrailMetres: 0.04f, PlayMetres: 0.0002f),
-            new Caster(0.33f, -0.20f, 0.18f, 0.035f, "Rubber", "Plastic", 0.2f, 0.1f, Swivels: true, TrailMetres: 0.04f, PlayMetres: 0.0002f),
+            new Caster(0.33f, 0.20f, 0.18f, 0.035f, "Rubber", CastorTread.SoftRubber, "Plastic", 0.2f, 0.1f, Swivels: true, TrailMetres: 0.04f, PlayMetres: 0.0002f),
+            new Caster(0.33f, -0.20f, 0.18f, 0.035f, "Rubber", CastorTread.SoftRubber, "Plastic", 0.2f, 0.1f, Swivels: true, TrailMetres: 0.04f, PlayMetres: 0.0002f),
             Fixed(-0.30f, 0.27f, 0.28f, 0.045f, 0.45f), Fixed(-0.30f, -0.27f, 0.28f, 0.045f, 0.45f),
         });
 
@@ -239,16 +247,16 @@ public sealed record PushedBuild(
 
     /// <summary>A wheel on a fixed axle: no fork turns, and its bore's play on the axle stands for the swivel's.</summary>
     private static Caster Fixed(float along, float across, float diameter, float width, float wheelKg)
-        => new(along, across, diameter, width, "Rubber", "Plastic", wheelKg, 0f, Swivels: false, TrailMetres: 0f, PlayMetres: 0.0002f);
+        => new(along, across, diameter, width, "Rubber", CastorTread.SoftRubber, "Plastic", wheelKg, 0f, Swivels: false, TrailMetres: 0f, PlayMetres: 0.0002f);
 
     private static Caster Bed(float along, float across)
-        => new(along, across, 0.15f, 0.04f, "Rubber", "Plastic", 0.5f, 0.4f, Swivels: true, TrailMetres: 0.045f, PlayMetres: 0.0002f);
+        => new(along, across, 0.15f, 0.04f, "Rubber", CastorTread.SoftRubber, "Plastic", 0.5f, 0.4f, Swivels: true, TrailMetres: 0.045f, PlayMetres: 0.0002f);
 
     /// <summary>What presses a panel hanging from its hinge onto a seat at its far edge, leaning
     /// <paramref name="degrees"/> off the upright: its weight's moment about the hinge, sin(angle) L / 2, over L.</summary>
     private static float Leaning(float degrees) => MathF.Sin(degrees * MathF.PI / 180f) / 2f;
 
     private static Caster Wheel(float along, float across)
-        => new(along, across, 0.125f, 0.032f, "Rubber", "Plastic", 0.25f, 0.15f, Swivels: true,
+        => new(along, across, 0.125f, 0.032f, "Rubber", CastorTread.SoftRubber, "Plastic", 0.25f, 0.15f, Swivels: true,
                TrailMetres: 0.035f, PlayMetres: 0.0002f);
 }

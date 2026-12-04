@@ -854,3 +854,56 @@ hopping on two hard wheels. Nothing in this table is checked against a recording
 
 **Left for later.** The bin's walls as a curved shell; the deck driven by the tube's modes as well as the frame's
 rigid motion; a recording of each thing pushed, to check its level. Then step 3, the cart as a body in the physics.
+
+## 15. Step 3 as built: the cart as a body in the physics (2026-12-04)
+
+Files: OpenFPS.Physics/BodyWorld.Forces.cs and PushedThing.cs (new), `PushedBuild.Body` in OpenFPS.Sound/Core, and
+OpenFPS.Tests/PushedThingTests.cs. Nothing in the game makes a pushed thing yet; step 4 does. The wire hash covers
+all of OpenFPS.Physics, so it moves from 301607c2b810 to 8284c768d4ba; the door fingerprint stays 2d28dcef761d.
+
+**What the world gained.** `BodyWorld` can push a body at a point for the next step (`AddForce`), say how fast a
+point of it moves, where its centre of mass is and its inverse inertia, and cast a ray that passes through one body,
+so a thing's rays do not find the thing. A point's velocity is worked out here as v + w x (p - c): the binding's own
+`GetPointVelocity` answered 4.2 m/s along x for a point 1 m along x of a body turning at about 0.4 rad/s about z,
+where the answer is about 0.4 m/s along y. Damping read through it pumped energy in, and the first carts flew off the floor.
+
+**The thing.** A pushed thing is its frame's box, dynamic in the Jolt world, so it meets walls, items, people and
+cars as everything else does. Its parts list gives the box (`PushedFrame`) and its wheels (`PushedWheel`: where
+each stands, its radius, whether it swivels, its trail, its tread and the tread's rolling figure). Before each step
+`PushedThing.Push` adds what the wheels and the hands do:
+- Under each wheel a ray finds the floor from above the wheel's patch, a trail behind its kingpin. The wheel pushes
+  up as a spring and damper, as stiff as the step carries and critically damped; a tyre's own bounce is the
+  sound's, not the body's. A kerb is met by the ray at once, so a wheel steps up it in a step rather than rolling
+  onto its edge; that waits for a kerb in the game to be heard.
+- Along its heading each wheel resists rolling by its figure times its load: soft rubber 0.06 (CasterHQ's table,
+  the low end, on a smooth floor). A fixed wheel also resists sliding sideways, up to its tread's friction on the
+  floor. Both are friction, solved together over the wheels by sequential impulses in eight rounds, so a cart at
+  rest on a gentle slope stays and one let go stops.
+- A swivelling castor gives nothing sideways and turns to trail its kingpin by section 14's law with a rigid tyre:
+  tan(a/2) falls by exp(-v dt / trail) each step, exact at any speed.
+- The hands are two arms, 0.2 m either side of the handle's middle (about half a shoulder's breadth, ANSUR II), each
+  section 13's arm of 500 N/m. On one axle they also hold up what the axle does not, by the lever about it.
+
+**Findings on the way.**
+- A cart rests with 55 N on each front wheel and 47 N on each back one, not half and half: each castor's patch is
+  its trail behind the kingpin.
+- Pushed sideways at a standstill, a cart does not turn: its castors' rolling resistance on a 0.7 m lever holds it.
+  A sideways push at the handle tips it at about m g (track / 2) / h, 37 to 47 N for the cart. A person steers a
+  cart by twisting the handle with both hands as they walk, and the tests do so.
+- With section 13's measured arm damping, 20 N s/m, a 21 kg cart behind a hand at 1.2 m/s is damped at a tenth of
+  critical, and it surged to 1.9 m/s. The pair's damping here is critical for the thing's mass, 2 sqrt(k m). That is
+  a choice, not a measurement: a person walking behind a cart holds it closer than a still arm does, and no figure
+  for it was found. The sound's carrier keeps section 13's 20 N s/m, so no render changes.
+- Behind its fixed axle the handle steers backwards: pushing the handle left swings the nose right. A person who
+  carried the hands round their own curve took the cart onto its two outer wheels (0 N on the inner pair for two
+  seconds) and turned it 26 degrees of 30. The person in the test follows the handle across their facing, as a
+  person does, and twists it; the cart turns 27 to 33 degrees with every wheel on the floor and the fixed pair
+  sliding under 0.02 m/s. Step 4 must hold the player the same way: across their facing they go where the handle
+  goes.
+
+**Tests** (six): a cart let alone stands on its wheels and they carry its weight within 2 %; pushed straight at a
+walk for 6 s it keeps 1.08 to 1.32 m/s, drifts under 1 cm and turns under half a degree, its castors under one
+degree; on a fixed back axle it turns 30 degrees, as above; let go on a 5 degree ramp it rolls to a wall and stops
+within 5 cm of it, never more than 2 cm into it; let go at a walk it rolls on and stops within 15 % of v^2 / (2
+C_rr g); a hand truck held still stands on its axle and the hand, the hand taking between a fifth and four fifths of
+its weight. Two runs side by side give the same trace.

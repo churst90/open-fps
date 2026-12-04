@@ -39,6 +39,10 @@ public readonly record struct ContactMaterial(float Friction, float Restitution)
         return new ContactMaterial(p.KineticFriction ?? p.StaticFriction ?? UnmeasuredFriction,
                                    p.Restitution ?? UnmeasuredRestitution);
     }
+
+    /// <summary>The friction of this against <paramref name="other"/>: the geometric mean, which is Jolt's own combine
+    /// for the bodies it solves, written here for contacts the world does not solve (a wheel's).</summary>
+    public float Pair(ContactMaterial other) => MathF.Sqrt(Friction * other.Friction);
 }
 
 /// <summary>
@@ -469,6 +473,7 @@ public sealed partial class BodyWorld : IDisposable
         _system.OnContactAdded -= _onAdded;
         _system.OnContactPersisted -= _onPersisted;
         ReportContacts = false;
+        _allBut?.Dispose();
         foreach (var shape in _shapes.Values) shape.Dispose();
         _shapes.Clear();
         _jobs.Dispose();
