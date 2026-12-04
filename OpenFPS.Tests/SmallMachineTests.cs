@@ -61,7 +61,7 @@ public class SmallMachineTests
     /// Thick grass pulls a mower's speed down and the governor brings it back, each in about the right
     /// time; run on the model, not the controller, since this is the sound.
     /// </summary>
-    [Fact(Skip = "Held (2026-12-02, todo.md): on Honda's published 9.6 N m the grass loads are right, but the 163 cc single makes 10.8 at full throttle with wall heat on (12.5 without), so thick grass slows it 73 rpm (2,857 to 2,784), not 150. Wall heat brought its efficiency to 28 per cent against Honda's 26; the rest of the excess is in what it breathes.")]
+    [Fact(Skip = "Held (2026-12-03, docs/YARD_MACHINES.md): thick grass slows the push mower 72 rpm (2,849 to 2,777), not the 150 this asks, which was the old model's own reading and has no source. The single's cylinder makes 10.4 N m at 2,500 rpm, Honda's GX160 figure for the same bore and stroke (10.3); the GXV160's 9.6 is its vertical-shaft intake and exhaust, not yet parts. At this load the bog is set by how far the governor opens: half the throttle gives 87 per cent of the torque.")]
     public void ThickGrassBogsTheMowerAndItRecovers()
     {
         var synth = new SmallMachineSynth(SmallMachineSpec.PushMower, ModelLibrary.Presets, Sr, 17)

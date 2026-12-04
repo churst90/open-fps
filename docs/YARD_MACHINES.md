@@ -21,6 +21,16 @@ catching up. Two numbers and a response rate; there is no fourth.
 Measured, on the push mower: 2,800 rpm free, 2,640 in thick grass, back inside a second, governor
 nearly wide open at the bottom of it (`--yard mower_push` prints the rpm a second at a time).
 
+Measured again on 2026-12-03, with the engine model's physics in place: 2,849 rpm free and 2,777 in thick
+grass. The 2,640 above was the older model's own reading, not a published figure, and the test that asks for a
+150 rpm bog is held on it. The single's cylinder is not over: at 2,500 rpm it makes 10.4 N m, and Honda's GX160,
+the same 68 by 45 mm cylinder at 9.0 to 1 with a butterfly carburettor, is rated 10.3 (SAE J1349 net). The
+GXV160's 9.6 is the same cylinder at 8.0 to 1 behind a vertical-shaft intake and a multi-chamber exhaust; the
+compression ratio is now Honda's, and the intake and exhaust are not yet parts of their own. At this load the bog
+is set by how far the governor opens: the single gives 87 per cent of its torque at half throttle (`--load-sweep
+mower_single scan rpms=2800`), so grass that needs nine tenths of the torque opens the governor about half way,
+and half the droop is about 70 rpm.
+
 **Broadband self-noise on a blade row** (`BladeRowSpec.SelfNoiseDb`). The aircraft's `BladeRow` made
 only the tonal half — one pulse per blade per revolution. That is the right half for a propeller at
 Mach 0.8, whose passage compresses by 1/(1−M) and concentrates everything into harmonics. It is the

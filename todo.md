@@ -49,13 +49,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
      32 and 33): the diesel's idle is a knock with body under it and lands at its published 73 to 75 dB(A). The W16's four pipes cancel as an even
      sixteen does; Bugatti's sequential turbos (one per bank valved shut at low speed) are the physical difference
      between its pipes, the switch speed unsourced.
-     Next, before any push: small air-cooled engines make more than their published torque with them on. The mower
-     cards are now Honda's figures (the single 9.6 N m at 2,500, the twin 32), which brought the push mower's "works
-     harder moving" test back, but the single still makes 11.8 to 13.0 at full throttle and the twin 39.3: thick
-     grass slows the push mower 79 rpm where its test asks 150, and standing it wanders 2,750 to 2,880 rpm
-     too much to replay. The governor's 9 % droop is within the 6 to 15 % flyweight governors are let fall; wall
-     heat takes 2.5 % and the carburettor nothing, so the cause is still open (breathing or friction at this size).
-     Two tests are held for it (SmallMachineTests, EngineDetailTests), each saying why.
+     The mower's torque (2026-12-03, docs/YARD_MACHINES.md): the single's cylinder makes Honda's GX160 figure
+     (10.4 N m against 10.3); the GXV160's 9.6 is its intake and exhaust, not yet parts. Thick grass slows the push
+     mower 72 rpm against an unsourced 150; one test held for it (SmallMachineTests), saying why. The twin makes 34.9
+     against 32 by displacement.
    - Starters, carburettors and the W16 hypercar merged (LAB_STARTER, LAB_CARB, LAB_SCREW).
    - The renders waiting on Cody are listed in docs/LISTEN_QUEUE.md, "Lab renders".
 3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no

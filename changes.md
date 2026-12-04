@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-03
+- The mower's torque, measured: the push mower's 163 cc single is not over. With the heat scale at 1.00 its
+  torque comes from the physics, and at 2,500 rpm it makes 10.4 N m, Honda's GX160 figure for the same bore and
+  stroke (10.3). The GXV160's lower 9.6 is its 8.0 to 1 compression and its vertical-shaft intake and exhaust. The
+  compression ratio is now Honda's 8.0 (it was 8.5, unsourced); a 15 mm throttle bore made no difference, the
+  manifold staying at 99.9 kPa wide open. Thick grass still slows the push mower 72 rpm where its held test asks
+  150, a figure that was the old model's own reading; at that load the governor opens about half way, where the
+  single already gives 87 per cent of its torque. The lab's load sweep has a `scan` mode printing torque against
+  throttle. The test stays held with the measured reason (docs/YARD_MACHINES.md). The wire hash and the door
+  fingerprint do not change.
 - The packed core, the engine bay and the open end's Strouhal law are on in the game (Cody, 2026-12-03, on the
   side-on launches: "everything in there sounds great in the side profile"; docs/EXHAUST_CARDS.md sections 34 to 37).
   A packed can is a lined duct that takes the top progressively, the engine sits in a bay that holds the clatter's
