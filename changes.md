@@ -15,6 +15,14 @@
   d360396bba75 to 0e298da5d0e0, so the server and the Windows client go out together, as they had to already.
 
 ## 2026-12-03
+- The sound library's last process-wide switches are values a host or a lab run passes in: the geometric
+  acoustics' traces and A/Bs (`AcousticsLevers`), the geometry's triangle and incremental switches (host-owned
+  now, and `TriangleGeometry` is gone), `PerfProbe`'s profiling switch (set by each host from OPENFPS_PROFILE),
+  and a tree's number of heard places (`WideSources.TreePlaces`, from OPENFPS_WIDE_TREE_PLACES). Defaults are what
+  they were, so nothing a player hears changes. The wire hash moves d360396bba75 to 5bfc08e3eed0, so the server
+  and the Windows client deploy together; the door fingerprint stays d163818bf3ff. The boundary's statics fall
+  from 375 to 368, the library's environment reads from 44 to 40, and docs/SOUND_LIBRARY_BOUNDARY.md 19.14 has the
+  checks.
 - A contact solved in time comes down to a measured level (docs/CONTACT_IN_TIME.md section 10), in the lab only.
   A slab's finish is now part of its build: indoor slabs are trowelled to about 5 um, outdoor ones broomed at the
   table's 0.5 mm, so the material table is unchanged. A thing feels its own face as well as the floor's; its ring

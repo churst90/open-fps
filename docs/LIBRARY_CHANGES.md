@@ -10,6 +10,26 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   every sample they made. Nothing for a host to change; the door fingerprint becomes 2d28dcef761d, so a host's cache
   of door renders is made again once. This closes v0.4.0's first open item.
 
+The sound library's last process-wide statics are values a host passes in. Nothing a player hears changes.
+
+What a host must change, if it used any of these:
+- The acoustic searches take an `AcousticsLevers` (`OpenFPS.Acoustics`), one per world: `PanelsOnly` (the
+  before-2026-10-11 one-panel rule), `ReverseGridOrder` (the parity harness's order A/B, read at build),
+  `OverTheTopTrace` (the over-the-top search's boxes) and `FlutterTrace` (the flutter search's reasons). A host
+  that set `Constructions.PanelsOnlyForLab` passes it to `AcousticRays.Occlusion`, `MultiPointOcclusion`,
+  `OcclusionFactor` or the `OpeningRoutes.Build` that makes its graph; `OpeningRoutes.ReverseGridOrderForParity`
+  is the same at `Build`; `OpeningRoutes.DebugOverTheTop` is the graph's `Levers.OverTheTopTrace`;
+  `EarlyReflections.FlutterTrace` is `EarlyReflections.Find`'s `trace:` argument. Nothing in the game sets one.
+- `TriangleGeometry` and its `Enabled` and `Incremental` switches are gone, and no library project reads
+  `OPENFPS_TRIANGLES`, `OPENFPS_INCREMENTAL_REFRESH` or `OPENFPS_PROFILE`. A host reads them: open-fps's server
+  sets `MapManager.Triangles` and `IncrementalRefresh` (and `ServerGeometry.Incremental`); its client sets
+  `ClientWorldState.Triangles`, and the audio world's `AudioWorldOptions.TrianglesOn` follows it; the acoustic
+  worker has `TrianglesOn` for the same. With no triangle world a query is the box path, as before; the shipped
+  values are on.
+- `PerfProbe.Enabled` no longer reads `OPENFPS_PROFILE`; each host sets it from that variable when it starts.
+- `ExtendedSources.TreePlaces` is `WideSources.TreePlaces`, this world's number of places a tree's crown is heard
+  from. `WideSources.From` reads `OPENFPS_WIDE_TREE_PLACES`; the shipped value is one place per bough.
+
 ## library/v0.4.0 (2026-12-03)
 
 Loudness at the ear with working distances and a new default, sounds that follow their bodies and are heard from

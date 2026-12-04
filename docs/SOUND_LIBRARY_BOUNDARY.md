@@ -2822,6 +2822,59 @@ to 42 (the door cache's pruned flag). The ones that came in are the host's (the 
   `ReverseGridOrderForParity`, `EarlyReflections.FlutterTrace`), the geometry's switches, and
   `ExtendedSources.TreePlaces` (OPENFPS_WIDE_TREE_PLACES, read once, a table).
 
+### 19.14 The last statics (2026-12-03)
+
+The statics 19.13 left that are not the door models' are values now. Three commits: the acoustics searches'
+levers (71e6e07d), the geometry's switches (c824cda3), and a tree's places (7a90db13). Nothing a player hears
+changes: the stored streams, the spoken lines, the render fingerprints and the physics replays pass
+unregenerated. The door models' levers are untouched; their files are the door fingerprint's.
+
+- **The acoustics' traces and A/Bs.** `Constructions.PanelsOnlyForLab`, `OpeningRoutes.DebugOverTheTop` and
+  `ReverseGridOrderForParity`, and `EarlyReflections.FlutterTrace` are gone. `AcousticsLevers`
+  (`OpenFPS.Acoustics/AcousticsLevers.cs`) is the lab's set on one world: `PanelsOnly` is read where
+  `Constructions.Of` is asked (a volatile field, as the static was, because the lab flips it while its worker
+  searches), `ReverseGridOrder` is read when a graph's box grid is made, and `OverTheTopTrace` and `FlutterTrace`
+  are the diagnostics. A ray query takes the levers as its last argument, `OpeningRoutes.Build` and
+  `OpeningGraph.Build` take them for the graph, `EarlyReflections.Find` takes the flutter trace, and
+  `SpatialAcoustics.Levers` and `AsyncAcousticWorker.Levers` forward a world's set. The lab spikes pass their own;
+  the game passes none, so every search is what it was.
+- **The geometry's switches.** `OpenFPS.Geometry/Triangles/TriangleGeometry.cs` is gone, and no library project
+  reads `OPENFPS_TRIANGLES`, `OPENFPS_INCREMENTAL_REFRESH` or `OPENFPS_PROFILE`. The server's `MapManager` holds
+  `Triangles` and `IncrementalRefresh` (read from its environment as the host) and hands the refresh mode to
+  `ServerGeometry.Incremental`; the client's `ClientWorldState.Triangles` is read from its host's environment,
+  and `ClientGameSession` sets the audio world's `AudioWorldOptions.TrianglesOn` from it, which the acoustic
+  worker keeps as `TrianglesOn`. `PerfProbe.Enabled` defaults to off and each host (server, both client heads,
+  AudioLab) sets it from `OPENFPS_PROFILE`. The library's checks are structural: a world or grid with no
+  `TriangleWorld` is the box path, exactly as the switch left it. The switches are read when a world or graph is
+  made, never where sounds are placed.
+- **The tree's places.** `ExtendedSources.TreePlaces` is `WideSources.TreePlaces`: one world's count, made by
+  `WideSources.From` from `OPENFPS_WIDE_TREE_PLACES`, clamped to the boughs, and forgotten with its layouts when
+  changed. The foliage row leaves `ModelKindTable`'s static place table; `WideSources.Layout` asks the tree's own
+  law with this world's count. The shipped count is still one place per bough.
+- **What stayed.** The library's other mutable statics and environment reads are unchanged. They are the allowed
+  kinds of 4.2: the tables filled once, the `[ThreadStatic]` search scratch, caches keyed by what they depend on,
+  process-wide native handles, and the diagnostics (`PerfProbe`'s counters, `NonFinite`, `DspFault`, the starve
+  counters). The lab's other levers in `OpenFPS.Acoustics` (`OnlyClearWaysRoundForLab`, `NoDoorGapsForLab`,
+  `OldBurialForLab`, `GroundNoObstacleForLab`) are not the ones 19.13 named and stay for their next reader. The
+  sound library's environment readers (`MixSettings`, `HearingSettings`, `WideSources`, the Fmod provider's
+  diagnostics) are the host-called `FromEnvironment`/option readers stage 5 left.
+- **The ratchets.** The sound survey's statics fall from 375 to 368: external 17 to 11 and never written 21 to 20,
+  the other categories unchanged; the 44 environment reads in the library projects fall to 40. No crossing was in
+  any of them, so `allowed.tsv` is unchanged; `files.tsv` gains `AcousticsLevers.cs` and loses
+  `TriangleGeometry.cs`, and the engine packages' list does the same (crossings stay 10).
+- **The wire hash** changes from d360396bba75 to 0bb06b792976 after the acoustics' commit (Acoustics is hashed)
+  and to 5bfc08e3eed0 after the geometry's (Geometry is hashed); the tree places are under `Sound/Core/`, which the
+  contract does not hash. The door fingerprint stays d163818bf3ff. Nothing sent changed; the server and the
+  Windows client deploy together.
+- **Checks.** Every project builds with no warnings: the server, the GTK client, the Windows client
+  (`-p:EnableWindowsTargeting=true`), the lab and the tests. The guards: 194 passed before the acoustics' commit
+  (the first run's two failures were the new file not yet in `files.tsv`; both surveys were rerun and the lists
+  committed) and 194 passed again after the geometry's and the tree's. The classes that name the changed files:
+  125 passed, 1 skipped (the acoustics' own); 159 passed (the geometry's and the wide sources'); 346 passed, 1
+  skipped (the client world, the worker, the map and geometry readers, the audio world). With
+  `DOTNET_PROCESSOR_COUNT=4`, the four replays: 36 passed, and 36 again plain. No stored stream, spoken line,
+  render fingerprint row or replay moved.
+
 ## 20. Stage 7 as built (2026-10-17): the integration types split
 
 The client's audio system is two classes: `AudioWorld` in `OpenFPS.Audio`, which is what the audio system did, and

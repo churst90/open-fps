@@ -47,9 +47,9 @@ Built 2026-10-11 and 12, unheard (docs/SPECIAL_CASES_AUDIT.md; the whole of P0 t
   `GroundWater.OfMaterial`'s runoff class by name, a runoff cover column in the table (stage 3); the parking
   state (stage 10); a view of a vehicle for the laws (physics stage 6); `EditorKeys.Enabled` as an option the
   session holds and the editor's folders as one options value (stage 8).
-- Sound library: the statics stage 5 left that are not the audio world's (19.13): the door models' levers (with
-  the next door model change), the geometric acoustics' traces and A/Bs, the geometry's switches, and
-  `ExtendedSources.TreePlaces`.
+- Sound library: the door models' levers are all that is left of the statics stage 5 left (19.13, 19.14), with
+  the next door model change. The geometric acoustics' traces and A/Bs, the geometry's switches and
+  `ExtendedSources.TreePlaces` are values now.
 - Regions become places: which tiles a room is sent with, and the indoor flag, until the flood can decide them
   at load (docs/GEOMETRY.md 12.6, step 4).
 
