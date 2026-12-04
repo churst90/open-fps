@@ -262,10 +262,10 @@ Cody, 2026-12-03:
    - Safe zones: a place where guns do not fire and no crime can be done. A zone is map data (BACKLOG, "Zones").
    - Story missions run both in the shared world and alone. On a team, everyone finishes a mission before the next
      scene plays for all of them. Play offline (a local server) would be a good aside.
-   - A player killed comes back at the map's spawn point for now (see the proposal under decision 7).
+   - A player killed comes back as decision 7 says.
 6. All three: one main story written by Claude, stories by map authors, and stories made in the map editor.
 
-Proposed to Cody 2026-12-03, waiting on a yes:
+Proposed to Cody 2026-12-03, and Cody said yes the same day:
 7. Coming back: a player killed comes back at the nearest place of a kind the map declares (a hospital) and an
    arrested one at the nearest police station, each with a cost (money, the weapons carried); a map that declares
    none brings them back at its spawn point.

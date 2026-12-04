@@ -27,7 +27,7 @@ the first time is placed so: measure the buffer when it is registered, off the m
 Built 2026-10-11 and 12, unheard (docs/SPECIAL_CASES_AUDIT.md; the whole of P0 to P8 is in docs/DONE_2026-10.md).
 - P5: storeys in `MapTracker.Floors` from the building; the glass door's sound key reading the prefab's glazing.
   (Cody) Is a bus shelter's canopy "a roof" to the scope? Which doors do Alex's haunts take as front entrances?
-  Cody, 2026-12-03: a canopy is a roof, and Alex waits at the back door too. Proposed rule for the first: a top
+  Cody, 2026-12-03: a canopy is a roof, and Alex waits at the back door too. The rule for the first (yes, 2026-12-03): a top
   stood on is a roof when it shelters a standable floor under it (a canopy, a porch, a carport), not only when a
   room's air is under it; it changes what the scope and the people tracker say, not the acoustics (a canopy stays
   shelter, not an enclosure). For the second, `Haunts` takes every entrance `MapTracker.IsEntrance` finds, not
@@ -36,7 +36,7 @@ Built 2026-10-11 and 12, unheard (docs/SPECIAL_CASES_AUDIT.md; the whole of P0 t
 - P3d: (Cody) the rain's 40 dB and a bump's 85 dB starting levels.
 - P4: (Cody) the path at the choosers (the worker would be asked about every contender); a budget for sirens,
   horns and talkers.
-  Proposed to Cody 2026-12-03: no budget of their own; sirens, horns and talkers join the one audibility ranking
+  Cody, 2026-12-03, yes to the proposal: no budget of their own; sirens, horns and talkers join the one audibility ranking
   (level at the ear, as engines are), with speech near or to the player and the player's own vehicle never
   dropped, and a dropped one held until it is loud enough again. The choosers keep counting no path until a heard
   case says otherwise, since counting walls means asking Steam Audio about every contender.

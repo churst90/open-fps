@@ -113,6 +113,4 @@ stage 5, diggable ground (until wanted); physics stages 5 and 6 (after stage 4).
 
 - Listening: docs/LISTEN_QUEUE.md, everything built since 2026-10-14 with its /tp spots. Clear it in each play
   session so heard work does not pile up.
-- Proposals of 2026-12-03 waiting on a yes: coming back after death or arrest, and the names mission, story and
-  job (docs/LIVING_WORLD.md section 15, 7 and 8); a canopy as a roof by rule, and sirens, horns and talkers in the
-  one audibility ranking (docs/BACKLOG.md, "Left from the special-cases audit").
+- Nothing: the proposals of 2026-12-03 were all answered yes (docs/LIVING_WORLD.md section 15, docs/BACKLOG.md).
