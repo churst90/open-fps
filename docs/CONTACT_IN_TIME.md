@@ -561,3 +561,68 @@ beside them), with `no-mass` and `no-support` for the attribution; all at game l
 The wire hash stays d360396bba75 and the door fingerprint d163818bf3ff: no file of OpenFPS.Acoustics or of the door
 models changed. Next is stage 7, the delivery: a contact message on the wire and the client's solvers off the
 placement thread.
+
+## 11. Stage 7 planned: delivery, with things a player pushes (2026-12-04)
+
+Cody, 2026-12-04: "shopping carts and related first", before the ship. The cart is the first use of the delivery
+because it is all four of the solver's cases at once: each caster rolls over the floor, the frame and the wire basket
+answer as one body, what is in the basket rests on it and hops off it, and a swivel caster that flutters is a stick
+and release of its own. Nothing in the game is pushed by a player today: the push mowers drive themselves along
+tracks (docs/YARD_MACHINES.md), and an item body only falls and stops (PHYSICS_BOUNDARY 18.11).
+
+**What is built and what is missing.** The solver rolls one round thing along a line under one load
+(`ContactSolver.Roll`), with its lanes across one point. A cart needs several contacts under one body: four casters
+at two places along it and two across, each its own wheel of tread on a hub, all driving the frame's modes, and the
+basket's contents as further contacts on the frame's surface. `BodyWorld` has boxes, spheres, capsules and meshes,
+no joints, and no way to push a body but to set its velocity. No wire message carries a lasting contact.
+
+**The steps.** Each is one session or less; the lab steps first, as every stage before.
+
+1. **A cart in the lab.** The solver gains a carrier: one body standing on several wheels, each wheel a rolling
+   contact with its own tread and its own profile track, all loading the body's modes where they stand. A cart is
+   a parts list in data (the frame and basket as steel wire, the casters' tread, radius, width and trail, fixed
+   or swivelling, the empty mass), from a maker's published sheet. The contents are things resting on the
+   basket's floor, each a contact against the frame's motion, so a tin hops and lands as the cart goes over a
+   joint in the paving. Rendered at game level: pushed at a walk over a shop's trowelled floor, a car park's
+   broomed slab, a tiled floor and a pavement's joints, empty and with a load. Checked against Edwards et al.'s
+   trolley (section 10) for the floor and against a published level for a pushed cart where one is found.
+   Lab and `OpenFPS.Sound/Core` only; nothing heard in the game, wire hash unchanged.
+2. **The swivel caster.** A swivelling wheel trails its pivot, and above a speed it flutters: the shopping cart's
+   wobbly wheel. The law is the towed wheel with an elastic tyre and its delay (Takács and Stépán, Vehicle System
+   Dynamics 47 (2009) and 50 (2012), open on the authors' pages): stable below a speed set by the trail, the tread's
+   relaxation length and the pivot's friction, a limit cycle above it, and each swing a slip across the floor that
+   the solver hears as a scrape. Lab, rendered at a walk and a run. After 1.
+3. **The cart as a body.** `BodyWorld` gains a force (`AddForce` at a point, applied over the next steps), and
+   `OpenFPS.Physics` a pushed thing's step: the body is the cart's box in the Jolt world, so it meets walls, items,
+   people and cars as everything else does; each caster pushes up from the floor under it and sideways by its
+   slip, a fixed caster resisting sideways, a swivelling one turning to trail (step 2's law at 120 Hz). The hand is
+   the solver's hand, a spring and damper from where the person holds it. Tests: pushed straight it goes straight;
+   it turns about its fixed axle; it rolls down a ramp and stops against a wall; let go, it rolls on and stops by
+   its rolling resistance. Wire hash moves (Physics). Beside 1 and 2: different files.
+4. **Taking hold.** On the server a cart is an entity of its parts list, stepped by step 3. Beside a cart, E takes
+   its handle and E again lets go, as E gets into a seat; walking pushes, and the person is held back by what the
+   cart will not do (a wall, a kerb). The server sends each caster as a wheel already is for a vehicle
+   (`EntityState.Wheels`: load, speed, slip, surface), with the swivel angle appended to `WheelState`. Wire hash
+   moves; the server and the Windows client go out together. After 3.
+5. **The client hears it.** For the few carts nearest the listener, the client builds step 1's carrier off the
+   placement thread (`VoiceBuilds`) and feeds it each tick from the wheel states; farther carts get today's laws.
+   `PlacementThread.Heavy()` marks the build. Needs Cody's ear in the game. After 1, 2 and 4.
+6. **Where carts are.** A rule in the place generators: a shop that sells food has carts in a bay by its door and a
+   car park's cart shelter, so Magnolia's and Albany's supermarkets get them from their OpenStreetMap tags, and the
+   city's parking garage a few. Generated, never hand-placed. After 4.
+7. **The rest as data.** A pram (four wheels, swivelling front pair, a sprung body, a soft load), a two-wheeled hand
+   truck (tipped back onto its wheels, the load on the nose plate), a wheelie bin (two wheels, tipped back, a hollow
+   plastic shell that booms), a flat-bed trolley, a luggage trolley, a hospital bed. Each a parts list; nothing new
+   in the code unless a part needs a law the cart did not.
+
+The loose things' lasting contacts (a box dragged, a barrel rolled) are the same delivery's second use: the contact
+message Cody chose, for an item body that slides or rolls. They follow the cart, since the cart's wheels already have
+the vehicle's channel.
+
+**Decisions for Cody.**
+1. A cart's casters on the wire as a vehicle's wheels are (`EntityState.Wheels`, the swivel angle appended), not
+   the contact message. Recommended: a wheel is a wheel, and the client already reads wheel states each tick. The
+   contact message stays for loose items.
+2. Taking hold: E beside a cart takes the handle, E lets go (recommended), or G, the pick-up key.
+3. While you hold a cart, can you still run? Recommended yes, at the cart's own pace: running pushes it harder,
+   and the casters flutter, as they do.
