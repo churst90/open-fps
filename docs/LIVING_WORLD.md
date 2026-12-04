@@ -293,3 +293,51 @@ Proposed to Cody 2026-12-03, and Cody said yes the same day:
    none brings them back at its spawn point.
 8. Names: a "mission" is one piece with its goals; a "story" is missions in order with scenes between them; a
    "job" is repeatable work (taxi, deliveries, recycling). The editor uses the same three words.
+
+Cody, 2026-12-04, and the answers given the same day:
+- Every person has full senses: hearing and sight both, so stage 2 builds a sight query beside the hearing one (a
+  line of sight with distance and a field of view first; light and fog when the world has them). A bump is felt
+  by the body that was bumped, through the physics that already makes the bump sound.
+- People are real bodies and so is every vehicle and object; nothing a person does is scripted. They walk and
+  run (the gait already follows speed; a person needs a run speed and the stamina to keep it), drive, park, get
+  out and go about their day, and use vehicles and things as players do.
+- Personality is traits, and what a person does falls out of them. Some are dishonest: they try doors, take an
+  unlocked car, break into a building, and an armed one defends themselves by shooting. Two people who walk
+  into each other each answer by their own temper and courage (apologise, glare, shove, argue). A driver whose
+  parked car is gone answers by theirs too: one calls the police and reports it, one searches the street for it,
+  one takes someone else's. None of these is a rule of its own; each is the drives of section 4 meeting what the
+  person perceives.
+- Lines (section 6): each person needs different lines covering many situations. The answer that keeps this to
+  a chore of a manageable size: a voice is one person with fixed traits, so a voice records only its own
+  personality's lines, per intent, a few variants each, about 30 intents and 120 to 150 lines a voice. The
+  text is written per voice from that person's traits (so a timid voice pleads and a hothead taunts), and the
+  same intent list serves every situation. A line sheet per voice keeps each clip's state, so a clip that does
+  not come out right is marked and made again without touching the rest.
+- People are not the city's. The map editor places people, vehicles and things on any map, and a map's roads,
+  rail and places are its own data. A person on a map with no streets walks the ground the map has (the
+  physics' walkable ground, not a street graph); one put in water swims to the nearest shore and tires; one in a
+  forest with no places to go wanders, rests, and takes shelter in rain and at night. Traffic keeps to roads
+  where a map has them; players and people can drive any vehicle anywhere its physics lets it go. A train needs
+  track. Not every road has lines or signs: an unmarked road is driven keeping to its side, and an unmarked
+  junction by the give-way rule of the map's country (in the United States, the first to arrive goes, the right
+  if together).
+- Off road there are no lanes, so no lane cues and no lane assist; the ground is heard through the tyres (the
+  contact sound on gravel, grass and mud), and what the car is about to hit is warned of as walls are now.
+- Players keep their inventory and what they own (money, vehicles) when they change maps. A vehicle stays on
+  the map where it was left.
+- Places of a kind. A map's owner marks a building (or its rooms, or an area) as a place of a kind in the editor,
+  and the kind brings its people and its vehicles: a police station its officers and patrol cars, kept in its
+  garage or car park; a hospital its doctors, nurses and ambulances; a fire station its crew and engines; a shop
+  its keeper; a safe zone its rule that guns do not fire. A map with no police station has no police: crime is
+  answered only by witnesses and players there. So each map is what its places make it, and decision 7's
+  hospital and station are two of these kinds. The Zones item in the backlog becomes this.
+
+Open, proposed 2026-12-04:
+9. How many people a place brings: from its size (desks, beds, bays in the garage), with the editor able to set
+   it. Recommended: from its size, set in the editor when wanted.
+10. A player's vehicle left on another map: only on that map until they go back for it (as Cody said), or also
+    fetched for a fee by a towing job. Recommended: on that map; a towing job later.
+
+Stages after 2026-12-04: stage 2 builds the sight query beside the hearing query. Stage 3 adds running and
+stamina, walking any map's ground and swimming, and the dishonest drives (trying doors, taking a car). Places of a
+kind come before stage 5 (a shop is one) and stage 6 (a station is one).

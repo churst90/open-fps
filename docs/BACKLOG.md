@@ -379,6 +379,8 @@ physics are done.
 
 ### Zones (Cody)
 - Cody, 2026-12-03: safe zones, where guns do not fire and no crime can be done (docs/LIVING_WORLD.md section 15).
+- Cody, 2026-12-04: a safe zone is one of the places of a kind a map owner marks (police station, hospital, fire
+  station, shop, safe zone), each bringing its people and rules (docs/LIVING_WORLD.md section 15, 2026-12-04).
 - Today, indoors, the zone said is the room whose flood holds you (since 2026-10-10: a room is a name and a
   point, its air flooded from its walls); outdoors a zone is a named box in the map, and the smallest box
   you stand in is the one said.
