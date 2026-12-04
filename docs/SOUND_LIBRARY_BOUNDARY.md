@@ -40,6 +40,7 @@ first version, tag `library/v0.1.0`, with docs/LIBRARY_CHANGES.md. Every stage o
 20. Stage 7 as built: `ClientAudioSystem` split into `AudioWorld` and its host, the one-off sounds and the birds
 21. The namespace rename as built (decision 6); the engine packages and the lab's spikes (21.1)
 22. Stage 8 as built: the first version
+23. The perception query, designed for v0.4.0 (built in the living world's stage 2)
 
 ---
 
@@ -3133,3 +3134,77 @@ packages declares or uses `OpenFPS.Common` now: a consumer writes `using OpenFPS
   skipped, the Steam Audio opt-ins) and the replays and stored data with `DOTNET_PROCESSOR_COUNT=4` (88 passed).
 - Resonance's side, not done here: the submodule, crediting open-fps in its NOTICE.md, and swapping its copies one
   subsystem at a time.
+
+## 23. The perception query, designed for v0.4.0 (2026-12-03)
+
+A person in the world hears what reaches them by the paths the player's ears use (docs/LIVING_WORLD.md section 5,
+Cody's decision 1 of 2026-12-03). This is the library's side of it, designed before the v0.4.0 tag so the tag's
+interfaces do not have to change for it; it is built in the living world's stage 2, not in this version.
+
+### 23.1 The question
+
+"How loud, in dB per band at this point, is this source", asked on the server for a sudden sound (a shot, a
+smashed window, a scream) and the few dozen people near it, or for a lasting one (an alarm, an engine) a few times a
+second. The answer is a physical level, decibels of sound pressure at the ear, before anything the player's own
+hearing does: the loudness law, its compression and working distances (`Loudness`, `HearingSettings`) are for the
+player's ears and the mixer, and a person's threshold and attention are the host's, so neither is in it.
+
+### 23.2 Where it lives and what it is made of
+
+In `OpenFPS.Acoustics`, beside `OpeningRoutes` and `WallTransmission`, so a server can ask it with no FMOD, no Steam
+Audio and no native library loaded. It is the client's own hand-rolled path, the one every voice falls back to and
+every beacon blip is decided on until the worker answers (`SpatialAcoustics.CalculateMainPath` and
+`BeaconAids.Answered`), written once and asked by both:
+- the routes through openings (`OpeningGraph`, `OpeningRoutes.Better`), each paying its door gap or aperture;
+- the panel transmission through walls, floors and glass (`Constructions`, `WallTransmission`), per band;
+- the edge a blocked path bends over (`Diffraction`);
+- spreading from the source's reference distance, and the air (`AudioPhysics.AirLossDb`, ISO 9613-1).
+
+So stage 2 moves `CalculateMainPath`, `OpeningGraph` and `RouteAnswers` from `OpenFPS.Audio` into `OpenFPS.Acoustics`
+(with `SteamAudioScene.BoxesFromWorld`, which is plain geometry, and `AirLossDb`, which is the air's law, not the
+sound's), and `SpatialAcoustics` calls them where they land. Nothing a player hears changes by the move; the stored
+streams show it. Steam Audio's simulated transmission is the client's alone and stays so: the server's answer is the
+hand-rolled one, which can differ from what the player hears through a wall by a few dB. That is good enough to decide
+whether a person notices, which is all the answer is for.
+
+### 23.3 The shape
+
+```csharp
+// The source's level, dB SPL per band at ReferenceMetres from it (the host's: a shot's, a scream's,
+// from its sound card or declared level).
+public readonly record struct SourceLevel(float LowDb, float MidDb, float HighDb, float ReferenceMetres = 1f);
+
+// What reaches one ear: dB SPL per band, how blocked the path was, and where it seemed to come from.
+public readonly record struct Heard(float LowDb, float MidDb, float HighDb, float Occlusion, Vector3 From);
+
+// One per world the host keeps; holds the opening graph for that world's geometry, rebuilt when it changes.
+public sealed class Hearing
+{
+    public Hearing(IAcousticWorld world);
+    public Heard At(int sourceId, Vector3 source, SourceLevel level, Vector3 ear);
+    public void At(int sourceId, Vector3 source, SourceLevel level, ReadOnlySpan<Vector3> ears, Span<Heard> into);
+}
+```
+
+- The world is an `IAcousticWorld`, so no new host interface. Today only the client builds one (`WorldSnapshot`, in
+  OpenFPS.Common, filled by `SnapshotSources`); stage 2 has the server fill a `WorldSnapshot` from its own entities,
+  which it can reach (the server references OpenFPS.Common).
+- The many-ears call routes once from the source and reuses it for every ear, which is what makes a few dozen
+  listeners cheap: the source's side of the opening graph is the same for all of them.
+- The source id is left out of the rays as the beacon's is, so a shot is not blocked by the shooter.
+- No statics, no environment reads, no clock: an instance per world, read-only over it, so the server may ask it from
+  its own threads. It never runs where the client places sounds (CLAUDE.md, `PlacementThread`).
+
+### 23.4 The cost to meet
+
+Measured in stage 2 on the city, not promised here: a sudden sound and 30 ears under a millisecond on the server's
+tick, the figure LIVING_WORLD section 5 asks for. If the routing does not meet it, the many-ears call spreads its ears
+over the next ticks rather than cutting the path.
+
+### 23.5 What v0.4.0 holds of it
+
+Only this design. Nothing in the tag's interfaces stands in its way: the types it needs (`IAcousticWorld`,
+`OpeningRoutes`, `WallTransmission`, `Diffraction`) are already public in `OpenFPS.Acoustics`, and the move in 23.2
+takes code out of `OpenFPS.Audio` without changing what a host of `AudioWorld` calls. The tag after stage 2 adds
+`Hearing`, `SourceLevel` and `Heard` to docs/LIBRARY_CHANGES.md.
+

@@ -8,6 +8,68 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 Nothing yet.
 
+## library/v0.4.0 (2026-12-03)
+
+Loudness at the ear with working distances and a new default, sounds that follow their bodies and are heard from
+where they left, tyres and suspension as parts, engines built from parts behind lab levers with the liked ones on,
+the car door as a mechanism, a contact solved in time (in the lab), and the perception query designed. 97 commits
+touched the library's projects since v0.3.0 (75 files, 12,117 lines in, 450 out). The wire hash is d360396bba75 and
+the door fingerprint d163818bf3ff.
+
+What a host must change, if it used any of these:
+- `Loudness.DefaultCompression` is 0.8, was 0.45 (Cody, 2026-12-02): the player's default level compression, so a
+  host that builds `HearingSettings` with the default hears loud and quiet sources further apart than before. The
+  mix's anchors (the pivot, the ceiling, the overload point, the server's audible ranges) keep 0.45 as
+  `Loudness.ShippedCompression`; `PivotRenderedDb` is computed from it. A host that wants the old sound sets 0.45.
+- A working distance per kind (docs/LOUDNESS_AT_THE_EAR.md, rule (e), on by default): the distance a source is
+  normally heard from, declared as data on the vehicle and rail kinds, under which the loudness law does not
+  compress it further. `EarTimbres.CorrectionDb`, `TrainVoicing.LawGain` and `Loudness.AudibleRange` take an optional
+  `workingDistance` (0, the old behaviour), and `HearingSettings` gains overloads of `TimbreCorrectionDb` and
+  `AudibleRange` that take one. Horns, sirens, trains and vehicle one-offs take none, and a source already at full
+  scale is never compressed by it. A host recompiles; one that computes its own audible ranges passes the kind's.
+- Engine parts' constructors: `ExhaustNetwork.Turbine` takes the turbine's `inletRadius`, `Waveguide.Pipe` an optional
+  `slowest`, and `ExhaustNetwork.UpdateGas` optional `rpm` and `dt`. The `EngineBaySpec` presets (`Car`,
+  `ClassicCar`, `Pickup`, `Van`) are new figures, the bay as a room per band. Only a host that builds engines by hand
+  is touched; one that plays the catalogue's vehicles does nothing.
+
+What is new or behaves differently:
+- A moving source is heard from where its sound left it, and louder toward where it heads (docs/MOVING_SOURCES.md).
+  A body's sounds follow the body, and your own ride on your ears; the points on a body (`BodyPoints`) are declared
+  once and every maker uses them. A wide source crosses from one voice to several over metres, not at a line.
+- Tyres (docs/VEHICLE_PARTS.md stage 1), on in the game: rolling noise in CNOSSOS-EU's octave bands
+  (`RollingOctaves`), the tread's blocks and their pitch sequence, the tyre's air cavity ringing into the cabin
+  (`TyreCavity`), and a tyre that envelops what it rolls over (`TyreEnvelope`, `RoadRelief` in OpenFPS.Physics), so
+  rails, sewer covers and slab joints strike from the tyre's own climb. A tyre past its limit on a dry road keeps
+  squealing.
+- Suspension in OpenFPS.Physics (`Suspension`): a driven car stands on a spring, a damper and a tyre per wheel.
+- The car door as a mechanism made of parts (`CarDoorMechanism`, `CarDoorParts`), in the game.
+- Engines built from a real engine's parts (docs/ENGINE_TUNE.md, docs/EXHAUST_CARDS.md, docs/STARTERS_AND_FUEL.md):
+  starters and batteries, carburettors, a turbulent flame, wall heat, friction from the parts, a virtual dyno, an
+  idle controller, the packed silencer core, the engine bay as a room, the open end's flow loss, the muffler's
+  losses and a turbine's measured pass. Each is a lever on `LabLevers`, the lab's instance; the ones Cody liked are
+  on in the game and the rest are off, so a host that never touches `LabLevers` hears the game's choice. The W16
+  hypercar and the mowers' measured torque are new entries in the catalogue. `EngineRating` (OpenFPS.Models) and
+  `SoundCards` (OpenFPS.Sound, with `cards.json`) give each source a card of published measurements with its
+  citation, for the lab's checks; nothing heard reads them.
+- A contact solved in time (`ContactSolver`, `SurfaceProfile`, `FloorBuild`; docs/CONTACT_IN_TIME.md stages 1 and 2):
+  a thing dragged, rolled or bounced over a floor's own bumps, the floor built as a floor is, its level from a
+  measurement (a trolley's Ln 72.9 dB against the measured 70). Lab only in this version: nothing in `AudioWorld`
+  plays it yet.
+- City engines no longer stall at a stop; a car placed at speed cruises there.
+
+Designed, not built: a server-side perception query, "how loud, in dB per band at this point, is this source", from
+the same paths the client places voices by (docs/SOUND_LIBRARY_BOUNDARY.md section 23). It needs no change to this
+version's interfaces and comes with a later tag.
+
+### Known open items in this version
+
+- A door's render stops while it still rings (docs/LISTEN_QUEUE.md): the next version lets every door model run on
+  until 60 dB under its peak, which changes the door fingerprint.
+- A few process-wide switches stage 5 left (docs/SOUND_LIBRARY_BOUNDARY.md 19.13): the geometric acoustics' traces
+  and A/Bs, the geometry's switches and `ExtendedSources.TreePlaces` still read the environment or a static.
+- The three open items listed under v0.1.0 were fixed on 2026-10-17, before v0.2.0 (changes.md, 2026-10-17): the
+  tap restarted within 250 ms, the doorway route from inside a thick wall, and the speakers' shared track clock.
+
 ## library/v0.3.0 (2026-11-18)
 
 Rigid bodies on Jolt, swept queries, a dropped thing's own resonance, the tap and the plug as two controls, and
