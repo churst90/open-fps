@@ -49,6 +49,10 @@ public sealed class VehicleStep
         /// world; null leaves every wheel on <see cref="Surface"/>.</summary>
         public byte[]? WheelSurfaces;
         public WheelContact[]? Contacts;
+        /// <summary>The body on its springs, when the map has a triangle world for its wheels to meet.</summary>
+        public Suspension? Springs;
+        /// <summary>Where the last step left it: moved further than its wheels could, it is put down afresh.</summary>
+        public Vector3? Left;
     }
 
     private readonly Dictionary<int, Car> _cars = new();
@@ -222,36 +226,6 @@ public sealed class VehicleStep
         var scratch = _bodies;
         wanted.Y = Footing.GroundOn(world, wanted, int.MinValue, input.Aboard, scratch, out string ground);
         car.Surface = RoadSurfaces.IndexOf(ground);
-        // On its wheels (docs/GEOMETRY.md 3.11): a ray down at each; the car sits at their mean height and
-        // pitches and rolls with them.
-        float pitch = 0f, roll = 0f;
-        var geometry = world.Triangles;
-        if (geometry != null && body.Wheels.Length > 0 && body.Wheels.Length <= 16)
-        {
-            Span<Vector3> at = stackalloc Vector3[body.Wheels.Length];
-            Span<float> along = stackalloc float[body.Wheels.Length], across = stackalloc float[body.Wheels.Length];
-            var contacts = car.Contacts ??= new WheelContact[body.Wheels.Length];
-            float cog = body.Chassis.CentreOfGravityZ;
-            for (int i = 0; i < body.Wheels.Length; i++)
-            {
-                ref var w = ref body.Wheels[i];
-                along[i] = w.X + cog; across[i] = w.Y;
-                at[i] = wanted + heading * along[i] + right * across[i];
-                at[i].Y = input.Position.Y;
-            }
-            // The ground a car's wheels stand on: not its own parts, not who is aboard it.
-            var mine = new BodyFilter(world, input.Self, input.Aboard);
-            WheelRays.Contacts(geometry, ref mine, at, BodyConstants.StepHeight, contacts);
-            var (h, p, r) = WheelRays.Rest(contacts, along, across);
-            if (!float.IsNaN(h) && MathF.Abs(h - wanted.Y) <= BodyConstants.StepHeight + 0.01f)
-            {
-                wanted.Y = h; pitch = p; roll = r;
-                var surfaces = car.WheelSurfaces ??= new byte[body.Wheels.Length];
-                for (int i = 0; i < contacts.Length; i++)
-                    surfaces[i] = contacts[i].Found ? RoadSurfaces.IndexOf(contacts[i].Material) : car.Surface;
-            }
-            else car.WheelSurfaces = null;
-        }
         wanted = Vector3.Clamp(wanted, input.MapMin, input.MapMax);
 
         var output = new Output();
@@ -281,10 +255,65 @@ public sealed class VehicleStep
             position = input.Position;
         }
 
+        // On its wheels (docs/GEOMETRY.md 3.11): a ray down at each where the car now is, and the body on its
+        // springs over them (docs/VEHICLE_PARTS.md stage 2), pitching, rolling and leaving the ground as they say.
+        float pitch = 0f, roll = 0f;
+        var geometry = world.Triangles;
+        if (geometry != null && body.Wheels.Length > 0 && body.Wheels.Length <= 16)
+        {
+            int n = body.Wheels.Length;
+            Span<Vector3> at = stackalloc Vector3[n];
+            Span<float> along = stackalloc float[n], across = stackalloc float[n], met = stackalloc float[n];
+            var contacts = car.Contacts ??= new WheelContact[n];
+            var springs = car.Springs ??= new Suspension(body);
+            body.LoadsGiven = true;
+            float cog = body.Chassis.CentreOfGravityZ;
+            // Put down afresh when it is new, or something other than its wheels moved it (a teleport).
+            bool fresh = !springs.Settled || car.Left is not { } left
+                         || Vector2.Distance(new(left.X, left.Z), new(input.Position.X, input.Position.Z)) > 1f
+                         || MathF.Abs(left.Y - input.Position.Y) > 0.5f;
+            for (int i = 0; i < n; i++)
+            {
+                ref var w = ref body.Wheels[i];
+                along[i] = w.X + cog; across[i] = w.Y;
+                at[i] = position + heading * along[i] + right * across[i];
+                // Each ray from a step above where that wheel last met the ground, so a deck overhead is not it.
+                at[i].Y = fresh ? position.Y : springs.Corners[i].Ground;
+            }
+            // The ground a car's wheels stand on: not its own parts, not who is aboard it.
+            var mine = new BodyFilter(world, input.Self, input.Aboard);
+            WheelRays.Contacts(geometry, ref mine, at, BodyConstants.StepHeight, contacts);
+            var surfaces = car.WheelSurfaces ??= new byte[n];
+            for (int i = 0; i < n; i++)
+            {
+                met[i] = contacts[i].Found ? contacts[i].Height : position.Y;
+                surfaces[i] = contacts[i].Found ? RoadSurfaces.IndexOf(contacts[i].Material) : car.Surface;
+            }
+            if (fresh)
+            {
+                var (_, p, r) = WheelRays.Rest(contacts, along, across);
+                springs.Settle(met, p, r);
+            }
+            else
+            {
+                float moved = Vector2.Distance(new(position.X, position.Z), new(input.Position.X, input.Position.Z));
+                for (int i = 0; i < n; i++) met[i] = springs.Follow(i, met[i], moved);
+            }
+            springs.Step(dt, met, gravity, body.Ax, body.Ay);
+            for (int i = 0; i < n; i++) body.Wheels[i].Load = springs.Corners[i].TyreForce;
+            position.Y = springs.Z - cog * springs.Pitch;
+            pitch = springs.Pitch;
+            roll = springs.Roll;
+        }
+        car.Left = position;
+
         for (int i = 0; i < car.Wire.Length; i++)
         {
             ref var w = ref body.Wheels[i];
-            car.Wire[i] = WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water);
+            car.Wire[i] = car.Springs is { Settled: true } sp
+                ? WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water,
+                                    sp.Corners[i].Compression, sp.Corners[i].CompressionSpeed)
+                : WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water);
         }
 
         // Pitch about the car's own right, nose up positive; roll about its own forward, right side up. A

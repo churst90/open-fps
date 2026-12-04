@@ -548,8 +548,8 @@ Cody's rule for vehicle physics was "as long as it adheres to realism". These do
 | Instant gear changes, no clutch on the server | `DrivingSystem.cs:226, 453` | clutch and shift time (stage 6) |
 | Brakes as the tyres' whole grip; no brake torque, no lock-up | `DrivingSystem.cs:262` | brake torque per wheel against wheel inertia (stage 6) |
 | No wheel inertia; wheel speed derived from slip | `WheelDynamics.cs:100-104` | a spinning wheel with its inertia: wheelspin and lock-up from torque |
-| No suspension; the car rests on the mean of four rays | `WheelRays.cs:36`, `DrivingSystem.cs:344-372` | springs and dampers per wheel (stage 6) |
-| A car never leaves the ground | `DrivingSystem.cs:408` | vertical motion; a car off a ledge falls |
+| Traffic has no suspension; it rests on one sample under its middle | `VehicleSystem.cs` | the driven car's springs (`Suspension`, docs/VEHICLE_PARTS.md stage 2, 2026-12-03) where the cost allows |
+| A driven car leaves the ground only vertically: its flight keeps the road's heading and speed | `VehicleStep.cs` | a body in flight (stage 6) |
 | A car that hits something stops dead | `DrivingSystem.cs:387-396` | momentum exchanged, damage from the impulse (stage 4) |
 | The struck thing's mass is fifty times the car's or its box times its density | `DrivingSystem.cs:493-496` | a body's mass from its parts and the material table |
 | Traffic is kinematic on its line; the tyres are told afterwards | `VehicleSystem.cs:625, 813, 863` | traffic under the same tyres as a driven car (stage 6; the cost is the question) |

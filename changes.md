@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-03
+- A driven car stands on its suspension (docs/VEHICLE_PARTS.md stage 2). Each wheel has a spring, a damper
+  (rebound twice bump), a bump stop, the tyre's own spring and the wheel's mass; the body heaves, pitches and rolls
+  on them, and leaves the ground when the tyres stop pushing. Ride frequencies, damping, travel, tyre rates and roll
+  gradients are by kind from open sources: cars 1.2 and 1.35 Hz, sports cars 1.5 and 1.65, pickups 1.45 and 1.6,
+  trucks and buses on leaves or air at 1.5 or 1.0, the racers 1.8 and 3.5. The tyres' loads come from the springs,
+  so a light wheel grips less and a wheel in the air not at all. What a player notices: the nose dips under braking
+  and squats under power, the car rolls in a corner, a kerb or step taken fast throws it, and the tyre squeal
+  follows each wheel's load as it bounces. Traffic is unchanged. The wire carries each wheel's travel and its speed
+  for stage 3. Wire hash 02bbdd38a4ff to d360396bba75: the server and the Windows client go out together. The door
+  fingerprint stays d163818bf3ff.
 - The mower's torque, measured: the push mower's 163 cc single is not over. With the heat scale at 1.00 its
   torque comes from the physics, and at 2,500 rpm it makes 10.4 N m, Honda's GX160 figure for the same bore and
   stroke (10.3). The GXV160's lower 9.6 is its 8.0 to 1 compression and its vertical-shaft intake and exhaust. The
