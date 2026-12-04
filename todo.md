@@ -11,7 +11,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 - Last push 2026-12-01 (GitHub only): stages 5 and 5b, the starters, the carburettor and the W16; the push before
   was `1349d192` (2026-11-30). The last
-  deploy was 3fc38430512b on 2026-10-08. Wire hash c0e139665e54 and door fingerprint d163818bf3ff, both changed
+  deploy was 3fc38430512b on 2026-10-08. Wire hash 02bbdd38a4ff and door fingerprint d163818bf3ff, both changed
   since the deploy: the server and the Windows client go out together, and the door renders are made again
   once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.3;
@@ -29,8 +29,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
    slap merged (lab only or behind lab levers, off); stage 3B held (it lowers approved idles 3 to 15 dB). The block
    lacks the engine's mechanical sources (docs/ENGINE_MECHANICAL_SOURCES.md). Open: the diesel's gross indicated
    efficiency (62 to 71 % against about 45 %). The full record to 2026-12-01 is in docs/DONE_2026-11.md.
-2. Engines against published measurements (docs/EXHAUST_CARDS.md sections 1 to 30, docs/ENGINE_TUNE.md,
-   docs/STARTERS_AND_FUEL.md), everything behind lab levers, all off; the full record to 2026-12-01 is in
+2. Engines against published measurements (docs/EXHAUST_CARDS.md sections 1 to 37, docs/ENGINE_TUNE.md,
+   docs/STARTERS_AND_FUEL.md), behind lab levers; the muffler's loss, the turbine's pass, the packed core, the
+   engine bay and the open end are on in the game (2026-12-03, heard in the city). The full record to 2026-12-01 is in
    docs/DONE_2026-11.md. Cody approved the idle chain's character (LAB_CHAIN, "that's the body") and the big cam's
    lope, and said an engine built from a real engine's parts is enough for now.
    - The engine as a tune: stages 1 to 5c merged. 5b lets the turbulent flame carry the idle past 39 % burnt gas,
@@ -44,9 +45,8 @@ Keep this file short: an item that is done leaves it, with its record in changes
      (docs/STARTERS_AND_FUEL.md §4), so the lab driver's blips and the film are not the only things in the way.
    - The ten liked levers and wall heat are on in the game (2026-12-02, changes.md); CARB, SCREW and BREAKUP wait
      for the game driver's pull-away flood.
-   - Cody 2026-12-02: diesels start with almost no exhaust. Measured (docs/EXHAUST_CARDS.md 32): the muffler is not
-     the cause; the diesel's cylinders put 17 to 25 dB less at 125 to 250 Hz into the port than the petrol's at idle,
-     whichever exhaust they drive. Why, and a sourced idle figure, are next. The W16's four pipes cancel as an even
+   - Cody 2026-12-02: diesels start with almost no exhaust. The turbine's measured pass answered it (docs/EXHAUST_CARDS.md
+     32 and 33): the diesel's idle is a knock with body under it and lands at its published 73 to 75 dB(A). The W16's four pipes cancel as an even
      sixteen does; Bugatti's sequential turbos (one per bank valved shut at low speed) are the physical difference
      between its pipes, the switch speed unsourced.
      Next, before any push: small air-cooled engines make more than their published torque with them on. The mower

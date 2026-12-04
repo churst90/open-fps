@@ -6,6 +6,17 @@ means todo.md. An item is taken into todo.md when its turn comes.
 
 ## Now, by subject
 
+### `--voice-levels` reads NaN on two presets
+Found 2026-12-03 while re-declaring levels for the exhaust laws: the Flowmaster pickup and the mail truck come back
+NaN from `--voice-levels`, so their declared levels were checked another way (the pickup's 117 at full throttle on
+the live voice). Shelved by Cody the same day. Find which stage of the live voice gives the NaN before trusting the
+tool on a new preset.
+
+### The diesel truck dips at 1,300 rpm
+Found 2026-12-03 on the load sweep: the diesel truck's level falls at about 1,300 rpm and recovers above it.
+Shelved by Cody the same day. Unknown whether it is the turbine, the muffler or the firing band crossing a pipe
+null; measure the port and the tailpipe either side of it first.
+
 ### A first hearing is placed without its timbre
 Found 2026-11-30 by `--car-door-world`: the ear model measures a rendered buffer the first time it plays
 (`FmodAudioProvider.Ear.cs`, `RequestTimbre`), and until the measurement is back the voice is placed without it.
