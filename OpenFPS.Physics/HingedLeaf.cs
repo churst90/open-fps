@@ -130,6 +130,12 @@ public sealed class HingedLeaf : IDisposable
 
     public int Body => _box;
 
+    /// <summary>The hinge, in the world.</summary>
+    public Vector3 Hinge => _hinge;
+
+    /// <summary>The leaf's width, metres.</summary>
+    public double WidthMetres => _width;
+
     // What turns it.
     public LeafDrive Drive = LeafDrive.Free;
     public DoorCloser.Law Closer;

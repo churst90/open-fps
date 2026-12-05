@@ -28,7 +28,7 @@ public class HingedLeafTests
         float yaw = -MathF.PI / 2f * 0f;
         float theta = openness * swing;
         var centre = new Vector3(MathF.Cos(-theta) * width / 2f, 1.05f, MathF.Sin(-theta) * -width / 2f);
-        var leaf = new HingedLeaf(kit, hinge, centre, yaw, sign: -1f, swing, openness, new Vector3(width / 2f, Height / 2f, thick / 2f), m, "Metal");
+        var leaf = new HingedLeaf(kit, hinge, centre, yaw, sign: -1f, swing, openness, new Vector3(width / 2f, Height / 2f - 0.01f, thick / 2f), m, "Metal");
         return (world, leaf);
     }
 
@@ -113,5 +113,23 @@ public class HingedLeafTests
         Assert.InRange(at, modelIn - 0.034, modelIn + 0.034);
         Assert.InRange(leaf.LatchEdgeSpeed, speed * 0.95, speed * 1.05);
         Assert.True(modelFirst > 0);
+    }
+
+    [Fact]
+    public void ABodyInTheSwingStopsAClosingLeaf()
+    {
+        var (world, leaf) = Scene(1f);
+        int floor = world.AddBox(new Vector3(20f, 0.5f, 20f));
+        world.Add(floor, BodyMotion.Static, new Vector3(0f, -0.5f, 0f), Quaternion.Identity, "Concrete");
+        // Half way round, on the floor, where the leaf's middle crosses.
+        double theta = Math.PI / 4;
+        int shape = world.AddBox(new Vector3(0.2f, 0.2f, 0.2f));
+        int crate = world.Add(shape, BodyMotion.Dynamic,
+            new Vector3((float)(Math.Cos(theta) * 0.5), 0.2f, (float)(Math.Sin(theta) * 0.5)), Quaternion.Identity, "Wood", 80f);
+        leaf.Drive = LeafDrive.Closer; leaf.Closer = DoorCloser.PushBar; leaf.LatchSpeed = 0.35; leaf.CloseSeconds = 4.5;
+        Run(world, leaf, 8.0);
+        _out.WriteLine($"leaf stopped at {leaf.Theta:F3} rad, latched {leaf.Latched}; crate at {world.Position(crate)}");
+        Assert.InRange(leaf.Theta, 0.3, 1.45);
+        world.Dispose();
     }
 }
