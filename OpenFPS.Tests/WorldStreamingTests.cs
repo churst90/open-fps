@@ -169,7 +169,11 @@ public class WorldStreamingTests
                                               && world.Get<SoundEmitterComponent>(e).SoundId.StartsWith("flow:ground/", StringComparison.Ordinal)
                                               && !(world.Has<IdentityComponent>(e)
                                                    && world.Get<IdentityComponent>(e).PrefabId.StartsWith("waterway_", StringComparison.Ordinal))).ToList();
-        Assert.Equal(data.Entities.Count + terrain.Count + runoff.Count, tiles.TiledCount);
+        // Less the file's moving bodies (Magnolia's carts): those are sent by distance while they stand in a tile
+        // the client holds, never as a tile's geometry.
+        var moving = maps.AuthoredEntities(id).Values.Where(e => world.IsAlive(e) && world.Has<Velocity>(e)).ToList();
+        Assert.All(moving, e => Assert.False(tiles.IsTiled(e.Id) || tiles.IsGlobal(e.Id)));
+        Assert.Equal(data.Entities.Count + terrain.Count + runoff.Count - moving.Count, tiles.TiledCount);
         Assert.InRange(tiles.Global.Count, 1, 10);
         _o.WriteLine($"{id}: {tiles.Tiles.Count()} tiles, {tiles.TiledCount} tiled ({terrain.Count} of them ground), {tiles.Global.Count} global");
 
