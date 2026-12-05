@@ -31,6 +31,7 @@ while :; do
 done
 while [ "$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)" -ge 24 ]; do sleep 10; done
 CORES=12
+# A caller may set DOTNET_PROCESSOR_COUNT (the replays run at 4 too, as CI may); the pinning stays at CORES.
 LAST=$(( $(nproc) - 1 )); FIRST=$(( LAST - CORES + 1 )); [ "$FIRST" -lt 0 ] && FIRST=0
-DOTNET_PROCESSOR_COUNT=$CORES DOTNET_CLI_USE_MSBUILD_SERVER=0 taskset -c "$FIRST-$LAST" nice -n 10 "$HOME/.dotnet/dotnet" test "$REPO/OpenFPS.Tests" --artifacts-path "$ART" --no-build \
+DOTNET_PROCESSOR_COUNT=${DOTNET_PROCESSOR_COUNT:-$CORES} DOTNET_CLI_USE_MSBUILD_SERVER=0 taskset -c "$FIRST-$LAST" nice -n 10 "$HOME/.dotnet/dotnet" test "$REPO/OpenFPS.Tests" --artifacts-path "$ART" --no-build \
   --filter "Category!=Timing&($FILTER)" "$@" -- xUnit.MaxParallelThreads=4 RunConfiguration.MaxCpuCount=1

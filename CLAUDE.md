@@ -43,7 +43,7 @@ Orca and NVDA). Sound falls out of physics, materials and geometry; there are no
   EnvironmentWireBytes, RicochetTable, and the physics replays: DrivingReplay, RailReplay, MovementReplay and
   PhysicsCrossMachine. Name the replays one by one in a filter: "PhysicsReplay" matches none of
   DrivingReplayTests, RailReplayTests or MovementReplayTests. Also run the replays with
-  `-e DOTNET_PROCESSOR_COUNT=4`: streams must not depend on the machine (memory "ci-differs-from-local").
+  `DOTNET_PROCESSOR_COUNT=4 tools/test-local.sh ...`: streams must not depend on the machine (memory "ci-differs-from-local").
 - Builds stay at 0 warnings: server, GTK client, AudioLab, Tests, and the Windows client
   (`-p:EnableWindowsTargeting=true`).
 - Fix rules, not maps (memory "fix-the-rule-not-the-map"). `city.json` and the places' maps come from their
