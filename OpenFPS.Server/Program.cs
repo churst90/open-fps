@@ -1699,7 +1699,7 @@ public class GameServer
     private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastCandidates = new();
     /// <summary>The spatial grid's cell (MapManager makes it 10 m): things up to a cell beyond earshot are
     /// sent, as when the broadcast asked the grid.</summary>
-    private const float BroadcastCellMetres = 10f;
+    internal const float BroadcastCellMetres = 10f;
     private readonly HashSet<(string? MapId, int Id)> _dirtyAudioBuffer = new();
     /// <summary>Whether this broadcast sends an entity's definition again: asked for on its own map, or on none.</summary>
     private bool Resent(string mapId, int id) => _dirtyAudioBuffer.Contains((mapId, id)) || _dirtyAudioBuffer.Contains((null, id));
@@ -1744,7 +1744,7 @@ public class GameServer
 
     /// <summary>Sent every tick, unreliably: anything with a velocity, a player, and a carried thing (as a
     /// moved static it went reliably every tick and a lost packet held up everything behind it).</summary>
-    private static bool Moves(World world, Entity e)
+    internal static bool Moves(World world, Entity e)
         => world.Has<Velocity>(e) || world.Has<PlayerComponent>(e) || world.Has<HeldComponent>(e);
 
     /// <summary>Whether <paramref name="e"/> is something the player <paramref name="body"/> is part of: the

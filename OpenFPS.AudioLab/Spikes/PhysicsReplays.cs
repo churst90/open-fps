@@ -308,7 +308,7 @@ public static partial class PhysicsReplays
 
         try
         {
-            var snap = ClientWorld(map, start, props);
+            var snap = ClientWorld(map, start, props.Concat(MapMovers(map, start, body, props)));
             var state = new LocalPlayerState { Position = start, Yaw = yaw, Rotation = Quaternion.CreateFromYawPitchRoll(yaw, 0, 0) };
             var physics = new ClientPhysicsSystem(state, new SpatialService()) { OwnEntityId = body.Id, MapMin = data.WalkMin, MapMax = data.WalkMax };
 
@@ -464,6 +464,24 @@ public static partial class PhysicsReplays
         var bodies = new List<PhysicsBody>();
         OnFoot.Gather(world, own, at, bodies);
         return new Gathered(bodies.Select(b => b.Id).ToList(), bodies.Select(b => b.Collider).ToList());
+    }
+
+    /// <summary>The map's own moving solids a client standing at <paramref name="at"/> is sent, by the broadcast's
+    /// rule (GameServer: a cell beyond earshot, anything that moves): a wheelie bin by a house was a body the
+    /// server gathered and this rig's client had never been told of (2026-12-05).</summary>
+    private static List<Entity> MapMovers(LoadedMap map, Vector3 at, Entity body, List<Entity> props)
+    {
+        var ecs = map.World;
+        float reach = map.Maps.GetEarshotRange(map.Id) + OpenFPS.Server.GameServer.BroadcastCellMetres;
+        var movers = new List<Entity>();
+        ecs.Query(new QueryDescription().WithAll<Transform, ColliderComponent>(), (Entity e, ref Transform t, ref ColliderComponent c) =>
+        {
+            if (e == body || props.Contains(e) || !c.IsSolid || !OpenFPS.Server.GameServer.Moves(ecs, e)) return;
+            if (MathF.Abs(t.Position.X - at.X) > reach || MathF.Abs(t.Position.Z - at.Z) > reach) return;
+            movers.Add(e);
+        });
+        movers.Sort((a, b) => a.Id.CompareTo(b.Id));
+        return movers;
     }
 
     /// <summary>
