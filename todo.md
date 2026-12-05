@@ -28,7 +28,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
   (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
-- Physics steps 10 and 9 side by side, then step 11 (docs/PHYSICS_BOUNDARY.md 18.2; item 4).
+- Physics step 11, door leaves as hinged bodies (docs/PHYSICS_BOUNDARY.md 18.2; item 4). Steps 9 and 10 are in;
+  step 9's fall heard as flesh is parked (docs/BACKLOG.md, "Bodies and wheels").
 - Your own feet left and right (Cody, 2026-12-05): steps already alternate 0.15 m either side
   (`StrideAccumulator.StepWidth`), but from 1.5 m below the ears that is 6 degrees off straight down. Measure the
   ears' left-right difference per step, and render the real width beside a wider one for Cody's ear.

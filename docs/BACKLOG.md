@@ -357,6 +357,14 @@ physics are done.
 - No physical value hard-coded in a model or map; presets move to data (engines and vehicles are
   editable library kinds since 2026-10-07).
 - Stage 5: traffic lights and accessible pedestrian signals.
+- A body landing heard as flesh, parked by Cody 2026-12-05 after five rounds. Branch `body-falls-flesh` (a08fa1b7,
+  unmerged) solves each part's landing in time: Hertz contact with Hunt and Crossley damping, the air squeezed out
+  from under it, the floor's own modes (docs/PHYSICS_BOUNDARY.md 18.17 there). Cody heard round 3 as "just static";
+  round 4 removed the steps that made it. Measured against eleven CC0 recordings of real falls
+  (~/openfps-listen/body-falls/reference, README.txt and fallmeasure.py there): a real fall is one low thump with a
+  continuous rustle of clothing and sliding for about 250 ms; ours is separate slap ticks over silence. Missing: the
+  clothing's friction and the body sliding (with scrape and roll), a thump on a slab on the ground (only a wooden
+  floor gives one now), and the head, a 2 ms click 10 dB over the hips. Renders: ~/openfps-listen/body-falls/4_thump.
 
 ### Pushed things (docs/CONTACT_IN_TIME.md sections 13 to 15)
 Shelved by Cody, 2026-12-04: "the brightness can wait ... shelve the rest".

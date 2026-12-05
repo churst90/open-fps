@@ -20,6 +20,8 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   hips, trunk, arms, the head last and loudest) in place of two thuds, and for a walker shot while walking carrying
   forward. A hit that does not kill should jolt the person and make no floor sound. Lab files, parts beside scripted:
   ~/openfps-listen/body-falls/README.txt.
+  Cody 12-05: "too hollow and fake, like it's a bunch of small tubes". The rework is parked (docs/BACKLOG.md,
+  "Bodies and wheels"); this stays behind its lever, off, until then.
 - Walkers' minds and running (2026-12-04, changes.md). The city's Wharf Avenue, west pavement, where the most
   walkers pass: `/tp -137.8 0.0 0.2` (x east, y north, z floor height). Fire a shot and listen for the timid
   running away along their walk at the player's own run gait, a scatter of steps rather than one steady walk; a
