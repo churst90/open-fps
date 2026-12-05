@@ -24,15 +24,16 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Next, in order
 
-The order Cody agreed on 2026-12-03, after a review of every plan; the numbered items below are the standing work
-it draws on.
-- Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 13), with things a player pushes
-  as its first use; Cody, 2026-12-04: "shopping carts and related first", before the ship. In the lab: the cart
-  (step 1, made wire after Cody's first hearing), its turning castors and twisting frame (step 2), and six more
-  pushed things as data (step 7, section 14). Section 11's three decisions are made. The cart is a body in the
-  physics (step 3, section 15), and a player takes hold of it and pushes it, A and D steering (step 4, section 16).
-  The cart is heard from stored takes (step 5, section 20); Cody approved the loops in folder 9, the game awaits the ear. Carts stand in Magnolia and the city (step 6, section 17).
-- Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 4).
+The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
+- Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 20): the cart is in the game,
+  heard from stored takes and standing in Magnolia and the city; it awaits Cody's ear there. Cody approved the six
+  other pushed things (hand truck, wheelie bin, flatbed, pram, luggage trolley, hospital bed) on 2026-12-05: they go
+  into the game as the cart did (stored takes, prefabs, places).
+- Physics steps 10 and 9 side by side, then step 11 (docs/PHYSICS_BOUNDARY.md 18.2; item 4).
+- Then the environment, things (taking from several, the cart as a container, food, cooking, money as a ledger),
+  the city as the test bed with city hall as the spawn, and a forest joined to the city (docs/OPEN_WORLD.md 3 to 6,
+  its decisions in section 8).
+- The roles after that: item 5 is held until then.
 
 1. Sound levels from published measurements (docs/SOUND_FROM_PHYSICS.md): stages 1, 2, 3A, 3c to 3e and piston
    slap merged (lab only or behind lab levers, off); stage 3B held (it lowers approved idles 3 to 15 dB). The block
@@ -80,7 +81,8 @@ it draws on.
    dropped thing's, a hollow box of plate walls.
 5. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
    the world, the library's `Hearing` and `Sight`) merged 2026-12-04. Stage 3's first half (minds, fleeing,
-   hiding, a silent call, running) merged 2026-12-04; its second half next. Cody answered the plan's decisions 1 to 8.
+   hiding, a silent call, running) merged 2026-12-04. Held (Cody, 2026-12-05) until docs/OPEN_WORLD.md sections 2
+   to 6 are done. Cody answered the plan's decisions 1 to 8.
 6. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
    rule its revert found (a walker at the kerb gives way to a body that will sweep the end of its crossing);
    then bodies overlapping inside junctions (21) and holds short at merges (287); then lane changes and
@@ -106,4 +108,4 @@ stage 5, diggable ground (until wanted); physics stages 5 and 6 (after stage 4).
 
 - Listening: docs/LISTEN_QUEUE.md, everything built since 2026-10-14 with its /tp spots. Clear it in each play
   session so heard work does not pile up.
-- Nothing: the proposals of 2026-12-03 were all answered yes (docs/LIVING_WORLD.md section 15, docs/BACKLOG.md).
+- docs/OPEN_WORLD.md section 8: eight decisions on taking things, the cart, energy, the places and the forest.

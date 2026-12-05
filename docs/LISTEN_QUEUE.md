@@ -188,9 +188,8 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 - carts, the rest (2026-12-04, docs/CONTACT_IN_TIME.md section 14): 4_twist_walk and 5_twist_run are the cart with
   its frame able to twist, at a walk and a run; at a run the castors flutter over flags and the car park, and once
   (loaded, flags) one swings 144 degrees and back. Listen for whether the run's chatter sounds like a real wobbly
-  wheel. 6_more_things is a hand truck, a wheelie bin, a flat-bed, a pram, a luggage trolley and a hospital bed at a
-  walk, all from estimates: listen for whether the bin's 63 Hz hum and the hand truck's 400 Hz nose plate sound real,
-  and whether the hand truck is too loud over flags (95 dB).
+  wheel. 6_more_things, a hand truck, a wheelie bin, a flat-bed, a pram, a luggage trolley and a hospital bed at a
+  walk, was approved by Cody 2026-12-05 ("they sound good"); they go into the game as the cart did.
 - single-packed (2026-12-03, docs/EXHAUST_CARDS.md section 34): the single's launch and start-stop with its silencer
   as a plain pipe (1_now), as a packed can (2_packed), and packed with a stepped header (3_packed_stepped), at the
   game's level. Listen for whether the straw is gone, and whether the bike is now too boomy or too dull at idle. The
