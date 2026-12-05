@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-05
+- Edge warnings: on foot and walking, the client reads the ground a second ahead from the movement's own
+  collision geometry. Ground more than half a metre down is said once, in the player's units ("Edge ahead,
+  3 metre drop"); water says "Edge ahead, water below", and no ground within 50 metres says "Edge ahead, a long
+  drop". Kerbs, steps, stairs and walkable slopes stay quiet, as does a drop behind a parapet or closed door. It
+  clears after 3 m without an edge, speaks through the bumps' path, and `/edges on|off` switches it, on by
+  default and saved. The ground query is in the client's core for the audio camera to reuse. No new sound.
+
 ## 2026-12-04
 - Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,
   stage 3's first half). Every person has fixed traits, fear, anger, pain and fatigue that decay, and a memory of

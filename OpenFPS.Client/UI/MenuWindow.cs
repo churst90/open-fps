@@ -337,9 +337,10 @@ public sealed class MenuWindow : Form
         // Apart from the interface sounds: somebody arriving or leaving is not a menu tick, and a busy
         // server can want one off and the other on. The notices are spoken either way.
         var presenceSounds = Check(layout, "Online and offline sounds", _settings.PresenceSounds);
-        // The two navigation aids. N switches the first in game, and /bumps the second.
+        // The navigation aids. N switches the first in game, and /bumps and /edges the others.
         var narration = Check(layout, "Say what is ahead as you turn and move", NavigationAids.TurnNarration);
         var bumps = Check(layout, "Bump and name what you walk into", NavigationAids.WallBumps);
+        var edges = Check(layout, "Warn when walking toward a drop", NavigationAids.EdgeWarnings);
         // Aim assistance from the hip, which the server applies; /aimassist in game.
         var assist = Check(layout, "Aim assistance from the hip", NavigationAids.AimAssist);
         // The driving sounds, one each (docs/DRIVING_AIDS.md). Shift+K switches all of them in a car.
@@ -373,6 +374,7 @@ public sealed class MenuWindow : Form
             _settings.UiVolume = (float)volume.Value / 100f;
             NavigationAids.TurnNarration = narration.Checked;
             NavigationAids.WallBumps = bumps.Checked;
+            NavigationAids.EdgeWarnings = edges.Checked;
             NavigationAids.AimAssist = assist.Checked;
             foreach (var (name, box) in driveChecks) DrivingCues.Set(name, box.Checked);
             _settings.Save();

@@ -218,6 +218,27 @@ glass; the ground-height query ahead for the edge warning; throwing (carried thi
 None of it needs a new sound. It comes after the physics steps (it uses the acoustic scene step 10 completes) and
 before the city's new places, which it helps to explore.
 
+### 7.6 Edge warnings as built (2026-12-05)
+
+The first way of 7.4 is in the client; the camera and the thrown stone wait. On foot, grounded and moving, the
+client reads the same collision geometry the movement walks. It reads the ground at the body's look-ahead point,
+one second of its own speed ahead and at least 1 metre, with the body's footprint, then follows the way there in
+25 cm point samples: a flight's treads and a walkable slope fall only a little between samples, a cliff falls more.
+The look-ahead point must be more than 0.5 metres below the feet, the movement's step is 40 cm and its walkable
+slope 45 degrees (a rise of one over one), so half a metre is deeper than a kerb, a step or a stair tread. A wall,
+parapet or closed door between the body and the drop means there is nothing to walk off, and is not an edge.
+
+A drop is said once, even while the body walks along it; three metres of walking with no edge ahead clears it, about
+two strides at the game's 4.5 m/s walk, so turning at a parapet does not say it twice. The words are "Edge ahead,
+N metre drop" in the player's units; water is "Edge ahead, water below"; no ground within 50 metres is "Edge ahead,
+a long drop". The depth is rounded to the nearest whole metre or foot over two, to a half under two. `/edges
+on|off` switches it and is saved with the other navigation aids; it is on by default. There is no new sound.
+
+The query is `GroundAhead` in the client's core, for this and for the camera's own ground readout later. On the
+city's static geometry a footprint probe averaged 21 microseconds; the rule cost 0.025 ms a look on the level and
+0.092 ms (95th percentile 0.133 ms) while a roof edge was in view, under the 0.2 ms frame budget. It runs on the
+game loop with the movement, not on the audio thread or where sounds are placed.
+
 ## 8. Then the roles
 
 Held until sections 2 to 7 are done: the living world's stages 3 (second half: complying, fighting back, pulling

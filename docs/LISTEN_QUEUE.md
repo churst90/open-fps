@@ -4,6 +4,11 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Edge warnings (2026-12-05, changes.md). Walk from the middle of 49 Alder Street's flat roof toward its east
+  edge: once, a second or so before the edge, it should say "Edge ahead, 3 metre drop", and not again while you
+  stay there or walk along it; walk well away and back and it should say it again. A kerb or the Marlow Tower
+  stairs walked down should stay silent, and the fountain's bowl should say "water below". Try `/edges off` and
+  the roof should be silent; in US units the depth should be in feet, not metres.
 - Walkers' minds and running (2026-12-04, changes.md). The city's Wharf Avenue, west pavement, where the most
   walkers pass: `/tp -137.8 0.0 0.2` (x east, y north, z floor height). Fire a shot and listen for the timid
   running away along their walk at the player's own run gait, a scatter of steps rather than one steady walk; a

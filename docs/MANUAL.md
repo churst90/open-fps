@@ -155,6 +155,11 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
   is your hand, foot and shoulder striking the thing, so it sounds of what it is made of and its shape
   and size: a stud wall's board, a glass door in its latch, a car's panels. Only you hear it. `/bumps
   on|off` switches it.
+- Edge warnings: walking toward a drop more than half a metre down, the client says how far it is once,
+  in your units ("Edge ahead, 3 metre drop"). Over water it says "Edge ahead, water below"; with no
+  ground within 50 metres, "Edge ahead, a long drop". A kerb, a step, a stair and a walkable slope are
+  not edges, and neither is a drop behind a parapet or a closed door. `/edges on|off` switches it; it
+  is on by default.
 - The client also says the name of each area as you walk into it, and the name of certain objects
   when you come within 3 m of them.
 
@@ -900,7 +905,7 @@ value.
   default), or every engine in full.
 
 `/tail`, `/copies`, `/reflections`, `/cabin`, `/echoes`, `/valveflow` and `/enginedetail` last until you quit.
-`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/aimassist`, `/units`, `/detail`, `/track` and `/drivecues` are saved.
+`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/edges`, `/aimassist`, `/units`, `/detail`, `/track` and `/drivecues` are saved.
 
 `/track KIND` chooses what comma and period step through, like Shift+comma and Shift+period.
 
@@ -1031,6 +1036,7 @@ Choose Settings from the main menu.
 - **Online and offline sounds**: the presence chords, on or off.
 - **Say what is ahead as you turn and move**: the narration N switches.
 - **Bump and name what you walk into**: the knock and name when you walk into something.
+- **Warn when walking toward a drop**: the edge warning, on or off.
 - **Aim assistance from the hip**: see Guns.
 - **Units**: US or Metric, for everything the game says and reads. US is the default; `/units` changes
   it in game. It changes only what is said and read, and the server's own sentences and the world editor
