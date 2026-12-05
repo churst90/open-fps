@@ -223,7 +223,6 @@ public sealed partial class PedestrianSpeech
             });
 
         SeeFalls(mapId, world, people.Concat(characters).ToList(), players, now);
-        SayHelpCalls(mapId, people.Concat(characters).ToList(), players, now, cond, say);
 
         foreach (var p in people)
         {
@@ -304,37 +303,6 @@ public sealed partial class PedestrianSpeech
                         double.IsNaN(corpse.LaidAt) ? now : Math.Min(now, corpse.LaidAt)), now);
                 }
             });
-    }
-
-    /// <summary>
-    /// Says a queued call for help on the person's own phone lines, once, when somebody is near enough to
-    /// hear it. The call itself is already recorded; this is only the sound of it.
-    /// </summary>
-    private void SayHelpCalls(string mapId, List<(int Id, Vector3 At, Vector3 Forward, float Speed, string Voice)> people,
-                              List<(int Id, Vector3 At, float Speed)> players, double now, SpeechConditions cond,
-                              Action<int, string, TransientSound> say)
-    {
-        List<HelpCall> mine;
-        lock (_helpQueue)
-        {
-            mine = _helpQueue.Where(c => c.MapId == mapId).ToList();
-            _helpQueue.RemoveAll(c => c.MapId == mapId);
-        }
-        foreach (var call in mine)
-        {
-            var p = people.FirstOrDefault(x => x.Id == call.PersonId);
-            if (p.Voice == null) continue;                          // gone since the call was made
-            if (!players.Any(q => Vector3.Distance(q.At, p.At) < HeardMetres)) continue;
-            var me = Get(mapId, p.Id, p.Voice, now);
-            if (now < me.BusyUntil) { lock (_helpQueue) _helpQueue.Add(call); continue; }
-            string hello = Pick(me, StreetLines.Answer, "phone_answer");
-            if (hello.Length == 0) continue;
-            Say(p, me, hello, Speech.RaisedDb, 0f, now, say);
-            string talk = Pick(me, StreetLines.PhoneTalk(cond), "chatter");
-            if (talk.Length == 0) continue;
-            float gap = LengthOf(me.Voice, hello) + ReplyGapSeconds;
-            Say(p, me, talk, Speech.RaisedDb, gap, now, say);
-        }
     }
 
     private Encounter EncounterFor(string mapId, int person, int other)
@@ -618,17 +586,15 @@ public sealed partial class PedestrianSpeech
     private readonly List<HelpCall> _helpCalls = new();
     public IReadOnlyList<HelpCall> HelpCalls { get { lock (_helpCalls) return _helpCalls.ToList(); } }
 
-    private readonly List<HelpCall> _helpQueue = new();
-
     /// <summary>
-    /// A person calls for help about what they perceived. The call is recorded at once and said on one
-    /// of the walkers' own phone lines when somebody is near enough to hear it; nothing answers it yet.
+    /// A person calls for help about what they perceived. The call is recorded and heard as nothing: no
+    /// voice has recorded an emergency call, and an ordinary phone line ("you busy Saturday?") after a
+    /// shot is wrong. Nothing answers it yet.
     /// </summary>
     public void RequestHelp(string mapId, int personId, string voice, Vector3 at, string report, double now)
     {
         var call = new HelpCall(mapId, personId, voice, at, report, now);
         lock (_helpCalls) _helpCalls.Add(call);
-        lock (_helpQueue) _helpQueue.Add(call);
         Serilog.Log.Information("HELP CALL on {Map}: e{Id} {Voice} at {At} reports \"{Report}\".",
                                 mapId, personId, voice, at, report);
     }

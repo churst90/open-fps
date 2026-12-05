@@ -330,8 +330,9 @@ day, or calls; a timid one (near 0.15) runs. `Flee` runs a walker 25 m along its
 place, at the run speeds below; Alex walks to a haunt farther from the threat on his pavements, crossings and
 doors. `Hide` is used when there is no farther place: the nearest door within 30 m for a walker (one that is open,
 or its doorway), the nearest doorway or lobby haunt within 40 m for Alex. `CallForHelp` stands the person, waits
-two seconds, and says the walker's ordinary phone answer and chatter through `PedestrianSpeech`; no category or
-line is new. The call is kept in `PedestrianSpeech.HelpCalls` (map, person, voice, place, what they perceived,
+two seconds and makes the call, which is heard as nothing: no voice has recorded an emergency call, and the
+ordinary phone lines ("hey man, you busy Saturday?") after a shot were wrong, so the call is silent until such
+lines exist. The call is kept in `PedestrianSpeech.HelpCalls` (map, person, voice, place, what they perceived,
 when) and logged as `HELP CALL`; nothing answers it yet. Alex recorded no phone lines, so his call drive never
 acts, while his flee and hide do.
 
@@ -360,7 +361,7 @@ The corpse scan looks once at each new body, not every tick.
 Neither store moved. `PeopleReplayTests` compares exactly: its city sends no world sound to `PedestrianSpeech.Heard`
 (as stage 2 found) and no body falls, so every mind stays on its day and Alex's day is untouched.
 `SpokenLinesReplayTests` is unchanged too, its speech being the aids' lines. Neither store was refreshed. The wire
-hash moves from 52d1c7299c71 to b36422f46744 because `OpenFPS.World` is hashed and `CharacterData` gained the five
+hash moves from 128956efc2fa to d848bb06f9e3 because `OpenFPS.World` is hashed and `CharacterData` gained the five
 trait fields; no wire bytes changed and the mind itself is server-only. The door fingerprint stays 2d28dcef761d,
 and all four physics replays pass plain and with four processors.
 

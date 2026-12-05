@@ -121,8 +121,8 @@ public class MindTests
     }
 }
 
-/// <summary>A call for help is kept as an event a later dispatch can read, and uses the walkers' own phone
-/// lines when somebody is near enough to hear it. Nothing answers it yet.</summary>
+/// <summary>A call for help is kept as an event a later dispatch can read; it is silent until a voice has
+/// recorded an emergency call. Nothing answers it yet.</summary>
 public class HelpCallTests
 {
     [Fact]
