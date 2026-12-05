@@ -3312,6 +3312,199 @@ Magnolia and Albany, so their listening spot is there.
 **Left.** The city as one load with the lever on has not been timed. The gentle shut's length is a question for the ear. A stuck leaf (a body not
 let go of) is dropped when it stops, but a leaf held shut by a locked or turning key shares the hold drive and has no test of its own.
 
+### 18.20 Stage 5 surveyed: moving air and loose layers (2026-12-05)
+
+Survey and plan for stage 5, and the first slice's plan. It was written on main `86284da8` (branch
+`moving-air`), after step 11. Nothing a player hears changes in this slice: the field is built, fed and
+measured, and no reader names it yet.
+
+**What exists today.**
+
+- `WindField`, `WindAir` and `WindWeather` (`OpenFPS.Physics/Wind.cs`) are the weather's air: the mean
+  ten-metre wind, the log law with height (z0 0.15 m), five carried eddies from 180 m to 5 m, hashed from a
+  lattice and read at a UTC second. Horizontal only. Nothing in it knows of a building or a moving body.
+  `WindWeather` ramps between one-second broadcasts; every client and the server's bullets read the same
+  field at the same second.
+- `AirSample` (`OpenFPS.Physics/PhysicsState.cs`) is the value type of 4.5: a place, a moment, a velocity,
+  a turbulence intensity and a pressure deviation. `AirSample.Of` fills it with the weather alone and
+  zero pressure. Its only reader is the server's bullets (`CombatService`); nothing that makes sound reads
+  it.
+- `EarWind` (`OpenFPS.Sound/EarWind.cs`) reads `WindWeather` directly: the level at each ear, direction and
+  spectrum from the weather's gusts and the head's own movement. It has no shelter and no local
+  disturbance. Its numbers are published and the renders were approved on the weather alone.
+- Foliage and fire read the weather directly too: `FoliageSynth.ReadWind` calls
+  `WindField.SpeedAt` at each bough, `FireSynth.ReadWind` at each flame, and `FireSpread`'s lean, rate of
+  spread and flame shape call `WindField.VelocityAt` at their cells. `OpenFPS.Environment/AirLayers.cs`
+  holds the wind's and temperature's profile for refraction; it is not local air and does not move a leaf.
+- `VehicleShadow` (`OpenFPS.Audio/Acoustics`) is a sound barrier only. A vehicle is a box in the physics
+  and a shadow in the acoustics; it moves no air.
+- The water and ground state are the pattern a ground layer follows. `RoadWater` is one store per map,
+  stepped by the server and sent whole; `PuddleField` is per road cell; `Runoff` is a ladder of
+  reservoirs; `GroundWater` holds the drainage lines and ponds. `LandCoverMaterials`
+  (`OpenFPS.World/OneWorld/LandCover.cs`) maps ESA WorldCover's classes to ground materials: tree cover
+  and mangroves are `Foliage` (the forest floor, leaf litter for footsteps); grass, dirt, asphalt and
+  water follow. There is no leaf-litter layer; leaves exist only as that material name.
+- The server already holds what a disturbance needs. A vehicle has `Transform` (at the road, nose along
+  its yaw), `ColliderComponent.Size` (width, height, length, or a wingspan for an aircraft),
+  `VehicleComponent.Speed`, and `Velocity.Linear`; a driven car has `DriveComponent.Speed` and `Heading`;
+  a player has `PlayerComponent`, a body collider and `Velocity.Linear`. The traffic step and
+  `DrivingSystem` write these before `OccupancySystem`; a person running is the same body at
+  `BodyConstants.WalkSpeed` (4.5 m/s) or a sprint.
+- There is no air field of disturbances, no shelter factor, no leaf-litter store and no reader of them.
+
+**The air field's shape.** One `AirField` per world in `OpenFPS.Physics`, beside `WindField`: the
+weather, plus a list of a few dozen `AirMover`s near the listeners, each analytic. It is not a fluid grid
+and it is never stepped as one. A mover carries its id, its box (centre, size, yaw), its velocity and its
+length; its frontal area is width times height. `AirField.Sample(weather, at, heightAboveGround, seconds)`
+returns the one `AirSample`: the weather's `AirSample.Of`, plus the sum of the disturbances at that point
+and moment. The sample is allocation-free; the list is the only state.
+
+A moving body makes three pieces, all seeded by a stable hash of the map id and the mover's id, never by
+a clock and never by a shared `Random`:
+
+- **The pressure pulse ahead and beside.** The air displaced by the body's frontal area: a flow away from
+  the nose, strongest just ahead and beside the front, decaying with distance squared from the body's
+  near face. Its pressure is `½ ρ U² Cp` with a positive stagnation coefficient ahead (a blunt bus,
+  0.5 to 1.0) and a suction coefficient beside (about -0.3). The near-side cross-stream gust at a
+  distance is fitted to the published peaks below; at the side it is about `U A / (2π r²)`, where `A` is
+  the frontal area and `r` the distance from the body's centre, so a bus is felt further out than a car
+  and a faster body is felt as `U` squared in pressure and as `U` in speed.
+- **The turbulent wake behind.** A momentum wake dragged along the body's way: along the motion, a
+  velocity of `U Cw (H / d)^¾` at distance `d` behind the tail and height `H`, spread laterally as a
+  Gaussian whose width grows with `d`, and vertically over about a body height. The ¾ is the block
+  vehicle's measured decay (Eskridge and Thompson, EPA Fluid Modeling Report 13); the turbulence
+  intensity of the wake falls as `(H / d)^½` and is added to the weather's. A hashed eddy term of the
+  body's size gives the wake its unsteady sideways buffet; because `d` grows as the body moves, the
+  buffet at a fixed point dies with the passage in the measured way without any stored history. It is
+  the bus's wake "several metres a second at the kerb that dies away over seconds" of 5.2.
+- **The weather's wind**, added vectorially, with the larger of the two turbulence intensities. Still air
+  with no mover samples exactly the weather's `AirSample`, as before.
+
+The field is deterministic: the same movers, weather, point and second give the same sample on every
+machine. It does not feed back into a body in this slice, and nothing that makes sound reads it.
+
+**Shelter from the triangle world.** The weather's wind falls behind solids. `AirShelter` in Physics
+takes the `TriangleWorld` (Geometry) and a point, casts a small fan of rays upwind and returns a factor
+0 to 1 and the distance to the nearest solid; a wall within a metre is nearly full shelter, and the
+acoustic map's openness is a first guess where no ray is wanted. The fan is cast on the worker or off
+the tick, cached per listener while the geometry and the weather's direction hold (a metre of movement
+or half a second of turn), and never on `ClientAudioSystem.Update`. The wind's own eddies are sheltered
+too, so a doorway is calm and a roof edge is not. The same factor will scale the disturbances where a
+mover is behind a wall from the listener.
+
+**The leaf-litter layer.** `LitterField` in `OpenFPS.Environment` is the first loose layer, following the
+water's pattern: one store per map, per ground cell, as data. A cell holds its kind (leaf litter, grit,
+snow, sand), its cover and depth, its moisture and how much is aloft. It is seeded from the land cover:
+tree cover and mangroves become leaf litter, with the season and the weather's moisture setting depth
+and wetness; no per-map or per-place special case. Dry broad leaves lift at the threshold below; wet
+ones not at all until they dry; lifted litter is carried by the field's `AirSample` at the surface and
+set down when the air falls under the threshold. The server owns what lies where and the clients own
+what flutters; the layer is sent as the road water is, or made from the same map data on each side, and
+the flutter is a deterministic function of the layer, the air and the world time. It is heard as texture
+events at the lift-and-land rate, and read by footsteps and tyres as the surface's top layer. It is not
+one object per leaf.
+
+**Every reader and what it will read.**
+
+| Reader | Today | In stage 5 |
+|---|---|---|
+| `EarWind` | `WindWeather` at the head | `AirSample` at the head: weather plus disturbances, sheltered; the same weather-only answer bit for bit |
+| `FoliageSynth.ReadWind` | `WindField.SpeedAt` at each bough | `AirSample` speed at each bough; the leaf and bough motion below it unchanged |
+| `FireSynth.ReadWind`, `FireSpread`'s lean and spread | `WindField` at each flame and cell | `AirSample`: the fire leans and spreads in the local air; spread still uses the weather's mean |
+| Flags, loose things, later | none | `AirSample` at them |
+| The server's bullets | `AirSample.Of` (weather) | optionally the same field along the flight, once vehicles are fed; not in this slice |
+| Footsteps and tyres | the ground material | the litter layer's top, where one lies |
+| The litter's own texture | none | the air at the surface, at the lift threshold |
+
+Nothing else reads the field. The voices, doors, renders and stored streams are not touched.
+
+**Where each piece lives, by the EnginePackages layers.** `AirField`, `AirMover` and `AirShelter` are
+Physics (layer 1, which references Geometry, Materials and Schema only). `LitterField` and its laws are
+Environment (layer 2), which references Physics; the seeding from `LandCoverMaterials` is done by the
+server (game, layer 9), since World (layer 5) is above Environment and the layer must not learn to read
+it. `AirFieldSystem` (the server's feed) and the reader wiring are the game (Server, Client.Core, the
+lab). EarWind, FoliageSynth and FireSynth stay in Sound (layer 3); FireSpread stays in Environment. No
+new project reference is needed: Physics gains nothing, and Environment already references Physics.
+
+**Threads and cost.** The server gathers movers after the last movement of a tick (traffic, characters,
+driven cars, doors, bodies and occupancy all have moved): one query of the map's vehicles and players,
+O(bodies), and no sampling. The budget is 0.05 ms on the city's traffic, and the stop-and-ask line is
+0.5 ms. A client builds its own list from the snapshot off the placement thread (the worker or a
+`PlacementThread.Heavy` job), keeps only movers near its listeners, and samples each listener on the tick
+that needs one: O(a few dozen movers), no allocation, no ray cast, target under 10 µs a listener. The
+shelter fan is the only heavy part and is cached off that thread. The litter's own step is the server's,
+at a slower rate than the tick (once a second is enough for a layer that moves at metres a second), and
+the client's flutter reads the stored layer per audio tick.
+
+**Measured figures and their sources.** Every number below was read from the source named; none is
+bought.
+
+| Figure | Value | Source |
+|---|---|---|
+| Wake velocity deficit behind a block vehicle | decays as `(x/h)^-3/4`; turbulence as `(x/h)^-1/2`; profiles measured 10 to 80 heights downwind | R. E. Eskridge and R. S. Thompson, *Wake of a Block Vehicle in a Shear-Free Boundary Flow*, U.S. EPA Fluid Modeling Report No. 13 (open, nepis.epa.gov) |
+| Vehicle wake measurement and theory near roadways | wake-passing is the largest component; 1 m eddies need 50 samples/s at 5 m/s | R. E. Eskridge and S. T. Rao, *Measurement and Prediction of Traffic-Induced Turbulence and Velocity Fields Near Roadways*, J. Climate Appl. Meteor. 22 (1983) 1431-1443 (open AMS PDF) |
+| Cross-stream gust beside a truck | near the side, the cross-stream velocity V is about twice the along-stream U (1:16 truck models) | B. Ruck and P. Lichtneger, *Wind loads on flat boards and walls induced by passing vehicles*, GALA 2014 (open conference PDF) |
+| Peak transient wind from a passing body | a 10 m/s scaled Ahmed body beside a wall at 0.75 vehicle widths gave a maximum transient wind of 10 m/s; simulation at 23 m/s gave 23 to 24 m/s at 0.75 W | Mineta Transportation Institute, *Experimental Investigations of Wind Shear from Passing a Vehicle*, report 24-44 / CA-MTI-2334, U.S. DOT ROSA-P (open) |
+| Peak gust beside a passing pickup | 53.3 km/h (14.8 m/s), offset 1.35 m: 2.0 m/s peak wind-speed difference and 20 Pa pressure difference; negligible below 30 km/h | W. D. Lubitz and B. Rubie, *Wind Loads on Cyclists Due to Passing Vehicles*, CSME 2018 (open, YorkSpace) |
+| Largest vehicle-induced air speed in a full-scale pedestrian study | 25.3 mph (11.3 m/s), a cab-over tractor-trailer at 0.6 to 1.8 m from the sensor, vehicle speeds 20 to 50 mph | Strauss, Inendino and Carnahan, SAE 2007-01-0758: the free abstract only was read; the paper is paywalled and is not used for the fit, only as an order check |
+| Threshold wind speed that moves dry litter | the six tested litter types all move below 2 m/s at 0.1 m; the lowest is 0.7 m/s (*Cleistogenes squarrosa*), the highest 2.0 m/s (*Leymus chinensis* stems); threshold rises with fragment weight | Y. Yan et al., *Vegetation patches increase wind-blown litter accumulation in a semi-arid steppe of northern China*, Environ. Res. Lett. 11 (2016) 124008 (open access) |
+
+What the fit has to reproduce, and the test's bands: a pickup-like box at 14.8 m/s with a 1.35 m gap
+gives 2.0 m/s ± 25 % (the Lubitz point); a bus at 14 m/s with its centreline 3 m from the point gives a
+peak of 1.5 to 5 m/s (the same law, larger than the pickup, under the tractor-trailer's 11.3 m/s); and
+the wake's peak at 10 heights behind is 0.18 ± 0.05 of its peak at one height, from `10^-3/4`.
+
+**The steps, in order, each with its check.**
+
+1. **The air field** (this slice): `AirField`, `AirMover`, the weather-plus-disturbance sample and the
+   deterministic wake; tests for the bus and pickup figures, the weather-alone answer and the cost.
+   Check: the tests below, the guards, and the wire hash unchanged.
+2. **The server's feed** (this slice): `AirFieldSystem` gathers the map's vehicles (traffic, driven cars,
+   aircraft, machines) and its running people after the tick's movement; no reader. Check: the field holds
+   exactly the moving bodies with their speeds and boxes, the city's traffic costs under 0.05 ms a tick,
+   and nothing moves on the wire.
+3. **Shelter** (next slice): `AirShelter` from the triangle world; check rays against a wall, the
+   weather-only ear wind unchanged in the open, a calm behind a building, and the cost off the placement
+   thread.
+4. **EarWind reads `AirSample`**: the weather alone gives the same samples and renders; a bus pass adds a
+   gust at the kerb; check the emitter stream replay changes only where a voice reads the air, and Cody
+   hears it.
+5. **Foliage and fire read `AirSample`**: check the weather-only renders are unchanged, a bus stirs a
+   roadside tree and leans a flame, and the stored streams move only where the air does; Cody hears it.
+6. **The leaf-litter layer** from the land cover: thresholds, lift, carry and set down; check dry leaves
+   lift at 0.7 to 2.0 m/s, wet ones do not, the layer is deterministic and the layer's cost at one step a
+   second is under the tick's budget.
+7. **Litter heard and walked on**: texture events at the lift-and-land rate, footsteps and tyres reading
+   the top layer; check the stored footsteps and streams move only where litter lies; Cody hears it.
+
+Steps 3 to 7 wait on Cody's decisions below. Step 2 may stop short of the tick if he prefers the field
+on demand; the code is the same.
+
+**Decisions for Cody.**
+
+1. **The near-field strength.** The open measurements disagree by an order of magnitude because they
+   measure at different distances and in different company: a pickup's 2.0 m/s at 1.35 m, a scaled body
+   beside a wall at about the vehicle's speed at 0.75 widths, and a tractor-trailer's 11.3 m/s at 0.6 to
+   1.8 m. Recommended: fit the side gust to the pickup point and the 1/r² decay, let the bus at 3 m land
+   at 2 to 3 m/s, keep the perturbing pressure and wake from the same law, and give the ear a listening
+   bracket before the reader is wired. Tolerance ±25 % at the measured point; the wake decay ±0.05.
+2. **The server's feed.** Recommended: gather every tick (it is a query and a few dozen structs, measured
+   well under 0.05 ms) so the field is ready when a reader arrives; no wire field and no new component.
+3. **People.** Recommended: include a person on foot moving faster than 2 m/s in the same pass as the
+   vehicles. The game's walk is 4.5 m/s, so everyone moving is in; the disturbance is small (a 0.5 m
+   frontal area against a bus's 8 m²), and it is what a person running past a fire or a leaf pile should
+   do. Excluding walkers would be a second rule with no measurement behind it.
+4. **Shelter.** Recommended: eight rays in a 90-degree fan upwind, the nearest solid's distance and a
+   smooth 0-to-1 factor, cached per listener for half a second or a metre of movement, cast on the
+   worker. More rays buy little for a factor the ear will judge.
+5. **The first loose layer.** Recommended: dry broadleaf litter from tree cover, the threshold 0.7 to
+   2.0 m/s at 0.1 m from the Yan et al. figures by fragment weight, wet litter held until its moisture
+   falls; grit and snow wait for their own sources. The layer is data per ground cell, not objects.
+6. **Who builds the disturbances.** 5.4 has each client build them from the bodies' states, and the
+   server never feed them back. Recommended: keep that. The server's `AirFieldSystem` of this slice is
+   the reference and the cost measurement; the client will build the same list from its snapshot when a
+   reader is wired, so no air is sent on the wire.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:
