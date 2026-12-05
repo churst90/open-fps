@@ -21,7 +21,7 @@ public static class DoorCloser
     public const double ShoeMetres = 0.25;
 
     /// <summary>The last of a leaf's travel that runs on the latch valve, as a share of its swing: the same
-    /// zone DoorSystem.LatchZone names.</summary>
+    /// zone DoorSystem.LatchZone reads.</summary>
     public const double LatchZoneShare = 0.12;
 
     /// <summary>The spring's torque shutting the leaf at <paramref name="theta"/> radians open, N m.</summary>

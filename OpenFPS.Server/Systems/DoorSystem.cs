@@ -30,8 +30,8 @@ public sealed class DoorSystem
     private const float AnnounceStep = 0.15f;
 
     /// <summary>The last part of a closer's travel, as a fraction of fully open, run at latch speed:
-    /// about the last ten degrees, where a closer's latch valve takes over.</summary>
-    public const float LatchZone = 0.12f;
+    /// about the last ten degrees, where a closer's latch valve takes over (the closer's law holds the number).</summary>
+    public const float LatchZone = (float)DoorCloser.LatchZoneShare;
 
     /// <summary>How far either side of a doorway a person counts as standing in it, metres, when the
     /// leaf slides; a swinging leaf sweeps its own width as well.</summary>
@@ -636,7 +636,8 @@ public sealed class DoorSystem
         double mass = kind switch
         {
             DoorKind.PushBar => PushBarDoor.LeafMassKg(size.X, size.Y),
-            DoorKind.GlassPushBar or DoorKind.GlassPull => GlassDoor.LeafMassKg(size.X, size.Y, laminated: true),
+            // Tempered, as the doors' sounds are rendered (GlassDoorSound).
+            DoorKind.GlassPushBar or DoorKind.GlassPull => GlassDoor.LeafMassKg(size.X, size.Y, laminated: false),
             _ => KnobDoor.LeafMassKg(KnobDoor.Construction.HollowCore, size.X, size.Y),
         };
         string material = world.Has<MaterialComponent>(entity) ? world.Get<MaterialComponent>(entity).Material : "Generic";

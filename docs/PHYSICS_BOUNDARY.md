@@ -3299,8 +3299,9 @@ to 0.8, and the law cannot do otherwise. A gentle hand shut takes 2.7 s because 
 is the speed the approved Gentle shut was rendered at, and is for Cody's ear (below). The city's 514 leaves were not run as one load: standing, none is a body by construction
 (DoorBodiesTests, a leaf at rest is not a body); the cost of moving ones is per leaf, 0.15 ms.
 
-**Fingerprints.** The wire hash moves from d848bb06f9e3 to ba009bc5a230 (server and Windows client deploy together). The door fingerprint moves from 2d28dcef761d to 1f33b1a359c7 because
-`PushBarDoor.cs`, `GlassDoor.cs` and `KnobDoor.cs` now read `DoorCloser`; no sample changes (the numbers are the same) and the render
+**Fingerprints.** The wire hash moves from d848bb06f9e3 to baa199a66463 (server and Windows client deploy together). The door fingerprint moves from 2d28dcef761d to 78280b9a66fa because
+`PushBarDoor.cs`, `GlassDoor.cs` and `KnobDoor.cs` now read `DoorCloser`, and `DoorCloser.cs` joins the files the fingerprint hashes
+(`DoorModelSource`), so a change to a closer's numbers renames the stored renders; no sample changes (the numbers are the same) and the render
 fingerprint tests and the door prewarm tests pass. A server's stored door renders are made again under the new name. The cart fingerprint is unchanged (44aa37215864).
 
 **Decisions taken (Cody's to change).** (1) The lever lives on `BodyWorldSystem`, not `LabLevers`, since the Sound library cannot hold a server lever. (2) A hand's shut speed is
