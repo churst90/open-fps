@@ -171,8 +171,8 @@ public sealed class LabLevers
     /// <summary>Every vehicle near the listener is its body shell in the acoustic scene (VehicleShells,
     /// docs/PHYSICS_BOUNDARY.md 18.15): it stands between a listener and what is behind it, its own sources come
     /// out of it, and a cab hears the street through its glass. Off, the Maekawa barrier and the cabin walls do
-    /// those. The environment variable OPENFPS_VEHICLE_SHELLS=1 turns it on for the game.</summary>
-    public bool VehicleShells { get; set; }
+    /// those. On since Cody approved it (2026-12-05); OPENFPS_VEHICLE_SHELLS=0 turns it off for the game.</summary>
+    public bool VehicleShells { get; set; } = true;
 
     /// <summary>The rain on the roof of the vehicle you ride in left in the world rather than riding with your head,
     /// to tell what riding with it does (RainField).</summary>

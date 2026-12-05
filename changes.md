@@ -2,12 +2,12 @@
 
 ## 2026-12-05
 - Vehicle bodies in the acoustic scene (physics step 10, docs/PHYSICS_BOUNDARY.md 18.15), off by default behind
-  `LabLevers.VehicleShells` / `OPENFPS_VEHICLE_SHELLS=1`. Each vehicle's shell is an instanced mesh moved with it and
+  `LabLevers.VehicleShells`, on by default since Cody approved the renders (`OPENFPS_VEHICLE_SHELLS=0` turns it off). Each vehicle's shell is an instanced mesh moved with it and
   committed once a step by the worker; its own sources sit on the shell's outside; a cab ear hears the street through
   the shell at the closed-cabin loss; a car behind a bus is dulled by the body and by the Maekawa leak that stands
   for the diffraction Steam Audio lacks. `VehicleShadow` stays for far vehicles and as that leak; `CabinWalls` for
   calibration. With 40 vehicles a commit is 0.89 ms mean on the city, 0.49 ms on the speedway. Renders are in
-  ~/openfps-listen/vehicle-shells/, approved by Cody (2026-12-05, "vehicle shells also sound good"); the lever stays off by default. Off, no render changes; the wire hash and the door fingerprint do not change.
+  ~/openfps-listen/vehicle-shells/, approved by Cody (2026-12-05, "vehicle shells also sound good"); the lever is on by default from that approval. With it off no render changes; the wire hash and the door fingerprint do not change.
 - People are eleven parts (docs/PHYSICS_BOUNDARY.md 18.16, physics step 9). The plan (masses, shapes, joints and their
   limits from de Leva, Dempster and Winter, scaled from height and mass) is data in OpenFPS.Physics; the joints are
   driven to the walk's pose; a hit puts its impulse on the part it lands on and the person jolts or, past a recovering

@@ -3055,7 +3055,7 @@ game's scrape and roll are the solver's, and ContactNoise stays as the level che
 
 ### 18.15 Step 10 surveyed: vehicle shells in the acoustic scene (2026-12-05)
 
-Behind `LabLevers.VehicleShells` (or `OPENFPS_VEHICLE_SHELLS=1`), off by default. Off, nothing changes.
+Behind `LabLevers.VehicleShells`, built off by default and turned on when Cody approved the renders (2026-12-05); `OPENFPS_VEHICLE_SHELLS=0` turns it off, and off nothing changes.
 
 **Survey.**
 - Readers of `VehicleShadow`: `AudioWorld.Voices.Shadowed` (every owner's path), and the voice-request sites in

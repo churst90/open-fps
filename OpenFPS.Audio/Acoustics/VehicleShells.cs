@@ -23,9 +23,10 @@ public static class VehicleShells
     /// <summary>The most bodies in the scene: the nearest ones.</summary>
     public const int MaxVehicles = 48;
 
-    /// <summary>Whether the lever is on: LabLevers.VehicleShells, or OPENFPS_VEHICLE_SHELLS=1.</summary>
+    /// <summary>Whether vehicles are bodies in the scene: on since Cody approved them (2026-12-05), unless
+    /// LabLevers.VehicleShells is cleared or OPENFPS_VEHICLE_SHELLS=0 asks for the Maekawa barrier alone.</summary>
     public static bool Enabled(OpenFPS.Sound.Core.LabLevers lab)
-        => lab.VehicleShells || System.Environment.GetEnvironmentVariable("OPENFPS_VEHICLE_SHELLS") == "1";
+        => lab.VehicleShells && System.Environment.GetEnvironmentVariable("OPENFPS_VEHICLE_SHELLS") != "0";
 
     /// <summary>Where the vehicles are at one moment: one list for the scene, and by id for the sources.</summary>
     public sealed class Snapshot

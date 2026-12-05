@@ -20,7 +20,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// Vehicles as bodies in the acoustic scene, rendered through the whole client (docs/PHYSICS_BOUNDARY.md 18.15): a
 /// scripted street of cars played in real time to FMOD's file writer, one scenario a run. The shells are on when
-/// OPENFPS_VEHICLE_SHELLS=1.
+/// LabLevers.VehicleShells is on (the default) and OPENFPS_VEHICLE_SHELLS is not 0.
 ///
 ///   --vehicle-shells-render scenario=bus|lorry|cab|open out=file.wav [sec=14] [warm=8]
 ///
