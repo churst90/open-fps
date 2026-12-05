@@ -6,6 +6,11 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- The people's minds are in `OpenFPS.Agents`, server-only and not on the wire: `Mind`, `MindTraits`, `Witnessed`,
+  `MindMemory`, `MindSituation`, `Drive`, `WitnessKind` and `Certainty`. A host makes one `Mind` per person from
+  the person's own seed or its fixed traits, gives it the tick's time and what the person can reach, and reads
+  the drive it chose; the mind itself reads no clock, environment, static or world. `PeopleMinds` (the server)
+  keeps them by map and body id.
 - Two damping laws for every pushed thing (docs/CONTACT_IN_TIME.md section 19). `CarrierSolver` gives every plate
   fixed to a frame the line-junction edge loss (`EdgeLoss`) and every tyre its tread material's hysteresis on the
   slow bounce. No API changes; every pushed thing renders differently.

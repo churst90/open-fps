@@ -47,6 +47,7 @@ public sealed partial class WorldEditor
     private static CharacterData CopyPerson(CharacterData c) => new()
     {
         Name = c.Name, Voice = c.Voice, Kind = c.Kind, Description = c.Description, Places = c.Places?.ToList(),
+        Courage = c.Courage, Temper = c.Temper, Honesty = c.Honesty, Sociability = c.Sociability, Attachment = c.Attachment,
     };
 
     /// <summary>The people the editor put on a map, in order.</summary>

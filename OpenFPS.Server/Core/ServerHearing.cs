@@ -17,6 +17,7 @@ public sealed class ServerHearing
     {
         public long Key = long.MinValue;
         public Hearing? Hearing;
+        public Sight? Sight;
         public long BuildingKey = long.MinValue;
         public Task? Build;
     }
@@ -45,15 +46,25 @@ public sealed class ServerHearing
             entry.Build = Task.Run(() =>
             {
                 var hearing = new Hearing(snapshot);
+                var sight = new Sight(snapshot);
                 lock (_lock)
                 {
                     if (entry.BuildingKey != key) return;     // a newer geometry already asked
                     entry.Hearing = hearing;
+                    entry.Sight = sight;
                     entry.Key = key;
                 }
             });
             return entry.Hearing;
         }
+    }
+
+    /// <summary>This map's sight, made beside its hearing from the same world. Null while the first is
+    /// being made.</summary>
+    public Sight? SightFor(string mapId)
+    {
+        For(mapId);
+        lock (_lock) return _entries.TryGetValue(mapId, out var entry) ? entry.Sight : null;
     }
 
     /// <summary>Makes every loaded map's first hearing in the background (the server's start).</summary>

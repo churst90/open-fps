@@ -49,8 +49,10 @@ public class GameServer
     private readonly System.Collections.Concurrent.ConcurrentQueue<(string? MapId, int Id)> _dirtyAudioEntities = new();
     private readonly VehicleSystem _vehicles = new();
     private readonly PedestrianSpeech _speech = new();
-    /// <summary>The server's hearing, one graph per map, made from its own fixed things.</summary>
+    /// <summary>The server's hearing and sight, one graph per map, made from its own fixed things.</summary>
     private Core.ServerHearing? _hearing;
+    /// <summary>The minds of every person, shared by the ears, the walkers and Alex.</summary>
+    private readonly PeopleMinds _minds = new();
     private readonly CharacterSystem _characters = new();
     private readonly RailSystem _rail = new();
     private CrossingSystem _crossings = null!;
@@ -501,6 +503,13 @@ public class GameServer
         // each map is made in the background; the last good one answers until a new one lands.
         _hearing = new Core.ServerHearing(_maps);
         _speech.HearingFor = _hearing.For;
+        _speech.SightFor = _hearing.SightFor;
+        // One mind per person, shared so the ear that hears the shot and the legs that run are one person.
+        _speech.Minds = _minds;
+        _vehicles.Minds = _minds;
+        _characters.Minds = _minds;
+        _vehicles.HelpCall = _speech.RequestHelp;
+        _characters.HelpCall = _speech.RequestHelp;
         _hearing.Prepare();
         _seats = new OccupancyService(_maps, EmitWorldAudio);
         _hands = new HandsService(_maps) { Carried = SyncAudioComponent, Removed = BroadcastRemoval };
@@ -962,14 +971,14 @@ public class GameServer
                                              RoadWaterSystem.WaterOf(entry.Key)?.EvaporationMmPerHour ?? 0f, dt);
                     // Fire in the same weather: the rain that wets the roads wets the fuel.
                     Fires.Update(_maps, entry.Key, world, roadWeather, _environment.RainRate(roadWeather), dt, _environment.WindTravel);
-                    _vehicles.Update(entry.Key, world, dt);
+                    _vehicles.Update(entry.Key, world, dt, Clock.Now);
                     // Before the seats carry anybody: Alex gets on and off the bus here.
                     if (_characters.Count > 0)
                     {
                         var day = _environment.GetStateForMap(_maps.TryGetMapData(entry.Key, out var dayMap)
                             ? MapAtmosphere.Of(dayMap)
                             : MapAtmosphere.Default);
-                        _characters.Update(entry.Key, world, grid, dt, day, _environment.CurrentScenario);
+                        _characters.Update(entry.Key, world, grid, dt, day, _environment.CurrentScenario, Clock.Now);
                     }
                     stage.Dispose();
                     stage = PerfProbe.Measure("server.rail+combat");

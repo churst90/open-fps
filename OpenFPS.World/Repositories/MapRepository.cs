@@ -404,6 +404,14 @@ public class CharacterData
     /// Main Street", "the lobby of Tower 1"); null or empty is every place the map has. Chosen in the world
     /// editor from the places the map has.</summary>
     public List<string>? Places { get; set; }
+    /// <summary>Their mind's traits, 0 to 1 (docs/LIVING_WORLD.md section 4): courage, temper, honesty,
+    /// sociability and attachment. Fixed in the character's own data, not drawn; a map that names none
+    /// gives the quiet, even-tempered person below.</summary>
+    public float Courage { get; set; } = 0.45f;
+    public float Temper { get; set; } = 0.45f;
+    public float Honesty { get; set; } = 0.6f;
+    public float Sociability { get; set; } = 0.6f;
+    public float Attachment { get; set; } = 0.4f;
 }
 
 /// <summary>A vehicle on a map: which car, which road, how fast on each pass.</summary>

@@ -77,6 +77,7 @@ OpenFPS.Agents/JunctionRules.cs	Agents
 OpenFPS.Agents/LaneRoutes.cs	Agents	
 OpenFPS.Agents/LineFollower.cs	Agents	
 OpenFPS.Agents/MachinePower.cs	Agents	
+OpenFPS.Agents/Mind.cs	Agents	
 OpenFPS.Agents/Pavements.cs	Agents	
 OpenFPS.Agents/PeopleWorld.cs	Agents	
 OpenFPS.Agents/RaceLine.cs	Agents	
@@ -395,6 +396,7 @@ OpenFPS.Server/Core/MoverPoses.cs	game	a server counter (was Common: stage 6)
 OpenFPS.Server/Core/MudGateway.cs	game	
 OpenFPS.Server/Core/NetworkService.cs	game	
 OpenFPS.Server/Core/OccupancyService.cs	game	
+OpenFPS.Server/Core/PeopleMinds.cs	game	
 OpenFPS.Server/Core/Permissions.cs	game	
 OpenFPS.Server/Core/PlayerState.cs	game	
 OpenFPS.Server/Core/PlayerStore.cs	game	
@@ -468,6 +470,7 @@ OpenFPS.Server/Systems/VehicleSystem.Crosswalks.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Drivers.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Following.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Junctions.cs	game	host: steps Agents
+OpenFPS.Server/Systems/VehicleSystem.Minds.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Parking.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Routes.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.StreetLife.cs	game	host: steps Agents

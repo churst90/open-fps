@@ -138,6 +138,23 @@ public sealed partial class VehicleSystem
         public double HeldSince = double.NaN;
         public bool YelledThisHold;
 
+        /// <summary>Who the walker is, for their mind and their phone: their voice.</summary>
+        public string Voice = "";
+        /// <summary>A walker's mind, the drive it chose, and the short walk a drive has them on.</summary>
+        public Mind? Mind;
+        public int MindEntity = -1;
+        public Drive MindDrive = Drive.GoAboutTheDay;
+        public double MindNow;
+        public List<Vector3> MindRoute = new();
+        public int MindLeg;
+        public bool MindArrived;
+        public bool MindRejoining;
+        public Haunt? MindShelter;
+        public Vector3? MindFleeTarget;
+        public double MindCallAt;
+        public bool MindCalled;
+        public bool HasPhone;
+
         /// <summary>A walker: where its line crosses a road, metres from <see cref="A"/>, in order.</summary>
         public (Crosswalk Cw, float From, float To)[] Crossings = System.Array.Empty<(Crosswalk, float, float)>();
         /// <summary>The crossing a walker has decided to take, from the kerb until it is over.</summary>
@@ -524,7 +541,12 @@ public sealed partial class VehicleSystem
                 new VehicleDriver { Voice = PedestrianSpeech.NextDriverVoice(mapId) },
                 new OccupantComponent { RootEntityId = v.Entity.Id, SeatIndex = seatIndex, Controls = true, BoardedFrom = at },
                 new HealthComponent { Current = 100, Max = 100 }));
-            if (person != Entity.Null) v.DriverPerson = person;
+            if (person != Entity.Null)
+            {
+                v.DriverPerson = person;
+                // Every person has a mind, the driver in the seat too; their drives act in the next half.
+                Minds.For(mapId, person.Id, world.Get<VehicleDriver>(person).Voice);
+            }
         }
     }
 
@@ -536,6 +558,7 @@ public sealed partial class VehicleSystem
         v.DriverPerson = Entity.Null;
         if (_maps == null || !_maps.TryGetMap(mapId, out var world, out _, out _, out _) || !world.IsAlive(person)) return;
         int id = person.Id;
+        Minds.Forget(mapId, id);
         _maps.DestroyEntity(mapId, person);
         Removed?.Invoke(mapId, id);
     }
@@ -545,9 +568,10 @@ public sealed partial class VehicleSystem
         if (world.Has<T>(e)) world.Set(e, component); else world.Add(e, component);
     }
 
-    public void Update(string mapId, World world, float dt)
+    public void Update(string mapId, World world, float dt, double? now = null)
     {
         EnsureDrivers(mapId, world);
+        EnsureWalkerMinds(mapId, world);
         UpdateStreetLife(mapId, world, dt);
         // Building doors pulled to behind the people from parked cars.
         _manners.Update(mapId, world, dt);
@@ -569,6 +593,7 @@ public sealed partial class VehicleSystem
                 world.Get<Velocity>(v.Entity).Linear = Vector3.Zero;
                 continue;
             }
+            if (v.IsWalker && WalkerMindStep(mapId, world, v, dt, now)) continue;
             ref var t = ref world.Get<Transform>(v.Entity);
             ref var vel = ref world.Get<Velocity>(v.Entity);
             // An empty driver's seat is not driven: the car stands where it is.

@@ -67,6 +67,14 @@ public sealed class CharacterSystem
         public float FacingYaw;
         public double FaceUntil;
         public float FaceYaw;
+        /// <summary>His mind, and what it has him doing beyond his day.</summary>
+        public Mind? Mind;
+        public Drive MindDrive = Drive.GoAboutTheDay;
+        public bool MindDriving;
+        public float MoveSpeed = WalkSpeed;
+        public double MindCallAt;
+        public bool MindCalled;
+        public bool HasPhone;
     }
 
     private readonly List<Character> _all = new();
@@ -74,6 +82,13 @@ public sealed class CharacterSystem
     private readonly Dictionary<string, double> _clocks = new();
     private readonly int _seed;
     private MapManager? _maps;
+
+    /// <summary>The server's minds, shared with the ears and the walkers. A character's traits are his own
+    /// data, not drawn.</summary>
+    public PeopleMinds Minds { get; set; } = new();
+
+    /// <summary>Makes a call for help, through the speech host: the recorded line and the record of it.</summary>
+    public Action<string, int, string, Vector3, string, double>? HelpCall { get; set; }
 
     /// <summary>Walking pace, m/s: a shuffle, slower than the crowd's.</summary>
     public const float WalkSpeed = 1.05f;
@@ -176,9 +191,10 @@ public sealed class CharacterSystem
 
     // ── Each tick ───────────────────────────────────────────────────────────────────────────────
 
-    public void Update(string mapId, World world, SpatialGrid<Entity> grid, float dt, WorldEnvironmentComponent env, WeatherType weather)
+    public void Update(string mapId, World world, SpatialGrid<Entity> grid, float dt, WorldEnvironmentComponent env, WeatherType weather,
+                       double? nowOverride = null)
     {
-        double now = _clocks[mapId] = _clocks.GetValueOrDefault(mapId) + dt;
+        double now = _clocks[mapId] = nowOverride ?? _clocks.GetValueOrDefault(mapId) + dt;
         var cond = PedestrianSpeech.Conditions(env, weather);
         var view = ServerPeopleView.Of(world, grid);
         foreach (var c in _all)
@@ -199,6 +215,7 @@ public sealed class CharacterSystem
             {
                 if (c.Entity != Entity.Null && double.IsNaN(c.GoneUntil))
                 {
+                    Minds.Forget(c.MapId, c.Entity.Id);
                     c.GoneUntil = now + BackAfterSeconds / Pace;
                     Log.Information("CHARACTER {Name}: gone; back in {Seconds:F0} s.", c.Data.Name, BackAfterSeconds / Pace);
                 }
@@ -215,6 +232,7 @@ public sealed class CharacterSystem
                 if (world.Has<Velocity>(c.Entity)) world.Get<Velocity>(c.Entity).Linear = Vector3.Zero;
                 continue;
             }
+            MindStep(c, world, now, cond);
             Step(c, world, grid, dt, now, cond);
             if (world.IsAlive(c.Entity)) c.LastSeen = world.Get<Transform>(c.Entity).Position;
         }
@@ -267,6 +285,13 @@ public sealed class CharacterSystem
             new Pedestrian { Voice = c.Data.Voice, Pair = "", Character = c.Data.Name },
             new HealthComponent { Current = 100, Max = 100 }));
         c.LastSeen = at.Stand;
+        c.HasPhone = Speech.LinesOf(c.Data.Voice, "phone_answer").Count > 0;
+        // His traits are his data, fixed and not drawn; the seed only keeps the mind's state its own.
+        c.Mind = Minds.For(c.MapId, c.Entity.Id, c.Data.Voice,
+            new MindTraits(c.Data.Courage, c.Data.Temper, c.Data.Honesty, c.Data.Sociability, c.Data.Attachment));
+        c.MindDrive = Drive.GoAboutTheDay;
+        c.MindDriving = false;
+        c.MoveSpeed = WalkSpeed;
         Log.Information("CHARACTER {Name} (entity {Id}) is at {Place}, {Doing} until {Until}.",
                         c.Data.Name, c.Entity.Id, at.Name, "staying", Clock(cond, c.Until - now));
     }
@@ -416,6 +441,108 @@ public sealed class CharacterSystem
         }
     }
 
+    // ── His mind ────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// What his mind makes him do beyond his day: flee, hide or call. His day goes on unchanged while
+    /// nothing is perceived. The mind wakes only where a player could hear what happens (section 4).
+    /// </summary>
+    private void MindStep(Character c, World world, double now, SpeechConditions cond)
+    {
+        if (c.Mind == null) return;
+        ref var t = ref world.Get<Transform>(c.Entity);
+        var at = t.Position;
+        bool onFoot = c.Now is Doing.Lingering or Doing.Walking or Doing.AtDoor;
+        var mind = c.Mind;
+
+        bool canFlee = false;
+        if (onFoot && c.Haunts.Count > 1 && mind.LastThreatWhere is { } threat)
+            canFlee = c.Haunts.Any(h => Flat(h.Stand, at) > 8f
+                                        && Vector3.Distance(h.Stand, threat) > Vector3.Distance(at, threat));
+
+        Haunt? shelter = null;
+        if (onFoot && (mind.Fear > 0.2f || c.MindDrive != Drive.GoAboutTheDay))
+            shelter = c.Haunts.Where(h => h.Kind is HauntKind.Doorway or HauntKind.Lobby)
+                              .OrderBy(h => Flat(h.Stand, at))
+                              .FirstOrDefault(h => Flat(h.Stand, at) <= 40f);
+
+        var drive = mind.Tick(now, new MindSituation(canFlee, shelter != null, c.HasPhone, at));
+        if (!onFoot)
+        {
+            // On a bus or going through its door: the mind may wake, but his body is not his to move.
+            c.MoveSpeed = WalkSpeed;
+            return;
+        }
+        c.MoveSpeed = drive switch
+        {
+            Drive.Flee or Drive.Hide => mind.MoveSpeed,
+            _ => WalkSpeed,
+        };
+        if (drive != c.MindDrive)
+        {
+            c.MindDrive = drive;
+            c.MindDriving = false;
+            if (drive != Drive.GoAboutTheDay) SetOff(c, world, drive, shelter, now);
+        }
+        if (drive == Drive.GoAboutTheDay)
+        {
+            if (c.MindDriving && c.Now == Doing.Walking) c.MindDriving = false;
+            return;
+        }
+
+        if (drive is Drive.Flee or Drive.Hide && c.Now == Doing.Lingering)
+        {
+            // Arrived somewhere: another place farther off if the threat is still here.
+            c.MindDriving = false;
+            SetOff(c, world, drive, shelter, now);
+        }
+        if (drive == Drive.CallForHelp && now >= c.MindCallAt && !c.MindCalled)
+        {
+            c.MindCalled = true;
+            HelpCall?.Invoke(c.MapId, c.Entity.Id, c.Data.Voice, t.Position, ReportOf(mind), now);
+            mind.MarkCalled(now);
+            Log.Information("CHARACTER {Name}: calls for help.", c.Data.Name);
+        }
+    }
+
+    /// <summary>Sets off on the drive: somewhere farther from the threat, or into the nearest shelter.</summary>
+    private void SetOff(Character c, World world, Drive drive, Haunt? shelter, double now)
+    {
+        var at = world.Get<Transform>(c.Entity).Position;
+        if (drive == Drive.CallForHelp)
+        {
+            c.Now = Doing.Lingering;
+            c.Until = now + 15;
+            c.Target = null;
+            c.MindCallAt = now + 2;
+            c.MindCalled = false;
+            world.Get<Velocity>(c.Entity).Linear = Vector3.Zero;
+            return;
+        }
+        Haunt? to;
+        if (drive == Drive.Hide)
+            to = shelter ?? c.Haunts.Where(h => h.Kind is HauntKind.Doorway or HauntKind.Lobby)
+                                    .OrderBy(h => Flat(h.Stand, at)).FirstOrDefault();
+        else
+        {
+            var threat = c.Mind!.LastThreatWhere ?? c.LastSeen;
+            to = c.Haunts.Where(h => Flat(h.Stand, at) > 8f)
+                         .OrderByDescending(h => Vector3.Distance(h.Stand, threat)).FirstOrDefault();
+        }
+        if (to == null) return;
+        c.MindDriving = true;
+        WalkTo(c, world, at, to, now);
+        Log.Information("CHARACTER {Name}: {Drive} to {Place}.", c.Data.Name, drive, to.Name);
+    }
+
+    /// <summary>What he would say a call was about: the last thing he perceived.</summary>
+    private static string ReportOf(Mind mind)
+    {
+        for (int i = mind.Memory.Count - 1; i >= 0; i--)
+            if (mind.Memory[i].Event.Kind == WitnessKind.PersonFell) return "somebody fell";
+        return "a loud sound";
+    }
+
     /// <summary>Time to go: choose where, and set off.</summary>
     private void Leave(Character c, World world, double now, SpeechConditions cond)
     {
@@ -517,7 +644,7 @@ public sealed class CharacterSystem
     /// <summary>One tick along the route. True once he is at the end of it.</summary>
     private static bool Walk(Character c, ref Transform t, ref Velocity vel, float dt)
     {
-        float left = WalkSpeed * dt;
+        float left = c.MoveSpeed * dt;
         while (c.Leg < c.Route.Count)
         {
             var target = c.Route[c.Leg];
@@ -530,7 +657,7 @@ public sealed class CharacterSystem
             t.Position = new Vector3(t.Position.X + dir.X * step, t.Position.Y + (target.Y - t.Position.Y) * frac, t.Position.Z + dir.Z * step);
             t.Rotation = Quaternion.CreateFromYawPitchRoll(MathF.Atan2(dir.X, dir.Z), 0f, 0f);
             t.IsDirty = true;
-            vel.Linear = dir * WalkSpeed;
+            vel.Linear = dir * c.MoveSpeed;
             left -= step;
             if (left <= 1e-4f) return false;
         }

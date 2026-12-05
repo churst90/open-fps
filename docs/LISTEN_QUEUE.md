@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Walkers' minds and running (2026-12-04, changes.md): fire a shot in a street with people in it and listen for
+  the timid running away along their walk at the player's own run gait, a scatter of steps rather than one steady
+  walk; a doorway hides those with nowhere farther, and after the danger a walker's phone call follows. A shot
+  should leave the brave ones about their day, and the city should not become a chorus of runners.
 - The cart heard (2026-12-04, changes.md; docs/CONTACT_IN_TIME.md section 20). Magnolia: `/join magnolia tx` then `/tp
   -1175.8 1171.1 -2.9`; the city's garage: `/tp -119.6 60.0 0.3` (x east, y north, z floor height). E takes hold of a
   cart, W walks, Shift runs, S pulls it back, A and D steer. Listen for: nothing while you stand, the roll coming up

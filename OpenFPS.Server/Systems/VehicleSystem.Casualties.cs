@@ -52,6 +52,7 @@ public sealed partial class VehicleSystem
         var person = world.Has<Pedestrian>(dead) ? world.Get<Pedestrian>(dead) : new Pedestrian { Voice = "", Pair = "" };
         _retired[(mapId, dead.Id)] = new Retired(v, name, identity, collider, person);
         _byEntity.Remove((mapId, dead.Id));
+        Minds.Forget(mapId, dead.Id);
         // Nobody is on a crossing or waiting at its kerb any more: traffic is not held for them.
         v.ClearedFor = null;
         v.WaitingFor = null;

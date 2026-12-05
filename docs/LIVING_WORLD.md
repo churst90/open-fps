@@ -303,6 +303,67 @@ aid's lines, not the walkers' reactions. Both were run and both compare exactly;
 hash moves to 52d1c7299c71 (on top of the cart as a body, 2026-12-04) because `OpenFPS.Acoustics` is hashed, so
 the server and the Windows client deploy together; the door fingerprint stays 2d28dcef761d.
 
+### Stage 3, first half, as built (2026-12-04)
+
+Every person now has a mind (`OpenFPS.Agents.Mind`, section 4): traits fixed for the person, states that decay,
+memory, and a short list of drives scored every tick. The host gives the mind the tick's time and what it can
+reach; the mind reads no clock, environment or static. The walkers' minds are the server's (`PeopleMinds`), shared
+by the ears (`PedestrianSpeech`), the walk bodies (`VehicleSystem`) and Alex (`CharacterSystem`), and nothing of
+them goes on a wire.
+
+Traits are courage, temper, honesty, sociability and attachment, each 0.15 to 0.85 (an estimate of the range
+between people). A walker's or driver's five are drawn from `MindTraits.SeedFor(map, entity, voice)`; the draw is
+integer arithmetic, so the same person has the same traits every run and on every machine. Alex's are drawn
+never: they are five fields in his `CharacterData`, the quiet defaults 0.45 courage, 0.45 temper, 0.6 honesty,
+0.6 sociability and 0.4 attachment.
+
+States are fear, anger, pain and fatigue, 0 to 1. A sudden loud sound raises fear by its severity and the person's
+courage: 0.8 for a near crack (at least 108 dB at the ear), 0.45 for a far one, 0.2 for a horn; a body seen falling
+raises it by 0.8. Fear halves in 60 s, anger in 120 s and pain in 30 s (estimates; no published figure fits a
+street's startle). Memory holds what, where, when, who if a body was seen, and how sure they are (heard, saw,
+told); an event below 0.7 serious is forgotten after 2 to 10 minutes (estimate), a serious one never.
+
+The drives are `GoAboutTheDay` (the walk and Alex's day exactly as they were), `Flee`, `Hide` and `CallForHelp`.
+Each tick scores them from the states and the strongest threat within 30 m over the last 20 s. The drive already
+chosen keeps a 0.15 bonus, so nobody dithers. A brave person (courage near 0.85) hears a shot and stays about the
+day, or calls; a timid one (near 0.15) runs. `Flee` runs a walker 25 m along its own line, away from the sound's
+place, at the run speeds below; Alex walks to a haunt farther from the threat on his pavements, crossings and
+doors. `Hide` is used when there is no farther place: the nearest door within 30 m for a walker (one that is open,
+or its doorway), the nearest doorway or lobby haunt within 40 m for Alex. `CallForHelp` stands the person, waits
+two seconds, and says the walker's ordinary phone answer and chatter through `PedestrianSpeech`; no category or
+line is new. The call is kept in `PedestrianSpeech.HelpCalls` (map, person, voice, place, what they perceived,
+when) and logged as `HELP CALL`; nothing answers it yet. Alex recorded no phone lines, so his call drive never
+acts, while his flee and hide do.
+
+Running and stamina: the mind's walk is 1.4 m/s (Bohannon, "Comfortable and maximum walking speed of adults aged
+20-79 years", Age and Ageing 26:15-19, 1997); its run is 4.5 m/s, the game's brisk jog and `BodyConstants.WalkSpeed`
+(`BodyConstants` calls 4.5 a brisk jog and 7.2 a hard run a fit person sustains; ACSM, Guidelines for Exercise
+Testing and Prescription, 11th ed., 2018, for the running intensities); its sprint is 7.2 m/s,
+`BodyConstants.SprintSpeed`, the player's own Shift run. The sprint spends the first half of the stamina in 10 s,
+the run the second half in 60 s, and recovery to half takes 150 s of the 300 s the mind needs from empty; the
+durations are estimates from maximal-exercise studies (Gastin, "Energy system interaction and relative
+contribution during maximal exercise", Sports Medicine 31:725-741, 2001) and heart-rate recovery (Cole et al.,
+"Heart-rate recovery immediately after exercise as a predictor of mortality", NEJM 341:1351-1357, 1999). The
+client's gait law is unchanged: at 7.2 m/s a step is 1.82 m, about four a second, exactly the player's run.
+
+The stage 2 reactions now consult the mind. Every ear that heard a sound records it before the nearest speak; a
+person at fear 0.5 or more, or a crack at 108 dB or more at the ear, gets the near lines and a raised voice; a
+calm one gets the far lines and a normal voice; a lasting sound gets the horn lines. A body seen falling is
+looked at only by people within 100 m of it and 40 m of a player, through `Sight`.
+
+Perception enters only through `PedestrianSpeech`'s reaction ears: people within 40 m of a player, for a sudden
+sound or a horn above 65 dB SPL. Everyone else keeps their day and their old memories but perceives nothing, as
+section 4's cost rule says. On the city with all 352 walkers, `MindCostTests` measured 141.9 us a tick for every
+mind (0.40 us a person) in the warmed run, and 790.9 us in a first, cooled run; both are under the millisecond.
+The corpse scan looks once at each new body, not every tick.
+
+Neither store moved. `PeopleReplayTests` compares exactly: its city sends no world sound to `PedestrianSpeech.Heard`
+(as stage 2 found) and no body falls, so every mind stays on its day and Alex's day is untouched.
+`SpokenLinesReplayTests` is unchanged too, its speech being the aids' lines. Neither store was refreshed. The wire
+hash moves from 52d1c7299c71 to b36422f46744 because `OpenFPS.World` is hashed and `CharacterData` gained the five
+trait fields; no wire bytes changed and the mind itself is server-only. The door fingerprint stays 2d28dcef761d,
+and all four physics replays pass plain and with four processors.
+
 ## 15. Decisions for Cody
 
 1. The order: drivers as people (stage 1) and the perception query (stage 2) before the remaining library and

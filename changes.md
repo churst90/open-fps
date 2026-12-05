@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-04
+- Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,
+  stage 3's first half). Every person has fixed traits, fear, anger, pain and fatigue that decay, and a memory of
+  what they heard and saw; each tick the strongest drive acts, with hysteresis so nobody dithers. A threat sends
+  the timid running along their own walk at a sprint, then a run, then a walk as the stamina goes; a doorway is
+  where they hide when there is nowhere farther, and once clear they call for help on a walker's own phone line,
+  the call kept for the dispatch that comes later. Alex has a mind from his own data and runs for another of his
+  places. Speech follows the mind: a frightened person shouts the near lines, a calm one asks what it was. The
+  city's 352 minds cost 141.9 us a tick (0.40 us a person) warmed, and 790.9 us in a cooled first run. Neither the
+  people store nor the spoken-lines replay moved a row (the replay's world sends no sound to the walkers), and
+  neither was refreshed. The wire hash moves from 52d1c7299c71 to b36422f46744 because `OpenFPS.World` is hashed
+  and `CharacterData` gained five trait fields; nothing new is on the wire. The door fingerprint stays
+  2d28dcef761d.
 - You can hear a shopping cart (docs/CONTACT_IN_TIME.md section 20, step 5). A pushed cart plays stored takes of the
   CarrierSolver's output, placed live with occlusion and reverb: three takes of a walk and of a run on each of three
   floors (car park concrete, tile, paving flags, by the floor material's scattering), crossed by speed, faded out

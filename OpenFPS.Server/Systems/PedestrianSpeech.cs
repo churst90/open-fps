@@ -5,6 +5,7 @@ using OpenFPS.Common.Components;
 using OpenFPS.Sound;
 using OpenFPS.Environment;
 using OpenFPS.Acoustics;
+using OpenFPS.Server.Core;
 
 namespace OpenFPS.Server.Systems;
 
@@ -221,6 +222,9 @@ public sealed partial class PedestrianSpeech
                 players.Add((e.Id, t.Position, speed));
             });
 
+        SeeFalls(mapId, world, people.Concat(characters).ToList(), players, now);
+        SayHelpCalls(mapId, people.Concat(characters).ToList(), players, now, cond, say);
+
         foreach (var p in people)
         {
             var me = Get(mapId, p.Id, p.Voice, now);
@@ -268,6 +272,68 @@ public sealed partial class PedestrianSpeech
             lock (_panhandlers) _panhandlers.Remove(key);
             foreach (var enc in _encounters.Keys.Where(k => k.Map == mapId && (k.Person == key.Id || k.Other == key.Id)).ToList())
                 _encounters.Remove(enc);
+        }
+    }
+
+    /// <summary>Bodies already looked at by the people, by map and corpse id: a fall is seen once.</summary>
+    private readonly HashSet<(string Map, int Id)> _seenFalls = new();
+
+    /// <summary>
+    /// A person who can see somebody fall is frightened by it, and remembers who and where. Only people
+    /// near a player are awake (section 4's cost rule), and only a body within sight is looked at.
+    /// </summary>
+    private void SeeFalls(string mapId, World world, List<(int Id, Vector3 At, Vector3 Forward, float Speed, string Voice)> people,
+                          List<(int Id, Vector3 At, float Speed)> players, double now)
+    {
+        var sight = SightFor?.Invoke(mapId);
+        if (sight == null || people.Count == 0 || players.Count == 0) return;
+        world.Query(new QueryDescription().WithAll<Transform, Corpse>(),
+            (Entity e, ref Transform t, ref Corpse corpse) =>
+            {
+                if (!_seenFalls.Add((mapId, e.Id))) return;
+                foreach (var p in people)
+                {
+                    if (Vector3.Distance(p.At, t.Position) > 100f) continue;
+                    // The mind wakes only where a player could hear what happens.
+                    if (!players.Any(q => Apart(q.At, p.At) < HeardMetres)) continue;
+                    var eye = p.At + Vector3.UnitY * EarHeight;
+                    var seen = t.Position + Vector3.UnitY * 0.3f;
+                    if (!sight.CanSee(eye, p.Forward, seen)) continue;
+                    Minds.Witness(mapId, p.Id, p.Voice, new Witnessed(
+                        WitnessKind.PersonFell, t.Position, e.Id, Certainty.Saw, 0.8f, 0f, Sudden: true,
+                        double.IsNaN(corpse.LaidAt) ? now : Math.Min(now, corpse.LaidAt)), now);
+                }
+            });
+    }
+
+    /// <summary>
+    /// Says a queued call for help on the person's own phone lines, once, when somebody is near enough to
+    /// hear it. The call itself is already recorded; this is only the sound of it.
+    /// </summary>
+    private void SayHelpCalls(string mapId, List<(int Id, Vector3 At, Vector3 Forward, float Speed, string Voice)> people,
+                              List<(int Id, Vector3 At, float Speed)> players, double now, SpeechConditions cond,
+                              Action<int, string, TransientSound> say)
+    {
+        List<HelpCall> mine;
+        lock (_helpQueue)
+        {
+            mine = _helpQueue.Where(c => c.MapId == mapId).ToList();
+            _helpQueue.RemoveAll(c => c.MapId == mapId);
+        }
+        foreach (var call in mine)
+        {
+            var p = people.FirstOrDefault(x => x.Id == call.PersonId);
+            if (p.Voice == null) continue;                          // gone since the call was made
+            if (!players.Any(q => Vector3.Distance(q.At, p.At) < HeardMetres)) continue;
+            var me = Get(mapId, p.Id, p.Voice, now);
+            if (now < me.BusyUntil) { lock (_helpQueue) _helpQueue.Add(call); continue; }
+            string hello = Pick(me, StreetLines.Answer, "phone_answer");
+            if (hello.Length == 0) continue;
+            Say(p, me, hello, Speech.RaisedDb, 0f, now, say);
+            string talk = Pick(me, StreetLines.PhoneTalk(cond), "chatter");
+            if (talk.Length == 0) continue;
+            float gap = LengthOf(me.Voice, hello) + ReplyGapSeconds;
+            Say(p, me, talk, Speech.RaisedDb, gap, now, say);
         }
     }
 
@@ -538,6 +604,35 @@ public sealed partial class PedestrianSpeech
     /// <summary>The server's hearing for a map, one graph per map (GameServer). Null until it is made.</summary>
     public Func<string, Hearing?>? HearingFor { get; set; }
 
+    /// <summary>The server's sight for a map, made from the same world as the hearing. Null until it is made.</summary>
+    public Func<string, Sight?>? SightFor { get; set; }
+
+    /// <summary>The minds the server keeps for its people: what a person perceives is recorded there and
+    /// decides what the drives do. The hosts share this one so an ear and a body are the same person.</summary>
+    public PeopleMinds Minds { get; set; } = new();
+
+    /// <summary>A call for help a person made, kept for the dispatch that comes later: who, where, what
+    /// they perceived and when. Nothing answers it yet.</summary>
+    public readonly record struct HelpCall(string MapId, int PersonId, string Voice, Vector3 At, string Report, double When);
+
+    private readonly List<HelpCall> _helpCalls = new();
+    public IReadOnlyList<HelpCall> HelpCalls { get { lock (_helpCalls) return _helpCalls.ToList(); } }
+
+    private readonly List<HelpCall> _helpQueue = new();
+
+    /// <summary>
+    /// A person calls for help about what they perceived. The call is recorded at once and said on one
+    /// of the walkers' own phone lines when somebody is near enough to hear it; nothing answers it yet.
+    /// </summary>
+    public void RequestHelp(string mapId, int personId, string voice, Vector3 at, string report, double now)
+    {
+        var call = new HelpCall(mapId, personId, voice, at, report, now);
+        lock (_helpCalls) _helpCalls.Add(call);
+        lock (_helpQueue) _helpQueue.Add(call);
+        Serilog.Log.Information("HELP CALL on {Map}: e{Id} {Voice} at {At} reports \"{Report}\".",
+                                mapId, personId, voice, at, report);
+    }
+
     private readonly List<Reaction> _happened = new();
 
     /// <summary>Every sound event the server sends (GameServer.EmitWorldAudio): a loud, sudden knock or a
@@ -618,33 +713,40 @@ public sealed partial class PedestrianSpeech
                        double now, Action<int, string, TransientSound> say)
     {
         var h = pending.Sound;
-        var audible = new List<((int Id, Vector3 At, Vector3 Forward, float Speed, string Voice) Person, float Level)>();
+        var audible = new List<((int Id, Vector3 At, Vector3 Forward, float Speed, string Voice) Person, float Level, float Fear)>();
         for (int i = 0; i < pending.Ears.Count; i++)
         {
             var (id, _) = pending.Ears[i];
             var heard = pending.Heard[i];
             float level = MathF.Max(heard.LowDb, MathF.Max(heard.MidDb, heard.HighDb));
             if (level < NoticeDb) continue;
-            if (!MayReact(h.Map, id, h.Sudden, level, now)) continue;
             var person = people.FirstOrDefault(p => p.Id == id);
             if (person.Voice == null) continue;     // gone since the sound
+            // Every ear that heard it remembers it; a frightened one answers differently below.
+            bool closeHear = h.Sudden && level >= ShotNearDb;
+            float severity = h.Sudden ? closeHear ? 0.8f : 0.45f : 0.2f;
+            float fear = Minds.Witness(h.Map, id, person.Voice, new Witnessed(
+                WitnessKind.LoudSound, h.At, -1, Certainty.Heard, severity, level, h.Sudden, h.When), now);
+            if (!MayReact(h.Map, id, h.Sudden, level, now)) continue;
             if (!_people.TryGetValue((h.Map, id), out var me) || now < me.BusyUntil) continue;
-            audible.Add((person, level));
+            audible.Add((person, level, fear));
         }
         // The nearest that heard it speak, not the loudest: the city does not become a chorus.
         audible.Sort((a, b) => Apart(a.Person.At, h.At).CompareTo(Apart(b.Person.At, h.At)));
         int take = h.Sudden ? 3 : 1;
         int said = 0;
-        foreach (var (p, level) in audible)
+        foreach (var (p, level, fear) in audible)
         {
             if (said >= take) break;
             var me = _people[(h.Map, p.Id)];
             bool close = h.Sudden && level >= ShotNearDb;
-            string cat = h.Sudden ? close ? "react_gunshot_near" : "react_gunshot_far" : "react_horn";
-            double chance = h.Sudden ? close ? 0.8 : 0.35 : 0.25;
+            // Speech follows the mind: a frightened person shouts the near lines, a calm one asks.
+            bool frightened = fear >= Mind.Frightened;
+            string cat = h.Sudden ? close || frightened ? "react_gunshot_near" : "react_gunshot_far" : "react_horn";
+            double chance = h.Sudden ? close || frightened ? 0.8 : 0.35 : 0.25;
             if (_rng.NextDouble() >= chance || Speech.LinesOf(me.Voice, cat).Count == 0) continue;
             var lines = Speech.LinesOf(me.Voice, cat);
-            float effort = close ? Speech.RaisedDb : Speech.NormalDb;
+            float effort = close || frightened ? Speech.RaisedDb : Speech.NormalDb;
             // Speech after a startle comes a beat later, and not all at once.
             Say(p, me, lines[_rng.Next(lines.Count)], effort, (float)Uniform(0.3, 1.2) + said * 0.8f, now, say);
             said++;

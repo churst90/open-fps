@@ -77,6 +77,7 @@ OpenFPS.Agents/JunctionRules.cs	host
 OpenFPS.Agents/LaneRoutes.cs	host		
 OpenFPS.Agents/LineFollower.cs	host		
 OpenFPS.Agents/MachinePower.cs	host		
+OpenFPS.Agents/Mind.cs	host		
 OpenFPS.Agents/Pavements.cs	host		
 OpenFPS.Agents/PeopleWorld.cs	host		
 OpenFPS.Agents/RaceLine.cs	host		
