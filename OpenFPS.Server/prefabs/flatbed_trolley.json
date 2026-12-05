@@ -1,0 +1,10 @@
+{
+  "Id": "flatbed_trolley",
+  "Name": "Flat-bed trolley",
+  "Description": "A 20 kg platform trolley with a steel deck, two fixed wheels at the front and two swivelling castors at the handle. E beside its handle takes hold of it and E again lets go; W pushes, S pulls it back, A and D steer, and Shift runs with it.",
+  "Announce": true,
+  "Material": "Metal",
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "Pushed": "flatbed"
+}

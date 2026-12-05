@@ -989140,6 +989140,9160 @@
     "Z": 0.0,
     "W": 0.704492
    }
+  },
+  {
+   "EntityId": 40194,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1473.311,
+    "Y": 4.9159,
+    "Z": 285.7164
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.024054,
+    "Z": 0.0,
+    "W": 0.999711
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 25850 Nichols Sawmill Road, by the house",
+   "Tile": "-6,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40195,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1473.311,
+    "Y": 5.4409,
+    "Z": 285.7164
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 25850 Nichols Sawmill Road, by the house",
+   "Tile": "-6,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.689893,
+    "Z": 0.0,
+    "W": 0.723911
+   }
+  },
+  {
+   "EntityId": 40196,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1459.7857,
+    "Y": -0.4127,
+    "Z": 740.7114
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.042209,
+    "Z": 0.0,
+    "W": 0.999109
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24519 Pathfinder Drive, by the house",
+   "Tile": "-6,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40197,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1459.7857,
+    "Y": 0.1123,
+    "Z": 740.7114
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24519 Pathfinder Drive, by the house",
+   "Tile": "-6,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.67663,
+    "Z": 0.0,
+    "W": 0.736323
+   }
+  },
+  {
+   "EntityId": 40198,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1451.2226,
+    "Y": -2.001,
+    "Z": 993.1874
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.638028,
+    "Z": 0.0,
+    "W": 0.770013
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24711 Pathfinder Drive, by the house",
+   "Tile": "-6,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40199,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1451.2226,
+    "Y": -1.476,
+    "Z": 993.1874
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24711 Pathfinder Drive, by the house",
+   "Tile": "-6,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.093328,
+    "Z": 0.0,
+    "W": 0.995635
+   }
+  },
+  {
+   "EntityId": 40200,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1443.7851,
+    "Y": 3.388,
+    "Z": 396.708
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.69178,
+    "Z": 0.0,
+    "W": 0.722108
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24402 Bumblebee Court, by the house",
+   "Tile": "-6,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40201,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1443.7851,
+    "Y": 3.913,
+    "Z": 396.708
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24402 Bumblebee Court, by the house",
+   "Tile": "-6,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.99977,
+    "Z": 0.0,
+    "W": 0.021445
+   }
+  },
+  {
+   "EntityId": 40202,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1389.3426,
+    "Y": -2.1818,
+    "Z": 1113.9733
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.010909,
+    "Z": 0.0,
+    "W": 0.99994
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 21699 Meadowsweet Drive, by the house",
+   "Tile": "-6,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40203,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1389.3426,
+    "Y": -1.6568,
+    "Z": 1113.9733
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 21699 Meadowsweet Drive, by the house",
+   "Tile": "-6,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.699351,
+    "Z": 0.0,
+    "W": 0.714779
+   }
+  },
+  {
+   "EntityId": 40204,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1380.9517,
+    "Y": 3.9858,
+    "Z": 320.363
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.704787,
+    "Z": 0.0,
+    "W": 0.709419
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 25906 Nichols Sawmill Road, by the house",
+   "Tile": "-6,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40205,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1380.9517,
+    "Y": 4.5108,
+    "Z": 320.363
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 25906 Nichols Sawmill Road, by the house",
+   "Tile": "-6,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999995,
+    "Z": 0.0,
+    "W": 0.003275
+   }
+  },
+  {
+   "EntityId": 40206,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1350.147,
+    "Y": -5.4494,
+    "Z": 1498.3597
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.310853,
+    "Z": 0.0,
+    "W": 0.950458
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24921 Sylvan Place, by the house",
+   "Tile": "-6,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40207,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1350.147,
+    "Y": -4.9244,
+    "Z": 1498.3597
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24921 Sylvan Place, by the house",
+   "Tile": "-6,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.891882,
+    "Z": 0.0,
+    "W": 0.452269
+   }
+  },
+  {
+   "EntityId": 40208,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1216.0225,
+    "Y": -5.44,
+    "Z": 1373.1938
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.133677,
+    "Z": 0.0,
+    "W": 0.991025
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24910 Sylvan Place, by the house",
+   "Tile": "-5,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40209,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1216.0225,
+    "Y": -4.915,
+    "Z": 1373.1938
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24910 Sylvan Place, by the house",
+   "Tile": "-5,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.795285,
+    "Z": 0.0,
+    "W": 0.606236
+   }
+  },
+  {
+   "EntityId": 40210,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1210.7865,
+    "Y": 3.6462,
+    "Z": 574.8819
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.011836,
+    "Z": 0.0,
+    "W": 0.99993
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24410 Pathfinder Drive, by the house",
+   "Tile": "-5,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40211,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1210.7865,
+    "Y": 4.1712,
+    "Z": 574.8819
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24410 Pathfinder Drive, by the house",
+   "Tile": "-5,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.698688,
+    "Z": 0.0,
+    "W": 0.715426
+   }
+  },
+  {
+   "EntityId": 40212,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1172.1089,
+    "Y": -0.9184,
+    "Z": 943.6099
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.004622,
+    "Z": 0.0,
+    "W": 0.999989
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26459 Nichols Sawmill Road, by the house",
+   "Tile": "-5,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40213,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1172.1089,
+    "Y": -0.3934,
+    "Z": 943.6099
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26459 Nichols Sawmill Road, by the house",
+   "Tile": "-5,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.710367,
+    "Z": 0.0,
+    "W": 0.703831
+   }
+  },
+  {
+   "EntityId": 40214,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1097.9154,
+    "Y": 1.3709,
+    "Z": 745.6217
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.701861,
+    "Z": 0.0,
+    "W": 0.712314
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26322 Nichols Sawmill Road, by the house",
+   "Tile": "-5,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40215,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1097.9154,
+    "Y": 1.8959,
+    "Z": 745.6217
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26322 Nichols Sawmill Road, by the house",
+   "Tile": "-5,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999973,
+    "Z": 0.0,
+    "W": 0.007392
+   }
+  },
+  {
+   "EntityId": 40216,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1083.4816,
+    "Y": 3.5698,
+    "Z": -306.828
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705122,
+    "Z": 0.0,
+    "W": 0.709086
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 25111 Sea Turtle Lane, by the house",
+   "Tile": "-5,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40217,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1083.4816,
+    "Y": 4.0948,
+    "Z": -306.828
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 25111 Sea Turtle Lane, by the house",
+   "Tile": "-5,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999996,
+    "Z": 0.0,
+    "W": 0.002803
+   }
+  },
+  {
+   "EntityId": 40218,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1077.3651,
+    "Y": 3.506,
+    "Z": -280.341
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.698991,
+    "Z": 0.0,
+    "W": 0.71513
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 25115 Sea Turtle Lane, by the house",
+   "Tile": "-5,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40219,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1077.3651,
+    "Y": 4.031,
+    "Z": -280.341
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 25115 Sea Turtle Lane, by the house",
+   "Tile": "-5,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999935,
+    "Z": 0.0,
+    "W": 0.011412
+   }
+  },
+  {
+   "EntityId": 40220,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1060.8797,
+    "Y": 0.8639,
+    "Z": 682.0952
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.016001,
+    "Z": 0.0,
+    "W": 0.999872
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26330 Nichols Sawmill Road, by the house",
+   "Tile": "-5,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40221,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1060.8797,
+    "Y": 1.3889,
+    "Z": 682.0952
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26330 Nichols Sawmill Road, by the house",
+   "Tile": "-5,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.718331,
+    "Z": 0.0,
+    "W": 0.695702
+   }
+  },
+  {
+   "EntityId": 40222,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -998.6606,
+    "Y": -3.2485,
+    "Z": 1181.7716
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702973,
+    "Z": 0.0,
+    "W": 0.711217
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 18044 Butera Road, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40223,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -998.6606,
+    "Y": -2.7235,
+    "Z": 1181.7716
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 18044 Butera Road, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.005829,
+    "Z": 0.0,
+    "W": 0.999983
+   }
+  },
+  {
+   "EntityId": 40224,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1008.0707,
+    "Y": -1.8404,
+    "Z": 1000.1064
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.655622,
+    "Z": 0.0,
+    "W": 0.755089
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26507 Country Hollow, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40225,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1008.0707,
+    "Y": -1.3154,
+    "Z": 1000.1064
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26507 Country Hollow, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.997523,
+    "Z": 0.0,
+    "W": 0.070334
+   }
+  },
+  {
+   "EntityId": 40226,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -995.4122,
+    "Y": 3.138,
+    "Z": -257.3975
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703499,
+    "Z": 0.0,
+    "W": 0.710696
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 20075 Turtle Dove Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40227,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -995.4122,
+    "Y": 3.663,
+    "Z": -257.3975
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 20075 Turtle Dove Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999987,
+    "Z": 0.0,
+    "W": 0.005089
+   }
+  },
+  {
+   "EntityId": 40228,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -982.6794,
+    "Y": 3.2661,
+    "Z": -361.1726
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.037455,
+    "Z": 0.0,
+    "W": 0.999298
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 20070 Turtle Creek Lane, by the door",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40229,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -982.6794,
+    "Y": 3.9411,
+    "Z": -361.1726
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 20070 Turtle Creek Lane, by the door",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.680126,
+    "Z": 0.0,
+    "W": 0.733096
+   }
+  },
+  {
+   "EntityId": 40230,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -967.8131,
+    "Y": 3.3082,
+    "Z": -367.5365
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.005745,
+    "Z": 0.0,
+    "W": 0.999983
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 20010 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40231,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -967.8131,
+    "Y": 3.8332,
+    "Z": -367.5365
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 20010 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.711157,
+    "Z": 0.0,
+    "W": 0.703033
+   }
+  },
+  {
+   "EntityId": 40232,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -953.6191,
+    "Y": -0.6047,
+    "Z": 853.268
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.692231,
+    "Z": 0.0,
+    "W": 0.721676
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26407 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40233,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -953.6191,
+    "Y": -0.0797,
+    "Z": 853.268
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26407 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.020821,
+    "Z": 0.0,
+    "W": 0.999783
+   }
+  },
+  {
+   "EntityId": 40234,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -964.2499,
+    "Y": -5.5726,
+    "Z": 1333.093
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.06744,
+    "Z": 0.0,
+    "W": 0.997723
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 18011 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40235,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -964.2499,
+    "Y": -5.0476,
+    "Z": 1333.093
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 18011 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.65781,
+    "Z": 0.0,
+    "W": 0.753184
+   }
+  },
+  {
+   "EntityId": 40236,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -962.8031,
+    "Y": 4.7518,
+    "Z": -540.668
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.028144,
+    "Z": 0.0,
+    "W": 0.999604
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 20009 Turtle Creek Lane, by the house",
+   "Tile": "-4,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40237,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -962.8031,
+    "Y": 5.2768,
+    "Z": -540.668
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 20009 Turtle Creek Lane, by the house",
+   "Tile": "-4,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.686926,
+    "Z": 0.0,
+    "W": 0.726727
+   }
+  },
+  {
+   "EntityId": 40238,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -956.1338,
+    "Y": 2.8917,
+    "Z": -212.6471
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.022423,
+    "Z": 0.0,
+    "W": 0.999749
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 20007 Turtle Dove Lane, by the door",
+   "Tile": "-4,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40239,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -956.1338,
+    "Y": 3.5667,
+    "Z": -212.6471
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 20007 Turtle Dove Lane, by the door",
+   "Tile": "-4,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691073,
+    "Z": 0.0,
+    "W": 0.722785
+   }
+  },
+  {
+   "EntityId": 40240,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -933.4765,
+    "Y": -5.2185,
+    "Z": 1298.8508
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.018608,
+    "Z": 0.0,
+    "W": 0.999827
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 18007 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40241,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -933.4765,
+    "Y": -4.6935,
+    "Z": 1298.8508
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 18007 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.720142,
+    "Z": 0.0,
+    "W": 0.693826
+   }
+  },
+  {
+   "EntityId": 40242,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -929.5102,
+    "Y": 4.0965,
+    "Z": -462.0988
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.004166,
+    "Z": 0.0,
+    "W": 0.999991
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 20031 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40243,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -929.5102,
+    "Y": 4.6215,
+    "Z": -462.0988
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 20031 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.710047,
+    "Z": 0.0,
+    "W": 0.704155
+   }
+  },
+  {
+   "EntityId": 40244,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -919.1813,
+    "Y": -5.8517,
+    "Z": 1396.0961
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.059173,
+    "Z": 0.0,
+    "W": 0.998248
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 18006 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40245,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -919.1813,
+    "Y": -5.3267,
+    "Z": 1396.0961
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 18006 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.664026,
+    "Z": 0.0,
+    "W": 0.74771
+   }
+  },
+  {
+   "EntityId": 40246,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -908.7688,
+    "Y": 0.1967,
+    "Z": 991.6267
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.664022,
+    "Z": 0.0,
+    "W": 0.747713
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26506 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40247,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -908.7688,
+    "Y": 0.7217,
+    "Z": 991.6267
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26506 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.059179,
+    "Z": 0.0,
+    "W": 0.998247
+   }
+  },
+  {
+   "EntityId": 40248,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -908.723,
+    "Y": 2.5174,
+    "Z": -240.0322
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.096405,
+    "Z": 0.0,
+    "W": 0.995342
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 20003 Turtle Dove Lane, by the house",
+   "Tile": "-4,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40249,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -908.723,
+    "Y": 3.0424,
+    "Z": -240.0322
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 20003 Turtle Dove Lane, by the house",
+   "Tile": "-4,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.771982,
+    "Z": 0.0,
+    "W": 0.635644
+   }
+  },
+  {
+   "EntityId": 40250,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -911.7854,
+    "Y": -3.3606,
+    "Z": 1169.9543
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.024699,
+    "Z": 0.0,
+    "W": 0.999695
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17922 Butera Road, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40251,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -911.7854,
+    "Y": -2.8356,
+    "Z": 1169.9543
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17922 Butera Road, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.724356,
+    "Z": 0.0,
+    "W": 0.689426
+   }
+  },
+  {
+   "EntityId": 40252,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -903.7871,
+    "Y": -1.1658,
+    "Z": 1087.1466
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.014575,
+    "Z": 0.0,
+    "W": 0.999894
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17914 Country Meadow Lane, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40253,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -903.7871,
+    "Y": -0.6408,
+    "Z": 1087.1466
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17914 Country Meadow Lane, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.717338,
+    "Z": 0.0,
+    "W": 0.696726
+   }
+  },
+  {
+   "EntityId": 40254,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -885.129,
+    "Y": 0.3166,
+    "Z": 886.1478
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691794,
+    "Z": 0.0,
+    "W": 0.722095
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26410 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40255,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -885.129,
+    "Y": 0.8416,
+    "Z": 886.1478
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26410 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.021426,
+    "Z": 0.0,
+    "W": 0.99977
+   }
+  },
+  {
+   "EntityId": 40256,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -890.8623,
+    "Y": 1.0066,
+    "Z": 802.3021
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.646515,
+    "Z": 0.0,
+    "W": 0.762901
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26402 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40257,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -890.8623,
+    "Y": 1.5316,
+    "Z": 802.3021
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26402 Country Hollow, by the house",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.082297,
+    "Z": 0.0,
+    "W": 0.996608
+   }
+  },
+  {
+   "EntityId": 40258,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -891.6117,
+    "Y": 3.88,
+    "Z": -468.6972
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.693735,
+    "Z": 0.0,
+    "W": 0.720231
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19915 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40259,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -891.6117,
+    "Y": 4.405,
+    "Z": -468.6972
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19915 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999824,
+    "Z": 0.0,
+    "W": 0.018735
+   }
+  },
+  {
+   "EntityId": 40260,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -871.6854,
+    "Y": 2.4196,
+    "Z": -261.4685
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705773,
+    "Z": 0.0,
+    "W": 0.708438
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19915 Turtle Dove Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40261,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -871.6854,
+    "Y": 2.9446,
+    "Z": -261.4685
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19915 Turtle Dove Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.001884,
+    "Z": 0.0,
+    "W": 0.999998
+   }
+  },
+  {
+   "EntityId": 40262,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -877.8831,
+    "Y": -5.799,
+    "Z": 1318.1296
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.596317,
+    "Z": 0.0,
+    "W": 0.802749
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17919 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40263,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -877.8831,
+    "Y": -5.274,
+    "Z": 1318.1296
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17919 Sea Turtle Court, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.989289,
+    "Z": 0.0,
+    "W": 0.14597
+   }
+  },
+  {
+   "EntityId": 40264,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -844.5727,
+    "Y": 1.8467,
+    "Z": 829.5463
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.458411,
+    "Z": 0.0,
+    "W": 0.888741
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17910 Country Grove, by the house",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40265,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -844.5727,
+    "Y": 2.3717,
+    "Z": 829.5463
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17910 Country Grove, by the house",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.304289,
+    "Z": 0.0,
+    "W": 0.95258
+   }
+  },
+  {
+   "EntityId": 40266,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -846.0388,
+    "Y": 1.9012,
+    "Z": 818.6611
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.302103,
+    "Z": 0.0,
+    "W": 0.953275
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 17910 Country Grove, by the door",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40267,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -846.0388,
+    "Y": 2.5762,
+    "Z": 818.6611
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 17910 Country Grove, by the door",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.460448,
+    "Z": 0.0,
+    "W": 0.887687
+   }
+  },
+  {
+   "EntityId": 40268,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -847.3091,
+    "Y": 2.4514,
+    "Z": 767.8133
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704134,
+    "Z": 0.0,
+    "W": 0.710067
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17911 Country Grove, by the house",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40269,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -847.3091,
+    "Y": 2.9764,
+    "Z": 767.8133
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17911 Country Grove, by the house",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.004195,
+    "Z": 0.0,
+    "W": 0.999991
+   }
+  },
+  {
+   "EntityId": 40270,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -848.7898,
+    "Y": 4.5932,
+    "Z": 543.3949
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.544989,
+    "Z": 0.0,
+    "W": 0.838443
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26203 Country Heights, by the house",
+   "Tile": "-4,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40271,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -848.7898,
+    "Y": 5.1182,
+    "Z": 543.3949
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26203 Country Heights, by the house",
+   "Tile": "-4,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.207504,
+    "Z": 0.0,
+    "W": 0.978234
+   }
+  },
+  {
+   "EntityId": 40272,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -815.9854,
+    "Y": 2.3702,
+    "Z": 826.1115
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.087727,
+    "Z": 0.0,
+    "W": 0.996145
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 17906 Country Grove, by the door",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40273,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -815.9854,
+    "Y": 3.0452,
+    "Z": 826.1115
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 17906 Country Grove, by the door",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.642348,
+    "Z": 0.0,
+    "W": 0.766413
+   }
+  },
+  {
+   "EntityId": 40274,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -815.145,
+    "Y": 3.4898,
+    "Z": -474.3771
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.053735,
+    "Z": 0.0,
+    "W": 0.998555
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19907 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40275,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -815.145,
+    "Y": 4.0148,
+    "Z": -474.3771
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19907 Turtle Creek Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.668089,
+    "Z": 0.0,
+    "W": 0.744081
+   }
+  },
+  {
+   "EntityId": 40276,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -772.5262,
+    "Y": 1.4274,
+    "Z": -279.2282
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.688151,
+    "Z": 0.0,
+    "W": 0.725568
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19925 Turtle Dove Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40277,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -772.5262,
+    "Y": 1.9524,
+    "Z": -279.2282
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19925 Turtle Dove Lane, by the house",
+   "Tile": "-4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.99965,
+    "Z": 0.0,
+    "W": 0.026458
+   }
+  },
+  {
+   "EntityId": 40278,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -743.2681,
+    "Y": 1.6081,
+    "Z": 904.748
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.689496,
+    "Z": 0.0,
+    "W": 0.72429
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17811 Country Fields, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40279,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -743.2681,
+    "Y": 2.1331,
+    "Z": 904.748
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17811 Country Fields, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.024603,
+    "Z": 0.0,
+    "W": 0.999697
+   }
+  },
+  {
+   "EntityId": 40280,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -728.3132,
+    "Y": -5.5181,
+    "Z": 1284.0821
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.67827,
+    "Z": 0.0,
+    "W": 0.734813
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17903 Sea Turtle Court, by the house",
+   "Tile": "-3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40281,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -728.3132,
+    "Y": -4.9931,
+    "Z": 1284.0821
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17903 Sea Turtle Court, by the house",
+   "Tile": "-3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.039982,
+    "Z": 0.0,
+    "W": 0.9992
+   }
+  },
+  {
+   "EntityId": 40282,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -722.8462,
+    "Y": 8.051,
+    "Z": 589.3426
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.034174,
+    "Z": 0.0,
+    "W": 0.999416
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26207 Country Ridge, by the house",
+   "Tile": "-3,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40283,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -722.8462,
+    "Y": 8.576,
+    "Z": 589.3426
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26207 Country Ridge, by the house",
+   "Tile": "-3,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.682529,
+    "Z": 0.0,
+    "W": 0.730858
+   }
+  },
+  {
+   "EntityId": 40284,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -695.458,
+    "Y": -0.533,
+    "Z": 1007.0755
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.017152,
+    "Z": 0.0,
+    "W": 0.999853
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17807 Country Meadow Lane, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40285,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -695.458,
+    "Y": -0.008,
+    "Z": 1007.0755
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17807 Country Meadow Lane, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.719131,
+    "Z": 0.0,
+    "W": 0.694875
+   }
+  },
+  {
+   "EntityId": 40286,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -661.9678,
+    "Y": -2.2615,
+    "Z": 1081.8586
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.00734,
+    "Z": 0.0,
+    "W": 0.999973
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17802 Country Meadow Lane, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40287,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -661.9678,
+    "Y": -1.7365,
+    "Z": 1081.8586
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17802 Country Meadow Lane, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.712278,
+    "Z": 0.0,
+    "W": 0.701898
+   }
+  },
+  {
+   "EntityId": 40288,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -653.4047,
+    "Y": 1.2438,
+    "Z": -276.2656
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.694172,
+    "Z": 0.0,
+    "W": 0.719809
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19843 Turtle Dove Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40289,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -653.4047,
+    "Y": 1.7688,
+    "Z": -276.2656
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19843 Turtle Dove Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999836,
+    "Z": 0.0,
+    "W": 0.018128
+   }
+  },
+  {
+   "EntityId": 40290,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -633.6832,
+    "Y": 2.4583,
+    "Z": -366.155
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705039,
+    "Z": 0.0,
+    "W": 0.709169
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19836 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40291,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -633.6832,
+    "Y": 2.9833,
+    "Z": -366.155
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19836 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002921,
+    "Z": 0.0,
+    "W": 0.999996
+   }
+  },
+  {
+   "EntityId": 40292,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -636.8678,
+    "Y": 0.9499,
+    "Z": 853.2893
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.60491,
+    "Z": 0.0,
+    "W": 0.796294
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17710 Country Grove, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40293,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -636.8678,
+    "Y": 1.4749,
+    "Z": 853.2893
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17710 Country Grove, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.990801,
+    "Z": 0.0,
+    "W": 0.135329
+   }
+  },
+  {
+   "EntityId": 40294,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -626.5321,
+    "Y": 1.9493,
+    "Z": 783.7301
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.634886,
+    "Z": 0.0,
+    "W": 0.772606
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17711 Country Grove, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40295,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -626.5321,
+    "Y": 2.4743,
+    "Z": 783.7301
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17711 Country Grove, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.995247,
+    "Z": 0.0,
+    "W": 0.097383
+   }
+  },
+  {
+   "EntityId": 40296,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -621.9032,
+    "Y": 3.132,
+    "Z": -476.6198
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.023471,
+    "Z": 0.0,
+    "W": 0.999725
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19823 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40297,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -621.9032,
+    "Y": 3.657,
+    "Z": -476.6198
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19823 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.723509,
+    "Z": 0.0,
+    "W": 0.690315
+   }
+  },
+  {
+   "EntityId": 40298,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -602.4197,
+    "Y": 3.0085,
+    "Z": -405.2829
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705072,
+    "Z": 0.0,
+    "W": 0.709136
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19802 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40299,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -602.4197,
+    "Y": 3.5335,
+    "Z": -405.2829
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19802 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002874,
+    "Z": 0.0,
+    "W": 0.999996
+   }
+  },
+  {
+   "EntityId": 40300,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -564.9906,
+    "Y": 0.0785,
+    "Z": -144.0621
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.701006,
+    "Z": 0.0,
+    "W": 0.713155
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19714 Turtle Dove Lane, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40301,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -564.9906,
+    "Y": 0.6035,
+    "Z": -144.0621
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19714 Turtle Dove Lane, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.00859,
+    "Z": 0.0,
+    "W": 0.999963
+   }
+  },
+  {
+   "EntityId": 40302,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -572.1167,
+    "Y": -5.0915,
+    "Z": 1159.3842
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.704567,
+    "Z": 0.0,
+    "W": 0.709638
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17704 Butera Road, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40303,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -572.1167,
+    "Y": -4.5665,
+    "Z": 1159.3842
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17704 Butera Road, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999994,
+    "Z": 0.0,
+    "W": 0.003586
+   }
+  },
+  {
+   "EntityId": 40304,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -554.9262,
+    "Y": 2.7885,
+    "Z": -358.205
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.022164,
+    "Z": 0.0,
+    "W": 0.999754
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19778 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40305,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -554.9262,
+    "Y": 3.3135,
+    "Z": -358.205
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19778 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691261,
+    "Z": 0.0,
+    "W": 0.722606
+   }
+  },
+  {
+   "EntityId": 40306,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -563.1581,
+    "Y": -3.6615,
+    "Z": 1051.8925
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.444927,
+    "Z": 0.0,
+    "W": 0.895567
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17718 Country Meadow Lane, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40307,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -563.1581,
+    "Y": -3.1365,
+    "Z": 1051.8925
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17718 Country Meadow Lane, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.947872,
+    "Z": 0.0,
+    "W": 0.318651
+   }
+  },
+  {
+   "EntityId": 40308,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -541.7319,
+    "Y": 1.7152,
+    "Z": -247.2562
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.686158,
+    "Z": 0.0,
+    "W": 0.727452
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19779 Turtle Dove Lane, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40309,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -541.7319,
+    "Y": 2.2402,
+    "Z": -247.2562
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19779 Turtle Dove Lane, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.029199,
+    "Z": 0.0,
+    "W": 0.999574
+   }
+  },
+  {
+   "EntityId": 40310,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -538.201,
+    "Y": -5.9695,
+    "Z": 1287.7596
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704786,
+    "Z": 0.0,
+    "W": 0.70942
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26619 Sunset Lane, by the house",
+   "Tile": "-3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40311,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -538.201,
+    "Y": -5.4445,
+    "Z": 1287.7596
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26619 Sunset Lane, by the house",
+   "Tile": "-3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003276,
+    "Z": 0.0,
+    "W": 0.999995
+   }
+  },
+  {
+   "EntityId": 40312,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -542.911,
+    "Y": 1.996,
+    "Z": -270.3926
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.022934,
+    "Z": 0.0,
+    "W": 0.999737
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19773 Turtle Dove Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40313,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -542.911,
+    "Y": 2.521,
+    "Z": -270.3926
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19773 Turtle Dove Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.723138,
+    "Z": 0.0,
+    "W": 0.690704
+   }
+  },
+  {
+   "EntityId": 40314,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -512.9331,
+    "Y": 3.2118,
+    "Z": -375.5669
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.004833,
+    "Z": 0.0,
+    "W": 0.999988
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19710 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40315,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -512.9331,
+    "Y": 3.7368,
+    "Z": -375.5669
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19710 Turtle Creek Lane, by the house",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703681,
+    "Z": 0.0,
+    "W": 0.710516
+   }
+  },
+  {
+   "EntityId": 40316,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -517.2336,
+    "Y": 3.1758,
+    "Z": -375.6084
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.004833,
+    "Z": 0.0,
+    "W": 0.999988
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 19710 Turtle Creek Lane, by the door",
+   "Tile": "-3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40317,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -517.2336,
+    "Y": 3.8508,
+    "Z": -375.6084
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 19710 Turtle Creek Lane, by the door",
+   "Tile": "-3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703681,
+    "Z": 0.0,
+    "W": 0.710516
+   }
+  },
+  {
+   "EntityId": 40318,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -484.4701,
+    "Y": -4.8581,
+    "Z": 1153.9204
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.02813,
+    "Z": 0.0,
+    "W": 0.999604
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26602 Sunset Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40319,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -484.4701,
+    "Y": -4.3331,
+    "Z": 1153.9204
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26602 Sunset Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.726718,
+    "Z": 0.0,
+    "W": 0.686936
+   }
+  },
+  {
+   "EntityId": 40320,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -483.401,
+    "Y": 2.3411,
+    "Z": -252.4904
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.018556,
+    "Z": 0.0,
+    "W": 0.999828
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19707 Turtle Dove Lane, by the house",
+   "Tile": "-2,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40321,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -483.401,
+    "Y": 2.8661,
+    "Z": -252.4904
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19707 Turtle Dove Lane, by the house",
+   "Tile": "-2,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.693864,
+    "Z": 0.0,
+    "W": 0.720106
+   }
+  },
+  {
+   "EntityId": 40322,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -472.6641,
+    "Y": -5.9319,
+    "Z": 1364.2284
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.022188,
+    "Z": 0.0,
+    "W": 0.999754
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26710 Sunset Lane, by the house",
+   "Tile": "-2,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40323,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -472.6641,
+    "Y": -5.4069,
+    "Z": 1364.2284
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26710 Sunset Lane, by the house",
+   "Tile": "-2,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691243,
+    "Z": 0.0,
+    "W": 0.722622
+   }
+  },
+  {
+   "EntityId": 40324,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -454.1622,
+    "Y": -4.8451,
+    "Z": 1240.7238
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.68503,
+    "Z": 0.0,
+    "W": 0.728515
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26610 Sunset Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40325,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -454.1622,
+    "Y": -4.3201,
+    "Z": 1240.7238
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26610 Sunset Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.030748,
+    "Z": 0.0,
+    "W": 0.999527
+   }
+  },
+  {
+   "EntityId": 40326,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -409.148,
+    "Y": -3.948,
+    "Z": 1016.7647
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.697852,
+    "Z": 0.0,
+    "W": 0.716242
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 26515 South Barnett Lane, by the door",
+   "Tile": "-2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40327,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -409.148,
+    "Y": -3.273,
+    "Z": 1016.7647
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 26515 South Barnett Lane, by the door",
+   "Tile": "-2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.013003,
+    "Z": 0.0,
+    "W": 0.999915
+   }
+  },
+  {
+   "EntityId": 40328,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -401.8473,
+    "Y": -4.7917,
+    "Z": 1251.3694
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705303,
+    "Z": 0.0,
+    "W": 0.708906
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26665 North Barnett Lane, by the house",
+   "Tile": "-2,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40329,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -401.8473,
+    "Y": -4.2667,
+    "Z": 1251.3694
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26665 North Barnett Lane, by the house",
+   "Tile": "-2,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002548,
+    "Z": 0.0,
+    "W": 0.999997
+   }
+  },
+  {
+   "EntityId": 40330,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -393.2911,
+    "Y": 4.2189,
+    "Z": -356.6141
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.01159,
+    "Z": 0.0,
+    "W": 0.999933
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19672 Turtle Creek Lane, by the house",
+   "Tile": "-2,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40331,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -393.2911,
+    "Y": 4.7439,
+    "Z": -356.6141
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19672 Turtle Creek Lane, by the house",
+   "Tile": "-2,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.698864,
+    "Z": 0.0,
+    "W": 0.715254
+   }
+  },
+  {
+   "EntityId": 40332,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -358.4746,
+    "Y": -3.83,
+    "Z": 1209.9426
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.018879,
+    "Z": 0.0,
+    "W": 0.999822
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26640 North Barnett Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40333,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -358.4746,
+    "Y": -3.305,
+    "Z": 1209.9426
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26640 North Barnett Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.72033,
+    "Z": 0.0,
+    "W": 0.693631
+   }
+  },
+  {
+   "EntityId": 40334,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -336.5145,
+    "Y": -0.8077,
+    "Z": 642.2065
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.621259,
+    "Z": 0.0,
+    "W": 0.783606
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16513 Country Star, by the house",
+   "Tile": "-2,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40335,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -336.5145,
+    "Y": -0.2827,
+    "Z": 642.2065
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16513 Country Star, by the house",
+   "Tile": "-2,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.114797,
+    "Z": 0.0,
+    "W": 0.993389
+   }
+  },
+  {
+   "EntityId": 40336,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -363.1195,
+    "Y": -0.5067,
+    "Z": 590.7969
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.683622,
+    "Z": 0.0,
+    "W": 0.729836
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17572 Country Meadow Lane, by the house",
+   "Tile": "-2,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40337,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -363.1195,
+    "Y": 0.0183,
+    "Z": 590.7969
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17572 Country Meadow Lane, by the house",
+   "Tile": "-2,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999466,
+    "Z": 0.0,
+    "W": 0.032679
+   }
+  },
+  {
+   "EntityId": 40338,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -317.6319,
+    "Y": 2.8774,
+    "Z": -161.2243
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000321,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19606 Turtle Dove Lane, by the house",
+   "Tile": "-2,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40339,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -317.6319,
+    "Y": 3.4024,
+    "Z": -161.2243
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19606 Turtle Dove Lane, by the house",
+   "Tile": "-2,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.70688,
+    "Z": 0.0,
+    "W": 0.707334
+   }
+  },
+  {
+   "EntityId": 40340,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -308.4054,
+    "Y": 1.4815,
+    "Z": -1013.1722
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.005715,
+    "Z": 0.0,
+    "W": 0.999984
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24707 Spencer Boulevard, by the house",
+   "Tile": "-2,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40341,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -308.4054,
+    "Y": 2.0065,
+    "Z": -1013.1722
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24707 Spencer Boulevard, by the house",
+   "Tile": "-2,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703054,
+    "Z": 0.0,
+    "W": 0.711136
+   }
+  },
+  {
+   "EntityId": 40342,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -303.2021,
+    "Y": -3.5667,
+    "Z": 1441.9992
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003446,
+    "Z": 0.0,
+    "W": 0.999994
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26719 North Marek Lane, by the house",
+   "Tile": "-2,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40343,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -303.2021,
+    "Y": -3.0417,
+    "Z": 1441.9992
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26719 North Marek Lane, by the house",
+   "Tile": "-2,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704666,
+    "Z": 0.0,
+    "W": 0.709539
+   }
+  },
+  {
+   "EntityId": 40344,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -293.8659,
+    "Y": -2.342,
+    "Z": 1163.0198
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.69312,
+    "Z": 0.0,
+    "W": 0.720823
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26603 North Marek Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40345,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -293.8659,
+    "Y": -1.817,
+    "Z": 1163.0198
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26603 North Marek Lane, by the house",
+   "Tile": "-2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.019589,
+    "Z": 0.0,
+    "W": 0.999808
+   }
+  },
+  {
+   "EntityId": 40346,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -304.5632,
+    "Y": 4.8323,
+    "Z": -270.0407
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.665688,
+    "Z": 0.0,
+    "W": 0.74623
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19617 Turtle Dove Lane, by the house",
+   "Tile": "-2,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40347,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -304.5632,
+    "Y": 5.3573,
+    "Z": -270.0407
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19617 Turtle Dove Lane, by the house",
+   "Tile": "-2,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.998377,
+    "Z": 0.0,
+    "W": 0.056952
+   }
+  },
+  {
+   "EntityId": 40348,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -281.1369,
+    "Y": 2.491,
+    "Z": 360.2243
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.007174,
+    "Z": 0.0,
+    "W": 0.999974
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17423 Country Skies, by the house",
+   "Tile": "-2,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40349,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -281.1369,
+    "Y": 3.016,
+    "Z": 360.2243
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17423 Country Skies, by the house",
+   "Tile": "-2,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.712161,
+    "Z": 0.0,
+    "W": 0.702016
+   }
+  },
+  {
+   "EntityId": 40350,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -241.1491,
+    "Y": 0.9672,
+    "Z": 635.6261
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.665394,
+    "Z": 0.0,
+    "W": 0.746492
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17533 Country Mile, by the house",
+   "Tile": "-1,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40351,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -241.1491,
+    "Y": 1.4922,
+    "Z": 635.6261
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17533 Country Mile, by the house",
+   "Tile": "-1,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.057345,
+    "Z": 0.0,
+    "W": 0.998354
+   }
+  },
+  {
+   "EntityId": 40352,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -234.2752,
+    "Y": -3.6171,
+    "Z": 1423.3159
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.694193,
+    "Z": 0.0,
+    "W": 0.719789
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26718 North Marek Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40353,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -234.2752,
+    "Y": -3.0921,
+    "Z": 1423.3159
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26718 North Marek Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.018099,
+    "Z": 0.0,
+    "W": 0.999836
+   }
+  },
+  {
+   "EntityId": 40354,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -247.2985,
+    "Y": 5.87,
+    "Z": -340.4152
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706337,
+    "Z": 0.0,
+    "W": 0.707875
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19572 Turtle Creek Lane, by the house",
+   "Tile": "-1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40355,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -247.2985,
+    "Y": 6.395,
+    "Z": -340.4152
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19572 Turtle Creek Lane, by the house",
+   "Tile": "-1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999999,
+    "Z": 0.0,
+    "W": 0.001088
+   }
+  },
+  {
+   "EntityId": 40356,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -233.6856,
+    "Y": -2.9271,
+    "Z": 1357.0142
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703806,
+    "Z": 0.0,
+    "W": 0.710393
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26706 North Marek Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40357,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -233.6856,
+    "Y": -2.4021,
+    "Z": 1357.0142
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26706 North Marek Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.004658,
+    "Z": 0.0,
+    "W": 0.999989
+   }
+  },
+  {
+   "EntityId": 40358,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -225.0915,
+    "Y": 1.0472,
+    "Z": 666.5034
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.622284,
+    "Z": 0.0,
+    "W": 0.782792
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17533 Country Star, by the house",
+   "Tile": "-1,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40359,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -225.0915,
+    "Y": 1.5722,
+    "Z": 666.5034
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17533 Country Star, by the house",
+   "Tile": "-1,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.113496,
+    "Z": 0.0,
+    "W": 0.993538
+   }
+  },
+  {
+   "EntityId": 40360,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -234.7295,
+    "Y": -0.2868,
+    "Z": 1157.3515
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002964,
+    "Z": 0.0,
+    "W": 0.999996
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26624 North Marek Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40361,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -234.7295,
+    "Y": 0.2382,
+    "Z": 1157.3515
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26624 North Marek Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.7092,
+    "Z": 0.0,
+    "W": 0.705008
+   }
+  },
+  {
+   "EntityId": 40362,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -221.0579,
+    "Y": 5.3046,
+    "Z": -356.7582
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006732,
+    "Z": 0.0,
+    "W": 0.999977
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19558 Turtle Creek Lane, by the house",
+   "Tile": "-1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40363,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -221.0579,
+    "Y": 5.8296,
+    "Z": -356.7582
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19558 Turtle Creek Lane, by the house",
+   "Tile": "-1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.70233,
+    "Z": 0.0,
+    "W": 0.711851
+   }
+  },
+  {
+   "EntityId": 40364,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -198.9178,
+    "Y": -3.3543,
+    "Z": 1451.6976
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002872,
+    "Z": 0.0,
+    "W": 0.999996
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26801 North Carrol Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40365,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -198.9178,
+    "Y": -2.8293,
+    "Z": 1451.6976
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26801 North Carrol Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705073,
+    "Z": 0.0,
+    "W": 0.709134
+   }
+  },
+  {
+   "EntityId": 40366,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -195.9456,
+    "Y": 0.6486,
+    "Z": -882.9122
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.031068,
+    "Z": 0.0,
+    "W": 0.999517
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24802 Spencer Boulevard, by the house",
+   "Tile": "-1,-4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40367,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -195.9456,
+    "Y": 1.1736,
+    "Z": -882.9122
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24802 Spencer Boulevard, by the house",
+   "Tile": "-1,-4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.728734,
+    "Z": 0.0,
+    "W": 0.684797
+   }
+  },
+  {
+   "EntityId": 40368,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -189.1623,
+    "Y": 0.3913,
+    "Z": -1114.7145
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.020144,
+    "Z": 0.0,
+    "W": 0.999797
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24614 Spencer Boulevard, by the house",
+   "Tile": "-1,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40369,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -189.1623,
+    "Y": 0.9163,
+    "Z": -1114.7145
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24614 Spencer Boulevard, by the house",
+   "Tile": "-1,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.721207,
+    "Z": 0.0,
+    "W": 0.692719
+   }
+  },
+  {
+   "EntityId": 40370,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -191.4628,
+    "Y": 0.3715,
+    "Z": -848.0922
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.69241,
+    "Z": 0.0,
+    "W": 0.721505
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24806 Spencer Boulevard, by the house",
+   "Tile": "-1,-4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40371,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -191.4628,
+    "Y": 0.8965,
+    "Z": -848.0922
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24806 Spencer Boulevard, by the house",
+   "Tile": "-1,-4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999788,
+    "Z": 0.0,
+    "W": 0.020573
+   }
+  },
+  {
+   "EntityId": 40372,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -180.8365,
+    "Y": 0.9226,
+    "Z": 1028.5331
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.704311,
+    "Z": 0.0,
+    "W": 0.709892
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26515 South Carrol Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40373,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -180.8365,
+    "Y": 1.4476,
+    "Z": 1028.5331
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26515 South Carrol Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.003946,
+    "Z": 0.0,
+    "W": 0.999992
+   }
+  },
+  {
+   "EntityId": 40374,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -177.5914,
+    "Y": 0.4592,
+    "Z": -1373.5738
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.027741,
+    "Z": 0.0,
+    "W": 0.999615
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19465 Hickory Lane, by the house",
+   "Tile": "-1,-6",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40375,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -177.5914,
+    "Y": 0.9842,
+    "Z": -1373.5738
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19465 Hickory Lane, by the house",
+   "Tile": "-1,-6",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.726451,
+    "Z": 0.0,
+    "W": 0.687219
+   }
+  },
+  {
+   "EntityId": 40376,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -183.0625,
+    "Y": 3.5815,
+    "Z": -583.2212
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.384833,
+    "Z": 0.0,
+    "W": 0.922986
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24914 Spencer Boulevard, by the house",
+   "Tile": "-1,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40377,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -183.0625,
+    "Y": 4.1065,
+    "Z": -583.2212
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24914 Spencer Boulevard, by the house",
+   "Tile": "-1,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.924768,
+    "Z": 0.0,
+    "W": 0.380532
+   }
+  },
+  {
+   "EntityId": 40378,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -121.9336,
+    "Y": 1.84,
+    "Z": 366.6765
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.544293,
+    "Z": 0.0,
+    "W": 0.838895
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17405 Country Skies, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40379,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -121.9336,
+    "Y": 2.365,
+    "Z": 366.6765
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17405 Country Skies, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.208315,
+    "Z": 0.0,
+    "W": 0.978062
+   }
+  },
+  {
+   "EntityId": 40380,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -128.9573,
+    "Y": 2.3764,
+    "Z": 975.8171
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002527,
+    "Z": 0.0,
+    "W": 0.999997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26514 South Carrol Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40381,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -128.9573,
+    "Y": 2.9014,
+    "Z": 975.8171
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26514 South Carrol Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705318,
+    "Z": 0.0,
+    "W": 0.708891
+   }
+  },
+  {
+   "EntityId": 40382,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -123.3923,
+    "Y": 1.4915,
+    "Z": -1266.2471
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.004508,
+    "Z": 0.0,
+    "W": 0.99999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19410 Hickory Lane, by the house",
+   "Tile": "-1,-6",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40383,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -123.3923,
+    "Y": 2.0165,
+    "Z": -1266.2471
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19410 Hickory Lane, by the house",
+   "Tile": "-1,-6",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703912,
+    "Z": 0.0,
+    "W": 0.710287
+   }
+  },
+  {
+   "EntityId": 40384,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -117.6656,
+    "Y": 1.6235,
+    "Z": 1148.1627
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.020925,
+    "Z": 0.0,
+    "W": 0.999781
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26598 South Carrol Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40385,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -117.6656,
+    "Y": 2.1485,
+    "Z": 1148.1627
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26598 South Carrol Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.721748,
+    "Z": 0.0,
+    "W": 0.692156
+   }
+  },
+  {
+   "EntityId": 40386,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -126.1781,
+    "Y": 1.7289,
+    "Z": 394.7394
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.621814,
+    "Z": 0.0,
+    "W": 0.783165
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26037 South Heaton Lane, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40387,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -126.1781,
+    "Y": 2.2539,
+    "Z": 394.7394
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26037 South Heaton Lane, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.99347,
+    "Z": 0.0,
+    "W": 0.114093
+   }
+  },
+  {
+   "EntityId": 40388,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -114.3949,
+    "Y": 2.4424,
+    "Z": 985.1805
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.012535,
+    "Z": 0.0,
+    "W": 0.999921
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26526 South Carrol Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40389,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -114.3949,
+    "Y": 2.9674,
+    "Z": 985.1805
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26526 South Carrol Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.698188,
+    "Z": 0.0,
+    "W": 0.715915
+   }
+  },
+  {
+   "EntityId": 40390,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -103.9566,
+    "Y": 1.7639,
+    "Z": -633.4312
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.226749,
+    "Z": 0.0,
+    "W": 0.973953
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24887 Doe Trail, by the house",
+   "Tile": "-1,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40391,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -103.9566,
+    "Y": 2.2889,
+    "Z": -633.4312
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24887 Doe Trail, by the house",
+   "Tile": "-1,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.849025,
+    "Z": 0.0,
+    "W": 0.528353
+   }
+  },
+  {
+   "EntityId": 40392,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -104.6709,
+    "Y": 3.9485,
+    "Z": -271.7252
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.690906,
+    "Z": 0.0,
+    "W": 0.722944
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19415 Turtle Dove Lane, by the house",
+   "Tile": "-1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40393,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -104.6709,
+    "Y": 4.4735,
+    "Z": -271.7252
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19415 Turtle Dove Lane, by the house",
+   "Tile": "-1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999743,
+    "Z": 0.0,
+    "W": 0.022654
+   }
+  },
+  {
+   "EntityId": 40394,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -92.112,
+    "Y": -2.2027,
+    "Z": 1485.3487
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706757,
+    "Z": 0.0,
+    "W": 0.707456
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26807 North Heaton Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40395,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -92.112,
+    "Y": -1.6777,
+    "Z": 1485.3487
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26807 North Heaton Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -1.0,
+    "Z": 0.0,
+    "W": 0.000494
+   }
+  },
+  {
+   "EntityId": 40396,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -92.2415,
+    "Y": 1.3577,
+    "Z": 1212.5155
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705338,
+    "Z": 0.0,
+    "W": 0.708871
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26615 North Heaton Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40397,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -92.2415,
+    "Y": 1.8827,
+    "Z": 1212.5155
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26615 North Heaton Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999997,
+    "Z": 0.0,
+    "W": 0.002499
+   }
+  },
+  {
+   "EntityId": 40398,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -81.0844,
+    "Y": 2.6603,
+    "Z": 1007.7161
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.083937,
+    "Z": 0.0,
+    "W": 0.996471
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26529 South Heaton Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40399,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -81.0844,
+    "Y": 3.1853,
+    "Z": 1007.7161
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26529 South Heaton Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.645259,
+    "Z": 0.0,
+    "W": 0.763964
+   }
+  },
+  {
+   "EntityId": 40400,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -83.1122,
+    "Y": 2.8166,
+    "Z": 957.9298
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0147,
+    "Z": 0.0,
+    "W": 0.999892
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26497 South Heaton Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40401,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -83.1122,
+    "Y": 3.3416,
+    "Z": 957.9298
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26497 South Heaton Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.717425,
+    "Z": 0.0,
+    "W": 0.696636
+   }
+  },
+  {
+   "EntityId": 40402,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -85.1984,
+    "Y": -1.1575,
+    "Z": 1362.5654
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003506,
+    "Z": 0.0,
+    "W": 0.999994
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26711 North Heaton Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40403,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -85.1984,
+    "Y": -0.6325,
+    "Z": 1362.5654
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26711 North Heaton Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709581,
+    "Z": 0.0,
+    "W": 0.704623
+   }
+  },
+  {
+   "EntityId": 40404,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -73.2317,
+    "Y": 2.5231,
+    "Z": 1040.0137
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.692419,
+    "Z": 0.0,
+    "W": 0.721496
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26511 South Heaton Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40405,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -73.2317,
+    "Y": 3.0481,
+    "Z": 1040.0137
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26511 South Heaton Lane, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.02056,
+    "Z": 0.0,
+    "W": 0.999789
+   }
+  },
+  {
+   "EntityId": 40406,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -73.6954,
+    "Y": 4.25,
+    "Z": 812.1199
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.7011,
+    "Z": 0.0,
+    "W": 0.713063
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26319 South Heaton Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40407,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -73.6954,
+    "Y": 4.775,
+    "Z": 812.1199
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26319 South Heaton Lane, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.00846,
+    "Z": 0.0,
+    "W": 0.999964
+   }
+  },
+  {
+   "EntityId": 40408,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -89.7462,
+    "Y": 0.5786,
+    "Z": 333.1754
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.544549,
+    "Z": 0.0,
+    "W": 0.838729
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26015 South Heaton Lane, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40409,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -89.7462,
+    "Y": 1.1036,
+    "Z": 333.1754
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26015 South Heaton Lane, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.978125,
+    "Z": 0.0,
+    "W": 0.208017
+   }
+  },
+  {
+   "EntityId": 40410,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -67.9412,
+    "Y": -0.3855,
+    "Z": -1195.8457
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.018647,
+    "Z": 0.0,
+    "W": 0.999826
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24603 Doe Trail, by the house",
+   "Tile": "-1,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40411,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -67.9412,
+    "Y": 0.1395,
+    "Z": -1195.8457
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24603 Doe Trail, by the house",
+   "Tile": "-1,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.693798,
+    "Z": 0.0,
+    "W": 0.720169
+   }
+  },
+  {
+   "EntityId": 40412,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -37.2088,
+    "Y": 4.3894,
+    "Z": 591.0161
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705698,
+    "Z": 0.0,
+    "W": 0.708513
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17422 Walnut Lane, by the house",
+   "Tile": "-1,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40413,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -37.2088,
+    "Y": 4.9144,
+    "Z": 591.0161
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17422 Walnut Lane, by the house",
+   "Tile": "-1,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999998,
+    "Z": 0.0,
+    "W": 0.00199
+   }
+  },
+  {
+   "EntityId": 40414,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -24.4937,
+    "Y": 2.4389,
+    "Z": -530.6579
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.125861,
+    "Z": 0.0,
+    "W": 0.992048
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19389 Turtle Creek Lane, by the house",
+   "Tile": "-1,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40415,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -24.4937,
+    "Y": 2.9639,
+    "Z": -530.6579
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19389 Turtle Creek Lane, by the house",
+   "Tile": "-1,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.790481,
+    "Z": 0.0,
+    "W": 0.612486
+   }
+  },
+  {
+   "EntityId": 40416,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -39.8623,
+    "Y": 0.198,
+    "Z": 1281.0566
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.693875,
+    "Z": 0.0,
+    "W": 0.720095
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26618 North Heaton Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40417,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -39.8623,
+    "Y": 0.723,
+    "Z": 1281.0566
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26618 North Heaton Lane, by the house",
+   "Tile": "-1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999828,
+    "Z": 0.0,
+    "W": 0.01854
+   }
+  },
+  {
+   "EntityId": 40418,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -32.3991,
+    "Y": 1.1093,
+    "Z": 405.2576
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.694528,
+    "Z": 0.0,
+    "W": 0.719466
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17478 Cedar Lane, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40419,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -32.3991,
+    "Y": 1.6343,
+    "Z": 405.2576
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17478 Cedar Lane, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999845,
+    "Z": 0.0,
+    "W": 0.017634
+   }
+  },
+  {
+   "EntityId": 40420,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -27.1755,
+    "Y": 3.2459,
+    "Z": 538.8285
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.69061,
+    "Z": 0.0,
+    "W": 0.723228
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 26148 South Heaton Lane, by the door",
+   "Tile": "-1,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40421,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -27.1755,
+    "Y": 3.9209,
+    "Z": 538.8285
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 26148 South Heaton Lane, by the door",
+   "Tile": "-1,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999734,
+    "Z": 0.0,
+    "W": 0.023064
+   }
+  },
+  {
+   "EntityId": 40422,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 29.5949,
+    "Y": 5.1904,
+    "Z": 639.7789
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.00129,
+    "Z": 0.0,
+    "W": 0.999999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17415 Willow Way, by the house",
+   "Tile": "0,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40423,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 29.5949,
+    "Y": 5.7154,
+    "Z": 639.7789
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17415 Willow Way, by the house",
+   "Tile": "0,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.708018,
+    "Z": 0.0,
+    "W": 0.706194
+   }
+  },
+  {
+   "EntityId": 40424,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 24.2637,
+    "Y": -2.86,
+    "Z": -994.9277
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702144,
+    "Z": 0.0,
+    "W": 0.712035
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24702 Doe Trail, by the house",
+   "Tile": "0,-4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40425,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 24.2637,
+    "Y": -2.335,
+    "Z": -994.9277
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24702 Doe Trail, by the house",
+   "Tile": "0,-4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999976,
+    "Z": 0.0,
+    "W": 0.006993
+   }
+  },
+  {
+   "EntityId": 40426,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 39.2738,
+    "Y": -4.0397,
+    "Z": -1069.1862
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.690576,
+    "Z": 0.0,
+    "W": 0.72326
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 24644 Doe Trail, by the house",
+   "Tile": "0,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40427,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 39.2738,
+    "Y": -3.5147,
+    "Z": -1069.1862
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 24644 Doe Trail, by the house",
+   "Tile": "0,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.023111,
+    "Z": 0.0,
+    "W": 0.999733
+   }
+  },
+  {
+   "EntityId": 40428,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 73.0086,
+    "Y": 3.1694,
+    "Z": 535.3732
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.565614,
+    "Z": 0.0,
+    "W": 0.82467
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17403 Walnut Lane, by the house",
+   "Tile": "0,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40429,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 73.0086,
+    "Y": 3.6944,
+    "Z": 535.3732
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17403 Walnut Lane, by the house",
+   "Tile": "0,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.983079,
+    "Z": 0.0,
+    "W": 0.18318
+   }
+  },
+  {
+   "EntityId": 40430,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 86.5375,
+    "Y": 1.6592,
+    "Z": 1004.6829
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706565,
+    "Z": 0.0,
+    "W": 0.707648
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 26526 South Dogwood Lane, by the door",
+   "Tile": "0,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40431,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 86.5375,
+    "Y": 2.3342,
+    "Z": 1004.6829
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 26526 South Dogwood Lane, by the door",
+   "Tile": "0,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -1.0,
+    "Z": 0.0,
+    "W": 0.000765
+   }
+  },
+  {
+   "EntityId": 40432,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 106.1766,
+    "Y": 3.8459,
+    "Z": -489.1531
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702389,
+    "Z": 0.0,
+    "W": 0.711793
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19289 Turtle Creek Lane, by the house",
+   "Tile": "0,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40433,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 106.1766,
+    "Y": 4.3709,
+    "Z": -489.1531
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19289 Turtle Creek Lane, by the house",
+   "Tile": "0,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006649,
+    "Z": 0.0,
+    "W": 0.999978
+   }
+  },
+  {
+   "EntityId": 40434,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 128.5279,
+    "Y": 0.7023,
+    "Z": -156.8892
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702179,
+    "Z": 0.0,
+    "W": 0.712
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19340 Turtle Dove Lane, by the house",
+   "Tile": "0,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40435,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 128.5279,
+    "Y": 1.2273,
+    "Z": -156.8892
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19340 Turtle Dove Lane, by the house",
+   "Tile": "0,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006945,
+    "Z": 0.0,
+    "W": 0.999976
+   }
+  },
+  {
+   "EntityId": 40436,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 131.8737,
+    "Y": 4.5017,
+    "Z": -576.7429
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.001685,
+    "Z": 0.0,
+    "W": 0.999999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 25096 Doe Trail, by the house",
+   "Tile": "0,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40437,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 131.8737,
+    "Y": 5.0267,
+    "Z": -576.7429
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 25096 Doe Trail, by the house",
+   "Tile": "0,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.708297,
+    "Z": 0.0,
+    "W": 0.705914
+   }
+  },
+  {
+   "EntityId": 40438,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 142.5355,
+    "Y": -1.2456,
+    "Z": 1168.3925
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006403,
+    "Z": 0.0,
+    "W": 0.999979
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17310 Butera Road, by the house",
+   "Tile": "0,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40439,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 142.5355,
+    "Y": -0.7206,
+    "Z": 1168.3925
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17310 Butera Road, by the house",
+   "Tile": "0,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702564,
+    "Z": 0.0,
+    "W": 0.71162
+   }
+  },
+  {
+   "EntityId": 40440,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 138.6009,
+    "Y": -1.2104,
+    "Z": 1136.7585
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006407,
+    "Z": 0.0,
+    "W": 0.999979
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 17310 Butera Road, by the door",
+   "Tile": "0,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40441,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 138.6009,
+    "Y": -0.5354,
+    "Z": 1136.7585
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 17310 Butera Road, by the door",
+   "Tile": "0,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.711623,
+    "Z": 0.0,
+    "W": 0.702562
+   }
+  },
+  {
+   "EntityId": 40442,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 150.0756,
+    "Y": 3.9537,
+    "Z": -532.5235
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.686984,
+    "Z": 0.0,
+    "W": 0.726672
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19245 Turtle Creek Lane, by the house",
+   "Tile": "0,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40443,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 150.0756,
+    "Y": 4.4787,
+    "Z": -532.5235
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19245 Turtle Creek Lane, by the house",
+   "Tile": "0,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999606,
+    "Z": 0.0,
+    "W": 0.028064
+   }
+  },
+  {
+   "EntityId": 40444,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 155.6613,
+    "Y": 0.3696,
+    "Z": 980.7533
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.025494,
+    "Z": 0.0,
+    "W": 0.999675
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26507 McIntosh Road, by the house",
+   "Tile": "0,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40445,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 155.6613,
+    "Y": 0.8946,
+    "Z": 980.7533
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26507 McIntosh Road, by the house",
+   "Tile": "0,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.68885,
+    "Z": 0.0,
+    "W": 0.724904
+   }
+  },
+  {
+   "EntityId": 40446,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 167.4358,
+    "Y": 5.2623,
+    "Z": -624.9347
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.021883,
+    "Z": 0.0,
+    "W": 0.999761
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 25084 Doe Trail, by the house",
+   "Tile": "0,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40447,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 167.4358,
+    "Y": 5.7873,
+    "Z": -624.9347
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 25084 Doe Trail, by the house",
+   "Tile": "0,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.722411,
+    "Z": 0.0,
+    "W": 0.691464
+   }
+  },
+  {
+   "EntityId": 40448,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 166.2446,
+    "Y": 4.3427,
+    "Z": -568.4463
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.033294,
+    "Z": 0.0,
+    "W": 0.999446
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19237 Turtle Creek Lane, by the house",
+   "Tile": "0,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40449,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 166.2446,
+    "Y": 4.8677,
+    "Z": -568.4463
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19237 Turtle Creek Lane, by the house",
+   "Tile": "0,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.730257,
+    "Z": 0.0,
+    "W": 0.683172
+   }
+  },
+  {
+   "EntityId": 40450,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 172.3836,
+    "Y": -1.9797,
+    "Z": 62.4615
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705973,
+    "Z": 0.0,
+    "W": 0.708239
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16260 Beaver Street, by the house",
+   "Tile": "0,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40451,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 172.3836,
+    "Y": -1.4547,
+    "Z": 62.4615
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16260 Beaver Street, by the house",
+   "Tile": "0,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999999,
+    "Z": 0.0,
+    "W": 0.001602
+   }
+  },
+  {
+   "EntityId": 40452,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 184.3128,
+    "Y": 1.338,
+    "Z": -122.0352
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.452629,
+    "Z": 0.0,
+    "W": 0.891699
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19210 Turtle Dove Lane, by the house",
+   "Tile": "0,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40453,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 184.3128,
+    "Y": 1.863,
+    "Z": -122.0352
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19210 Turtle Dove Lane, by the house",
+   "Tile": "0,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.950583,
+    "Z": 0.0,
+    "W": 0.310469
+   }
+  },
+  {
+   "EntityId": 40454,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 199.8489,
+    "Y": 1.6294,
+    "Z": -207.3396
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.318342,
+    "Z": 0.0,
+    "W": 0.947976
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 19217 Turtle Dove Lane, by the door",
+   "Tile": "0,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40455,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 199.8489,
+    "Y": 2.3044,
+    "Z": -207.3396
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 19217 Turtle Dove Lane, by the door",
+   "Tile": "0,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.895422,
+    "Z": 0.0,
+    "W": 0.445218
+   }
+  },
+  {
+   "EntityId": 40456,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 209.2923,
+    "Y": -3.6942,
+    "Z": 146.4209
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003523,
+    "Z": 0.0,
+    "W": 0.999994
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 16214 Longneck Drive, by the door",
+   "Tile": "0,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40457,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 209.2923,
+    "Y": -3.0192,
+    "Z": 146.4209
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 16214 Longneck Drive, by the door",
+   "Tile": "0,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709593,
+    "Z": 0.0,
+    "W": 0.704612
+   }
+  },
+  {
+   "EntityId": 40458,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 217.4883,
+    "Y": 1.7389,
+    "Z": 501.3826
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.173071,
+    "Z": 0.0,
+    "W": 0.984909
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26140 McIntosh Road, by the house",
+   "Tile": "0,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40459,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 217.4883,
+    "Y": 2.2639,
+    "Z": 501.3826
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26140 McIntosh Road, by the house",
+   "Tile": "0,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.574056,
+    "Z": 0.0,
+    "W": 0.818816
+   }
+  },
+  {
+   "EntityId": 40460,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 222.7643,
+    "Y": -0.8565,
+    "Z": 1005.0153
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.177481,
+    "Z": 0.0,
+    "W": 0.984124
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26530 McIntosh Road, by the house",
+   "Tile": "0,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40461,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 222.7643,
+    "Y": -0.3315,
+    "Z": 1005.0153
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26530 McIntosh Road, by the house",
+   "Tile": "0,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.821379,
+    "Z": 0.0,
+    "W": 0.570383
+   }
+  },
+  {
+   "EntityId": 40462,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 231.6074,
+    "Y": -3.1424,
+    "Z": 296.9986
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.701475,
+    "Z": 0.0,
+    "W": 0.712694
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16208 Antelope Lane, by the house",
+   "Tile": "0,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40463,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 231.6074,
+    "Y": -2.6174,
+    "Z": 296.9986
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16208 Antelope Lane, by the house",
+   "Tile": "0,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999969,
+    "Z": 0.0,
+    "W": 0.007934
+   }
+  },
+  {
+   "EntityId": 40464,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 296.6037,
+    "Y": -0.7989,
+    "Z": 990.5135
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.009819,
+    "Z": 0.0,
+    "W": 0.999952
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17231 Butera Road, by the house",
+   "Tile": "1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40465,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 296.6037,
+    "Y": -0.2739,
+    "Z": 990.5135
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17231 Butera Road, by the house",
+   "Tile": "1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.714016,
+    "Z": 0.0,
+    "W": 0.70013
+   }
+  },
+  {
+   "EntityId": 40466,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 309.1012,
+    "Y": -5.7014,
+    "Z": 1457.8422
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.037392,
+    "Z": 0.0,
+    "W": 0.999301
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26707 Elm Street, by the house",
+   "Tile": "1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40467,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 309.1012,
+    "Y": -5.1764,
+    "Z": 1457.8422
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26707 Elm Street, by the house",
+   "Tile": "1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.733052,
+    "Z": 0.0,
+    "W": 0.680172
+   }
+  },
+  {
+   "EntityId": 40468,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 304.9248,
+    "Y": -1.5269,
+    "Z": 9.8983
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691049,
+    "Z": 0.0,
+    "W": 0.722808
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16118 Beaver Lane, by the house",
+   "Tile": "1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40469,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 304.9248,
+    "Y": -1.0019,
+    "Z": 9.8983
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16118 Beaver Lane, by the house",
+   "Tile": "1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999748,
+    "Z": 0.0,
+    "W": 0.022457
+   }
+  },
+  {
+   "EntityId": 40470,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 354.281,
+    "Y": -1.7773,
+    "Z": 4.2239
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.024797,
+    "Z": 0.0,
+    "W": 0.999693
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16110 Beaver Lane, by the house",
+   "Tile": "1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40471,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 354.281,
+    "Y": -1.2523,
+    "Z": 4.2239
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16110 Beaver Lane, by the house",
+   "Tile": "1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.724424,
+    "Z": 0.0,
+    "W": 0.689355
+   }
+  },
+  {
+   "EntityId": 40472,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 375.59,
+    "Y": -3.2105,
+    "Z": 360.3631
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.548908,
+    "Z": 0.0,
+    "W": 0.835883
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17223 Pinion Creek Circle, by the house",
+   "Tile": "1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40473,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 375.59,
+    "Y": -2.6855,
+    "Z": 360.3631
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17223 Pinion Creek Circle, by the house",
+   "Tile": "1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.202922,
+    "Z": 0.0,
+    "W": 0.979195
+   }
+  },
+  {
+   "EntityId": 40474,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 384.5887,
+    "Y": -0.1465,
+    "Z": -274.7047
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.351715,
+    "Z": 0.0,
+    "W": 0.936107
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19110 Turtle Creek Way, by the house",
+   "Tile": "1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40475,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 384.5887,
+    "Y": 0.3785,
+    "Z": -274.7047
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19110 Turtle Creek Way, by the house",
+   "Tile": "1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.413228,
+    "Z": 0.0,
+    "W": 0.910628
+   }
+  },
+  {
+   "EntityId": 40476,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 384.8927,
+    "Y": -1.6788,
+    "Z": -56.3319
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691085,
+    "Z": 0.0,
+    "W": 0.722774
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16121 Beaver Lane, by the house",
+   "Tile": "1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40477,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 384.8927,
+    "Y": -1.1538,
+    "Z": -56.3319
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16121 Beaver Lane, by the house",
+   "Tile": "1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999749,
+    "Z": 0.0,
+    "W": 0.022408
+   }
+  },
+  {
+   "EntityId": 40478,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 420.3701,
+    "Y": -0.463,
+    "Z": -239.6654
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.296435,
+    "Z": 0.0,
+    "W": 0.955053
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19106 Turtle Creek Way, by the house",
+   "Tile": "1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40479,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 420.3701,
+    "Y": 0.062,
+    "Z": -239.6654
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19106 Turtle Creek Way, by the house",
+   "Tile": "1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.465713,
+    "Z": 0.0,
+    "W": 0.884936
+   }
+  },
+  {
+   "EntityId": 40480,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 423.1582,
+    "Y": -1.9798,
+    "Z": 1.8684
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.103673,
+    "Z": 0.0,
+    "W": 0.994611
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16106 Beaver Lane, by the house",
+   "Tile": "1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40481,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 423.1582,
+    "Y": -1.4548,
+    "Z": 1.8684
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16106 Beaver Lane, by the house",
+   "Tile": "1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.776604,
+    "Z": 0.0,
+    "W": 0.629989
+   }
+  },
+  {
+   "EntityId": 40482,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 454.7585,
+    "Y": -3.0399,
+    "Z": 433.7526
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704448,
+    "Z": 0.0,
+    "W": 0.709756
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17210 Pinion Creek Circle, by the house",
+   "Tile": "1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40483,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 454.7585,
+    "Y": -2.5149,
+    "Z": 433.7526
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17210 Pinion Creek Circle, by the house",
+   "Tile": "1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999993,
+    "Z": 0.0,
+    "W": 0.003754
+   }
+  },
+  {
+   "EntityId": 40484,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 480.5229,
+    "Y": -1.003,
+    "Z": 632.8734
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.015467,
+    "Z": 0.0,
+    "W": 0.99988
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26307 Pinion Creek Road, by the house",
+   "Tile": "1,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40485,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 480.5229,
+    "Y": -0.478,
+    "Z": 632.8734
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26307 Pinion Creek Road, by the house",
+   "Tile": "1,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.717959,
+    "Z": 0.0,
+    "W": 0.696085
+   }
+  },
+  {
+   "EntityId": 40486,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 494.5391,
+    "Y": -5.1823,
+    "Z": 289.5494
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.008262,
+    "Z": 0.0,
+    "W": 0.999966
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 16000 Antelope Street, by the door",
+   "Tile": "1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40487,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 494.5391,
+    "Y": -4.5073,
+    "Z": 289.5494
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 16000 Antelope Street, by the door",
+   "Tile": "1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.701241,
+    "Z": 0.0,
+    "W": 0.712924
+   }
+  },
+  {
+   "EntityId": 40488,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 529.5659,
+    "Y": 4.187,
+    "Z": 960.4143
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.004625,
+    "Z": 0.0,
+    "W": 0.999989
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17110 Butera Road, by the house",
+   "Tile": "2,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40489,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 529.5659,
+    "Y": 4.712,
+    "Z": 960.4143
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17110 Butera Road, by the house",
+   "Tile": "2,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703829,
+    "Z": 0.0,
+    "W": 0.71037
+   }
+  },
+  {
+   "EntityId": 40490,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 534.8064,
+    "Y": 4.2633,
+    "Z": 948.0218
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.328441,
+    "Z": 0.0,
+    "W": 0.944524
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17108 Butera Road, by the house",
+   "Tile": "2,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40491,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 534.8064,
+    "Y": 4.7883,
+    "Z": 948.0218
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17108 Butera Road, by the house",
+   "Tile": "2,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.435637,
+    "Z": 0.0,
+    "W": 0.900123
+   }
+  },
+  {
+   "EntityId": 40492,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 552.4998,
+    "Y": -1.913,
+    "Z": 512.8874
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002549,
+    "Z": 0.0,
+    "W": 0.999997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26122 Pinion Creek Road, by the house",
+   "Tile": "2,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40493,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 552.4998,
+    "Y": -1.388,
+    "Z": 512.8874
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26122 Pinion Creek Road, by the house",
+   "Tile": "2,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.708907,
+    "Z": 0.0,
+    "W": 0.705302
+   }
+  },
+  {
+   "EntityId": 40494,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 577.7031,
+    "Y": 0.0572,
+    "Z": 758.424
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.70479,
+    "Z": 0.0,
+    "W": 0.709416
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26276 Pinion Creek Road, by the house",
+   "Tile": "2,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40495,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 577.7031,
+    "Y": 0.5822,
+    "Z": 758.424
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26276 Pinion Creek Road, by the house",
+   "Tile": "2,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003271,
+    "Z": 0.0,
+    "W": 0.999995
+   }
+  },
+  {
+   "EntityId": 40496,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 588.4876,
+    "Y": 3.3279,
+    "Z": 959.6111
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706338,
+    "Z": 0.0,
+    "W": 0.707874
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 17078 Butera Road, by the house",
+   "Tile": "2,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40497,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 588.4876,
+    "Y": 3.8529,
+    "Z": 959.6111
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 17078 Butera Road, by the house",
+   "Tile": "2,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999999,
+    "Z": 0.0,
+    "W": 0.001086
+   }
+  },
+  {
+   "EntityId": 40498,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 623.4623,
+    "Y": 2.3296,
+    "Z": -436.1558
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003134,
+    "Z": 0.0,
+    "W": 0.999995
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 19006 Turtle Creek Lane, by the house",
+   "Tile": "2,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40499,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 623.4623,
+    "Y": 2.8546,
+    "Z": -436.1558
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 19006 Turtle Creek Lane, by the house",
+   "Tile": "2,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709319,
+    "Z": 0.0,
+    "W": 0.704887
+   }
+  },
+  {
+   "EntityId": 40500,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 660.9702,
+    "Y": 1.1379,
+    "Z": 1083.9598
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.680446,
+    "Z": 0.0,
+    "W": 0.732799
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 26611 Stagecoach Crossing Drive, by the door",
+   "Tile": "2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40501,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 660.9702,
+    "Y": 1.8129,
+    "Z": 1083.9598
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 26611 Stagecoach Crossing Drive, by the door",
+   "Tile": "2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.037019,
+    "Z": 0.0,
+    "W": 0.999315
+   }
+  },
+  {
+   "EntityId": 40502,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 660.429,
+    "Y": -5.8803,
+    "Z": 1463.1462
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.687254,
+    "Z": 0.0,
+    "W": 0.726417
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26811 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40503,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 660.429,
+    "Y": -5.3553,
+    "Z": 1463.1462
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26811 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.027693,
+    "Z": 0.0,
+    "W": 0.999616
+   }
+  },
+  {
+   "EntityId": 40504,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 657.8028,
+    "Y": 0.2239,
+    "Z": 1126.6332
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.006561,
+    "Z": 0.0,
+    "W": 0.999978
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26619 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40505,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 657.8028,
+    "Y": 0.7489,
+    "Z": 1126.6332
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26619 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702452,
+    "Z": 0.0,
+    "W": 0.711731
+   }
+  },
+  {
+   "EntityId": 40506,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 649.5024,
+    "Y": -1.8504,
+    "Z": 1237.8855
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.01737,
+    "Z": 0.0,
+    "W": 0.999849
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26703 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40507,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 649.5024,
+    "Y": -1.3254,
+    "Z": 1237.8855
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26703 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.694718,
+    "Z": 0.0,
+    "W": 0.719283
+   }
+  },
+  {
+   "EntityId": 40508,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 689.2039,
+    "Y": -5.0111,
+    "Z": 38.4599
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000178,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 15915 Longneck Drive, by the house",
+   "Tile": "2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40509,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 689.2039,
+    "Y": -4.4861,
+    "Z": 38.4599
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 15915 Longneck Drive, by the house",
+   "Tile": "2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707233,
+    "Z": 0.0,
+    "W": 0.706981
+   }
+  },
+  {
+   "EntityId": 40510,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 717.1001,
+    "Y": 0.5679,
+    "Z": 1141.6237
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702661,
+    "Z": 0.0,
+    "W": 0.711525
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26618 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40511,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 717.1001,
+    "Y": 1.0929,
+    "Z": 1141.6237
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26618 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.99998,
+    "Z": 0.0,
+    "W": 0.006267
+   }
+  },
+  {
+   "EntityId": 40512,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 717.2268,
+    "Y": 0.5761,
+    "Z": 1151.7304
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702661,
+    "Z": 0.0,
+    "W": 0.711525
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 26618 Stagecoach Crossing Drive, by the door",
+   "Tile": "2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40513,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 717.2268,
+    "Y": 1.2511,
+    "Z": 1151.7304
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 26618 Stagecoach Crossing Drive, by the door",
+   "Tile": "2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.99998,
+    "Z": 0.0,
+    "W": 0.006267
+   }
+  },
+  {
+   "EntityId": 40514,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 721.9196,
+    "Y": 0.3445,
+    "Z": 944.2669
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705257,
+    "Z": 0.0,
+    "W": 0.708952
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26510 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40515,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 721.9196,
+    "Y": 0.8695,
+    "Z": 944.2669
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26510 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999997,
+    "Z": 0.0,
+    "W": 0.002613
+   }
+  },
+  {
+   "EntityId": 40516,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 729.4136,
+    "Y": -0.0073,
+    "Z": 1190.2208
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.020634,
+    "Z": 0.0,
+    "W": 0.999787
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26626 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40517,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 729.4136,
+    "Y": 0.5177,
+    "Z": 1190.2208
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26626 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.721546,
+    "Z": 0.0,
+    "W": 0.692366
+   }
+  },
+  {
+   "EntityId": 40518,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 734.848,
+    "Y": 1.4749,
+    "Z": -537.0796
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.023728,
+    "Z": 0.0,
+    "W": 0.999718
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 18911 Turtle Creek Lane, by the house",
+   "Tile": "2,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40519,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 734.848,
+    "Y": 1.9999,
+    "Z": -537.0796
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 18911 Turtle Creek Lane, by the house",
+   "Tile": "2,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.690129,
+    "Z": 0.0,
+    "W": 0.723686
+   }
+  },
+  {
+   "EntityId": 40520,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 725.9408,
+    "Y": -6.6906,
+    "Z": 224.0
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703234,
+    "Z": 0.0,
+    "W": 0.710958
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 15911 North Cooter Court, by the house",
+   "Tile": "2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40521,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 725.9408,
+    "Y": -6.1656,
+    "Z": 224.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 15911 North Cooter Court, by the house",
+   "Tile": "2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999985,
+    "Z": 0.0,
+    "W": 0.005462
+   }
+  },
+  {
+   "EntityId": 40522,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 738.7248,
+    "Y": -4.0813,
+    "Z": 1342.5882
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.037063,
+    "Z": 0.0,
+    "W": 0.999313
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26718 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40523,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 738.7248,
+    "Y": -3.5563,
+    "Z": 1342.5882
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26718 Stagecoach Crossing Drive, by the house",
+   "Tile": "2,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.732828,
+    "Z": 0.0,
+    "W": 0.680414
+   }
+  },
+  {
+   "EntityId": 40524,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 793.6026,
+    "Y": -0.8926,
+    "Z": 1123.9037
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.022274,
+    "Z": 0.0,
+    "W": 0.999752
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 26652 Stagecoach Crossing Drive, by the house",
+   "Tile": "3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40525,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 793.6026,
+    "Y": -0.3676,
+    "Z": 1123.9037
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 26652 Stagecoach Crossing Drive, by the house",
+   "Tile": "3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.722682,
+    "Z": 0.0,
+    "W": 0.691181
+   }
+  },
+  {
+   "EntityId": 40526,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 813.1932,
+    "Y": -5.514,
+    "Z": 528.6663
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000131,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 57 Somerset Drive, by the house",
+   "Tile": "3,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40527,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 813.1932,
+    "Y": -4.989,
+    "Z": 528.6663
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 57 Somerset Drive, by the house",
+   "Tile": "3,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707014,
+    "Z": 0.0,
+    "W": 0.707199
+   }
+  },
+  {
+   "EntityId": 40528,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 845.7767,
+    "Y": -6.6978,
+    "Z": 179.2037
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703401,
+    "Z": 0.0,
+    "W": 0.710793
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 32006 North Cooter Street, by the house",
+   "Tile": "3,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40529,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 845.7767,
+    "Y": -6.1728,
+    "Z": 179.2037
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 32006 North Cooter Street, by the house",
+   "Tile": "3,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.005227,
+    "Z": 0.0,
+    "W": 0.999986
+   }
+  },
+  {
+   "EntityId": 40530,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 917.8854,
+    "Y": -6.2364,
+    "Z": 157.8179
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703972,
+    "Z": 0.0,
+    "W": 0.710227
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 15806 Longneck Drive, by the house",
+   "Tile": "3,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40531,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 917.8854,
+    "Y": -5.7114,
+    "Z": 157.8179
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 15806 Longneck Drive, by the house",
+   "Tile": "3,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.004423,
+    "Z": 0.0,
+    "W": 0.99999
+   }
+  },
+  {
+   "EntityId": 40532,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 928.4963,
+    "Y": -3.3027,
+    "Z": -317.4063
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705115,
+    "Z": 0.0,
+    "W": 0.709093
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 18847 Turtle Creek Way, by the house",
+   "Tile": "3,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40533,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 928.4963,
+    "Y": -2.7777,
+    "Z": -317.4063
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 18847 Turtle Creek Way, by the house",
+   "Tile": "3,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999996,
+    "Z": 0.0,
+    "W": 0.002813
+   }
+  },
+  {
+   "EntityId": 40534,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 934.4915,
+    "Y": -7.6222,
+    "Z": 267.3076
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.012706,
+    "Z": 0.0,
+    "W": 0.999919
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 32019 North Lite Street, by the house",
+   "Tile": "3,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40535,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 934.4915,
+    "Y": -7.0972,
+    "Z": 267.3076
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 32019 North Lite Street, by the house",
+   "Tile": "3,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.698065,
+    "Z": 0.0,
+    "W": 0.716034
+   }
+  },
+  {
+   "EntityId": 40536,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1090.7233,
+    "Y": -3.952,
+    "Z": -349.23
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.040097,
+    "Z": 0.0,
+    "W": 0.999196
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 18710 Turtle Creek Lane, by the house",
+   "Tile": "4,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40537,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1090.7233,
+    "Y": -3.427,
+    "Z": -349.23
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 18710 Turtle Creek Lane, by the house",
+   "Tile": "4,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.678185,
+    "Z": 0.0,
+    "W": 0.734891
+   }
+  },
+  {
+   "EntityId": 40538,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1111.4611,
+    "Y": -5.6973,
+    "Z": -102.0333
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.629422,
+    "Z": 0.0,
+    "W": 0.777064
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16627 Walnut Springs Lane, by the house",
+   "Tile": "4,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40539,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1111.4611,
+    "Y": -5.1723,
+    "Z": -102.0333
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16627 Walnut Springs Lane, by the house",
+   "Tile": "4,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.104398,
+    "Z": 0.0,
+    "W": 0.994536
+   }
+  },
+  {
+   "EntityId": 40540,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1117.357,
+    "Y": -6.3137,
+    "Z": 63.7333
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.117956,
+    "Z": 0.0,
+    "W": 0.993019
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 32083 Mellow Brew Court, by the house",
+   "Tile": "4,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40541,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1117.357,
+    "Y": -5.7887,
+    "Z": 63.7333
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 32083 Mellow Brew Court, by the house",
+   "Tile": "4,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.618763,
+    "Z": 0.0,
+    "W": 0.785578
+   }
+  },
+  {
+   "EntityId": 40542,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1186.6335,
+    "Y": -3.3949,
+    "Z": -1401.0429
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.689786,
+    "Z": 0.0,
+    "W": 0.724013
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31113 Walnut Creek Road, by the house",
+   "Tile": "4,-6",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40543,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1186.6335,
+    "Y": -2.8699,
+    "Z": -1401.0429
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31113 Walnut Creek Road, by the house",
+   "Tile": "4,-6",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.024202,
+    "Z": 0.0,
+    "W": 0.999707
+   }
+  },
+  {
+   "EntityId": 40544,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1172.9747,
+    "Y": -2.9065,
+    "Z": -1202.7813
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.692941,
+    "Z": 0.0,
+    "W": 0.720994
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31277 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40545,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1172.9747,
+    "Y": -2.3815,
+    "Z": -1202.7813
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31277 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999803,
+    "Z": 0.0,
+    "W": 0.019836
+   }
+  },
+  {
+   "EntityId": 40546,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1186.7627,
+    "Y": -1.2489,
+    "Z": -1012.7104
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.693353,
+    "Z": 0.0,
+    "W": 0.720598
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31433 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40547,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1186.7627,
+    "Y": -0.7239,
+    "Z": -1012.7104
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31433 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999814,
+    "Z": 0.0,
+    "W": 0.019265
+   }
+  },
+  {
+   "EntityId": 40548,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1206.537,
+    "Y": -2.8287,
+    "Z": -1221.3017
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.025923,
+    "Z": 0.0,
+    "W": 0.999664
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31225 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40549,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1206.537,
+    "Y": -2.3037,
+    "Z": -1221.3017
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31225 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.688539,
+    "Z": 0.0,
+    "W": 0.725199
+   }
+  },
+  {
+   "EntityId": 40550,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1230.218,
+    "Y": -1.5468,
+    "Z": -1038.1227
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.001346,
+    "Z": 0.0,
+    "W": 0.999999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31325 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40551,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1230.218,
+    "Y": -1.0218,
+    "Z": -1038.1227
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31325 Walnut Creek Road, by the house",
+   "Tile": "4,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.708058,
+    "Z": 0.0,
+    "W": 0.706155
+   }
+  },
+  {
+   "EntityId": 40552,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1316.7322,
+    "Y": -2.1949,
+    "Z": -19.5007
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706278,
+    "Z": 0.0,
+    "W": 0.707935
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16523 Walnut Springs Lane, by the house",
+   "Tile": "5,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40553,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1316.7322,
+    "Y": -1.6699,
+    "Z": -19.5007
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16523 Walnut Springs Lane, by the house",
+   "Tile": "5,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999999,
+    "Z": 0.0,
+    "W": 0.001172
+   }
+  },
+  {
+   "EntityId": 40554,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1361.8774,
+    "Y": -3.311,
+    "Z": -1179.6317
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.701821,
+    "Z": 0.0,
+    "W": 0.712353
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31211 Keehan Street, by the house",
+   "Tile": "5,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40555,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1361.8774,
+    "Y": -2.786,
+    "Z": -1179.6317
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31211 Keehan Street, by the house",
+   "Tile": "5,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.007447,
+    "Z": 0.0,
+    "W": 0.999972
+   }
+  },
+  {
+   "EntityId": 40556,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1363.2175,
+    "Y": -2.4326,
+    "Z": -1040.1636
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.704749,
+    "Z": 0.0,
+    "W": 0.709457
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31311 Keehan Street, by the house",
+   "Tile": "5,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40557,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1363.2175,
+    "Y": -1.9076,
+    "Z": -1040.1636
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31311 Keehan Street, by the house",
+   "Tile": "5,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.003329,
+    "Z": 0.0,
+    "W": 0.999994
+   }
+  },
+  {
+   "EntityId": 40558,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1367.3969,
+    "Y": -2.2937,
+    "Z": 177.6154
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.377187,
+    "Z": 0.0,
+    "W": 0.926137
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16586 Burklin Lane, by the house",
+   "Tile": "5,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40559,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1367.3969,
+    "Y": -1.7687,
+    "Z": 177.6154
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16586 Burklin Lane, by the house",
+   "Tile": "5,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.388167,
+    "Z": 0.0,
+    "W": 0.921589
+   }
+  },
+  {
+   "EntityId": 40560,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1382.1514,
+    "Y": 2.1076,
+    "Z": -575.9576
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702154,
+    "Z": 0.0,
+    "W": 0.712025
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31664 Walnut Creek Road, by the house",
+   "Tile": "5,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40561,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1382.1514,
+    "Y": 2.6326,
+    "Z": -575.9576
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31664 Walnut Creek Road, by the house",
+   "Tile": "5,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.00698,
+    "Z": 0.0,
+    "W": 0.999976
+   }
+  },
+  {
+   "EntityId": 40562,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1362.5726,
+    "Y": -0.9029,
+    "Z": -259.6257
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.693407,
+    "Z": 0.0,
+    "W": 0.720547
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31814 Walnut Creek Road, by the house",
+   "Tile": "5,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40563,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1362.5726,
+    "Y": -0.3779,
+    "Z": -259.6257
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31814 Walnut Creek Road, by the house",
+   "Tile": "5,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999816,
+    "Z": 0.0,
+    "W": 0.019191
+   }
+  },
+  {
+   "EntityId": 40564,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1375.5819,
+    "Y": -0.591,
+    "Z": -184.9496
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.682709,
+    "Z": 0.0,
+    "W": 0.730691
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31414 Walnut Creek Road, by the house",
+   "Tile": "5,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40565,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1375.5819,
+    "Y": -0.066,
+    "Z": -184.9496
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31414 Walnut Creek Road, by the house",
+   "Tile": "5,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999424,
+    "Z": 0.0,
+    "W": 0.033928
+   }
+  },
+  {
+   "EntityId": 40566,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1382.3904,
+    "Y": -1.4073,
+    "Z": -906.9177
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.00329,
+    "Z": 0.0,
+    "W": 0.999995
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31399 Keehan Street, by the house",
+   "Tile": "5,-4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40567,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1382.3904,
+    "Y": -0.8823,
+    "Z": -906.9177
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31399 Keehan Street, by the house",
+   "Tile": "5,-4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.709429,
+    "Z": 0.0,
+    "W": 0.704777
+   }
+  },
+  {
+   "EntityId": 40568,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1389.5201,
+    "Y": -1.7033,
+    "Z": 151.3318
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.403117,
+    "Z": 0.0,
+    "W": 0.915148
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 16522 Burklin Lane, by the door",
+   "Tile": "5,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40569,
+   "PrefabId": "pram",
+   "Position": {
+    "X": 1389.5201,
+    "Y": -1.0283,
+    "Z": 151.3318
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 16522 Burklin Lane, by the door",
+   "Tile": "5,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.932154,
+    "Z": 0.0,
+    "W": 0.362061
+   }
+  },
+  {
+   "EntityId": 40570,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1404.8729,
+    "Y": 0.3295,
+    "Z": -474.7697
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.015071,
+    "Z": 0.0,
+    "W": 0.999886
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31734 Walnut Creek Road, by the house",
+   "Tile": "5,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40571,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1404.8729,
+    "Y": 0.8545,
+    "Z": -474.7697
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31734 Walnut Creek Road, by the house",
+   "Tile": "5,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.717683,
+    "Z": 0.0,
+    "W": 0.69637
+   }
+  },
+  {
+   "EntityId": 40572,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1415.7856,
+    "Y": 1.5588,
+    "Z": -545.3149
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.69253,
+    "Z": 0.0,
+    "W": 0.721389
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31680 Walnut Creek Road, by the house",
+   "Tile": "5,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40573,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1415.7856,
+    "Y": 2.0838,
+    "Z": -545.3149
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31680 Walnut Creek Road, by the house",
+   "Tile": "5,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.020406,
+    "Z": 0.0,
+    "W": 0.999792
+   }
+  },
+  {
+   "EntityId": 40574,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1414.883,
+    "Y": -3.1943,
+    "Z": -1134.1982
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.04094,
+    "Z": 0.0,
+    "W": 0.999162
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31302 Keehan Street, by the house",
+   "Tile": "5,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40575,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1414.883,
+    "Y": -2.6693,
+    "Z": -1134.1982
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31302 Keehan Street, by the house",
+   "Tile": "5,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.677565,
+    "Z": 0.0,
+    "W": 0.735463
+   }
+  },
+  {
+   "EntityId": 40576,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1418.2038,
+    "Y": -4.8871,
+    "Z": -1327.6864
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.033095,
+    "Z": 0.0,
+    "W": 0.999452
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16511 Chalet Street, by the house",
+   "Tile": "5,-6",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40577,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1418.2038,
+    "Y": -4.3621,
+    "Z": -1327.6864
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16511 Chalet Street, by the house",
+   "Tile": "5,-6",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.683317,
+    "Z": 0.0,
+    "W": 0.730121
+   }
+  },
+  {
+   "EntityId": 40578,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1452.6476,
+    "Y": -2.844,
+    "Z": 202.7432
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.683575,
+    "Z": 0.0,
+    "W": 0.72988
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16515 Mockingbird, by the house",
+   "Tile": "5,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40579,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1452.6476,
+    "Y": -2.319,
+    "Z": 202.7432
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16515 Mockingbird, by the house",
+   "Tile": "5,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.032742,
+    "Z": 0.0,
+    "W": 0.999464
+   }
+  },
+  {
+   "EntityId": 40580,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1433.5759,
+    "Y": -2.3237,
+    "Z": -976.5703
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.687249,
+    "Z": 0.0,
+    "W": 0.726422
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16506 Ambie Lane, by the house",
+   "Tile": "5,-4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40581,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1433.5759,
+    "Y": -1.7987,
+    "Z": -976.5703
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16506 Ambie Lane, by the house",
+   "Tile": "5,-4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999616,
+    "Z": 0.0,
+    "W": 0.027699
+   }
+  },
+  {
+   "EntityId": 40582,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1473.8442,
+    "Y": -3.1005,
+    "Z": -1133.3255
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.692782,
+    "Z": 0.0,
+    "W": 0.721147
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31303 Bermar Drive, by the house",
+   "Tile": "5,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40583,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1473.8442,
+    "Y": -2.5755,
+    "Z": -1133.3255
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31303 Bermar Drive, by the house",
+   "Tile": "5,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.020057,
+    "Z": 0.0,
+    "W": 0.999799
+   }
+  },
+  {
+   "EntityId": 40584,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1478.7622,
+    "Y": -2.4733,
+    "Z": -1042.5932
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691671,
+    "Z": 0.0,
+    "W": 0.722213
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 31307 Bermar Drive, by the house",
+   "Tile": "5,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40585,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1478.7622,
+    "Y": -1.9483,
+    "Z": -1042.5932
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 31307 Bermar Drive, by the house",
+   "Tile": "5,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.021597,
+    "Z": 0.0,
+    "W": 0.999767
+   }
+  },
+  {
+   "EntityId": 40586,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1499.5904,
+    "Y": -4.1985,
+    "Z": 141.7257
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.001436,
+    "Z": 0.0,
+    "W": 0.999999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 16506 Burklin Lane, by the house",
+   "Tile": "5,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40587,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1499.5904,
+    "Y": -3.6735,
+    "Z": 141.7257
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 16506 Burklin Lane, by the house",
+   "Tile": "5,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706091,
+    "Z": 0.0,
+    "W": 0.708121
+   }
+  },
+  {
+   "EntityId": 40588,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1158.57,
+    "Y": -2.8841,
+    "Z": 1180.684
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704532,
+    "Z": 0.0,
+    "W": 0.709673
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the hand trucks, Dollar General, at the back",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40589,
+   "PrefabId": "hand_truck",
+   "Position": {
+    "X": -1158.57,
+    "Y": -2.3091,
+    "Z": 1180.684
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Hand truck, Dollar General, at the back",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003635,
+    "Z": 0.0,
+    "W": 0.999993
+   }
+  },
+  {
+   "EntityId": 40590,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1158.4477,
+    "Y": -2.8992,
+    "Z": 1187.1988
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704532,
+    "Z": 0.0,
+    "W": 0.709673
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the flat-bed trolleys, Dollar General, at the back",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40591,
+   "PrefabId": "flatbed_trolley",
+   "Position": {
+    "X": -1158.4477,
+    "Y": -2.2742,
+    "Z": 1187.1988
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Flat-bed trolley, Dollar General, at the back",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003635,
+    "Z": 0.0,
+    "W": 0.999993
+   }
   }
  ],
  "Elevation": {

@@ -1,0 +1,10 @@
+{
+  "Id": "hospital_bed",
+  "Name": "Hospital bed",
+  "Description": "A 120 kg hospital bed with a steel platform, on four swivelling 150 mm castors. E beside its handle takes hold of it and E again lets go; W pushes, S pulls it back, A and D steer, and Shift runs with it.",
+  "Announce": true,
+  "Material": "Metal",
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "Pushed": "bed"
+}

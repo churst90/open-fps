@@ -1415669,6 +1415669,8056 @@
    "Name": "Pond open water",
    "Tile": "-2,5",
    "Layer": "water"
+  },
+  {
+   "EntityId": 55203,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1250.2745,
+    "Y": -4.3226,
+    "Z": 559.1626
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003482,
+    "Z": 0.0,
+    "W": 0.999994
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 2316 53rd Avenue Southwest, by the house",
+   "Tile": "-6,2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55204,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1250.2745,
+    "Y": -3.7976,
+    "Z": 559.1626
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 2316 53rd Avenue Southwest, by the house",
+   "Tile": "-6,2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.70464,
+    "Z": 0.0,
+    "W": 0.709565
+   }
+  },
+  {
+   "EntityId": 55205,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1204.6748,
+    "Y": -4.2616,
+    "Z": 1090.7882
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002839,
+    "Z": 0.0,
+    "W": 0.999996
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4744 Caribou Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55206,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1204.6748,
+    "Y": -3.7366,
+    "Z": 1090.7882
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4744 Caribou Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.709111,
+    "Z": 0.0,
+    "W": 0.705097
+   }
+  },
+  {
+   "EntityId": 55207,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1181.0414,
+    "Y": -2.969,
+    "Z": 765.1609
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706101,
+    "Z": 0.0,
+    "W": 0.708111
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 2207 53rd Avenue Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55208,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1181.0414,
+    "Y": -2.444,
+    "Z": 765.1609
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 2207 53rd Avenue Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.001422,
+    "Z": 0.0,
+    "W": 0.999999
+   }
+  },
+  {
+   "EntityId": 55209,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1193.1121,
+    "Y": -5.0478,
+    "Z": 1276.271
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.554627,
+    "Z": 0.0,
+    "W": 0.832099
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 2216 Cougar Avenue Southwest, by the house",
+   "Tile": "-5,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55210,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1193.1121,
+    "Y": -4.5228,
+    "Z": 1276.271
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 2216 Cougar Avenue Southwest, by the house",
+   "Tile": "-5,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.980563,
+    "Z": 0.0,
+    "W": 0.196202
+   }
+  },
+  {
+   "EntityId": 55211,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1176.3415,
+    "Y": -4.7639,
+    "Z": 1314.3486
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.552712,
+    "Z": 0.0,
+    "W": 0.833372
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 2205 Cougar Avenue Southwest, by the house",
+   "Tile": "-5,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55212,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1176.3415,
+    "Y": -4.2389,
+    "Z": 1314.3486
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 2205 Cougar Avenue Southwest, by the house",
+   "Tile": "-5,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.98011,
+    "Z": 0.0,
+    "W": 0.198457
+   }
+  },
+  {
+   "EntityId": 55213,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1154.4128,
+    "Y": -3.7494,
+    "Z": 847.4748
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.70317,
+    "Z": 0.0,
+    "W": 0.711021
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5035 Caribou Court Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55214,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1154.4128,
+    "Y": -3.2244,
+    "Z": 847.4748
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5035 Caribou Court Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.005551,
+    "Z": 0.0,
+    "W": 0.999985
+   }
+  },
+  {
+   "EntityId": 55215,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1150.7635,
+    "Y": -4.2052,
+    "Z": 1068.6041
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.701167,
+    "Z": 0.0,
+    "W": 0.712997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4753 Caribou Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55216,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1150.7635,
+    "Y": -3.6802,
+    "Z": 1068.6041
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4753 Caribou Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.008365,
+    "Z": 0.0,
+    "W": 0.999965
+   }
+  },
+  {
+   "EntityId": 55217,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1158.9107,
+    "Y": -4.0334,
+    "Z": 912.478
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006664,
+    "Z": 0.0,
+    "W": 0.999978
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4945 Caribou Drive Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55218,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1158.9107,
+    "Y": -3.5084,
+    "Z": 912.478
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4945 Caribou Drive Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.711803,
+    "Z": 0.0,
+    "W": 0.702379
+   }
+  },
+  {
+   "EntityId": 55219,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1148.6276,
+    "Y": -4.2166,
+    "Z": 960.355
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704581,
+    "Z": 0.0,
+    "W": 0.709624
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4875 Caribou Drive Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55220,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1148.6276,
+    "Y": -3.6916,
+    "Z": 960.355
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4875 Caribou Drive Southwest, by the house",
+   "Tile": "-5,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003566,
+    "Z": 0.0,
+    "W": 0.999994
+   }
+  },
+  {
+   "EntityId": 55221,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1156.3914,
+    "Y": -4.3957,
+    "Z": 1180.6201
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.010563,
+    "Z": 0.0,
+    "W": 0.999944
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4697 Caribou Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55222,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1156.3914,
+    "Y": -3.8707,
+    "Z": 1180.6201
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4697 Caribou Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.714537,
+    "Z": 0.0,
+    "W": 0.699598
+   }
+  },
+  {
+   "EntityId": 55223,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1157.9819,
+    "Y": -4.8706,
+    "Z": 1305.9979
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.561706,
+    "Z": 0.0,
+    "W": 0.827337
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 2163 Cougar Avenue Southwest, by the house",
+   "Tile": "-5,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55224,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1157.9819,
+    "Y": -4.3456,
+    "Z": 1305.9979
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 2163 Cougar Avenue Southwest, by the house",
+   "Tile": "-5,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.982202,
+    "Z": 0.0,
+    "W": 0.187829
+   }
+  },
+  {
+   "EntityId": 55225,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1082.0265,
+    "Y": -4.1753,
+    "Z": 1188.1653
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.013125,
+    "Z": 0.0,
+    "W": 0.999914
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4675 Chinook Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55226,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1082.0265,
+    "Y": -3.6503,
+    "Z": 1188.1653
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4675 Chinook Drive Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.716326,
+    "Z": 0.0,
+    "W": 0.697765
+   }
+  },
+  {
+   "EntityId": 55227,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1035.9727,
+    "Y": -4.2807,
+    "Z": 1153.7555
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.693681,
+    "Z": 0.0,
+    "W": 0.720283
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 2005 Lynx Avenue Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55228,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1035.9727,
+    "Y": -3.7557,
+    "Z": 1153.7555
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 2005 Lynx Avenue Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.018811,
+    "Z": 0.0,
+    "W": 0.999823
+   }
+  },
+  {
+   "EntityId": 55229,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1015.9715,
+    "Y": -4.0888,
+    "Z": 1001.9721
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.701587,
+    "Z": 0.0,
+    "W": 0.712584
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1989 Black Bear Avenue Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55230,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1015.9715,
+    "Y": -3.5638,
+    "Z": 1001.9721
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1989 Black Bear Avenue Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007776,
+    "Z": 0.0,
+    "W": 0.99997
+   }
+  },
+  {
+   "EntityId": 55231,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1003.4286,
+    "Y": -4.0812,
+    "Z": 1010.1272
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007522,
+    "Z": 0.0,
+    "W": 0.999972
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1977 Black Bear Avenue Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55232,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -1003.4286,
+    "Y": -3.5562,
+    "Z": 1010.1272
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1977 Black Bear Avenue Southwest, by the house",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.712405,
+    "Z": 0.0,
+    "W": 0.701768
+   }
+  },
+  {
+   "EntityId": 55233,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -993.2562,
+    "Y": -4.4733,
+    "Z": 1199.1815
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.691243,
+    "Z": 0.0,
+    "W": 0.722623
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1984 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55234,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -993.2562,
+    "Y": -3.9483,
+    "Z": 1199.1815
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1984 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.022189,
+    "Z": 0.0,
+    "W": 0.999754
+   }
+  },
+  {
+   "EntityId": 55235,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -985.4057,
+    "Y": -4.2015,
+    "Z": 1159.3726
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.005323,
+    "Z": 0.0,
+    "W": 0.999986
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1969 Lynx Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55236,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -985.4057,
+    "Y": -3.6765,
+    "Z": 1159.3726
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1969 Lynx Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703333,
+    "Z": 0.0,
+    "W": 0.710861
+   }
+  },
+  {
+   "EntityId": 55237,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -968.5909,
+    "Y": -4.6159,
+    "Z": 1379.8168
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.584793,
+    "Z": 0.0,
+    "W": 0.811183
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1987 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55238,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -968.5909,
+    "Y": -4.0909,
+    "Z": 1379.8168
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1987 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.160082,
+    "Z": 0.0,
+    "W": 0.987104
+   }
+  },
+  {
+   "EntityId": 55239,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -948.9923,
+    "Y": -4.4792,
+    "Z": 1381.6901
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.664713,
+    "Z": 0.0,
+    "W": 0.747099
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1969 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55240,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -948.9923,
+    "Y": -3.9542,
+    "Z": 1381.6901
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1969 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.058256,
+    "Z": 0.0,
+    "W": 0.998302
+   }
+  },
+  {
+   "EntityId": 55241,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -948.5604,
+    "Y": -3.98,
+    "Z": 1087.2725
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.003686,
+    "Z": 0.0,
+    "W": 0.999993
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1943 Coho Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55242,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -948.5604,
+    "Y": -3.455,
+    "Z": 1087.2725
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1943 Coho Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.709708,
+    "Z": 0.0,
+    "W": 0.704496
+   }
+  },
+  {
+   "EntityId": 55243,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -947.8907,
+    "Y": -4.1873,
+    "Z": 1163.7722
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.004517,
+    "Z": 0.0,
+    "W": 0.99999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1945 Lynx Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55244,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -947.8907,
+    "Y": -3.6623,
+    "Z": 1163.7722
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1945 Lynx Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703906,
+    "Z": 0.0,
+    "W": 0.710293
+   }
+  },
+  {
+   "EntityId": 55245,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -944.2756,
+    "Y": -4.2991,
+    "Z": 1230.4548
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.700223,
+    "Z": 0.0,
+    "W": 0.713925
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1949 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55246,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -944.2756,
+    "Y": -3.7741,
+    "Z": 1230.4548
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1949 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999953,
+    "Z": 0.0,
+    "W": 0.009689
+   }
+  },
+  {
+   "EntityId": 55247,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -936.4791,
+    "Y": -4.7929,
+    "Z": 1494.4491
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.003645,
+    "Z": 0.0,
+    "W": 0.999993
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4205 Chinook Court Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55248,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -936.4791,
+    "Y": -4.2679,
+    "Z": 1494.4491
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4205 Chinook Court Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.709679,
+    "Z": 0.0,
+    "W": 0.704525
+   }
+  },
+  {
+   "EntityId": 55249,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -929.4344,
+    "Y": -4.1026,
+    "Z": 1157.7832
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.698563,
+    "Z": 0.0,
+    "W": 0.715548
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4680 Falcon Street Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55250,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -929.4344,
+    "Y": -3.5776,
+    "Z": 1157.7832
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4680 Falcon Street Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999928,
+    "Z": 0.0,
+    "W": 0.01201
+   }
+  },
+  {
+   "EntityId": 55251,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -914.9853,
+    "Y": -4.5092,
+    "Z": 1314.6163
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.005237,
+    "Z": 0.0,
+    "W": 0.999986
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1923 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55252,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -914.9853,
+    "Y": -3.9842,
+    "Z": 1314.6163
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1923 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703394,
+    "Z": 0.0,
+    "W": 0.7108
+   }
+  },
+  {
+   "EntityId": 55253,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -894.1349,
+    "Y": -4.4258,
+    "Z": 1385.7206
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.001815,
+    "Z": 0.0,
+    "W": 0.999998
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1925 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55254,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -894.1349,
+    "Y": -3.9008,
+    "Z": 1385.7206
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1925 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705822,
+    "Z": 0.0,
+    "W": 0.708389
+   }
+  },
+  {
+   "EntityId": 55255,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -893.773,
+    "Y": -4.5643,
+    "Z": 1305.1421
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702448,
+    "Z": 0.0,
+    "W": 0.711735
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1899 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55256,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -893.773,
+    "Y": -4.0393,
+    "Z": 1305.1421
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1899 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999978,
+    "Z": 0.0,
+    "W": 0.006567
+   }
+  },
+  {
+   "EntityId": 55257,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -877.9487,
+    "Y": -4.1538,
+    "Z": 1115.4567
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.008787,
+    "Z": 0.0,
+    "W": 0.999961
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4703 Falcon Street Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55258,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -877.9487,
+    "Y": -3.6288,
+    "Z": 1115.4567
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4703 Falcon Street Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.713293,
+    "Z": 0.0,
+    "W": 0.700866
+   }
+  },
+  {
+   "EntityId": 55259,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -877.8305,
+    "Y": -2.6698,
+    "Z": -143.9248
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.08686,
+    "Z": 0.0,
+    "W": 0.996221
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1780 Belmont Loop Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55260,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -877.8305,
+    "Y": -2.1448,
+    "Z": -143.9248
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1780 Belmont Loop Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.765854,
+    "Z": 0.0,
+    "W": 0.643015
+   }
+  },
+  {
+   "EntityId": 55261,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -863.0702,
+    "Y": -4.3829,
+    "Z": 1310.9127
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705987,
+    "Z": 0.0,
+    "W": 0.708225
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1887 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55262,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -863.0702,
+    "Y": -3.8579,
+    "Z": 1310.9127
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1887 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.001583,
+    "Z": 0.0,
+    "W": 0.999999
+   }
+  },
+  {
+   "EntityId": 55263,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -863.9321,
+    "Y": -2.3994,
+    "Z": -53.7106
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.34392,
+    "Z": 0.0,
+    "W": 0.938999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6254 Nelson Place Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55264,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -863.9321,
+    "Y": -1.8744,
+    "Z": -53.7106
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6254 Nelson Place Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.420784,
+    "Z": 0.0,
+    "W": 0.907161
+   }
+  },
+  {
+   "EntityId": 55265,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -871.0285,
+    "Y": -3.8784,
+    "Z": 827.2036
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.011486,
+    "Z": 0.0,
+    "W": 0.999934
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5225 Falcon Street Southwest, by the house",
+   "Tile": "-4,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55266,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -871.0285,
+    "Y": -3.3534,
+    "Z": 827.2036
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5225 Falcon Street Southwest, by the house",
+   "Tile": "-4,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.715182,
+    "Z": 0.0,
+    "W": 0.698939
+   }
+  },
+  {
+   "EntityId": 55267,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -865.9387,
+    "Y": -4.2951,
+    "Z": 1244.4263
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007028,
+    "Z": 0.0,
+    "W": 0.999975
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1885 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55268,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -865.9387,
+    "Y": -3.7701,
+    "Z": 1244.4263
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1885 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.712059,
+    "Z": 0.0,
+    "W": 0.70212
+   }
+  },
+  {
+   "EntityId": 55269,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -843.6142,
+    "Y": -4.3554,
+    "Z": 1232.8244
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702803,
+    "Z": 0.0,
+    "W": 0.711384
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1873 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55270,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -843.6142,
+    "Y": -3.8304,
+    "Z": 1232.8244
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1873 Cougar Avenue Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.006068,
+    "Z": 0.0,
+    "W": 0.999982
+   }
+  },
+  {
+   "EntityId": 55271,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -848.0371,
+    "Y": -3.8894,
+    "Z": 1069.4574
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002738,
+    "Z": 0.0,
+    "W": 0.999996
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1804 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55272,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -848.0371,
+    "Y": -3.3644,
+    "Z": 1069.4574
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1804 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.70904,
+    "Z": 0.0,
+    "W": 0.705168
+   }
+  },
+  {
+   "EntityId": 55273,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -827.3535,
+    "Y": -2.647,
+    "Z": 26.9954
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.153272,
+    "Z": 0.0,
+    "W": 0.988184
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6160 Nelson Place Southwest, by the house",
+   "Tile": "-4,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55274,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -827.3535,
+    "Y": -2.122,
+    "Z": 26.9954
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6160 Nelson Place Southwest, by the house",
+   "Tile": "-4,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.807131,
+    "Z": 0.0,
+    "W": 0.590372
+   }
+  },
+  {
+   "EntityId": 55275,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -820.3301,
+    "Y": -1.6338,
+    "Z": -213.7844
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.07875,
+    "Z": 0.0,
+    "W": 0.996894
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1756 Belmont Loop Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55276,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -820.3301,
+    "Y": -1.1088,
+    "Z": -213.7844
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1756 Belmont Loop Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.760595,
+    "Z": 0.0,
+    "W": 0.649227
+   }
+  },
+  {
+   "EntityId": 55277,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -803.3032,
+    "Y": -4.4101,
+    "Z": 1447.5855
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706572,
+    "Z": 0.0,
+    "W": 0.707641
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1745 Salmon Run Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55278,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -803.3032,
+    "Y": -3.8851,
+    "Z": 1447.5855
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1745 Salmon Run Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000756,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55279,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -804.8459,
+    "Y": -3.7943,
+    "Z": 1080.8782
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.013028,
+    "Z": 0.0,
+    "W": 0.999915
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1765 Elk Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55280,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -804.8459,
+    "Y": -3.2693,
+    "Z": 1080.8782
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1765 Elk Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.716259,
+    "Z": 0.0,
+    "W": 0.697835
+   }
+  },
+  {
+   "EntityId": 55281,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -791.0302,
+    "Y": -3.9293,
+    "Z": 1014.0153
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705723,
+    "Z": 0.0,
+    "W": 0.708488
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1835 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55282,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -791.0302,
+    "Y": -3.4043,
+    "Z": 1014.0153
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1835 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.001955,
+    "Z": 0.0,
+    "W": 0.999998
+   }
+  },
+  {
+   "EntityId": 55283,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -801.5755,
+    "Y": -3.7915,
+    "Z": 1004.9144
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007325,
+    "Z": 0.0,
+    "W": 0.999973
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1849 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55284,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -801.5755,
+    "Y": -3.2665,
+    "Z": 1004.9144
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1849 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.712268,
+    "Z": 0.0,
+    "W": 0.701908
+   }
+  },
+  {
+   "EntityId": 55285,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -802.0195,
+    "Y": -4.0074,
+    "Z": 1107.0613
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002628,
+    "Z": 0.0,
+    "W": 0.999997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1779 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55286,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -802.0195,
+    "Y": -3.4824,
+    "Z": 1107.0613
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1779 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.708962,
+    "Z": 0.0,
+    "W": 0.705246
+   }
+  },
+  {
+   "EntityId": 55287,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -792.6417,
+    "Y": -3.9556,
+    "Z": 1166.7435
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006192,
+    "Z": 0.0,
+    "W": 0.999981
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1703 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55288,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -792.6417,
+    "Y": -3.4306,
+    "Z": 1166.7435
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1703 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702715,
+    "Z": 0.0,
+    "W": 0.711472
+   }
+  },
+  {
+   "EntityId": 55289,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -794.2605,
+    "Y": -3.6603,
+    "Z": 1072.8196
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704872,
+    "Z": 0.0,
+    "W": 0.709334
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1753 Elk Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55290,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -794.2605,
+    "Y": -3.1353,
+    "Z": 1072.8196
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1753 Elk Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999995,
+    "Z": 0.0,
+    "W": 0.003155
+   }
+  },
+  {
+   "EntityId": 55291,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -773.6896,
+    "Y": -1.8369,
+    "Z": -155.0087
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.694163,
+    "Z": 0.0,
+    "W": 0.719818
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1735 Belmont Loop Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55292,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -773.6896,
+    "Y": -1.3119,
+    "Z": -155.0087
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1735 Belmont Loop Southwest, by the house",
+   "Tile": "-4,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.01814,
+    "Z": 0.0,
+    "W": 0.999835
+   }
+  },
+  {
+   "EntityId": 55293,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -782.2147,
+    "Y": -4.5652,
+    "Z": 1448.1022
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702694,
+    "Z": 0.0,
+    "W": 0.711493
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1711 Salmon Run Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55294,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -782.2147,
+    "Y": -4.0402,
+    "Z": 1448.1022
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1711 Salmon Run Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999981,
+    "Z": 0.0,
+    "W": 0.006222
+   }
+  },
+  {
+   "EntityId": 55295,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -778.8937,
+    "Y": -4.3207,
+    "Z": 1378.1681
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.70228,
+    "Z": 0.0,
+    "W": 0.711901
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1703 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55296,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -778.8937,
+    "Y": -3.7957,
+    "Z": 1378.1681
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1703 Bobcat Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999977,
+    "Z": 0.0,
+    "W": 0.006803
+   }
+  },
+  {
+   "EntityId": 55297,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -779.5143,
+    "Y": -4.4083,
+    "Z": 1306.6037
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703932,
+    "Z": 0.0,
+    "W": 0.710267
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1691 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55298,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -779.5143,
+    "Y": -3.8833,
+    "Z": 1306.6037
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1691 Marten Avenue Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.99999,
+    "Z": 0.0,
+    "W": 0.00448
+   }
+  },
+  {
+   "EntityId": 55299,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -772.385,
+    "Y": -4.17,
+    "Z": 1477.2225
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003294,
+    "Z": 0.0,
+    "W": 0.999995
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4120 Elk Run Drive Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55300,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -772.385,
+    "Y": -3.645,
+    "Z": 1477.2225
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4120 Elk Run Drive Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709432,
+    "Z": 0.0,
+    "W": 0.704774
+   }
+  },
+  {
+   "EntityId": 55301,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -772.2332,
+    "Y": -3.5611,
+    "Z": 1075.2952
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.648891,
+    "Z": 0.0,
+    "W": 0.760881
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1745 Elk Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55302,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -772.2332,
+    "Y": -3.0361,
+    "Z": 1075.2952
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1745 Elk Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.99686,
+    "Z": 0.0,
+    "W": 0.079189
+   }
+  },
+  {
+   "EntityId": 55303,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -759.7813,
+    "Y": -3.3539,
+    "Z": 33.6497
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.350187,
+    "Z": 0.0,
+    "W": 0.93668
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6139 Nelson Place Southwest, by the house",
+   "Tile": "-4,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55304,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -759.7813,
+    "Y": -2.8289,
+    "Z": 33.6497
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6139 Nelson Place Southwest, by the house",
+   "Tile": "-4,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.909952,
+    "Z": 0.0,
+    "W": 0.414713
+   }
+  },
+  {
+   "EntityId": 55305,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -764.2134,
+    "Y": -3.9272,
+    "Z": 1159.6972
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704666,
+    "Z": 0.0,
+    "W": 0.70954
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1675 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55306,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -764.2134,
+    "Y": -3.4022,
+    "Z": 1159.6972
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1675 Antelope Circle Southwest, by the house",
+   "Tile": "-4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999994,
+    "Z": 0.0,
+    "W": 0.003446
+   }
+  },
+  {
+   "EntityId": 55307,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -751.7831,
+    "Y": -4.1312,
+    "Z": 1476.2538
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002435,
+    "Z": 0.0,
+    "W": 0.999997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4142 Elk Run Drive Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55308,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -751.7831,
+    "Y": -3.6062,
+    "Z": 1476.2538
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4142 Elk Run Drive Southwest, by the house",
+   "Tile": "-4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.708827,
+    "Z": 0.0,
+    "W": 0.705383
+   }
+  },
+  {
+   "EntityId": 55309,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -740.9452,
+    "Y": -4.2067,
+    "Z": 1235.4327
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702945,
+    "Z": 0.0,
+    "W": 0.711244
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1725 Cougar Avenue Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55310,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -740.9452,
+    "Y": -3.6817,
+    "Z": 1235.4327
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1725 Cougar Avenue Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.005868,
+    "Z": 0.0,
+    "W": 0.999983
+   }
+  },
+  {
+   "EntityId": 55311,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -723.3594,
+    "Y": -4.0277,
+    "Z": 1234.4952
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.701914,
+    "Z": 0.0,
+    "W": 0.712262
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1695 Cougar Avenue Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55312,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -723.3594,
+    "Y": -3.5027,
+    "Z": 1234.4952
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1695 Cougar Avenue Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.007318,
+    "Z": 0.0,
+    "W": 0.999973
+   }
+  },
+  {
+   "EntityId": 55313,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -740.0921,
+    "Y": -4.2837,
+    "Z": 1481.6461
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.704368,
+    "Z": 0.0,
+    "W": 0.709835
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4164 Elk Run Drive Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55314,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -740.0921,
+    "Y": -3.7587,
+    "Z": 1481.6461
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4164 Elk Run Drive Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999993,
+    "Z": 0.0,
+    "W": 0.003866
+   }
+  },
+  {
+   "EntityId": 55315,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -726.0063,
+    "Y": -3.7913,
+    "Z": 880.502
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.001689,
+    "Z": 0.0,
+    "W": 0.999999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5039 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55316,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -726.0063,
+    "Y": -3.2663,
+    "Z": 880.502
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5039 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705911,
+    "Z": 0.0,
+    "W": 0.7083
+   }
+  },
+  {
+   "EntityId": 55317,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -718.3561,
+    "Y": -3.7151,
+    "Z": 785.0424
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.001145,
+    "Z": 0.0,
+    "W": 0.999999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5203 Deer Run Street Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55318,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -718.3561,
+    "Y": -3.1901,
+    "Z": 785.0424
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5203 Deer Run Street Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706297,
+    "Z": 0.0,
+    "W": 0.707916
+   }
+  },
+  {
+   "EntityId": 55319,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -711.4355,
+    "Y": -3.8664,
+    "Z": 927.7112
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703334,
+    "Z": 0.0,
+    "W": 0.710859
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4983 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55320,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -711.4355,
+    "Y": -3.3414,
+    "Z": 927.7112
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4983 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.005321,
+    "Z": 0.0,
+    "W": 0.999986
+   }
+  },
+  {
+   "EntityId": 55321,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -712.4392,
+    "Y": -3.8886,
+    "Z": 913.7795
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706824,
+    "Z": 0.0,
+    "W": 0.707389
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4995 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55322,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -712.4392,
+    "Y": -3.3636,
+    "Z": 913.7795
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4995 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0004,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55323,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -730.9034,
+    "Y": -3.448,
+    "Z": 1087.8918
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.637765,
+    "Z": 0.0,
+    "W": 0.770231
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1729 Elk Circle Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55324,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -730.9034,
+    "Y": -2.923,
+    "Z": 1087.8918
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1729 Elk Circle Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.995604,
+    "Z": 0.0,
+    "W": 0.093668
+   }
+  },
+  {
+   "EntityId": 55325,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -726.177,
+    "Y": -3.8269,
+    "Z": 884.076
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007445,
+    "Z": 0.0,
+    "W": 0.999972
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5007 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55326,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -726.177,
+    "Y": -3.3019,
+    "Z": 884.076
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5007 Deer Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.701823,
+    "Z": 0.0,
+    "W": 0.712351
+   }
+  },
+  {
+   "EntityId": 55327,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -711.1493,
+    "Y": -4.1484,
+    "Z": 1309.8134
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.704921,
+    "Z": 0.0,
+    "W": 0.709286
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1665 Marten Avenue Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55328,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -711.1493,
+    "Y": -3.6234,
+    "Z": 1309.8134
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1665 Marten Avenue Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.003086,
+    "Z": 0.0,
+    "W": 0.999995
+   }
+  },
+  {
+   "EntityId": 55329,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -693.007,
+    "Y": -2.8428,
+    "Z": -161.564
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002227,
+    "Z": 0.0,
+    "W": 0.999998
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1651 Belmont Loop Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55330,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -693.007,
+    "Y": -2.3178,
+    "Z": -161.564
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1651 Belmont Loop Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.708679,
+    "Z": 0.0,
+    "W": 0.705531
+   }
+  },
+  {
+   "EntityId": 55331,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -680.5083,
+    "Y": -4.0134,
+    "Z": 1232.6448
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.700718,
+    "Z": 0.0,
+    "W": 0.713438
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1625 Cougar Avenue Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55332,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -680.5083,
+    "Y": -3.4884,
+    "Z": 1232.6448
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1625 Cougar Avenue Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.008994,
+    "Z": 0.0,
+    "W": 0.99996
+   }
+  },
+  {
+   "EntityId": 55333,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -660.6226,
+    "Y": -3.9018,
+    "Z": 92.454
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.649218,
+    "Z": 0.0,
+    "W": 0.760603
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1657 Drew Place Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55334,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -660.6226,
+    "Y": -3.3768,
+    "Z": 92.454
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1657 Drew Place Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.078761,
+    "Z": 0.0,
+    "W": 0.996894
+   }
+  },
+  {
+   "EntityId": 55335,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -660.8151,
+    "Y": -4.0653,
+    "Z": 1317.1975
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.014327,
+    "Z": 0.0,
+    "W": 0.999897
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1635 Marten Avenue Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55336,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -660.8151,
+    "Y": -3.5403,
+    "Z": 1317.1975
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1635 Marten Avenue Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.717165,
+    "Z": 0.0,
+    "W": 0.696903
+   }
+  },
+  {
+   "EntityId": 55337,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -647.9597,
+    "Y": -4.48,
+    "Z": 1467.8669
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.317725,
+    "Z": 0.0,
+    "W": 0.948183
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4285 Elk Run Drive Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55338,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -647.9597,
+    "Y": -3.955,
+    "Z": 1467.8669
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4285 Elk Run Drive Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.445801,
+    "Z": 0.0,
+    "W": 0.895132
+   }
+  },
+  {
+   "EntityId": 55339,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -651.4296,
+    "Y": -3.9128,
+    "Z": 846.8884
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.004128,
+    "Z": 0.0,
+    "W": 0.999991
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1635 Elk Circle Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55340,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -651.4296,
+    "Y": -3.3878,
+    "Z": 846.8884
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1635 Elk Circle Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.71002,
+    "Z": 0.0,
+    "W": 0.704182
+   }
+  },
+  {
+   "EntityId": 55341,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -636.8415,
+    "Y": -2.9956,
+    "Z": 12.9777
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.229519,
+    "Z": 0.0,
+    "W": 0.973304
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6237 Chapman Place Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55342,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -636.8415,
+    "Y": -2.4706,
+    "Z": 12.9777
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6237 Chapman Place Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.525936,
+    "Z": 0.0,
+    "W": 0.850524
+   }
+  },
+  {
+   "EntityId": 55343,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -636.0162,
+    "Y": -4.031,
+    "Z": 1316.2194
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.012836,
+    "Z": 0.0,
+    "W": 0.999918
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1599 Marten Avenue Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55344,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -636.0162,
+    "Y": -3.506,
+    "Z": 1316.2194
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1599 Marten Avenue Southwest, by the house",
+   "Tile": "-3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.697972,
+    "Z": 0.0,
+    "W": 0.716125
+   }
+  },
+  {
+   "EntityId": 55345,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -626.5187,
+    "Y": -3.9901,
+    "Z": 1225.6957
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.012838,
+    "Z": 0.0,
+    "W": 0.999918
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1595 Cougar Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55346,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -626.5187,
+    "Y": -3.4651,
+    "Z": 1225.6957
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1595 Cougar Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.697971,
+    "Z": 0.0,
+    "W": 0.716126
+   }
+  },
+  {
+   "EntityId": 55347,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -617.3827,
+    "Y": -2.3658,
+    "Z": -13.1655
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.496203,
+    "Z": 0.0,
+    "W": 0.868206
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6259 Chapman Place Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55348,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -617.3827,
+    "Y": -1.8408,
+    "Z": -13.1655
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6259 Chapman Place Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.263046,
+    "Z": 0.0,
+    "W": 0.964783
+   }
+  },
+  {
+   "EntityId": 55349,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -616.7062,
+    "Y": -2.2613,
+    "Z": -157.6275
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706971,
+    "Z": 0.0,
+    "W": 0.707242
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6351 Chapman Court Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55350,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -616.7062,
+    "Y": -1.7363,
+    "Z": -157.6275
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6351 Chapman Court Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -1.0,
+    "Z": 0.0,
+    "W": 0.000192
+   }
+  },
+  {
+   "EntityId": 55351,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -600.3504,
+    "Y": -3.9541,
+    "Z": 1152.7975
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002441,
+    "Z": 0.0,
+    "W": 0.999997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 1547 Black Bear Court Southwest, by the door",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55352,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -600.3504,
+    "Y": -3.2791,
+    "Z": 1152.7975
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 1547 Black Bear Court Southwest, by the door",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705379,
+    "Z": 0.0,
+    "W": 0.708831
+   }
+  },
+  {
+   "EntityId": 55353,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -603.7609,
+    "Y": 0.0285,
+    "Z": -1443.0855
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706583,
+    "Z": 0.0,
+    "W": 0.70763
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34388 Looney Lane, by the house",
+   "Tile": "-3,-6",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55354,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -603.7609,
+    "Y": 0.5535,
+    "Z": -1443.0855
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34388 Looney Lane, by the house",
+   "Tile": "-3,-6",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -1.0,
+    "Z": 0.0,
+    "W": 0.00074
+   }
+  },
+  {
+   "EntityId": 55355,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -591.5072,
+    "Y": -2.2449,
+    "Z": -34.1163
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.618588,
+    "Z": 0.0,
+    "W": 0.785716
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6218 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55356,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -591.5072,
+    "Y": -1.7199,
+    "Z": -34.1163
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6218 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.992992,
+    "Z": 0.0,
+    "W": 0.118177
+   }
+  },
+  {
+   "EntityId": 55357,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -571.194,
+    "Y": -1.5053,
+    "Z": -110.2153
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.005132,
+    "Z": 0.0,
+    "W": 0.999987
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6334 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55358,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -571.194,
+    "Y": -0.9803,
+    "Z": -110.2153
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6334 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.710727,
+    "Z": 0.0,
+    "W": 0.703468
+   }
+  },
+  {
+   "EntityId": 55359,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -576.386,
+    "Y": -1.087,
+    "Z": -225.4888
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.009204,
+    "Z": 0.0,
+    "W": 0.999958
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1511 Campbell Court Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55360,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -576.386,
+    "Y": -0.562,
+    "Z": -225.4888
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1511 Campbell Court Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.700568,
+    "Z": 0.0,
+    "W": 0.713585
+   }
+  },
+  {
+   "EntityId": 55361,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -577.0967,
+    "Y": -1.4594,
+    "Z": -176.1108
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006468,
+    "Z": 0.0,
+    "W": 0.999979
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6410 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55362,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -577.0967,
+    "Y": -0.9344,
+    "Z": -176.1108
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6410 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702518,
+    "Z": 0.0,
+    "W": 0.711666
+   }
+  },
+  {
+   "EntityId": 55363,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -584.4605,
+    "Y": -1.5434,
+    "Z": -160.4149
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703545,
+    "Z": 0.0,
+    "W": 0.710651
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6398 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55364,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -584.4605,
+    "Y": -1.0184,
+    "Z": -160.4149
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6398 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999987,
+    "Z": 0.0,
+    "W": 0.005025
+   }
+  },
+  {
+   "EntityId": 55365,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -571.6177,
+    "Y": -3.7645,
+    "Z": 888.9556
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.064033,
+    "Z": 0.0,
+    "W": 0.997948
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5055 Elk Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55366,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -571.6177,
+    "Y": -3.2395,
+    "Z": 888.9556
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5055 Elk Run Drive Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.750934,
+    "Z": 0.0,
+    "W": 0.660378
+   }
+  },
+  {
+   "EntityId": 55367,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -573.0633,
+    "Y": -4.1207,
+    "Z": 1237.4654
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703017,
+    "Z": 0.0,
+    "W": 0.711173
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1579 Cougar Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55368,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -573.0633,
+    "Y": -3.5957,
+    "Z": 1237.4654
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1579 Cougar Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999983,
+    "Z": 0.0,
+    "W": 0.005768
+   }
+  },
+  {
+   "EntityId": 55369,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -553.279,
+    "Y": -4.2188,
+    "Z": 1024.3653
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.589456,
+    "Z": 0.0,
+    "W": 0.8078
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1567 Otter Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55370,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -553.279,
+    "Y": -3.6938,
+    "Z": 1024.3653
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1567 Otter Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.154392,
+    "Z": 0.0,
+    "W": 0.98801
+   }
+  },
+  {
+   "EntityId": 55371,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -554.6203,
+    "Y": -3.7044,
+    "Z": 192.383
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003035,
+    "Z": 0.0,
+    "W": 0.999995
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1559 Morse Lane Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55372,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -554.6203,
+    "Y": -3.1794,
+    "Z": 192.383
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1559 Morse Lane Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709249,
+    "Z": 0.0,
+    "W": 0.704958
+   }
+  },
+  {
+   "EntityId": 55373,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -541.9496,
+    "Y": -3.331,
+    "Z": 192.553
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000736,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1507 Morse Lane Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55374,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -541.9496,
+    "Y": -2.806,
+    "Z": 192.553
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1507 Morse Lane Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707627,
+    "Z": 0.0,
+    "W": 0.706586
+   }
+  },
+  {
+   "EntityId": 55375,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -521.2034,
+    "Y": -1.6537,
+    "Z": -42.5985
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.661565,
+    "Z": 0.0,
+    "W": 0.749888
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6299 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55376,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -521.2034,
+    "Y": -1.1287,
+    "Z": -42.5985
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6299 Looney Lane Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.062454,
+    "Z": 0.0,
+    "W": 0.998048
+   }
+  },
+  {
+   "EntityId": 55377,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -528.1886,
+    "Y": -2.1884,
+    "Z": 21.6877
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.563094,
+    "Z": 0.0,
+    "W": 0.826393
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6146 Bethel Loop Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55378,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -528.1886,
+    "Y": -1.6634,
+    "Z": 21.6877
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6146 Bethel Loop Southwest, by the house",
+   "Tile": "-3,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.982516,
+    "Z": 0.0,
+    "W": 0.18618
+   }
+  },
+  {
+   "EntityId": 55379,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -522.0313,
+    "Y": -4.7102,
+    "Z": 1230.5178
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.698113,
+    "Z": 0.0,
+    "W": 0.715987
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1562 Cougar Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55380,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -522.0313,
+    "Y": -4.1852,
+    "Z": 1230.5178
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1562 Cougar Court Southwest, by the house",
+   "Tile": "-3,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.99992,
+    "Z": 0.0,
+    "W": 0.012639
+   }
+  },
+  {
+   "EntityId": 55381,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -501.2097,
+    "Y": -1.4192,
+    "Z": -56.6766
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.664645,
+    "Z": 0.0,
+    "W": 0.747159
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1479 Belmont Avenue Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55382,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -501.2097,
+    "Y": -0.8942,
+    "Z": -56.6766
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1479 Belmont Avenue Southwest, by the house",
+   "Tile": "-3,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.058347,
+    "Z": 0.0,
+    "W": 0.998296
+   }
+  },
+  {
+   "EntityId": 55383,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -512.4242,
+    "Y": -4.2416,
+    "Z": 911.8374
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.545565,
+    "Z": 0.0,
+    "W": 0.838068
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1542 Beaver Court Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55384,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -512.4242,
+    "Y": -3.7166,
+    "Z": 911.8374
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1542 Beaver Court Southwest, by the house",
+   "Tile": "-3,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.978377,
+    "Z": 0.0,
+    "W": 0.206831
+   }
+  },
+  {
+   "EntityId": 55385,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -487.2853,
+    "Y": -1.9705,
+    "Z": 116.9705
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.665627,
+    "Z": 0.0,
+    "W": 0.746285
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6051 Bethel Loop Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55386,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -487.2853,
+    "Y": -1.4455,
+    "Z": 116.9705
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6051 Bethel Loop Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.057034,
+    "Z": 0.0,
+    "W": 0.998372
+   }
+  },
+  {
+   "EntityId": 55387,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -480.7725,
+    "Y": -1.2652,
+    "Z": -46.9118
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.66551,
+    "Z": 0.0,
+    "W": 0.746389
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1467 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55388,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -480.7725,
+    "Y": -0.7402,
+    "Z": -46.9118
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1467 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.05719,
+    "Z": 0.0,
+    "W": 0.998363
+   }
+  },
+  {
+   "EntityId": 55389,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -471.7922,
+    "Y": -1.4672,
+    "Z": 10.7111
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.291351,
+    "Z": 0.0,
+    "W": 0.956616
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6153 Bethel Loop Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55390,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -471.7922,
+    "Y": -0.9422,
+    "Z": 10.7111
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6153 Bethel Loop Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.470414,
+    "Z": 0.0,
+    "W": 0.882446
+   }
+  },
+  {
+   "EntityId": 55391,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -470.1298,
+    "Y": -1.1782,
+    "Z": -33.9808
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.10541,
+    "Z": 0.0,
+    "W": 0.994429
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1445 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55392,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -470.1298,
+    "Y": -0.6532,
+    "Z": -33.9808
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1445 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.777703,
+    "Z": 0.0,
+    "W": 0.628631
+   }
+  },
+  {
+   "EntityId": 55393,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -448.6071,
+    "Y": -1.6937,
+    "Z": 86.9236
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.085094,
+    "Z": 0.0,
+    "W": 0.996373
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6116 Piedmont Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55394,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -448.6071,
+    "Y": -1.1687,
+    "Z": 86.9236
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6116 Piedmont Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.644372,
+    "Z": 0.0,
+    "W": 0.764712
+   }
+  },
+  {
+   "EntityId": 55395,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -393.748,
+    "Y": -1.0988,
+    "Z": 74.7931
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.059938,
+    "Z": 0.0,
+    "W": 0.998202
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6127 Piedmont Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55396,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -393.748,
+    "Y": -0.5738,
+    "Z": 74.7931
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6127 Piedmont Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.663453,
+    "Z": 0.0,
+    "W": 0.748218
+   }
+  },
+  {
+   "EntityId": 55397,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -385.7785,
+    "Y": -0.4405,
+    "Z": -77.0214
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.701633,
+    "Z": 0.0,
+    "W": 0.712539
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1388 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55398,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -385.7785,
+    "Y": 0.0845,
+    "Z": -77.0214
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1388 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.99997,
+    "Z": 0.0,
+    "W": 0.007712
+   }
+  },
+  {
+   "EntityId": 55399,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -370.7069,
+    "Y": -1.0966,
+    "Z": 108.1705
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706272,
+    "Z": 0.0,
+    "W": 0.70794
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6036 Carrol Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55400,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -370.7069,
+    "Y": -0.5716,
+    "Z": 108.1705
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6036 Carrol Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999999,
+    "Z": 0.0,
+    "W": 0.001179
+   }
+  },
+  {
+   "EntityId": 55401,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -342.0092,
+    "Y": -1.447,
+    "Z": 200.3279
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706597,
+    "Z": 0.0,
+    "W": 0.707616
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1301 Morse Lane Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55402,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -342.0092,
+    "Y": -0.922,
+    "Z": 200.3279
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1301 Morse Lane Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.00072,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55403,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -339.5988,
+    "Y": -1.4263,
+    "Z": 198.8997
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706598,
+    "Z": 0.0,
+    "W": 0.707616
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1299 Morse Lane Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55404,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -339.5988,
+    "Y": -0.9013,
+    "Z": 198.8997
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1299 Morse Lane Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -1.0,
+    "Z": 0.0,
+    "W": 0.00072
+   }
+  },
+  {
+   "EntityId": 55405,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -311.2419,
+    "Y": -0.8644,
+    "Z": 105.1061
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.701313,
+    "Z": 0.0,
+    "W": 0.712854
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6043 Carrol Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55406,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -311.2419,
+    "Y": -0.3394,
+    "Z": 105.1061
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6043 Carrol Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.008161,
+    "Z": 0.0,
+    "W": 0.999967
+   }
+  },
+  {
+   "EntityId": 55407,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -325.8858,
+    "Y": -0.7965,
+    "Z": 22.4472
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.214933,
+    "Z": 0.0,
+    "W": 0.976629
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1323 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55408,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -325.8858,
+    "Y": -0.2715,
+    "Z": 22.4472
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1323 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.842561,
+    "Z": 0.0,
+    "W": 0.538601
+   }
+  },
+  {
+   "EntityId": 55409,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -318.0139,
+    "Y": -0.705,
+    "Z": 67.483
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002284,
+    "Z": 0.0,
+    "W": 0.999997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6087 Carrol Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55410,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -318.0139,
+    "Y": -0.18,
+    "Z": 67.483
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6087 Carrol Place Southwest, by the house",
+   "Tile": "-2,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.70549,
+    "Z": 0.0,
+    "W": 0.70872
+   }
+  },
+  {
+   "EntityId": 55411,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -308.9691,
+    "Y": -0.4422,
+    "Z": -65.5495
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.150801,
+    "Z": 0.0,
+    "W": 0.988564
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1308 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55412,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -308.9691,
+    "Y": 0.0828,
+    "Z": -65.5495
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1308 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.805653,
+    "Z": 0.0,
+    "W": 0.592388
+   }
+  },
+  {
+   "EntityId": 55413,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -300.2743,
+    "Y": -0.6414,
+    "Z": -29.4411
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.032799,
+    "Z": 0.0,
+    "W": 0.999462
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1306 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55414,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -300.2743,
+    "Y": -0.1164,
+    "Z": -29.4411
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1306 Belmont Avenue Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.729918,
+    "Z": 0.0,
+    "W": 0.683534
+   }
+  },
+  {
+   "EntityId": 55415,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -271.8614,
+    "Y": -0.1075,
+    "Z": -685.4752
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000715,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 31800 Southwest Allen Lane, by the door",
+   "Tile": "-2,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55416,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -271.8614,
+    "Y": 0.5675,
+    "Z": -685.4752
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 31800 Southwest Allen Lane, by the door",
+   "Tile": "-2,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706601,
+    "Z": 0.0,
+    "W": 0.707612
+   }
+  },
+  {
+   "EntityId": 55417,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -284.1897,
+    "Y": -0.6633,
+    "Z": -53.6068
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000716,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6242 Wilford Court Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55418,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -284.1897,
+    "Y": -0.1383,
+    "Z": -53.6068
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6242 Wilford Court Southwest, by the house",
+   "Tile": "-2,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707613,
+    "Z": 0.0,
+    "W": 0.706601
+   }
+  },
+  {
+   "EntityId": 55419,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -256.0421,
+    "Y": -1.8514,
+    "Z": 294.4318
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.701454,
+    "Z": 0.0,
+    "W": 0.712714
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5830 Mike Street Southwest, by the house",
+   "Tile": "-2,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55420,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -256.0421,
+    "Y": -1.3264,
+    "Z": 294.4318
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5830 Mike Street Southwest, by the house",
+   "Tile": "-2,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999968,
+    "Z": 0.0,
+    "W": 0.007962
+   }
+  },
+  {
+   "EntityId": 55421,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -227.6842,
+    "Y": -0.4434,
+    "Z": -50.3524
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000711,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6269 Wilford Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55422,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -227.6842,
+    "Y": 0.0816,
+    "Z": -50.3524
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6269 Wilford Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706604,
+    "Z": 0.0,
+    "W": 0.70761
+   }
+  },
+  {
+   "EntityId": 55423,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -221.2738,
+    "Y": -0.3571,
+    "Z": -67.357
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706699,
+    "Z": 0.0,
+    "W": 0.707514
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6267 Wilford Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55424,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -221.2738,
+    "Y": 0.1679,
+    "Z": -67.357
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6267 Wilford Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000576,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55425,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -209.9371,
+    "Y": -0.5213,
+    "Z": 77.9513
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704225,
+    "Z": 0.0,
+    "W": 0.709977
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6120 Warwick Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55426,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -209.9371,
+    "Y": 0.0037,
+    "Z": 77.9513
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6120 Warwick Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.004068,
+    "Z": 0.0,
+    "W": 0.999992
+   }
+  },
+  {
+   "EntityId": 55427,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -202.2305,
+    "Y": -0.985,
+    "Z": 184.1515
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.696545,
+    "Z": 0.0,
+    "W": 0.717513
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5985 Mike Street Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55428,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -202.2305,
+    "Y": -0.46,
+    "Z": 184.1515
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5985 Mike Street Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.014827,
+    "Z": 0.0,
+    "W": 0.99989
+   }
+  },
+  {
+   "EntityId": 55429,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -200.5339,
+    "Y": -2.5926,
+    "Z": 479.1709
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.695409,
+    "Z": 0.0,
+    "W": 0.718614
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5596 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55430,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -200.5339,
+    "Y": -2.0676,
+    "Z": 479.1709
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5596 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.016408,
+    "Z": 0.0,
+    "W": 0.999865
+   }
+  },
+  {
+   "EntityId": 55431,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -204.7464,
+    "Y": -2.6351,
+    "Z": 910.7237
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.012373,
+    "Z": 0.0,
+    "W": 0.999923
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5072 Willetta Street Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55432,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -204.7464,
+    "Y": -2.1101,
+    "Z": 910.7237
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5072 Willetta Street Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.715802,
+    "Z": 0.0,
+    "W": 0.698303
+   }
+  },
+  {
+   "EntityId": 55433,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -183.3521,
+    "Y": -1.7317,
+    "Z": 368.4681
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706223,
+    "Z": 0.0,
+    "W": 0.70799
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1166 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55434,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -183.3521,
+    "Y": -1.2067,
+    "Z": 368.4681
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1166 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.00125,
+    "Z": 0.0,
+    "W": 0.999999
+   }
+  },
+  {
+   "EntityId": 55435,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -180.747,
+    "Y": -2.6026,
+    "Z": 1026.0625
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706966,
+    "Z": 0.0,
+    "W": 0.707247
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4854 Willetta Street Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55436,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -180.747,
+    "Y": -2.0776,
+    "Z": 1026.0625
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4854 Willetta Street Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000199,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55437,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -191.9813,
+    "Y": -2.5276,
+    "Z": 478.2689
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.700401,
+    "Z": 0.0,
+    "W": 0.71375
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1139 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55438,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -191.9813,
+    "Y": -2.0026,
+    "Z": 478.2689
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1139 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999955,
+    "Z": 0.0,
+    "W": 0.009439
+   }
+  },
+  {
+   "EntityId": 55439,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -174.5784,
+    "Y": -2.3747,
+    "Z": 1001.7101
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706843,
+    "Z": 0.0,
+    "W": 0.707371
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4888 Willetta Street Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55440,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -174.5784,
+    "Y": -1.8497,
+    "Z": 1001.7101
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4888 Willetta Street Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000373,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55441,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -175.7651,
+    "Y": -2.1642,
+    "Z": 932.8485
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000547,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4982 Willetta Street Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55442,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -175.7651,
+    "Y": -1.6392,
+    "Z": 932.8485
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4982 Willetta Street Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.70672,
+    "Z": 0.0,
+    "W": 0.707493
+   }
+  },
+  {
+   "EntityId": 55443,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -183.7739,
+    "Y": -2.239,
+    "Z": 457.9169
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.70371,
+    "Z": 0.0,
+    "W": 0.710487
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1119 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55444,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -183.7739,
+    "Y": -1.714,
+    "Z": 457.9169
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1119 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999989,
+    "Z": 0.0,
+    "W": 0.004792
+   }
+  },
+  {
+   "EntityId": 55445,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -169.2388,
+    "Y": -0.1717,
+    "Z": 32.2516
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.001429,
+    "Z": 0.0,
+    "W": 0.999999
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1195 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55446,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -169.2388,
+    "Y": 0.3533,
+    "Z": 32.2516
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1195 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.708117,
+    "Z": 0.0,
+    "W": 0.706096
+   }
+  },
+  {
+   "EntityId": 55447,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -151.4524,
+    "Y": -0.8863,
+    "Z": 217.0045
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.487311,
+    "Z": 0.0,
+    "W": 0.873229
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1209 Morse Lane Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55448,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -151.4524,
+    "Y": -0.3613,
+    "Z": 217.0045
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1209 Morse Lane Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.272885,
+    "Z": 0.0,
+    "W": 0.962047
+   }
+  },
+  {
+   "EntityId": 55449,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -139.8579,
+    "Y": -0.0127,
+    "Z": -70.1314
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.42422,
+    "Z": 0.0,
+    "W": 0.905559
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6265 Warwick Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55450,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -139.8579,
+    "Y": 0.5123,
+    "Z": -70.1314
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6265 Warwick Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.340358,
+    "Z": 0.0,
+    "W": 0.940296
+   }
+  },
+  {
+   "EntityId": 55451,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -146.6089,
+    "Y": -0.0405,
+    "Z": -69.3805
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.338767,
+    "Z": 0.0,
+    "W": 0.94087
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the prams, 6265 Warwick Court Southwest, by the door",
+   "Tile": "-1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55452,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -146.6089,
+    "Y": 0.6345,
+    "Z": -69.3805
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Pram, 6265 Warwick Court Southwest, by the door",
+   "Tile": "-1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.90484,
+    "Z": 0.0,
+    "W": 0.425751
+   }
+  },
+  {
+   "EntityId": 55453,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -149.0156,
+    "Y": -0.1419,
+    "Z": 84.9786
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.703321,
+    "Z": 0.0,
+    "W": 0.710872
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6140 Weldon Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55454,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -149.0156,
+    "Y": 0.3831,
+    "Z": 84.9786
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6140 Weldon Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999986,
+    "Z": 0.0,
+    "W": 0.005339
+   }
+  },
+  {
+   "EntityId": 55455,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -148.3707,
+    "Y": -0.1013,
+    "Z": 26.8924
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705314,
+    "Z": 0.0,
+    "W": 0.708895
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1163 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55456,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -148.3707,
+    "Y": 0.4237,
+    "Z": 26.8924
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1163 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999997,
+    "Z": 0.0,
+    "W": 0.002533
+   }
+  },
+  {
+   "EntityId": 55457,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -114.6342,
+    "Y": -1.5723,
+    "Z": 781.9368
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.704209,
+    "Z": 0.0,
+    "W": 0.709993
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1133 53rd Avenue Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55458,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -114.6342,
+    "Y": -1.0473,
+    "Z": 781.9368
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1133 53rd Avenue Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.00409,
+    "Z": 0.0,
+    "W": 0.999992
+   }
+  },
+  {
+   "EntityId": 55459,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -99.0162,
+    "Y": -6.6902,
+    "Z": 1318.4174
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.697603,
+    "Z": 0.0,
+    "W": 0.716485
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4536 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55460,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -99.0162,
+    "Y": -6.1652,
+    "Z": 1318.4174
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4536 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.013351,
+    "Z": 0.0,
+    "W": 0.999911
+   }
+  },
+  {
+   "EntityId": 55461,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -98.9811,
+    "Y": -1.8139,
+    "Z": 999.618
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000381,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1055 49th Avenue Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55462,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -98.9811,
+    "Y": -1.2889,
+    "Z": 999.618
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1055 49th Avenue Southwest, by the house",
+   "Tile": "-1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706838,
+    "Z": 0.0,
+    "W": 0.707376
+   }
+  },
+  {
+   "EntityId": 55463,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -90.2622,
+    "Y": 0.0632,
+    "Z": 31.3315
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.007105,
+    "Z": 0.0,
+    "W": 0.999975
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1091 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55464,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -90.2622,
+    "Y": 0.5882,
+    "Z": 31.3315
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1091 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702065,
+    "Z": 0.0,
+    "W": 0.712113
+   }
+  },
+  {
+   "EntityId": 55465,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -88.9189,
+    "Y": 0.1699,
+    "Z": 70.7331
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.008957,
+    "Z": 0.0,
+    "W": 0.99996
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6151 Weldon Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55466,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -88.9189,
+    "Y": 0.6949,
+    "Z": 70.7331
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6151 Weldon Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.700745,
+    "Z": 0.0,
+    "W": 0.713412
+   }
+  },
+  {
+   "EntityId": 55467,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -81.8614,
+    "Y": 0.2094,
+    "Z": -89.3695
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.008576,
+    "Z": 0.0,
+    "W": 0.999963
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6293 Weldon Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55468,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -81.8614,
+    "Y": 0.7344,
+    "Z": -89.3695
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6293 Weldon Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.713145,
+    "Z": 0.0,
+    "W": 0.701017
+   }
+  },
+  {
+   "EntityId": 55469,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -69.4623,
+    "Y": -1.5482,
+    "Z": 362.0144
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706192,
+    "Z": 0.0,
+    "W": 0.708021
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1036 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55470,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -69.4623,
+    "Y": -1.0232,
+    "Z": 362.0144
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1036 Alandale Avenue Southwest, by the house",
+   "Tile": "-1,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.001293,
+    "Z": 0.0,
+    "W": 0.999999
+   }
+  },
+  {
+   "EntityId": 55471,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -62.834,
+    "Y": 0.2774,
+    "Z": -61.6256
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705022,
+    "Z": 0.0,
+    "W": 0.709185
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6259 Weldon Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55472,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -62.834,
+    "Y": 0.8024,
+    "Z": -61.6256
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6259 Weldon Court Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002944,
+    "Z": 0.0,
+    "W": 0.999996
+   }
+  },
+  {
+   "EntityId": 55473,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -46.2314,
+    "Y": 0.4449,
+    "Z": -758.6599
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.374535,
+    "Z": 0.0,
+    "W": 0.927213
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 7101 Supra Drive Southwest, by the house",
+   "Tile": "-1,-4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55474,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -46.2314,
+    "Y": 0.9699,
+    "Z": -758.6599
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 7101 Supra Drive Southwest, by the house",
+   "Tile": "-1,-4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.390802,
+    "Z": 0.0,
+    "W": 0.920475
+   }
+  },
+  {
+   "EntityId": 55475,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -45.0656,
+    "Y": -2.1475,
+    "Z": 1030.0925
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000698,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4842 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55476,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -45.0656,
+    "Y": -1.6225,
+    "Z": 1030.0925
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4842 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.7076,
+    "Z": 0.0,
+    "W": 0.706613
+   }
+  },
+  {
+   "EntityId": 55477,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -33.2318,
+    "Y": -1.7068,
+    "Z": 1000.0686
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706634,
+    "Z": 0.0,
+    "W": 0.707579
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4880 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55478,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -33.2318,
+    "Y": -1.1818,
+    "Z": 1000.0686
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4880 Pacific Boulevard Southwest, by the house",
+   "Tile": "-1,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000669,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55479,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -18.4011,
+    "Y": 0.3037,
+    "Z": -68.6665
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.000695,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1056 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55480,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -18.4011,
+    "Y": 0.8287,
+    "Z": -68.6665
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1056 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707598,
+    "Z": 0.0,
+    "W": 0.706615
+   }
+  },
+  {
+   "EntityId": 55481,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -15.444,
+    "Y": 0.3484,
+    "Z": 42.9079
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002007,
+    "Z": 0.0,
+    "W": 0.999998
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1033 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55482,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -15.444,
+    "Y": 0.8734,
+    "Z": 42.9079
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1033 Belmont Avenue Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.708524,
+    "Z": 0.0,
+    "W": 0.705686
+   }
+  },
+  {
+   "EntityId": 55483,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -12.3583,
+    "Y": -0.1935,
+    "Z": 188.9929
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003417,
+    "Z": 0.0,
+    "W": 0.999994
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1025 Morse Lane Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55484,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -12.3583,
+    "Y": 0.3315,
+    "Z": 188.9929
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1025 Morse Lane Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704686,
+    "Z": 0.0,
+    "W": 0.709519
+   }
+  },
+  {
+   "EntityId": 55485,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -10.297,
+    "Y": 0.1734,
+    "Z": 114.8374
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.700445,
+    "Z": 0.0,
+    "W": 0.713706
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 1035 Tyson Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55486,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -10.297,
+    "Y": 0.6984,
+    "Z": 114.8374
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 1035 Tyson Place Southwest, by the house",
+   "Tile": "-1,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999956,
+    "Z": 0.0,
+    "W": 0.009377
+   }
+  },
+  {
+   "EntityId": 55487,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 7.9631,
+    "Y": -1.7807,
+    "Z": 325.0826
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.002923,
+    "Z": 0.0,
+    "W": 0.999996
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5787 Jon Street Southwest, by the house",
+   "Tile": "0,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55488,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 7.9631,
+    "Y": -1.2557,
+    "Z": 325.0826
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5787 Jon Street Southwest, by the house",
+   "Tile": "0,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709171,
+    "Z": 0.0,
+    "W": 0.705037
+   }
+  },
+  {
+   "EntityId": 55489,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 6.8397,
+    "Y": -1.3744,
+    "Z": 311.6581
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704415,
+    "Z": 0.0,
+    "W": 0.709789
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5831 Jon Street Southwest, by the house",
+   "Tile": "0,1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55490,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 6.8397,
+    "Y": -0.8494,
+    "Z": 311.6581
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5831 Jon Street Southwest, by the house",
+   "Tile": "0,1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999993,
+    "Z": 0.0,
+    "W": 0.0038
+   }
+  },
+  {
+   "EntityId": 55491,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 25.4667,
+    "Y": -6.2495,
+    "Z": 1265.7275
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.011294,
+    "Z": 0.0,
+    "W": 0.999936
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 4567 Pacific Boulevard Southwest, by the house",
+   "Tile": "0,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55492,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 25.4667,
+    "Y": -5.7245,
+    "Z": 1265.7275
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 4567 Pacific Boulevard Southwest, by the house",
+   "Tile": "0,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.715048,
+    "Z": 0.0,
+    "W": 0.699075
+   }
+  },
+  {
+   "EntityId": 55493,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 20.0125,
+    "Y": -1.1306,
+    "Z": 852.0776
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.694361,
+    "Z": 0.0,
+    "W": 0.719627
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5097 Pacific Boulevard Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55494,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 20.0125,
+    "Y": -0.6056,
+    "Z": 852.0776
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5097 Pacific Boulevard Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.99984,
+    "Z": 0.0,
+    "W": 0.017866
+   }
+  },
+  {
+   "EntityId": 55495,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 73.388,
+    "Y": -1.0348,
+    "Z": 169.6441
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702903,
+    "Z": 0.0,
+    "W": 0.711286
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6013 Lanier Street Southwest, by the house",
+   "Tile": "0,0",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55496,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 73.388,
+    "Y": -0.5098,
+    "Z": 169.6441
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6013 Lanier Street Southwest, by the house",
+   "Tile": "0,0",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999982,
+    "Z": 0.0,
+    "W": 0.005928
+   }
+  },
+  {
+   "EntityId": 55497,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 86.3161,
+    "Y": -1.0091,
+    "Z": -84.0489
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.007732,
+    "Z": 0.0,
+    "W": 0.99997
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6251 Lanier Street Southwest, by the house",
+   "Tile": "0,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55498,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 86.3161,
+    "Y": -0.4841,
+    "Z": -84.0489
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6251 Lanier Street Southwest, by the house",
+   "Tile": "0,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.712553,
+    "Z": 0.0,
+    "W": 0.701618
+   }
+  },
+  {
+   "EntityId": 55499,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 115.2615,
+    "Y": -1.1382,
+    "Z": -55.1035
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.556615,
+    "Z": 0.0,
+    "W": 0.830771
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 862 Belmont Avenue Southwest, by the house",
+   "Tile": "0,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55500,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 115.2615,
+    "Y": -0.6132,
+    "Z": -55.1035
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 862 Belmont Avenue Southwest, by the house",
+   "Tile": "0,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.98103,
+    "Z": 0.0,
+    "W": 0.193857
+   }
+  },
+  {
+   "EntityId": 55501,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 155.6691,
+    "Y": -1.3576,
+    "Z": 932.79
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702281,
+    "Z": 0.0,
+    "W": 0.7119
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 777 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55502,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 155.6691,
+    "Y": -0.8326,
+    "Z": 932.79
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 777 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999977,
+    "Z": 0.0,
+    "W": 0.006802
+   }
+  },
+  {
+   "EntityId": 55503,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 173.928,
+    "Y": 0.8151,
+    "Z": -645.6573
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.006415,
+    "Z": 0.0,
+    "W": 0.999979
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 32020 Southwest Allen Lane, by the house",
+   "Tile": "0,-3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55504,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 173.928,
+    "Y": 1.3401,
+    "Z": -645.6573
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 32020 Southwest Allen Lane, by the house",
+   "Tile": "0,-3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702556,
+    "Z": 0.0,
+    "W": 0.711628
+   }
+  },
+  {
+   "EntityId": 55505,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 219.7935,
+    "Y": -1.6169,
+    "Z": 880.8165
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705585,
+    "Z": 0.0,
+    "W": 0.708625
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 701 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55506,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 219.7935,
+    "Y": -1.0919,
+    "Z": 880.8165
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 701 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.00215,
+    "Z": 0.0,
+    "W": 0.999998
+   }
+  },
+  {
+   "EntityId": 55507,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 211.2388,
+    "Y": -1.3638,
+    "Z": 829.7091
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.004833,
+    "Z": 0.0,
+    "W": 0.999988
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 5001 Pacific Boulevard Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55508,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 211.2388,
+    "Y": -0.8388,
+    "Z": 829.7091
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 5001 Pacific Boulevard Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.703681,
+    "Z": 0.0,
+    "W": 0.710516
+   }
+  },
+  {
+   "EntityId": 55509,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 238.1661,
+    "Y": -1.3133,
+    "Z": 848.8394
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.000941,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 705 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55510,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 238.1661,
+    "Y": -0.7883,
+    "Z": 848.8394
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 705 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706441,
+    "Z": 0.0,
+    "W": 0.707772
+   }
+  },
+  {
+   "EntityId": 55511,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 236.0882,
+    "Y": -1.2421,
+    "Z": 825.9401
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007624,
+    "Z": 0.0,
+    "W": 0.999971
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 707 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55512,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 236.0882,
+    "Y": -0.7171,
+    "Z": 825.9401
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 707 College Park Drive Southwest, by the house",
+   "Tile": "0,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.701695,
+    "Z": 0.0,
+    "W": 0.712477
+   }
+  },
+  {
+   "EntityId": 55513,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 292.1055,
+    "Y": -1.0891,
+    "Z": 825.0057
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702259,
+    "Z": 0.0,
+    "W": 0.711922
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 717 College Park Drive Southwest, by the house",
+   "Tile": "1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55514,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 292.1055,
+    "Y": -0.5641,
+    "Z": 825.0057
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 717 College Park Drive Southwest, by the house",
+   "Tile": "1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.006833,
+    "Z": 0.0,
+    "W": 0.999977
+   }
+  },
+  {
+   "EntityId": 55515,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 297.2831,
+    "Y": 0.4816,
+    "Z": -413.593
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.580145,
+    "Z": 0.0,
+    "W": 0.814514
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34645 Highway 99e, by the house",
+   "Tile": "1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55516,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 297.2831,
+    "Y": 1.0066,
+    "Z": -413.593
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34645 Highway 99e, by the house",
+   "Tile": "1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.986172,
+    "Z": 0.0,
+    "W": 0.165724
+   }
+  },
+  {
+   "EntityId": 55517,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 296.0541,
+    "Y": 1.303,
+    "Z": -1319.8215
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.70033,
+    "Z": 0.0,
+    "W": 0.713819
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34353 Highway 99e, by the house",
+   "Tile": "1,-6",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55518,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 296.0541,
+    "Y": 1.828,
+    "Z": -1319.8215
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34353 Highway 99e, by the house",
+   "Tile": "1,-6",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999955,
+    "Z": 0.0,
+    "W": 0.009538
+   }
+  },
+  {
+   "EntityId": 55519,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 296.7182,
+    "Y": -0.2074,
+    "Z": -322.6237
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.700274,
+    "Z": 0.0,
+    "W": 0.713874
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34685 Highway 99e, by the house",
+   "Tile": "1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55520,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 296.7182,
+    "Y": 0.3176,
+    "Z": -322.6237
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34685 Highway 99e, by the house",
+   "Tile": "1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999954,
+    "Z": 0.0,
+    "W": 0.009616
+   }
+  },
+  {
+   "EntityId": 55521,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 324.5633,
+    "Y": 0.0711,
+    "Z": -177.2382
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706683,
+    "Z": 0.0,
+    "W": 0.707531
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6441 Pacific Boulevard Southwest, by the house",
+   "Tile": "1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55522,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 324.5633,
+    "Y": 0.5961,
+    "Z": -177.2382
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6441 Pacific Boulevard Southwest, by the house",
+   "Tile": "1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0006,
+    "Z": 0.0,
+    "W": 1.0
+   }
+  },
+  {
+   "EntityId": 55523,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 307.1278,
+    "Y": 1.9042,
+    "Z": -1094.2711
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702939,
+    "Z": 0.0,
+    "W": 0.71125
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34425 Highway 99e, by the house",
+   "Tile": "1,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55524,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 307.1278,
+    "Y": 2.4292,
+    "Z": -1094.2711
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34425 Highway 99e, by the house",
+   "Tile": "1,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999983,
+    "Z": 0.0,
+    "W": 0.005876
+   }
+  },
+  {
+   "EntityId": 55525,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 319.0634,
+    "Y": 0.0158,
+    "Z": -190.5366
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705071,
+    "Z": 0.0,
+    "W": 0.709136
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 6463 State Hwy 99e, by the house",
+   "Tile": "1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55526,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 319.0634,
+    "Y": 0.5408,
+    "Z": -190.5366
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 6463 State Hwy 99e, by the house",
+   "Tile": "1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999996,
+    "Z": 0.0,
+    "W": 0.002875
+   }
+  },
+  {
+   "EntityId": 55527,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 328.7254,
+    "Y": 1.5598,
+    "Z": -1003.417
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.704578,
+    "Z": 0.0,
+    "W": 0.709626
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34453 State Hwy 99e, by the house",
+   "Tile": "1,-5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55528,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 328.7254,
+    "Y": 2.0848,
+    "Z": -1003.417
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34453 State Hwy 99e, by the house",
+   "Tile": "1,-5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999994,
+    "Z": 0.0,
+    "W": 0.003569
+   }
+  },
+  {
+   "EntityId": 55529,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 329.5949,
+    "Y": -1.39,
+    "Z": 873.1409
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.698951,
+    "Z": 0.0,
+    "W": 0.71517
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 797 College Park Drive Southwest, by the house",
+   "Tile": "1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55530,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 329.5949,
+    "Y": -0.865,
+    "Z": 873.1409
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 797 College Park Drive Southwest, by the house",
+   "Tile": "1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999934,
+    "Z": 0.0,
+    "W": 0.011468
+   }
+  },
+  {
+   "EntityId": 55531,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 350.7238,
+    "Y": 0.0676,
+    "Z": -174.7431
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705142,
+    "Z": 0.0,
+    "W": 0.709066
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 784 Ellingson Road Southwest, by the house",
+   "Tile": "1,-1",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55532,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 350.7238,
+    "Y": 0.5926,
+    "Z": -174.7431
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 784 Ellingson Road Southwest, by the house",
+   "Tile": "1,-1",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.002775,
+    "Z": 0.0,
+    "W": 0.999996
+   }
+  },
+  {
+   "EntityId": 55533,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 340.8712,
+    "Y": -1.1242,
+    "Z": 837.7619
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.705998,
+    "Z": 0.0,
+    "W": 0.708213
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 795 College Park Drive Southwest, by the house",
+   "Tile": "1,3",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55534,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 340.8712,
+    "Y": -0.5992,
+    "Z": 837.7619
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 795 College Park Drive Southwest, by the house",
+   "Tile": "1,3",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999999,
+    "Z": 0.0,
+    "W": 0.001566
+   }
+  },
+  {
+   "EntityId": 55535,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 355.3225,
+    "Y": 0.1613,
+    "Z": -382.3514
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.702938,
+    "Z": 0.0,
+    "W": 0.711251
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34571 Pacific Boulevard Southwest, by the house",
+   "Tile": "1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55536,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 355.3225,
+    "Y": 0.6863,
+    "Z": -382.3514
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34571 Pacific Boulevard Southwest, by the house",
+   "Tile": "1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.999983,
+    "Z": 0.0,
+    "W": 0.005878
+   }
+  },
+  {
+   "EntityId": 55537,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 359.6881,
+    "Y": -0.3261,
+    "Z": -338.0533
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.006383,
+    "Z": 0.0,
+    "W": 0.99998
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 34545 Pacific Boulevard Southwest, by the house",
+   "Tile": "1,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55538,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 359.6881,
+    "Y": 0.1989,
+    "Z": -338.0533
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 34545 Pacific Boulevard Southwest, by the house",
+   "Tile": "1,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702579,
+    "Z": 0.0,
+    "W": 0.711606
+   }
+  },
+  {
+   "EntityId": 55539,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 998.9748,
+    "Y": -3.0423,
+    "Z": 1273.9571
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.694685,
+    "Z": 0.0,
+    "W": 0.719314
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 136 41st Avenue Southeast, by the house",
+   "Tile": "3,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55540,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 998.9748,
+    "Y": -2.5173,
+    "Z": 1273.9571
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 136 41st Avenue Southeast, by the house",
+   "Tile": "3,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.017416,
+    "Z": 0.0,
+    "W": 0.999848
+   }
+  },
+  {
+   "EntityId": 55541,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1020.4632,
+    "Y": -2.0902,
+    "Z": 1245.172
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.370574,
+    "Z": 0.0,
+    "W": 0.928803
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 148 41st Avenue Southeast, by the house",
+   "Tile": "4,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55542,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1020.4632,
+    "Y": -1.5652,
+    "Z": 1245.172
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 148 41st Avenue Southeast, by the house",
+   "Tile": "4,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.918798,
+    "Z": 0.0,
+    "W": 0.394727
+   }
+  },
+  {
+   "EntityId": 55543,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1098.816,
+    "Y": -1.2098,
+    "Z": 1380.2073
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007021,
+    "Z": 0.0,
+    "W": 0.999975
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 159 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55544,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1098.816,
+    "Y": -0.6848,
+    "Z": 1380.2073
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 159 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.712054,
+    "Z": 0.0,
+    "W": 0.702125
+   }
+  },
+  {
+   "EntityId": 55545,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1083.6274,
+    "Y": -1.458,
+    "Z": 1327.8612
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.699067,
+    "Z": 0.0,
+    "W": 0.715056
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 149 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55546,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1083.6274,
+    "Y": -0.933,
+    "Z": 1327.8612
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 149 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999936,
+    "Z": 0.0,
+    "W": 0.011306
+   }
+  },
+  {
+   "EntityId": 55547,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1119.1864,
+    "Y": -1.0665,
+    "Z": 1358.8911
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.702137,
+    "Z": 0.0,
+    "W": 0.712042
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 165 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55548,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1119.1864,
+    "Y": -0.5415,
+    "Z": 1358.8911
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 165 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.007004,
+    "Z": 0.0,
+    "W": 0.999975
+   }
+  },
+  {
+   "EntityId": 55549,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1130.5677,
+    "Y": -1.5249,
+    "Z": 1268.5071
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.705225,
+    "Z": 0.0,
+    "W": 0.708984
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 185 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55550,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1130.5677,
+    "Y": -0.9999,
+    "Z": 1268.5071
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 185 41st Avenue Southeast, by the house",
+   "Tile": "4,5",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999996,
+    "Z": 0.0,
+    "W": 0.002658
+   }
+  },
+  {
+   "EntityId": 55551,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 1498.1346,
+    "Y": 2.8081,
+    "Z": -383.2431
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.706054,
+    "Z": 0.0,
+    "W": 0.708158
+   },
+   "Scale": {
+    "X": 0.2,
+    "Y": 3.0,
+    "Z": 0.2
+   },
+   "Name": "Apron under the wheelie bins, 580 Ellingson Road Southeast, by the house",
+   "Tile": "5,-2",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 55552,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": 1498.1346,
+    "Y": 3.3331,
+    "Z": -383.2431
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Wheelie bin, 580 Ellingson Road Southeast, by the house",
+   "Tile": "5,-2",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.001487,
+    "Z": 0.0,
+    "W": 0.999999
+   }
   }
  ],
  "Elevation": {

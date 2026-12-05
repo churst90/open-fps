@@ -49,7 +49,7 @@ public class WorldEditorPlacedTests : IDisposable
         foreach (var id in new[] { "named_place", "portal", "acoustic_region", "stair_marker", "crowd" }) Assert.Equal("Places and markers", Of(id));
         Assert.Equal("Walls and fences", Of("brick_arch"));
         Assert.Equal("Machines", Of("mower_push"));
-        Assert.Equal("Things to push", Of("shopping_cart"));
+        foreach (var id in new[] { "shopping_cart", "hand_truck", "wheelie_bin", "flatbed_trolley", "pram", "luggage_trolley", "hospital_bed" }) Assert.Equal("Things to push", Of(id));
         // Every category a prefab lands in is listed, and nothing is left over as Other.
         Assert.All(prefabs.Values, t => Assert.Contains(WorldEditor.CategoryOf(t), WorldEditor.Categories));
         Assert.DoesNotContain(prefabs.Values, t => WorldEditor.CategoryOf(t) == "Other");

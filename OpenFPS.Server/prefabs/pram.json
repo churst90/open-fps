@@ -1,0 +1,10 @@
+{
+  "Id": "pram",
+  "Name": "Pram",
+  "Description": "An 11 kg aluminium-framed pram on two fixed back wheels and two swivelling front castors. E beside its handle takes hold of it and E again lets go; W pushes, S pulls it back, A and D steer, and Shift runs with it.",
+  "Announce": true,
+  "Material": "Aluminum",
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "Pushed": "pram"
+}

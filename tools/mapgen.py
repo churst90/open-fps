@@ -4,7 +4,7 @@ position and a turn are written. tools/gen_city.py and tools/gen_osm.py both imp
 
 Run the generators from the repository root; PREFAB_DIR is relative to it.
 """
-import glob, json, math, os
+import functools, glob, json, math, os
 
 PREFAB_DIR = "OpenFPS.Server/prefabs"
 
@@ -51,29 +51,40 @@ def yaw(radians):
 CART_GAP = 0.04                          # between one cart's box and the next, m
 
 
-def cart_size():
-    """(width, height, length) of the shopping cart's box. Its prefab has no box of its own (the box is its parts list's,
-    PrefabValidator), so it is read from the parts list: `ShoppingCart` in PushedBuild.cs, whose first figures are the
-    name, the mass, then length, width and height."""
+PUSHED_BUILDS = {"cart": "ShoppingCart", "handtruck": "HandTruck", "bin": "WheelieBin", "flatbed": "FlatBedTrolley",
+                 "pram": "Pram", "luggage": "LuggageTrolley", "bed": "HospitalBed"}
+
+
+PUSHED_PREFABS = {"cart": "shopping_cart", "handtruck": "hand_truck", "bin": "wheelie_bin", "flatbed": "flatbed_trolley",
+                  "pram": "pram", "luggage": "luggage_trolley", "bed": "hospital_bed"}
+PUSHED_NOUNS = {"cart": "Shopping cart", "handtruck": "Hand truck", "bin": "Wheelie bin", "flatbed": "Flat-bed trolley",
+                "pram": "Pram", "luggage": "Luggage trolley", "bed": "Hospital bed"}
+
+
+@functools.lru_cache(maxsize=None)
+def cart_size(key="cart"):
+    """(width, height, length) of a pushed thing's box. Its prefab has no box of its own (the box is its parts list's,
+    PrefabValidator), so it is read from the parts list: the build named for `key` in PushedBuild.cs, whose first figures
+    are the name, the mass, then length, width and height."""
     import re
     with open("OpenFPS.Sound/Core/PushedBuild.cs") as f:
         text = f.read()
-    m = re.search(r'ShoppingCart => new\(\s*"[^"]*",\s*[\d.]+f,\s*([\d.]+)f,\s*([\d.]+)f,\s*([\d.]+)f', text)
+    m = re.search(PUSHED_BUILDS[key] + r' => new\(\s*"[^"]*",\s*[\d.]+f,\s*([\d.]+)f,\s*([\d.]+)f,\s*([\d.]+)f', text)
     length, width, height = (float(g) for g in m.groups())
     return (width, height, length)
 
 
-def cart_row(x, z, dx, dz, n):
-    """The n carts of a row whose first stands at (x, z), the rest behind it along the unit direction (dx, dz) (x east,
-    z north): [(x, z, turn)], the turn a cart's box takes about the vertical so that its length lies along the row."""
+def cart_row(x, z, dx, dz, n, key="cart"):
+    """The n things of a row whose first stands at (x, z), the rest behind it along the unit direction (dx, dz) (x east,
+    z north): [(x, z, turn)], the turn a thing's box takes about the vertical so that its length lies along the row."""
     turn = math.atan2(dx, dz)
-    pitch = cart_size()[2] + CART_GAP
+    pitch = cart_size(key)[2] + CART_GAP
     return [(x + dx * pitch * k, z + dz * pitch * k, turn) for k in range(n)]
 
 
-def cart_corners(x, z, turn):
-    """The four corners of one cart's box on the ground, (x, z)."""
-    w, _, l = cart_size()
+def cart_corners(x, z, turn, key="cart"):
+    """The four corners of one thing's box on the ground, (x, z)."""
+    w, _, l = cart_size(key)
     sx, sz = math.sin(turn), math.cos(turn)           # its length's direction; its width's is (cos, -sin)
     return [(x + sx * l / 2 * a + sz * w / 2 * b, z + sz * l / 2 * a - sx * w / 2 * b)
             for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))]

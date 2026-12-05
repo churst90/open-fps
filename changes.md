@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-12-05
+- The six other pushed things are in the game (docs/CONTACT_IN_TIME.md section 21): a hand truck, wheelie bin,
+  flat-bed trolley, pram, luggage trolley and hospital bed, approved by ear, are prefabs you can `/spawn` (handtruck,
+  bin, flatbed, pram, luggage, bed), take hold of, push and hear. 126 stored takes (7 builds), 115.4 MB, 192 s to
+  render at 12 at a time. The generators place wheelie bins and prams by houses, a hand truck and a flat-bed trolley
+  at each food shop's back and in the city's garage, and luggage trolleys in the city's terminal: Magnolia 182 bins, 15
+  prams, 1 and 1; Albany 172 bins, 3 prams; the city 46 bins, 7 prams, 8 luggage, 1 and 1. No map has a hospital, so
+  no bed is placed. No old entity id moved. The wire hash (d848bb06f9e3) and the door fingerprint (2d28dcef761d) are
+  unchanged; the cart fingerprint moves from b7e456acabc5 to 44aa37215864.
 ## 2026-12-04
 - Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,
   stage 3's first half). Every person has fixed traits, fear, anger, pain and fatigue that decay, and a memory of

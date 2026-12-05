@@ -4,6 +4,15 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
+## Unreleased (no version yet)
+
+- The six other pushed things are approved by ear (2026-12-05): hand truck, wheelie bin, flat-bed trolley, pram,
+  luggage trolley and hospital bed (docs/CONTACT_IN_TIME.md section 21). `CartTakes.GameBuilds` is now every
+  `PushedBuild`, and `CartTakes.SeedOf` takes the build, so a host that renders takes gets 126 keys, not 18; the
+  cart's own seeds and takes are unchanged. The cart fingerprint changes (`CartModelFingerprint.Hash`) because
+  `CartTakes.cs` is one of its sources. Everything a host needs (`PushedBuild.All` and `Named`, `CartTakes`,
+  `CartRenderCache`) was already public. The wire hash and door fingerprint are unchanged.
+
 ## library/v0.5.0 (2026-12-04)
 
 Things a person pushes, solved in time and heard from stored takes; the perception query built; minds for people;
