@@ -326,6 +326,7 @@ OpenFPS.Physics/PhysicsState.cs	lib	Physics
 OpenFPS.Physics/PhysicsWorld.cs	lib	Physics	
 OpenFPS.Physics/PieceBodies.cs	lib	Physics	
 OpenFPS.Physics/PushedThing.cs	lib	Physics	
+OpenFPS.Physics/Pusher.cs	lib	Physics	
 OpenFPS.Physics/RicochetLaw.cs	lib	Physics	
 OpenFPS.Physics/RoadGrip.cs	lib	Physics	
 OpenFPS.Physics/RoadLoad.cs	lib	Physics	

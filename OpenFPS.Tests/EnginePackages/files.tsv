@@ -332,6 +332,7 @@ OpenFPS.Physics/PhysicsState.cs	Physics
 OpenFPS.Physics/PhysicsWorld.cs	Physics	
 OpenFPS.Physics/PieceBodies.cs	Physics	
 OpenFPS.Physics/PushedThing.cs	Physics	
+OpenFPS.Physics/Pusher.cs	Physics	
 OpenFPS.Physics/RicochetLaw.cs	Physics	
 OpenFPS.Physics/RoadGrip.cs	Physics	
 OpenFPS.Physics/RoadLoad.cs	Physics	
@@ -394,6 +395,7 @@ OpenFPS.Server/Core/Permissions.cs	game
 OpenFPS.Server/Core/PlayerState.cs	game	
 OpenFPS.Server/Core/PlayerStore.cs	game	
 OpenFPS.Server/Core/PushedComponent.cs	game	
+OpenFPS.Server/Core/PushingService.cs	game	
 OpenFPS.Server/Core/RateLimiter.cs	game	
 OpenFPS.Server/Core/RestingStates.cs	game	
 OpenFPS.Server/Core/ServerGeometry.cs	game	

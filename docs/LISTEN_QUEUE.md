@@ -4,6 +4,12 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Taking hold of a cart (2026-12-04, changes.md; docs/CONTACT_IN_TIME.md section 16). The cart makes no sound of its
+  own until step 5; this is for the keys and the walk. On Main Street at `/tp 7.0 121.0 0.2` face north (the street
+  is clear for 11 m ahead) and `/spawn cart`. Step forward and press E: you should be told you take hold. W walks you
+  behind it, Shift runs, A and D turn you both, and J and L should do nothing. Your footsteps should follow the
+  cart's pace and turn with it, and E lets go. Push it into a wall to hear your steps stop with it.
+
 - Walker reactions through walls and doors (2026-12-04, changes.md): a shot or a horn now reaches a walker only as
   loud as the walls, doors and air let it, and what they say follows from how loud and sudden it is. Fire a shot or
   sound a horn from inside a shop or behind a building and listen to who answers and how muffled it is; the place to

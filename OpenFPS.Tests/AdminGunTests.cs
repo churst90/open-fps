@@ -254,6 +254,33 @@ public class AdminGunTests : IDisposable
         Assert.NotEqual(from, session.PlayerState.Position);
     }
 
+    /// <summary>A client pushing a cart walks where the server says, turns with A and D, and J and L turn nothing
+    /// (Cody, 2026-12-04: carts steer as cars do). Beside the held client, as the same switch.</summary>
+    [Fact]
+    public void A_client_pushing_a_cart_steers_with_A_and_D_not_J_and_L()
+    {
+        var (session, sent) = NewClient();
+        session.HandleMessage(new PlayerSpawned { EntityId = 1 });
+        session.HandleMessage(new ServerStateUpdate { PushingEntityId = 7 });
+        Assert.True(session.PlayerState.IsPushing);
+        var from = session.PlayerState.Position;
+
+        session.Input.SetKey(GameKey.W, true);
+        session.Input.SetKey(GameKey.D, true);
+        session.Input.SetKey(GameKey.L, true);
+        for (int i = 0; i < 5; i++) session.SimStep(PhysicsConstants.FixedDeltaTime);
+        Assert.Equal(from, session.PlayerState.Position);
+        var inputs = sent.OfType<ClientInputUpdate>().ToList();
+        Assert.NotEmpty(inputs);
+        Assert.All(inputs, i => Assert.Equal(0f, i.LookDelta.X));
+        Assert.Contains(inputs, i => i.MoveDirection.X != 0f && i.MoveDirection.Z != 0f);
+
+        session.HandleMessage(new ServerStateUpdate { PushingEntityId = -1 });
+        Assert.False(session.PlayerState.IsPushing);
+        session.SimStep(PhysicsConstants.FixedDeltaTime);
+        Assert.NotEqual(from, session.PlayerState.Position);
+    }
+
     [Fact]
     public void FreezeRefusesWhatDoesNotMove()
     {

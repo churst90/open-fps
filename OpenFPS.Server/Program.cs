@@ -60,6 +60,7 @@ public class GameServer
     private CompositeService _composites = null!;
     private OccupancyService _seats = null!;
     private HandsService _hands = null!;
+    private PushingService _pushing = null!;
     /// <summary>Where a player was, their health and their things, kept while they are away. Null in a
     /// test rig until Attach.</summary>
     private PlayerStore? _store;
@@ -503,6 +504,7 @@ public class GameServer
         _hearing.Prepare();
         _seats = new OccupancyService(_maps, EmitWorldAudio);
         _hands = new HandsService(_maps) { Carried = SyncAudioComponent, Removed = BroadcastRemoval };
+        _pushing = new PushingService(_maps);
         _store = new PlayerStore(_userRepo, _maps, _hands, Clock);
         StartWorld(OpenFPS.Server.OneWorld.WorldSettings.Load(Roots.Settings));
         // Beside openfps.db and motd.txt, in the server's working folder. See FriendRepository for
@@ -1032,7 +1034,8 @@ public class GameServer
                     // the contacts. After the doors and the parts, before the stream closes.
                     _maps.TryGetGeometry(entry.Key, out var bodyGeometry);
                     BodyWorldSystem.Update(entry.Key, world, bodyGeometry, contacts,
-                                           (id, label, sounds) => EmitWorldAudio(entry.Key, id, label, sounds));
+                                           (id, label, sounds) => EmitWorldAudio(entry.Key, id, label, sounds),
+                                           (person, text) => TellPerson(world, person, text));
                     _occupancy.Update(world, lookup);
                     contacts.Close();
                     stage.Dispose();
@@ -1387,6 +1390,14 @@ public class GameServer
         SendMapData(session, request);
     }
 
+    /// <summary>Says a line to the player whose body this is, if they are connected.</summary>
+    private void TellPerson(World world, Entity person, string text)
+    {
+        if (world.IsAlive(person) && world.Has<PlayerComponent>(person)
+            && _sessions.TryGetSession(world.Get<PlayerComponent>(person).ConnectionId, out var session))
+            SendToSession(session, new TextEvent { Text = text });
+    }
+
     /// <summary>Says something to whoever is driving a vehicle, if a player is.</summary>
     private void TellDriver(World world, int rootId, string text)
     {
@@ -1728,11 +1739,13 @@ public class GameServer
         => world.Has<Velocity>(e) || world.Has<PlayerComponent>(e) || world.Has<HeldComponent>(e);
 
     /// <summary>Whether <paramref name="e"/> is something the player <paramref name="body"/> is part of: the
-    /// composite they ride or drive (<paramref name="riding"/>) and its parts, or a thing in their hands.</summary>
+    /// composite they ride or drive (<paramref name="riding"/>) and its parts, a thing in their hands, or the
+    /// thing they push.</summary>
     internal static bool Involved(World world, Entity e, Entity body, int riding)
     {
         if (riding >= 0 && (e.Id == riding || world.Has<ParentComponent>(e) && world.Get<ParentComponent>(e).ParentEntityId == riding))
             return true;
+        if (world.Has<PushingComponent>(body) && world.Get<PushingComponent>(body).Thing == e.Id) return true;
         return world.Has<HeldComponent>(e) && world.Get<HeldComponent>(e).HolderEntityId == body.Id;
     }
 
@@ -1787,18 +1800,21 @@ public class GameServer
                         ? world.Get<OccupantComponent>(session.Entity).RootEntityId : -1;
                     bool driving = riding >= 0 && world.Get<OccupantComponent>(session.Entity).Controls;
                     bool heldStill = world.Has<FrozenComponent>(session.Entity) || world.Has<DeadComponent>(session.Entity);
+                    int pushing = world.Has<PushingComponent>(session.Entity) ? world.Get<PushingComponent>(session.Entity).Thing : -1;
 
                     _reusableBroadcast.Tick = tick;
                     _reusableBroadcast.LastProcessedSequenceId = session.LastProcessedSequenceId;
                     _reusableBroadcast.RidingEntityId = riding;
                     _reusableBroadcast.RidingControls = driving;
                     _reusableBroadcast.Held = heldStill;
+                    _reusableBroadcast.PushingEntityId = pushing;
                     _reusableBroadcast.States.Clear();
                     _reliableBroadcast.Tick = tick;
                     _reliableBroadcast.LastProcessedSequenceId = session.LastProcessedSequenceId;
                     _reliableBroadcast.RidingEntityId = riding;
                     _reliableBroadcast.RidingControls = driving;
                     _reliableBroadcast.Held = heldStill;
+                    _reliableBroadcast.PushingEntityId = pushing;
                     _reliableBroadcast.States.Clear();
                     _visibleDynamicBuffer.Clear();
                     float reach = earshot + BroadcastCellMetres;
@@ -1857,7 +1873,9 @@ public class GameServer
                         else if (world.Has<DriveComponent>(e))
                             state.TyreDemand = NetworkEntityState.EncodeTyreDemand(world.Get<DriveComponent>(e).TyreDemand);
                         // Each wheel: its load, slip, speed and the surface under it (WheelDynamics).
-                        if (_vehicles.TryGetWheels(mapEntry.Key, e.Id, out var wheels) || DrivingSystem.TryGetWheels(world, e, out wheels))
+                        // A pushed thing's castors too, while it is held or rolling (BodyWorldSystem).
+                        if (_vehicles.TryGetWheels(mapEntry.Key, e.Id, out var wheels) || DrivingSystem.TryGetWheels(world, e, out wheels)
+                            || BodyWorldSystem.TryGetWheels(world, e, out wheels))
                             state.Wheels = wheels;
                         // A driven vehicle's horn and siren switches: nothing a listener can observe
                         // says a hand is on the horn.
@@ -2082,12 +2100,19 @@ public class GameServer
 
             var position = world.Get<Transform>(session.Entity).Position;
 
+            // Holding a cart, E lets go of it before anything else, as E gets you out of a seat.
+            if (_pushing.LetGo(session, out string letGo)) { Say(letGo); return; }
+
             // A tap you are standing at first: it needs you right beside it (TapReach), so it never takes
             // the key from a door across the room, and a door five metres off would otherwise always win.
             if (ToggleTapInReach(world, position, Say)) return;
 
             // A gas hob you are standing at, the same way: its knobs are under your hand.
             if (TurnHobInReach(world, position, Say)) return;
+
+            // A handle you stand at: its reach is an arm's, so it never takes the key from a door across the bay
+            // (docs/CONTACT_IN_TIME.md section 11, step 4).
+            if (_pushing.TakeNearest(session, out string pushed)) { Say(pushed); return; }
 
             float yaw = world.Has<PlayerComponent>(session.Entity) ? world.Get<PlayerComponent>(session.Entity).Yaw : 0f;
 

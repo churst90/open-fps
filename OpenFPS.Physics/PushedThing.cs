@@ -26,9 +26,10 @@ public sealed record PushedFrame(string Name, float MassKg, float LengthMetres, 
 /// sideways (m/s), its swivel (radians, to the left of straight ahead) and the surface under it.</summary>
 public readonly record struct PushedWheelState(bool Grounded, float Load, float Speed, float Slip, float Swivel, string Surface);
 
-/// <summary>Where the hands are and how fast they move, metres and m/s in the world's axes, and which way the person
-/// faces (along the floor). No facing, and the thing is held at one point and cannot be steered.</summary>
-public readonly record struct Hold(Vector3 At, Vector3 Velocity, Vector3 Facing = default);
+/// <summary>Where the hands are and how fast they move, metres and m/s in the world's axes, which way the person
+/// faces (along the floor), and how fast they turn, radians a second about the world's up (positive from +Z toward
+/// +X). No facing, and the thing is held at one point and cannot be steered.</summary>
+public readonly record struct Hold(Vector3 At, Vector3 Velocity, Vector3 Facing = default, float Turning = 0f);
 
 /// <summary>How hard a castor's tread rolls: the steady push over the load (CasterHQ, "Rolling resistance", rolling
 /// coefficients by wheel material): soft rubber 0.06 to 0.08, hard polyurethane 0.025 to 0.035, forged steel 0.01
@@ -77,6 +78,7 @@ public sealed class PushedThing
     private const int FrictionRounds = 8;
 
     private readonly BodyWorld _world;
+    private readonly int _shape;
     private readonly float _halfHeight;
     private readonly float[] _swivel;
     private readonly PushedWheelState[] _states;
@@ -111,8 +113,8 @@ public sealed class PushedThing
         _world = world;
         Frame = frame;
         _halfHeight = (frame.HeightMetres - frame.MountHeight) / 2f;
-        int shape = world.AddBox(new Vector3(frame.LengthMetres / 2f, _halfHeight, frame.WidthMetres / 2f));
-        Body = world.Add(shape, BodyMotion.Dynamic, foot + Vector3.UnitY * (frame.MountHeight + _halfHeight),
+        _shape = world.AddBox(new Vector3(frame.LengthMetres / 2f, _halfHeight, frame.WidthMetres / 2f));
+        Body = world.Add(_shape, BodyMotion.Dynamic, foot + Vector3.UnitY * (frame.MountHeight + _halfHeight),
                          Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw), frame.Material, frame.MassKg);
         int n = frame.Wheels.Length;
         _swivel = new float[n];
@@ -121,6 +123,27 @@ public sealed class PushedThing
         _contacts = new Contact[n];
         _impulse = new float[2 * n];
     }
+
+    /// <summary>Takes the thing out of the world, its body and its box; it is not used after.</summary>
+    public void Remove()
+    {
+        _world.Remove(Body);
+        _world.RemoveShape(_shape);
+    }
+
+    /// <summary>Which way the frame faces along the floor, a unit vector in the world's axes.</summary>
+    public Vector3 Heading
+    {
+        get
+        {
+            var forward = Vector3.Transform(Vector3.UnitX, _world.Orientation(Body));
+            forward.Y = 0f;
+            return forward.LengthSquared() > 1e-8f ? Vector3.Normalize(forward) : Vector3.UnitX;
+        }
+    }
+
+    /// <summary>The floor under its middle, where its wheels stand: the frame's underside less the wheels' height.</summary>
+    public Vector3 Foot => PointOf(0f, 0f, 0f) - Vector3.Transform(Vector3.UnitY, _world.Orientation(Body)) * Frame.MountHeight;
 
     /// <summary>Where a point fixed in the frame is now: <paramref name="along"/> forward of its middle,
     /// <paramref name="left"/> to its left, <paramref name="up"/> above its underside.</summary>
@@ -227,9 +250,11 @@ public sealed class PushedThing
             else
             {
                 var across = Vector3.Normalize(Vector3.Cross(facing, Vector3.UnitY)) * GripHalfSpan;
+                // Each hand moves as the person turns, so the arms' damping holds the twist and not the turn.
                 for (int side = -1; side <= 1; side += 2)
                     Grip(PointOf(Frame.HandleAlong, -side * GripHalfSpan, 2f * _halfHeight), held.At + across * side,
-                         held.Velocity, 0.5f, lift * 0.5f, com, ref force, ref torque);
+                         held.Velocity + Vector3.Cross(Vector3.UnitY * held.Turning, across * side), 0.5f, lift * 0.5f,
+                         com, ref force, ref torque);
             }
         }
 
@@ -258,7 +283,8 @@ public sealed class PushedThing
 
     /// <summary>One hand on the handle at <paramref name="grip"/>, or both at one point (<paramref name="share"/> 1):
     /// the share of the two arms' spring toward where the hand is, and of their damping, and on one axle of the weight
-    /// it holds up. On two axles the floor carries the weight, so the hand pushes only along it.
+    /// it holds up. On two axles the floor carries the weight and the hands hold the handle at their height: pushed
+    /// hard at the top of the frame and held only along the floor, a cart pitches onto its front wheels and over.
     ///
     /// <para>The damping is critical for the thing's mass on the two arms' stiffness. An arm at rest is lightly damped
     /// (Tsuji et al. 1995: some tens of N s/m, a damping ratio near 0.1 on a cart), and so held a cart surges past
@@ -268,9 +294,7 @@ public sealed class PushedThing
                       ref Vector3 force, ref Vector3 torque)
     {
         float k = 2f * ArmStiffness, c = 2f * MathF.Sqrt(k * Frame.MassKg);
-        var pull = share * (k * (at - grip) + c * (velocity - _world.PointVelocity(Body, grip)));
-        if (!Frame.OneAxle) pull.Y = 0f;
-        pull += lift;
+        var pull = share * (k * (at - grip) + c * (velocity - _world.PointVelocity(Body, grip))) + lift;
         _world.AddForce(Body, pull, grip);
         force += pull;
         torque += Vector3.Cross(grip - com, pull);

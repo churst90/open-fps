@@ -724,6 +724,10 @@ public partial class ServerStateUpdate : IMessage
     /// or dead. The client neither walks nor turns while it is set.</summary>
     public bool Held;
 
+    /// <summary>The pushed thing this client has both hands on (a shopping cart), or -1. While set the client
+    /// does not predict its walk, which the handle leads (BodyWorldSystem), and its strafe keys steer.</summary>
+    public int PushingEntityId = -1;
+
     [MemoryPackOnDeserialized]
     private void UnpackStates()
     {

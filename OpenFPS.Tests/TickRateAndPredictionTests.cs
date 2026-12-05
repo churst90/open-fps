@@ -215,6 +215,26 @@ public class TickRateAndPredictionTests
         Assert.Equal(10, rec.PendingInputs);
     }
 
+    /// <summary>Pushing a cart, A and D turn the heading on the server alone, so the client takes it each state; on foot
+    /// a heading two degrees off is quantisation noise and left be.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PushingTakesTheServersHeadingEachState(bool pushing)
+    {
+        var (state, _, rec, snap) = BuildClient();
+        rec.Pushing = pushing;
+        float turned = 2f * MathF.PI / 180f;
+        var serverState = new EntityState
+        {
+            EntityId = 1,
+            Transform = QuantizedTransform.FromTransform(new Transform { Position = Vector3.Zero, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, turned), Scale = Vector3.One }),
+            LinearVelocity = Vector3.Zero
+        };
+        rec.ApplyServerCorrection(serverState, lastProcessedId: 0, snap);
+        Assert.Equal(pushing ? turned : 0f, state.Yaw, 3);
+    }
+
     [Fact]
     public void RotationIsNotReplayedAndSoDoesNotCompound()
     {

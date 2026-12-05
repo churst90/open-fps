@@ -30,6 +30,12 @@ public class LocalPlayerState
     public int RidingEntityId { get; set; } = -1;
 
     public bool IsRiding => RidingEntityId >= 0;
+    /// <summary>The pushed thing (a shopping cart) both hands are on, or -1. While set the server walks the body
+    /// behind the handle: the position is not predicted, the heading is the server's, and A and D steer.</summary>
+    public int PushingEntityId { get; set; } = -1;
+
+    public bool IsPushing => PushingEntityId >= 0;
+
     /// <summary>The seat ridden in is the one that drives.</summary>
     public bool RidingControls { get; set; }
 

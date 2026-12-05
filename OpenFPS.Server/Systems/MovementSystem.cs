@@ -20,6 +20,8 @@ public static class MovementSystem
 
     // Tick thread only: reused for every player and input so the step allocates nothing.
     private static readonly OnFoot.Scratch _scratch = new();
+    /// <summary>The thing in a pushing person's hands, which their body does not meet (the arms keep it off).</summary>
+    private static readonly int[] _held = new int[1];
 
     /// <summary>Faster across the ground than any person moves on foot, m/s: a sprint is about 6.</summary>
     public const float FlingSpeed = 12f;
@@ -42,6 +44,10 @@ public static class MovementSystem
                     "input {Move}, jump {Jump}, ground under them {Ground:F2}, {Colliders} collider(s) near.",
                     user, flat, from, to, input.MoveDirection, input.Jump, groundY, colliders);
     }
+
+    /// <summary>A key's axis as on, back or none: the client may send the move normalised, so W and D together are
+    /// both on.</summary>
+    private static float Axis(float value) => value > 0.1f ? 1f : value < -0.1f ? -1f : 0f;
 
     /// <summary>A yaw turned by a look input, kept within one turn. In double: a huge finite look times
     /// the turn rate overflows a float to infinity, and the yaw to NaN.</summary>
@@ -148,7 +154,22 @@ public static class MovementSystem
                     break; 
                 }
 
-                if (input.LookDelta != Vector2.Zero)
+                // Both hands on a pushed thing's handle: W and S push and pull, A and D steer as a car's do, Shift
+                // runs with it (Cody, 2026-12-04). The body walks to where the hands put it (BodyWorldSystem), facing
+                // the way they steer; only the look up and down stays the person's own.
+                bool pushing = world.Has<PushingComponent>(e);
+                if (pushing)
+                {
+                    ref var hold = ref world.Get<PushingComponent>(e);
+                    hold.Forward = Axis(input.MoveDirection.Z);
+                    hold.Turn = Axis(input.MoveDirection.X);
+                    hold.Run = input.Sprint;
+                    player.Yaw = MathF.Atan2(hold.Way.X, hold.Way.Z);
+                    player.Pitch = Math.Clamp(player.Pitch + (input.LookDelta.Y * RotationSpeed * stepDt), -1.5f, 1.5f);
+                    transform.Rotation = Quaternion.CreateFromYawPitchRoll(player.Yaw, player.Pitch, 0);
+                    transform.IsDirty = true;
+                }
+                else if (input.LookDelta != Vector2.Zero)
                 {
                     player.Yaw = Turned(player.Yaw, input.LookDelta.X, stepDt);
                     player.Pitch = Math.Clamp(player.Pitch + (input.LookDelta.Y * RotationSpeed * stepDt), -1.5f, 1.5f);
@@ -161,7 +182,18 @@ public static class MovementSystem
                 float groundY = GroundProbeMemo.GetGroundHeight(world, grid, transform.Position, e.Id, ref session.GroundProbe, out _);
 
                 Vector3 inputDir = Vector3.Zero;
-                if (input.MoveDirection != Vector3.Zero)
+                float speed = FootSpeed(input.Sprint, HandsService.SpeedLimit(world, e, lookup));
+                if (pushing)
+                {
+                    // Straight to the place behind the hands, no faster than a run: the walls still hold the body,
+                    // and a body held back holds the thing back (Pusher.Stood).
+                    var to = world.Get<PushingComponent>(e).Stand - transform.Position;
+                    to.Y = 0f;
+                    float need = to.Length() / stepDt;
+                    if (need > 1e-4f) inputDir = to / to.Length();
+                    speed = MathF.Min(need, SprintSpeed);
+                }
+                else if (input.MoveDirection != Vector3.Zero)
                 {
                     // A direction, not a speed: the client sends it normalised on foot, and a longer
                     // one from anywhere else would be a run faster than SprintSpeed.
@@ -179,11 +211,11 @@ public static class MovementSystem
                     GroundHeight = groundY,
                     Gravity = mapGravity,
                     JumpForce = JumpPower,
-                    Speed = FootSpeed(input.Sprint, HandsService.SpeedLimit(world, e, lookup)),
+                    Speed = speed,
                     PlayerRadius = PlayerRadius,
                     PlayerHeight = PlayerHeight,
                     StepHeight = StepHeight,
-                    IsJumpRequested = input.Jump,
+                    IsJumpRequested = input.Jump && !pushing,
                     MapMin = mapMin,
                     MapMax = mapMax,
                     TileReady = tileReady,
@@ -192,7 +224,8 @@ public static class MovementSystem
 
                 // The same step a client predicts with, over the server's view of the world (OnFoot): one
                 // gather, in one order, for both.
-                var step = OnFoot.Step(ServerPhysicsView.Of(world, grid), e.Id, ctx, _scratch);
+                if (pushing) _held[0] = world.Get<PushingComponent>(e).Thing;
+                var step = OnFoot.Step(ServerPhysicsView.Of(world, grid), e.Id, ctx, _scratch, pushing ? _held : null);
                 NoteFling(player.Username, transform.Position, step.Position, stepDt, input, groundY, _scratch.Gathered.Count);
 
                 transform.Position = step.Position;

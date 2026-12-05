@@ -1,7 +1,7 @@
 namespace OpenFPS.Physics;
 
 /// <summary>
-/// One wheel on the wire, quantised. An unmanaged struct, copied as its bytes (eleven, padded to twelve).
+/// One wheel on the wire, quantised. An unmanaged struct, copied as its bytes (twelve).
 /// </summary>
 public struct WheelState
 {
@@ -24,6 +24,9 @@ public struct WheelState
     /// <summary>How far its spring is closed from where it stands still, 2 mm steps (to 254 mm), closing
     /// positive; and how fast, 0.05 m/s steps (to 6.35 m/s). Zero where nothing works out a suspension.</summary>
     public sbyte Travel, TravelSpeed;
+    /// <summary>A castor's swivel, to the left of straight ahead, in 1/127ths of a half turn (1.4 degrees); zero on a
+    /// fixed wheel and on everything that is not pushed (PushedThing).</summary>
+    public sbyte Swivel;
 
     public float LoadNewtons => LoadDaN * 10f;
     public float WaterMm => (Water / 40f) * (Water / 40f);
@@ -34,15 +37,17 @@ public struct WheelState
     public float DemandFraction => Demand / 127.5f;
     public float TravelMetres => Travel * 0.002f;
     public float TravelSpeedMetresPerSec => TravelSpeed * 0.05f;
+    public float SwivelRad => Swivel * MathF.PI / 127f;
 
     /// <summary>A share of grip in use, 0..2 with 1 the limit, as a byte: the vehicle's tyre demand is sent the same way.</summary>
     public static byte EncodeDemand(float fraction)
         => (byte)Math.Clamp((int)MathF.Round(fraction * 127.5f), 0, 255);
 
     public static WheelState Encode(float loadNewtons, float angularSpeed, float slipRatio, float slipAngle, byte surface, float demand,
-                                    float waterMm = 0f, float travel = 0f, float travelSpeed = 0f)
+                                    float waterMm = 0f, float travel = 0f, float travelSpeed = 0f, float swivel = 0f)
         => new()
         {
+            Swivel = (sbyte)Math.Clamp((int)MathF.Round(MathF.IEEERemainder(float.IsFinite(swivel) ? swivel : 0f, 2f * MathF.PI) / MathF.PI * 127f), -127, 127),
             Travel = (sbyte)Math.Clamp((int)MathF.Round((float.IsFinite(travel) ? travel : 0f) / 0.002f), -127, 127),
             TravelSpeed = (sbyte)Math.Clamp((int)MathF.Round((float.IsFinite(travelSpeed) ? travelSpeed : 0f) / 0.05f), -127, 127),
             Water = EncodeWater(waterMm),

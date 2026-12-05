@@ -6,6 +6,19 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- Things a person pushes (docs/CONTACT_IN_TIME.md sections 11 to 16). In `OpenFPS.Sound/Core`, `PushedBuild` reads a
+  pushed thing's parts list (a shopping cart, a pram, a hand truck, a wheelie bin and the rest) and `CarrierSolver`
+  sounds one body on several wheels: castors that roll, swivel and flutter, a wire frame that twists and rattles,
+  and what rides in it. In `OpenFPS.Physics`, `PushedThing` is the same thing as a body in a `BodyWorld`, its wheels
+  pushing up from the floor and resisting by their tread, and `Pusher` is a person walking behind it with both hands
+  on the handle (on or back, steering, walking or running), making the `Hold` it is pushed by each step. A host steps
+  the pair before each world step (`BodyWorld.Tick`'s new `beforeStep`) and walks its person to `Pusher.Stand`.
+  `BodyWorld` gained `AddForce` at a point, `PointVelocity`, the centre of mass, inverse inertia, and a `CastRay`
+  that skips one body. `WheelState` gained `Swivel` in its spare byte (still twelve bytes), so a castor goes on a
+  host's wire as a car's wheel does. Nothing a player heard before changes.
+- `OnFoot.Gather` and `OnFoot.Step` take an optional list of bodies the person walks through: what is in their own
+  hands. A host that passes nothing walks as before.
+
 - The perception query is built (`OpenFPS.Acoustics`): `Hearing`, `SourceLevel`, `Heard` and `Sight`, as designed in
   docs/SOUND_LIBRARY_BOUNDARY.md section 23. A host makes one `Hearing(IAcousticWorld)` per world and asks
   `At(sourceId, source, SourceLevel, ear)` for one ear, or the many-ears overload for a few dozen. The answer is dB

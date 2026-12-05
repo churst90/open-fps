@@ -26,13 +26,15 @@ public static class OnFoot
 
     /// <summary>
     /// What a body can walk into this step besides the triangles: every box whose footprint comes within
-    /// <see cref="CollisionSearchRadius"/> of it, not its own, by id. One gather for the server and every client.
+    /// <see cref="CollisionSearchRadius"/> of it, not its own nor one in <paramref name="ignore"/>, by id. One gather
+    /// for the server and every client.
     /// </summary>
-    public static void Gather(IPhysicsWorld world, int own, Vector3 at, List<PhysicsBody> into)
+    public static void Gather(IPhysicsWorld world, int own, Vector3 at, List<PhysicsBody> into, IReadOnlyList<int>? ignore = null)
     {
         world.Near(at, CollisionSearchRadius, into);
+        var filter = new BodyFilter(world, own, ignore);
         for (int i = into.Count - 1; i >= 0; i--)
-            if (into[i].Id == own) into.RemoveAt(i);
+            if (filter.Ignores(into[i].Id)) into.RemoveAt(i);
     }
 
     /// <summary>One step's outcome: the body after it, and what held it back (none: <see cref="Other"/> is
@@ -44,12 +46,14 @@ public static class OnFoot
     /// <summary>
     /// One step of the body <paramref name="own"/>. <paramref name="ctx"/> holds everything the caller knows
     /// (where it is, its velocity, the input, the floor under it, its speed, the map's edges and gravity); the
-    /// body's shape, the grade and the obstacles are worked out here from the world.
+    /// body's shape, the grade and the obstacles are worked out here from the world. What is in
+    /// <paramref name="ignore"/> it walks through: a thing in its own hands, which the arms keep their distance from.
     /// </summary>
-    public static Result Step(IPhysicsWorld world, int own, SharedMovementEngine.MovementContext ctx, Scratch scratch)
+    public static Result Step(IPhysicsWorld world, int own, SharedMovementEngine.MovementContext ctx, Scratch scratch,
+                              IReadOnlyList<int>? ignore = null)
     {
         var bodies = scratch.Bodies;
-        Gather(world, own, ctx.Position, bodies);
+        Gather(world, own, ctx.Position, bodies, ignore);
         if (scratch.Colliders.Length < bodies.Count) scratch.Colliders = new SharedMovementEngine.Collider[Math.Max(bodies.Count, scratch.Colliders.Length * 2)];
         var colliders = scratch.Colliders;
         for (int i = 0; i < bodies.Count; i++) colliders[i] = bodies[i].Collider;
@@ -63,7 +67,7 @@ public static class OnFoot
         {
             // On triangles the body is the capsule, and the ground has a grade (docs/GEOMETRY.md stage 2); the
             // box path keeps the cylinder on the level.
-            var filter = new BodyFilter(world, own);
+            var filter = new BodyFilter(world, own, ignore);
             ctx.Body = BodyShape.Capsule;
             ctx.Grade = SharedMovementEngine.GradeAlong(geo, ref filter, ctx.Position, ctx.InputDirection);
             SharedMovementEngine.GatherSolids(ctx, geo, ref filter, solids);

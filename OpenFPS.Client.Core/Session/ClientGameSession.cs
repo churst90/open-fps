@@ -666,6 +666,20 @@ public sealed partial class ClientGameSession : IDisposable
         else if (!_state.IsRiding) Serilog.Log.Information("No longer riding.");
     }
 
+    /// <summary>Taking hold of a pushed thing and letting go: the walk is the server's while held, so the input
+    /// history and the stride go as on getting in.</summary>
+    private void NotePushing(int pushingEntityId)
+    {
+        if (pushingEntityId == _state.PushingEntityId) return;
+        _state.PushingEntityId = pushingEntityId;
+        _reconciler.Pushing = _state.IsPushing;
+        _reconciler.Reset();
+        _bumps.Reset();
+        _state.VisualOffset = Vector3.Zero;
+        if (_state.IsPushing) Serilog.Log.Information("Pushing entity {Id}.", pushingEntityId);
+        else Serilog.Log.Information("No longer pushing.");
+    }
+
     /// <summary>
     /// Riding, your heading is the vehicle's, set every frame and never corrected (PredictionReconciler
     /// skips the look while Riding): the server's copy is a network trip late, and correcting toward it
@@ -855,6 +869,13 @@ public sealed partial class ClientGameSession : IDisposable
         input.Sprint = fine && move != Vector3.Zero;
 
         input.LookDelta = GatherLook(held, justPressed, fine, dt);
+        // Both hands on a cart's handle: A and D steer it as a car's do, so J and L turn nothing, and nobody
+        // jumps holding a cart (Cody, 2026-12-04).
+        if (_state.IsPushing)
+        {
+            input.LookDelta = input.LookDelta with { X = 0f };
+            input.Jump = false;
+        }
         return input;
     }
 
@@ -913,6 +934,7 @@ public sealed partial class ClientGameSession : IDisposable
                     // The server got us out of any seat before we left; the old map's bus is gone.
                     _state.RidingEntityId = -1;
                     _state.RidingControls = false;
+                    NotePushing(-1);
                     _shell.ShowLoading($"Travelling to {manifest.MapName}...");
                 }
                 _loadToneStep = -1;
@@ -1083,6 +1105,7 @@ public sealed partial class ClientGameSession : IDisposable
                 NoteRiding(update.RidingEntityId);
                 _state.RidingControls = update.RidingEntityId >= 0 && update.RidingControls;
                 _reconciler.Held = update.Held;
+                NotePushing(update.PushingEntityId);
                 foreach (var s in update.States)
                     if (s.EntityId == _ownEntityId)
                         if (_reconciler.ApplyServerCorrection(s, update.LastProcessedSequenceId, _world.GetSnapshot()))

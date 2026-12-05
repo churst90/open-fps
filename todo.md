@@ -10,9 +10,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
 ## Where things stand
 
 - Last push 2026-12-04 (GitHub only): main at `0846471c`, the castors that turn and the six more pushed things.
-  Since then, local only: the cart as a body in the physics (step 3), and walkers' hearing and sight (living world
-  stage 2). The last deploy was 3fc38430512b on 2026-10-08. Wire hash 52d1c7299c71 and door fingerprint
-  2d28dcef761d, both changed since the deploy: the server and the Windows client go out together, and the door
+  Since then, local only: the cart as a body in the physics (step 3), walkers' hearing and sight (living world stage
+  2), and taking hold of a cart (step 4). The last deploy was 3fc38430512b on 2026-10-08. Wire hash 6ef78a1485b3 and
+  door fingerprint 2d28dcef761d, both changed since the deploy: the server and the Windows client go out together, and the door
   renders are made again once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.4 (0.4
   on 2026-12-03, the perception query designed in its section 23); engine packages (docs/ENGINE_PACKAGES.md) all
@@ -32,7 +32,8 @@ it draws on.
   as its first use; Cody, 2026-12-04: "shopping carts and related first", before the ship. In the lab: the cart
   (step 1, made wire after Cody's first hearing), its turning castors and twisting frame (step 2), and six more
   pushed things as data (step 7, section 14). Section 11's three decisions are made. The cart is a body in the
-  physics (step 3, section 15). Next taking hold of it on the server (step 4), then hearing it in the game (step 5).
+  physics (step 3, section 15), and a player takes hold of it and pushes it, A and D steering (step 4, section 16).
+  Next hearing it in the game (step 5), and the generators placing carts (step 6, with a Sonnet agent).
 - Ship (item 3), on Cody's word.
 - Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 5).
 

@@ -52,6 +52,11 @@ public sealed class PredictionReconciler
     /// </summary>
     public bool Riding { get; set; }
 
+    /// <summary>Whether both hands are on a pushed thing's handle. The server walks the body to where the
+    /// handle leads it, which the client cannot simulate, so the position follows the server as a seat's does;
+    /// the heading, turned by A and D on the server, is the server's each state.</summary>
+    public bool Pushing { get; set; }
+
     /// <summary>Whether the server is holding the body still (frozen, or dead). Nothing is predicted:
     /// the server moves a held body not at all, not even by gravity.</summary>
     public bool Held { get; set; }
@@ -60,8 +65,8 @@ public sealed class PredictionReconciler
     public void Step(ClientInputUpdate input, WorldSnapshot snapshot, float dt)
     {
         _physics.ApplyLook(input, dt);
-        LastContact = Riding || Held ? null : _physics.Predict(input, snapshot, dt);
-        LastSecondContact = Riding || Held ? null : _physics.SecondContact;
+        LastContact = Riding || Held || Pushing ? null : _physics.Predict(input, snapshot, dt);
+        LastSecondContact = Riding || Held || Pushing ? null : _physics.SecondContact;
 
         // Still recorded while riding: the server acknowledges these sequence numbers, and the yaw
         // reconciliation below needs to know which look deltas it has not seen yet.
@@ -97,7 +102,7 @@ public sealed class PredictionReconciler
 
         // Movement only: the local heading is already ahead by these inputs' look (ReconcileYaw), and
         // replaying it would count every turn twice. A passenger replays nothing.
-        if (!Riding && !Held)
+        if (!Riding && !Held && !Pushing)
             foreach (var input in _history)
                 _physics.Predict(input, snapshot, input.DeltaTime);
 
@@ -126,7 +131,10 @@ public sealed class PredictionReconciler
         float expectedYaw = serverYaw + pendingYaw;
         float expectedPitch = Math.Clamp(serverPitch + pendingPitch, -1.5f, 1.5f);
 
-        if (MathF.Abs(MathHelper.WrapAngle(expectedYaw - _state.Yaw)) > YawReconcileThreshold ||
+        // Pushing, the heading is the server's alone (A and D turn it there): taken each state, a few degrees at a
+        // time, not snapped a network trip late once it is a threshold behind.
+        float yawThreshold = Pushing ? 0f : YawReconcileThreshold;
+        if (MathF.Abs(MathHelper.WrapAngle(expectedYaw - _state.Yaw)) > yawThreshold ||
             MathF.Abs(expectedPitch - _state.Pitch) > YawReconcileThreshold)
         {
             _state.Yaw = MathHelper.WrapAngle(expectedYaw);

@@ -471,6 +471,7 @@ public sealed partial class ClientGameSession
         _audioSystem.OwnEntityId = -1;
         _state.RidingEntityId = -1;
         _state.RidingControls = false;
+        NotePushing(-1);
         _world.Clear(_world.CurrentMapSize);
         _others.Clear();
         _announcedNearby.Clear();

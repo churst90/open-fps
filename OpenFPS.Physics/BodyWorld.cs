@@ -441,10 +441,15 @@ public sealed partial class BodyWorld : IDisposable
     }
 
     /// <summary>A server tick's worth: <see cref="StepsPerTick"/> steps. With <paramref name="contacts"/> the tick's contacts
-    /// are added to it afterwards (<see cref="Deliver"/>); the host begins and closes the stream.</summary>
-    public void Tick(ContactStream? contacts = null)
+    /// are added to it afterwards (<see cref="Deliver"/>); the host begins and closes the stream. <paramref name="beforeStep"/>
+    /// runs before each step, where forces for that step are added (a pushed thing's wheels and hands).</summary>
+    public void Tick(ContactStream? contacts = null, Action? beforeStep = null)
     {
-        for (int i = 0; i < StepsPerTick; i++) Step();
+        for (int i = 0; i < StepsPerTick; i++)
+        {
+            beforeStep?.Invoke();
+            Step();
+        }
         if (contacts != null) Deliver(contacts);
     }
 

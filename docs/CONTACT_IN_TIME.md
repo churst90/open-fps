@@ -907,3 +907,55 @@ degree; on a fixed back axle it turns 30 degrees, as above; let go on a 5 degree
 within 5 cm of it, never more than 2 cm into it; let go at a walk it rolls on and stops within 15 % of v^2 / (2
 C_rr g); a hand truck held still stands on its axle and the hand, the hand taking between a fifth and four fifths of
 its weight. Two runs side by side give the same trace.
+
+## 16. Step 4 as built: taking hold (2026-12-04)
+
+Cody, 2026-12-04, on the lab's clips: "The cart clips sound good in the 4 5 and 6 folders, aside from the harmonics
+resonance ... they sound really good". The resonance is the one already known (the wire's ring between the panels'
+rattles) and waits; the clips are approved, so nothing here changes the carrier or its renders. And on the keys:
+"Turning carts etc should work like cars, where a and d turn, not j and l, keep it consistent."
+
+Files: OpenFPS.Physics/Pusher.cs and OpenFPS.Server/Core/PushingService.cs (new), PushedThing.cs, OnFoot.cs,
+WheelState.cs, BodyWorldSystem, MovementSystem, Program's E and broadcast, `/spawn cart`, ServerStateUpdate's
+`PushingEntityId`, and the client's pushing mode. The wire hash moves from 9636d7d8153e to 6ef78a1485b3 (Physics and
+the state message), so the server and the Windows client go out together; the door fingerprint stays 2d28dcef761d.
+
+**The keys.** E beside a cart's handle (within a metre of it along the floor) takes hold, and E again lets go; E
+looks for a handle after a seat, a door and a hob, so nothing E did before changes. Hands holding something cannot
+take a handle ("Your hands are full"). While held, W pushes at a walk (1.2 m/s, the lab's approved walk), S pulls
+back at half that, Shift runs (3 m/s, the lab's run, where the castors flutter), and A and D steer at 60 degrees a
+second, as a car's keys do; J and L turn nothing and Space does not jump. The client stops predicting the walk while
+it holds a cart, as in a seat: the handle leads the body, which only the server knows. Its heading is the server's
+each state, a few degrees at a time, rather than corrected once it is three degrees behind.
+
+**The person behind it.** `Pusher` makes the keys into where the hands are each step. Along their facing the hands
+move at the pace; across it they follow the handle (section 15's finding), and they never lead it by more than 0.2
+m, 200 N on both arms, so against a wall the person leans on it and is held back. The body walks to its place half a
+metre behind the hands through the ordinary movement step, so walls hold the body too, and a body held back holds
+the cart back. Carried more than a metre from that place (a cart rolling away downhill while its pusher is caught on
+a post), the person lets go and is told so. A person who dies lets go.
+
+**Findings on the way.**
+- Steered, the cart lagged the person's turn by 28 degrees: each hand's damper fought the turn as if it were a
+  twist. Each hand now moves as the person turns (its velocity has the turn's w x r), so the dampers hold only the
+  twist. After a second of D the cart had turned 57.6 degrees and the person 58.0.
+- Run, the cart stuck at 2.4 m/s with its back wheels off the floor: the hands held the top of the handle only
+  along the floor, and the push at that height pitched it onto its nose. The hands now hold the handle at its height
+  as well, the height they took it at above the floor they stand on. It runs at 3.00 m/s on four wheels.
+- Against a wall the cart then stood on its nose: the person's body, touching the cart's back at full lead, stepped
+  up onto it and the hands lifted the handle. A person does not walk into what they hold, so `OnFoot.Step` takes a
+  list of bodies to walk through, and the pusher's is the cart. The nose stops 1 cm short of the wall's face.
+- A cart at rest is no Jolt body; it becomes one when taken hold of and stays one while it rolls.
+
+**On the wire.** A held or rolling cart sends its four castors as `EntityState.Wheels`, as a car's: load, roll as a
+spin of the castor's own radius (19.2 rad/s at a walk on a 125 mm wheel), sideways slip as an angle (fixed wheels
+only), the surface, and the swivel, appended to `WheelState` in its spare byte (to the left of straight ahead, steps
+of 1.4 degrees). At rest it sends none. `ServerStateUpdate.PushingEntityId` names the cart in the player's hands.
+
+**Tests** (PushedHoldTests, fourteen runs, and one in AdminGunTests beside the held client): E at the handle takes hold, W pushes at a walk within 10 % and drifts under 5
+cm, the wire's four wheels roll and carry the weight, E lets go and it rolls on 0.05 to 4 m and stops, sending no
+wheels; Shift runs at the run's pace; a second of D turns cart and person together and a second of A brings them back,
+J and L turn neither; a wall stops cart and person; carried off, the person lets go and is told; full hands cannot
+take it; nothing in reach leaves E to the rest; the swivel goes on the wire to within a step at five angles. A client
+told it pushes predicts no walk and sends no turn for J and L, and walks again once let go.
+`/spawn cart` (the spawn permission) sets one down ahead of you, its handle toward you.

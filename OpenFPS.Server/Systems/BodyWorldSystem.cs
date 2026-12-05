@@ -9,6 +9,7 @@ using OpenFPS.Geometry;
 using OpenFPS.Physics;
 using OpenFPS.Server.Core;
 using OpenFPS.Sound;
+using OpenFPS.Sound.Core;
 using Serilog;
 
 namespace OpenFPS.Server.Systems;
@@ -62,16 +63,59 @@ public static class BodyWorldSystem
     }
 
     /// <summary>
+    /// <paramref name="person"/> takes hold of the pushed thing's handle (docs/CONTACT_IN_TIME.md section 11, step 4):
+    /// the thing becomes a body if it is not one, and the person gets a <see cref="PushingComponent"/>, standing where
+    /// it says. False (with the reason) when the map's ground is not all in, the thing is not pushed, or somebody else
+    /// has hold of it.
+    /// </summary>
+    public static bool TryTakeHold(World world, Entity thing, Entity person, out string why)
+    {
+        why = "";
+        if (!_states.TryGetValue(world, out var state) || !state.Ready) { why = "the ground here is still being made"; return false; }
+        return state.TakeHold(world, thing, person, out why);
+    }
+
+    /// <summary>The person lets go of what they push; it rolls on and stops by itself. Safe when they hold nothing.</summary>
+    public static void LetGo(World world, Entity person)
+    {
+        if (_states.TryGetValue(world, out var state)) state.LetGo(world, person);
+        else if (world.IsAlive(person) && world.Has<PushingComponent>(person)) world.Remove<PushingComponent>(person);
+    }
+
+    /// <summary>A pushed thing's wheels as the last step left them, or an empty span when it is not a body now (it
+    /// stands still where it is).</summary>
+    public static ReadOnlySpan<PushedWheelState> WheelsOf(World world, Entity thing)
+        => _states.TryGetValue(world, out var state) ? state.WheelsOf(thing) : default;
+
+    /// <summary>A pushed thing's wheels for the wire while it is held or rolling; none at rest.</summary>
+    public static bool TryGetWheels(World world, Entity thing, out WheelState[]? wheels)
+    {
+        wheels = _states.TryGetValue(world, out var state) ? state.WireOf(thing) : null;
+        return wheels is { Length: > 0 };
+    }
+
+    /// <summary>Where a pushed thing's handle is, from its entity alone (its collider is its parts list's box, its +Z
+    /// along its length): the top of the frame at the handle.</summary>
+    public static Vector3 HandleOf(World world, Entity thing, PushedBuild build)
+    {
+        var t = world.Get<Transform>(thing);
+        var rotation = t.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : t.Rotation;
+        return t.Position + Vector3.Transform(new Vector3(0f, build.HeightMetres / 2f, build.Body.HandleAlong), rotation);
+    }
+
+    /// <summary>
     /// One tick of a map's bodies, after the geometry has been synchronised and before the contact stream closes:
-    /// the world follows the tiles and leaves, takes a few queued bodies, steps its four steps, hears every contact
-    /// that begins, and follows every flying item's transform, letting go of the ones that have come to rest.
+    /// the world follows the tiles and leaves, takes a few queued bodies, steps its four steps with the pushed things'
+    /// wheels and hands before each, hears every contact that begins, and follows every flying item's and pushed
+    /// thing's transform, letting go of the ones that have come to rest. <paramref name="told"/> says a line to a person
+    /// (a cart pulled out of their hands).
     /// </summary>
     public static void Update(string mapId, World world, ServerGeometry? geometry, ContactStream contacts,
-                              Action<int, string, IReadOnlyList<TransientSound>>? heard = null)
+                              Action<int, string, IReadOnlyList<TransientSound>>? heard = null, Action<Entity, string>? told = null)
     {
         if (geometry == null) return;
         var state = _states.GetValue(world, w => new MapBodies(mapId, w, geometry.Builder.TileMetres));
-        state.Update(world, geometry, contacts, heard);
+        state.Update(world, geometry, contacts, heard, told);
     }
 
     /// <summary>Frees a map's body world (a test rig, or the server's shutdown). Safe when there is none.</summary>
@@ -89,12 +133,40 @@ public static class BodyWorldSystem
         public ItemShape ItemShape;
     }
 
+    /// <summary>A pushed thing while it is a body: held, or rolling on after it was let go.</summary>
+    private sealed class Ride
+    {
+        public Entity Thing;
+        public PushedThing Body = null!;
+        public Pusher? Pusher;
+        public Entity Person;
+        public float Still;
+        /// <summary>Its wheels as the client hears them, made each tick it moves.</summary>
+        public WheelState[] Wire = Array.Empty<WheelState>();
+    }
+
+    /// <summary>How far a person may be from where their hands put them before the thing is pulled out of their
+    /// hands, metres: a cart that rolls away down a slope while its pusher is caught on a post.</summary>
+    public const float PulledAwayMetres = 1f;
+
+    /// <summary>How long a pushed thing let go must stand still before it stops being a body, seconds.</summary>
+    public const float StillSeconds = 1f;
+
+    /// <summary>Under this it is standing still, m/s (and rad/s turning).</summary>
+    public const float StillSpeed = 0.02f;
+
+    // An entity's +Z is along a pushed thing's length; the body's +X is (PushedThing). A quarter turn about up takes
+    // one to the other.
+    private static readonly Quaternion QuarterTurn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+
     private sealed class MapBodies : IDisposable
     {
         private readonly string _mapId;
         private readonly BodyWorld _world;
         private readonly PieceBodies _pieces;
         private readonly Dictionary<int, Flight> _flights = new();
+        private readonly Dictionary<Entity, Ride> _rides = new();
+        private readonly Action _beforeStep;
 
         // Prepared pieces, by tile (key and signature) and by a leaf build's signature, waiting for the tick that
         // hands them to the feeder. Shapes are made on the worker (PieceBodies.Prepare) and never on the tick.
@@ -121,6 +193,7 @@ public static class BodyWorldSystem
             _mapId = mapId;
             _world = new BodyWorld(PhysicsConstants.GravityOf(world)) { ReportContacts = true };
             _pieces = new PieceBodies(_world);
+            _beforeStep = PushRides;
             float lowest = float.MinValue;
             world.Query(new QueryDescription().WithAll<ZoneComponent>(), (ref ZoneComponent zone) => lowest = MathF.Max(lowest, zone.MinimumY));
             _minimumY = lowest;
@@ -142,7 +215,7 @@ public static class BodyWorldSystem
         }
 
         public void Update(World world, ServerGeometry geometry, ContactStream contacts,
-                           Action<int, string, IReadOnlyList<TransientSound>>? heard)
+                           Action<int, string, IReadOnlyList<TransientSound>>? heard, Action<Entity, string>? told)
         {
             if (_disposed) return;
             _tilesWanted.Clear();
@@ -160,9 +233,155 @@ public static class BodyWorldSystem
             _pieces.Follow(geometry.World, Prepared);
             _pieces.Pump(BodiesPerTick);
 
-            _world.Tick(contacts);
+            Intend(world);
+            _world.Tick(contacts, _beforeStep);
             Sounded(world, contacts, heard);
             FollowFlights(world);
+            FollowRides(world, told);
+        }
+
+        // ═══ Pushed things ════════════════════════════════════════════════════════════════════════
+
+        public bool TakeHold(World world, Entity thing, Entity person, out string why)
+        {
+            why = "";
+            if (!world.IsAlive(thing) || !world.Has<PushedComponent>(thing) || PushedBuild.Named(world.Get<PushedComponent>(thing).Key) is not { } build)
+            { why = "that is not a thing to push"; return false; }
+            if (_rides.TryGetValue(thing, out var ride) && ride.Pusher != null && ride.Person != person)
+            { why = "somebody else has hold of it"; return false; }
+            LetGo(world, person);
+            if (ride == null)
+            {
+                var t = world.Get<Transform>(thing);
+                var rotation = t.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : t.Rotation;
+                var up = Vector3.Transform(Vector3.UnitY, rotation);
+                var heading = Vector3.Transform(Vector3.UnitZ, rotation);
+                // PushedThing's yaw is to the left of +X, its heading (cos, 0, -sin).
+                float yaw = MathF.Atan2(-heading.Z, heading.X);
+                ride = new Ride { Thing = thing, Body = new PushedThing(_world, build.Body, t.Position - up * (build.HeightMetres / 2f), yaw) };
+                _rides[thing] = ride;
+            }
+            ride.Pusher = new Pusher(ride.Body);
+            ride.Person = person;
+            ride.Still = 0f;
+            var pushing = new PushingComponent { Thing = thing.Id, Stand = ride.Pusher.Stand, Way = ride.Pusher.Way };
+            if (world.Has<PushingComponent>(person)) world.Set(person, pushing);
+            else world.Add(person, pushing);
+            return true;
+        }
+
+        public void LetGo(World world, Entity person)
+        {
+            foreach (var ride in _rides.Values)
+                if (ride.Pusher != null && ride.Person == person) { ride.Pusher = null; ride.Person = Entity.Null; }
+            if (world.IsAlive(person) && world.Has<PushingComponent>(person)) world.Remove<PushingComponent>(person);
+        }
+
+        public ReadOnlySpan<PushedWheelState> WheelsOf(Entity thing)
+            => _rides.TryGetValue(thing, out var ride) ? ride.Body.Wheels : default;
+
+        public WheelState[]? WireOf(Entity thing) => _rides.TryGetValue(thing, out var ride) ? ride.Wire : null;
+
+        /// <summary>Each wheel as a car's goes on the wire: its load, its roll as a spin of its own radius, its sideways
+        /// slip as an angle, the surface under it and its swivel.</summary>
+        private static void Encode(Ride ride)
+        {
+            var wheels = ride.Body.Wheels;
+            if (ride.Wire.Length != wheels.Length) ride.Wire = new WheelState[wheels.Length];
+            for (int i = 0; i < wheels.Length; i++)
+            {
+                var w = wheels[i];
+                float radius = ride.Body.Frame.Wheels[i].Radius;
+                ride.Wire[i] = w.Grounded
+                    ? WheelState.Encode(w.Load, w.Speed / radius, 0f, MathF.Atan2(w.Slip, MathF.Max(MathF.Abs(w.Speed), 0.05f)),
+                                        OpenFPS.Materials.RoadSurfaces.IndexOf(w.Surface), 0f, swivel: w.Swivel)
+                    : WheelState.Encode(0f, w.Speed / radius, 0f, 0f, 0, 0f, swivel: w.Swivel);
+            }
+        }
+
+        /// <summary>What each person holding a thing means this tick, and where their body got to.</summary>
+        private void Intend(World world)
+        {
+            foreach (var ride in _rides.Values)
+            {
+                if (ride.Pusher == null) continue;
+                var person = ride.Person;
+                if (!world.IsAlive(person) || !world.Has<PushingComponent>(person) || world.Get<PushingComponent>(person).Thing != ride.Thing.Id
+                    || world.Has<DeadComponent>(person))
+                {
+                    // A pusher who died lets go, or they would come back walked to the handle.
+                    if (world.IsAlive(person) && world.Has<PushingComponent>(person)
+                        && world.Get<PushingComponent>(person).Thing == ride.Thing.Id) world.Remove<PushingComponent>(person);
+                    ride.Pusher = null;
+                    ride.Person = Entity.Null;
+                    continue;
+                }
+                var pushing = world.Get<PushingComponent>(person);
+                ride.Pusher.Forward = pushing.Forward;
+                ride.Pusher.Turn = pushing.Turn;
+                ride.Pusher.Run = pushing.Run;
+                ride.Pusher.Stood(world.Get<Transform>(person).Position);
+            }
+        }
+
+        private void PushRides()
+        {
+            foreach (var ride in _rides.Values) ride.Body.Push(ride.Pusher?.Next());
+        }
+
+        /// <summary>Follows every pushed thing's transform and tells its pusher where to stand; one let go and come to
+        /// rest stops being a body and stands where it stopped.</summary>
+        private void FollowRides(World world, Action<Entity, string>? told)
+        {
+            if (_rides.Count == 0) return;
+            foreach (var ride in _rides.Values.ToList())
+            {
+                if (!world.IsAlive(ride.Thing)) { RemoveRide(world, ride); continue; }
+                var state = _world.State(ride.Body.Body);
+                var up = Vector3.Transform(Vector3.UnitY, state.Orientation);
+                var t = world.Get<Transform>(ride.Thing);
+                // The entity's box is the whole thing, wheels and all; the body is the frame above them.
+                t.Position = state.Position - up * (ride.Body.Frame.MountHeight / 2f);
+                t.Rotation = Quaternion.Concatenate(QuarterTurn, state.Orientation);
+                t.IsDirty = true;
+                world.Set(ride.Thing, t);
+                if (world.Has<Velocity>(ride.Thing)) world.Set(ride.Thing, new Velocity { Linear = state.Velocity });
+                Encode(ride);
+
+                if (_minimumY > float.MinValue && state.Position.Y < _minimumY - 1f) { RemoveRide(world, ride); continue; }
+
+                if (ride.Pusher is { } pusher)
+                {
+                    var person = ride.Person;
+                    var stand = pusher.Stand;
+                    var at = world.Get<Transform>(person).Position;
+                    if (Vector2.Distance(new Vector2(at.X, at.Z), new Vector2(stand.X, stand.Z)) > PulledAwayMetres)
+                    {
+                        LetGo(world, person);
+                        told?.Invoke(person, $"The {Named(world, ride.Thing)} is pulled out of your hands.");
+                        continue;
+                    }
+                    ref var pushing = ref world.Get<PushingComponent>(person);
+                    pushing.Stand = stand;
+                    pushing.Way = pusher.Way;
+                    continue;
+                }
+
+                bool still = state.Velocity.Length() < StillSpeed && state.AngularVelocity.Length() < StillSpeed;
+                ride.Still = still ? ride.Still + PhysicsConstants.FixedDeltaTime : 0f;
+                if (state.Sleeping || ride.Still >= StillSeconds) RemoveRide(world, ride);
+            }
+        }
+
+        private static string Named(World world, Entity thing)
+            => world.Has<NameComponent>(thing) ? world.Get<NameComponent>(thing).Name.ToLowerInvariant() : "thing";
+
+        private void RemoveRide(World world, Ride ride)
+        {
+            if (ride.Pusher != null) LetGo(world, ride.Person);
+            _rides.Remove(ride.Thing);
+            ride.Body.Remove();
+            if (world.IsAlive(ride.Thing) && world.Has<Velocity>(ride.Thing)) world.Set(ride.Thing, new Velocity());
         }
 
         // ═══ Bodies for items ═════════════════════════════════════════════════════════════════════
@@ -321,6 +540,7 @@ public static class BodyWorldSystem
                 _leavesReady.Clear();
             }
             _flights.Clear();
+            _rides.Clear();
             _pieces.Dispose();
             _world.Dispose();
             _wake.Dispose();

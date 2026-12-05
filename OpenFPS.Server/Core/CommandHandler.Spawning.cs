@@ -26,7 +26,7 @@ namespace OpenFPS.Server.Core;
 public partial class CommandHandler
 {
     private const string SpawnUsage =
-        "Usage: /spawn walker [NAME], /spawn vehicle PRESET, /spawn train PRESET, /spawn train out [NAME], /spawn fire PRESET|lightning|water|out, or /spawn Box|Cylinder MATERIAL X Y Z.";
+        "Usage: /spawn walker [NAME], /spawn vehicle PRESET, /spawn train PRESET, /spawn train out [NAME], /spawn fire PRESET|lightning|water|out, /spawn cart, or /spawn Box|Cylinder MATERIAL X Y Z.";
 
     /// <summary>The only jet. No jets are given or spawned.</summary>
     internal const string Jet = "airliner";
@@ -59,6 +59,10 @@ public partial class CommandHandler
                 Say(reply, said);
                 return;
             }
+            case "cart":
+            case "trolley":
+                SpawnCart(session, reply);
+                return;
             case "fire":
                 SpawnFire(session, args.Length > 1 ? args[1].ToLowerInvariant() : "", reply);
                 return;
@@ -352,6 +356,27 @@ public partial class CommandHandler
     }
 
     /// <summary>/spawn Box|Cylinder MATERIAL X Y Z: a plain solid three metres in front of you.</summary>
+    /// <summary>A shopping cart on the floor ahead, its handle toward you and close enough that a step and E take it
+    /// (docs/CONTACT_IN_TIME.md section 11, step 4).</summary>
+    private void SpawnCart(UserSession session, Action<IMessage> reply)
+    {
+        if (!TryGetBody(session, reply, out var world, out _, out var playerPos)) return;
+        var prefab = _maps.Prefabs.FirstOrDefault(p => p.Value.Pushed == "cart");
+        if (prefab.Key == null || OpenFPS.Sound.Core.PushedBuild.Named("cart") is not { } build)
+        {
+            Say(reply, "There is no shopping cart prefab.");
+            return;
+        }
+        float yaw = world.Get<PlayerComponent>(session.Entity).Yaw;
+        var forward = new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw));
+        // The handle a short step ahead of your feet, the cart beyond it and facing away.
+        var at = playerPos + forward * (0.8f + build.LengthMetres / 2f) + Vector3.UnitY * (build.HeightMetres / 2f);
+        var cart = _maps.SpawnPrefab(session.CurrentMapId, prefab.Key, at, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw),
+                                     Vector3.One, null);
+        if (cart == Entity.Null) { Say(reply, "Spawn failed: the map is not loaded."); return; }
+        Say(reply, "A shopping cart stands ahead of you, its handle toward you. Step up to it and press E to take hold.");
+    }
+
     private void HandleSpawnShape(UserSession session, string[] args, Action<IMessage> reply)
     {
         if (args.Length < 5)

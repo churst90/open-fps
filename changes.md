@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-04
+- You can take hold of a shopping cart and push it (docs/CONTACT_IN_TIME.md section 16, step 4). E beside its handle
+  takes hold and E again lets go; W pushes at a walk, S pulls it back, Shift runs with it, and A and D steer it as a
+  car's keys do (Cody, 2026-12-04: "keep it consistent"), while J and L turn nothing. Your body walks behind the
+  handle, a wall stops the cart and you with it, and a cart pulled out of reach is let go with a word. `/spawn cart`
+  sets one down ahead of you. Its castors go to the client as a car's wheels do, each with its swivel, ready for
+  step 5; the cart is silent in the game until then. Three things were found on the way: the arms fought a turn
+  (each hand now moves with it), a cart pushed at a run pitched onto its nose (the hands now hold the handle's
+  height), and the person stepped up onto the cart they held (a person now walks through what is in their hands).
+  The lab's cart clips are approved (Cody: "they sound really good"), the wire's ring left for later; no render
+  changes. The wire hash moves from 9636d7d8153e to 6ef78a1485b3, so the server and the Windows client deploy
+  together; the door fingerprint stays 2d28dcef761d.
 - Walkers hear through walls and doors now, not by name (docs/LIVING_WORLD.md section 14, stage 2). A sound is
   heard when the world's own paths carry it to a person's ear over 65 dB SPL, about 10 dB over a city street's own
   level (U.S. EPA, 1974); what they say follows from whether it is a loud short knock (a shot) or a loud lasting
