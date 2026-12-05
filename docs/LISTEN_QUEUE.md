@@ -4,6 +4,19 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Your own feet left and right (2026-12-05, todo.md). Files in ~/openfps-listen/feet/for-cody/, twelve seconds each of
+  walking round the lab's wood room at the game's walk, all three on one gain: (1) feet 6 cm either side, as people walk;
+  (2) 15 cm, the game now; (3) 30 cm. Listen for whether each step comes from its own foot. The game's 15 cm swings about
+  2 dB in the treble and 33 us between the ears per step; 30 cm, 3.7 dB and 117 us. Say which to keep.
+- A closer shuts behind you (2026-12-05, docs/DOOR_TYPES_EVENTS.md). The steel, glass front and glass pull doors start back as
+  soon as you are out of their frame, 0.6 m past the door, instead of a second after you left a box a leaf's width deep; with the
+  silent sweep that was about five seconds. A leaf still stops at anyone in its sweep, and a door opened and never gone through
+  still waits 3 s. In Selby House, go out through the glass front door from the lobby (`/tp 11.8 157.4 0.1`) to the street
+  (`/tp 8.0 157.5 0.2`), and through the stairwell's steel door from beside it (`/tp 17.5 157.5 0.1`) into the corridor
+  (`/tp 20.3 157.5 0.1`); the latch should land about four seconds after you step through, while you are still close.
+  Push bar, files in ~/openfps-listen/door-mechanism/for-cody/: each a push open, a pause, and the closer's latch. The steel
+  door's push is 6 dB under its release clack as it stands (1), and level with it when the hand reaches full force in 20 ms
+  instead of 50 (2); the glass front door's push is already level with its release (3).
 - Door leaves as hinged bodies (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.19). Off by default: start the server with
   `OPENFPS_DOOR_BODIES=1`. Files in ~/openfps-listen/door-bodies/ (README.txt there), lever off beside lever on. In the city, beside a door
   in Marlow Tower: knob door (flat 00B) `/tp -20.7 -101.5 0.1`, steel push-bar (stairwell, floor 0) `/tp -18.2 -101.5 0.1`, glass push-bar

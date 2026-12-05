@@ -28,11 +28,14 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
   (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
-- Physics step 11, door leaves as hinged bodies (docs/PHYSICS_BOUNDARY.md 18.2; item 4). Steps 9 and 10 are in;
-  step 9's fall heard as flesh is parked (docs/BACKLOG.md, "Bodies and wheels").
-- Your own feet left and right (Cody, 2026-12-05): steps already alternate 0.15 m either side
-  (`StrideAccumulator.StepWidth`), but from 1.5 m below the ears that is 6 degrees off straight down. Measure the
-  ears' left-right difference per step, and render the real width beside a wider one for Cody's ear.
+- Doors after physics step 11 (Cody, 2026-12-05; steps 9 to 11 are in, step 9's fall heard as flesh is parked in
+  docs/BACKLOG.md, "Bodies and wheels"). A closer now shuts behind you (docs/LISTEN_QUEUE.md). The steel push bar's
+  push is 6 dB under its release: a faster hand bracketed, waiting on Cody's ear and on which door and side they used.
+  The knob door's gentle shut and a door heard as part of its wall: DeepSeek, branch doors-in-wall.
+- Your own feet left and right (Cody, 2026-12-05). Measured through the HRTF in `--room-walk width=`: at the game's
+  0.15 m (`StrideAccumulator.StepWidth`) each step swings about 2 dB above 2 kHz and 33 us between the ears, at 0.30 m
+  3.7 dB and 117 us, at a person's 6 cm almost nothing; people walk with the feet about 12 cm apart (Donelan et al.
+  2001). Renders in ~/openfps-listen/feet/for-cody/ wait on Cody's ear (docs/LISTEN_QUEUE.md).
 - Then the environment, things (taking from several, the cart as a container, food, cooking, money as a ledger),
   the audio camera (hearing round you, through a window, over an edge), the city as the test bed with city hall as
   the spawn, and a forest joined to the city (docs/OPEN_WORLD.md 3 to 7, its decisions in section 9).
