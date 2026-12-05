@@ -229,18 +229,20 @@ badges.
 ## 9. Decisions for Cody
 
 1. Taking from several (4.2): a list of what is in reach when there is more than one, and a chosen thing taken
-   directly. Recommended: yes.
-2. Shelves as stock lists rather than one body per thing. Recommended: yes.
-3. The cart (4.3): G into the cart while you hold it; G at the cart to take out. Recommended: yes.
+   directly. Recommended: yes. Approved by Cody 2026-12-05.
+2. Shelves as stock lists rather than one body per thing. Recommended: yes. Approved by Cody 2026-12-05.
+3. The cart (4.3): G into the cart while you hold it; G at the cart to take out. Recommended: yes. Approved by Cody
+   2026-12-05.
 4. Energy beside health, low energy shortening the sprint; nobody dies of hunger. Recommended: yes, no death.
 5. Found in nature as its own kind in the Shift+comma ring. Recommended: yes.
 6. City hall and the other places built into today's city, grown outward. Recommended: yes; the 10 km city later.
 7. The forest joined to the city in one world, not a map reached by `/join`. Recommended: joined.
 8. Animal calls recorded as single calls, as the birds; footsteps by a law, measured first. Recommended: yes.
 9. The audio camera's limits (7.2): it stops at solids and glass, reaches 30 metres within the body's sight, and
-   snaps back when the body is touched; the server checks it. Recommended: yes.
-10. The audio camera's key (7.3). Cody's pick.
-11. Edge warnings on by default, with a command to switch them off (7.4). Recommended: yes.
+   snaps back when the body is touched; the server checks it. Recommended: yes. Approved by Cody 2026-12-05.
+10. The audio camera's key (7.3). Cody's pick; open.
+11. Edge warnings on by default, with a command to switch them off (7.4). Recommended: yes. Approved by Cody
+    2026-12-05, with the camera over the edge and the thrown stone.
 
 ## 10. Filed elsewhere, gathered here
 
