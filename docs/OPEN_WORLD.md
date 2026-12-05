@@ -11,9 +11,10 @@ other plans had filed away that belongs here.
 4. Things: taking, carrying, using
 5. The city as the test bed
 6. The forest
-7. Then the roles
-8. Decisions for Cody
-9. Filed elsewhere, gathered here
+7. The audio camera
+8. Then the roles
+9. Decisions for Cody
+10. Filed elsewhere, gathered here
 
 ## 1. The order
 
@@ -24,10 +25,11 @@ gameplay." So:
 2. The environment: weather, leaves and loose things, the moving air (physics stage 5), water.
 3. Things: an item catalogue as data, taking a thing from among several, carrying things in a cart, food and
    cooking, energy and health, money as a ledger with cash as things. No checkout and no transactions yet.
-4. The city as the test bed: city hall as the default spawn, a grocery store, a bank, a library, a park with a
+4. The audio camera: hearing round you, through a window or over an edge without moving (section 7).
+5. The city as the test bed: city hall as the default spawn, a grocery store, a bank, a library, a park with a
    fountain and a pond, and the machines they need (a clock, an ATM, a vending machine, phones, an elevator).
-5. A forest joined to the city: trees, brush, animals with their own footsteps and calls, and things to find.
-6. Then the roles: the living world's stages 3 (second half) to 7, jobs, missions. Held until 1 to 5 are done.
+6. A forest joined to the city: trees, brush, animals with their own footsteps and calls, and things to find.
+7. Then the roles: the living world's stages 3 (second half) to 7, jobs, missions. Held until 1 to 6 are done.
 
 The aim, in Cody's words: "detailed enough and accurate enough to where people can do different jobs in the
 game that they like, mechanic, chef, hunter, criminal, etc."
@@ -134,6 +136,14 @@ Built into today's city by its generator (tools/gen_city.py), never by hand. Pla
     characters");
   - the elevator: car, shaft, machine and doors; the lift doors exist, the signals are in `inbox/elevator sounds`.
 
+Filed for later (Cody, 2026-12-05), each a shop of its kind with what makes it heard:
+- a clothing store: rails of hangers that click and slide, racks of soft fabric that deaden the room, changing
+  rooms with curtain rings on a rail, folded stock on tables;
+- an electronics store: televisions and demo speakers playing (the ceiling-speaker music path,
+  docs/SOUND_SOURCES.md), the hum and whine of screens and chargers, a games corner, shelves of boxed goods;
+- a shoe store: a fitting bench, shoeboxes of card with tissue paper, a try-on floor of carpet with a hard strip,
+  new shoes heard on each, the shoe bench's sizer.
+
 The 10 km city (docs/NEXT_CITY_10KM.md) stays the later plan; this grows today's city first.
 
 ## 6. The forest
@@ -149,15 +159,74 @@ without `/join`: trees, brush, a creek, and the litter layer underfoot (section 
 - Hunting needs the animals, a rifle's ballistics against an animal's size (the table planned for Dinosaur
   World), and carrying the kill.
 
-## 7. Then the roles
+## 7. The audio camera
 
-Held until sections 2 to 6 are done: the living world's stages 3 (second half: complying, fighting back, pulling
+Cody, 2026-12-05: a way to explore the area round a player without moving the player, to look through a window
+without going into a store, or to find a cliff in a dangerous place. A sighted player glances; this is the glance.
+
+### 7.1 What it is
+
+The listener leaves the body. The player's body stays where it is; a point (the camera) moves out from it, and
+the client places every sound for ears at the camera instead of at the head: the same scene, occlusion, reflections
+and reverb, so a room heard from the camera is that room. The player's own footsteps, breath and carried things
+stay at the body, heard from the camera where it is. P, Shift+P, comma and period, narration and C work from the
+camera ("8 metres north of you"). The client already places sound for any listener pose (AudioLab's `ears=` does
+it), so this is a second listener pose in `ClientAudioSystem`, not a second engine.
+
+### 7.2 What it can and cannot do
+
+Recommended rules, so it is a glance and not a ghost:
+- It moves like a small thing, not a person: through the air and doorways, never through a solid, a closed door,
+  a window or a fence. It stops at glass.
+- At glass it hears through it, by the same transmission as a building's walls, and P from the camera sees
+  through it: glass is clear to sight, so "through the window: shelves of shoes, a clerk at a counter, 2 people".
+  That is what a sighted passer-by gets from a shop window.
+- It reaches only as far as the player can see from where they stand: 30 metres, and only to places in sight of
+  the body (a line from the body's eyes, through open air or glass). Round a corner the body cannot see past, it
+  stops.
+- The body is still in the world. Anything that touches it, a hit, a shot, someone taking hold, a car coming at it,
+  snaps the camera back with a cue, and a person walking up close is said from the camera ("someone beside you").
+- The server checks it: the client sends the camera's place, and the server holds it to the same rules, so a
+  changed client gains nothing. Only what the server already sends within the player's range is heard; nothing new
+  is sent for the camera.
+
+### 7.3 Moving it
+
+A key raises the camera (the key is Cody's pick: not Control, Insert or Caps Lock, which screen readers own, and
+not the numpad, which the scope uses). While it is up, the movement keys move it, a tap a step of a metre, held a
+glide; Page Up and Page Down raise and lower it; the turn keys turn it, so its ears face where you look. A soft
+tick marks where the body is, from the camera, so the way back is always heard. The key again, or Escape, brings it
+home. Stepping round it, "camera at 12 metres, inside the shoe store's window" says where it is.
+
+### 7.4 Finding a cliff
+
+Three ways, from cheapest to richest; recommended all three:
+- An edge warning from the body itself, no camera: walking toward a drop deeper than a step (more than 0.5
+  metres within a metre ahead), the client says "edge ahead, 6 metre drop" once and plays a soft scrape of the
+  ground's own material at the edge's place. The movement code already knows the ground's height under every step
+  (`--walk` drives it); this asks it a metre ahead.
+- The camera over the edge: moved out past an edge, the camera says the ground's height below it as it moves
+  ("ground 6 metres down", "water below"), and a low tone falls as the ground falls away under it.
+- A stone thrown: pick one up (or any thing in hand) and throw it over; it falls by the physics, strikes what is
+  below with its own impact sound (docs/PHYSICS_BOUNDARY.md 18.12), and the time to the strike and its sound tell
+  the depth and what is down there, water or rock. This is how a person in the dark finds out.
+
+### 7.5 What it needs
+
+The listener pose apart from the body pose in the client; the server's check of the camera; P's sight ray passing
+glass; the ground-height query ahead for the edge warning; throwing (carried things exist, a throw does not).
+None of it needs a new sound. It comes after the physics steps (it uses the acoustic scene step 10 completes) and
+before the city's new places, which it helps to explore.
+
+## 8. Then the roles
+
+Held until sections 2 to 7 are done: the living world's stages 3 (second half: complying, fighting back, pulling
 a driver out, stamina, dishonest drives), 4 (speech by intent: recorded lines for interaction and generic
 reactions, the AI characters for talk about places), 5 (ownership, money moving, a shop with a keeper), 6 (police)
 and 7 (missions and scenes); jobs (mechanic, chef, hunter, driver, delivery, recycling, criminal); experience and
 badges.
 
-## 8. Decisions for Cody
+## 9. Decisions for Cody
 
 1. Taking from several (4.2): a list of what is in reach when there is more than one, and a chosen thing taken
    directly. Recommended: yes.
@@ -168,8 +237,12 @@ badges.
 6. City hall and the other places built into today's city, grown outward. Recommended: yes; the 10 km city later.
 7. The forest joined to the city in one world, not a map reached by `/join`. Recommended: joined.
 8. Animal calls recorded as single calls, as the birds; footsteps by a law, measured first. Recommended: yes.
+9. The audio camera's limits (7.2): it stops at solids and glass, reaches 30 metres within the body's sight, and
+   snaps back when the body is touched; the server checks it. Recommended: yes.
+10. The audio camera's key (7.3). Cody's pick.
+11. Edge warnings on by default, with a command to switch them off (7.4). Recommended: yes.
 
-## 9. Filed elsewhere, gathered here
+## 10. Filed elsewhere, gathered here
 
 Not repeated above; the source says more.
 - docs/BACKLOG.md: elevators; crowd murmur from recorded chatter and crowd reactions; a phone model; fridges,

@@ -31,8 +31,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   into the game as the cart did (stored takes, prefabs, places).
 - Physics steps 10 and 9 side by side, then step 11 (docs/PHYSICS_BOUNDARY.md 18.2; item 4).
 - Then the environment, things (taking from several, the cart as a container, food, cooking, money as a ledger),
-  the city as the test bed with city hall as the spawn, and a forest joined to the city (docs/OPEN_WORLD.md 3 to 6,
-  its decisions in section 8).
+  the audio camera (hearing round you, through a window, over an edge), the city as the test bed with city hall as
+  the spawn, and a forest joined to the city (docs/OPEN_WORLD.md 3 to 7, its decisions in section 9).
 - The roles after that: item 5 is held until then.
 
 1. Sound levels from published measurements (docs/SOUND_FROM_PHYSICS.md): stages 1, 2, 3A, 3c to 3e and piston
@@ -82,7 +82,7 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 5. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
    the world, the library's `Hearing` and `Sight`) merged 2026-12-04. Stage 3's first half (minds, fleeing,
    hiding, a silent call, running) merged 2026-12-04. Held (Cody, 2026-12-05) until docs/OPEN_WORLD.md sections 2
-   to 6 are done. Cody answered the plan's decisions 1 to 8.
+   to 7 are done. Cody answered the plan's decisions 1 to 8.
 6. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
    rule its revert found (a walker at the kerb gives way to a body that will sweep the end of its crossing);
    then bodies overlapping inside junctions (21) and holds short at merges (287); then lane changes and
@@ -108,4 +108,5 @@ stage 5, diggable ground (until wanted); physics stages 5 and 6 (after stage 4).
 
 - Listening: docs/LISTEN_QUEUE.md, everything built since 2026-10-14 with its /tp spots. Clear it in each play
   session so heard work does not pile up.
-- docs/OPEN_WORLD.md section 8: eight decisions on taking things, the cart, energy, the places and the forest.
+- docs/OPEN_WORLD.md section 9: eleven decisions on taking things, the cart, energy, the places, the forest and
+  the audio camera.
