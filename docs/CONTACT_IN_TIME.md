@@ -1142,3 +1142,56 @@ peak. Loops measure 80 to 92 dB at a metre (tile walk the quietest, flags run th
 every cart a map places is a build the game has takes of, on the sound id the client reads (and the prefix the
 server writes); a cache round trip, the shipped folder first, and the prune sparing the other cache; a loop has no
 seam and is never over full scale. The existing VoiceRegistry and survey guards cover VoiceKind.Cart.
+
+## 21. The six in the game (2026-12-05)
+
+Cody approved the six by ear on 2026-12-05 (hand truck, wheelie bin, flat-bed trolley, pram, luggage trolley and hospital
+bed), and they are now things in the game as the shopping cart is. Their sound is not respecified.
+
+**Stored takes.** `CartTakes.GameBuilds` is every `PushedBuild` (seven), so the key space is 7 builds x 3 floors x 1
+load x 2 paces x 3 takes = 126 keys. A take's seed now names its build; the cart's seeds are the ones it always had, so
+its takes render as they did. Rendered by the lab's `--prerender-carts` in a Release build, 12 at a time on a machine
+with other work running: 126 takes, 115.4 MB (0.92 MB a take), 14 s of a core each on average, 192 s in all, none
+silent. The crossed loops measure 72.9 to 95.8 dB at a metre (cart 80.9 to 91.0, hand truck 83.6 to 91.2, bin 74.7 to
+82.2, flat-bed 82.6 to 95.8, pram 72.9 to 84.4, luggage trolley 81.0 to 90.8, bed 73.9 to 81.1), each build playing
+all six of its floor and pace loops. They are rendered where the cart's were: by publish-windows.sh for the zip and by
+run-gtk-client.sh on a first run, into the cache named by the cart model's fingerprint. There is one fingerprint for all
+builds, made at build from the sources the solver reads (and `CartTakes.cs` is one), so a change to any build's
+parts list renders every take again. It moves from b7e456acabc5 to cart-44aa37215864 here because `CartTakes.cs` changed;
+the cart's own takes come out the same.
+
+**Prefabs.** `hand_truck`, `wheelie_bin`, `flatbed_trolley`, `pram`, `luggage_trolley` and `hospital_bed`, each a
+`Pushed` key and nothing else of shape: the box is the parts list's. `/spawn handtruck|bin|flatbed|pram|luggage|bed`
+(and `cart`) puts one ahead of the player, its far end a metre clear.
+
+**Taking hold.** `PushedHoldTests` takes hold of each build, pushes it four seconds at a walk, checks its speed, that it
+does not drift, that every wheel is on the floor, and lets go until it stops. The two-wheeled hand truck and the bin
+needed no change.
+
+**Where they are** (generators only; each rule was written after the earlier ones so no id moves, and
+`city.json`, `magnolia_tx.json` and `albany_or.json` are regenerated):
+- Wheelie bins stand by 7 houses in 10, half a metre off a wall that is not the front and clear of its doors, on a
+  concrete apron.
+- Prams stand by the door of 1 house in 10.
+- A hand truck and a flat-bed trolley stand on the back wall of each food shop (the wall farthest from the entrance)
+  and, in the city, in the garage's next bay.
+- Luggage trolleys stand in the city's terminal, two rows of four either side of the west door.
+- Hospital beds only where a map has a hospital: none has, so none is placed.
+
+A thing is laid only on level ground (within 5 cm over a 2 m square round it, and within 5 cm of the house's pad), clear
+of fences, steps and landings, and on a 2 m apron: the server grades its ground to slabs and blends it back over
+metres, which the generator cannot repeat, so a thing that is not on flat survey ground by a house would hang or sink.
+So that none hangs or sinks, the server rests every pushed thing on the highest floor under its footprint when a map
+loads (`MapManager.SettlePushed`, after the statics and ground are in place; the floor is read under the four corners,
+inset 5 cm, and the middle, not counting pushed things). The generators' floors were off by up to 13.5 cm beside houses
+(a bin in the grade, a pram on the apron); carts and every other kind in the city were already within a millimetre,
+except the city's seven prams, which the generator set 3 cm low. `CartPlacesTests` holds every kind to 4 cm.
+Counts: Magnolia 182 bins, 15 prams, 1 hand truck, 1 flat-bed; Albany 172 bins, 3 prams; the city
+46 bins, 7 prams, 8 luggage trolleys, 1 hand truck, 1 flat-bed. Most houses get none: 562 and 669 of them (Magnolia and
+Albany) had no clear spot for a bin, because the survey is rarely flat to 5 cm by a house.
+
+**Tests.** `CartPlacesTests` stands every kind on the floor in clear air and apart from the others, holds each kind to
+the count its rule gives, and checks a /tp spot beside each kind is standable. `CartTakesTests` and `WorldEditorPlacedTests`
+cover the key space and the editor's category.
+
+The wire hash and the door fingerprint are unchanged; the cart fingerprint changes, as above.

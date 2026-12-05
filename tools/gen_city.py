@@ -50,7 +50,7 @@ OUT = next((a[len("--out="):] for a in sys.argv[1:] if a.startswith("--out=")), 
 # from the prefab's collider (tools/mapgen.py, which tools/gen_osm.py shares): hard-coding those sizes
 # here is the standing way for a generated map to drift from the prefabs it is made of.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mapgen import BASE, HINGED, SOLID, v3, yaw, cart_size, cart_row  # noqa: E402
+from mapgen import BASE, HINGED, SOLID, v3, yaw, cart_size, cart_row, PUSHED_PREFABS, PUSHED_NOUNS  # noqa: E402
 
 
 _next_id = [1000]
@@ -2491,6 +2491,35 @@ _CART_W, _CART_H, _CART_L = cart_size()
 _PIER_FACE = GAR_Z0 + 7.5 * 5 - 0.25 + 0.5          # the sixth pier's face, so the row starts a cart's length clear of it
 for _x, _z, _turn in cart_row(GAR_X0 + 0.3 + 0.35 + _CART_W / 2, _PIER_FACE + 0.75 + _CART_L / 2, 0.0, 1.0, 4):
     prop("shopping_cart", _x, SLAB + _CART_H / 2, _z, name="Shopping cart, parking garage cart shelter", facing=_turn)
+
+# The other pushed things (docs/CONTACT_IN_TIME.md section 21), written after the carts so no id moves. A hand truck
+# and a flat-bed trolley stand at the garage's cart shelter, in the next bay along the west side; luggage trolleys
+# stand in the terminal's concourse, in two rows along its west wall either side of the front entrance, clear of
+# the seating down the middle; a wheelie bin stands on the front lawn of seven houses in ten against the front wall's
+# west end, and a pram by the door of one in ten. There is no hospital in this city, so no hospital bed.
+def _put(key, x, z, floor, row_dir, label, n=1):
+    w, h, l = cart_size(key)
+    for _x, _z, _turn in cart_row(x, z, row_dir[0], row_dir[1], n, key):
+        prop(PUSHED_PREFABS[key], _x, floor + h / 2, _z, name=f"{PUSHED_NOUNS[key]}, {label}", facing=_turn)
+
+
+_hand_w = cart_size("handtruck")[0]
+_put("handtruck", GAR_X0 + 0.3 + 0.35 + _hand_w / 2, _PIER_FACE + 5.6, SLAB, (0.0, 1.0), "parking garage cart shelter")
+_put("flatbed", GAR_X0 + 0.3 + 0.35 + _hand_w + 0.5 + cart_size("flatbed")[0] / 2, _PIER_FACE + 5.6, SLAB, (0.0, 1.0),
+     "parking garage cart shelter")
+_luggage_x = TERM_X0 + 0.4 + 0.3 + cart_size("luggage")[0] / 2
+_put("luggage", _luggage_x, TERM_WEST_DOOR + 4.0, 0.08, (0.0, 1.0), "terminal concourse, by the front entrance", 4)
+_put("luggage", _luggage_x, TERM_WEST_DOOR - 4.0 - 3 * (cart_size("luggage")[2] + 0.04), 0.08, (0.0, 1.0),
+     "terminal concourse, by the front entrance", 4)
+for _i, (_label, _cx, _cz, _facing, _h) in enumerate(HOUSE_PLANS):
+    _front_z = _cz + _facing * (HOUSE_D / 2)
+    if _i % 10 < 7:
+        _bw = cart_size("bin")[0]
+        _put("bin", _cx - HOUSE_W / 2 + 1.0, _front_z + _facing * (0.15 + _bw / 2), 0.09, (1.0, 0.0), f"{_label}, by the front wall")
+    if _i % 10 == 3:
+        _pw = cart_size("pram")[0]
+        _put("pram", _cx + 1.7, _front_z + _facing * (0.2 + _pw / 2), 0.09, (1.0, 0.0), f"{_label}, by the front door")
+
 
 map_data = {
     "Id": "city",

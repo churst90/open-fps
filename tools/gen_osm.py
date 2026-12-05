@@ -46,7 +46,7 @@ import json, math, os, re, sys, zlib
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mapgen import BASE, HINGED, SOLID, DOOR_LAP, v3, yaw, cart_size, cart_row, cart_corners  # noqa: E402
+from mapgen import BASE, HINGED, SOLID, DOOR_LAP, v3, yaw, cart_size, cart_row, cart_corners, PUSHED_PREFABS, PUSHED_NOUNS  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OPTS = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
@@ -600,6 +600,8 @@ CART_SHOPS = set(PLACE.get("CartShops", ["supermarket", "grocery_store", "discou
 CART_BAY = 5              # carts in a bay by the door
 CART_SHELTER = 4          # carts in a shelter in the car park
 CART_BAYS = []            # (building, the wall's frame, its length, s of the entrance along it, the entrance's width)
+HOME_WALLS = []           # (building, its walls (frame, length, ..), the front's index, its doors [(wall, s, width)])
+SHOP_WALLS = []           # (building, its walls, the entrance's wall index, s of the entrance along it)
 
 
 def steps_out(E, s, width, name):
@@ -2859,7 +2861,10 @@ def build(bd):
         for (k, s, width, prefab, room, dname) in doors_out:
             if prefab and dname.endswith(" entrance"):
                 CART_BAYS.append((bd, edges[k][0], edges[k][1], s, width))
+                SHOP_WALLS.append((bd, edges, k, s))
                 break
+    if homes:
+        HOME_WALLS.append((label, _Y_PIN[0], edges, max(range(len(edges)), key=facing_edge), [(k, s, width) for (k, s, width, _p, _r, _n) in doors_out]))
 
     for (k, s, width, prefab, room, dname) in doors_out:
         cuts[k].append((s - width / 2, s + width / 2, FLOOR_TOP + 2.25 if prefab == "garage" else head_over(prefab) if prefab else DOOR_TOP))
@@ -4260,9 +4265,30 @@ def lay_carts():
     trunks = [(e["Position"]["X"], e["Position"]["Z"]) for e in entities if e["Layer"] == "trees" and SOLID.get(e["PrefabId"], False)]
     parked = []                                    # the corners of every cart laid so far
 
-    def free(row):
+    # The landings and steps at doors: a thing stands clear of them (a cart's bay is beside the entrance, not on its steps).
+    stairs = [(e["_box"][0], e["_box"][1], e["_box"][2], e["_box"][3], e["_box"][4], e["Position"]["X"], e["Position"]["Z"])
+              for e in entities if "_box" in e and e.get("Name", "").endswith((" landing", " step"))]
+
+    def on_stairs(pts):
+        for (F, u0, u1, v0, v1, sx, sz) in stairs:
+            for px, pz in pts:
+                if abs(px - sx) > 4 or abs(pz - sz) > 4:
+                    continue
+                u, v = F.l(px, pz)
+                if u0 - 0.3 < u < u1 + 0.3 and v0 - 0.3 < v < v1 + 0.3:
+                    return True
+        return False
+
+    # Fences are not in the clear list: a thing keeps off any fence section by its half-length and the thing's reach.
+    fences = [(e["Position"]["X"], e["Position"]["Z"]) for e in entities if str(e.get("Name", "")).startswith("Fence")]
+
+    def free(row, key="cart"):
+        if key != "cart" and any(math.hypot(fx - x, fz - z) < 1.8 for (x, z, _t) in row for fx, fz in fences):
+            return False
+        if key != "cart" and on_stairs([q for (x, z, turn) in row for q in cart_corners(x, z, turn, key) + [(x, z)]]):
+            return False
         for (x, z, turn) in row:
-            pts = cart_corners(x, z, turn) + [(x, z)]
+            pts = cart_corners(x, z, turn, key) + [(x, z)]
             if not all(is_clear(px, pz, 0.05) for px, pz in pts):
                 return False
             if any(math.hypot(tx - x, tz - z) < 1.0 for tx, tz in trunks):
@@ -4271,28 +4297,31 @@ def lay_carts():
                 return False
         return True
 
-    def lay(row, name):
-        w, h, l = cart_size()
+    def lay(row, name, key="cart"):
+        w, h, l = cart_size(key)
         # The row stands on a concrete apron a hand wider than its carts, its top the highest ground under any of
         # them: the server grades its ground to a slab (TerrainBuilder.Grade) and blends it back to the survey over
         # some metres, a grade this script does not repeat, so by a building the bare ground ran a hand's breadth
         # to 19 cm under a cart set on the survey. Under the apron the ground is its top.
-        pts = [q for (x, z, turn) in row for q in cart_corners(x, z, turn) + [(x, z)]]
+        pts = [q for (x, z, turn) in row for q in cart_corners(x, z, turn, key) + [(x, z)]]
         y = max(ground(px, pz) for px, pz in pts)
         (x0, z0, _), (x1, z1, _) = row[0], row[-1]
         run = math.hypot(x1 - x0, z1 - z0)
-        F = Frame(x0, z0, math.atan2(z1 - z0, x1 - x0) if run > 1e-6 else row[0][2])
-        obox("concrete_floor", F, -l / 2 - 0.1, run + l / 2 + 0.1, -w / 2 - 0.1, w / 2 + 0.1, y - 0.3, y,
-             name=name.replace("Shopping cart", "Apron under the carts"), layer="structure")
+        F = Frame(x0, z0, math.atan2(z1 - z0, x1 - x0) if run > 1e-6 else math.pi / 2 - row[0][2])
+        # The server grades its ground to a slab at least a metre each way (TerrainBuilder.SlabOf): a lone thing's apron is
+        # that (a cart's rows are laid as they were).
+        ew, el = (w / 2 + 0.1, l / 2 + 0.1) if key == "cart" else (max(w / 2 + 0.1, 1.0), max(l / 2 + 0.1, 1.0))
+        obox("concrete_floor", F, -el, run + el, -ew, ew, y - 0.3, y,
+             name=name.replace(PUSHED_NOUNS[key], "Apron under the " + ("carts" if key == "cart" else PUSHED_NOUNS[key].lower() + "s")), layer="structure")
         entities[-1]["_pin"] = 0.0
         entities[-1].pop("_box", None)
         for (x, z, turn) in row:
-            prop("shopping_cart", x, y + h / 2, z, name=name)
+            prop(PUSHED_PREFABS[key], x, y + h / 2, z, name=name)
             e = entities[-1]
             e["Rotation"] = yaw(turn)
             e["_pin"] = 0.0                            # its height is made here: ground_all leaves it
             parked.append((x, z))
-            STATS["carts"] += 1
+            STATS["carts" if key == "cart" else "pushed things"] += 1
 
     parking = []
     for w in sorted(ways_by_kind["parking"], key=lambda w: w["id"]):
@@ -4352,6 +4381,70 @@ def lay_carts():
                     break
             if laid:
                 break
+
+    # ── The other pushed things (docs/CONTACT_IN_TIME.md section 21) ───────────────────────────────
+    # Written after the carts, so no cart's id moves; each is refused where a cart would be.
+    def level(row, key, pad, tol=0.05):
+        """The ground is level under a row and a stride round it, and is the building's pad where there is one: the server
+        grades the ground to a floor's slab and blends it back to the survey over some metres (TerrainBuilder.Grade),
+        a grade this script does not repeat, so a thing is stood only where the grade is nothing."""
+        hs = [ground(px + dx, pz + dz) for (x, z, turn) in row for px, pz in cart_corners(x, z, turn, key) + [(x, z)]
+              for dx in (-1.0, 0.0, 1.0) for dz in (-1.0, 0.0, 1.0)]
+        return max(hs) - min(hs) <= tol and (pad is None or abs(hs[len(hs) // 2] - pad) <= tol)
+
+    def beside(bd_, E, L, s, key, row_n, out_gap, label, what, free_of=(), pad=None, tol=0.05):
+        """One row of `key` standing out from wall E at s along it, its length lying along the wall."""
+        w = cart_size(key)[0]
+        out = out_gap + w / 2
+        for ds in (0.0, 0.6, -0.6, 1.2, -1.2):
+            u = s + ds
+            if not (0.6 <= u <= L - 0.6):
+                continue
+            if any(abs(u - fs) < fw / 2 + 0.7 + cart_size(key)[2] / 2 for fs, fw in free_of):
+                continue
+            x, z = E.w(u, -out)
+            row = cart_row(x, z, E.c, E.s, row_n, key)
+            if free(row, key) and level(row, key, pad, tol):
+                lay(row, f"{PUSHED_NOUNS[key]}, {label}, {what}", key)
+                return True
+        return False
+
+    for (label, pad, edges, front, doors) in HOME_WALLS:
+        # A wheelie bin stands by the side of most houses, an inch from the wall, out of the way of the door.
+        if h01(label, "bin") < 0.7:
+            order = [k for k in range(len(edges)) if k != front] + [front]
+            order.sort(key=lambda k: -edges[k][1] if k != front else 1e9)
+            for k in order:
+                E, L = edges[k][0], edges[k][1]
+                if L < 2.5:
+                    continue
+                doors_here = [(s_, w_) for (k_, s_, w_) in doors if k_ == k]
+                s0 = L * (0.25 + 0.5 * h01(label, "binat"))
+                if beside(None, E, L, s0, "bin", 1, 0.5, label, "by the house", doors_here, pad):
+                    break
+            else:
+                STATS["homes with no clear spot for a bin"] += 1
+        # A pram stands by the front door of one in ten, where somebody young lives.
+        if h01(label, "pram") < 0.1 and doors:
+            k, s_, w_ = next(((k_, s2, w2) for (k_, s2, w2) in doors if k_ == front), doors[0])
+            E, L = edges[k][0], edges[k][1]
+            for side in (1, -1):
+                if beside(None, E, L, s_ + side * (w_ / 2 + STEP_SIDE + 0.9), "pram", 1, 0.5, label, "by the door", (), pad):
+                    break
+            else:
+                STATS["homes with no clear spot for a pram"] += 1
+
+    # A food shop keeps a hand truck and a flat-bed trolley at its back, by the loading door's wall.
+    for (bd, edges, k_door, s_door) in SHOP_WALLS:
+        shop = bd.place["name"]
+        ex, ez = edges[k_door][0].w(s_door, 0)
+        back = max((k for k in range(len(edges)) if edges[k][1] >= 3.0),
+                   key=lambda k: math.hypot(edges[k][0].w(edges[k][1] / 2, 0)[0] - ex, edges[k][0].w(edges[k][1] / 2, 0)[1] - ez))
+        E, L = edges[back][0], edges[back][1]
+        laid = [beside(None, E, L, L * 0.35, "handtruck", 1, 0.5, shop, "at the back", tol=0.1),
+                beside(None, E, L, L * 0.65, "flatbed", 1, 0.5, shop, "at the back", tol=0.1)]
+        if not all(laid):
+            STATS["food shops with no clear spot for a back-room thing"] += 1
 
 
 SURFACES_GONE = clear_surfaces()
@@ -4455,6 +4548,9 @@ print(f"  {regions} zones and rooms, {by_prefab['named_place']} named places, {S
 print("  by layer: " + ", ".join(f"{k} {v}" for k, v in sorted(COUNT.items())))
 if STATS["kitchens with a corner counter"]:
     print(f"  {STATS['kitchens with a corner counter']} kitchens with no clear stretch of back wall have a short counter in a corner")
+if STATS["pushed things"]:
+    print(f"  {STATS['pushed things']} other pushed things (wheelie bins, prams, hand trucks, flat-bed trolleys)"
+          + "".join(f"; {v} {k}" for k, v in STATS.items() if k.startswith(("homes with no", "food shops with no clear spot for a back"))))
 if STATS["carts"] or CART_BAYS:
     print(f"  {STATS['carts']} shopping carts at {len(CART_BAYS)} food shops" + (f"; {STATS['food shops with no clear spot for a cart bay']} have no clear spot for a bay" if STATS["food shops with no clear spot for a cart bay"] else ""))
 if STATS["rooms whose furniture stands in a way through"]:

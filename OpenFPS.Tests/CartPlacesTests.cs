@@ -5,33 +5,42 @@ using OpenFPS.Common.Components;
 using OpenFPS.Geometry;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Systems;
+using OpenFPS.Sound.Core;
 
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// Where carts are (docs/CONTACT_IN_TIME.md section 17): the place generators put shopping carts in a bay by a food
-/// shop's entrance and in a car park's cart shelter, and the city's garage has a few. Every one must stand on the floor,
-/// and none may be inside a wall, a kerb, a trunk or another cart.
+/// Where pushed things are (docs/CONTACT_IN_TIME.md sections 17 and 21): the place generators put shopping carts in a bay
+/// by a food shop's entrance and in a car park's cart shelter, and the city's garage has a few; they put wheelie bins and
+/// prams by houses, a hand truck and a flat-bed trolley at a food shop's back, and the city has luggage trolleys in its
+/// terminal. Every one must stand on the floor, and none may be inside a wall, a kerb, a trunk or another thing.
 /// </summary>
 public class CartPlacesTests : IClassFixture<RealPlaceMapTests.Loaded>
 {
     private readonly RealPlaceMapTests.Loaded _places;
     public CartPlacesTests(RealPlaceMapTests.Loaded places) => _places = places;
 
-    private static List<(Entity Entity, Vector3 At, Quaternion Turn, Vector3 Size)> Carts(World world)
+    /// <summary>The pushed things of one key ("cart", "bin", ...) on a map.</summary>
+    private static List<(Entity Entity, Vector3 At, Quaternion Turn, Vector3 Size)> Things(World world, string key)
     {
         var found = new List<(Entity, Vector3, Quaternion, Vector3)>();
         world.Query(new QueryDescription().WithAll<PushedComponent, Transform, ColliderComponent>(),
-            (Entity e, ref Transform t, ref ColliderComponent c) => found.Add((e, t.Position, t.Rotation, c.Size)));
+            (Entity e, ref PushedComponent p, ref Transform t, ref ColliderComponent c) =>
+            { if (p.Key == key) found.Add((e, t.Position, t.Rotation, c.Size)); });
         return found;
     }
 
+    private static List<(Entity Entity, Vector3 At, Quaternion Turn, Vector3 Size)> Carts(World world) => Things(world, "cart");
+
+    private static List<(Entity Entity, Vector3 At, Quaternion Turn, Vector3 Size)> AllPushed(World world)
+        => PushedBuild.All.SelectMany(b => Things(world, b.Key)).ToList();
+
     /// <summary>Every cart of a map stands on the floor, in clear air, and apart from the others.</summary>
-    private static int Check(MapManager maps, string id)
+    private static int Check(MapManager maps, string id, string key = "cart")
     {
         Assert.True(maps.TryGetMap(id, out World world, out _, out var grid, out _));
-        var carts = Carts(world);
-        var all = carts.Select(c => c.Entity).ToList();
+        var carts = Things(world, key);
+        var all = AllPushed(world).Select(c => c.Entity).ToList();
         foreach (var (cart, at, turn, size) in carts)
         {
             string name = $"{id} cart #{cart.Id} at {at.X:F2}, {at.Z:F2}";
@@ -47,15 +56,16 @@ public class CartPlacesTests : IClassFixture<RealPlaceMapTests.Loaded>
                 float g = PhysicsUtils.GetGroundHeight(world, grid, new Vector3(p.X, foot + 0.3f, p.Z), all, out _);
                 under.Add(g);
             }
-            Assert.True(under.Max() <= foot + 0.04f, $"{name}: the floor, {under.Max():F3}, stands over its foot, {foot:F3}");
-            Assert.True(under.Max() >= foot - 0.04f, $"{name}: it hangs over the floor, {under.Max():F3} under a foot of {foot:F3}");
+            const float slack = 0.04f;
+            Assert.True(under.Max() <= foot + slack, $"{name}: the floor, {under.Max():F3}, stands over its foot, {foot:F3}");
+            Assert.True(under.Max() >= foot - slack, $"{name}: it hangs over the floor, {under.Max():F3} under a foot of {foot:F3}");
 
             // In clear air: thin posts through its box, a hand from its edges and from its floor and top, touch no solid.
             for (int i = 0; i <= 2; i++)
             for (int k = 0; k <= 6; k++)
             {
                 var p = at + Vector3.Transform(new Vector3((i - 1) * (hw - 0.06f), 0f, (k - 3) * (hl - 0.06f) / 3f), turn);
-                const float bottom = 0.08f, radius = 0.05f;
+                float bottom = 0.08f; const float radius = 0.05f;
                 float height = size.Y - 0.05f - bottom;
                 bool hit = MovementSystem.CheckCollision(world, grid, new Vector3(p.X, foot + bottom - 0.4f, p.Z), radius, height + 0.4f, cart);
                 Assert.False(hit, $"{name}: its box is inside something solid near {p.X:F2}, {p.Z:F2}");
@@ -76,6 +86,31 @@ public class CartPlacesTests : IClassFixture<RealPlaceMapTests.Loaded>
             }
         }
         return carts.Count;
+    }
+
+    /// <summary>Every kind of pushed thing the generators place stands right on every map, and the rules put each where
+    /// it belongs: bins and prams by homes, a hand truck and a flat-bed at Magnolia's food shop and the city's garage,
+    /// luggage trolleys only in the city's terminal. No map has a hospital, so none has a hospital bed.</summary>
+    [Theory]
+    [InlineData("magnolia_tx", "bin", 100, 300)]
+    [InlineData("magnolia_tx", "pram", 5, 100)]
+    [InlineData("magnolia_tx", "handtruck", 1, 1)]
+    [InlineData("magnolia_tx", "flatbed", 1, 1)]
+    [InlineData("magnolia_tx", "luggage", 0, 0)]
+    [InlineData("magnolia_tx", "bed", 0, 0)]
+    [InlineData("albany_or", "bin", 100, 300)]
+    [InlineData("albany_or", "pram", 1, 100)]
+    [InlineData("albany_or", "bed", 0, 0)]
+    [InlineData("city", "bin", 30, 64)]
+    [InlineData("city", "pram", 3, 10)]
+    [InlineData("city", "handtruck", 1, 1)]
+    [InlineData("city", "flatbed", 1, 1)]
+    [InlineData("city", "luggage", 8, 8)]
+    [InlineData("city", "bed", 0, 0)]
+    public void Every_kind_of_pushed_thing_stands_on_the_floor_where_its_rule_puts_it(string id, string key, int min, int max)
+    {
+        var maps = id == "city" ? DoorChoiceTests.Maps : _places.Get(id).Manager;
+        Assert.InRange(Check(maps, id, key), min, max);
     }
 
     [Fact]
@@ -126,6 +161,29 @@ public class CartPlacesTests : IClassFixture<RealPlaceMapTests.Loaded>
         var cart = Carts(world).OrderBy(c => c.At.X).ThenBy(c => c.At.Z).ElementAt(1);
         var at = cart.At + new Vector3(sideX, 0f, sideZ) * 1.5f;
         var spot = StandingSpots.In(world, grid, new Vector3(at.X, cart.At.Y - cart.Size.Y / 2f, at.Z), Quaternion.Identity, new Vector3(0.2f, 0.4f, 0.2f));
+        Assert.Equal(typed, spot is { } s ? StandingSpots.Typed(s) : "none");
+    }
+
+    /// <summary>The /tp spots for the other pushed things (docs/LISTEN_QUEUE.md): a metre and a half beside the middle one of
+    /// each kind, in the order the map lists them from the west, standable as the server's own teleport finds it.</summary>
+    [Theory]
+    [InlineData("magnolia_tx", "bin", 1f, 0f, "-112.9 985.2 2.4")]
+    [InlineData("magnolia_tx", "pram", 1f, 0f, "88.0 1004.7 2.0")]
+    [InlineData("magnolia_tx", "handtruck", 1f, 0f, "-1157.1 1180.7 -3.0")]
+    [InlineData("magnolia_tx", "flatbed", 1f, 0f, "-1156.9 1187.2 -3.0")]
+    [InlineData("city", "bin", 1f, 0f, "-328.0 -29.9 0.2")]
+    [InlineData("city", "pram", 1f, 0f, "-343.8 -18.2 0.2")]
+    [InlineData("city", "handtruck", 1f, 0f, "-119.6 63.4 0.3")]
+    [InlineData("city", "flatbed", 1f, 0f, "-118.6 63.4 0.3")]
+    [InlineData("city", "luggage", 1f, 0f, "198.5 66.0 0.1")]
+    public void The_spot_beside_each_other_pushed_thing_is_standable(string id, string key, float sideX, float sideZ, string typed)
+    {
+        var maps = id == "city" ? DoorChoiceTests.Maps : _places.Get(id).Manager;
+        Assert.True(maps.TryGetMap(id, out World world, out _, out var grid, out _));
+        var things = Things(world, key).OrderBy(c => c.At.X).ThenBy(c => c.At.Z).ToList();
+        var t = things[things.Count / 2];
+        var at = t.At + new Vector3(sideX, 0f, sideZ) * 1.5f;
+        var spot = StandingSpots.In(world, grid, new Vector3(at.X, t.At.Y - t.Size.Y / 2f, at.Z), Quaternion.Identity, new Vector3(0.2f, 0.4f, 0.2f));
         Assert.Equal(typed, spot is { } s ? StandingSpots.Typed(s) : "none");
     }
 }

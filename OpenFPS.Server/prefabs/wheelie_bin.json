@@ -1,0 +1,10 @@
+{
+  "Id": "wheelie_bin",
+  "Name": "Wheelie bin",
+  "Description": "A 240 litre wheelie bin of 12.5 kg, tipped back onto its two 200 mm wheels; the hand at the lip holds up the rest of it. E beside its handle takes hold of it and E again lets go; W pushes, S pulls it back, A and D steer, and Shift runs with it.",
+  "Announce": true,
+  "Material": "Plastic",
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "Pushed": "bin"
+}

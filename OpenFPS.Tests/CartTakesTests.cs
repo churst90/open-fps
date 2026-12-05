@@ -39,7 +39,7 @@ public class CartTakesTests : IClassFixture<RealPlaceMapTests.Loaded>
             Assert.True(CartTakes.TryParse(key, out var build, out var floor, out var load, out var pace, out int take), key);
             Assert.Equal(key, CartTakes.Key(build, floor, load, pace, take));
             Assert.StartsWith(CartTakes.FamilyKey(build, floor, load, pace), key);
-            Assert.True(seeds.Add(CartTakes.SeedOf(floor, load, pace, take)), $"{key} has another take's seed");
+            Assert.True(seeds.Add(CartTakes.SeedOf(build, floor, load, pace, take)), $"{key} has another take's seed");
         }
         Assert.False(CartTakes.TryParse("cart:cart|carpark|empty|walk", out _, out _, out _, out _, out _));
         Assert.False(CartTakes.TryParse("door:x", out _, out _, out _, out _, out _));

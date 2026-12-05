@@ -6,8 +6,9 @@ using OpenFPS.Materials;
 namespace OpenFPS.Sound.Core;
 
 /// <summary>
-/// The shopping cart's rolling kept as stored takes (docs/CONTACT_IN_TIME.md section 20): <see cref="CarrierSolver"/>
-/// takes a core as long as the cart rolls (measured in Release: 11 s for ten seconds on a car park, 19 s on tile at a
+/// A pushed thing's rolling kept as stored takes (docs/CONTACT_IN_TIME.md sections 20 and 21; the shopping cart, hand truck,
+/// wheelie bin, flat-bed trolley, pram, luggage trolley and hospital bed): <see cref="CarrierSolver"/>
+/// takes a core as long as the thing rolls (measured in Release: 11 s for ten seconds on a car park, 19 s on tile at a
 /// run), and the game's frame has no core to spare, so every key the game can ask for is rendered once, kept on disk (CartRenderCache) and played back, placed, blocked and reverberated live as
 /// a door's is. A key is the build, the floor, the load, the pace and the take; takes of one family differ only in
 /// their seed, so a loop made of them in turn does not repeat itself for as long as the takes add up to.
@@ -64,8 +65,10 @@ public static class CartTakes
     /// so the day one does, its takes are separate files and nothing already rendered changes.</summary>
     public static readonly string[] GameLoads = { "empty" };
 
-    /// <summary>The pushed things the game renders takes for: those that are placed in maps (the cart).</summary>
-    public static readonly string[] GameBuilds = { "cart" };
+    /// <summary>The pushed things the game renders takes for: every one <see cref="PushedBuild.All"/> has, in its order
+    /// (docs/CONTACT_IN_TIME.md section 21: the six others were approved by ear on 2026-12-05). One fingerprint covers
+    /// them all: <c>PushedBuild.cs</c> is one of the sources it is made of.</summary>
+    public static readonly string[] GameBuilds = PushedBuild.All.Select(p => p.Key).ToArray();
 
     /// <summary>The speed of a pace, m/s.</summary>
     public static float SpeedOf(string pace) => pace == "run" ? RunSpeed : WalkSpeed;
@@ -166,12 +169,19 @@ public static class CartTakes
         _ => throw new ArgumentException($"no load '{load}'", nameof(load)),
     };
 
+    /// <summary>The seed of a take of the shopping cart: <see cref="SeedOf(string, string, string, string, int)"/> for the
+    /// "cart" build, whose takes were made before the other builds had any.</summary>
+    public static int SeedOf(string floor, string load, string pace, int take) => SeedOf("cart", floor, load, pace, take);
+
     /// <summary>The seed of a take: a hash of its family and its number, the same in every run and on every machine
-    /// (a string's own hash is not), so a take is rendered again as it was.</summary>
-    public static int SeedOf(string floor, string load, string pace, int take)
+    /// (a string's own hash is not), so a take is rendered again as it was. The cart's seeds are what they were before
+    /// there were other builds (its name is left out of the hash), so its approved takes render again as they were; every
+    /// other build's name is in its hash, so two things on one floor do not share their noise.</summary>
+    public static int SeedOf(string build, string floor, string load, string pace, int take)
     {
         uint h = 2166136261;
-        foreach (char c in floor + "|" + load + "|" + pace) { h ^= c; h *= 16777619; }
+        string family = build == "cart" ? floor + "|" + load + "|" + pace : build + "|" + floor + "|" + load + "|" + pace;
+        foreach (char c in family) { h ^= c; h *= 16777619; }
         h ^= (uint)take * 0x9E3779B1u;
         h *= 16777619;
         return (int)(h & 0x7fffffff);
@@ -192,7 +202,7 @@ public static class CartTakes
         if (!TryParse(key, out string build, out string floor, out string load, out string pace, out int take))
             throw new ArgumentException($"'{key}' is not a cart key", nameof(key));
         var pushed = PushedBuild.Named(build) ?? throw new ArgumentException($"no pushed thing '{build}'", nameof(key));
-        var setup = new CarrierSolver.Setup(pushed, FloorBuildOf(floor), RidersOf(load), SeedOf(floor, load, pace, take));
+        var setup = new CarrierSolver.Setup(pushed, FloorBuildOf(floor), RidersOf(load), SeedOf(build, floor, load, pace, take));
         var solver = new CarrierSolver(setup, 0.0, 0.0, 0.0);
         float speed = SpeedOf(pace);
         int warm = (int)(WarmUpSeconds * Rate);

@@ -150807,6 +150807,1329 @@
     "W": 1.0
    },
    "Name": "Shopping cart, parking garage cart shelter"
+  },
+  {
+   "EntityId": 9870,
+   "PrefabId": "hand_truck",
+   "Position": {
+    "X": -121.125,
+    "Y": 0.675,
+    "Z": 63.35
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Hand truck, parking garage cart shelter"
+  },
+  {
+   "EntityId": 9871,
+   "PrefabId": "flatbed_trolley",
+   "Position": {
+    "X": -120.1,
+    "Y": 0.725,
+    "Z": 63.35
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Flat-bed trolley, parking garage cart shelter"
+  },
+  {
+   "EntityId": 9872,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 66.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9873,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 67.04
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9874,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 68.08
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9875,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 69.12
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9876,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 54.88
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9877,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 55.92
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9878,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 56.96
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9879,
+   "PrefabId": "luggage_trolley",
+   "Position": {
+    "X": 197.0,
+    "Y": 0.63,
+    "Z": 58.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Luggage trolley, terminal concourse, by the front entrance"
+  },
+  {
+   "EntityId": 9880,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -417.5,
+    "Y": 0.465,
+    "Z": -101.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 1 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9881,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -417.5,
+    "Y": 0.465,
+    "Z": -90.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 2 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9882,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -395.5,
+    "Y": 0.465,
+    "Z": -101.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 3 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9883,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -395.5,
+    "Y": 0.465,
+    "Z": -90.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 4 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9884,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -389.3,
+    "Y": 0.615,
+    "Z": -90.19
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Pram, 4 Elm Street, by the front door"
+  },
+  {
+   "EntityId": 9885,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -373.5,
+    "Y": 0.465,
+    "Z": -101.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 5 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9886,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -373.5,
+    "Y": 0.465,
+    "Z": -90.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 6 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9887,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -351.5,
+    "Y": 0.465,
+    "Z": -101.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 7 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9888,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -263.5,
+    "Y": 0.465,
+    "Z": -101.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 11 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9889,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -263.5,
+    "Y": 0.465,
+    "Z": -90.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 12 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9890,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -241.5,
+    "Y": 0.465,
+    "Z": -101.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 13 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9891,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -241.5,
+    "Y": 0.465,
+    "Z": -90.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 14 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9892,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -235.3,
+    "Y": 0.615,
+    "Z": -90.19
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Pram, 14 Elm Street, by the front door"
+  },
+  {
+   "EntityId": 9893,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -219.5,
+    "Y": 0.465,
+    "Z": -101.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 15 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9894,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -219.5,
+    "Y": 0.465,
+    "Z": -90.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 16 Elm Street, by the front wall"
+  },
+  {
+   "EntityId": 9895,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -417.5,
+    "Y": 0.465,
+    "Z": -29.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 17 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9896,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -373.5,
+    "Y": 0.465,
+    "Z": -29.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 21 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9897,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -373.5,
+    "Y": 0.465,
+    "Z": -18.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 22 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9898,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -351.5,
+    "Y": 0.465,
+    "Z": -29.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 23 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9899,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -351.5,
+    "Y": 0.465,
+    "Z": -18.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 24 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9900,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -345.3,
+    "Y": 0.615,
+    "Z": -18.19
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Pram, 24 Birch Street, by the front door"
+  },
+  {
+   "EntityId": 9901,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -329.5,
+    "Y": 0.465,
+    "Z": -29.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 25 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9902,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -329.5,
+    "Y": 0.465,
+    "Z": -18.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 26 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9903,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -263.5,
+    "Y": 0.465,
+    "Z": -29.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 27 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9904,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -219.5,
+    "Y": 0.465,
+    "Z": -29.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 31 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9905,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -219.5,
+    "Y": 0.465,
+    "Z": -18.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 32 Birch Street, by the front wall"
+  },
+  {
+   "EntityId": 9906,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -417.5,
+    "Y": 0.465,
+    "Z": 42.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 33 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9907,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -417.5,
+    "Y": 0.465,
+    "Z": 53.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 34 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9908,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -411.3,
+    "Y": 0.615,
+    "Z": 53.81
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Pram, 34 Rowan Street, by the front door"
+  },
+  {
+   "EntityId": 9909,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -395.5,
+    "Y": 0.465,
+    "Z": 42.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 35 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9910,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -395.5,
+    "Y": 0.465,
+    "Z": 53.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 36 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9911,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -373.5,
+    "Y": 0.465,
+    "Z": 42.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 37 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9912,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -329.5,
+    "Y": 0.465,
+    "Z": 42.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 41 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9913,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -329.5,
+    "Y": 0.465,
+    "Z": 53.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 42 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9914,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -263.5,
+    "Y": 0.465,
+    "Z": 42.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 43 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9915,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -263.5,
+    "Y": 0.465,
+    "Z": 53.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 44 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9916,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -257.3,
+    "Y": 0.615,
+    "Z": 53.81
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Pram, 44 Rowan Street, by the front door"
+  },
+  {
+   "EntityId": 9917,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -241.5,
+    "Y": 0.465,
+    "Z": 42.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 45 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9918,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -241.5,
+    "Y": 0.465,
+    "Z": 53.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 46 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9919,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -219.5,
+    "Y": 0.465,
+    "Z": 42.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 47 Rowan Street, by the front wall"
+  },
+  {
+   "EntityId": 9920,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -395.5,
+    "Y": 0.465,
+    "Z": 114.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 51 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9921,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -395.5,
+    "Y": 0.465,
+    "Z": 125.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 52 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9922,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -373.5,
+    "Y": 0.465,
+    "Z": 114.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 53 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9923,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -373.5,
+    "Y": 0.465,
+    "Z": 125.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 54 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9924,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -367.3,
+    "Y": 0.615,
+    "Z": 125.81
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Pram, 54 Alder Street, by the front door"
+  },
+  {
+   "EntityId": 9925,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -351.5,
+    "Y": 0.465,
+    "Z": 114.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 55 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9926,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -351.5,
+    "Y": 0.465,
+    "Z": 125.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 56 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9927,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -329.5,
+    "Y": 0.465,
+    "Z": 114.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 57 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9928,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -241.5,
+    "Y": 0.465,
+    "Z": 114.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 61 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9929,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -241.5,
+    "Y": 0.465,
+    "Z": 125.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 62 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9930,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -219.5,
+    "Y": 0.465,
+    "Z": 114.14
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 63 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9931,
+   "PrefabId": "wheelie_bin",
+   "Position": {
+    "X": -219.5,
+    "Y": 0.465,
+    "Z": 125.86
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Wheelie bin, 64 Alder Street, by the front wall"
+  },
+  {
+   "EntityId": 9932,
+   "PrefabId": "pram",
+   "Position": {
+    "X": -213.3,
+    "Y": 0.615,
+    "Z": 125.81
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Pram, 64 Alder Street, by the front door"
   }
  ],
  "Crossings": [

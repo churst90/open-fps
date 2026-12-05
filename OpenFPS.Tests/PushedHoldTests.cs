@@ -109,6 +109,43 @@ public class PushedHoldTests
         Assert.Equal(0f, r.World.Get<Velocity>(cart).Linear.Length());
     }
 
+    /// <summary>Every build can be taken hold of, pushed at a walk and let go, the two-wheeled hand truck and the bin
+    /// included (docs/CONTACT_IN_TIME.md section 21).</summary>
+    [Theory]
+    [InlineData("shopping_cart", "cart")]
+    [InlineData("hand_truck", "handtruck")]
+    [InlineData("wheelie_bin", "bin")]
+    [InlineData("flatbed_trolley", "flatbed")]
+    [InlineData("pram", "pram")]
+    [InlineData("luggage_trolley", "luggage")]
+    [InlineData("hospital_bed", "bed")]
+    public void Any_build_is_taken_hold_of_pushed_and_let_go(string prefab, string key)
+    {
+        var build = PushedBuild.Named(key)!;
+        using var r = new Rig(_o);
+        var thing = r.Cart(new Vector3(0f, 0f, 12f), prefab, build);
+        var person = r.Person(new Vector3(0f, 0f, 12f + build.Handle - 0.5f));
+        Assert.True(r.Pushing.TakeNearest(person, out string took), $"{key}: no handle in reach");
+        _o.WriteLine(took);
+        Assert.True(PushingService.Holding(r.World, person.Entity));
+        Assert.Equal(key, r.World.Get<PushedComponent>(thing).Key);
+
+        var from = r.At(thing);
+        r.Tick(Rig.TicksOf(4f), W);
+        float walked = r.At(thing).Z - from.Z;
+        float speed = r.World.Get<Velocity>(thing).Linear.Z;
+        _o.WriteLine($"{key}: 4 s pushed {walked:F2} m at {speed:F2} m/s, drifted {r.At(thing).X - from.X:F3} m, wheels {BodyWorldSystem.WheelsOf(r.World, thing).Length}");
+        Assert.InRange(speed, 0.9f * Pusher.WalkPace, 1.1f * Pusher.WalkPace);
+        Assert.True(MathF.Abs(r.At(thing).X - from.X) < 0.1f, "it drifted sideways");
+        Assert.Equal(build.Casters.Length, BodyWorldSystem.WheelsOf(r.World, thing).Length);
+        foreach (var wheel in BodyWorldSystem.WheelsOf(r.World, thing).ToArray()) Assert.True(wheel.Grounded, $"{key}: a wheel is off the floor");
+
+        Assert.True(r.Pushing.LetGo(person, out _));
+        Assert.False(PushingService.Holding(r.World, person.Entity));
+        r.Tick(Rig.TicksOf(8f));
+        Assert.Equal(0f, r.World.Get<Velocity>(thing).Linear.Length());
+    }
+
     [Theory]
     [InlineData(0f)]
     [InlineData(0.5f)]
@@ -258,10 +295,10 @@ public class PushedHoldTests
 
         public float Floor(float x, float z) => _geometry.FloorAt(x, z, 1000f, GeometryLayers.Ground, ref _any, out _);
 
-        public Entity Cart(Vector3 at)
+        public Entity Cart(Vector3 at, string prefab = "shopping_cart", PushedBuild? build = null)
         {
-            float h = PushedBuild.ShoppingCart.HeightMetres;
-            var cart = Maps.SpawnPrefab(MapId, "shopping_cart", at with { Y = Floor(at.X, at.Z) + h / 2f });
+            float h = (build ?? PushedBuild.ShoppingCart).HeightMetres;
+            var cart = Maps.SpawnPrefab(MapId, prefab, at with { Y = Floor(at.X, at.Z) + h / 2f });
             Assert.NotEqual(Entity.Null, cart);
             return cart;
         }

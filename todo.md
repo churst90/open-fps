@@ -11,7 +11,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 - Shipped 2026-12-04: pushed to GitHub, tagged library/v0.5.0, the VPS and the Windows zip at build
   d848bb06f9e3 (the wire hash; the VPS ran 7ada58fcb510 before, kept as ~debian/openfps-server-backup-7ada58fcb510.tar.gz).
-  Door fingerprint 2d28dcef761d, cart fingerprint b7e456acabc5. Push and deploy only when Cody says so, each time.
+  Door fingerprint 2d28dcef761d, cart fingerprint b7e456acabc5 (44aa37215864 on branch pushed-six). Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.5 (0.5
   on 2026-12-04, the perception query built and things a person pushes); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
@@ -25,10 +25,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
 ## Next, in order
 
 The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
-- Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 20): the cart is in the game,
-  heard from stored takes and standing in Magnolia and the city; it awaits Cody's ear there. Cody approved the six
-  other pushed things (hand truck, wheelie bin, flatbed, pram, luggage trolley, hospital bed) on 2026-12-05: they go
-  into the game as the cart did (stored takes, prefabs, places).
+- Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
+  pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
+  (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
 - Physics steps 10 and 9 side by side, then step 11 (docs/PHYSICS_BOUNDARY.md 18.2; item 4).
 - Your own feet left and right (Cody, 2026-12-05): steps already alternate 0.15 m either side
   (`StrideAccumulator.StepWidth`), but from 1.5 m below the ears that is 6 degrees off straight down. Measure the

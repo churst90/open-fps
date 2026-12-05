@@ -4,6 +4,15 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The six other pushed things in the game (2026-12-05, changes.md; docs/CONTACT_IN_TIME.md section 21). E takes hold,
+  W walks, Shift runs, A and D steer. The spots are each a metre and a half beside one, all checked with StandingSpots.
+  Magnolia (`/join magnolia tx`): wheelie bin `/tp -112.9 985.2 2.4`, pram `/tp 88.0 1004.7 2.0`, hand truck `/tp -1157.1
+  1180.7 -3.0` and flat-bed `/tp -1156.9 1187.2 -3.0` (the Dollar General's back). The city: bin `/tp -328.0 -29.9 0.2`,
+  pram `/tp -343.8 -18.2 0.2`, hand truck `/tp -119.6 63.4 0.3` and flat-bed `/tp -118.6 63.4 0.3` (the garage), luggage
+  trolley `/tp 198.5 66.0 0.1` (the terminal). x east, y north, z floor height. `/spawn bed` for the hospital bed, as
+  no map has a hospital. Listen for each thing's roll coming up as you push and a fade when you stop, the two-wheeled
+  hand truck and the bin being the ones that differ most from a cart, and for a repeat every 25 seconds that does not
+  sound like a loop. The takes are the approved renders; what is new is that they are placed, blocked and pushed.
 - A person as eleven parts going down (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.16). Start the server
   with `OPENFPS_BODY_FALLS=1`; without it the old two-thud fall plays. Main Street, concrete, a clear stretch:
   `/tp 7.0 121.0 0.2` (x east, y north, z floor height; checked with StandingSpots in CartPlacesTests), and the
