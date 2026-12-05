@@ -39,6 +39,43 @@ public static class BodyWorldSystem
 
     private static readonly ConditionalWeakTable<World, MapBodies> _states = new();
 
+    /// <summary>
+    /// Whether people fall as parts (docs/PHYSICS_BOUNDARY.md 18.16): the sound of a body going down is then the parts' own
+    /// contacts, and a hit on a person is taken by the part it lands on. Off, the scripted fall (CombatService.BodyFall) is
+    /// heard as before; it stays the default until Cody has heard the parts (OPENFPS_BODY_FALLS=1 turns them on).
+    /// </summary>
+    public static bool BodyFalls { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_BODY_FALLS") == "1";
+
+    /// <summary>
+    /// The person goes down as parts: limp, with the velocity they had. False (the caller keeps the scripted fall) when the lever
+    /// is off or the map's ground is not all in.
+    /// </summary>
+    public static bool TryFell(World world, Entity person, Vector3 velocity)
+    {
+        if (!BodyFalls || !_states.TryGetValue(world, out var state) || !state.Ready || !world.Has<Transform>(person)) return false;
+        var t = world.Get<Transform>(person);
+        state.People.Fell(person, t.Position, PeopleBodies.Yaw(t), velocity);
+        return true;
+    }
+
+    /// <summary>
+    /// A blow of <paramref name="impulse"/> (N s) at <paramref name="point"/> on a person: the part it lands on takes it and the
+    /// joints hold the rest, and they fall if it sends them past recovery. False when the lever is off or there is no body world.
+    /// </summary>
+    public static bool TryStrike(World world, Entity person, Vector3 impulse, Vector3 point, out PartId part, out bool fell)
+    {
+        part = PartId.Trunk;
+        fell = false;
+        if (!BodyFalls || !_states.TryGetValue(world, out var state) || !state.Ready || !world.Has<Transform>(person)) return false;
+        var t = world.Get<Transform>(person);
+        var walking = world.Has<Velocity>(person) ? world.Get<Velocity>(person).Linear : Vector3.Zero;
+        part = state.People.Struck(person, t.Position, PeopleBodies.Yaw(t), walking, impulse, point, out fell);
+        return true;
+    }
+
+    /// <summary>How many people are parts on this map now.</summary>
+    public static int PeopleCount(World world) => _states.TryGetValue(world, out var state) ? state.People.Count : 0;
+
     /// <summary>How many item bodies are moving on this map.</summary>
     public static int MovingCount(World world) => _states.TryGetValue(world, out var state) ? state.MovingCount : 0;
 
@@ -167,6 +204,7 @@ public static class BodyWorldSystem
         private readonly Dictionary<int, Flight> _flights = new();
         private readonly Dictionary<Entity, Ride> _rides = new();
         private readonly Action _beforeStep;
+        public readonly PeopleBodies People;
 
         // Prepared pieces, by tile (key and signature) and by a leaf build's signature, waiting for the tick that
         // hands them to the feeder. Shapes are made on the worker (PieceBodies.Prepare) and never on the tick.
@@ -193,7 +231,8 @@ public static class BodyWorldSystem
             _mapId = mapId;
             _world = new BodyWorld(PhysicsConstants.GravityOf(world)) { ReportContacts = true };
             _pieces = new PieceBodies(_world);
-            _beforeStep = PushRides;
+            People = new PeopleBodies(_world);
+            _beforeStep = () => { PushRides(); People.Drive(); };
             float lowest = float.MinValue;
             world.Query(new QueryDescription().WithAll<ZoneComponent>(), (ref ZoneComponent zone) => lowest = MathF.Max(lowest, zone.MinimumY));
             _minimumY = lowest;
@@ -236,6 +275,8 @@ public static class BodyWorldSystem
             Intend(world);
             _world.Tick(contacts, _beforeStep);
             Sounded(world, contacts, heard);
+            if (heard != null) People.Sounded(contacts, heard);
+            People.Follow(world);
             FollowFlights(world);
             FollowRides(world, told);
         }
@@ -541,6 +582,7 @@ public static class BodyWorldSystem
             }
             _flights.Clear();
             _rides.Clear();
+            People.Dispose();
             _pieces.Dispose();
             _world.Dispose();
             _wake.Dispose();

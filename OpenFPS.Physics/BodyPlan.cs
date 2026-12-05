@@ -79,8 +79,8 @@ public static class BodyPlan
     private const float ThighPct = 14.16f, ShankPct = 4.33f, FootPct = 1.37f;
 
     // Dempster, g/cm3 (Winter 4.1).
-    private const float DensityHand = 1.16f, DensityForearm = 1.13f, DensityUpperArm = 1.07f, DensityFoot = 1.10f,
-                        DensityLeg = 1.09f, DensityThigh = 1.05f, DensityHead = 1.11f, DensityTrunk = 1.03f;
+    private const float GccHand = 1.16f, GccForearm = 1.13f, GccUpperArm = 1.07f, GccFoot = 1.10f,
+                        GccLeg = 1.09f, GccThigh = 1.05f, GccHead = 1.11f, GccTrunk = 1.03f;
 
     /// <summary>The plan for a person of this height and mass, in <see cref="PartId"/> order.</summary>
     public static PartPlan[] For(float heightMetres, float massKg)
@@ -103,23 +103,23 @@ public static class BodyPlan
 
         // Upper arm.
         float uaLen = 0.186f * h, uaM = M(UpperArmPct);
-        float uaR = RadiusOf(uaM, DensityUpperArm, uaLen);
+        float uaR = RadiusOf(uaM, GccUpperArm, uaLen);
         // Forearm and hand: the capsule spans the forearm; the hand's mass and centre are folded in.
         float faLen = 0.146f * h, handLen = 0.108f * h;
         float faM = M(ForearmPct), handM = M(HandPct), faHandM = faM + handM;
         float faHandCom = (faM * 0.430f * faLen + handM * (faLen + 0.506f * handLen)) / faHandM;   // from the elbow
-        float faDensity = (faM * DensityForearm + handM * DensityHand) / faHandM;
+        float faDensity = (faM * GccForearm + handM * GccHand) / faHandM;
         float faR = RadiusOf(faHandM, faDensity, faLen);
         // Thigh.
         float thLen = 0.245f * h, thM = M(ThighPct);
-        float thR = RadiusOf(thM, DensityThigh, thLen);
+        float thR = RadiusOf(thM, GccThigh, thLen);
         // Shank and foot: the capsule spans the shank; the foot's mass is folded in at its own middle, forward of the ankle
         // by half its length less the ankle's place in it (the ankle is about 0.2 of the foot's length from the heel).
         float shLen = 0.246f * h, footLen = 0.152f * h;
         float shM = M(ShankPct), footM = M(FootPct), shFootM = shM + footM;
         float footForward = (0.5f - 0.2f) * footLen;
         float footDown = ankleY / 2f;                                 // the foot's middle, below the ankle joint (ankle is at ankleY)
-        float shDensity = (shM * DensityLeg + footM * DensityFoot) / shFootM;
+        float shDensity = (shM * GccLeg + footM * GccFoot) / shFootM;
         float shR = RadiusOf(shFootM, shDensity, shLen);
 
         Vector3 down = new(0f, -1f, 0f), up = new(0f, 1f, 0f), side = new(1f, 0f, 0f);
@@ -131,14 +131,14 @@ public static class BodyPlan
         float hipsBottom = hipY - 0.050f * h, hipsTop = hipY + 0.050f * h;
         float hipsM = M(HipsPct), trunkM = M(TrunkPct);
         float hipsH = hipsTop - hipsBottom, hipsW = hipHalf * 2f;
-        float hipsD = hipsM / (DensityTrunk * 1000f * hipsW * hipsH);
+        float hipsD = hipsM / (GccTrunk * 1000f * hipsW * hipsH);
         float trunkH = shoulderY - hipsTop, trunkW = BodyConstants.TorsoWidth * h / BodyConstants.PersonHeight;
-        float trunkD = trunkM / (DensityTrunk * 1000f * trunkW * trunkH);
+        float trunkD = trunkM / (GccTrunk * 1000f * trunkW * trunkH);
 
         // The head: a capsule over the crown to chin; the neck is the span between the shoulders and its base, carried by the
         // trunk (the head's joint is at its base).
         float headM = M(HeadPct);
-        float headR = RadiusOf(headM, DensityHead, headLen);
+        float headR = RadiusOf(headM, GccHead, headLen);
 
         BodyWorld.JointLimits Lim(float yMin, float yMax, float zMin, float zMax, float twist)
             => new(new Vector3(-twist, yMin, zMin), new Vector3(twist, yMax, zMax));
@@ -192,8 +192,11 @@ public static class BodyPlan
             float shCom = 0.433f * shLen;                         // the shank's, from the knee
             float comDown = (shM * shCom + footM * (shLen + footDown)) / shFootM;
             float comFwd = footM * footForward / shFootM;
-            plan[(int)shankId] = new PartPlan(shankId, thighId, shFootM, false, default, shR, MathF.Max(0.001f, shLen / 2f - shR),
-                new Vector3(hx, kneeY - shLen / 2f, 0f), new Vector3(0f, (shLen / 2f) - comDown, comFwd),
+            // The capsule runs from the knee to the sole (the shank and the foot's depth below the ankle), so a person stands on
+            // their feet and not on a point seven centimetres above the floor; the centre of mass stays where the two parts put it.
+            float shDeep = shLen + ankleY;
+            plan[(int)shankId] = new PartPlan(shankId, thighId, shFootM, false, default, shR, MathF.Max(0.001f, shDeep / 2f - shR),
+                new Vector3(hx, kneeY - shDeep / 2f, 0f), new Vector3(0f, (shDeep / 2f) - comDown, comFwd),
                 new Vector3(hx, kneeY, 0f), down, side,
                 new BodyWorld.JointLimits(new Vector3(-10f * Deg, 0f, -3f * Deg), new Vector3(10f * Deg, 135f * Deg, 3f * Deg)));
         }
