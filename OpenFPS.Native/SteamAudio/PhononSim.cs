@@ -207,6 +207,8 @@ internal static partial class Phonon
     [DllImport(Lib, CallingConvention = CC)] public static extern void iplInstancedMeshRelease(ref IntPtr instancedMesh);
     [DllImport(Lib, CallingConvention = CC)] public static extern void iplInstancedMeshAdd(IntPtr instancedMesh, IntPtr scene);
     [DllImport(Lib, CallingConvention = CC)] public static extern void iplInstancedMeshRemove(IntPtr instancedMesh, IntPtr scene);
+    /// <summary>Moves an instance within <paramref name="scene"/>; takes effect at that scene's next commit.</summary>
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplInstancedMeshUpdateTransform(IntPtr instancedMesh, IntPtr scene, IPLMatrix4x4 transform);
 
     [DllImport(Lib, CallingConvention = CC)] public static extern int iplSimulatorCreate(IntPtr context, ref IPLSimulationSettings settings, out IntPtr simulator);
     [DllImport(Lib, CallingConvention = CC)] public static extern void iplSimulatorRelease(ref IntPtr simulator);

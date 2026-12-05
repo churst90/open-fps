@@ -90,6 +90,7 @@ OpenFPS.Audio/Acoustics/EngineReflections.cs	lib	Audio
 OpenFPS.Audio/Acoustics/GroundReflection.cs	lib	Audio	
 OpenFPS.Audio/Acoustics/SpatialAcoustics.cs	lib	Audio	
 OpenFPS.Audio/Acoustics/VehicleShadow.cs	lib	Audio	
+OpenFPS.Audio/Acoustics/VehicleShells.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioBank.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioDataPaths.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioEngineFacade.cs	lib	Audio	
@@ -314,8 +315,11 @@ OpenFPS.Native/SteamAudio/Phonon.cs	lib	Native
 OpenFPS.Native/SteamAudio/PhononAmbisonics.cs	lib	Native	
 OpenFPS.Native/SteamAudio/PhononSim.cs	lib	Native	
 OpenFPS.Physics/BodyConstants.cs	lib	Physics	
+OpenFPS.Physics/BodyPlan.cs	lib	Physics	
+OpenFPS.Physics/BodyPose.cs	lib	Physics	
 OpenFPS.Physics/BodyWorld.Contacts.cs	lib	Physics	
 OpenFPS.Physics/BodyWorld.Forces.cs	lib	Physics	
+OpenFPS.Physics/BodyWorld.Joints.cs	lib	Physics	
 OpenFPS.Physics/BodyWorld.cs	lib	Physics	
 OpenFPS.Physics/Brakes.cs	lib	Physics	
 OpenFPS.Physics/BuiltMesh.cs	lib	Physics	
@@ -332,6 +336,7 @@ OpenFPS.Physics/PhysicsWorld.cs	lib	Physics
 OpenFPS.Physics/PieceBodies.cs	lib	Physics	
 OpenFPS.Physics/PushedThing.cs	lib	Physics	
 OpenFPS.Physics/Pusher.cs	lib	Physics	
+OpenFPS.Physics/Ragdoll.cs	lib	Physics	
 OpenFPS.Physics/RicochetLaw.cs	lib	Physics	
 OpenFPS.Physics/RoadGrip.cs	lib	Physics	
 OpenFPS.Physics/RoadLoad.cs	lib	Physics	

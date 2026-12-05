@@ -61,8 +61,21 @@ internal sealed class TileSceneSet : IDisposable
     /// <summary>One pair of top scenes: the full scene and the listener's.</summary>
     private sealed class Pair
     {
-        public IntPtr Full, Listener;
-        public SteamAudioScene FullScene = null!, ListenerScene = null!;
+        public IntPtr Full, Listener, Direct;
+        public SteamAudioScene FullScene = null!, ListenerScene = null!, DirectScene = null!;
+        /// <summary>The vehicles' instances in <see cref="Direct"/>, by the id the caller gave each.</summary>
+        public readonly Dictionary<int, Vehicle> Vehicles = new();
+    }
+
+    /// <summary>One vehicle's instance of its kind's shell in one pair's direct scene.</summary>
+    private sealed class Vehicle
+    {
+        public string Kind = "";
+        public IntPtr Instance;
+        /// <summary>Added to the direct scene (enabled), and so in its list for the next commit.</summary>
+        public bool Added;
+        public Phonon.IPLMatrix4x4 At;
+        public bool Placed;
     }
 
     /// <summary>One version of one tile's geometry: its sub-scenes, and their instances in each pair.</summary>
@@ -76,9 +89,12 @@ internal sealed class TileSceneSet : IDisposable
         public IntPtr Ground, Rest;
         public List<AcousticBox> Boxes = new(), RestBoxes = new();
         public readonly IntPtr[] GroundIn = new IntPtr[2], RestIn = new IntPtr[2], ListenerIn = new IntPtr[2];
+        /// <summary>Instances in the pair's direct scene (the vehicles' own), made only when there is one.</summary>
+        public readonly IntPtr[] GroundDir = new IntPtr[2], RestDir = new IntPtr[2];
         /// <summary>Added to that pair (enabled, and in its list for the next commit).</summary>
         public readonly bool[] InPair = new bool[2];
-        public bool Holds(int b) => GroundIn[b] != IntPtr.Zero || RestIn[b] != IntPtr.Zero || ListenerIn[b] != IntPtr.Zero;
+        public bool Holds(int b) => GroundIn[b] != IntPtr.Zero || RestIn[b] != IntPtr.Zero || ListenerIn[b] != IntPtr.Zero
+                                    || GroundDir[b] != IntPtr.Zero || RestDir[b] != IntPtr.Zero;
     }
 
     private readonly Dictionary<TileKey, Piece> _current = new();
@@ -104,11 +120,21 @@ internal sealed class TileSceneSet : IDisposable
     public int ActivePair => _active;
     /// <summary>True when Embree made both pairs of top scenes.</summary>
     public bool IsValid => _pairs[0].Full != IntPtr.Zero && _pairs[1].Full != IntPtr.Zero
-                           && _pairs[0].Listener != IntPtr.Zero && _pairs[1].Listener != IntPtr.Zero;
+                           && _pairs[0].Listener != IntPtr.Zero && _pairs[1].Listener != IntPtr.Zero
+                           && (!WithVehicles || (_pairs[0].Direct != IntPtr.Zero && _pairs[1].Direct != IntPtr.Zero));
 
-    public TileSceneSet(IntPtr context, float tileMetres)
+    /// <summary>The scene the direct simulation traces when there are vehicles: the full scene and every body's
+    /// shell. The last <see cref="Assemble"/>'s pair's; null without vehicles.</summary>
+    public SteamAudioScene? Direct => WithVehicles && _active >= 0 ? _pairs[_active].DirectScene : null;
+
+    /// <summary>Whether each pair also has a direct scene: the tiles and the vehicles' bodies, traced and committed
+    /// by the one thread that runs the direct simulation (<see cref="SyncVehicles"/>).</summary>
+    public bool WithVehicles { get; }
+
+    public TileSceneSet(IntPtr context, float tileMetres, bool withVehicles = false)
     {
         _context = context;
+        WithVehicles = withVehicles;
         TileMetres = tileMetres > 0f ? tileMetres : 250f;
         Store = new AcousticGeometry(TileMetres);
         for (int b = 0; b < 2; b++) _pairs[b] = NewPair();
@@ -117,8 +143,10 @@ internal sealed class TileSceneSet : IDisposable
     private Pair NewPair()
     {
         var p = new Pair { Full = SteamAudioScene.CreateScene(_context), Listener = SteamAudioScene.CreateScene(_context) };
+        if (WithVehicles) p.Direct = SteamAudioScene.CreateScene(_context);
         p.FullScene = SteamAudioScene.Borrowed(_context, p.Full);
         p.ListenerScene = SteamAudioScene.Borrowed(_context, p.Listener);
+        p.DirectScene = SteamAudioScene.Borrowed(_context, p.Direct);
         return p;
     }
 
@@ -170,6 +198,7 @@ internal sealed class TileSceneSet : IDisposable
             if (p.InPair[b])
             {
                 Remove(p.GroundIn[b], pair.Full); Remove(p.RestIn[b], pair.Full); Remove(p.ListenerIn[b], pair.Listener);
+                Remove(p.GroundDir[b], pair.Direct); Remove(p.RestDir[b], pair.Direct);
                 p.InPair[b] = false;
             }
         var all = new List<AcousticBox>();
@@ -179,6 +208,7 @@ internal sealed class TileSceneSet : IDisposable
             if (!p.InPair[b])
             {
                 Add(p.GroundIn[b], pair.Full); Add(p.RestIn[b], pair.Full); Add(p.ListenerIn[b], pair.Listener);
+                Add(p.GroundDir[b], pair.Direct); Add(p.RestDir[b], pair.Direct);
                 p.InPair[b] = true;
             }
             all.AddRange(p.Boxes);
@@ -186,6 +216,8 @@ internal sealed class TileSceneSet : IDisposable
         }
         Phonon.iplSceneCommit(pair.Full);
         Phonon.iplSceneCommit(pair.Listener);
+        if (pair.Direct != IntPtr.Zero) Phonon.iplSceneCommit(pair.Direct);
+        pair.DirectScene.SetGeometry(all);
         pair.FullScene.SetGeometry(all);
         pair.ListenerScene.SetGeometry(listenerBoxes);
         _active = b;
@@ -218,10 +250,14 @@ internal sealed class TileSceneSet : IDisposable
             if (p.InPair[b])
             {
                 Remove(p.GroundIn[b], old.Full); Remove(p.RestIn[b], old.Full); Remove(p.ListenerIn[b], old.Listener);
+                Remove(p.GroundDir[b], old.Direct); Remove(p.RestDir[b], old.Direct);
                 p.InPair[b] = false;
             }
+        RemoveVehicles(old);
         Phonon.iplSceneCommit(old.Full);
         Phonon.iplSceneCommit(old.Listener);
+        if (old.Direct != IntPtr.Zero) Phonon.iplSceneCommit(old.Direct);
+        FreeVehicles(old);
         foreach (var p in Pieces()) FreeInstances(p, b);
         ReleasePair(old);
 
@@ -308,7 +344,11 @@ internal sealed class TileSceneSet : IDisposable
         p.GroundIn[b] = Instance(pair.Full, p.Ground, at);
         p.RestIn[b] = Instance(pair.Full, p.Rest, at);
         p.ListenerIn[b] = Instance(pair.Listener, p.Rest, at);
+        p.GroundDir[b] = Instance(pair.Direct, p.Ground, at);
+        p.RestDir[b] = Instance(pair.Direct, p.Rest, at);
         if (!disable) return;
+        Add(p.GroundDir[b], pair.Direct); Remove(p.GroundDir[b], pair.Direct);
+        Add(p.RestDir[b], pair.Direct); Remove(p.RestDir[b], pair.Direct);
         Add(p.GroundIn[b], pair.Full); Remove(p.GroundIn[b], pair.Full);
         Add(p.RestIn[b], pair.Full); Remove(p.RestIn[b], pair.Full);
         Add(p.ListenerIn[b], pair.Listener); Remove(p.ListenerIn[b], pair.Listener);
@@ -326,7 +366,7 @@ internal sealed class TileSceneSet : IDisposable
 
     private static void FreeInstances(Piece p, int b)
     {
-        Free(ref p.GroundIn[b]); Free(ref p.RestIn[b]); Free(ref p.ListenerIn[b]);
+        Free(ref p.GroundIn[b]); Free(ref p.RestIn[b]); Free(ref p.ListenerIn[b]); Free(ref p.GroundDir[b]); Free(ref p.RestDir[b]);
         static void Free(ref IntPtr instance) { if (instance != IntPtr.Zero) Phonon.iplInstancedMeshRelease(ref instance); instance = IntPtr.Zero; }
     }
 
@@ -343,8 +383,133 @@ internal sealed class TileSceneSet : IDisposable
     {
         pair.FullScene.Revoke();
         pair.ListenerScene.Revoke();
+        pair.DirectScene.Revoke();
+        if (pair.Direct != IntPtr.Zero) Phonon.iplSceneRelease(ref pair.Direct);
         if (pair.Full != IntPtr.Zero) Phonon.iplSceneRelease(ref pair.Full);
         if (pair.Listener != IntPtr.Zero) Phonon.iplSceneRelease(ref pair.Listener);
+    }
+
+    // ── Vehicles (docs/PHYSICS_BOUNDARY.md 18.15) ───────────────────────────────────────────────
+    //
+    // The direct scene of the pair in use holds the tiles and an instance of each vehicle's body shell, moved
+    // with the vehicle. Only the thread that traces it (the worker, between runs) may call SyncVehicles:
+    // it is the one that traces and the one that commits.
+
+    /// <summary>A shell's sub-scene by the vehicle kind and size it was made for, kept for the set's life.</summary>
+    private readonly Dictionary<string, IntPtr> _shells = new();
+
+    /// <summary>Where a vehicle is: the id the caller keeps for it, its kind's shell, and its pose.</summary>
+    internal readonly record struct VehiclePose(int Id, string Kind, OpenFPS.Sound.VehicleBodyShell Body, Vector3 At, Quaternion Rotation);
+
+    /// <summary>Instances moved and committed by the last <see cref="SyncVehicles"/>, and how long it took, ms.</summary>
+    public int LastMoved { get; private set; }
+    public double LastSyncMs { get; private set; }
+    /// <summary>Vehicles in the direct scene of the pair in use.</summary>
+    public int VehicleCount { get; private set; }
+
+    /// <summary>
+    /// The vehicles in a pair's direct scene (the one traced: <paramref name="traced"/>, else the pair in use) brought to <paramref name="poses"/>: a new one made and
+    /// added, one that went taken out (disabled; its instance kept for the pair's life, as the tiles' are),
+    /// each of the rest moved, and the scene committed once. Does nothing without vehicles or before the
+    /// first <see cref="Assemble"/>.
+    /// </summary>
+    public void SyncVehicles(IReadOnlyList<VehiclePose> poses, SteamAudioScene? traced = null)
+    {
+        if (!WithVehicles || _active < 0) return;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        // The pair the caller traces, which is the pair in use unless an assemble finished a moment ago.
+        var pair = _pairs[_active];
+        if (traced != null)
+        {
+            if (ReferenceEquals(_pairs[0].DirectScene, traced)) pair = _pairs[0];
+            else if (ReferenceEquals(_pairs[1].DirectScene, traced)) pair = _pairs[1];
+            else return;
+        }
+        if (pair.Direct == IntPtr.Zero) return;
+        var live = new HashSet<int>();
+        int moved = 0;
+        foreach (var v in poses)
+        {
+            live.Add(v.Id);
+            if (!pair.Vehicles.TryGetValue(v.Id, out var held) || held.Kind != v.Kind)
+            {
+                if (held != null) { Remove(held.Instance, pair.Direct); held.Added = false; }
+                var sub = ShellScene(v.Kind, v.Body);
+                var made = new Vehicle { Kind = v.Kind, Instance = Instance(pair.Direct, sub, Matrix(v.At, v.Rotation)) };
+                if (made.Instance == IntPtr.Zero) { pair.Vehicles.Remove(v.Id); continue; }
+                // An instance is in its top scene enabled from the moment it is made: disabled at once, as the tiles'.
+                Add(made.Instance, pair.Direct); Remove(made.Instance, pair.Direct);
+                pair.Vehicles[v.Id] = held = made;
+            }
+            var at = Matrix(v.At, v.Rotation);
+            if (!held.Added) { Add(held.Instance, pair.Direct); held.Added = true; held.Placed = false; }
+            if (!held.Placed || !SameMatrix(held.At, at))
+            {
+                Phonon.iplInstancedMeshUpdateTransform(held.Instance, pair.Direct, at);
+                held.At = at; held.Placed = true; moved++;
+            }
+        }
+        foreach (var (id, held) in pair.Vehicles)
+            if (held.Added && !live.Contains(id)) { Remove(held.Instance, pair.Direct); held.Added = false; moved++; }
+        if (moved > 0) Phonon.iplSceneCommit(pair.Direct);
+        int count = 0;
+        foreach (var held in pair.Vehicles.Values) if (held.Added) count++;
+        VehicleCount = count;
+        LastMoved = moved;
+        LastSyncMs = clock.Elapsed.TotalMilliseconds;
+    }
+
+    private static unsafe bool SameMatrix(in Phonon.IPLMatrix4x4 a, in Phonon.IPLMatrix4x4 b)
+    {
+        fixed (Phonon.IPLMatrix4x4* pa = &a)
+        fixed (Phonon.IPLMatrix4x4* pb = &b)
+            for (int i = 0; i < 16; i++) if (pa->elements[i] != pb->elements[i]) return false;
+        return true;
+    }
+
+    private IntPtr ShellScene(string kind, OpenFPS.Sound.VehicleBodyShell body)
+    {
+        if (_shells.TryGetValue(kind, out var have)) return have;
+        IntPtr sub = SteamAudioScene.CreateScene(_context);
+        if (sub != IntPtr.Zero)
+        {
+            IntPtr mesh = SteamAudioScene.AddShellMesh(sub, body, CrossingGains(kind));
+            if (mesh == IntPtr.Zero) Phonon.iplSceneRelease(ref sub);
+            else { Phonon.iplSceneCommit(sub); Phonon.iplStaticMeshRelease(ref mesh); }
+        }
+        _shells[kind] = sub;
+        return sub;
+    }
+
+    /// <summary>What one crossing of the body lets through, gain per band: the closed cabin's loss
+    /// (CabinWalls.LossDb), for a vehicle with a cabin; null (a thin panel) for one without.</summary>
+    private static (float Low, float Mid, float High)? CrossingGains(string kind)
+    {
+        try
+        {
+            var loss = OpenFPS.Audio.Acoustics.CabinWalls.LossDb(OpenFPS.Models.MachineRegistry.VehicleFor(kind), 0f, 0f);
+            if (loss.Low >= 0f && loss.Mid >= 0f && loss.High >= 0f) return null;
+            return (OpenFPS.Audio.Acoustics.CabinWalls.Gain(loss.Low), OpenFPS.Audio.Acoustics.CabinWalls.Gain(loss.Mid),
+                    OpenFPS.Audio.Acoustics.CabinWalls.Gain(loss.High));
+        }
+        catch (Exception) { return null; }
+    }
+
+    private static void RemoveVehicles(Pair pair)
+    {
+        foreach (var held in pair.Vehicles.Values)
+            if (held.Added) { Remove(held.Instance, pair.Direct); held.Added = false; }
+    }
+
+    private static void FreeVehicles(Pair pair)
+    {
+        foreach (var held in pair.Vehicles.Values)
+        {
+            var i = held.Instance;
+            if (i != IntPtr.Zero) Phonon.iplInstancedMeshRelease(ref i);
+            held.Instance = IntPtr.Zero;
+        }
+        pair.Vehicles.Clear();
     }
 
     /// <summary>
@@ -403,14 +568,20 @@ internal sealed class TileSceneSet : IDisposable
                 if (p.InPair[b])
                 {
                     Remove(p.GroundIn[b], pair.Full); Remove(p.RestIn[b], pair.Full); Remove(p.ListenerIn[b], pair.Listener);
+                    Remove(p.GroundDir[b], pair.Direct); Remove(p.RestDir[b], pair.Direct);
                     p.InPair[b] = false;
                 }
+            RemoveVehicles(pair);
             if (pair.Full != IntPtr.Zero) Phonon.iplSceneCommit(pair.Full);
             if (pair.Listener != IntPtr.Zero) Phonon.iplSceneCommit(pair.Listener);
+            if (pair.Direct != IntPtr.Zero) Phonon.iplSceneCommit(pair.Direct);
+            FreeVehicles(pair);
             foreach (var p in Pieces()) FreeInstances(p, b);
             ReleasePair(pair);
         }
         foreach (var p in Pieces()) ReleaseSubScenes(p);
+        foreach (var sub in _shells.Values) { var h = sub; if (h != IntPtr.Zero) Phonon.iplSceneRelease(ref h); }
+        _shells.Clear();
         _current.Clear(); _dead.Clear();
     }
 }

@@ -79,10 +79,7 @@ public partial class AudioWorld
         else
         {
             // Ask for an answer now; the worker's next run makes it, and the voice starts then.
-            _acousticWorker.EnqueueRequest(new AcousticRequest
-            {
-                EntityId = owner.Id, ListenerPos = ear, SourcePos = at, SourceRadius = owner.ProbeRadius,
-            });
+            _acousticWorker.EnqueueRequest(Asked(owner, ear, at, owner.ProbeRadius));
             if (_lastOwnerPaths.TryGetValue(owner.Id, out var last))
                 p = new OwnerPath(last.Raw, last.Heard, fresh: false);
             else if (LatestDirect(owner.Id) is { } latest)
@@ -127,7 +124,7 @@ public partial class AudioWorld
     private OwnerPath Shadowed(IAcousticWorld world, int ownerId, in AcousticPathData direct, Vector3 at, Vector3 ear)
     {
         var heard = direct;
-        VehicleShadow.Apply(ref heard, world, ownerId, at, ear, Listener.RidingId);
+        VehicleShadow.Apply(ref heard, world, ownerId, at, ear, Listener.RidingId, _acousticWorker.VehiclesInScene);
         return new OwnerPath(direct, heard, fresh: true);
     }
 
