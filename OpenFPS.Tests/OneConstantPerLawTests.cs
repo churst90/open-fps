@@ -179,4 +179,17 @@ public class OneConstantPerLawTests
         Assert.Equal(9.80665f, Earth.StandardGravity);
         Assert.Single(CodeLines(), l => l.File == "OpenFPS.Physics/Earth.cs" && GravityLiteral.IsMatch(l.Code));
     }
+
+    [Fact]
+    public void A_door_closers_law_is_written_once()
+    {
+        // The closer's spring, rate and check valve are DoorCloser's; the sound models and the game's leaf bodies read them there.
+        var copies = CodeLines()
+            .Where(l => l.File != "OpenFPS.Physics/DoorCloser.cs" && Regex.IsMatch(l.Code, @"DoorCloser\.Law\s*\(|new\s*\(\s*3[05]\s*,\s*[68]\s*,\s*2\s*\)"))
+            .Select(l => $"{l.File}:{l.Line}: {l.Code.Trim()}")
+            .ToList();
+        Assert.True(copies.Count == 0, "A closer's law is DoorCloser.PushBar or DoorCloser.Glass; these write it again:\n" + string.Join("\n", copies));
+        Assert.Equal(35, DoorCloser.PushBar.TorqueNm);
+        Assert.Equal(30, DoorCloser.Glass.TorqueNm);
+    }
 }

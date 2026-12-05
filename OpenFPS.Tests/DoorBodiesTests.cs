@@ -275,4 +275,29 @@ public class DoorBodiesTests : IDisposable
         for (int i = 0; i < 10; i++) rig.Tick();
         Assert.Equal(0, BodyWorldSystem.DoorLeaves(rig.World)!.Count);
     }
+
+    [Fact]
+    public void LeavesAtRestCostNothingMeasurableAndOneMovingLeafCostsLittle()
+    {
+        using var rig = new Rig(_dir);
+        var door = rig.Door("door", 0f, -20f);
+        for (int i = 0; i < 30; i++) rig.Tick();
+        double idle = Time(rig, 200);
+        Assert.Equal(0, BodyWorldSystem.DoorLeaves(rig.World)!.Count);
+        rig.D(door).Openness = 1f; rig.D(door).Target = 0f; rig.D(door).SelfClosing = true;
+        rig.Tick(); rig.Tick();
+        Assert.Equal(1, BodyWorldSystem.DoorLeaves(rig.World)!.Count);
+        double moving = Time(rig, 200);
+        _out.WriteLine($"per tick: nothing moving {idle:F1} us, one leaf closing {moving:F1} us");
+        // A tick is 30 ms: one closing leaf is a small part of it, and a standing one is not there to count.
+        Assert.True(moving < 3000, $"one moving leaf took {moving} us a tick");
+        Assert.True(idle < 3000);
+    }
+
+    private static double Time(Rig rig, int ticks)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < ticks; i++) rig.Tick();
+        return sw.Elapsed.TotalMilliseconds * 1000.0 / ticks;
+    }
 }
