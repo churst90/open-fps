@@ -368,6 +368,7 @@ OpenFPS.Server/Core/CommandHandler.Building.cs	game
 OpenFPS.Server/Core/CommandHandler.Doors.cs	game	
 OpenFPS.Server/Core/CommandHandler.Hands.cs	game	
 OpenFPS.Server/Core/CommandHandler.Maps.cs	game	
+OpenFPS.Server/Core/CommandHandler.Money.cs	game	
 OpenFPS.Server/Core/CommandHandler.People.cs	game	
 OpenFPS.Server/Core/CommandHandler.Precipitation.cs	game	
 OpenFPS.Server/Core/CommandHandler.Scan.cs	game	
@@ -392,6 +393,7 @@ OpenFPS.Server/Core/MapTemplates.cs	game	host
 OpenFPS.Server/Core/MapTiles.cs	game	host: adapts entities to World's tiles
 OpenFPS.Server/Core/MessageDispatcher.cs	game	
 OpenFPS.Server/Core/MessageLimits.cs	game	
+OpenFPS.Server/Core/Money.cs	game	
 OpenFPS.Server/Core/MoverPoses.cs	game	a server counter (was Common: stage 6)
 OpenFPS.Server/Core/MudGateway.cs	game	
 OpenFPS.Server/Core/NetworkService.cs	game	
@@ -438,6 +440,8 @@ OpenFPS.Server/Repositories/AppDbContext.cs	game
 OpenFPS.Server/Repositories/FriendRepository.cs	game	
 OpenFPS.Server/Repositories/IUserRepository.cs	game	
 OpenFPS.Server/Repositories/MapAccessRepository.cs	game	
+OpenFPS.Server/Repositories/MoneyLedger.cs	game	
+OpenFPS.Server/Repositories/MoneySchema.cs	game	
 OpenFPS.Server/Repositories/PrefabRepository.cs	game	host: World's prefabs made into entities
 OpenFPS.Server/Repositories/RoleRepository.cs	game	
 OpenFPS.Server/Repositories/SqliteUserRepository.cs	game	

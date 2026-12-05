@@ -86,6 +86,7 @@ public static class Permissions
         [JoinPrivate] = (ModDev, "go to somebody else's private map", false),
         ["give"] = (Dev, "give a player an ordinary item", false),
         [GivePremium] = (AdminOnly, "give premium items: the teleporter and vehicles", false),
+        ["mint"] = (AdminOnly, "issue new money from the world's mint into a player's wallet", false),
         [FireAny] = (Dev, "fire any weapon without holding it", false),
         ["move"] = (Dev, "move yourself by coordinates, on any map", true),
         ["spawn"] = (Dev, "make an object, a walker, a vehicle or a train, on any map", true),

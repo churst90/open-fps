@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Arch.Core;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
 using OpenFPS.Server;
@@ -31,6 +33,7 @@ public class StaffGateTests : IDisposable
             else File.WriteAllText(GameServer.MotdPath, _motdBefore);
         }
         catch { }
+        SqliteConnection.ClearAllPools();
         try { Directory.Delete(_dir, true); } catch { }
     }
 
@@ -75,6 +78,7 @@ public class StaffGateTests : IDisposable
         { "throttled", Array.Empty<string>(), UserRole.Admin },
         { "ratelimit", Array.Empty<string>(), UserRole.Admin },
         { "unlock", new[] { "other" }, UserRole.Admin },
+        { "mint", new[] { "other", "1" }, UserRole.Admin },
         { "setrole", new[] { "other", "dev" }, UserRole.Admin },
         { "grant", new[] { "other", "give" }, UserRole.Dev },
         { "revoke", new[] { "other", "give" }, UserRole.Dev },
@@ -293,7 +297,15 @@ public class StaffGateTests : IDisposable
 
             var sessions = new SessionManager();
             _sessions = sessions;
-            _server = new GameServer(_users);
+            var options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite($"Data Source={Path.Combine(dir, "money.db")}").Options;
+            using (var conn = new SqliteConnection($"Data Source={Path.Combine(dir, "money.db")}"))
+            {
+                conn.Open();
+                MoneySchema.Ensure(conn);
+            }
+            var ledger = new MoneyLedger(options);
+            _server = new GameServer(_users, ledger);
             _server.Attach(_maps, sessions, new OccupancyService(_maps), new HandsService(_maps));
             _server.Sent = (to, message) =>
             {
@@ -302,7 +314,7 @@ public class StaffGateTests : IDisposable
                 list.Add(message);
             };
             _commands = new CommandHandler(sessions, _maps, _server, _composites, new OccupancyService(_maps),
-                                           new HandsService(_maps), _users);
+                                           new HandsService(_maps), _users, ledger: ledger);
 
             _session = Body(sessions, 1, "tester", role, Feet);
             _other = Body(sessions, 2, "other", UserRole.Player, Feet + new Vector3(0, 0, 8));
