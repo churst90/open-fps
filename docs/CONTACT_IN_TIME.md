@@ -994,3 +994,39 @@ One stored stream moved, in its own commit: the spoken-lines replay `garage_driv
 is staggered by the vehicle's entity id (`BeaconAids`, id mod 16); four more static entities shift the cars' ids by
 four, and the hum moved from tick 19 to tick 31, after the hatchback's line instead of before it. Nothing else in
 any stream moved. The wire hash (the code in `OpenFPS.Common`) and the door fingerprint are unchanged.
+
+## 18. A wheel meets a kerb
+
+**Why.** The wheels of a pushed thing used to be rays straight down, so any step was under a wheel at once and
+the frame stepped up it, a 15 cm kerb as easily as a sill. A wheel meets a step at its edge.
+
+**The statics.** A wheel of radius r and load W meets a step of height h with its tyre on the edge, a horizontal
+sqrt(2rh - h^2) ahead of the floor. The edge pushes along the line from the edge to the axle, so three forces meet
+at the axle: the load W, the push P along the floor and the edge's N (the three-force body in Beer and Johnston,
+Vector Mechanics for Engineers: Statics, and the wheel on a step in Meriam and Kraige, Engineering Mechanics:
+Statics). Then N = W r / (r - h) and P = W sqrt(2rh - h^2) / (r - h). P grows without limit as h nears r: no wheel
+climbs a step as high as its radius, where the edge is level with the axle and N is horizontal.
+
+**The code.** `PushedThing` casts a ray along the floor, 5 mm above it, in the way the wheel travels, for the
+step's face, and one down just beyond the face for its top. If the edge is inside the tyre it pushes on the axle
+along the edge-to-axle line, never pulling, as a hard contact solved with the friction (the floor's spring would
+shift the line by millimetres). Climbing falls out of the push, the load and the radius; there is no height in the
+code. A floor with no step in reach has no edge, and flat-floor runs are bit-identical.
+
+**What each wheel climbs at a walk** (Pusher at 1.4 m/s, 200 N at most; 20 kg box, push through the axles' height,
+rising 20 N a second, the push at which the front wheels carry nothing): a 125 mm castor 10 mm at 28 N (the
+statics of the front pair 69 N), 20 mm at 52 N, 30 mm at 88 N; a 250 mm wheel 30 mm at 49 N, 60 mm at 109 N. A
+125 mm castor never climbs 70 mm. The push found is 0.4 to 0.65 of the static push, as a push that rises through
+time carries speed over the edge.
+
+The cart, walked by Pusher: 2 to 3 cm climbed, 4 cm and more flips it; at 15 cm it stops at the kerb. The hand
+truck climbs 4 cm and flips at 6 cm. A cart coasting into 15 cm is thrown back and rests on the floor.
+
+**Not done.** Pusher leans on the handle up to its 0.2 m lead, 200 N, so a cart caught on a kerb tips nose-down
+about 14 degrees (the frame's wheels rise to 124 mm) before it falls back; it does not stop within a few mm. A person
+eases off or tilts the handle, which Pusher does not.
+
+**Tests** (PushedKerbTests, eleven runs): the push that lifts the front wheels is within 0.3 to 1.1 of the
+statics at five radius and height pairs; a larger wheel and a lower step need less push; a 125 mm castor cannot
+climb 70 mm; a cart stops at 15 cm and ends on the floor, goes over 2 cm, a truck climbs 4 cm where a cart
+does not, and a coasting cart is thrown back from 15 cm.

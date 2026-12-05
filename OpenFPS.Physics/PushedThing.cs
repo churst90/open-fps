@@ -59,6 +59,9 @@ public static class CastorTread
 /// heading and the kingpin's path closes as tan(a/2) falls by exp(-v dt / trail), exactly for the step at any
 /// speed.</para>
 ///
+/// <para>A wheel that meets a step meets its edge, which pushes it along the line to the axle (section 18), so a
+/// small wheel stops at a kerb and a large one climbs more.</para>
+///
 /// <para>The hands are two arms (section 13's arm, each its own), a spring and damper each to where the person holds
 /// the handle; turning, the person twists it. On two axles they push along the floor and the floor carries the
 /// weight; on one axle they also hold up what the axle does not, by the lever about it.</para>
@@ -84,12 +87,23 @@ public sealed class PushedThing
     private readonly PushedWheelState[] _states;
     private readonly float[] _rolling, _impulse;
     private readonly Contact[] _contacts;
+    private readonly Edge[] _edges;
+    private readonly float[] _edgeImpulse;
 
     private struct Contact
     {
         public bool On;
         public Vector3 Point, Normal, Heading, Side, Ground;
         public float RollLimit, SideLimit;
+    }
+
+    /// <summary>The edge of a step a wheel's tyre rests on: from the edge to the axle, how far the edge is inside the
+    /// tyre, and where the axle is.</summary>
+    private struct Edge
+    {
+        public bool On;
+        public Vector3 Line, Axle;
+        public float Depth;
     }
 
     public PushedFrame Frame { get; }
@@ -122,6 +136,8 @@ public sealed class PushedThing
         _rolling = frame.Wheels.Select(w => w.Rolling).ToArray();
         _contacts = new Contact[n];
         _impulse = new float[2 * n];
+        _edges = new Edge[n];
+        _edgeImpulse = new float[n];
     }
 
     /// <summary>Takes the thing out of the world, its body and its box; it is not used after.</summary>
@@ -184,6 +200,7 @@ public sealed class PushedThing
             var wheel = Frame.Wheels[i];
             ref var contact = ref _contacts[i];
             contact.On = false;
+            _edges[i].On = false;
             var kingpin = PointOf(wheel.Along, wheel.Left, 0f);
             var heading = Vector3.Transform(new Vector3(MathF.Cos(_swivel[i]), 0f, -MathF.Sin(_swivel[i])), rotation);
             // From the frame's middle, not its underside: a frame tipped onto a kerb or a slope must not cast from
@@ -214,6 +231,10 @@ public sealed class PushedThing
                     _swivel[i] = Wrap(_swivel[i] + off - left);
                 }
             }
+
+            // The step ahead of the wheel, if any, pushes on its axle along the line from the step's edge.
+            var axle = kingpin - heading * (wheel.Swivels ? wheel.Trail : 0f) - up * wheel.Radius;
+            _edges[i] = KerbEdge(axle, wheel.Radius, hit.Point, normal, along, ground, id);
 
             if (load <= 0f)
             {
@@ -262,8 +283,13 @@ public sealed class PushedThing
         velocity += force * (dt / m);
         spin += Vector3.TransformNormal(torque * dt, inverse);
         Array.Clear(_impulse);
+        Array.Clear(_edgeImpulse);
         for (int round = 0; round < FrictionRounds; round++)
         {
+            for (int i = 0; i < n; i++)
+            {
+                if (_edges[i].On) PushOff(ref _edges[i], ref _edgeImpulse[i], dt, m, inverse, com, ref velocity, ref spin);
+            }
             for (int i = 0; i < n; i++)
             {
                 ref var contact = ref _contacts[i];
@@ -274,11 +300,62 @@ public sealed class PushedThing
         }
         for (int i = 0; i < n; i++)
         {
+            if (_edges[i].On && _edgeImpulse[i] > 0f) w.AddForce(id, _edges[i].Line * (_edgeImpulse[i] / dt), _edges[i].Axle);
             ref var contact = ref _contacts[i];
             if (!contact.On) continue;
             var drag = (contact.Heading * _impulse[2 * i] + contact.Side * _impulse[2 * i + 1]) / dt;
             if (drag != Vector3.Zero) w.AddForce(id, drag, contact.Point);
         }
+    }
+
+    /// <summary>A wheel's edge ahead of it (docs/CONTACT_IN_TIME.md section 18): the step's face is found by a ray along
+    /// the floor a few millimetres above it, in the way the wheel travels, and the step's top by a ray down just beyond
+    /// the face. A wheel of radius r meets a step of height h at its edge, on the tyre, a horizontal sqrt(2 r h - h^2)
+    /// ahead of where it touches the floor. The edge pushes on the tyre along the line to the axle, so three forces
+    /// meet at the axle (the wheel's load W, the push P along the floor and the edge's N), and
+    /// N = W r / (r - h), P = W sqrt(2 r h - h^2) / (r - h). That is the textbook wheel drawn over a kerb (Beer and
+    /// Johnston, Vector Mechanics for Engineers: Statics, the three-force body; Meriam and Kraige, Engineering
+    /// Mechanics: Statics, the wheel on a step); no wheel climbs a step as high as its radius, where the edge is level
+    /// with the axle and N is horizontal. Here the edge is a hard contact along that line (<see cref="PushOff"/>), not
+    /// the floor's soft spring, which a few millimetres would shift the line of; so climbing falls out of the push, the
+    /// load and the radius and no height is a rule. There is no edge, and nothing here, on a floor with no step in
+    /// reach.</summary>
+    private Edge KerbEdge(Vector3 axle, float radius, Vector3 patch, Vector3 normal, Vector3 along, Vector3 ground, int id)
+    {
+        var travel = _world.PointVelocity(id, axle) - ground;
+        travel -= normal * Vector3.Dot(travel, normal);
+        float speed = travel.Length();
+        var way = speed > 0.02f ? travel / speed : along;
+        const float Above = 0.005f;
+        if (!_world.CastRay(patch + normal * Above, way * radius, id, out var face)) return default;
+        // From the axle's height, down: a step as high as the axle has no top there, and its face is the contact.
+        float topY = axle.Y;
+        var beyond = new Vector3(face.Point.X + way.X * 0.01f, axle.Y, face.Point.Z + way.Z * 0.01f);
+        if (_world.CastRay(beyond, Vector3.UnitY * -(axle.Y - patch.Y + 0.05f), id, out var top) && top.Fraction > 1e-4f)
+            topY = MathF.Min(topY, top.Point.Y);
+        if (topY - patch.Y < 2f * Above) return default;
+        var line = axle - new Vector3(face.Point.X, topY, face.Point.Z);
+        float distance = line.Length();
+        if (distance >= radius || distance < 1e-5f) return default;
+        return new Edge { On = true, Line = line / distance, Axle = axle, Depth = radius - distance };
+    }
+
+    /// <summary>One round of an edge's push on its wheel's axle: along the line from the edge, never pulling, as much as
+    /// keeps the axle from moving into the edge, and a little more to take the tyre out of it over a few steps (the
+    /// edge is some millimetres inside it after a step's travel).</summary>
+    private static void PushOff(ref Edge edge, ref float total, float dt, float mass, Matrix4x4 inverse, Vector3 com,
+                                ref Vector3 velocity, ref Vector3 spin)
+    {
+        var arm = edge.Axle - com;
+        float speed = Vector3.Dot(velocity + Vector3.Cross(spin, arm), edge.Line);
+        float leave = MathF.Min(0.2f * MathF.Max(0f, edge.Depth - 0.0005f) / dt, 0.3f);
+        var lever = Vector3.Cross(arm, edge.Line);
+        float give = 1f / mass + Vector3.Dot(lever, Vector3.TransformNormal(lever, inverse));
+        float was = total;
+        total = MathF.Max(0f, was + (leave - speed) / give);
+        float change = total - was;
+        velocity += edge.Line * (change / mass);
+        spin += Vector3.TransformNormal(lever, inverse) * change;
     }
 
     /// <summary>One hand on the handle at <paramref name="grip"/>, or both at one point (<paramref name="share"/> 1):

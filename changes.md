@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-04
+- A cart's wheel catches on a kerb (docs/CONTACT_IN_TIME.md section 18). A wheel meets a step at its edge and needs
+  a push of W sqrt(2rh - h^2)/(r - h), so a 125 mm castor climbs a 2 to 3 cm sill and a 250 mm hand truck wheel 4 cm,
+  and neither climbs a step as high as its radius. A cart pushed at a walk into 15 cm stops at it. Held by Pusher's
+  200 N lean it tips nose-down about 14 degrees before it falls back. No sound or render changes.
 - Shopping carts stand in the places (docs/CONTACT_IN_TIME.md section 17, step 6). The generators put a bay of 5
   carts by the entrance of a food shop (Magnolia's Dollar General), a shelter of 3 or 4 at a car park beside one, and
   4 in the city's parking garage, each box a solid of its own, nested and facing along its row. Albany has no food

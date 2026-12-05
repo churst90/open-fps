@@ -6,6 +6,8 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- A pushed thing's wheel meets a step at its edge (docs/CONTACT_IN_TIME.md section 18), in `OpenFPS.Physics`
+  `PushedThing`: a wheel no longer steps up any height. No library API changes.
 - Things a person pushes (docs/CONTACT_IN_TIME.md sections 11 to 16). In `OpenFPS.Sound/Core`, `PushedBuild` reads a
   pushed thing's parts list (a shopping cart, a pram, a hand truck, a wheelie bin and the rest) and `CarrierSolver`
   sounds one body on several wheels: castors that roll, swivel and flutter, a wire frame that twists and rattles,
