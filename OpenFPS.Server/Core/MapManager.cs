@@ -740,7 +740,45 @@ public partial class MapManager
             else Log.Warning("MapManager: map '{Map}' also claims IsDefault, but '{Winner}' claimed it first; players will land on '{Winner}'.", m.Id, DefaultMapId);
         }
         RefreshGrid(m.Id);
+        if (!m.IsWorld) SettlePushed(m.Id, world, grid);
         if (!m.IsWorld) VerifySpawnPoint(m);
+    }
+
+    /// <summary>What <see cref="SettlePushed"/> did on the last map it ran on: each thing's key and how far it moved (metres, up is positive).</summary>
+    public List<(string Key, float Moved)> LastSettled { get; } = new();
+
+    /// <summary>
+    /// Rests every pushed thing on the highest floor under its footprint, so its wheels stand where the server's
+    /// ground is. A generator places a thing on the floor it computes, but the server grades the ground round a
+    /// slab and lays aprons in its own way, and a thing set to one could stand a few centimetres in the ground
+    /// or off it. The floor is read under the four corners (inset 5 cm) and the middle, not counting pushed things.
+    /// </summary>
+    private void SettlePushed(string mapId, World world, SpatialGrid<Entity> grid)
+    {
+        LastSettled.Clear();
+        var things = new List<(Entity Entity, Vector3 At, Quaternion Turn, Vector3 Size, string Key)>();
+        world.Query(new QueryDescription().WithAll<PushedComponent, Transform, ColliderComponent>(),
+            (Entity e, ref PushedComponent p, ref Transform t, ref ColliderComponent c) =>
+                things.Add((e, t.Position, t.Rotation, c.Size, p.Key)));
+        if (things.Count == 0) return;
+        var all = things.Select(t => t.Entity).ToList();
+        foreach (var (e, at, turn, size, key) in things)
+        {
+            float foot = at.Y - size.Y / 2f;
+            float hw = size.X / 2f - 0.05f, hl = size.Z / 2f - 0.05f;
+            float floor = float.MinValue;
+            foreach (var (u, v) in new[] { (-1f, -1f), (-1f, 1f), (1f, -1f), (1f, 1f), (0f, 0f) })
+            {
+                var p = at + Vector3.Transform(new Vector3(u * hw, 0f, v * hl), turn);
+                floor = MathF.Max(floor, PhysicsUtils.GetGroundHeight(world, grid, new Vector3(p.X, foot + 0.3f, p.Z), all, out _));
+            }
+            float moved = floor - foot;
+            LastSettled.Add((key, moved));
+            if (MathF.Abs(moved) > 0.0005f)
+                world.Get<Transform>(e).Position = new Vector3(at.X, floor + size.Y / 2f, at.Z);
+        }
+        Log.Information("MapManager: '{Id}' rests {Count} pushed things on its floor (largest move {Max:F3} m).",
+                        mapId, things.Count, LastSettled.Max(x => MathF.Abs(x.Moved)));
     }
 
     /// <summary>

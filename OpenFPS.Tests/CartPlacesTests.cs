@@ -56,9 +56,7 @@ public class CartPlacesTests : IClassFixture<RealPlaceMapTests.Loaded>
                 float g = PhysicsUtils.GetGroundHeight(world, grid, new Vector3(p.X, foot + 0.3f, p.Z), all, out _);
                 under.Add(g);
             }
-            // The server grades ground round a house's slab in a way the generator cannot repeat, so a bin or pram by a house
-            // may stand a few centimetres off its floor; a cart's apron is clear of any such grade.
-            float slack = key == "cart" ? 0.04f : 0.15f;
+            const float slack = 0.04f;
             Assert.True(under.Max() <= foot + slack, $"{name}: the floor, {under.Max():F3}, stands over its foot, {foot:F3}");
             Assert.True(under.Max() >= foot - slack, $"{name}: it hangs over the floor, {under.Max():F3} under a foot of {foot:F3}");
 
@@ -67,7 +65,7 @@ public class CartPlacesTests : IClassFixture<RealPlaceMapTests.Loaded>
             for (int k = 0; k <= 6; k++)
             {
                 var p = at + Vector3.Transform(new Vector3((i - 1) * (hw - 0.06f), 0f, (k - 3) * (hl - 0.06f) / 3f), turn);
-                float bottom = 0.08f + (slack - 0.04f); const float radius = 0.05f;
+                float bottom = 0.08f; const float radius = 0.05f;
                 float height = size.Y - 0.05f - bottom;
                 bool hit = MovementSystem.CheckCollision(world, grid, new Vector3(p.X, foot + bottom - 0.4f, p.Z), radius, height + 0.4f, cart);
                 Assert.False(hit, $"{name}: its box is inside something solid near {p.X:F2}, {p.Z:F2}");

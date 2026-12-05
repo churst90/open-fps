@@ -1181,8 +1181,12 @@ needed no change.
 A thing is laid only on level ground (within 5 cm over a 2 m square round it, and within 5 cm of the house's pad), clear
 of fences, steps and landings, and on a 2 m apron: the server grades its ground to slabs and blends it back over
 metres, which the generator cannot repeat, so a thing that is not on flat survey ground by a house would hang or sink.
-Even so, a few by houses stand up to 15 cm off the floor the server grades; `CartPlacesTests` allows that for these
-and 4 cm for carts. Counts: Magnolia 182 bins, 15 prams, 1 hand truck, 1 flat-bed; Albany 172 bins, 3 prams; the city
+So that none hangs or sinks, the server rests every pushed thing on the highest floor under its footprint when a map
+loads (`MapManager.SettlePushed`, after the statics and ground are in place; the floor is read under the four corners,
+inset 5 cm, and the middle, not counting pushed things). The generators' floors were off by up to 13.5 cm beside houses
+(a bin in the grade, a pram on the apron); carts and every other kind in the city were already within a millimetre,
+except the city's seven prams, which the generator set 3 cm low. `CartPlacesTests` holds every kind to 4 cm.
+Counts: Magnolia 182 bins, 15 prams, 1 hand truck, 1 flat-bed; Albany 172 bins, 3 prams; the city
 46 bins, 7 prams, 8 luggage trolleys, 1 hand truck, 1 flat-bed. Most houses get none: 562 and 669 of them (Magnolia and
 Albany) had no clear spot for a bin, because the survey is rarely flat to 5 cm by a house.
 
