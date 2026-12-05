@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using OpenFPS.Physics;
 using static OpenFPS.Sound.DoorPhysics;
 
 namespace OpenFPS.Sound;
@@ -50,6 +51,12 @@ public static class PushBarDoor
     }
 
     public const int Variants = 4;
+
+    /// <summary>What the steel leaf weighs, kg: two 1.2 mm skins and the core and channels between them.</summary>
+    public static double LeafMassKg(double width, double height) => 2 * SkinT * SkinRho * width * height + CoreAndChannelsKg;
+
+    /// <summary>How fast the closer brings the free edge into the latch of the door this variant is, m/s.</summary>
+    public static double LatchSpeed(int variant) => Character(variant).LatchSpeed;
 
     /// <summary>
     /// Each character (new, standard, worn, old): how far the silencers stand proud of the stop, mm; how hard
@@ -247,10 +254,13 @@ public static class PushBarDoor
     /// modes are the clang of a hollow metal frame; the beam's few modes cannot carry it. Part grouted.</summary>
     private const double FrameWallT = 0.0015, FrameWallLoss = 0.02;
 
-    /// <summary>A size 3-4 closer: 35 N m at the latch, rising 6 N m per radian open, enough to drive a 3/4 in
-    /// latch home against the up to 20 N it may take (A156.3) with friction on top.</summary>
-    private const double CloserTorque = 35, CloserRate = 6, CloserShoeX = 0.25;
-    private const double CloserOpening = 2;   // N m s: the check valve lets it open easily
+    /// <summary>A size 3-4 closer (35 N m at the latch, 6 N m per radian open, the check valve): its law is written once,
+    /// in <see cref="DoorCloser"/>, where the game's leaf bodies read it too.</summary>
+    private const double CloserShoeX = DoorCloser.ShoeMetres;
+    private static readonly DoorCloser.Law Closer = DoorCloser.PushBar;
+    private static double CloserTorque => Closer.TorqueNm;
+    private static double CloserRate => Closer.RateNmPerRad;
+    private static double CloserOpening => Closer.OpeningNmS;
     /// <summary>The hiss of the closer's oil through its latch valve at 0.1 rad/s, Pa at a metre: about 35 dB.</summary>
     private const double CloserHissPa = 0.001;
 
@@ -337,7 +347,7 @@ public static class PushBarDoor
             keeperPlay = Math.Max(silencer - 0.0004, 0.001);
 
             double area = width * height;
-            mass = 2 * SkinT * SkinRho * area + CoreAndChannelsKg;
+            mass = LeafMassKg(width, height);
             double rhoH = mass / area;
             double d = 2 * SkinE * SkinT * (SkinSpacing / 2) * (SkinSpacing / 2) / (1 - Poisson * Poisson);
             inertia = mass * width * width / 3;

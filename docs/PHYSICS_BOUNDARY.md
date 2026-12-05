@@ -3188,6 +3188,69 @@ Near-player kinematic parts (the pose followed for people within about 6 m, so a
 are designed and not wired. A hit makes the parts from the pose at that moment, which is the same for a hit and
 costs nothing until then.
 
+### 18.18 Step 11 surveyed: door leaves as hinged bodies (2026-12-05)
+
+Step 11 makes a swinging leaf (Hinged, PushBar, GlassPushBar, GlassPull) a body on a hinge. This is what reads and
+writes a leaf today, and what the build keeps.
+
+**Where a leaf's motion lives.** `DoorSystem.Step` (OpenFPS.Server/Systems/DoorSystem.cs) runs before `ParentSystem` on
+the server tick. It lerps `DoorComponent.Openness` toward `Target` (`NextOpenness`, `TravelSeconds`), writes the leaf's pose
+from the openness (`Place`: about its hinged edge, into the `ParentComponent` or the `Transform`, then `MoverPoses.Moved`),
+fires the mechanical events (`Events`: Closer, Swing, Latch, and so on) and re-sends the portal's aperture when it has
+changed by 15 percent. `Behave` holds a closer while somebody stands in the doorway and starts the closer after
+`ClearSeconds`; `FirstInTheWay`/`Sweeps` stop a leaf at a person ("nobody is swept aside"); `TurnTheKey` holds it while a key turns.
+
+**Who reads the state.** `Openness`, `Target` or the pose: the portal aperture the client builds its acoustics from
+(`PortalComponent.ApertureSize`, announced through `SyncAudioComponent`); the client's triangle world through the leaf's
+`Transform` and `MoverPoses` (`TriangleWorld.WithMoverPoses`) and the server's through `SyncGeometry`; `CommandHandler.Doors`
+(/open, /close, door lists); `ServerPeopleView.OpenEnough` and `DoorManners` (a person walking through a door asks whether
+it is open enough and opens it, `Set`); `CharacterSystem` (pedestrians); `VehicleSystem.Parking`; `CompositeService` (a
+composite's door starts shut); `OccupancyService` (`EdgeSpeed(width, 1.1, 0.5)`, a fixed close for a crowd); the editor's
+`LiveState`; `MapManager.cs:594`. All of them read `Openness` and the entity pose, so a body that writes `Openness` and the
+pose each tick through `Place` changes none of them. `LatchZone` (0.12) and `DoorAcoustics.EdgeSpeed` are used by
+`DoorSystem` only (and the lab's `DoorOpeningSpike`).
+
+**What is replicated.** The wire carries the leaf's `Transform`/`ParentComponent` pose and the portal aperture, as now. No
+field is added: the body's own state (angle, rate, mode) lives on the server and is not sent. The client hears a door only
+through the events (`door:KIND:EVENT` labels with the render key) and the aperture.
+
+**Each kind today.**
+
+| kind | hand | closer | latch (today) |
+|---|---|---|---|
+| Hinged (knob, 0.9 s) | lerp at 1/0.9 openness per s, whatever the hand | none | arrival; `KnobDoorSound` picks Gentle 25 %, Normal 55 %, Hard 20 % by dice |
+| PushBar (1.4 s) | lerp | after 1 s clear; sweep 4.5 s, last 12 percent at `SwingSeconds` (1.12 m/s at 1 m) | arrival; `PushBarSound` keyed by variant (entity id mod 4) |
+| GlassPushBar (1.1 s) | lerp | sweep 4.5 s, latch zone at `SwingSeconds` | arrival; `GlassDoorSound` |
+| GlassPull (1.0 s) | lerp | sweep 4.0 s | arrival |
+| sliders, lifts | geared motor | none (powered) | none |
+
+The latch zone of the game's closer comes in at 1.12 m/s, while the push-bar sound model's own closer comes into its latch
+at 0.25, 0.35, 0.5 or 0.8 m/s by character (`PushBarDoor.Character(variant).LatchSpeed`, the glass door's 0.2 to 0.7). The game
+and the model disagree by a factor of 1.4 to 4.5 today; a leaf on the closer's law cannot, because the latch valve holds the
+rate (18.19).
+
+**The sound models.** `PushBarDoor` and `GlassDoor` render only the closer's latch zone for a close (`ScriptCloserLatch`,
+fifteen millimetres before the bevel meets the lip, at the character's latch speed); the sweep is not simulated, it is
+the door's data (`CloseSeconds`). `KnobDoor` renders a close by one of four shuts, whose latch-edge speeds are
+`StrikeSpeed`: Gentle 0.08, Normal 0.22, Hard 0.40, Slam 1.2 m/s. The sounds take only a key (variant, swing seconds, size, shut);
+none takes the speed. The closer law (35 N m at the latch, 6 N m per radian, check valve 2 N m s; glass 30, 8, 2) is written in
+each model as constants; they move to one home (`OpenFPS.Physics/DoorCloser.cs`, 18.19), so PushBarDoor.cs and GlassDoor.cs
+change and `DoorModelFingerprint` changes with them, with no change to a rendered sample (the values are the same numbers).
+
+**Leaf masses and inertias** (about the hinge, `m w^2/3`): knob door, 0.9 x 2.1 m hollow core, 13.4 kg and 3.6 kg m^2;
+steel push-bar door 1.0 x 2.1 m, 46.6 kg and 15.5 kg m^2 (the city scales it to 1.1 m wide: 51.6 kg and 20.8 kg m^2); the glass front door
+1.0 x 2.1 m of 12 mm glass in aluminium, about 52 kg. The city's 514 leaves are
+already kinematic mesh bodies from step 7 (18.11: steady tick mean 0.107 ms). A door's mesh cannot be dynamic (Jolt has
+no dynamic mesh), so the hinged body is a box of the leaf's size beside it, in a group that does not collide with its own mesh.
+
+**The plan.** (1) The closer's law and the leaf's inertia are written once and read by the models and the game. (2) A leaf
+is a body only while it moves or is held: a box, a hinge to a static frame and limits 0 to `SwingRadians`; at rest it is
+removed and the leaf is the kinematic mesh, so standing leaves cost nothing. (3) A closer is the law's spring and valves as
+a torque each step; a hand is a spring and damper toward its path; a hold is the same toward where it is. (4) The latch is
+the leaf meeting its stop at shut; its edge speed is the leaf's rate a step before. (5) The server runs it behind
+`OPENFPS_DOOR_BODIES=1`, off by default (the lever is a `BodyWorldSystem` property, like `OPENFPS_BODY_FALLS`; `LabLevers` is
+the audio lab's class and a server lever cannot live in the Sound library). Off, `DoorSystem` is unchanged.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

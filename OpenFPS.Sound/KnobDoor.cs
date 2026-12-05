@@ -47,6 +47,20 @@ public static class KnobDoor
     /// m/s, guided in except when thrown.</summary>
     public enum Shut { Gentle, Normal, Hard, Slam }
 
+    /// <summary>What the leaf weighs, kg: a hollow core's two fibreboard skins and its frame, or 40 mm of solid wood.</summary>
+    public static double LeafMassKg(Construction leaf, double width, double height)
+        => leaf == Construction.HollowCore ? 2 * SkinT * SkinRho * width * height + CoreAndFrameKg : SolidRho * SolidT * width * height;
+
+    /// <summary>The way of shutting whose latch speed (<see cref="StrikeSpeed"/>) is nearest the speed the leaf's edge came in at,
+    /// m/s: what the game plays when the leaf is a body and the speed is measured. A slam is never chosen this way.</summary>
+    public static Shut NearestShut(double edgeSpeed)
+    {
+        var best = Shut.Gentle;
+        foreach (var how in new[] { Shut.Gentle, Shut.Normal, Shut.Hard })
+            if (Math.Abs(StrikeSpeed(how) - edgeSpeed) < Math.Abs(StrikeSpeed(best) - edgeSpeed)) best = how;
+        return best;
+    }
+
     /// <summary>The latch edge's speed at the strike for each way of shutting, m/s.</summary>
     public static double StrikeSpeed(Shut how) => how switch
     {
@@ -482,13 +496,13 @@ public static class KnobDoor
             {
                 double arm = (CoreDepth + SkinT) / 2;
                 d = 2 * SkinE * SkinT * arm * arm / (1 - Poisson * Poisson);
-                mass = 2 * SkinT * SkinRho * width * height + CoreAndFrameKg;
+                mass = LeafMassKg(Construction.HollowCore, width, height);
                 loss = HollowLoss + MountingLoss;
             }
             else
             {
                 d = SolidE * Math.Pow(SolidT, 3) / (12 * (1 - Poisson * Poisson));
-                mass = SolidRho * SolidT * width * height;
+                mass = LeafMassKg(Construction.SolidWood, width, height);
                 loss = SolidWoodLoss + MountingLoss;
             }
             rhoH = mass / (width * height);
