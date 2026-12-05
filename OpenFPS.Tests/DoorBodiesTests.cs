@@ -40,7 +40,7 @@ public class DoorBodiesTests : IDisposable
         try { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); } catch { }
     }
 
-    private sealed class Rig : IDisposable
+    internal sealed class Rig : IDisposable
     {
         public const string MapId = "default";
         public readonly MapManager Maps;

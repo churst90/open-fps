@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-05
+- Door leaves as hinged bodies (physics step 11, docs/PHYSICS_BOUNDARY.md 18.18 and 18.19), behind `OPENFPS_DOOR_BODIES=1`, off by default. A swinging leaf
+  (knob, push-bar, glass push-bar, glass pull) is a Jolt box on a hinge while it moves; a closer is `DoorCloser`'s spring and valves (one home for the constants,
+  read by the sound models too), a hand is a spring and damper toward its path, and the latch is the leaf reaching its stop with its measured edge speed. The knob
+  door's shut is the nearest rendered shut to that speed in place of the dice. Items in the swing stop a leaf; a person in the doorway holds it. Standing leaves
+  are not bodies. Closer from fully open latches at 4.67 s (law 4.50) at the model's 0.35 m/s; a moving leaf costs 0.16 ms a tick. Lever off, nothing changes. The wire hash
+  moves from d848bb06f9e3 to ba009bc5a230 and the door fingerprint from 2d28dcef761d to 1f33b1a359c7 (no sample changes); the cart fingerprint stays.
+  Renders in ~/openfps-listen/door-bodies/.
 - The six other pushed things are in the game (docs/CONTACT_IN_TIME.md section 21): a hand truck, wheelie bin,
   flat-bed trolley, pram, luggage trolley and hospital bed, approved by ear, are prefabs you can `/spawn` (handtruck,
   bin, flatbed, pram, luggage, bed), take hold of, push and hear. 126 stored takes (7 builds), 115.4 MB, 192 s to

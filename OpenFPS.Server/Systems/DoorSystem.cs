@@ -526,9 +526,12 @@ public sealed class DoorSystem
         => !door.Slides && !door.Powered
            && (DoorKind)door.Kind is DoorKind.Hinged or DoorKind.PushBar or DoorKind.GlassPushBar or DoorKind.GlassPull;
 
+    /// <summary>Set by the renders and tests to fix the hand's latch speed, m/s, in place of the roll.</summary>
+    public static double? HandLatchSpeedFor;
+
     /// <summary>The speed a hand brings a leaf to its latch at, m/s: gently, as usual, or hard (25, 55 and 20 in a hundred).</summary>
     private static double RollHandLatchSpeed()
-        => KnobDoor.StrikeSpeed(_handDice.NextDouble() switch
+        => HandLatchSpeedFor ?? KnobDoor.StrikeSpeed(_handDice.NextDouble() switch
         {
             < 0.25 => KnobDoor.Shut.Gentle,
             < 0.80 => KnobDoor.Shut.Normal,

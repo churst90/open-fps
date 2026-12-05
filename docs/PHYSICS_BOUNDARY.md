@@ -3251,6 +3251,66 @@ the leaf meeting its stop at shut; its edge speed is the leaf's rate a step befo
 `OPENFPS_DOOR_BODIES=1`, off by default (the lever is a `BodyWorldSystem` property, like `OPENFPS_BODY_FALLS`; `LabLevers` is
 the audio lab's class and a server lever cannot live in the Sound library). Off, `DoorSystem` is unchanged.
 
+### 18.19 Step 11 as built: door leaves as hinged bodies (2026-12-05)
+
+Built behind `OPENFPS_DOOR_BODIES=1` (`BodyWorldSystem.DoorBodies`), off by default. Off, `BodyWorldSystem.DoorLeaves` is null,
+`DoorSystem` takes its old lerp path and nothing in any stream, replay or render changes (DoorBodiesTests checks the lerp is
+still the lerp).
+
+**Where it lives.** `OpenFPS.Physics/DoorCloser.cs` is the closer's law, the one home of 35 N m, 6 N m/rad and 2 N m s (glass 30, 8, 2),
+read by `PushBarDoor`, `GlassDoor` and the game's leaves; OneConstantPerLaw fails a second copy. `OpenFPS.Physics/HingedLeaf.cs`
+is the body: a box of the leaf's size and mass on a hinge to a static frame, limits 0 to `SwingRadians`, a group table that keeps the box off
+its own mesh and frame (`HingedLeafKit`). Inertia is `m (w^2 + 4 h_t^2) / 3` about the hinge. `OpenFPS.Server/Systems/DoorLeafBodies.cs` holds the leaves
+that are moving, per map. A leaf is made when something starts it moving (a hand, a closer, a hold) and dropped when it is shut
+and still; a standing leaf is the kinematic mesh of step 7 and costs nothing. The box is the leaf less 5 mm of width and 1 cm of
+height so it does not touch the floor or jamb it stands in; its masses are the models' (`KnobDoor.LeafMassKg` and the push-bar and glass equivalents).
+
+**What turns a leaf.** A closer applies `DoorCloser.TorqueNm` before every step: the spring, the check valve against opening,
+the latch valve holding the shutting rate at the character's latch speed in the last 12 per cent of the swing
+(`LatchZoneShare`) and the sweep valve pacing the rest over `CloseSeconds`. A hand is a spring and damper toward a path that runs
+at `SwingSeconds` (stiffness 170 per s squared, damping 0.7, at most 250 N at 0.9 of the width, the figures the sound models'
+hands use) and is leashed to 0.2 of the swing ahead of the leaf, so a held-back leaf is not pushed past its limit by a runaway path.
+A hold is the same spring toward where the leaf is. The latch is the leaf coming to its stop at zero: its edge speed is the
+rate a step before, times the width. `SwingSeconds` stays the hand's intent; the legacy 25/55/20 dice is now the roll of the speed
+the hand brings the leaf to the latch at (Gentle 0.08, Normal 0.22, Hard 0.40 m/s), and the shut that plays is
+`KnobDoor.NearestShut` of the measured speed. `DoorSystem.HandLatchSpeedFor` fixes that speed for tests and renders.
+
+**One tick of delay.** `DoorSystem.Step` runs before `BodyWorldSystem` on the server tick, so a leaf's openness, its latch event
+and its sound lag the drive by one tick (33 ms). Every latch below includes it.
+
+**In the swing.** A thing in the swing is met by contact: items lying within half a metre of a moving leaf's disc become bodies
+for as long as it is near (`WakeItemsInTheSwing`, since a resting item is not a body), and the leaf stops against them. A person is
+not a body; the existing doorway rule (`InTheWay`, 18.18) holds the leaf, and a hold drive keeps it where it is. A body in the way delays a shut and nothing else
+does.
+
+**Measured.**
+
+| What | Figure |
+|---|---|
+| Closer from fully open, steel leaf, bare body (test rig) | latch at 4.633 s, edge 0.349 m/s (the law: 0.35 m/s), inertia 15.6 kg m^2 |
+| `PushBarDoor`'s own closer, same character | first contact 42.9 ms, bolt in at 88.9 ms into its latch zone; the body stops at 100.0 ms at 0.350 m/s |
+| Game push-bar leaf on the server, fully open | latched 4.67 s after release; the law gives 4.50 s |
+| Same, lever off (the lerp) | 4.13 s; glass pull 3.67 s off, 4.17 s on; push-bar held 3 s then released 7.13 s off, 7.47 s on |
+| Knob door, hand, Gentle / Normal / Hard | latches at 2.73 s, 1.50 s, 1.20 s; shut played 0 / 1 / 2 as asked (lever off: latch 0.90 s, shut by dice) |
+| Cost, default map, per server tick | 10.6 us with nothing moving, 162 us with one leaf closing |
+
+The 0.2 to 0.5 s the bodies take over the lerp is the latch valve: the game's old closer came into its latch zone at 1.12 m/s, the model's character is 0.25
+to 0.8, and the law cannot do otherwise. A gentle hand shut takes 2.7 s because 0.08 m/s over the last 12 per cent of the swing is 2.1 s; that
+is the speed the approved Gentle shut was rendered at, and is for Cody's ear (below). The city's 514 leaves were not run as one load: standing, none is a body by construction
+(DoorBodiesTests, a leaf at rest is not a body); the cost of moving ones is per leaf, 0.15 ms.
+
+**Fingerprints.** The wire hash moves from d848bb06f9e3 to ba009bc5a230 (server and Windows client deploy together). The door fingerprint moves from 2d28dcef761d to 1f33b1a359c7 because
+`PushBarDoor.cs`, `GlassDoor.cs` and `KnobDoor.cs` now read `DoorCloser`; no sample changes (the numbers are the same) and the render
+fingerprint tests and the door prewarm tests pass. A server's stored door renders are made again under the new name. The cart fingerprint is unchanged (44aa37215864).
+
+**Decisions taken (Cody's to change).** (1) The lever lives on `BodyWorldSystem`, not `LabLevers`, since the Sound library cannot hold a server lever. (2) A hand's shut speed is
+the old dice, as the person's intent; the sound follows the measured speed. (3) Sliding doors, lifts and powered doors stay as they were. (4) People are held by
+the doorway rule, not by body contact, until step 9's parts are in the server world. (5) Glass pull doors exist only on
+Magnolia and Albany, so their listening spot is there.
+
+**Left.** The city as one load with the lever on has not been timed. The gentle shut's length is a question for the ear. A stuck leaf (a body not
+let go of) is dropped when it stops, but a leaf held shut by a locked or turning key shares the hold drive and has no test of its own.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

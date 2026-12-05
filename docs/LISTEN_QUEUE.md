@@ -4,6 +4,13 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Door leaves as hinged bodies (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.19). Off by default: start the server with
+  `OPENFPS_DOOR_BODIES=1`. Files in ~/openfps-listen/door-bodies/ (README.txt there), lever off beside lever on. In the city, beside a door
+  in Marlow Tower: knob door (flat 00B) `/tp -20.7 -101.5 0.1`, steel push-bar (stairwell, floor 0) `/tp -18.2 -101.5 0.1`, glass push-bar
+  (front entrance) `/tp -9.2 -101.2 0.2`; the glass pull door is on Magnolia (`/join magnolia tx`), the Dollar General's entrance
+  `/tp -1179.2 1172.0 -2.6` (x east, y north, z floor height; all checked with StandingSpots through AudioLab `--walk-pair ears=`). Open each and let it go, or shut the knob door
+  by hand. Listen for the closer's latch landing a little later than before (about half a second), the knob door's shut following how hard you
+  shut it, a thing on the floor stopping a closing leaf, and a door held open while somebody stands in it. A gentle hand shut takes about 2.7 s.
 - The six other pushed things in the game (2026-12-05, changes.md; docs/CONTACT_IN_TIME.md section 21). E takes hold,
   W walks, Shift runs, A and D steer. The spots are each a metre and a half beside one, all checked with StandingSpots.
   Magnolia (`/join magnolia tx`): wheelie bin `/tp -112.9 985.2 2.4`, pram `/tp 88.0 1004.7 2.0`, hand truck `/tp -1157.1
