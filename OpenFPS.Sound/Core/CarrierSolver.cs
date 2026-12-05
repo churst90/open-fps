@@ -38,6 +38,12 @@ public sealed class CarrierSolver
     /// give for built-up structures (Structure-Borne Sound, as StruckModes' resting support takes it).</summary>
     public const float JointLoss = 0.005f;
 
+    /// <summary>The bending wave's transmission across a right-angle junction of two equal plates, averaged over the
+    /// angles it arrives at: about 0.2 (Craik, Sound Transmission through Buildings using SEA; Wilson, Liverpool
+    /// thesis 2014, chapter 3). A plate fixed along its edges to a frame loses its energy into the frame at this rate
+    /// (<see cref="EdgeLoss"/>).</summary>
+    public const float EdgeTransmission = 0.2f;
+
     /// <summary>The radius of the balls in a castor's swivel race, metres (estimate: a 5 mm ball).</summary>
     public const float SwivelBallRadius = 0.0025f;
 
@@ -134,6 +140,10 @@ public sealed class CarrierSolver
         public required ModalBody Modes;
         public required double Mass, Stiffness, Damping, JointStiffness, JointDamping, JerkToPascals;
         public required int FloorLine;
+        /// <summary>The tread's hysteresis as a delay, loss factor over the thing's bounce on its tyres, and the corner
+        /// (radians per second) of the low pass that keeps it to the bounce; the lanes' slow closing speeds.</summary>
+        public double HysteresisSeconds, BounceRadians;
+        public double[] SlowClosing = Array.Empty<double>();
         public double W, Vw, LastJoint, LastAcceleration, Load, Lateral, Held;
         public bool Hanging;
         public Swivel? Swing;
@@ -321,6 +331,8 @@ public sealed class CarrierSolver
                 JerkToPascals = JerkToPascals(c.WheelKg / Math.Max(1f, hub.DensityKgM3)),
                 FloorLine = Array.IndexOf(lines, c.Across),
             };
+            (_wheels[i].HysteresisSeconds, _wheels[i].BounceRadians) = TreadHysteresis(_wheels[i], tread, lanes, share, carriedKg / n);
+            _wheels[i].SlowClosing = new double[lanes];
             if (c.Swivels && c.TrailMetres > 0f)
                 _wheels[i].Swing = Turning(c, tread, deck, frameMaterial, _wheels[i], share, lanes);
         }
@@ -585,10 +597,30 @@ public sealed class CarrierSolver
             float area = 2f * a * b;
             float sigma = ItemModes.PlateSigma(hz, fc, a, b) * ItemModes.Dipole(hz, MathF.Min(a, b) * 0.5f);
             float air = AirDensity * AirSpeed * sigma * area / (MathF.Tau * hz * mass);
-            modes.Add(new ItemModes.BodyMode(hz, mass, material.LossAt(hz) + JointLoss + air, air, sigma * area, shape));
+            float edge = EdgeLoss(hz, e, rho, a, b, t);
+            modes.Add(new ItemModes.BodyMode(hz, mass, material.LossAt(hz) + JointLoss + edge + air, air, sigma * area, shape));
         }
         // Only the modes something drives: past the riders' none but the odd ones the frame shakes.
         return modes.Where(m => m.Shape.Any(v => v != 0f)).OrderBy(m => m.Hz).Take(MostPlateModes).ToList();
+    }
+
+    /// <summary>
+    /// What a plate fixed along its edges loses into what it is fixed to: the coupling loss factor of a line junction,
+    /// c_g L tau / (pi omega A) (statistical energy analysis; Wilson, Liverpool thesis 2014, chapter 3), where c_g is
+    /// the plate's bending group speed 2 c_B, L the length of its edges, A its area and tau the junction's bending
+    /// transmission, <see cref="EdgeTransmission"/>, taken as that of two equal plates meeting at a right angle (a
+    /// tube is stiffer than a plate strip, so this is the least a stiff frame takes). A little plate on a frame,
+    /// whose lowest note stands alone above the frame's own modes, loses its energy mostly here. Welded and bolted
+    /// structures measure the same order: 1.2 to 2.2 % of critical in a welded frame, 2.2 to 5.3 % in a bolted one
+    /// (Irvine, "The damping characteristics of bolted and welded joints"), a loss factor of twice that. Every panel
+    /// fixed to a frame loses it; a big thin deck, whose edges are short for its area, loses little.
+    /// </summary>
+    internal static float EdgeLoss(float hz, float youngs, float density, float a, float b, float t)
+    {
+        float omega = MathF.Tau * hz;
+        float d = youngs * t * t * t / (12f * (1f - 0.09f)), massArea = density * t;
+        float groupSpeed = 2f * MathF.Sqrt(omega) * MathF.Pow(d / massArea, 0.25f);
+        return groupSpeed * 2f * (a + b) * EdgeTransmission / (MathF.PI * omega * a * b);
     }
 
     /// <summary>
@@ -772,6 +804,28 @@ public sealed class CarrierSolver
         double e1 = Math.Max(1e5, a.AcrossGrainGPa * 1e9), e2 = Math.Max(1e5, b.AcrossGrainGPa * 1e9);
         double eStar = 1 / ((1 - a.Poisson * a.Poisson) / e1 + (1 - b.Poisson * b.Poisson) / e2);
         return 4.0 / 3.0 * eStar * Math.Sqrt(Math.Max(1e-6, radius));
+    }
+
+    /// <summary>
+    /// What a tread keeps of a thing's bounce on it. Hertz's damping (<see cref="Damping"/>) is set by how much one
+    /// blow loses, at a metre a second; about a load it is a few thousandths of critical, and a thing bouncing on its
+    /// tyres rang at one note, narrow as a wall's mode (a wheelie bin's hum at 63 Hz). Rubber's loss factor is about a
+    /// quarter, a damping ratio of half that (Nashif, Jones and Henderson, Vibration Damping, chapter 1). A loss factor
+    /// eta at a note w is a damping of eta K / w on the stiffness K there, and the tread's stiffness about its settled
+    /// depth d is its tangent, 1.5 k d^0.5 for each lane; written for the Hertz contact that is a force of
+    /// k d^0.5 tau v, tau 1.5 eta over the bounce's radians per second, the bounce the thing's carried share on the
+    /// tread's tangent stiffness. Every tread takes it from its own material. Only the slow closing speed is damped,
+    /// so a knock or a texture's high notes keep the damping they have. Returns tau and the low pass's corner, twice
+    /// the bounce.
+    /// </summary>
+    private static (double Seconds, double Radians) TreadHysteresis(Wheel w, MaterialProperties tread, int lanes, double share,
+                                                                    double carriedKg)
+    {
+        if (tread.LossFactor <= 0f || share <= 0 || w.Stiffness <= 0) return (0, 0);
+        double depth = Math.Pow(share / lanes / w.Stiffness, 2.0 / 3.0);
+        double tangent = lanes * 1.5 * w.Stiffness * Math.Sqrt(depth);
+        double omega = Math.Sqrt(tangent / Math.Max(0.1, carriedKg));
+        return (1.5 * tread.LossFactor / omega, 2 * omega);
     }
 
     /// <summary>Lankarani and Nikravesh's a = 3 (1 - e^2) / 4 v at the table's restitution, as ContactSolver's.</summary>
@@ -1127,6 +1181,9 @@ public sealed class CarrierSolver
                 }
                 w.Touching[l] = true;
                 double force = Force(w.Stiffness, w.Damping, delta, closing, floorYield + w.Modes.InverseMass(l));
+                // The rubber's own loss, felt by what the tyre carries: the slow part of the closing speed only.
+                w.SlowClosing[l] += (closing - w.SlowClosing[l]) * (1 - Math.Exp(-w.BounceRadians * dt));
+                force = Math.Max(0, force + w.Stiffness * Math.Sqrt(delta) * w.HysteresisSeconds * w.SlowClosing[l]);
                 if (force <= 0) continue;
                 tread += force;
                 surge -= force * slope;

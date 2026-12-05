@@ -1030,3 +1030,59 @@ eases off or tilts the handle, which Pusher does not.
 statics at five radius and height pairs; a larger wheel and a lower step need less push; a 125 mm castor cannot
 climb 70 mm; a cart stops at 15 cm and ends on the floor, goes over 2 cm, a truck climbs 4 cm where a cart
 does not, and a coasting cart is thrown back from 15 cm.
+
+## 19. The two known rings, shortened (2026-12-04)
+
+Cody heard the clips in 4, 5 and 6 and approved them, apart from two rings already known (section 14): the hand
+truck's nose plate at about 402 Hz and the wheelie bin's hum at 63 Hz. Both are fixed by two laws that every pushed
+thing now takes from its parts and materials, so the other five builds change too (the last part of this section).
+
+The nose plate. A 5 mm steel plate of 0.20 by 0.35 m lost only its material (0.0002) and the joint's 0.005, so a
+mode driven by the frame's broadband shaking stood about 30 dB over its neighbouring third octaves and rang for a
+second. A plate welded into a frame also gives its energy to the tubes along its edges. That is the coupling loss
+factor of a line junction, c_g L tau / (pi omega A), with the bending group speed c_g, edge length L, area A and
+tau about 0.2 for two equal plates meeting at a right angle (statistical energy analysis; Wilson, Liverpool thesis
+2014, chapter 3). For this plate it is about 0.1 at 402 Hz. Measured welded frames lose a loss factor of 0.024 to
+0.044 and bolted ones 0.044 to 0.1 (Irvine, "The damping characteristics of bolted and welded joints", open), so
+0.1 is at the top of the measured range for a thin plate with a long edge, as it should be. The same law is in
+`CarrierSolver.EdgeLoss`, and every panel fixed to a frame takes it; a big thin deck, whose edges are short for its
+area, loses little. Third-octave levels at 1 m (dB), 400 Hz
+band, before and after: shop slab 56 to 47, flags 94 to 75. Loudest second at 1 m: shop 56.7 to 49.8, flags 94.7 to
+81.8. The 400 Hz band stands about 20 dB over the 318 Hz band on the flags instead of about 30.
+
+The bin's hum. It was not the walls alone. The whole bin bouncing on its two tyres sits at about 64 Hz, and that
+bounce was a 1.7 Hz wide line, because the tread contact's damping is Hunt-Crossley's impact law, which is set by what
+one blow loses (0.74 s/m at the default restitution) and is only 0.5 to 0.7 % of critical for a small oscillation
+about the load. Rubber's loss factor is 0.25 in the registry, a damping ratio of 0.125, which is far more. The wheel
+now adds a force k d^0.5 tau v, tau 1.5 times the loss factor over the bounce's radians per second (the 1.5 because
+the tread's stiffness about its load is the tangent of Hertz's law, 1.5 k d^0.5), acting on the slow part of the
+closing speed only (a one pole low pass at twice the bounce), so a knock or a texture keeps the damping it had
+(Nashif, Jones and Henderson, Vibration Damping, chapter 1, for a constant loss factor as a damping force). The bounce
+is found from the load per wheel and the tread's tangent stiffness, and every tread takes the law from its own
+material. Result at 1 m (dB), 63 Hz third octave: shop 70 to 62, tile 79 to 73, flags unchanged (72, no hum there); 79
+Hz band: shop 63 to 58, tile 75 to 68. The narrow 64.0 Hz line is gone; what is left is the side walls' own 66 to 70
+Hz modes, the plastic panels' real low notes, so a soft low rumble remains and the 63 band is still about 20 dB over
+the 100 Hz band on the smooth floors. Loudest second at 1 m: shop 70.8 to 63.6, tile 80.9 to 74.3.
+
+**Every pushed thing, from its parts.** Both laws were first given only to things held on one axle, the two Cody had
+heard ring. Cody's rule (2026-12-04): how an object sounds comes from its parts and materials, never from what kind of
+thing it is. So the gate is gone, and the hysteresis takes the full tangent (the first cut used k d^0.5 for the
+stiffness and so took two thirds of the loss). Clips: `~/openfps-listen/carts/8_parts_and_materials`, all seven
+builds. Loudest second at 1 m, before and after, dB:
+
+| | shop empty | shop loaded | flags empty | flags loaded | tile loaded |
+|---|---|---|---|---|---|
+| cart | 53.1 to 49.7 | 52.2 to 49.9 | 82.4 to 80.2 | 82.2 to 80.6 | 70.4 to 64.7 |
+| flat-bed | 53.3 to 48.8 | 59.3 to 53.4 | 80.3 to 78.7 | 91.5 to 84.0 | 78.7 to 70.6 |
+| luggage | 54.9 to 50.5 | 63.1 to 55.3 | 80.1 to 79.5 | 92.5 to 84.1 | 79.5 to 72.9 |
+| bed | 52.9 to 50.2 | 59.5 to 53.4 | 80.4 to 77.4 | 84.3 to 78.3 | 79.7 to 70.2 |
+| pram | 53.8 to 55.0 | 55.4 to 55.6 | 71.6 to 71.0 | 82.8 to 80.8 | 71.6 to 67.7 |
+
+The hand truck and the bin are within 1 to 2 dB of the first cut. Fewer wheels leave the floor: the cart's knocks on
+the flags fall from 663 to 492 and on the car park from 613 to 468, and the loaded pram's wheels no longer leave the
+shop slab at all (523 landings to none; they were bursts near 8 kHz). The loaded flat-bed and luggage trolley lose 6
+to 8 dB below 500 Hz on the rough floors and gain 3 to 5 dB above 1 kHz on the smooth ones. The two laws were not
+measured apart.
+
+The wire hash is unchanged (`CarrierSolver` is in `OpenFPS.Sound/Core`, outside it) and no door render changes. The
+first cut's clips are in `~/openfps-listen/carts/7_rings_fixed`.

@@ -6,6 +6,10 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- Two damping laws for every pushed thing (docs/CONTACT_IN_TIME.md section 19). `CarrierSolver` gives every plate
+  fixed to a frame the line-junction edge loss (`EdgeLoss`) and every tyre its tread material's hysteresis on the
+  slow bounce. No API changes; every pushed thing renders differently.
+
 - A pushed thing's wheel meets a step at its edge (docs/CONTACT_IN_TIME.md section 18), in `OpenFPS.Physics`
   `PushedThing`: a wheel no longer steps up any height. No library API changes.
 - Things a person pushes (docs/CONTACT_IN_TIME.md sections 11 to 16). In `OpenFPS.Sound/Core`, `PushedBuild` reads a

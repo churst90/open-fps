@@ -259,6 +259,22 @@ public class CarrierSolverTests
     }
 
     [Fact]
+    public void A_little_plate_loses_what_the_welded_structures_measure_and_a_big_one_less()
+    {
+        // The hand truck's nose plate, 402 Hz and alone above the tube's modes, lost only the joint's 0.005 and rang for
+        // a second. It loses into its frame the line junction's coupling, c_g L tau / (pi omega A): measured welded
+        // frames lose 0.024 to 0.044 and bolted ones 0.044 to 0.1 (Irvine), the plate's own is 0.1 here. The flat-bed's
+        // large thin deck loses far less to its edges at the same note, being larger.
+        var truck = PushedBuild.HandTruck.FixedPanels.Single();
+        var steel = AcousticRegistry.GetProperties("Metal");
+        float truckLoss = CarrierSolver.EdgeLoss(402f, steel.YoungsModulusGPa * 1e9f, steel.DensityKgM3, 0.20f, 0.35f, 0.005f);
+        float deckLoss = CarrierSolver.EdgeLoss(402f, steel.YoungsModulusGPa * 1e9f, steel.DensityKgM3, 0.9f, 0.6f, 0.0025f);
+        Assert.InRange(truckLoss, 0.044f, 0.15f);
+        Assert.True(deckLoss < truckLoss / 3f, $"{deckLoss} against {truckLoss}");
+        Assert.Equal("nose plate", truck.Name);
+    }
+
+    [Fact]
     public void A_cart_rolls_the_same_every_time()
     {
         var a = Cart(Flags(), Loaded);

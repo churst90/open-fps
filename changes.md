@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-04
+- Every pushed thing takes two damping laws from its parts and materials (docs/CONTACT_IN_TIME.md section 19). A
+  panel fixed to a frame loses energy into it at its edges, and a tyre damps its bounce by its rubber's loss factor.
+  This shortens the hand truck's 400 Hz nose-plate ring (9 to 19 dB lower) and the wheelie bin's 63 Hz hum (6 to 8
+  dB lower on smooth floors), which Cody approved in folder 7. Following Cody's rule that how a thing sounds comes from
+  its parts, not its kind, the same laws now apply to every build: the shopping cart is 0 to 3.5 dB quieter (5.7
+  loaded on tile) with fewer knocks on rough floors, and the loaded flat-bed, luggage trolley and bed are 6 to 9 dB
+  quieter. Cody approved folder 8 by ear. Wire hash and door fingerprint unchanged.
 - A cart's wheel catches on a kerb (docs/CONTACT_IN_TIME.md section 18). A wheel meets a step at its edge and needs
   a push of W sqrt(2rh - h^2)/(r - h), so a 125 mm castor climbs a 2 to 3 cm sill and a 250 mm hand truck wheel 4 cm,
   and neither climbs a step as high as its radius. A cart pushed at a walk into 15 cm stops at it. Held by Pusher's
