@@ -37,6 +37,10 @@ public sealed class DoorSystem
     /// leaf slides; a swinging leaf sweeps its own width as well.</summary>
     private const float DoorwayDepthMetres = 0.8f;
 
+    /// <summary>How far either side of the doorway's plane a person stands in its frame, metres: a body and an arm's
+    /// hold on the leaf or the jamb. Somebody there holds a closer's leaf open; past it, they have let go.</summary>
+    private const float FrameDepthMetres = PhysicsConstants.PlayerRadius + 0.3f;
+
     /// <summary>How far past each edge of the leaf a person still counts as in the doorway, metres.</summary>
     private const float DoorwayMarginMetres = 0.4f;
 
@@ -45,11 +49,11 @@ public sealed class DoorSystem
     private const float SameFloorMetres = 1.8f;
 
     /// <summary>
-    /// How much longer a closer holds its leaf when nobody has come into the doorway since it opened,
-    /// seconds: whoever opened it walking the last couple of metres to it. A door opened and never gone
-    /// through starts back 3 s after it is fully open, as every closer did before 2026-10-10; once
-    /// somebody has been in the doorway, it starts back <see cref="DoorComponent.CloseAfterSeconds"/>
-    /// (1 s) after the last of them leaves (Cody, 2026-10-10).
+    /// How much longer a closer holds its leaf when nobody has come into its frame since it opened, seconds:
+    /// whoever opened it walking the last couple of metres to it. A door opened and never gone through starts
+    /// back 3 s after it is fully open; once somebody has been in its frame, it starts back as soon as the last
+    /// of them is out of it (Cody, 2026-12-05: "the door should close behind you"; it held a second more and
+    /// counted the whole sweep of the leaf as the doorway before).
     /// </summary>
     public const float ReachSeconds = 2f;
 
@@ -166,13 +170,16 @@ public sealed class DoorSystem
     {
         Doorway(world, entity, out var centre, out var rotation);
         float halfWidth = HalfWidth(world, entity, door);
-        bool inDoorway = false, sensed = false;
+        bool inDoorway = false, inFrame = false, sensed = false;
         foreach (var (_, p) in People(world))
         {
             inDoorway |= InDoorway(p, centre, rotation, halfWidth, door.Slides);
+            inFrame |= InDoorway(p, centre, rotation, halfWidth, door.Slides, FrameDepthMetres);
             if (door.SensorMetres > 0f) sensed |= InFront(p, centre, rotation, door.SensorMetres);
-            if (inDoorway && (sensed || door.SensorMetres <= 0f)) break;
         }
+        // A closer pushes all the time: only somebody in the frame holds it, and the leaf stops at anyone else in its
+        // path (FirstInTheWay). A motor's hold-open and its reversal watch the whole doorway.
+        bool holding = door.Powered ? inDoorway : inFrame;
 
         if (sensed && door.Target < 1f)
         {
@@ -183,7 +190,7 @@ public sealed class DoorSystem
         }
 
         // Closing on somebody. A motor reverses; a closer is held by the person in its way.
-        if (door.Target <= 0f && door.Openness > 0f && inDoorway && (door.SelfClosing || door.Powered))
+        if (door.Target <= 0f && door.Openness > 0f && holding && (door.SelfClosing || door.Powered))
         {
             if (!door.Powered) return true;
             door.Target = 1f;
@@ -194,11 +201,15 @@ public sealed class DoorSystem
         if (door.Target <= 0f) _entered.Remove(key);
         if (door.CloseAfterSeconds > 0f && door.Target >= 1f)
         {
-            if (inDoorway) _entered.Add(key);
+            // Through the frame is through the door; a metre short of it is still on the way to it.
+            if (holding) _entered.Add(key);
             // Until somebody has come into the doorway, a closer's leaf also waits for whoever opened it to
-            // walk up to it; after, it goes the hold after the last of them has left.
-            float hold = door.CloseAfterSeconds + (door.Powered || _entered.Contains(key) ? 0f : ReachSeconds);
-            if (inDoorway || sensed || door.Openness < 1f) door.ClearSeconds = 0f;
+            // walk up to it. After, a motor goes its hold-open time after the last of them has left, and a
+            // closer as soon as they are out of the frame: it closes behind them (Cody, 2026-12-05).
+            bool through = _entered.Contains(key);
+            float hold = door.Powered ? door.CloseAfterSeconds
+                       : through ? 0f : door.CloseAfterSeconds + ReachSeconds;
+            if (holding || sensed || door.Openness < 1f) door.ClearSeconds = 0f;
             else if ((door.ClearSeconds += dt) >= hold)
             {
                 door.Target = 0f;
@@ -687,18 +698,28 @@ public sealed class DoorSystem
 
     /// <summary>Standing in the doorway: across it within the leaf and a margin, through it within
     /// arm's length (or the leaf's own width, for a leaf that swings), and on its floor.</summary>
-    internal static bool InDoorway(Vector3 p, Vector3 centre, Quaternion rotation, float halfWidth, bool slides)
+    internal static bool InDoorway(Vector3 p, Vector3 centre, Quaternion rotation, float halfWidth, bool slides,
+                                   float depthMetres = 0f)
     {
         var d = p - centre;
         if (MathF.Abs(d.Y) > SameFloorMetres) return false;
         float across = MathF.Abs(Vector3.Dot(d, Vector3.Transform(Vector3.UnitX, rotation)));
         float through = MathF.Abs(Vector3.Dot(d, Vector3.Transform(Vector3.UnitZ, rotation)));
-        float depth = slides ? DoorwayDepthMetres : MathF.Max(DoorwayDepthMetres, 2f * halfWidth);
+        float depth = depthMetres > 0f ? depthMetres
+                    : slides ? DoorwayDepthMetres : MathF.Max(DoorwayDepthMetres, 2f * halfWidth);
         return across <= halfWidth + DoorwayMarginMetres && through <= depth;
     }
 
-    /// <summary>Whether somebody standing at <paramref name="p"/> is in this door's doorway, and so holds its
-    /// closer off.</summary>
+    /// <summary>Whether somebody standing at <paramref name="p"/> is in this door's frame, and so holds its closer off.</summary>
+    internal static bool InFrame(World world, Entity entity, Vector3 p)
+    {
+        var door = world.Get<DoorComponent>(entity);
+        Doorway(world, entity, out var centre, out var rotation);
+        return InDoorway(p, centre, rotation, HalfWidth(world, entity, door), door.Slides, FrameDepthMetres);
+    }
+
+    /// <summary>Whether somebody standing at <paramref name="p"/> is in this door's doorway: a motor's hold-open
+    /// watches it, and a hand does not shut a door on it.</summary>
     internal static bool InDoorway(World world, Entity entity, Vector3 p)
     {
         var door = world.Get<DoorComponent>(entity);

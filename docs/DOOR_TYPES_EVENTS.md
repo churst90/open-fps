@@ -154,12 +154,14 @@ to 0.9 s after the doorway is clear, the pause fixed for each person and door. I
 shut it or has hold of it meanwhile, or the person is killed on the way, nothing more is done.
 
 A closer has no timer: a spring pushing oil through a valve takes the leaf as soon as nobody holds it.
-The doorway box reaches a leaf's width past the door, so the leaf is held while somebody is still in it
-and starts back 1 s after the last person leaves it (`CloseAfterSeconds`, Cody, 2026-10-10: "close on
-their own after a second of them leaving"; it was 3 s). Until somebody has come into the doorway since
-it opened, it waits 2 s more (`DoorSystem.ReachSeconds`) for whoever opened it to walk up: with 1 s
-alone, a door opened from 2.5 m away started back before the person reached it. A door opened and
-never gone through starts back 3 s after it is fully open, as before. The sweep and the latch are the closer's two
+The leaf is held only while somebody stands in the frame, a body and an arm (0.6 m) either side of the
+door's plane, and starts back as soon as the last of them is out of it; anyone else in the leaf's sweep stops
+it where it meets them. Cody, 2026-10-10: "close on their own after a second of them leaving"; until
+2026-12-05 the hold was a second after the last person left a box a leaf's width deep, and with the silent
+4.5 s sweep the steel door shut about five seconds behind you ("the door should close behind you"). Until
+somebody has come into the frame since it opened, it waits `CloseAfterSeconds` and 2 s more
+(`DoorSystem.ReachSeconds`) for whoever opened it to walk up, so a door opened and never gone through starts
+back 3 s after it is fully open. A motor still holds `CloseAfterSeconds` after its whole doorway is clear. The sweep and the latch are the closer's two
 valves, `CloseSeconds` and `SwingSeconds` over the last `DoorSystem.LatchZone`, measured at 3.6 to 4.1 s
 together.
 

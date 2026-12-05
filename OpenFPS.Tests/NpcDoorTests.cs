@@ -210,14 +210,15 @@ public class NpcDoorTests : IDisposable
         Assert.Empty(_shutOnSomebody);
     }
 
-    /// <summary>A spring-loaded door starts back about a second after the last person leaves its doorway
-    /// (Cody, 2026-10-10: "should close on their own after a second of them leaving"), and its closer then
-    /// sweeps and latches at its own speeds.</summary>
+    /// <summary>A spring-loaded door starts back as soon as the last person is through its frame, and its closer
+    /// then sweeps and latches at its own speeds. Cody, 2026-10-10: "should close on their own after a second of
+    /// them leaving"; 2026-12-05, the second and the leaf's sweep counted as the doorway made it wait about five,
+    /// "the door should close behind you".</summary>
     [Theory]
     [InlineData("steel_door")]
     [InlineData("glass_front_door")]
     [InlineData("glass_pull_door")]
-    public void A_closer_starts_back_about_a_second_after_the_last_person_leaves(string prefab)
+    public void A_closer_starts_back_as_soon_as_the_last_person_is_through(string prefab)
     {
         var door = Door(prefab, outside: true);
         var npc = Npc(InRoom);
@@ -230,16 +231,16 @@ public class NpcDoorTests : IDisposable
             ref var t = ref _world.Get<Transform>(npc);
             var d = to - t.Position;
             if (d.Length() > 0.02f) t.Position += Vector3.Normalize(d) * MathF.Min(d.Length(), 1.2f * Dt);
-            bool inIt = DoorSystem.InDoorway(_world, door, t.Position);
+            bool inIt = DoorSystem.InFrame(_world, door, t.Position);
             Tick();
             if (inIt) { left = -1; starts = -1; }
             else if (left < 0) left = _now;
             if (left >= 0 && starts < 0 && D(door).Target <= 0f) starts = _now;
             if (starts >= 0 && D(door).Openness <= 0f) latched = _now;
         }
-        _o.WriteLine($"{prefab}: out of the doorway at {left:F2} s; the closer starts back {starts - left:F2} s later and latches {latched - starts:F2} s after that");
+        _o.WriteLine($"{prefab}: out of the frame at {left:F2} s; the closer starts back {starts - left:F2} s later and latches {latched - starts:F2} s after that");
         Assert.True(starts > 0 && latched > 0, "it never shut");
-        Assert.InRange(starts - left, 0.8, 1.3);
+        Assert.InRange(starts - left, 0.0, 2.5 * Dt);
     }
 
     /// <summary>The closer is held off only while somebody is in the doorway: an NPC who stops there
