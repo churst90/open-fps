@@ -10,6 +10,21 @@
   Three tables live in the accounts' database, made by its existing start-up upgrade. The wire hash
   (d848bb06f9e3) and the door fingerprint (2d28dcef761d) are unchanged: nothing a player hears or the client sees
   is new.
+- Vehicle bodies in the acoustic scene (physics step 10, docs/PHYSICS_BOUNDARY.md 18.15), off by default behind
+  `LabLevers.VehicleShells`, on by default since Cody approved the renders (`OPENFPS_VEHICLE_SHELLS=0` turns it off). Each vehicle's shell is an instanced mesh moved with it and
+  committed once a step by the worker; its own sources sit on the shell's outside; a cab ear hears the street through
+  the shell at the closed-cabin loss; a car behind a bus is dulled by the body and by the Maekawa leak that stands
+  for the diffraction Steam Audio lacks. `VehicleShadow` stays for far vehicles and as that leak; `CabinWalls` for
+  calibration. With 40 vehicles a commit is 0.89 ms mean on the city, 0.49 ms on the speedway. Renders are in
+  ~/openfps-listen/vehicle-shells/, approved by Cody (2026-12-05, "vehicle shells also sound good"); the lever is on by default from that approval. With it off no render changes; the wire hash and the door fingerprint do not change.
+- People are eleven parts (docs/PHYSICS_BOUNDARY.md 18.16, physics step 9). The plan (masses, shapes, joints and their
+  limits from de Leva, Dempster and Winter, scaled from height and mass) is data in OpenFPS.Physics; the joints are
+  driven to the walk's pose; a hit puts its impulse on the part it lands on and the person jolts or, past a recovering
+  step (Hof, Gazendam and Sinke), falls; a kill lets go and the body falls as one, and the sound is each part's first
+  real contact through the drop law. It is behind a lever, off: `OPENFPS_BODY_FALLS=1` on the server; with it off the
+  scripted `BodyFall` plays as before. Cost: a person made 0.07 ms, 50 fallen 5.7 ms a tick, 352 followers 6.7 ms.
+  Near-player kinematic parts are designed, not wired. Wire hash, door fingerprint and cart fingerprint unchanged; no
+  stored stream changed. Heard by Cody: see LISTEN_QUEUE.
 
 ## 2026-12-04
 - Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,

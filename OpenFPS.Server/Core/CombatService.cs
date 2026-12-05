@@ -915,6 +915,11 @@ public sealed partial class CombatService
             bool killed = Wound(shooter, world, grid, hitEntity, damage, f.Weapon,
                                 m => _server.SendToSession(shooter, m), head);
             _server.SendToSession(shooter, new TextEvent { Text = HitWords(world, hitEntity, killed, head, metres, shooter.Units) });
+            // The round's momentum goes into the part it hit (a bullet lodges or passes; all of it is the upper bound): a
+            // person it does not kill jolts, and a heavy enough blow would fell them (docs/PHYSICS_BOUNDARY.md 18.16).
+            if (!killed && world.IsAlive(hitEntity))
+                BodyWorldSystem.TryStrike(world, hitEntity,
+                    Vector3.Lerp(before.Velocity, after.Velocity, nearest / length) * f.Slug.MassKg, at, out _, out _);
             f.Called = true;   // the chime is the call
             Log.Information("{User}'s {Weapon} round hit {Whom} at {Metres:F0} m after {Seconds:F2} s{Head}.",
                             f.Shooter.Username, f.Weapon.DisplayName, whom, metres, seconds, head ? ", in the head" : "");
@@ -1276,8 +1281,12 @@ public sealed partial class CombatService
             _server.SyncAudioComponent(target.Id);
         }
         Log.Information("{Target} ({Id}) died.", NameOf(world, target), target.Id);
-        _server.EmitWorldAudio(mapId, body != Entity.Null ? body.Id : target.Id, "a body falling",
-                               BodyFall(world, grid, world.Get<Transform>(target).Position));
+        // As parts (the lever, BodyWorldSystem.BodyFalls) the fall's sound is each part's own contact, heard as the parts land;
+        // otherwise, or while the map's ground is still being made, the scripted two thuds.
+        var going = world.Has<Velocity>(target) ? world.Get<Velocity>(target).Linear : Vector3.Zero;
+        if (!BodyWorldSystem.TryFell(world, target, going))
+            _server.EmitWorldAudio(mapId, body != Entity.Null ? body.Id : target.Id, "a body falling",
+                                   BodyFall(world, grid, world.Get<Transform>(target).Position));
     }
 
     /// <summary>

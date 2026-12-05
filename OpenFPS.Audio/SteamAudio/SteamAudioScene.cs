@@ -414,6 +414,68 @@ public sealed class SteamAudioScene : IDisposable
         finally { hV.Free(); hT.Free(); hMI.Free(); hM.Free(); }
     }
 
+    /// <summary>The thickness a body's panels are taken to have, metres: sheet steel and plastic of a car's skin.</summary>
+    internal const float ShellPanelMetres = 0.001f;
+
+    /// <summary>The power a shell face's wanted crossing gain is raised to for the material that gives it.</summary>
+    internal const float ShellCrossingExponent = 1.5f;
+
+    /// <summary>
+    /// A vehicle's body shell (docs/GEOMETRY.md stage 6) as one static mesh in <paramref name="scene"/> (not
+    /// committed), in the vehicle's own frame: an instance places it. Each face has its material at its
+    /// real thickness (glass 4 mm, CarWindow.GlassThicknessM; the rest a sheet), so a sound crossing the
+    /// body loses what the glass and the doors lose. Wound as the tile meshes are, for the mirrored frame.
+    /// </summary>
+    internal static IntPtr AddShellMesh(IntPtr scene, OpenFPS.Sound.VehicleBodyShell body,
+                                        (float Low, float Mid, float High)? crossing = null)
+    {
+        var mesh = body.Shell.Mesh;
+        var materials = new List<Phonon.IPLMaterial>();
+        var byName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        int faces = Enum.GetValues<OpenFPS.Geometry.BodyFace>().Length;
+        var faceMat = new int[faces];
+        for (int f = 0; f < faces; f++)
+        {
+            string name = body.Materials[f];
+            float t = (OpenFPS.Geometry.BodyFace)f == OpenFPS.Geometry.BodyFace.Glass ? OpenFPS.Sound.CarWindow.GlassThicknessM : ShellPanelMetres;
+            // With a loss given, a face lets through that and no more at one crossing: the cabin's, from the model
+            // of what a body takes off the street (CabinWalls.LossDb). MaterialIndex's gains are raised to 2/3 and a
+            // crossing is traced as three hits, hence the exponent (measured, docs/PHYSICS_BOUNDARY.md 18.15).
+            faceMat[f] = crossing is { } c
+                ? MaterialIndex(name, (MathF.Pow(c.Low, ShellCrossingExponent), MathF.Pow(c.Mid, ShellCrossingExponent),
+                                       MathF.Pow(c.High, ShellCrossingExponent)), materials, byName)
+                : MaterialIndex(name, new Vector3(1f, 1f, t), default, materials, byName);
+        }
+        var verts = new PV[mesh.Vertices.Length];
+        for (int i = 0; i < verts.Length; i++) verts[i] = Phonon.World(mesh.Vertices[i]);
+        int n = mesh.TriangleCount;
+        var tris = new Phonon.IPLTriangle[n];
+        var triMat = new int[n];
+        for (int t = 0; t < n; t++)
+        {
+            tris[t] = new Phonon.IPLTriangle { i0 = mesh.Indices[t * 3], i1 = mesh.Indices[t * 3 + 2], i2 = mesh.Indices[t * 3 + 1] };
+            triMat[t] = faceMat[Math.Min(faces - 1, (int)mesh.TriangleSurface[t])];
+        }
+        var mArr = materials.ToArray();
+        var hV = GCHandle.Alloc(verts, GCHandleType.Pinned);
+        var hT = GCHandle.Alloc(tris, GCHandleType.Pinned);
+        var hMI = GCHandle.Alloc(triMat, GCHandleType.Pinned);
+        var hM = GCHandle.Alloc(mArr, GCHandleType.Pinned);
+        try
+        {
+            var meshS = new Phonon.IPLStaticMeshSettings
+            {
+                numVertices = verts.Length, numTriangles = n, numMaterials = mArr.Length,
+                vertices = hV.AddrOfPinnedObject(), triangles = hT.AddrOfPinnedObject(),
+                materialIndices = hMI.AddrOfPinnedObject(), materials = hM.AddrOfPinnedObject(),
+            };
+            if (Phonon.iplStaticMeshCreate(scene, ref meshS, out IntPtr made) != Phonon.IPL_STATUS_SUCCESS) return IntPtr.Zero;
+            Phonon.iplStaticMeshAdd(made, scene);
+            return made;
+        }
+        finally { hV.Free(); hT.Free(); hMI.Free(); hM.Free(); }
+    }
+
     /// <summary>Steam Audio's three band centres (phonon.h, IPLMaterial): what its absorption figures
     /// mean. Its transmission figures are the mixer's bands instead; see MaterialIndex.</summary>
     public static readonly (float Low, float Mid, float High) SteamAudioBandsHz = (400f, 2500f, 15000f);

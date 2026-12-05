@@ -881,6 +881,13 @@ it yet, so nothing seen or heard changes.
   own instance moved with its body; the cost with 40 cars; the sources placed at these points;
   `VehicleShadow` retired; what is heard.
 
+**The second half as built (2026-12-05): the scene.** Behind `LabLevers.VehicleShells`, off by default; the survey, the
+calibration, the cost with 40 vehicles and the decision on `VehicleShadow` are docs/PHYSICS_BOUNDARY.md 18.15. Each
+vehicle in range (100 m, the 48 nearest) is an instanced shell in the worker thread's direct scene, moved and
+committed once a step; its own sources are placed on the shell's outside; a cab ear hears the street through
+the shell at the closed-cabin loss. `VehicleShadow` stays as the diffraction the scene lacks and for far
+vehicles; `CabinWalls` as the calibration. Not yet heard: docs/LISTEN_QUEUE.md.
+
 ### Order and why
 
 Stage 1 is the foundation and pays for itself in speed (Enclosure, doors, streaming tiles) before

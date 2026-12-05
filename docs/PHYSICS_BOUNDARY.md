@@ -3053,6 +3053,141 @@ what lies on it, so the approved footsteps and drops keep the bulk figure. 3, th
 down to a sourced figure, not by ear. The solved-in-time drags and rolls both pass (docs/CONTACT_IN_TIME.md), so the
 game's scrape and roll are the solver's, and ContactNoise stays as the level check.
 
+### 18.15 Step 10 surveyed: vehicle shells in the acoustic scene (2026-12-05)
+
+Behind `LabLevers.VehicleShells`, built off by default and turned on when Cody approved the renders (2026-12-05); `OPENFPS_VEHICLE_SHELLS=0` turns it off, and off nothing changes.
+
+**Survey.**
+- Readers of `VehicleShadow`: `AudioWorld.Voices.Shadowed` (every owner's path), and the voice-request sites in
+  `AudioWorld.cs`. Readers of `CabinWalls`: `AudioWorld.CabinEnclosure` (the ridden vehicle's closed-cabin loss, the
+  open and doorway uplift) and the per-source cab path in `AudioWorld.Voices.cs`.
+- Where vehicle sources are placed: `HeardPoint` (where a voice is heard from) and `src.Emission` (the point on the
+  vehicle). Both were in the vehicle's body, so a shell would have hidden them from the ear.
+- Thread: the worker (`AsyncAcousticWorker`) traces and commits. A third top scene, Direct, holds the tile instances
+  and the vehicle shell instances; only the worker touches it, so no commit happens on the placement thread.
+- Triangles per kind: school_bus 28; boxer4, diesel_truck, step_van and v10 36 each. All 46 vehicle kinds: 184
+  meshes, 6000 triangles.
+- Cost with 40 moving vehicles and 48 sources, 200 steps (`--vehicle-shells`): city, move and commit 0.89 ms mean,
+  4.19 ms worst; the trace 0.22 ms mean without vehicles, 0.28 ms with. Speedway: commit 0.49 ms mean, 3.88 ms
+  worst; trace 0.12 ms without, 0.19 ms with. On flat ground, 0.09 ms mean, 0.13 ms worst. The worst is the first
+  commit of a step that moves everything; it is on the worker, never on `AudioWorld.Tick`.
+- Far-vehicle rule: beyond 100 m, or beyond the 48 nearest, a vehicle is not in the scene and keeps the Maekawa
+  `VehicleShadow`.
+
+**As built.**
+- Each vehicle's `BodyShell` is an instanced mesh. `iplInstancedMeshUpdateTransform` moves it each step; one commit
+  for all. A new instance is enabled from creation, so it is disabled at once.
+- A vehicle's own sources are projected out along the ray to the ear to the shell's outside (`VehicleShells.Outside`)
+  and the worker re-places them at the vehicle's pose each step (`OwnerBody`, `OwnerLocal`), so the shell is not
+  between a vehicle and its own voice but is between it and others.
+- Calibration. One crossing of a shell takes what `CabinWalls.LossDb` says for a closed cabin
+  (`ShellCrossingExponent = 1.5` cancels the material index's power of 2/3). Seat to street: school_bus
+  -18.5/-21.8/-21.9 dB (150 Hz/1 kHz/4 kHz); boxer4, diesel_truck, step_van -19.9/-25.7/-26.0; v10
+  -20.7/-29.7/-30.4. A line through a whole body crosses twice, at 1.5 times the dB (bus across
+  -27.8/-32.7/-32.9). A vehicle with no cabin gets thin sheet materials.
+- The ridden vehicle's `CabinEnclosure` keeps only the open and doorway uplift once the vehicle is in the scene.
+- Steam Audio has no diffraction. The shell alone took a car behind a bus to -28/-33/-33 dB where the Maekawa
+  model gave -3/-8/-14, and a real bus does not shut a car out so deep. So `VehicleShadow` stays for vehicles in
+  the scene as the sound that goes round: the barrier's gain and the through-body gain add as power, never above the
+  unobstructed level (`VehicleShadow.Leak`).
+
+**Retire or stay.** `VehicleShadow` stays: for vehicles outside the scene (the far rule) and as the diffraction leak
+for those inside, since the scene cannot bend sound over a roof. `CabinWalls` stays as the source of the shell's
+calibration and for the open and doorway uplift. Neither is retired; the measurement is the bus case above.
+
+**Measured in renders (AudioLab `--vehicle-shells-render`, flat ground, one fixed ear).** Before and after per
+scenario, per-second level with the bus's own voice muted so only the car is heard: with the leak, the car behind the
+bus stays within about 1.5 dB of the Maekawa-only render while the bus is between (0.5 to 1.3 dB lower), as designed:
+the shell adds the real through-body path and an occluded line, and the leak keeps the depth where it was.
+Without the leak it fell 20 dB deeper in every band. The cab render is dominated by
+the cab's own engine, so the street outside is a small change (under 0.1 dB overall) and is heard only in the
+bands. Two renders of the same scene differ by up to 7 dB in the seconds a car passes by (a timing wobble of the
+file clock), so a pass-by level compared between runs needs the path's own numbers: for the lone car in the open,
+occlusion 0 and EQ 1.0 in both modes at every step, so its own voice is not changed by its shell.
+
+**Decision (Cody, 2026-12-05):** the renders in ~/openfps-listen/vehicle-shells/ are approved: "vehicle shells also sound good I heard those too". The lever stays as built, off by default; turning it on by default is for the reviewer.
+
+**Wire hash and door fingerprint:** neither changes (no component, no door).
+### 18.16 Step 9, people as eleven parts (2026-12-05)
+
+A person is eleven parts: hips, trunk, head, two upper arms, two forearms with hands, two thighs, two lower legs with
+feet. Struck, a part takes the impulse and the joints hold the pose. Knocked down or dead, the muscles let go and the
+body falls as one, and its sound is the parts' real contacts. This replaces the scripted `BodyFall` behind a lever.
+
+#### 18.16.1 Surveyed
+
+- `CombatService.BodyFall` (called from `Kill`) sends two scripted impacts at the dead person's feet: the knees from
+  half a metre, and the trunk from a metre 0.45 s later and 0.6 m on, both through `ImpactAcoustics.Between` with
+  "Skin" on the floor's material. One sound for every death, on any floor, with no slope, wall or speed in it.
+- The client hears nothing else of a fall; the walk's footsteps stop (the person is dead) and the body entity stays
+  where the Transform says. A bullet that hits does not move the person at all.
+- Which people get live parts: all 352 of the city's walkers cannot be live (below). The rule is that a person is
+  parts when something happens to their body: a hit that lands on them, or a kill. They are released when the body
+  rests, or after 20 s, or when the person is gone. Near-player kinematic parts (everyone within about 6 m following
+  the walk's pose) are designed and not wired: a hit makes the parts then, with the pose the walk has at that moment.
+- Measured cost (server tick, one thread, Release not assumed, `BodyWorld` only): making a person 0.07 ms (the first,
+  6.8 ms of warm-up); following kinematically 1.49 ms a tick for 50 people and 6.66 ms for all 352; fallen and
+  dynamic 2.2 ms for 10, 5.7 ms for 50, 29.5 ms for 352; disposing 352 takes 11.4 ms. A tick has 33 ms. So hits and
+  kills on demand are cheap, 352 kinematic followers cost a fifth of a tick, and 352 fallen bodies at once are over
+  budget, which the rule never asks of the server.
+- The replays' exposure: nothing in the stored streams touches people as parts. PeopleReplay (run) is unchanged, and
+  DrivingReplay, RailReplay, MovementReplay and PhysicsCrossMachine pass unchanged, plain and on four processors. With
+  the lever off the server's behaviour is the old one, so no stored stream moves.
+
+#### 18.16.2 The plan, as data
+
+`OpenFPS.Physics/BodyPlan.cs` holds `BodyPlan.For(heightMetres, massKg)`: each part's mass, shape, centre of mass,
+joint place and limits, scaled from the person's height and mass, with each source named in the file.
+
+- Segment lengths and joint heights from Winter, Biomechanics and Motor Control of Human Movement (table 4.1, after
+  Drillis and Contini): shoulder 0.818 h, hip 0.530 h, knee 0.285 h, ankle 0.039 h.
+- Mass fractions and centres of mass from de Leva, J Biomech 29:1223-1230 (1996). Upper arm 2.71% and forearm with
+  hand 1.62% were checked against a reproduction of the table. The other fractions are from memory of the table
+  and sum to 100%; check them against the paper before they are relied on.
+- Densities from Dempster (1955) in Winter (hand 1.16, forearm 1.13, upper arm 1.07, foot 1.10, leg 1.09, thigh 1.05,
+  head 1.11, trunk 1.03 g/cm3), which give each limb its radius from its mass and length.
+- Joint limits are the ranges of motion from the same textbook tables: hip, knee (flexion 135, no extension), shoulder
+  and elbow. The knee is a hinge to within 3 degrees.
+- A part is a capsule (limbs, head) or a box (hips, trunk), each with the person's mass at its fraction: the masses sum
+  to the person's (a test).
+
+Assumptions, not sourced: a joint's strength is 3 times the limb's weight at its lever (`JointStrength`); the reach of
+a recovering step is 0.75 of the leg (`StepReach`); the drive's hold frequency 4 Hz and damping 1 while held, 0.15 limp;
+the knee's solver tolerance 10 degrees under 400 N m; the shoulder's swing capped at 170 degrees by the solver; the
+walk pose's swing capped at 40 degrees. Each is one named constant to change.
+
+#### 18.16.3 Built
+
+- `BodyWorld.Joints.cs`: six-degree-of-freedom joints with fixed translation and limited rotation, collision groups so
+  a person's own parts do not collide, `AddImpulse`, `AddTorque`, motion switches. The binding has no motor targets, so
+  the drive is my own: a proportional-derivative torque to each joint's pose target, using the part's principal
+  inertia about the axis, applied equal and opposite to child and parent.
+- `BodyPose.cs`: the walking pose from `Gait.StepLength`, which `StrideAccumulator` now uses too (its values did not
+  change): swing from stride, hip extension 20 degrees, and the hip lifted so the stance foot stays on the floor.
+- `Ragdoll.cs`: modes Following (parts are kinematic, set to the pose), Held (hips follow the person, the other parts
+  dynamic and driven to the pose; let go after 0.6 s), Down (limp: the drive is damping only). `Strike` puts an impulse
+  on the nearest part. It fells if the speed the hit gives the whole body, over sqrt(g / (0.55 h)), is more than the
+  step reach (Hof, Gazendam and Sinke, J Biomech 38:1-8, 2005: the extrapolated centre of mass), which is about
+  2.25 m/s for a 1.75 m person. A bullet's momentum (3 N s on 75 kg) is 0.04 m/s: it jolts the limb and does not fell.
+  A kill makes the body limp.
+- Server: `PeopleBodies` (new) makes, drives and releases the parts; `BodyWorldSystem.TryFell` and `TryStrike` are
+  called from `CombatService.Kill` and the bullet's body hit; the sound is each part's first contact through
+  `DroppedThings.Impact` (the person is "Skin", the floor the panel the drop law uses). Part-to-part contacts are not
+  events. Lever: `BodyWorldSystem.BodyFalls`, env `OPENFPS_BODY_FALLS=1`, off by default, so the scripted fall plays
+  until Cody approves.
+- Tests (`RagdollTests`, `PeopleBodiesTests`): masses sum; joints hold their limits; a light impulse does not fell and
+  a heavy one does; a fallen body rests; the fall's digest is the same on one and four processors; with the lever off nobody becomes parts;
+  a killed body is heard through its parts and leaves the world; a light blow jolts and a heavy one fells.
+- Renders: `AudioLab --body-falls`, in `~/openfps-listen/body-falls/` with a README, parts beside scripted on
+  concrete, grass and carpet, walking, down a stair and against a wall. The head arrives last and loudest (about 91
+  dB); a light hit makes no floor sound.
+
+#### 18.16.4 Not done
+
+Near-player kinematic parts (the pose followed for people within about 6 m, so a hit finds parts already in place)
+are designed and not wired. A hit makes the parts from the pose at that moment, which is the same for a hit and
+costs nothing until then.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:
