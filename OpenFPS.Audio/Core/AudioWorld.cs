@@ -357,6 +357,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _stepRandom = seed is int s ? new Random(s) : Random.Shared;
         _audio.RoutesSource = () => _acoustics.Routes;
         _loudspeakers = new LoudspeakerVoices(audio) { RenderInPlace = manualAcoustics };
+        _carts = new CartVoices(audio) { RenderInPlace = manualAcoustics };
         _stepsTracedInPlace = manualAcoustics;
         _acousticWorker = new AsyncAcousticWorker(_acoustics, audio.Traced, audio.Clock)
         {
@@ -3372,6 +3373,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     {
         double now = _now();
         ref readonly var spec = ref src.Spec;
+
+        // A pushed cart is its stored takes' rolling (AudioWorld.Carts), placed by its own pass.
+        if (!spec.IsSynth && CartVoices.TryBuild(spec.SoundId, out string cartBuild))
+        {
+            ProcessCart(world, src, cartBuild, eyePos);
+            return;
+        }
 
         // A physical model outside the budget (ChooseLiveMachines, this frame) is not worked out either:
         // this bails before the path is read, or the city's 116 unvoiced machines cost a frame's work each.

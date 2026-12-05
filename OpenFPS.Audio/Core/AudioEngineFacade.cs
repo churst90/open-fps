@@ -80,6 +80,7 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         _provider = provider;
         Paths = paths ?? AudioDataPaths.Beside(AppContext.BaseDirectory);
         DoorRenders = new DoorRenderCache(Paths);
+        CartRenders = new CartRenderCache(Paths);
         // The loader reads where the bank does.
         if (provider is FmodAudioProvider fmod) fmod.Sounds.Folder = Paths.Sounds;
         Options = (provider as FmodAudioProvider)?.Options ?? options ?? new AudioWorldOptions();
@@ -151,6 +152,9 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
 
     /// <summary>The door models' renders kept on disk for this world, in the folders <see cref="Paths"/> names.</summary>
     public DoorRenderCache DoorRenders { get; }
+
+    /// <summary>The cart's stored takes kept on disk for this world, beside the door renders.</summary>
+    public CartRenderCache CartRenders { get; }
 
     /// <summary>Whether the mixer traces this entity's echoes now, so the host stops making its mirror images
     /// (FmodAudioProvider.HasTracedEchoes). Never without an FMOD mixer.</summary>

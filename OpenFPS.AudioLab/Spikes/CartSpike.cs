@@ -85,31 +85,16 @@ public static class CartSpike
         return bad == 0 ? 0 : 1;
     }
 
-    /// <summary>The floors: a 120 mm slab on the ground under each, the deck's material and finish the floor's own, and
-    /// last the slab Edwards et al. rolled their trolley over (section 10), to set the cart's floor beside theirs.</summary>
-    private static FloorCase[] Floors()
+    /// <summary>The floors: the game's three and the shop slab (CartTakes.FloorBuildOf), and last the slab Edwards et al.
+    /// rolled their trolley over (section 10), to set the cart's floor beside theirs.</summary>
+    private static FloorCase[] Floors() => new[]
     {
-        var concrete = AcousticRegistry.GetProperties("Concrete");
-        var tile = AcousticRegistry.GetProperties("Tile");
-        return new[]
-        {
-            new FloorCase("shop", "trowelled shop slab",
-                FloorBuild.Slab(concrete, span: 8f, width: 8f, thickness: 0.12f, FloorUnder.Ground, structureLoss: 0f,
-                                finishRaMm: FloorBuild.TrowelledRaMm)),
-            new FloorCase("carpark", "broomed car park, sawn bays",
-                FloorBuild.Slab(concrete, span: 8f, width: 8f, thickness: 0.12f, FloorUnder.Ground, structureLoss: 0f)
-                    with { Joints = new FloorJoints(3.6f, 0.003f, 0.03f, 0f) }),
-            new FloorCase("tile", "porcelain tiles on a slab",
-                FloorBuild.Slab(tile, span: 8f, width: 8f, thickness: 0.12f, FloorUnder.Ground, structureLoss: 0f)
-                    with { Joints = new FloorJoints(0.6f, 0.003f, 0.001f, 0.0008f) }),
-            new FloorCase("flags", "paving flags",
-                FloorBuild.Slab(concrete, span: 8f, width: 8f, thickness: 0.05f, FloorUnder.Ground, structureLoss: 0f)
-                    with { Joints = new FloorJoints(0.6f, 0.005f, 0.002f, 0.002f) }),
-            new FloorCase("edwards", "Edwards et al.'s polished slab, 100 mm and 3 m square over a room",
-                FloorBuild.Slab(concrete, span: 3f, width: 3f, thickness: 0.1f, FloorUnder.Air, structureLoss: 0f,
-                                finishRaMm: FloorBuild.TrowelledRaMm)),
-        };
-    }
+        new FloorCase("shop", "trowelled shop slab", CartTakes.FloorBuildOf("shop")),
+        new FloorCase("carpark", "broomed car park, sawn bays", CartTakes.FloorBuildOf("carpark")),
+        new FloorCase("tile", "porcelain tiles on a slab", CartTakes.FloorBuildOf("tile")),
+        new FloorCase("flags", "paving flags", CartTakes.FloorBuildOf("flags")),
+        new FloorCase("edwards", "Edwards et al.'s polished slab, 100 mm and 3 m square over a room", CartTakes.FloorBuildOf("edwards")),
+    };
 
     /// <summary>Empty, and with a 450 g tin and a filled 75 cl wine bottle lying in the basket (estimates), each the closed
     /// shell ItemModes knows, filled: 400 g of beans in the tin, 750 g of wine in the bottle.</summary>

@@ -56,11 +56,26 @@ LAB_DOORHASH=$(grep -rho '"[0-9a-f]\{12\}"' "$LAB_ART"/obj/OpenFPS.Sound/*/DoorM
 DOORVER=$(grep -o 'const int Version = [0-9]*' "$REPO/OpenFPS.Audio/Core/DoorRenderCache.cs" | grep -o '[0-9]*$')
 DOORS="$DOORHASH-v$DOORVER"
 CACHES="${OPENFPS_PUBLISH_DIR:-$HOME/.cache/openfps-publish}/rendercache"
-find "$CACHES" -mindepth 1 -maxdepth 1 -type d ! -name "$DOORS" -exec rm -rf {} + 2>/dev/null || true
+find "$CACHES" -mindepth 1 -maxdepth 1 -type d ! -name "$DOORS" ! -name "cart-*" -exec rm -rf {} + 2>/dev/null || true
 CACHE="$CACHES/$DOORS"
 (cd "$LAB_ART/bin/OpenFPS.AudioLab/release" && nice ./OpenFPS.AudioLab --prerender-doors "out=$CACHE")
 mkdir -p "$OUT/ASSETS/rendercache/$DOORS"
 cp "$CACHE"/*.pcm "$OUT/ASSETS/rendercache/$DOORS/"
+
+# The shopping cart's stored takes (CartRenderCache): CarrierSolver is too slow for the game's frame, so each take is
+# rendered here and shipped beside the doors'. Named by the cart model's fingerprint, so a door change renders no cart
+# and a solver change (the cart-ring branch) renders no door.
+CARTHASH=$(grep -rho '"[0-9a-f]\{12\}"' "$ART"/obj/OpenFPS.Sound/*/CartModelFingerprint.g.cs | head -1 | tr -d '"')
+LAB_CARTHASH=$(grep -rho '"[0-9a-f]\{12\}"' "$LAB_ART"/obj/OpenFPS.Sound/*/CartModelFingerprint.g.cs | head -1 | tr -d '"')
+[ -n "$CARTHASH" ] || { echo "!! no CartModelFingerprint.g.cs under $ART/obj/OpenFPS.Sound." >&2; exit 1; }
+[ "$LAB_CARTHASH" = "$CARTHASH" ] || { echo "!! the lab's cart model is $LAB_CARTHASH, the client's $CARTHASH: takes would not be used." >&2; exit 1; }
+CARTVER=$(grep -o 'const int Version = [0-9]*' "$REPO/OpenFPS.Audio/Core/CartRenderCache.cs" | grep -o '[0-9]*$')
+CARTS="cart-$CARTHASH-v$CARTVER"
+find "$CACHES" -mindepth 1 -maxdepth 1 -type d ! -name "$DOORS" ! -name "$CARTS" -exec rm -rf {} + 2>/dev/null || true
+CARTCACHE="$CACHES/$CARTS"
+(cd "$LAB_ART/bin/OpenFPS.AudioLab/release" && nice ./OpenFPS.AudioLab --prerender-carts "out=$CARTCACHE")
+mkdir -p "$OUT/ASSETS/rendercache/$CARTS"
+cp "$CARTCACHE"/*.pcm "$OUT/ASSETS/rendercache/$CARTS/"
 
 # The logging builds are for debugging here, not for players.
 rm -f "$OUT/fmodL.dll" "$OUT/fmodstudioL.dll"

@@ -66,6 +66,8 @@ public enum VoiceKind : byte
     Reference,
     /// <summary>A one-off sound the world reported (a door, a shot, a line said), or one of its copies.</summary>
     Transient,
+    /// <summary>A pushed cart rolling: one of its two loops (walk, run), crossed by speed (AudioWorld.Carts).</summary>
+    Cart,
     /// <summary>Never a voice: a question to the acoustic worker about a source, under an id of its own
     /// (<see cref="VoiceRegistry.ProbeFor"/>).</summary>
     Probe,
@@ -194,7 +196,7 @@ public sealed partial class VoiceRegistry
         VoiceKind.Engine or VoiceKind.Aircraft or VoiceKind.Intake or VoiceKind.Borrowed
             or VoiceKind.Horn or VoiceKind.HeldHorn or VoiceKind.Siren
             or VoiceKind.TrainField or VoiceKind.TrainSignal => HeardFrom.TowardEdge,
-        VoiceKind.Recording => HeardFrom.Edge,
+        VoiceKind.Recording or VoiceKind.Cart => HeardFrom.Edge,
         VoiceKind.Place => HeardFrom.Spread,
         VoiceKind.Cabin or VoiceKind.OwnVoice or VoiceKind.OwnStep or VoiceKind.Aid or VoiceKind.Reference => HeardFrom.Inside,
         VoiceKind.Reflection or VoiceKind.EngineEcho or VoiceKind.Talker or VoiceKind.TalkerCopy or VoiceKind.OwnVoiceCopy

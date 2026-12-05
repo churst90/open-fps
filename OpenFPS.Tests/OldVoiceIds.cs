@@ -54,6 +54,7 @@ internal static class OldVoiceIds
             VoiceKind.RainDrop => -2_401_000 - part,
             VoiceKind.Place => -5_000_000 - Math.Abs(owner) * OpenFPS.Sound.Core.Nature.ExtendedSources.MaxPlaces - part,
             VoiceKind.Reference => -7_900_000 - part,
+            VoiceKind.Cart => -2_500_000 - Math.Abs(owner) * 2 - part,
             VoiceKind.Probe => -3_000_000 - owner,
             VoiceKind.OwnStep => part == VoiceRegistry.Landing ? -50 : -100 - part,
             VoiceKind.Footstep => part == VoiceRegistry.Landing ? -50 : -300 - part,

@@ -99,6 +99,7 @@ OpenFPS.Audio/Core/AudioBank.cs	Audio
 OpenFPS.Audio/Core/AudioDataPaths.cs	Audio	
 OpenFPS.Audio/Core/AudioEngineFacade.cs	Audio	
 OpenFPS.Audio/Core/AudioHost.cs	Audio	
+OpenFPS.Audio/Core/AudioWorld.Carts.cs	Audio	
 OpenFPS.Audio/Core/AudioWorld.Hosted.cs	Audio	
 OpenFPS.Audio/Core/AudioWorld.Trains.cs	Audio	
 OpenFPS.Audio/Core/AudioWorld.Voices.cs	Audio	
@@ -106,10 +107,13 @@ OpenFPS.Audio/Core/AudioWorld.cs	Audio
 OpenFPS.Audio/Core/AudioWorldOptions.cs	Audio	
 OpenFPS.Audio/Core/BackgroundWork.cs	Audio	
 OpenFPS.Audio/Core/BirdLife.cs	Audio	
+OpenFPS.Audio/Core/CartRenderCache.cs	Audio	
+OpenFPS.Audio/Core/CartVoices.cs	Audio	
 OpenFPS.Audio/Core/DoorRenderCache.cs	Audio	
 OpenFPS.Audio/Core/LoudspeakerVoices.cs	Audio	
 OpenFPS.Audio/Core/OneOffSounds.cs	Audio	
 OpenFPS.Audio/Core/PlacementThread.cs	Audio	
+OpenFPS.Audio/Core/RenderFiles.cs	Audio	
 OpenFPS.Audio/Core/VoiceManager.cs	Audio	
 OpenFPS.Audio/Core/VoiceRegistry.Lifecycle.cs	Audio	
 OpenFPS.Audio/Core/VoiceRegistry.cs	Audio	
@@ -494,6 +498,7 @@ OpenFPS.Sound/Core/Bending.cs	Sound
 OpenFPS.Sound/Core/BoundaryModel.cs	Sound	
 OpenFPS.Sound/Core/BrakeSqueal.cs	Sound	
 OpenFPS.Sound/Core/CarrierSolver.cs	Sound	
+OpenFPS.Sound/Core/CartTakes.cs	Sound	
 OpenFPS.Sound/Core/ContactNoise.cs	Sound	
 OpenFPS.Sound/Core/ContactNoiseVoice.cs	Sound	
 OpenFPS.Sound/Core/ContactSolver.cs	Sound	

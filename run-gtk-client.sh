@@ -182,6 +182,36 @@ if [ "${OPENFPS_RENDER_CACHE:-}" != "off" ] && [ -n "$DOORHASH" ] && [ -n "$DOOR
   fi
 fi
 
+# ── The cart's stored takes ─────────────────────────────────────────────────────────────────────
+#
+# The shopping cart's rolling is played from takes rendered ahead (CartRenderCache): CarrierSolver is far too slow for
+# the game's frame. The Windows zip ships them; here they go beside the doors' in the player's render cache, rendered once
+# on every core but one (a minute or two) and kept. Named by the cart model's own fingerprint, so a door change renders
+# no cart and a solver change renders no door.
+CARTHASH=$(grep -ho '"[0-9a-f]\{12\}"' "$ART"/obj/OpenFPS.Sound/"$LOWER"/CartModelFingerprint.g.cs 2>/dev/null | head -1 | tr -d '"')
+CARTVER=$(grep -o 'const int Version = [0-9]*' "$REPO/OpenFPS.Audio/Core/CartRenderCache.cs" | grep -o '[0-9]*$')
+CARTS="cart-$CARTHASH-v$CARTVER"
+if [ "${OPENFPS_RENDER_CACHE:-}" != "off" ] && [ -n "$CARTHASH" ] && [ -n "$CARTVER" ]; then
+  CCACHE="$(dirname "${RCACHE:-${XDG_DATA_HOME:-$HOME/.local/share}/OpenFPS/rendercache/$DOORS}")/$CARTS"
+  if [ -e "$CCACHE/.prerendered" ]; then
+    echo "Cart sounds: kept from an earlier launch ($CARTS)."
+  else
+    echo "Cart sounds for this cart model ($CARTS) are not rendered yet; rendering them once now (a minute or two) ..."
+    LAB_ART=/tmp/openfps-lab
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
+      "$DOTNET" build "$REPO/OpenFPS.AudioLab" -c Release --artifacts-path "$LAB_ART" \
+      -nodeReuse:false -p:UseSharedCompilation=false -v minimal
+    LAB_CARTHASH=$(grep -ho '"[0-9a-f]\{12\}"' "$LAB_ART"/obj/OpenFPS.Sound/release/CartModelFingerprint.g.cs 2>/dev/null | head -1 | tr -d '"')
+    if [ "$LAB_CARTHASH" != "$CARTHASH" ]; then
+      echo "  WARNING: the lab's cart model ($LAB_CARTHASH) is not the client's ($CARTHASH); skipping, carts render as you play."
+    elif (cd "$LAB_ART/bin/OpenFPS.AudioLab/release" && nice ./OpenFPS.AudioLab --prerender-carts "out=$CCACHE"); then
+      touch "$CCACHE/.prerendered"
+    else
+      echo "  WARNING: some cart takes failed; the rest are kept, and the missing ones render as you play."
+    fi
+  fi
+fi
+
 echo "Launching GTK client from $OUT ..."
 [ -n "$MODE" ] && echo "  mode: $MODE"
 cd "$OUT"                 # cwd so machines/ (loaded relative to cwd) resolves

@@ -93,6 +93,7 @@ OpenFPS.Audio/Core/AudioBank.cs	lib	Audio
 OpenFPS.Audio/Core/AudioDataPaths.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioEngineFacade.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioHost.cs	lib	Audio	
+OpenFPS.Audio/Core/AudioWorld.Carts.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioWorld.Hosted.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioWorld.Trains.cs	lib	Audio	
 OpenFPS.Audio/Core/AudioWorld.Voices.cs	lib	Audio	
@@ -100,10 +101,13 @@ OpenFPS.Audio/Core/AudioWorld.cs	lib	Audio
 OpenFPS.Audio/Core/AudioWorldOptions.cs	lib	Audio	
 OpenFPS.Audio/Core/BackgroundWork.cs	lib	Audio	
 OpenFPS.Audio/Core/BirdLife.cs	lib	Audio	
+OpenFPS.Audio/Core/CartRenderCache.cs	lib	Audio	
+OpenFPS.Audio/Core/CartVoices.cs	lib	Audio	
 OpenFPS.Audio/Core/DoorRenderCache.cs	lib	Audio	
 OpenFPS.Audio/Core/LoudspeakerVoices.cs	lib	Audio	
 OpenFPS.Audio/Core/OneOffSounds.cs	lib	Audio	
 OpenFPS.Audio/Core/PlacementThread.cs	lib	Audio	
+OpenFPS.Audio/Core/RenderFiles.cs	lib	Audio	
 OpenFPS.Audio/Core/VoiceManager.cs	lib	Audio	
 OpenFPS.Audio/Core/VoiceRegistry.Lifecycle.cs	lib	Audio	
 OpenFPS.Audio/Core/VoiceRegistry.cs	lib	Audio	
@@ -366,6 +370,7 @@ OpenFPS.Sound/Core/Bending.cs	lib	Sound
 OpenFPS.Sound/Core/BoundaryModel.cs	lib	Sound	
 OpenFPS.Sound/Core/BrakeSqueal.cs	lib	Sound	
 OpenFPS.Sound/Core/CarrierSolver.cs	lib	Sound	
+OpenFPS.Sound/Core/CartTakes.cs	lib	Sound	
 OpenFPS.Sound/Core/ContactNoise.cs	lib	Sound	
 OpenFPS.Sound/Core/ContactNoiseVoice.cs	lib	Sound	
 OpenFPS.Sound/Core/ContactSolver.cs	lib	Sound	

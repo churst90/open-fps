@@ -85,4 +85,28 @@
     </ItemGroup>
   </Target>
 
+  <!-- ── THE CART MODEL'S FINGERPRINT ──────────────────────────────────────────────────────────────
+       Names the client's cart render cache (CartRenderCache), as the door fingerprint names the door's: every
+       source the solver's output is made from, so a change to any of them renders the carts again and no cart is
+       played from an old render. Another branch changing CarrierSolver is picked up on merge with no edit here.
+       A file the solver starts to use belongs in this list; CartRenderCache.Version is the manual lever. -->
+  <ItemGroup>
+    <CartModelSource Include="Core\CartTakes.cs;Core\CarrierSolver.cs;Core\PushedBuild.cs;Core\FloorBuild.cs;Core\SurfaceProfile.cs;Core\ProfileTrack.cs;Core\ModalBody.cs;Core\ContactSolver.cs;Core\TransientSynth.cs;TransientSound.cs;..\OpenFPS.Acoustics\ItemModes.cs;..\OpenFPS.Acoustics\AcousticConstants.cs;..\OpenFPS.Physics\PushedThing.cs;..\OpenFPS.Physics\Earth.cs;..\OpenFPS.Materials\AcousticRegistry.cs;..\OpenFPS.Materials\RoadSurfaces.cs;..\OpenFPS.Materials\Air.cs"
+                     HashName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="GenerateCartModelFingerprint" BeforeTargets="CoreCompile" Inputs="@(CartModelSource);$(MSBuildProjectFullPath)"
+          Outputs="$(IntermediateOutputPath)CartModelFingerprint.g.cs">
+    <HashSources Files="@(CartModelSource)" Root="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="Hash" PropertyName="CartModelHash" />
+    </HashSources>
+    <WriteLinesToFile File="$(IntermediateOutputPath)CartModelFingerprint.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="namespace OpenFPS.Sound%3B;/// &lt;summary&gt;A hash of the sources a cart render is made from (OpenFPS.Sound.csproj, CartModelSource).&lt;/summary&gt;;public static class CartModelFingerprint { public const string Hash = &quot;$(CartModelHash)&quot;%3B }" />
+  </Target>
+  <Target Name="IncludeCartModelFingerprint" BeforeTargets="CoreCompile" AfterTargets="GenerateCartModelFingerprint">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)CartModelFingerprint.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)CartModelFingerprint.g.cs" />
+    </ItemGroup>
+  </Target>
+
 </Project>
