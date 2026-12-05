@@ -1,6 +1,8 @@
 using System.Numerics;
 using OpenFPS.Audio.Acoustics;
 using OpenFPS.Audio.Data;
+using OpenFPS.Audio.SteamAudio;
+using OpenFPS.Models;
 using OpenFPS.Client.Core;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
@@ -78,6 +80,38 @@ public class VehicleShadowApplyTests
         Assert.True(path.EqHigh < path.EqMid && path.EqMid < path.EqLow && path.EqLow < 1f,
             $"bands {path.EqLow:F3}/{path.EqMid:F3}/{path.EqHigh:F3}: a barrier takes most off the top");
         Assert.Equal(-worst, 20f * MathF.Log10(path.EqHigh), 3);
+    }
+
+    /// <summary>
+    /// A bus the scene holds passes the sound through its body (the scene's part, already on the path) and
+    /// the scene has no diffraction, so VehicleShadow adds the sound that went round: a path the scene took
+    /// to the through-body level comes back louder, never above what it was without the bus, and a bus
+    /// the scene does not hold is taken off as ever.
+    /// </summary>
+    [Fact]
+    public void ABusInTheSceneLeaksWhatWentRoundIt()
+    {
+        MachineRegistry.EnsureLoaded(Path.Combine(AppContext.BaseDirectory, "machines"));
+        var w = World();
+        AddBody(w, BusId, new Vector3(0f, 0f, 10f), BusSize, Quaternion.CreateFromYawPitchRoll(MathF.PI / 2f, 0f, 0f));
+        var snap = w.GetSnapshot();
+        var pose = new TileSceneSet.VehiclePose(BusId, "school_bus", MachineRegistry.Shell("school_bus"),
+            new Vector3(0f, 0f, 10f), Quaternion.CreateFromYawPitchRoll(MathF.PI / 2f, 0f, 0f));
+        var inScene = new VehicleShells.Snapshot(new[] { pose });
+
+        // What the scene alone gave for a line through the body, two crossings of a closed cabin.
+        var cab = CabinWalls.LossDb(MachineRegistry.VehicleFor("school_bus"), 0f, 0f);
+        float Through(float db) => MathF.Pow(10f, 1.5f * db / 20f);
+        var path = new AcousticPathData(0f, Source, 20f, eqL: Through(cab.Low), eqM: Through(cab.Mid), eqH: Through(cab.High));
+        float low = path.EqLow, mid = path.EqMid, high = path.EqHigh;
+        VehicleShadow.Apply(ref path, snap, SourceId, Source, Ear, -1, inScene);
+        Assert.True(path.EqLow > low && path.EqMid > mid && path.EqHigh > high, "nothing went round the bus");
+        Assert.True(path.EqLow <= 1f && path.EqMid <= 1f && path.EqHigh <= 1f, "more came out than went in");
+
+        // Without the scene's help the bus is a barrier alone, and the leak is that barrier's own level at most.
+        var alone = Clear();
+        VehicleShadow.Apply(ref alone, snap, SourceId, Source, Ear, -1);
+        Assert.True(path.EqHigh <= alone.EqHigh * 1.5f, $"the leak {path.EqHigh:F3} is more than the barrier {alone.EqHigh:F3}");
     }
 
     /// <summary>

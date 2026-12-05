@@ -96,6 +96,7 @@ OpenFPS.Audio/Acoustics/EngineReflections.cs	Audio
 OpenFPS.Audio/Acoustics/GroundReflection.cs	Audio	
 OpenFPS.Audio/Acoustics/SpatialAcoustics.cs	Audio	
 OpenFPS.Audio/Acoustics/VehicleShadow.cs	Audio	
+OpenFPS.Audio/Acoustics/VehicleShells.cs	Audio	
 OpenFPS.Audio/Core/AudioBank.cs	Audio	
 OpenFPS.Audio/Core/AudioDataPaths.cs	Audio	
 OpenFPS.Audio/Core/AudioEngineFacade.cs	Audio	

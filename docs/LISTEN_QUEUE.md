@@ -228,6 +228,12 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- APPROVED by Cody 2026-12-05 (renders heard; in-game check still open): vehicle shells (docs/PHYSICS_BOUNDARY.md 18.15; off by default, start the client with `OPENFPS_VEHICLE_SHELLS=1`).
+  On the city, stand on a street with buses and cars about and let a bus pass between you and a car: the car should
+  dull behind it, mostly the top, and come back clear as the bus passes. Standing beside a parked lorry, a car on
+  its far side should be dull and low-heavy. In a cab, the street should come through as through glass and doors.
+  A car passing close in the open should sound as it did. The renders are in ~/openfps-listen/vehicle-shells/
+  (see its README.txt); no in-game /tp spot is checked yet, so say where you stood.
 - A driven car on its suspension (2026-12-03, docs/VEHICLE_PARTS.md stage 2). On the city, take a parked car on
   the garage's level 0 (`/tp -66.0 62.0 0.3`) and drive it to Main Street (its south end is
   `/tp 3.0 -120.0 0.1`), then north through the Central Street junction at speed: the junction's 3.5 cm edges, about

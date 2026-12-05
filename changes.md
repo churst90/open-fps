@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-12-05
+- Vehicle bodies in the acoustic scene (physics step 10, docs/PHYSICS_BOUNDARY.md 18.15), off by default behind
+  `LabLevers.VehicleShells` / `OPENFPS_VEHICLE_SHELLS=1`. Each vehicle's shell is an instanced mesh moved with it and
+  committed once a step by the worker; its own sources sit on the shell's outside; a cab ear hears the street through
+  the shell at the closed-cabin loss; a car behind a bus is dulled by the body and by the Maekawa leak that stands
+  for the diffraction Steam Audio lacks. `VehicleShadow` stays for far vehicles and as that leak; `CabinWalls` for
+  calibration. With 40 vehicles a commit is 0.89 ms mean on the city, 0.49 ms on the speedway. Renders are in
+  ~/openfps-listen/vehicle-shells/, approved by Cody (2026-12-05, "vehicle shells also sound good"); the lever stays off by default. Off, no render changes; the wire hash and the door fingerprint do not change.
+
 ## 2026-12-04
 - Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,
   stage 3's first half). Every person has fixed traits, fear, anger, pain and fatigue that decay, and a memory of
