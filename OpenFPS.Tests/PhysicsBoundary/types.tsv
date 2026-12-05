@@ -13,6 +13,8 @@ OpenFPS.Physics.ContactStream	P
 OpenFPS.Physics.VehicleStep	P
 OpenFPS.Physics.VehicleState	V
 OpenFPS.Physics.AirSample	V
+OpenFPS.Physics.AirField	P
+OpenFPS.Physics.AirMover	V
 OpenFPS.Physics.BodyConstants	P
 OpenFPS.Physics.Earth	P
 OpenFPS.Physics.BodyWorld	P

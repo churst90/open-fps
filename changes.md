@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-05
+- Moving air, the first slice (docs/PHYSICS_BOUNDARY.md 18.20, physics stage 5): the air field in the Physics project, fed by
+  the server's vehicles and people running, read by nothing that makes sound. A mover pushes a pressure pulse ahead and beside
+  it and drags a wake behind that decays as the measured `(H/d)^3/4` with `(H/d)^1/2` turbulence; the side gust is fitted to
+  the measured pickup (2.0 m/s at 1.35 m when it passes at 14.8 m/s) and the weather's wind is added into the same `AirSample`.
+  It is deterministic, seeded by the map id, with no clock and no stored history. A bus at 14 m/s 3 m away gives 3.0 m/s; the
+  wake falls to 0.178 of its near value ten heights back, the measured figure. The feed costs 8.8 us a city tick (58.8 us worst)
+  and a sample 6 to 10 us. Nothing heard, no reader, no stored stream touched. The wire hash moves from baa199a66463 to
+  7620ce2d5ff7 because the Physics source is hashed whole and `AirField.cs` is new; nothing sent changed and the server and
+  Windows client deploy together. The door fingerprint (78280b9a66fa) is unchanged.
 - Door leaves as hinged bodies (physics step 11, docs/PHYSICS_BOUNDARY.md 18.18 and 18.19), behind `OPENFPS_DOOR_BODIES=1`, off by default. A swinging leaf
   (knob, push-bar, glass push-bar, glass pull) is a Jolt box on a hinge while it moves; a closer is `DoorCloser`'s spring and valves (one home for the constants,
   read by the sound models too), a hand is a spring and damper toward its path, and the latch is the leaf reaching its stop with its measured edge speed. The knob

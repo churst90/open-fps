@@ -66,6 +66,8 @@ RULES = [
     (PH + 'ContactStream', 'P', 'one map\'s contacts for a tick, each pair\'s phase'),
     (PH + 'VehicleState', 'V', 'a vehicle after a step, for the wire and the sound'),
     (PH + 'AirSample', 'V', 'the air at a point and moment'),
+    (PH + 'AirField', 'P', 'one world\'s air: the weather and the disturbances of moving bodies'),
+    (PH + 'AirMover', 'V', 'a moving body as the air feels it: box, heading, velocity'),
     ('OpenFPS.Server.Systems.ContactStreams', 'H', 'each map\'s contact stream, by its world'),
     # Sound: the body constants, wheels, tyres, chassis, presets
     (PH + 'BodyConstants', 'P', 'the body: size, mass, walk, run, jump, step, turn'),

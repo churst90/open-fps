@@ -3505,6 +3505,25 @@ on demand; the code is the same.
    the reference and the cost measurement; the client will build the same list from its snapshot when a
    reader is wired, so no air is sent on the wire.
 
+**As built (steps 1 and 2, 2026-12-05).** `OpenFPS.Physics/AirField.cs` holds `AirMover` and `AirField`:
+the side gust fitted to Lubitz and Rubie's pickup, the `(H/d)^¾` wake with its `(H/d)^½` turbulence and
+hashed buffet, the pressure pulse and suction, and the weather added as one `AirSample`. With no movers
+the sample is exactly `AirSample.Of`; the hash of the map id seeds the buffet, there is no clock and no
+stored history. `OpenFPS.Server/Systems/AirFieldSystem.cs` refills each map's field after the tick's
+last movement from its vehicles and its people running (over 2 m/s, not seated), one query of each; the
+server calls it after `OccupancySystem`. Nothing reads the field.
+
+Measured (Debug, the city's traffic): 38 movers at once; the feed 8.8 µs a tick mean and 58.8 µs worst
+over 270 ticks; a sample among them 10.5 µs; forty movers over a few hundred metres 6.3 µs a sample.
+`AirFieldTests` (9): a pickup at 14.8 m/s and a 1.35 m clearance 2.31 m/s against the published 2.0; a
+bus at 14 m/s and 3 m 3.04 m/s, and 4.81 at 22.2; the wake's ratio at ten heights 0.178 against the
+measured `10^-3/4`; pressure +68.9, -20.7 and -17.2 Pa ahead, beside and behind; the weather alone
+bit for bit; the same bodies and seed the same air on two machines. The wire hash moves from
+baa199a66463 to 7620ce2d5ff7 because the Physics source is hashed whole and `AirField.cs` is new;
+nothing sent changed. The door fingerprint is 78280b9a66fa, unchanged. The ratchets: the engine
+packages' files 703 to 705, the library's 563 to 564, the physics types gain `AirField` (P) and
+`AirMover` (V); the allowances and crossings are unchanged.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:
