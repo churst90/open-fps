@@ -97,6 +97,8 @@ public sealed partial class BodyWorld : IDisposable
         public int ShapeId;
         public BodyMotion Motion;
         public float MassKg;
+        /// <summary>What a dynamic body weighs, kept while it is made kinematic and back.</summary>
+        public float KeptMassKg;
         public string Material = "Generic";
     }
 
@@ -279,7 +281,7 @@ public sealed partial class BodyWorld : IDisposable
         var body = _system.BodyInterface.CreateBody(settings);
         _system.BodyInterface.AddBody(body, motion == BodyMotion.Static ? Activation.DontActivate : Activation.Activate);
         int id = _nextBody++;
-        var entry = new Entry { Body = body, ShapeId = shapeId, Motion = motion, MassKg = motion == BodyMotion.Dynamic ? massKg : 0f,
+        var entry = new Entry { Body = body, ShapeId = shapeId, Motion = motion, MassKg = motion == BodyMotion.Dynamic ? massKg : 0f, KeptMassKg = motion == BodyMotion.Dynamic ? massKg : 0f,
                                 Material = string.IsNullOrEmpty(material) ? "Generic" : material };
         _bodies[id] = entry;
         _byJolt[body.ID.ID] = (id, entry);
@@ -467,6 +469,7 @@ public sealed partial class BodyWorld : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        DisposeJoints();
         var bi = _system.BodyInterface;
         foreach (var e in _bodies.Values)
         {
