@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-12-05
+- People are eleven parts (docs/PHYSICS_BOUNDARY.md 18.16, physics step 9). The plan (masses, shapes, joints and their
+  limits from de Leva, Dempster and Winter, scaled from height and mass) is data in OpenFPS.Physics; the joints are
+  driven to the walk's pose; a hit puts its impulse on the part it lands on and the person jolts or, past a recovering
+  step (Hof, Gazendam and Sinke), falls; a kill lets go and the body falls as one, and the sound is each part's first
+  real contact through the drop law. It is behind a lever, off: `OPENFPS_BODY_FALLS=1` on the server; with it off the
+  scripted `BodyFall` plays as before. Cost: a person made 0.07 ms, 50 fallen 5.7 ms a tick, 352 followers 6.7 ms.
+  Near-player kinematic parts are designed, not wired. Wire hash, door fingerprint and cart fingerprint unchanged; no
+  stored stream changed. Heard by Cody: see LISTEN_QUEUE.
+
 ## 2026-12-04
 - Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,
   stage 3's first half). Every person has fixed traits, fear, anger, pain and fatigue that decay, and a memory of
