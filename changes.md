@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-05
+- A closer shuts behind you (Cody, 2026-12-05: "it waits like 5 seconds before shutting"). A steel, glass front or glass
+  pull door's closer is held only while somebody is in its frame, 0.6 m either side of the leaf's plane
+  (`DoorSystem.FrameDepthMetres`, a body's radius and an arm); once somebody has been through, it starts back as soon
+  as they are out of it, where before it waited a second after a doorway a leaf's width deep was clear. A door opened
+  and never gone through still waits 3 s; a leaf still stops at anyone in its sweep; powered doors keep their sensor's
+  hold. The wire hash (baa199a66463) and the door fingerprint (78280b9a66fa) are unchanged. `--room-walk width=` puts
+  your own feet a chosen width apart, and walks on the bank's floorboard steps (its wood set had been renamed).
 - Door leaves as hinged bodies (physics step 11, docs/PHYSICS_BOUNDARY.md 18.18 and 18.19), behind `OPENFPS_DOOR_BODIES=1`, off by default. A swinging leaf
   (knob, push-bar, glass push-bar, glass pull) is a Jolt box on a hinge while it moves; a closer is `DoorCloser`'s spring and valves (one home for the constants,
   read by the sound models too), a hand is a spring and damper toward its path, and the latch is the leaf reaching its stop with its measured edge speed. The knob

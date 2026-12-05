@@ -6,6 +6,21 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased (no version yet)
 
+- People as parts (physics step 9, docs/PHYSICS_BOUNDARY.md 18.16), in `OpenFPS.Physics`: `BodyPlan.For(height,
+  mass)` gives a person's eleven `PartPlan`s from de Leva, Dempster and Winter; `BodyPose` and `Gait` pose them for
+  a walk; `RagdollKit` and `Ragdoll` make the jointed body in a `BodyWorld` (`BodyWorld.Joints.cs`), and
+  `Ragdoll.Falls` says whether a push is past a recovering step. A host that does not make ragdolls is unaffected.
+- Vehicle bodies in the acoustic scene (physics step 10, 18.15), in `OpenFPS.Audio`: `VehicleShells` puts each
+  near vehicle's shell into the scene as an instanced mesh (`TileSceneSet` and `SteamAudioScene` carry the moving
+  instances), committed once a step by `AsyncAcousticWorker`. `LabLevers.VehicleShells` is new and on by default
+  since Cody approved it (2026-12-05): a host's scene now has vehicles in it. Set it false for the old behaviour,
+  the Maekawa barrier (`VehicleShadow`) and the cabin walls.
+- Door leaves as hinged bodies (physics step 11, 18.18 and 18.19), in `OpenFPS.Physics`: `HingedLeafKit` and
+  `HingedLeaf` make a leaf a body on a hinge, and `DoorCloser` holds a closer's law (spring, sweep and latch valves)
+  in one place, which `PushBarDoor` and `GlassDoor` now read. Because `DoorCloser.cs` is a door model source, the
+  door fingerprint moves from 2d28dcef761d to 78280b9a66fa with no sample changing; a host's stored door renders
+  are made again once. The wire hash moves from d848bb06f9e3 to baa199a66463 in the same merge.
+
 - The six other pushed things are approved by ear (2026-12-05): hand truck, wheelie bin, flat-bed trolley, pram,
   luggage trolley and hospital bed (docs/CONTACT_IN_TIME.md section 21). `CartTakes.GameBuilds` is now every
   `PushedBuild`, and `CartTakes.SeedOf` takes the build, so a host that renders takes gets 126 keys, not 18; the

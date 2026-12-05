@@ -105,8 +105,9 @@ public class DoorTypeTests : IDisposable
 
     // ── Closers ─────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>A closer waits for a clear doorway, then shuts the door, slow through the sweep and faster
-    /// at the end to carry the latch.</summary>
+    /// <summary>A closer holds while somebody stands in the frame and starts back as soon as they are through it,
+    /// slow through the sweep and faster at the end to carry the latch (Cody, 2026-12-05: "the door should
+    /// close behind you").</summary>
     [Theory]
     [InlineData("steel_door")]
     [InlineData("glass_front_door")]
@@ -115,8 +116,8 @@ public class DoorTypeTests : IDisposable
     {
         var e = Door(prefab);
         var d = D(e);
-        // In the doorway, on the side it is pushed from: not in the way of it opening.
-        var player = Player(new Vector3(0.2f, 1.0f, 0.6f * d.PushSide));
+        // In the frame, on the side it is pushed from: not in the way of it opening.
+        var player = Player(new Vector3(0.2f, 1.0f, 0.4f * d.PushSide));
         DoorSystem.Set(_world, e, open: true);
         TickSeconds(12f);
         Assert.Equal(1f, D(e).Openness, 3);                              // held open by being there
@@ -132,8 +133,8 @@ public class DoorTypeTests : IDisposable
             if (before is < 0.6f and > 0.4f) sweepStep = before - after;
             if (before is < 0.1f and > 0.05f) latchStep = before - after;
         }
-        float expected = d.CloseAfterSeconds + (1f - DoorSystem.LatchZone) * d.CloseSeconds + DoorSystem.LatchZone * d.SwingSeconds;
-        _o.WriteLine($"{prefab}: shut {ticks * Dt:F2} s after the doorway cleared (expected {expected:F2})");
+        float expected = (1f - DoorSystem.LatchZone) * d.CloseSeconds + DoorSystem.LatchZone * d.SwingSeconds;
+        _o.WriteLine($"{prefab}: shut {ticks * Dt:F2} s after the frame cleared (expected {expected:F2})");
         Assert.InRange(ticks * Dt, expected - 3 * Dt, expected + 3 * Dt);
         Assert.Equal(Dt / d.CloseSeconds, sweepStep, 4);
         Assert.Equal(Dt / d.SwingSeconds, latchStep, 4);

@@ -21,7 +21,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// world is a copy (the wood room's boxes from <c>maps/default.json</c>).
 ///
 ///   --room-walk [seconds=30] [speed=M/S] [cone=off] [reverb=off] [boundary=off] [steps=off]
-///               [megaphone=off] [still] [echo=on] [clock] [out=/tmp/openfps-roomwalk.wav]
+///               [megaphone=off] [still] [echo=on] [clock] [width=M] [out=/tmp/openfps-roomwalk.wav]
+///
+/// width= puts each foot that far to its side of the body's centre instead of the game's StepWidth, so a
+/// wider or narrower stance can be heard beside the game's.
 /// </summary>
 public static class RoomWalkSpike
 {
@@ -47,6 +50,7 @@ public static class RoomWalkSpike
         bool echo = Array.Exists(args, a => a == "echo=on");
         bool echoStarted = false;
         string outPath = Str(args, "out") ?? "/tmp/openfps-roomwalk.wav";
+        float width = Num(args, "width", StrideAccumulator.StepWidth);
 
         AcousticRegistry.Initialize();
         if (Array.Exists(args, a => a == "clock")) return ClockCheck(outPath);
@@ -209,7 +213,8 @@ public static class RoomWalkSpike
                 if (fall.Stepped)
                 {
                     int id = -100 - (footstepIndex % 12);
-                    string file = "FOOTSTEPS/Wood/Wood0/" + (1 + footstepIndex % 4);
+                    Vector3 side = (fall.StepPosition - eye with { Y = 0f }) * (width / StrideAccumulator.StepWidth);
+                    string file = $"FOOTSTEPS/Floorboards/floorboards_shoes_walk_{1 + footstepIndex % 4:00}";
                     footstepIndex++;
                     provider.PlaySpatialSound(new SpatialEmitter
                     {
@@ -217,12 +222,12 @@ public static class RoomWalkSpike
                         SoundId = file,
                         Mode = PlaybackMode.Single,
                         Type = EmitterType.WorldLocked,
-                        // Pinned under the head, as OnOwnFootstep pins it: left in the world, the step
-                        // recedes for the length of its sample and its reverb send climbs.
-                        Position = eye with { Y = 0.1f },
-                        ApparentPosition = eye with { Y = 0.1f },
+                        // Pinned under the head at the foot's side, as OnOwnFootstep pins it: left in the
+                        // world, the step recedes for the length of its sample and its reverb send climbs.
+                        Position = eye with { Y = 0.1f } + side,
+                        ApparentPosition = eye with { Y = 0.1f } + side,
                         FollowsListener = true,
-                        ListenerOffset = new Vector3(0f, 0.1f - 1.6f, 0f),
+                        ListenerOffset = side + new Vector3(0f, 0.1f - 1.6f, 0f),
                         Volume = LabHearing.Place(OpenFPS.Sound.Loudness.FootstepDb).Gain, Range = 15f,
                         MinDistance = LabHearing.Place(OpenFPS.Sound.Loudness.FootstepDb).ReferenceDistance, Pitch = 1f,
                         ConeInside = 360f, ConeOutside = 360f, ConeOutsideVolume = 1f,

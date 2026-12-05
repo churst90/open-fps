@@ -212,7 +212,7 @@ string[] usage =
     "  --stop-clicks [old] [out=DIR]                 a tone let go by every path the game stops a voice by: the step at each end",
     "  --resonance-maybes outlet|overdue|close|track [old] [out=DIR] [sec=] [rounds=]  Resonance's 3.2, 3.1, 3.4 and 3.3 tried on this mixer",
     "                                                a clap in Marlow flat 01F through the whole mixer",
-    "  --room-walk [seconds= speed= out=] [cone|reverb|boundary|steps|megaphone=off] [still] [echo=on] [clock]",
+    "  --room-walk [seconds= speed= out=] [cone|reverb|boundary|steps|megaphone=off] [still] [echo=on] [clock] [width=M]",
     "                                                the wood room walked with the megaphone on, captured",
     "  --walk [map= from= to= via= y= seconds= stand= taps= gap= trace sprint]",
     "                                                the real movement and ground probe over a real map",
