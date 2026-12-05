@@ -84,7 +84,8 @@ public class SqliteUserRepository : IUserRepository
             }
 
             var missing = AddedColumns.Where(c => !existing.Contains(c.Column)).ToList();
-            if (missing.Count == 0) return;
+            bool missingMoney = MoneySchema.Missing(conn);
+            if (missing.Count == 0 && !missingMoney) return;
 
             string file = new SqliteConnectionStringBuilder(conn.ConnectionString).DataSource;
             if (!string.IsNullOrEmpty(file) && file != ":memory:" && File.Exists(file))
@@ -103,7 +104,13 @@ public class SqliteUserRepository : IUserRepository
                 alter.CommandText = $"ALTER TABLE \"Users\" ADD COLUMN \"{column}\" {definition};";
                 alter.ExecuteNonQuery();
             }
-            Log.Information("UserRepository: added {Columns} to the Users table.", string.Join(", ", missing.Select(m => m.Column)));
+            if (missing.Count > 0)
+                Log.Information("UserRepository: added {Columns} to the Users table.", string.Join(", ", missing.Select(m => m.Column)));
+            if (missingMoney)
+            {
+                MoneySchema.Ensure(conn);
+                Log.Information("UserRepository: made the money ledger's tables.");
+            }
         }
         finally
         {

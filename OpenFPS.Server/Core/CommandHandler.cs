@@ -25,6 +25,7 @@ public partial class CommandHandler
     private readonly HandsService? _hands;
     private readonly IUserRepository? _users;
     private readonly FriendRepository? _friends;
+    private readonly MoneyLedger? _ledger;
     private readonly CombatService _combat;
 
     /// <summary>Firing, reloading, wounds and death. The server ticks the same one.</summary>
@@ -33,11 +34,13 @@ public partial class CommandHandler
     public CommandHandler(SessionManager sessions, MapManager maps, GameServer server,
                           CompositeService? composites = null, OccupancyService? seats = null,
                           HandsService? hands = null, IUserRepository? users = null,
-                          FriendRepository? friends = null, CombatService? combat = null)
+                          FriendRepository? friends = null, CombatService? combat = null,
+                          MoneyLedger? ledger = null)
     {
         _combat = combat ?? new CombatService(maps, server, sessions);
         _users = users;
         _friends = friends;
+        _ledger = ledger;
         _sessions = sessions;
         _maps = maps;
         _server = server;
@@ -323,6 +326,16 @@ public partial class CommandHandler
             case "hand":
             case "offer":
                 HandleHand(session, args, reply);
+                break;
+            // ── Money ───────────────────────────────────────────────────────────────────────
+            case "wallet":
+                HandleWallet(session, reply);
+                break;
+            case "pay":
+                HandlePay(session, args, reply);
+                break;
+            case "mint":
+                HandleMint(session, args, reply);
                 break;
             // ── People and places ───────────────────────────────────────────────────────────
             case "friend":

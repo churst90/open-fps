@@ -116,6 +116,27 @@ A ledger on the server in which every payment is two entries, so a bug never mak
 player; prices on things; cash as things (coins, notes, gold). Accounts, the ATM and checkout come with the roles
 (docs/PLAN_2026-10-05.md section 4).
 
+### 4.6 The ledger as built (2026-12-05)
+
+The ledger is on the server, in the accounts' own SQLite database. An account has an owner (a player, or the
+world) and a kind (a wallet now; a bank account or a shop's till is a new kind of data, not a new class), and its
+balance is never stored: it is the sum of the account's entries. A transfer is one row with its reason, the
+server's tick and who caused it, and two entries against accounts that sum to zero, written together in one
+database transaction. A transfer is all or nothing; a balance other than the world's mint can never go below
+zero. New money is issued from the mint, an account of the world, so issuing shows as the mint going negative.
+Money is a whole number of cents in a 64-bit integer, and the dollar is named in one place; an amount reads as
+"12 dollars 50", "1 dollar", "50 cents" or "0 dollars".
+
+The tables are `MoneyAccounts`, `MoneyTransfers` and `MoneyEntries`, made by the database's existing start-up
+path: a fresh database gets them with its other tables, and an older one gets them from the same upgrade that
+adds its newer columns, after a copy of the file is kept. Each transfer runs in one database transaction, and a
+restart keeps every balance. Nothing is on the wire, so a player hears no difference.
+
+Each player gets a wallet on first need. `/wallet` says the balance in words; `/pay PLAYER AMOUNT` hands money to
+another player within 3 metres, the rule cash as things will keep; `/mint PLAYER AMOUNT [REASON]` is an
+administrator's and issues new money from the mint, logged. Amounts are typed in dollars, or dollars and cents.
+Prices, shops, checkout, banks and cash as things come later (docs/PLAN_2026-10-05.md section 4).
+
 ## 5. The city as the test bed
 
 Built into today's city by its generator (tools/gen_city.py), never by hand. Places, each with what it holds:

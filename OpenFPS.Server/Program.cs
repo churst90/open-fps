@@ -43,6 +43,8 @@ public class GameServer
     private MapRepository _mapRepo = null!;
     private MapManager _maps = null!;
     private readonly IUserRepository _userRepo;
+    /// <summary>The accounts and entries money moves between; null in a test rig that has no database.</summary>
+    private readonly MoneyLedger? _ledger;
     private CommandHandler _commands = null!;
     /// <summary>Definitions to send again at the next broadcast, by map and entity id; a null map is the
     /// id on whichever map has it, for a caller that does not say.</summary>
@@ -92,9 +94,10 @@ public class GameServer
     private readonly ServerStateUpdate _reusableBroadcast = new();
     private readonly ServerStateUpdate _reliableBroadcast = new();
 
-    public GameServer(IUserRepository userRepo)
+    public GameServer(IUserRepository userRepo, MoneyLedger? ledger = null)
     {
         _userRepo = userRepo;
+        _ledger = ledger;
         _auth = new AuthService(userRepo);
         // Nothing but a login or a registration is heard from a connection that has not logged in.
         _dispatcher.IsAuthenticated = id => _sessions.TryGetSession(id, out _);
@@ -285,6 +288,9 @@ public class GameServer
 
     private volatile bool _isRunning = true;
     private long _currentTick = 0;
+
+    /// <summary>The tick the simulation has reached. A ledger entry's time is this, passed in by the command.</summary>
+    public long CurrentTick => _currentTick;
 
     /// <summary>Asks the loop to finish the tick and shut down. Safe from a signal handler on any thread:
     /// teardown runs on the loop thread, so nothing is disposed under a simulation step.</summary>
@@ -541,7 +547,7 @@ public class GameServer
                 : MapAtmosphere.Default);
             return state.Outdoors;
         };
-        _commands = new CommandHandler(_sessions, _maps, this, _composites, _seats, _hands, _userRepo, _friends, combat);
+        _commands = new CommandHandler(_sessions, _maps, this, _composites, _seats, _hands, _userRepo, _friends, combat, _ledger);
         // Vehicles parked with the world editor are kept in its overlays, not the map files.
         _commands.Editor.ParkKeptVehicles();
         // ...and the people the maps' settings set walking their pavements.
@@ -2524,6 +2530,12 @@ public class Program
         {
             var opts = sp.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<AppDbContext>>();
             return new SqliteUserRepository(opts);
+        });
+
+        services.AddSingleton(sp =>
+        {
+            var opts = sp.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<AppDbContext>>();
+            return new MoneyLedger(opts);
         });
 
         services.AddSingleton<GameServer>();
