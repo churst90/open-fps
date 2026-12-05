@@ -772,13 +772,20 @@ public partial class MapManager
                 var p = at + Vector3.Transform(new Vector3(u * hw, 0f, v * hl), turn);
                 floor = MathF.Max(floor, PhysicsUtils.GetGroundHeight(world, grid, new Vector3(p.X, foot + 0.3f, p.Z), all, out _));
             }
+            // Nothing under it at all: a misplaced thing is reported where it stands, not dropped to the void.
+            if (floor <= OpenFPS.Physics.Footing.NoFloor)
+            {
+                Log.Warning("MapManager: '{Id}' has a pushed {Key} at {At} with no floor under it; left where it is.", mapId, key, at);
+                continue;
+            }
             float moved = floor - foot;
             LastSettled.Add((key, moved));
             if (MathF.Abs(moved) > 0.0005f)
                 world.Get<Transform>(e).Position = new Vector3(at.X, floor + size.Y / 2f, at.Z);
         }
-        Log.Information("MapManager: '{Id}' rests {Count} pushed things on its floor (largest move {Max:F3} m).",
-                        mapId, things.Count, LastSettled.Max(x => MathF.Abs(x.Moved)));
+        if (LastSettled.Count > 0)
+            Log.Information("MapManager: '{Id}' rests {Count} pushed things on its floor (largest move {Max:F3} m).",
+                            mapId, LastSettled.Count, LastSettled.Max(x => MathF.Abs(x.Moved)));
     }
 
     /// <summary>
