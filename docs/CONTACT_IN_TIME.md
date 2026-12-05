@@ -749,7 +749,11 @@ mm wall carrying 400 g falls by a factor of three, to 107 Hz: a clunk, not a bel
 
 **What it cost.** The gate has 304 modes, the flap 121 and the tray 368; each step the frame's points load only the
 modes that move there (`ModalBody`, bit-identical), which took a render from 138 s to about 45 s in Debug for 5 s of
-sound.
+sound. In Release on one core the loaded cart on the shop floor took 36.4 s for its 5 s; with the shapes packed by
+point and by mode, the modes stepped four at a time, every point of the frame worked out in one pass and a contact
+that is open loading nothing, it takes 14.9 s (about 3 s of it letting the cart down) and the file is the same to the
+last sample. That is still about two and a half times slower than the sound plays, so step 5 cannot run this carrier
+live as it stands.
 
 **Levels.** Pushed at 1.2 m/s for 4 s, loudest second at 1 m, unweighted, with the share of each file's energy under
 500 Hz and over 5 kHz; section 12's in brackets:
