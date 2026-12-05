@@ -64,6 +64,7 @@ public sealed class HingedLeaf : IDisposable
     private readonly BodyWorld _world;
     private readonly int _shape, _frameShape;
     private readonly int _box, _frame, _joint;
+    private readonly Vector3 _hinge;
     private readonly double _shutYaw, _sign, _swing, _width, _inertia;
     private double _rateBefore, _approach;
     private bool _atStop;
@@ -72,6 +73,7 @@ public sealed class HingedLeaf : IDisposable
                       Vector3 halfSize, float massKg, string material)
     {
         _world = kit.World;
+        _hinge = hinge;
         _shutYaw = shutYaw;
         _sign = sign < 0f ? -1 : 1;
         _swing = swingRadians;
@@ -112,6 +114,16 @@ public sealed class HingedLeaf : IDisposable
 
     /// <summary>It has come to its stop at shut this tick (set by <see cref="Observe"/>).</summary>
     public bool Latched { get; private set; }
+
+    /// <summary>Sets the leaf turning at <paramref name="rate"/> rad/s (negative shutting), as a hand or a closer has it going.</summary>
+    public void Start(double rate)
+    {
+        // The centre of mass goes round the hinge at the same turn, or the joint would take the leaf's spin for its own.
+        var w = new Vector3(0f, (float)(_sign * rate), 0f);
+        _world.SetAngularVelocity(_box, w);
+        _world.SetVelocity(_box, Vector3.Cross(w, _world.Position(_box) - _hinge));
+        Rate = rate;
+    }
 
     /// <summary>The leaf's inertia about its hinge, kg m^2.</summary>
     public double InertiaKgM2 => _inertia;
