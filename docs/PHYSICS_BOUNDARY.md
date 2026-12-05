@@ -3518,7 +3518,7 @@ over 270 ticks; a sample among them 10.5 µs; forty movers over a few hundred me
 `AirFieldTests` (9): a pickup at 14.8 m/s and a 1.35 m clearance 2.31 m/s against the published 2.0; a
 bus at 14 m/s and 3 m 3.04 m/s, and 4.81 at 22.2; the wake's ratio at ten heights 0.178 against the
 measured `10^-3/4`; pressure +68.9, -20.7 and -17.2 Pa ahead, beside and behind; the weather alone
-bit for bit; the same bodies and seed the same air on two machines. The wire hash moves from
+bit for bit; the same bodies and seed give the same air twice. The wire hash moves from
 baa199a66463 to 7620ce2d5ff7 because the Physics source is hashed whole and `AirField.cs` is new;
 nothing sent changed. The door fingerprint is 78280b9a66fa, unchanged. The ratchets: the engine
 packages' files 703 to 705, the library's 563 to 564, the physics types gain `AirField` (P) and
