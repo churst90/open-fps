@@ -33,7 +33,7 @@ it draws on.
   (step 1, made wire after Cody's first hearing), its turning castors and twisting frame (step 2), and six more
   pushed things as data (step 7, section 14). Section 11's three decisions are made. The cart is a body in the
   physics (step 3, section 15), and a player takes hold of it and pushes it, A and D steering (step 4, section 16).
-  Next hearing it in the game (step 5). Carts stand in Magnolia and the city (step 6, section 17).
+  The cart is heard from stored takes (step 5, section 20); Cody approved the loops in folder 9, the game awaits the ear. Carts stand in Magnolia and the city (step 6, section 17).
 - Ship (item 3), on Cody's word.
 - Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 5).
 

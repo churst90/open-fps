@@ -4,7 +4,7 @@ using Serilog;
 namespace OpenFPS.Audio.Core;
 
 /// <summary>
-/// The shopping cart's rolling for the game (docs/CONTACT_IN_TIME.md section 19): a family's stored takes (CartRenderCache)
+/// The shopping cart's rolling for the game (docs/CONTACT_IN_TIME.md section 20): a family's stored takes (CartRenderCache)
 /// read on a worker, crossed into one loop (CartTakes.Loop) and registered as a sound of its own, so the voice that plays
 /// it is an ordinary recording's: placed, blocked, reflected and reverberated. Until a family is in, its cart is silent;
 /// nothing here runs in the frame but the hand-over of a finished loop.

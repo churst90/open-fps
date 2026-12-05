@@ -4,6 +4,13 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The cart heard (2026-12-04, changes.md; docs/CONTACT_IN_TIME.md section 20). Magnolia: `/join magnolia tx` then `/tp
+  -1175.8 1171.1 -2.9`; the city's garage: `/tp -119.6 60.0 0.3` (x east, y north, z floor height). E takes hold of a
+  cart, W walks, Shift runs, S pulls it back, A and D steer. Listen for: nothing while you stand, the roll coming up
+  as you start, a walk and a run that cross smoothly as you press Shift, a short fade when you stop with no tail, the
+  garage's concrete rougher than the shop's tile, and a repeat every 25 seconds that does not sound like a loop. The
+  roll should be placed where the cart is, behind walls when you are, and louder than your footsteps at a metre or
+  near it (80 to 92 dB at a metre). Lab files as the game plays them: ~/openfps-listen/carts/9_in_game/README.txt.
 - Taking hold of a cart (2026-12-04, changes.md; docs/CONTACT_IN_TIME.md section 16). The cart makes no sound of its
   own until step 5; this is for the keys and the walk. On Main Street at `/tp 7.0 121.0 0.2` face north (the street
   is clear for 11 m ahead) and `/spawn cart`. Step forward and press E: you should be told you take hold. W walks you

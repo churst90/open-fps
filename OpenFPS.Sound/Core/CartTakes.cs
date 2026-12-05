@@ -6,7 +6,7 @@ using OpenFPS.Materials;
 namespace OpenFPS.Sound.Core;
 
 /// <summary>
-/// The shopping cart's rolling kept as stored takes (docs/CONTACT_IN_TIME.md section 19): <see cref="CarrierSolver"/>
+/// The shopping cart's rolling kept as stored takes (docs/CONTACT_IN_TIME.md section 20): <see cref="CarrierSolver"/>
 /// takes a core as long as the cart rolls (measured in Release: 11 s for ten seconds on a car park, 19 s on tile at a
 /// run), and the game's frame has no core to spare, so every key the game can ask for is rendered once, kept on disk (CartRenderCache) and played back, placed, blocked and reverberated live as
 /// a door's is. A key is the build, the floor, the load, the pace and the take; takes of one family differ only in
@@ -110,7 +110,7 @@ public static class CartTakes
     /// registry does not know) is the sawn concrete of a car park, the commonest floor a cart stands on and the one
     /// with no more to it than a slab and its saw cuts. Soft ground (grass, dirt, carpet) is not a cart's floor: the
     /// castors sink into it and the solver has no build for it, so it is also the car park's, and the game plays a
-    /// cart pushed over grass as the nearest hard floor (heard as louder than it is: said in section 19).
+    /// cart pushed over grass as the nearest hard floor (heard as louder than it is: said in section 20).
     /// </summary>
     public static string FloorFor(string? material)
     {

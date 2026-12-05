@@ -10,7 +10,7 @@ using OpenFPS.Sound.Core;
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// The shopping cart heard from stored takes (docs/CONTACT_IN_TIME.md section 19): the key space holds every cart the maps
+/// The shopping cart heard from stored takes (docs/CONTACT_IN_TIME.md section 20): the key space holds every cart the maps
 /// place on every floor the game can put under one, the cache gives back what it was given and clears only its own
 /// stale builds, and a loop made of takes has no seam. No test renders a take (a core's ten to twenty seconds each).
 /// </summary>

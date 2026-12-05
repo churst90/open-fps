@@ -4,7 +4,7 @@ using OpenFPS.Sound.Core;
 namespace OpenFPS.Audio.Core;
 
 /// <summary>
-/// The shopping cart's stored takes kept on disk (docs/CONTACT_IN_TIME.md section 19), as the door models' renders are
+/// The shopping cart's stored takes kept on disk (docs/CONTACT_IN_TIME.md section 20), as the door models' renders are
 /// (<see cref="DoorRenderCache"/>): CarrierSolver takes a core's ten to twenty seconds for ten seconds of cart, so each take
 /// is rendered once, by the lab's --prerender-carts, shipped with the client and read from there, then from the
 /// player's own folder.

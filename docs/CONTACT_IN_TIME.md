@@ -1090,3 +1090,54 @@ measured apart.
 
 The wire hash is unchanged (`CarrierSolver` is in `OpenFPS.Sound/Core`, outside it) and no door render changes. The
 first cut's clips are in `~/openfps-listen/carts/7_rings_fixed`.
+
+## 20. Step 5 as built: the cart heard from stored takes (2026-12-04)
+
+A pushed cart is heard from stored recordings of the CarrierSolver's output, placed live (Cody, 2026-12-04: "Yes, the
+carts should be stored recordings for now"). The solver takes about as long as the cart rolls, so the game's frame
+has no core for it; each take is simulated once ahead of time, kept on disk and replayed with live placement,
+occlusion and reverb, as the doors are. The stored audio is the solver's pascals unchanged: the approved sound is not
+respecified.
+
+**The key** (CartTakes): build x floor x load x pace x take. Builds: the shopping cart (the only pushed thing the
+maps place). Floors: car park (sawn concrete), tile (porcelain on a slab) and flags (paving), 18 takes in all with
+load empty (the load is not on the wire yet) and walk (1.2 m/s) and run (3.0 m/s), three takes each. A take is 10 s
+after a 1 s warm-up, so the solver's contact has settled and a loop of three joined by 1.5 s equal-power crossfades
+is 25.5 s; fewer than three takes would repeat inside a minute. Each take has its own seed, so the takes differ in
+their joints, and a loop's seam is inside the file.
+
+**The floor is a rule over the registry**, never a map's: the material the ray finds under the cart is a stone with
+scattering at most 0.06 (tile, marble, granite: glazed or polished) for tile, at least 0.3 (brick, sandstone) for
+flags, and anything else, concrete, asphalt, soft ground and a name the registry does not know, for the car park.
+The limit: soft ground has no take of its own, so a cart over grass is heard as the car park's concrete, louder than
+it is.
+
+**The cache** (CartRenderCache, RenderFiles): the door cache's file format and prune, in a folder named
+cart-FINGERPRINT-v1 beside the doors', shipped folder read before the player's. The fingerprint is its own, over the
+cart model's sources (CartTakes, CarrierSolver, PushedBuild, FloorBuild, SurfaceProfile, ProfileTrack, ModalBody,
+ContactSolver, TransientSynth, ItemModes, the acoustic constants and registry, PushedThing, Earth and Air), so a
+change to any of them renames the folder, a door change renames no cart folder and neither cache prunes the
+other's.
+
+**Making them:** `OpenFPS.AudioLab --prerender-carts out=DIR [threads=N] [hear=DIR]` renders the 18 takes on several
+cores (6 threads: 16.5 MB, 79 s, 19 s of a core per take on average). publish-windows.sh ships them with the doors'
+and run-gtk-client.sh renders them for the player. `hear=` writes the crossed loop of each floor and pace as a WAV.
+
+**Playing them** (AudioWorld.Carts, CartVoices): a pushed thing's emitter ("pushed:cart") was a non-synth source with
+no sound; ProcessAudioEmitter now hands it to ProcessCart. Below 0.15 m/s it is silent. The walk loop comes up from
+0.15 to 1.2 m/s, crosses to the run loop at equal power between 1.2 and 3.0 and the run plays alone from 3.0. Each
+cart starts its loop at its own phase (SharedPrograms.Phase, by its id), so two carts do not move together. Only the
+nearest four are voiced; a pace that falls to zero weight, or a cart
+that leaves hearing, is retired with the short voice fade, and nothing is added after it. The voice is a VoiceKind.Cart, an edge-heard recording that takes the owner's path, with no ground
+reflection as a recording has none. The loops are loaded or rendered on a worker (FlushToZero.Ahead, marked
+PlacementThread.Heavy) and registered on the engine thread when ready; a standing cart near you has both its loops
+made ahead, so the first push is not silent. If a take is missing at run time it is rendered, which takes up to
+19 s on a core, and the cart is silent until then.
+
+**Level:** the declared level is the loudest second of a loop at a metre, less the 16 dB headroom of a vehicle's
+peak. Loops measure 80 to 92 dB at a metre (tile walk the quietest, flags run the loudest); that is the solver's.
+
+**Tests** (CartTakesTests): the key space and its parse; the floor rule over every material the registry names;
+every cart a map places is a build the game has takes of, on the sound id the client reads (and the prefix the
+server writes); a cache round trip, the shipped folder first, and the prune sparing the other cache; a loop has no
+seam and is never over full scale. The existing VoiceRegistry and survey guards cover VoiceKind.Cart.
