@@ -40,6 +40,8 @@ public sealed partial class ClientGameSession : IDisposable
     private readonly OtherBodies _others;
     /// <summary>"Stairs up, 10 steps, to floor 3", and whether you are on a flight. See StairCues.</summary>
     private readonly StairCues _stairs = new();
+    /// <summary>The drop ahead when walking (docs/OPEN_WORLD.md 7.4). See EdgeWarnings.</summary>
+    private readonly EdgeWarnings _edges = new();
     private readonly AudioEngineFacade _audioEngine;
     private readonly SoundMappingService _sounds;
     private readonly ClientAudioSystem _audioSystem;
@@ -659,6 +661,7 @@ public sealed partial class ClientGameSession : IDisposable
         _reconciler.Reset();
         _controller.Teleported();
         _bumps.Reset();
+        _edges.Reset();
         _sight.Reset();
         _state.VisualOffset = Vector3.Zero;
 
@@ -675,6 +678,7 @@ public sealed partial class ClientGameSession : IDisposable
         _reconciler.Pushing = _state.IsPushing;
         _reconciler.Reset();
         _bumps.Reset();
+        _edges.Reset();
         _state.VisualOffset = Vector3.Zero;
         if (_state.IsPushing) Serilog.Log.Information("Pushing entity {Id}.", pushingEntityId);
         else Serilog.Log.Information("No longer pushing.");
@@ -717,6 +721,23 @@ public sealed partial class ClientGameSession : IDisposable
         AnnounceStairs(snapshot);
         AnnounceZoneChanges(snapshot);
         AnnounceMapEdge();
+        AnnounceEdge(snapshot);
+    }
+
+    /// <summary>
+    /// Walking toward a drop: the ground a body's way ahead for a second, said once an edge
+    /// (docs/OPEN_WORLD.md 7.4). Not riding, and not through the scope, whose readout owns the speech.
+    /// </summary>
+    private void AnnounceEdge(WorldSnapshot snapshot)
+    {
+        if (_scope.Raised) { _edges.Reset(); return; }
+        var heard = _edges.Update(snapshot, _state.Position, _state.Velocity, _state.IsGrounded, _state.IsRiding,
+                                  _ownEntityId, NavigationAids.EdgeWarnings, NavigationAids.Units);
+        if (heard is not { } edge) return;
+        Serilog.Log.Information("[EDGE] '{Line}' at {Pos}: {Depth} below, {Material}, looked {Look:F1} m",
+            edge.Line, _state.Position, edge.Long ? "a long way" : $"{edge.DepthMetres:F2} m",
+            edge.Material, edge.LookMetres);
+        _speech.Speak(edge.Line, interrupt: false);
     }
 
     /// <summary>
@@ -1083,6 +1104,7 @@ public sealed partial class ClientGameSession : IDisposable
                 _controller.Teleported();
                 _stairs.Reset();
                 _bumps.Reset();
+                _edges.Reset();
                 _sight.Reset();
 
                 Serilog.Log.Information("PlayerSpawned: entity {Id} at {Pos}.", spawn.EntityId, spawn.SpawnTransform.Position);
@@ -1112,6 +1134,7 @@ public sealed partial class ClientGameSession : IDisposable
                         {
                             _controller.Teleported();   // moved, not walked: forget the stride
                             _bumps.Reset();             // ...and the wall you were against
+                            _edges.Reset();             // ...and the drop you were warned of
                         }
                 break;
 
@@ -1511,23 +1534,32 @@ public sealed partial class ClientGameSession : IDisposable
         return $"{char.ToUpperInvariant(named.What[0])}{named.What[1..]} {(now ? "on" : "off")}.";
     }
 
-    /// <summary>/narrate on|off and /bumps on|off: the two navigation aids, switched and saved.</summary>
+    /// <summary>/narrate on|off, /bumps on|off and /edges on|off: the navigation aids, switched and saved.</summary>
     internal static string NavigationAidCommand(string which, string[] args, Action? save = null)
     {
         bool narrate = which == "narrate";
-        bool now = narrate ? NavigationAids.TurnNarration : NavigationAids.WallBumps;
+        bool bumps = which == "bumps";
+        bool now = narrate ? NavigationAids.TurnNarration
+                 : bumps ? NavigationAids.WallBumps
+                 : NavigationAids.EdgeWarnings;
         if (args.Length > 0)
         {
             string a = args[0].ToLowerInvariant();
             if (a is "on") now = true;
             else if (a is "off") now = false;
             else return $"Say /{which} on or /{which} off.";
-            if (narrate) NavigationAids.TurnNarration = now; else NavigationAids.WallBumps = now;
+            if (narrate) NavigationAids.TurnNarration = now;
+            else if (bumps) NavigationAids.WallBumps = now;
+            else NavigationAids.EdgeWarnings = now;
             (save ?? SaveSettings)();
         }
-        return narrate
-            ? (now ? "Turn narration on: what is ahead is said as you turn, look and move, and what passes in front." : "Turn narration off.")
-            : (now ? "Bumps on: walking into something knocks and names it." : "Bumps off.");
+        if (narrate)
+            return now ? "Turn narration on: what is ahead is said as you turn, look and move, and what passes in front." : "Turn narration off.";
+        if (bumps)
+            return now ? "Bumps on: walking into something knocks and names it." : "Bumps off.";
+        return now
+            ? "Edge warnings on: walking toward a drop more than half a metre down says how far it is."
+            : "Edge warnings off.";
     }
 
     /// <summary>A text command on the wire: the server spends the round and answers a hit with HitConfirm.</summary>
@@ -1833,6 +1865,7 @@ public sealed partial class ClientGameSession : IDisposable
                   + "/beacons, which beacons you hear. /reverb, how the traced reverberation is doing. /echoes on or off. "
                   + "/tail and /copies, the reflections' level in decibels, zero is physical. /cabin, the inside of a vehicle. "
                   + "/narrate on or off, saying what is ahead as you turn and move and what passes in front, also N. /bumps on or off, the knock and name when you walk into something. "
+                  + "/edges on or off, walking toward a drop says how far it is. "
                   + "/aimassist on or off, a shot from the hip near somebody in plain view turned onto them. "
                   + "/track and a kind, what comma and period step through: doors, entrances, stairs, items, people, vehicles or places; also Shift comma and Shift period. "
                   + "Each on its own says where it is set now.");
@@ -1924,7 +1957,7 @@ public sealed partial class ClientGameSession : IDisposable
                 return;
             }
             // So are the navigation aids.
-            if (parts[0].ToLowerInvariant() is "narrate" or "bumps")
+            if (parts[0].ToLowerInvariant() is "narrate" or "bumps" or "edges")
             {
                 Say(NavigationAidCommand(parts[0].ToLowerInvariant(), parts.Skip(1).ToArray()));
                 return;

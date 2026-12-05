@@ -187,6 +187,8 @@ OpenFPS.Client.Core/ClientPhysicsSystem.cs	game
 OpenFPS.Client.Core/ClientSettings.cs	game	
 OpenFPS.Client.Core/ClientWorldState.cs	game	
 OpenFPS.Client.Core/DiagnosticSwitches.cs	game	
+OpenFPS.Client.Core/EdgeWarnings.cs	game	
+OpenFPS.Client.Core/GroundAhead.cs	game	
 OpenFPS.Client.Core/Input/InputCommandMapper.cs	game	
 OpenFPS.Client.Core/Input/InputStateBuffer.cs	game	
 OpenFPS.Client.Core/LocalPlayerController.cs	game	

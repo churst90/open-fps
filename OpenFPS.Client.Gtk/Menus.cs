@@ -297,7 +297,7 @@ internal static partial class GtkClientProgram
         presenceSounds.OnToggled += (_, _) => _speech.Speak(presenceSounds.GetActive() ? "On" : "Off", true);
         box.Append(presenceSounds);
 
-        // The two navigation aids. N switches the first in game, and /bumps the second.
+        // The navigation aids. N switches the first in game, and /bumps and /edges the others.
         var narration = CheckButton.NewWithLabel("Say what is ahead as you turn and move");
         narration.SetActive(NavigationAids.TurnNarration);
         SpeakOnFocus(narration, () => $"Say what is ahead as you turn and move, {(narration.GetActive() ? "on" : "off")}");
@@ -309,6 +309,12 @@ internal static partial class GtkClientProgram
         SpeakOnFocus(bumps, () => $"Bump and name what you walk into, {(bumps.GetActive() ? "on" : "off")}");
         bumps.OnToggled += (_, _) => _speech.Speak(bumps.GetActive() ? "On" : "Off", true);
         box.Append(bumps);
+
+        var edges = CheckButton.NewWithLabel("Warn when walking toward a drop");
+        edges.SetActive(NavigationAids.EdgeWarnings);
+        SpeakOnFocus(edges, () => $"Warn when walking toward a drop, {(edges.GetActive() ? "on" : "off")}");
+        edges.OnToggled += (_, _) => _speech.Speak(edges.GetActive() ? "On" : "Off", true);
+        box.Append(edges);
 
         // Aim assistance from the hip, which the server applies; /aimassist in game.
         var assist = CheckButton.NewWithLabel("Aim assistance from the hip");
@@ -351,6 +357,7 @@ internal static partial class GtkClientProgram
             _settings.UiVolume = (float)(volume.GetValue() / 100.0);
             NavigationAids.TurnNarration = narration.GetActive();
             NavigationAids.WallBumps = bumps.GetActive();
+            NavigationAids.EdgeWarnings = edges.GetActive();
             NavigationAids.AimAssist = assist.GetActive();
             foreach (var (name, check) in driveChecks) DrivingCues.Set(name, check.GetActive());
             _settings.Save();

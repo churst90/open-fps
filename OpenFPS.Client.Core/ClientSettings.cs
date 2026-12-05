@@ -75,6 +75,8 @@ public sealed class ClientSettings
     public bool TurnNarration { get; set; } = true;
     /// <summary>The knock and the name when you walk into something (/bumps in game).</summary>
     public bool WallBumps { get; set; } = true;
+    /// <summary>Walking toward a drop says its depth once (/edges in game).</summary>
+    public bool EdgeWarnings { get; set; } = true;
     /// <summary>Aim assistance for shots from the hip (/aimassist in game). The server does the assisting;
     /// the client tells it this each time it enters the world.</summary>
     public bool AimAssist { get; set; } = true;
@@ -104,6 +106,7 @@ public sealed class ClientSettings
         NavigationAids.TurnNarration = TurnNarration;
         EditorKeys.Enabled = EditorDirectKeys;
         NavigationAids.WallBumps = WallBumps;
+        NavigationAids.EdgeWarnings = EdgeWarnings;
         NavigationAids.AimAssist = AimAssist;
         NavigationAids.Units = UnitWords.Parse(Units);
         NavigationAids.Track = MapTracker.Parse(TrackCategory) ?? Core.TrackCategory.Doors;
@@ -193,6 +196,7 @@ public sealed class ClientSettings
         TurnNarration = NavigationAids.TurnNarration;
         EditorDirectKeys = EditorKeys.Enabled;
         WallBumps = NavigationAids.WallBumps;
+        EdgeWarnings = NavigationAids.EdgeWarnings;
         AimAssist = NavigationAids.AimAssist;
         Units = NavigationAids.Units == UnitSystem.US ? "US" : "Metric";
         TrackCategory = NavigationAids.Track.ToString();
@@ -221,6 +225,8 @@ public static class NavigationAids
     public static bool TurnNarration { get; set; } = true;
     /// <summary>A knock and the thing's name when you walk into it.</summary>
     public static bool WallBumps { get; set; } = true;
+    /// <summary>Walking toward a drop: how far it is, said once (/edges).</summary>
+    public static bool EdgeWarnings { get; set; } = true;
     /// <summary>Aim assistance for shots from the hip, which the server applies: see /aimassist.</summary>
     public static bool AimAssist { get; set; } = true;
     /// <summary>The player's units for what is said and read. Metric in code, unlike the settings file's US:

@@ -42,6 +42,13 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   ~/openfps-listen/body-falls/README.txt.
   Cody 12-05: "too hollow and fake, like it's a bunch of small tubes". The rework is parked (docs/BACKLOG.md,
   "Bodies and wheels"); this stays behind its lever, off, until then.
+- Edge warnings (2026-12-05, changes.md). On the city, from the middle of 49 Alder Street's flat roof
+  (`/tp -413.0 109.4 2.9`) walk east: once, a second or so before the edge, it should say "Edge ahead, 3 metre
+  drop", and not again while you stay there. On the parking garage's roof (`/tp -16.0 40.0 8.3`) walk east to its
+  edge, then north along it: one warning; walk well away and back and it should say it again. From the top of Elm
+  Park's fountain bowl (`/tp -325.0 227.0 1.7`) walk north: "Edge ahead, water below". A kerb or the Marlow Tower
+  stairs walked down should stay silent. Try `/edges off` and the roof should be silent; in US units the depth
+  should be in feet, not metres. Spots checked with AudioLab `--walk-pair ears=`.
 - Walkers' minds and running (2026-12-04, changes.md). The city's Wharf Avenue, west pavement, where the most
   walkers pass: `/tp -137.8 0.0 0.2` (x east, y north, z floor height). Fire a shot and listen for the timid
   running away along their walk at the player's own run gait, a scatter of steps rather than one steady walk; a
