@@ -3053,6 +3053,61 @@ what lies on it, so the approved footsteps and drops keep the bulk figure. 3, th
 down to a sourced figure, not by ear. The solved-in-time drags and rolls both pass (docs/CONTACT_IN_TIME.md), so the
 game's scrape and roll are the solver's, and ContactNoise stays as the level check.
 
+### 18.15 Step 10 surveyed: vehicle shells in the acoustic scene (2026-12-05)
+
+Behind `LabLevers.VehicleShells`, built off by default and turned on when Cody approved the renders (2026-12-05); `OPENFPS_VEHICLE_SHELLS=0` turns it off, and off nothing changes.
+
+**Survey.**
+- Readers of `VehicleShadow`: `AudioWorld.Voices.Shadowed` (every owner's path), and the voice-request sites in
+  `AudioWorld.cs`. Readers of `CabinWalls`: `AudioWorld.CabinEnclosure` (the ridden vehicle's closed-cabin loss, the
+  open and doorway uplift) and the per-source cab path in `AudioWorld.Voices.cs`.
+- Where vehicle sources are placed: `HeardPoint` (where a voice is heard from) and `src.Emission` (the point on the
+  vehicle). Both were in the vehicle's body, so a shell would have hidden them from the ear.
+- Thread: the worker (`AsyncAcousticWorker`) traces and commits. A third top scene, Direct, holds the tile instances
+  and the vehicle shell instances; only the worker touches it, so no commit happens on the placement thread.
+- Triangles per kind: school_bus 28; boxer4, diesel_truck, step_van and v10 36 each. All 46 vehicle kinds: 184
+  meshes, 6000 triangles.
+- Cost with 40 moving vehicles and 48 sources, 200 steps (`--vehicle-shells`): city, move and commit 0.89 ms mean,
+  4.19 ms worst; the trace 0.22 ms mean without vehicles, 0.28 ms with. Speedway: commit 0.49 ms mean, 3.88 ms
+  worst; trace 0.12 ms without, 0.19 ms with. On flat ground, 0.09 ms mean, 0.13 ms worst. The worst is the first
+  commit of a step that moves everything; it is on the worker, never on `AudioWorld.Tick`.
+- Far-vehicle rule: beyond 100 m, or beyond the 48 nearest, a vehicle is not in the scene and keeps the Maekawa
+  `VehicleShadow`.
+
+**As built.**
+- Each vehicle's `BodyShell` is an instanced mesh. `iplInstancedMeshUpdateTransform` moves it each step; one commit
+  for all. A new instance is enabled from creation, so it is disabled at once.
+- A vehicle's own sources are projected out along the ray to the ear to the shell's outside (`VehicleShells.Outside`)
+  and the worker re-places them at the vehicle's pose each step (`OwnerBody`, `OwnerLocal`), so the shell is not
+  between a vehicle and its own voice but is between it and others.
+- Calibration. One crossing of a shell takes what `CabinWalls.LossDb` says for a closed cabin
+  (`ShellCrossingExponent = 1.5` cancels the material index's power of 2/3). Seat to street: school_bus
+  -18.5/-21.8/-21.9 dB (150 Hz/1 kHz/4 kHz); boxer4, diesel_truck, step_van -19.9/-25.7/-26.0; v10
+  -20.7/-29.7/-30.4. A line through a whole body crosses twice, at 1.5 times the dB (bus across
+  -27.8/-32.7/-32.9). A vehicle with no cabin gets thin sheet materials.
+- The ridden vehicle's `CabinEnclosure` keeps only the open and doorway uplift once the vehicle is in the scene.
+- Steam Audio has no diffraction. The shell alone took a car behind a bus to -28/-33/-33 dB where the Maekawa
+  model gave -3/-8/-14, and a real bus does not shut a car out so deep. So `VehicleShadow` stays for vehicles in
+  the scene as the sound that goes round: the barrier's gain and the through-body gain add as power, never above the
+  unobstructed level (`VehicleShadow.Leak`).
+
+**Retire or stay.** `VehicleShadow` stays: for vehicles outside the scene (the far rule) and as the diffraction leak
+for those inside, since the scene cannot bend sound over a roof. `CabinWalls` stays as the source of the shell's
+calibration and for the open and doorway uplift. Neither is retired; the measurement is the bus case above.
+
+**Measured in renders (AudioLab `--vehicle-shells-render`, flat ground, one fixed ear).** Before and after per
+scenario, per-second level with the bus's own voice muted so only the car is heard: with the leak, the car behind the
+bus stays within about 1.5 dB of the Maekawa-only render while the bus is between (0.5 to 1.3 dB lower), as designed:
+the shell adds the real through-body path and an occluded line, and the leak keeps the depth where it was.
+Without the leak it fell 20 dB deeper in every band. The cab render is dominated by
+the cab's own engine, so the street outside is a small change (under 0.1 dB overall) and is heard only in the
+bands. Two renders of the same scene differ by up to 7 dB in the seconds a car passes by (a timing wobble of the
+file clock), so a pass-by level compared between runs needs the path's own numbers: for the lone car in the open,
+occlusion 0 and EQ 1.0 in both modes at every step, so its own voice is not changed by its shell.
+
+**Decision (Cody, 2026-12-05):** the renders in ~/openfps-listen/vehicle-shells/ are approved: "vehicle shells also sound good I heard those too". The lever stays as built, off by default; turning it on by default is for the reviewer.
+
+**Wire hash and door fingerprint:** neither changes (no component, no door).
 ### 18.16 Step 9, people as eleven parts (2026-12-05)
 
 A person is eleven parts: hips, trunk, head, two upper arms, two forearms with hands, two thighs, two lower legs with

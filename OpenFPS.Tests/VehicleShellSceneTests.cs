@@ -1,0 +1,207 @@
+using System.Numerics;
+using OpenFPS.Acoustics;
+using OpenFPS.Audio.Acoustics;
+using OpenFPS.Audio.SteamAudio;
+using OpenFPS.Materials;
+using OpenFPS.Models;
+using Box = OpenFPS.Acoustics.AcousticBox;
+using Xunit.Abstractions;
+
+namespace OpenFPS.Tests;
+
+/// <summary>
+/// A vehicle's body shell is in the acoustic scene (VehicleShells, docs/PHYSICS_BOUNDARY.md 18.15): it follows
+/// the vehicle, it stands between a source and an ear, its own sources are out of it and not behind it, and an ear
+/// in its cab hears the street through its glass. Traced in the direct scene of a TileSceneSet with vehicles,
+/// opt-in as TileSceneSetTests (OPENFPS_STEAMAUDIO_TESTS).
+/// </summary>
+public class VehicleShellSceneTests
+{
+    private readonly ITestOutputHelper _o;
+    public VehicleShellSceneTests(ITestOutputHelper o) => _o = o;
+
+    private static readonly Quaternion Q = Quaternion.Identity;
+
+    private static List<Box> Ground() => new()
+    {
+        new(new Vector3(0, -0.1f, 0), new Vector3(300, 0.2f, 300), Q, "Asphalt"),
+    };
+
+    private static OpenFPS.Sound.VehicleBodyShell Shell(string kind)
+    {
+        MachineRegistry.EnsureLoaded(Path.Combine(AppContext.BaseDirectory, "machines"));
+        return MachineRegistry.Shell(kind);
+    }
+
+    private static TileSceneSet.VehiclePose Pose(int id, string kind, Vector3 at, Quaternion? turn = null)
+        => new(id, kind, Shell(kind), at, turn ?? Q);
+
+    /// <summary>A tile set with vehicles over the ground, and a simulator tracing its direct scene.</summary>
+    private sealed class Rig : IDisposable
+    {
+        public readonly IntPtr Context = SteamAudioForTests.EmbreeContext;
+        public readonly TileSceneSet Set;
+        public readonly SteamAudioSimulator Sim;
+        public readonly IntPtr Source;
+
+        public Rig(List<Box>? boxes = null)
+        {
+            AcousticRegistry.Initialize();
+            Set = new TileSceneSet(Context, 20f, withVehicles: true);
+            Sim = new SteamAudioSimulator(Context, maxSources: 8);
+            Set.Update(boxes ?? Ground());
+            Set.Assemble();
+            Assert.NotNull(Set.Direct);
+            Sim.SetScene(Set.Direct!);
+            Source = Sim.AcquireSource();
+        }
+
+        public SteamAudioSimulator.DirectResult Trace(Vector3 ear, Vector3 source, float radius = 0.05f)
+        {
+            Sim.SetListener(ear);
+            Sim.SetSourceInputs(Source, source, radius);
+            Sim.Run();
+            return Sim.GetResult(Source);
+        }
+
+        public void Dispose() { Sim.Dispose(); Set.Dispose(); }
+    }
+
+    private static float Db(float g) => 20f * MathF.Log10(MathF.Max(1e-5f, g));
+
+    /// <summary>The level an ear takes of a source, dB: the line it sees plus what passes through what is in the way.</summary>
+    private static float Level(SteamAudioSimulator.DirectResult r)
+    {
+        var p = SteamAudioSimulator.ToAcousticParams(r);
+        return Db(p.EqMid);
+    }
+
+    [SteamAudioEmbreeFact]
+    public void The_shell_follows_the_vehicle_and_stands_between_a_source_and_an_ear()
+    {
+        using var rig = new Rig();
+        var ear = new Vector3(-9f, 1.0f, 0f);
+        var source = new Vector3(9f, 1.0f, 0f);
+
+        Assert.True(rig.Trace(ear, source).Visibility > 0.95f, "nothing is in the way before the vehicle is placed");
+
+        rig.Set.SyncVehicles(new[] { Pose(7, "school_bus", Vector3.Zero) });
+        var between = rig.Trace(ear, source);
+        _o.WriteLine($"bus between: visibility {between.Visibility:F2}, mid transmission {Db(between.TransMid):F1} dB");
+        Assert.True(between.Visibility < 0.1f, $"the bus between them is seen through ({between.Visibility:F2})");
+        Assert.Equal(1, rig.Set.VehicleCount);
+
+        // The transform takes effect: it drives away, and the line is clear; it comes back, and it is not.
+        rig.Set.SyncVehicles(new[] { Pose(7, "school_bus", new Vector3(0, 0, 40f)) });
+        Assert.True(rig.Trace(ear, source).Visibility > 0.95f, "the bus moved off the line and still blocks it");
+        rig.Set.SyncVehicles(new[] { Pose(7, "school_bus", new Vector3(0.5f, 0, 0)) });
+        Assert.True(rig.Trace(ear, source).Visibility < 0.1f, "the bus came back and does not block");
+
+        // Turned a quarter turn, its length lies across the line: a bus end on is a 2.5 m wall, side on 12 m.
+        var along = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+        rig.Set.SyncVehicles(new[] { Pose(7, "school_bus", new Vector3(0, 0, 5f), along) });
+        Assert.True(rig.Trace(ear, source).Visibility > 0.95f, "the turned bus blocks a line it is 5 m clear of, or the turn is ignored");
+
+        // Gone from the list, it is gone from the scene.
+        rig.Set.SyncVehicles(Array.Empty<TileSceneSet.VehiclePose>());
+        Assert.True(rig.Trace(ear, source).Visibility > 0.95f, "a vehicle taken out still blocks");
+        Assert.Equal(0, rig.Set.VehicleCount);
+    }
+
+    [SteamAudioEmbreeFact]
+    public void A_vehicles_own_sources_are_not_behind_it_and_others_are()
+    {
+        using var rig = new Rig();
+        var bus = Pose(3, "school_bus", Vector3.Zero);
+        rig.Set.SyncVehicles(new[] { bus });
+        var snap = new VehicleShells.Snapshot(new[] { bus });
+        // Where the engine is, inside the body: from there the bus is round it whichever way the ear is.
+        var engine = new Vector3(0.3f, 0.9f, 3.5f);
+        foreach (var ear in new[] { new Vector3(12f, 1.0f, 3.5f), new Vector3(-12f, 1.0f, 3.5f), new Vector3(0.3f, 1.0f, 25f), new Vector3(0.3f, 1.0f, -25f), new Vector3(8f, 1.0f, 20f) })
+        {
+            Assert.True(VehicleShells.Outside(snap, 3, engine, ear, out var outside, out var local));
+            var own = rig.Trace(ear, outside, 0.04f);
+            var buried = rig.Trace(ear, engine, 0.04f);
+            _o.WriteLine($"ear {ear}: source put at {outside}, visibility {own.Visibility:F2} ({Level(own):F1} dB); left at {engine} {buried.Visibility:F2} ({Level(buried):F1} dB)");
+            Assert.True(own.Visibility > 0.95f, $"its own source is occluded by its own shell from {ear} ({own.Visibility:F2})");
+            Assert.True(buried.Visibility < 0.5f || ear.X > 0, "the point left in the body is not behind its shell: this checks nothing");
+        }
+        // A source on the far side is behind it, and loses what the body takes off.
+        var behind = rig.Trace(new Vector3(12f, 1.0f, 0f), new Vector3(-12f, 1.0f, 0f), 0.04f);
+        _o.WriteLine($"another source across it: visibility {behind.Visibility:F2}, {Level(behind):F1} dB");
+        Assert.True(behind.Visibility < 0.1f, $"a source behind the vehicle is not occluded ({behind.Visibility:F2})");
+        Assert.True(Level(behind) < -3f, $"a source behind the vehicle is not attenuated ({Level(behind):F1} dB)");
+    }
+
+    [SteamAudioEmbreeFact]
+    public void An_ear_in_the_cab_hears_the_street_through_glass_and_panels()
+    {
+        using var rig = new Rig();
+        rig.Set.SyncVehicles(new[] { Pose(5, "school_bus", Vector3.Zero) });
+        var street = new Vector3(10f, 1.4f, 0f);
+        var outside = new Vector3(20f, 1.4f, 0f);
+
+        var heard = rig.Trace(new Vector3(0f, 1.4f, 0f), street, 0.1f);
+        var open = rig.Trace(outside, street, 0.1f);
+        _o.WriteLine($"cab: visibility {heard.Visibility:F2}, low {Db(heard.TransLow):F1} mid {Db(heard.TransMid):F1} high {Db(heard.TransHigh):F1} dB"
+                   + $"; out in the open {Level(open):F1} dB");
+        Assert.True(open.Visibility > 0.95f);
+        Assert.True(heard.Visibility < 0.5f, $"the street is heard in the cab with nothing in the way ({heard.Visibility:F2})");
+        Assert.True(Db(heard.TransHigh) < Db(heard.TransLow), "the glass and the panels take the top off more than the bottom");
+        Assert.True(Db(heard.TransMid) > -80f, "the cab is sealed: the street is not heard at all");
+    }
+
+    /// <summary>What the shell takes off the street at a seat, against what the cabin model (CarWindow.CabinLossDb, which
+    /// the cab's enclosure applies with the lever off) says it takes, per kind: printed for the survey (18.15).</summary>
+    [SteamAudioEmbreeFact]
+    public void The_cabs_shell_against_the_cabin_model()
+    {
+        MachineRegistry.EnsureLoaded(Path.Combine(AppContext.BaseDirectory, "machines"));
+        foreach (var kind in new[] { "school_bus", "boxer4", "diesel_truck", "step_van", "v10" })
+        {
+            using var rig = new Rig();
+            var shell = Shell(kind);
+            var profile = MachineRegistry.VehicleFor(kind);
+            var model = CabinWalls.LossDb(profile, 0f, 0f);
+            rig.Set.SyncVehicles(new[] { Pose(1, kind, Vector3.Zero) });
+            // A seat: a cab's middle, at ear height over the floor.
+            float y = shell.Shell.Spec.Underside + 1.0f;
+            float z = shell.Shell.Spec.Sections.Where(c => c.Cabin).Select(c => 0.5f * (c.FromZ + c.ToZ)).DefaultIfEmpty(0f).First();
+            var seat = new Vector3(0f, y, z);
+            string row = $"{kind,-13} {shell.Shell.Mesh.TriangleCount,4} triangles; seat {seat}";
+            foreach (var (name, street) in new[] { ("beside", new Vector3(12f, y, z)), ("ahead", new Vector3(0f, y, z + 20f)) })
+            {
+                var r = rig.Trace(seat, street, 0.1f);
+                row += $"; {name}: low {Db(r.TransLow):F1} mid {Db(r.TransMid):F1} high {Db(r.TransHigh):F1} dB (vis {r.Visibility:F2})";
+            }
+            var across = rig.Trace(new Vector3(12f, y, z), new Vector3(-12f, y, z), 0.1f);
+            row += $"; across: low {Db(across.TransLow):F1} mid {Db(across.TransMid):F1} high {Db(across.TransHigh):F1} dB";
+            _o.WriteLine(row + $"; model low {model.Low:F1} mid {model.Mid:F1} high {model.High:F1} dB");
+        }
+    }
+
+    [SteamAudioEmbreeFact]
+    public void Forty_vehicles_move_and_commit_within_the_frame_budget()
+    {
+        using var rig = new Rig();
+        var kinds = new[] { "school_bus", "diesel_truck", "boxer4", "step_van" };
+        var poses = new TileSceneSet.VehiclePose[40];
+        var worst = 0.0;
+        double total = 0;
+        int steps = 60;
+        for (int step = 0; step < steps; step++)
+        {
+            for (int i = 0; i < poses.Length; i++)
+                poses[i] = Pose(100 + i, kinds[i % kinds.Length], new Vector3(-90f + 5f * i + step * 0.4f, 0f, (i % 5) * 8f - 16f),
+                                Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.01f * step));
+            rig.Set.SyncVehicles(poses);
+            if (step == 0) continue;   // the first makes the instances
+            worst = Math.Max(worst, rig.Set.LastSyncMs);
+            total += rig.Set.LastSyncMs;
+            Assert.Equal(40, rig.Set.LastMoved);
+        }
+        _o.WriteLine($"40 vehicles moved and committed: mean {total / (steps - 1):F2} ms, worst {worst:F2} ms");
+        Assert.Equal(40, rig.Set.VehicleCount);
+        Assert.True(worst < 8.0, $"{worst:F2} ms to move and commit 40 vehicles");
+    }
+}

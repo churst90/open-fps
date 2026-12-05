@@ -23,6 +23,12 @@ public struct AcousticRequest
     /// <summary>The body whose sound it is, left out of the hand-rolled tracer's rays, when the question is
     /// asked under a probe id (a talker's mouth is inside the talker); null: <see cref="EntityId"/>.</summary>
     public int? LeaveOut;
+    /// <summary>The vehicle whose own sound it is (its engine, its tyres), when its body is in the scene
+    /// (<see cref="VehicleShells"/>); 0 for any other. The worker puts the source where <see cref="OwnerLocal"/> is
+    /// on the body as the scene has it, so the point stays on the shell's outside whatever frame it was asked in.</summary>
+    public int OwnerBody;
+    /// <summary>The source's point in the owner's own frame.</summary>
+    public Vector3 OwnerLocal;
 }
 
 /// <summary>
@@ -189,6 +195,23 @@ public class AsyncAcousticWorker : IDisposable
         set { _lab = value; _routeCache.Retain = () => _lab.RetainSupersededRoutes; }
     }
     private OpenFPS.Sound.Core.LabLevers _lab = new();
+
+    /// <summary>Whether vehicles are bodies in the scene (<see cref="VehicleShells"/>).</summary>
+    public bool VehicleShellsOn => VehicleShells.Enabled(_lab);
+
+    private volatile VehicleShells.Snapshot _vehicles = VehicleShells.Snapshot.Empty;
+
+    /// <summary>The last time the vehicles' bodies took to move into the scene and commit, ms.</summary>
+    public double SceneVehiclesMs { get; private set; }
+
+    /// <summary>Where the vehicles are, as the game thread has them this frame; the worker moves their shells to
+    /// it before its next run. Ignored with the lever off.</summary>
+    public void SetVehicles(VehicleShells.Snapshot snapshot) => _vehicles = snapshot;
+
+    /// <summary>The vehicles the worker last moved into the scene: what the game thread leaves out of the Maekawa
+    /// barrier is what the scene holds.</summary>
+    public VehicleShells.Snapshot VehiclesInScene => _vehiclesMoved;
+    private volatile VehicleShells.Snapshot _vehiclesMoved = VehicleShells.Snapshot.Empty;
 
     /// <summary>Whether this worker answers from triangle worlds (the host's OPENFPS_TRIANGLES): off, every
     /// search is the box path as before geometry stage 1.</summary>
@@ -619,6 +642,16 @@ public class AsyncAcousticWorker : IDisposable
             // With every source keeping its own, the same sixteen of eighty were turned away for good and
             // popped between -63 and -15 dB through the hand-rolled tracer.
             Serve(_pending.Keys, SaMaxSources, _served);
+            // The bodies of the vehicles, moved into the scene the simulator traces and committed once, before
+            // anything is placed against them.
+            var moved = VehicleShells.Snapshot.Empty;
+            if (_tileScenes is { WithVehicles: true } withVehicles && withVehicles.Direct is { IsBuilt: true })
+            {
+                moved = _vehicles;
+                withVehicles.SyncVehicles(moved.Poses, _directTraced);
+                SceneVehiclesMs = withVehicles.LastSyncMs;
+            }
+            _vehiclesMoved = moved;
             _staged.Clear();
             _lentFrom.Clear();
             foreach (var kv in _pending)
@@ -630,7 +663,15 @@ public class AsyncAcousticWorker : IDisposable
                 IntPtr src = GetOrAcquireSource(kv.Key);
                 if (src == IntPtr.Zero) continue;
                 float radius = kv.Value.SourceRadius > 0f ? kv.Value.SourceRadius : AudioEmission.DefaultOcclusionRadius;
-                _saSim.SetSourceInputs(src, kv.Value.SourcePos, radius);
+                var placed = kv.Value.SourcePos;
+                // A vehicle's own sound sits on the outside of the body as it is in the scene (which is not where
+                // it was when asked: a car moves its length in a tenth of a second), and probes only that clear of it.
+                if (kv.Value.OwnerBody != 0 && moved.TryPlace(kv.Value.OwnerBody, kv.Value.OwnerLocal, out var onBody))
+                {
+                    placed = onBody;
+                    radius = MathF.Min(radius, 0.8f * OpenFPS.Geometry.BodyShell.SourceClearance);
+                }
+                _saSim.SetSourceInputs(src, placed, radius);
                 _staged.Add(kv.Key);
                 _saLastSeen[kv.Key] = now;
             }
@@ -1229,6 +1270,16 @@ public class AsyncAcousticWorker : IDisposable
         return done.Task;
     }
 
+    /// <summary>The scene the simulator traces: the tile set's direct scene (the full scene and the vehicles' bodies)
+    /// when it has one, else the full scene. Only this thread traces and commits it.</summary>
+    private SteamAudioScene TracedDirect(SteamAudioScene full)
+    {
+        var direct = _tileScenes?.Direct;
+        _directTraced = direct is { IsBuilt: true } ? direct : null;
+        return _directTraced ?? full;
+    }
+    private SteamAudioScene? _directTraced;
+
     private void SwapInDoorBuild()
     {
         if (_doorBuild is not { IsCompleted: true } t || _saSim == null) return;
@@ -1244,7 +1295,7 @@ public class AsyncAcousticWorker : IDisposable
         if (_saScene != null) _retiredScenes.Add((_saScene, now));
         if (_saListenerScene != null) _retiredScenes.Add((_saListenerScene, now));
         _saScene = full; _saListenerScene = listener;
-        _saSim.SetScene(full);
+        _saSim.SetScene(TracedDirect(full));
         Traced.ConfigureInBackground(_saContext, full, listener.IsBuilt ? listener : null);
         _barrierBoxes = boxes;
         _enclosureWorld = geometry;
@@ -1357,7 +1408,7 @@ public class AsyncAcousticWorker : IDisposable
             // heard inside Selby House). TileSceneSet's remarks say why; they now answer as the whole-scene
             // build does through any number of swings and tile changes (AudioLab --path-probe door=
             // swings=, --stream-walk stops=).
-            _tileScenes = System.Environment.GetEnvironmentVariable("OPENFPS_TILE_SCENES") == "0" ? null : new TileSceneSet(_saContext, world.TileMetres) { Lab = _lab };
+            _tileScenes = System.Environment.GetEnvironmentVariable("OPENFPS_TILE_SCENES") == "0" ? null : new TileSceneSet(_saContext, world.TileMetres, withVehicles: VehicleShells.Enabled(_lab)) { Lab = _lab };
             _acousticStore = _tileScenes == null ? new AcousticGeometry(world.TileMetres) : null;
             var (assembledFull, assembledListener) = ScenesFor(_saContext, _tileScenes, boxes, mapLeaves, terrains);
             _saScene.Dispose();
@@ -1383,7 +1434,7 @@ public class AsyncAcousticWorker : IDisposable
         _saSceneMap = world.Rooms;
         if (_saScene.IsBuilt)
         {
-            _saSim.SetScene(_saScene);
+            _saSim.SetScene(TracedDirect(_saScene));
             // The places traced (TracedReverbSet): from where the listener stands, and from the middle of
             // each other room heard. The listener's trace has no open ground (SteamAudioScene.WithoutOpenGround).
             if (!_embree)

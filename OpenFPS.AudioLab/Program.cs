@@ -1146,6 +1146,14 @@ if (args.Contains("--ground-pieces"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.GroundPiecesSpike.Run(args));
 }
+if (args.Contains("--vehicle-shells-render"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.VehicleShellsRender.Run(args));
+}
+if (args.Contains("--vehicle-shells"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.VehicleShellsSpike.Run(args));
+}
 if (args.Contains("--tile-scenes"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.TileScenesSpike.Run(args));

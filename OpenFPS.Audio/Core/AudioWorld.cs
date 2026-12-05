@@ -664,6 +664,11 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // seconds: ambience that "stutters and cuts out".
         _pathIds.Clear();
         _ownerPaths.Clear();
+        // The vehicles near the ear as bodies in the scene the worker traces (VehicleShells): where they are now,
+        // cheap, handed over for its next run.
+        _vehicleSnap = _acousticWorker.VehicleShellsOn ? OpenFPS.Audio.Acoustics.VehicleShells.Of(world, visualEyePos)
+                                                       : OpenFPS.Audio.Acoustics.VehicleShells.Snapshot.Empty;
+        _acousticWorker.SetVehicles(_vehicleSnap);
         _pathIds.UnionWith(_audio.GetActiveSpatialSoundIds());
         _pathIds.UnionWith(_liveEngines);
         _pathIds.UnionWith(_liveMachines);
@@ -697,13 +702,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             
             if (_frameCount % updateRate == Math.Abs(id) % updateRate)
             {
-                _acousticWorker.EnqueueRequest(new AcousticRequest
-                {
-                    EntityId = id,
-                    ListenerPos = visualEyePos,
-                    SourcePos = sourcePos,
-                    SourceRadius = sourceRadius,
-                });
+                _acousticWorker.EnqueueRequest(Asked(src, visualEyePos, sourcePos, sourceRadius));
             }
             
             // Only an answer for this source and this ear: an entity's from a moment ago, never a pooled id's
@@ -1127,7 +1126,16 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // A bus's open doors: about 2.4 m^2 in a hundred-odd m^2 of wall, the street at a couple of per
         // cent of its power. The voice decides when the doors are open.
         float doorway = _audio.EngineDoorsOpen(Listener.RidingId) ? DoorwayPowerFraction : 0f;
-        return OpenFPS.Audio.Acoustics.CabinWalls.LossDb(vehicle, _cabins.WindowsOpen(ride.Id, ride.Spec.WindowsOpen, _now()), doorway);
+        float open = _cabins.WindowsOpen(ride.Id, ride.Spec.WindowsOpen, _now());
+        var loss = OpenFPS.Audio.Acoustics.CabinWalls.LossDb(vehicle, open, doorway);
+        // With the body in the scene its glass and panels are in the street's way already (VehicleShells): only
+        // what is open lets more through than they do shut.
+        if (_acousticWorker.VehiclesInScene.Has(ride.Id))
+        {
+            var shut = OpenFPS.Audio.Acoustics.CabinWalls.LossDb(vehicle, 0f, 0f);
+            loss = (loss.Low - shut.Low, loss.Mid - shut.Mid, loss.High - shut.High);
+        }
+        return loss;
     }
 
     /// <summary>
@@ -2165,7 +2173,30 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (path != null && _audio.Options.WideSources.IsArea(key)
             && OpenFPS.Sound.Core.Nature.ExtendedSources.Inside(path, new Vector2(ear.X, ear.Z)))
             return ear with { Y = path.Points[0].Y };
-        return path != null ? path.Nearest(ear, out _) : src.Emission;
+        if (path != null) return path.Nearest(ear, out _);
+        // A vehicle in the scene sounds from the outside of its body: its emission point, brought out of the shell
+        // when it sits in it, so the shell does not stand between a vehicle and its own sound (VehicleShells).
+        if (src.Id != Listener.RidingId
+            && OpenFPS.Audio.Acoustics.VehicleShells.Outside(_vehicleSnap, src.Id, src.Emission, ear, out var outside, out _))
+            return outside;
+        return src.Emission;
+    }
+
+    /// <summary>Where the vehicles near the ear were this frame, for the scene the worker traces.</summary>
+    private OpenFPS.Audio.Acoustics.VehicleShells.Snapshot _vehicleSnap = OpenFPS.Audio.Acoustics.VehicleShells.Snapshot.Empty;
+
+    /// <summary>The question for the worker about a source heard from <paramref name="at"/>, with a vehicle's own
+    /// sound marked as its body's, so the worker sets it where that point is on the body as its scene has it.</summary>
+    private AcousticRequest Asked(AudioSource src, Vector3 ear, Vector3 at, float radius)
+    {
+        var request = new AcousticRequest { EntityId = src.Id, ListenerPos = ear, SourcePos = at, SourceRadius = radius };
+        if (src.Id != Listener.RidingId
+            && OpenFPS.Audio.Acoustics.VehicleShells.Outside(_vehicleSnap, src.Id, at, ear, out _, out var local))
+        {
+            request.OwnerBody = src.Id;
+            request.OwnerLocal = local;
+        }
+        return request;
     }
     private readonly List<int> _spreadingGone = new();
     private long _spreadFrame;
@@ -2579,11 +2610,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     private AcousticPathData FirstAnswer(IAcousticWorld world, AudioSource src, Vector3 eyePos)
     {
         var at = HeardPoint(src, eyePos, out _);
-        _acousticWorker.EnqueueRequest(new AcousticRequest
-        {
-            EntityId = src.Id, ListenerPos = eyePos, SourcePos = at,
-            SourceRadius = src.ProbeRadius,
-        });
+        _acousticWorker.EnqueueRequest(Asked(src, eyePos, at, src.ProbeRadius));
         var path = _acoustics.CalculateAcousticPath(world, src.Id, eyePos, at);
         if (_acousticWorker.TryGetNearby(eyePos, at, out var near))
         {
