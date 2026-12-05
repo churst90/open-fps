@@ -393,6 +393,7 @@ OpenFPS.Server/Core/OccupancyService.cs	game
 OpenFPS.Server/Core/Permissions.cs	game	
 OpenFPS.Server/Core/PlayerState.cs	game	
 OpenFPS.Server/Core/PlayerStore.cs	game	
+OpenFPS.Server/Core/PushedComponent.cs	game	
 OpenFPS.Server/Core/RateLimiter.cs	game	
 OpenFPS.Server/Core/RestingStates.cs	game	
 OpenFPS.Server/Core/ServerGeometry.cs	game	

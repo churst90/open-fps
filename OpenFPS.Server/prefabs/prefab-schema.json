@@ -252,6 +252,10 @@
       "type": "number",
       "minimum": 0
     },
+    "Pushed": {
+      "type": "string",
+      "description": "A thing a person pushes: the key of its parts list (cart, handtruck, bin, flatbed, pram, luggage, bed). Its box comes from the parts list, so no ColliderSize or emitter is given."
+    },
     "HasEmitter": {
       "type": "boolean",
       "description": "Gate for the whole emitter block. False (default) means every emitter field below is ignored — setting one without this is REJECTED rather than producing a mute object."

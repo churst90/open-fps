@@ -242,6 +242,17 @@ public sealed record PushedBuild(
         ("pram", Pram), ("luggage", LuggageTrolley), ("bed", HospitalBed),
     };
 
+    /// <summary>The pushed thing of this key (<see cref="All"/>), or null.</summary>
+    public static PushedBuild? Named(string? key)
+    {
+        foreach (var (k, build) in All)
+            if (string.Equals(k, key, StringComparison.OrdinalIgnoreCase)) return build;
+        return null;
+    }
+
+    /// <summary>A placed thing's collider, metres: its width, height and length, x, y and z, as a prefab's are.</summary>
+    public Vector3 ColliderSize => new(WidthMetres, HeightMetres, LengthMetres);
+
     private static ItemShape Plate(float along, float across, float thickness)
         => new(ItemShapeKind.Plate, new Vector3(along, across, thickness));
 

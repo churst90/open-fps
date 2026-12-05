@@ -166,6 +166,11 @@ public class PrefabTemplate
     /// <inheritdoc cref="Mass"/>
     public float? Drag { get; set; }
 
+    /// <summary>A thing a person pushes: the key of its parts list (OpenFPS.Sound's PushedBuild.All: "cart", "bin",
+    /// "pram"). Its collider is the parts list's box, it moves, and its emitter names the parts list for the client
+    /// ("pushed:cart"), so no figure is written twice (docs/CONTACT_IN_TIME.md section 11, step 4).</summary>
+    public string? Pushed { get; set; }
+
     // --- Sound emitter (SoundEmitterComponent) ------------------------------------------------------
 
     /// <summary>Gate for the whole emitter block. False (the default) means every field below is ignored,

@@ -86,7 +86,7 @@ public static class PrefabValidator
             r.Errors.Add("Shape is set but ColliderSize is not, so no collider is attached at all and the shape is ignored.");
         }
 
-        if (t.IsSolid == true && !hasCollider)
+        if (t.IsSolid == true && !hasCollider && t.Pushed == null)
             r.Errors.Add("IsSolid is true but there is no ColliderSize, so nothing is solid. Give it a ColliderSize or drop IsSolid.");
 
         if (t.Form != null)
@@ -103,6 +103,22 @@ public static class PrefabValidator
             r.Warnings.Add($"Shape '{shape}' on a SOLID collider: movement collides against the bounding box whatever the shape, " +
                            "and Steam Audio's scene is built from box colliders only — this will be walked around but not heard " +
                            "as an obstruction. Use Box for anything that should occlude sound.");
+
+        // --- Pushed ---------------------------------------------------------------------------------
+        if (t.Pushed != null)
+        {
+            var build = OpenFPS.Sound.Core.PushedBuild.Named(t.Pushed);
+            if (build == null)
+                r.Errors.Add($"Pushed '{t.Pushed}' is not a pushed thing's parts list. Known: " +
+                             $"{string.Join(", ", OpenFPS.Sound.Core.PushedBuild.All.Select(p => p.Key))}.");
+            else if (t.ColliderSize is { } size && Vector3.Distance(size, build.ColliderSize) > 1e-3f)
+                r.Errors.Add($"ColliderSize {Fmt(size)} is not the parts list's box {Fmt(build.ColliderSize)}. A pushed thing's " +
+                             "box is its parts list's; drop ColliderSize.");
+            if (t.HasEmitter)
+                r.Errors.Add("Pushed and HasEmitter are both set. A pushed thing's emitter names its parts list; drop the emitter.");
+            if (t.Type != EntityType.StaticObject)
+                r.Errors.Add($"Pushed is set but Type is '{t.Type}'. A pushed thing is a StaticObject that moves.");
+        }
 
         // --- Health / item --------------------------------------------------------------------------
         if (t.MaxHealth is <= 0)

@@ -180,6 +180,19 @@ public class PrefabRepository : PrefabLibrary
             });
         }
 
+        // A pushed thing moves (so it is filed as dynamic, never in the static grid or the acoustic scene), and its
+        // emitter names its parts list for the client; the body is made when somebody takes hold (PushedThings).
+        if (t.Pushed is { } pushed)
+        {
+            components.Add(new Velocity());
+            components.Add(new OpenFPS.Server.Core.PushedComponent { Key = pushed.ToLowerInvariant() });
+            components.Add(new SoundEmitterComponent
+            {
+                SoundId = OpenFPS.Server.Core.PushedComponent.SoundPrefix + pushed.ToLowerInvariant(),
+                Mode = PlaybackMode.Single,
+            });
+        }
+
         if (t.Mass.HasValue || t.Friction.HasValue || t.Restitution.HasValue || t.Drag.HasValue)
         {
             components.Add(new PhysicsPropertyComponent

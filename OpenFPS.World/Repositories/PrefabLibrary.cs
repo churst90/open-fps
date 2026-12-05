@@ -75,7 +75,15 @@ public class PrefabLibrary
         var t = JsonSerializer.Deserialize<PrefabTemplate>(json, ReadOptions()) ?? throw new ArgumentException("The prefab is empty.");
         var result = PrefabValidator.Validate(t, keys);
         if (!result.IsValid) throw new ArgumentException(string.Join(" ", result.Errors.Take(3)));
+        Complete(t);
         return t;
+    }
+
+    /// <summary>Fills what a valid prefab takes from elsewhere: a pushed thing's box from its parts list, so every
+    /// reader of the collider sees the one figure.</summary>
+    private static void Complete(PrefabTemplate t)
+    {
+        if (OpenFPS.Sound.Core.PushedBuild.Named(t.Pushed) is { } build) t.ColliderSize = build.ColliderSize;
     }
 
     /// <summary>Puts a prefab in use in memory, replacing one of the same id (the world editor's versions;
@@ -151,6 +159,7 @@ public class PrefabLibrary
             }
 
             sourceFile[id] = name;
+            Complete(template);
             _prefabs[id.ToLowerInvariant()] = template;
         }
 

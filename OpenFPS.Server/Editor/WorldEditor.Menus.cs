@@ -451,7 +451,7 @@ public sealed partial class WorldEditor
     {
         BuildingsCategory, VehiclesCategory, "Walls and fences", "Floors, roads and roofs", "Doors", "Stairs and ramps",
         "Furniture and seating", "Machines", "Water", "Fire", "Trees and plants", "Sounds", "Places and markers",
-        "Things to carry", "Other", GroupsCategory,
+        "Things to carry", "Things to push", "Other", GroupsCategory,
     };
 
     /// <summary>Which category a prefab is browsed under: from what it is, never a list kept by hand.</summary>
@@ -460,6 +460,7 @@ public sealed partial class WorldEditor
         string id = t.Id.ToLowerInvariant();
         var model = ModelKindTable.KindOf(t.SoundId)?.Synth;
         if (t.IsItem) return "Things to carry";
+        if (t.Pushed != null) return "Things to push";
         if (t.IsDoor == true) return "Doors";
         if (model == ModelSynth.Machine) return "Machines";
         if (model is ModelSynth.Water or ModelSynth.Flow or ModelSynth.Shore || id.Contains("water") || id.StartsWith("shore_")) return "Water";

@@ -1,0 +1,10 @@
+{
+  "Id": "shopping_cart",
+  "Name": "Shopping cart",
+  "Description": "A nesting supermarket cart, Wanzl's ELT7/130: a steel wire basket on four swivel castors. E beside its handle takes hold of it and E again lets go; W pushes, S pulls it back, A and D steer, and Shift runs with it.",
+  "Announce": true,
+  "Material": "Metal",
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "Pushed": "cart"
+}
