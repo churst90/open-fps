@@ -9,7 +9,10 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   is clear for 11 m ahead) and `/spawn cart`. Step forward and press E: you should be told you take hold. W walks you
   behind it, Shift runs, A and D turn you both, and J and L should do nothing. Your footsteps should follow the
   cart's pace and turn with it, and E lets go. Push it into a wall to hear your steps stop with it.
-
+- Carts in the places (2026-12-04, changes.md): `/tp` to a spot a metre and a half beside a cart, and it is there:
+  Magnolia's Dollar General bay, `/join magnolia tx` then `/tp -1175.8 1171.1 -2.9`; the city's parking garage, `/tp
+  -119.6 60.0 0.3`. Both spots are checked with StandingSpots (CartPlacesTests). The cart can be bumped and walked
+  round. E takes hold of it (step 4), and nothing is heard of it yet (step 5).
 - Walker reactions through walls and doors (2026-12-04, changes.md): a shot or a horn now reaches a walker only as
   loud as the walls, doors and air let it, and what they say follows from how loud and sudden it is. Fire a shot or
   sound a horn from inside a shop or behind a building and listen to who answers and how muffled it is; the place to

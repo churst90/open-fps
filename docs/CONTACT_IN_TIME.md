@@ -959,3 +959,38 @@ J and L turn neither; a wall stops cart and person; carried off, the person lets
 take it; nothing in reach leaves E to the rest; the swivel goes on the wire to within a step at five angles. A client
 told it pushes predicts no walk and sends no turn for J and L, and walks again once let go.
 `/spawn cart` (the spawn permission) sets one down ahead of you, its handle toward you.
+## 17. Step 6 as built: where carts are (2026-12-04)
+
+The place generators put the carts in; none is placed by hand. A shop that sells food by the trolleyful gets a bay of
+four to six nested carts on the ground just outside its entrance, clear of the door's swing and its footway; a car
+park within 60 m of such a shop gets a shelter row of three or four at its edge. Which shops: OpenStreetMap's
+supermarket and variety store (a Dollar General), Overture's grocery and discount store, and a department store
+(`CART_SHOPS` in `tools/gen_osm.py`; `place.json` may say otherwise with `CartShops`). Convenience stores hand out
+baskets and are left out. Each cart's box is its own solid, so the row's pitch is the box's length plus 4 cm, and each
+cart's yaw lies along the row (`cart_row` and `cart_size` in `tools/mapgen.py`, the size read from `PushedBuild.cs`).
+
+Counts on the places as they stand: Magnolia 5 (the Dollar General's bay, 2 m east of its entrance along the south
+wall), Albany 0, the city 4. Albany's mapped area has no food shop (an industrial estate, a college and houses; its
+only Target is a distribution centre), so the rule puts none there. Run with convenience stores allowed, the same code
+laid a 5-cart bay at each of two shops on Albany and a 4-cart shelter at a car park, and the boxes cleared every
+building, road, fence and trunk; that run was thrown away. The city's four are in the parking garage, nested along the
+west wall of the ground deck between two piers (x -121.05, z 59.0 to 62.1, floor 0.25), the side away from the parked
+cars and from the way out onto Main Street. They are the last entities written in both generators, so no other id
+moves. `city.json` and `magnolia_tx.json` are regenerated; `albany_or.json` is byte-identical.
+
+A bay stands on a thin concrete apron a hand wider than its carts, its top the highest survey ground under any of
+them. Without it the carts floated: by a building the server grades its terrain to the floor slabs and blends it
+back over some metres (`TerrainBuilder.Grade`), and the bare ground under Magnolia's bay measured 19 cm under the
+survey the generator knows. Under the apron the ground is its top, which is the carts' feet. The garage needs none
+(its floor is a slab).
+
+`OpenFPS.Tests/CartPlacesTests.cs` loads the maps as the server does and checks every cart on Magnolia, Albany and
+the city: the floor under its corners and middle is within 4 cm of its foot, nothing solid is inside its box, and no
+cart's corner is in another's box. It also holds that Magnolia has 4 to 6 carts within 8 m of the Dollar General
+entrance, the city 3 to 5 on the garage's ground deck, and Albany none (the range there is 0 to 40, so a food shop
+added by a later survey is checked and not refused). The test cannot ask for a cart on Albany.
+
+One stored stream moved, in its own commit: the spoken-lines replay `garage_drive`. The vehicle beacon's first hum
+is staggered by the vehicle's entity id (`BeaconAids`, id mod 16); four more static entities shift the cars' ids by
+four, and the hum moved from tick 19 to tick 31, after the hatchback's line instead of before it. Nothing else in
+any stream moved. The wire hash (the code in `OpenFPS.Common`) and the door fingerprint are unchanged.

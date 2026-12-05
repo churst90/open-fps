@@ -989002,6 +989002,144 @@
    "Name": "Pond open water",
    "Tile": "1,-4",
    "Layer": "water"
+  },
+  {
+   "EntityId": 40188,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": -1174.7685,
+    "Y": -2.9426,
+    "Z": 1172.5558
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.003691,
+    "Z": 0.0,
+    "W": 0.999993
+   },
+   "Scale": {
+    "X": 0.528,
+    "Y": 3.0,
+    "Z": 0.0792
+   },
+   "Name": "Apron under the carts, Dollar General cart bay",
+   "Tile": "-5,4",
+   "Layer": "structure"
+  },
+  {
+   "EntityId": 40189,
+   "PrefabId": "shopping_cart",
+   "Position": {
+    "X": -1176.8165,
+    "Y": -2.2451,
+    "Z": 1172.5709
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Shopping cart, Dollar General cart bay",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709712,
+    "Z": 0.0,
+    "W": 0.704492
+   }
+  },
+  {
+   "EntityId": 40190,
+   "PrefabId": "shopping_cart",
+   "Position": {
+    "X": -1175.7925,
+    "Y": -2.2451,
+    "Z": 1172.5633
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Shopping cart, Dollar General cart bay",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709712,
+    "Z": 0.0,
+    "W": 0.704492
+   }
+  },
+  {
+   "EntityId": 40191,
+   "PrefabId": "shopping_cart",
+   "Position": {
+    "X": -1174.7685,
+    "Y": -2.2451,
+    "Z": 1172.5558
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Shopping cart, Dollar General cart bay",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709712,
+    "Z": 0.0,
+    "W": 0.704492
+   }
+  },
+  {
+   "EntityId": 40192,
+   "PrefabId": "shopping_cart",
+   "Position": {
+    "X": -1173.7446,
+    "Y": -2.2451,
+    "Z": 1172.5482
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Shopping cart, Dollar General cart bay",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709712,
+    "Z": 0.0,
+    "W": 0.704492
+   }
+  },
+  {
+   "EntityId": 40193,
+   "PrefabId": "shopping_cart",
+   "Position": {
+    "X": -1172.7206,
+    "Y": -2.2451,
+    "Z": 1172.5406
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Shopping cart, Dollar General cart bay",
+   "Tile": "-5,4",
+   "Layer": "props",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.709712,
+    "Z": 0.0,
+    "W": 0.704492
+   }
   }
  ],
  "Elevation": {

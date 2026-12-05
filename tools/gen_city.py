@@ -50,7 +50,7 @@ OUT = next((a[len("--out="):] for a in sys.argv[1:] if a.startswith("--out=")), 
 # from the prefab's collider (tools/mapgen.py, which tools/gen_osm.py shares): hard-coding those sizes
 # here is the standing way for a generated map to drift from the prefabs it is made of.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mapgen import BASE, HINGED, SOLID, v3, yaw  # noqa: E402
+from mapgen import BASE, HINGED, SOLID, v3, yaw, cart_size, cart_row  # noqa: E402
 
 
 _next_id = [1000]
@@ -2483,6 +2483,14 @@ for _args in openings_later:
 # has a concrete invert under its road, as it has a concrete roof over it. Until 2026-10-11 the asphalt lay on the
 # map's dirt. Under the road and its walls, the road's surface as it was; written last, so no other id moves.
 box("concrete_floor", -WALK, WALK, -0.25, 0.0, TUNNEL_Z0, TUNNEL_Z1, name="Tunnel floor")
+
+# A cart shelter on the garage's ground deck (docs/CONTACT_IN_TIME.md section 16): four shopping carts nested in a
+# row along the west side between two piers, the far side of the deck from the parked cars and the way out onto Main
+# Street, which is the east side. Written last, so no other id moves. The row stands on the slab's top.
+_CART_W, _CART_H, _CART_L = cart_size()
+_PIER_FACE = GAR_Z0 + 7.5 * 5 - 0.25 + 0.5          # the sixth pier's face, so the row starts a cart's length clear of it
+for _x, _z, _turn in cart_row(GAR_X0 + 0.3 + 0.35 + _CART_W / 2, _PIER_FACE + 0.75 + _CART_L / 2, 0.0, 1.0, 4):
+    prop("shopping_cart", _x, SLAB + _CART_H / 2, _z, name="Shopping cart, parking garage cart shelter", facing=_turn)
 
 map_data = {
     "Id": "city",

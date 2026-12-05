@@ -46,7 +46,7 @@ import json, math, os, re, sys, zlib
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mapgen import BASE, HINGED, SOLID, DOOR_LAP, v3, yaw  # noqa: E402
+from mapgen import BASE, HINGED, SOLID, DOOR_LAP, v3, yaw, cart_size, cart_row, cart_corners  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OPTS = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
@@ -589,6 +589,17 @@ STEP_LEFT = 0.3           # the most the last step may stand over the ground bey
 STEP_MOST = 10
 SLAB_CUT = 0.15           # the floor slab's underside under the pad: the ground is cut down to it round a floor
 SLAB_REACH = 3.0          # ...as far as a post a cell and a half from its outline (TerrainBuilder.Grade)
+
+
+# Shopping carts (docs/CONTACT_IN_TIME.md section 16). A shop that sells food by the trolleyful has a bay of carts
+# beside its entrance, and a car park beside it a cart shelter. Which shops: a supermarket and what is a
+# supermarket under another name (OpenStreetMap's shop=supermarket and shop=variety_store, a Dollar General; Overture's
+# grocery_store and discount_store), and a department store. Not a convenience store or a petrol station's shop, which
+# hand out baskets, and not a greengrocer or a market stall. place.json may say otherwise ("CartShops").
+CART_SHOPS = set(PLACE.get("CartShops", ["supermarket", "grocery_store", "discount_store", "variety_store", "department_store"]))
+CART_BAY = 5              # carts in a bay by the door
+CART_SHELTER = 4          # carts in a shelter in the car park
+CART_BAYS = []            # (building, the wall's frame, its length, s of the entrance along it, the entrance's width)
 
 
 def steps_out(E, s, width, name):
@@ -2843,6 +2854,13 @@ def build(bd):
             continue
         doors_out[n] = (k, moved, width, prefab, room, dname)
 
+    # A food shop's carts stand by its entrance (lay_carts, once the map's other things are made).
+    if kind == "premises" and bd.place and bd.place["kind"] in CART_SHOPS:
+        for (k, s, width, prefab, room, dname) in doors_out:
+            if prefab and dname.endswith(" entrance"):
+                CART_BAYS.append((bd, edges[k][0], edges[k][1], s, width))
+                break
+
     for (k, s, width, prefab, room, dname) in doors_out:
         cuts[k].append((s - width / 2, s + width / 2, FLOOR_TOP + 2.25 if prefab == "garage" else head_over(prefab) if prefab else DOOR_TOP))
 
@@ -4234,8 +4252,111 @@ def clear_surfaces():
     return gone
 
 
+def lay_carts():
+    """A bay of carts beside each food shop's entrance, and a shelter of them at the nearest car park's edge (the rule
+    in docs/CONTACT_IN_TIME.md section 16). Written after everything else so that no other id moves, and where nothing
+    else is: a spot is refused if any corner of a cart's box is in a building, a road or its verge, a fence, or a trunk.
+    Each cart stands on the highest ground under its box, so a slope never buries a corner."""
+    trunks = [(e["Position"]["X"], e["Position"]["Z"]) for e in entities if e["Layer"] == "trees" and SOLID.get(e["PrefabId"], False)]
+    parked = []                                    # the corners of every cart laid so far
+
+    def free(row):
+        for (x, z, turn) in row:
+            pts = cart_corners(x, z, turn) + [(x, z)]
+            if not all(is_clear(px, pz, 0.05) for px, pz in pts):
+                return False
+            if any(math.hypot(tx - x, tz - z) < 1.0 for tx, tz in trunks):
+                return False
+            if any(math.hypot(ox - x, oz - z) < 1.1 for ox, oz in parked):
+                return False
+        return True
+
+    def lay(row, name):
+        w, h, l = cart_size()
+        # The row stands on a concrete apron a hand wider than its carts, its top the highest ground under any of
+        # them: the server grades its ground to a slab (TerrainBuilder.Grade) and blends it back to the survey over
+        # some metres, a grade this script does not repeat, so by a building the bare ground ran a hand's breadth
+        # to 19 cm under a cart set on the survey. Under the apron the ground is its top.
+        pts = [q for (x, z, turn) in row for q in cart_corners(x, z, turn) + [(x, z)]]
+        y = max(ground(px, pz) for px, pz in pts)
+        (x0, z0, _), (x1, z1, _) = row[0], row[-1]
+        run = math.hypot(x1 - x0, z1 - z0)
+        F = Frame(x0, z0, math.atan2(z1 - z0, x1 - x0) if run > 1e-6 else row[0][2])
+        obox("concrete_floor", F, -l / 2 - 0.1, run + l / 2 + 0.1, -w / 2 - 0.1, w / 2 + 0.1, y - 0.3, y,
+             name=name.replace("Shopping cart", "Apron under the carts"), layer="structure")
+        entities[-1]["_pin"] = 0.0
+        entities[-1].pop("_box", None)
+        for (x, z, turn) in row:
+            prop("shopping_cart", x, y + h / 2, z, name=name)
+            e = entities[-1]
+            e["Rotation"] = yaw(turn)
+            e["_pin"] = 0.0                            # its height is made here: ground_all leaves it
+            parked.append((x, z))
+            STATS["carts"] += 1
+
+    parking = []
+    for w in sorted(ways_by_kind["parking"], key=lambda w: w["id"]):
+        ring = [nxz(n) for n in w["nodes"]]
+        if in_area(*ring[0]):
+            parking.append(ring)
+    for (bd, E, L, s, width) in CART_BAYS:
+        shop = bd.place["name"]
+        out = 0.35 + cart_size()[0] / 2                # the row's middle, out from the wall
+        laid = False
+        for side in (1, -1):
+            u0 = s + side * (width / 2 + STEP_SIDE + 1.3 + cart_size()[0] / 2)
+            for n in range(CART_BAY, 2, -1):
+                x, z = E.w(u0, -out)
+                row = cart_row(x, z, side * E.c, side * E.s, n)
+                if free(row):
+                    lay(row, f"Shopping cart, {shop} cart bay")
+                    laid = True
+                    break
+            if laid:
+                break
+        if not laid:
+            STATS["food shops with no clear spot for a cart bay"] += 1
+        # The shelter: at the edge of the nearest car park within 60 m of the entrance, an inch in from its edge,
+        # along it.
+        door = E.w(s, -1.0)
+        best = None
+        for ring in parking:
+            for a, b in zip(ring, ring[1:]):
+                d, _ = seg_point(door[0], door[1], a[0], a[1], b[0], b[1])
+                if d <= 60.0 and (best is None or d < best[0]):
+                    best = (d, ring, a, b)
+        if best is None:
+            continue
+        _, ring, a, b = best
+        edge = math.hypot(b[0] - a[0], b[1] - a[1])
+        if edge < 1.0:
+            continue
+        ex, ez = (b[0] - a[0]) / edge, (b[1] - a[1]) / edge
+        mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        # In from the edge on the side the car park is.
+        nrx, nrz = -ez, ex
+        if not pip(mx + nrx * 0.5, mz + nrz * 0.5, ring):
+            nrx, nrz = -nrx, -nrz
+        laid = False
+        for frac in (0.5, 0.3, 0.7, 0.15, 0.85):
+            for sign in (1, -1):
+                cx_, cz_ = a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac
+                x, z = cx_ + nrx * (0.3 + cart_size()[0] / 2 + 0.5), cz_ + nrz * (0.3 + cart_size()[0] / 2 + 0.5)
+                for n in range(CART_SHELTER, 2, -1):
+                    row = cart_row(x, z, sign * ex, sign * ez, n)
+                    if free(row) and all(pip(px, pz, ring) for r in row for px, pz in cart_corners(*r)):
+                        lay(row, f"Shopping cart, {shop} cart shelter")
+                        laid = True
+                        break
+                if laid:
+                    break
+            if laid:
+                break
+
+
 SURFACES_GONE = clear_surfaces()
 lay_waterways()
+lay_carts()
 ground_all()
 if HAS_GROUND:
     spawn = (spawn[0], spawn[1] + ground(spawn[0], spawn[2]), spawn[2])
@@ -4334,6 +4455,8 @@ print(f"  {regions} zones and rooms, {by_prefab['named_place']} named places, {S
 print("  by layer: " + ", ".join(f"{k} {v}" for k, v in sorted(COUNT.items())))
 if STATS["kitchens with a corner counter"]:
     print(f"  {STATS['kitchens with a corner counter']} kitchens with no clear stretch of back wall have a short counter in a corner")
+if STATS["carts"] or CART_BAYS:
+    print(f"  {STATS['carts']} shopping carts at {len(CART_BAYS)} food shops" + (f"; {STATS['food shops with no clear spot for a cart bay']} have no clear spot for a bay" if STATS["food shops with no clear spot for a cart bay"] else ""))
 if STATS["rooms whose furniture stands in a way through"]:
     print(f"  {STATS['rooms whose furniture stands in a way through']} rooms have no spot for their sofa or bed clear of the ways through")
 if STATS["doors with something in the way outside"]:

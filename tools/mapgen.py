@@ -44,6 +44,41 @@ def yaw(radians):
     return {"X": 0.0, "Y": round(math.sin(radians / 2), 6), "Z": 0.0, "W": round(math.cos(radians / 2), 6)}
 
 
+# ── Carts in a row ────────────────────────────────────────────────────────────────────────────────
+#
+# A nested row of shopping carts (docs/CONTACT_IN_TIME.md section 16): each is its own solid box, so they stand one
+# behind the other, a few centimetres apart, never overlapping. A real row telescopes into itself; its boxes cannot.
+CART_GAP = 0.04                          # between one cart's box and the next, m
+
+
+def cart_size():
+    """(width, height, length) of the shopping cart's box. Its prefab has no box of its own (the box is its parts list's,
+    PrefabValidator), so it is read from the parts list: `ShoppingCart` in PushedBuild.cs, whose first figures are the
+    name, the mass, then length, width and height."""
+    import re
+    with open("OpenFPS.Sound/Core/PushedBuild.cs") as f:
+        text = f.read()
+    m = re.search(r'ShoppingCart => new\(\s*"[^"]*",\s*[\d.]+f,\s*([\d.]+)f,\s*([\d.]+)f,\s*([\d.]+)f', text)
+    length, width, height = (float(g) for g in m.groups())
+    return (width, height, length)
+
+
+def cart_row(x, z, dx, dz, n):
+    """The n carts of a row whose first stands at (x, z), the rest behind it along the unit direction (dx, dz) (x east,
+    z north): [(x, z, turn)], the turn a cart's box takes about the vertical so that its length lies along the row."""
+    turn = math.atan2(dx, dz)
+    pitch = cart_size()[2] + CART_GAP
+    return [(x + dx * pitch * k, z + dz * pitch * k, turn) for k in range(n)]
+
+
+def cart_corners(x, z, turn):
+    """The four corners of one cart's box on the ground, (x, z)."""
+    w, _, l = cart_size()
+    sx, sz = math.sin(turn), math.cos(turn)           # its length's direction; its width's is (cos, -sin)
+    return [(x + sx * l / 2 * a + sz * w / 2 * b, z + sz * l / 2 * a - sx * w / 2 * b)
+            for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+
+
 # ── Openings where two rooms share open air ───────────────────────────────────────────────────────
 #
 # A room is a name and a point, and its shape is a flood from the point stopped by walls, shut door

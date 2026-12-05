@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-04
+- Shopping carts stand in the places (docs/CONTACT_IN_TIME.md section 17, step 6). The generators put a bay of 5
+  carts by the entrance of a food shop (Magnolia's Dollar General), a shelter of 3 or 4 at a car park beside one, and
+  4 in the city's parking garage, each box a solid of its own, nested and facing along its row. Albany has no food
+  shop and gets none. A bay stands on a concrete apron, because the server grades its ground by a building and the
+  survey was 19 cm higher there. E takes hold of one (step 4); nothing is heard of them yet
+  (step 5). One stored stream moved, the spoken-lines replay `garage_drive`: the vehicle beacon's first hum went
+  from tick 19 to tick 31, since its stagger follows the car's entity id and four more entities shifted it. The wire
+  hash and the door fingerprint (2d28dcef761d) are unchanged; the city and Magnolia maps are regenerated.
 - You can take hold of a shopping cart and push it (docs/CONTACT_IN_TIME.md section 16, step 4). E beside its handle
   takes hold and E again lets go; W pushes at a walk, S pulls it back, Shift runs with it, and A and D steer it as a
   car's keys do (Cody, 2026-12-04: "keep it consistent"), while J and L turn nothing. Your body walks behind the
