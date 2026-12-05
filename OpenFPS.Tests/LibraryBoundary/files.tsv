@@ -325,11 +325,13 @@ OpenFPS.Physics/Brakes.cs	lib	Physics
 OpenFPS.Physics/BuiltMesh.cs	lib	Physics	
 OpenFPS.Physics/Chassis.cs	lib	Physics	
 OpenFPS.Physics/ContactStream.cs	lib	Physics	
+OpenFPS.Physics/DoorCloser.cs	lib	Physics	
 OpenFPS.Physics/Earth.cs	lib	Physics	
 OpenFPS.Physics/EngineMechanics.cs	lib	Physics	
 OpenFPS.Physics/ExternalBallistics.cs	lib	Physics	
 OpenFPS.Physics/Footing.cs	lib	Physics	
 OpenFPS.Physics/Gearbox.cs	lib	Physics	
+OpenFPS.Physics/HingedLeaf.cs	lib	Physics	
 OpenFPS.Physics/OnFoot.cs	lib	Physics	
 OpenFPS.Physics/PhysicsState.cs	lib	Physics	
 OpenFPS.Physics/PhysicsWorld.cs	lib	Physics	

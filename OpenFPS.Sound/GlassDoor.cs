@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using OpenFPS.Physics;
 using static OpenFPS.Sound.DoorPhysics;
 
 namespace OpenFPS.Sound;
@@ -81,6 +82,21 @@ public static class GlassDoor
     }
 
     public const int Variants = 4;
+
+    private static double PaneKg(double width, double height, bool laminated)
+        => (width - 2 * Stile) * (height - Stile - BottomRail) * (PaneT * GlassRho + (laminated ? 0.00076 * 1070 : 0));
+
+    /// <summary>What the leaf weighs, kg: its pane, the aluminium stiles and rails round it, and the hardware.</summary>
+    public static double LeafMassKg(double width, double height, bool laminated)
+    {
+        double paneW = width - 2 * Stile;
+        double tube = (Stile * Depth - (Stile - 2 * Wall) * (Depth - 2 * Wall)) * AlRho;
+        double rail = (BottomRail * Depth - (BottomRail - 2 * Wall) * (Depth - 2 * Wall)) * AlRho;
+        return PaneKg(width, height, laminated) + tube * (2 * height + paneW) + rail * paneW + HardwareKg;
+    }
+
+    /// <summary>How fast the closer brings the free edge into the latch of the door this variant is, m/s.</summary>
+    public static double LatchSpeed(int variant) => Character(variant).LatchSpeed;
 
     private enum Seal { Bulb, Pile, None }
 
@@ -260,9 +276,13 @@ public static class GlassDoor
     private const double HandleCentring = 3e4, HandleClamp = 3e7, HandleClampZeta = 0.05;
     private const double HandleHeldLoss = 0.3, HandleFreeLoss = 0.003;
 
-    // The closer: size 4 (30 N m at the latch, 8 N m per radian more open), its arm's shoe 0.25 m out.
-    private const double CloserTorque = 30, CloserRate = 8, CloserShoeX = 0.25;
-    private const double CloserOpening = 2, BackcheckFrom = 70 * Math.PI / 180, Backcheck = 60;
+    // The closer: size 4 (30 N m at the latch, 8 N m per radian more open, its law written once in DoorCloser), its
+    // arm's shoe 0.25 m out.
+    private const double CloserShoeX = DoorCloser.ShoeMetres;
+    private static double CloserTorque => DoorCloser.Glass.TorqueNm;
+    private static double CloserRate => DoorCloser.Glass.RateNmPerRad;
+    private static double CloserOpening => DoorCloser.Glass.OpeningNmS;
+    private const double BackcheckFrom = 70 * Math.PI / 180, Backcheck = 60;
     private const double CloserHissPa = 0.001;
 
     // The hand.
@@ -370,10 +390,8 @@ public static class GlassDoor
 
             double paneW = width - 2 * Stile, paneH = height - Stile - BottomRail;
             bool laminated = door.Glass == Glazing.Laminated;
-            double paneKg = paneW * paneH * (PaneT * GlassRho + (laminated ? 0.00076 * 1070 : 0));
-            double tube = (Stile * Depth - (Stile - 2 * Wall) * (Depth - 2 * Wall)) * AlRho;
-            double rail = (BottomRail * Depth - (BottomRail - 2 * Wall) * (Depth - 2 * Wall)) * AlRho;
-            mass = paneKg + tube * (2 * height + paneW) + rail * paneW + HardwareKg;
+            double paneKg = PaneKg(width, height, laminated);
+            mass = LeafMassKg(width, height, laminated);
             double area = width * height, rhoH = mass / area;
             inertia = mass * width * width / 3;
             var plate = new Plate(width, height, FrameD, rhoH, 0, LeafModeMaxHz, true, rng, 0.03);

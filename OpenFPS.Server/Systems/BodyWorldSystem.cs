@@ -44,6 +44,14 @@ public static class BodyWorldSystem
     /// contacts, and a hit on a person is taken by the part it lands on. Off, the scripted fall (CombatService.BodyFall) is
     /// heard as before; it stays the default until Cody has heard the parts (OPENFPS_BODY_FALLS=1 turns them on).
     /// </summary>
+    /// <summary>Swinging door leaves as hinged bodies (docs/PHYSICS_BOUNDARY.md 18.19). Off until Cody has heard them.</summary>
+    public static bool DoorBodies { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_DOOR_BODIES") == "1";
+
+    /// <summary>The map's moving door leaves, when the lever is on and the map's world is ready; null otherwise, and the doors
+    /// then move as they always did.</summary>
+    public static DoorLeafBodies? DoorLeaves(World world)
+        => DoorBodies && _states.TryGetValue(world, out var state) && state.Ready ? state.Doors : null;
+
     public static bool BodyFalls { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_BODY_FALLS") == "1";
 
     /// <summary>
@@ -205,6 +213,7 @@ public static class BodyWorldSystem
         private readonly Dictionary<Entity, Ride> _rides = new();
         private readonly Action _beforeStep;
         public readonly PeopleBodies People;
+        public readonly DoorLeafBodies Doors;
 
         // Prepared pieces, by tile (key and signature) and by a leaf build's signature, waiting for the tick that
         // hands them to the feeder. Shapes are made on the worker (PieceBodies.Prepare) and never on the tick.
@@ -232,7 +241,8 @@ public static class BodyWorldSystem
             _world = new BodyWorld(PhysicsConstants.GravityOf(world)) { ReportContacts = true };
             _pieces = new PieceBodies(_world);
             People = new PeopleBodies(_world);
-            _beforeStep = () => { PushRides(); People.Drive(); };
+            Doors = new DoorLeafBodies(_world, _pieces);
+            _beforeStep = () => { PushRides(); People.Drive(); Doors.Drive(); };
             float lowest = float.MinValue;
             world.Query(new QueryDescription().WithAll<ZoneComponent>(), (ref ZoneComponent zone) => lowest = MathF.Max(lowest, zone.MinimumY));
             _minimumY = lowest;
@@ -273,7 +283,9 @@ public static class BodyWorldSystem
             _pieces.Pump(BodiesPerTick);
 
             Intend(world);
+            if (Doors.Count > 0) WakeItemsInTheSwing(world);
             _world.Tick(contacts, _beforeStep);
+            Doors.Observe();
             Sounded(world, contacts, heard);
             if (heard != null) People.Sounded(contacts, heard);
             People.Follow(world);
@@ -450,6 +462,27 @@ public static class BodyWorldSystem
             return true;
         }
 
+        private static readonly QueryDescription Items = new QueryDescription().WithAll<ItemComponent, Transform>();
+        private readonly List<Entity> _lying = new();
+
+        /// <summary>
+        /// Things lying where a moving door leaf sweeps become bodies, so the leaf meets them by contact. An item at rest is not a
+        /// body (it leaves the world asleep), and a leaf cannot meet what is not in it. They stay while the leaf is near.
+        /// </summary>
+        private void WakeItemsInTheSwing(World world)
+        {
+            _lying.Clear();
+            world.Query(Items, (Entity e, ref Transform t) =>
+            {
+                if (Doors.Near(t.Position, 0.5f)) _lying.Add(e);
+            });
+            foreach (var item in _lying)
+            {
+                if (world.Has<HeldComponent>(item) || IsMoving(item)) continue;
+                Launch(world, item, "", Vector3.Zero, out _);
+            }
+        }
+
         /// <summary>Follows every flying item's transform, and lets go of the body when the solver says it rests.</summary>
         private void FollowFlights(World world)
         {
@@ -476,7 +509,7 @@ public static class BodyWorldSystem
                 if (_minimumY > float.MinValue && state.Position.Y < _minimumY - 1f) { Remove(flight); continue; }
                 // Asleep is at rest: Jolt's own half second under its sleep speed (measured in 18.9). The transform
                 // above is its last pose, where the item now lies for everything else that reads it.
-                if (state.Sleeping) Remove(flight);
+                if (state.Sleeping && !Doors.Near(state.Position, 0.5f)) Remove(flight);
             }
         }
 
@@ -583,6 +616,7 @@ public static class BodyWorldSystem
             _flights.Clear();
             _rides.Clear();
             People.Dispose();
+            Doors.Dispose();
             _pieces.Dispose();
             _world.Dispose();
             _wake.Dispose();

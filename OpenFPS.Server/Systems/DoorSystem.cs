@@ -5,6 +5,7 @@ using OpenFPS.Common.Components;
 using Serilog;
 using OpenFPS.Geometry;
 using OpenFPS.Sound;
+using OpenFPS.Physics;
 using OpenFPS.Materials;
 
 namespace OpenFPS.Server.Systems;
@@ -29,8 +30,8 @@ public sealed class DoorSystem
     private const float AnnounceStep = 0.15f;
 
     /// <summary>The last part of a closer's travel, as a fraction of fully open, run at latch speed:
-    /// about the last ten degrees, where a closer's latch valve takes over.</summary>
-    public const float LatchZone = 0.12f;
+    /// about the last ten degrees, where a closer's latch valve takes over (the closer's law holds the number).</summary>
+    public const float LatchZone = (float)DoorCloser.LatchZoneShare;
 
     /// <summary>How far either side of a doorway a person counts as standing in it, metres, when the
     /// leaf slides; a swinging leaf sweeps its own width as well.</summary>
@@ -121,7 +122,14 @@ public sealed class DoorSystem
             else held = true;
         }
 
-        if (!held)
+        var leaves = LeafBody(door) ? BodyWorldSystem.DoorLeaves(world) : null;
+        if (leaves != null)
+        {
+            // The leaf is a body on a hinge: it is driven here, turned by the body world after this, and read back next tick.
+            float? edge = BodyMoves(world, entity, ref door, parented, leaves, held, dt);
+            if (!held) Events(world, entity, ref door, before, travel, 0f, heard, edge);
+        }
+        else if (!held)
         {
             float seconds = 0f;
             if (travel != 0)
@@ -229,7 +237,7 @@ public sealed class DoorSystem
     /// rollers) belongs to the event that starts it.
     /// </summary>
     private static void Events(World world, Entity entity, ref DoorComponent door, float before, int travel,
-                               float seconds, Action<int, string, IReadOnlyList<TransientSound>>? heard)
+                               float seconds, Action<int, string, IReadOnlyList<TransientSound>>? heard, float? measuredEdge = null)
     {
         int now = door.Target > door.Openness ? 1 : door.Target < door.Openness ? -1 : 0;
         var kind = (DoorKind)door.Kind;
@@ -264,11 +272,12 @@ public sealed class DoorSystem
             if (door.Openness <= 0f)
             {
                 float width = HalfWidth(world, entity, door) * 2f;
-                float edge = door.Slides ? DoorAcoustics.EdgeSpeed(width, 1f, seconds)
-                                         : DoorAcoustics.EdgeSpeed(width, door.SwingRadians, seconds);
+                // A leaf that is a body brings its own edge speed; the others work it out from the time they took.
+                float edge = measuredEdge ?? (door.Slides ? DoorAcoustics.EdgeSpeed(width, 1f, seconds)
+                                                          : DoorAcoustics.EdgeSpeed(width, door.SwingRadians, seconds));
                 Emit(heard, entity, kind, door.Powered ? DoorEvents.Shut : DoorEvents.Latch,
                      heard == null ? none
-                     : kind == DoorKind.Hinged ? KnobDoorSound(world, entity, door, closing: true)
+                     : kind == DoorKind.Hinged ? KnobDoorSound(world, entity, door, closing: true, measuredEdge: measuredEdge)
                      : kind == DoorKind.PushBar ? PushBarSound(world, entity, door, closing: true)
                      : kind is DoorKind.GlassPushBar or DoorKind.GlassPull ? GlassDoorSound(world, entity, door, closing: true)
                      // A sliding door's or a lift's arrival is already in the run it sent as it set off.
@@ -401,6 +410,8 @@ public sealed class DoorSystem
         ref var door = ref world.Get<DoorComponent>(entity);
         bool parented = world.Has<ParentComponent>(entity);
         if (!door.Captured) Capture(world, entity, ref door, parented);
+        // A leaf put where its openness says is not where its body was.
+        BodyWorldSystem.DoorLeaves(world)?.Drop(entity.Id);
         Place(world, entity, door, parented);
     }
 
@@ -502,6 +513,137 @@ public sealed class DoorSystem
         }
         // So the triangle world places the leaf again before its next answer.
         OpenFPS.Common.MoverPoses.Moved();
+    }
+
+    // ── Leaves as bodies (docs/PHYSICS_BOUNDARY.md 18.19) ───────────────────────────────────────────
+
+    /// <summary>The hand's roll for how a leaf is shut: the same shares the knob door's shut was picked by before, now the speed the
+    /// hand brings the leaf up to its latch at.</summary>
+    private static readonly Random _handDice = new();
+
+    /// <summary>A swinging leaf worked by hand or by a closer, which can be a body on a hinge. Sliders and lifts are geared motors.</summary>
+    private static bool LeafBody(in DoorComponent door)
+        => !door.Slides && !door.Powered
+           && (DoorKind)door.Kind is DoorKind.Hinged or DoorKind.PushBar or DoorKind.GlassPushBar or DoorKind.GlassPull;
+
+    /// <summary>Set by the renders and tests to fix the hand's latch speed, m/s, in place of the roll.</summary>
+    public static double? HandLatchSpeedFor;
+
+    /// <summary>The speed a hand brings a leaf to its latch at, m/s: gently, as usual, or hard (25, 55 and 20 in a hundred).</summary>
+    private static double RollHandLatchSpeed()
+        => HandLatchSpeedFor ?? KnobDoor.StrikeSpeed(_handDice.NextDouble() switch
+        {
+            < 0.25 => KnobDoor.Shut.Gentle,
+            < 0.80 => KnobDoor.Shut.Normal,
+            _ => KnobDoor.Shut.Hard,
+        });
+
+    /// <summary>The most a hand's path may run ahead of the leaf, as a share of its swing: held back, the hand pushes at its limit.</summary>
+    private const float HandLeash = 0.2f;
+
+    /// <summary>
+    /// One tick of a leaf that is a body: reads where the leaf got to (and places the entity there), then says what drives it
+    /// for the tick to come. Returns the edge speed the leaf latched at, when it latched this tick.
+    /// </summary>
+    private static float? BodyMoves(World world, Entity entity, ref DoorComponent door, bool parented, DoorLeafBodies leaves,
+                                    bool held, float dt)
+    {
+        float? edge = null;
+        double swing = door.SwingRadians;
+        leaves.TryGet(entity.Id, out var live);
+        if (live != null)
+        {
+            var leaf = live.Leaf;
+            leaves.Quiet(entity.Id, live);
+            float o = (float)Math.Clamp(leaf.Theta / swing, 0, 1);
+            bool shut = leaf.Latched || (door.Target <= 0f && leaf.Theta <= HingedLeaf.StopRadians);
+            if (shut)
+            {
+                o = 0f;
+                if (leaf.Latched) edge = (float)leaf.LatchEdgeSpeed;
+            }
+            else if (door.Target >= 1f && leaf.Theta >= swing - 0.003) o = 1f;
+            else if (live.Dir > 0 && live.Path >= door.Target - 1e-4 && MathF.Abs(o - door.Target) < 0.01f) o = door.Target;
+            if (o != door.Openness)
+            {
+                door.Openness = o;
+                Place(world, entity, door, parented);
+            }
+        }
+
+        int travel = door.Target > door.Openness ? 1 : door.Target < door.Openness ? -1 : 0;
+        if (held)
+        {
+            if (live != null) { live.Leaf.Drive = LeafDrive.Hold; live.Leaf.HoldAngle = live.Leaf.Theta; live.Path = door.Openness; }
+            return edge;
+        }
+        if (travel == 0)
+        {
+            if (live != null)
+            {
+                if (Math.Abs(live.Leaf.Rate) < 0.05) leaves.Drop(entity.Id);
+                else live.Leaf.Drive = LeafDrive.Free;
+            }
+            return edge;
+        }
+
+        live ??= MakeLeaf(world, entity, door, leaves);
+        if (live == null) return edge;
+        var l = live.Leaf;
+        var kind = (DoorKind)door.Kind;
+        double width = l.WidthMetres;
+        if (travel < 0 && live.Dir >= 0) live.HandLatchSpeed = RollHandLatchSpeed();
+        live.Dir = travel;
+
+        if (travel < 0 && door.SelfClosing && door.CloseSeconds > 0f && kind != DoorKind.Hinged)
+        {
+            l.Drive = LeafDrive.Closer;
+            l.Closer = kind == DoorKind.PushBar ? DoorCloser.PushBar : DoorCloser.Glass;
+            l.LatchSpeed = kind == DoorKind.PushBar ? PushBarDoor.LatchSpeed(entity.Id) : GlassDoor.LatchSpeed(entity.Id);
+            l.CloseSeconds = door.CloseSeconds;
+            live.Path = door.Openness;
+            return edge;
+        }
+
+        // A hand: its path goes toward the target at the swing's pace, slowing for the latch to the speed this hand shuts at.
+        double rate = 1.0 / Math.Max(0.1f, door.SwingSeconds);
+        if (travel > 0) live.Path = Math.Min(Math.Min(door.Target, door.Openness + HandLeash), live.Path + rate * dt);
+        else
+        {
+            if (live.Path <= LatchZone) rate = Math.Min(rate, live.HandLatchSpeed / width / swing);
+            live.Path = Math.Max(Math.Max(door.Target, door.Openness - HandLeash), live.Path - rate * dt);
+        }
+        l.Drive = LeafDrive.Hand;
+        l.HandAngle = live.Path * swing;
+        l.HandRate = travel * rate * swing;
+        return edge;
+    }
+
+    /// <summary>A body for a leaf that has been set moving, where the leaf is now; null when it has no collider to size it by.</summary>
+    private static DoorLeafBodies.Live? MakeLeaf(World world, Entity entity, in DoorComponent door, DoorLeafBodies leaves)
+    {
+        if (!world.Has<ColliderComponent>(entity) || !world.Has<Transform>(entity)) return null;
+        var size = world.Get<ColliderComponent>(entity).Size;
+        var t = world.Get<Transform>(entity);
+        MathHelper.ToYawPitch(t.Rotation, out float yaw, out _);
+        float sign = SwingSign(door);
+        float shutYaw = yaw - door.Openness * door.SwingRadians * sign;
+        float halfWidth = size.X * 0.5f;
+        // A leaf's transform is at the foot of it (a door stands on its floor); the box is round its middle.
+        var middle = t.Position + new Vector3(0f, size.Y * 0.5f, 0f);
+        var hinge = middle + Vector3.Transform(new Vector3(halfWidth * door.HingeSide, 0f, 0f), t.Rotation);
+        var kind = (DoorKind)door.Kind;
+        double mass = kind switch
+        {
+            DoorKind.PushBar => PushBarDoor.LeafMassKg(size.X, size.Y),
+            // Tempered, as the doors' sounds are rendered (GlassDoorSound).
+            DoorKind.GlassPushBar or DoorKind.GlassPull => GlassDoor.LeafMassKg(size.X, size.Y, laminated: false),
+            _ => KnobDoor.LeafMassKg(KnobDoor.Construction.HollowCore, size.X, size.Y),
+        };
+        string material = world.Has<MaterialComponent>(entity) ? world.Get<MaterialComponent>(entity).Material : "Generic";
+        // A little under the leaf, so the box does not catch on the jamb or the floor its mesh sits clear of.
+        var half = new Vector3(MathF.Max(0.05f, halfWidth - 0.005f), MathF.Max(0.05f, size.Y * 0.5f - 0.01f), MathF.Max(0.015f, size.Z * 0.5f));
+        return leaves.Make(entity.Id, hinge, middle, shutYaw, sign, door.SwingRadians, door.Openness, half, (float)mass, material);
     }
 
     /// <summary>
@@ -943,13 +1085,14 @@ public sealed class DoorSystem
     /// each door keeps its own hinges. <paramref name="pulled"/>: opened from the pull side (the approved
     /// "grip, turn, pull"); a side nobody knows is the pull too.</summary>
     private static IReadOnlyList<TransientSound> KnobDoorSound(World world, Entity entity, in DoorComponent door, bool closing,
-                                                               bool pulled = false)
+                                                               bool pulled = false, float? measuredEdge = null)
     {
         var size = world.Has<ColliderComponent>(entity)
             ? world.Get<ColliderComponent>(entity).Size
             : new Vector3(0.9f, 2.1f, 0.05f);
         // Knob doors are interior doors, which are hollow-core. People shut one differently each time.
-        var how = !closing ? KnobDoor.Shut.Normal : _shutDice.NextDouble() switch
+        // A leaf that is a body shuts at the speed it was shut at: the nearest of the rendered shuts to it.
+        var how = !closing ? KnobDoor.Shut.Normal : measuredEdge != null ? KnobDoor.NearestShut(measuredEdge.Value) : _shutDice.NextDouble() switch
         {
             < 0.25 => KnobDoor.Shut.Gentle,
             < 0.80 => KnobDoor.Shut.Normal,
@@ -1139,5 +1282,6 @@ public sealed class DoorSystem
     public void Forget(World world, int entityId)
     {
         if (_announced.TryGetValue(world, out var announced)) announced.Remove(entityId);
+        BodyWorldSystem.DoorLeaves(world)?.Drop(entityId);
     }
 }
