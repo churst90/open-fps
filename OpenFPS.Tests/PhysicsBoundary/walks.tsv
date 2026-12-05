@@ -14,7 +14,7 @@ city_parked_car	city	75	4.50	0.00	0	0	0	0.0	31	0	0.0	0.0	0	0	0.0
 city_bus_side	city	85	5.03	0.00	0	0	0	0.0	38	0	0.0	0.0	0	0	0.0
 magnolia_spawn_held	magnolia_tx	150	18.14	0.00	0	0	0	0.0	14	0	0.0	0.0	0	0	0.0
 magnolia_spawn_taps	magnolia_tx	145	1.82	0.00	0	0	0	0.0	106	0	0.0	0.0	0	0	0.0
-magnolia_house	magnolia_tx	155	1.39	0.00	0	0	0	0.0	33	0	0.0	0.0	0	0	0.0
+magnolia_house	magnolia_tx	155	1.39	0.00	0	0	0	0.0	33	0	0.0	0.0	80	0	0.0
 magnolia_barn	magnolia_tx	185	9.71	0.00	0	0	0	0.0	33	0	0.0	0.0	0	0	0.0
 magnolia_slope_up	magnolia_tx	165	18.04	0.00	0	0	0	0.0	22	0	0.0	0.0	0	0	0.0
 magnolia_slope_down	magnolia_tx	195	16.29	0.00	0	0	0	0.0	112	0	0.0	0.0	0	0	0.0
