@@ -10,10 +10,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
 ## Where things stand
 
 - Last push 2026-12-04 (GitHub only): main at `0846471c`, the castors that turn and the six more pushed things.
-  Since then, local only: the cart as a body in the physics (step 3). The last deploy was 3fc38430512b on
-  2026-10-08. Wire hash 8284c768d4ba and door fingerprint 2d28dcef761d, both changed since the deploy: the server
-  and the Windows client go out together, and the door renders are made again once. Push and deploy only when Cody
-  says so, each time.
+  Since then, local only: the cart as a body in the physics (step 3), and walkers' hearing and sight (living world
+  stage 2). The last deploy was 3fc38430512b on 2026-10-08. Wire hash 52d1c7299c71 and door fingerprint
+  2d28dcef761d, both changed since the deploy: the server and the Windows client go out together, and the door
+  renders are made again once. Push and deploy only when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.4 (0.4
   on 2026-12-03, the perception query designed in its section 23); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
@@ -22,7 +22,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
   sources (docs/SOUND_SOURCES.md) designed, decisions answered 2026-11-19, nothing built; the player's units
   (docs/REAL_WEATHER.md) stages 1 to 3; loudness at the ear (docs/LOUDNESS_AT_THE_EAR.md) rule (e) built and on,
   2026-11-27; sound levels from published measurements (docs/SOUND_FROM_PHYSICS.md) planned 2026-11-27; a living world
-  (docs/LIVING_WORLD.md) designed 2026-11-27.
+  (docs/LIVING_WORLD.md) stages 1 and 2.
 
 ## Next, in order
 
@@ -82,10 +82,9 @@ it draws on.
    from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
    dropped thing's, a hollow box of plate walls.
-6. A living world, stage 1 (docs/LIVING_WORLD.md): every traffic driver a person in the controlling seat, the
-   vehicle's voice name retired, nothing heard differently. May run beside item 5. Stage 2's perception query
-   ("how loud is this source at that point", server side) is designed into the sound library before its next
-   tag. Cody answered the plan's six decisions on 2026-12-03.
+6. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
+   the world, the library's `Hearing` and `Sight`) merged 2026-12-04. Stage 3's first half (minds, fleeing,
+   hiding, calling, running) is with DeepSeek (Cody, 2026-12-04). Cody answered the plan's decisions 1 to 8.
 7. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
    rule its revert found (a walker at the kerb gives way to a body that will sweep the end of its crossing);
    then bodies overlapping inside junctions (21) and holds short at merges (287); then lane changes and

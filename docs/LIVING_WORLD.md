@@ -300,8 +300,8 @@ one call and only the words arrive a few ticks later.
 Neither store moved. The people store's runs send no world sound to `PedestrianSpeech.Heard` (its vehicles' `Heard`
 is null), so no reaction row exists to change; the spoken-lines replay walks and drives, and its speech is the
 aid's lines, not the walkers' reactions. Both were run and both compare exactly; neither was refreshed. The wire
-hash moves to e096c0e0f3bf because `OpenFPS.Acoustics` is hashed, so the server and the Windows client deploy
-together; the door fingerprint stays 2d28dcef761d.
+hash moves to 52d1c7299c71 (on top of the cart as a body, 2026-12-04) because `OpenFPS.Acoustics` is hashed, so
+the server and the Windows client deploy together; the door fingerprint stays 2d28dcef761d.
 
 ## 15. Decisions for Cody
 

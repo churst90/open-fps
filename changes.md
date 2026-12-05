@@ -10,8 +10,8 @@
   and doors, remade in the background when one moves. On the city 30 ears and one sound cost 3.4 ms at once and
   0.64 ms when spread four ears a tick, against 4 us for the old distance check. The people store and the
   spoken-lines replay did not move a row (neither sends world sounds to the walkers' reactions) and were not
-  refreshed. The wire hash moves from 301607c2b810 to e096c0e0f3bf, so the server and the Windows client deploy
-  together; the door fingerprint stays 2d28dcef761d.
+  refreshed. The wire hash moves from 8284c768d4ba to 52d1c7299c71 (on top of the cart as a body), so the server
+  and the Windows client deploy together; the door fingerprint stays 2d28dcef761d.
 - A pushed thing is a body in the physics now (docs/CONTACT_IN_TIME.md section 15, step 3). The cart's frame is a
   box in the world that meets walls and people as everything else does; it stands on its wheels, which roll with
   their tread's resistance, its castors trail, its fixed wheels hold sideways, and two hands steer it by twisting
