@@ -213,11 +213,11 @@ Recommended rules, so it is a glance and not a ghost:
 
 ### 7.3 Moving it
 
-A key raises the camera (the key is Cody's pick: not Control, Insert or Caps Lock, which screen readers own, and
-not the numpad, which the scope uses). While it is up, the movement keys move it, a tap a step of a metre, held a
-glide; Page Up and Page Down raise and lower it; the turn keys turn it, so its ears face where you look. A soft
+`=` raises the camera (Cody's pick, 2026-12-05; `-` and `=` were bound to nothing, and neither is a screen
+reader's key or the scope's numpad). While it is up, the movement keys move it, W A S D and the arrows alike as they
+move the body, a tap a step of a metre, held a glide; Page Up and Page Down raise and lower it; the turn keys turn it, so its ears face where you look. A soft
 tick marks where the body is, from the camera, so the way back is always heard. The key again, or Escape, brings it
-home. Stepping round it, "camera at 12 metres, inside the shoe store's window" says where it is.
+home: `=` again, `-` or Escape. Stepping round it, "camera at 12 metres, inside the shoe store's window" says where it is.
 
 ### 7.4 Finding a cliff
 
@@ -255,13 +255,17 @@ badges.
 3. The cart (4.3): G into the cart while you hold it; G at the cart to take out. Recommended: yes. Approved by Cody
    2026-12-05.
 4. Energy beside health, low energy shortening the sprint; nobody dies of hunger. Recommended: yes, no death.
-5. Found in nature as its own kind in the Shift+comma ring. Recommended: yes.
+   Approved by Cody 2026-12-05.
+5. Found in nature as its own kind in the Shift+comma ring. Recommended: yes. Approved by Cody 2026-12-05.
 6. City hall and the other places built into today's city, grown outward. Recommended: yes; the 10 km city later.
-7. The forest joined to the city in one world, not a map reached by `/join`. Recommended: joined.
+   Approved by Cody 2026-12-05.
+7. The forest joined to the city in one world, not a map reached by `/join`. Recommended: joined. Approved by Cody
+   2026-12-05.
 8. Animal calls recorded as single calls, as the birds; footsteps by a law, measured first. Recommended: yes.
+   Approved by Cody 2026-12-05.
 9. The audio camera's limits (7.2): it stops at solids and glass, reaches 30 metres within the body's sight, and
    snaps back when the body is touched; the server checks it. Recommended: yes. Approved by Cody 2026-12-05.
-10. The audio camera's key (7.3). Cody's pick; open.
+10. The audio camera's key (7.3). Cody 2026-12-05: `=` out and home, `-` home too; W A S D and the arrows move it.
 11. Edge warnings on by default, with a command to switch them off (7.4). Recommended: yes. Approved by Cody
     2026-12-05, with the camera over the edge and the thrown stone.
 
