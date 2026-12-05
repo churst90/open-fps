@@ -26,11 +26,11 @@ public sealed class StrideAccumulator
 
     /// <summary>Hip height on a 1.8 m body, metres: the one number the gait is built on (a leg is a
     /// pendulum).</summary>
-    public const float LegLengthMetres = 0.95f;
+    public const float LegLengthMetres = Gait.LegLengthMetres;
 
     /// <summary>Slowest step a body takes while it is still moving under its own feet, metres.
     /// A floor under the law below, so a body creeping at nothing does not step for ever.</summary>
-    public const float MinStepLength = 0.3f;
+    public const float MinStepLength = Gait.MinStepLength;
 
     /// <summary>
     /// How far a body travels between footfalls at a given speed, metres: half a stride by Alexander's
@@ -38,13 +38,7 @@ public sealed class StrideAccumulator
     /// at 7.2 m/s (Shift) 1.82 m, 4.0 a second. A fixed half metre was nine footfalls a second at the
     /// walk: insects running. See docs/COMMON_NOTES.md, "Walking".
     /// </summary>
-    public static float StepLength(float speedMps)
-    {
-        float v = MathF.Max(0.15f, speedMps);
-        float froude = v * v / (Earth.StandardGravity * LegLengthMetres);
-        float stride = 2.3f * MathF.Pow(froude, 0.3f) * LegLengthMetres;
-        return MathF.Max(MinStepLength, 0.5f * stride);
-    }
+    public static float StepLength(float speedMps) => Gait.StepLength(speedMps);
 
     /// <summary>Furthest a body could plausibly move under its own feet in ONE update, metres.
     /// Anything past this is a teleport, a spawn or a server correction — not a step.</summary>

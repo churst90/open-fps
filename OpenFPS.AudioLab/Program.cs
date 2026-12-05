@@ -224,7 +224,8 @@ string[] usage =
     "  --physics-parity [map=city] [n=4000] [movers=30] [seed=1]",
     "                                                old physics path against new over standing points, and the cross-side risks",
     "  --jolt-trial [map=city] [place=magnolia_tx]   Jolt Physics in our scenes: cost, stacking, tunnelling, soft bodies, memory",
-    "  --drops [out=DIR] [no-city]                   dropped and thrown things heard from their contacts, old scripted drop beside, and the cost of the server's bodies",
+    "  --body-falls [out=DIR]                        a person as eleven parts going down on concrete, grass, carpet, a stair and against a wall, beside the scripted fall",
+    "  --drops [out=DIR] [no-city]                 dropped and thrown things heard from their contacts, old scripted drop beside, and the cost of the server's bodies",
     "  --scrape-roll [out=DIR]                       things shoved, dragged and rolled over floors, heard from their lasting contacts at game level",
     "  --contact [out=DIR] [only=WORD]               things dragged and rolled over floors, the contact solved in time at game level",
     "  --stair-walk [scene=shapes|city] [sprint] [trace]",
@@ -629,6 +630,10 @@ if (args.Contains("--cart"))
 if (args.Contains("--scrape-roll"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.ScrapeRollSpike.Run(args));
+}
+if (args.Contains("--body-falls"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.BodyFallsSpike.Run(args));
 }
 if (args.Contains("--drops"))
 {
