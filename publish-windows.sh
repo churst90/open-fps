@@ -64,7 +64,7 @@ cp "$CACHE"/*.pcm "$OUT/ASSETS/rendercache/$DOORS/"
 
 # The shopping cart's stored takes (CartRenderCache): CarrierSolver is too slow for the game's frame, so each take is
 # rendered here and shipped beside the doors'. Named by the cart model's fingerprint, so a door change renders no cart
-# and a solver change (the cart-ring branch) renders no door.
+# and a solver change renders no door.
 CARTHASH=$(grep -rho '"[0-9a-f]\{12\}"' "$ART"/obj/OpenFPS.Sound/*/CartModelFingerprint.g.cs | head -1 | tr -d '"')
 LAB_CARTHASH=$(grep -rho '"[0-9a-f]\{12\}"' "$LAB_ART"/obj/OpenFPS.Sound/*/CartModelFingerprint.g.cs | head -1 | tr -d '"')
 [ -n "$CARTHASH" ] || { echo "!! no CartModelFingerprint.g.cs under $ART/obj/OpenFPS.Sound." >&2; exit 1; }

@@ -478,6 +478,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (_cutting.Remove(entityId, out var cutting)) StopPieces(entityId, cutting, 1, now: true);
         if (_sirenVoiced.Remove(entityId)) _voices.Stop(SirenVoiceId(entityId));
         if (_heldHorns.Remove(entityId)) _voices.Stop(HeldHornVoiceId(entityId));
+        ForgetCart(entityId);
         _placed.Remove(entityId);
         _speakerOf.Remove(entityId);
         // Only the walls' copies it has: asking for an id gives one out.
@@ -856,6 +857,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 if (voiceMs > 0) _partMs[PartVoices] += voiceMs;
             }
         }
+        RetireUnseenCarts();
         long partAt = System.Diagnostics.Stopwatch.GetTimestamp();
         RetireSpreading();
         UpdateCabinVoices();

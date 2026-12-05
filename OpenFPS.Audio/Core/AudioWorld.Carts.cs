@@ -79,6 +79,29 @@ public partial class AudioWorld
         }
     }
 
+    /// <summary>Fades the voices of carts this frame did not place (out of hearing, silenced): a loop plays on its own
+    /// once started, so a cart nothing asks about any more would roll for the session.</summary>
+    private void RetireUnseenCarts()
+    {
+        List<int>? gone = null;
+        foreach (var (id, state) in _cartStates)
+        {
+            if (state.Frame == _frameCount) continue;
+            for (int pace = 0; pace < 2; pace++)
+                if (state.Sounding[pace]) _voices.Retire(_voices.IdFor(VoiceKind.Cart, id, pace), VoiceFade.Voice);
+            (gone ??= new()).Add(id);
+        }
+        if (gone != null) foreach (int id in gone) _cartStates.Remove(id);
+    }
+
+    /// <summary>Stops a removed cart's voices at once (ForgetEntity).</summary>
+    private void ForgetCart(int entityId)
+    {
+        if (!_cartStates.Remove(entityId)) return;
+        for (int pace = 0; pace < 2; pace++)
+            if (_voices.TryIdOf(VoiceKind.Cart, entityId, pace, out int voice)) _voices.Stop(voice);
+    }
+
     /// <summary>Whether a cart is one of the nearest <see cref="CartVoices.MostCarts"/>, by what the carts' last frame saw
     /// (order of processing cannot matter: a cart is judged against distances already kept).</summary>
     private bool IsAmongNearestCarts(int id, CartState me, float dsq)
