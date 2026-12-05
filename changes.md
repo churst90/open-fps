@@ -8,6 +8,14 @@
   for the diffraction Steam Audio lacks. `VehicleShadow` stays for far vehicles and as that leak; `CabinWalls` for
   calibration. With 40 vehicles a commit is 0.89 ms mean on the city, 0.49 ms on the speedway. Renders are in
   ~/openfps-listen/vehicle-shells/, approved by Cody (2026-12-05, "vehicle shells also sound good"); the lever stays off by default. Off, no render changes; the wire hash and the door fingerprint do not change.
+- People are eleven parts (docs/PHYSICS_BOUNDARY.md 18.16, physics step 9). The plan (masses, shapes, joints and their
+  limits from de Leva, Dempster and Winter, scaled from height and mass) is data in OpenFPS.Physics; the joints are
+  driven to the walk's pose; a hit puts its impulse on the part it lands on and the person jolts or, past a recovering
+  step (Hof, Gazendam and Sinke), falls; a kill lets go and the body falls as one, and the sound is each part's first
+  real contact through the drop law. It is behind a lever, off: `OPENFPS_BODY_FALLS=1` on the server; with it off the
+  scripted `BodyFall` plays as before. Cost: a person made 0.07 ms, 50 fallen 5.7 ms a tick, 352 followers 6.7 ms.
+  Near-player kinematic parts are designed, not wired. Wire hash, door fingerprint and cart fingerprint unchanged; no
+  stored stream changed. Heard by Cody: see LISTEN_QUEUE.
 
 ## 2026-12-04
 - Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,

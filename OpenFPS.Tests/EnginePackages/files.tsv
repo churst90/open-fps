@@ -321,8 +321,11 @@ OpenFPS.Native/SteamAudio/Phonon.cs	Native
 OpenFPS.Native/SteamAudio/PhononAmbisonics.cs	Native	
 OpenFPS.Native/SteamAudio/PhononSim.cs	Native	
 OpenFPS.Physics/BodyConstants.cs	Physics	
+OpenFPS.Physics/BodyPlan.cs	Physics	
+OpenFPS.Physics/BodyPose.cs	Physics	
 OpenFPS.Physics/BodyWorld.Contacts.cs	Physics	
 OpenFPS.Physics/BodyWorld.Forces.cs	Physics	
+OpenFPS.Physics/BodyWorld.Joints.cs	Physics	
 OpenFPS.Physics/BodyWorld.cs	Physics	
 OpenFPS.Physics/Brakes.cs	Physics	
 OpenFPS.Physics/BuiltMesh.cs	Physics	
@@ -339,6 +342,7 @@ OpenFPS.Physics/PhysicsWorld.cs	Physics
 OpenFPS.Physics/PieceBodies.cs	Physics	
 OpenFPS.Physics/PushedThing.cs	Physics	
 OpenFPS.Physics/Pusher.cs	Physics	
+OpenFPS.Physics/Ragdoll.cs	Physics	
 OpenFPS.Physics/RicochetLaw.cs	Physics	
 OpenFPS.Physics/RoadGrip.cs	Physics	
 OpenFPS.Physics/RoadLoad.cs	Physics	
@@ -462,6 +466,7 @@ OpenFPS.Server/Systems/OccupancySystem.cs	game
 OpenFPS.Server/Systems/ParentSystem.cs	game	
 OpenFPS.Server/Systems/PedestrianSpeech.Homeless.cs	game	host: steps Agents (the lines are Speech)
 OpenFPS.Server/Systems/PedestrianSpeech.cs	game	host: steps Agents (the lines are Speech)
+OpenFPS.Server/Systems/PeopleBodies.cs	game	
 OpenFPS.Server/Systems/RailSystem.cs	game	host: steps Agents (physics survey: trains kinematic)
 OpenFPS.Server/Systems/RoadWaterSystem.cs	game	host: steps Environment
 OpenFPS.Server/Systems/VehicleSignals.cs	game	

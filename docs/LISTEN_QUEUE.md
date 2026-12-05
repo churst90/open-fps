@@ -4,6 +4,13 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- A person as eleven parts going down (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.16). Start the server
+  with `OPENFPS_BODY_FALLS=1`; without it the old two-thud fall plays. Main Street, concrete, a clear stretch:
+  `/tp 7.0 121.0 0.2` (x east, y north, z floor height; checked with StandingSpots in CartPlacesTests), and the
+  parking garage: `/tp -119.6 60.0 0.3`. Shoot a walker there and listen for a run of separate knocks (knees and
+  hips, trunk, arms, the head last and loudest) in place of two thuds, and for a walker shot while walking carrying
+  forward. A hit that does not kill should jolt the person and make no floor sound. Lab files, parts beside scripted:
+  ~/openfps-listen/body-falls/README.txt.
 - Walkers' minds and running (2026-12-04, changes.md). The city's Wharf Avenue, west pavement, where the most
   walkers pass: `/tp -137.8 0.0 0.2` (x east, y north, z floor height). Fire a shot and listen for the timid
   running away along their walk at the player's own run gait, a scatter of steps rather than one steady walk; a
