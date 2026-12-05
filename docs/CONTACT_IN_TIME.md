@@ -106,7 +106,7 @@ game calls the solver until stage 7.
    landing.
 5. **Yield and crumple.** Hardness lengthens and dulls a blow; a thin sheet past its buckling load snaps through.
 6. **Tyres.** Tread blocks over the road's texture (RoadSurfaces), squeal as their stick-slip, and the gear-change
-   chirp from the torque step against the grip at that speed. This is the start of todo item 4, "the tyre and the
+   chirp from the torque step against the grip at that speed. This is the start of todo item 3, "the tyre and the
    road first".
 7. **Delivery to the game.** On the client, a few solvers for the contacts nearest the listener, fed each tick from
    the contacts the server sends, run off the placement thread (PlacementThread, VoiceBuilds). How the contacts
@@ -1120,7 +1120,8 @@ change to any of them renames the folder, a door change renames no cart folder a
 other's.
 
 **Making them:** `OpenFPS.AudioLab --prerender-carts out=DIR [threads=N] [hear=DIR]` renders the 18 takes on several
-cores (6 threads: 16.5 MB, 79 s, 19 s of a core per take on average). publish-windows.sh ships them with the doors'
+cores (23 threads in publish-windows.sh, with section 19's damping: 16.5 MB, 44 s, 33 s of a core per take on
+average, the hyperthreads sharing cores). publish-windows.sh ships them with the doors'
 and run-gtk-client.sh renders them for the player. `hear=` writes the crossed loop of each floor and pace as a WAV.
 
 **Playing them** (AudioWorld.Carts, CartVoices): a pushed thing's emitter ("pushed:cart") was a non-synth source with

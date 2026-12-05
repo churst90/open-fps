@@ -4,7 +4,20 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
-## Unreleased
+## library/v0.5.0 (2026-12-04)
+
+Things a person pushes, solved in time and heard from stored takes; the perception query built; minds for people;
+the acoustic searches that a server can ask without native libraries; and the last process-wide statics passed in
+by the host. 21 commits touched the library's projects since v0.4.0 (72 files, 4,813 lines in, 577 out). The
+wire hash is d848bb06f9e3, the door fingerprint 2d28dcef761d and the cart fingerprint b7e456acabc5.
+
+- A pushed cart is heard from stored takes (docs/CONTACT_IN_TIME.md section 20). `CartTakes` (`OpenFPS.Sound`) names
+  and renders a family's three ten-second takes from `CarrierSolver`, by build, floor, load and pace;
+  `CartModelFingerprint.Hash` is made at build from every source the solver reads, as the door fingerprint is.
+  `CartRenderCache` and `CartVoices` (`OpenFPS.Audio`) keep the takes on disk, load them off the frame and hand the
+  game a loop; `VoiceKind.Cart` is new and heard from the edge, as a recording is. `ModalBody` packs its modes for
+  the processor and renders the same file 2.4 times faster. Door and cart renders share one file format
+  (`RenderFiles`); the door cache's files are unchanged.
 
 - The people's minds are in `OpenFPS.Agents`, server-only and not on the wire: `Mind`, `MindTraits`, `Witnessed`,
   `MindMemory`, `MindSituation`, `Drive`, `WitnessKind` and `Certainty`. A host makes one `Mind` per person from

@@ -16,10 +16,11 @@
 - You can hear a shopping cart (docs/CONTACT_IN_TIME.md section 20, step 5). A pushed cart plays stored takes of the
   CarrierSolver's output, placed live with occlusion and reverb: three takes of a walk and of a run on each of three
   floors (car park concrete, tile, paving flags, by the floor material's scattering), crossed by speed, faded out
-  short when it stops, for the nearest four carts. 18 takes, 16.5 MB, 79 s to render on 6 cores; the lab renders
+  short when it stops, for the nearest four carts. 18 takes, 16.5 MB, 44 s to render 23 at a time
+  (publish-windows.sh, with the ring's damping); the lab renders
   them with `--prerender-carts`, publish-windows.sh ships them and run-gtk-client.sh makes them. The cache has its
   own fingerprint over the cart model's sources, so a change to the model renders them again. The wire
-  hash (128956efc2fa) and the door fingerprint (2d28dcef761d) are unchanged; the cart fingerprint is 430b786a642b.
+  hash (128956efc2fa) and the door fingerprint (2d28dcef761d) are unchanged; the cart fingerprint is b7e456acabc5.
 - Every pushed thing takes two damping laws from its parts and materials (docs/CONTACT_IN_TIME.md section 19). A
   panel fixed to a frame loses energy into it at its edges, and a tyre damps its bounce by its rubber's loss factor.
   This shortens the hand truck's 400 Hz nose-plate ring (9 to 19 dB lower) and the wheelie bin's 63 Hz hum (6 to 8

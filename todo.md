@@ -9,20 +9,18 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Last push 2026-12-04 (GitHub only): main at `0846471c`, the castors that turn and the six more pushed things.
-  Since then, local only: the cart as a body in the physics (step 3), walkers' hearing and sight (living world stage
-  2), and taking hold of a cart (step 4). The last deploy was 3fc38430512b on 2026-10-08. Wire hash 6ef78a1485b3 and
-  door fingerprint 2d28dcef761d, both changed since the deploy: the server and the Windows client go out together, and the door
-  renders are made again once. Push and deploy only when Cody says so, each time.
-- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.4 (0.4
-  on 2026-12-03, the perception query designed in its section 23); engine packages (docs/ENGINE_PACKAGES.md) all
+- Shipped 2026-12-04: pushed to GitHub, tagged library/v0.5.0, the VPS and the Windows zip at build
+  d848bb06f9e3 (the wire hash; the VPS ran 7ada58fcb510 before, kept as ~debian/openfps-server-backup-7ada58fcb510.tar.gz).
+  Door fingerprint 2d28dcef761d, cart fingerprint b7e456acabc5. Push and deploy only when Cody says so, each time.
+- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.5 (0.5
+  on 2026-12-04, the perception query built and things a person pushes); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
   0 to 3 and stage 4's steps 1 to 7 and step 8 in the lab; geometry (docs/GEOMETRY.md) stages 1 to 4 and the first
   half of 6, stage 5 held; a source heard from the whole of itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound
   sources (docs/SOUND_SOURCES.md) designed, decisions answered 2026-11-19, nothing built; the player's units
   (docs/REAL_WEATHER.md) stages 1 to 3; loudness at the ear (docs/LOUDNESS_AT_THE_EAR.md) rule (e) built and on,
   2026-11-27; sound levels from published measurements (docs/SOUND_FROM_PHYSICS.md) planned 2026-11-27; a living world
-  (docs/LIVING_WORLD.md) stages 1 and 2.
+  (docs/LIVING_WORLD.md) stages 1, 2 and the first half of 3.
 
 ## Next, in order
 
@@ -34,8 +32,7 @@ it draws on.
   pushed things as data (step 7, section 14). Section 11's three decisions are made. The cart is a body in the
   physics (step 3, section 15), and a player takes hold of it and pushes it, A and D steering (step 4, section 16).
   The cart is heard from stored takes (step 5, section 20); Cody approved the loops in folder 9, the game awaits the ear. Carts stand in Magnolia and the city (step 6, section 17).
-- Ship (item 3), on Cody's word.
-- Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 5).
+- Physics step 10, vehicles in the acoustic scene, then step 9, people as bodies (item 4).
 
 1. Sound levels from published measurements (docs/SOUND_FROM_PHYSICS.md): stages 1, 2, 3A, 3c to 3e and piston
    slap merged (lab only or behind lab levers, off); stage 3B held (it lowers approved idles 3 to 15 dB). The block
@@ -67,13 +64,11 @@ it draws on.
      against 32 by displacement.
    - Starters, carburettors and the W16 hypercar merged (LAB_STARTER, LAB_CARB, LAB_SCREW).
    - The renders waiting on Cody are listed in docs/LISTEN_QUEUE.md, "Lab renders".
-3. Ship (Cody): the VPS and the Windows zip together, when Cody says. Seven weeks of work is on no
-   server; hearing it in the real game is what clears docs/LISTEN_QUEUE.md.
-4. Vehicle parts (docs/VEHICLE_PARTS.md, Cody 2026-11-30: "tires and suspension next please, any other part
+3. Vehicle parts (docs/VEHICLE_PARTS.md, Cody 2026-11-30: "tires and suspension next please, any other part
    that could make sound on a vehicle"): the tyre and the road (stage 1, in part), suspension in the physics
    (stage 2, done 2026-12-03, docs/VEHICLE_PARTS.md), then suspension heard, body and load with trailers, doors per kind (beside 1 to 4),
    brakes, drivetrain and accessories. Cody has answered all five of the plan's decisions.
-5. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll, has its law and lab renders
+4. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll, has its law and lab renders
    (18.14), which Cody heard as white noise (2026-12-01). It is redone as a contact solved in time
    (docs/CONTACT_IN_TIME.md): one rule for scrapes, rolls, bounces, air inside, paper and crumpling, built in the
    lab stage by stage. Stage 1's drags and rolls passed (Cody, 2026-12-01) and the decisions are made: a contact
@@ -83,24 +78,24 @@ it draws on.
    from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
    dropped thing's, a hollow box of plate walls.
-6. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
+5. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
    the world, the library's `Hearing` and `Sight`) merged 2026-12-04. Stage 3's first half (minds, fleeing,
-   hiding, calling, running) is with DeepSeek (Cody, 2026-12-04). Cody answered the plan's decisions 1 to 8.
-7. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
+   hiding, a silent call, running) merged 2026-12-04; its second half next. Cody answered the plan's decisions 1 to 8.
+6. Traffic, Sean's faults one at a time (Cody, 2026-10-21: "taken slowly"): the deadlock breaker again, with the
    rule its revert found (a walker at the kerb gives way to a body that will sweep the end of its crossing);
    then bodies overlapping inside junctions (21) and holds short at merges (287); then lane changes and
    junctions that list their roads; breakdowns, flashers and tow trucks last, each from a cause that exists.
-8. Sound sources (docs/SOUND_SOURCES.md): stages 0 and 1, stage 2 beside them, then as its section 5.3 allows.
+7. Sound sources (docs/SOUND_SOURCES.md): stages 0 and 1, stage 2 beside them, then as its section 5.3 allows.
    Its first sound Cody hears is a song from its top on a test source (stage 3 or 5).
-9. Answered and not built:
+8. Answered and not built:
    - the lightning cue at the flash (docs/BACKLOG.md, "Decisions (Cody)"): one pulse per return stroke, three or
      four timbres rendered for Cody to choose;
    - a beacon behind a wall asked of the simulator, `/beacons path new|old`, compared by Cody at the barn;
    - a made-up map's weather as static or changing, the creator's setting, sunny, calm and 75 °F unless set.
-10. A source heard from the whole of itself, steps 6 to 8 (docs/RUNNING_WATER.md 15.9): crowds as seat blocks,
+9. A source heard from the whole of itself, steps 6 to 8 (docs/RUNNING_WATER.md 15.9): crowds as seat blocks,
     far traffic along the roads, a path per near piece. The fire's renders on step 5's cut, to check its
     approved sound stands.
-11. Then detail, in this order: weather as a system and wind on things (docs/MATTER.md 5.3, docs/REAL_WEATHER.md);
+10. Then detail, in this order: weather as a system and wind on things (docs/MATTER.md 5.3, docs/REAL_WEATHER.md);
     footsteps through the structure; the struck sounds from Cody's notes; cars in full detail; the world's lots,
     addresses and roads (docs/WORLD_STREAMING.md); then the living world's stages 2 onward.
 
