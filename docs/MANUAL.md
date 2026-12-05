@@ -417,6 +417,11 @@ Type these on the chat line. The `/` is optional and case does not matter.
 - `/hand [name]` (or `/offer`): give what you hold to the person beside you, if they will take it. On
   the city that is Alex, who asks everybody for something; he keeps it and thanks you.
 
+### Money
+- `/wallet`: how much money is in your wallet.
+- `/pay PLAYER AMOUNT`: hand money to another player standing within 3 metres. The amount is in dollars,
+  or dollars and cents: `12` or `12.50`. They hear that you paid them.
+
 ### Guns
 - `/fire` (or `/shoot`): fire the gun in your hands.
 - `/reload`, `/ammo`: reload; what is in your gun and the spare rounds you carry.
@@ -1421,6 +1426,9 @@ Sound on the nearest object:
   own again.
 
 ### The administrator only
+- `/mint PLAYER AMOUNT [REASON]`: issue new money from the world's mint into a player's wallet, for
+  testing and for the server's owner. The amount is in dollars or dollars and cents, and every mint is
+  logged with who did it and why.
 - `/setrole NAME ROLE`: player, moderator, dev, admin, owner, or a custom role. Only an owner can
   make an owner or change an owner's role, and the last owner stays one.
 - `/role list|create|add|remove|show|delete ...`: custom roles, kept in `roles.json`. The built-in

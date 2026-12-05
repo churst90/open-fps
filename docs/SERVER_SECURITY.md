@@ -75,6 +75,7 @@ The Owner has every row. The Admin has every row but the last.
 | Moving, looking, chat (`/all`, `/pm`), `/motd`, `/scan`, `/room`, `/prefabs`, `/composites`, `/perms` | yes | yes | yes | yes |
 | Doors, seats, driving, carrying, `/clap`, `/knock`, `/fire` with a weapon in your hands | yes | yes | yes | yes |
 | `/friend`, `/friends`, `/profile`, `/join` to a public map, your own or one you are invited to, `/afk`, `/realname` | yes | yes | yes | yes |
+| `/wallet`, `/pay` (`/pay PLAYER AMOUNT`, to a player within 3 metres) | yes | yes | yes | yes |
 | `/map`, `/maps`: make a map, open or close it, invite people | yes | yes | yes | yes |
 | `/tp` to a place, player, map or point with a teleporter in your hands or on your back | yes | yes | yes | yes |
 | Building, `spawn`, `move`, `savemap`, sound tools on maps you own | yes | yes | yes | yes |
@@ -101,6 +102,7 @@ The Owner has every row. The Admin has every row but the last.
 | `protected`: kicked, muted or banned only by somebody who has it too | no | no | no | yes |
 | `maps-any`: `/map public`, `private`, `invite` on a map that is not yours | no | no | no | yes |
 | `sessions`, `user` (`/account`), `throttled` (`/ratelimit`), `unlock` | no | no | no | yes |
+| `mint`: `/mint PLAYER AMOUNT [REASON]`, new money from the world's mint, logged | no | no | no | yes |
 | `setrole`, `role` (custom roles) | no | no | no | yes |
 | `owners`: make an owner, change an owner's role | no | no | no | no |
 

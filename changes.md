@@ -1,5 +1,16 @@
 # Changes
 
+## 2026-12-05
+- The server has a money ledger (docs/OPEN_WORLD.md section 4.6). Every movement is one transfer with two entries
+  that sum to zero, written in one database transaction, so a failure changes nothing and no bug makes or loses
+  money. Balances are the sum of entries; only the world's mint may go below zero, so issuing money shows there
+  as a negative balance. Accounts have an owner and a kind as data, ready for a bank's account or a shop's till;
+  each player gets a wallet on first need. `/wallet` says the balance in words, `/pay PLAYER AMOUNT` hands money
+  to somebody within 3 metres, and an administrator's `/mint PLAYER AMOUNT [REASON]` issues new money, logged.
+  Three tables live in the accounts' database, made by its existing start-up upgrade. The wire hash
+  (d848bb06f9e3) and the door fingerprint (2d28dcef761d) are unchanged: nothing a player hears or the client sees
+  is new.
+
 ## 2026-12-04
 - Walkers have minds now: a shot sends the timid running and the brave to look (docs/LIVING_WORLD.md section 14,
   stage 3's first half). Every person has fixed traits, fear, anger, pain and fatigue that decay, and a memory of
