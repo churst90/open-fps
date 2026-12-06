@@ -1,0 +1,17 @@
+{
+  "Id": "screws",
+  "Name": "Screws",
+  "Description": "A carded pack of steel wood screws, the card folded over the heads.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.6,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.12,
+    "Y": 0.08,
+    "Z": 0.05
+  },
+  "ItemWorth": 650
+}

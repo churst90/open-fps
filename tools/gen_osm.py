@@ -603,6 +603,17 @@ CART_BAYS = []            # (building, the wall's frame, its length, s of the en
 HOME_WALLS = []           # (building, its walls (frame, length, ..), the front's index, its doors [(wall, s, width)])
 SHOP_WALLS = []           # (building, its walls, the entrance's wall index, s of the entrance along it)
 
+# Shop shelves (docs/OPEN_WORLD.md 4.2). A shelf is one body with a stock list on it, not one body per tin, and what it
+# holds follows from what kind of shop it is: a grocer's shelf of tins and packets, a hardware shop's of paint and rope.
+# The shops' own kind is the rule; place.json may add kinds with "ShopShelves".
+SHOP_SHELVES = {k: "shop_shelf_grocery" for k in
+                ("supermarket", "grocery_store", "discount_store", "variety_store", "department_store",
+                 "convenience_store", "dollar_store", "liquor_store", "market", "specialty_store", "pharmacy")}
+SHOP_SHELVES.update({k: "shop_shelf_hardware" for k in
+                     ("hardware_home_and_garden_store", "hardware_store", "nursery_and_gardening_store")})
+SHOP_SHELVES.update(PLACE.get("ShopShelves", {}))
+SHELF_SHOPS = []          # (building, frame, room boxes, walls, doors, name, shelf prefab, pad, tile)
+
 
 def steps_out(E, s, width, name):
     """A concrete landing outside a doorway on a building's pad, its top just under the threshold, and steps from it
@@ -2863,6 +2874,10 @@ def build(bd):
                 CART_BAYS.append((bd, edges[k][0], edges[k][1], s, width))
                 SHOP_WALLS.append((bd, edges, k, s))
                 break
+    # A shop's shelf stands inside against the wall farthest from its entrance, by the shop's kind (lay_shelves).
+    shelf = SHOP_SHELVES.get(bd.place["kind"]) if kind == "premises" and bd.place else None
+    if shelf and doors_out:
+        SHELF_SHOPS.append((bd, F, boxes, edges, doors_out, bd.place["name"], shelf, _Y_PIN[0], _TILE_PIN[0]))
     if homes:
         HOME_WALLS.append((label, _Y_PIN[0], edges, max(range(len(edges)), key=facing_edge), [(k, s, width) for (k, s, width, _p, _r, _n) in doors_out]))
 
@@ -4447,9 +4462,57 @@ def lay_carts():
             STATS["food shops with no clear spot for a back-room thing"] += 1
 
 
+def lay_shelves():
+    """A shop shelf against the inside of the wall farthest from its entrance, by the shop's kind (docs/OPEN_WORLD.md
+    4.2). Written after the carts so no earlier entity's id moves. The shelf is one body with stock data on it; a shop
+    with no room for one is counted, never a map edited by hand."""
+    for (bd, F, boxes, edges, doors_out, shop, prefab, pad, tile) in SHELF_SHOPS:
+        w, h, d = BASE[prefab]
+        k, s, width, _pd, _room, _dn = doors_out[0]
+        E = edges[k][0]
+        ex, ez = E.w(s, -DOOR_DEPTH)
+        du, dv = F.l(ex, ez)
+
+        best = None                        # (distance from the door, run, box, side): the farthest wall, then the longest
+        for (u0, u1, v0, v1) in boxes:
+            runs = (v1 - v0, v1 - v0, u1 - u0, u1 - u0)
+            dists = (abs(du - u0), abs(du - u1), abs(dv - v0), abs(dv - v1))
+            for side in range(4):
+                if runs[side] < w + 0.6:
+                    continue
+                cand = (dists[side], runs[side], (u0, u1, v0, v1), side)
+                if best is None or cand[:2] > best[:2]:
+                    best = cand
+        if best is None:
+            STATS["shops with no room for a shelf"] += 1
+            continue
+
+        _, run, (u0, u1, v0, v1), side = best
+        if side == 0:                       # the u0 wall; its front is +u
+            u, v = u0 + d / 2 + 0.05, (v0 + v1) / 2
+            turn = math.pi / 2 - F.a
+        elif side == 1:                     # the u1 wall; its front is -u
+            u, v = u1 - d / 2 - 0.05, (v0 + v1) / 2
+            turn = -math.pi / 2 - F.a
+        elif side == 2:                     # the v0 wall; its front is +v
+            u, v = (u0 + u1) / 2, v0 + d / 2 + 0.05
+            turn = -F.a
+        else:                               # the v1 wall; its front is -v
+            u, v = (u0 + u1) / 2, v1 - d / 2 - 0.05
+            turn = math.pi - F.a
+
+        x, z = F.w(u, v)
+        _Y_PIN[0], _TILE_PIN[0] = pad, tile
+        prop(prefab, x, FLOOR_TOP + h / 2, z, name=f"{shop} shelf", layer="interiors")
+        entities[-1]["Rotation"] = yaw(turn)
+        _Y_PIN[0] = _TILE_PIN[0] = None
+        STATS["shop shelves"] += 1
+
+
 SURFACES_GONE = clear_surfaces()
 lay_waterways()
 lay_carts()
+lay_shelves()
 ground_all()
 if HAS_GROUND:
     spawn = (spawn[0], spawn[1] + ground(spawn[0], spawn[2]), spawn[2])
@@ -4553,6 +4616,8 @@ if STATS["pushed things"]:
           + "".join(f"; {v} {k}" for k, v in STATS.items() if k.startswith(("homes with no", "food shops with no clear spot for a back"))))
 if STATS["carts"] or CART_BAYS:
     print(f"  {STATS['carts']} shopping carts at {len(CART_BAYS)} food shops" + (f"; {STATS['food shops with no clear spot for a cart bay']} have no clear spot for a bay" if STATS["food shops with no clear spot for a cart bay"] else ""))
+if STATS["shop shelves"] or SHELF_SHOPS:
+    print(f"  {STATS['shop shelves']} shop shelves at {len(SHELF_SHOPS)} shops" + (f"; {STATS['shops with no room for a shelf']} have no room for one" if STATS["shops with no room for a shelf"] else ""))
 if STATS["rooms whose furniture stands in a way through"]:
     print(f"  {STATS['rooms whose furniture stands in a way through']} rooms have no spot for their sofa or bed clear of the ways through")
 if STATS["doors with something in the way outside"]:

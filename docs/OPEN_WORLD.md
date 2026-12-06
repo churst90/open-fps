@@ -137,6 +137,38 @@ another player within 3 metres, the rule cash as things will keep; `/mint PLAYER
 administrator's and issues new money from the mint, logged. Amounts are typed in dollars, or dollars and cents.
 Prices, shops, checkout, banks and cash as things come later (docs/PLAN_2026-10-05.md section 4).
 
+### 4.7 Taking and carrying as built (2026-12-05)
+
+G asks the server what is in reach. One thing is taken at once. Several come back as a short list, the thing
+most nearly in front first, each read as its name and where it is ("Beans, 12, shelf at chest height, left in
+front", "Torch, on the floor, right"); Up and Down move, Enter or G takes, Escape closes, at most eight. A
+thing chosen with comma or period stays chosen and G takes it directly. The client only shows the list; the
+server checks reach again when the take is chosen.
+
+A shop shelf is one body with stock data on it, not one body per tin. A product line names an item prefab,
+which carries the name, material, mass, shape and worth; taking one makes that item in a hand and lowers the
+count, and dropping the same product while facing the shelf raises it. The generator picks the shelf prefab by
+the shop's kind and stands it inside against the wall farthest from the entrance, after the carts so no earlier
+entity id moves. Magnolia now has four stock shelves at four shops (39,446 to 39,450 entities); Albany has two
+at two shops; the city has no shop premises, so its 8,927 entities are unchanged. The stock lines are data:
+a grocer's shelf holds beans, peas and rice; a hardware shelf holds paint, rope and screws.
+
+The cart is a container of 100 litres and 40 kilograms. While both hands are on its handle, taking something
+puts it in the cart ("Into the shopping cart: Beans, 1 thing in it"); a full cart refuses by mass or by volume
+and says the arithmetic. Letting go and pressing G at the cart lists its contents; Shift+I reads them and the
+load. A basket and a bag use the same container data and are carried, but none is placed. Contents are item
+entities parented to the container, marked contained so E, G and the audio beacons do not find them loose.
+
+The contents' mass is the cart's load, sent in `EntityDefinition.LoadKg`; the existing cart stored takes take a
+load key, so a cart with a load is heard with the loaded cart's takes. No sound is added and the cart
+fingerprint is unchanged. The load key is "loaded" from 0.1 kg, so one real thing is enough. The shipped cache
+has no loaded takes yet; the cart's render cache makes them where a cart first carries something.
+
+The new wire messages are ReachRequest, ReachList and ReachTake (unions 48 to 50); the wire hash moved from
+baa199a66463 to 0b1ebcc0060c. Nothing else a player hears changed. The guards and the physics replays stay
+green; TakeFromSeveralTests covers one thing, three in facing order, a chosen thing, shelf counts up and down,
+cart refusal by mass and volume, the load following contents, and two players racing for the last tin.
+
 ## 5. The city as the test bed
 
 Built into today's city by its generator (tools/gen_city.py), never by hand. Places, each with what it holds:

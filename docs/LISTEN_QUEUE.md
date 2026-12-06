@@ -4,6 +4,12 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Taking from several, shop shelves and a loaded cart (2026-12-05, changes.md; docs/OPEN_WORLD.md 4.7).
+  At a shop shelf, press G: three products should list "Beans, 12, shelf at chest height, ..." and so on, most
+  nearly in front first; Enter or G takes one, and Q facing the shelf puts it back and raises the count.
+  `/spawn trolley` puts a cart at your feet; take its handle, take one product from the shelf, and push: the
+  loaded cart's takes are made on first use and should sound like the cart with a load, not the empty one. Let
+  go, press G at the cart for its contents, and Shift+I to hear what is in it.
 - Door leaves as hinged bodies (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.19). Off by default: start the server with
   `OPENFPS_DOOR_BODIES=1`. Files in ~/openfps-listen/door-bodies/ (README.txt there), lever off beside lever on. In the city, beside a door
   in Marlow Tower: knob door (flat 00B) `/tp -20.7 -101.5 0.1`, steel push-bar (stairwell, floor 0) `/tp -18.2 -101.5 0.1`, glass push-bar

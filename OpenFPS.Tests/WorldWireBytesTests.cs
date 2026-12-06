@@ -80,7 +80,9 @@ public class WorldWireBytesTests
         // more, false here. 2026-11-30: RoadMapData.Covers appended (sewer covers derived from the roads, SewerCovers):
         // the city's roads message carries its 79 covers. 2026-12-01: Mill Road, Kiln Street, Tanner Road and
         // Terminal Approach are concrete (gen_city.py, docs/VEHICLE_PARTS.md decision 5): their Surfaces records. Then their 96 slab joints (SlabJoints).
-        public const string Definition = "fe6a6e8b41b0eaf9bcf2b3eb47350d4d3f21b21f15aa372d72f345401176d80d";
+        // 2026-12-05: EntityDefinition.LoadKg appended (a cart's contents, docs/OPEN_WORLD.md 4.7): one float
+        // more, zero here.
+        public const string Definition = "584aca302a34dd9d277c1a79f82e2691931e77e5329e9803bac9fe33851dfc77";
         public const string TileStream = "e40761c663bb9337d817ce3814e979f91896f28cf198bc06672be7f637419f69";
         public const string CityRoads = "c7919664896db4d1bd473c53f7f81417a3a5d617909803764826af59ce706b35";
     }

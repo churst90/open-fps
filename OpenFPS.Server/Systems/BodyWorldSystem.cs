@@ -478,7 +478,7 @@ public static class BodyWorldSystem
             });
             foreach (var item in _lying)
             {
-                if (world.Has<HeldComponent>(item) || IsMoving(item)) continue;
+                if (world.Has<HeldComponent>(item) || world.Has<ContainedComponent>(item) || IsMoving(item)) continue;
                 Launch(world, item, "", Vector3.Zero, out _);
             }
         }
@@ -489,7 +489,7 @@ public static class BodyWorldSystem
             foreach (var flight in _flights.Values.ToList())
             {
                 var item = flight.Item;
-                if (!world.IsAlive(item) || world.Has<HeldComponent>(item)) { Remove(flight); continue; }
+                if (!world.IsAlive(item) || world.Has<HeldComponent>(item) || world.Has<ContainedComponent>(item)) { Remove(flight); continue; }
 
                 var state = _world.State(flight.Body);
                 var t = world.Get<Transform>(item);

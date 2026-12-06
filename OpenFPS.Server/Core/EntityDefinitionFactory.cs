@@ -29,8 +29,9 @@ public static class EntityDefinitionFactory
         // A player is a player beacon, with their team for its tone. Set here, not as an IdentityComponent
         // on the body, so server lookups by identity (scan, take, bumping) do not start finding people.
         // A carried thing is neither a beacon nor announced: as beacons, the things you carry took every
-        // item beacon's slot (Cody, 2026-10-04). Taking and putting down re-send it.
-        if (world.Has<HeldComponent>(e))
+        // item beacon's slot (Cody, 2026-10-04). Taking and putting down re-send it. What is inside a cart,
+        // basket or bag is the same: its container is the thing in the world, not each tin in it.
+        if (world.Has<HeldComponent>(e) || world.Has<ContainedComponent>(e))
         {
             def.Identity.BeaconCategory = "";
             def.Identity.Announce = false;
@@ -48,6 +49,8 @@ public static class EntityDefinitionFactory
         }
         // Anybody in a seat is carried, not walking (EntityDefinition.RidingEntityId): Alex on the bus too.
         if (world.Has<OccupantComponent>(e)) def.RidingEntityId = world.Get<OccupantComponent>(e).RootEntityId;
+        // A container's load: the cart's stored takes are chosen by it, so a full cart is heard full.
+        if (world.Has<ContainerComponent>(e)) def.LoadKg = world.Get<ContainerComponent>(e).LoadKg;
         return def;
     }
 

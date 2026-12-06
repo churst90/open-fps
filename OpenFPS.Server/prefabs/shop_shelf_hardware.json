@@ -1,0 +1,27 @@
+{
+  "Id": "shop_shelf_hardware",
+  "Name": "Shelf",
+  "Description": "A shop shelf of hardware, its stock a list on it rather than a body per tin: the products are taken one at a time and put back one at a time.",
+  "Material": "Metal",
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "ColliderSize": {
+    "X": 1.2,
+    "Y": 1.8,
+    "Z": 0.5
+  },
+  "Stock": [
+    {
+      "Product": "paint",
+      "Count": 6
+    },
+    {
+      "Product": "rope",
+      "Count": 4
+    },
+    {
+      "Product": "screws",
+      "Count": 15
+    }
+  ]
+}

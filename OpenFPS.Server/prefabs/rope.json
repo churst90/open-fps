@@ -1,0 +1,17 @@
+{
+  "Id": "rope",
+  "Name": "Rope",
+  "Description": "A coil of hemp rope, tied about its middle with a twist of its own end.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.5,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.25,
+    "Y": 0.12,
+    "Z": 0.25
+  },
+  "ItemWorth": 1800
+}

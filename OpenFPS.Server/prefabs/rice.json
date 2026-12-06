@@ -1,0 +1,17 @@
+{
+  "Id": "rice",
+  "Name": "Rice",
+  "Description": "A paper packet of long-grain rice. It rustles and slumps when it lands.",
+  "Material": "Plastic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.5,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.18,
+    "Y": 0.06,
+    "Z": 0.12
+  },
+  "ItemWorth": 250
+}

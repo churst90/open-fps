@@ -16,6 +16,9 @@ public sealed class ListMenu
     /// <summary>What a list is, for one sent again to replace itself (the world editor's menu path).</summary>
     public string Tag { get; init; } = "";
 
+    /// <summary>Keys that choose beside Enter and Right. G chooses a thing to take, because G is the hand.</summary>
+    public IReadOnlyList<GameKey> ChooseKeys { get; init; } = Array.Empty<GameKey>();
+
     public ListMenu(string title, IReadOnlyList<MenuItem> items)
     {
         Title = title;
@@ -98,6 +101,7 @@ public sealed class MenuStack
     {
         if (_open.Count == 0) return false;
         var menu = _open.Peek();
+        if (menu.ChooseKeys.Count > 0 && menu.ChooseKeys.Contains(key)) { Choose(menu); return true; }
         switch (key)
         {
             case GameKey.Up: Move(menu, -1); return true;

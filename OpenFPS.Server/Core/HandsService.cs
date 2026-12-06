@@ -224,6 +224,425 @@ public class HandsService
         return true;
     }
 
+    // ── Taking one from among several (docs/OPEN_WORLD.md 4.2) ───────────────────────────────────
+
+    /// <summary>One thing G can take now: its own id or its shelf and product, its name, and what it reads as.</summary>
+    private sealed record Candidate(byte Kind, int EntityId, string Product, string Name, string Label,
+                                    Vector3 At, float Angle, float Distance, int Order,
+                                    Entity? Item, Entity? Shelf, Entity? Container);
+
+    /// <summary>Where the reach for a shelf's product is measured from: a chest, not the feet, because a
+    /// shelf is at chest height.</summary>
+    private const float ReachHeightMetres = 1.1f;
+
+    /// <summary>
+    /// G's question: what can be taken now. The server decides, and either takes the one thing (or the
+    /// chosen thing) or answers with a short list, most nearly in front first, at most eight. A null list
+    /// means <paramref name="message"/> is what to say; otherwise the client shows the list.
+    /// </summary>
+    public List<TakeOption>? ListInReach(UserSession session, int selectedId, out string message)
+    {
+        message = "";
+        if (!TryGetHolder(session, out var world, out _, out var lookup)) { message = "The map is not loaded."; return null; }
+        if (session.Entity == Entity.Null || !world.IsAlive(session.Entity))
+        { message = "You are not in the world yet."; return null; }
+        if (world.Has<DeadComponent>(session.Entity)) { message = "You are dead."; return null; }
+
+        var candidates = Candidates(world, lookup, session.Entity);
+        if (selectedId >= 0)
+        {
+            var chosen = candidates.FirstOrDefault(c => c.Kind != ReachTake.Shelf && c.EntityId == selectedId);
+            if (chosen != null) { TakeCandidate(session, world, lookup, chosen, out message); return null; }
+        }
+        if (candidates.Count == 0)
+        {
+            message = "There is nothing within reach to pick up.";
+            return null;
+        }
+        if (candidates.Count == 1)
+        {
+            TakeCandidate(session, world, lookup, candidates[0], out message);
+            return null;
+        }
+
+        var options = new List<TakeOption>(Math.Min(8, candidates.Count));
+        foreach (var c in candidates.Take(8))
+            options.Add(new TakeOption { Kind = c.Kind, EntityId = c.EntityId, Product = c.Product, Label = c.Label });
+        return options;
+    }
+
+    /// <summary>
+    /// Takes the thing chosen from G's list. The server checks it again: a shelf now empty, a thing somebody
+    /// else has taken, or a thing no longer in reach is refused.
+    /// </summary>
+    public bool TakeOption(UserSession session, byte kind, int entityId, string product, out string message)
+    {
+        message = "";
+        if (!TryGetHolder(session, out var world, out _, out var lookup)) { message = "The map is not loaded."; return false; }
+        if (session.Entity == Entity.Null || !world.IsAlive(session.Entity))
+        { message = "You are not in the world yet."; return false; }
+        if (world.Has<DeadComponent>(session.Entity)) { message = "You are dead."; return false; }
+
+        var chosen = Candidates(world, lookup, session.Entity)
+            .FirstOrDefault(c => c.Kind == kind && c.EntityId == entityId
+                                 && (kind != ReachTake.Shelf || string.Equals(c.Product, product, StringComparison.OrdinalIgnoreCase)));
+        if (chosen == null) { message = "That is no longer within reach."; return false; }
+        return TakeCandidate(session, world, lookup, chosen, out message);
+    }
+
+    /// <summary>
+    /// Everything G can take now, sorted the way G offers it: the thing most nearly in front first, then the
+    /// nearer, then in the shelf's own order. Loose things, a shelf's products, and a cart's contents.
+    /// </summary>
+    private List<Candidate> Candidates(World world, Dictionary<int, Entity> lookup, Entity player)
+    {
+        var found = new List<Candidate>();
+        var from = world.Get<Transform>(player).Position;
+        float yaw = YawOf(world, player);
+        var chest = from + new Vector3(0f, ReachHeightMetres, 0f);
+        Entity? active = ActiveContainer(world, player, lookup);
+
+        // Loose things on the floor, as E takes them.
+        world.Query(new QueryDescription().WithAll<Transform, ItemComponent>(), (Entity e, ref Transform t, ref ItemComponent _) =>
+        {
+            if (world.Has<HeldComponent>(e) || world.Has<ContainedComponent>(e)) return;
+            float distance = Vector3.Distance(from, t.Position);
+            if (distance > Reach) return;
+            var flat = new Vector3(t.Position.X - from.X, 0f, t.Position.Z - from.Z);
+            string name = NameOf(world, e);
+            found.Add(new Candidate(ReachTake.Ground, e.Id, "", name,
+                $"{name}, on the floor, {DirectionWords.Relative(yaw, flat)}",
+                t.Position, AngleOff(yaw, flat), distance, 0, e, null, null));
+        });
+
+        // A shop shelf's stock: each product a separate thing, at its own place along the shelf.
+        world.Query(new QueryDescription().WithAll<StockComponent, Transform, ColliderComponent>(),
+            (Entity e, ref StockComponent stock, ref Transform t, ref ColliderComponent collider) =>
+        {
+            if (stock.Lines == null || stock.Lines.Count == 0) return;
+            var rotation = t.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : t.Rotation;
+            var local = Vector3.Transform(from - t.Position, Quaternion.Inverse(rotation));
+            // Behind the shelf is not in reach: the shelf itself is between you and its stock.
+            if (local.Z < -0.05f) return;
+            float width = collider.Size.X, depth = collider.Size.Z, height = collider.Size.Y;
+            int n = stock.Lines.Count;
+            for (int i = 0; i < n; i++)
+            {
+                var line = stock.Lines[i];
+                if (line.Count <= 0) continue;
+                float across = n == 1 ? 0f : (i - (n - 1) / 2f) * (width * 0.6f / (n - 1));
+                var at = t.Position + Vector3.Transform(new Vector3(across, height * 0.3f, depth * 0.25f), rotation);
+                float distance = Vector3.Distance(chest, at);
+                if (distance > Reach) continue;
+                var flat = new Vector3(at.X - from.X, 0f, at.Z - from.Z);
+                string name = ProductName(line.Product);
+                string where = HeightWords(at.Y - from.Y);
+                found.Add(new Candidate(ReachTake.Shelf, e.Id, line.Product, name,
+                    $"{name}, {line.Count}, shelf {where}, {DirectionWords.Relative(yaw, flat)}",
+                    at, AngleOff(yaw, flat), distance, i, null, e, null));
+            }
+        });
+
+        // A cart at your feet when you are not holding one: its contents are the list.
+        if (active == null && !world.Has<PushingComponent>(player))
+            world.Query(new QueryDescription().WithAll<ContainerComponent, Transform>(), (Entity e, ref ContainerComponent c, ref Transform t) =>
+            {
+                if (c.ItemEntityIds == null || c.ItemEntityIds.Count == 0) return;
+                if (Vector3.Distance(from, t.Position) > Reach) return;
+                string containerName = NameOf(world, e).ToLowerInvariant();
+                foreach (int id in c.ItemEntityIds)
+                {
+                    if (!lookup.TryGetValue(id, out var item) || !world.IsAlive(item) || !world.Has<ItemComponent>(item)) continue;
+                    var at = world.Get<Transform>(item).Position;
+                    var flat = new Vector3(at.X - from.X, 0f, at.Z - from.Z);
+                    string name = NameOf(world, item);
+                    found.Add(new Candidate(ReachTake.Cart, item.Id, "", name,
+                        $"{name}, in the {containerName}, {DirectionWords.Relative(yaw, flat)}",
+                        at, AngleOff(yaw, flat), Vector3.Distance(from, at), 0, item, null, e));
+                }
+            });
+
+        found.Sort((a, b) =>
+        {
+            int byAngle = a.Angle.CompareTo(b.Angle);
+            if (byAngle != 0) return byAngle;
+            int byDistance = a.Distance.CompareTo(b.Distance);
+            if (byDistance != 0) return byDistance;
+            int byOrder = a.Order.CompareTo(b.Order);
+            return byOrder != 0 ? byOrder : a.EntityId.CompareTo(b.EntityId);
+        });
+        return found;
+    }
+
+    /// <summary>
+    /// Takes one candidate: into a held container if there is one, else into the hands, out of the cart, or
+    /// off the shelf. The check and the change are one step, on the tick thread.
+    /// </summary>
+    private bool TakeCandidate(UserSession session, World world, Dictionary<int, Entity> lookup,
+                               Candidate candidate, out string message)
+    {
+        message = "";
+        if (ActiveContainer(world, session.Entity, lookup) is { } container)
+            return IntoContainer(session, world, lookup, container, candidate, out message);
+
+        return candidate.Kind switch
+        {
+            ReachTake.Ground => Take(session, "#" + candidate.EntityId, out message),
+            ReachTake.Shelf => TakeFromShelf(session, world, lookup, candidate, out message),
+            ReachTake.Cart => TakeFromCart(session, world, lookup, candidate, out message),
+            _ => false,
+        };
+    }
+
+    /// <summary>The container a person means: the pushed cart's, else one carried in a hand. Null for neither.</summary>
+    private static Entity? ActiveContainer(World world, Entity player, Dictionary<int, Entity> lookup)
+    {
+        if (world.Has<PushingComponent>(player))
+        {
+            int id = world.Get<PushingComponent>(player).Thing;
+            if (lookup.TryGetValue(id, out var cart) && world.IsAlive(cart) && world.Has<ContainerComponent>(cart)) return cart;
+        }
+        if (world.Has<HandsComponent>(player))
+        {
+            var hands = world.Get<HandsComponent>(player);
+            foreach (int id in new[] { hands.RightEntityId, hands.LeftEntityId })
+                if (id >= 0 && lookup.TryGetValue(id, out var item) && world.IsAlive(item) && world.Has<ContainerComponent>(item))
+                    return item;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Puts a thing into a container, checking its room first; a shelf's product is only lowered if it fits.
+    /// Says what it took and how many things the container now holds.
+    /// </summary>
+    private bool IntoContainer(UserSession session, World world, Dictionary<int, Entity> lookup, Entity container,
+                               Candidate candidate, out string message)
+    {
+        message = "";
+        if (!world.IsAlive(container) || !world.Has<ContainerComponent>(container))
+        { message = "There is nothing to put it in."; return false; }
+        string containerName = NameOf(world, container).ToLowerInvariant();
+
+        Entity item;
+        bool fromShelf = candidate.Kind == ReachTake.Shelf;
+        if (fromShelf)
+        {
+            if (!_maps.Prefabs.TryGetValue(candidate.Product, out var template) || !(template.IsItem || template.Type == EntityType.Item))
+            { message = "The product cannot be made here."; return false; }
+            item = _maps.SpawnPrefab(session.CurrentMapId, candidate.Product, candidate.At);
+            if (item == Entity.Null) { message = "The product could not be made."; return false; }
+        }
+        else if (candidate.Item is { } loose) item = loose;
+        else { message = "That is not a thing to put in."; return false; }
+
+        // The same rules as taking it in a hand: the admin gun is the admin's, and a bag of belongings is gone
+        // through, not carried off whole.
+        if (CombatService.IsAdminGun(world, item) && !session.Can(Permissions.AdminGun))
+        {
+            if (fromShelf) _maps.DestroyEntity(session.CurrentMapId, item);
+            message = "The admin gun is the admin's alone. You leave it where it is.";
+            return false;
+        }
+        if (world.Has<BelongingsBag>(item))
+        {
+            if (fromShelf) _maps.DestroyEntity(session.CurrentMapId, item);
+            message = "A bag of somebody's belongings is gone through, not carried off whole.";
+            return false;
+        }
+
+        var containerComponent = world.Get<ContainerComponent>(container);
+        if (!Containers.TryRoom(world, containerComponent, lookup, item, containerName, out string why))
+        {
+            if (fromShelf) _maps.DestroyEntity(session.CurrentMapId, item);
+            message = why;
+            return false;
+        }
+
+        if (fromShelf && !LowerStock(world, candidate.Shelf!.Value, candidate.Product, out _))
+        {
+            _maps.DestroyEntity(session.CurrentMapId, item);
+            message = "The shelf has no more of that.";
+            return false;
+        }
+
+        // A thing taken off the floor is in somebody's reach: it is the cart's now, not the floor's.
+        if (!fromShelf)
+        {
+            if (world.Has<ParentComponent>(item)) world.Remove<ParentComponent>(item);
+            if (world.Has<HeldComponent>(item)) world.Remove<HeldComponent>(item);
+        }
+        Containers.Put(world, container, item, lookup);
+        _maps.RefreshGrid(session.CurrentMapId);
+        if (!fromShelf) Carried?.Invoke(item.Id);
+        Carried?.Invoke(container.Id);                  // its load changed; the cart's sound follows it
+
+        ref var c = ref world.Get<ContainerComponent>(container);
+        int count = c.ItemEntityIds?.Count ?? 0;
+        message = $"Into the {containerName}: {NameOf(world, item)}, {count} thing{(count == 1 ? "" : "s")} in it.";
+        Log.Information("{User} put {Item} into the {Container} ({Count} in it).",
+                        session.Username, NameOf(world, item), containerName, count);
+        return true;
+    }
+
+    /// <summary>Takes a product off a shelf: spawns the catalogue item, fills a hand, and lowers the count
+    /// only once it is held.</summary>
+    private bool TakeFromShelf(UserSession session, World world, Dictionary<int, Entity> lookup,
+                               Candidate candidate, out string message)
+    {
+        message = "";
+        if (!LowerStock(world, candidate.Shelf!.Value, candidate.Product, out int left))
+        {
+            message = "The shelf has no more of that.";
+            return false;
+        }
+        var item = _maps.SpawnPrefab(session.CurrentMapId, candidate.Product, candidate.At);
+        if (item == Entity.Null)
+        {
+            RaiseStock(world, candidate.Shelf!.Value, candidate.Product);
+            message = "The product could not be made.";
+            return false;
+        }
+        if (!PutInHands(world, session.Entity, item, out string why))
+        {
+            _maps.DestroyEntity(session.CurrentMapId, item);
+            RaiseStock(world, candidate.Shelf!.Value, candidate.Product);
+            message = $"{why} {Carrying(world, lookup, world.Get<HandsComponent>(session.Entity))}";
+            return false;
+        }
+        _maps.RefreshGrid(session.CurrentMapId);
+        Carried?.Invoke(item.Id);
+        message = $"You take the {NameOf(world, item)} from the shelf into {WhereItWent(world, session.Entity, item)}."
+                + (left > 0 ? $" {left} left on it." : " That was the last one.");
+        return true;
+    }
+
+    /// <summary>Takes a thing out of a cart at your feet, into a hand.</summary>
+    private bool TakeFromCart(UserSession session, World world, Dictionary<int, Entity> lookup,
+                              Candidate candidate, out string message)
+    {
+        message = "";
+        Entity item = candidate.Item!.Value;
+        Entity container = candidate.Container!.Value;
+        if (!world.IsAlive(item) || !world.Has<ItemComponent>(item))
+        { message = "It is no longer in the cart."; return false; }
+        if (!PutInHands(world, session.Entity, item, out string why))
+        {
+            message = $"{why} {Carrying(world, lookup, world.Get<HandsComponent>(session.Entity))}";
+            return false;
+        }
+        Containers.Take(world, container, item, lookup);
+        _maps.RefreshGrid(session.CurrentMapId);
+        Carried?.Invoke(item.Id);
+        Carried?.Invoke(container.Id);                  // its load changed
+        string containerName = NameOf(world, container).ToLowerInvariant();
+        int count = world.Has<ContainerComponent>(container) ? world.Get<ContainerComponent>(container).ItemEntityIds?.Count ?? 0 : 0;
+        message = $"You take the {NameOf(world, item)} out of the {containerName} into {WhereItWent(world, session.Entity, item)}."
+                + $" {count} thing{(count == 1 ? "" : "s")} left in it.";
+        return true;
+    }
+
+    /// <summary>Lowers one product on a shelf; false when it has none left.</summary>
+    private static bool LowerStock(World world, Entity shelf, string product, out int left)
+    {
+        left = 0;
+        if (!world.IsAlive(shelf) || !world.Has<StockComponent>(shelf)) return false;
+        ref var stock = ref world.Get<StockComponent>(shelf);
+        if (stock.Lines == null) return false;
+        foreach (var line in stock.Lines)
+            if (string.Equals(line.Product, product, StringComparison.OrdinalIgnoreCase))
+            {
+                if (line.Count <= 0) return false;
+                line.Count--;
+                left = line.Count;
+                return true;
+            }
+        return false;
+    }
+
+    /// <summary>Puts one product back on a shelf.</summary>
+    private static bool RaiseStock(World world, Entity shelf, string product)
+    {
+        if (!world.IsAlive(shelf) || !world.Has<StockComponent>(shelf)) return false;
+        ref var stock = ref world.Get<StockComponent>(shelf);
+        if (stock.Lines == null) return false;
+        foreach (var line in stock.Lines)
+            if (string.Equals(line.Product, product, StringComparison.OrdinalIgnoreCase))
+            {
+                line.Count++;
+                return true;
+            }
+        return false;
+    }
+
+    /// <summary>
+    /// The nearest shelf in front whose stock includes this thing's product, for putting it back. False when
+    /// there is none, and the thing is dropped as anything else is.
+    /// </summary>
+    private static bool ShelfFor(World world, Entity player, Entity item, out Entity shelf)
+    {
+        shelf = Entity.Null;
+        string product = PrefabOf(world, item);
+        if (product.Length == 0) return false;
+        var from = world.Get<Transform>(player).Position;
+        var chest = from + new Vector3(0f, ReachHeightMetres, 0f);
+        float yaw = YawOf(world, player);
+        float best = float.MaxValue;
+        Entity found = Entity.Null;
+        world.Query(new QueryDescription().WithAll<StockComponent, Transform>(), (Entity e, ref StockComponent stock, ref Transform t) =>
+        {
+            if (stock.Lines == null) return;
+            bool has = false;
+            foreach (var line in stock.Lines)
+                if (string.Equals(line.Product, product, StringComparison.OrdinalIgnoreCase)) { has = true; break; }
+            if (!has) return;
+            float distance = Vector3.Distance(chest, t.Position);
+            if (distance > Reach) return;
+            var flat = new Vector3(t.Position.X - from.X, 0f, t.Position.Z - from.Z);
+            if (AngleOff(yaw, flat) > 45f) return;
+            if (distance < best) { best = distance; found = e; }
+        });
+        shelf = found;
+        return found != Entity.Null;
+    }
+
+    /// <summary>A product's spoken name, or its id when the catalogue does not know it.</summary>
+    private string ProductName(string product)
+        => _maps.Prefabs.TryGetValue(product, out var template) && !string.IsNullOrWhiteSpace(template.Name)
+            ? template.Name : product;
+
+    /// <summary>A thing's prefab id, or empty for something made without one.</summary>
+    private static string PrefabOf(World world, Entity e)
+        => world.Has<IdentityComponent>(e) ? world.Get<IdentityComponent>(e).PrefabId ?? "" : "";
+
+    /// <summary>The heading a body faces: the player's own yaw, else the turn of its transform.</summary>
+    private static float YawOf(World world, Entity e)
+    {
+        if (world.Has<PlayerComponent>(e)) return world.Get<PlayerComponent>(e).Yaw;
+        if (!world.Has<Transform>(e)) return 0f;
+        MathHelper.ToYawPitch(world.Get<Transform>(e).Rotation, out float yaw, out _);
+        return yaw;
+    }
+
+    /// <summary>How far round from straight ahead a level direction is, degrees, 0 to 180.</summary>
+    private static float AngleOff(float yaw, Vector3 flat)
+    {
+        if (flat.LengthSquared() < 1e-6f) return 0f;
+        var forward = Vector3.Transform(Vector3.UnitZ, Quaternion.CreateFromYawPitchRoll(yaw, 0f, 0f));
+        float cos = Vector3.Dot(Vector3.Normalize(new Vector3(forward.X, 0f, forward.Z)), Vector3.Normalize(flat));
+        return MathF.Acos(Math.Clamp(cos, -1f, 1f)) * 180f / MathF.PI;
+    }
+
+    /// <summary>Where a shelf's product is, in a few words: at chest height, at eye height, above the head.</summary>
+    private static string HeightWords(float aboveFeet)
+    {
+        if (aboveFeet < 0.35f) return "at knee height";
+        if (aboveFeet < 0.8f) return "at waist height";
+        if (aboveFeet < 1.5f) return "at chest height";
+        if (aboveFeet < 2.0f) return "at eye height";
+        return "above your head";
+    }
+
     /// <summary>
     /// Picks something up. A refusal says what is in the way ("your hands are full"): a player who cannot
     /// see their hands has no other way to find out.
@@ -235,6 +654,10 @@ public class HandsService
         if (session.Entity == Entity.Null || !world.IsAlive(session.Entity))
         { message = "You are not in the world yet."; return false; }
         if (world.Has<DeadComponent>(session.Entity)) { message = "You are dead."; return false; }
+
+        // Hands on a cart's handle, or holding a basket or bag: what you take goes into it.
+        if (ActiveContainer(world, session.Entity, lookup) is { } container)
+            return TakeNearestIntoContainer(session, world, lookup, container, named, out message);
 
         var from = world.Get<Transform>(session.Entity).Position;
         var item = Nearest(world, from, named, out _, out string name);
@@ -269,6 +692,38 @@ public class HandsService
                 + AnotherWithinReach(world, from);
         Log.Information("{User} picked up {Item} ({Id}).", session.Username, name, item.Value.Id);
         return true;
+    }
+
+    /// <summary>
+    /// /take while a container is held: the nearest thing in reach, or the one named, goes into it. G's list
+    /// is the same choice with words; this is the typed command's nearest.
+    /// </summary>
+    private bool TakeNearestIntoContainer(UserSession session, World world, Dictionary<int, Entity> lookup,
+                                          Entity container, string named, out string message)
+    {
+        message = "";
+        var candidates = Candidates(world, lookup, session.Entity);
+        Candidate? best = null;
+        float bestDistance = float.MaxValue;
+        foreach (var c in candidates)
+        {
+            if (c.Kind == ReachTake.Cart) continue;         // not from the container it is going into
+            if (!string.IsNullOrEmpty(named))
+            {
+                bool matches = named.StartsWith('#') && int.TryParse(named.AsSpan(1), out int id)
+                    ? c.EntityId == id
+                    : c.Name.Contains(named, StringComparison.OrdinalIgnoreCase);
+                if (!matches) continue;
+            }
+            if (c.Distance < bestDistance) { bestDistance = c.Distance; best = c; }
+        }
+        if (best == null)
+        {
+            message = string.IsNullOrEmpty(named) ? "There is nothing within reach to pick up."
+                                                  : $"There is no {named} near you.";
+            return false;
+        }
+        return IntoContainer(session, world, lookup, container, best, out message);
     }
 
     /// <summary>Slings what you are holding onto your back, freeing the hands: a rifle spends both.</summary>
@@ -394,10 +849,30 @@ public class HandsService
         var forward = Vector3.Transform(new Vector3(0, 0, 1), world.Get<Transform>(session.Entity).Rotation);
         var carry = world.Has<Velocity>(session.Entity) ? world.Get<Velocity>(session.Entity).Linear : Vector3.Zero;
         var names = new List<string>();
+        var putBack = new List<string>();
 
         foreach (var item in dropping)
         {
             string name = NameOf(world, item);
+
+            // A product put back on a shelf of its own kind raises that shelf's count instead of falling.
+            if (!world.Has<Corpse>(item) && ShelfFor(world, session.Entity, item, out var shelf))
+            {
+                string product = PrefabOf(world, item);
+                if (product.Length > 0 && RaiseStock(world, shelf, product))
+                {
+                    ClearFromHands(world, session.Entity, item.Id);
+                    if (world.Has<InventoryComponent>(session.Entity)) Bag(world, session.Entity).Remove(item.Id);
+                    if (world.Has<HeldComponent>(item)) world.Remove<HeldComponent>(item);
+                    if (world.Has<ParentComponent>(item)) world.Remove<ParentComponent>(item);
+                    int id = item.Id;
+                    _maps.DestroyEntity(session.CurrentMapId, item);
+                    Removed?.Invoke(session.CurrentMapId, id);
+                    putBack.Add(name);
+                    continue;
+                }
+            }
+
             names.Add(name);
             float from = world.Get<Transform>(item).Position.Y;
 
@@ -442,7 +917,14 @@ public class HandsService
         }
 
         _maps.RefreshGrid(session.CurrentMapId);
-        message = $"You put down the {string.Join(" and the ", names)}.";
+        message = "";
+        if (putBack.Count > 0)
+        {
+            message = $"You put {Joined(putBack)} back on the shelf.";
+            Log.Information("{User} put {Items} back on a shelf.", session.Username, string.Join(", ", putBack));
+        }
+        if (names.Count > 0)
+            message += (message.Length > 0 ? " " : "") + $"You put down the {string.Join(" and the ", names)}.";
         Log.Information("{User} put down {Items}.", session.Username, string.Join(", ", names));
         return true;
     }
@@ -552,6 +1034,36 @@ public class HandsService
         string spare = Arms.ReserveWords(world, session.Entity);
         return Carrying(world, lookup, hands) + " " + WhatYouAreCarrying(world, session.Entity, lookup)
              + (spare.Length > 0 ? $" Spare ammunition: {spare}." : "");
+    }
+
+    /// <summary>
+    /// What is in a container, in one sentence (Shift+I with a cart's handle held): its things grouped by name,
+    /// how many, and its load against the mass it will carry. The volume is there too when the mass is not the
+    /// reason it stops.
+    /// </summary>
+    public string ReadContainer(UserSession session, Entity container)
+    {
+        if (!TryGetHolder(session, out var world, out _, out var lookup)) return "The map is not loaded.";
+        if (!world.IsAlive(container) || !world.Has<ContainerComponent>(container)) return "There is no container there.";
+        string noun = NameOf(world, container).ToLowerInvariant();
+        var c = world.Get<ContainerComponent>(container);
+        var ids = c.ItemEntityIds ?? new List<int>();
+        if (ids.Count == 0) return $"The {noun} is empty.";
+        var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var order = new List<string>();
+        foreach (int id in ids)
+        {
+            if (!lookup.TryGetValue(id, out var item) || !world.IsAlive(item)) continue;
+            string name = NameOf(world, item);
+            if (names.TryGetValue(name, out int n)) names[name] = n + 1;
+            else { names[name] = 1; order.Add(name); }
+        }
+        int count = names.Values.Sum();
+        if (count == 0) return $"The {noun} is empty.";
+        var parts = order.Select(name => names[name] == 1 ? name : $"{name}, {names[name]}").ToList();
+        var (litres, kg) = Containers.Load(world, c, lookup);
+        return $"The {noun} has {count} thing{(count == 1 ? "" : "s")} in it: {Joined(parts)}. "
+             + $"Its load is {kg:F1} of {c.MassKg:F0} kilograms, {litres:F0} of {c.VolumeLitres:F0} litres.";
     }
 
     /// <summary>What a player is carrying, in words.</summary>
@@ -1044,7 +1556,7 @@ public class HandsService
         int left = 0;
         world.Query(new QueryDescription().WithAll<Transform, ItemComponent>(), (Entity e, ref Transform t, ref ItemComponent _) =>
         {
-            if (world.Has<HeldComponent>(e)) return;
+            if (world.Has<HeldComponent>(e) || world.Has<ContainedComponent>(e)) return;
             if (Vector3.Distance(from, t.Position) <= PhysicsConstants.PickUpReach) left++;
         });
         return left switch { 0 => "", 1 => " Another one within reach.", _ => $" Another {left} within reach." };
@@ -1059,6 +1571,7 @@ public class HandsService
         world.Query(new QueryDescription().WithAll<Transform, ItemComponent>(), (Entity e, ref Transform t, ref ItemComponent _) =>
         {
             if (world.Has<HeldComponent>(e)) return;                   // somebody already has it
+            if (world.Has<ContainedComponent>(e)) return;              // and a cart's contents are the cart's
             string thisName = NameOf(world, e);
             if (!string.IsNullOrEmpty(named)
                 && !Matches(world, e, named)) return;

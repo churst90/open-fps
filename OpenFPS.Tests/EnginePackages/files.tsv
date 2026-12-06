@@ -109,6 +109,7 @@ OpenFPS.Audio/Core/AudioWorld.cs	Audio
 OpenFPS.Audio/Core/AudioWorldOptions.cs	Audio	
 OpenFPS.Audio/Core/BackgroundWork.cs	Audio	
 OpenFPS.Audio/Core/BirdLife.cs	Audio	
+OpenFPS.Audio/Core/CartLoad.cs	Audio	
 OpenFPS.Audio/Core/CartRenderCache.cs	Audio	
 OpenFPS.Audio/Core/CartVoices.cs	Audio	
 OpenFPS.Audio/Core/DoorRenderCache.cs	Audio	
@@ -389,6 +390,8 @@ OpenFPS.Server/Core/CommandHandler.Weather.cs	game
 OpenFPS.Server/Core/CommandHandler.cs	game	
 OpenFPS.Server/Core/CompositeAcoustics.cs	game	
 OpenFPS.Server/Core/CompositeService.cs	game	
+OpenFPS.Server/Core/ContainerComponent.cs	game	
+OpenFPS.Server/Core/Containers.cs	game	
 OpenFPS.Server/Core/EntityDefinitionFactory.cs	game	
 OpenFPS.Server/Core/FragmentGuard.cs	game	
 OpenFPS.Server/Core/GroundProbeMemo.cs	game	physics survey: a server cache (was Common: stage 6)
@@ -418,6 +421,7 @@ OpenFPS.Server/Core/ServerHearing.cs	game
 OpenFPS.Server/Core/ServerPeopleView.cs	game	
 OpenFPS.Server/Core/SessionManager.cs	game	
 OpenFPS.Server/Core/StandingSpots.cs	game	
+OpenFPS.Server/Core/StockComponent.cs	game	
 OpenFPS.Server/Core/Teleporter.cs	game	
 OpenFPS.Server/Core/TerrainTiles.cs	game	host: World's terrain as entities
 OpenFPS.Server/Core/TileStreamer.cs	game	host: World's tiles to each session

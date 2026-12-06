@@ -1,3 +1,7 @@
+using OpenFPS.Client.Core.Input;
+using OpenFPS.Client.Core.Platform;
+using OpenFPS.Common.Networking;
+
 namespace OpenFPS.Client.Core.Session;
 
 /// <summary>E and the things on the ground: which one it picks up. See <see cref="PickUp"/>.</summary>
@@ -27,6 +31,19 @@ public sealed partial class ClientGameSession
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// G's answer from the server: what is in reach, most nearly in front first. Enter, Right or G takes the
+    /// one under the cursor; Escape closes. The server checked the reach and checks the take again.
+    /// </summary>
+    private ListMenu TakeMenu(ReachList reach)
+    {
+        var items = new List<MenuItem>();
+        foreach (var option in reach.Options)
+            items.Add(new MenuItem(option.Label,
+                () => _network.Send(new ReachTake { Kind = option.Kind, EntityId = option.EntityId, Product = option.Product })));
+        return new ListMenu("Take", items) { ChooseKeys = new[] { GameKey.G } };
     }
 
     /// <summary>"Take, 2 items. AKM, 1 metre, left": each takes that one.</summary>

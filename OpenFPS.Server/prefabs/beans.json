@@ -1,0 +1,18 @@
+{
+  "Id": "beans",
+  "Name": "Beans",
+  "Description": "A tin of baked beans, the supermarket's own label. Heavy for its size and dull when it is set down.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.42,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.11,
+    "Y": 0.074,
+    "Z": 0.074
+  },
+  "ItemWallMetres": 0.0002,
+  "ItemWorth": 120
+}

@@ -77,6 +77,10 @@ public readonly record struct SourceSpec
     /// vehicle the catalogue cannot name).</summary>
     public ColliderShape Shape { get; init; }
     public Vector3 Size { get; init; }
+
+    /// <summary>What a container carries, kilograms (EntityDefinition.LoadKg): a cart's stored takes are
+    /// chosen by it, so a full cart is heard full. Zero for anything that is not a container.</summary>
+    public float LoadKg { get; init; }
 }
 
 /// <summary>Where a source is and what it is doing, as the host last heard: its pose and velocity, and what a

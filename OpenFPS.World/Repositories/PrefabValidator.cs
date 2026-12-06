@@ -156,6 +156,36 @@ public static class PrefabValidator
                 r.Errors.Add($"ItemWallMetres {t.ItemWallMetres} is not a thin wall in ItemSize {Fmt(s)}.");
         }
 
+        if (t.ItemWorth is < 0)
+            r.Errors.Add($"ItemWorth {t.ItemWorth} cannot be negative; it is whole cents.");
+        if (t.ItemWorth.HasValue && !t.IsItem)
+            r.Errors.Add("ItemWorth is set but IsItem is false, so it is worth something nobody can take.");
+
+        if (t.Stock != null)
+        {
+            if (t.IsItem)
+                r.Errors.Add("Stock is set on an item: a shelf is the thing that holds stock, not something carried.");
+            if (t.Stock.Count == 0)
+                r.Errors.Add("Stock is empty: a shelf with no products is a shelf with nothing to take.");
+            foreach (var line in t.Stock)
+            {
+                if (string.IsNullOrWhiteSpace(line.Product))
+                    r.Errors.Add("A Stock line names no Product.");
+                if (line.Count <= 0)
+                    r.Errors.Add($"Stock line '{line.Product}' has Count {line.Count}; a product on a shelf needs at least one.");
+            }
+        }
+
+        if (t.Container != null)
+        {
+            if (t.Container.VolumeLitres <= 0f)
+                r.Errors.Add($"Container VolumeLitres {t.Container.VolumeLitres} must be greater than 0.");
+            if (t.Container.MassKg <= 0f)
+                r.Errors.Add($"Container MassKg {t.Container.MassKg} must be greater than 0.");
+            if (t.Container.VolumeLitres > 10000f || t.Container.MassKg > 10000f)
+                r.Errors.Add("Container room over 10,000 litres or kilograms is not a cart, a basket or a bag.");
+        }
+
         // --- Acoustics ------------------------------------------------------------------------------
         Unit(r, "TransmissionLow", t.TransmissionLow);
         Unit(r, "TransmissionMid", t.TransmissionMid);

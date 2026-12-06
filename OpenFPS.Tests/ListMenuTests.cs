@@ -46,6 +46,24 @@ public class ListMenuTests
         Assert.False(menus.IsOpen, "an action closes the lists");
     }
 
+    /// <summary>G chooses a thing to take, as Enter does: the key is the hand, not a letter jump.</summary>
+    [Fact]
+    public void GAKeyChoosesInTheTakeList()
+    {
+        var tts = new Speech();
+        var menus = new MenuStack(tts, null);
+        string? took = null;
+        menus.Show(new ListMenu("Take", new[]
+        {
+            new MenuItem("beans, 12, shelf at chest height, left in front", () => took = "beans"),
+            new MenuItem("peas, 9, shelf at chest height, right in front", () => took = "peas"),
+        }) { ChooseKeys = new[] { GameKey.G } });
+        menus.HandleKey(GameKey.Down);
+        menus.HandleKey(GameKey.G);
+        Assert.Equal("peas", took);
+        Assert.False(menus.IsOpen);
+    }
+
     [Fact]
     public void EscapeGoesBackALevelThenOut()
     {

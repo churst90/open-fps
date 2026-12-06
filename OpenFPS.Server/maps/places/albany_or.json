@@ -1423719,6 +1423719,52 @@
     "Z": 0.0,
     "W": 0.999999
    }
+  },
+  {
+   "EntityId": 55553,
+   "PrefabId": "shop_shelf_grocery",
+   "Position": {
+    "X": 224.1831,
+    "Y": 0.3117,
+    "Z": 43.3405
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "7-Eleven shelf",
+   "Tile": "0,0",
+   "Layer": "interiors",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.70809,
+    "Z": 0.0,
+    "W": 0.706122
+   }
+  },
+  {
+   "EntityId": 55554,
+   "PrefabId": "shop_shelf_hardware",
+   "Position": {
+    "X": 309.826,
+    "Y": 1.1993,
+    "Z": -190.1435
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Bark Place Inc shelf",
+   "Tile": "1,-1",
+   "Layer": "interiors",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.71253,
+    "Z": 0.0,
+    "W": 0.701642
+   }
   }
  ],
  "Elevation": {
