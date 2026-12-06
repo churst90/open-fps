@@ -326,3 +326,11 @@ so the jamb and the board on its studs must load and damp their modes and radiat
 must reach the jamb and the stud at once, not only through the 25 g strike mount, and the wall must radiate from its
 surface. That is the model changed next; the normal and hard shuts must stay within 1 dB of the figures above, or
 the change stops and is reported.
+
+The first try at that change was measured and not taken (branch `doors-in-wall`, 72401a9a). It damped the strike's
+modes by its screwed joint (loss 0.05) and passed part of the latch body's mounting force through a 0.19 kg jamb
+patch into the stud and the existing plasterboard panel. Within the 1 dB the normal and hard shuts allow, the gentle
+shut moved by under 1.2 dB in any octave band and 0.1 dB in peak, and its rings at 3 to 4.7 kHz and 11 to 13 kHz
+fell 20 dB in the same 11 to 160 ms as before: nothing the ear would hear, for a door fingerprint that would have
+made every knob close render again. The chatter is the bolt's eight contacts on its stop, and the leaf meets its stop
+85 ms after them; a model that changes what Cody hears has to change those, not the plate's loss.
