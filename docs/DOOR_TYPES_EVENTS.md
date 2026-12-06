@@ -240,3 +240,89 @@ A bi-parting pair sends each event from each leaf.
 - A kind with no model of its own falls back to `DoorAcoustics` (`DoorSystem.Sounds`). Every kind
   in the table has a model now.
 - AudioLab: `--knob-door`, `--pushbar-door`, `--sliding-door` and `--door-models` render each model.
+
+## A door is part of its wall (2026-12-05)
+
+Cody, 2026-12-05, on the knob door's hand shuts: "the knob gentle hand on latch sounds like 2 marbles clinking
+together; the door sounds small, or at least the latch does. The door closing in the medium and harder clips sound
+good but the gentle clip is quite quiet. ... the doors should probably be modeled better because the latches are in
+the wall/door frame, right now the doors sound isolated not like they're part of a wall structure. This matters I
+think more for indoor doors."
+
+The medium and hard shuts are approved by ear and are not respecified. The gentle shut is the pilot. Measured with
+`AudioLab --knob-renders key=... stems=`, a 0.9 by 2.1 m hollow-core leaf (the `door` prefab), each of the four
+characters, `RenderGameClose` (the last 12 degrees the game sends). One full scale is 20 Pa at a metre; the bands
+are octaves from 44 Hz to 22.6 kHz; peaks come from the stems; LAFmax is the lab's A-weighted 125 ms meter.
+
+| Shut | Peak, dB SPL at 1 m (four characters) | LAFmax, dBA (four) |
+|---|---|---|
+| gentle | 105.1 to 106.2 | 77.3 to 89.0 |
+| normal | 105.9 to 108.3 | 80.4 to 90.2 |
+| hard | 127.2 to 132.7 | 106.4 to 108.7 |
+
+The gentle shut's peak is within 3 dB of the normal one and 21 to 27 dB under the hard one, but its LAFmax is 1 to
+8 dB under the normal one and 18 to 31 under the hard one: the gentle shut is a bright click with little body. It is
+also declared 2.5 dB lower than the normal close (107 against 109.5 dB). The open recording search found no
+measurement of an interior latch closed gently at a known distance: the open Chalmers thesis on door closing sound
+(cars, 1 m/s) has no gentle-latch figure. The model's 60 to 70 dBA gentle range is still the research note's
+estimate, not a recording.
+
+Peaks by part, first character (dB SPL at 1 m):
+
+| Part | Gentle | Normal | Hard |
+|---|---|---|---|
+| leaf | 103.0 | 105.2 | 129.3 |
+| piston | 86.4 | 97.6 | 122.5 |
+| frame and panel (the wall) | 87.4 | 99.7 | 123.6 |
+| strike | 80.3 | 85.9 | 97.0 |
+| latch (housing, faceplate, bolt) | 105.6 | 105.4 | 105.7 |
+| knob | 46.9 | 46.9 | 101.9 |
+| stop mouldings | 58.8 | 75.8 | 95.5 |
+
+The latch part is the gentle shut's peak, and it is the same at every shut speed (105.4 to 105.7 dB): it is the bolt
+snapping out, not the hand. In the gentle shut the leaf peaks 2.6 dB under it; in the normal and hard shuts the leaf
+and the wall peak 5 to 23 dB over it. That is why the gentle shut is the latch alone, and why it sounds small: its
+loudest part is four small steel pieces, not the door or the wall.
+
+Octave-band energy of the whole render, first character (dB SPL, energy over the render):
+
+| Band, Hz | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | 16k |
+|---|---|---|---|---|---|---|---|---|---|
+| gentle | 62.5 | 56.6 | 51.7 | 54.5 | 55.0 | 52.7 | 49.7 | 46.8 | 44.7 |
+| normal | 79.1 | 73.2 | 67.8 | 67.9 | 66.3 | 65.4 | 56.9 | 51.6 | 48.8 |
+| hard | 97.2 | 92.9 | 87.5 | 90.1 | 87.5 | 87.0 | 79.7 | 68.9 | 57.2 |
+
+The gentle shut is 13 to 17 dB under the normal one below 500 Hz but only 4 to 7 dB under it above 2 kHz. Its
+balance tilts the wrong way for a guided close: the recordings' main hit (docs/DOOR_TYPES.md, type 1) peaks at 1 kHz
+and stays within 12 dB from 63 Hz to 8 kHz.
+
+Each part's own octave-band energy, gentle shut, first character (dB SPL; the parts are pressures, so they add with
+phase and do not sum to the whole):
+
+| Part | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | 16k |
+|---|---|---|---|---|---|---|---|---|---|
+| leaf | 53.6 | 58.3 | 56.7 | 60.2 | 61.3 | 59.0 | 51.0 | 48.3 | 41.3 |
+| piston | 56.9 | 52.2 | 39.5 | 28.7 | 21.4 | 18.3 | 7.3 | -3.4 | -17.2 |
+| frame and panel (the wall) | 68.8 | 61.2 | 49.0 | 47.2 | 45.8 | 51.3 | 39.2 | 24.9 | 12.0 |
+| strike | -13.5 | -9.3 | -2.8 | 7.7 | 21.1 | 31.7 | 37.8 | 29.2 | 22.3 |
+| latch | -14.0 | -2.3 | 8.8 | 20.7 | 32.6 | 43.6 | 56.3 | 52.2 | 54.5 |
+| knob | -7.9 | -12.4 | -15.4 | -15.3 | -7.8 | -2.9 | -4.1 | -6.6 | -13.4 |
+| stop mouldings | -18.8 | -18.0 | -9.5 | -3.1 | 4.6 | 18.4 | 8.6 | 14.5 | 5.7 |
+
+The "two marbles" are the strike plate's two close bending modes at 3.06 and 3.38 kHz, with its free lip at 9.31 kHz,
+and the latch housing's 4.31 and 12.19 kHz rings (a 1.5 mm steel strike plate 70 by 28 mm between screws 48 mm
+apart; a 0.8 mm tube of 22 mm; both radiate from their own small faces). The plate's loss is 0.1 (Q 10) and the
+housing's 0.15 (Q 6.7), so each ring would be short; what makes the click a chatter is the bolt's eight contacts on
+its stop between 1059.4 and 1082.2 ms, 1512 N down to 18 N, each re-striking the same metal. Band-limited at 4.31
+and 12.19 kHz, the stems fall 37 to 42 dB over the 18 ms after the last contact (T60 25 to 29 ms). The latch part
+carries 56.3 dB in the 4 kHz octave and 52.2 and 54.5 dB in the 8 and 16 kHz ones; the strike carries 37.8, 29.2 and
+22.3 there. Below 1 kHz the wall is not missing: the frame and panel carry 68.8 and 61.2 dB in the 63 and 125 Hz
+bands, and 45 to 51 dB through 2 kHz, but the wall's first contact is the leaf's stop at 1151 ms, 85 ms after the
+latch, and its A-weighted LAFmax is 13 dB under the latch's (34.1 against 47.2 on the same meter). The ear hears the
+bright metal first and the wall after, 19 dB lower in peak.
+
+The fix, then, is not a filter on the result: the strike plate, its faceplate and the housing are screwed into wood,
+so the jamb and the board on its studs must load and damp their modes and radiate what they take; the latch's blow
+must reach the jamb and the stud at once, not only through the 25 g strike mount, and the wall must radiate from its
+surface. That is the model changed next; the normal and hard shuts must stay within 1 dB of the figures above, or
+the change stops and is reported.
