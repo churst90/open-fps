@@ -4,6 +4,11 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The knob door's gentle shut with the hand holding the knob (2026-12-05, docs/DOOR_TYPES_EVENTS.md). Files in
+  ~/openfps-listen/knob-held/for-cody/ (README.txt there), all on one gain: the gentle shut as it is, then the knob held with
+  the leaf set down slow, middle and firm, then the normal shut. Say which of 2, 3 or 4 is the gentle shut; the code has 2.
+  In the city, Marlow Tower's flat 00B door `/tp -20.7 -101.5 0.1` (checked with StandingSpots): shut it by hand a few
+  times; about one shut in four is gentle. Listen for the door touching, then a small click a quarter of a second later.
 - Your own feet left and right (2026-12-05, todo.md). Files in ~/openfps-listen/feet/for-cody/, twelve seconds each of
   walking round the lab's wood room at the game's walk, all three on one gain: (1) feet 6 cm either side, as people walk;
   (2) 15 cm, the game now; (3) 30 cm. Listen for whether each step comes from its own foot. The game's 15 cm swings about

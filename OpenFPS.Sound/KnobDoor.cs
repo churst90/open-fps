@@ -343,6 +343,8 @@ public static class KnobDoor
     /// dB of the shut, where the recordings have nothing within 33 dB after. At 300 N s/m the arm all but
     /// stopped the leaf (0.02 m/s at the stop, 80 ms after the latch).</summary>
     private const double LeanDamping = 150, HoldHomeSeconds = 0.15;
+    /// <summary>The latch edge's speed as a hand holding the knob sets the leaf on its stop, m/s.</summary>
+    private const double HeldLanding = 0.034;
     /// <summary>How hard that hand leans on the leaf, N.</summary>
     private const double PressHome = 5;
     /// <summary>Dry brass on steel, the keeper worn to ridges 0.1 mm apart: what makes the drag a grind.</summary>
@@ -358,6 +360,8 @@ public static class KnobDoor
     /// <summary>Where the hand means to turn the knob to: past the stop, so it meets it moving and then
     /// holds it there through its fingers.</summary>
     private const double KnobTurnAim = KnobFull * 1.3;
+    /// <summary>A hand takes the knob this long after it reaches it, and turns it, or lets it back, over this long.</summary>
+    private const double KnobGripSeconds = 0.05, KnobTurnSeconds = 0.20;
     /// <summary>The fingers on a 55 mm knob: about 4 N/mm across the pads at the rim, so 3 N m/rad on the
     /// spindle, damped near half critical on the two knobs.</summary>
     private const double GripStiffness = 3, GripDamping = 0.02;
@@ -759,7 +763,7 @@ public static class KnobDoor
 
         public void ScriptOpen(double swingSeconds, bool push = false)
         {
-            const double grip = 0.05, turn = 0.20;
+            const double grip = KnobGripSeconds, turn = KnobTurnSeconds;
             holdingKnob = true;
             knobPath = t => MinJerk(Math.Clamp((t - grip) / turn, 0, 1)) * KnobTurnAim;
             double cleared = -1, released = -1;
@@ -795,20 +799,32 @@ public static class KnobDoor
 
         /// <summary>A hand shutting the door, bringing the latch edge to the strike at <see cref="StrikeSpeed"/>:
         /// gentle and normal are guided in and leaned on until home a moment, a hard one let go 30 mm out, a
-        /// slam thrown from a quarter of a metre.</summary>
+        /// slam thrown from a quarter of a metre. A gentle hand holds the knob turned on the way in, so the bolt
+        /// never rides the strike's lip, and lets it back once the leaf is home: the bolt slides into the keeper
+        /// under the knob it is still on (Cody, 2026-12-05: the latch running over the lip was "2 marbles
+        /// clinking").</summary>
         public void ScriptHandClose(Shut how)
         {
             double vs = StrikeSpeed(how), vMid = Math.Max(vs, 0.9);
             double letGoAt = how switch { Shut.Hard => 0.03, Shut.Slam => 0.25, _ => -1 };
             double e = theta * width, v = 0, t0 = time;
             if (!thrown) leafPath = _ => (e / width, -v / width);
-            double released = thrown ? time : -1, firstHit = -1, end = 30, home = -1;
+            double released = thrown ? time : -1, firstHit = -1, end = 30, home = -1, easing = -1;
+            bool knobHeld = how == Shut.Gentle && !thrown;
+            if (knobHeld)
+            {
+                // Turned to the stop and no further, not into it as an opening is: the stop is felt, not struck.
+                holdingKnob = true;
+                knobPath = t => MinJerk(Math.Clamp((t - t0 - KnobGripSeconds) / KnobTurnSeconds, 0, 1)) * KnobTurnStop;
+            }
             while (time < end)
             {
                 if (released < 0)
                 {
                     // Easy until 0.2 m out, down to the strike speed by 30 mm, never faster than an arm gets going.
                     double want = vs + (vMid - vs) * Math.Clamp((e - 0.03) / 0.17, 0, 1);
+                    // With the bolt held in, nothing on the way slows the leaf; the hand sets it on its stop itself.
+                    if (knobHeld && e < 0.03) want = HeldLanding + (vs - HeldLanding) * Math.Max(0, e / 0.03);
                     v = Math.Min(want, v + 4.0 * dt);
                     // The target goes 2 mm past the stop, into the moulding.
                     e = Math.Max(-0.002, e - v * dt);
@@ -820,8 +836,17 @@ public static class KnobDoor
                     }
                     if (home < 0 && contactLog.ContainsKey("stop")) home = time;
                     bool caught = home >= 0 && time >= home + HoldHomeSeconds;
-                    if ((letGoAt < 0 && caught) || (letGoAt > 0 && e <= letGoAt))
+                    if (knobHeld && caught && easing < 0)
                     {
+                        double e0 = easing = time;
+                        knobPath = t => (1 - MinJerk(Math.Clamp((t - e0) / KnobTurnSeconds, 0, 1))) * KnobTurnStop;
+                        Log($"{time * 1000:F0} ms  the hand lets the knob back");
+                    }
+                    // The hand that held the knob lets go of the leaf once the knob is back.
+                    bool knobBack = !knobHeld || (easing >= 0 && time >= easing + KnobTurnSeconds);
+                    if ((letGoAt < 0 && caught && knobBack) || (letGoAt > 0 && e <= letGoAt))
+                    {
+                        holdingKnob = false;
                         released = time; holdingLeaf = false; pressing = false;
                         Log($"{time * 1000:F0} ms  let go {e * 1000:F0} mm out, edge {-omega * width:F2} m/s");
                     }

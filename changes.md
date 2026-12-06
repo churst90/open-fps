@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-05
+- The knob door's gentle shut holds the knob (Cody, 2026-12-05: "the knob gentle hand on latch sounds like 2 marbles
+  clinking together"). The hand turns the knob to its stop as it brings the leaf in, so the bolt never rides the
+  strike's lip; it sets the leaf on its stop at 0.034 m/s (`KnobDoor.HeldLanding`, the speed the lip used to leave it
+  at), leans a moment, and lets the knob back over 0.2 s, the time it takes to turn it. The bolt slides into the
+  keeper with one 42 N click a quarter of a second after the touch, where before it struck its stop eight times from
+  1519 N in 17 ms. The gentle shut's LAFmax goes from 80.2 to 78.2 dB at a metre and its peak from 108.4 to 101.6.
+  The normal, hard and slam shuts and the openings are unchanged (the RenderFingerprint row for the normal shut holds).
+  The door fingerprint moves from 78280b9a66fa to f602fef7aaf8, so the gentle shuts' renders are made again; the
+  wire hash (add2c6add2fa) is unchanged.
 - A closer shuts behind you (Cody, 2026-12-05: "it waits like 5 seconds before shutting"). A steel, glass front or glass
   pull door's closer is held only while somebody is in its frame, 0.6 m either side of the leaf's plane
   (`DoorSystem.FrameDepthMetres`, a body's radius and an arm); once somebody has been through, it starts back as soon

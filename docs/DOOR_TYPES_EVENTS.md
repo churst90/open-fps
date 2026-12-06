@@ -334,3 +334,13 @@ shut moved by under 1.2 dB in any octave band and 0.1 dB in peak, and its rings 
 fell 20 dB in the same 11 to 160 ms as before: nothing the ear would hear, for a door fingerprint that would have
 made every knob close render again. The chatter is the bolt's eight contacts on its stop, and the leaf meets its stop
 85 ms after them; a model that changes what Cody hears has to change those, not the plate's loss.
+
+Cody chose the hand instead (2026-12-05: "have the hand release the knob after it latches"). A gentle hand holds the
+knob turned to its stop on the way in, sets the leaf on its stop, and lets the knob back once it is home, so the bolt
+goes into the keeper under the cam rather than over the lip. With nothing on the way to slow it, a leaf brought in at
+the gentle shut's 0.08 m/s met its stop at 166 N and the shut came out as loud as a normal one (LAFmax 88.7 against
+80.2); the hand sets it down at 0.034 m/s, the speed the lip used to leave it at, so the thump is the one it was.
+Measured on hollow-core variant 0, 1.1 m: the bolt's eight contacts from 1519 N become one of 42 N and two after it
+under 30 N, 266 ms after the leaf touches; the knob reaches its rest at 63 N 43 ms later. LAFmax 78.2, peak 101.6 dB
+at a metre (80.2 and 108.4 before). Landing at 0.05 and 0.08 m/s gave 83.8 and 88.7; Cody picks among the three.
+
