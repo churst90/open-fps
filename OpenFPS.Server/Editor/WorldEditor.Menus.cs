@@ -471,8 +471,10 @@ public sealed partial class WorldEditor
             || id.Contains("named_place") || t.Type == EntityType.Trigger) return "Places and markers";
         if (id.Contains("building") || id.Contains("shed")) return BuildingsCategory;
         if (id.Contains("stair") || id.Contains("ramp")) return "Stairs and ramps";
-        // Audience is upholstery with people or air behind it: seats and soft furniture.
-        if (t.Material.Equals("Audience", StringComparison.OrdinalIgnoreCase) || id.Contains("furniture") || id.Contains("seat")) return "Furniture and seating";
+        // Audience is upholstery with people or air behind it: seats and soft furniture. A shelf of stock is
+        // shop furniture, whatever it is made of.
+        if (t.Material.Equals("Audience", StringComparison.OrdinalIgnoreCase) || t.Stock != null
+            || id.Contains("furniture") || id.Contains("seat")) return "Furniture and seating";
         if (id.Contains("floor") || id.Contains("road") || id.Contains("roof") || id.Contains("ground") || id.Contains("ceiling")) return "Floors, roads and roofs";
         if (id.Contains("wall") || id.Contains("partition") || id.Contains("board") || id.Contains("fence") || id.Contains("pillar") || id.Contains("arch") || id.Contains("boulder")) return "Walls and fences";
         if (t.HasEmitter || t.Type == EntityType.Beacon || id.Contains("emitter")) return "Sounds";

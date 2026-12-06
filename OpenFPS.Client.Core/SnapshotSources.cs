@@ -128,6 +128,7 @@ public sealed class SnapshotSources : IAudioSources
             PlugIn = em.PlugIn,
             Shape = def.Collider.Shape,
             Size = def.Collider.Size,
+            LoadKg = def.LoadKg,
         };
     }
 

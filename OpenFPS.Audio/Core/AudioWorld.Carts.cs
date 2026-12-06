@@ -62,9 +62,11 @@ public partial class AudioWorld
         state.Weight[0] = walk; state.Weight[1] = run;
 
         string floor = FloorUnder(world, src, eyePos, state);
+        // The load chooses the take family: a cart with a real load is heard as the loaded cart.
+        string load = CartLoad.NameFor(src.Spec.LoadKg);
         // A near cart that stands has its loops made ahead, so the first push is heard from its first frame.
         if (near && state.Weight[0] <= 0f && state.Weight[1] <= 0f)
-            foreach (string pace in CartTakes.Paces) _carts.TryGet(build, floor, "empty", pace, out _);
+            foreach (string pace in CartTakes.Paces) _carts.TryGet(build, floor, load, pace, out _);
         for (int pace = 0; pace < 2; pace++)
         {
             int voice = _voices.IdFor(VoiceKind.Cart, src.Id, pace);
@@ -73,7 +75,7 @@ public partial class AudioWorld
                 if (state.Sounding[pace]) { _voices.Retire(voice, VoiceFade.Voice); state.Sounding[pace] = false; }
                 continue;
             }
-            if (!_carts.TryGet(build, floor, "empty", CartTakes.Paces[pace], out var loop)) continue;
+            if (!_carts.TryGet(build, floor, load, CartTakes.Paces[pace], out var loop)) continue;
             if (!SubmitCart(world, src, loop, voice, state.Weight[pace], eyePos, state.Sounding[pace])) continue;
             state.Sounding[pace] = true;
         }

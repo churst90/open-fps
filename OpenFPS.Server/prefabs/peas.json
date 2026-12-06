@@ -1,0 +1,18 @@
+{
+  "Id": "peas",
+  "Name": "Peas",
+  "Description": "A tin of garden peas. The same tin as the beans, a little lighter.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.4,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.11,
+    "Y": 0.074,
+    "Z": 0.074
+  },
+  "ItemWallMetres": 0.0002,
+  "ItemWorth": 110
+}

@@ -140,7 +140,7 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 | H | Health, in percent (in the driver's seat H is the horn; Shift+H is your health there) |
 | B | How out of breath you are |
 | I | Your inventory as a list (see Lists) |
-| Shift+I | What you are carrying, in one sentence |
+| Shift+I | What you are carrying, in one sentence. With both hands on a cart's handle, what is in the cart |
 
 - Comma and period look up to 100 m away. A thing one floor up or down counts as further than one
   on your floor. The kind you chose is saved.
@@ -169,8 +169,8 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 |---|---|
 | E | Interact (see below) |
 | Shift+E | At a basin you face: put its plug in or pull it out. Otherwise knock on the nearest door, or with no door in reach on whatever is in front of you |
-| G | Pick up the nearest thing within reach |
-| Q | Drop what is in your hands |
+| G | Pick up the nearest thing within reach. With several things in reach, a short list: Up and Down move, Enter or G takes, Escape closes. A thing you chose with comma or period is taken directly. At a shop shelf it takes one product; holding a cart's handle it puts what you take into the cart |
+| Q | Drop what is in your hands. Facing a shelf that holds the same product, it puts the product back and raises the shelf's count |
 | R | With a gun in your hands: reload. In a vehicle: wind the windows. Otherwise: sling what you hold onto your back |
 | Shift+R | Draw: take the first thing on your back into your hands |
 | Enter | Fire the gun in your hands. With no gun, Enter interacts, like E |
@@ -196,6 +196,15 @@ What E does, in order:
 6. An open door within reach: shuts it, chosen the same way.
 
 Doors and vehicles are within reach up to about 5 m.
+
+**Shelves and carts.** A shop shelf holds a list of products and counts instead of one body per tin.
+G at a shelf takes one product into your hands and says how many are left; the product is read with
+its count in G's list ("Beans, 12, shelf at chest height, left in front"). Q while facing a shelf of
+the same product puts one back and raises its count. While both hands are on a cart's handle, G puts
+what you take straight into the cart and says how many things are in it; its room is by volume and by
+mass, and a full cart says which limit it has reached. Let go and press G at the cart to have its
+contents as the list. Shift+I with a cart in your hands reads what is in it. A basket or a bag is the
+same kind of container, carried.
 
 **Knocking and tapping.** Shift+E (or `/knock`) knocks three times on the nearest door. With no door
 within 5 m it knocks on the solid thing in front of you instead (a wall, a fence, a car), and
@@ -331,6 +340,9 @@ Inside a list:
   for what to do with it: take it in your hands or sling it on your back, or drop it. Ten rifles of
   the same name are ten entries.
 - When E finds several things on the ground and none in front of you, it opens a **Take** list.
+- G opens a **Take** list when several things are in reach: loose things, a shelf's products with
+  their counts, or a cart's contents. It reads each as its name and where it is, most nearly in front
+  first, at most eight. Up and Down move, Enter or G takes, Escape closes.
 
 ### Chat keys
 
@@ -414,11 +426,14 @@ Type these on the chat line. The `/` is optional and case does not matter.
   `/drivecues guide|lines|clicks|brake|speed [on|off]` switches one. Saved.
 
 ### Carrying
-- `/take [name]` (or `/get`, `/grab`, `/pickup`).
-- `/drop [name|left|right|all]` (or `/putdown`).
+- `/take [name]` (or `/get`, `/grab`, `/pickup`). With both hands on a cart's handle, what you take
+  goes into the cart.
+- `/drop [name|left|right|all]` (or `/putdown`). Facing a shelf that holds the same product, a thing
+  you drop goes back on the shelf and raises its count.
 - `/stow [name|left|right|all]` (or `/sling`): put on your back.
 - `/draw [name]` (or `/equip`, `/wield`, `/unsling`): take into your hands.
-- `/hands`: what is in your hands. `/inv` (or `/i`, `/inventory`): everything you carry.
+- `/hands`: what is in your hands. `/inv` (or `/i`, `/inventory`): everything you carry; with both
+  hands on a cart's handle, what is in the cart.
 - `/hand [name]` (or `/offer`): give what you hold to the person beside you, if they will take it. On
   the city that is Alex, who asks everybody for something; he keeps it and thanks you.
 

@@ -6,5 +6,9 @@
   "Material": "Metal",
   "Type": "StaticObject",
   "IsSolid": true,
-  "Pushed": "cart"
+  "Pushed": "cart",
+  "Container": {
+    "VolumeLitres": 100,
+    "MassKg": 40
+  }
 }

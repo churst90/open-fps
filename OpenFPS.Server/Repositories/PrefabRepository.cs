@@ -229,6 +229,27 @@ public class PrefabRepository : PrefabLibrary
                 ShapeKind = t.ItemShape ?? OpenFPS.Acoustics.ItemShapeKind.Unspecified,
                 ShapeSize = t.ItemSize ?? Vector3.Zero,
                 ShapeWallMetres = MathF.Max(0f, t.ItemWallMetres ?? 0f),
+                WorthCents = Math.Max(0, t.ItemWorth ?? 0),
+            });
+        }
+
+        // A shop shelf's stock: products and counts on the shelf, not a body per tin (docs/OPEN_WORLD.md 4.2).
+        if (t.Stock is { Count: > 0 })
+        {
+            components.Add(new OpenFPS.Server.Core.StockComponent
+            {
+                Lines = t.Stock.Select(l => new OpenFPS.Server.Core.StockLine { Product = l.Product, Count = l.Count }).ToList(),
+            });
+        }
+
+        // A container's room by volume and by mass (docs/OPEN_WORLD.md 4.3): a cart, a basket, a bag.
+        if (t.Container is { } container)
+        {
+            components.Add(new OpenFPS.Server.Core.ContainerComponent
+            {
+                VolumeLitres = container.VolumeLitres,
+                MassKg = container.MassKg,
+                ItemEntityIds = new List<int>(),
             });
         }
 

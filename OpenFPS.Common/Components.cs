@@ -801,6 +801,11 @@ public partial struct ItemComponent
     /// material's density.</summary>
     public float ShapeWallMetres { get; set; }
 
+    /// <summary>What the thing is worth in whole cents, from its catalogue; zero when nobody has said.
+    /// Money and prices are later (docs/OPEN_WORLD.md 4.5); the figure is carried now so a shop's stock has
+    /// the product's whole catalogue data.</summary>
+    public int WorthCents { get; set; }
+
     public ItemComponent() { MassKg = 1f; Hands = 1; WeaponId = ""; }
 }
 

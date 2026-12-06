@@ -88,6 +88,30 @@ public class PrefabSpecTests
     }
 
     [Fact]
+    public void EveryStockLineNamesAProductItem()
+    {
+        var templates = new Dictionary<string, PrefabTemplate>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in PrefabFiles)
+        {
+            var template = JsonSerializer.Deserialize<PrefabTemplate>(File.ReadAllText(file), ReadOptions);
+            Assert.NotNull(template);
+            templates[template!.Id] = template;
+        }
+
+        var problems = new List<string>();
+        foreach (var shelf in templates.Values.Where(t => t.Stock != null))
+            foreach (var line in shelf.Stock!)
+            {
+                if (!templates.TryGetValue(line.Product, out var product))
+                    problems.Add($"{shelf.Id}: stock names '{line.Product}', which is not a prefab.");
+                else if (!product.IsItem && product.Type != EntityType.Item)
+                    problems.Add($"{shelf.Id}: stock line '{line.Product}' is not an item.");
+            }
+
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    [Fact]
     public void EveryShippedPrefab_LoadsIntoTheRepository()
     {
         var repo = new PrefabRepository(PrefabDirectory);

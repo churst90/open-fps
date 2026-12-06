@@ -998294,6 +998294,98 @@
     "Z": 0.0,
     "W": 0.999993
    }
+  },
+  {
+   "EntityId": 40592,
+   "PrefabId": "shop_shelf_grocery",
+   "Position": {
+    "X": -1179.0514,
+    "Y": -1.7643,
+    "Z": 1194.4026
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Dollar General shelf",
+   "Tile": "-5,4",
+   "Layer": "interiors",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.999993,
+    "Z": 0.0,
+    "W": -0.003691
+   }
+  },
+  {
+   "EntityId": 40593,
+   "PrefabId": "shop_shelf_grocery",
+   "Position": {
+    "X": -1032.2577,
+    "Y": -2.1243,
+    "Z": 1094.7694
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Country Food Market shelf",
+   "Tile": "-5,4",
+   "Layer": "interiors",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.456318,
+    "Z": 0.0,
+    "W": 0.889817
+   }
+  },
+  {
+   "EntityId": 40594,
+   "PrefabId": "shop_shelf_grocery",
+   "Position": {
+    "X": -200.176,
+    "Y": 2.0341,
+    "Z": 1160.7839
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "KC's Convenience Store shelf",
+   "Tile": "-1,4",
+   "Layer": "interiors",
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.711959,
+    "Z": 0.0,
+    "W": 0.702221
+   }
+  },
+  {
+   "EntityId": 40595,
+   "PrefabId": "shop_shelf_hardware",
+   "Position": {
+    "X": 1009.0857,
+    "Y": -2.2615,
+    "Z": -366.6533
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "MGN Liners shelf",
+   "Tile": "4,-2",
+   "Layer": "interiors",
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.706594,
+    "Z": 0.0,
+    "W": 0.707619
+   }
   }
  ],
  "Elevation": {

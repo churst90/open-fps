@@ -111,10 +111,18 @@ public partial class CommandHandler
         return true;
     }
 
-    /// <summary>/inv: everything you have on you, hands first, with what it weighs.</summary>
+    /// <summary>
+    /// /inv: everything you have on you, hands first, with what it weighs. With both hands on a cart's handle,
+    /// what is in the cart instead: the hands are the cart's.
+    /// </summary>
     private void HandleInventory(UserSession session, Action<IMessage> reply)
     {
         var svc = Hands(reply); if (svc == null) return;
+        if (_maps.TryGetMap(session.CurrentMapId, out var world, out _, out _, out var lookup)
+            && session.Entity != Entity.Null && world.IsAlive(session.Entity)
+            && world.Has<PushingComponent>(session.Entity)
+            && lookup.TryGetValue(world.Get<PushingComponent>(session.Entity).Thing, out var cart))
+        { Say(reply, svc.ReadContainer(session, cart)); return; }
         Say(reply, svc.Readout(session));
     }
 }

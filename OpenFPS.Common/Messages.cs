@@ -58,6 +58,10 @@ namespace OpenFPS.Common.Networking;
 // Geometry stage 4: mesh assets a client lacks, asked for and sent (docs/GEOMETRY.md 4.4).
 [MemoryPackUnion(46, typeof(MeshAssetRequest))]
 [MemoryPackUnion(47, typeof(MeshAssetBatch))]
+// Taking one thing from among several, and shop shelves' stock (docs/OPEN_WORLD.md 4.2 and 4.3).
+[MemoryPackUnion(48, typeof(ReachRequest))]
+[MemoryPackUnion(49, typeof(ReachList))]
+[MemoryPackUnion(50, typeof(ReachTake))]
 public partial interface IMessage { }
 
 /// <summary>What choosing an item of the world editor's menu does.</summary>
@@ -503,6 +507,10 @@ public partial class EntityDefinition : IMessage
     /// <summary>For a tile of ground, its heights and materials (ColliderShape.Terrain); null for anything else.</summary>
     public TerrainTileComponent? Terrain;
 
+    /// <summary>For a container (a cart, a basket, a bag), what its contents weigh, kilograms; zero for
+    /// anything else. The cart's stored takes are chosen by this load, so a full cart sounds full.</summary>
+    public float LoadKg;
+
     public EntityDefinition()
     {
         Identity.Name = "";
@@ -673,6 +681,55 @@ public partial class InventoryList : IMessage
     public int[] Ids = Array.Empty<int>();
     public string[] Labels = Array.Empty<string>();
     public string[] Places = Array.Empty<string>();
+}
+
+/// <summary>
+/// G was pressed: what is in reach for the server to take. The client names the thing comma or period
+/// last chose, or -1. The server decides what is in reach and answers with a take's words or a short list
+/// (<see cref="ReachList"/>), never the client.
+/// </summary>
+[MemoryPackable]
+public partial class ReachRequest : IMessage
+{
+    public int SelectedEntityId = -1;
+    public ReachRequest() { }
+}
+
+/// <summary>One line of G's short list: what it is, and what choosing it sends back.</summary>
+[MemoryPackable]
+public partial class TakeOption
+{
+    public byte Kind;
+    /// <summary>The loose thing, the cart's thing, or the shelf the product stands on.</summary>
+    public int EntityId;
+    /// <summary>For a shelf, the product's prefab id; empty otherwise.</summary>
+    public string Product = "";
+    /// <summary>What is spoken: "Beans, 12, shelf at chest height, left in front".</summary>
+    public string Label = "";
+    public TakeOption() { }
+}
+
+/// <summary>G's list of what is in reach, most nearly in front first; at most eight.</summary>
+[MemoryPackable]
+public partial class ReachList : IMessage
+{
+    public List<TakeOption> Options = new();
+    public ReachList() { }
+}
+
+/// <summary>
+/// The choice from G's list. The server checks it again before taking: a thing somebody else took, or a
+/// shelf now empty, is refused.
+/// </summary>
+[MemoryPackable]
+public partial class ReachTake : IMessage
+{
+    public const byte Ground = 0, Shelf = 1, Cart = 2;
+
+    public byte Kind;
+    public int EntityId;
+    public string Product = "";
+    public ReachTake() { }
 }
 
 /// <summary>

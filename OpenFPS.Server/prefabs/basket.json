@@ -1,0 +1,21 @@
+{
+  "Id": "basket",
+  "Name": "Basket",
+  "Description": "A shopping basket with a folding handle. Whatever is put in it is carried with it.",
+  "Material": "Plastic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.8,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.4,
+    "Y": 0.3,
+    "Z": 0.3
+  },
+  "ItemWorth": 800,
+  "Container": {
+    "VolumeLitres": 25,
+    "MassKg": 10
+  }
+}

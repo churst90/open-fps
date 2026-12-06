@@ -103,6 +103,7 @@ OpenFPS.Audio/Core/AudioWorld.cs	lib	Audio
 OpenFPS.Audio/Core/AudioWorldOptions.cs	lib	Audio	
 OpenFPS.Audio/Core/BackgroundWork.cs	lib	Audio	
 OpenFPS.Audio/Core/BirdLife.cs	lib	Audio	
+OpenFPS.Audio/Core/CartLoad.cs	lib	Audio	
 OpenFPS.Audio/Core/CartRenderCache.cs	lib	Audio	
 OpenFPS.Audio/Core/CartVoices.cs	lib	Audio	
 OpenFPS.Audio/Core/DoorRenderCache.cs	lib	Audio	

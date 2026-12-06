@@ -17,6 +17,21 @@
   and a sample 6 to 10 us. Nothing heard, no reader, no stored stream touched. The wire hash moves from baa199a66463 to
   7620ce2d5ff7 because the Physics source is hashed whole and `AirField.cs` is new; nothing sent changed and the server and
   Windows client deploy together. The door fingerprint (78280b9a66fa) is unchanged.
+- Taking one thing from among several, shop shelves, and the cart as a container (docs/OPEN_WORLD.md 4.7). G
+  asks the server what is in reach: one thing is taken at once; several come back as a list most nearly in front
+  first, each read as its name and where it is, at most eight, Enter or G taking the chosen one. A shop shelf is
+  one body with stock data (products and counts) instead of one body per tin; a product names an item prefab and
+  taking it makes that item and lowers the count, and dropping the same product while facing the shelf raises it.
+  The generator stands a stock shelf by the shop's kind against the wall farthest from its entrance, after the
+  carts so no old entity id moves: Magnolia 39,446 to 39,450 entities at four shops, Albany two at two shops, the
+  city unchanged at 8,927. The cart is a 100-litre, 40-kilogram container; while its handle is held, taking puts
+  the thing in it and a full cart refuses by mass or volume with the arithmetic. Letting go and G at the cart
+  lists its contents; Shift+I reads them. A basket and a bag use the same container and are not placed. Contents
+  ride as item entities marked contained, and their mass is the cart's load, carried in EntityDefinition.LoadKg,
+  ready for the stored-take load key; until loaded takes are stored (`CartTakes.GameLoads`) a loaded cart is heard
+  as the approved empty one rather than silent while its takes are solved. No sound sample is added and the cart
+  fingerprint is unchanged. The wire hash moves from
+  baa199a66463 to 0b1ebcc0060c; the door fingerprint is unchanged. Details in docs/OPEN_WORLD.md 4.7.
 - Door leaves as hinged bodies (physics step 11, docs/PHYSICS_BOUNDARY.md 18.18 and 18.19), behind `OPENFPS_DOOR_BODIES=1`, off by default. A swinging leaf
   (knob, push-bar, glass push-bar, glass pull) is a Jolt box on a hinge while it moves; a closer is `DoorCloser`'s spring and valves (one home for the constants,
   read by the sound models too), a hand is a spring and damper toward its path, and the latch is the leaf reaching its stop with its measured edge speed. The knob

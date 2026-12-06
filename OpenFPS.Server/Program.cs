@@ -828,6 +828,27 @@ public class GameServer
             Touch(id);
             EnqueueCommand(() => reply(_hands.List(sess)));
         });
+        // G: the server decides what is in reach, takes the one thing or the chosen one, or answers with a
+        // short list. The client only shows the list (docs/OPEN_WORLD.md 4.2).
+        _dispatcher.RegisterHandler<ReachRequest>((id, req, reply) => {
+            if (!_sessions.TryGetSession(id, out var sess)) return;
+            Touch(id);
+            EnqueueCommand(() =>
+            {
+                var options = _hands.ListInReach(sess, req.SelectedEntityId, out string message);
+                if (options != null) reply(new ReachList { Options = options });
+                else reply(new TextEvent { Text = message });
+            });
+        });
+        _dispatcher.RegisterHandler<ReachTake>((id, req, reply) => {
+            if (!_sessions.TryGetSession(id, out var sess)) return;
+            Touch(id);
+            EnqueueCommand(() =>
+            {
+                _hands.TakeOption(sess, req.Kind, req.EntityId, req.Product, out string message);
+                reply(new TextEvent { Text = message });
+            });
+        });
         // Mesh assets a client's definitions name and it has not got (docs/GEOMETRY.md 4.4): read only, so
         // answered off the game loop.
         _dispatcher.RegisterHandler<MeshAssetRequest>((id, req, reply) => {

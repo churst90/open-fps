@@ -109,6 +109,24 @@ public class PrefabTemplate
     /// material's density; only meaningful for Tube and Shell.</summary>
     public float? ItemWallMetres { get; set; }
 
+    /// <summary>What the thing is worth in whole cents (ItemComponent.WorthCents). Only meaningful on an
+    /// item; money and prices are later (docs/OPEN_WORLD.md 4.5).</summary>
+    public int? ItemWorth { get; set; }
+
+    /// <summary>
+    /// A shop shelf's stock: the products it holds and how many of each (StockComponent). A product names
+    /// another prefab; taking one makes that item in the player's hands and lowers the count. Products and
+    /// counts are data on the shelf, never one body per tin in a map file (docs/OPEN_WORLD.md 4.2).
+    /// </summary>
+    public List<StockLineData>? Stock { get; set; }
+
+    /// <summary>
+    /// The room a container has (ContainerComponent): a cart, a basket, a bag. Room by volume and by mass;
+    /// what is put in is carried by it, and its contents' mass is its load. Place none: a container is made
+    /// where a shop's kind or a prefab says (docs/OPEN_WORLD.md 4.3).
+    /// </summary>
+    public ContainerData? Container { get; set; }
+
     /// <summary>A premium item: hard to come by, so only somebody with the give-premium permission can
     /// give one (the teleporter). Ordinary items are given by developers. Only meaningful on an item.</summary>
     public bool Premium { get; set; }
@@ -354,4 +372,24 @@ public class PrefabTemplate
     /// outside: a room door is pushed from outside and swings in (+1); an exit door is pushed from
     /// inside, where its push bar is, and swings out (-1).</summary>
     public float? PushSide { get; set; }
+}
+
+/// <summary>One product a shop shelf holds, and how many (PrefabTemplate.Stock).</summary>
+public class StockLineData
+{
+    /// <summary>The product's item prefab id, which carries its catalogue: name, material, mass, shape and worth.</summary>
+    public string Product { get; set; } = string.Empty;
+
+    /// <summary>How many are on the shelf.</summary>
+    public int Count { get; set; }
+}
+
+/// <summary>What a container holds, by volume and by mass (PrefabTemplate.Container).</summary>
+public class ContainerData
+{
+    /// <summary>Its room, litres.</summary>
+    public float VolumeLitres { get; set; }
+
+    /// <summary>Its room, kilograms.</summary>
+    public float MassKg { get; set; }
 }

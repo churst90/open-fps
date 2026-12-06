@@ -319,9 +319,11 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(InputContext.Gameplay, GameKey.I, () => _network.Send(new InventoryRequest()));
         _bindings.Bind(InputContext.Gameplay, GameKey.I, KeyModifiers.Shift, () => _network.Send(new TextCommand { Command = "inv" }));
 
-        // Carrying: G takes what is within reach, Q puts down what is in your hand, R (no gun) slings
-        // it on your back, all reachable without letting go of the movement keys.
-        _bindings.Bind(InputContext.Gameplay, GameKey.G, () => _network.Send(new TextCommand { Command = "take" }));
+        // Carrying: G takes what is within reach, or asks the server for the short list when several are
+        // in reach (docs/OPEN_WORLD.md 4.2); Q puts down what is in your hand, R (no gun) slings it on your
+        // back, all reachable without letting go of the movement keys.
+        _bindings.Bind(InputContext.Gameplay, GameKey.G,
+            () => _network.Send(new ReachRequest { SelectedEntityId = _tracker.Selected?.Id ?? -1 }));
         // T starts the engine and Shift+T stops it; on foot T claps. Two keys, not a toggle: somebody
         // who cannot tell whether the engine runs switches it off half the time, as on the first drive.
         _bindings.Bind(InputContext.Gameplay, GameKey.T, () => _network.Send(_state.IsRiding
@@ -1174,6 +1176,10 @@ public sealed partial class ClientGameSession : IDisposable
 
             case InventoryList inventory:
                 _menus.Show(InventoryMenu(inventory));
+                break;
+
+            case ReachList reach:
+                _menus.Show(TakeMenu(reach));
                 break;
 
             case PlayerListResponse pList:

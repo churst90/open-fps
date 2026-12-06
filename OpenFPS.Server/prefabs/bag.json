@@ -1,0 +1,21 @@
+{
+  "Id": "bag",
+  "Name": "Bag",
+  "Description": "A cloth bag with two handles. Whatever is put in it is carried with it.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.3,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.35,
+    "Y": 0.4,
+    "Z": 0.15
+  },
+  "ItemWorth": 500,
+  "Container": {
+    "VolumeLitres": 30,
+    "MassKg": 12
+  }
+}

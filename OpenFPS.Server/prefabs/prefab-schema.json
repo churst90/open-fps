@@ -159,6 +159,49 @@
       "exclusiveMinimum": 0,
       "description": "A tube's or a shell's wall, metres. Omit to work it out from ItemWeight and the material's density; only meaningful for Tube and Shell."
     },
+    "ItemWorth": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "What the thing is worth in whole cents, from its catalogue. Money and prices are later (docs/OPEN_WORLD.md 4.5); the figure is carried now so a shop's stock has the product's whole catalogue data. Only meaningful on an item."
+    },
+    "Stock": {
+      "type": "array",
+      "description": "A shop shelf's products and counts, as data on the shelf rather than one body per tin (docs/OPEN_WORLD.md 4.2). Taking one makes that item prefab in the player's hands and lowers the count; putting one back raises it. A product names another prefab, which carries its catalogue.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["Product", "Count"],
+        "properties": {
+          "Product": {
+            "type": "string",
+            "description": "The product's item prefab id."
+          },
+          "Count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many are on the shelf."
+          }
+        }
+      }
+    },
+    "Container": {
+      "type": "object",
+      "description": "Room a container has (docs/OPEN_WORLD.md 4.3): a cart, a basket, a bag. Its contents ride with it, its contents' mass is its load, and what is put in must fit by volume and by mass. A cart's prefab carries this; a basket or a bag is an item that carries it, and none is placed.",
+      "additionalProperties": false,
+      "required": ["VolumeLitres", "MassKg"],
+      "properties": {
+        "VolumeLitres": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "MassKg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        }
+      }
+    },
     "Premium": {
       "type": "boolean",
       "description": "A premium item, hard to come by: only somebody with the give-premium permission can give one (the teleporter). Only meaningful on an item."
