@@ -61,6 +61,8 @@ public class GameServer
 
     private readonly OccupancySystem _occupancy = new();
     private readonly DoorSystem _doors = new();
+    /// <summary>Each map's moving air, fed after its last movement; no reader makes sound from it yet.</summary>
+    private readonly AirFieldSystem _airFields = new();
     private CompositeService _composites = null!;
     private OccupancyService _seats = null!;
     private HandsService _hands = null!;
@@ -1052,6 +1054,8 @@ public class GameServer
                                            (id, label, sounds) => EmitWorldAudio(entry.Key, id, label, sounds),
                                            (person, text) => TellPerson(world, person, text));
                     _occupancy.Update(world, lookup);
+                    // The air the bodies moved this tick, after the last of them has moved.
+                    _airFields.Update(entry.Key, world);
                     contacts.Close();
                     stage.Dispose();
                 }
