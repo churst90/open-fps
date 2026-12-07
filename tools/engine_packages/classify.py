@@ -50,7 +50,7 @@ ALLOWED = {
     'Astronomy': {'Words'},
     # The pictures (docs/GRAPHICS.md): Filament through Native. It reads the world's geometry and materials as
     # the stages bring them in; never sound, and sound never it.
-    'Graphics': {'Native'},
+    'Graphics': {'Native', 'Geometry', 'Materials'},
     'Physics': {'Geometry', 'Schema', 'Materials'},
     'Acoustics': {'Geometry', 'Materials'},
     'Environment': {'Geometry', 'Materials', 'Physics', 'Astronomy', 'Words', 'Schema'},

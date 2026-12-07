@@ -1,0 +1,175 @@
+using System.Numerics;
+using OpenFPS.Client.Core;
+using OpenFPS.Common;
+using OpenFPS.Common.Components;
+using OpenFPS.Common.Networking;
+using OpenFPS.Geometry;
+using OpenFPS.Graphics;
+using OpenFPS.Materials;
+using Xunit;
+
+namespace OpenFPS.Tests;
+
+/// <summary>
+/// The world in flat colours (docs/GRAPHICS.md, stage 2): the triangle world sorted into one mesh a material, the
+/// stand-in figures, what the client hands the picture, and one picture of a lawn and a brick wall.
+/// </summary>
+public class WorldPictureTests
+{
+    private static Surface Make(string material)
+        => new(material, new Construction(Vector3.One, new WallBuild(0f, 0f, 0)), GeometryLayers.Physical | GeometryLayers.Acoustics,
+               SurfaceFlags.None, 0f);
+
+    private static SolidSpec Box(int owner, Vector3 centre, Vector3 size, string material)
+        => SolidSpec.OfShape(owner, centre, Quaternion.Identity, size, Make(material), null, AcousticRegistry.IsGlass);
+
+    private static TriangleWorld WorldOf(params SolidSpec[] solids) => new TriangleWorldBuilder(250f).Build(solids, Array.Empty<SolidSpec>());
+
+    // A lawn, a brick wall 2.5 m high 6 m north of the origin, sky above it, and a boundary nobody sees.
+    private static TriangleWorld Yard() => WorldOf(
+        Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Grass"),
+        Box(2, new Vector3(0f, 1.25f, 6f), new Vector3(8f, 2.5f, 0.3f), "Brick"),
+        Box(3, new Vector3(-6f, 1f, 0f), new Vector3(1f, 2f, 1f), "None"));
+
+    [Fact]
+    public void A_piece_is_one_mesh_a_material_and_a_boundary_is_not_drawn()
+    {
+        var parts = Yard().Instances.ToArray().SelectMany(i => WorldPicture.Flat.Of(i.Piece)).ToList();
+        Assert.Equal(2, parts.Count);
+        Assert.Contains(parts, p => p.Card == LightCards.Of("Brick"));
+        Assert.Contains(parts, p => p.Card == LightCards.Of("Grass"));
+        // A box is twelve triangles, each with three vertices of its own.
+        Assert.All(parts, p => Assert.Equal(12, p.Triangles));
+        Assert.All(parts, p => Assert.Equal(p.Triangles * 3, p.Positions.Length));
+    }
+
+    [Fact]
+    public void Every_face_looks_outward()
+    {
+        foreach (var inst in Yard().Instances.ToArray())
+            foreach (var part in WorldPicture.Flat.Of(inst.Piece))
+            {
+                var p = part.Positions; var n = part.Normals;
+                var centre = p.Aggregate(Vector3.Zero, (a, b) => a + b) / p.Length;
+                for (int t = 0; t < p.Length; t += 3)
+                {
+                    var middle = (p[t] + p[t + 1] + p[t + 2]) / 3f;
+                    Assert.True(Vector3.Dot(n[t], middle - centre) > 0f, $"a face of {part.Card.Source} looks in");
+                }
+            }
+    }
+
+    [Fact]
+    public void Glass_is_drawn_as_its_reflection_until_stage_4()
+    {
+        var (color, _, metal) = WorldPicture.Look(LightCards.Of("Glass"));
+        // Fresnel at normal incidence for an index of 1.52: about 4 per cent.
+        Assert.InRange(color.X, 0.042f, 0.044f);
+        Assert.Equal(0f, metal);
+        Assert.Equal(LightCards.Of("Brick").Color, WorldPicture.Look(LightCards.Of("Brick")).Color);
+    }
+
+    [Fact]
+    public void A_person_stands_on_their_feet_closed_and_facing_out()
+    {
+        var size = new Vector3(0.5f, 1.8f, 0.35f);
+        var person = Figures.Person(size);
+        Assert.Equal(new Vector3(-0.25f, 0f, -0.175f), person.BoundsMin);
+        Assert.Equal(new Vector3(0.25f, 1.8f, 0.175f), person.BoundsMax);
+        Assert.Equal(2, person.TriangleSurface.Distinct().Count());
+        // Wound outward: the signed volume of a closed, outward-wound mesh is the boxes' volume, positive.
+        float volume = 0f;
+        var v = person.Vertices; var idx = person.Indices;
+        for (int t = 0; t < idx.Length; t += 3) volume += Vector3.Dot(v[idx[t]], Vector3.Cross(v[idx[t + 1]], v[idx[t + 2]])) / 6f;
+        float head = 1.8f / 8f, wide = head * 0.75f;
+        Assert.Equal(0.5f * (1.8f - head) * 0.35f + wide * head * wide, volume, 4);
+    }
+
+    private static EntitySnapshot Entity(int id, EntityType type, Vector3 at, Vector3 size, string material = "Generic",
+                                         string sound = "", bool solid = true)
+    {
+        var def = new EntityDefinition
+        {
+            EntityId = id, Type = type,
+            Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = size, IsSolid = solid },
+            Material = new MaterialComponent { Material = material },
+            SoundEmitter = new SoundEmitterComponent { SoundId = sound },
+        };
+        return new EntitySnapshot { Id = id, Definition = def, Transform = new Transform { Position = at, Rotation = Quaternion.Identity } };
+    }
+
+    [Fact]
+    public void The_picture_gets_everyone_but_the_player_and_nothing_that_is_not_a_thing()
+    {
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Entity(1, EntityType.Player, new(0, 0, 2), new(0.5f, 1.8f, 0.5f), solid: false));   // me
+        snap.DynamicEntities.Add(Entity(2, EntityType.Player, new(0, 0, 4), new(0.5f, 1.8f, 0.5f), solid: false));
+        snap.DynamicEntities.Add(Entity(3, EntityType.NPC, new(2, 0, 4), new(0.5f, 1.75f, 0.35f), solid: false));
+        snap.DynamicEntities.Add(Entity(4, EntityType.Trigger, new(0, 0, 8), new(4f, 4f, 4f), solid: false));
+        snap.DynamicEntities.Add(Entity(5, EntityType.StaticObject, new(5, 0, 10), new(2f, 1.5f, 4.5f), "Metal", "engine:school_bus"));
+        snap.DynamicEntities.Add(Entity(6, EntityType.Item, new(1, 0.5f, 3), new(0.3f, 0.3f, 0.3f), "Wood"));
+        snap.DynamicEntities.Add(Entity(7, EntityType.NPC, new(900, 0, 0), new(0.5f, 1.8f, 0.5f), solid: false));   // too far
+
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var bodies = graphics.BodiesOf(snap, ownId: 1, eye: new Vector3(0, 1.7f, 0));
+        Assert.Equal(new[] { 2, 3, 5, 6 }, bodies.Select(b => b.Id));
+        // People are figures their collider's height; the bus is its shell; the crate its box, in its material.
+        Assert.Equal(1.8f, bodies[0].Shape.BoundsMax.Y, 4);
+        Assert.Equal(1.75f, bodies[1].Shape.BoundsMax.Y, 4);
+        Assert.Same(OpenFPS.Models.MachineRegistry.Shell("school_bus").Shell.Mesh, bodies[2].Shape);
+        Assert.Equal(new[] { "Wood" }, bodies[3].Materials);
+        // A shape is made once and kept: the picture tells a body's change of shape by the reference.
+        Assert.Same(bodies[0].Shape, graphics.BodiesOf(snap, 1, new Vector3(0, 1.7f, 0))[0].Shape);
+    }
+
+    // ── One picture ──────────────────────────────────────────────────────────────────────────────
+
+    [GraphicsFact]
+    public void A_person_and_a_bus_stand_on_the_lawn()
+    {
+        const int W = 320, H = 240;
+        var picture = new WorldPicture { Runner = work => work() };
+        var bus = OpenFPS.Models.MachineRegistry.Shell("school_bus");
+        var bodies = new[]
+        {
+            new WorldPicture.Body(1, Figures.Person(Figures.PersonSize), Figures.PersonMaterials, new Vector3(-1f, 0f, 4f), Quaternion.Identity),
+            new WorldPicture.Body(2, bus.Shell.Mesh, bus.Materials, new Vector3(4f, 0f, 14f), Quaternion.Identity),
+        };
+        var pose = new ClientGraphicsSystem.Pose(new Vector3(0f, 1.7f, 0f), Vector3.Normalize(new Vector3(0f, -0.1f, 1f)));
+        var rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene);
+            picture.Update(scene, WorldOf(Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Grass")), bodies, double.MaxValue);
+            ClientGraphicsSystem.Look(scene, pose);
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep("person-and-bus", rgba!, W, H);
+    }
+
+    [GraphicsFact]
+    public void A_lawn_and_a_brick_wall_in_their_own_colours()
+    {
+        const int W = 320, H = 240;
+        var world = Yard();
+        var picture = new WorldPicture { Runner = work => work() };
+        var pose = new ClientGraphicsSystem.Pose(new Vector3(0f, 1.7f, 0f), Vector3.Normalize(new Vector3(0f, -0.15f, 1f)));
+        var rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene);
+            picture.Update(scene, world, null, budgetMs: double.MaxValue);
+            ClientGraphicsSystem.Look(scene, pose);
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep("lawn-and-wall", rgba!, W, H);
+        Assert.Equal(0, picture.PiecesWaiting);
+        Assert.True(picture.PiecesDrawn > 0);
+
+        Vector3 At(int x, int y) { int i = (y * W + x) * 4; return new(rgba![i], rgba[i + 1], rgba[i + 2]); }
+        var lawn = At(W / 2, H - 10);
+        var wall = At(W / 2, H / 2);
+        var sky = At(W / 2, 5);
+        Assert.True(lawn.Y > lawn.X && lawn.Y > lawn.Z, $"the lawn is {lawn}, not green");
+        Assert.True(wall.X > wall.Y && wall.X > wall.Z, $"the wall is {wall}, not brick");
+        Assert.True(sky.Z > sky.X, $"the sky is {sky}, not blue");
+    }
+}

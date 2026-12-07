@@ -302,8 +302,9 @@ public class LibraryBoundaryTests
         new object[] { typeof(OpenFPS.Audio.Core.AudioEngineFacade).Assembly.GetName().Name!,
                        new[] { "OpenFPS.Geometry", "OpenFPS.Materials", "OpenFPS.Acoustics", "OpenFPS.Schema", "OpenFPS.Physics", "OpenFPS.Environment", "OpenFPS.Sound",
                                "OpenFPS.Models", "OpenFPS.Native", "Serilog" } },
-        // The pictures (docs/GRAPHICS.md): Filament through the native bindings. Beside the sound, never on it.
-        new object[] { typeof(OpenFPS.Graphics.Renderer).Assembly.GetName().Name!, new[] { "OpenFPS.Native" } },
+        // The pictures (docs/GRAPHICS.md): Filament through the native bindings, the world's triangles and each
+        // material's light card (stage 2). Beside the sound, never on it.
+        new object[] { typeof(OpenFPS.Graphics.Renderer).Assembly.GetName().Name!, new[] { "OpenFPS.Geometry", "OpenFPS.Materials", "OpenFPS.Native" } },
     };
 
     [Theory]
