@@ -93,6 +93,7 @@ internal sealed class GameWindow
             _window.Present();
             IsActive = true;
             _focusTarget?.GrabFocus();
+            if (_graphics == null) StartGraphics(_window);
             return;
         }
 
@@ -191,6 +192,10 @@ internal sealed class GameWindow
     {
         IsActive = false;
         _input.Clear();
+        // The pictures stop while the menu is up and start again with the window: kept running into a hidden
+        // window, Filament rebuilt its swap chain every frame until the graphics memory ran out (12-07).
+        _graphics?.Dispose();
+        _graphics = null;
         _window?.SetVisible(false);
     }
 

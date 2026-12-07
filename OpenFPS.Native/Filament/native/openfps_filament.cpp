@@ -74,6 +74,14 @@ struct Graphics {
 
 void fail(const char* what) { g_error = what; }
 
+// A Filament panic thrown on the calling thread becomes a failed call: an exception unwinding into P/Invoke would
+// take the whole game down. A panic on Filament's own driver thread cannot be caught here and still ends the
+// process, so the managed side keeps out of the states that cause them (it never draws into a hidden window).
+#define OFG_GUARD(failed, ...) \
+    try { __VA_ARGS__ } \
+    catch (const std::exception& e) { fail(e.what()); return failed; } \
+    catch (...) { fail("the graphics engine failed"); return failed; }
+
 void destroyMesh(Graphics* g, Mesh& m) {
     g->scene->remove(m.entity);
     g->engine->destroy(m.entity);
@@ -107,6 +115,7 @@ OFG_API const char* ofg_error() { return g_error.c_str(); }
 // backend: 0 Filament's choice, 1 OpenGL, 2 Vulkan. Null on failure, with ofg_error saying why.
 OFG_API Graphics* ofg_create(int32_t backend) {
     g_error.clear();
+    OFG_GUARD(nullptr,
     Engine::Backend b = backend == 1 ? Engine::Backend::OPENGL
                       : backend == 2 ? Engine::Backend::VULKAN
                       : Engine::Backend::DEFAULT;
@@ -128,6 +137,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     clear.clear = true;
     g->renderer->setClearOptions(clear);
     return g;
+    )
 }
 
 OFG_API const char* ofg_backend_name(Graphics* g) {
@@ -143,6 +153,7 @@ OFG_API const char* ofg_backend_name(Graphics* g) {
 // of it, at some cost on some drivers, so it is asked for only when a picture will be. 0 on failure.
 OFG_API int32_t ofg_attach_window(Graphics* g, uint64_t window, uint32_t width, uint32_t height, int32_t readable) {
     g_error.clear();
+    OFG_GUARD(0,
     if (g->swapChain) g->engine->destroy(g->swapChain);
     g->swapChain = g->engine->createSwapChain(reinterpret_cast<void*>(window),
                                               readable ? SwapChain::CONFIG_READABLE : 0);
@@ -150,17 +161,20 @@ OFG_API int32_t ofg_attach_window(Graphics* g, uint64_t window, uint32_t width, 
     g->width = width; g->height = height;
     g->view->setViewport({0, 0, width, height});
     return 1;
+    )
 }
 
 // Draws off screen, to be read back (ofg_read). 0 on failure.
 OFG_API int32_t ofg_attach_headless(Graphics* g, uint32_t width, uint32_t height) {
     g_error.clear();
+    OFG_GUARD(0,
     if (g->swapChain) g->engine->destroy(g->swapChain);
     g->swapChain = g->engine->createSwapChain(width, height, SwapChain::CONFIG_READABLE);
     if (!g->swapChain) { fail("no headless swap chain"); return 0; }
     g->width = width; g->height = height;
     g->view->setViewport({0, 0, width, height});
     return 1;
+    )
 }
 
 OFG_API void ofg_viewport(Graphics* g, uint32_t width, uint32_t height) {
@@ -224,6 +238,7 @@ OFG_API int32_t ofg_mesh_add(Graphics* g, const float* positions, const float* n
     if (!g->surface) { fail("no surface material"); return 0; }
     if (vertexCount == 0 || indexCount == 0 || indexCount % 3 != 0) { fail("an empty or broken mesh"); return 0; }
 
+    OFG_GUARD(0,
     // Lit materials take each vertex's frame as a quaternion, worked out from its normal.
     auto* orientation = geometry::SurfaceOrientation::Builder()
         .vertexCount(vertexCount)
@@ -275,6 +290,7 @@ OFG_API int32_t ofg_mesh_add(Graphics* g, const float* positions, const float* n
     int32_t id = g->nextMesh++;
     g->meshes.emplace(id, m);
     return id;
+    )
 }
 
 // Places a mesh: a column-major 4x4 matrix, sixteen floats.
@@ -294,13 +310,16 @@ OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
     g->meshes.erase(it);
 }
 
-// Draws one frame. 1 if it was drawn, 0 if Filament skipped it to keep pace with the display.
+// Draws one frame. 1 if it was drawn, 0 if Filament skipped it to keep pace with the display, -1 on a fault.
 OFG_API int32_t ofg_render(Graphics* g) {
+    g_error.clear();
     if (!g->swapChain) return 0;
+    OFG_GUARD(-1,
     if (!g->renderer->beginFrame(g->swapChain)) return 0;
     g->renderer->render(g->view);
     g->renderer->endFrame();
     return 1;
+    )
 }
 
 // Draws one frame off screen and reads it into rgba (width * height * 4 bytes, the top row first). 0 on failure.
@@ -308,6 +327,7 @@ OFG_API int32_t ofg_read(Graphics* g, uint8_t* rgba, uint32_t width, uint32_t he
     g_error.clear();
     if (!g->swapChain || width != g->width || height != g->height) { fail("not attached at this size"); return 0; }
     size_t size = size_t(width) * height * 4;
+    OFG_GUARD(0,
     auto* buffer = new uint8_t[size];
     bool drawn = false;
     for (int tries = 0; tries < 100 && !drawn; tries++) {
@@ -324,6 +344,7 @@ OFG_API int32_t ofg_read(Graphics* g, uint8_t* rgba, uint32_t width, uint32_t he
     std::memcpy(rgba, buffer, size);
     delete[] buffer;
     return 1;
+    )
 }
 
 OFG_API void ofg_destroy(Graphics* g) {

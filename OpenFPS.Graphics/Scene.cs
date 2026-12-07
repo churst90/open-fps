@@ -45,7 +45,13 @@ public sealed class Scene : IDisposable
     public uint Width { get; private set; }
     public uint Height { get; private set; }
 
-    internal bool Render() => F.ofg_render(_handle) != 0;
+    /// <summary>Draws a frame: true if drawn, false if Filament skipped it. Throws if the engine failed.</summary>
+    internal bool Render()
+    {
+        int drawn = F.ofg_render(_handle);
+        if (drawn < 0) throw new InvalidOperationException(F.Error());
+        return drawn != 0;
+    }
 
     /// <summary>Draws a frame and reads it back as RGBA bytes, the top row first; null on failure, with the reason.
     /// In a window it works only if the window was attached readable.</summary>

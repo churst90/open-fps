@@ -67,6 +67,9 @@ internal sealed class GraphicsHost : IDisposable
         {
             if (_child == 0) return false;
             var (w, h) = PixelSize(window);
+            // Hidden or minimised: nothing to draw into until it is shown again.
+            _renderer.Paused = !window.GetMapped() || w < 2 || h < 2;
+            if (_renderer.Paused) return true;
             if (w != _width || h != _height)
             {
                 _width = w; _height = h;

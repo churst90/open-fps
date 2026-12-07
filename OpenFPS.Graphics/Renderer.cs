@@ -14,7 +14,7 @@ public sealed class Renderer : IDisposable
     private readonly ConcurrentQueue<Action<Scene>> _commands = new();
     private readonly ManualResetEventSlim _started = new();
     private Thread? _thread;
-    private volatile bool _stop;
+    private volatile bool _stop, _paused;
     private uint _width, _height;
 
     /// <summary>Said once if the renderer cannot start or stops on a fault: why, in words.</summary>
@@ -25,6 +25,12 @@ public sealed class Renderer : IDisposable
 
     /// <summary>Whether the render thread is drawing.</summary>
     public bool Running { get; private set; }
+
+    /// <summary>
+    /// Whether drawing waits: while the window is hidden, minimised or has no size. Filament drawing into a window
+    /// that is not shown rebuilds its swap chain every frame until the graphics memory runs out. Commands still run.
+    /// </summary>
+    public bool Paused { get => _paused; set => _paused = value; }
 
     /// <summary>Frames drawn since it started. Diagnostic.</summary>
     public long Frames;
@@ -63,6 +69,7 @@ public sealed class Renderer : IDisposable
             {
                 // Only what was waiting when the frame began: a command that posts itself again runs next frame.
                 for (int n = _commands.Count; n > 0 && _commands.TryDequeue(out var command); n--) command(scene);
+                if (_paused) { Thread.Sleep(20); continue; }
                 // Filament paces to the display: a frame it skips is not drawn, and the thread waits a little.
                 if (scene.Render()) Interlocked.Increment(ref Frames);
                 else Thread.Sleep(2);
