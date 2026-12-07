@@ -25,6 +25,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
 ## Next, in order
 
 The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
+- Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
+  same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen. Stage
+  0 next, the spike that draws in both clients' windows; it runs beside the items below. Seven decisions wait on
+  Cody (section 9).
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
   (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
