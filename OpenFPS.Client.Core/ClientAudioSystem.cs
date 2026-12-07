@@ -52,6 +52,11 @@ public sealed class ClientAudioSystem : IAudioHost
     private double _litterSteppedAt = double.NegativeInfinity;
     private bool _movingAir;
 
+    /// <summary>The material bare leaves are registered under, read from the table's property: a footstep on the
+    /// litter's top plays that material's recording, as it would under a tree.</summary>
+    private static readonly string LeavesMaterial =
+        AcousticRegistry.KnownMaterials().FirstOrDefault(m => AcousticRegistry.IsLeaves(m)) ?? "";
+
     /// <summary>Other bodies' steps waiting for this frame's audio update, and the list being played. A step's
     /// path is the audio's work (part 3a's placement), not the game loop's per-body pass: the first pass after
     /// a load makes every walking body's first step at once, and done in OtherBodies.Update it held the loop
@@ -164,7 +169,7 @@ public sealed class ClientAudioSystem : IAudioHost
         => _movingAir && _litter != null
            && _litter.TryAt(at.X, at.Z, out var kind, out float cover, out _, out _, out _)
            && kind == LitterKind.LeafLitter && cover >= 0.5f
-            ? AcousticRegistry.LeavesName : material;
+            ? LeavesMaterial : material;
 
     private float LitterCoverAt(Vector3 at) => _litter?.CoverAt(at.X, at.Z) ?? 0f;
 

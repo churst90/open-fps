@@ -41,7 +41,7 @@ public sealed class SnapshotSources : IAudioSources
 
     /// <summary>How much leaf litter lies at a point, 0 to 1, when the moving-air lever is on (the host's
     /// litter layer); null off, when no wheel's surface moves. A wheel on litter reads it as the top layer,
-    /// which is the loose ground's surface to the tyre's sound.</summary>
+    /// which is loose ground to the tyre's sound (Gravel's surface: no coherent stick-slip, the road's rolling).</summary>
     public Func<Vector3, float>? LitterCover { get; set; }
 
     /// <summary>A new frame's table, read from <paramref name="world"/>. What was read of the last one is
@@ -88,7 +88,7 @@ public sealed class SnapshotSources : IAudioSources
             if (LitterCover != null && state.Wheels is { Length: > 0 } wheels && UnderLitter(snap, LitterCover))
             {
                 var copy = (WheelState[])wheels.Clone();
-                byte leaves = RoadSurfaces.IndexOf(AcousticRegistry.LeavesName);
+                byte leaves = RoadSurfaces.IndexOf("Gravel");
                 for (int i = 0; i < copy.Length; i++) copy[i].Surface = leaves;
                 state = state with { Wheels = copy };
             }

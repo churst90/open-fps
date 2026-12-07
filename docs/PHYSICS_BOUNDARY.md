@@ -3562,21 +3562,23 @@ texture events at the litter's lift-and-land rate are measured but not yet voice
   same layer from the same tile definitions (`ClientAudioSystem.SeedLitter`) off the frame and
   steps it once a second with its own weather and moving air. No layer or air goes on the wire.
 - **Litter heard and walked on.** A footstep's material becomes the leaves where the layer's top is
-  litter (`ClientAudioSystem.GroundMaterial`), and a tyre whose footprint has litter under it reads
-  `RoadSurfaces`' leaf-litter entry (index 7: loose ground, no coherent stick-slip, the road's
-  rolling), both behind the lever. The layer reports its lift and land totals each step
-  (`LiftedLastStep`, `LandedLastStep`) for a texture voice; none plays them yet, so a gust audibly
-  lifting a patch is not in this build.
+  litter (`ClientAudioSystem.GroundMaterial`, the table's leaves property), and a tyre whose footprint
+  has litter under it reads the loose ground's surface (Gravel: no coherent stick-slip, the road's
+  rolling) as a stand-in until litter has a texture of its own, both behind the lever. The layer reports
+  its lift and land totals each step (`LiftedLastStep`, `LandedLastStep`) for a texture voice; none
+  plays them yet, so a gust audibly lifting a patch is not in this build.
 - **Renders.** `--moving-air` writes the ear, tree and flame, lever off beside lever on, with the
   same weather and seeds; `--footsteps Foliage Asphalt` is the walker's top-layer pair. Measured
   rms: ear -48.8 -> -46.2 dBFS (+2.6), tree -47.6 -> -47.3 (+0.3; Leq 46.2 -> 46.5 dB at a metre),
   flame -31.4 -> -30.9 (+0.5; Leq 62.6 -> 63.0), walker -36.6 -> -38.2 dBFS. Files in
   `~/.cache/openfps-build/moving-air-2/renders/` with a README.
 - **Fingerprints and ratchets.** The wire hash moves from 8fecc2aa0eb4 (this checkout's build at
-  98bc6ff8; the handoff's add2c6add2fa did not match it) to 2222b6a40057 because Physics,
-  Environment, Sound, Materials and Client.Core sources are hashed whole; nothing sent changed. The
-  door fingerprint f602fef7aaf8 and the cart 615dc05a020a are unchanged. The library's files go
-  567 to 570; the engine packages' 711 to 715; the allowances and crossings are unchanged.
+  98bc6ff8; the handoff's add2c6add2fa did not match it) to b1a73c6150ac because Physics, Environment
+  and Sound sources are hashed whole; nothing sent changed. The door fingerprint f602fef7aaf8 and the
+  cart 615dc05a020a are unchanged in the final tree: an intermediate state added a leaf-litter entry
+  to `RoadSurfaces` and a name to `AcousticRegistry`, which moved both (those files are sources of
+  both fingerprints), and the change was taken out rather than accepted. The library's files go 567
+  to 570; the engine packages' 711 to 715; the allowances and crossings are unchanged.
 
 ## Decisions (Cody, 2026-10-11)
 

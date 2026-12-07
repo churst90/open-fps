@@ -33,7 +33,7 @@ public class LitterFootstepTests
                 Posts = 5, Spacing = size / cells,
                 HeightsCm = new short[25],
                 Cells = new byte[cells * cells],
-                Materials = new[] { AcousticRegistry.LeavesName },
+                Materials = new[] { "Foliage" },
             },
             Transform = new Transform { Position = new Vector3(x, 0f, z), Rotation = Quaternion.Identity },
         };
@@ -77,7 +77,7 @@ public class LitterFootstepTests
         sources.LitterCover = _ => 1f;
         sources.Refill(snapshot);
         Assert.True(sources.TryGet(9, out var littered));
-        int leaves = RoadSurfaces.IndexOf(AcousticRegistry.LeavesName);
+        int leaves = RoadSurfaces.IndexOf("Gravel");
         Assert.NotEqual(0, leaves);
         _o.WriteLine($"a wheel on litter reads surface {littered!.State.Wheels![0].Surface} ({RoadSurfaces.NameOf(littered.State.Wheels[0].Surface)}), " +
                      $"stick-slip {RoadSurfaces.StickSlipOf(littered.State.Wheels[0].Surface):F1}");

@@ -12,8 +12,9 @@
   dries, and lifted litter is carried by the local air and set down; a kilometre of cover steps in 0.91 ms once
   a second. The server seeds it from each ground tile's land cover and steps it; a client seeds the same layer
   from the same tile data. Footsteps and tyres read its top layer behind the lever: a walk on leaves is 1.6 dB
-  quieter than the same walk on the road in the lab render. The litter's own rustle at the lift-and-land rate is
-  measured but has no voice yet.
+  quieter than the same walk on the road in the lab render, and a tyre on litter reads the loose ground's surface
+  until litter has one of its own. The litter's own rustle at the lift-and-land rate is measured but has no voice
+  yet.
 
 - A cart with something in it is heard loaded from its first push: "loaded" is among the game's cart loads
   (`CartTakes.GameLoads`), for each pushed thing with a wire basket (`CartTakes.LoadsOf`), which is only the shopping

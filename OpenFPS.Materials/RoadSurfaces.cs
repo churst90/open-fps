@@ -39,9 +39,6 @@ public static class RoadSurfaces
         ("Dirt", 0.68f / 0.85f, 0f, Texture.Reference),     // 4: an earth road, dry
         ("Snow", 0.2f / 0.85f, 0f, Texture.Reference),      // 5: hard-packed
         ("Ice", 0.1f / 0.85f, 0f, Texture.Reference),       // 6
-        // Dry leaf litter over a road: loose ground, so no coherent stick-slip note; a tyre crossing
-        // it rolls as the road does and the litter's own texture is heard at the lift-and-land rate.
-        (AcousticRegistry.LeavesName, 0.68f / 0.85f, 0f, Texture.Reference), // 7
     };
 
     private static readonly Dictionary<string, byte> ByName = Build();
