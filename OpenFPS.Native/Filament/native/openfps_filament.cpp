@@ -1,0 +1,345 @@
+// A C face on Filament (docs/GRAPHICS.md section 3): Filament's API is C++ only, and the game reaches native code
+// through P/Invoke. Every call comes from one thread, the renderer's, as Filament requires. Coordinates are
+// Filament's (y up); the managed side turns the game's (x east, y north, z up) into them.
+
+#include <filament/Camera.h>
+#include <filament/Engine.h>
+#include <filament/IndexBuffer.h>
+#include <filament/IndirectLight.h>
+#include <filament/LightManager.h>
+#include <filament/Material.h>
+#include <filament/MaterialInstance.h>
+#include <filament/RenderableManager.h>
+#include <filament/Renderer.h>
+#include <filament/Scene.h>
+#include <filament/Skybox.h>
+#include <filament/SwapChain.h>
+#include <filament/TransformManager.h>
+#include <filament/VertexBuffer.h>
+#include <filament/View.h>
+#include <filament/Viewport.h>
+
+#include <backend/PixelBufferDescriptor.h>
+#include <geometry/SurfaceOrientation.h>
+#include <utils/EntityManager.h>
+
+#include <math/mat4.h>
+#include <math/vec3.h>
+
+#include <cstdint>
+#include <cstring>
+#include <exception>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+using namespace filament;
+using namespace filament::math;
+using utils::Entity;
+using utils::EntityManager;
+
+// The compiled surface material, made from surface.mat by matc at build time (CMakeLists.txt), so the library and
+// its material always come from the same Filament.
+extern "C" const unsigned char ofg_surface_material[];
+extern "C" const unsigned long long ofg_surface_material_size;
+
+namespace {
+
+thread_local std::string g_error;
+
+struct Mesh {
+    Entity entity;
+    VertexBuffer* vertices = nullptr;
+    IndexBuffer* indices = nullptr;
+    MaterialInstance* instance = nullptr;
+};
+
+struct Graphics {
+    Engine* engine = nullptr;
+    Renderer* renderer = nullptr;
+    Scene* scene = nullptr;
+    View* view = nullptr;
+    Camera* camera = nullptr;
+    Entity cameraEntity;
+    SwapChain* swapChain = nullptr;
+    Material* surface = nullptr;
+    Skybox* skybox = nullptr;
+    IndirectLight* ambient = nullptr;
+    Entity sun;
+    bool hasSun = false;
+    uint32_t width = 1, height = 1;
+    std::unordered_map<int32_t, Mesh> meshes;
+    int32_t nextMesh = 1;
+};
+
+void fail(const char* what) { g_error = what; }
+
+void destroyMesh(Graphics* g, Mesh& m) {
+    g->scene->remove(m.entity);
+    g->engine->destroy(m.entity);
+    g->engine->destroy(m.instance);
+    g->engine->destroy(m.vertices);
+    g->engine->destroy(m.indices);
+    EntityManager::get().destroy(m.entity);
+}
+
+// Copies held until Filament has uploaded them, then freed by its callback.
+template <typename T>
+T* copyOf(const T* src, size_t count) {
+    T* p = new T[count];
+    std::memcpy(p, src, count * sizeof(T));
+    return p;
+}
+
+template <typename T>
+void freeArray(void* buffer, size_t, void*) { delete[] static_cast<T*>(buffer); }
+
+} // namespace
+
+extern "C" {
+#ifndef OFG_API
+#define OFG_API
+#endif
+
+// Why the last call failed, on this thread; empty if it did not.
+OFG_API const char* ofg_error() { return g_error.c_str(); }
+
+// backend: 0 Filament's choice, 1 OpenGL, 2 Vulkan. Null on failure, with ofg_error saying why.
+OFG_API Graphics* ofg_create(int32_t backend) {
+    g_error.clear();
+    Engine::Backend b = backend == 1 ? Engine::Backend::OPENGL
+                      : backend == 2 ? Engine::Backend::VULKAN
+                      : Engine::Backend::DEFAULT;
+    Engine* engine = Engine::Builder().backend(b).build();
+    if (!engine) { fail("the graphics engine could not start on this backend"); return nullptr; }
+
+    auto* g = new Graphics();
+    g->engine = engine;
+    g->renderer = engine->createRenderer();
+    g->scene = engine->createScene();
+    g->view = engine->createView();
+    g->cameraEntity = EntityManager::get().create();
+    g->camera = engine->createCamera(g->cameraEntity);
+    g->view->setScene(g->scene);
+    g->view->setCamera(g->camera);
+    g->surface = Material::Builder().package(ofg_surface_material, ofg_surface_material_size).build(*engine);
+    if (!g->surface) { fail("the surface material did not load"); }
+    Renderer::ClearOptions clear{};
+    clear.clear = true;
+    g->renderer->setClearOptions(clear);
+    return g;
+}
+
+OFG_API const char* ofg_backend_name(Graphics* g) {
+    switch (g->engine->getBackend()) {
+        case Engine::Backend::OPENGL: return "OpenGL";
+        case Engine::Backend::VULKAN: return "Vulkan";
+        case Engine::Backend::WEBGPU: return "WebGPU";
+        default: return "other";
+    }
+}
+
+// Draws into a native window: an X11 Window id on Linux, an HWND on Windows. 0 on failure.
+OFG_API int32_t ofg_attach_window(Graphics* g, uint64_t window, uint32_t width, uint32_t height) {
+    g_error.clear();
+    if (g->swapChain) g->engine->destroy(g->swapChain);
+    g->swapChain = g->engine->createSwapChain(reinterpret_cast<void*>(window));
+    if (!g->swapChain) { fail("no swap chain for the window"); return 0; }
+    g->width = width; g->height = height;
+    g->view->setViewport({0, 0, width, height});
+    return 1;
+}
+
+// Draws off screen, to be read back (ofg_read). 0 on failure.
+OFG_API int32_t ofg_attach_headless(Graphics* g, uint32_t width, uint32_t height) {
+    g_error.clear();
+    if (g->swapChain) g->engine->destroy(g->swapChain);
+    g->swapChain = g->engine->createSwapChain(width, height, SwapChain::CONFIG_READABLE);
+    if (!g->swapChain) { fail("no headless swap chain"); return 0; }
+    g->width = width; g->height = height;
+    g->view->setViewport({0, 0, width, height});
+    return 1;
+}
+
+OFG_API void ofg_viewport(Graphics* g, uint32_t width, uint32_t height) {
+    g->width = width ? width : 1; g->height = height ? height : 1;
+    g->view->setViewport({0, 0, g->width, g->height});
+}
+
+// A perspective camera at eye looking at target; fov is vertical, in degrees; near and far in metres.
+OFG_API void ofg_camera(Graphics* g, const float* eye, const float* target, const float* up,
+                float fovDegrees, float nearMetres, float farMetres) {
+    double aspect = double(g->width) / double(g->height);
+    g->camera->setProjection(fovDegrees, aspect, nearMetres, farMetres, Camera::Fov::VERTICAL);
+    g->camera->lookAt(double3(eye[0], eye[1], eye[2]), double3(target[0], target[1], target[2]),
+                      double3(up[0], up[1], up[2]));
+}
+
+// The camera's exposure as a real camera's: f-stop, shutter in seconds, ISO.
+OFG_API void ofg_exposure(Graphics* g, float aperture, float shutterSeconds, float iso) {
+    g->camera->setExposure(aperture, shutterSeconds, iso);
+}
+
+// The sun: the direction its light travels, its illuminance in lux, its colour (linear).
+OFG_API void ofg_sun(Graphics* g, const float* direction, float lux, const float* color) {
+    auto& lm = g->engine->getLightManager();
+    if (!g->hasSun) {
+        g->sun = EntityManager::get().create();
+        LightManager::Builder(LightManager::Type::SUN)
+            .direction({direction[0], direction[1], direction[2]})
+            .intensity(lux)
+            .color({color[0], color[1], color[2]})
+            .castShadows(true)
+            .build(*g->engine, g->sun);
+        g->scene->addEntity(g->sun);
+        g->hasSun = true;
+        return;
+    }
+    auto li = lm.getInstance(g->sun);
+    lm.setDirection(li, {direction[0], direction[1], direction[2]});
+    lm.setIntensity(li, lux);
+    lm.setColor(li, {color[0], color[1], color[2]});
+}
+
+// The sky as one colour behind everything, and the light it sheds on what the sun does not reach, in lux.
+OFG_API void ofg_sky(Graphics* g, const float* color, float ambientLux) {
+    if (g->skybox) { g->scene->setSkybox(nullptr); g->engine->destroy(g->skybox); }
+    if (g->ambient) { g->scene->setIndirectLight(nullptr); g->engine->destroy(g->ambient); }
+    g->skybox = Skybox::Builder().color({color[0], color[1], color[2], 1.0f}).build(*g->engine);
+    g->scene->setSkybox(g->skybox);
+    // One spherical-harmonics band: the same light from every direction, the sky's colour.
+    float3 band0 = {color[0], color[1], color[2]};
+    g->ambient = IndirectLight::Builder().irradiance(1, &band0).intensity(ambientLux).build(*g->engine);
+    g->scene->setIndirectLight(g->ambient);
+}
+
+// A triangle mesh with one surface: positions and normals (three floats a vertex), indices (three a triangle),
+// a linear base colour, roughness and metalness. The mesh's handle, or 0 on failure.
+OFG_API int32_t ofg_mesh_add(Graphics* g, const float* positions, const float* normals, uint32_t vertexCount,
+                     const uint32_t* indices, uint32_t indexCount,
+                     const float* baseColor, float roughness, float metallic) {
+    g_error.clear();
+    if (!g->surface) { fail("no surface material"); return 0; }
+    if (vertexCount == 0 || indexCount == 0 || indexCount % 3 != 0) { fail("an empty or broken mesh"); return 0; }
+
+    // Lit materials take each vertex's frame as a quaternion, worked out from its normal.
+    auto* orientation = geometry::SurfaceOrientation::Builder()
+        .vertexCount(vertexCount)
+        .normals(reinterpret_cast<const float3*>(normals))
+        .build();
+    auto* quats = new short4[vertexCount];
+    orientation->getQuats(quats, vertexCount);
+    delete orientation;
+
+    float3 lo(1e30f), hi(-1e30f);
+    auto* pos = reinterpret_cast<const float3*>(positions);
+    for (uint32_t i = 0; i < vertexCount; i++) { lo = min(lo, pos[i]); hi = max(hi, pos[i]); }
+
+    Mesh m;
+    m.vertices = VertexBuffer::Builder()
+        .vertexCount(vertexCount)
+        .bufferCount(2)
+        .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
+        .attribute(VertexAttribute::TANGENTS, 1, VertexBuffer::AttributeType::SHORT4)
+        .normalized(VertexAttribute::TANGENTS)
+        .build(*g->engine);
+    m.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        copyOf(positions, size_t(vertexCount) * 3), size_t(vertexCount) * 12, freeArray<float>));
+    m.vertices->setBufferAt(*g->engine, 1, VertexBuffer::BufferDescriptor(
+        quats, size_t(vertexCount) * sizeof(short4), freeArray<short4>));
+
+    m.indices = IndexBuffer::Builder()
+        .indexCount(indexCount)
+        .bufferType(IndexBuffer::IndexType::UINT)
+        .build(*g->engine);
+    m.indices->setBuffer(*g->engine, IndexBuffer::BufferDescriptor(
+        copyOf(indices, indexCount), size_t(indexCount) * 4, freeArray<uint32_t>));
+
+    m.instance = g->surface->createInstance();
+    m.instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
+    m.instance->setParameter("roughness", roughness);
+    m.instance->setParameter("metallic", metallic);
+
+    m.entity = EntityManager::get().create();
+    RenderableManager::Builder(1)
+        .boundingBox({(lo + hi) * 0.5f, (hi - lo) * 0.5f})
+        .material(0, m.instance)
+        .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, m.vertices, m.indices)
+        .castShadows(true)
+        .receiveShadows(true)
+        .build(*g->engine, m.entity);
+    g->scene->addEntity(m.entity);
+
+    int32_t id = g->nextMesh++;
+    g->meshes.emplace(id, m);
+    return id;
+}
+
+// Places a mesh: a column-major 4x4 matrix, sixteen floats.
+OFG_API void ofg_mesh_transform(Graphics* g, int32_t id, const float* matrix) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end()) return;
+    auto& tm = g->engine->getTransformManager();
+    mat4f m;
+    std::memcpy(&m, matrix, sizeof(float) * 16);
+    tm.setTransform(tm.getInstance(it->second.entity), m);
+}
+
+OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end()) return;
+    destroyMesh(g, it->second);
+    g->meshes.erase(it);
+}
+
+// Draws one frame. 1 if it was drawn, 0 if Filament skipped it to keep pace with the display.
+OFG_API int32_t ofg_render(Graphics* g) {
+    if (!g->swapChain) return 0;
+    if (!g->renderer->beginFrame(g->swapChain)) return 0;
+    g->renderer->render(g->view);
+    g->renderer->endFrame();
+    return 1;
+}
+
+// Draws one frame off screen and reads it into rgba (width * height * 4 bytes, the top row first). 0 on failure.
+OFG_API int32_t ofg_read(Graphics* g, uint8_t* rgba, uint32_t width, uint32_t height) {
+    g_error.clear();
+    if (!g->swapChain || width != g->width || height != g->height) { fail("not attached at this size"); return 0; }
+    size_t size = size_t(width) * height * 4;
+    auto* buffer = new uint8_t[size];
+    bool drawn = false;
+    for (int tries = 0; tries < 100 && !drawn; tries++) {
+        if (!g->renderer->beginFrame(g->swapChain)) { g->engine->flushAndWait(); continue; }
+        g->renderer->render(g->view);
+        g->renderer->readPixels(0, 0, width, height,
+            backend::PixelBufferDescriptor(buffer, size, backend::PixelDataFormat::RGBA,
+                                           backend::PixelDataType::UBYTE));
+        g->renderer->endFrame();
+        drawn = true;
+    }
+    g->engine->flushAndWait();
+    if (!drawn) { delete[] buffer; fail("no frame was drawn"); return 0; }
+    std::memcpy(rgba, buffer, size);
+    delete[] buffer;
+    return 1;
+}
+
+OFG_API void ofg_destroy(Graphics* g) {
+    if (!g) return;
+    for (auto& [id, m] : g->meshes) destroyMesh(g, m);
+    g->meshes.clear();
+    if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }
+    if (g->skybox) g->engine->destroy(g->skybox);
+    if (g->ambient) g->engine->destroy(g->ambient);
+    if (g->surface) g->engine->destroy(g->surface);
+    if (g->swapChain) g->engine->destroy(g->swapChain);
+    g->engine->destroyCameraComponent(g->cameraEntity);
+    EntityManager::get().destroy(g->cameraEntity);
+    g->engine->destroy(g->view);
+    g->engine->destroy(g->scene);
+    g->engine->destroy(g->renderer);
+    Engine::destroy(&g->engine);
+    delete g;
+}
+
+} // extern "C"

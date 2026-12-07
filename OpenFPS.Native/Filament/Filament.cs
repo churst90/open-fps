@@ -1,0 +1,48 @@
+using System.Runtime.InteropServices;
+
+namespace OpenFPS.Native.Filament;
+
+/// <summary>
+/// The C face on Filament (native/openfps_filament.cpp, docs/GRAPHICS.md section 3), built into
+/// libopenfps_filament.so by tools/build-filament.sh. Every call must come from the one thread that created the
+/// handle. Coordinates are Filament's: y up, x right, z toward the viewer.
+/// </summary>
+internal static class Filament
+{
+    private const string Lib = "openfps_filament";
+    private const CallingConvention CC = CallingConvention.Cdecl;
+
+    /// <summary>Platform file name of the library, for the missing-library check.</summary>
+    public static string FileName => RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+        ? "openfps_filament.dll" : "libopenfps_filament.so";
+
+    public const int BackendDefault = 0, BackendOpenGL = 1, BackendVulkan = 2;
+
+    [DllImport(Lib, CallingConvention = CC)] private static extern IntPtr ofg_error();
+    /// <summary>Why the last call on this thread failed; empty if it did not.</summary>
+    public static string Error() => Marshal.PtrToStringUTF8(ofg_error()) ?? "";
+
+    [DllImport(Lib, CallingConvention = CC)] public static extern IntPtr ofg_create(int backend);
+    [DllImport(Lib, CallingConvention = CC)] private static extern IntPtr ofg_backend_name(IntPtr g);
+    public static string BackendName(IntPtr g) => Marshal.PtrToStringUTF8(ofg_backend_name(g)) ?? "";
+
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_attach_window(IntPtr g, ulong window, uint width, uint height);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_attach_headless(IntPtr g, uint width, uint height);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_viewport(IntPtr g, uint width, uint height);
+
+    [DllImport(Lib, CallingConvention = CC)]
+    public static extern void ofg_camera(IntPtr g, float[] eye, float[] target, float[] up, float fovDegrees, float nearMetres, float farMetres);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_exposure(IntPtr g, float aperture, float shutterSeconds, float iso);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_sun(IntPtr g, float[] direction, float lux, float[] color);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_sky(IntPtr g, float[] color, float ambientLux);
+
+    [DllImport(Lib, CallingConvention = CC)]
+    public static extern int ofg_mesh_add(IntPtr g, float[] positions, float[] normals, uint vertexCount,
+                                          uint[] indices, uint indexCount, float[] baseColor, float roughness, float metallic);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_transform(IntPtr g, int id, float[] matrix);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_remove(IntPtr g, int id);
+
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_render(IntPtr g);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_read(IntPtr g, byte[] rgba, uint width, uint height);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_destroy(IntPtr g);
+}

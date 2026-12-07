@@ -1,0 +1,51 @@
+# The C face on Filament (openfps_filament.cpp) and its surface material, built against a Filament release.
+#   cmake -S . -B <build> -G Ninja -DFILAMENT_DIR=<release>/filament && cmake --build <build>
+# tools/build-filament.sh does this and copies the library into lib/.
+cmake_minimum_required(VERSION 3.20)
+project(openfps_filament CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(NOT FILAMENT_DIR)
+  message(FATAL_ERROR "FILAMENT_DIR is the release's filament folder")
+endif()
+
+# The material, compiled by the release's own matc and turned into a C++ array.
+set(FILAMAT ${CMAKE_BINARY_DIR}/surface.filamat)
+set(FILAMAT_CPP ${CMAKE_BINARY_DIR}/surface_material.cpp)
+add_custom_command(
+  OUTPUT ${FILAMAT}
+  COMMAND ${FILAMENT_DIR}/bin/matc -p desktop -a opengl -a vulkan -o ${FILAMAT} ${CMAKE_SOURCE_DIR}/surface.mat
+  DEPENDS ${CMAKE_SOURCE_DIR}/surface.mat)
+add_custom_command(
+  OUTPUT ${FILAMAT_CPP}
+  COMMAND ${CMAKE_COMMAND} -DIN=${FILAMAT} -DOUT=${FILAMAT_CPP} -P ${CMAKE_SOURCE_DIR}/embed.cmake
+  DEPENDS ${FILAMAT} ${CMAKE_SOURCE_DIR}/embed.cmake)
+
+add_library(openfps_filament SHARED openfps_filament.cpp ${FILAMAT_CPP})
+target_include_directories(openfps_filament PRIVATE ${FILAMENT_DIR}/include)
+if(WIN32)
+  set(FILAMENT_LIBS ${FILAMENT_DIR}/lib/x86_64/mt)
+else()
+  set(FILAMENT_LIBS ${FILAMENT_DIR}/lib/x86_64)
+endif()
+target_link_directories(openfps_filament PRIVATE ${FILAMENT_LIBS})
+# Only the ofg_ functions are exported; everything of Filament's stays inside.
+set_target_properties(openfps_filament PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+target_compile_definitions(openfps_filament PRIVATE "OFG_API=__attribute__((visibility(\"default\")))")
+target_link_libraries(openfps_filament PRIVATE
+  filament backend bluegl bluevk webgpu_dawn filabridge filaflat geometry ibl-lite smol-v utils abseil zstd perfetto)
+if(UNIX)
+  # Filament's Linux release is built on LLVM's libc++; LIBCXX_DIR holds it as static archives
+  # (tools/build-filament.sh), linked in whole so a player needs no libc++ of their own.
+  if(NOT LIBCXX_DIR)
+    message(FATAL_ERROR "LIBCXX_DIR is a static libc++ (tools/build-filament.sh builds one)")
+  endif()
+  target_compile_options(openfps_filament PRIVATE -nostdinc++ -isystem ${LIBCXX_DIR}/include/c++/v1)
+  target_link_options(openfps_filament PRIVATE -nostdlib++ -static-libgcc -Wl,--no-undefined -Wl,--exclude-libs,ALL
+    # BlueGL's assembly has no stack note, which would mark the library as wanting an executable stack; it
+    # does not, and glibc refuses to load one that says so.
+    -Wl,-z,noexecstack)
+  target_link_libraries(openfps_filament PRIVATE ${LIBCXX_DIR}/lib/libc++.a ${LIBCXX_DIR}/lib/libc++abi.a X11 dl pthread m)
+endif()

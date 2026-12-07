@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The sound library's native bindings (docs/SOUND_LIBRARY_BOUNDARY.md, stage 1): FMOD's own C#
-       wrapper, the Steam Audio P/Invoke surface (Phonon), the list of native libraries the audio needs,
-       and the thread-priority helper. It references no other project, and nothing of the game.
+  <!-- The library's native bindings (docs/SOUND_LIBRARY_BOUNDARY.md, stage 1): FMOD's own C#
+       wrapper, the Steam Audio P/Invoke surface (Phonon), the C face on Filament for the pictures
+       (docs/GRAPHICS.md), the list of native libraries the audio needs, and the thread-priority helper. It references no other project, and nothing of the game.
 
        The native libraries themselves are not here: the executables (OpenFPS.Client, OpenFPS.Client.Gtk,
        OpenFPS.AudioLab) copy them from lib/ beside themselves, and the runtime finds them there. -->
@@ -25,6 +25,8 @@
     <InternalsVisibleTo Include="OpenFPS.Audio" />
     <InternalsVisibleTo Include="OpenFPS.Tests" />
     <InternalsVisibleTo Include="OpenFPS.AudioLab" />
+    <!-- Filament is internal in the same way: only the renderer calls it. -->
+    <InternalsVisibleTo Include="OpenFPS.Graphics" />
   </ItemGroup>
 
 </Project>
