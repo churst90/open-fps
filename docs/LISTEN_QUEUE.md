@@ -4,24 +4,17 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- The knob door's gentle shut with the hand holding the knob (2026-12-05, docs/DOOR_TYPES_EVENTS.md). Files in
-  ~/openfps-listen/knob-held/for-cody/ (README.txt there), all on one gain: the gentle shut as it is, then the knob held with
-  the leaf set down slow, middle and firm, then the normal shut. Say which of 2, 3 or 4 is the gentle shut; the code has 2.
-  In the city, Marlow Tower's flat 00B door `/tp -20.7 -101.5 0.1` (checked with StandingSpots): shut it by hand a few
-  times; about one shut in four is gentle. Listen for the door touching, then a small click a quarter of a second later.
-- Your own feet left and right (2026-12-05, todo.md). Files in ~/openfps-listen/feet/for-cody/, twelve seconds each of
-  walking round the lab's wood room at the game's walk, all three on one gain: (1) feet 6 cm either side, as people walk;
-  (2) 15 cm, the game now; (3) 30 cm. Listen for whether each step comes from its own foot. The game's 15 cm swings about
-  2 dB in the treble and 33 us between the ears per step; 30 cm, 3.7 dB and 117 us. Say which to keep.
+- The apartment towers' front doors (2026-12-07): leaving, the push bar; coming in, the key and the pull. At Marlow
+  Tower, stand in the lobby (`/tp -11.6 -102.0 0.1`), face east and open the front entrance with the door key: the bar
+  goes in and the glass door swings out. Wait for the closer to latch it, then from the street (`/tp -7.6 -102.7 0.2`)
+  open it again: the key goes in, turns, and you pull it, with no bar. Both spots were reached by /tp on a city
+  server, which checks them with StandingSpots. If the door is already open nothing is pushed.
 - A closer shuts behind you (2026-12-05, docs/DOOR_TYPES_EVENTS.md). The steel, glass front and glass pull doors start back as
   soon as you are out of their frame, 0.6 m past the door, instead of a second after you left a box a leaf's width deep; with the
   silent sweep that was about five seconds. A leaf still stops at anyone in its sweep, and a door opened and never gone through
   still waits 3 s. In Selby House, go out through the glass front door from the lobby (`/tp 11.8 157.4 0.1`) to the street
   (`/tp 8.0 157.5 0.2`), and through the stairwell's steel door from beside it (`/tp 17.5 157.5 0.1`) into the corridor
   (`/tp 20.3 157.5 0.1`); the latch should land about four seconds after you step through, while you are still close.
-  Push bar, files in ~/openfps-listen/door-mechanism/for-cody/: each a push open, a pause, and the closer's latch. The steel
-  door's push is 6 dB under its release clack as it stands (1), and level with it when the hand reaches full force in 20 ms
-  instead of 50 (2); the glass front door's push is already level with its release (3).
 - Taking from several, shop shelves and a loaded cart (2026-12-05, changes.md; docs/OPEN_WORLD.md 4.7).
   On Magnolia (`/join magnolia tx`), at the Dollar General's shelf (`/tp -1179.1 1193.2 -2.6`, or the Country
   Food Market's `/tp -1033.3 1095.5 -3.0`; Albany's 7-Eleven `/tp 225.4 43.3 -0.5`; x east, y north, z floor

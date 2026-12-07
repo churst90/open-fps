@@ -53,9 +53,10 @@ public sealed class StrideAccumulator
     /// remote body's velocity sitting on the threshold would start a new walk at every crossing.</summary>
     public const float StoppedSpeed = MinStrideSpeed * 0.5f;
 
-    /// <summary>How far to either side of the body's centre a foot goes down, metres. Feet alternate,
-    /// so a walker is two sound sources a third of a metre apart rather than one down the middle.</summary>
-    public const float StepWidth = 0.15f;
+    /// <summary>How far to either side of the body's centre a foot goes down, metres: feet 12 cm apart, a
+    /// person's step width at a walk (Donelan et al. 2001). Feet alternate, so a walker is two sound sources
+    /// rather than one down the middle. Cody chose it over 15 and 30 cm by ear, 2026-12-07.</summary>
+    public const float StepWidth = 0.06f;
 
     /// <summary>How soon after landing another landing may sound, seconds.</summary>
     public const double MinSecondsBetweenLandings = 0.5;

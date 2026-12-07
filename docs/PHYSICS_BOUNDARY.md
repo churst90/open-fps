@@ -3480,7 +3480,7 @@ the wake's peak at 10 heights behind is 0.18 ± 0.05 of its peak at one height, 
 Steps 3 to 7 wait on Cody's decisions below. Step 2 may stop short of the tick if Cody prefers the field
 on demand; the code is the same.
 
-**Decisions for Cody.**
+**Decisions for Cody.** All six taken as recommended (Cody, 2026-12-07: "take all of deepseek's decisions").
 
 1. **The near-field strength.** The open measurements disagree by an order of magnitude because they
    measure at different distances and in different company: a pickup's 2.0 m/s at 1.35 m, a scaled body

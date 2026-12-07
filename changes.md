@@ -1,5 +1,17 @@
 # Changes
 
+## 2026-12-07
+- Your own feet go down 6 cm either side of your centre, 12 cm apart, a person's step width at a walk (Donelan et al.
+  2001), where they were 15 cm either side (`StrideAccumulator.StepWidth`; Cody chose it by ear over 15 and 30 cm).
+  At 15 cm each step swung about 2 dB above 2 kHz and 33 us between the ears; at 6 cm the swing is almost nothing.
+- Heard and approved by Cody: the knob door's gentle shut with the hand holding the knob ("the new one sounds fine"),
+  and the steel push bar's push as it stands (file 1; the faster hand is not taken).
+- The towers' front doors already do what Cody asked of them: walked on a city server, Marlow Tower's front
+  entrance opened from the lobby is "You push the bar and the front entrance swings open", with the bar's sound, and
+  from the street "You unlock the front entrance with your key and pull it open", with no bar. A door already open,
+  or still held open by its closer after someone else, opens with no bar at all, as it should.
+- The six moving-air decisions (docs/PHYSICS_BOUNDARY.md 18.20) are taken as recommended.
+
 ## 2026-12-05
 - The knob door's gentle shut holds the knob (Cody, 2026-12-05: "the knob gentle hand on latch sounds like 2 marbles
   clinking together"). The hand turns the knob to its stop as it brings the leaf in, so the bolt never rides the
