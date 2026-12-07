@@ -307,6 +307,7 @@ OpenFPS.Models/ModelLibrary.cs	lib	Models
 OpenFPS.Models/Scopes.cs	lib	Models	
 OpenFPS.Models/Speech/Speech.cs	lib	Models	
 OpenFPS.Models/VehicleSpec.cs	lib	Models	
+OpenFPS.Native/Filament/Filament.cs	lib	Native	
 OpenFPS.Native/FmodNative/fmod.cs	lib	Native	
 OpenFPS.Native/FmodNative/fmod_dsp.cs	lib	Native	
 OpenFPS.Native/FmodNative/fmod_errors.cs	lib	Native	

@@ -48,6 +48,9 @@ ALLOWED = {
     'Geometry': set(),
     'Materials': set(),
     'Astronomy': {'Words'},
+    # The pictures (docs/GRAPHICS.md): Filament through Native. It reads the world's geometry and materials as
+    # the stages bring them in; never sound, and sound never it.
+    'Graphics': {'Native'},
     'Physics': {'Geometry', 'Schema', 'Materials'},
     'Acoustics': {'Geometry', 'Materials'},
     'Environment': {'Geometry', 'Materials', 'Physics', 'Astronomy', 'Words', 'Schema'},
@@ -97,6 +100,7 @@ FILE_RULES = [
     # The projects that are packages already map to themselves.
     ('OpenFPS.Words/*', 'Words', ''), ('OpenFPS.Schema/*', 'Schema', ''), ('OpenFPS.Native/*', 'Native', ''),
     ('OpenFPS.Geometry/*', 'Geometry', ''), ('OpenFPS.Materials/*', 'Materials', ''), ('OpenFPS.Astronomy/*', 'Astronomy', ''),
+    ('OpenFPS.Graphics/*', 'Graphics', ''),
     ('OpenFPS.Physics/*', 'Physics', ''), ('OpenFPS.Acoustics/*', 'Acoustics', ''), ('OpenFPS.Models/*', 'Models', ''),
     ('OpenFPS.Accessibility/*', 'Accessibility', ''),
     ('OpenFPS.World/*', 'World', ''),
@@ -166,7 +170,7 @@ TYPE_RULES = {
 }
 
 SORTED_PROJECTS = ('OpenFPS.Words', 'OpenFPS.Schema', 'OpenFPS.Native', 'OpenFPS.Geometry', 'OpenFPS.Materials', 'OpenFPS.Astronomy',
-                   'OpenFPS.Physics', 'OpenFPS.Environment', 'OpenFPS.Acoustics', 'OpenFPS.Sound', 'OpenFPS.Models', 'OpenFPS.Audio', 'OpenFPS.World',
+                   'OpenFPS.Graphics', 'OpenFPS.Physics', 'OpenFPS.Environment', 'OpenFPS.Acoustics', 'OpenFPS.Sound', 'OpenFPS.Models', 'OpenFPS.Audio', 'OpenFPS.World',
                    'OpenFPS.Common', 'OpenFPS.Agents',
                    'OpenFPS.Accessibility', 'OpenFPS.Editor',
                    'OpenFPS.Client.Core', 'OpenFPS.Server')

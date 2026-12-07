@@ -299,6 +299,12 @@ OpenFPS.Geometry/Triangles/TriangleWorldBuilder.cs	Geometry
 OpenFPS.Geometry/Triangles/WheelRays.cs	Geometry	
 OpenFPS.Geometry/Vector3Converter.cs	Geometry	
 OpenFPS.Geometry/WallBuild.cs	Geometry	
+OpenFPS.Graphics/Axes.cs	Graphics	
+OpenFPS.Graphics/Png.cs	Graphics	
+OpenFPS.Graphics/Renderer.cs	Graphics	
+OpenFPS.Graphics/Scene.cs	Graphics	
+OpenFPS.Graphics/Shapes.cs	Graphics	
+OpenFPS.Graphics/Spike.cs	Graphics	
 OpenFPS.Materials/AcousticRegistry.cs	Materials	
 OpenFPS.Materials/Air.cs	Materials	
 OpenFPS.Materials/RoadSurfaces.cs	Materials	
@@ -313,6 +319,7 @@ OpenFPS.Models/ModelLibrary.cs	Models
 OpenFPS.Models/Scopes.cs	Models	
 OpenFPS.Models/Speech/Speech.cs	Models	
 OpenFPS.Models/VehicleSpec.cs	Models	
+OpenFPS.Native/Filament/Filament.cs	Native	
 OpenFPS.Native/FmodNative/fmod.cs	Native	
 OpenFPS.Native/FmodNative/fmod_dsp.cs	Native	
 OpenFPS.Native/FmodNative/fmod_errors.cs	Native	

@@ -26,7 +26,7 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] private static extern IntPtr ofg_backend_name(IntPtr g);
     public static string BackendName(IntPtr g) => Marshal.PtrToStringUTF8(ofg_backend_name(g)) ?? "";
 
-    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_attach_window(IntPtr g, ulong window, uint width, uint height);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_attach_window(IntPtr g, ulong window, uint width, uint height, int readable);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_attach_headless(IntPtr g, uint width, uint height);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_viewport(IntPtr g, uint width, uint height);
 

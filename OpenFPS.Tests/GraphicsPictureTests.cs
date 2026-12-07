@@ -60,20 +60,7 @@ public class GraphicsPictureTests
 
     private static byte[] DrawBox(int backend)
     {
-        var picture = Renderer.Picture(W, H, scene =>
-        {
-            scene.Camera(eye: new Vector3(-3f, -4f, 2.5f), target: new Vector3(0f, 0f, 0.5f));
-            scene.Exposure();
-            // The sun high in the south-east, its light travelling north-west and down; 100 000 lux at noon.
-            scene.Sun(travel: new Vector3(-0.4f, 0.5f, -1f), lux: 100_000f, color: new Vector3(1f, 0.96f, 0.9f));
-            scene.Sky(color: new Vector3(0.25f, 0.45f, 0.9f), ambientLux: 20_000f);
-            var (p, n, i) = Shapes.Box(new Vector3(1f, 1f, 1f));
-            int box = scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.8f, metallic: 0f);
-            scene.Place(box, new Vector3(0f, 0f, 0.5f), Quaternion.Identity);
-            var (gp, gn, gi) = Shapes.Box(new Vector3(20f, 20f, 0.1f));
-            int ground = scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.2f, 0.2f, 0.2f), roughness: 0.9f, metallic: 0f);
-            scene.Place(ground, new Vector3(0f, 0f, -0.05f), Quaternion.Identity);
-        }, out string error, backend);
+        var picture = Renderer.Picture(W, H, Spike.LitBox, out string error, backend);
         Assert.True(picture != null, error);
         return picture!;
     }

@@ -15,6 +15,7 @@ internal sealed class GameWindow
     private readonly System.Action _onClose;
     private ApplicationWindow? _window;
     private Widget? _focusTarget;
+    private GraphicsHost? _graphics;
 
     /// <summary>True while this window is the active one — the GTK head's answer to
     /// <c>IClientShell.IsGameInputActive</c>.</summary>
@@ -150,6 +151,8 @@ internal sealed class GameWindow
         _window.OnCloseRequest += (_, _) =>
         {
             Serilog.Log.Information("Game window received a close request.");
+            _graphics?.Dispose();
+            _graphics = null;
             _onClose();
             return false;
         };
@@ -157,6 +160,30 @@ internal sealed class GameWindow
         _window.Present();
         IsActive = true;
         _focusTarget?.GrabFocus();
+        StartGraphics(window);
+    }
+
+    /// <summary>
+    /// The stage-0 pictures (docs/GRAPHICS.md): OPENFPS_GRAPHICS=1 draws the spike scene in this window,
+    /// =full also makes the window full screen. OPENFPS_GRAPHICS_SHOT=file.png saves what it drew two seconds in.
+    /// Stage 1 replaces this with the settings checkbox.
+    /// </summary>
+    private void StartGraphics(ApplicationWindow window)
+    {
+        string? asked = System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS");
+        if (string.IsNullOrEmpty(asked) || asked == "0") return;
+        if (asked == "full") window.Fullscreen();
+        var host = new GraphicsHost();
+        host.Failed += why => Serilog.Log.Warning("Graphics: {Why}", why);
+        if (!host.Start(window, OpenFPS.Graphics.Spike.LitBox, out string reason,
+                        System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_SHOT")))
+        {
+            Serilog.Log.Warning("Graphics: {Why}", reason);
+            host.Dispose();
+            return;
+        }
+        Serilog.Log.Information("Graphics: drawing with {Backend}.", host.Backend);
+        _graphics = host;
     }
 
     /// <summary>Hides the window for a return to the main menu. <see cref="Present"/> brings it back.</summary>

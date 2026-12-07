@@ -21,8 +21,8 @@ public class EnginePackagesTests
     /// heads use the packages and are in none.</summary>
     internal static readonly string[] SortedProjects =
     {
-        "OpenFPS.Words", "OpenFPS.Schema", "OpenFPS.Native", "OpenFPS.Geometry", "OpenFPS.Materials", "OpenFPS.Astronomy", "OpenFPS.Physics",
-        "OpenFPS.Environment",
+        "OpenFPS.Words", "OpenFPS.Schema", "OpenFPS.Native", "OpenFPS.Geometry", "OpenFPS.Materials", "OpenFPS.Astronomy", "OpenFPS.Graphics",
+        "OpenFPS.Physics", "OpenFPS.Environment",
         "OpenFPS.Acoustics", "OpenFPS.Sound", "OpenFPS.Models", "OpenFPS.Audio", "OpenFPS.World", "OpenFPS.Common", "OpenFPS.Agents", "OpenFPS.Accessibility", "OpenFPS.Editor", "OpenFPS.Client.Core", "OpenFPS.Server",
     };
 
@@ -190,6 +190,7 @@ public class EnginePackagesTests
         new object[] { "Geometry", typeof(OpenFPS.Geometry.TriangleWorld).Assembly.GetName().Name! },
         new object[] { "Native", typeof(FMOD.System).Assembly.GetName().Name! },
         new object[] { "Astronomy", typeof(OpenFPS.Astronomy.Moon).Assembly.GetName().Name! },
+        new object[] { "Graphics", typeof(OpenFPS.Graphics.Renderer).Assembly.GetName().Name! },
         new object[] { "Physics", typeof(OpenFPS.Physics.SharedMovementEngine).Assembly.GetName().Name! },
         new object[] { "Materials", typeof(OpenFPS.Materials.AcousticRegistry).Assembly.GetName().Name! },
         new object[] { "Acoustics", typeof(OpenFPS.Acoustics.AcousticConstants).Assembly.GetName().Name! },

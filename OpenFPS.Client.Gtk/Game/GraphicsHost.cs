@@ -1,0 +1,167 @@
+using System.Runtime.InteropServices;
+using OpenFPS.Graphics;
+
+namespace OpenFPS.Client.Gtk.Game;
+
+/// <summary>
+/// The pictures inside the game window on X11 (docs/GRAPHICS.md section 4). Filament draws into an X window of
+/// its own, a child of the game window's, sized to fill it. The child asks for no input, so every key and click
+/// goes on to the game window as before and keyboard focus never moves: Orca reads the window as it did. GTK does
+/// not know the child is there; it only covers what GTK would have drawn. On anything but X11 it says so and
+/// draws nothing.
+/// </summary>
+internal sealed class GraphicsHost : IDisposable
+{
+    private readonly Renderer _renderer = new();
+    private IntPtr _display;
+    private ulong _child;
+    private int _width, _height;
+    private uint _poll;
+    private long _framesAtLog;
+    private DateTime _lastLog = DateTime.UtcNow;
+
+    /// <summary>Said if the pictures cannot start or stop on a fault.</summary>
+    public event Action<string>? Failed
+    {
+        add => _renderer.Failed += value;
+        remove => _renderer.Failed -= value;
+    }
+
+    /// <summary>The backend drawing, once started.</summary>
+    public string Backend => _renderer.Backend;
+
+    /// <summary>
+    /// Starts drawing into a realized GTK window. Returns false, with the reason, if it cannot. On success the
+    /// first scene is built by <paramref name="build"/> on the render thread.
+    /// </summary>
+    public bool Start(global::Gtk.Window window, Action<OpenFPS.Graphics.Scene> build, out string why, string? shot = null)
+    {
+        why = "";
+        IntPtr surface = gtk_native_get_surface(window.Handle.DangerousGetHandle());
+        if (surface == IntPtr.Zero || !IsX11(surface))
+        {
+            why = "Graphics need an X11 session for now; this one is not.";
+            return false;
+        }
+        ulong parent = gdk_x11_surface_get_xid(surface);
+        _display = XOpenDisplay(IntPtr.Zero);
+        if (_display == IntPtr.Zero) { why = "Graphics could not open the X display."; return false; }
+
+        (_width, _height) = PixelSize(window);
+        _child = XCreateSimpleWindow(_display, parent, 0, 0, (uint)_width, (uint)_height, 0, 0, 0);
+        XMapWindow(_display, _child);
+        XFlush(_display);
+
+        _renderer.Post(build);
+        if (shot != null) ShotLater(shot);
+        if (!_renderer.Start(_child, (uint)_width, (uint)_height, readable: shot != null))
+        {
+            why = "Graphics could not start.";
+            Close();
+            return false;
+        }
+
+        // GTK 4 has no size signal on a window that gir.core 0.6 exposes, so the size is read five times a second
+        // on the UI thread; the child and the picture follow it.
+        _poll = GLib.Functions.TimeoutAdd(GLib.Constants.PRIORITY_DEFAULT, 200, () =>
+        {
+            if (_child == 0) return false;
+            var (w, h) = PixelSize(window);
+            if (w != _width || h != _height)
+            {
+                _width = w; _height = h;
+                XResizeWindow(_display, _child, (uint)w, (uint)h);
+                XFlush(_display);
+                _renderer.Resize((uint)w, (uint)h);
+            }
+            LogRate();
+            return true;
+        });
+        return true;
+    }
+
+    /// <summary>Frames a second over the last ten seconds, in the log: the stage-0 frame-time figure.</summary>
+    private void LogRate()
+    {
+        double seconds = (DateTime.UtcNow - _lastLog).TotalSeconds;
+        if (seconds < 10) return;
+        long frames = Interlocked.Read(ref _renderer.Frames);
+        Serilog.Log.Information("Graphics: {Fps:F1} frames a second at {W}x{H} ({Backend}).",
+            (frames - _framesAtLog) / seconds, _width, _height, _renderer.Backend);
+        _framesAtLog = frames;
+        _lastLog = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// A picture of the window as Filament drew it, saved as a PNG two seconds after starting: how the pictures
+    /// are checked without anyone looking at the screen (OPENFPS_GRAPHICS_SHOT).
+    /// </summary>
+    private void ShotLater(string path)
+    {
+        var due = DateTime.UtcNow.AddSeconds(2);
+        bool taken = false;
+        _renderer.Post(Wait);
+        void Wait(OpenFPS.Graphics.Scene scene)
+        {
+            if (taken) return;
+            if (DateTime.UtcNow < due) { _renderer.Post(Wait); return; }
+            taken = true;
+            byte[]? rgba = scene.Read(out string error);
+            if (rgba == null) { Serilog.Log.Warning("Graphics: no picture of the window: {Why}", error); return; }
+            Png.Save(path, rgba, (int)scene.Width, (int)scene.Height);
+            Serilog.Log.Information("Graphics: picture of the window saved to {Path}.", path);
+        }
+    }
+
+    /// <summary>Runs a command on the render thread before the next frame.</summary>
+    public void Post(Action<OpenFPS.Graphics.Scene> command) => _renderer.Post(command);
+
+    private static (int, int) PixelSize(global::Gtk.Window window)
+    {
+        int scale = Math.Max(1, window.GetScaleFactor());
+        return (Math.Max(1, window.GetWidth() * scale), Math.Max(1, window.GetHeight() * scale));
+    }
+
+    private static bool IsX11(IntPtr surface)
+    {
+        try
+        {
+            IntPtr display = gdk_surface_get_display(surface);
+            return g_type_check_instance_is_a(display, gdk_x11_display_get_type());
+        }
+        catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException) { return false; }
+    }
+
+    private void Close()
+    {
+        if (_poll != 0) { GLib.Functions.SourceRemove(_poll); _poll = 0; }
+        if (_child != 0) { XDestroyWindow(_display, _child); _child = 0; }
+        if (_display != IntPtr.Zero) { XCloseDisplay(_display); _display = IntPtr.Zero; }
+    }
+
+    /// <summary>Stops drawing, then takes the child window away. Call on the UI thread.</summary>
+    public void Dispose()
+    {
+        _renderer.Dispose();
+        Close();
+    }
+
+    private const string Gtk = "libgtk-4.so.1", X11 = "libX11.so.6";
+
+    [DllImport(Gtk)] private static extern IntPtr gtk_native_get_surface(IntPtr native);
+    [DllImport(Gtk)] private static extern IntPtr gdk_surface_get_display(IntPtr surface);
+    [DllImport(Gtk)] private static extern ulong gdk_x11_surface_get_xid(IntPtr surface);
+    [DllImport(Gtk)] private static extern IntPtr gdk_x11_display_get_type();
+    [DllImport("libgobject-2.0.so.0")] [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool g_type_check_instance_is_a(IntPtr instance, IntPtr type);
+
+    [DllImport(X11)] private static extern IntPtr XOpenDisplay(IntPtr name);
+    [DllImport(X11)] private static extern int XCloseDisplay(IntPtr display);
+    [DllImport(X11)]
+    private static extern ulong XCreateSimpleWindow(IntPtr display, ulong parent, int x, int y, uint width, uint height,
+                                                    uint borderWidth, ulong border, ulong background);
+    [DllImport(X11)] private static extern int XMapWindow(IntPtr display, ulong window);
+    [DllImport(X11)] private static extern int XResizeWindow(IntPtr display, ulong window, uint width, uint height);
+    [DllImport(X11)] private static extern int XDestroyWindow(IntPtr display, ulong window);
+    [DllImport(X11)] private static extern int XFlush(IntPtr display);
+}

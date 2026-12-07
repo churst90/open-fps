@@ -23,9 +23,10 @@ public sealed class Scene : IDisposable
         return handle == IntPtr.Zero ? null : new Scene(handle);
     }
 
-    internal bool AttachWindow(ulong window, uint width, uint height, out string error)
+    internal bool AttachWindow(ulong window, uint width, uint height, bool readable, out string error)
     {
-        bool ok = F.ofg_attach_window(_handle, window, width, height) != 0;
+        bool ok = F.ofg_attach_window(_handle, window, width, height, readable ? 1 : 0) != 0;
+        if (ok) { Width = width; Height = height; }
         error = ok ? "" : $"Graphics could not start: {F.Error()}.";
         return ok;
     }
@@ -33,13 +34,22 @@ public sealed class Scene : IDisposable
     internal bool AttachHeadless(uint width, uint height, out string error)
     {
         bool ok = F.ofg_attach_headless(_handle, width, height) != 0;
+        if (ok) { Width = width; Height = height; }
         error = ok ? "" : $"Graphics could not start: {F.Error()}.";
         return ok;
     }
 
-    internal void Viewport(uint width, uint height) => F.ofg_viewport(_handle, width, height);
+    internal void Viewport(uint width, uint height) { Width = width; Height = height; F.ofg_viewport(_handle, width, height); }
+
+    /// <summary>The picture's size in pixels.</summary>
+    public uint Width { get; private set; }
+    public uint Height { get; private set; }
 
     internal bool Render() => F.ofg_render(_handle) != 0;
+
+    /// <summary>Draws a frame and reads it back as RGBA bytes, the top row first; null on failure, with the reason.
+    /// In a window it works only if the window was attached readable.</summary>
+    public byte[]? Read(out string error) => Read(Width, Height, out error);
 
     internal byte[]? Read(uint width, uint height, out string error)
     {

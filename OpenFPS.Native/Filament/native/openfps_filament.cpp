@@ -139,11 +139,13 @@ OFG_API const char* ofg_backend_name(Graphics* g) {
     }
 }
 
-// Draws into a native window: an X11 Window id on Linux, an HWND on Windows. 0 on failure.
-OFG_API int32_t ofg_attach_window(Graphics* g, uint64_t window, uint32_t width, uint32_t height) {
+// Draws into a native window: an X11 Window id on Linux, an HWND on Windows. readable lets ofg_read take a picture
+// of it, at some cost on some drivers, so it is asked for only when a picture will be. 0 on failure.
+OFG_API int32_t ofg_attach_window(Graphics* g, uint64_t window, uint32_t width, uint32_t height, int32_t readable) {
     g_error.clear();
     if (g->swapChain) g->engine->destroy(g->swapChain);
-    g->swapChain = g->engine->createSwapChain(reinterpret_cast<void*>(window));
+    g->swapChain = g->engine->createSwapChain(reinterpret_cast<void*>(window),
+                                              readable ? SwapChain::CONFIG_READABLE : 0);
     if (!g->swapChain) { fail("no swap chain for the window"); return 0; }
     g->width = width; g->height = height;
     g->view->setViewport({0, 0, width, height});

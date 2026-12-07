@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Numerics;
 using F = OpenFPS.Native.Filament.Filament;
 
 namespace OpenFPS.Graphics;
@@ -34,10 +33,10 @@ public sealed class Renderer : IDisposable
     /// Starts drawing into a native window (an X11 Window id, or an HWND) of the given size in pixels. Returns
     /// once the renderer has started or failed.
     /// </summary>
-    public bool Start(ulong window, uint width, uint height, int backend = F.BackendVulkan)
+    public bool Start(ulong window, uint width, uint height, int backend = F.BackendVulkan, bool readable = false)
     {
         _width = width; _height = height;
-        _thread = new Thread(() => Run(window, backend)) { IsBackground = true, Name = "Render", Priority = ThreadPriority.BelowNormal };
+        _thread = new Thread(() => Run(window, backend, readable)) { IsBackground = true, Name = "Render", Priority = ThreadPriority.BelowNormal };
         _thread.Start();
         _started.Wait();
         return Running;
@@ -49,20 +48,21 @@ public sealed class Renderer : IDisposable
     /// <summary>The window's new size in pixels.</summary>
     public void Resize(uint width, uint height) => Post(scene => scene.Viewport(width, height));
 
-    private void Run(ulong window, int backend)
+    private void Run(ulong window, int backend, bool readable)
     {
         Scene? scene = null;
         try
         {
             scene = Scene.Create(backend, out string error);
             if (scene == null) { Fail(error); return; }
-            if (!scene.AttachWindow(window, _width, _height, out error)) { Fail(error); return; }
+            if (!scene.AttachWindow(window, _width, _height, readable, out error)) { Fail(error); return; }
             Backend = scene.Backend;
             Running = true;
             _started.Set();
             while (!_stop)
             {
-                while (_commands.TryDequeue(out var command)) command(scene);
+                // Only what was waiting when the frame began: a command that posts itself again runs next frame.
+                for (int n = _commands.Count; n > 0 && _commands.TryDequeue(out var command); n--) command(scene);
                 // Filament paces to the display: a frame it skips is not drawn, and the thread waits a little.
                 if (scene.Render()) Interlocked.Increment(ref Frames);
                 else Thread.Sleep(2);

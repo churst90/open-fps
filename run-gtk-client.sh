@@ -19,6 +19,8 @@
 #   ./run-gtk-client.sh bare       everything switchable off: FMOD panning of positioned sounds only
 #   ./run-gtk-client.sh nohrtf     just the Steam Audio binaural stage off
 #   ./run-gtk-client.sh nosplit    every machine on one voice close up (no front outlet), mix captured
+#   ./run-gtk-client.sh graphics   the stage-0 pictures in the game window (docs/GRAPHICS.md); `graphics full`
+#                                  full screen. A picture of the window goes to /tmp/openfps-graphics.png
 #
 # noecho, nophys, quiet, bare and nohrtf exist to bisect a fault: take a part of the audio path out
 # and see whether the fault goes with it.
@@ -62,6 +64,15 @@ if [ $# -gt 0 ]; then
       MODE="FOOTSTEP TRACE — every step logged as [FOOT] in the client log"
       LOG=/tmp/openfps-foot.log
       ;;
+    graphics)
+      # The stage-0 pictures: a lit box drawn by Filament inside the game window, its frame rate in the
+      # log every ten seconds and a picture of the window saved two seconds in. Needs
+      # lib/libopenfps_filament.so (tools/build-filament.sh).
+      export OPENFPS_GRAPHICS=1 OPENFPS_GRAPHICS_SHOT=/tmp/openfps-graphics.png
+      if [ "${2:-}" = full ]; then export OPENFPS_GRAPHICS=full; shift; fi
+      MODE="GRAPHICS — the stage-0 pictures in the game window ($OPENFPS_GRAPHICS)"
+      LOG=/tmp/openfps-graphics.log
+      shift ;;
     fmodlog)
       # ── FMOD'S OWN LOGGING BUILD ────────────────────────────────────────────────────────────────
       #

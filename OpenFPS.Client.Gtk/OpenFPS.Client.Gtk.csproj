@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\OpenFPS.Common\OpenFPS.Common.csproj" />
     <ProjectReference Include="..\OpenFPS.Client.Core\OpenFPS.Client.Core.csproj" />
+    <ProjectReference Include="..\OpenFPS.Graphics\OpenFPS.Graphics.csproj" />
     <!-- The key map maps GTK's keys to the game's, and the speech output is Accessibility's. -->
     <ProjectReference Include="..\OpenFPS.Accessibility\OpenFPS.Accessibility.csproj" />
     <!-- The world editor's dialog and forms, which this head draws (docs/ENGINE_PACKAGES.md, stage 8). -->
