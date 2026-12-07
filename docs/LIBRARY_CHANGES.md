@@ -12,6 +12,11 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   `Failed`) or draws one picture off screen (`Renderer.Picture`); `Scene` holds the camera, sun, sky and meshes in
   the engine's frame (x east, y up, z north, `Axes`). `OpenFPS.Client.Core` references it for
   `ClientGraphicsSystem`. A host that does not draw never loads the native library and is unaffected.
+- The world in flat colours (docs/GRAPHICS.md, stage 2): `OpenFPS.Materials` gains `LightCards` (`Of`, `Has`,
+  `Names`), a `LightCard` for every acoustic material: colour, roughness, metalness, transmission and index, each
+  with its source. `OpenFPS.Graphics` now references `OpenFPS.Geometry` and `OpenFPS.Materials`: `WorldPicture`
+  keeps a scene up to a `TriangleWorld` and a list of moving `Body`s, and `Figures` makes stand-in people and
+  boxes. Nothing else in the library changes.
 
 - People as parts (physics step 9, docs/PHYSICS_BOUNDARY.md 18.16), in `OpenFPS.Physics`: `BodyPlan.For(height,
   mass)` gives a person's eleven `PartPlan`s from de Leva, Dempster and Winter; `BodyPose` and `Gait` pose them for

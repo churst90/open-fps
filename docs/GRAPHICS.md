@@ -196,7 +196,18 @@ including the Windows client.
    checked by Cody with Orca; the picture follows the audio camera when it is up. NVDA waits on the Windows build.
 2. **The world in flat colours.** The light cards, every material with one. Tiles of `ClientGeometry.Built` as
    Filament meshes, one colour per material. Other people as capsules and vehicles as their `BodyShell`, moving.
-   The camera instrument. This is where a sighted person can first follow Cody around.
+   The camera instrument. This is where a sighted person can first follow Cody around. Done on Linux 2026-12-07:
+   `LightCards` in `OpenFPS.Materials` gives every material a card (26 measured, 30 estimates, a test that lets the
+   estimates only fall); `WorldPicture` sorts each piece of the triangle world into one flat-shaded mesh a
+   material on a niced thread and hands it to Filament under 4 ms a frame; people are two boxes (clothes and a
+   head) their collider's height, vehicles their `BodyShell` in its face materials, anything else its collider
+   box. Glass is drawn as its 4 per cent reflection until stage 4. One fixed sun stands in for stage 3. The
+   camera instrument is AudioLab `--picture` (a `/tp` spot, headings, pitch, size). The city spawn renders in
+   about 300 ms (77,280 triangles in 527 pieces): pavement, road, ground, brick blocks with window strips and
+   their shadows. The instrument draws the map's fixed world; people and vehicles moving are in the client and
+   tested, and a test picture puts a person and a bus on a lawn. Vehicles come out nearly black: their panels are
+   steel by their acoustic card, and bare metal with only a flat sky to reflect is dark. Paint is a layer the
+   acoustic card does not have; it comes with car paint in stage 4.
 3. **Light.** Sun and sky from astronomy and weather, shadows, the physical camera, night and lamps.
 4. **Surfaces.** Triplanar texture sets per material, normal maps, how they are fetched and kept. Glass, water and
    car paint as their own physical kinds.

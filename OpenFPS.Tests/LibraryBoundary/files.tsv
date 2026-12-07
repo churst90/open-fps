@@ -300,6 +300,7 @@ OpenFPS.Geometry/Vector3Converter.cs	lib	Geometry
 OpenFPS.Geometry/WallBuild.cs	lib	Geometry	
 OpenFPS.Materials/AcousticRegistry.cs	lib	Materials	
 OpenFPS.Materials/Air.cs	lib	Materials	
+OpenFPS.Materials/LightCards.cs	lib	Materials	
 OpenFPS.Materials/RoadSurfaces.cs	lib	Materials	
 OpenFPS.Models/Ammunition.cs	lib	Models	
 OpenFPS.Models/Catalogue.cs	lib	Models	

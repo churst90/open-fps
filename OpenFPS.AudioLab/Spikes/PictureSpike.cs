@@ -1,0 +1,88 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Numerics;
+using OpenFPS.Client.Core;
+using OpenFPS.Common;
+using OpenFPS.Common.Networking;
+using OpenFPS.Graphics;
+using OpenFPS.Materials;
+using OpenFPS.Server.Core;
+using OpenFPS.Server.Systems;
+
+namespace OpenFPS.AudioLab.Spikes;
+
+/// <summary>
+/// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [full] [opengl] out=FILE.png
+///
+/// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
+/// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
+/// 0 north and 90 east, pitch above the level positive. The world is what a streamed client holds standing there,
+/// or every definition with full. Several headings make a picture each, the heading added to the file's name. Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
+/// </summary>
+public static class PictureSpike
+{
+    private static string? Arg(string[] args, string name) => args.FirstOrDefault(a => a.StartsWith(name + "="))?[(name.Length + 1)..];
+    private static float Num(string[] args, string name, float fallback)
+        => Arg(args, name) is { } s ? float.Parse(s, CultureInfo.InvariantCulture) : fallback;
+
+    public static int Run(string[] args)
+    {
+        AcousticRegistry.Initialize();
+        Serilog.Log.Logger = new Serilog.LoggerConfiguration().MinimumLevel.Warning().CreateLogger();
+        string mapId = Arg(args, "map") ?? "city";
+        string output = Arg(args, "out") ?? "picture.png";
+        if (!WalkPairSpike.Load(mapId, out var maps)) return 1;
+        maps.TryGetMap(mapId, out var ecs, out _, out _, out var lookup);
+        maps.TryGetMapData(mapId, out var data);
+
+        var feet = Arg(args, "at") is { } atArg ? Parse(atArg) : maps.GetSpawnPoint(mapId).Position;
+        var eye = feet + new Vector3(0f, LocalPlayerState.StandingEyeHeight, 0f);
+        float pitchDeg = Num(args, "pitch", 0f);
+        var headings = (Arg(args, "heading") ?? "0").Split(',').Select(h => float.Parse(h, CultureInfo.InvariantCulture)).ToArray();
+        var size = (Arg(args, "size") ?? "1280x720").Split('x').Select(uint.Parse).ToArray();
+
+        List<EntityDefinition> defs;
+        if (!args.Contains("full") && data.TileMetres > 0 && maps.TryGetTiles(mapId, out var tiles))
+        {
+            var interest = new TileInterest { Radii = StreamRadii.Default };
+            defs = new List<EntityDefinition>();
+            foreach (int id in TileStreamer.Begin(interest, tiles, feet))
+                if (lookup.TryGetValue(id, out var e) || tiles.TryGetGlobal(id, out e)) defs.Add(TileStreamer.Definition(ecs, e, tiles, interest));
+        }
+        else defs = EntityDefinitionFactory.StaticDefinitions(ecs);
+        var clock = Stopwatch.StartNew();
+        var (_, snap) = GeometryParitySpike.ClientSnapshots(defs, data.TileMetres);
+        Console.WriteLine($"  {defs.Count:N0} definitions; triangle world {(snap.Geometry?.TriangleCount ?? 0):N0} triangles "
+                        + $"in {snap.Geometry?.Instances.Length ?? 0} pieces, built in {clock.ElapsedMilliseconds} ms");
+
+        var bodies = new ClientGraphicsSystem(new LocalPlayerState()).BodiesOf(snap, -1, eye);
+        int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;
+        foreach (float headingDeg in headings)
+        {
+            float heading = headingDeg * MathF.PI / 180f, pitch = pitchDeg * MathF.PI / 180f;
+            var pose = new ClientGraphicsSystem.Pose(eye, new Vector3(MathF.Sin(heading) * MathF.Cos(pitch), MathF.Sin(pitch),
+                                                                       MathF.Cos(heading) * MathF.Cos(pitch)));
+            // Each picture is a scene of its own: Picture makes one and lets it go.
+            var picture = new WorldPicture { Runner = work => work() };
+            clock.Restart();
+            var rgba = Renderer.Picture(size[0], size[1], scene =>
+            {
+                ClientGraphicsSystem.Build(scene);
+                picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
+                ClientGraphicsSystem.Look(scene, pose);
+            }, out string error, backend);
+            if (rgba == null) { Console.WriteLine($"  no picture: {error}"); return 1; }
+            string file = headings.Length == 1 ? output : Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}.png";
+            Png.Save(file, rgba, (int)size[0], (int)size[1]);
+            Console.WriteLine($"  eye {PlayerCoordinates.Format(eye)} heading {headingDeg:F0} pitch {pitchDeg:F0}: {picture.PiecesDrawn} pieces "
+                            + $"and {bodies.Count} bodies in {clock.ElapsedMilliseconds} ms, {file}");
+        }
+        return 0;
+    }
+
+    private static Vector3 Parse(string s)
+    {
+        var f = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        return PlayerCoordinates.ToWorld(f[0], f[1], f[2]);
+    }
+}

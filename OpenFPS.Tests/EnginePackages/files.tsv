@@ -305,13 +305,16 @@ OpenFPS.Geometry/Triangles/WheelRays.cs	Geometry
 OpenFPS.Geometry/Vector3Converter.cs	Geometry	
 OpenFPS.Geometry/WallBuild.cs	Geometry	
 OpenFPS.Graphics/Axes.cs	Graphics	
+OpenFPS.Graphics/Figures.cs	Graphics	
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Renderer.cs	Graphics	
 OpenFPS.Graphics/Scene.cs	Graphics	
 OpenFPS.Graphics/Shapes.cs	Graphics	
 OpenFPS.Graphics/Spike.cs	Graphics	
+OpenFPS.Graphics/WorldPicture.cs	Graphics	
 OpenFPS.Materials/AcousticRegistry.cs	Materials	
 OpenFPS.Materials/Air.cs	Materials	
+OpenFPS.Materials/LightCards.cs	Materials	
 OpenFPS.Materials/RoadSurfaces.cs	Materials	
 OpenFPS.Models/Ammunition.cs	Models	
 OpenFPS.Models/Catalogue.cs	Models	
