@@ -140,6 +140,7 @@ string[] usage =
     "  --water-cost [shore|flow] [preset ...] [sec= reps= wind= out=DIR] | rain out=DIR | bubbles | null DIR_A DIR_B",
     "                                                what each water preset costs a core, and a null test between builds",
     "  --weather-wind [out=DIR] [sec=] [ears|trees] [short] [live] [direction]",
+    "  --moving-air out=DIR [sec=]                  a bus past the ear, a tree and a flame, lever off beside on, measured",
     "                                                the wind at your ears by speed and heading, a 360 turn, and a tree under /weather",
     "  --thunder [out=DIR] [seed=] [city=x,z] [still] [nowav]",
     "                                                thunder at 0.1-15 km, ground and cloud flashes, open field and a city street",
@@ -679,6 +680,12 @@ if (args.Contains("--yard"))
 if (args.Contains("--weather-wind"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.WeatherWindSpike.Run(args));
+}
+if (args.Contains("--moving-air"))
+{
+    int airCode = OpenFPS.AudioLab.Spikes.MovingAirSpike.Run(args);
+    Log.CloseAndFlush();
+    Environment.Exit(airCode);
 }
 if (args.Contains("--quality"))
 {

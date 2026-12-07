@@ -3524,6 +3524,62 @@ nothing sent changed. The door fingerprint is 78280b9a66fa, unchanged. The ratch
 packages' files 703 to 705, the library's 563 to 564, the physics types gain `AirField` (P) and
 `AirMover` (V); the allowances and crossings are unchanged.
 
+**As built (steps 3 to 7, 2026-12-07).** Steps 3 to 6 are whole and step 7's top layer is in; the
+texture events at the litter's lift-and-land rate are measured but not yet voiced.
+
+- **Shelter.** `OpenFPS.Physics/AirShelter.cs` casts eight rays in a 90-degree fan upwind from a
+  listener, 24 m long, and returns the nearest solid's distance and a smoothstep shelter: nearly
+  full at a metre, exactly none at ten, and exactly the open with no world. `AirShelterCache` keeps
+  a listener's reading while the triangle world's version, the place (within a metre), the wind's
+  way (within 5 degrees) and half a second hold. The fan is cast on the background task that builds
+  the client's air, never on a placement thread. Measured (Debug): 11.4 µs a fan of eight rays;
+  fifty calls for a held listener cast once.
+- **The lever.** `LabLevers.MovingAir` is off by default; `OPENFPS_MOVING_AIR=1` turns it on in the
+  game and the lab's `--moving-air` sets it on its own world. With it off no air is built, every
+  reader takes its weather-only path unchanged, and the stored streams, replays and render
+  fingerprints are bit for bit as before (`AirShelterTests` and the guards).
+- **The client's air.** `OpenFPS.Client.Core/AirFeed.cs` builds an `AirField` from the snapshot's
+  moving bodies within 80 m, near the listener only, and the shelter at it, on a task off the
+  placement thread; the finished `AirWorld` (field and weather share) is swapped into the world's
+  weather whole. `EarWind.Hear`, `FoliageSynth.ReadWind`/`ReadWindAt` and `FireSynth.ReadWind` take
+  it as an optional argument; with no movers and open shelter the sample is the weather's, bit for
+  bit. The ear reads it once a block on the mixer; the tree at each bough; the flame at each place.
+  Measured (Debug, the city): a sample among 38 movers 10.5 µs, forty movers 6.3 µs; the feed's
+  rebuild is 8 Hz at most. No allocation and no ray cast where sounds are placed.
+- **The litter layer.** `OpenFPS.Environment/LitterField.cs` is data per 8 m ground cell: kind,
+  cover, depth, moisture, aloft and threshold. Tree cover (a material whose leaves property is set,
+  `AcousticRegistry.IsLeaves`) becomes leaf litter, cover 1 and 0.04 m deep; its threshold is 0.7
+  to 2.0 m/s at 0.1 m by a stable hash of the cell's place, the ends of Yan et al. 2016's six
+  litter types (0.7 *Cleistogenes squarrosa*, 2.0 *Leymus chinensis* stems). Dry litter lifts at a
+  speed over its threshold and settles when the air falls back below 0.85 of it; moisture above
+  0.2 holds it wet, drying in 1800 s and wetting in 60 s. Aloft litter is carried downwind one
+  step's travel and set down where the air has fallen. The step reads one air sample per 64 m of
+  ground, so a kilometre of cover costs 0.91 ms a step (15,625 cells, Debug) against the 1 ms
+  stop line. Deterministic: a hash, not a random or a clock.
+- **Seeding and the server.** `OpenFPS.Server/Systems/LitterSystem.cs` seeds each map from its
+  ground tiles' land cover (patches sorted by position, the grid built off the tick) and steps it
+  once a second in the same weather and carried gust pattern the clients hear. A client seeds the
+  same layer from the same tile definitions (`ClientAudioSystem.SeedLitter`) off the frame and
+  steps it once a second with its own weather and moving air. No layer or air goes on the wire.
+- **Litter heard and walked on.** A footstep's material becomes the leaves where the layer's top is
+  litter (`ClientAudioSystem.GroundMaterial`, the table's leaves property), and a tyre whose footprint
+  has litter under it reads the loose ground's surface (Gravel: no coherent stick-slip, the road's
+  rolling) as a stand-in until litter has a texture of its own, both behind the lever. The layer reports
+  its lift and land totals each step (`LiftedLastStep`, `LandedLastStep`) for a texture voice; none
+  plays them yet, so a gust audibly lifting a patch is not in this build.
+- **Renders.** `--moving-air` writes the ear, tree and flame, lever off beside lever on, with the
+  same weather and seeds; `--footsteps Foliage Asphalt` is the walker's top-layer pair. Measured
+  rms: ear -48.8 -> -46.2 dBFS (+2.6), tree -47.6 -> -47.3 (+0.3; Leq 46.2 -> 46.5 dB at a metre),
+  flame -31.4 -> -30.9 (+0.5; Leq 62.6 -> 63.0), walker -36.6 -> -38.2 dBFS. Files in
+  `~/.cache/openfps-build/moving-air-2/renders/` with a README.
+- **Fingerprints and ratchets.** The wire hash moves from 8fecc2aa0eb4 (this checkout's build at
+  98bc6ff8; the handoff's add2c6add2fa did not match it) to b1a73c6150ac because Physics, Environment
+  and Sound sources are hashed whole; nothing sent changed. The door fingerprint f602fef7aaf8 and the
+  cart 615dc05a020a are unchanged in the final tree: an intermediate state added a leaf-litter entry
+  to `RoadSurfaces` and a name to `AcousticRegistry`, which moved both (those files are sources of
+  both fingerprints), and the change was taken out rather than accepted. The library's files go 567
+  to 570; the engine packages' 711 to 715; the allowances and crossings are unchanged.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

@@ -1,9 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using OpenFPS.Audio.Data;
 using OpenFPS.Common;
 using OpenFPS.Common.Networking;
 using OpenFPS.Sound;
 using OpenFPS.Environment;
+using OpenFPS.Materials;
+using OpenFPS.Physics;
 
 namespace OpenFPS.Client.Core;
 
@@ -35,6 +38,11 @@ public sealed class SnapshotSources : IAudioSources
 
     /// <summary>Whether a frame's snapshot has been read yet.</summary>
     public bool Filled => _frame > 0;
+
+    /// <summary>How much leaf litter lies at a point, 0 to 1, when the moving-air lever is on (the host's
+    /// litter layer); null off, when no wheel's surface moves. A wheel on litter reads it as the top layer,
+    /// which is loose ground to the tyre's sound (Gravel's surface: no coherent stick-slip, the road's rolling).</summary>
+    public Func<Vector3, float>? LitterCover { get; set; }
 
     /// <summary>A new frame's table, read from <paramref name="world"/>. What was read of the last one is
     /// forgotten; an entity that has left is let go now and then.</summary>
@@ -76,7 +84,15 @@ public sealed class SnapshotSources : IAudioSources
         {
             entry.Frame = _frame;
             var def = snap.Definition;
-            entry.Source.Set(SpecOf(def), StateOf(snap), def != null && Silenced?.Invoke(def) == true);
+            var state = StateOf(snap);
+            if (LitterCover != null && state.Wheels is { Length: > 0 } wheels && UnderLitter(snap, LitterCover))
+            {
+                var copy = (WheelState[])wheels.Clone();
+                byte leaves = RoadSurfaces.IndexOf("Gravel");
+                for (int i = 0; i < copy.Length; i++) copy[i].Surface = leaves;
+                state = state with { Wheels = copy };
+            }
+            entry.Source.Set(SpecOf(def), state, def != null && Silenced?.Invoke(def) == true);
         }
         return entry.Source;
     }
@@ -130,6 +146,25 @@ public sealed class SnapshotSources : IAudioSources
             Size = def.Collider.Size,
             LoadKg = def.LoadKg,
         };
+    }
+
+    /// <summary>Whether a body's footprint has litter under it: the four wheel places, a little inside the
+    /// corners.</summary>
+    private static bool UnderLitter(in EntitySnapshot snap, Func<Vector3, float> cover)
+    {
+        var size = snap.Definition?.Collider.Size ?? Vector3.Zero;
+        if (!(size.X > 0f) || !(size.Z > 0f)) return false;
+        var forward = Vector3.Transform(Vector3.UnitZ, snap.Transform.Rotation);
+        var right = Vector3.Transform(Vector3.UnitX, snap.Transform.Rotation);
+        float halfLength = 0.35f * size.Z, halfWidth = 0.4f * size.X;
+        var p = snap.Transform.Position;
+        for (int i = 0; i < 4; i++)
+        {
+            var at = p + forward * ((i & 1) == 0 ? halfLength : -halfLength)
+                       + right * ((i & 2) == 0 ? halfWidth : -halfWidth);
+            if (cover(at) >= 0.5f) return true;
+        }
+        return false;
     }
 
     /// <summary>Where an entity is and what it sends of itself.</summary>

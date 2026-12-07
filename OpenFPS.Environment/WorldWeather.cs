@@ -34,6 +34,19 @@ public sealed class WorldWeather
     }
     private WindWeather _wind = WindWeather.Default;
 
+    /// <summary>
+    /// The moving air of this world (docs/PHYSICS_BOUNDARY.md 5.2 and 18.20): the weather plus the
+    /// bodies near the listeners, and how much of the weather reaches them. Each client builds its own
+    /// off the thread that places sounds (<see cref="AirWorld"/>) and swaps it in whole; null until then
+    /// and with the moving-air lever off, when every reader takes its weather-only path as before.
+    /// </summary>
+    public AirWorld? Air
+    {
+        get => Volatile.Read(ref _air);
+        set => Volatile.Write(ref _air, value);
+    }
+    private AirWorld? _air;
+
     /// <summary>The air's layers near the ground (AirLayers): what bends sound over land and over water. Swapped whole, as
     /// the wind is; neutral until the host says otherwise.</summary>
     public AirLayers Layers

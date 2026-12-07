@@ -37,6 +37,21 @@
   The body's tick is the Player-category beacon tone (`SYNTH/beacon_player`). The wire hash moves from b877c78a515d to
   4ddc06f21422 (server and Windows client deploy together); the door fingerprint and every render are unchanged. Cost on
   the city: 0.010 ms a frame on average with a glide and every guard question asked (worst 7.6 ms, one cold frame), and 0.017 ms for the ground words at a stop, against a 0.2 ms frame budget.
+- Moving air, steps 3 to 7 (docs/PHYSICS_BOUNDARY.md 18.20). The air bodies push is now read by the ear, the
+  trees and the flames: a client builds the field from its own snapshot off the thread that places sounds, with
+  shelter cast by eight rays upwind and cached per listener, and nothing goes on the wire. A bus passing at the
+  kerb adds 2.6 dB at the ear, 0.3 dB to a roadside tree and 0.5 dB to a flame in the lab's measured renders.
+  Behind a wall the weather's wind falls away to a calm. All of it is behind one lab lever, `LabLevers.MovingAir`,
+  off by default (`OPENFPS_MOVING_AIR=1` turns it on), so nothing a player hears has changed yet.
+- A leaf-litter layer, the first loose layer: dry broadleaf litter from tree cover, data per 8 m ground cell.
+  It lifts between 0.7 and 2.0 m/s at 0.1 m by fragment weight (Yan et al. 2016), wet litter is held until it
+  dries, and lifted litter is carried by the local air and set down; a kilometre of cover steps in 0.91 ms once
+  a second. The server seeds it from each ground tile's land cover and steps it; a client seeds the same layer
+  from the same tile data. Footsteps and tyres read its top layer behind the lever: a walk on leaves is 1.6 dB
+  quieter than the same walk on the road in the lab render, and a tyre on litter reads the loose ground's surface
+  until litter has one of its own. The litter's own rustle at the lift-and-land rate is measured but has no voice
+  yet.
+
 - A cart with something in it is heard loaded from its first push: "loaded" is among the game's cart loads
   (`CartTakes.GameLoads`), for each pushed thing with a wire basket (`CartTakes.LoadsOf`), which is only the shopping
   cart, the one container that is pushed. Its 18 takes (3 floors, 2 paces, 3 takes) are made with the rest of the

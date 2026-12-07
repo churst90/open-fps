@@ -163,16 +163,26 @@ public static class EarWind
         return rel;
     }
 
-    /// <summary>What each ear hears now, from the weather and where the listener is.</summary>
-    public static EarWindAtEars Hear(WindWeather weather, in EarWindListener l, double seconds)
+    /// <summary>What each ear hears now, from the weather and where the listener is; with
+    /// <paramref name="moving"/> (docs/PHYSICS_BOUNDARY.md 18.20) also the bodies near the head.</summary>
+    public static EarWindAtEars Hear(WindWeather weather, in EarWindListener l, double seconds, AirWorld? moving = null)
     {
         var air = weather.At(seconds);
         float height = MathF.Max(0.5f, l.HeightMetres);
         var (dx, dz) = air.Downwind;
         Vector2 meanAir = new Vector2(dx, dz) * WindField.MeanAt(air.Speed, height);
         // The air at the head as the field has it, its swing across the mean included: the ears hear it come
-        // from where it is coming from now.
-        Vector2 gustAir = WindField.VelocityAt(weather, l.Head.X, height, l.Head.Z, seconds);
+        // from where it is coming from now. With moving air (docs/PHYSICS_BOUNDARY.md 18.20) the head hears
+        // the bodies near it too, sheltered; with none the sample is the weather's, bit for bit.
+        Vector2 gustAir;
+        if (moving != null)
+        {
+            var sample = moving.Sample(weather, l.Head, height, seconds);
+            gustAir = new Vector2(sample.Velocity.X, sample.Velocity.Z);
+            meanAir *= moving.WeatherShare;
+        }
+        else
+            gustAir = WindField.VelocityAt(weather, l.Head.X, height, l.Head.Z, seconds);
         Vector2 mean = Relative(meanAir, l), now = Relative(gustAir, l);
         return Ears(mean.Length(), now, l.FacingDegrees, l.Cabin);
     }

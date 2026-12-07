@@ -93,23 +93,29 @@ public sealed class FoliageSynth
         set { for (int b = 0; b < Boughs; b++) _boughWindIn[b] = value; }
     }
 
+    /// <summary>The air's speed at a bough: the moving air's weather-plus-disturbance sample when the
+    /// world has one (docs/PHYSICS_BOUNDARY.md 18.20), else the weather field exactly as before.</summary>
+    private static float WindSpeed(WindWeather wind, AirWorld? moving, float x, float height, float z, double seconds)
+        => moving != null ? moving.SpeedAt(wind, x, height, z, seconds)
+                          : WindField.SpeedAt(wind, x, height, z, seconds);
+
     /// <summary>Reads the wind field at each bough's own place, for a crown whose middle is at (x, z).
     /// A gust crosses a crown in a second or two, upwind boughs first. Read at the middle for all of
     /// them, every gust arrived everywhere at once and was heard as a change of setting rather than as
     /// air moving through a tree.</summary>
-    public void ReadWind(WindWeather wind, float x, float z, double seconds)
+    public void ReadWind(WindWeather wind, float x, float z, double seconds, AirWorld? moving = null)
     {
         // A wood cut at the ear: where each bough's pieces are.
         if (_windWorld != null)
         {
             for (int b = 0; b < Boughs; b++)
-                _boughWindIn[b] = WindField.SpeedAt(wind, _windWorld[b].X, Spec.CrownHeightMetres, _windWorld[b].Y, seconds);
+                _boughWindIn[b] = WindSpeed(wind, moving, _windWorld[b].X, Spec.CrownHeightMetres, _windWorld[b].Y, seconds);
             return;
         }
         for (int b = 0; b < Boughs; b++)
         {
             var at = BoughOffset(Spec, b);
-            _boughWindIn[b] = WindField.SpeedAt(wind, x + at.X, Spec.CrownHeightMetres, z + at.Z, seconds);
+            _boughWindIn[b] = WindSpeed(wind, moving, x + at.X, Spec.CrownHeightMetres, z + at.Z, seconds);
         }
     }
 
@@ -118,12 +124,12 @@ public sealed class FoliageSynth
     /// source (WoodChorus), whose "boughs" stand across the whole wood, so a gust crosses it from its
     /// upwind side to its downwind side as it crosses the trees.
     /// </summary>
-    public void ReadWindAt(WindWeather wind, float x, float z, double seconds, ReadOnlySpan<Vector3> boughOffsets)
+    public void ReadWindAt(WindWeather wind, float x, float z, double seconds, ReadOnlySpan<Vector3> boughOffsets, AirWorld? moving = null)
     {
         for (int b = 0; b < Boughs; b++)
         {
             var at = boughOffsets.Length > 0 ? boughOffsets[b % boughOffsets.Length] : Vector3.Zero;
-            _boughWindIn[b] = WindField.SpeedAt(wind, x + at.X, Spec.CrownHeightMetres, z + at.Z, seconds);
+            _boughWindIn[b] = WindSpeed(wind, moving, x + at.X, Spec.CrownHeightMetres, z + at.Z, seconds);
         }
     }
 

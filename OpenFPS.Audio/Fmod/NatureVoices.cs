@@ -432,8 +432,8 @@ public sealed class PlacedNatureVoice
                 Foliage.Trees = _trees;
             }
             // A wood laid out reads its wind at its places; cut, where its pieces are (FoliageSynth.ReadWind).
-            if (WindPlaces != null) Foliage.ReadWindAt(Weather.Wind, Position.X, Position.Z, now, WindPlaces);
-            else Foliage.ReadWind(Weather.Wind, Position.X, Position.Z, now);
+            if (WindPlaces != null) Foliage.ReadWindAt(Weather.Wind, Position.X, Position.Z, now, WindPlaces, Weather.Air);
+            else Foliage.ReadWind(Weather.Wind, Position.X, Position.Z, now, Weather.Air);
             Foliage.Control(dt);
         }
         else if (Fire != null)
@@ -444,7 +444,7 @@ public sealed class PlacedNatureVoice
             Fire.Lit = Running;
             Fire.Quench = TargetQuench;
             // The wind at each of its places: a gust crosses a big fire as it crosses a wood.
-            Fire.ReadWind(Weather.Wind, Position.X, Position.Z, now);
+            Fire.ReadWind(Weather.Wind, Position.X, Position.Z, now, Weather.Air);
             if (_litAt is double lit) Fire.Age = now - lit;
             Fire.Control(dt);
         }
