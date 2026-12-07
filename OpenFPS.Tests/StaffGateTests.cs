@@ -79,6 +79,7 @@ public class StaffGateTests : IDisposable
         { "ratelimit", Array.Empty<string>(), UserRole.Admin },
         { "unlock", new[] { "other" }, UserRole.Admin },
         { "mint", new[] { "other", "1" }, UserRole.Admin },
+        { "feed", new[] { "other", "10" }, UserRole.Dev },
         { "setrole", new[] { "other", "dev" }, UserRole.Admin },
         { "grant", new[] { "other", "give" }, UserRole.Dev },
         { "revoke", new[] { "other", "give" }, UserRole.Dev },

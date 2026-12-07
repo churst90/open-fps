@@ -1,0 +1,18 @@
+{
+  "Id": "bandage",
+  "Name": "Bandage",
+  "Description": "A rolled crepe bandage in its paper sleeve. Wrapped round a wound, it stops some of the bleeding.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.03,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.075,
+    "Y": 0.05,
+    "Z": 0.05
+  },
+  "ItemWorth": 300,
+  "HealPoints": 10
+}

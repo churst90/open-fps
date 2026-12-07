@@ -134,6 +134,11 @@ public sealed class PlayerStore
 
         bool dead = world.Has<DeadComponent>(body);
         state.DeadUntilUtc = null;
+        if (world.Has<EnergyComponent>(body))
+        {
+            float kcal = world.Get<EnergyComponent>(body).Kcal;
+            state.EnergyKcal = kcal >= BodyEnergy.StoreKcal ? null : kcal;
+        }
         if (dead)
         {
             // Somebody who leaves dead comes back at the spawn, where the respawn would have stood them
@@ -188,6 +193,8 @@ public sealed class PlayerStore
             if (state.MaxHealth is int max && max > 0) h.Max = max;
             h.Current = Math.Clamp(health, 1, h.Max);
         }
+        if (state?.EnergyKcal is float kcal && float.IsFinite(kcal) && world.Has<EnergyComponent>(body))
+            world.Set(body, new EnergyComponent(Math.Clamp(kcal, 0f, BodyEnergy.StoreKcal)));
         if (state?.DeadUntilUtc is DateTime until && until > DateTime.UtcNow)
         {
             double left = Math.Min((until - DateTime.UtcNow).TotalSeconds, CombatService.PlayerRespawnSeconds);

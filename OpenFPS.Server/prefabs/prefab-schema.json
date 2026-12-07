@@ -164,6 +164,19 @@
       "minimum": 0,
       "description": "What the thing is worth in whole cents, from its catalogue. Money and prices are later (docs/OPEN_WORLD.md 4.5); the figure is carried now so a shop's stock has the product's whole catalogue data. Only meaningful on an item."
     },
+    "FoodKcal": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The food energy in the whole thing, kilocalories, from its label: what eating it all puts back (docs/OPEN_WORLD.md 4.4). Only meaningful on an item."
+    },
+    "FoodNeedsCooking": {
+      "type": "boolean",
+      "description": "Whether it must be cooked before it can be eaten, as dry rice must. Cooking comes later; until then it is refused in words."
+    },
+    "HealPoints": {
+      "type": "integer",
+      "description": "Health it gives back when used, in points of the 100 a body has whole (a bandage, a first-aid kit); negative takes health (a poison), never below one point. Only meaningful on an item."
+    },
     "Stock": {
       "type": "array",
       "description": "A shop shelf's products and counts, as data on the shelf rather than one body per tin (docs/OPEN_WORLD.md 4.2). Taking one makes that item prefab in the player's hands and lowers the count; putting one back raises it. A product names another prefab, which carries its catalogue.",

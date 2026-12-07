@@ -110,6 +110,24 @@ let go and press G at the cart: its contents are the list. A basket or a bag is 
   temperature and the food's water boiling off, the boil from the pot, a lid rattling from the steam: cookware as
   physics (docs/BACKLOG.md "Building services").
 
+As built (2026-12-07), energy and eating; cooking is still to come:
+- Energy is on the server, in kilocalories (`BodyEnergy`, `EnergySystem`). A full store is 2000 kcal, the
+  reference day's intake food labels use. Being in the world spends the resting rate of the game's 70 kg body,
+  1649 kcal a day (Mifflin and St Jeor 1990); moving on foot adds 1 kcal per kg per km (Margaria et al. 1963), so
+  a full store falls to a quarter in about 48 minutes of running, 75 of walking (the game's walk is a jog), or 22
+  hours standing. A seat or a teleport costs nothing, and the dead and the logged-out spend nothing.
+- Below a quarter (a game figure, not a measurement) the run lasts the walkers' 120 s scaled by the share left,
+  none at empty, and a spent body walks for half the walkers' 300 s recovery. The limit goes to the client as the
+  stats' speed limit, so it predicts it. The player is told once at a quarter, a tenth and empty.
+- Energy goes to the client as a whole percent in the stats (`StatsUpdate.Energy`, a new field, so the wire hash
+  moves), which H says after health. It is saved with the player and kept through a death.
+- What a thing does when used is in its prefab: `FoodKcal`, `FoodNeedsCooking`, `HealPoints`. Beans 350 kcal and
+  peas 240 (USDA figures per 100 g times the tin's contents, estimated from the gross mass); rice 1825 and needs
+  cooking. A bandage heals 10 points and a first-aid kit 50 (game figures). A negative HealPoints is a poison,
+  which never takes health below 1. `/use` (U on foot, `/eat`, `/drink`) uses a thing up whole and refuses what
+  would do nothing. `/feed [PLAYER] PERCENT` (Dev) sets energy for testing.
+- Eating makes no sound yet.
+
 ### 4.5 Money
 
 A ledger on the server in which every payment is two entries, so a bug never makes or loses money; a wallet per

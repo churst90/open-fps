@@ -161,6 +161,13 @@ public static class PrefabValidator
         if (t.ItemWorth.HasValue && !t.IsItem)
             r.Errors.Add("ItemWorth is set but IsItem is false, so it is worth something nobody can take.");
 
+        if (t.FoodKcal is < 0)
+            r.Errors.Add($"FoodKcal {t.FoodKcal} cannot be negative; a poison takes health (HealPoints), not energy.");
+        if ((t.FoodKcal.HasValue || t.HealPoints.HasValue) && !t.IsItem)
+            r.Errors.Add("FoodKcal or HealPoints is set but IsItem is false, so nobody can hold it to use it.");
+        if (t.FoodNeedsCooking == true && !t.FoodKcal.HasValue)
+            r.Errors.Add("FoodNeedsCooking is set without FoodKcal: only food is cooked.");
+
         if (t.Stock != null)
         {
             if (t.IsItem)

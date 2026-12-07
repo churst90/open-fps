@@ -50,6 +50,8 @@ public class LocalPlayerState
     /// every listener-placed sound reads (S28).</summary>
     public const float StandingEyeHeight = 1.7f, SeatedEyeHeight = 1.0f;
     public int Health { get; set; } = 100;
+    /// <summary>Food energy, a whole percent of a day's store, from the stats.</summary>
+    public int Energy { get; set; } = 100;
     /// <summary>The gun in your hands (a weapon id), or empty: what decides whether Enter fires and R
     /// reloads. From the server's StatsUpdate.</summary>
     public string HeldWeaponId { get; set; } = "";
