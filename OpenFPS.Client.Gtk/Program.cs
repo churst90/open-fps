@@ -126,7 +126,7 @@ internal static partial class GtkClientProgram
         // Built before login so the session handles the login response itself; audio starts on a
         // background thread in BeginAudioInit.
         var audioEngine = new AudioEngineFacade(OpenFPS.Client.Core.ClientAudioPaths.ForPlayer());
-        _shell = new GtkClientShell(_speech, onQuit: () => _app?.Quit(), onCue: cue => _session?.Ui.Play(cue));
+        _shell = new GtkClientShell(_speech, onQuit: QuitApp, onCue: cue => _session?.Ui.Play(cue));
         _session = new ClientGameSession(_network, _speech, _shell, audioEngine,
             // FMOD's own recording, on the microphone chosen in Settings (Windows uses NAudio).
             microphone: new FmodMicrophoneCapture(audioEngine, () => _settings.InputDevice),
@@ -180,11 +180,23 @@ internal static partial class GtkClientProgram
         // Logged so a closed window can be told from a killed process.
         Serilog.Log.Information("GTK main loop returned {Rc} — the last window closed. Shutting down after {Sec:F0} s.",
                                 rc, (DateTime.UtcNow - _startedUtc).TotalSeconds);
+        // Already stopped by QuitApp; this catches a main loop that ended some other way.
+        _shell.StopGraphics();
         _session.Dispose();
         _speech.Dispose();
         Serilog.Log.Information("Client shut down cleanly.");
         Serilog.Log.CloseAndFlush();
         return rc;
+    }
+
+    /// <summary>
+    /// Every quit comes through here. The pictures stop first, while the game window still exists: a Filament engine
+    /// still running when the process exited crashed it in its last cleanup and left it hung (12-07).
+    /// </summary>
+    private static void QuitApp()
+    {
+        _shell?.StopGraphics();
+        _app?.Quit();
     }
 
     /// <summary>
@@ -323,10 +335,10 @@ internal static partial class GtkClientProgram
         box.Append(MenuButton("Create account", CreateAccountPreferred));
         box.Append(MenuButton("Saved Servers", ShowServers));
         box.Append(MenuButton("Settings", ShowSettings));
-        box.Append(MenuButton("Quit", () => { _speech.Speak("Goodbye."); _app.Quit(); }));
+        box.Append(MenuButton("Quit", () => { _speech.Speak("Goodbye."); QuitApp(); }));
         _mainWindow.SetChild(box);
         // The game window may be hidden behind it after Main menu; closing this one still quits.
-        _mainWindow.OnCloseRequest += (_, _) => { _app.Quit(); return false; };
+        _mainWindow.OnCloseRequest += (_, _) => { QuitApp(); return false; };
 
         _mainWindow.Present();
         _speech.Speak("Open F P S main menu. Tab or arrow keys to move, Enter to select.", true);

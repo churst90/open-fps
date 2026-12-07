@@ -366,6 +366,9 @@ internal sealed partial class GtkClientShell : IClientShell
 
     public void Quit() => OnUi(_onQuit);
 
+    /// <summary>Stops the pictures, if any, before the client shuts down. On the UI thread.</summary>
+    public void StopGraphics() => _gameWindow?.StopGraphics();
+
     // ── Thread marshaling ───────────────────────────────────────────────────────
 
     private void OnUi(Action action)

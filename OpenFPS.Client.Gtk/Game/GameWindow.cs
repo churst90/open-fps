@@ -152,8 +152,7 @@ internal sealed class GameWindow
         _window.OnCloseRequest += (_, _) =>
         {
             Serilog.Log.Information("Game window received a close request.");
-            _graphics?.Dispose();
-            _graphics = null;
+            StopGraphics();
             _onClose();
             return false;
         };
@@ -187,6 +186,16 @@ internal sealed class GameWindow
         _graphics = host;
     }
 
+    /// <summary>
+    /// Stops the pictures and frees Filament. Every way out of the game window comes through here: an engine left
+    /// running when the process exits crashed it in its last cleanup and left it hung (12-07).
+    /// </summary>
+    public void StopGraphics()
+    {
+        _graphics?.Dispose();
+        _graphics = null;
+    }
+
     /// <summary>Hides the window for a return to the main menu. <see cref="Present"/> brings it back.</summary>
     public void Hide()
     {
@@ -194,8 +203,7 @@ internal sealed class GameWindow
         _input.Clear();
         // The pictures stop while the menu is up and start again with the window: kept running into a hidden
         // window, Filament rebuilt its swap chain every frame until the graphics memory ran out (12-07).
-        _graphics?.Dispose();
-        _graphics = null;
+        StopGraphics();
         _window?.SetVisible(false);
     }
 
