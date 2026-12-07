@@ -115,10 +115,12 @@ The rejected options:
   screen. The drawing surface takes no focus and adds nothing to the accessibility tree, so Orca and NVDA read the
   window as they do now. This is tested in stage 1, by hand with both screen readers and by a test of the window's
   focus chain.
-- **Packages.** `OpenFPS.Graphics` is the managed renderer: it turns the triangle world, the light cards and the
-  entities into Filament scenes, and knows nothing of sound. The C library and its wrapper go in `OpenFPS.Native`.
+- **Packages.** `OpenFPS.Graphics` is the managed renderer, a library project like Sound and Physics (Cody,
+  2026-12-07): it turns the triangle world, the light cards and the entities into Filament scenes, and knows nothing
+  of sound. It goes into `LibraryBoundaryTests.LibraryAssemblies` with the references it may have (Geometry,
+  Materials, Native, Environment, Astronomy), and a host that wants pictures references it as it references Audio. The C library and its wrapper go in `OpenFPS.Native`.
   `OpenFPS.Client.Core` gains a `ClientGraphicsSystem` beside `ClientAudioSystem`, and each client head hosts the
-  surface. The new project goes into the boundary surveys' reader and `tools/engine_packages/classify.py`. A
+  surface: these are the game, the library's host, as the audio's adapters are. The new project goes into the boundary surveys' reader and `tools/engine_packages/classify.py`. A
   ratchet keeps graphics and sound from referencing each other.
 - **The wire.** Nothing changes until people have looks of their own (stage 7). The server sends what it sends
   today, and the picture is made from it.
@@ -226,6 +228,12 @@ are where it starts to look good. Stage 7 is the longest: people are the hardest
 - Stage 7 changes the wire, so the server and the Windows client deploy together then.
 
 ## 9. Decisions for Cody
+
+Answered 2026-12-07: Cody approved the recommendation on all seven ("I approve your recommendations for all
+questions"). So: Filament as a library; a second window only as a fallback, asked first; F11; textures fetched the
+first time graphics are turned on; realistic; a player's look chosen from lists in words; stage 0 next, beside the
+work in progress. Cody also asked that stages 0 to 2 be done before library v0.6 is cut, so v0.6 is the first
+version with graphics.
 
 1. **The renderer.** Filament, as a library in our own client (recommended); Godot, with the client rebuilt inside
    it; or our own renderer on Silk.NET.
