@@ -368,6 +368,12 @@ public sealed class VirtualDriver
     private const float LaunchRollOnPerSecond = 3f;
     private readonly float _launchBite;
 
+    /// <summary>The share of the target's acceleration the throttle leads by. Not all of it: an engine pulls more
+    /// than its share of its torque at part throttle, so a pedal set by the whole of it runs the car ahead of its
+    /// target and winds the integral down under the cruise. This fifth is what the drivers were tuned with at 48 kHz,
+    /// when the estimate's 0.1 ms floor read the target's change at 1/48000 over 1e-4 of itself.</summary>
+    public const float ThrottleLead = 0.21f;
+
     public VirtualDriver(Driveline dl, EngineSynth engine)
     {
         _dl = dl;
@@ -413,8 +419,11 @@ public sealed class VirtualDriver
         // times cranking speed before the computer had synchronised: a starter blip and a silent coast.
         _engine.Starter = _engine.StarterLaw ? _engine.HoldStarter(true, dt) : !_engine.Firing || _engine.Rpm < e.CrankingRpm * 1.5f;
 
-        // Estimate the target's acceleration, so the throttle can lead rather than lag.
-        _accelEstimate += ((TargetSpeed - _lastTarget) / MathF.Max(dt, 1e-4f) - _accelEstimate) * MathF.Min(1f, dt * 4f);
+        // Estimate the target's acceleration, so the throttle and brake can lead rather than lag. Over the step
+        // itself: it is a sample, and a floor on it read the change 4.8 times low at 48 kHz, so a car told to stop
+        // at 9 m/s^2 was heard 6 m/s behind itself.
+        if (dt > 0f)
+            _accelEstimate += ((TargetSpeed - _lastTarget) / dt - _accelEstimate) * MathF.Min(1f, dt * 4f);
         _lastTarget = TargetSpeed;
 
         float err = TargetSpeed - _dl.Speed;
@@ -452,11 +461,11 @@ public sealed class VirtualDriver
         bool fromNeutral = _dl.Gear == 0;
         if (fromNeutral) _dl.Gear = 1;
 
-        // Throttle: proportional on the speed error plus what the acceleration demands, with a slow
-        // integral so a cruise settles.
+        // What the target asks of the car: its acceleration and the speed error. The brake answers it in full;
+        // the throttle leads by a share of it, with a slow integral so a cruise settles.
         float wantAccel = _accelEstimate + err * 0.9f;
         float mass = _dl.Vehicle.MassKg;
-        float need = wantAccel * mass + RoadLoad.Drag(Driveline.AirDensity, _dl.Vehicle.DragArea, _dl.Speed)
+        float need = (ThrottleLead * _accelEstimate + err * 0.9f) * mass + RoadLoad.Drag(Driveline.AirDensity, _dl.Vehicle.DragArea, _dl.Speed)
                    + RoadLoad.Rolling(_dl.Vehicle.RollingResistance, mass, Earth.StandardGravity);
         float available = MathF.Max(50f, e.PeakTorqueNm * 0.85f * _dl.Ratio(_dl.Gear) / _gb.WheelRadiusMetres);
         // The integral only while it can act: locked in gear, and not pushing past a throttle already
