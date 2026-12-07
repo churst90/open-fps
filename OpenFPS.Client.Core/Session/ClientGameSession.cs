@@ -361,6 +361,8 @@ public sealed partial class ClientGameSession : IDisposable
             if (_state.RidingControls) _network.Send(new TextCommand { Command = "siren", Args = new[] { "next" } });
         });
         _bindings.Bind(InputContext.Gameplay, GameKey.Q, () => _network.Send(new TextCommand { Command = "drop" }));
+        // Thrown where you look, pitch included: over an edge, the time to the strike says the depth (OPEN_WORLD 7.4).
+        _bindings.Bind(InputContext.Gameplay, GameKey.Q, KeyModifiers.Shift, () => _network.Send(new TextCommand { Command = "throw" }));
         // R: the window in a seat, reload with a gun, otherwise sling what you hold. One key, since the
         // three never apply at once.
         _bindings.Bind(InputContext.Gameplay, GameKey.R, () => _network.Send(new TextCommand { Command = RKeyCommand(_state) }));

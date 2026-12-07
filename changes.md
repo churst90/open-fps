@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-07
+- Throwing, for finding a drop (docs/OPEN_WORLD.md 7.4, 7.8): Shift+Q throws what you hold where you look (Q still
+  drops), and there is a stone to throw (`stone`, 0.3 kg of rock; `/give stone`). A stone let go over a drop is
+  heard when gravity gets it there, so the time says the depth (a test holds it to two body-world ticks from six
+  metres). Into open water it still knocks as on a floor; the splash waits for water you are in (docs/BACKLOG.md,
+  Water). No sound is new or changed. The wire hash (b877c78a515d) and the door and cart fingerprints do not move.
 - Energy and eating (docs/OPEN_WORLD.md 4.4): a body has food energy, a day's food when full, spent by being in
   the world and by moving on foot at measured rates. Above a quarter it changes nothing; below, the run shortens
   by the walkers' own stamina law and a spent body walks until it has its breath back. H says energy after health,

@@ -1,0 +1,16 @@
+{
+  "Id": "stone",
+  "Name": "Stone",
+  "Description": "A stone that fills your hand, rounded by water. Thrown over an edge, the time it takes to land and the sound it lands with say how far down it is and what is there.",
+  "Material": "Rock",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.3,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.08,
+    "Y": 0.05,
+    "Z": 0.06
+  }
+}

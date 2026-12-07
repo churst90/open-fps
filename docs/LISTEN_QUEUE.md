@@ -49,6 +49,10 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   ~/openfps-listen/body-falls/README.txt.
   Cody 12-05: "too hollow and fake, like it's a bunch of small tubes". The rework is parked (docs/BACKLOG.md,
   "Bodies and wheels"); this stays behind its lever, off, until then.
+- The thrown stone (2026-12-07, changes.md). `/give stone`, then on the parking garage's roof half a metre from its
+  east edge (`/tp -12.0 40.0 8.3`) face east and press Shift+Q: about a second and a half later the stone should
+  knock on the street 8 metres down, out in front of you. Throw again from the middle of the roof (`/tp -16.0 40.0
+  8.3`), looking a little down, and it should land on the roof itself, sooner and nearer.
 - Edge warnings (2026-12-05, changes.md). On the city, from the middle of 49 Alder Street's flat roof
   (`/tp -413.0 109.4 2.9`) walk east: once, a second or so before the edge, it should say "Edge ahead, 3 metre
   drop", and not again while you stay there. On the parking garage's roof (`/tp -16.0 40.0 8.3`) walk east to its

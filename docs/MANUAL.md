@@ -172,6 +172,7 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 | Shift+E | At a basin you face: put its plug in or pull it out. Otherwise knock on the nearest door, or with no door in reach on whatever is in front of you |
 | G | Pick up the nearest thing within reach. With several things in reach, a short list: Up and Down move, Enter or G takes, Escape closes. A thing you chose with comma or period is taken directly. At a shop shelf it takes one product; holding a cart's handle it puts what you take into the cart |
 | Q | Drop what is in your hands. Facing a shelf that holds the same product, it puts the product back and raises the shelf's count |
+| Shift+Q | Throw what is in your hands where you are looking, up or down included |
 | R | With a gun in your hands: reload. In a vehicle: wind the windows. Otherwise: sling what you hold onto your back |
 | Shift+R | Draw: take the first thing on your back into your hands |
 | Enter | Fire the gun in your hands. With no gun, Enter interacts, like E |

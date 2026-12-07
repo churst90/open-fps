@@ -311,6 +311,22 @@ city's static geometry a footprint probe averaged 21 microseconds; the rule cost
 0.092 ms (95th percentile 0.133 ms) while a roof edge was in view, under the 0.2 ms frame budget. It runs on the
 game loop with the movement, not on the audio thread or where sounds are placed.
 
+### 7.8 The thrown stone as built (2026-12-07)
+
+The throw was already in (physics stage 4 step 7): what you hold leaves the hand along where you look, pitch
+included, at the speed a person throws its mass (`DroppedThings.ThrowSpeed`, Cross 2004) plus your own pace, as a
+body in the server's body world, and each contact is heard from its own materials and speed. What 7.4 needed
+besides: Shift+Q throws (Q drops, as before), and a stone to throw, `stone`, 0.3 kg of rock, about 8 by 6 by 5 cm,
+which leaves the hand at 14 m/s. `/give stone` makes one; stones lying about to pick up come with the nature
+finds (decision 5). A stone let go six metres above a floor is first heard when gravity gets it there, to a tick
+of the body world (1/30 s): the depth read back as g t² / 2 is within two ticks' worth (DroppedThingsTests). There
+is no new sound.
+
+Water is not yet water to a thrown thing. Open water is a ground surface of the Water material, which people stand
+on (there is no wading or swimming yet), so a stone meets it as a hard floor, knocks as one and bounces. A stone
+into water must go under with a splash and sink; that waits for water you are in (section 2), and is filed in
+docs/BACKLOG.md under Water.
+
 ## 8. Then the roles
 
 Held until sections 2 to 7 are done: the living world's stages 3 (second half: complying, fighting back, pulling
