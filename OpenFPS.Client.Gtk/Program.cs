@@ -134,6 +134,7 @@ internal static partial class GtkClientProgram
         // The shell clears held keys around modal dialogs with the session's input buffer, which only
         // exists once the session (which needs the shell) is built.
         _shell.SetInput(_session.Input);
+        _shell.SetGraphics(_session.Graphics);
         _shell.FocusReturning = () => _focusSpeechFollows = true;
         // The session speaks the outcome; the head only moves the form out of the way, or puts focus
         // back where the player can correct the mistake.

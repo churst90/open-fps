@@ -1,0 +1,102 @@
+using System.Numerics;
+using OpenFPS.Client.Core;
+using OpenFPS.Client.Core.Session;
+using OpenFPS.Graphics;
+using Xunit;
+
+namespace OpenFPS.Tests;
+
+/// <summary>Stage 1 of docs/GRAPHICS.md: the switches, the command, and the camera at the player's ears.</summary>
+public class ClientGraphicsTests
+{
+    [Fact]
+    public void The_camera_is_at_the_ears_and_faces_where_the_player_turns()
+    {
+        // A yaw of a quarter turn faces east (memory "player-coordinates": x east, y up, z north in the engine).
+        var state = new LocalPlayerState { Position = new Vector3(10f, 2f, 20f) };
+        state.Rotation = Quaternion.CreateFromYawPitchRoll(MathF.PI / 2, 0f, 0f);
+        var pose = ClientGraphicsSystem.EyeOf(state);
+        Assert.Equal(10f, pose.Eye.X, 3);
+        Assert.Equal(2f + LocalPlayerState.StandingEyeHeight, pose.Eye.Y, 3);
+        Assert.Equal(20f, pose.Eye.Z, 3);
+        Assert.True(pose.Forward.X > 0.99f, $"a quarter turn faces east: {pose.Forward}");
+
+        // Increasing pitch looks down (memory "increasing-pitch-looks-down"); the picture must agree with the ears.
+        state.Rotation = Quaternion.CreateFromYawPitchRoll(0f, 0.5f, 0f);
+        Assert.True(ClientGraphicsSystem.EyeOf(state).Forward.Y < -0.4f, "a positive pitch looks down");
+    }
+
+    [Fact]
+    public void The_command_switches_saves_and_tries_again_after_a_failure()
+    {
+        var (on, failed) = (Pictures.On, Pictures.Failed);
+        try
+        {
+            int saved = 0;
+            Pictures.On = false;
+            Assert.Equal("Graphics on.", ClientGameSession.GraphicsCommand(new[] { "on" }, () => saved++));
+            Assert.True(Pictures.Wanted);
+            Assert.Equal(1, saved);
+
+            Pictures.Failed = "Graphics could not start: no driver.";
+            Assert.False(Pictures.Wanted);
+            Assert.StartsWith("Graphics are on but not drawing: Graphics could not start", ClientGameSession.GraphicsCommand(Array.Empty<string>(), () => saved++));
+            Assert.Equal(1, saved);
+
+            Assert.Equal("Graphics on.", ClientGameSession.GraphicsCommand(new[] { "ON" }, () => saved++));
+            Assert.Null(Pictures.Failed);
+
+            Assert.Equal("Graphics off.", ClientGameSession.GraphicsCommand(new[] { "off" }, () => saved++));
+            Assert.False(Pictures.On);
+            Assert.Equal("Say /graphics on or /graphics off.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
+            Assert.Equal(3, saved);
+        }
+        finally { (Pictures.On, Pictures.Failed) = (on, failed); }
+    }
+
+    [Fact]
+    public void The_switches_are_off_by_default_and_saved()
+    {
+        var (on, full) = (Pictures.On, Pictures.FullScreen);
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-graphics-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            var fresh = new ClientSettings();
+            Assert.False(fresh.Graphics);
+            Assert.False(fresh.FullScreen);
+
+            Pictures.On = true;
+            Pictures.FullScreen = true;
+            new ClientSettings().Save(path);
+            var loaded = ClientSettings.Load(path);
+            Assert.True(loaded.Graphics);
+            Assert.True(loaded.FullScreen);
+
+            Pictures.On = Pictures.FullScreen = false;
+            loaded.ApplyNavigationAids();
+            Assert.True(Pictures.On);
+            Assert.True(Pictures.FullScreen);
+        }
+        finally
+        {
+            (Pictures.On, Pictures.FullScreen) = (on, full);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [GraphicsFact]
+    public void The_first_scene_is_the_sky_whichever_way_the_player_looks()
+    {
+        const int W = 160, H = 120;
+        var state = new LocalPlayerState { Position = new Vector3(0f, 0f, 0f) };
+        state.Rotation = Quaternion.CreateFromYawPitchRoll(1f, -0.3f, 0f);
+        var pose = ClientGraphicsSystem.EyeOf(state);
+        byte[]? rgba = Renderer.Picture(W, H, scene => { ClientGraphicsSystem.Build(scene); ClientGraphicsSystem.Look(scene, pose); },
+                                        out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep("stage1-sky", rgba!, W, H);
+        int centre = (H / 2 * W + W / 2) * 4;
+        Assert.True(rgba![centre + 2] > rgba[centre] + 20, $"blue sky: {rgba[centre]}, {rgba[centre + 1]}, {rgba[centre + 2]}");
+    }
+}

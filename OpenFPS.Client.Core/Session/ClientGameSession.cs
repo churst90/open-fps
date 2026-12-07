@@ -46,6 +46,8 @@ public sealed partial class ClientGameSession : IDisposable
     private readonly SoundMappingService _sounds;
     private readonly ClientAudioSystem _audioSystem;
     internal ClientAudioSystem AudioSystemForTest => _audioSystem;
+    /// <summary>The pictures, beside the sound: a head attaches its renderer here (docs/GRAPHICS.md section 4).</summary>
+    public ClientGraphicsSystem Graphics { get; }
     /// <summary>Renders every kind of voice once at the login screen, on a mixer of its own: the first
     /// city load's voices are then not the first the process has ever made. Stopped when a map arrives.</summary>
     private volatile AudioWarmUp? _warmUp;
@@ -173,6 +175,7 @@ public sealed partial class ClientGameSession : IDisposable
             ? new ClientAudioSystem(_audioEngine, _sounds, _state, prewarm: enableAudio)
             : new ClientAudioSystem(_audioEngine, _sounds, _state, replayClock, manualAcoustics: true, seed: ReplaySeed,
                                     prewarm: false, beacons: BeaconPreferences.InMemory());
+        Graphics = new ClientGraphicsSystem(_state);
         _chat = new ChatManager(_speech);
         Ui = new UiSounds(audioEngine);
         _menus = new MenuStack(_speech, Ui);
@@ -391,6 +394,8 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(GameKey.F8, () => _network.Send(new FriendListRequest()));
         // The world editor dialog (docs/WORLD_EDITOR.md section 16): the server says whether you may.
         _bindings.Bind(GameKey.F12, ToggleEditorDialog);
+        // The game window full screen or not (docs/GRAPHICS.md section 4); saved.
+        _bindings.Bind(GameKey.F11, ToggleFullScreen);
         // The build dialog (section 15). A chord: Control on its own stays the screen reader's.
         _bindings.Bind(InputContext.Gameplay, BuildDialog.Key.Key, BuildDialog.Key.Modifiers, ToggleBuildDialog);
 
@@ -485,7 +490,7 @@ public sealed partial class ClientGameSession : IDisposable
         "Shift K all driving sounds, Z the road, Shift H your health.",
         "Scope, on the keypad with Num Lock on: star raises it, 8 2 4 6 aim, 5 what is on the crosshair, 7 and 9 the targets in view,",
         "plus and minus zoom, 1 and 3 the turret, period the rangefinder, 0 held to hold your breath, slash or Enter to fire.",
-        "V voice, F5 players, F6 maps, F8 friends, F12 the world editor, Control B to build (on a map you may edit),",
+        "V voice, F5 players, F6 maps, F8 friends, F11 full screen, F12 the world editor, Control B to build (on a map you may edit),",
         "brackets to read chat, slash for the command console.",
         "Escape for the game menu: keep playing, main menu, or quit.");
 
@@ -717,6 +722,7 @@ public sealed partial class ClientGameSession : IDisposable
 
         // Capped to 60 Hz inside (ClientAudioSystem.UpdateHz); this loop spins faster for the socket.
         _audioSystem.Update(snapshot);
+        Graphics.Update();
         UpdateGuidance();
 
         // After the audio update: the region it just worked out is the one to say.
@@ -1444,6 +1450,32 @@ public sealed partial class ClientGameSession : IDisposable
         Say(NavigationAids.TurnNarration ? "Turn narration on." : "Turn narration off.");
     }
 
+    /// <summary>F11: the game window full screen or back in a window, saved.</summary>
+    private void ToggleFullScreen()
+    {
+        Pictures.FullScreen = !Pictures.FullScreen;
+        SaveSettings();
+        _shell.ApplyGraphics();
+        Say(Pictures.FullScreen ? "Full screen." : "In a window.");
+    }
+
+    /// <summary>
+    /// /graphics on|off: the world drawn in the game window, switched and saved. Turning it on tries again after a
+    /// failure; with no word it says whether it is on, and why not if it failed.
+    /// </summary>
+    internal static string GraphicsCommand(string[] args, Action? save = null)
+    {
+        if (args.Length == 0)
+            return Pictures.Failed is { } why ? $"Graphics are on but not drawing: {why}"
+                 : Pictures.On ? "Graphics on." : "Graphics off.";
+        string a = args[0].ToLowerInvariant();
+        if (a is not ("on" or "off")) return "Say /graphics on or /graphics off.";
+        Pictures.On = a == "on";
+        Pictures.Failed = null;
+        (save ?? SaveSettings)();
+        return Pictures.On ? "Graphics on." : "Graphics off.";
+    }
+
     /// <summary>Writes the settings file with what is live now (see ClientSettings.Save). The levels and the
     /// listening level are as last saved: each change to them saves with the world's hearing
     /// (<see cref="SaveHearing"/>).</summary>
@@ -1960,6 +1992,13 @@ public sealed partial class ClientGameSession : IDisposable
             if (parts[0].Equals("editorkeys", StringComparison.OrdinalIgnoreCase))
             {
                 Say(EditorKeysCommand(parts.Skip(1).ToArray()));
+                return;
+            }
+            // So are the pictures.
+            if (parts[0].Equals("graphics", StringComparison.OrdinalIgnoreCase))
+            {
+                Say(GraphicsCommand(parts.Skip(1).ToArray()));
+                _shell.ApplyGraphics();
                 return;
             }
             // So are the navigation aids.

@@ -183,6 +183,7 @@ OpenFPS.Client.Core/ChatCues.cs	game
 OpenFPS.Client.Core/ClientAudioPaths.cs	game	
 OpenFPS.Client.Core/ClientAudioSystem.cs	game	the audio world's host: sources from the snapshot, the game's sound features, the place's name
 OpenFPS.Client.Core/ClientGeometry.cs	game	
+OpenFPS.Client.Core/ClientGraphicsSystem.cs	game	the pictures' host: the camera at the player's ears
 OpenFPS.Client.Core/ClientNetworkService.cs	game	
 OpenFPS.Client.Core/ClientPhysicsSystem.cs	game	
 OpenFPS.Client.Core/ClientSettings.cs	game	

@@ -20,6 +20,9 @@ public sealed class Renderer : IDisposable
     /// <summary>Said once if the renderer cannot start or stops on a fault: why, in words.</summary>
     public event Action<string>? Failed;
 
+    /// <summary>Why it could not start or stopped, once it has, or null.</summary>
+    public string? Failure { get; private set; }
+
     /// <summary>The backend Filament chose, once started ("Vulkan", "OpenGL").</summary>
     public string Backend { get; private set; } = "";
 
@@ -31,6 +34,12 @@ public sealed class Renderer : IDisposable
     /// that is not shown rebuilds its swap chain every frame until the graphics memory runs out. Commands still run.
     /// </summary>
     public bool Paused { get => _paused; set => _paused = value; }
+
+    /// <summary>
+    /// Run on the render thread before every frame, after the commands: what changes every frame (the camera)
+    /// is read here from what the game last published, instead of queued once a tick and piled up while paused.
+    /// </summary>
+    public Action<Scene>? EveryFrame { get; set; }
 
     /// <summary>Frames drawn since it started. Diagnostic.</summary>
     public long Frames;
@@ -70,6 +79,7 @@ public sealed class Renderer : IDisposable
                 // Only what was waiting when the frame began: a command that posts itself again runs next frame.
                 for (int n = _commands.Count; n > 0 && _commands.TryDequeue(out var command); n--) command(scene);
                 if (_paused) { Thread.Sleep(20); continue; }
+                EveryFrame?.Invoke(scene);
                 // Filament paces to the display: a frame it skips is not drawn, and the thread waits a little.
                 if (scene.Render()) Interlocked.Increment(ref Frames);
                 else Thread.Sleep(2);
@@ -93,6 +103,7 @@ public sealed class Renderer : IDisposable
 
     private void Fail(string why)
     {
+        Failure = why;
         Running = false;
         _started.Set();
         Failed?.Invoke(why);

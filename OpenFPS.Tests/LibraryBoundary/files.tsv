@@ -177,6 +177,7 @@ OpenFPS.Client.Core/ChatCues.cs	host
 OpenFPS.Client.Core/ClientAudioPaths.cs	host		
 OpenFPS.Client.Core/ClientAudioSystem.cs	host		
 OpenFPS.Client.Core/ClientGeometry.cs	host		
+OpenFPS.Client.Core/ClientGraphicsSystem.cs	host		
 OpenFPS.Client.Core/ClientNetworkService.cs	host		
 OpenFPS.Client.Core/ClientPhysicsSystem.cs	host		
 OpenFPS.Client.Core/ClientSettings.cs	host		

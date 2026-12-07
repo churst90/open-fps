@@ -13,7 +13,7 @@ internal static class Scene
     public static readonly Color Text = Color.FromArgb(0xf2, 0xf5, 0xf8);
 
     /// <summary>Paints the gradient over a form's client area; call from OnPaintBackground.</summary>
-    public static void Paint(Graphics g, Rectangle area)
+    public static void Paint(System.Drawing.Graphics g, Rectangle area)
     {
         if (area.Width <= 0 || area.Height <= 0) return;
         using var brush = new LinearGradientBrush(area, Top, Bottom, 70f);

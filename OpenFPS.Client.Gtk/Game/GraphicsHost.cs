@@ -27,6 +27,9 @@ internal sealed class GraphicsHost : IDisposable
         remove => _renderer.Failed -= value;
     }
 
+    /// <summary>The renderer drawing into the window, for the session to follow the player in.</summary>
+    public Renderer Renderer => _renderer;
+
     /// <summary>The backend drawing, once started.</summary>
     public string Backend => _renderer.Backend;
 
@@ -56,7 +59,7 @@ internal sealed class GraphicsHost : IDisposable
         if (shot != null) ShotLater(shot);
         if (!_renderer.Start(_child, (uint)_width, (uint)_height, readable: shot != null))
         {
-            why = "Graphics could not start.";
+            why = _renderer.Failure ?? "Graphics could not start.";
             Close();
             return false;
         }

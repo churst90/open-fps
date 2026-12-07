@@ -99,6 +99,10 @@ public sealed class ClientSettings
     /// <summary>The world editor's direct keys (/editorkeys). Off: they are to be tried with Orca and NVDA
     /// before anybody has them on (docs/WORLD_EDITOR.md section 11.8).</summary>
     public bool EditorDirectKeys { get; set; }
+    /// <summary>The world drawn in the game window (docs/GRAPHICS.md), off by default. See <see cref="Pictures"/>.</summary>
+    public bool Graphics { get; set; }
+    /// <summary>The game window full screen (F11 in game).</summary>
+    public bool FullScreen { get; set; }
 
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
@@ -117,6 +121,17 @@ public sealed class ClientSettings
         DrivingCues.BrakeCue = DriveBrakeCue;
         DrivingCues.SpeedWarning = DriveSpeedWarning;
         Core.WorldDetail.Level = OpenFPS.Common.StreamRadii.Named(WorldDetail) != null ? WorldDetail.Trim().ToLowerInvariant() : "medium";
+        Pictures.On = Graphics;
+        Pictures.FullScreen = FullScreen;
+        // OPENFPS_GRAPHICS=1 (or =full) turns the pictures on for this run without touching the file:
+        // ./run-gtk-client.sh graphics.
+        string? asked = System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS");
+        Pictures.FromEnvironment = !string.IsNullOrEmpty(asked) && asked != "0";
+        if (Pictures.FromEnvironment)
+        {
+            Pictures.On = true;
+            Pictures.FullScreen = asked == "full";
+        }
     }
 
     public SavedServer? Preferred => Servers.FirstOrDefault(s => s.Preferred) ?? (Servers.Count == 1 ? Servers[0] : null);
@@ -207,6 +222,11 @@ public sealed class ClientSettings
         DriveBrakeCue = DrivingCues.BrakeCue;
         DriveSpeedWarning = DrivingCues.SpeedWarning;
         WorldDetail = Core.WorldDetail.Level;
+        if (!Pictures.FromEnvironment)
+        {
+            Graphics = Pictures.On;
+            FullScreen = Pictures.FullScreen;
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
         if (!OperatingSystem.IsWindows())
@@ -249,6 +269,29 @@ public static class WorldDetail
     public static string Level { get; set; } = "medium";
 
     public static OpenFPS.Common.StreamRadii Radii => OpenFPS.Common.StreamRadii.Named(Level) ?? OpenFPS.Common.StreamRadii.Default;
+}
+
+/// <summary>
+/// The live switches for the pictures (docs/GRAPHICS.md section 4), which the settings, F11 and /graphics turn.
+/// Static for the same reason as <see cref="NavigationAids"/>.
+/// </summary>
+public static class Pictures
+{
+    /// <summary>The world drawn in the game window.</summary>
+    public static bool On { get; set; }
+    /// <summary>The game window full screen.</summary>
+    public static bool FullScreen { get; set; }
+    /// <summary>
+    /// Why the pictures could not start or stopped, this run, or null. They are not tried again until the player
+    /// turns them on again, and the setting itself is kept: a missing driver today is not a choice to save.
+    /// </summary>
+    public static string? Failed { get; set; }
+
+    /// <summary>Whether OPENFPS_GRAPHICS chose the switches for this run, so they are not saved.</summary>
+    public static bool FromEnvironment { get; set; }
+
+    /// <summary>Whether a head should be drawing now.</summary>
+    public static bool Wanted => On && Failed == null;
 }
 
 /// <summary>"host:port" as typed into a connect form or saved, with the defaults filled in.</summary>

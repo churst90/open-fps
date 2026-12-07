@@ -13,6 +13,8 @@ internal sealed class GameWindow
 {
     private readonly InputStateBuffer _input;
     private readonly System.Action _onClose;
+    private readonly OpenFPS.Client.Core.ClientGraphicsSystem _pictures;
+    private readonly System.Action<string> _say;
     private ApplicationWindow? _window;
     private Widget? _focusTarget;
     private GraphicsHost? _graphics;
@@ -21,10 +23,13 @@ internal sealed class GameWindow
     /// <c>IClientShell.IsGameInputActive</c>.</summary>
     public bool IsActive { get; private set; }
 
-    public GameWindow(InputStateBuffer input, System.Action onClose)
+    public GameWindow(InputStateBuffer input, System.Action onClose, OpenFPS.Client.Core.ClientGraphicsSystem pictures,
+                      System.Action<string> say)
     {
         _input = input;
         _onClose = onClose;
+        _pictures = pictures;
+        _say = say;
     }
 
     private volatile int _numLock = -1;   // -1 unknown, 0 off, 1 on
@@ -93,7 +98,7 @@ internal sealed class GameWindow
             _window.Present();
             IsActive = true;
             _focusTarget?.GrabFocus();
-            if (_graphics == null) StartGraphics(_window);
+            ApplyGraphics();
             return;
         }
 
@@ -160,30 +165,54 @@ internal sealed class GameWindow
         _window.Present();
         IsActive = true;
         _focusTarget?.GrabFocus();
-        StartGraphics(window);
+        ApplyGraphics();
     }
 
     /// <summary>
-    /// The stage-0 pictures (docs/GRAPHICS.md): OPENFPS_GRAPHICS=1 draws the spike scene in this window,
-    /// =full also makes the window full screen. OPENFPS_GRAPHICS_SHOT=file.png saves what it drew two seconds in.
-    /// Stage 1 replaces this with the settings checkbox.
+    /// Brings the window into line with the settings (<see cref="OpenFPS.Client.Core.Pictures"/>): full screen or
+    /// not, and the world drawn in it or not. On the UI thread, after the window is shown.
+    /// </summary>
+    public void ApplyGraphics()
+    {
+        if (_window == null) return;
+        if (OpenFPS.Client.Core.Pictures.FullScreen) _window.Fullscreen();
+        else _window.Unfullscreen();
+        if (!OpenFPS.Client.Core.Pictures.Wanted) StopGraphics();
+        else if (_graphics == null && _window.GetVisible()) StartGraphics(_window);
+    }
+
+    /// <summary>
+    /// Starts drawing the session's scene in this window, following the player. OPENFPS_GRAPHICS_SHOT=file.png
+    /// saves what it drew two seconds in. A failure is said once, and the pictures stay off until turned on again.
     /// </summary>
     private void StartGraphics(ApplicationWindow window)
     {
-        string? asked = System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS");
-        if (string.IsNullOrEmpty(asked) || asked == "0") return;
-        if (asked == "full") window.Fullscreen();
         var host = new GraphicsHost();
-        host.Failed += why => Serilog.Log.Warning("Graphics: {Why}", why);
-        if (!host.Start(window, OpenFPS.Graphics.Spike.LitBox, out string reason,
+        if (!host.Start(window, OpenFPS.Client.Core.ClientGraphicsSystem.Build, out string reason,
                         System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_SHOT")))
         {
-            Serilog.Log.Warning("Graphics: {Why}", reason);
             host.Dispose();
+            GraphicsFailed(reason);
             return;
         }
+        // A fault on the render thread is handled here, on the UI thread, where the window and the host live.
+        host.Failed += why => GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT, () =>
+        {
+            if (_graphics == host) GraphicsFailed(why);
+            return false;
+        });
         Serilog.Log.Information("Graphics: drawing with {Backend}.", host.Backend);
         _graphics = host;
+        _pictures.Attach(host.Renderer);
+        if (host.Renderer.Failure is { } early) GraphicsFailed(early);
+    }
+
+    private void GraphicsFailed(string why)
+    {
+        Serilog.Log.Warning("Graphics: {Why}", why);
+        OpenFPS.Client.Core.Pictures.Failed = why;
+        StopGraphics();
+        _say($"{why} Graphics are off until you turn them on again.");
     }
 
     /// <summary>
@@ -192,6 +221,7 @@ internal sealed class GameWindow
     /// </summary>
     public void StopGraphics()
     {
+        _pictures.Detach();
         _graphics?.Dispose();
         _graphics = null;
     }

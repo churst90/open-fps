@@ -81,6 +81,12 @@ public interface IClientShell
     void Quit();
 
     /// <summary>
+    /// Brings the game window into line with <see cref="Pictures"/>: drawing or not, full screen or not. Called after
+    /// F11, /graphics and the settings change them. A head without pictures leaves it as it is.
+    /// </summary>
+    void ApplyGraphics() { }
+
+    /// <summary>
     /// The game window has focus and no text entry is open. When false the session zeroes movement, so
     /// the player does not drift while typing.
     /// </summary>
