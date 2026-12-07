@@ -433,6 +433,7 @@ public class ServerHardeningTests : IDisposable
         new InteractRequest { Action = "interact", TargetEntityId = null },
         new TextCommand { Command = "pm", Args = new[] { "sean", "héllo wörld", "" } },
         new ChatMessage { Text = "ünïcode text", To = null!, Channel = ChatChannel.All },
+        new CameraPlace { Up = true, At = new Vector3(2, 1.7f, 3), Yaw = 0.5f },
     }.Select(m => new object[] { m.GetType().Name, MemoryPackSerializer.Serialize(m) });
 
     [Theory]

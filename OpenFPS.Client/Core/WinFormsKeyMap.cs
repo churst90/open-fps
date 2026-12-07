@@ -50,6 +50,10 @@ public static class WinFormsKeyMap
             Keys.Menu => GameKey.AltLeft,
 
             Keys.Oemcomma => GameKey.Comma,
+            Keys.OemMinus => GameKey.Minus,           // the '-_' key beside zero
+            Keys.Oemplus => GameKey.Equal,            // the '=+' key
+            Keys.PageUp => GameKey.PageUp,
+            Keys.PageDown => GameKey.PageDown,        // == Keys.Next
             Keys.OemPeriod => GameKey.Period,
             Keys.OemQuestion => GameKey.Slash,        // the '/?' key
             Keys.Divide => GameKey.NumpadDivide,      // the keypad's '/'

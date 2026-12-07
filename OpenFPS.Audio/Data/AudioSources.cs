@@ -190,6 +190,9 @@ public readonly record struct ListenerState
     public int RidingId { get; init; }
     public float Shelter { get; init; }
     public bool Indoor { get; init; }
+    /// <summary>The ears are at a camera apart from the body (docs/OPEN_WORLD.md 7.1): Feet and Rotation are the
+    /// camera's, Body is still the body. The body's own sounds are then heard from there, not worn.</summary>
+    public bool Away { get; init; }
 
     public bool Riding => RidingId >= 0;
 }

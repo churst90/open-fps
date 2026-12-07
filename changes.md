@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-07
+- The audio camera (docs/OPEN_WORLD.md 7.7, Cody's decisions 9 to 11): `=` raises a listening point apart from your
+  body, and `=` again, `-` or Escape brings it home. W A S D and the arrows move it (a tap a metre, a hold a glide), Page
+  Up and Page Down raise and lower it, J L K O turn it. Every sound for the ears is placed from it (a second listener
+  pose in `ClientAudioSystem`, with `ListenerState.Away`; no second engine), your own feet, landings and carried things
+  stay at the body and are heard from the camera. P (through glass: "through the window: ..."), Shift+P, comma, period,
+  narration and C work from it. It stops at solids, closed doors, fences and glass, reaches 30 m, and only to places
+  the body's eyes see through air or glass; the server holds `CameraPlace` (new wire message, union tag 51, appended) to
+  the same rules with 0.6 m slack. It says where it is when it stops, and the ground below over an edge. A hit, a body
+  moved more than 0.4 m, or a car coming at you brings it home with a cue; someone walking up is "someone beside you".
+  The body's tick is the Player-category beacon tone (`SYNTH/beacon_player`). The wire hash moves from add2c6add2fa to
+  28c1b62632f8 (server and Windows client deploy together); the door fingerprint and every render are unchanged. Cost on
+  the city: 0.010 ms a frame on average with a glide and every guard question asked (worst 7.6 ms, one cold frame), and 0.017 ms for the ground words at a stop, against a 0.2 ms frame budget.
 - A cart with something in it is heard loaded from its first push: "loaded" is among the game's cart loads
   (`CartTakes.GameLoads`), for each pushed thing with a wire basket (`CartTakes.LoadsOf`), which is only the shopping
   cart, the one container that is pushed. Its 18 takes (3 floors, 2 paces, 3 takes) are made with the rest of the

@@ -4,6 +4,11 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The audio camera (2026-12-07, docs/OPEN_WORLD.md 7.7). Restart the server and update the client first. Press `=`
+  in the street, then W or the up arrow: the sound should move with the camera, your own footsteps stay where your
+  body was, with a soft tick from your body. At a shop window the camera stops at the glass and still hears in; P
+  reads "through the window: ...". Walk it off a roof edge for "ground N metres down". A hit or a car coming at you
+  should bring it home with a cue.
 - The apartment towers' front doors (2026-12-07): leaving, the push bar; coming in, the key and the pull. At Marlow
   Tower, stand in the lobby (`/tp -11.6 -102.0 0.1`), face east and open the front entrance with the door key: the bar
   goes in and the glass door swings out. Wait for the closer to latch it, then from the street (`/tp -7.6 -102.7 0.2`)

@@ -66,6 +66,7 @@ public class GameServer
     private CompositeService _composites = null!;
     private OccupancyService _seats = null!;
     private HandsService _hands = null!;
+    private CameraService _camera = null!;
     private PushingService _pushing = null!;
     /// <summary>Where a player was, their health and their things, kept while they are away. Null in a
     /// test rig until Attach.</summary>
@@ -520,6 +521,7 @@ public class GameServer
         _characters.HelpCall = _speech.RequestHelp;
         _hearing.Prepare();
         _seats = new OccupancyService(_maps, EmitWorldAudio);
+        _camera = new CameraService(_maps, _dispatcher.Limits.Abuse);
         _hands = new HandsService(_maps) { Carried = SyncAudioComponent, Removed = BroadcastRemoval };
         _pushing = new PushingService(_maps);
         _store = new PlayerStore(_userRepo, _maps, _hands, Clock);
@@ -839,6 +841,12 @@ public class GameServer
                 if (options != null) reply(new ReachList { Options = options });
                 else reply(new TextEvent { Text = message });
             });
+        });
+        // The audio camera's place, held to the rules the client moves it by; nothing goes back.
+        _dispatcher.RegisterHandler<CameraPlace>((id, req, reply) => {
+            if (!_sessions.TryGetSession(id, out var sess)) return;
+            Touch(id);
+            EnqueueCommand(() => _camera.Accept(sess, req));
         });
         _dispatcher.RegisterHandler<ReachTake>((id, req, reply) => {
             if (!_sessions.TryGetSession(id, out var sess)) return;

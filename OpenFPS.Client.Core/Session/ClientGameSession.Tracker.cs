@@ -35,7 +35,7 @@ public sealed partial class ClientGameSession
     private void TrackCategoryStep(int direction)
     {
         SyncTrackCategory();
-        string line = _tracker.CycleCategory(direction, _world.GetSnapshot(), _state.Position, _ownEntityId);
+        string line = _tracker.CycleCategory(direction, _world.GetSnapshot(), ListenFeet, _ownEntityId);
         NavigationAids.Track = _tracker.Category;
         SaveTrackedCategory();
         Say(line);
@@ -45,13 +45,13 @@ public sealed partial class ClientGameSession
     {
         SyncTrackCategory();
         var snapshot = _world.GetSnapshot();
-        string line = _tracker.Step(direction, snapshot, _state.Position, _state.Yaw, _ownEntityId, NavigationAids.Units);
+        string line = _tracker.Step(direction, snapshot, ListenFeet, ListenYaw, _ownEntityId, NavigationAids.Units);
         if (_tracker.Selected is { } picked)
         {
             Serilog.Log.Information("[TRACK] {Category} '{Line}' e{Id} at {Pos}", _tracker.Category, line, picked.Id, picked.At);
             // Its blip is not heard through a wall; said, so silence is not taken for nothing there.
             if (!_audioSystem.Beacons.Ping(snapshot, picked.Id, _tracker.Category,
-                    _state.Position + new Vector3(0f, _state.EyeHeight, 0f), _ownEntityId))
+                    ListenFeet + new Vector3(0f, _state.EyeHeight, 0f), _ownEntityId))
                 line = BehindAWall(line);
         }
         Say(line);

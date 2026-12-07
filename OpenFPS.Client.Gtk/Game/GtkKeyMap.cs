@@ -13,6 +13,8 @@ internal static class GtkKeyMap
     // so the mapping is explicit and self-documenting.
     private const uint GDK_space = 0x020;
     private const uint GDK_comma = 0x02c;
+    private const uint GDK_minus = 0x02d, GDK_underscore = 0x05f, GDK_equal = 0x03d, GDK_plus = 0x02b;
+    private const uint GDK_Page_Up = 0xff55, GDK_Page_Down = 0xff56;
     private const uint GDK_period = 0x02e;
     // What comma and period report with Shift held on a US layout. Shift-comma and shift-period change
     // what comma and period step through (MapTracker), so like the braces they must arrive as the key.
@@ -107,6 +109,10 @@ internal static class GtkKeyMap
             GDK_BackSpace => GameKey.Backspace,
             GDK_Delete => GameKey.Delete,
             GDK_comma or GDK_less => GameKey.Comma,
+            GDK_minus or GDK_underscore => GameKey.Minus,
+            GDK_equal or GDK_plus => GameKey.Equal,
+            GDK_Page_Up => GameKey.PageUp,
+            GDK_Page_Down => GameKey.PageDown,
             GDK_period or GDK_greater => GameKey.Period,
             GDK_slash => GameKey.Slash,
             GDK_semicolon => GameKey.Semicolon,
