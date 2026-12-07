@@ -142,6 +142,7 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 | B | How out of breath you are |
 | I | Your inventory as a list (see Lists) |
 | Shift+I | What you are carrying, in one sentence. With both hands on a cart's handle, what is in the cart |
+| = | Raises the audio camera, a place to listen from apart from your body (see The audio camera) |
 
 - Comma and period look up to 100 m away. A thing one floor up or down counts as further than one
   on your floor. The kind you chose is saved.
@@ -163,6 +164,30 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
   is on by default.
 - The client also says the name of each area as you walk into it, and the name of certain objects
   when you come within 3 m of them.
+
+### The audio camera
+
+Equals raises a camera: a place to listen from that is not where you stand, for finding what is round a corner, across
+a street or over an edge before you go there. Everything is then heard from it, with the doors, rooms and weather it
+sits in. Your own feet, breath and what you carry stay at your body and are heard from the camera, and a soft tick
+marks your body so the way back is always heard.
+
+| Key | While the camera is up |
+|---|---|
+| W A S D, the arrows | Move the camera, not you. A tap is a metre; hold to glide |
+| Page Up, Page Down | Raise and lower it |
+| J L K O | Turn it, as they turn you |
+| P, Shift+P | What is ahead of the camera, and the scan from it. P looks through glass: "through the window: shelves, a clerk" |
+| Comma, period, C | The things near the camera, nearest first, and where the camera is |
+| =, - or Escape | Bring it home |
+
+- It stops at walls, closed doors, fences and windows, though it hears through a window. It goes no further than 30
+  metres from you, and only to places you could see from where you stand.
+- It says where it is when it stops: "camera at 12 metres, inside the shoe store's window". Over an edge it adds the
+  ground below: "ground 6 metres down", or "water below". Distances are in your units.
+- Anything that touches your body brings it home with a cue: a hit, a shot, someone taking hold of you or moving
+  you, or a car coming at you. Someone walking up to you is said from the camera, "someone beside you".
+- It cannot go up on a vehicle, at a scope or when dead, and a map change or logging out brings it home.
 
 ### Doing things
 

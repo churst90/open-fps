@@ -291,7 +291,7 @@ public sealed partial class ClientGameSession : IDisposable
     {
         // The readouts: the game's HUD, spoken.
         _bindings.Bind(InputContext.Gameplay, GameKey.C,
-            () => Say(OpenFPS.Common.PlayerCoordinates.Format(_state.Position)));
+            () => Say(OpenFPS.Common.PlayerCoordinates.Format(ListenFeet)));
         _bindings.Bind(InputContext.Gameplay, GameKey.F, () => Say(_state.GetCompassDirection()));
         // H is the horn in the driver's seat (held: GatherInput reads it), and your health everywhere
         // else. Shift+H is your health in the driver's seat too.
@@ -413,6 +413,8 @@ public sealed partial class ClientGameSession : IDisposable
         RegisterScopeBindings();
         // Comma and period: the doors, entrances, stairs, items, people, vehicles or places near you.
         RegisterTrackerBindings();
+        // = raises the audio camera; - and Escape bring it home.
+        RegisterCameraBindings();
     }
 
     /// <summary>
@@ -483,7 +485,9 @@ public sealed partial class ClientGameSession : IDisposable
         "Comma and period step through the nearest things of one kind, nearest first; Shift comma and Shift period change the kind:",
         "doors, entrances, stairs, items, people, vehicles, places.",
         "N turns the narration of what is ahead, as you turn and move and as things pass, on or off.",
-        "G take, Q drop, Shift+R draw, T clap or ignition.",
+        "Equals raises the audio camera: you hear from it, and W A S D, the arrows, Page Up and Page Down move it, J L K O turn it;",
+        "Equals again, minus or Escape brings it home.",
+        "G take, Q drop, Shift Q throw, Shift+R draw, T clap or ignition.",
         "R: with a gun, reload; in a vehicle, the window; otherwise put what you hold on your back.",
         "Driving: T engine on, Shift T off, H held the horn, U siren, Shift U its tone, J and L indicators, K lane assist,",
         "Shift K all driving sounds, Z the road, Shift H your health.",
@@ -587,7 +591,7 @@ public sealed partial class ClientGameSession : IDisposable
     /// <summary>One fixed-timestep step: gather input, run the bindings, predict, reconcile, send.</summary>
     public void SimStep(float dt)
     {
-        if (!IsInGame) return;
+        if (!IsInGame) { if (_camera.Up) LowerCamera(null); return; }
 
         var (held, justPressed) = Input.GetSnapshot();
         _shiftHeldThisStep = InputStateBuffer.HasShift(held);
@@ -619,6 +623,16 @@ public sealed partial class ClientGameSession : IDisposable
         _simTime += dt;
         UpdateScope(held, dt, gameplayActive);
         var input = GatherInput(held, justPressed, dt);
+        // The camera has the movement and turn keys while it is up: the body stands still and the turn goes to the camera.
+        _cameraLook = Vector2.Zero;
+        if (_camera.Up)
+        {
+            _cameraLook = input.LookDelta;
+            input.MoveDirection = Vector3.Zero;
+            input.Jump = false;
+            input.Sprint = false;
+            input.LookDelta = Vector2.Zero;
+        }
         if (!gameplayActive || _reconciler.Held)
         {
             input.MoveDirection = Vector3.Zero;
@@ -632,6 +646,7 @@ public sealed partial class ClientGameSession : IDisposable
         var snapshot = _world.GetSnapshot();
 
         _reconciler.Step(input, snapshot, dt);
+        if (_camera.Up) UpdateCamera(snapshot, held, justPressed, dt, gameplayActive);
         UpdateUnbuiltEdge();
         UpdateWallBump(snapshot, input);
         UpdateTurnNarration(snapshot, input, gameplayActive);
@@ -802,8 +817,8 @@ public sealed partial class ClientGameSession : IDisposable
     {
         // Which way the angle itself moves, as against which way the key's axis points.
         float currentDeg, dir;
-        if (ax != 0f) { currentDeg = _state.Yaw * (180f / MathF.PI); dir = -MathF.Sign(ax); }
-        else { currentDeg = _state.Pitch * (180f / MathF.PI); dir = MathF.Sign(ay); }
+        if (ax != 0f) { currentDeg = ListenYaw * (180f / MathF.PI); dir = -MathF.Sign(ax); }
+        else { currentDeg = ListenPitch * (180f / MathF.PI); dir = MathF.Sign(ay); }
 
         float step = TurnStepDegrees;
         // A heading already on the grid gets a whole step, or the key would do nothing.
@@ -954,6 +969,7 @@ public sealed partial class ClientGameSession : IDisposable
                     foreach (int id in _world.GetSnapshot().Entities.Keys.ToList()) _audioSystem.ForgetEntity(id);
                     // The one-offs still queued, rendering or followed (thunder, a line) belong to the old map.
                     _audioSystem.WorldAudio.Clear();
+                    LowerCamera(null);
                     _ownEntityId = -1;
                     _physics.OwnEntityId = -1;
                     _physics.Spatial.OwnEntityId = -1;
@@ -1290,6 +1306,7 @@ public sealed partial class ClientGameSession : IDisposable
     /// </summary>
     private void LookAhead()
     {
+        if (_camera.Up) { LookAheadFromCamera(); return; }
         var snapshot = _world.GetSnapshot();
         Vector3 forward = Vector3.Transform(new Vector3(0, 0, 1), _state.Rotation);
         Vector3 feet = _state.Position;
@@ -1399,15 +1416,15 @@ public sealed partial class ClientGameSession : IDisposable
         if (_state.IsRiding || _scope.Raised || !gameplayActive || !NavigationAids.TurnNarration) { _sight.Reset(); return; }
         // A held look key counts as looking: between a tap and its sweep no look arrives for a third
         // of a second, longer than the settle.
-        bool looking = input.LookDelta != Vector2.Zero
+        bool looking = input.LookDelta != Vector2.Zero || _cameraLook != Vector2.Zero
                     || _turnDownAt.ContainsKey(GameKey.J) || _turnDownAt.ContainsKey(GameKey.L)
                     || _turnDownAt.ContainsKey(GameKey.K) || _turnDownAt.ContainsKey(GameKey.O);
         bool current = _sight.LastLine != null && _speechLog.LastText == _sight.LastLine;
 
         _sightClock.Restart();
         var result = _sight.Update(snapshot,
-            new SightWatch.Pose(_state.Position, _state.Yaw, _state.Pitch, _state.EyeHeight),
-            _ownEntityId, _simTime, looking, _state.GetCardinal(), current, NavigationAids.Units);
+            new SightWatch.Pose(ListenFeet, ListenYaw, ListenPitch, _state.EyeHeight),
+            _ownEntityId, _simTime, looking, _camera.Up ? CardinalOf(_camera.Yaw) : _state.GetCardinal(), current, NavigationAids.Units);
         _sightClock.Stop();
         double ms = _sightClock.Elapsed.TotalMilliseconds;
         _sightCostSum += ms;

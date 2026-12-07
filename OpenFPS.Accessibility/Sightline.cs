@@ -134,14 +134,16 @@ public static class Sightline
     /// itself an answer).
     /// </summary>
     public static Sighting? Ahead(IAcousticWorld world, ReadOnlySpan<Vector3> origins, Vector3 dir,
-                                  float range, float feetY, float eyeY, int ownEntityId, bool throughMoving = false)
+                                  float range, float feetY, float eyeY, int ownEntityId, bool throughMoving = false,
+                                  bool throughGlass = false)
     {
         if (dir.LengthSquared() < 1e-8f) return null;
         dir = Vector3.Normalize(dir);
         Sighting? best = null;
+        // Glass is looked through when asked: the audio camera's P says what is beyond a window.
         Func<AcousticBody, bool> stops = throughMoving
-            ? b => Stops(b, ownEntityId) && !IsOnTheMove(b)
-            : b => Stops(b, ownEntityId);
+            ? b => Stops(b, ownEntityId) && !IsOnTheMove(b) && !(throughGlass && OpenFPS.Materials.AcousticRegistry.IsGlass(b.Material))
+            : b => Stops(b, ownEntityId) && !(throughGlass && OpenFPS.Materials.AcousticRegistry.IsGlass(b.Material));
         foreach (var origin in origins)
         {
             if (!SightRays.RaycastSingle(world, origin, dir, range, stops, out var hit, out float dist)) continue;

@@ -558,6 +558,10 @@ public sealed class OneOffSounds
     /// <summary>The listener's own entity, and where the client has its body now (feet, facing): a
     /// sound made on your own body is placed on you, not where the server last had you.</summary>
     public int SelfId { get; set; } = -1;
+
+    /// <summary>The ears are at a camera, not on the body: a sound made on your body is then heard from where the
+    /// camera is, by the path between, like anyone's.</summary>
+    public bool SelfAway { get; set; }
     public Func<(Vector3 Feet, Quaternion Rotation)>? Self { get; set; }
 
     /// <summary>
@@ -678,7 +682,7 @@ public sealed class OneOffSounds
             // Every one-off a body makes follows it for as long as it sounds, spoken or not; its echoes
             // stay on the walls that answered it. Your own are part of you (FollowBodies).
             bool follow = !item.IsReflection && !inCabin && hasBody && (item.Sound.OnBody || spoken);
-            bool own = follow && item.SourceEntityId == SelfId;
+            bool own = follow && item.SourceEntityId == SelfId && !SelfAway;
             // A one-off that moves as it plays (a sliding door's run, a part of the thunder over a listener walking):
             // its copies are found again as it goes (FollowCopies), each knowing which it is.
             if (!item.IsReflection && !spoken && !inCabin && (item.Sky || item.Sound.MoveSeconds > 0f))

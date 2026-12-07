@@ -311,6 +311,42 @@ city's static geometry a footprint probe averaged 21 microseconds; the rule cost
 0.092 ms (95th percentile 0.133 ms) while a roof edge was in view, under the 0.2 ms frame budget. It runs on the
 game loop with the movement, not on the audio thread or where sounds are placed.
 
+### 7.7 The audio camera as built (2026-12-07)
+
+Sections 7.1 to 7.3 and the camera half of 7.4 are in. `=` raises the camera at the body's eyes; `=` again, `-` or
+Escape brings it home. While it is up the movement keys (W A S D and the arrows as one set) move it, a tap a metre and
+a hold a glide of about 4 m/s; Page Up and Page Down raise and lower it by a metre; J L K O turn it with the body's
+own turn rate. The body's own input is cleared while it is up, so nothing walks off.
+
+Placement is a second listener pose in `ClientAudioSystem`: the ears are at the camera, and the listener carries
+`Away`, which sends the player's own footsteps, landings and one-off sounds through the paths a stranger's use, so they
+are heard at the body from the camera, and stops the own breath voice. The camera has its own region name
+(`CameraRegion`), so the body's region is not announced as the camera roams. There is no second engine and no new
+sound; the body's tick is the Player-category beacon tone (`SYNTH/beacon_player`, the same a `/beacons` player ping
+uses), played from the body's mouth height, heard from the camera when the camera goes up and each time it stops.
+
+Rules (`CameraRules`, shared by client and server): at most 30 m from the body's eyes; a 0.2 m sphere swept on the
+movement layer, so it stops at solids, closed doors, fences and glass; and the place must be seen from the eyes
+through open air or glass (the sight ray skips glass but not walls). The server accepts `CameraPlace` (union tag 51,
+`Up`, `At`, `Yaw`) with a 0.6 m slack for the difference of eye heights, clears the camera on a refusal, notes it in
+the abuse log, and rate limits it (capacity 40, 20 a second). It sends nothing new; Scan on the server starts from
+the camera when it is up. The wire hash moves (on main, after energy, from b877c78a515d to 4ddc06f21422), so the server and the Windows client
+deploy together.
+
+From the camera: P, Shift+P, comma, period, the narration and C. P sees through glass ("through the window: ..."). It
+says where it is a fifth of a second after it stops ("camera at 12 metres, inside the shoe store's window"), and over
+an edge the ground below (`GroundAhead`, "ground 6 metres down", "water below"), in the player's units.
+
+Home with a cue: health lost (the hit cue), the body displaced more than 0.4 m (someone taking hold, a shove), a
+vehicle within 14 m closing faster than 3 m/s and heading within 2.2 m of the body (the edge cue). Someone coming
+within 1.8 m is said once from the camera, "someone beside you". Riding, a scope, death, a map change or leaving the
+game bring it home too. A server event for "taking hold" is not separate: the displacement and the health cover it.
+
+Not built: the falling low tone over an edge and the scrape at the edge. The thrown stone is 7.8.
+
+Cost on the city (`AudioCameraCityTests`, a glide with the guards asked every frame): 0.010 ms a frame on average,
+0.017 ms for the ground words at a stop. It runs on the game loop, not where sounds are placed.
+
 ### 7.8 The thrown stone as built (2026-12-07)
 
 The throw was already in (physics stage 4 step 7): what you hold leaves the hand along where you look, pitch
