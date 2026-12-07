@@ -37,14 +37,20 @@ public sealed class ClientGraphicsSystem
         _renderer = null;
     }
 
-    /// <summary>The game loop's tick: the camera at the ears, turned as the listener is.</summary>
-    public void Update()
+    /// <summary>
+    /// The game loop's tick: the camera at the ears, turned as the listener is. With the audio camera up
+    /// (docs/OPEN_WORLD.md 7.1) the ears are there, and so is the picture.
+    /// </summary>
+    public void Update(Pose? audioCamera = null)
     {
         if (_renderer == null) return;
-        Publish();
+        Publish(audioCamera);
     }
 
-    private void Publish() => Volatile.Write(ref _pose, EyeOf(_state));
+    /// <summary>What the render thread will draw from next.</summary>
+    internal Pose? Current => Volatile.Read(ref _pose);
+
+    private void Publish(Pose? audioCamera = null) => Volatile.Write(ref _pose, audioCamera ?? EyeOf(_state));
 
     /// <summary>
     /// The camera where the listener is: the smoothed position at the ears' height, facing the way the player

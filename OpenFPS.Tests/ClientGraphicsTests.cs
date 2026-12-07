@@ -27,6 +27,22 @@ public class ClientGraphicsTests
     }
 
     [Fact]
+    public void With_the_audio_camera_up_the_picture_is_where_the_ears_are()
+    {
+        var state = new LocalPlayerState { Position = new Vector3(1f, 0f, 2f) };
+        var pictures = new ClientGraphicsSystem(state);
+        using var renderer = new Renderer();   // never started: only its hook is set
+        pictures.Attach(renderer);
+        var camera = new ClientGraphicsSystem.Pose(new Vector3(30f, 5f, -4f), Vector3.UnitX);
+        pictures.Update(camera);
+        Assert.Equal(camera, pictures.Current);
+        pictures.Update();
+        Assert.Equal(ClientGraphicsSystem.EyeOf(state), pictures.Current);
+        pictures.Detach();
+        Assert.Null(renderer.EveryFrame);
+    }
+
+    [Fact]
     public void The_command_switches_saves_and_tries_again_after_a_failure()
     {
         var (on, failed) = (Pictures.On, Pictures.Failed);

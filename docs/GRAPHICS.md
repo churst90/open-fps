@@ -75,8 +75,8 @@ Why Filament:
   Filament and kept in `lib/` beside libfmod and libphonon. OpenFPS.Native wraps it as it wraps those two.
 
 What is not known yet, and stage 0 finds out:
-- Whether Filament draws into a Wayland window natively. Its build notes list only X11 libraries for Linux, and
-  Cody's desktop may be Wayland.
+- Whether Filament draws into a Wayland window natively. Its build notes list only X11 libraries for Linux. Not
+  needed (Cody, 2026-12-07): screen reader users run X11, so the GTK client draws under X11 and says so elsewhere.
 - Whether the release has a prebuilt Windows archive. Two of its fourteen assets did not load. If there is none, the
   Windows library is built on a GitHub Actions Windows runner.
 - How the C library is built for Windows from this Linux machine, since the Windows client is cross-built here with
@@ -184,13 +184,16 @@ Each stage ends with renders at fixed spots, the guards and a note in changes.md
 including the Windows client.
 
 0. **Can we draw in the client's window?** The C library against the Filament release. One lit, coloured cube on a
-   `Render` thread in the GTK window under X11 and under Wayland, and in the WinForms window. On, off, windowed and
-   full screen. Measured: Orca still reads the window, the mixer's dropout count does not change
-   (`AudioDiagnostics`), and the frame time. One headless render to PNG on lavapipe. Settles the in-window question
-   of section 4 and the Windows build. A spike on its branch; small.
+   `Render` thread in the GTK window under X11 (Wayland is not needed: screen reader users run X11), and in the
+   WinForms window. On, off, windowed and full screen. Measured: Orca still reads the window, the mixer's dropout
+   count does not change (`AudioDiagnostics`), and the frame time. One headless render to PNG on lavapipe. Settles
+   the in-window question of section 4 and the Windows build. A spike on its branch; small. Done on Linux
+   2026-12-07: an X11 child window of the game window, 150 to 165 frames a second at 2560x1600 on Vulkan, Orca
+   unaffected (Cody). The Windows build and the dropout count are still to do.
 1. **The checkbox.** The two settings, F11, the spoken failure, `ClientGraphicsSystem`, the `OpenFPS.Graphics`
    project, its place in the surveys and the ratchet. A first-person camera at the player's eyes following their
-   facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour.
+   facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour. Done on Linux 2026-12-07 and
+   checked by Cody with Orca; the picture follows the audio camera when it is up. NVDA waits on the Windows build.
 2. **The world in flat colours.** The light cards, every material with one. Tiles of `ClientGeometry.Built` as
    Filament meshes, one colour per material. Other people as capsules and vehicles as their `BodyShell`, moving.
    The camera instrument. This is where a sighted person can first follow Cody around.

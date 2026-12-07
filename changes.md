@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-07
+- Graphics, stages 0 and 1 (docs/GRAPHICS.md): the world can be drawn in the game window, by Filament 1.81.1 on a
+  render thread of its own. Settings has "Graphics: draw the world in the game window" and "Game window full
+  screen", both off by default; in game F11 switches full screen and `/graphics on|off` the pictures, both saved and
+  spoken. A start that fails is said once and the pictures stay off for the run. The camera is at your ears and
+  turns as they do, or at the audio camera when it is up; the scene is only the sky's colour until stage 2. In the
+  GTK client the picture is an X11 window inside the game window that takes no keys, so Orca reads the window as
+  before (Cody checked it, and quitting with the pictures on); 150 to 165 frames a second at 2560x1600 on Vulkan.
+  Wayland is not needed: screen reader users run X11. The Windows client has the same settings and a pane that
+  takes no focus, written and built but not run until the Windows library is built by GitHub Actions. The native
+  library is built by `tools/build-filament.sh` into `lib/`, not kept in git. `./run-gtk-client.sh graphics` turns
+  the pictures on for one run. The wire hash and the door and cart fingerprints do not move.
 - Throwing, for finding a drop (docs/OPEN_WORLD.md 7.4, 7.8): Shift+Q throws what you hold where you look (Q still
   drops), and there is a stone to throw (`stone`, 0.3 kg of rock; `/give stone`). A stone let go over a drop is
   heard when gravity gets it there, so the time says the depth (a test holds it to two body-world ticks from six
