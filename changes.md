@@ -1,5 +1,49 @@
 # Changes
 
+## 2026-12-07
+- Throwing, for finding a drop (docs/OPEN_WORLD.md 7.4, 7.8): Shift+Q throws what you hold where you look (Q still
+  drops), and there is a stone to throw (`stone`, 0.3 kg of rock; `/give stone`). A stone let go over a drop is
+  heard when gravity gets it there, so the time says the depth (a test holds it to two body-world ticks from six
+  metres). Into open water it still knocks as on a floor; the splash waits for water you are in (docs/BACKLOG.md,
+  Water). No sound is new or changed. The wire hash (b877c78a515d) and the door and cart fingerprints do not move.
+- Energy and eating (docs/OPEN_WORLD.md 4.4): a body has food energy, a day's food when full, spent by being in
+  the world and by moving on foot at measured rates. Above a quarter it changes nothing; below, the run shortens
+  by the walkers' own stamina law and a spent body walks until it has its breath back. H says energy after health,
+  and U on foot (or `/use`, `/eat`, `/drink`) eats or uses what you hold: beans and peas put back energy, a new
+  bandage and first-aid kit give back health, rice says it needs cooking. `/health` says both for a text client;
+  `/feed` (Dev) sets energy for testing. Nobody dies of hunger. `StatsUpdate` gains `Energy`, so the wire hash
+  moves (add2c6add2fa to b877c78a515d) and the server and the Windows client deploy together. The door and cart
+  fingerprints do not move. No sound is new or changed.
+- The audio camera (docs/OPEN_WORLD.md 7.7, Cody's decisions 9 to 11): `=` raises a listening point apart from your
+  body, and `=` again, `-` or Escape brings it home. W A S D and the arrows move it (a tap a metre, a hold a glide), Page
+  Up and Page Down raise and lower it, J L K O turn it. Every sound for the ears is placed from it (a second listener
+  pose in `ClientAudioSystem`, with `ListenerState.Away`; no second engine), your own feet, landings and carried things
+  stay at the body and are heard from the camera. P (through glass: "through the window: ..."), Shift+P, comma, period,
+  narration and C work from it. It stops at solids, closed doors, fences and glass, reaches 30 m, and only to places
+  the body's eyes see through air or glass; the server holds `CameraPlace` (new wire message, union tag 51, appended) to
+  the same rules with 0.6 m slack. It says where it is when it stops, and the ground below over an edge. A hit, a body
+  moved more than 0.4 m, or a car coming at you brings it home with a cue; someone walking up is "someone beside you".
+  The body's tick is the Player-category beacon tone (`SYNTH/beacon_player`). The wire hash moves from b877c78a515d to
+  4ddc06f21422 (server and Windows client deploy together); the door fingerprint and every render are unchanged. Cost on
+  the city: 0.010 ms a frame on average with a glide and every guard question asked (worst 7.6 ms, one cold frame), and 0.017 ms for the ground words at a stop, against a 0.2 ms frame budget.
+- A cart with something in it is heard loaded from its first push: "loaded" is among the game's cart loads
+  (`CartTakes.GameLoads`), for each pushed thing with a wire basket (`CartTakes.LoadsOf`), which is only the shopping
+  cart, the one container that is pushed. Its 18 takes (3 floors, 2 paces, 3 takes) are made with the rest of the
+  cart cache before play, 76 s on eight cores here. Loaded, the walk is up to 3.5 dB louder above 4 kHz, the tin and
+  the bottle, and within 2.5 dB below. The cart fingerprint moves from 44aa37215864 to 615dc05a020a because
+  CartTakes.cs is one of its sources; the empty takes keep their seeds and solver, so they render as they did. The
+  wire hash is unchanged.
+- Your own feet go down 6 cm either side of your centre, 12 cm apart, a person's step width at a walk (Donelan et al.
+  2001), where they were 15 cm either side (`StrideAccumulator.StepWidth`; Cody chose it by ear over 15 and 30 cm).
+  At 15 cm each step swung about 2 dB above 2 kHz and 33 us between the ears; at 6 cm the swing is almost nothing.
+- Heard and approved by Cody: the knob door's gentle shut with the hand holding the knob ("the new one sounds fine"),
+  and the steel push bar's push as it stands (file 1; the faster hand is not taken).
+- The towers' front doors already do what Cody asked of them: walked on a city server, Marlow Tower's front
+  entrance opened from the lobby is "You push the bar and the front entrance swings open", with the bar's sound, and
+  from the street "You unlock the front entrance with your key and pull it open", with no bar. A door already open,
+  or still held open by its closer after someone else, opens with no bar at all, as it should.
+- The six moving-air decisions (docs/PHYSICS_BOUNDARY.md 18.20) are taken as recommended.
+
 ## 2026-12-05
 - The knob door's gentle shut holds the knob (Cody, 2026-12-05: "the knob gentle hand on latch sounds like 2 marbles
   clinking together"). The hand turns the knob to its stop as it brings the leaf in, so the bolt never rides the

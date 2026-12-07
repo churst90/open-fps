@@ -187,6 +187,37 @@ public class DroppedThingsTests : IDisposable
         Assert.True(f.World.Has<HeldComponent>(anvil));
     }
 
+    // ── Finding a drop (OPEN_WORLD 7.4) ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AStoneLetGoOverADropIsHeardWhenGravityGetsItThereSoTheTimeSaysTheDepth()
+    {
+        using var f = new Fixture(_dir);
+        // Held six metres above the floor, as at the top of a drop; the stone is the prefab's own mass and rock.
+        float floor = f.Floor(0f, 10f);
+        var player = f.Player(new Vector3(0f, floor + 6f, 10f));
+        var stone = f.Item("Stone", player, massKg: 0.3f, material: "Rock");
+        Assert.True(f.Hands.Take(player, "", out string message), message);
+        f.TickParent();
+        float handY = f.World.Get<Transform>(stone).Position.Y;
+        float depth = handY - (floor - 0.01f) - f.World.Get<ColliderComponent>(stone).Size.Y * 0.5f;
+
+        Assert.True(f.Hands.Drop(player, "", out message, f.Heard), message);
+        int start = f.Imps.Count, dropped = f.Ticks;
+        var first = f.RunUntilRest(stone, out var impacts);
+        Assert.NotNull(first);
+        Assert.NotEmpty(impacts);
+
+        // The tick of the first sound, from the tick the stone left the hand, is the time of the fall; the depth
+        // read back from it as g t² / 2 is the depth, to a tick's worth.
+        float tick = BodyWorld.StepsPerTick * BodyWorld.StepSeconds;
+        float seconds = (f.Imps[start].Tick + 1 - dropped) * tick;
+        float heardDepth = 0.5f * f.Gravity * seconds * seconds;
+        float tickWorth = f.Gravity * seconds * tick;
+        _out.WriteLine($"fell {depth:F2} m in {seconds:F3} s; read back as {heardDepth:F2} m (a tick is {tickWorth:F2} m)");
+        Assert.InRange(heardDepth, depth - 2f * tickWorth, depth + 2f * tickWorth);
+    }
+
     // ── What the world costs ───────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -252,6 +283,9 @@ public class DroppedThingsTests : IDisposable
 
         public void Heard(int id, string label, IReadOnlyList<TransientSound> sounds)
             => _heard.Add((_ticks, sounds.ToList()));
+
+        /// <summary>Body-world ticks run so far.</summary>
+        public int Ticks => _ticks;
 
         public float Floor(float x, float z)
             => Geometry.FloorAt(x, z, 1000f, GeometryLayers.Ground, ref Any, out _) + 0.01f;

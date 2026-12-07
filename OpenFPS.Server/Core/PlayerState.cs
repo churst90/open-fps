@@ -25,6 +25,10 @@ public sealed class PlayerState
     public int? Health { get; set; }
     public int? MaxHealth { get; set; }
 
+    /// <summary>Food energy when they left, kilocalories (EnergyComponent). Null for a full store. Kept through
+    /// a death: dying does not feed anybody.</summary>
+    public float? EnergyKcal { get; set; }
+
     /// <summary>For somebody who left dead, when they may get up again; null otherwise. Coming back
     /// before then, they are still dead until it.</summary>
     public DateTime? DeadUntilUtc { get; set; }

@@ -19,7 +19,10 @@ public partial class CommandHandler
         if (!TryGetBody(session, reply, out var world, out _, out var playerPos)) return;
 
         const float scanRadius = 20.0f;
-        Vector3 eye = playerPos + new Vector3(0f, 1.6f, 0f);
+        // From the audio camera when it is up (docs/OPEN_WORLD.md 7.1): what is around it, said as ahead of it.
+        // The place was held to the camera's rules when it came (CameraService).
+        Vector3 eye = session.CameraAt ?? playerPos + new Vector3(0f, 1.6f, 0f);
+        if (session.CameraAt != null) playerPos = eye - new Vector3(0f, 1.6f, 0f);
         var solids = new List<(Entity E, Vector3 Pos, Vector3 Size, Quaternion Rot)>();
         var results = new List<(string Name, float Distance, Vector3 Direction, Entity E)>();
 
@@ -66,7 +69,9 @@ public partial class CommandHandler
             return;
         }
 
-        var playerRotation = world.Get<Transform>(session.Entity).Rotation;
+        var playerRotation = session.CameraAt != null
+            ? Quaternion.CreateFromYawPitchRoll(session.CameraYaw, 0f, 0f)
+            : world.Get<Transform>(session.Entity).Rotation;
         Say(reply, string.Join(". ", seen.Select(r =>
             $"{r.Name}, {GetRelativeDirection(playerRotation, r.Direction)}, {UnitWords.Distance(r.Distance, session.Units, 0, singular: true)}")) + ".");
     }

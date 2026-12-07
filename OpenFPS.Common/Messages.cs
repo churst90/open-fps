@@ -62,6 +62,7 @@ namespace OpenFPS.Common.Networking;
 [MemoryPackUnion(48, typeof(ReachRequest))]
 [MemoryPackUnion(49, typeof(ReachList))]
 [MemoryPackUnion(50, typeof(ReachTake))]
+[MemoryPackUnion(51, typeof(CameraPlace))]
 public partial interface IMessage { }
 
 /// <summary>What choosing an item of the world editor's menu does.</summary>
@@ -647,6 +648,8 @@ public partial class StatsUpdate : IMessage
     /// walk and the run: set while they carry a body (PhysicsConstants.CarryingSpeed). The client's own
     /// prediction needs it, or it walks ahead of the server and is pulled back every step.</summary>
     public float SpeedLimit = 0f;
+    /// <summary>Food energy as a whole percent of a day's store (docs/OPEN_WORLD.md 4.4), said by H.</summary>
+    public int Energy = 100;
 }
 
 /// <summary>
@@ -1002,4 +1005,21 @@ public partial class MeshAssetBatch : IMessage
         }
         return batch;
     }
+}
+
+/// <summary>
+/// Where the client's audio camera is (docs/OPEN_WORLD.md 7.1): client to server, when it moves and when it
+/// comes home. The server holds it to the same rules the client moves it by (<see cref="CameraRules"/>) and
+/// sends nothing back; a place it refuses is not kept.
+/// </summary>
+[MemoryPackable]
+public partial class CameraPlace : IMessage
+{
+    /// <summary>False when the camera has come home to the body.</summary>
+    public bool Up;
+    public Vector3 At;
+    /// <summary>Which way the camera faces, radians (the body's yaw convention): what Shift+P's "ahead" is
+    /// said from.</summary>
+    public float Yaw;
+    public CameraPlace() { }
 }

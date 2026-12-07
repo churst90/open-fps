@@ -31,6 +31,13 @@ public class UserSession
     public Entity Entity { get; set; } = Entity.Null;
     public long LastProcessedSequenceId { get; set; } = -1;
 
+    /// <summary>Where this player's audio camera is, when it is up and the server has accepted the place
+    /// (CameraRules); null at home. Nothing reads it back to the client.</summary>
+    public System.Numerics.Vector3? CameraAt { get; set; }
+
+    /// <summary>Which way the camera faces, radians; meaningful while <see cref="CameraAt"/> is set.</summary>
+    public float CameraYaw { get; set; }
+
     /// <summary>
     /// Entities this client has been sent a definition for: one not in here gets its definition before
     /// any state that references it, and one removed from the world is announced and struck off.

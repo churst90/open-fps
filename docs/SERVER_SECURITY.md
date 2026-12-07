@@ -83,6 +83,7 @@ The Owner has every row. The Admin has every row but the last.
 | `bring` (a player to you), `kick`, `mute` (`/mute NAME [minutes]`, 10 by default), `unmute` | no | yes | no | yes |
 | `ban`: `/ban NAME [DURATION] [REASON]`, `/unban NAME`, `/bans` (see "Bans" below) | no | yes | no | yes |
 | `join-private`: `/join` somebody else's private map | no | yes | yes | yes |
+| `feed` (`/feed [PLAYER] PERCENT`: sets food energy, to test the run shortening) | no | no | yes | yes |
 | `give` ordinary items (`/give [NAME] ITEM [COUNT]`: "You gave sean 1 AKM.", and sean hears "cody gave you 1 AKM.") | no | no | yes | yes |
 | `fire-any`: `/fire <weapon>` with empty hands | no | no | yes | yes |
 | `spawn` (`/spawn walker`, `vehicle`, `train`, `Box`), `set_sound`, `set_audio_mode`, `play_folder`, `start_state`, on any map | no | no | yes | yes |

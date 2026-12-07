@@ -12,10 +12,10 @@ public static class CartLoad
     /// cart carries a tin and a bottle; any real load is heard as that cart.</summary>
     public const float LoadedKg = 0.1f;
 
-    /// <summary>The load key of a cart carrying <paramref name="loadKg"/>.</summary>
-    /// <remarks>A load the game has no stored takes of (<see cref="OpenFPS.Sound.Core.CartTakes.GameLoads"/>) is
-    /// heard as the empty cart: its takes would be solved on the player's machine, ten to twenty seconds a take,
-    /// and the cart silent until they were.</remarks>
-    public static string NameFor(float loadKg)
-        => loadKg >= LoadedKg && Array.IndexOf(OpenFPS.Sound.Core.CartTakes.GameLoads, "loaded") >= 0 ? "loaded" : "empty";
+    /// <summary>The load key of the pushed thing <paramref name="build"/> carrying <paramref name="loadKg"/>.</summary>
+    /// <remarks>A load the game has no stored takes of for this build (<see cref="OpenFPS.Sound.Core.CartTakes.LoadsOf"/>)
+    /// is heard as the empty one: its takes would be solved on the player's machine, ten to twenty seconds a take,
+    /// and the thing silent until they were.</remarks>
+    public static string NameFor(string build, float loadKg)
+        => loadKg >= LoadedKg && OpenFPS.Sound.Core.CartTakes.LoadsOf(build).Contains("loaded") ? "loaded" : "empty";
 }

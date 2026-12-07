@@ -61,9 +61,17 @@ public static class CartTakes
     /// the lab's too, but no material the registry names asks for it, so it is not rendered for the game.</summary>
     public static readonly string[] GameFloors = { "carpark", "tile", "flags" };
 
-    /// <summary>The loads the game can put in a cart: none, for no thing yet goes in a basket. A load is part of the key
-    /// so the day one does, its takes are separate files and nothing already rendered changes.</summary>
-    public static readonly string[] GameLoads = { "empty" };
+    /// <summary>The loads the game can put in a cart: none, and the tin and bottle any real load is heard as
+    /// (<see cref="RidersOf"/>). A load is part of the key, so the loaded takes are files of their own and the empty
+    /// ones render as they did (Cody, 2026-12-07: "rendered cart, yes").</summary>
+    public static readonly string[] GameLoads = { "empty", "loaded" };
+
+    /// <summary>The loads a build is rendered with: a load rides in a wire basket, so a thing without one is only ever
+    /// empty, and its loaded takes would be renders nobody can hear.</summary>
+    public static IReadOnlyList<string> LoadsOf(string build)
+        => PushedBuild.Named(build) is { HasBasket: true } ? GameLoads : Empty;
+
+    private static readonly string[] Empty = { "empty" };
 
     /// <summary>The pushed things the game renders takes for: every one <see cref="PushedBuild.All"/> has, in its order
     /// (docs/CONTACT_IN_TIME.md section 21: the six others were approved by ear on 2026-12-05). One fingerprint covers
@@ -82,13 +90,13 @@ public static class CartTakes
         => $"{KeyPrefix}{build}|{floor}|{load}|{pace}";
 
     /// <summary>Every key the game can ask for: each build placed in maps on each floor a material can mean, each
-    /// load, each pace, each take.</summary>
+    /// load it can carry, each pace, each take.</summary>
     public static List<string> GameKeys()
     {
         var keys = new List<string>();
         foreach (string build in GameBuilds)
             foreach (string floor in GameFloors)
-                foreach (string load in GameLoads)
+                foreach (string load in LoadsOf(build))
                     foreach (string pace in Paces)
                         for (int take = 0; take < Takes; take++)
                             keys.Add(Key(build, floor, load, pace, take));

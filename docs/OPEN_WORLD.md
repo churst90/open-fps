@@ -110,6 +110,24 @@ let go and press G at the cart: its contents are the list. A basket or a bag is 
   temperature and the food's water boiling off, the boil from the pot, a lid rattling from the steam: cookware as
   physics (docs/BACKLOG.md "Building services").
 
+As built (2026-12-07), energy and eating; cooking is still to come:
+- Energy is on the server, in kilocalories (`BodyEnergy`, `EnergySystem`). A full store is 2000 kcal, the
+  reference day's intake food labels use. Being in the world spends the resting rate of the game's 70 kg body,
+  1649 kcal a day (Mifflin and St Jeor 1990); moving on foot adds 1 kcal per kg per km (Margaria et al. 1963), so
+  a full store falls to a quarter in about 48 minutes of running, 75 of walking (the game's walk is a jog), or 22
+  hours standing. A seat or a teleport costs nothing, and the dead and the logged-out spend nothing.
+- Below a quarter (a game figure, not a measurement) the run lasts the walkers' 120 s scaled by the share left,
+  none at empty, and a spent body walks for half the walkers' 300 s recovery. The limit goes to the client as the
+  stats' speed limit, so it predicts it. The player is told once at a quarter, a tenth and empty.
+- Energy goes to the client as a whole percent in the stats (`StatsUpdate.Energy`, a new field, so the wire hash
+  moves), which H says after health. It is saved with the player and kept through a death.
+- What a thing does when used is in its prefab: `FoodKcal`, `FoodNeedsCooking`, `HealPoints`. Beans 350 kcal and
+  peas 240 (USDA figures per 100 g times the tin's contents, estimated from the gross mass); rice 1825 and needs
+  cooking. A bandage heals 10 points and a first-aid kit 50 (game figures). A negative HealPoints is a poison,
+  which never takes health below 1. `/use` (U on foot, `/eat`, `/drink`) uses a thing up whole and refuses what
+  would do nothing. `/feed [PLAYER] PERCENT` (Dev) sets energy for testing.
+- Eating makes no sound yet.
+
 ### 4.5 Money
 
 A ledger on the server in which every payment is two entries, so a bug never makes or loses money; a wallet per
@@ -161,8 +179,9 @@ entities parented to the container, marked contained so E, G and the audio beaco
 
 The contents' mass is the cart's load, sent in `EntityDefinition.LoadKg`; the existing cart stored takes take a
 load key, so a cart with a load is heard with the loaded cart's takes. No sound is added and the cart
-fingerprint is unchanged. The load key is "loaded" from 0.1 kg, so one real thing is enough. The shipped cache
-has no loaded takes yet; the cart's render cache makes them where a cart first carries something.
+fingerprint is unchanged. The load key is "loaded" from 0.1 kg, so one real thing is enough. Since 2026-12-07
+the loaded takes are among the game's keys (`CartTakes.LoadsOf`), for the one pushed thing with a wire basket, the
+cart, so they are made with the rest of the cart cache before play, and a cart is heard loaded from its first push.
 
 The new wire messages are ReachRequest, ReachList and ReachTake (unions 48 to 50); the wire hash moved from
 baa199a66463 to 0b1ebcc0060c. Nothing else a player hears changed. The guards and the physics replays stay
@@ -291,6 +310,58 @@ The query is `GroundAhead` in the client's core, for this and for the camera's o
 city's static geometry a footprint probe averaged 21 microseconds; the rule cost 0.025 ms a look on the level and
 0.092 ms (95th percentile 0.133 ms) while a roof edge was in view, under the 0.2 ms frame budget. It runs on the
 game loop with the movement, not on the audio thread or where sounds are placed.
+
+### 7.7 The audio camera as built (2026-12-07)
+
+Sections 7.1 to 7.3 and the camera half of 7.4 are in. `=` raises the camera at the body's eyes; `=` again, `-` or
+Escape brings it home. While it is up the movement keys (W A S D and the arrows as one set) move it, a tap a metre and
+a hold a glide of about 4 m/s; Page Up and Page Down raise and lower it by a metre; J L K O turn it with the body's
+own turn rate. The body's own input is cleared while it is up, so nothing walks off.
+
+Placement is a second listener pose in `ClientAudioSystem`: the ears are at the camera, and the listener carries
+`Away`, which sends the player's own footsteps, landings and one-off sounds through the paths a stranger's use, so they
+are heard at the body from the camera, and stops the own breath voice. The camera has its own region name
+(`CameraRegion`), so the body's region is not announced as the camera roams. There is no second engine and no new
+sound; the body's tick is the Player-category beacon tone (`SYNTH/beacon_player`, the same a `/beacons` player ping
+uses), played from the body's mouth height, heard from the camera when the camera goes up and each time it stops.
+
+Rules (`CameraRules`, shared by client and server): at most 30 m from the body's eyes; a 0.2 m sphere swept on the
+movement layer, so it stops at solids, closed doors, fences and glass; and the place must be seen from the eyes
+through open air or glass (the sight ray skips glass but not walls). The server accepts `CameraPlace` (union tag 51,
+`Up`, `At`, `Yaw`) with a 0.6 m slack for the difference of eye heights, clears the camera on a refusal, notes it in
+the abuse log, and rate limits it (capacity 40, 20 a second). It sends nothing new; Scan on the server starts from
+the camera when it is up. The wire hash moves (on main, after energy, from b877c78a515d to 4ddc06f21422), so the server and the Windows client
+deploy together.
+
+From the camera: P, Shift+P, comma, period, the narration and C. P sees through glass ("through the window: ..."). It
+says where it is a fifth of a second after it stops ("camera at 12 metres, inside the shoe store's window"), and over
+an edge the ground below (`GroundAhead`, "ground 6 metres down", "water below"), in the player's units.
+
+Home with a cue: health lost (the hit cue), the body displaced more than 0.4 m (someone taking hold, a shove), a
+vehicle within 14 m closing faster than 3 m/s and heading within 2.2 m of the body (the edge cue). Someone coming
+within 1.8 m is said once from the camera, "someone beside you". Riding, a scope, death, a map change or leaving the
+game bring it home too. A server event for "taking hold" is not separate: the displacement and the health cover it.
+
+Not built: the falling low tone over an edge and the scrape at the edge. The thrown stone is 7.8.
+
+Cost on the city (`AudioCameraCityTests`, a glide with the guards asked every frame): 0.010 ms a frame on average,
+0.017 ms for the ground words at a stop. It runs on the game loop, not where sounds are placed.
+
+### 7.8 The thrown stone as built (2026-12-07)
+
+The throw was already in (physics stage 4 step 7): what you hold leaves the hand along where you look, pitch
+included, at the speed a person throws its mass (`DroppedThings.ThrowSpeed`, Cross 2004) plus your own pace, as a
+body in the server's body world, and each contact is heard from its own materials and speed. What 7.4 needed
+besides: Shift+Q throws (Q drops, as before), and a stone to throw, `stone`, 0.3 kg of rock, about 8 by 6 by 5 cm,
+which leaves the hand at 14 m/s. `/give stone` makes one; stones lying about to pick up come with the nature
+finds (decision 5). A stone let go six metres above a floor is first heard when gravity gets it there, to a tick
+of the body world (1/30 s): the depth read back as g t² / 2 is within two ticks' worth (DroppedThingsTests). There
+is no new sound.
+
+Water is not yet water to a thrown thing. Open water is a ground surface of the Water material, which people stand
+on (there is no wading or swimming yet), so a stone meets it as a hard floor, knocks as one and bounces. A stone
+into water must go under with a splash and sink; that waits for water you are in (section 2), and is filed in
+docs/BACKLOG.md under Water.
 
 ## 8. Then the roles
 

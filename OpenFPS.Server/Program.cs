@@ -66,6 +66,7 @@ public class GameServer
     private CompositeService _composites = null!;
     private OccupancyService _seats = null!;
     private HandsService _hands = null!;
+    private CameraService _camera = null!;
     private PushingService _pushing = null!;
     /// <summary>Where a player was, their health and their things, kept while they are away. Null in a
     /// test rig until Attach.</summary>
@@ -520,6 +521,7 @@ public class GameServer
         _characters.HelpCall = _speech.RequestHelp;
         _hearing.Prepare();
         _seats = new OccupancyService(_maps, EmitWorldAudio);
+        _camera = new CameraService(_maps, _dispatcher.Limits.Abuse);
         _hands = new HandsService(_maps) { Carried = SyncAudioComponent, Removed = BroadcastRemoval };
         _pushing = new PushingService(_maps);
         _store = new PlayerStore(_userRepo, _maps, _hands, Clock);
@@ -840,6 +842,12 @@ public class GameServer
                 else reply(new TextEvent { Text = message });
             });
         });
+        // The audio camera's place, held to the rules the client moves it by; nothing goes back.
+        _dispatcher.RegisterHandler<CameraPlace>((id, req, reply) => {
+            if (!_sessions.TryGetSession(id, out var sess)) return;
+            Touch(id);
+            EnqueueCommand(() => _camera.Accept(sess, req));
+        });
         _dispatcher.RegisterHandler<ReachTake>((id, req, reply) => {
             if (!_sessions.TryGetSession(id, out var sess)) return;
             Touch(id);
@@ -1075,6 +1083,8 @@ public class GameServer
                                            (id, label, sounds) => EmitWorldAudio(entry.Key, id, label, sounds),
                                            (person, text) => TellPerson(world, person, text));
                     _occupancy.Update(world, lookup);
+                    // What moving and being alive cost this tick, after the last body has moved.
+                    EnergySystem.Update(world, dt, (person, text) => TellPerson(world, person, text));
                     // The air the bodies moved this tick, after the last of them has moved.
                     _airFields.Update(entry.Key, world);
                     contacts.Close();
@@ -1631,6 +1641,8 @@ public class GameServer
             world.Add(session.Entity, new NameComponent { Name = session.Username });
             world.Add(session.Entity, new InventoryComponent { ItemEntityIds = new List<int>() });
             world.Add(session.Entity, new HealthComponent { Current = 100, Max = 100 });
+            // A day's food, until the store says what they left with (PlayerStore.Arrive).
+            world.Add(session.Entity, new EnergyComponent(BodyEnergy.StoreKcal));
             // What they are made of, for whatever meets them: a body, not the floor they stand on.
             world.Add(session.Entity, new MaterialComponent { Material = PhysicsConstants.PersonMaterial });
             world.Add(session.Entity, new ColliderComponent { Shape = ColliderShape.Cylinder, Size = new Vector3(PlayerRadius * 2, PlayerHeight, PlayerRadius * 2), IsSolid = true });
@@ -1988,6 +2000,8 @@ public class GameServer
                         var h = world.Get<HealthComponent>(session.Entity);
                         health = h.Current; maxHealth = h.Max;
                     }
+                    int energy = world.Has<EnergyComponent>(session.Entity)
+                        ? BodyEnergy.Percent(world.Get<EnergyComponent>(session.Entity).Kcal) : 100;
                     var stats = GetMaterialUnderPlayer(world, grid, pPos);
                     // The gun in your hands, which the client's keys need: Enter fires only a gun,
                     // and R reloads one.
@@ -1999,6 +2013,7 @@ public class GameServer
                         HeldWeaponId = held.WeaponId, HeldRounds = held.Rounds, HeldScopeId = held.ScopeId,
                         // A body over the shoulder slows you, and the client predicts the same pace.
                         SpeedLimit = HandsService.SpeedLimit(world, session.Entity, mapEntry.Value.lookup),
+                        Energy = energy,
                     };
                     if (!SameStats(session.LastStats, statsNow))
                     {
@@ -2023,7 +2038,7 @@ public class GameServer
         => a != null && a.Health == b.Health && a.MaxHealth == b.MaxHealth
            && a.CurrentMaterial == b.CurrentMaterial && a.CurrentVariant == b.CurrentVariant
            && a.HeldWeaponId == b.HeldWeaponId && a.HeldRounds == b.HeldRounds && a.HeldScopeId == b.HeldScopeId
-           && a.SpeedLimit == b.SpeedLimit;
+           && a.SpeedLimit == b.SpeedLimit && a.Energy == b.Energy;
 
     private (string matType, string variant) GetMaterialUnderPlayer(World world, SpatialGrid<Entity> grid, Vector3 pos)
     {

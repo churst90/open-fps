@@ -137,10 +137,12 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 | Comma, period | Step to the previous or next thing of the chosen kind, nearest first: its name, direction, distance and floor, and its beacon once |
 | Shift+comma, Shift+period | Change the kind: doors, entrances, stairs, items, people, vehicles, places |
 | N | Narration of what is ahead on or off (on by default) |
-| H | Health, in percent (in the driver's seat H is the horn; Shift+H is your health there) |
+| H | Health and energy, in percent (in the driver's seat H is the horn; Shift+H says them there) |
+| U | Eat, drink or use what you hold (in the driver's seat U is the siren) |
 | B | How out of breath you are |
 | I | Your inventory as a list (see Lists) |
 | Shift+I | What you are carrying, in one sentence. With both hands on a cart's handle, what is in the cart |
+| = | Raises the audio camera, a place to listen from apart from your body (see The audio camera) |
 
 - Comma and period look up to 100 m away. A thing one floor up or down counts as further than one
   on your floor. The kind you chose is saved.
@@ -163,6 +165,30 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 - The client also says the name of each area as you walk into it, and the name of certain objects
   when you come within 3 m of them.
 
+### The audio camera
+
+Equals raises a camera: a place to listen from that is not where you stand, for finding what is round a corner, across
+a street or over an edge before you go there. Everything is then heard from it, with the doors, rooms and weather it
+sits in. Your own feet, breath and what you carry stay at your body and are heard from the camera, and a soft tick
+marks your body so the way back is always heard.
+
+| Key | While the camera is up |
+|---|---|
+| W A S D, the arrows | Move the camera, not you. A tap is a metre; hold to glide |
+| Page Up, Page Down | Raise and lower it |
+| J L K O | Turn it, as they turn you |
+| P, Shift+P | What is ahead of the camera, and the scan from it. P looks through glass: "through the window: shelves, a clerk" |
+| Comma, period, C | The things near the camera, nearest first, and where the camera is |
+| =, - or Escape | Bring it home |
+
+- It stops at walls, closed doors, fences and windows, though it hears through a window. It goes no further than 30
+  metres from you, and only to places you could see from where you stand.
+- It says where it is when it stops: "camera at 12 metres, inside the shoe store's window". Over an edge it adds the
+  ground below: "ground 6 metres down", or "water below". Distances are in your units.
+- Anything that touches your body brings it home with a cue: a hit, a shot, someone taking hold of you or moving
+  you, or a car coming at you. Someone walking up to you is said from the camera, "someone beside you".
+- It cannot go up on a vehicle, at a scope or when dead, and a map change or logging out brings it home.
+
 ### Doing things
 
 | Key | Action |
@@ -171,6 +197,7 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 | Shift+E | At a basin you face: put its plug in or pull it out. Otherwise knock on the nearest door, or with no door in reach on whatever is in front of you |
 | G | Pick up the nearest thing within reach. With several things in reach, a short list: Up and Down move, Enter or G takes, Escape closes. A thing you chose with comma or period is taken directly. At a shop shelf it takes one product; holding a cart's handle it puts what you take into the cart |
 | Q | Drop what is in your hands. Facing a shelf that holds the same product, it puts the product back and raises the shelf's count |
+| Shift+Q | Throw what is in your hands where you are looking, up or down included |
 | R | With a gun in your hands: reload. In a vehicle: wind the windows. Otherwise: sling what you hold onto your back |
 | Shift+R | Draw: take the first thing on your back into your hands |
 | Enter | Fire the gun in your hands. With no gun, Enter interacts, like E |
@@ -436,6 +463,18 @@ Type these on the chat line. The `/` is optional and case does not matter.
   hands on a cart's handle, what is in the cart.
 - `/hand [name]` (or `/offer`): give what you hold to the person beside you, if they will take it. On
   the city that is Alex, who asks everybody for something; he keeps it and thanks you.
+- `/use [name]` (or `/eat`, `/drink`, or U on foot): eat or use what you hold. Food puts back energy: a
+  tin of beans about a sixth of a full store. A bandage gives back 10 points of health and a first-aid kit
+  50. Rice needs cooking first, which is not in the game yet.
+- `/health` (or `/energy`, `/hp`): your health and your energy, as H says them.
+
+### Energy
+You have food energy as well as health, a day's food when full. Being in the world spends it slowly, and
+moving on foot spends it faster: about 48 minutes of running, or 75 of walking, takes a full store down to a
+quarter; standing about, nearly a day. Above a quarter it changes nothing. Below a quarter your run is
+shorter, two minutes at a quarter and less as it falls, and once you are out of breath you walk until you get
+your breath back. You are told when you are hungry, very hungry and out of energy. Hunger never kills you.
+Energy is kept when you log out and when you die.
 
 ### Money
 - `/wallet`: how much money is in your wallet.
@@ -993,7 +1032,7 @@ In a text (MUD) session you are told the words of anything said within 10 metres
 | Shift+K | All driving sounds on / off (the spoken road stays) |
 | R | Windows down / up |
 | Z | Road, heading, lane, speed and limit, and the junction and crossing ahead |
-| Shift+H | Your health |
+| Shift+H | Your health and energy |
 
 Let go of the keys to coast.
 

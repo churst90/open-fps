@@ -318,7 +318,7 @@ public class TakeFromSeveralTests : IClassFixture<RealPlaceMapTests.Loaded>
         var (maps, world, lookup, _) = Place();
         var cart = maps.SpawnPrefab(_id, "shopping_cart", new Vector3(420f, 0f, 420f));
         Assert.Equal(0f, EntityDefinitionFactory.From(world, cart).LoadKg);
-        Assert.Equal("empty", CartLoad.NameFor(EntityDefinitionFactory.From(world, cart).LoadKg));
+        Assert.Equal("empty", CartLoad.NameFor("cart", EntityDefinitionFactory.From(world, cart).LoadKg));
 
         var weight = LooseItem(world, maps, "Test weight", new Vector3(420f, 0f, 420f), massKg: 4f);
         maps.TryGetMap(_id, out _, out _, out _, out var fresh);
@@ -326,14 +326,15 @@ public class TakeFromSeveralTests : IClassFixture<RealPlaceMapTests.Loaded>
 
         Assert.Equal(4f, world.Get<ContainerComponent>(cart).LoadKg, 2);
         Assert.Equal(4f, EntityDefinitionFactory.From(world, cart).LoadKg, 2);
-        // Heard as the empty cart until the game stores loaded takes; never a load key it would have to solve live.
-        string loaded = Array.IndexOf(CartTakes.GameLoads, "loaded") >= 0 ? "loaded" : "empty";
-        Assert.Equal(loaded, CartLoad.NameFor(EntityDefinitionFactory.From(world, cart).LoadKg));
+        // Heard as the loaded cart, whose takes the game stores; a thing with no basket stays empty, never a load key
+        // it would have to solve live.
+        Assert.Equal("loaded", CartLoad.NameFor("cart", EntityDefinitionFactory.From(world, cart).LoadKg));
+        Assert.Equal("empty", CartLoad.NameFor("bed", EntityDefinitionFactory.From(world, cart).LoadKg));
 
         maps.TryGetMap(_id, out _, out _, out _, out fresh);
         Containers.Take(world, cart, weight, fresh);
         Assert.Equal(0f, world.Get<ContainerComponent>(cart).LoadKg, 2);
-        Assert.Equal("empty", CartLoad.NameFor(EntityDefinitionFactory.From(world, cart).LoadKg));
+        Assert.Equal("empty", CartLoad.NameFor("cart", EntityDefinitionFactory.From(world, cart).LoadKg));
     }
 
     [Fact]

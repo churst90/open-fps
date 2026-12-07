@@ -159,6 +159,20 @@ public sealed class BeaconAids
     }
 
     /// <summary>
+    /// The soft tick that marks the body from an audio camera apart from it (docs/OPEN_WORLD.md 7.1): the
+    /// player beacon's own tone, from the body's head and heard from <paramref name="listener"/> by
+    /// the path between, so a wall is heard as one. Not where the map forbids player beacons. False when a wall keeps
+    /// it from the camera.
+    /// </summary>
+    public bool PingSelf(IAcousticWorld world, int id, Vector3 feet, Vector3 listener)
+    {
+        if (PolicyFor(Beacons.Player) == Beacons.Policy.Forbidden) return true;
+        EnsureSounds();
+        if (!_registered) return true;
+        return Blip(world, id, Kinds[Beacons.Player].Sound, feet + new Vector3(0f, Speech.MouthHeight, 0f), listener);
+    }
+
+    /// <summary>
     /// Where a beacon's blip sounds from, and the room it rings: a door's at face height on your side of it,
     /// ringing the room you are in (from the middle of the doorway it rang whichever zone the doorway fell to);
     /// a vehicle's on the side of its body toward you (from the middle of its footprint every path out read 0.95

@@ -614,6 +614,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _oneOffs.ListenerSpeed = _earSpeed;
         _oneOffs.Cabins = _cabins;
         _oneOffs.SelfId = OwnEntityId;
+        _oneOffs.SelfAway = Listener.Away;
         _oneOffs.Self ??= () => (Listener.Body, Listener.Rotation);
         // The host's: the beacons and the driving aids, placed from here.
         _host.ListenerPlaced(visualEyePos, _earSpeed);
@@ -4198,6 +4199,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     public void OwnFootstep(Vector3 pos, string mat, float slopeDb, float slopePitch)
     {
         var listener = Listener;
+        // With the ears at a camera the foot stays where it fell and is heard from there, past whatever
+        // lies between (the body itself is no wall to it).
+        if (listener.Away)
+        {
+            OtherFootstep(pos, mat, slopeDb, slopePitch, OwnEntityId);
+            return;
+        }
         Vector3 offset = (pos - listener.Body) + new Vector3(0, 0.1f - listener.EyeHeight, 0);   // the foot, from the eye
         SubmitFootstep(listener.Feet + new Vector3(0, listener.EyeHeight, 0) + offset, mat, follows: true, offset: offset,
                        boostDb: OwnFootstepBoneConductionDb, slopeDb, slopePitch);
@@ -4343,7 +4351,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     /// </summary>
     private void UpdateOwnVoice(Vector3 ear, double now)
     {
-        if (!OwnVoiceLive || _groundWorld is not { } world)
+        if (!OwnVoiceLive || Listener.Away || _groundWorld is not { } world)
         {
             StopOwnVoice();
             return;
@@ -4795,6 +4803,11 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     {
         if (_footTrace) Log.Information("[FOOT] LANDED on {Mat} at {Pos}", mat, pos);
         var listener = Listener;
+        if (listener.Away)
+        {
+            SubmitLanding(pos + new Vector3(0, 0.1f, 0), mat, follows: false, offset: Vector3.Zero, bodyId: OwnEntityId);
+            return;
+        }
         Vector3 offset = (pos - listener.Body) + new Vector3(0, 0.1f - listener.EyeHeight, 0);
         SubmitLanding(listener.Feet + new Vector3(0, listener.EyeHeight, 0) + offset, mat, follows: true, offset: offset);
     }
@@ -4802,7 +4815,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     public void OnPlayerLand(Vector3 pos, string mat, string var)
         => SubmitLanding(pos + new Vector3(0, 0.1f, 0), mat, follows: false, offset: Vector3.Zero);
 
-    private void SubmitLanding(Vector3 nudgePos, string mat, bool follows, Vector3 offset)
+    private void SubmitLanding(Vector3 nudgePos, string mat, bool follows, Vector3 offset, int bodyId = -1)
     {
         string resolved = _sounds.ResolvePath(_sounds.GetLandingSoundId(mat));
 
@@ -4830,7 +4843,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 TargetRegionId = _listenerRegion,
             };
             // Somebody else's lands where it fell, behind whatever is between, as their steps do.
-            if (!follows) CarryThePath(ref landEmitter, nudgePos);
+            if (!follows) CarryThePath(ref landEmitter, nudgePos, bodyId);
             _voices.DeclareEvent(landEmitter.EntityId, follows ? OwnEntityId : VoiceRegistry.NoEntity,
                                  landKind, nudgePos, OpenFPS.Sound.Loudness.FootstepDb);
             _voices.Submit(landEmitter);

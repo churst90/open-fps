@@ -260,18 +260,47 @@ public sealed class ClientAudioSystem : IAudioHost
     // ── The audio world's host ──────────────────────────────────────────────────────────────────
 
     /// <summary>The local player as the audio world hears from them.</summary>
-    ListenerState IAudioHost.Listener => new()
-    {
-        Feet = _state.VisualPosition,
-        Body = _state.Position,
-        EyeHeight = _state.EyeHeight,
-        Rotation = _state.Rotation,
-        Yaw = _state.Yaw,
-        Velocity = _state.Velocity,
-        RidingId = _state.RidingEntityId,
-        Shelter = _state.ShelterFactor,
-        Indoor = _state.IsIndoor,
-    };
+    ListenerState IAudioHost.Listener => CameraAt is { } camera
+        ? new()
+        {
+            // The ears at the camera (docs/OPEN_WORLD.md 7.1): every sound for ears is placed from the eye height
+            // above Feet, so the camera is a second pose here and not a second engine. Body stays the body's.
+            Feet = camera - new Vector3(0f, _state.EyeHeight, 0f),
+            Body = _state.Position,
+            EyeHeight = _state.EyeHeight,
+            Rotation = Quaternion.CreateFromYawPitchRoll(CameraYaw, CameraPitch, 0f),
+            Yaw = CameraYaw,
+            Velocity = Vector3.Zero,
+            RidingId = -1,
+            Shelter = _state.ShelterFactor,
+            Indoor = _state.IsIndoor,
+            Away = true,
+        }
+        : new()
+        {
+            Feet = _state.VisualPosition,
+            Body = _state.Position,
+            EyeHeight = _state.EyeHeight,
+            Rotation = _state.Rotation,
+            Yaw = _state.Yaw,
+            Velocity = _state.Velocity,
+            RidingId = _state.RidingEntityId,
+            Shelter = _state.ShelterFactor,
+            Indoor = _state.IsIndoor,
+        };
+
+    /// <summary>Where the audio camera is, ears there, or null with them on the body. Set by the session
+    /// every frame the camera is up; read by the placement thread.</summary>
+    public Vector3? CameraAt { get; set; }
+
+    /// <summary>Which way the camera faces, radians (the body's own convention).</summary>
+    public float CameraYaw { get; set; }
+    public float CameraPitch { get; set; }
+
+    /// <summary>The name of where the camera is, kept apart from the body's (<see cref="LocalPlayerState.CurrentRegion"/>
+    /// goes on naming the body while the camera is up, so no walk of the camera announces a place the body
+    /// did not enter). Null with the camera home.</summary>
+    public string? CameraRegion { get; private set; }
 
     /// <summary>The floor under a point as the client's physics has it, not counting <paramref name="leaveOut"/>.</summary>
     float IAudioHost.GroundUnder(Vector3 at, int leaveOut)
@@ -326,21 +355,27 @@ public sealed class ClientAudioSystem : IAudioHost
         // The place's name, by the boxes: in a doorway (the room on your side of it, for sound) you are
         // told you are in the doorway.
         int zone = _world.Acoustics.GetZoneAt(world, eyePos);
-        _state.CurrentRegionId = zone;
-        _state.CurrentRoomId = _world.Acoustics.GetRoomAt(world, eyePos);
-        if (world.AcousticMap != null && world.AcousticMap.Regions.TryGetValue(regId, out var reg))
+        bool camera = CameraAt != null;
+        if (!camera)
         {
-            _state.IsIndoor = reg.IsIndoor;
-        }
-        else
-        {
-            _state.IsIndoor = false;
+            _state.CurrentRegionId = zone;
+            _state.CurrentRoomId = _world.Acoustics.GetRoomAt(world, eyePos);
+            if (world.AcousticMap != null && world.AcousticMap.Regions.TryGetValue(regId, out var reg))
+            {
+                _state.IsIndoor = reg.IsIndoor;
+            }
+            else
+            {
+                _state.IsIndoor = false;
+            }
         }
         string name = NamedPlaces.NameOf(world, zone)
                       ?? NameOfPlace(world.AcousticMap, zone, _state.CurrentMaterial, _state.ShelterFactor);
         // A zone stops at its walls, so a doorway, the wall's own thickness, is in none: it is named
         // from the zones either side of it.
         if (name == UnderShelter) name = DoorwayName(world, eyePos) ?? name;
+        if (camera) { CameraRegion = name; return; }
+        CameraRegion = null;
         _state.CurrentRegion = name;
     }
 

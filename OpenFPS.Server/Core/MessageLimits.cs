@@ -19,6 +19,8 @@ public sealed class MessageLimits
     public RateLimiter Voice { get; }
     /// <summary>Lists (players, friends, maps, inventory), the interact key and scoped shots: ten at once, then four a second.</summary>
     public RateLimiter Requests { get; }
+    /// <summary>The audio camera's place: a glide sends twenty a second, so forty at once, then twenty a second.</summary>
+    public RateLimiter Camera { get; }
 
     /// <summary>What a refusal is logged under, once a minute per account and kind.</summary>
     public AbuseLog Abuse { get; }
@@ -31,6 +33,7 @@ public sealed class MessageLimits
         Travel = new RateLimiter(capacity: 3, refillPerSecond: 0.1, clockMs);
         Voice = new RateLimiter(capacity: 100, refillPerSecond: 60, clockMs);
         Requests = new RateLimiter(capacity: 10, refillPerSecond: 4, clockMs);
+        Camera = new RateLimiter(capacity: 40, refillPerSecond: 20, clockMs);
         Abuse = new AbuseLog(clockMs);
     }
 

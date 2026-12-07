@@ -327,6 +327,19 @@ public partial class CommandHandler
             case "offer":
                 HandleHand(session, args, reply);
                 break;
+            case "use":
+            case "eat":
+            case "drink":
+                HandleUse(session, args, reply);
+                break;
+            case "health":
+            case "energy":
+            case "hp":
+                HandleHealth(session, reply);
+                break;
+            case "feed":
+                HandleFeed(session, args, reply);
+                break;
             // ── Money ───────────────────────────────────────────────────────────────────────
             case "wallet":
                 HandleWallet(session, reply);

@@ -39,4 +39,8 @@ public enum GameKey
     // reader's command. The keypad's Enter is Enter in both heads.
     Numpad0, Numpad1, Numpad2, Numpad3, Numpad4, Numpad5, Numpad6, Numpad7, Numpad8, Numpad9,
     NumpadMultiply, NumpadAdd, NumpadSubtract, NumpadDecimal,
+
+    /// <summary>The audio camera: the key beside zero (Equal raises it, Minus brings it home), and Page Up
+    /// and Page Down to lift and lower it (docs/OPEN_WORLD.md 7). Appended: the enum's numbers are saved.</summary>
+    Minus, Equal, PageUp, PageDown,
 }

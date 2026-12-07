@@ -29,8 +29,11 @@ public class CartTakesTests : IClassFixture<RealPlaceMapTests.Loaded>
     public void Every_key_is_one_take_of_one_family_and_reads_back()
     {
         var keys = CartTakes.GameKeys().ToList();
-        Assert.Equal(CartTakes.GameBuilds.Length * CartTakes.GameFloors.Length * CartTakes.GameLoads.Length
+        Assert.Equal(CartTakes.GameBuilds.Sum(b => CartTakes.LoadsOf(b).Count) * CartTakes.GameFloors.Length
                      * CartTakes.Paces.Length * CartTakes.Takes, keys.Count);
+        // Only a thing with a basket carries a load; the cart does.
+        Assert.Contains("loaded", CartTakes.LoadsOf("cart"));
+        Assert.Equal(new[] { "empty" }, CartTakes.LoadsOf("bed"));
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.True(CartTakes.Takes >= 3, "a loop of fewer than three takes repeats itself within a minute");
         var seeds = new HashSet<int>();

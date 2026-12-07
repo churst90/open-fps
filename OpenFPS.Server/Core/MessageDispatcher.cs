@@ -35,7 +35,7 @@ public class MessageDispatcher : IMessageDispatcher
         typeof(InteractRequest), typeof(VoiceData), typeof(RegisterRequest), typeof(LogoutRequest),
         typeof(MapDataRequest), typeof(PlayerListRequest), typeof(FriendListRequest), typeof(MapListRequest),
         typeof(ScopedShot), typeof(InventoryRequest), typeof(MeshAssetRequest),
-        typeof(ReachRequest), typeof(ReachTake),
+        typeof(ReachRequest), typeof(ReachTake), typeof(CameraPlace),
     };
 
     /// <summary>What a connection may send before it has logged in.</summary>
@@ -141,6 +141,8 @@ public class MessageDispatcher : IMessageDispatcher
             case InteractRequest or ScopedShot or PlayerListRequest or FriendListRequest or MapListRequest or InventoryRequest or MeshAssetRequest
                 or ReachRequest or ReachTake:
                 return !Refuse(Limits.Requests, "request", null);
+            case CameraPlace:
+                return !Refuse(Limits.Camera, "camera", null);
             default:
                 return true;
         }

@@ -112,6 +112,7 @@ FILE_RULES = [
     (CO + 'Messages.cs', 'b', '', 'network'),
     (CO + 'StatePacking.cs', 'b', '', 'network'),
     (CO + 'DistantMotion.cs', 'b', '', 'network: how a far thing is carried between states'),
+    (CO + 'CameraRules.cs', 'b', '', 'where the audio camera may be: client and server rule'),
     (CO + 'Components.cs', 'b', '', 'entity model'),
     (CO + 'WorldSnapshot.cs', 'b', '', 'snapshots'),
     (CO + 'AudioEvents.cs', 'b', '', 'network: the message carrying TransientSounds'),

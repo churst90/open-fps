@@ -85,6 +85,7 @@ public static class Permissions
         ["ban"] = (Mod, "ban a player's account, for a time or until lifted; /unban and /bans too", false),
         [JoinPrivate] = (ModDev, "go to somebody else's private map", false),
         ["give"] = (Dev, "give a player an ordinary item", false),
+        ["feed"] = (Dev, "set a player's food energy", false),
         [GivePremium] = (AdminOnly, "give premium items: the teleporter and vehicles", false),
         ["mint"] = (AdminOnly, "issue new money from the world's mint into a player's wallet", false),
         [FireAny] = (Dev, "fire any weapon without holding it", false),

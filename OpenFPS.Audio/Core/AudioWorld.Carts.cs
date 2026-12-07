@@ -63,7 +63,7 @@ public partial class AudioWorld
 
         string floor = FloorUnder(world, src, eyePos, state);
         // The load chooses the take family: a cart with a real load is heard as the loaded cart.
-        string load = CartLoad.NameFor(src.Spec.LoadKg);
+        string load = CartLoad.NameFor(build, src.Spec.LoadKg);
         // A near cart that stands has its loops made ahead, so the first push is heard from its first frame.
         if (near && state.Weight[0] <= 0f && state.Weight[1] <= 0f)
             foreach (string pace in CartTakes.Paces) _carts.TryGet(build, floor, load, pace, out _);

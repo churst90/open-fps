@@ -173,6 +173,8 @@ OpenFPS.Audio/SteamAudio/TracedReverb.cs	lib	Audio
 OpenFPS.Audio/SteamAudio/TracedReverbDsp.cs	lib	Audio	
 OpenFPS.Client.Core/AudioDiagnostics.cs	host		
 OpenFPS.Client.Core/AudioWarmUp.cs	host		
+OpenFPS.Client.Core/CameraController.cs	host		
+OpenFPS.Client.Core/CameraGuard.cs	host		
 OpenFPS.Client.Core/ChatCues.cs	host		
 OpenFPS.Client.Core/ClientAudioPaths.cs	host		
 OpenFPS.Client.Core/ClientAudioSystem.cs	host		
@@ -203,6 +205,7 @@ OpenFPS.Client.Core/Scope.cs	host
 OpenFPS.Client.Core/ScopeSounds.cs	host		
 OpenFPS.Client.Core/Services/ChatManager.cs	host		
 OpenFPS.Client.Core/Services/SoundMappingService.cs	host		
+OpenFPS.Client.Core/Session/ClientGameSession.Camera.cs	host		
 OpenFPS.Client.Core/Session/ClientGameSession.Connection.cs	host		
 OpenFPS.Client.Core/Session/ClientGameSession.Editor.cs	host		
 OpenFPS.Client.Core/Session/ClientGameSession.PickUp.cs	host		
@@ -215,6 +218,7 @@ OpenFPS.Client.Core/SpatialService.cs	host
 OpenFPS.Client.Core/StrideAccumulator.cs	host		
 OpenFPS.Client.Core/WorldAudioPlayer.cs	host		
 OpenFPS.Common/AudioEvents.cs	host		
+OpenFPS.Common/CameraRules.cs	host		
 OpenFPS.Common/Components.cs	host		
 OpenFPS.Common/DistantMotion.cs	host		
 OpenFPS.Common/EntityAcoustics.cs	host		
