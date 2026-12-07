@@ -13,17 +13,23 @@ internal sealed class GameWindow
 {
     private readonly InputStateBuffer _input;
     private readonly System.Action _onClose;
+    private readonly OpenFPS.Client.Core.ClientGraphicsSystem _pictures;
+    private readonly System.Action<string> _say;
     private ApplicationWindow? _window;
     private Widget? _focusTarget;
+    private GraphicsHost? _graphics;
 
     /// <summary>True while this window is the active one — the GTK head's answer to
     /// <c>IClientShell.IsGameInputActive</c>.</summary>
     public bool IsActive { get; private set; }
 
-    public GameWindow(InputStateBuffer input, System.Action onClose)
+    public GameWindow(InputStateBuffer input, System.Action onClose, OpenFPS.Client.Core.ClientGraphicsSystem pictures,
+                      System.Action<string> say)
     {
         _input = input;
         _onClose = onClose;
+        _pictures = pictures;
+        _say = say;
     }
 
     private volatile int _numLock = -1;   // -1 unknown, 0 off, 1 on
@@ -92,6 +98,7 @@ internal sealed class GameWindow
             _window.Present();
             IsActive = true;
             _focusTarget?.GrabFocus();
+            ApplyGraphics();
             return;
         }
 
@@ -150,6 +157,7 @@ internal sealed class GameWindow
         _window.OnCloseRequest += (_, _) =>
         {
             Serilog.Log.Information("Game window received a close request.");
+            StopGraphics();
             _onClose();
             return false;
         };
@@ -157,6 +165,65 @@ internal sealed class GameWindow
         _window.Present();
         IsActive = true;
         _focusTarget?.GrabFocus();
+        ApplyGraphics();
+    }
+
+    /// <summary>
+    /// Brings the window into line with the settings (<see cref="OpenFPS.Client.Core.Pictures"/>): full screen or
+    /// not, and the world drawn in it or not. On the UI thread, after the window is shown.
+    /// </summary>
+    public void ApplyGraphics()
+    {
+        if (_window == null) return;
+        if (OpenFPS.Client.Core.Pictures.FullScreen) _window.Fullscreen();
+        else _window.Unfullscreen();
+        if (!OpenFPS.Client.Core.Pictures.Wanted) StopGraphics();
+        else if (_graphics == null && _window.GetVisible()) StartGraphics(_window);
+    }
+
+    /// <summary>
+    /// Starts drawing the session's scene in this window, following the player. OPENFPS_GRAPHICS_SHOT=file.png
+    /// saves what it drew two seconds in. A failure is said once, and the pictures stay off until turned on again.
+    /// </summary>
+    private void StartGraphics(ApplicationWindow window)
+    {
+        var host = new GraphicsHost();
+        if (!host.Start(window, OpenFPS.Client.Core.ClientGraphicsSystem.Build, out string reason,
+                        System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_SHOT")))
+        {
+            host.Dispose();
+            GraphicsFailed(reason);
+            return;
+        }
+        // A fault on the render thread is handled here, on the UI thread, where the window and the host live.
+        host.Failed += why => GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT, () =>
+        {
+            if (_graphics == host) GraphicsFailed(why);
+            return false;
+        });
+        Serilog.Log.Information("Graphics: drawing with {Backend}.", host.Backend);
+        _graphics = host;
+        _pictures.Attach(host.Renderer);
+        if (host.Renderer.Failure is { } early) GraphicsFailed(early);
+    }
+
+    private void GraphicsFailed(string why)
+    {
+        Serilog.Log.Warning("Graphics: {Why}", why);
+        OpenFPS.Client.Core.Pictures.Failed = why;
+        StopGraphics();
+        _say($"{why} Graphics are off until you turn them on again.");
+    }
+
+    /// <summary>
+    /// Stops the pictures and frees Filament. Every way out of the game window comes through here: an engine left
+    /// running when the process exits crashed it in its last cleanup and left it hung (12-07).
+    /// </summary>
+    public void StopGraphics()
+    {
+        _pictures.Detach();
+        _graphics?.Dispose();
+        _graphics = null;
     }
 
     /// <summary>Hides the window for a return to the main menu. <see cref="Present"/> brings it back.</summary>
@@ -164,6 +231,9 @@ internal sealed class GameWindow
     {
         IsActive = false;
         _input.Clear();
+        // The pictures stop while the menu is up and start again with the window: kept running into a hidden
+        // window, Filament rebuilt its swap chain every frame until the graphics memory ran out (12-07).
+        StopGraphics();
         _window?.SetVisible(false);
     }
 

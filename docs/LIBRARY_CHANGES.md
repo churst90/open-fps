@@ -6,6 +6,13 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased (no version yet)
 
+- Pictures (docs/GRAPHICS.md, stages 0 and 1): a new project, `OpenFPS.Graphics`, draws scenes with Filament
+  through `OpenFPS.Native/Filament` (a C face, `libopenfps_filament.so`, built by `tools/build-filament.sh`; not in
+  git). `Renderer` runs a render thread into a native window (`Start`, `Post`, `Resize`, `Paused`, `EveryFrame`,
+  `Failed`) or draws one picture off screen (`Renderer.Picture`); `Scene` holds the camera, sun, sky and meshes in
+  the engine's frame (x east, y up, z north, `Axes`). `OpenFPS.Client.Core` references it for
+  `ClientGraphicsSystem`. A host that does not draw never loads the native library and is unaffected.
+
 - People as parts (physics step 9, docs/PHYSICS_BOUNDARY.md 18.16), in `OpenFPS.Physics`: `BodyPlan.For(height,
   mass)` gives a person's eleven `PartPlan`s from de Leva, Dempster and Winter; `BodyPose` and `Gait` pose them for
   a walk; `RagdollKit` and `Ragdoll` make the jointed body in a `BodyWorld` (`BodyWorld.Joints.cs`), and

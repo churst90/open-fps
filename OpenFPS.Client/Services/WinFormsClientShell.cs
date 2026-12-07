@@ -105,6 +105,8 @@ public sealed class WinFormsClientShell : IClientShell
 
     public void Quit() => _quit();
 
+    public void ApplyGraphics() => OnGameWindow(win => win.ApplyGraphics());
+
     private void OnGameWindow(Action<MainWindow> action)
     {
         var win = _gameWindow;

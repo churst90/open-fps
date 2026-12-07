@@ -111,7 +111,8 @@ internal sealed partial class GtkClientShell : IClientShell
 
         // Hide, not close, the menu: closing it took keyboard focus from the game window. One game
         // window for the session: this is called on every spawn, every /tp included.
-        if (_gameWindow == null) _gameWindow = new GameWindow(_input, _onQuit);
+        if (_gameWindow == null)
+            _gameWindow = new GameWindow(_input, _onQuit, _pictures!, line => _speech.Speak(line, false));
         _gameWindow.Present(_app);
 
         _loadingWindow?.SetVisible(false);
@@ -365,6 +366,16 @@ internal sealed partial class GtkClientShell : IClientShell
     });
 
     public void Quit() => OnUi(_onQuit);
+
+    /// <summary>The session's pictures, which the game window draws when they are on.</summary>
+    public void SetGraphics(OpenFPS.Client.Core.ClientGraphicsSystem pictures) => _pictures = pictures;
+
+    private OpenFPS.Client.Core.ClientGraphicsSystem? _pictures;
+
+    public void ApplyGraphics() => OnUi(() => _gameWindow?.ApplyGraphics());
+
+    /// <summary>Stops the pictures, if any, before the client shuts down. On the UI thread.</summary>
+    public void StopGraphics() => _gameWindow?.StopGraphics();
 
     // ── Thread marshaling ───────────────────────────────────────────────────────
 

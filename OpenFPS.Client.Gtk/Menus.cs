@@ -339,6 +339,19 @@ internal static partial class GtkClientProgram
             driveChecks.Add((name, check));
         }
 
+        // The pictures (docs/GRAPHICS.md section 4): /graphics in game, and F11 for full screen.
+        var graphics = CheckButton.NewWithLabel("Graphics: draw the world in the game window");
+        graphics.SetActive(Pictures.On);
+        SpeakOnFocus(graphics, () => $"Graphics: draw the world in the game window, {(graphics.GetActive() ? "on" : "off")}");
+        graphics.OnToggled += (_, _) => _speech.Speak(graphics.GetActive() ? "On" : "Off", true);
+        box.Append(graphics);
+
+        var fullScreen = CheckButton.NewWithLabel("Game window full screen");
+        fullScreen.SetActive(Pictures.FullScreen);
+        SpeakOnFocus(fullScreen, () => $"Game window full screen, {(fullScreen.GetActive() ? "on" : "off")}");
+        fullScreen.OnToggled += (_, _) => _speech.Speak(fullScreen.GetActive() ? "On" : "Off", true);
+        box.Append(fullScreen);
+
         box.Append(Label.New("Interface sound volume, percent"));
         var volume = SpinButton.NewWithRange(0, 100, 10);
         volume.SetValue(Math.Round(_settings.UiVolume * 100));
@@ -360,7 +373,12 @@ internal static partial class GtkClientProgram
             NavigationAids.EdgeWarnings = edges.GetActive();
             NavigationAids.AimAssist = assist.GetActive();
             foreach (var (name, check) in driveChecks) DrivingCues.Set(name, check.GetActive());
+            // Saved with the pictures on, they are tried again after a failure.
+            if (graphics.GetActive()) Pictures.Failed = null;
+            Pictures.On = graphics.GetActive();
+            Pictures.FullScreen = fullScreen.GetActive();
             _settings.Save();
+            _shell?.ApplyGraphics();
             _session.SendAimAssist();
             _session.SendUnits();
             _session.Audio.SetOutputDevice(_settings.OutputDevice);

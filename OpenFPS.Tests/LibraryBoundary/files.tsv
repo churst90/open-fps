@@ -179,6 +179,7 @@ OpenFPS.Client.Core/ChatCues.cs	host
 OpenFPS.Client.Core/ClientAudioPaths.cs	host		
 OpenFPS.Client.Core/ClientAudioSystem.cs	host		
 OpenFPS.Client.Core/ClientGeometry.cs	host		
+OpenFPS.Client.Core/ClientGraphicsSystem.cs	host		
 OpenFPS.Client.Core/ClientNetworkService.cs	host		
 OpenFPS.Client.Core/ClientPhysicsSystem.cs	host		
 OpenFPS.Client.Core/ClientSettings.cs	host		
@@ -311,6 +312,7 @@ OpenFPS.Models/ModelLibrary.cs	lib	Models
 OpenFPS.Models/Scopes.cs	lib	Models	
 OpenFPS.Models/Speech/Speech.cs	lib	Models	
 OpenFPS.Models/VehicleSpec.cs	lib	Models	
+OpenFPS.Native/Filament/Filament.cs	lib	Native	
 OpenFPS.Native/FmodNative/fmod.cs	lib	Native	
 OpenFPS.Native/FmodNative/fmod_dsp.cs	lib	Native	
 OpenFPS.Native/FmodNative/fmod_errors.cs	lib	Native	

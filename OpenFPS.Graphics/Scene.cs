@@ -1,0 +1,140 @@
+using System.Numerics;
+using F = OpenFPS.Native.Filament.Filament;
+
+namespace OpenFPS.Graphics;
+
+/// <summary>
+/// What Filament draws, in the game's axes and units: a camera, the sun, the sky and meshes. Every call must come
+/// from the thread that created it (the render thread, or the caller of <see cref="Renderer.Picture"/>).
+/// </summary>
+public sealed class Scene : IDisposable
+{
+    private IntPtr _handle;
+
+    private Scene(IntPtr handle) => _handle = handle;
+
+    /// <summary>The backend Filament is using ("Vulkan", "OpenGL").</summary>
+    public string Backend => F.BackendName(_handle);
+
+    internal static Scene? Create(int backend, out string error)
+    {
+        IntPtr handle = F.ofg_create(backend);
+        error = handle == IntPtr.Zero ? $"Graphics could not start: {F.Error()}." : "";
+        return handle == IntPtr.Zero ? null : new Scene(handle);
+    }
+
+    internal bool AttachWindow(ulong window, uint width, uint height, bool readable, out string error)
+    {
+        bool ok = F.ofg_attach_window(_handle, window, width, height, readable ? 1 : 0) != 0;
+        if (ok) { Width = width; Height = height; }
+        error = ok ? "" : $"Graphics could not start: {F.Error()}.";
+        return ok;
+    }
+
+    internal bool AttachHeadless(uint width, uint height, out string error)
+    {
+        bool ok = F.ofg_attach_headless(_handle, width, height) != 0;
+        if (ok) { Width = width; Height = height; }
+        error = ok ? "" : $"Graphics could not start: {F.Error()}.";
+        return ok;
+    }
+
+    internal void Viewport(uint width, uint height) { Width = width; Height = height; F.ofg_viewport(_handle, width, height); }
+
+    /// <summary>The picture's size in pixels.</summary>
+    public uint Width { get; private set; }
+    public uint Height { get; private set; }
+
+    /// <summary>Draws a frame: true if drawn, false if Filament skipped it. Throws if the engine failed.</summary>
+    internal bool Render()
+    {
+        int drawn = F.ofg_render(_handle);
+        if (drawn < 0) throw new InvalidOperationException(F.Error());
+        return drawn != 0;
+    }
+
+    /// <summary>Draws a frame and reads it back as RGBA bytes, the top row first; null on failure, with the reason.
+    /// In a window it works only if the window was attached readable.</summary>
+    public byte[]? Read(out string error) => Read(Width, Height, out error);
+
+    internal byte[]? Read(uint width, uint height, out string error)
+    {
+        var rgba = new byte[width * height * 4];
+        bool ok = F.ofg_read(_handle, rgba, width, height) != 0;
+        error = ok ? "" : F.Error();
+        return ok ? rgba : null;
+    }
+
+    /// <summary>A camera at an eye position looking at a point, both in game coordinates; field of view vertical,
+    /// in degrees.</summary>
+    public void Camera(Vector3 eye, Vector3 target, float fovDegrees = 60f, float nearMetres = 0.05f, float farMetres = 2000f)
+        => F.ofg_camera(_handle, Axes.Array(Axes.ToFilament(eye)), Axes.Array(Axes.ToFilament(target)),
+                        Axes.Array(Axes.ToFilament(Vector3.UnitY)), fovDegrees, nearMetres, farMetres);
+
+    /// <summary>The camera's exposure as a real camera's. The default is the sunny-16 rule: f/16, 1/125 s, ISO 100.</summary>
+    public void Exposure(float aperture = 16f, float shutterSeconds = 1f / 125f, float iso = 100f)
+        => F.ofg_exposure(_handle, aperture, shutterSeconds, iso);
+
+    /// <summary>The sun: the direction its light travels (game coordinates), illuminance in lux, linear colour.</summary>
+    public void Sun(Vector3 travel, float lux, Vector3 color)
+        => F.ofg_sun(_handle, Axes.Array(Axes.ToFilament(Vector3.Normalize(travel))), lux, Axes.Array(color));
+
+    /// <summary>The sky behind everything, in one linear colour, and the light it sheds into shade, in lux.</summary>
+    public void Sky(Vector3 color, float ambientLux) => F.ofg_sky(_handle, Axes.Array(color), ambientLux);
+
+    /// <summary>
+    /// A mesh in game coordinates: positions, normals pointing out of the surface, three indices a triangle, and one
+    /// surface. Each triangle is wound for Filament from its normals, so a mesh wound either way draws its outside.
+    /// Returns its handle, or 0 if Filament refused it.
+    /// </summary>
+    public int Mesh(Vector3[] positions, Vector3[] normals, int[] indices, Vector3 baseColor, float roughness, float metallic)
+    {
+        var p = new float[positions.Length * 3];
+        var n = new float[normals.Length * 3];
+        for (int i = 0; i < positions.Length; i++)
+        {
+            Vector3 a = Axes.ToFilament(positions[i]), b = Axes.ToFilament(normals[i]);
+            p[i * 3] = a.X; p[i * 3 + 1] = a.Y; p[i * 3 + 2] = a.Z;
+            n[i * 3] = b.X; n[i * 3 + 1] = b.Y; n[i * 3 + 2] = b.Z;
+        }
+        var idx = new uint[indices.Length];
+        for (int i = 0; i + 2 < indices.Length; i += 3)
+        {
+            int a = indices[i], b = indices[i + 1], c = indices[i + 2];
+            // Filament culls the side its triangles wind clockwise on: the face's own normal must agree with the
+            // normals given, in Filament's frame.
+            Vector3 face = Vector3.Cross(Get(p, b) - Get(p, a), Get(p, c) - Get(p, a));
+            bool outward = Vector3.Dot(face, Get(n, a) + Get(n, b) + Get(n, c)) >= 0;
+            idx[i] = (uint)a; idx[i + 1] = (uint)(outward ? b : c); idx[i + 2] = (uint)(outward ? c : b);
+        }
+        return F.ofg_mesh_add(_handle, p, n, (uint)positions.Length, idx, (uint)idx.Length,
+                              Axes.Array(baseColor), roughness, metallic);
+    }
+
+    private static Vector3 Get(float[] xyz, int i) => new(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
+
+    /// <summary>Moves a mesh to a position (game coordinates), turned by a rotation in the game's frame.</summary>
+    public void Place(int mesh, Vector3 position, Quaternion rotation)
+    {
+        // The game's rotation, seen in Filament's frame: conjugated by the change of axes.
+        var axes = Matrix4x4.CreateScale(1, 1, -1);
+        Matrix4x4 m = axes * Matrix4x4.CreateFromQuaternion(rotation) * axes;
+        Vector3 t = Axes.ToFilament(position);
+        m.M41 = t.X; m.M42 = t.Y; m.M43 = t.Z;
+        // System.Numerics is row-vector, so its rows are Filament's columns: the floats go across as they lie.
+        F.ofg_mesh_transform(_handle, mesh, new[]
+        {
+            m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
+            m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44,
+        });
+    }
+
+    public void Remove(int mesh) => F.ofg_mesh_remove(_handle, mesh);
+
+    public void Dispose()
+    {
+        if (_handle == IntPtr.Zero) return;
+        F.ofg_destroy(_handle);
+        _handle = IntPtr.Zero;
+    }
+}

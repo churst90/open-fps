@@ -351,6 +351,9 @@ public sealed class MenuWindow : Form
                      ("clicks", "Driving: turn clicks"), ("brake", "Driving: brake cue"), ("speed", "Driving: speed limit warning"),
                  })
             driveChecks.Add((name, Check(layout, label, DrivingCues.Get(name))));
+        // The pictures (docs/GRAPHICS.md section 4): /graphics in game, and F11 for full screen.
+        var graphics = Check(layout, "Graphics: draw the world in the game window", Pictures.On);
+        var fullScreen = Check(layout, "Game window full screen", Pictures.FullScreen);
 
         layout.Controls.Add(new Label { Text = "Interface sound volume, percent", AutoSize = true });
         var volume = new NumericUpDown
@@ -377,6 +380,10 @@ public sealed class MenuWindow : Form
             NavigationAids.EdgeWarnings = edges.Checked;
             NavigationAids.AimAssist = assist.Checked;
             foreach (var (name, box) in driveChecks) DrivingCues.Set(name, box.Checked);
+            // Saved with the pictures on, they are tried again after a failure.
+            if (graphics.Checked) Pictures.Failed = null;
+            Pictures.On = graphics.Checked;
+            Pictures.FullScreen = fullScreen.Checked;
             _settings.Save();
             _services.ApplySettings();
             form.DialogResult = DialogResult.OK;

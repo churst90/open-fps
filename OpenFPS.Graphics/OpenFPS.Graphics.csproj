@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The pictures (docs/GRAPHICS.md): the world drawn by Filament on a thread of its own, from the same
+       triangles and materials the sound reads. A library project, beside Audio: it knows nothing of sound,
+       and sound nothing of it. Filament itself is reached through OpenFPS.Native. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OpenFPS.Native\OpenFPS.Native.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OpenFPS.Tests" />
+  </ItemGroup>
+
+</Project>

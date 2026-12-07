@@ -6,6 +6,7 @@ Schema	0
 Words	0	
 Acoustics	1	Geometry,Materials
 Astronomy	1	Words
+Graphics	1	Native
 Physics	1	Geometry,Materials,Schema
 Environment	2	Astronomy,Geometry,Materials,Physics,Schema,Words
 Sound	3	Acoustics,Environment,Geometry,Materials,Physics,Schema

@@ -19,6 +19,8 @@
     <ProjectReference Include="..\OpenFPS.Native\OpenFPS.Native.csproj" />
     <!-- The sound library's runtime: the mixer, Steam Audio, the acoustic worker (stage 6). This project is its host. -->
     <ProjectReference Include="..\OpenFPS.Audio\OpenFPS.Audio.csproj" />
+    <!-- The pictures (docs/GRAPHICS.md section 4): ClientGraphicsSystem beside ClientAudioSystem. -->
+    <ProjectReference Include="..\OpenFPS.Graphics\OpenFPS.Graphics.csproj" />
   </ItemGroup>
 
   <ItemGroup>

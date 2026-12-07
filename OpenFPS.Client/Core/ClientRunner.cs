@@ -79,7 +79,12 @@ public class ClientRunner
                 ApplySettings = () => { _session.Audio.SetOutputDevice(_settings.OutputDevice); ApplyAudioSettings(); _session.SendAimAssist(); _session.SendUnits(); },
             }),
             loadingFactory: () => new LoadingWindow(_speech),
-            gameFactory: () => new MainWindow(_session.Input, _speech, cue => _session.Ui.Play(cue)));
+            gameFactory: () =>
+            {
+                var game = new MainWindow(_session.Input, _speech, cue => _session.Ui.Play(cue));
+                game.SetGraphics(_session.Graphics);
+                return game;
+            });
 
         var shell = new WinFormsClientShell(_navigation, _speech,
                                             quit: () => _navigation.EnqueueUIAction(Application.Exit));
