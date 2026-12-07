@@ -1,0 +1,93 @@
+using System.Diagnostics;
+using Arch.Core;
+using OpenFPS.Common.Components;
+using OpenFPS.Environment;
+using OpenFPS.Physics;
+
+namespace OpenFPS.Server.Systems;
+
+/// <summary>
+/// The server's leaf-litter layer (docs/PHYSICS_BOUNDARY.md 5.3 and 18.20, decisions 5 and 6): seeded
+/// once per map from the land cover its ground tiles carry (Foliage becomes dry broadleaf litter) and
+/// stepped once a second, not every tick. The grid is built off the tick thread; the step is arithmetic
+/// over the litter cells and one air sample per 64 m of ground. The server owns what lies where; each
+/// client seeds the same layer from the same tile data, and no layer or air goes on the wire.
+/// </summary>
+public sealed class LitterSystem
+{
+    /// <summary>How often the layer is stepped, s: litter moves at metres a second.</summary>
+    public const float StepSeconds = 1f;
+
+    private sealed class MapLitter
+    {
+        public LitterField? Field;
+        public Task<LitterField>? Seeding;
+        public float Waited;
+        public double LastStepMs;
+    }
+
+    private readonly Dictionary<string, MapLitter> _maps = new(StringComparer.Ordinal);
+
+    /// <summary>A map's layer, once its ground has been seeded; null before.</summary>
+    public LitterField? Of(string mapId) => _maps.TryGetValue(mapId, out var m) ? m.Field : null;
+
+    /// <summary>The map's last step, ms: the cost, and what a test reads.</summary>
+    public double LastStepMs(string mapId) => _maps.TryGetValue(mapId, out var m) ? m.LastStepMs : 0;
+
+    /// <summary>Seeds a map now, on the calling thread: for a server that wants the layer before the
+    /// first tick, and for tests.</summary>
+    public LitterField SeedNow(string mapId, World world)
+    {
+        if (!_maps.TryGetValue(mapId, out var m)) _maps[mapId] = m = new MapLitter();
+        m.Seeding = null;
+        return m.Field = LitterField.Seed(Patches(world));
+    }
+
+    /// <summary>
+    /// One tick of a map's litter. The first call starts the seed off the tick thread; a step follows
+    /// once a second, in the map's weather (the wind the clients hear, so the same gust lifts the same
+    /// leaves that shake the same trees).
+    /// </summary>
+    public void Update(string mapId, World world, in WorldEnvironmentComponent env, float rainMmPerHour,
+                       double now, (double East, double North) windTravel, float dt)
+    {
+        if (!_maps.TryGetValue(mapId, out var m)) _maps[mapId] = m = new MapLitter();
+        if (m.Field == null)
+        {
+            if (m.Seeding == null)
+            {
+                var patches = Patches(world);
+                m.Seeding = Task.Run(() => LitterField.Seed(patches));
+            }
+            if (!m.Seeding.IsCompleted) return;
+            m.Field = m.Seeding.IsCompletedSuccessfully ? m.Seeding.Result : LitterField.Seed(Array.Empty<GroundPatch>());
+            m.Seeding = null;
+            if (m.Field.LitterCells == 0) return;
+        }
+
+        m.Waited += dt;
+        if (m.Waited < StepSeconds) return;
+        float step = m.Waited;
+        m.Waited = 0f;
+        var wind = FireSystem.WindFor(env, now, windTravel);
+        var clock = Stopwatch.StartNew();
+        m.Field.Step(wind, air: null, now, step, rainMmPerHour);
+        m.LastStepMs = clock.Elapsed.TotalMilliseconds;
+    }
+
+    /// <summary>The map's ground tiles as litter patches, in a stable order so two servers seed alike.</summary>
+    public static List<GroundPatch> Patches(World world)
+    {
+        var patches = new List<GroundPatch>();
+        var query = new QueryDescription().WithAll<TerrainTileComponent, Transform>();
+        world.Query(in query, (Entity e, ref TerrainTileComponent t, ref Transform transform) =>
+        {
+            if (t.Posts < 2 || !(t.Spacing > 0f) || t.Cells.Length == 0) return;
+            float size = (t.Posts - 1) * t.Spacing;
+            patches.Add(new GroundPatch(transform.Position.X - size * 0.5f, transform.Position.Z - size * 0.5f,
+                                        t.Posts - 1, t.Posts - 1, t.Spacing, t.Cells, t.Materials));
+        });
+        patches.Sort(static (a, b) => a.X0 != b.X0 ? a.X0.CompareTo(b.X0) : a.Z0.CompareTo(b.Z0));
+        return patches;
+    }
+}

@@ -168,6 +168,14 @@ public sealed class LabLevers
     /// it is made afresh (TileSceneSet); 0 makes it afresh whenever it holds anything replaced.</summary>
     public double TileRecycleShare { get; set; } = 1.0;
 
+    /// <summary>
+    /// The ear, the trees, the flames and the loose litter read the moving air (docs/PHYSICS_BOUNDARY.md
+    /// 18.20): the weather plus the bodies near the listeners, sheltered. Off by default, so nothing a
+    /// player hears moves until Cody has heard the renders; OPENFPS_MOVING_AIR=1 turns it on in the game
+    /// and the lab's --moving-air instrument sets it on its own world.
+    /// </summary>
+    public bool MovingAir { get; set; }
+
     /// <summary>Every vehicle near the listener is its body shell in the acoustic scene (VehicleShells,
     /// docs/PHYSICS_BOUNDARY.md 18.15): it stands between a listener and what is behind it, its own sources come
     /// out of it, and a cab hears the street through its glass. Off, the Maekawa barrier and the cabin walls do

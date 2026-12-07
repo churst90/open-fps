@@ -63,6 +63,8 @@ public class GameServer
     private readonly DoorSystem _doors = new();
     /// <summary>Each map's moving air, fed after its last movement; no reader makes sound from it yet.</summary>
     private readonly AirFieldSystem _airFields = new();
+    /// <summary>Each map's leaf litter, seeded from its land cover and stepped once a second.</summary>
+    private readonly LitterSystem _litter = new();
     private CompositeService _composites = null!;
     private OccupancyService _seats = null!;
     private HandsService _hands = null!;
@@ -1077,6 +1079,9 @@ public class GameServer
                     _occupancy.Update(world, lookup);
                     // The air the bodies moved this tick, after the last of them has moved.
                     _airFields.Update(entry.Key, world);
+                    // The ground's loose layer: its step is a second's, not a tick's.
+                    _litter.Update(entry.Key, world, roadWeather, _environment.RainRate(roadWeather),
+                                   Clock.Now, _environment.WindTravel, dt);
                     contacts.Close();
                     stage.Dispose();
                 }

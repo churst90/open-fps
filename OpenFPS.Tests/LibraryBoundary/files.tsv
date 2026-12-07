@@ -171,6 +171,7 @@ OpenFPS.Audio/SteamAudio/TileSceneSet.cs	lib	Audio
 OpenFPS.Audio/SteamAudio/TracedEchoes.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/TracedReverb.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/TracedReverbDsp.cs	lib	Audio	
+OpenFPS.Client.Core/AirFeed.cs	host		
 OpenFPS.Client.Core/AudioDiagnostics.cs	host		
 OpenFPS.Client.Core/AudioWarmUp.cs	host		
 OpenFPS.Client.Core/ChatCues.cs	host		
@@ -249,6 +250,7 @@ OpenFPS.Environment/Fuel.cs	lib	Environment
 OpenFPS.Environment/GroundChannelBed.cs	lib	Environment	
 OpenFPS.Environment/GroundWater.cs	lib	Environment	
 OpenFPS.Environment/Lightning.cs	lib	Environment	
+OpenFPS.Environment/LitterField.cs	lib	Environment	
 OpenFPS.Environment/OutdoorAir.cs	lib	Environment	
 OpenFPS.Environment/Precipitation.cs	lib	Environment	
 OpenFPS.Environment/Rain.cs	lib	Environment	
@@ -318,6 +320,7 @@ OpenFPS.Native/SteamAudio/Phonon.cs	lib	Native
 OpenFPS.Native/SteamAudio/PhononAmbisonics.cs	lib	Native	
 OpenFPS.Native/SteamAudio/PhononSim.cs	lib	Native	
 OpenFPS.Physics/AirField.cs	lib	Physics	
+OpenFPS.Physics/AirShelter.cs	lib	Physics	
 OpenFPS.Physics/BodyConstants.cs	lib	Physics	
 OpenFPS.Physics/BodyPlan.cs	lib	Physics	
 OpenFPS.Physics/BodyPose.cs	lib	Physics	

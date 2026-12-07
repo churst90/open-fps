@@ -301,18 +301,24 @@ public sealed class FireSynth
     }
     private readonly float[] _windAt;
 
+    /// <summary>The air's speed at a flame: the moving air's sample when the world has one
+    /// (docs/PHYSICS_BOUNDARY.md 18.20), else the weather field exactly as before.</summary>
+    private static float WindSpeed(WindWeather wind, AirWorld? moving, float x, float height, float z, double seconds)
+        => moving != null ? moving.SpeedAt(wind, x, height, z, seconds)
+                          : WindField.SpeedAt(wind, x, height, z, seconds);
+
     /// <summary>Reads the wind field at each place, the fire's middle at (x, z).</summary>
-    public void ReadWind(WindWeather wind, float x, float z, double seconds)
+    public void ReadWind(WindWeather wind, float x, float z, double seconds, AirWorld? moving = null)
     {
         // Cut: where each place's piece is.
         if (_windWorld != null)
         {
             for (int p = 0; p < _windAt.Length; p++)
-                _windAt[p] = WindField.SpeedAt(wind, _windWorld[p].X, Spec.FlameHeightMetres, _windWorld[p].Y, seconds);
+                _windAt[p] = WindSpeed(wind, moving, _windWorld[p].X, Spec.FlameHeightMetres, _windWorld[p].Y, seconds);
             return;
         }
         for (int p = 0; p < _windAt.Length; p++)
-            _windAt[p] = WindField.SpeedAt(wind, x + _layout[p].X, Spec.FlameHeightMetres, z + _layout[p].Z, seconds);
+            _windAt[p] = WindSpeed(wind, moving, x + _layout[p].X, Spec.FlameHeightMetres, z + _layout[p].Z, seconds);
     }
 
     // ── The bodies of fire ───────────────────────────────────────────────────────────────────────

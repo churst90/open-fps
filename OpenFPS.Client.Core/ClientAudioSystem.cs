@@ -41,6 +41,9 @@ public sealed class ClientAudioSystem : IAudioHost
     /// <summary>The snapshot before this frame's, for the rooms that moved.</summary>
     private WorldSnapshot? _previous;
 
+    /// <summary>The client's own moving air, built from its snapshot off the placement thread (AirFeed).</summary>
+    private readonly AirFeed _airFeed = new();
+
     /// <summary>Other bodies' steps waiting for this frame's audio update, and the list being played. A step's
     /// path is the audio's work (part 3a's placement), not the game loop's per-body pass: the first pass after
     /// a load makes every walking body's first step at once, and done in OtherBodies.Update it held the loop
@@ -140,6 +143,8 @@ public sealed class ClientAudioSystem : IAudioHost
         // unchanged world), and a zero delta is then right.
         _previous = _sources.Filled ? _sources.World : null;
         _sources.Refill(world);
+        _airFeed.Update(world, _state.VisualPosition + new Vector3(0f, _state.EyeHeight, 0f), _audio.Weather,
+                        AirFeed.Enabled(_audio.Lab), _now());
         _world.Tick(world, _sources);
     }
 

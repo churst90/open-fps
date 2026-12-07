@@ -177,6 +177,7 @@ OpenFPS.Audio/SteamAudio/TileSceneSet.cs	Audio
 OpenFPS.Audio/SteamAudio/TracedEchoes.cs	Audio	
 OpenFPS.Audio/SteamAudio/TracedReverb.cs	Audio	
 OpenFPS.Audio/SteamAudio/TracedReverbDsp.cs	Audio	
+OpenFPS.Client.Core/AirFeed.cs	game	
 OpenFPS.Client.Core/AudioDiagnostics.cs	game	
 OpenFPS.Client.Core/AudioWarmUp.cs	game	
 OpenFPS.Client.Core/ChatCues.cs	game	
@@ -255,6 +256,7 @@ OpenFPS.Environment/Fuel.cs	Environment
 OpenFPS.Environment/GroundChannelBed.cs	Environment	
 OpenFPS.Environment/GroundWater.cs	Environment	
 OpenFPS.Environment/Lightning.cs	Environment	
+OpenFPS.Environment/LitterField.cs	Environment	
 OpenFPS.Environment/OutdoorAir.cs	Environment	
 OpenFPS.Environment/Precipitation.cs	Environment	
 OpenFPS.Environment/Rain.cs	Environment	
@@ -324,6 +326,7 @@ OpenFPS.Native/SteamAudio/Phonon.cs	Native
 OpenFPS.Native/SteamAudio/PhononAmbisonics.cs	Native	
 OpenFPS.Native/SteamAudio/PhononSim.cs	Native	
 OpenFPS.Physics/AirField.cs	Physics	
+OpenFPS.Physics/AirShelter.cs	Physics	
 OpenFPS.Physics/BodyConstants.cs	Physics	
 OpenFPS.Physics/BodyPlan.cs	Physics	
 OpenFPS.Physics/BodyPose.cs	Physics	
@@ -476,6 +479,7 @@ OpenFPS.Server/Systems/DrivingSystem.cs	game
 OpenFPS.Server/Systems/DroppedThings.cs	game	
 OpenFPS.Server/Systems/FireSystem.cs	game	host: steps Environment
 OpenFPS.Server/Systems/LightningSystem.cs	game	host: steps Environment
+OpenFPS.Server/Systems/LitterSystem.cs	game	
 OpenFPS.Server/Systems/MovementSystem.cs	game	
 OpenFPS.Server/Systems/OccupancySystem.cs	game	
 OpenFPS.Server/Systems/ParentSystem.cs	game	
