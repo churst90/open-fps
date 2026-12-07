@@ -205,6 +205,8 @@ string[] usage =
     "  --moving-echoes [door|pass] [sound=ring|patio] [before] [out=DIR]  a one-off that moves as it plays, its copies' bearings and clicks",
     "  --busy-street [out=DIR] [at=x,z] [yaw=] [sec=40] [warm=10] [rain=10] [every=1] [prerun=20] [rule=old] [all]",
     "                                                the city's traffic, walkers and rain through the whole client; who holds the binaural pool",
+    "  --picture [map=city] at=E,N,H [heading=] [pitch=] [size=WxH] [full] [opengl] out=FILE.png",
+    "                                                what a player standing there sees, drawn as the client draws it (LD_LIBRARY_PATH=lib)",
     "  --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20]",
     "                                                the city arriving at a login, second by second: the burst named",
     "  --never-started [n=3000] [rate=150] [kinds=0,1..] [out=DIR]",
@@ -651,6 +653,10 @@ if (args.Contains("--physics-replay"))
 if (args.Contains("--near-walls"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.NearWallsSpike.Run(args));
+}
+if (args.Contains("--picture"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.PictureSpike.Run(args));
 }
 if (args.Contains("--walk-pair"))
 {

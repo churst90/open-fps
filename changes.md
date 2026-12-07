@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-07
+- Graphics, stage 2 (docs/GRAPHICS.md): with the pictures on, the world is drawn in flat colours. Every material
+  has a light card (its measured colour where a free source gives one, an estimate marked as such where not), and
+  each piece of the world is drawn in its materials' colours under one fixed sun: roads, pavements, ground, brick,
+  glass. Other people are drawn as a figure their height, vehicles as their body shell, other things as their
+  box, moving as they move. Pieces are sorted on a background thread and handed over a few milliseconds a frame,
+  so walking into new tiles does not hold a frame. AudioLab `--picture at=E,N,H heading=... out=FILE.png` renders
+  what a player standing there sees, for checking pictures without a sighted eye. Nothing heard changes; the wire
+  hash and the door and cart fingerprints do not move.
 - Graphics, stages 0 and 1 (docs/GRAPHICS.md): the world can be drawn in the game window, by Filament 1.81.1 on a
   render thread of its own. Settings has "Graphics: draw the world in the game window" and "Game window full
   screen", both off by default; in game F11 switches full screen and `/graphics on|off` the pictures, both saved and

@@ -12,6 +12,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OpenFPS.Native\OpenFPS.Native.csproj" />
+    <!-- The world's triangles and each material's light card (stage 2). -->
+    <ProjectReference Include="..\OpenFPS.Geometry\OpenFPS.Geometry.csproj" />
+    <ProjectReference Include="..\OpenFPS.Materials\OpenFPS.Materials.csproj" />
   </ItemGroup>
 
   <ItemGroup>

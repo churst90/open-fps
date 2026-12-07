@@ -27,7 +27,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
 The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
-  Stages 0 and 1 are in on Linux (changes.md); stage 2 next, the world in flat colours. The Windows client's
+  Stages 0 to 2 are in on Linux (changes.md); stage 3 next, light. The Windows client's
   pictures are written but wait on GitHub Actions to build the Windows library, so on a push; the mixer's dropout
   count with the pictures on is still to measure. Cody wants stages 0 to 2 in before library v0.6 is cut.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other

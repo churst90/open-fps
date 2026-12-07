@@ -12,6 +12,8 @@
   <ItemGroup>
     <ProjectReference Include="..\OpenFPS.Common\OpenFPS.Common.csproj" />
     <ProjectReference Include="..\OpenFPS.Client.Core\OpenFPS.Client.Core.csproj" />
+    <!-- The camera instrument (the picture flag, docs/GRAPHICS.md section 6). -->
+    <ProjectReference Include="..\OpenFPS.Graphics\OpenFPS.Graphics.csproj" />
     <!-- The server's own map loader, so a probe hears the map as the client receives it: regions,
          portals, the surveyed surfaces and the doors' openings, not a re-reading of the JSON. -->
     <ProjectReference Include="..\OpenFPS.Server\OpenFPS.Server.csproj" />
