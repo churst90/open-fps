@@ -11,14 +11,12 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   flat roof (`/tp -413.0 109.4 2.9`) face east and move the camera off the edge, about 7 metres: "ground 3 metres
   down"; from the parking garage's roof by its east edge (`/tp -12.0 40.0 8.3`), about 8. A hit or a car coming at you
   should bring it home with a cue.
-- Moving air and leaf litter (2026-12-07, changes.md; docs/PHYSICS_BOUNDARY.md 18.20). Off by default: start both
-  the server and the client with `OPENFPS_MOVING_AIR=1` (the client's readers make the sound; the server only keeps
-  its own litter). Files in ~/openfps-listen/moving-air/ (README.txt there), lever off beside lever on: the ear at a kerb as
-  a bus passes (+2.6 dB rms), a roadside tree (+0.3 dB) and a flame (+0.5 dB), and a walker on leaves beside the
-  same walk on the road (1.6 dB quieter). Listen for the gust crossing the ears in the second or two the bus is
-  alongside, the tree's rustle surging and settling as the gust reaches the crown, the flame leaning with it, and
-  whether a walk in litter reads as leaves rather than the road. The litter's own rustle at the lift-and-land rate
-  has no voice yet and is not in these files. The wind in the open must sound as it does today.
+- Moving air: the walk on leaves (2026-12-07, docs/PHYSICS_BOUNDARY.md 18.20). Cody heard the ear, the tree and the
+  flame as fine. The first walk pair was the lab's synthesized footstep model and sounded "too white noisy, not
+  crunchy"; the game does not use it: a step on the litter plays the recorded leaf footsteps. Files in
+  ~/openfps-listen/moving-air/: walker_leaves_game.wav (the recordings the game plays) beside walker_road_game.wav.
+  Listen for whether that walk is crunchy leaves. In the game, start both the server and the client with
+  `OPENFPS_MOVING_AIR=1`.
 - The apartment towers' front doors (2026-12-07): leaving, the push bar; coming in, the key and the pull. At Marlow
   Tower, stand in the lobby (`/tp -11.6 -102.0 0.1`), face east and open the front entrance with the door key: the bar
   goes in and the glass door swings out. Wait for the closer to latch it, then from the street (`/tp -7.6 -102.7 0.2`)
