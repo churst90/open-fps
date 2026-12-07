@@ -255,6 +255,85 @@ public class PlayerPersistenceTests : IDisposable
         Assert.Equal(before + 1, rig.Made("default", "glock_pistol").Count);
     }
 
+    // ── What you have eaten ─────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task YouComeBackAsHungryAsYouLeftAndADeathDoesNotFeedYou()
+    {
+        var rig = NewRig();
+        var alice = await rig.Arrive("alice");
+        var world = rig.World(alice);
+        world.Set(alice.Entity, new EnergyComponent(600f));
+        world.Get<HealthComponent>(alice.Entity).Current = 0;
+        world.Add(alice.Entity, new DeadComponent());
+
+        rig.LogOut(alice);
+        var back = await rig.Arrive("alice");
+        Assert.Equal(600f, rig.World(back).Get<EnergyComponent>(back.Entity).Kcal, 0.01f);
+
+        // A full store saves as nothing at all, and a new player starts full.
+        var bob = await rig.Arrive("bob");
+        Assert.Equal(BodyEnergy.StoreKcal, rig.World(bob).Get<EnergyComponent>(bob.Entity).Kcal);
+    }
+
+    [Fact]
+    public async Task BeansAreEatenAndPutTheirEnergyBack()
+    {
+        var rig = NewRig();
+        var alice = await rig.Arrive("alice");
+        var world = rig.World(alice);
+        Assert.True(rig.Hands.Give(alice, "beans", 1, out _, out _, out string m), m);
+        Assert.False(rig.Hands.Use(alice, "", out m));
+        Assert.Equal("You are not hungry.", m);
+
+        world.Set(alice.Entity, new EnergyComponent(400f));
+        Assert.True(rig.Hands.Use(alice, "", out m), m);
+        Assert.StartsWith("You eat the ", m);
+        Assert.Equal(750f, world.Get<EnergyComponent>(alice.Entity).Kcal, 0.01f);
+        Assert.Empty(rig.Made("default", "beans"));
+        Assert.False(rig.Hands.Use(alice, "", out m));
+        Assert.Equal("You are not holding anything to use.", m);
+    }
+
+    [Fact]
+    public async Task RiceNeedsCookingAndARifleIsNotFood()
+    {
+        var rig = NewRig();
+        var alice = await rig.Arrive("alice");
+        rig.World(alice).Set(alice.Entity, new EnergyComponent(100f));
+        Assert.True(rig.Hands.Give(alice, "rice", 1, out _, out _, out string m), m);
+        Assert.False(rig.Hands.Use(alice, "", out m));
+        Assert.EndsWith("needs cooking first.", m);
+        Assert.Single(rig.Made("default", "rice"));
+
+        var bob = await rig.Arrive("bob");
+        Assert.True(rig.Hands.Give(bob, "akm_rifle", 1, out _, out _, out m), m);
+        Assert.False(rig.Hands.Use(bob, "", out m));
+        Assert.StartsWith("You cannot eat or use the ", m);
+    }
+
+    [Fact]
+    public async Task ABandageHealsOnlyTheHurtAndNoHigherThanWhole()
+    {
+        var rig = NewRig();
+        var alice = await rig.Arrive("alice");
+        var world = rig.World(alice);
+        Assert.True(rig.Hands.Give(alice, "bandage", 1, out _, out _, out string m), m);
+        Assert.False(rig.Hands.Use(alice, "", out m));
+        Assert.Equal("You are not hurt.", m);
+
+        world.Get<HealthComponent>(alice.Entity).Current = 95;
+        Assert.True(rig.Hands.Use(alice, "", out m), m);
+        Assert.Equal(100, world.Get<HealthComponent>(alice.Entity).Current);
+        Assert.Empty(rig.Made("default", "bandage"));
+
+        Assert.True(rig.Hands.Give(alice, "first_aid_kit", 1, out _, out _, out m), m);
+        world.Get<HealthComponent>(alice.Entity).Current = 20;
+        Assert.True(rig.Hands.Use(alice, "first", out m), m);
+        Assert.Equal(70, world.Get<HealthComponent>(alice.Entity).Current);
+        Assert.EndsWith("70 percent.", m);
+    }
+
     private sealed class NothingKept : IUserRepository
     {
         public UserData? GetUser(string username) => null;

@@ -369,6 +369,7 @@ OpenFPS.Server/Core/Arms.cs	game
 OpenFPS.Server/Core/AuthService.cs	game	
 OpenFPS.Server/Core/Bans.cs	game	
 OpenFPS.Server/Core/Bodies.cs	game	
+OpenFPS.Server/Core/BodyEnergy.cs	game	
 OpenFPS.Server/Core/BoundedLineReader.cs	game	
 OpenFPS.Server/Core/CombatService.AdminGun.cs	game	
 OpenFPS.Server/Core/CombatService.cs	game	
@@ -377,6 +378,7 @@ OpenFPS.Server/Core/CommandHandler.Admin.cs	game
 OpenFPS.Server/Core/CommandHandler.Bans.cs	game	
 OpenFPS.Server/Core/CommandHandler.Building.cs	game	
 OpenFPS.Server/Core/CommandHandler.Doors.cs	game	
+OpenFPS.Server/Core/CommandHandler.Food.cs	game	
 OpenFPS.Server/Core/CommandHandler.Hands.cs	game	
 OpenFPS.Server/Core/CommandHandler.Maps.cs	game	
 OpenFPS.Server/Core/CommandHandler.Money.cs	game	
@@ -398,6 +400,7 @@ OpenFPS.Server/Core/Containers.cs	game
 OpenFPS.Server/Core/EntityDefinitionFactory.cs	game	
 OpenFPS.Server/Core/FragmentGuard.cs	game	
 OpenFPS.Server/Core/GroundProbeMemo.cs	game	physics survey: a server cache (was Common: stage 6)
+OpenFPS.Server/Core/HandsService.Use.cs	game	
 OpenFPS.Server/Core/HandsService.cs	game	
 OpenFPS.Server/Core/IMessageDispatcher.cs	game	
 OpenFPS.Server/Core/MapManager.Rooms.cs	game	
@@ -474,6 +477,7 @@ OpenFPS.Server/Systems/DoorManners.cs	game	host: steps Agents
 OpenFPS.Server/Systems/DoorSystem.cs	game	
 OpenFPS.Server/Systems/DrivingSystem.cs	game	
 OpenFPS.Server/Systems/DroppedThings.cs	game	
+OpenFPS.Server/Systems/EnergySystem.cs	game	
 OpenFPS.Server/Systems/FireSystem.cs	game	host: steps Environment
 OpenFPS.Server/Systems/LightningSystem.cs	game	host: steps Environment
 OpenFPS.Server/Systems/MovementSystem.cs	game	

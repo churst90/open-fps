@@ -13,5 +13,7 @@
     "Y": 0.06,
     "Z": 0.12
   },
-  "ItemWorth": 250
+  "ItemWorth": 250,
+  "FoodKcal": 1825,
+  "FoodNeedsCooking": true
 }

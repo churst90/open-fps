@@ -199,6 +199,10 @@ public class NetworkTrimTests
         b.HeldRounds = 5;
         b.SpeedLimit = 1f;
         Assert.False(GameServer.SameStats(a, b));
+        // Energy goes down a percent at a time; each must reach H.
+        b.SpeedLimit = a.SpeedLimit;
+        b.Energy = 99;
+        Assert.False(GameServer.SameStats(a, b));
     }
 
     // ── The client hears the same world ─────────────────────────────────────────────────────────

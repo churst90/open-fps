@@ -14,5 +14,6 @@
     "Z": 0.074
   },
   "ItemWallMetres": 0.0002,
-  "ItemWorth": 110
+  "ItemWorth": 110,
+  "FoodKcal": 240
 }

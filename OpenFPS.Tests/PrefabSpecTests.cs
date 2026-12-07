@@ -324,6 +324,23 @@ public class PrefabSpecTests
     }
 
     [Fact]
+    public void FoodAndHealingAreForThingsYouHold()
+    {
+        var t = Valid();
+        t.FoodKcal = 300;
+        Rejects(t, "nobody can hold it");
+        t = Valid();
+        t.HealPoints = 10;
+        Rejects(t, "nobody can hold it");
+        t = Valid();
+        t.FoodKcal = -5;
+        Rejects(t, "cannot be negative");
+        t = Valid();
+        t.FoodNeedsCooking = true;
+        Rejects(t, "only food is cooked");
+    }
+
+    [Fact]
     public void SolidNonBoxCollider_Warns_ButLoads()
     {
         var t = Valid();

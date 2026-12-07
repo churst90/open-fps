@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-07
+- Energy and eating (docs/OPEN_WORLD.md 4.4): a body has food energy, a day's food when full, spent by being in
+  the world and by moving on foot at measured rates. Above a quarter it changes nothing; below, the run shortens
+  by the walkers' own stamina law and a spent body walks until it has its breath back. H says energy after health,
+  and U on foot (or `/use`, `/eat`, `/drink`) eats or uses what you hold: beans and peas put back energy, a new
+  bandage and first-aid kit give back health, rice says it needs cooking. `/health` says both for a text client;
+  `/feed` (Dev) sets energy for testing. Nobody dies of hunger. `StatsUpdate` gains `Energy`, so the wire hash
+  moves (add2c6add2fa to b877c78a515d) and the server and the Windows client deploy together. The door and cart
+  fingerprints do not move. No sound is new or changed.
 - A cart with something in it is heard loaded from its first push: "loaded" is among the game's cart loads
   (`CartTakes.GameLoads`), for each pushed thing with a wire basket (`CartTakes.LoadsOf`), which is only the shopping
   cart, the one container that is pushed. Its 18 takes (3 floors, 2 paces, 3 takes) are made with the rest of the

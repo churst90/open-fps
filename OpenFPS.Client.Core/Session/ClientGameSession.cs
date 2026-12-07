@@ -295,8 +295,8 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(InputContext.Gameplay, GameKey.F, () => Say(_state.GetCompassDirection()));
         // H is the horn in the driver's seat (held: GatherInput reads it), and your health everywhere
         // else. Shift+H is your health in the driver's seat too.
-        _bindings.Bind(InputContext.Gameplay, GameKey.H, () => { if (!_state.RidingControls) Say($"{_state.Health} percent"); });
-        _bindings.Bind(InputContext.Gameplay, GameKey.H, KeyModifiers.Shift, () => Say($"{_state.Health} percent"));
+        _bindings.Bind(InputContext.Gameplay, GameKey.H, () => { if (!_state.RidingControls) Say(HealthReadout(_state)); });
+        _bindings.Bind(InputContext.Gameplay, GameKey.H, KeyModifiers.Shift, () => Say(HealthReadout(_state)));
         // Driving, Z is the road: which one, which way, which lane, how fast. On foot it is the area.
         _bindings.Bind(InputContext.Gameplay, GameKey.Z, () =>
             Say(_state.RidingControls && _audioSystem.Driving.Readout is { } road ? road : _state.CurrentRegion));
@@ -352,11 +352,10 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(InputContext.Gameplay, GameKey.J, () => { if (_state.RidingControls) Say(_audioSystem.Driving.ToggleIndicator(-1)); });
         _bindings.Bind(InputContext.Gameplay, GameKey.L, () => { if (_state.RidingControls) Say(_audioSystem.Driving.ToggleIndicator(+1)); });
         // U: the siren on or off, on a vehicle that has one; Shift+U its next tone (wail, yelp,
-        // phaser). The server holds the switch and says what it did.
+        // phaser). The server holds the switch and says what it did. On foot, U uses what is in your
+        // hands: eats it, drinks it, puts the bandage on.
         _bindings.Bind(InputContext.Gameplay, GameKey.U, () =>
-        {
-            if (_state.RidingControls) _network.Send(new TextCommand { Command = "siren" });
-        });
+            _network.Send(new TextCommand { Command = _state.RidingControls ? "siren" : "use" }));
         _bindings.Bind(InputContext.Gameplay, GameKey.U, KeyModifiers.Shift, () =>
         {
             if (_state.RidingControls) _network.Send(new TextCommand { Command = "siren", Args = new[] { "next" } });
@@ -421,6 +420,9 @@ public sealed partial class ClientGameSession : IDisposable
     /// </summary>
     public static readonly GameKey[] ScreenReaderKeys =
         { GameKey.ControlLeft, GameKey.ControlRight, GameKey.AltLeft, GameKey.AltRight };
+
+    /// <summary>What H says: health first, as it always has, then the food energy.</summary>
+    internal static string HealthReadout(LocalPlayerState state) => $"{state.Health} percent, energy {state.Energy} percent";
 
     /// <summary>What R sends: wind the window in a seat, reload a gun in your hands, and otherwise
     /// put what you hold on your back.</summary>
@@ -1168,6 +1170,7 @@ public sealed partial class ClientGameSession : IDisposable
                 _state.HeldWeaponId = stats.HeldWeaponId ?? "";
                 _state.HeldScopeId = stats.HeldScopeId ?? "";
                 _state.SpeedLimit = stats.SpeedLimit;
+                _state.Energy = stats.Energy;
                 _state.CurrentMaterial = stats.CurrentMaterial;
                 _state.CurrentVariant = stats.CurrentVariant;
                 // The floor underfoot, kept current for the region's material.

@@ -1,0 +1,18 @@
+{
+  "Id": "first_aid_kit",
+  "Name": "First-aid kit",
+  "Description": "A plastic box with a cross on its lid: dressings, bandages, tape and wipes, enough to patch somebody up.",
+  "Material": "Plastic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.45,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.24,
+    "Y": 0.08,
+    "Z": 0.17
+  },
+  "ItemWorth": 2500,
+  "HealPoints": 50
+}

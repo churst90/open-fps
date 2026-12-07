@@ -647,6 +647,8 @@ public partial class StatsUpdate : IMessage
     /// walk and the run: set while they carry a body (PhysicsConstants.CarryingSpeed). The client's own
     /// prediction needs it, or it walks ahead of the server and is pulled back every step.</summary>
     public float SpeedLimit = 0f;
+    /// <summary>Food energy as a whole percent of a day's store (docs/OPEN_WORLD.md 4.4), said by H.</summary>
+    public int Energy = 100;
 }
 
 /// <summary>

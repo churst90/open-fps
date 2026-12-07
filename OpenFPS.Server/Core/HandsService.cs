@@ -25,7 +25,7 @@ namespace OpenFPS.Server.Core;
 /// <see cref="InventoryComponent"/> which are slung on the back, where a stowed rifle is still a rifle
 /// at a position in the world.
 /// </summary>
-public class HandsService
+public partial class HandsService
 {
     private readonly MapManager _maps;
 
@@ -1112,7 +1112,10 @@ public class HandsService
     /// </summary>
     public static float SpeedLimit(World world, Entity player, Dictionary<int, Entity> lookup)
     {
-        if (!world.Has<HandsComponent>(player)) return 0f;
+        // A run spent on low energy (BodyEnergy) is a walk until it comes back.
+        float limit = world.Has<EnergyComponent>(player) && world.Get<EnergyComponent>(player).Spent
+            ? PhysicsConstants.WalkSpeed : 0f;
+        if (!world.Has<HandsComponent>(player)) return limit;
         var hands = world.Get<HandsComponent>(player);
         foreach (int id in new[] { hands.RightEntityId, hands.LeftEntityId })
         {
@@ -1120,7 +1123,7 @@ public class HandsService
             if (item != null && world.Has<ItemComponent>(item.Value) && MassOf(world, item.Value) > CarryCapacityKg)
                 return PhysicsConstants.CarryingSpeed;
         }
-        return 0f;
+        return limit;
     }
 
     /// <summary>

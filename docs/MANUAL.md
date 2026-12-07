@@ -137,7 +137,8 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 | Comma, period | Step to the previous or next thing of the chosen kind, nearest first: its name, direction, distance and floor, and its beacon once |
 | Shift+comma, Shift+period | Change the kind: doors, entrances, stairs, items, people, vehicles, places |
 | N | Narration of what is ahead on or off (on by default) |
-| H | Health, in percent (in the driver's seat H is the horn; Shift+H is your health there) |
+| H | Health and energy, in percent (in the driver's seat H is the horn; Shift+H says them there) |
+| U | Eat, drink or use what you hold (in the driver's seat U is the siren) |
 | B | How out of breath you are |
 | I | Your inventory as a list (see Lists) |
 | Shift+I | What you are carrying, in one sentence. With both hands on a cart's handle, what is in the cart |
@@ -436,6 +437,18 @@ Type these on the chat line. The `/` is optional and case does not matter.
   hands on a cart's handle, what is in the cart.
 - `/hand [name]` (or `/offer`): give what you hold to the person beside you, if they will take it. On
   the city that is Alex, who asks everybody for something; he keeps it and thanks you.
+- `/use [name]` (or `/eat`, `/drink`, or U on foot): eat or use what you hold. Food puts back energy: a
+  tin of beans about a sixth of a full store. A bandage gives back 10 points of health and a first-aid kit
+  50. Rice needs cooking first, which is not in the game yet.
+- `/health` (or `/energy`, `/hp`): your health and your energy, as H says them.
+
+### Energy
+You have food energy as well as health, a day's food when full. Being in the world spends it slowly, and
+moving on foot spends it faster: about 48 minutes of running, or 75 of walking, takes a full store down to a
+quarter; standing about, nearly a day. Above a quarter it changes nothing. Below a quarter your run is
+shorter, two minutes at a quarter and less as it falls, and once you are out of breath you walk until you get
+your breath back. You are told when you are hungry, very hungry and out of energy. Hunger never kills you.
+Energy is kept when you log out and when you die.
 
 ### Money
 - `/wallet`: how much money is in your wallet.
@@ -993,7 +1006,7 @@ In a text (MUD) session you are told the words of anything said within 10 metres
 | Shift+K | All driving sounds on / off (the spoken road stays) |
 | R | Windows down / up |
 | Z | Road, heading, lane, speed and limit, and the junction and crossing ahead |
-| Shift+H | Your health |
+| Shift+H | Your health and energy |
 
 Let go of the keys to coast.
 

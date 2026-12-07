@@ -113,6 +113,18 @@ public class PrefabTemplate
     /// item; money and prices are later (docs/OPEN_WORLD.md 4.5).</summary>
     public int? ItemWorth { get; set; }
 
+    /// <summary>The food energy in the whole thing, kilocalories, from its label: what eating it all puts back
+    /// (docs/OPEN_WORLD.md 4.4). Only meaningful on an item.</summary>
+    public int? FoodKcal { get; set; }
+
+    /// <summary>Whether it must be cooked before it can be eaten, as dry rice must. Cooking comes later
+    /// (docs/OPEN_WORLD.md 4.4); until then it is refused in words.</summary>
+    public bool? FoodNeedsCooking { get; set; }
+
+    /// <summary>Health it gives back when used, in health points of the 100 a body has whole (a bandage, a
+    /// first-aid kit); negative takes health (a poison), never below one point. Only meaningful on an item.</summary>
+    public int? HealPoints { get; set; }
+
     /// <summary>
     /// A shop shelf's stock: the products it holds and how many of each (StockComponent). A product names
     /// another prefab; taking one makes that item in the player's hands and lowers the count. Products and
