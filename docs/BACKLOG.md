@@ -431,10 +431,10 @@ aluminium sheet is far too sustained and tonal. Kept in the game meanwhile.
   vehicle only blocks sound (`VehicleShadow`). Wanted: a moving body pushes air (a pressure pulse ahead, a
   turbulent wake behind that decays with distance and time) into the same local air the ear wind, foliage
   and loose things read, so a bus at close range is felt at the ears and stirs what lies about.
-- Leaves on the ground: leaf litter exists only as a ground material (`LandCover` forest floor, footsteps in
-  leaves). Proposed: a litter layer as data per ground cell (cover and depth, like the puddles and run-off),
-  lifted and skittered when the local air passes a threshold speed, heard as texture events at that rate,
-  read by footsteps; not one object per leaf.
+- Leaves on the ground: the litter layer is built (`LitterField`, 2026-12-07, behind the moving-air lever) and
+  a step on it plays the recorded leaf footsteps. Left: the lift and set down heard as texture events at their
+  rate, and leaves on a hard floor. Cody, 2026-12-07: the recordings sound like "leaves on dirt, not leaves on
+  concrete"; a thin layer on a pavement wants the hard floor's step under the leaves' crunch. Leave it for now.
 - Impacts: a vehicle that hits something stops and the impact is heard (`ImpactAcoustics`), but no momentum
   passes on (`DrivingSystem.cs:388`, "TODO: the impulse and the damage"). Wanted: bodies with mass and
   velocity, momentum exchanged on contact with restitution, a struck person or object thrown and landing

@@ -1,6 +1,9 @@
 # Changes
 
 ## 2026-12-07
+- The sound library's v0.6.0 (docs/LIBRARY_CHANGES.md), tagged library/v0.6.0 and pushed with main. Its notes
+  gained the changes that had none: moving air and leaf litter, the gentle knob shut, the loaded cart, the audio
+  camera, and things in hand. The VPS and the Windows zip are not deployed: they stay at d848bb06f9e3.
 - Graphics, stage 2 (docs/GRAPHICS.md): with the pictures on, the world is drawn in flat colours. Every material
   has a light card (its measured colour where a free source gives one, an estimate marked as such where not), and
   each piece of the world is drawn in its materials' colours under one fixed sun: roads, pavements, ground, brick,

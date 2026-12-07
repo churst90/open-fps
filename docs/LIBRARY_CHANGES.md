@@ -6,6 +6,16 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased (no version yet)
 
+Nothing yet.
+
+## library/v0.6.0 (2026-12-07)
+
+People as jointed bodies, door leaves on hinges and vehicle shells in the acoustic scene (physics steps 9 to 11);
+air moved by things, heard by ears, trees and flames, and leaf litter on the ground; a listening point apart from
+the body; the world drawn in flat colours by a new graphics project. 24 commits touched the library's projects
+since v0.5.0 (52 files, 3,832 lines in, 89 out). The wire hash is 5cb8877d5c9d, the door fingerprint
+f602fef7aaf8 and the cart fingerprint 615dc05a020a.
+
 - Pictures (docs/GRAPHICS.md, stages 0 and 1): a new project, `OpenFPS.Graphics`, draws scenes with Filament
   through `OpenFPS.Native/Filament` (a C face, `libopenfps_filament.so`, built by `tools/build-filament.sh`; not in
   git). `Renderer` runs a render thread into a native window (`Start`, `Post`, `Resize`, `Paused`, `EveryFrame`,
@@ -39,6 +49,30 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   cart's own seeds and takes are unchanged. The cart fingerprint changes (`CartModelFingerprint.Hash`) because
   `CartTakes.cs` is one of its sources. Everything a host needs (`PushedBuild.All` and `Named`, `CartTakes`,
   `CartRenderCache`) was already public. The wire hash and door fingerprint are unchanged.
+
+- Moving air (docs/PHYSICS_BOUNDARY.md 18.20). `OpenFPS.Physics` gains `AirMover` and `AirField`, the weather's
+  wind plus the pressure pulse, side gust and wake of moving bodies (side gust fitted to Lubitz and Rubie's pickup,
+  wake tested against the EPA's (x/h)^-3/4), and `AirShelter` with `AirShelterCache`, how far upwind a wall shelters
+  a point. `OpenFPS.Environment` gains `LitterField`, the ground's loose layer (leaves, grit, snow, sand) seeded
+  from land cover and stepped once a second: wetting, drying, lift at a threshold, carry and set down. `EarWind`,
+  `FoliageSynth` and `FireSynth` (`OpenFPS.Sound`) take an optional `AirWorld` (`WorldWeather.Air`), so a passing
+  bus's gust reaches the ears, a crown and a flame. All of it is behind `LabLevers.MovingAir`, off by default: a
+  host that leaves it off hears what it did. Litter has no voice of its own yet.
+- The gentle knob shut holds the knob, so the bolt goes into the keeper rather than over the lip
+  (`KnobDoor`). The door fingerprint moves from 78280b9a66fa to f602fef7aaf8; a host's stored gentle shuts are
+  rendered again once.
+- A cart with something in it is heard loaded. `CartTakes.GameLoads` is "empty" and "loaded", and
+  `CartTakes.LoadsOf` gives "loaded" only to a build with a wire basket (the shopping cart); `CartLoad` in
+  `OpenFPS.Audio` names the take from the load's mass. The cart fingerprint moves from 44aa37215864 to
+  615dc05a020a; the cart cache is made again once, and the empty takes render as before.
+- A listening point apart from the body (docs/OPEN_WORLD.md 7.7). `CameraRules` (`OpenFPS.Common`) says where the
+  camera may go: within 30 m of the eye, along a clear sightline that glass stops. `AudioWorld` hears from the
+  camera when it is away, with the body's own steps and landings placed where the body is. The `CameraPlace`
+  message is new (union tag 51).
+- Things in hand (docs/OPEN_WORLD.md 4.4 and 7). `PrefabTemplate` gains `ItemWorth`, `FoodKcal`, `FoodNeedsCooking`, `HealPoints`, a
+  shelf's `Stock` and a `Container`, and
+  the messages `ReachRequest`, `TakeOption`, `ReachList` and `ReachTake` let G list several things in reach
+  (the ground, a shelf's stock, a cart's contents). `StatsUpdate` gains `Energy`.
 
 ## library/v0.5.0 (2026-12-04)
 

@@ -9,11 +9,12 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Shipped 2026-12-04: pushed to GitHub, tagged library/v0.5.0, the VPS and the Windows zip at build
-  d848bb06f9e3 (the wire hash; the VPS ran 7ada58fcb510 before, kept as ~debian/openfps-server-backup-7ada58fcb510.tar.gz).
-  Door fingerprint 2d28dcef761d, cart fingerprint b7e456acabc5 (44aa37215864 on branch pushed-six). Push and deploy only when Cody says so, each time.
-- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.5 (0.5
-  on 2026-12-04, the perception query built and things a person pushes); engine packages (docs/ENGINE_PACKAGES.md) all
+- Shipped 2026-12-07: pushed to GitHub and tagged library/v0.6.0 at build 5cb8877d5c9d (the wire hash). The VPS
+  and the Windows zip are still at d848bb06f9e3 (2026-12-04), so a client built from main cannot join it until
+  they are deployed together. Door fingerprint f602fef7aaf8, cart fingerprint 615dc05a020a. Push and deploy only
+  when Cody says so, each time.
+- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.6 (0.6
+  on 2026-12-07, moving air, hinged doors, jointed bodies and the graphics project); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
   0 to 3 and stage 4's steps 1 to 7 and step 8 in the lab; geometry (docs/GEOMETRY.md) stages 1 to 4 and the first
   half of 6, stage 5 held; a source heard from the whole of itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound
