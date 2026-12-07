@@ -6,6 +6,7 @@ using OpenFPS.Audio.Core;
 using OpenFPS.Audio.Data;
 using Serilog;
 using OpenFPS.Acoustics;
+using OpenFPS.Environment;
 using OpenFPS.Materials;
 
 namespace OpenFPS.Client.Core;
@@ -43,6 +44,13 @@ public sealed class ClientAudioSystem : IAudioHost
 
     /// <summary>The client's own moving air, built from its snapshot off the placement thread (AirFeed).</summary>
     private readonly AirFeed _airFeed = new();
+
+    /// <summary>The leaf-litter layer the client seeds from the same ground its move and sound use, so a
+    /// footstep or a tyre on litter reads its top layer. Null with the lever off, when nothing moves.</summary>
+    private LitterField? _litter;
+    private Task<LitterField>? _litterSeed;
+    private double _litterSteppedAt = double.NegativeInfinity;
+    private bool _movingAir;
 
     /// <summary>Other bodies' steps waiting for this frame's audio update, and the list being played. A step's
     /// path is the audio's work (part 3a's placement), not the game loop's per-body pass: the first pass after
@@ -143,9 +151,73 @@ public sealed class ClientAudioSystem : IAudioHost
         // unchanged world), and a zero delta is then right.
         _previous = _sources.Filled ? _sources.World : null;
         _sources.Refill(world);
+        _movingAir = AirFeed.Enabled(_audio.Lab);
         _airFeed.Update(world, _state.VisualPosition + new Vector3(0f, _state.EyeHeight, 0f), _audio.Weather,
-                        AirFeed.Enabled(_audio.Lab), _now());
+                        _movingAir, _now());
+        UpdateLitter(world);
+        _sources.LitterCover = _movingAir ? LitterCoverAt : null;
         _world.Tick(world, _sources);
+    }
+
+    /// <summary>A footstep or a tyre's surface: litter's top layer when the lever is on and one lies there.</summary>
+    private string GroundMaterial(Vector3 at, string material)
+        => _movingAir && _litter != null
+           && _litter.TryAt(at.X, at.Z, out var kind, out float cover, out _, out _, out _)
+           && kind == LitterKind.LeafLitter && cover >= 0.5f
+            ? AcousticRegistry.LeavesName : material;
+
+    private float LitterCoverAt(Vector3 at) => _litter?.CoverAt(at.X, at.Z) ?? 0f;
+
+    /// <summary>Seeds the client's litter from its ground definitions off the frame, and steps it once a
+    /// second with the world's weather (and the moving air, so a bus can lift it too). With the lever off
+    /// the layer is let go and nothing changes.</summary>
+    private void UpdateLitter(WorldSnapshot world)
+    {
+        if (!_movingAir)
+        {
+            _litter = null;
+            _litterSeed = null;
+            _litterSteppedAt = double.NegativeInfinity;
+            return;
+        }
+        if (_litter == null)
+        {
+            if (_litterSeed == null)
+            {
+                var snapshot = world;
+                _litterSeed = Task.Run(() => SeedLitter(snapshot));
+            }
+            else if (_litterSeed.IsCompletedSuccessfully)
+            {
+                _litter = _litterSeed.Result;
+                _litterSeed = null;
+                _litterSteppedAt = _now();
+            }
+            else if (_litterSeed.IsFaulted) _litterSeed = null;
+            return;
+        }
+        double now = _now();
+        if (now - _litterSteppedAt < 1.0) return;
+        float dt = (float)Math.Clamp(now - _litterSteppedAt, 0.25, 5.0);
+        _litterSteppedAt = now;
+        _litter.Step(_audio.Weather.Wind, _audio.Weather.Air, now, dt, _audio.Weather.Runoff.RainMmPerHour);
+    }
+
+    internal static LitterField SeedLitter(WorldSnapshot world)
+    {
+        var patches = new List<GroundPatch>();
+        foreach (var snap in world.Entities.Values)
+        {
+            var terrain = snap.Definition?.Terrain;
+            if (terrain == null || terrain.Posts < 2 || terrain.Cells.Length == 0) continue;
+            float size = (terrain.Posts - 1) * terrain.Spacing;
+            patches.Add(new GroundPatch(snap.Transform.Position.X - size * 0.5f,
+                                        snap.Transform.Position.Z - size * 0.5f,
+                                        terrain.Posts - 1, terrain.Posts - 1, terrain.Spacing,
+                                        terrain.Cells, terrain.Materials));
+        }
+        patches.Sort(static (a, b) => a.X0 != b.X0 ? a.X0.CompareTo(b.X0) : a.Z0.CompareTo(b.Z0));
+        return LitterField.Seed(patches);
     }
 
     /// <summary>Called when a map starts loading and again at spawn (AudioWorld.NoteSceneLoading).</summary>
@@ -218,7 +290,7 @@ public sealed class ClientAudioSystem : IAudioHost
     /// their foot and you.</summary>
     public void OnPlayerFootstep(Vector3 pos, string mat, string var, StepSlope slope, int bodyId)
     {
-        lock (_queuedStepsLock) _queuedSteps.Add(new OtherStep(pos, mat, var, slope, bodyId));
+        lock (_queuedStepsLock) _queuedSteps.Add(new OtherStep(pos, GroundMaterial(pos, mat), var, slope, bodyId));
     }
 
     /// <summary>Plays the steps <see cref="OnPlayerFootstep"/> queued this frame, at the top of the audio
@@ -244,7 +316,7 @@ public sealed class ClientAudioSystem : IAudioHost
     public void OnOwnFootstep(Vector3 pos, string mat, string var, StepSlope slope = StepSlope.Level)
     {
         if (_audio.Options.Trace) Log.Information("[FOOT] step {Slope} on {Mat} at {Pos}", slope, mat, pos);
-        _world.OwnFootstep(pos, mat, StrideAccumulator.SlopeDb(slope), StrideAccumulator.SlopePitch(slope));
+        _world.OwnFootstep(pos, GroundMaterial(pos, mat), StrideAccumulator.SlopeDb(slope), StrideAccumulator.SlopePitch(slope));
     }
 
     /// <summary>Your own landing: under your own head, and it stays there.</summary>

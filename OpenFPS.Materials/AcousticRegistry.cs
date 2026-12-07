@@ -976,6 +976,10 @@ public static class AcousticRegistry
     /// <summary>Whether a material is a volume of leaves (<see cref="MaterialProperties.Leaves"/>).</summary>
     public static bool IsLeaves(string? type) => !string.IsNullOrEmpty(type) && GetProperties(type).Leaves;
 
+    /// <summary>The name bare leaves are registered under (the land cover's tree cover, a litter-filled
+    /// gutter): the one place a reader that needs the name rather than the property takes it from.</summary>
+    public const string LeavesName = "Foliage";
+
     /// <summary>Whether a road's carriageway is laid in a material (<see cref="MaterialProperties.Carriageway"/>).</summary>
     public static bool IsCarriageway(string? type) => !string.IsNullOrEmpty(type) && GetProperties(type).Carriageway;
 
