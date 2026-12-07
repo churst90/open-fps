@@ -69,7 +69,7 @@ public sealed class Scene : IDisposable
     /// in degrees.</summary>
     public void Camera(Vector3 eye, Vector3 target, float fovDegrees = 60f, float nearMetres = 0.05f, float farMetres = 2000f)
         => F.ofg_camera(_handle, Axes.Array(Axes.ToFilament(eye)), Axes.Array(Axes.ToFilament(target)),
-                        Axes.Array(Axes.ToFilament(Vector3.UnitZ)), fovDegrees, nearMetres, farMetres);
+                        Axes.Array(Axes.ToFilament(Vector3.UnitY)), fovDegrees, nearMetres, farMetres);
 
     /// <summary>The camera's exposure as a real camera's. The default is the sunny-16 rule: f/16, 1/125 s, ISO 100.</summary>
     public void Exposure(float aperture = 16f, float shutterSeconds = 1f / 125f, float iso = 100f)
@@ -83,8 +83,9 @@ public sealed class Scene : IDisposable
     public void Sky(Vector3 color, float ambientLux) => F.ofg_sky(_handle, Axes.Array(color), ambientLux);
 
     /// <summary>
-    /// A mesh in game coordinates: positions and normals, three indices a triangle wound counter-clockwise from
-    /// outside, and one surface. Returns its handle, or 0 if Filament refused it.
+    /// A mesh in game coordinates: positions, normals pointing out of the surface, three indices a triangle, and one
+    /// surface. Each triangle is wound for Filament from its normals, so a mesh wound either way draws its outside.
+    /// Returns its handle, or 0 if Filament refused it.
     /// </summary>
     public int Mesh(Vector3[] positions, Vector3[] normals, int[] indices, Vector3 baseColor, float roughness, float metallic)
     {
@@ -97,18 +98,27 @@ public sealed class Scene : IDisposable
             n[i * 3] = b.X; n[i * 3 + 1] = b.Y; n[i * 3 + 2] = b.Z;
         }
         var idx = new uint[indices.Length];
-        for (int i = 0; i < indices.Length; i++) idx[i] = (uint)indices[i];
+        for (int i = 0; i + 2 < indices.Length; i += 3)
+        {
+            int a = indices[i], b = indices[i + 1], c = indices[i + 2];
+            // Filament culls the side its triangles wind clockwise on: the face's own normal must agree with the
+            // normals given, in Filament's frame.
+            Vector3 face = Vector3.Cross(Get(p, b) - Get(p, a), Get(p, c) - Get(p, a));
+            bool outward = Vector3.Dot(face, Get(n, a) + Get(n, b) + Get(n, c)) >= 0;
+            idx[i] = (uint)a; idx[i + 1] = (uint)(outward ? b : c); idx[i + 2] = (uint)(outward ? c : b);
+        }
         return F.ofg_mesh_add(_handle, p, n, (uint)positions.Length, idx, (uint)idx.Length,
                               Axes.Array(baseColor), roughness, metallic);
     }
+
+    private static Vector3 Get(float[] xyz, int i) => new(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
 
     /// <summary>Moves a mesh to a position (game coordinates), turned by a rotation in the game's frame.</summary>
     public void Place(int mesh, Vector3 position, Quaternion rotation)
     {
         // The game's rotation, seen in Filament's frame: conjugated by the change of axes.
-        var axes = new Matrix4x4(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1);
-        Matrix4x4.Invert(axes, out var back);
-        Matrix4x4 m = back * Matrix4x4.CreateFromQuaternion(rotation) * axes;
+        var axes = Matrix4x4.CreateScale(1, 1, -1);
+        Matrix4x4 m = axes * Matrix4x4.CreateFromQuaternion(rotation) * axes;
         Vector3 t = Axes.ToFilament(position);
         m.M41 = t.X; m.M42 = t.Y; m.M43 = t.Z;
         // System.Numerics is row-vector, so its rows are Filament's columns: the floats go across as they lie.

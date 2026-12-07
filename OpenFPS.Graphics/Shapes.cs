@@ -15,7 +15,7 @@ public static class Shapes
         var indices = new List<int>();
         foreach (var n in faces)
         {
-            // Two axes across the face, chosen so u x v = n and the triangles wind counter-clockwise from outside.
+            // Two axes across the face; the winding comes from the normals when the mesh is made (Scene.Mesh).
             Vector3 u = MathF.Abs(n.Z) > 0.5f ? Vector3.UnitX : Vector3.UnitZ;
             Vector3 v = Vector3.Cross(n, u);
             u = Vector3.Cross(v, n);
