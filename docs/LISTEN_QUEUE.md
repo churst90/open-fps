@@ -4,6 +4,14 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Moving air and leaf litter (2026-12-07, changes.md; docs/PHYSICS_BOUNDARY.md 18.20). Off by default: start the
+  server with `OPENFPS_MOVING_AIR=1` (both the lab and the game lever). Files in
+  ~/.cache/openfps-build/moving-air-2/renders/ (README.txt there), lever off beside lever on: the ear at a kerb as
+  a bus passes (+2.6 dB rms), a roadside tree (+0.3 dB) and a flame (+0.5 dB), and a walker on leaves beside the
+  same walk on the road (1.6 dB quieter). Listen for the gust crossing the ears in the second or two the bus is
+  alongside, the tree's rustle surging and settling as the gust reaches the crown, the flame leaning with it, and
+  whether a walk in litter reads as leaves rather than the road. The litter's own rustle at the lift-and-land rate
+  has no voice yet and is not in these files. The wind in the open must sound as it does today.
 - The apartment towers' front doors (2026-12-07): leaving, the push bar; coming in, the key and the pull. At Marlow
   Tower, stand in the lobby (`/tp -11.6 -102.0 0.1`), face east and open the front entrance with the door key: the bar
   goes in and the glass door swings out. Wait for the closer to latch it, then from the street (`/tp -7.6 -102.7 0.2`)
