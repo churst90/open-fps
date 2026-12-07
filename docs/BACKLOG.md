@@ -334,6 +334,11 @@ path trims and other rooms' fields on the thread pool, all 2026-10-12). Left, ea
 - Magnolia keeps 2,078 ponds (262,000 m³) of 10,566 hollows: check against the aerial photos that the
   big ones are real (stock ponds, flatwood hollows) and not grading under roads and drives.
 - AudioLab `--waves levels heard=` ignores `parts=`.
+- A thrown thing that reaches open water knocks on it as on a hard floor and bounces (docs/OPEN_WORLD.md 7.8):
+  water is a ground surface people stand on. With water you are in (OPEN_WORLD section 2), a body meeting a liquid
+  surface goes under and sinks, slowed by drag, and is heard as an entry: the slap, the cavity, the pinch-off
+  bubble's Minnaert ring, the crown and the drops falling back, as `BulletImpact`'s water entry already does for a
+  round, with the cavity from the body's size instead of a calibre's. A new sound, so rendered and heard first.
 
 ### Gunfire
 Synthesis to spec; recordings are the yardstick only.
