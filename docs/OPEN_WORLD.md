@@ -161,8 +161,9 @@ entities parented to the container, marked contained so E, G and the audio beaco
 
 The contents' mass is the cart's load, sent in `EntityDefinition.LoadKg`; the existing cart stored takes take a
 load key, so a cart with a load is heard with the loaded cart's takes. No sound is added and the cart
-fingerprint is unchanged. The load key is "loaded" from 0.1 kg, so one real thing is enough. The shipped cache
-has no loaded takes yet; the cart's render cache makes them where a cart first carries something.
+fingerprint is unchanged. The load key is "loaded" from 0.1 kg, so one real thing is enough. Since 2026-12-07
+the loaded takes are among the game's keys (`CartTakes.LoadsOf`), for the one pushed thing with a wire basket, the
+cart, so they are made with the rest of the cart cache before play, and a cart is heard loaded from its first push.
 
 The new wire messages are ReachRequest, ReachList and ReachTake (unions 48 to 50); the wire hash moved from
 baa199a66463 to 0b1ebcc0060c. Nothing else a player hears changed. The guards and the physics replays stay

@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-07
+- A cart with something in it is heard loaded from its first push: "loaded" is among the game's cart loads
+  (`CartTakes.GameLoads`), for each pushed thing with a wire basket (`CartTakes.LoadsOf`), which is only the shopping
+  cart, the one container that is pushed. Its 18 takes (3 floors, 2 paces, 3 takes) are made with the rest of the
+  cart cache before play, 76 s on eight cores here. Loaded, the walk is up to 3.5 dB louder above 4 kHz, the tin and
+  the bottle, and within 2.5 dB below. The cart fingerprint moves from 44aa37215864 to 615dc05a020a because
+  CartTakes.cs is one of its sources; the empty takes keep their seeds and solver, so they render as they did. The
+  wire hash is unchanged.
 - Your own feet go down 6 cm either side of your centre, 12 cm apart, a person's step width at a walk (Donelan et al.
   2001), where they were 15 cm either side (`StrideAccumulator.StepWidth`; Cody chose it by ear over 15 and 30 cm).
   At 15 cm each step swung about 2 dB above 2 kHz and 33 us between the ears; at 6 cm the swing is almost nothing.

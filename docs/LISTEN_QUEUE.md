@@ -21,8 +21,8 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   height, checked with StandingSpots in ShelfStandingSpotTests), press G: the products should list "Beans, 12,
   shelf at chest height, ..." and so on, most nearly in front first; Enter or G takes one, and Q facing the shelf
   puts it back and raises the count. `/spawn trolley` puts a cart at your feet; take its handle, take one product
-  from the shelf, and it goes into the cart. The cart still sounds empty: the loaded cart's takes are not stored
-  yet, so it keeps the approved empty sound rather than going silent while they are solved. Let go, press G at
+  from the shelf, and it goes into the cart. The cart now sounds loaded (2026-12-07): files in
+  ~/openfps-listen/cart-loaded/for-cody/ (README.txt there), each floor empty then loaded, at a walk, on one gain. Let go, press G at
   the cart for its contents, and Shift+I to hear what is in it.
 - Door leaves as hinged bodies (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.19). Off by default: start the server with
   `OPENFPS_DOOR_BODIES=1`. Files in ~/openfps-listen/door-bodies/ (README.txt there), lever off beside lever on. In the city, beside a door

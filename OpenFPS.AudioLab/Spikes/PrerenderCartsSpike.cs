@@ -73,7 +73,7 @@ public static class PrerenderCartsSpike
         int bad = 0;
         foreach (string build in CartTakes.GameBuilds)
         foreach (string floor in CartTakes.GameFloors)
-        foreach (string load in CartTakes.GameLoads)
+        foreach (string load in CartTakes.LoadsOf(build))
         foreach (string pace in CartTakes.Paces)
         {
             string family = CartTakes.FamilyKey(build, floor, load, pace);
