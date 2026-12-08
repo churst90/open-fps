@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-08
+- Dropped things, three laws (docs/PHYSICS_BOUNDARY.md 18.21). A thing on a hard floor rests on three Hertz points,
+  so only their share of each mode's energy is lost there (Johnson; Rayleigh; Ungar and Kerwin; the floor's point
+  mobility from Cremer, Heckl and Petersson): a steel bar on concrete rings 1.7 s where it stopped in 0.13 s, and
+  carpet is unchanged. The floor's ring is set by its own mass and size by the same law as the item's modes, not 5 dB
+  under the blow: a slab is 33 to 70 dB under the thing, a wooden floor 12 to 53, and the low thud that led every
+  drop is gone. A new `Box` shape rings as its walls, a Leissa plate stiffened by the air inside (Pretlove): the
+  plastic box goes from one 7.7 kHz mode to 145 Hz and up; the first-aid kit and the cardboard box are boxes. Body
+  falls on concrete are 2 to 5 dB quieter in rms. Renders in ~/openfps-listen/drop-laws/. Wire hash 18f0db442bee
+  (server and Windows client together); door fingerprint f602fef7aaf8 unchanged.
 - Graphics, stage 4, steps 2 and 3, surfaces (docs/GRAPHICS.md 7.2). `tools/textures/pack.py` packs the 31 CC0
   texture sets at 2K and 1K as KTX2 (UASTC, Zstandard): 234 MB and 56 MB, with a manifest of sha256s and mean
   levels built into `OpenFPS.Graphics`. `SurfaceTextures` fetches each set the first time it is drawn, from

@@ -7,7 +7,7 @@
   "IsItem": true,
   "ItemWeight": 0.45,
   "Hands": 1,
-  "ItemShape": "Block",
+  "ItemShape": "Box",
   "ItemSize": {
     "X": 0.24,
     "Y": 0.08,

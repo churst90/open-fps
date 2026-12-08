@@ -65,7 +65,10 @@ public static class WalkPairSpike
                 var f = part.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
                 var floor = new Vector3(f[0], f[1] - 1.6f, f[2]);
                 var spot = StandingSpots.In(ecs, grid, floor + new Vector3(0, 1.2f, 0), Quaternion.Identity, new Vector3(4f, 2.4f, 4f));
-                Console.WriteLine($"  ear {V(new Vector3(f[0], f[1], f[2]))}: {(spot is { } s ? $"/tp {StandingSpots.Typed(s)}   (engine {V(s)})" : "no standing spot")}");
+                // The floor's material too: what a thing dropped there lands on.
+                string floorName = "";
+                if (spot is { } under) PhysicsUtils.GetGroundHeight(ecs, grid, under + new Vector3(0f, 0.5f, 0f), out floorName);
+                Console.WriteLine($"  ear {V(new Vector3(f[0], f[1], f[2]))}: {(spot is { } s ? $"/tp {StandingSpots.Typed(s)}   (engine {V(s)}, floor {(floorName.Length > 0 ? floorName : "none")})" : "no standing spot")}");
             }
             return 0;
         }

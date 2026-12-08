@@ -38,6 +38,16 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   rope and screws. Drop a few from a height and listen for the shape and material doing the sound: a bar
   rings, a tin shell, a paper packet thuds, a glass bottle rings. Shift+comma should say "Nature, none
   nearby" on bare pavement. Spots to be added by Claude.
+- Dropped things, three laws (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.21). Restart the server and update the client
+  (the wire hash moves). `/give crowbar`, `/give first_aid_kit` and `/give cardboard_box`, and Q each to drop it. On
+  concrete, the parking garage, `/tp -66.0 62.0 0.3` (or by its edge, `/tp -118.0 62.0 0.3`), the hangar
+  `/tp 254.0 190.0 0.1` or the Union roof `/tp 12.0 29.0 30.3`: the crowbar should clang and ring on for a second
+  or more, with no low floor thud under it; the kit a short hollow plastic knock, the carton a dull hollow thump. On
+  wood, the council chamber's dais `/tp 65.0 100.7 4.1` or a house floor `/tp -415.0 106.0 0.1`: the crowbar rings
+  shorter and the floor answers a little more. On carpet, City Hall's clerks' office `/tp 47.0 111.6 0.1`: as
+  before, dead. Body falls on concrete are a few dB quieter. Renders, before and after, in
+  ~/openfps-listen/drop-laws/ with a README.txt. (x east, y north, z floor height; each checked with AudioLab
+  `--walk-pair map=city ears=`, which names the floor under it.)
 
 - The audio camera (2026-12-07, docs/OPEN_WORLD.md 7.7). Restart the server and update the client first. Press `=`
   in the street (Main Street, `/tp 4.0 120.2 0.2`), then W or the up arrow: the sound should move with the camera, your own footsteps stay where your
