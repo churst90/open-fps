@@ -3580,6 +3580,90 @@ texture events at the litter's lift-and-land rate are measured but not yet voice
   both fingerprints), and the change was taken out rather than accepted. The library's files go 567
   to 570; the engine packages' 711 to 715; the allowances and crossings are unchanged.
 
+### 18.21 The drop's three laws: resting points, the floor's own ring, a hollow box (2026-12-08)
+
+Round 2 (18.13) left three things Cody heard as wrong, each for a law rather than a gain: a steel bar on concrete
+stopped 30 dB in 0.13 s where a crowbar clangs on; the floor's own low ring led every drop in its first 150 ms, so
+the items differed by a few dB above 1 kHz; and the plastic box was a solid block with one 7.7 kHz mode. Built on
+branch `drop-laws` from main `df0793fc`. All three are in `ItemModes` (`OpenFPS.Acoustics`) and its one caller,
+`ImpactAcoustics.Dropped`; nothing else that rings changes.
+
+**1. A body rests on a few points.** Round 2 gave every mode the whole joint's support loss, as if the bar lay
+along the floor over its length. A rigid thing on a plane is held by three points (`ItemModes.RestingPoints`),
+since no bar or box is flat to the few micrometres a fourth would need. Each point is a Hertz contact under a third
+of the weight, of stiffness k = (6 P R E*^2)^(1/3) (Johnson, *Contact Mechanics*, 1985, section 4.2), R the face's
+half-thickness (`ItemShape.ContactRadiusMetres`); for the 4.9 kg steel bar on concrete k is about 10 MN/m. By
+Rayleigh's principle (*The Theory of Sound*, vol. I, section 88) the points take 3 phi^2 k / (omega^2 M + 3 phi^2
+k) of a mode's strain energy, and that share is lost at the contact's own loss factor (the modal strain energy
+method, Ungar and Kerwin, J. Acoust. Soc. Am. 34 (1962) 954). The contact's loss is the floor's material loss in its
+share of the joint (round 2's `SupportLoss`) plus the power the spring drives into the floor, k Re(Y) / omega, with
+Y the point mobility of an infinite plate, 1 / (8 sqrt(B m'')) (Cremer, Heckl and Petersson, *Structure-Borne
+Sound*, 3rd ed., 2005, section 5.3). A low mode the points pin loses nearly round 2's figure; a kHz mode, far
+stiffer than three small contacts, keeps most of its ring. A pile floor (carpet, grass, gravel) takes the thing into
+it along its face, so there the whole mode is in the joint as before. `ItemModes.Landed` is the drop's entry, with
+the floor, its thickness and the weight (standard gravity); `ItemModes.Free` is unchanged for its other callers.
+
+**2. The floor rings by its own mass.** The floor's ring was set 5 dB under the impact. It is now the same law as an
+item's mode (18.13): the blow's spectrum at the floor's note times omega sqrt(sigma A) over the modal mass, with
+the floor a plate of `DroppedThings`' 2 by 2 m by 0.2 m panel, Maidanik's sigma at its coincidence, its top face
+only, met at no particular point (shape mean square one), modal mass rho t a b (`ItemModes.FloorGain`). Its level
+is the impact's level plus 20 log10 of its gain over the item's strongest raw gain, so a 1900 kg slab sits far
+under a 5 kg bar and a lighter, softer wooden floor less far. A thing with no modes in range (the wooden block)
+has nothing to compare against and keeps the old 5 dB; `Between` (bullets, shells) keeps it too.
+
+**3. A box is its walls.** `ItemShapeKind.Box` (appended, 6) is a hollow box: its largest face rings as a simply
+supported plate, f = 0.4755 t sqrt(E / rho) (m^2/a^2 + n^2/b^2) (Leissa, *Vibration of Plates*, NASA SP-160, 1969,
+chapter 4), the wall declared or the one the mass makes over all six faces at the material's density. The air shut
+inside stiffens each odd-odd mode by rho0 c^2 (8 a b / (m n pi^2))^2 / V, the volume its face sweeps against the
+box's own air (Pretlove, J. Sound Vib. 2 (1965) 197). Radiation is the plate's (Maidanik), modal mass rho t a b.
+The 1 kg plastic box of 0.2 m sides has 3.8 mm walls: 138 Hz, 145 with its air, then 338, 544, 680, 886 Hz and up,
+where it had one 7719 Hz mode. `first_aid_kit` (plastic, 0.45 kg) and `cardboard_box` (catalogued as Wood, 0.8 kg)
+now declare `"ItemShape": "Box"`: the kit's lid rings from about 144 Hz, the carton's from about 100.
+
+**Measured.** AudioLab `--drops`, Release, at game level, before on main `df0793fc` and after (renders and a
+README in `~/openfps-listen/drop-laws/`). Peak and rms dBFS, then T30:
+
+| item, floor | before | after | T30 before -> after |
+|---|---|---|---|
+| steel bar, concrete | -7.2 / -35.4 | -9.4 / -32.1 | 0.13 -> 1.70 s |
+| steel pipe, concrete | -9.1 / -37.1 | -11.5 / -34.3 | 0.12 -> 1.53 s |
+| glass bottle, concrete | -11.6 / -40.3 | -14.8 / -41.2 | 0.13 -> 0.11 s |
+| wooden plank, concrete | -10.9 / -41.4 | -12.5 / -49.1 | 0.12 -> 0.14 s |
+| plastic box, concrete | -9.2 / -42.4 | -13.3 / -48.4 | 0.13 -> 0.05 s |
+| steel bar, wood | -8.8 / -40.7 | -8.6 / -35.9 | 0.10 -> 0.62 s |
+| steel pipe, wood | -8.8 / -41.3 | -11.5 / -39.2 | 0.08 -> 0.70 s |
+| glass bottle, wood | -12.4 / -45.4 | -14.8 / -48.8 | 0.09 -> 0.04 s |
+| wooden plank, wood | -12.5 / -42.6 | -12.5 / -46.6 | 0.09 -> 0.14 s |
+| plastic box, wood | -9.0 / -43.7 | -13.5 / -48.8 | 0.09 -> 0.04 s |
+
+The floor's ring against the item's strongest mode, which was -5 dB for all: on concrete, bar -33.3, pipe -41.1,
+bottle -69.8, plank -42.2, box -60.6 dB; on wood, -12.2, -25.2, -53.2, -26.0, -49.6. In the first 150 ms after
+the blow, the 40 to 300 Hz band fell 13 to 30 dB on concrete and metal and the band above 1 kHz rose 6 to 11 dB
+on steel. The steel bar's modes from 1 to 3 kHz now ring 0.9 to 1.6 s on concrete, 0.5 to 1.8 s on wood. The
+wooden block (no modes in range) and every drop onto carpet render byte for byte as before. The crowbar on concrete
+goes -7.9 / -35.6 to -9.1 / -31.2, on metal -7.0 / -29.3 to -9.6 / -29.6. Bodies fall through the same code:
+`--body-falls` changes only its four concrete falls, each 2 to 5 dB quieter in rms (the stair fall -27.9 to -32.3),
+since the slab's ring no longer stands 5 dB under them.
+
+**Tests.** `ItemShapeTests` gains four: a bar lying on concrete rings above 1 kHz over 0.5 s and three times as
+long as when held along its length; on carpet `Landed` equals `Free`; the slab rings more than 20 dB under the bar
+and a wooden floor relatively louder; and the plastic box has at least four modes under 2 kHz, its lowest 120 to
+180 Hz, where the block's lowest is over 4 kHz. The prefab test holds the kit and the carton as boxes.
+
+**Wire.** The wire hash moves from `524bc13fa969` (main `df0793fc`) to `18f0db442bee`: the appended `Box` and the
+Acoustics and Sound sources; the server and the Windows client deploy together. The door fingerprint stays
+`f602fef7aaf8`.
+
+**Left open.**
+- Only the face a box lands on rings; its other five walls and their coupling through the air are not modelled.
+- `ContactNoise`, the contact solver and the carrier still use `Free` and the whole-joint support loss; scrapes and
+  rolls take the resting law when stage 7 of the contact in time delivers them.
+- The weight is standard gravity, not the map's (`PhysicsConstants.GravityOf`); on the moon a thing rests a little
+  lighter on its points.
+- The cardboard box is catalogued as Wood; cardboard's own card (density 100 to 700 kg/m3, low modulus) would
+  lower and dull it further.
+- A glass bottle still bounces where it would break (18.11).
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

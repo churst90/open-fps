@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using OpenFPS.Acoustics;
 using OpenFPS.Materials;
+using OpenFPS.Physics;
 
 namespace OpenFPS.Sound;
 
@@ -99,8 +100,10 @@ public static class ImpactAcoustics
         // The dropped thing itself, free: its shape's modes, their radiation, and the blow's spectrum and
         // landing point on them (docs/PHYSICS_BOUNDARY.md 18.13). The blow and the resonance take the same
         // impact energy: each mode's amplitude comes from that impulse, not a fixed level per ring.
-        var modes = ItemModes.Free(hitter, hitterShape, hitterMassKg, struck, contact, reducedMass,
-                                   SeedFor(where, closingSpeed));
+        // Once down it lies on the floor's few points (18.21), pressed by its weight at the standard gravity.
+        var modes = ItemModes.Landed(hitter, hitterShape, hitterMassKg, struck, struckThickness,
+                                     hitterMassKg * Earth.StandardGravity, contact, reducedMass,
+                                     SeedFor(where, closingSpeed), out float strongest);
 
         var softer = hitter.YoungsModulusGPa <= struck.YoungsModulusGPa ? hitter : struck;
         float softness = 1f / (1f + MathF.Max(0f, softer.YoungsModulusGPa));
@@ -145,7 +148,9 @@ public static class ImpactAcoustics
             });
         }
 
-        // Then the struck thing rings, exactly as Between rings it: only its face is known here.
+        // Then the struck thing rings at its note and length as Between rings it. Its level against the thing's own
+        // comes from the same blow and the same gain law (ItemModes.FloorGain): a heavy slab barely moves under a
+        // crowbar. A thing with no modes has nothing to set it against and keeps Between's 5 dB under the blow.
         float hz = PanelAcoustics.RingHz(struck, struckWidth, struckHeight, struckThickness);
         if (hz > 0f)
         {
@@ -157,13 +162,23 @@ public static class ImpactAcoustics
                     Character = SoundCharacter.Ring,
                     DelaySeconds = 0.003f,
                     Position = where,
-                    LevelDb = db - 5f,
+                    LevelDb = FloorLevelDb(db, struck, struckWidth, struckHeight, struckThickness, hz, contact, strongest),
                     Hz = hz,
                     DecaySeconds = seconds,
                     Noisiness = 0.12f,
                 });
         }
         return sounds;
+    }
+
+    /// <summary>The floor ring's level: the impact's, scaled by the floor's gain against the thing's strongest mode,
+    /// or 5 dB under it when the thing has no modes to set it against.</summary>
+    private static float FloorLevelDb(float db, MaterialProperties floor, float width, float height, float thickness,
+                                      float hz, float contactSeconds, float strongest)
+    {
+        if (!(strongest > 1e-12f)) return db - 5f;
+        float floorGain = ItemModes.FloorGain(floor, width, height, thickness, hz, contactSeconds);
+        return db + 20f * MathF.Log10(MathF.Max(1e-6f, floorGain / strongest));
     }
 
     /// <summary>

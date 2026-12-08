@@ -83,9 +83,7 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
    message on the wire, carpet's pile its own modulus, Hertz's shocks, levels brought down to a sourced figure, thin
    metal (foil, cans, a car's panels) the first sheets. Stage 2, the floor's build, is in the lab (2026-12-02), and its level (2026-12-03, section 10: the trolley's Ln 72.9 dB against the measured 70). Next: its delivery to the game, stage 7. Beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
    step 9, people as eleven parts that fall when hit or shot, which the living world's fights and a driver pulled
-   from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
-   laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
-   dropped thing's, a hollow box of plate walls.
+   from a seat stand on. Step 11 (doors as hinged bodies) last, by ear.
 5. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
    the world, the library's `Hearing` and `Sight`) merged 2026-12-04. Stage 3's first half (minds, fleeing,
    hiding, a silent call, running) merged 2026-12-04. Held (Cody, 2026-12-05) until docs/OPEN_WORLD.md sections 2

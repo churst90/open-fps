@@ -6,7 +6,8 @@ namespace OpenFPS.Acoustics;
 
 /// <summary>
 /// The shape an item declares (docs/MATTER.md 7.2's struck shapes, carried by the item rather than by its
-/// prefab name): a compact block, a solid bar or rod, a tube or pipe, a thin sheet, or a cylindrical shell.
+/// prefab name): a compact block, a solid bar or rod, a tube or pipe, a thin sheet, a cylindrical shell or a
+/// hollow box.
 /// Append only: the value is on the wire.
 /// </summary>
 public enum ItemShapeKind : byte
@@ -23,12 +24,14 @@ public enum ItemShapeKind : byte
     Plate,
     /// <summary>A closed cylindrical shell: a bottle, a can, a jar. Length, outer diameter and wall.</summary>
     Shell,
+    /// <summary>A hollow box of thin walls: a plastic case, a carton, a crate. Its three outer sides and wall.</summary>
+    Box,
 }
 
 /// <summary>
 /// An item's declared shape and its full outer extents, metres. The extents are the item's box in its own
 /// axes; each law below sorts them, so a bar is as long as its longest side whatever way it was authored.
-/// <see cref="WallMetres"/> is a tube's or a shell's wall; zero means "work it out from the declared mass
+/// <see cref="WallMetres"/> is a tube's, a shell's or a box's wall; zero means "work it out from the declared mass
 /// and the material's density", as a hollow thing whose wall nobody measured.
 /// </summary>
 public readonly record struct ItemShape(ItemShapeKind Kind, Vector3 Size, float WallMetres = 0f)
@@ -87,7 +90,31 @@ public static class ItemModes
     /// </summary>
     public static List<Mode> Free(MaterialProperties material, ItemShape shape, float massKg,
                                   MaterialProperties support, float contactSeconds, float reducedMassKg, int seed = 0)
+        => Modes(material, shape, massKg, support, null, contactSeconds, reducedMassKg, seed, out _);
+
+    /// <summary>
+    /// A dropped thing's modes once it has landed and lies on <paramref name="floor"/>, a plate
+    /// <paramref name="floorThicknessMetres"/> thick, pressed on it by <paramref name="weightNewtons"/>
+    /// (docs/PHYSICS_BOUNDARY.md 18.21): the floor takes each mode through the few points it rests on
+    /// (<see cref="RestingLoss"/>), not through the whole mode as a joint does. <paramref name="strongestGain"/> is
+    /// the strongest mode's level before the levels are made relative, in <see cref="FloorGain"/>'s units, so the
+    /// floor's own ring can be set against it.
+    /// </summary>
+    public static List<Mode> Landed(MaterialProperties material, ItemShape shape, float massKg,
+                                    MaterialProperties floor, float floorThicknessMetres, float weightNewtons,
+                                    float contactSeconds, float reducedMassKg, int seed, out float strongestGain)
+        => Modes(material, shape, massKg, floor, new Resting(floorThicknessMetres, weightNewtons, shape.ContactRadiusMetres),
+                 contactSeconds, reducedMassKg, seed, out strongestGain);
+
+    /// <summary>What a landed thing rests on beyond the floor's material: the floor's thickness, the weight on it
+    /// and the radius of the points that carry it.</summary>
+    private readonly record struct Resting(float FloorThicknessMetres, float WeightNewtons, float ContactRadiusMetres);
+
+    private static List<Mode> Modes(MaterialProperties material, ItemShape shape, float massKg,
+                                    MaterialProperties support, Resting? resting, float contactSeconds,
+                                    float reducedMassKg, int seed, out float strongestGain)
     {
+        strongestGain = 0f;
         var geometry = new List<Geometry>(MaxModes);
         float rho = MathF.Max(1f, material.DensityKgM3);
         float e = material.YoungsModulusGPa * 1e9f;
@@ -110,7 +137,10 @@ public static class ItemModes
             float hz = mode.Hz * (1f + 0.004f * (float)(rng.NextDouble() * 2.0 - 1.0));
             if (!(hz > 0f) || hz < PanelAcoustics.MinimumRingHz || hz > MaxHz) continue;
 
-            float supportLoss = SupportLoss(material, support, hz);
+            float supportLoss = resting is { } r
+                ? RestingLoss(material, support, r.FloorThicknessMetres, r.WeightNewtons, r.ContactRadiusMetres,
+                              mode.ModalMass, mode.Shape, hz)
+                : SupportLoss(material, support, hz);
             float loss = MathF.Max(1e-5f, material.LossAt(hz) + supportLoss);
             float omega = MathF.Tau * hz;
             float farField = AirDensity * AirSpeed * MathF.Max(0f, mode.Sigma) * MathF.Max(0f, mode.Area)
@@ -134,6 +164,7 @@ public static class ItemModes
         }
 
         // Levels are relative; the impact's is applied once to the whole resonance (ImpactAcoustics.Dropped).
+        strongestGain = strongest;
         if (strongest > 1e-12f)
             for (int i = 0; i < modes.Count; i++) modes[i] = modes[i] with { Gain = modes[i].Gain / strongest };
         return modes;
@@ -165,6 +196,10 @@ public static class ItemModes
 
             case ItemShapeKind.Shell:
                 Shell(geometry, material, longSide, middle, shape.WallMetres, massKg, rho, e);
+                break;
+
+            case ItemShapeKind.Box:
+                Box(geometry, longSide, middle, shortSide, shape.WallMetres, massKg, rho, e, contactX, contactY);
                 break;
         }
     }
@@ -430,6 +465,55 @@ public static class ItemModes
         }
     }
 
+    /// <summary>
+    /// A hollow box of thin walls lands on its largest face, and that face rings as a plate on the box's edges:
+    /// simply supported, the same Leissa law as <see cref="Plate"/> (Leissa, Vibration of Plates, NASA SP-160,
+    /// 1969, chapter 4), its wall declared or the one the declared mass makes over the six faces. The air shut in
+    /// behind it stiffens every mode that changes the box's volume (odd m and n) by rho0 c^2 (integral of the
+    /// shape)^2 / V (Pretlove, J. Sound Vib. 2 (1965) 197). Its inside is closed, so nothing cancels round its edge:
+    /// it radiates from its outer side by Maidanik's efficiency alone. Its shape is 2 sin sin, a mean square of
+    /// one, so its modal mass is the face's whole mass. The other five faces, driven through the edges, are left
+    /// out: the face that was struck is the one heard first and loudest.
+    /// </summary>
+    private static void Box(List<Geometry> modes, float length, float width, float depth, float wall,
+                            float massKg, float rho, float e, float contactU, float contactV)
+    {
+        if (length <= 0f || width <= 0f || depth <= 0f) return;
+        float surface = 2f * (length * width + length * depth + width * depth);
+        float t = wall > 0f ? wall : massKg / (rho * surface);
+        t = Math.Clamp(t, 0.0002f, depth / 2f);
+        float a = length, b = width;
+        float scale = 0.4755f * t * MathF.Sqrt(e / rho);
+        float fc = WallTransmission.CriticalHz(e, rho, t);
+        float modal = rho * t * a * b;
+        float volume = length * width * depth;
+        float airStiffness = AirDensity * AirSpeed * AirSpeed / volume;
+        var found = new List<(float Hz, float Shape)>();
+
+        for (int m = 1; m <= 20; m++)
+            for (int n = 1; n <= 20; n++)
+            {
+                float hz = scale * (m * m / (a * a) + n * n / (b * b));
+                if (hz > MaxHz) break;
+                if (m % 2 == 1 && n % 2 == 1)
+                {
+                    // The shape's integral over the face, 2 (2a / (m pi)) (2b / (n pi)), pushes the shut-in air.
+                    float swept = 8f * a * b / (m * n * MathF.PI * MathF.PI);
+                    float omega = MathF.Tau * hz;
+                    hz *= MathF.Sqrt(1f + airStiffness * swept * swept / (omega * omega * modal));
+                }
+                if (hz < PanelAcoustics.MinimumRingHz || hz > MaxHz) continue;
+                found.Add((hz, 2f * MathF.Sin(m * MathF.PI * contactU) * MathF.Sin(n * MathF.PI * contactV)));
+            }
+
+        found.Sort((x, y) => x.Hz.CompareTo(y.Hz));
+        foreach (var (hz, shape) in found)
+        {
+            if (modes.Count >= MaxModes) break;
+            modes.Add(new Geometry(hz, PlateSigma(hz, fc, a, b), a * b, modal, shape));
+        }
+    }
+
     /// <summary>A hollow shape's inner radius: its declared wall, else the wall the declared mass makes on
     /// its lateral surface at the material's density. Clamped to a thin section so the laws stay thin.</summary>
     private static float InnerRadius(float outer, float wall, float massKg, float rho, float length)
@@ -520,6 +604,67 @@ public static class ItemModes
         float floor = MathF.Max(1e-4f, support.AcrossGrainGPa);
         float share = (1f / floor) / (1f / item + 1f / floor);
         return MathF.Max(0f, support.LossAt(hz)) * share;
+    }
+
+    /// <summary>A body set down on a plane is held by three points: three fix a rigid body on a plane, and a
+    /// bar, a box or a bottle on a hard floor is never flat to within the few micrometres a fourth would need.</summary>
+    public const int RestingPoints = 3;
+
+    /// <summary>
+    /// What a hard floor takes from a thing lying on it, as a loss factor: the joint is the few points it rests on
+    /// (<see cref="RestingPoints"/>), not the whole mode. Each point is a Hertz contact under its share of the
+    /// weight, stiffness k = (6 P R E*^2)^(1/3) (Johnson, Contact Mechanics, 1985, section 4.2). The springs stiffen
+    /// the mode by n phi^2 k against its own omega^2 M (Rayleigh's principle, The Theory of Sound, Vol. I, section
+    /// 88), and that share of its strain energy is lost at the contact's own loss factor (the modal strain energy
+    /// method, Ungar and Kerwin, J. Acoust. Soc. Am. 34 (1962) 954): the floor's material loss in its share of the
+    /// joint's compliance (<see cref="SupportLoss"/>) and the power the spring drives into the floor, an infinite
+    /// plate of point mobility 1 / (8 sqrt(B m'')), k Re(Y) / omega (Cremer, Heckl and Petersson, Structure-Borne
+    /// Sound, 3rd ed., 2005, section 5.3). A low mode the contact pins loses nearly the old whole-joint figure; a
+    /// kHz mode, far stiffer than three small contacts, keeps most of its ring. A pile (carpet, grass, gravel)
+    /// takes the thing into it along its whole face, so there the whole mode is in the joint, as before.
+    /// </summary>
+    public static float RestingLoss(MaterialProperties material, MaterialProperties floor, float floorThicknessMetres,
+                                    float weightNewtons, float contactRadiusMetres, float modalMassKg,
+                                    float shapeAtContact, float hz)
+    {
+        if (floor.Porous || !(hz > 0f)) return SupportLoss(material, floor, hz);
+        if (floor.YoungsModulusGPa <= 0f) return 0f;
+        float ei = MathF.Max(1e5f, material.YoungsModulusGPa * 1e9f);
+        float ef = MathF.Max(1e5f, floor.YoungsModulusGPa * 1e9f);
+        float nui = material.Poisson, nuf = floor.Poisson;
+        float eStar = 1f / ((1f - nui * nui) / ei + (1f - nuf * nuf) / ef);
+        float load = MathF.Max(1e-3f, weightNewtons) / RestingPoints;
+        float radius = MathF.Max(0.0005f, contactRadiusMetres);
+        float stiffness = MathF.Cbrt(6f * load * radius * eStar * eStar);
+
+        float h = floor.BuiltThicknessMetres > 0f ? floor.BuiltThicknessMetres : MathF.Max(0.005f, floorThicknessMetres);
+        float rigidity = ef * h * h * h / (12f * (1f - nuf * nuf));
+        float mobility = 1f / (8f * MathF.Sqrt(rigidity * MathF.Max(1f, floor.DensityKgM3) * h));
+
+        float omega = MathF.Tau * hz;
+        float contactLoss = SupportLoss(material, floor, hz) + stiffness * mobility / omega;
+        float held = RestingPoints * shapeAtContact * shapeAtContact * stiffness;
+        float share = held / (omega * omega * MathF.Max(1e-4f, modalMassKg) + held);
+        return share * contactLoss;
+    }
+
+    /// <summary>
+    /// The floor's own ring under a blow, in the units of a free mode's gain (<see cref="Landed"/>): the same law,
+    /// the blow's spectrum at the floor's note times omega sqrt(sigma A) over the modal mass. The floor is a
+    /// <paramref name="width"/> by <paramref name="height"/> plate <paramref name="thickness"/> thick, met at no
+    /// particular point (its shape's mean square, one), radiating from its top face only (the other is in the
+    /// ground or the room below), so no dipole cancels it; its modal mass is its whole mass for that shape, rho t a b.
+    /// </summary>
+    public static float FloorGain(MaterialProperties floor, float width, float height, float thickness, float hz,
+                                  float contactSeconds)
+    {
+        float rho = MathF.Max(1f, floor.DensityKgM3);
+        float e = floor.YoungsModulusGPa * 1e9f;
+        if (!(hz > 0f) || e <= 0f || width <= 0f || height <= 0f || thickness <= 0f) return 0f;
+        float area = width * height;
+        float sigma = PlateSigma(hz, WallTransmission.CriticalHz(e, rho, thickness), width, height);
+        float modal = rho * thickness * area;
+        return ForceSpectrum(hz, contactSeconds) * MathF.Tau * hz * MathF.Sqrt(sigma * area) / modal;
     }
 
     // ── The contact ─────────────────────────────────────────────────────────────────────────────────

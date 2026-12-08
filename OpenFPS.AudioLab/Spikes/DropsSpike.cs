@@ -55,7 +55,7 @@ public static class DropsSpike
         ("steel pipe", 2.74f, "Metal", new ItemShape(ItemShapeKind.Tube, new Vector3(1f, 0.04f, 0.04f), 0.003f)),
         ("glass bottle", 0.5f, "Glass", new ItemShape(ItemShapeKind.Shell, new Vector3(0.08f, 0.28f, 0.08f))),
         ("wooden plank", 1.63f, "Wood", new ItemShape(ItemShapeKind.Bar, new Vector3(1f, 0.1f, 0.025f))),
-        ("plastic box", 1f, "Plastic", new ItemShape(ItemShapeKind.Block, new Vector3(0.2f, 0.2f, 0.2f))),
+        ("plastic box", 1f, "Plastic", new ItemShape(ItemShapeKind.Box, new Vector3(0.2f, 0.2f, 0.2f))),
     };
 
     private static readonly string[] RingFloors = { "Concrete", "Wood" };
@@ -181,8 +181,9 @@ public static class DropsSpike
                 float contact = ItemModes.ContactSeconds(itemMaterial, floorMaterial, item.MassKg, DroppedThings.FixedMassKg,
                                                          item.Shape.ContactRadiusMetres, speed);
                 float reducedMass = item.MassKg * DroppedThings.FixedMassKg / (item.MassKg + DroppedThings.FixedMassKg);
-                var modes = ItemModes.Free(itemMaterial, item.Shape, item.MassKg, floorMaterial, contact, reducedMass,
-                                           ImpactAcoustics.SeedFor(contactAt, speed));
+                var modes = ItemModes.Landed(itemMaterial, item.Shape, item.MassKg, floorMaterial,
+                                             DroppedThings.FloorPanelThicknessMetres, item.MassKg * Earth.StandardGravity,
+                                             contact, reducedMass, ImpactAcoustics.SeedFor(contactAt, speed), out _);
                 static string Db(float gain)
                 {
                     float db = 20f * MathF.Log10(MathF.Max(1e-3f, gain));
@@ -199,7 +200,14 @@ public static class DropsSpike
                 var peaks = TailPeaks(pcm, from, window, 8);
                 string measured = peaks.Count == 0 ? "none"
                     : string.Join(", ", peaks.Select(f => $"{f:F0} Hz"));
-                Console.WriteLine($"      {stem}: predicted {predicted}; tail peaks {measured}");
+                // The floor's ring against the item's strongest mode, as the drop law sets it (18.21).
+                var heard = ImpactAcoustics.Dropped(itemMaterial, floorMaterial, item.Shape, contactAt, speed, item.MassKg,
+                                                    DroppedThings.FixedMassKg, FloorPanel.X, FloorPanel.Y, FloorPanel.Z);
+                var rings = heard.Where(t => t.Character == SoundCharacter.Ring).ToList();
+                string floorRing = rings.Count == 2
+                    ? $"floor ring {rings[1].Hz:F0} Hz at {rings[1].LevelDb - rings[0].LevelDb:+0.0;-0.0} dB against the item's strongest mode"
+                    : "no floor ring";
+                Console.WriteLine($"      {stem}: predicted {predicted}; tail peaks {measured}; {floorRing}");
             }
         }
         Console.WriteLine(bad == 0

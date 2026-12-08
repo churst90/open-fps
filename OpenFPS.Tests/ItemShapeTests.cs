@@ -4,6 +4,7 @@ using MemoryPack;
 using OpenFPS.Acoustics;
 using OpenFPS.Common.Components;
 using OpenFPS.Materials;
+using OpenFPS.Physics;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
 using OpenFPS.Sound;
@@ -17,7 +18,8 @@ namespace OpenFPS.Tests;
 /// mode ratios, a tube's note above a bar of its own length and mass, steel resonating longer than wood, a free
 /// resonance longer than a mounted one, the Hertz contact shorter for steel than for wood, a slender bar's low
 /// bending mode far below its kHz modes in radiation, the surface's support loss in the struck material's order,
-/// the half-sine blow's spectrum, the shape and its modes crossing the wire, and the old `Between` and the old
+/// the half-sine blow's spectrum, a thing lying on a few points, the floor's ring under the thing's, a hollow box's
+/// walls (18.21), the shape and its modes crossing the wire, and the old `Between` and the old
 /// Ring and Knock renders staying byte for byte as they were.
 /// </summary>
 public class ItemShapeTests
@@ -188,6 +190,79 @@ public class ItemShapeTests
             $"glass {glass.Sum(m => m.RadiatedShare):F3} against steel {SteelBarOnConcrete().Sum(m => m.RadiatedShare):F3}");
     }
 
+    // ── Lying on the floor (18.21) ─────────────────────────────────────────────────────────────────
+
+    /// <summary>A bar lying on concrete touches it at a few Hertz points, not along its length: the joint's share of a
+    /// kHz mode's strain is small, so the mode rings for most of a second where the whole-joint law gave 0.13 s.</summary>
+    [Fact]
+    public void ABarLyingOnConcreteRingsLongerThanOneHeldAlongItsLength()
+    {
+        var bar = Of("Metal");
+        var floor = Of("Concrete");
+        float contact = ItemModes.ContactSeconds(bar, floor, 4.9f, 1e6f, SteelBar.ContactRadiusMetres, 4.4f);
+        float reduced = 4.9f * 1e6f / (4.9f + 1e6f);
+        var landed = ItemModes.Landed(bar, SteelBar, 4.9f, floor, 0.2f, 4.9f * Earth.StandardGravity, contact, reduced, 1, out _);
+        var held = SteelBarOnConcrete();
+        var bright = landed.Where(m => m.Hz > 1000f).ToList();
+        Assert.NotEmpty(bright);
+        Assert.All(bright, m => Assert.True(m.Seconds > 0.5f, $"{m.Hz:F0} Hz rings {m.Seconds:F2} s"));
+        Assert.True(bright[0].Seconds > held.First(m => m.Hz > 1000f).Seconds * 3f);
+
+        float resting = ItemModes.RestingLoss(bar, floor, 0.2f, 4.9f * Earth.StandardGravity, SteelBar.ContactRadiusMetres,
+                                              1f, 1f, 1000f);
+        Assert.True(resting < ItemModes.SupportLoss(bar, floor, 1000f), $"resting {resting:F5}");
+    }
+
+    /// <summary>Carpet holds a thing along its whole face, so the pile keeps the whole-joint law and a bar on it
+    /// stays short.</summary>
+    [Fact]
+    public void ABarOnCarpetStaysHeldByThePile()
+    {
+        var bar = Of("Metal");
+        var carpet = Of("Carpet");
+        var landed = ItemModes.Landed(bar, SteelBar, 4.9f, carpet, 0.2f, 4.9f * Earth.StandardGravity, 0.0006f, 4.9f, 1, out _);
+        var free = ItemModes.Free(bar, SteelBar, 4.9f, carpet, 0.0006f, 4.9f, seed: 1);
+        Assert.Equal(free.Count, landed.Count);
+        for (int i = 0; i < free.Count; i++) Assert.Equal(free[i].Seconds, landed[i].Seconds);
+        Assert.Equal(ItemModes.SupportLoss(bar, carpet, 500f),
+                     ItemModes.RestingLoss(bar, carpet, 0.2f, 48f, 0.0125f, 1f, 1f, 500f));
+    }
+
+    /// <summary>The floor's ring takes the same blow through the same gain law as the thing's modes: a 2 m slab of
+    /// concrete weighs nearly two tonnes and barely moves under a crowbar, so its ring is far under the bar's.</summary>
+    [Fact]
+    public void TheSlabsRingIsFarUnderTheBarsOwn()
+    {
+        var sounds = ImpactAcoustics.Dropped(Of("Metal"), Of("Concrete"), SteelBar, Vector3.Zero, 4.4f, 4.9f, 1e6f,
+                                             2f, 2f, 0.2f, struckIsFixed: true);
+        var own = sounds.First(s => s.Character == SoundCharacter.Ring && s.ModeRatios is { Length: > 0 });
+        var slab = sounds.First(s => s.Character == SoundCharacter.Ring && s.ModeRatios is null);
+        Assert.True(slab.LevelDb < own.LevelDb - 20f, $"slab {slab.LevelDb - own.LevelDb:F1} dB under the bar");
+
+        // A thinner, lighter floor moves more under the same blow.
+        var onBoards = ImpactAcoustics.Dropped(Of("Metal"), Of("Wood"), SteelBar, Vector3.Zero, 4.4f, 4.9f, 1e6f,
+                                               2f, 2f, 0.2f, struckIsFixed: true);
+        var boards = onBoards.First(s => s.Character == SoundCharacter.Ring && s.ModeRatios is null);
+        var bar = onBoards.First(s => s.Character == SoundCharacter.Ring && s.ModeRatios is { Length: > 0 });
+        Assert.True(boards.LevelDb - bar.LevelDb > slab.LevelDb - own.LevelDb,
+            $"boards {boards.LevelDb - bar.LevelDb:F1} dB against slab {slab.LevelDb - own.LevelDb:F1} dB");
+    }
+
+    /// <summary>A plastic box is thin walls round air, not a solid block: its face rings as a simply supported plate
+    /// from about 140 Hz (Leissa, the shut-in air's stiffness on the odd modes after Pretlove) with several modes under
+    /// 2 kHz, where the same box as a solid block has one mode near 7.7 kHz.</summary>
+    [Fact]
+    public void AHollowBoxRingsAsItsWalls()
+    {
+        var size = new Vector3(0.2f, 0.2f, 0.2f);
+        var box = ItemModes.Free(Of("Plastic"), new ItemShape(ItemShapeKind.Box, size), 1f, seed: 1);
+        var block = ItemModes.Free(Of("Plastic"), new ItemShape(ItemShapeKind.Block, size), 1f, seed: 1);
+        Assert.True(box.Count(m => m.Hz < 2000f) >= 4, string.Join(", ", box.Select(m => $"{m.Hz:F0}")));
+        float lowest = box.Min(m => m.Hz);
+        Assert.InRange(lowest, 120f, 180f);
+        Assert.True(block.Min(m => m.Hz) > 4000f, $"block's lowest {block.Min(m => m.Hz):F0} Hz");
+    }
+
     // ── The data ──────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>A shaped ring's gains cross the wire with its ratios and lengths.</summary>
@@ -262,6 +337,9 @@ public class ItemShapeTests
         Assert.True(DroppedThings.TryBody(world, lump, out ItemShape cube, out _, out _));
         Assert.Equal(ItemShapeKind.Block, cube.Kind);
         Assert.Equal(MathF.Cbrt(5f / 7850f), cube.Size.X, 1e-4f);
+
+        Assert.Equal(ItemShapeKind.Box, repo.Prefabs["first_aid_kit"].ItemShape);
+        Assert.Equal(ItemShapeKind.Box, repo.Prefabs["cardboard_box"].ItemShape);
     }
 
     // ── Nothing approved moves ────────────────────────────────────────────────────────────────────
