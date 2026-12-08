@@ -1,0 +1,50 @@
+using System.Numerics;
+using OpenFPS.Sound;
+
+namespace OpenFPS.Client.Core;
+
+/// <summary>
+/// The wheels the picture draws from a vehicle's chassis (docs/GRAPHICS.md 7.4, steps 1 to 3): where each sits in
+/// its body's frame, and the client's laws on the server's wheel states. Nothing here is per vehicle or per map:
+/// the axles, tracks and tyres are the physics' own (<see cref="OpenFPS.Physics.ChassisSpec"/>), and the order is
+/// the wire's, front axle first and left before right.
+/// </summary>
+public static class VehicleWheels
+{
+    /// <summary>One wheel's place in its body's frame (x right, y up from the road, z forward), and its tyre's
+    /// size, metres.</summary>
+    /// <param name="X">Half the axle's track to the right of the centre line (or zero, one wheel on it).</param>
+    /// <param name="Y">The tyre's unloaded radius: the hub stands that far over the road at no travel.</param>
+    /// <param name="Z">The axle's place along the body.</param>
+    /// <param name="Radius">The tyre's unloaded radius, m.</param>
+    /// <param name="Width">The tyre's section width, m.</param>
+    /// <param name="RimRadius">The rim's radius, m: half the rim's diameter from the size code.</param>
+    /// <param name="Steered">Whether the axle steers, so the wire's swivel turns it.</param>
+    public readonly record struct Fit(float X, float Y, float Z, float Radius, float Width, float RimRadius, bool Steered);
+
+    /// <summary>Each wheel a vehicle's chassis has, in its order: front axle first, left before right.</summary>
+    public static Fit[] Of(VehicleProfile vehicle)
+    {
+        var chassis = vehicle.Mechanics.Running;
+        var fits = new List<Fit>();
+        foreach (var axle in chassis.Axles)
+        {
+            float half = 0.5f * axle.TrackMetres;
+            var tyre = axle.Tyre;
+            for (int side = 0; side < axle.Wheels; side++)
+            {
+                float x = axle.Wheels == 1 ? 0f : side == 0 ? -half : half;
+                fits.Add(new Fit(x, tyre.UnloadedRadiusMetres, axle.Z, tyre.UnloadedRadiusMetres,
+                                 tyre.WidthMm / 1000f, tyre.RimInches * 0.0254f * 0.5f, axle.Steered));
+            }
+        }
+        return fits.ToArray();
+    }
+
+    /// <summary>
+    /// A wheel's angle <paramref name="seconds"/> later at <paramref name="radiansPerSecond"/>, radians: the
+    /// spin the wire's angular speed carries it through between states.
+    /// </summary>
+    public static float Spin(float radians, float radiansPerSecond, float seconds)
+        => radians + radiansPerSecond * seconds;
+}

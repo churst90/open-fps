@@ -29,8 +29,9 @@ public sealed class WorldPicture
     /// surface light passes through is never painted.</param>
     /// <param name="PaintedSurfaces">A bit for each surface index painted (<see cref="Paints.BodyFaces"/> for a body
     /// shell).</param>
+    /// <param name="Wheels">Its wheels in its own frame (stage 6), or null for anything without.</param>
     public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation,
-                                       Paint? Paint = null, uint PaintedSurfaces = 0);
+                                       Paint? Paint = null, uint PaintedSurfaces = 0, IReadOnlyList<Wheel>? Wheels = null);
 
     // A piece's meshes and where they were last put. Keyed by the piece itself (pieces are shared between worlds
     // made from one another) and by which copy of it this is, for a piece placed twice.
@@ -46,8 +47,13 @@ public sealed class WorldPicture
 
     private readonly Dictionary<(GeometryPiece Piece, int Copy), Drawn> _pieces = new();
     private readonly Queue<(GeometryPiece Piece, int Copy)> _waiting = new();
-    private readonly Dictionary<int, (MeshAsset Shape, int[] Meshes)> _bodies = new();
+    private readonly Dictionary<int, Held> _bodies = new();
     private readonly HashSet<int> _bodiesSeen = new();
+    // The wheel shapes made for each tyre size, and the one being made on the niced thread now.
+    private readonly Dictionary<(float Radius, float Width, float Rim), Wheels.Geometry> _wheelShapes = new();
+    private readonly Queue<(float Radius, float Width, float Rim)> _wheelWaiting = new();
+    private readonly HashSet<(float Radius, float Width, float Rim)> _wheelWanted = new();
+    private WheelJob? _wheelJob;
     private TriangleWorld? _world;
     private Job? _job;
     // Each set's two textures in the scene, once it has arrived; and the meshes made before their set arrived.
@@ -65,6 +71,18 @@ public sealed class WorldPicture
         public readonly Drawn? Owner = owner;
         public Vector4[] Set = Array.Empty<Vector4>();
     }
+
+    // A moving body's meshes: its shape's, and a tyre and a rim for each of its wheels.
+    private sealed class Held(MeshAsset shape)
+    {
+        public readonly MeshAsset Shape = shape;
+        public int[] Meshes = Array.Empty<int>();
+        public WheelMesh[] Wheels = Array.Empty<WheelMesh>();
+        public string RimMaterial = "Metal";
+    }
+
+    // The scene's two meshes for one wheel; 0 until its size's shape has been made.
+    private readonly record struct WheelMesh(int Tyre, int Rim);
 
     /// <summary>Fills <paramref name="waves"/> with the trains a wind raises over <paramref name="fetchMetres"/> of
     /// water <paramref name="depthMetres"/> deep: each its wavevector in the ground plane (x and z, rad/m), its
@@ -98,6 +116,7 @@ public sealed class WorldPicture
             Follow(scene, world ?? TriangleWorld.Empty);
         }
         Build(scene, budgetMs);
+        BuildWheels(bodies ?? Array.Empty<Body>());
         Move(scene, bodies ?? Array.Empty<Body>());
         Arrive(scene);
     }
@@ -147,7 +166,7 @@ public sealed class WorldPicture
     public void Clear(Scene scene)
     {
         foreach (var d in _pieces.Values) Remove(scene, d.Meshes);
-        foreach (var b in _bodies.Values) Remove(scene, b.Meshes);
+        foreach (var b in _bodies.Values) RemoveBody(scene, b);
         _waters.Clear();
         // The sets stay in the scene for whatever is drawn next; the meshes waiting for them are gone.
         _pieces.Clear(); _waiting.Clear(); _bodies.Clear(); _flatUntil.Clear();
@@ -240,15 +259,125 @@ public sealed class WorldPicture
             _bodiesSeen.Add(b.Id);
             if (!_bodies.TryGetValue(b.Id, out var held) || !ReferenceEquals(held.Shape, b.Shape))
             {
-                if (held.Meshes != null) Remove(scene, held.Meshes);
-                _bodies[b.Id] = held = (b.Shape, Add(scene, Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces));
+                if (held != null) RemoveBody(scene, held);
+                _bodies[b.Id] = held = new Held(b.Shape)
+                {
+                    RimMaterial = b.Materials.Count > (int)BodyFace.Panel ? b.Materials[(int)BodyFace.Panel] ?? "Metal" : "Metal",
+                    Meshes = Add(scene, Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces),
+                };
             }
             foreach (int m in held.Meshes) scene.Place(m, b.Position, b.Rotation);
+            if (b.Wheels is { Count: > 0 } wheels)
+            {
+                if (held.Wheels.Length != wheels.Count)
+                {
+                    RemoveWheels(scene, held.Wheels);
+                    held.Wheels = AddWheels(scene, wheels, held.RimMaterial);
+                }
+                PlaceWheels(scene, b, held);
+            }
+            else if (held.Wheels.Length > 0)
+            {
+                RemoveWheels(scene, held.Wheels);
+                held.Wheels = Array.Empty<WheelMesh>();
+            }
         }
         List<int>? gone = null;
         foreach (var (id, held) in _bodies)
-            if (!_bodiesSeen.Contains(id)) { Remove(scene, held.Meshes); (gone ??= new()).Add(id); }
+            if (!_bodiesSeen.Contains(id)) { RemoveBody(scene, held); (gone ??= new()).Add(id); }
         if (gone != null) foreach (int id in gone) _bodies.Remove(id);
+    }
+
+    // Makes the tyre shape of every size a body's wheels ask for, one at a time on the niced thread; the render
+    // thread only ever sees a finished shape.
+    private void BuildWheels(IReadOnlyList<Body> bodies)
+    {
+        foreach (var b in bodies)
+            if (b.Wheels is { } wheels)
+                foreach (var w in wheels)
+                {
+                    var key = (w.Radius, w.Width, w.RimRadius);
+                    if (!_wheelShapes.ContainsKey(key) && _wheelWanted.Add(key)) _wheelWaiting.Enqueue(key);
+                }
+        while (true)
+        {
+            if (_wheelJob != null)
+            {
+                if (!_wheelJob.Done) return;
+                if (_wheelJob.Shape is { } made) _wheelShapes[_wheelJob.Key] = made;
+                _wheelWanted.Remove(_wheelJob.Key);
+                _wheelJob = null;
+            }
+            if (!_wheelWaiting.TryDequeue(out var next)) return;
+            if (_wheelShapes.ContainsKey(next) || !_wheelWanted.Contains(next)) continue;
+            var job = _wheelJob = new WheelJob(next);
+            Runner(() => job.Run());
+        }
+    }
+
+    private WheelMesh[] AddWheels(Scene scene, IReadOnlyList<Wheel> wheels, string rimMaterial)
+    {
+        var made = new WheelMesh[wheels.Count];
+        for (int i = 0; i < wheels.Count; i++) made[i] = MakeWheel(scene, wheels[i], rimMaterial);
+        return made;
+    }
+
+    // A wheel's two scene meshes from its size's shape; zero until that shape has been made.
+    private WheelMesh MakeWheel(Scene scene, in Wheel wheel, string rimMaterial)
+    {
+        if (!_wheelShapes.TryGetValue((wheel.Radius, wheel.Width, wheel.RimRadius), out var shape)) return default;
+        var rubber = LightCards.Of("Rubber");
+        int tyre = scene.Mesh(shape.TyrePositions, shape.TyreNormals, shape.TyreIndices,
+                              rubber.Color, rubber.Roughness, rubber.Metallic);
+        if (tyre == 0) return default;
+        var rim = LightCards.Of(rimMaterial);
+        int disc = scene.Mesh(shape.RimPositions, shape.RimNormals, shape.RimIndices, rim.Color, rim.Roughness, rim.Metallic);
+        if (disc == 0) { scene.Remove(tyre); return default; }
+        return new WheelMesh(tyre, disc);
+    }
+
+    private void PlaceWheels(Scene scene, in Body b, Held held)
+    {
+        if (b.Wheels is not { } wheels) return;
+        for (int i = 0; i < wheels.Count && i < held.Wheels.Length; i++)
+        {
+            if (held.Wheels[i].Tyre == 0) held.Wheels[i] = MakeWheel(scene, wheels[i], held.RimMaterial);
+            if (held.Wheels[i].Tyre == 0) continue;
+            var turn = b.Rotation * Wheels.Rotation(wheels[i]);
+            var at = b.Position + Vector3.Transform(wheels[i].Centre, b.Rotation);
+            scene.Place(held.Wheels[i].Tyre, at, turn);
+            scene.Place(held.Wheels[i].Rim, at, turn);
+        }
+    }
+
+    private void RemoveBody(Scene scene, Held held)
+    {
+        Remove(scene, held.Meshes);
+        RemoveWheels(scene, held.Wheels);
+    }
+
+    private static void RemoveWheels(Scene scene, WheelMesh[] wheels)
+    {
+        foreach (var w in wheels)
+        {
+            if (w.Tyre != 0) scene.Remove(w.Tyre);
+            if (w.Rim != 0) scene.Remove(w.Rim);
+        }
+    }
+
+    private sealed class WheelJob((float Radius, float Width, float Rim) key)
+    {
+        public readonly (float Radius, float Width, float Rim) Key = key;
+        public Wheels.Geometry? Shape;
+        private volatile bool _done;
+        public bool Done => _done;
+
+        public void Run()
+        {
+            try { Shape = Wheels.Geometry.Of(Key.Radius, Key.Width, Key.Rim); }
+            catch (Exception) { }
+            _done = true;
+        }
     }
 
     /// <summary>Bodies of water drawn, each its own mesh.</summary>

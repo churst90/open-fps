@@ -223,6 +223,7 @@ OpenFPS.Client.Core/Session/ConnectRetry.cs	game
 OpenFPS.Client.Core/SnapshotSources.cs	game	
 OpenFPS.Client.Core/SpatialService.cs	game	
 OpenFPS.Client.Core/StrideAccumulator.cs	game	
+OpenFPS.Client.Core/VehicleWheels.cs	game	
 OpenFPS.Client.Core/WorldAudioPlayer.cs	game	the wire's one-off sounds decoded for the audio world's OneOffSounds
 OpenFPS.Common/AudioEvents.cs	Common	wire
 OpenFPS.Common/CameraRules.cs	game	where the audio camera may be: the client and the server hold it to the same rules
@@ -323,6 +324,7 @@ OpenFPS.Graphics/SkyView.cs	Graphics
 OpenFPS.Graphics/Spike.cs	Graphics	
 OpenFPS.Graphics/SunMoon.cs	Graphics	
 OpenFPS.Graphics/SurfaceTextures.cs	Graphics	
+OpenFPS.Graphics/Wheels.cs	Graphics	
 OpenFPS.Graphics/WorldPicture.cs	Graphics	
 OpenFPS.Materials/AcousticRegistry.cs	Materials	
 OpenFPS.Materials/Air.cs	Materials	

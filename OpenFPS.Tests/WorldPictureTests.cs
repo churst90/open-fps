@@ -368,6 +368,74 @@ public class WorldPictureTests
         Assert.True(reddish > changed / 2, $"{reddish} of {changed} painted pixels are red");
     }
 
+    /// <summary>
+    /// Stage 6 step 1: a car side on with its wheels. The stock car's tyres stand proud of its shell, so a side
+    /// view sees each near wheel's own face in front of the body: at its hub the rim's colour, and just outside
+    /// the rim the tyre's. The far side's wheels are behind the body, as a real car's are.
+    /// </summary>
+    [GraphicsFact]
+    public void A_car_side_on_shows_its_rims_inside_its_tyres()
+    {
+        const int W = 320, H = 240;
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Entity(7, EntityType.StaticObject, Vector3.Zero, new(1.95f, 1.3f, 5.1f),
+                                        sound: "engine:nascar_v8", solid: false));
+        var eye = new Vector3(8f, 1.2f, 0f);
+        var target = new Vector3(0f, 1.2f, 0f);
+        var bodies = new ClientGraphicsSystem(new LocalPlayerState()).BodiesOf(snap, ownId: -1, eye);
+        var body = Assert.Single(bodies);
+        Assert.NotNull(body.Wheels);
+        Assert.Equal(4, body.Wheels!.Count);
+        var world = WorldOf(Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Concrete"));
+        var picture = new WorldPicture { Runner = work => work() };
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene);
+            picture.Update(scene, world, bodies, budgetMs: double.MaxValue);
+            ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep("car-with-wheels", rgba!, W, H);
+
+        static Vector3 Pixel(byte[] pixels, int x, int y)
+        {
+            int i = (y * W + x) * 4;
+            return new(pixels[i], pixels[i + 1], pixels[i + 2]);
+        }
+        static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
+        // The same camera the picture has (Scene.Camera): a vertical field of view of 60 degrees, the top row first.
+        static (int X, int Y) Project(Vector3 p, Vector3 eye, Vector3 target)
+        {
+            var back = Vector3.Normalize(eye - target);
+            var right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, back));
+            var up = Vector3.Cross(back, right);
+            var d = p - eye;
+            float depth = Vector3.Dot(d, -back), tan = MathF.Tan(30f * MathF.PI / 180f);
+            float nx = Vector3.Dot(d, right) / (depth * (W / (float)H) * tan);
+            float ny = Vector3.Dot(d, up) / (depth * tan);
+            return ((int)MathF.Round((nx * 0.5f + 0.5f) * W), (int)MathF.Round((0.5f - ny * 0.5f) * H));
+        }
+
+        int checkedWheels = 0;
+        foreach (var wheel in body.Wheels!.Where(w => w.Centre.X > 0f))
+        {
+            // The near side's outer face is in front of the body, so its hub's pixel is the rim's.
+            float face = wheel.Centre.X + 0.5f * wheel.Width;
+            var hub = Project(new Vector3(face, wheel.Centre.Y, wheel.Centre.Z), eye, target);
+            // Just outside the rim, on the sidewall, is the tyre's.
+            var tyre = Project(new Vector3(face, wheel.Centre.Y + 0.5f * (wheel.RimRadius + wheel.Radius), wheel.Centre.Z),
+                               eye, target);
+            var rimPixel = Pixel(rgba!, hub.X, hub.Y);
+            var tyrePixel = Pixel(rgba!, tyre.X, tyre.Y);
+            Assert.True(Luma(rimPixel) > Luma(tyrePixel) + 15f,
+                        $"wheel at z {wheel.Centre.Z:F2}: its rim {rimPixel} should be brighter than its tyre {tyrePixel}");
+            Assert.True(MathF.Abs(rimPixel.X - rimPixel.Z) < 40f && MathF.Abs(tyrePixel.X - tyrePixel.Z) < 40f,
+                        $"the wheel's colours are neutral: rim {rimPixel}, tyre {tyrePixel}");
+            checkedWheels++;
+        }
+        Assert.Equal(2, checkedWheels);
+    }
+
     [TexturedFact]
     public void Textures_give_the_pattern_and_the_card_the_level()
     {

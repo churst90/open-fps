@@ -34,6 +34,15 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
     // Whether each vehicle preset is painted in the popular colours.
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
+    // Each vehicle kind's wheels, and the angle each drawn wheel has been carried through between states.
+    private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<int, Turning> _turning = new();
+
+    private sealed class Turning
+    {
+        public double[] Angle = Array.Empty<double>();
+        public double LastAt = double.NaN;
+    }
 
     // The world's clock as the server last sent it, and the rate the last two samples show. The hour is local solar
     // time, and at the default a game minute passes a real second, so between updates the sun is carried forward at
@@ -172,7 +181,7 @@ public sealed class ClientGraphicsSystem
         if (snapshot != null && _taken)
         {
             _taken = false;
-            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye)));
+            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye, now)));
         }
         if (snapshot != null) RequestLamps(snapshot);
         if (Current is { } viewer)
@@ -512,8 +521,9 @@ public sealed class ClientGraphicsSystem
     /// centre is inside a vehicle's shell is that vehicle, drawn by the shell; drawn as well, the bare steel showed
     /// through the paint.</para>
     /// </summary>
-    public IReadOnlyList<WorldPicture.Body> BodiesOf(WorldSnapshot snapshot, int ownId, Vector3 eye)
+    public IReadOnlyList<WorldPicture.Body> BodiesOf(WorldSnapshot snapshot, int ownId, Vector3 eye, double nowSeconds = double.NaN)
     {
+        double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
         var found = new List<(WorldPicture.Body Body, BodyKind Kind)>();
         var vehicles = new List<WorldPicture.Body>();
         float r2 = BodyRangeMetres * BodyRangeMetres;
@@ -521,8 +531,14 @@ public sealed class ClientGraphicsSystem
         foreach (int id in snapshot.UnindexedStatics)
             if (snapshot.Entities.TryGetValue(id, out var s)) Add(s);
         var bodies = new List<WorldPicture.Body>(found.Count);
+        var seen = new HashSet<int>(found.Count);
         foreach (var (body, kind) in found)
+        {
             if (kind != BodyKind.Box || !InsideAShell(body.Position, vehicles)) bodies.Add(body);
+            seen.Add(body.Id);
+        }
+        // A vehicle gone from view loses the angle its wheels were carried to; it is not drawn while it is gone.
+        foreach (int id in _turning.Keys.Where(id => !seen.Contains(id)).ToList()) _turning.Remove(id);
         return bodies;
 
         void Add(in EntitySnapshot s)
@@ -530,13 +546,42 @@ public sealed class ClientGraphicsSystem
             if (s.Id == ownId || s.Unplaced || s.Definition is not { } def) return;
             var at = s.Transform.Position;
             if (Vector3.DistanceSquared(at, eye) > r2) return;
-            if (BodyOf(def) is not { } shape) return;
+            if (BodyOf(def, out var vehicle) is not { } shape) return;
+            var wheels = vehicle is { } profile ? WheelsOf(s, profile, now) : null;
             var body = shape.Painted
-                ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id), Paints.BodyFaces)
-                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation);
+                ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
+                                        Paints.BodyFaces, wheels)
+                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels);
             found.Add((body, shape.Kind));
             if (shape.Kind == BodyKind.Vehicle) vehicles.Add(body);
         }
+    }
+
+    /// <summary>
+    /// The wheels to draw for <paramref name="s"/>'s vehicle: the chassis' places, the wire's travel, and the spin
+    /// its angular speed has carried each wheel through since the last frame (between states, a wheel keeps turning
+    /// at the last speed the wire gave). No wheels on the wire (a parked vehicle, or a far one whose wheels were not
+    /// sent) draw still, at no travel.
+    /// </summary>
+    private IReadOnlyList<Wheel> WheelsOf(in EntitySnapshot s, VehicleProfile vehicle, double now)
+    {
+        if (!_fits.TryGetValue(vehicle, out var fits)) _fits[vehicle] = fits = VehicleWheels.Of(vehicle);
+        if (!_turning.TryGetValue(s.Id, out var turning) || turning.Angle.Length != fits.Length)
+            _turning[s.Id] = turning = new Turning { Angle = new double[fits.Length], LastAt = now };
+        double seconds = double.IsFinite(turning.LastAt) && now > turning.LastAt ? now - turning.LastAt : 0.0;
+        turning.LastAt = now;
+        var states = s.Wheels;
+        var wheels = new Wheel[fits.Length];
+        for (int i = 0; i < fits.Length; i++)
+        {
+            var state = states is { } given && i < given.Length ? given[i] : default;
+            var fit = fits[i];
+            turning.Angle[i] += state.AngularSpeedRadPerSec * seconds;
+            wheels[i] = new Wheel(
+                new Vector3(fit.X, fit.Y + state.TravelMetres, fit.Z), fit.Radius, fit.Width, fit.RimRadius,
+                (float)Math.IEEERemainder(turning.Angle[i], 2.0 * Math.PI));
+        }
+        return wheels;
     }
 
     /// <summary>How far outside a shell's bounds a part's centre may lie and still be the shell's, m: the panels
@@ -559,8 +604,10 @@ public sealed class ClientGraphicsSystem
 
     private enum BodyKind { Person, Vehicle, Box }
 
-    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind)? BodyOf(OpenFPS.Common.Networking.EntityDefinition def)
+    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind)? BodyOf(
+        OpenFPS.Common.Networking.EntityDefinition def, out VehicleProfile? vehicle)
     {
+        vehicle = null;
         switch (def.Type)
         {
             case EntityType.Player or EntityType.NPC:
@@ -578,11 +625,12 @@ public sealed class ClientGraphicsSystem
             try
             {
                 var shell = OpenFPS.Models.MachineRegistry.Shell(preset);
+                vehicle = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
                 if (!_painted.TryGetValue(preset, out bool painted))
-                    _painted[preset] = painted = TakesPopularPaint(OpenFPS.Models.MachineRegistry.VehicleFor(preset));
+                    _painted[preset] = painted = TakesPopularPaint(vehicle);
                 return (shell.Shell.Mesh, shell.Materials, painted, BodyKind.Vehicle);
             }
-            catch (Exception) { }
+            catch (Exception) { vehicle = null; }
         }
         var box = def.Collider.Size;
         if (!(box.X > 0f && box.Y > 0f && box.Z > 0f) || (!def.Collider.IsSolid && def.Type == EntityType.StaticObject)) return null;
