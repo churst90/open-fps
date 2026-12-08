@@ -360,6 +360,7 @@ OpenFPS.Physics/ExternalBallistics.cs	Physics
 OpenFPS.Physics/Footing.cs	Physics	
 OpenFPS.Physics/Gearbox.cs	Physics	
 OpenFPS.Physics/HingedLeaf.cs	Physics	
+OpenFPS.Physics/Immersion.cs	Physics	
 OpenFPS.Physics/OnFoot.cs	Physics	
 OpenFPS.Physics/PhysicsState.cs	Physics	
 OpenFPS.Physics/PhysicsWorld.cs	Physics	
@@ -520,6 +521,7 @@ OpenFPS.Server/Systems/VehicleSystem.Parking.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Routes.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.StreetLife.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.cs	game	host: steps Agents
+OpenFPS.Server/Systems/WaterEntry.cs	game	
 OpenFPS.Server/Systems/WindowSystem.cs	game	
 OpenFPS.Server/Systems/WorldEnvironmentSystem.cs	game	host: steps Environment
 OpenFPS.Server/Water/MapDrainage.cs	game	host: adapts the map to Environment

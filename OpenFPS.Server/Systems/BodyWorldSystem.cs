@@ -6,6 +6,7 @@ using OpenFPS.Acoustics;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Geometry;
+using OpenFPS.Materials;
 using OpenFPS.Physics;
 using OpenFPS.Server.Core;
 using OpenFPS.Sound;
@@ -156,11 +157,12 @@ public static class BodyWorldSystem
     /// (a cart pulled out of their hands).
     /// </summary>
     public static void Update(string mapId, World world, ServerGeometry? geometry, ContactStream contacts,
-                              Action<int, string, IReadOnlyList<TransientSound>>? heard = null, Action<Entity, string>? told = null)
+                              Action<int, string, IReadOnlyList<TransientSound>>? heard = null, Action<Entity, string>? told = null,
+                              Action<Entity>? gone = null)
     {
         if (geometry == null) return;
         var state = _states.GetValue(world, w => new MapBodies(mapId, w, geometry.Builder.TileMetres));
-        state.Update(world, geometry, contacts, heard, told);
+        state.Update(world, geometry, contacts, heard, told, gone);
     }
 
     /// <summary>Frees a map's body world (a test rig, or the server's shutdown). Safe when there is none.</summary>
@@ -176,6 +178,20 @@ public static class BodyWorldSystem
         public int Shape;
         public string Name = "";
         public ItemShape ItemShape;
+        public string Material = "Generic";
+        public float MassKg;
+        /// <summary>Its velocity at the end of the last tick: before a contact that began in this one.</summary>
+        public Vector3 LastVelocity;
+    }
+
+    /// <summary>A thing that has gone into water and is being followed through it (<see cref="Immersion"/>).</summary>
+    private sealed class Immersed
+    {
+        public Entity Item;
+        public string Name = "";
+        public Immersion.Body Body;
+        public Immersion.State State;
+        public WaterEntry.Pool Pool;
     }
 
     /// <summary>A pushed thing while it is a body: held, or rolling on after it was let go.</summary>
@@ -210,6 +226,8 @@ public static class BodyWorldSystem
         private readonly BodyWorld _world;
         private readonly PieceBodies _pieces;
         private readonly Dictionary<int, Flight> _flights = new();
+        private readonly Dictionary<Entity, Immersed> _immersed = new();
+        private readonly List<Entity> _lost = new();
         private readonly Dictionary<Entity, Ride> _rides = new();
         private readonly Action _beforeStep;
         public readonly PeopleBodies People;
@@ -259,12 +277,16 @@ public static class BodyWorldSystem
 
         public bool IsMoving(Entity item)
         {
+            if (_immersed.ContainsKey(item)) return true;
             foreach (var flight in _flights.Values) if (flight.Item == item) return true;
             return false;
         }
 
+        public int ImmersedCount => _immersed.Count;
+
         public void Update(World world, ServerGeometry geometry, ContactStream contacts,
-                           Action<int, string, IReadOnlyList<TransientSound>>? heard, Action<Entity, string>? told)
+                           Action<int, string, IReadOnlyList<TransientSound>>? heard, Action<Entity, string>? told,
+                           Action<Entity>? gone)
         {
             if (_disposed) return;
             _tilesWanted.Clear();
@@ -290,6 +312,7 @@ public static class BodyWorldSystem
             if (heard != null) People.Sounded(contacts, heard);
             People.Follow(world);
             FollowFlights(world);
+            FollowImmersed(world, gone);
             FollowRides(world, told);
         }
 
@@ -458,7 +481,8 @@ public static class BodyWorldSystem
                 throw;
             }
             _world.SetVelocity(body, velocity);
-            _flights[body] = new Flight { Item = item, Body = body, Shape = shape, Name = name, ItemShape = itemShape };
+            _flights[body] = new Flight { Item = item, Body = body, Shape = shape, Name = name, ItemShape = itemShape,
+                                          Material = material, MassKg = mass, LastVelocity = velocity };
             return true;
         }
 
@@ -492,6 +516,7 @@ public static class BodyWorldSystem
                 if (!world.IsAlive(item) || world.Has<HeldComponent>(item) || world.Has<ContainedComponent>(item)) { Remove(flight); continue; }
 
                 var state = _world.State(flight.Body);
+                flight.LastVelocity = state.Velocity;
                 var t = world.Get<Transform>(item);
                 t.Position = state.Position;
                 t.Rotation = state.Orientation;
@@ -520,6 +545,71 @@ public static class BodyWorldSystem
             _world.RemoveShape(flight.Shape);
         }
 
+        // ═══ Water ════════════════════════════════════════════════════════════════════════════════
+
+        /// <summary>
+        /// A flying thing has met water: its body leaves the solver, the entry is heard as a splash of its own mass,
+        /// cross-section and speed (the law a round's water entry uses), and it goes on under <see cref="Immersion"/>.
+        /// Water that is no box of the map's has no depth to follow it through: the thing splashes and is gone from
+        /// play. False only when the thing no longer exists.
+        /// </summary>
+        private bool Enter(World world, Flight flight, ContactEvent contact, Action<int, string, IReadOnlyList<TransientSound>>? heard)
+        {
+            if (!world.IsAlive(flight.Item)) return false;
+            bool found = WaterEntry.TryFindPool(world, contact.Point, out var pool);
+            if (!found) pool = new WaterEntry.Pool(new Vector3(contact.Point.X, contact.Point.Y - 0.5f, contact.Point.Z), Quaternion.Identity, new Vector3(1000f, 0.5f, 1000f));
+            // What it arrived at: its velocity at the end of the last tick, the closing speed if that is more.
+            var velocity = flight.LastVelocity;
+            if (contact.ClosingSpeed > velocity.Length()) velocity = Vector3.Normalize(velocity.LengthSquared() > 0f ? velocity : -Vector3.UnitY) * contact.ClosingSpeed;
+            var body = WaterEntry.BodyOf(flight.ItemShape, flight.MassKg, flight.Material);
+            float speed = velocity.Length();
+            if (heard != null && speed >= ImpactAcoustics.MinimumSpeed)
+            {
+                var at = new Vector3(contact.Point.X, pool.SurfaceY, contact.Point.Z);
+                heard(flight.Item.Id, flight.Name, BulletImpact.Sounds(WaterEntry.HitOf(contact.OtherSurface, body, speed), at, at));
+            }
+            var state = Immersion.Enter(body, contact.Point, pool.SurfaceY, velocity);
+            Remove(flight);
+            // Water no entity lays down has no bottom to rest on: the thing is out of play once it is in.
+            if (!found) { _lost.Add(flight.Item); return true; }
+            _immersed[flight.Item] = new Immersed { Item = flight.Item, Name = flight.Name, Body = body, State = state, Pool = pool };
+            return true;
+        }
+
+        /// <summary>Follows each thing in water a tick: its fall or float, kept within the box's sides, its transform
+        /// where it is; one that comes to rest on the bottom is out of reach for good, one that floats is a loose thing
+        /// at the surface.</summary>
+        private void FollowImmersed(World world, Action<Entity>? gone)
+        {
+            foreach (var lost in _lost) if (world.IsAlive(lost)) gone?.Invoke(lost);
+            _lost.Clear();
+            if (_immersed.Count == 0) return;
+            float seconds = BodyWorld.StepsPerTick * BodyWorld.StepSeconds;
+            foreach (var thing in _immersed.Values.ToList())
+            {
+                var item = thing.Item;
+                if (!world.IsAlive(item) || world.Has<HeldComponent>(item) || world.Has<ContainedComponent>(item)) { _immersed.Remove(item); continue; }
+                Immersion.Step(ref thing.State, thing.Body, thing.Pool.SurfaceY, thing.Pool.BottomY, _world.Gravity, seconds);
+                thing.State.Position = thing.Pool.Within(thing.State.Position, 0.5f * WaterEntry.DiameterOf(thing.Body), out bool wall);
+                if (wall) thing.State.Velocity = new Vector3(0f, thing.State.Velocity.Y, 0f);
+
+                var t = world.Get<Transform>(item);
+                t.Position = thing.State.Position;
+                t.IsDirty = true;
+                world.Set(item, t);
+                if (world.Has<Velocity>(item))
+                {
+                    var v = world.Get<Velocity>(item);
+                    v.Linear = thing.State.Velocity;
+                    world.Set(item, v);
+                }
+                if (!thing.State.AtRest) continue;
+                _immersed.Remove(item);
+                float top = thing.State.Position.Y + 0.5f * thing.Body.HeightMetres;
+                if (top < thing.Pool.SurfaceY) world.Add(item, new SubmergedComponent { SurfaceY = thing.Pool.SurfaceY });
+            }
+        }
+
         // ═══ What a contact sounds like ═══════════════════════════════════════════════════════════
 
         private void Sounded(World world, ContactStream contacts, Action<int, string, IReadOnlyList<TransientSound>>? heard)
@@ -530,6 +620,9 @@ public static class BodyWorldSystem
                 if (contact.Phase != ContactPhase.Began) continue;
                 if (!BodyWorld.IsContactId(contact.Body)) continue;
                 if (!_flights.TryGetValue(BodyWorld.BodyOfContactId(contact.Body), out var flight)) continue;
+
+                // Water is not a floor to a thing let go: it goes in, and the splash is its sound.
+                if (BulletImpact.KindOf(contact.OtherSurface) == StrikeKind.Water && Enter(world, flight, contact, heard)) continue;
 
                 // The other side: another flying item (its own mass and box), or a tile or leaf (fixed, a mesh with
                 // no panel size of its own).

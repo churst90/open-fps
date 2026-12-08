@@ -1083,7 +1083,8 @@ public class GameServer
                     _maps.TryGetGeometry(entry.Key, out var bodyGeometry);
                     BodyWorldSystem.Update(entry.Key, world, bodyGeometry, contacts,
                                            (id, label, sounds) => EmitWorldAudio(entry.Key, id, label, sounds),
-                                           (person, text) => TellPerson(world, person, text));
+                                           (person, text) => TellPerson(world, person, text),
+                                           thing => { int lost = thing.Id; _maps.DestroyEntity(entry.Key, thing); BroadcastRemoval(entry.Key, lost); });
                     _occupancy.Update(world, lookup);
                     // What moving and being alive cost this tick, after the last body has moved.
                     EnergySystem.Update(world, dt, (person, text) => TellPerson(world, person, text));

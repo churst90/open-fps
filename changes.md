@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-07
+- A thing let go over water goes in (docs/OPEN_WORLD.md 7.8). A stone or anything else dropped or thrown onto a
+  water box no longer bounces or knocks as on a floor: it is heard as a splash from its own mass, size and entry
+  speed, by the law a round's water entry already uses (slap, cavity, the bubble's Minnaert ring, the drops), and
+  then sinks under drag and buoyancy (a stone falls at 1.15 m/s) to rest on the bottom, out of reach of E and G, or,
+  if it is lighter than water, floats at its draft and can be picked up. People still stand on water as before. A
+  round's water entry is unchanged to the bit: the cavity law is now continuous in speed and the same at a round's
+  speed. New: `Immersion` (Physics), `WaterEntry` (Server), AudioLab `--stone-splash`; StoneSplashTests. The wire
+  hash does not move; the door and cart fingerprints do not move.
 - The sound library's v0.6.0 (docs/LIBRARY_CHANGES.md), tagged library/v0.6.0 and pushed with main. Its notes
   gained the changes that had none: moving air and leaf litter, the gentle knob shut, the loaded cart, the audio
   camera, and things in hand. The VPS and the Windows zip are not deployed: they stay at d848bb06f9e3.

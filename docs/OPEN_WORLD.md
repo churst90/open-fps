@@ -358,10 +358,24 @@ finds (decision 5). A stone let go six metres above a floor is first heard when 
 of the body world (1/30 s): the depth read back as g t² / 2 is within two ticks' worth (DroppedThingsTests). There
 is no new sound.
 
-Water is not yet water to a thrown thing. Open water is a ground surface of the Water material, which people stand
-on (there is no wading or swimming yet), so a stone meets it as a hard floor, knocks as one and bounces. A stone
-into water must go under with a splash and sink; that waits for water you are in (section 2), and is filed in
-docs/BACKLOG.md under Water.
+Water is water to a thrown thing (2026-12-07). Open water on a map is a `water_surface` box, solid, whose top is the
+surface and whose thickness is the depth (the fountain pool 0.35 m, a real pond 0.09 m). A body of the server's body
+world that meets a Water-material surface is taken out of the solver and is not knocked: its entry is heard as the
+splash the bullet's water entry already is (`BulletImpact`, `Kind.Water`: the slap, the cavity's volume pulse,
+the pinch-off bubble's Minnaert ring at 3.26/R Hz (Minnaert 1933; Franz 1959; Prosperetti and Oguz 1993) and the crown's
+drops), keyed from the thing's own mass, cross-section and entry speed, so no wire or client change. The cavity law
+was made continuous in speed for that: at a round's 60 m/s and more it is the old law to the last bit (the render
+fingerprints do not move), and slower it takes a cavity as wide as the body and as deep as a tenth of the body's
+energy lifts the water (`BulletImpact.CavityDepth`). It then sinks under `Immersion` (Physics): the weight, the
+buoyancy of the submerged share of its displaced volume (its mass over its material's density for a solid, so a
+stone's box is not its volume), quadratic drag at Cd 0.75 (Hoerner 1965) and the added mass of a sphere (Lamb 1932). A
+stone 8 by 5 by 6 cm falls through water at 1.15 m/s, and `Immersion.FallSeconds` is the closed form the integration
+is held to (Landau and Lifshitz, section 45; StoneSplashTests, within 3 percent). Less dense than 1000 kg/m3 it floats at
+its draft, its heave damped at 0.15 of critical (an estimate), and stays a loose thing at the surface that can be
+picked up. A sunk thing rests on the bottom of the box and carries a server-only `SubmergedComponent`, so E and G
+pass it by; it stays drawn where it lies. Where the water is no box (a ground surface of Water alone, no depth to
+follow it through) the thing is out of play once it has gone in. Underwater it makes no sound. People still stand on
+water as before; wading and swimming are section 2's and not built. The renders are in docs/LISTEN_QUEUE.md.
 
 ## 8. Then the roles
 

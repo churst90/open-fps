@@ -346,6 +346,7 @@ OpenFPS.Physics/ExternalBallistics.cs	lib	Physics
 OpenFPS.Physics/Footing.cs	lib	Physics	
 OpenFPS.Physics/Gearbox.cs	lib	Physics	
 OpenFPS.Physics/HingedLeaf.cs	lib	Physics	
+OpenFPS.Physics/Immersion.cs	lib	Physics	
 OpenFPS.Physics/OnFoot.cs	lib	Physics	
 OpenFPS.Physics/PhysicsState.cs	lib	Physics	
 OpenFPS.Physics/PhysicsWorld.cs	lib	Physics	
