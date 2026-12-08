@@ -1,0 +1,17 @@
+{
+  "Id": "jack",
+  "Name": "Jack",
+  "Description": "A 2-tonne bottle jack: a steel cylinder with a screw ram and a folding handle. A compact block, heavy for its size. Mass: Draper 2-tonne bottle jack specification, 3.2 kg.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 3.2,
+  "Hands": 2,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.18,
+    "Y": 0.16,
+    "Z": 0.15
+  },
+  "ItemWorth": 4000
+}

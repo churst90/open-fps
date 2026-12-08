@@ -1,0 +1,17 @@
+{
+  "Id": "wrench_set",
+  "Name": "Wrench set",
+  "Description": "Eight combination wrenches in a rolled pouch, 8 to 19 mm, chrome vanadium. A soft roll of steel, so it lands as a compact block. Mass: 8-piece set, 1.2 kg (Draper specification).",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.2,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.28,
+    "Y": 0.11,
+    "Z": 0.04
+  },
+  "ItemWorth": 4000
+}

@@ -1,0 +1,17 @@
+{
+  "Id": "hammer",
+  "Name": "Hammer",
+  "Description": "A 16 oz claw hammer, its head 454 g on a hickory shaft. The head is most of the weight and all of the ring, so the drop is the bar the head makes; the shaft only carries it. Mass: Estwing E3-16S specification, 16 oz head.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.6,
+  "Hands": 1,
+  "ItemShape": "Bar",
+  "ItemSize": {
+    "X": 0.33,
+    "Y": 0.14,
+    "Z": 0.03
+  },
+  "ItemWorth": 2500
+}
