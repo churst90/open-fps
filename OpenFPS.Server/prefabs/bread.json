@@ -1,0 +1,18 @@
+{
+  "Id": "bread",
+  "Name": "Bread",
+  "Description": "A sliced white loaf, 800 g. USDA FoodData Central, bread, white, commercially prepared: 265 kcal per 100 g, so 2120 kcal a loaf.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.8,
+  "Hands": 2,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.28,
+    "Y": 0.12,
+    "Z": 0.12
+  },
+  "ItemWorth": 250,
+  "FoodKcal": 2120
+}

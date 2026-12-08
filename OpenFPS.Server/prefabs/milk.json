@@ -1,0 +1,19 @@
+{
+  "Id": "milk",
+  "Name": "Milk",
+  "Description": "A one-litre plastic bottle of whole milk, 1030 g. USDA FoodData Central, milk, whole, 3.25 per cent milkfat: 61 kcal per 100 g, so 628 kcal.",
+  "Material": "Plastic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.03,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.3,
+    "Y": 0.09,
+    "Z": 0.09
+  },
+  "ItemWallMetres": 0.0008,
+  "ItemWorth": 120,
+  "FoodKcal": 628
+}

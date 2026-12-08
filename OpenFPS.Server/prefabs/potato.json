@@ -1,0 +1,19 @@
+{
+  "Id": "potato",
+  "Name": "Potato",
+  "Description": "A baking potato, 170 g. It must be cooked. USDA FoodData Central, potatoes, raw, flesh and skin: 77 kcal per 100 g, so 131 kcal.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.17,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.09,
+    "Y": 0.07,
+    "Z": 0.07
+  },
+  "ItemWorth": 40,
+  "FoodKcal": 131,
+  "FoodNeedsCooking": true
+}

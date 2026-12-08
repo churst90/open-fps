@@ -1,0 +1,18 @@
+{
+  "Id": "energy_bar",
+  "Name": "Energy bar",
+  "Description": "A 55 g cereal and nut bar, 200 kcal on its label. USDA FoodData Central's nearest cereal bar is 380 kcal per 100 g; the label is the food.",
+  "Material": "Plastic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.055,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.15,
+    "Y": 0.04,
+    "Z": 0.03
+  },
+  "ItemWorth": 200,
+  "FoodKcal": 200
+}

@@ -1,0 +1,19 @@
+{
+  "Id": "tinned_sweetcorn",
+  "Name": "Tinned sweetcorn",
+  "Description": "A tin of whole-kernel sweetcorn, 340 g gross. USDA FoodData Central, corn, sweet, yellow, canned: 86 kcal per 100 g, so 292 kcal a tin.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.34,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.1,
+    "Y": 0.07,
+    "Z": 0.07
+  },
+  "ItemWallMetres": 0.0002,
+  "ItemWorth": 120,
+  "FoodKcal": 292
+}

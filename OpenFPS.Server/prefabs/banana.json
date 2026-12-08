@@ -1,0 +1,18 @@
+{
+  "Id": "banana",
+  "Name": "Banana",
+  "Description": "A ripe banana, 118 g. USDA FoodData Central, bananas, raw: 89 kcal per 100 g, so 105 kcal.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.118,
+  "Hands": 1,
+  "ItemShape": "Bar",
+  "ItemSize": {
+    "X": 0.2,
+    "Y": 0.04,
+    "Z": 0.04
+  },
+  "ItemWorth": 30,
+  "FoodKcal": 105
+}

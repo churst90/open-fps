@@ -1,0 +1,20 @@
+{
+  "Id": "ginger_beer",
+  "Name": "Ginger beer",
+  "Description": "A 330 ml glass bottle of ginger beer, 560 g. USDA FoodData Central, carbonated beverage, ginger ale: 35 kcal per 100 g, so 115 kcal a bottle.",
+  "Material": "Glass",
+  "Type": "Item",
+  "IsItem": true,
+  "Glazing": "Annealed",
+  "ItemWeight": 0.56,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.24,
+    "Y": 0.062,
+    "Z": 0.062
+  },
+  "ItemWallMetres": 0.003,
+  "ItemWorth": 250,
+  "FoodKcal": 115
+}
