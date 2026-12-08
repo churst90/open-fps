@@ -176,6 +176,7 @@ public static class WallTransmission
     public static float BoxLossDb(MaterialProperties p, Vector3 size, WallBuild build, float hz)
     {
         Faces(size, out float t, out float a, out float b);
+        if (!p.Porous && p.DensityKgM3 > 0f && IsPost(t, a, b)) return 0f;
         float tau = DirectTau(p, t, a, b, build, hz) * (1f + FlankingShare(a, b));
         return -10f * MathF.Log10(MathF.Max(1e-30f, tau));
     }
@@ -212,6 +213,8 @@ public static class WallTransmission
         }
         if (p.Porous || p.DensityKgM3 <= 0f || t <= 0f)
             return (p.TransmissionLow, p.TransmissionMid, p.TransmissionHigh);
+        // A stuff's own figures, above, already say what passes it, a railway's rails among them.
+        if (IsPost(t, a, b)) return (1f, 1f, 1f);
         float flank = 1f + FlankingShare(a, b);
         float Band(float[] thirds)
         {
@@ -478,6 +481,25 @@ public static class WallTransmission
         var (low, high) = a.CriticalHz <= b.CriticalHz ? (a, b) : (b, a);
         float bridge = MathF.Max(0f, 10f * MathF.Log10(bridgeSpacing * high.CriticalHz) + 20f * MathF.Log10(low.Mass / m) - 18f);
         return MathF.Max(rM, MathF.Min(ideal, rM + bridge));
+    }
+
+    /// <summary>
+    /// How far behind it a post's shadow may reach and it still be no screen, metres. A body D across casts a
+    /// shadow about D^2 / lambda long; past that the sound has closed round it (the Fraunhofer distance). At the top
+    /// band an 18 cm lamp column's ends 76 cm behind it and a 14 cm one's 46 cm, nearer than anyone stands to a post
+    /// to listen past it; ahead of this rule the column was 18 cm of solid steel, and a footstep 10 m off past one
+    /// 1.6 m away lost its middle band (RemoteFootstepsTests, 2026-12-08).
+    /// </summary>
+    public const float PostShadowMetres = 1f;
+
+    /// <summary>Whether a body of these sides is a post, which sound goes round, not through: its two narrower
+    /// sides both cast a top-band shadow no longer than <see cref="PostShadowMetres"/>. A wall, a slab or a
+    /// 28 cm stub of wall is wider than that across.</summary>
+    public static bool IsPost(float x, float y, float z)
+    {
+        float wide = MathF.Max(MathF.Abs(x), MathF.Max(MathF.Abs(y), MathF.Abs(z)));
+        float across = MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) - wide - MathF.Min(MathF.Abs(x), MathF.Min(MathF.Abs(y), MathF.Abs(z)));
+        return across > 0f && across * across * Diffraction.HighBandHz / SoundSpeed <= PostShadowMetres;
     }
 
     /// <summary>A box's thickness (its smallest dimension) and the two sides of its face.</summary>

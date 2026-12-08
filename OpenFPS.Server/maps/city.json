@@ -163493,6 +163493,5622 @@
     "W": 0.707107
    },
    "Name": "Gas hob"
+  },
+  {
+   "EntityId": 10546,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10547,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": -99.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10548,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": -72.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10549,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": -45.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10550,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": -18.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10551,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": 9.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10552,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": 35.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10553,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": 62.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10554,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": 89.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10555,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": 116.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10556,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": 143.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10557,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": 170.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10558,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": 197.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10559,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": 224.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10560,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": 251.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Wharf Avenue"
+  },
+  {
+   "EntityId": 10561,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": -178.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10562,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": -151.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10563,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10564,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": -97.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10565,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": -70.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10566,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": -43.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10567,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": -16.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10568,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 10.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10569,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 37.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10570,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 64.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10571,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 91.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10572,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 118.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10573,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 145.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10574,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 172.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10575,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 199.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10576,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 226.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10577,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10578,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 280.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10579,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 307.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10580,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 334.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10581,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 361.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10582,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 6.5,
+    "Y": 4.5,
+    "Z": 388.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10583,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 415.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Main Street"
+  },
+  {
+   "EntityId": 10584,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10585,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": -99.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10586,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": -72.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10587,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": -45.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10588,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": -18.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10589,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": 9.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10590,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": 35.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10591,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": 62.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10592,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": 89.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10593,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": 116.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10594,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": 143.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10595,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": 170.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10596,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": 197.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10597,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": 224.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10598,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 123.5,
+    "Y": 4.5,
+    "Z": 251.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Calder Avenue"
+  },
+  {
+   "EntityId": 10599,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -152.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10600,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": -136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10601,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -98.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10602,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -71.5,
+    "Y": 4.5,
+    "Z": -136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10603,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -44.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10604,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -17.5,
+    "Y": 4.5,
+    "Z": -136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10605,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 9.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10606,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 36.5,
+    "Y": 4.5,
+    "Z": -136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10607,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 63.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10608,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 90.5,
+    "Y": 4.5,
+    "Z": -136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10609,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 117.5,
+    "Y": 4.5,
+    "Z": -123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Dock Street"
+  },
+  {
+   "EntityId": 10610,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -434.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10611,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -407.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10612,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -380.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10613,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -353.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10614,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -326.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10615,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -300.0,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10616,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -272.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10617,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -245.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10618,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -218.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10619,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -191.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10620,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -164.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10621,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -136.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10622,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -110.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10623,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -83.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10624,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -56.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10625,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -29.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10626,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -6.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10627,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 24.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10628,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 51.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10629,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 78.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10630,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 105.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10631,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 136.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10632,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 159.5,
+    "Y": 4.5,
+    "Z": 6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10633,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 186.5,
+    "Y": 4.5,
+    "Z": -6.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Central Street"
+  },
+  {
+   "EntityId": 10634,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": 136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10635,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -99.5,
+    "Y": 4.5,
+    "Z": 123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10636,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -72.5,
+    "Y": 4.5,
+    "Z": 136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10637,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -45.5,
+    "Y": 4.5,
+    "Z": 123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10638,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -18.5,
+    "Y": 4.5,
+    "Z": 136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10639,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 9.0,
+    "Y": 4.5,
+    "Z": 123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10640,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 35.5,
+    "Y": 4.5,
+    "Z": 136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10641,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 62.5,
+    "Y": 4.5,
+    "Z": 123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10642,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 89.5,
+    "Y": 4.5,
+    "Z": 136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10643,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 116.5,
+    "Y": 4.5,
+    "Z": 123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10644,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 143.5,
+    "Y": 4.5,
+    "Z": 136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10645,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 170.5,
+    "Y": 4.5,
+    "Z": 123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10646,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 195.5,
+    "Y": 4.5,
+    "Z": 136.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10647,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 226.5,
+    "Y": 4.5,
+    "Z": 123.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Foundry Street"
+  },
+  {
+   "EntityId": 10648,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -123.5,
+    "Y": 4.5,
+    "Z": 266.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10649,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -99.5,
+    "Y": 4.5,
+    "Z": 253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10650,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -72.5,
+    "Y": 4.5,
+    "Z": 266.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10651,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -45.5,
+    "Y": 4.5,
+    "Z": 253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10652,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -18.5,
+    "Y": 4.5,
+    "Z": 266.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10653,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 9.0,
+    "Y": 4.5,
+    "Z": 253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10654,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 35.5,
+    "Y": 4.5,
+    "Z": 266.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10655,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 62.5,
+    "Y": 4.5,
+    "Z": 253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10656,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 89.5,
+    "Y": 4.5,
+    "Z": 266.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10657,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": 116.5,
+    "Y": 4.5,
+    "Z": 253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, North Street"
+  },
+  {
+   "EntityId": 10658,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": 189.7,
+    "Y": 3.75,
+    "Z": 118.75
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Terminal Approach"
+  },
+  {
+   "EntityId": 10659,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": 189.7,
+    "Y": 3.75,
+    "Z": 96.25
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Terminal Approach"
+  },
+  {
+   "EntityId": 10660,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": 189.7,
+    "Y": 3.75,
+    "Z": 73.75
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Terminal Approach"
+  },
+  {
+   "EntityId": 10661,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": 189.7,
+    "Y": 3.75,
+    "Z": 51.25
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Terminal Approach"
+  },
+  {
+   "EntityId": 10662,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -412.75,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10663,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -390.25,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10664,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -367.75,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10665,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -345.25,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10666,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -322.75,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10667,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.75,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10668,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -277.75,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10669,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -255.25,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10670,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -232.75,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10671,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -210.25,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10672,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -187.75,
+    "Y": 3.75,
+    "Z": -92.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Elm Street"
+  },
+  {
+   "EntityId": 10673,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -412.75,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10674,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -390.25,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10675,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -367.75,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10676,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -345.25,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10677,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -322.75,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10678,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.75,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10679,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -277.75,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10680,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -255.25,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10681,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -232.75,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10682,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -210.25,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10683,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -187.75,
+    "Y": 3.75,
+    "Z": -20.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Birch Street"
+  },
+  {
+   "EntityId": 10684,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -412.75,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10685,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -390.25,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10686,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -367.75,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10687,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -345.25,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10688,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -322.75,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10689,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.75,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10690,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -277.75,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10691,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -255.25,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10692,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -232.75,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10693,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -210.25,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10694,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -187.75,
+    "Y": 3.75,
+    "Z": 51.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Rowan Street"
+  },
+  {
+   "EntityId": 10695,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -412.75,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10696,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -390.25,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10697,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -367.75,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10698,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -345.25,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10699,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -322.75,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10700,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.75,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10701,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -277.75,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10702,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -255.25,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10703,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -232.75,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10704,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -210.25,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10705,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -187.75,
+    "Y": 3.75,
+    "Z": 123.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Alder Street"
+  },
+  {
+   "EntityId": 10706,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": -101.05
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10707,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": -75.55
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10708,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": -53.05
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10709,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": -30.55
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10710,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": -9.05
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10711,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": 14.45
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10712,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": 36.95
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10713,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": 59.45
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10714,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": 81.95
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10715,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": 104.45
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10716,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -299.8,
+    "Y": 3.75,
+    "Z": 126.95
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Sycamore Lane"
+  },
+  {
+   "EntityId": 10717,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": -101.05
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10718,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": -75.55
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10719,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": -53.05
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10720,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": -30.55
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10721,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": -9.05
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10722,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": 14.45
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10723,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": 36.95
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10724,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": 59.45
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10725,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": 81.95
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10726,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": 104.45
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10727,
+   "PrefabId": "street_light_residential",
+   "Position": {
+    "X": -183.8,
+    "Y": 3.75,
+    "Z": 126.95
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Willow Lane"
+  },
+  {
+   "EntityId": 10728,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -153.5,
+    "Y": 4.5,
+    "Z": -143.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Mill Road"
+  },
+  {
+   "EntityId": 10729,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -166.5,
+    "Y": 4.5,
+    "Z": -170.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Mill Road"
+  },
+  {
+   "EntityId": 10730,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -153.5,
+    "Y": 4.5,
+    "Z": -197.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Mill Road"
+  },
+  {
+   "EntityId": 10731,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -166.5,
+    "Y": 4.5,
+    "Z": -224.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Mill Road"
+  },
+  {
+   "EntityId": 10732,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -153.5,
+    "Y": 4.5,
+    "Z": -251.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Mill Road"
+  },
+  {
+   "EntityId": 10733,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -146.5,
+    "Y": 4.5,
+    "Z": -253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Kiln Street"
+  },
+  {
+   "EntityId": 10734,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -119.5,
+    "Y": 4.5,
+    "Z": -266.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Kiln Street"
+  },
+  {
+   "EntityId": 10735,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -92.5,
+    "Y": 4.5,
+    "Z": -253.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Street light, Kiln Street"
+  },
+  {
+   "EntityId": 10736,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -65.5,
+    "Y": 4.5,
+    "Z": -266.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Street light, Kiln Street"
+  },
+  {
+   "EntityId": 10737,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -46.5,
+    "Y": 4.5,
+    "Z": -246.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Tanner Road"
+  },
+  {
+   "EntityId": 10738,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -33.5,
+    "Y": 4.5,
+    "Z": -219.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Tanner Road"
+  },
+  {
+   "EntityId": 10739,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -46.5,
+    "Y": 4.5,
+    "Z": -192.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Tanner Road"
+  },
+  {
+   "EntityId": 10740,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -33.5,
+    "Y": 4.5,
+    "Z": -165.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": -0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Tanner Road"
+  },
+  {
+   "EntityId": 10741,
+   "PrefabId": "street_light",
+   "Position": {
+    "X": -46.5,
+    "Y": 4.5,
+    "Z": -139.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "Name": "Street light, Tanner Road"
+  },
+  {
+   "EntityId": 10742,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 1.56,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 3.08,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10743,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 1.51,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 2.98,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10744,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 4.675,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10745,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 4.5,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10746,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 7.675,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10747,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 7.5,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10748,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 10.675,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10749,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 10.5,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10750,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 13.675,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10751,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 13.5,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10752,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 16.675,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10753,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 16.5,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10754,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 19.675,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 6 ceiling lights"
+  },
+  {
+   "EntityId": 10755,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 19.5,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 6 ceiling lights"
+  },
+  {
+   "EntityId": 10756,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 22.625,
+    "Z": -67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.75,
+    "Z": 89.3
+   },
+   "Name": "Marlow Tower corridor, floor 7 ceiling lights"
+  },
+  {
+   "EntityId": 10757,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 22.5,
+    "Z": -102.72
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.86
+   },
+   "Name": "Marlow Tower stairwell, floor 7 ceiling lights"
+  },
+  {
+   "EntityId": 10758,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -10.65,
+    "Y": 25.425,
+    "Z": -106.52
+   },
+   "Scale": {
+    "X": 1.6,
+    "Y": 2.85,
+    "Z": 7.26
+   },
+   "Name": "Marlow Tower roof access ceiling lights"
+  },
+  {
+   "EntityId": 10759,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 1.56,
+    "Z": -69.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 3.08,
+    "Z": 85.3
+   },
+   "Name": "Kestrel House corridor, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10760,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 1.51,
+    "Z": -103.12
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 2.98,
+    "Z": 17.06
+   },
+   "Name": "Kestrel House stairwell, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10761,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 4.675,
+    "Z": -69.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 85.3
+   },
+   "Name": "Kestrel House corridor, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10762,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 4.5,
+    "Z": -103.12
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 17.06
+   },
+   "Name": "Kestrel House stairwell, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10763,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 7.675,
+    "Z": -69.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 85.3
+   },
+   "Name": "Kestrel House corridor, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10764,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 7.5,
+    "Z": -103.12
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 17.06
+   },
+   "Name": "Kestrel House stairwell, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10765,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 10.675,
+    "Z": -69.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 85.3
+   },
+   "Name": "Kestrel House corridor, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10766,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 10.5,
+    "Z": -103.12
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 17.06
+   },
+   "Name": "Kestrel House stairwell, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10767,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 13.675,
+    "Z": -69.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 85.3
+   },
+   "Name": "Kestrel House corridor, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10768,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 13.5,
+    "Z": -103.12
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 17.06
+   },
+   "Name": "Kestrel House stairwell, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10769,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 16.625,
+    "Z": -69.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.75,
+    "Z": 85.3
+   },
+   "Name": "Kestrel House corridor, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10770,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 16.5,
+    "Z": -103.12
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 17.06
+   },
+   "Name": "Kestrel House stairwell, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10771,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 10.65,
+    "Y": 19.425,
+    "Z": -106.52
+   },
+   "Scale": {
+    "X": 1.6,
+    "Y": 2.85,
+    "Z": 7.26
+   },
+   "Name": "Kestrel House roof access ceiling lights"
+  },
+  {
+   "EntityId": 10772,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 1.56,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 3.08,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10773,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 1.51,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 2.98,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10774,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 4.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10775,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 4.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10776,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 7.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10777,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 7.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10778,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 10.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10779,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 10.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10780,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 13.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10781,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 13.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10782,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 16.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10783,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 16.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10784,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 19.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 6 ceiling lights"
+  },
+  {
+   "EntityId": 10785,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 19.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 6 ceiling lights"
+  },
+  {
+   "EntityId": 10786,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 22.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 7 ceiling lights"
+  },
+  {
+   "EntityId": 10787,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 22.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 7 ceiling lights"
+  },
+  {
+   "EntityId": 10788,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 25.675,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 8 ceiling lights"
+  },
+  {
+   "EntityId": 10789,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 25.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 8 ceiling lights"
+  },
+  {
+   "EntityId": 10790,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 28.625,
+    "Z": 67.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.75,
+    "Z": 97.3
+   },
+   "Name": "Union Building corridor, floor 9 ceiling lights"
+  },
+  {
+   "EntityId": 10791,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 28.5,
+    "Z": 28.08
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 19.46
+   },
+   "Name": "Union Building stairwell, floor 9 ceiling lights"
+  },
+  {
+   "EntityId": 10792,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 10.65,
+    "Y": 31.425,
+    "Z": 23.48
+   },
+   "Scale": {
+    "X": 1.6,
+    "Y": 2.85,
+    "Z": 7.26
+   },
+   "Name": "Union Building roof access ceiling lights"
+  },
+  {
+   "EntityId": 10793,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 1.56,
+    "Z": 192.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 3.08,
+    "Z": 87.3
+   },
+   "Name": "Brandt Court corridor, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10794,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 1.51,
+    "Z": 157.08
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 2.98,
+    "Z": 17.46
+   },
+   "Name": "Brandt Court stairwell, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10795,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 4.675,
+    "Z": 192.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 87.3
+   },
+   "Name": "Brandt Court corridor, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10796,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 4.5,
+    "Z": 157.08
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.46
+   },
+   "Name": "Brandt Court stairwell, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10797,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 7.675,
+    "Z": 192.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 87.3
+   },
+   "Name": "Brandt Court corridor, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10798,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 7.5,
+    "Z": 157.08
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.46
+   },
+   "Name": "Brandt Court stairwell, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10799,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 10.675,
+    "Z": 192.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 87.3
+   },
+   "Name": "Brandt Court corridor, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10800,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 10.5,
+    "Z": 157.08
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.46
+   },
+   "Name": "Brandt Court stairwell, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10801,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 13.675,
+    "Z": 192.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 87.3
+   },
+   "Name": "Brandt Court corridor, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10802,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 13.5,
+    "Z": 157.08
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.46
+   },
+   "Name": "Brandt Court stairwell, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10803,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": -19.95,
+    "Y": 16.625,
+    "Z": 192.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.75,
+    "Z": 87.3
+   },
+   "Name": "Brandt Court corridor, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10804,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -14.175,
+    "Y": 16.5,
+    "Z": 157.08
+   },
+   "Scale": {
+    "X": 8.65,
+    "Y": 3.0,
+    "Z": 17.46
+   },
+   "Name": "Brandt Court stairwell, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10805,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": -10.65,
+    "Y": 19.425,
+    "Z": 153.48
+   },
+   "Scale": {
+    "X": 1.6,
+    "Y": 2.85,
+    "Z": 7.26
+   },
+   "Name": "Brandt Court roof access ceiling lights"
+  },
+  {
+   "EntityId": 10806,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 1.56,
+    "Z": 194.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 3.08,
+    "Z": 91.3
+   },
+   "Name": "Selby House corridor, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10807,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 1.51,
+    "Z": 157.48
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 2.98,
+    "Z": 18.26
+   },
+   "Name": "Selby House stairwell, floor 0 ceiling lights"
+  },
+  {
+   "EntityId": 10808,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 4.675,
+    "Z": 194.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 91.3
+   },
+   "Name": "Selby House corridor, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10809,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 4.5,
+    "Z": 157.48
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 18.26
+   },
+   "Name": "Selby House stairwell, floor 1 ceiling lights"
+  },
+  {
+   "EntityId": 10810,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 7.675,
+    "Z": 194.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 91.3
+   },
+   "Name": "Selby House corridor, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10811,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 7.5,
+    "Z": 157.48
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 18.26
+   },
+   "Name": "Selby House stairwell, floor 2 ceiling lights"
+  },
+  {
+   "EntityId": 10812,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 10.675,
+    "Z": 194.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 91.3
+   },
+   "Name": "Selby House corridor, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10813,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 10.5,
+    "Z": 157.48
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 18.26
+   },
+   "Name": "Selby House stairwell, floor 3 ceiling lights"
+  },
+  {
+   "EntityId": 10814,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 13.675,
+    "Z": 194.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 91.3
+   },
+   "Name": "Selby House corridor, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10815,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 13.5,
+    "Z": 157.48
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 18.26
+   },
+   "Name": "Selby House stairwell, floor 4 ceiling lights"
+  },
+  {
+   "EntityId": 10816,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 16.675,
+    "Z": 194.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.85,
+    "Z": 91.3
+   },
+   "Name": "Selby House corridor, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10817,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 16.5,
+    "Z": 157.48
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 18.26
+   },
+   "Name": "Selby House stairwell, floor 5 ceiling lights"
+  },
+  {
+   "EntityId": 10818,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 20.3,
+    "Y": 19.625,
+    "Z": 194.0
+   },
+   "Scale": {
+    "X": 2.2,
+    "Y": 2.75,
+    "Z": 91.3
+   },
+   "Name": "Selby House corridor, floor 6 ceiling lights"
+  },
+  {
+   "EntityId": 10819,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 14.35,
+    "Y": 19.5,
+    "Z": 157.48
+   },
+   "Scale": {
+    "X": 9.0,
+    "Y": 3.0,
+    "Z": 18.26
+   },
+   "Name": "Selby House stairwell, floor 6 ceiling lights"
+  },
+  {
+   "EntityId": 10820,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 10.65,
+    "Y": 22.425,
+    "Z": 153.48
+   },
+   "Scale": {
+    "X": 1.6,
+    "Y": 2.85,
+    "Z": 7.26
+   },
+   "Name": "Selby House roof access ceiling lights"
+  },
+  {
+   "EntityId": 10821,
+   "PrefabId": "lights_parking",
+   "Position": {
+    "X": -66.75,
+    "Y": 1.25,
+    "Z": 62.0
+   },
+   "Scale": {
+    "X": 110.5,
+    "Y": 2.5,
+    "Z": 84.0
+   },
+   "Name": "Parking garage, level 0 ceiling lights"
+  },
+  {
+   "EntityId": 10822,
+   "PrefabId": "lights_parking",
+   "Position": {
+    "X": -66.75,
+    "Y": 4.0,
+    "Z": 62.0
+   },
+   "Scale": {
+    "X": 110.5,
+    "Y": 2.5,
+    "Z": 84.0
+   },
+   "Name": "Parking garage, level 1 ceiling lights"
+  },
+  {
+   "EntityId": 10823,
+   "PrefabId": "lights_parking",
+   "Position": {
+    "X": -66.75,
+    "Y": 6.75,
+    "Z": 62.0
+   },
+   "Scale": {
+    "X": 110.5,
+    "Y": 2.5,
+    "Z": 84.0
+   },
+   "Name": "Parking garage, level 2 ceiling lights"
+  },
+  {
+   "EntityId": 10824,
+   "PrefabId": "lights_hall",
+   "Position": {
+    "X": 211.17,
+    "Y": 2.965,
+    "Z": 3.3333
+   },
+   "Scale": {
+    "X": 29.54,
+    "Y": 5.77,
+    "Z": 54.667
+   },
+   "Name": "Terminal concourse, south end ceiling lights"
+  },
+  {
+   "EntityId": 10825,
+   "PrefabId": "lights_hall",
+   "Position": {
+    "X": 211.17,
+    "Y": 2.965,
+    "Z": 58.0
+   },
+   "Scale": {
+    "X": 29.54,
+    "Y": 5.77,
+    "Z": 54.667
+   },
+   "Name": "Terminal concourse, middle end ceiling lights"
+  },
+  {
+   "EntityId": 10826,
+   "PrefabId": "lights_hall",
+   "Position": {
+    "X": 211.17,
+    "Y": 2.965,
+    "Z": 112.6667
+   },
+   "Scale": {
+    "X": 29.54,
+    "Y": 5.77,
+    "Z": 54.667
+   },
+   "Name": "Terminal concourse, north end ceiling lights"
+  },
+  {
+   "EntityId": 10827,
+   "PrefabId": "lights_hall",
+   "Position": {
+    "X": 60.0,
+    "Y": 3.635,
+    "Z": 109.575
+   },
+   "Scale": {
+    "X": 20.0,
+    "Y": 7.13,
+    "Z": 15.15
+   },
+   "Name": "City Hall lobby ceiling lights"
+  },
+  {
+   "EntityId": 10828,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 47.0,
+    "Y": 1.635,
+    "Z": 111.575
+   },
+   "Scale": {
+    "X": 5.3,
+    "Y": 3.13,
+    "Z": 11.15
+   },
+   "Name": "City Hall clerks' office ceiling lights"
+  },
+  {
+   "EntityId": 10829,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 60.0,
+    "Y": 1.635,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 20.0,
+    "Y": 3.13,
+    "Z": 6.0
+   },
+   "Name": "City Hall corridor ceiling lights"
+  },
+  {
+   "EntityId": 10830,
+   "PrefabId": "lights_stairs",
+   "Position": {
+    "X": 51.2,
+    "Y": 3.635,
+    "Z": 92.4
+   },
+   "Scale": {
+    "X": 2.4,
+    "Y": 7.13,
+    "Z": 7.2
+   },
+   "Name": "City Hall stairwell ceiling lights"
+  },
+  {
+   "EntityId": 10831,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 61.375,
+    "Y": 1.635,
+    "Z": 87.175
+   },
+   "Scale": {
+    "X": 17.25,
+    "Y": 3.13,
+    "Z": 17.65
+   },
+   "Name": "City Hall office, ground floor ceiling lights"
+  },
+  {
+   "EntityId": 10832,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 47.0,
+    "Y": 1.635,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 5.3,
+    "Y": 3.13,
+    "Z": 27.65
+   },
+   "Name": "City Hall office, west ceiling lights"
+  },
+  {
+   "EntityId": 10833,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 73.0,
+    "Y": 1.635,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 5.3,
+    "Y": 3.13,
+    "Z": 27.65
+   },
+   "Name": "City Hall office, east ceiling lights"
+  },
+  {
+   "EntityId": 10834,
+   "PrefabId": "lights_archive",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.635,
+    "Z": 83.4
+   },
+   "Scale": {
+    "X": 2.4,
+    "Y": 3.13,
+    "Z": 10.1
+   },
+   "Name": "City Hall records room ceiling lights"
+  },
+  {
+   "EntityId": 10835,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 73.0,
+    "Y": 1.635,
+    "Z": 114.575
+   },
+   "Scale": {
+    "X": 5.3,
+    "Y": 3.13,
+    "Z": 5.15
+   },
+   "Name": "City Hall office, north-east ceiling lights"
+  },
+  {
+   "EntityId": 10836,
+   "PrefabId": "lights_corridor",
+   "Position": {
+    "X": 62.825,
+    "Y": 5.15,
+    "Z": 87.4
+   },
+   "Scale": {
+    "X": 25.65,
+    "Y": 3.3,
+    "Z": 2.1
+   },
+   "Name": "City Hall upper corridor ceiling lights"
+  },
+  {
+   "EntityId": 10837,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 47.0,
+    "Y": 5.15,
+    "Z": 90.175
+   },
+   "Scale": {
+    "X": 5.3,
+    "Y": 3.3,
+    "Z": 23.65
+   },
+   "Name": "City Hall office, upper floor west ceiling lights"
+  },
+  {
+   "EntityId": 10838,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 64.2,
+    "Y": 5.15,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 22.9,
+    "Y": 3.3,
+    "Z": 7.65
+   },
+   "Name": "City Hall office, upper floor ceiling lights"
+  },
+  {
+   "EntityId": 10839,
+   "PrefabId": "lights_archive",
+   "Position": {
+    "X": 51.2,
+    "Y": 5.15,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 2.4,
+    "Y": 3.3,
+    "Z": 7.65
+   },
+   "Name": "City Hall records room, upper floor ceiling lights"
+  },
+  {
+   "EntityId": 10840,
+   "PrefabId": "lights_office",
+   "Position": {
+    "X": 51.2,
+    "Y": 5.15,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 2.4,
+    "Y": 3.3,
+    "Z": 6.0
+   },
+   "Name": "City Hall office, upper floor north ceiling lights"
+  },
+  {
+   "EntityId": 10841,
+   "PrefabId": "lights_meeting",
+   "Position": {
+    "X": 64.2,
+    "Y": 5.25,
+    "Z": 95.4
+   },
+   "Scale": {
+    "X": 22.9,
+    "Y": 3.5,
+    "Z": 13.2
+   },
+   "Name": "Council chamber ceiling lights"
   }
  ],
  "Crossings": [

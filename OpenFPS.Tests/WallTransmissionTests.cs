@@ -266,4 +266,16 @@ public class WallTransmissionTests
         Assert.True(Db(l) > 30f, $"low band {Db(l):F1} dB through 35 cm of brick");
         Assert.True(bleed < 0.05f && blocked > 0.95f, $"bleed {bleed:F3}, blocked {blocked:F3}");
     }
+
+    [Fact]
+    public void SoundGoesRoundAPostAndNotRoundAWall()
+    {
+        // A lamp column's top-band shadow ends 76 cm behind it; a 28 cm stub of wall's runs 1.8 m.
+        Assert.Equal((1f, 1f, 1f), WallTransmission.BandGains("Metal", new Vector3(0.18f, 9f, 0.18f), WallBuild.Solid));
+        Assert.Equal((1f, 1f, 1f), WallTransmission.BandGains("Metal", new Vector3(0.14f, 7.5f, 0.14f), WallBuild.Solid));
+        var (_, _, stub) = WallTransmission.BandGains("Concrete", new Vector3(0.1f, 1.24f, 0.28f), WallBuild.Solid);
+        Assert.True(Db(stub) > 20f, $"a stub of wall passed its top band at {Db(stub):F1} dB");
+        // A stuff with its own figures keeps them: the railway's rails are Fence.
+        Assert.Equal((0.94f, 0.88f, 0.72f), WallTransmission.BandGains("Fence", new Vector3(0.14f, 0.16f, 30f), WallBuild.Solid));
+    }
 }

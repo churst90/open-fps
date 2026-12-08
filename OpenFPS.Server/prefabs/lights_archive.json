@@ -1,0 +1,14 @@
+{
+  "Id": "lights_archive",
+  "Name": "Ceiling lights",
+  "Description": "The ceiling lights of an archive or records room, lit to EN 12464-1's 200 lux: a box that fills the room floor to ceiling, whose 600 mm LED panels the client lays out on the ceiling by the standard's level and uniformity (OpenFPS.Graphics Lamps, by this id). Not solid, not a surface, not read out as a thing near you; the panels sit in the ceiling and do not change its sound.",
+  "Material": "None",
+  "ColliderSize": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+  },
+  "IsSolid": false,
+  "Type": "StaticObject",
+  "Announce": false
+}

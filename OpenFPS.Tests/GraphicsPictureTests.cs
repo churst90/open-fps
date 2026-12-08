@@ -196,4 +196,49 @@ public class GraphicsPictureTests
         Assert.True(rgba != null, error);
         return rgba!;
     }
+    /// <summary>
+    /// Stage 3 step 6 at night: one main-street light over a level lot, seen from 12 m back. The ground under it is
+    /// brighter than the same night without it, and at noon its photocell leaves it off.
+    /// </summary>
+    [GraphicsFact]
+    public void A_street_light_lights_the_ground_at_night_and_is_off_at_noon()
+    {
+        byte[] lamp = StreetLightPicture(23f, true, out var nightLit);
+        byte[] dark = StreetLightPicture(23f, false, out _);
+        GraphicsForTests.Keep("stage3-street-light-night", lamp, W, H);
+        GraphicsForTests.Keep("stage3-no-street-light-night", dark, W, H);
+        Assert.Single(nightLit.Lamps);
+        Vector3 lit = At(lamp, W / 2, H - 20), unlit = At(dark, W / 2, H - 20);
+        Assert.True(Luma(lit) > Luma(unlit) + 30, $"the light's ground is brighter than the night without it: {lit} against {unlit}");
+        StreetLightPicture(12f, true, out var noonLit);
+        Assert.Empty(noonLit.Lamps);
+    }
+
+    private static byte[] StreetLightPicture(float hour, bool withLamp, out LampField.Lit lit)
+    {
+        var ground = (At: new Vector3(0f, -0.05f, 0f), Size: new Vector3(80f, 0.1f, 80f));
+        var pole = new Vector3(0.18f, Lamps.MainStreet.MountingMetres, 0.18f);
+        var field = LampField.From(withLamp ? new[]
+        {
+            new LampField.Fixture(1, Lamps.MainStreet.PrefabId, new Vector3(-3f, pole.Y / 2, 0f),
+                                  Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2), pole),
+        } : Array.Empty<LampField.Fixture>());
+        var world = new TriangleWorldBuilder(250f).Build(new[] { new SolidSpec(1, ground.At, Quaternion.Identity, ground.Size,
+            EntityGeometry.SurfaceOf("Concrete", ground.Size, 0, 0, false, 0, 0, false, false, false)) }, Array.Empty<SolidSpec>());
+        Vector3 eye = new(-2f, 1.7f, -12f);
+        LampField.Lit? chosen = null;
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            var light = ClientGraphicsSystem.LightAt(hour, 80);
+            chosen = field.Choose(eye, ClientGraphicsSystem.AmbientLux(light), hour < 12f, world);
+            ClientGraphicsSystem.Build(scene, light, world, eye, field, hour);
+            var (p, n, i) = GShapes.Box(ground.Size);
+            scene.Place(scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f),
+                        ground.At, Quaternion.Identity);
+            scene.Camera(eye, new Vector3(-2f, 0f, -2f));
+        }, out string error);
+        Assert.True(rgba != null, error);
+        lit = chosen!;
+        return rgba!;
+    }
 }

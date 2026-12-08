@@ -35,7 +35,7 @@ is brick round it, a hangar is steel because it is made of steel, and a front la
 because there is nothing over it. The log line that says so is the first thing to read after a
 change.
 """
-import json, math, os, glob, sys
+import json, math, os, glob, re, sys
 
 # Run from the repository root. The map it writes is exactly the one shipped: every choice that looks
 # random is seeded, and RoadNetworkTests.The_generator_reproduces_the_shipped_city checks it.
@@ -2832,6 +2832,128 @@ for (_t_label, _flat, _floor_top, _outer, _inward_a, _b0, _b1, _t_place) in FLAT
     _wx, _, _wz, _ = _t_place(_outer, 0, _b1 - 3.0, 0)
     prop("gas_hob", _hx, _floor_top + 0.9, _hz, name="Gas hob", facing=math.atan2(_wx - _hx, _wz - _hz))
 
+# ══ Lamps ═════════════════════════════════════════════════════════════════════════════════════════
+#
+# Street lights and the rooms' ceiling lights (docs/GRAPHICS.md 7.1, stage 3 step 6), found from the roads and rooms
+# already laid rather than listed. What each gives is the client's (OpenFPS.Graphics Lamps, by prefab id), which
+# LampsTests checks against these places. Written last, so no other id moves.
+#
+# Street lights by IS 1944 (Parts I and II), 1970: a collector is a main city street, group A2, on 9 m columns; its
+# 12 m carriageway is wider than that and narrower than 1.5 times it, so the columns stagger, one every 27 m along the
+# centreline (8.3's largest spacing for a cut-off fitting, three times the height). A residential or service street is
+# group B2, 7.5 m columns down one side, 22.5 m apart, its width no more than the height. A column stands behind the
+# kerb, clear of the pavement's walking lines (the nearest keeps 0.75 m from the kerb), where it is on a pavement,
+# under open sky, and clear of anything standing there; a spot that is not is moved up to 4 m along, or left out.
+STREET_LIGHTS = {
+    "collector":   ("street_light", 9.0, 27.0, 0.5, True),
+    "residential": ("street_light_residential", 7.5, 22.5, 0.3, False),
+    "service":     ("street_light_residential", 7.5, 22.5, 0.3, False),
+}
+_lamp_boxes = _solid_boxes()
+
+
+def _on_pavement(x, z):
+    return any(f[0] <= x <= f[1] and f[2] <= z <= f[3] for f in FOOTWAYS)
+
+
+def _in_carriageway(x, z):
+    for r in ROADS:
+        a, b = r["Centreline"][0], r["Centreline"][-1]
+        dx, dz = b["X"] - a["X"], b["Z"] - a["Z"]
+        length = math.hypot(dx, dz)
+        along = ((x - a["X"]) * dx + (z - a["Z"]) * dz) / length
+        across = abs((x - a["X"]) * dz - (z - a["Z"]) * dx) / length
+        if -0.5 <= along <= length + 0.5 and across < r["WidthMetres"] / 2 + 0.1:
+            return True
+    return False
+
+
+def _column_clear(x, z, half):
+    """Nothing standing within 0.3 m of the column from 0.3 m up, however high: no roof over it either."""
+    for b in _lamp_boxes:
+        if (b[0] - half - 0.3 < x < b[1] + half + 0.3 and b[4] - half - 0.3 < z < b[5] + half + 0.3
+                and b[3] > 0.3):
+            return False
+    return True
+
+
+def _off_walking_lines(x, z, half):
+    """Clear of every pavement's walking lines by a body's width, the lines the walkers keep (above): a side street's
+    column at a corner stands on the crossing street's pavement, where its people walk."""
+    for x0, x1, z0, z1, _label in FOOTWAYS:
+        along_z = (z1 - z0) >= (x1 - x0)
+        width = (x1 - x0) if along_z else (z1 - z0)
+        mid = ((x0 + x1) / 2) if along_z else ((z0 + z1) / 2)
+        across, along, a0, a1 = (x, z, z0, z1) if along_z else (z, x, x0, x1)
+        if not a0 - half - 0.3 <= along <= a1 + half + 0.3:
+            continue
+        lines = (-0.7, -0.1, 0.1, 0.7) if width >= 3.0 else (0.0,)
+        if any(abs(across - (mid + o)) < half + 0.3 for o in lines):
+            return False
+    return True
+
+
+STREET_LIGHT_COUNT = [0, 0]
+for _road in ROADS:
+    _prefab, _height, _spacing, _setback, _staggered = STREET_LIGHTS[_road["Type"]]
+    _a, _b = _road["Centreline"][0], _road["Centreline"][-1]
+    _dx, _dz = _b["X"] - _a["X"], _b["Z"] - _a["Z"]
+    _length = math.hypot(_dx, _dz)
+    _ux, _uz = _dx / _length, _dz / _length
+    _nx, _nz = _uz, -_ux                          # across the road, to its right
+    _half = BASE[_prefab][0] / 2
+    _out = _road["WidthMetres"] / 2 + _setback
+    for _k in range(int((_length - _spacing / 2) // _spacing) + 1):
+        _first = (1 if _k % 2 else -1) if _staggered else -1
+        _placed = False
+        # Its own side first, moved along up to 4 m; then the other side, where its own has no room (the terminal's
+        # approach runs hard against the terminal's wall).
+        for _side, _shift in [(sd, sh) for sd in (_first, -_first)
+                              for sh in (0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 2.5, -2.5, 3.0, -3.0,
+                                         3.5, -3.5, 4.0, -4.0)]:
+            _s = _spacing / 2 + _k * _spacing + _shift
+            if not 0.0 <= _s <= _length:
+                continue
+            _x = _a["X"] + _ux * _s + _nx * _side * _out
+            _z = _a["Z"] + _uz * _s + _nz * _side * _out
+            # Where the road has a pavement beside it, the column is on one, never in a garden or a yard behind it;
+            # where it has none on either side (Southgate's slabs, the terminal's approach), it is on the verge.
+            _paved = any(_on_pavement(_a["X"] + _ux * _s + _nx * _sd * _out, _a["Z"] + _uz * _s + _nz * _sd * _out)
+                         for _sd in (-1, 1))
+            if ((_on_pavement(_x, _z) or not _paved) and not _in_carriageway(_x, _z) and _column_clear(_x, _z, _half)
+                    and _off_walking_lines(_x, _z, _half)):
+                prop(_prefab, _x, _height / 2, _z, name=f"Street light, {_road['Name']}",
+                     facing=math.atan2(-_nx * _side, -_nz * _side))
+                _placed = True
+                break
+        STREET_LIGHT_COUNT[0 if _placed else 1] += 1
+
+# Ceiling lights by EN 12464-1: one installation per room of a kind the standard lights, a box filling the room floor to
+# ceiling, whose panels the client lays out by the kind's level and uniformity. Dwellings are left dark: no standard
+# lights a home, and their lights are their people's to switch. Lift shafts, roofs and the outdoors have no ceiling
+# lights; the tunnel's lighting is CIE 88's and waits.
+ROOM_LIGHTS = [
+    (re.compile(r"^City Hall (clerks' )?office"), "lights_office"),
+    (re.compile(r"^Council chamber$"), "lights_meeting"),
+    (re.compile(r"^City Hall records room"), "lights_archive"),
+    (re.compile(r"^City Hall lobby$"), "lights_hall"),
+    (re.compile(r"^Terminal concourse, "), "lights_hall"),
+    (re.compile(r"(^City Hall (upper )?corridor$| corridor, floor \d+$)"), "lights_corridor"),
+    (re.compile(r"(^City Hall stairwell$| stairwell, floor \d+$| roof access$)"), "lights_stairs"),
+    (re.compile(r"^Parking garage, level \d+$"), "lights_parking"),
+]
+ROOM_LIGHT_COUNT = {}
+for _room in [e for e in entities if e["PrefabId"] == "acoustic_region"]:
+    _kind = next((k for pattern, k in ROOM_LIGHTS if pattern.search(_room.get("Name", ""))), None)
+    if _kind is None:
+        continue
+    _rx, _ry, _rz = BASE["acoustic_region"]
+    _p, _sc = _room["Position"], _room["Scale"]
+    _hx, _hy, _hz = _rx * _sc["X"] / 2, _ry * _sc["Y"] / 2, _rz * _sc["Z"] / 2
+    box(_kind, _p["X"] - _hx, _p["X"] + _hx, _p["Y"] - _hy, _p["Y"] + _hy, _p["Z"] - _hz, _p["Z"] + _hz,
+        name=f"{_room['Name']} ceiling lights")
+    ROOM_LIGHT_COUNT[_kind] = ROOM_LIGHT_COUNT.get(_kind, 0) + 1
+
 map_data = {
     "Id": "city",
     "IsDefault": False,
@@ -2896,3 +3018,5 @@ print(f"  bounds {MAP_MAX[0] - MAP_MIN[0]:.0f} x {MAP_MAX[1]:.0f} x {MAP_MAX[2] 
 print(f"  rail loop {sum(math.dist((RAIL[i][0], RAIL[i][2]), (RAIL[(i + 1) % len(RAIL)][0], RAIL[(i + 1) % len(RAIL)][2])) for i in range(len(RAIL))):.0f} m, "
       f"{len(RAIL)} points")
 print(f"  spawn {SPAWN}, in the City Hall lobby facing in")
+print(f"  street lights {STREET_LIGHT_COUNT[0]} ({STREET_LIGHT_COUNT[1]} spots with nowhere to stand), ceiling lights "
+      + ", ".join(f"{k} {n}" for k, n in sorted(ROOM_LIGHT_COUNT.items())))

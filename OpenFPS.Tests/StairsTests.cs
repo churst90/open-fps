@@ -48,6 +48,8 @@ public class StairsTests : IClassFixture<StairsTests.City>
         /// <summary>The named parts of rooms: each flight and each landing (prefabs/named_place.json).</summary>
         public readonly List<(string Name, int Id, Vector3 Min, Vector3 Max)> Places = new();
         public readonly List<(string Prefab, string Name, Vector3 Min, Vector3 Max)> Boxes = new();
+        /// <summary>The prefabs that say they are not solid: a room's ceiling lights fill the room.</summary>
+        public readonly HashSet<string> NotSolid = new();
         public readonly List<string> Towers = new();
 
         public City()
@@ -68,7 +70,10 @@ public class StairsTests : IClassFixture<StairsTests.City>
             {
                 using var p = JsonDocument.Parse(File.ReadAllText(file));
                 if (p.RootElement.TryGetProperty("Id", out var id) && p.RootElement.TryGetProperty("ColliderSize", out var cs))
+                {
                     sizes[id.GetString()!] = Vec(cs);
+                    if (p.RootElement.TryGetProperty("IsSolid", out var solid) && !solid.GetBoolean()) NotSolid.Add(id.GetString()!);
+                }
             }
             var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "maps", "city.json")));
             foreach (var e in doc.RootElement.GetProperty("Entities").EnumerateArray())
@@ -323,7 +328,7 @@ public class StairsTests : IClassFixture<StairsTests.City>
             var min = slab.Aggregate(new Vector3(float.MaxValue), (m, b) => Vector3.Min(m, b.Min));
             var max = slab.Aggregate(new Vector3(float.MinValue), (m, b) => Vector3.Max(m, b.Max));
             float roof = max.Y;
-            bool Solid(float x, float z) => _city.Boxes.Any(b => b.Prefab != "acoustic_region"
+            bool Solid(float x, float z) => _city.Boxes.Any(b => b.Prefab != "acoustic_region" && !_city.NotSolid.Contains(b.Prefab)
                 && x >= b.Min.X && x <= b.Max.X && z >= b.Min.Z && z <= b.Max.Z
                 && b.Min.Y <= roof + 0.2f && b.Max.Y >= roof + 1.0f);
             for (float x = min.X + 0.5f; x < max.X - 0.5f; x += 0.5f)
@@ -936,7 +941,7 @@ public class StairsTests : IClassFixture<StairsTests.City>
     [Fact]
     public void EveryFlightIsBuiltToCode()
     {
-        bool Solid(Vector3 p) => _city.Boxes.Any(b => b.Prefab != "acoustic_region"
+        bool Solid(Vector3 p) => _city.Boxes.Any(b => b.Prefab != "acoustic_region" && !_city.NotSolid.Contains(b.Prefab)
             && p.X >= b.Min.X && p.X <= b.Max.X && p.Y >= b.Min.Y && p.Y <= b.Max.Y && p.Z >= b.Min.Z && p.Z <= b.Max.Z);
         foreach (var tower in _city.Towers)
         {

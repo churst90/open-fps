@@ -1,0 +1,14 @@
+{
+  "Id": "street_light_residential",
+  "Name": "Street light",
+  "Description": "A steel column 7.5 m tall with its lantern 0.3 m out over a residential street, as IS 1944 gives a secondary road with light traffic. The light is the client's (OpenFPS.Graphics Lamps, by this id): 2 500 lm at 4000 K, switched by a photocell at dusk. Placed by the generator along one kerb, 22.5 m apart. Solid to walk into; sound goes round it, as round any post (WallTransmission.IsPost).",
+  "Material": "Metal",
+  "ColliderSize": {
+    "X": 0.14,
+    "Y": 7.5,
+    "Z": 0.14
+  },
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "Announce": false
+}

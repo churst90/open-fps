@@ -1,6 +1,27 @@
 # Changes
 
 ## 2026-12-08
+- Graphics, stage 3, step 6, lamps (docs/GRAPHICS.md 7.1). `tools/gen_city.py` places 196 street lights along the
+  city's roads by IS 1944 (1970): 9 m columns staggered every 27 m with 14,500 lm on collector roads, 7.5 m columns
+  on one side every 22.5 m with 2,500 lm on residential and service roads, each at the kerb setback with its arm
+  over the road, on a pavement or the verge where nothing else stands. The lumens are the least that meet the
+  standard's initial levels at its widest spacing: 20.4 lux at 0.48 on a main street, 5.75 at 0.47 on a side one.
+  Their photocells switch on at 1.5 foot-candles and off at 1.5 times that (ANSI C136.10 photocontrols), each
+  within 0.3 of the figure; at the equinox they come on at 18:35 with the sun 4.5 degrees down. The generator also
+  puts a silent, non-solid box in each of 100 rooms (City Hall's offices, chamber, records rooms, lobby, corridors
+  and stairs; the towers' corridors and stairs; the terminal's concourse; the garage's three levels), and the client
+  lays 600 mm, 3,600 lm panels under its ceiling at the fewest that meet EN 12464-1's level and uniformity for that
+  kind of room on direct light alone. The client finds lamps from the prefab id it already has, ranks the lit ones
+  off the render thread, and draws the 16 that light the eye's surroundings most, those in sight first, as shadowed
+  Filament spot lights; their light joins the sky's in the camera's meter. New prefabs `street_light`,
+  `street_light_residential` (Metal) and seven `lights_*`. Columns keep a body's width off the pavements' walking
+  lines, so 16 at corners moved up to a metre. The columns are solid to walk into but sound goes round them: a box
+  whose two narrower sides cast a top-band shadow (D squared over the wavelength) no longer than a metre, about
+  21 cm across, is a post and passes every band whole (`WallTransmission.IsPost`); before it a column 1.6 m from a
+  listener took a footstep's middle band. A scan leaves out a room's light box, as it does a region. The 296 new
+  entities move every dynamic id up by 296, which moves a parked car's beacon in garage_drive's spoken list by half
+  its period and the people replay's door changes (stored again). Wire hash 93d52cd9d127 (the post rule is in
+  Acoustics); door fingerprint unchanged.
 - City Hall, the catalogue and cooking merged; city.json made again from the merged generator (9,540 entities:
   City Hall's, then the nature finds, then the flats' hobs). Elderberries carry a `Cooking` block (a 5 mm berry
   heated through to 85 °C, an estimate): cooking's prefab rule rejects food that must be cooked but has no way to

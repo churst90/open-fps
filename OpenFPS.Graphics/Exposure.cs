@@ -20,8 +20,10 @@ public static class Photometer
     /// (Krawczyk, Myszkowski and Seidel 2005, equation 6).</summary>
     public const double ConeSeconds = 0.1, RodSeconds = 0.4;
 
-    /// <summary>The light on the camera, lux: the sun on a surface facing it, the moon on one, and the sky.</summary>
-    public static double Lux(SkyLight light, double skyLux) => light.SunLux + light.MoonLux + skyLux;
+    /// <summary>The light on the camera, lux: the sun on a surface facing it, the moon on one, the sky, and the lamps in
+    /// sight, each on a surface facing it.</summary>
+    public static double Lux(SkyLight light, double skyLux, double lampLux = 0.0)
+        => light.SunLux + light.MoonLux + skyLux + lampLux;
 
     /// <summary>The incident meter's exposure value at ISO 100: EV100 = log2(E x 100 / 250).</summary>
     public static double Ev100(double lux) => Math.Log2(Math.Max(lux, 1e-9) * 100.0 / MeterConstant);
@@ -39,9 +41,9 @@ public static class Photometer
     /// key makes the night darker, never a daylight exposure. The luminance the key reads is the meter's
     /// illuminance over pi, a Lambertian scene's average, since the renderer has no frame buffer to average.
     /// </summary>
-    public static double AppliedEv100(SkyLight light, double skyLux)
+    public static double AppliedEv100(SkyLight light, double skyLux, double lampLux = 0.0)
     {
-        double lux = Lux(light, skyLux);
+        double lux = Lux(light, skyLux, lampLux);
         double key = Math.Min(PhotopicKey, Key(lux / Math.PI));
         return Ev100(lux) + Math.Log2(key / PhotopicKey);
     }

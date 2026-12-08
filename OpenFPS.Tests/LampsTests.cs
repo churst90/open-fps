@@ -1,0 +1,267 @@
+using System.Numerics;
+using OpenFPS.Client.Core;
+using OpenFPS.Common;
+using OpenFPS.Geometry;
+using OpenFPS.Graphics;
+using OpenFPS.Server.Core;
+using Arch.Core;
+using OpenFPS.Common.Networking;
+using OpenFPS.Server.Repositories;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace OpenFPS.Tests;
+
+/// <summary>
+/// The lamps of stage 3 step 6 (docs/GRAPHICS.md 7.1): fittings whose lumens and cones give the levels IS 1944 and
+/// EN 12464-1 set, placed by the city's generator, switched by photocells, and found by the client from the prefab ids
+/// it already has.
+/// </summary>
+public class LampsTests
+{
+    private readonly ITestOutputHelper _out;
+    public LampsTests(ITestOutputHelper output) => _out = output;
+
+    [Fact]
+    public void AFittingsLumensAllLeaveInsideItsCone()
+    {
+        foreach (var f in new[] { Lamps.MainStreet.Fitting, Lamps.SideStreet.Fitting, Lamps.Panel })
+        {
+            // The intensity integrated over the sphere, ring by ring.
+            double flux = 0.0;
+            const int Rings = 20000;
+            for (int i = 0; i < Rings; i++)
+            {
+                double theta = (i + 0.5) * Math.PI / Rings;
+                flux += f.Candela * f.Profile(Math.Cos(theta)) * 2.0 * Math.PI * Math.Sin(theta) * Math.PI / Rings;
+            }
+            Assert.InRange(flux / f.Lumens, 0.995, 1.005);
+            Assert.Equal(0.0, f.Profile(Math.Cos((f.OuterDegrees + 0.5) * Math.PI / 180.0)));
+        }
+    }
+
+    /// <summary>The carriageway's illuminance over one repeat of a long straight road's lights, on a half-metre grid.</summary>
+    private static (double Average, double Uniformity) Carriageway(Luminaire fitting, float width, float height,
+                                                                   float headOff, float spacing, bool staggered)
+    {
+        // Lamps far enough each way that the repeat in the middle sees all its light.
+        var lamps = new List<Lamp>();
+        for (int k = -12; k <= 12; k++)
+        {
+            float side = staggered && (k & 1) != 0 ? 1f : -1f;
+            lamps.Add(new Lamp(k, new Vector3(side * headOff, height, k * spacing), -Vector3.UnitY, fitting, true));
+        }
+        float repeat = staggered ? 2 * spacing : spacing;
+        int nx = (int)(width / 0.5f), nz = (int)(repeat / 0.5f);
+        double sum = 0.0, min = double.MaxValue;
+        for (int i = 0; i < nx; i++)
+        for (int k = 0; k < nz; k++)
+        {
+            var p = new Vector3(-width / 2 + (i + 0.5f) * width / nx, 0f, (k + 0.5f) * repeat / nz);
+            double e = 0.0;
+            foreach (var l in lamps) e += l.Illuminance(p, Vector3.UnitY);
+            sum += e;
+            min = Math.Min(min, e);
+        }
+        double average = sum / (nx * nz);
+        return (average, min / average);
+    }
+
+    [Fact]
+    public void AMainStreetMeetsIs1944GroupA2AtTheWidestSpacing()
+    {
+        // 15 lux in service, designed at 1.33 times: 19.95 initial, minimum to average 0.4. The generator's figures:
+        // 12 m of carriageway, the column 0.5 m behind the kerb and its fitting 1 m out over the road.
+        var main = Lamps.MainStreet;
+        float headOff = 6f + 0.5f - main.OverhangMetres;
+        var (avg, uo) = Carriageway(main.Fitting, 12f, main.MountingMetres, headOff, 3 * main.MountingMetres, true);
+        _out.WriteLine($"main street: {avg:F2} lux, {uo:F2}");
+        Assert.True(avg >= 15.0 * 1.33, $"{avg:F2} lux");
+        Assert.True(uo >= 0.4, $"{uo:F2}");
+
+        // And 500 lm fewer would not: the lumens are the least that do.
+        var less = main.Fitting.WithLumens(main.Fitting.Lumens - 500);
+        Assert.True(Carriageway(less, 12f, main.MountingMetres, headOff, 3 * main.MountingMetres, true).Average < 15.0 * 1.33);
+    }
+
+    [Fact]
+    public void AResidentialStreetMeetsIs1944GroupB2AtTheWidestSpacing()
+    {
+        // 4 lux in service, 5.32 initial, 0.3: 7 m of carriageway, the column 0.3 m behind the kerb, 0.3 m out.
+        var side = Lamps.SideStreet;
+        float headOff = 3.5f + 0.3f - side.OverhangMetres;
+        var (avg, uo) = Carriageway(side.Fitting, 7f, side.MountingMetres, headOff, 3 * side.MountingMetres, false);
+        _out.WriteLine($"residential street: {avg:F2} lux, {uo:F2}");
+        Assert.True(avg >= 4.0 * 1.33, $"{avg:F2} lux");
+        Assert.True(uo >= 0.3, $"{uo:F2}");
+        var less = side.Fitting.WithLumens(side.Fitting.Lumens - 500);
+        Assert.True(Carriageway(less, 7f, side.MountingMetres, headOff, 3 * side.MountingMetres, false).Average < 4.0 * 1.33);
+    }
+
+    [Fact]
+    public void APhotocellComesOnAtDuskAndHoldsUntilItIsLightEnough()
+    {
+        for (int id = 0; id < 2000; id++)
+        {
+            double on = Photocell.OnLuxOf(id);
+            Assert.InRange(on, Photocell.OnLux - Photocell.ToleranceLux, Photocell.OnLux + Photocell.ToleranceLux);
+            Assert.True(Photocell.IsOn(id, on * 0.99, morning: false));
+            Assert.False(Photocell.IsOn(id, on * Photocell.OffToOn * 1.01, morning: true));
+            // Between the two, the evening's fall has not reached it yet, and the morning's rise has not left it.
+            Assert.False(Photocell.IsOn(id, on * 1.2, morning: false));
+            Assert.True(Photocell.IsOn(id, on * 1.2, morning: true));
+        }
+        // The street's cells do not all agree to the lux.
+        Assert.True(Enumerable.Range(0, 200).Select(Photocell.OnLuxOf).Distinct().Count() > 150);
+    }
+
+    [Fact]
+    public void StreetLightsAreOffAtNoonAndOnAtMidnight()
+    {
+        var noon = ClientGraphicsSystem.LightAt(12f, 80);
+        var midnight = ClientGraphicsSystem.LightAt(0f, 80);
+        Assert.False(Photocell.IsOn(1, ClientGraphicsSystem.AmbientLux(noon), morning: false));
+        Assert.True(Photocell.IsOn(1, ClientGraphicsSystem.AmbientLux(midnight), morning: true));
+
+        // In the evening they come on in civil twilight, the sun between the horizon and 6 degrees below it, where a
+        // level surface's light passes 16 lux.
+        double? onAt = null;
+        for (float hour = 16f; hour < 21f; hour += 1f / 60f)
+            if (Photocell.IsOn(1, ClientGraphicsSystem.AmbientLux(ClientGraphicsSystem.LightAt(hour, 80)), false))
+            {
+                onAt = hour;
+                break;
+            }
+        Assert.NotNull(onAt);
+        var at = ClientGraphicsSystem.LightAt((float)onAt!.Value, 80);
+        double elevation = Math.Asin(at.SunTo.Y) * 180.0 / Math.PI;
+        _out.WriteLine($"on at {onAt:F2} h, the sun {elevation:F1} degrees");
+        Assert.InRange(elevation, -6.0, 0.0);
+    }
+
+    [Fact]
+    public void ColourTemperatureIsWhiteAtD65AndWarmerBelow()
+    {
+        var d65 = ColourTemperature.Linear(6504);
+        Assert.InRange(d65.X, 0.95f, 1.07f);
+        Assert.InRange(d65.Z, 0.93f, 1.07f);
+        var street = ColourTemperature.Linear(Lamps.StreetKelvin);
+        Assert.True(street.X > street.Z);
+        var warm = ColourTemperature.Linear(2700);
+        Assert.True(warm.X / warm.Z > street.X / street.Z);
+    }
+
+    [Fact]
+    public void TheLampsInSightAreDrawnBeforeTheOnesBehindAWall()
+    {
+        // Two corridors' panels a wall apart: the nearer, brighter one is behind the wall, so the farther one in sight
+        // is drawn first and is the only one on the eye; the hidden one still comes after it.
+        var behind = new LampField.Fixture(1, "lights_corridor", new Vector3(-1.2f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var seen = new LampField.Fixture(2, "lights_corridor", new Vector3(3.5f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var field = LampField.From(new[] { behind, seen });
+        Assert.Equal(2, field.All.Count);
+        var eye = new Vector3(0.6f, 1.6f, 0f);
+        var wall = new SolidSpec(9, new Vector3(0f, 1.5f, 0f), Quaternion.Identity, new Vector3(0.1f, 3f, 4f),
+                                 EntityGeometry.SurfaceOf("Concrete", new Vector3(0.1f, 3f, 4f), 0, 0, false, 0, 0,
+                                                          emitter: false, moves: false, doorLeaf: false));
+        var world = new TriangleWorldBuilder(250f).Build(new[] { wall }, Array.Empty<SolidSpec>());
+        Assert.True(field.All[0].IlluminanceFacing(eye) > field.All[1].IlluminanceFacing(eye));
+
+        var lit = field.Choose(eye, 50_000, false, world);
+        Assert.Equal(new[] { 2, 1 }, lit.Lamps.Select(l => l.Id));
+        Assert.Equal(field.All[1].IlluminanceFacing(eye), lit.EyeLux, 6);
+        // With no world both are in sight, the brighter first.
+        Assert.Equal(new[] { 1, 2 }, field.Choose(eye, 50_000, false, null).Lamps.Select(l => l.Id));
+    }
+
+    // The shipped city through the server's own loader, as the client is sent it.
+    private static readonly Lazy<List<EntityDefinition>> CityDefinitions = new(() =>
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps"));
+        var manager = new MapManager(maps, prefabs);
+        manager.Initialize();
+        Assert.True(manager.TryGetMap("city", out World world, out _, out _, out _));
+        return EntityDefinitionFactory.StaticDefinitions(world);
+    });
+
+    private static LampField CityLamps(out List<EntityDefinition> defs)
+    {
+        defs = CityDefinitions.Value;
+        var snapshot = new WorldSnapshot();
+        foreach (var d in defs) snapshot.Entities[d.EntityId] = new EntitySnapshot { Id = d.EntityId, Definition = d, Transform = d.Transform };
+        return ClientGraphicsSystem.LampsOf(snapshot);
+    }
+
+    [Fact]
+    public void EveryRoomTheCityLightsMeetsItsLevel()
+    {
+        CityLamps(out var defs);
+        int rooms = 0;
+        foreach (var d in defs)
+        {
+            if (Lamps.InstallationOf(d.Identity.PrefabId) is not { } kind) continue;
+            rooms++;
+            var size = d.Collider.Size;
+            var layout = Lamps.Layout(kind, size);
+            Assert.NotEmpty(layout);
+            var (avg, uo) = Lamps.Measure(kind, size, layout);
+            _out.WriteLine($"{d.Identity.Name}: {kind.Kind}, {size.X:F1} x {size.Z:F1} m, {layout.Count} panels, "
+                         + $"{avg:F0} lux, {uo:F2}");
+            Assert.True(avg >= kind.Lux, $"{d.Identity.Name}: {avg:F0} lux under {kind.Lux}");
+            Assert.True(uo >= kind.Uniformity, $"{d.Identity.Name}: {uo:F2} under {kind.Uniformity}");
+            // Panels inside the room, under its ceiling.
+            foreach (var p in layout)
+            {
+                Assert.InRange(p.X, -size.X / 2, size.X / 2);
+                Assert.InRange(p.Z, -size.Z / 2, size.Z / 2);
+                Assert.Equal(size.Y / 2 - Lamps.PanelDropMetres, p.Y, 3);
+            }
+        }
+        Assert.True(rooms > 90, $"{rooms} rooms lit");
+    }
+
+    [Fact]
+    public void TheCitysStreetLightsStandAtTheKerbAndHangOverTheRoad()
+    {
+        var field = CityLamps(out var defs);
+        var map = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "maps", "city.json")));
+        var roads = map.RootElement.GetProperty("Roads").EnumerateArray().Select(r =>
+        {
+            var c = r.GetProperty("Centreline");
+            var a = c[0];
+            var b = c[c.GetArrayLength() - 1];
+            return (Name: r.GetProperty("Name").GetString()!, Type: r.GetProperty("Type").GetString()!,
+                    Width: r.GetProperty("WidthMetres").GetSingle(),
+                    A: new Vector2(a.GetProperty("X").GetSingle(), a.GetProperty("Z").GetSingle()),
+                    B: new Vector2(b.GetProperty("X").GetSingle(), b.GetProperty("Z").GetSingle()));
+        }).ToList();
+
+        int poles = 0;
+        foreach (var d in defs)
+        {
+            if (Lamps.StreetLightOf(d.Identity.PrefabId) is not { } kind) continue;
+            poles++;
+            var road = roads.Single(r => d.Identity.Name == $"Street light, {r.Name}");
+            Assert.Equal(road.Type == "collector" ? Lamps.MainStreet : Lamps.SideStreet, kind);
+            var foot = new Vector2(d.Transform.Position.X, d.Transform.Position.Z);
+            var lamp = field.All.Single(l => l.Id == d.EntityId);
+            var head = new Vector2(lamp.At.X, lamp.At.Z);
+            float column = Across(road.A, road.B, foot), over = Across(road.A, road.B, head);
+            float setback = road.Type == "collector" ? 0.5f : 0.3f;
+            Assert.Equal(road.Width / 2 + setback, column, 2);
+            Assert.Equal(road.Width / 2 + setback - kind.OverhangMetres, over, 2);
+            Assert.Equal(kind.MountingMetres, lamp.At.Y, 2);
+            Assert.True(lamp.Photocell);
+        }
+        _out.WriteLine($"{poles} street lights");
+        Assert.True(poles > 150, $"{poles} street lights");
+
+        static float Across(Vector2 a, Vector2 b, Vector2 p)
+        {
+            var u = Vector2.Normalize(b - a);
+            var d = p - a;
+            return MathF.Abs(d.X * u.Y - d.Y * u.X);
+        }
+    }
+}

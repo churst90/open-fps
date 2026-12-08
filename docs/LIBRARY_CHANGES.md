@@ -6,7 +6,18 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased (no version yet)
 
-Nothing yet.
+Listed as they merge; the rest since v0.6.0 is written when the version is cut.
+
+- Lamps (docs/GRAPHICS.md, stage 3 step 6): `OpenFPS.Graphics` gains `Luminaire` (lumens, colour temperature and
+  a spot cone, with its candela), `Lamp`, `Lamps` (the city's street lights by IS 1944 and room installations by
+  EN 12464-1, found from a prefab id by `Lamps.Of`, with `Layout` and `Measure`), `Photocell` (ANSI C136.10
+  switching), `ColourTemperature` and `LampField` (which lamps to draw from an eye). `Scene` gains `Spot` and
+  `RemoveSpot`, through the C face's new `ofg_spot` and `ofg_spot_remove`, so `libopenfps_filament.so` must be
+  built again. `Exposure.Lux` and `AppliedEv100` take the lamps' light on the eye as an optional argument.
+  `OpenFPS.Client.Core`'s `ClientGraphicsSystem.LampsOf` makes a `LampField` from a snapshot.
+  `OpenFPS.Acoustics`' `WallTransmission` gains `IsPost` and `PostShadowMetres`: a box whose two narrower sides
+  cast a top-band shadow no longer than a metre passes sound whole, unless its stuff has its own transmission
+  figures. The wire hash moves to 93d52cd9d127; the door fingerprint does not move.
 
 ## library/v0.6.0 (2026-12-07)
 

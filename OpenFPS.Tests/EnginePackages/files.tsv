@@ -311,6 +311,8 @@ OpenFPS.Graphics/Axes.cs	Graphics
 OpenFPS.Graphics/ClearSky.cs	Graphics	
 OpenFPS.Graphics/Exposure.cs	Graphics	
 OpenFPS.Graphics/Figures.cs	Graphics	
+OpenFPS.Graphics/LampField.cs	Graphics	
+OpenFPS.Graphics/Lamps.cs	Graphics	
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Renderer.cs	Graphics	
 OpenFPS.Graphics/Scene.cs	Graphics	

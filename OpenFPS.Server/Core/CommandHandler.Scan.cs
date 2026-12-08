@@ -42,6 +42,9 @@ public partial class CommandHandler
             // in a stairwell named it, and the one below, at 0 metres). A door carries a portal and is a thing.
             if (world.Has<RegionComponent>(e) || IsNamedPlace(world, e)) return;
             if (world.Has<PortalComponent>(e) && !world.Has<DoorComponent>(e)) return;
+            // Nor is any space of that shape: a box of nothing, not solid, that you could stand in. A room's ceiling
+            // lights fill the room, and a scan in a stairwell said them at 0 metres (2026-12-08).
+            if (IsSpace(world, e, size)) return;
 
             string? name = world.Has<IdentityComponent>(e) ? world.Get<IdentityComponent>(e).Name
                          : world.Has<PlayerComponent>(e) ? world.Get<PlayerComponent>(e).Username : null;
@@ -75,6 +78,12 @@ public partial class CommandHandler
         Say(reply, string.Join(". ", seen.Select(r =>
             $"{r.Name}, {GetRelativeDirection(playerRotation, r.Direction)}, {UnitWords.Distance(r.Distance, session.Units, 0, singular: true)}")) + ".");
     }
+
+    /// <summary>Whether an entity is a space rather than a thing: not solid, made of nothing, and as tall as a person.
+    /// A fire's bed is made of nothing too, and lower.</summary>
+    internal static bool IsSpace(World world, Entity e, Vector3 size)
+        => size.Y >= PhysicsConstants.PlayerHeight && world.Has<ColliderComponent>(e) && !world.Get<ColliderComponent>(e).IsSolid
+           && (!world.Has<MaterialComponent>(e) || world.Get<MaterialComponent>(e).Material is "" or "None");
 
     /// <summary>
     /// Whether a box is a surface you stand on or under rather than a thing: a level slab at most a metre

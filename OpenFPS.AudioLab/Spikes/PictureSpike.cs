@@ -20,7 +20,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// 0 north and 90 east, pitch above the level positive. hour= is the world's local solar time (default noon) and
 /// day= the day of the year (default the equinox), the picture's moment as the sound's is. The world is what a
 /// streamed client holds standing there, or every definition with full. Several headings make a picture each, the
-/// heading added to the file's name. Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
+/// heading added to the file's name. The sky's light is scaled by the sky view factor at the eye, and the lamps the
+/// client would draw from there are lit. Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
 {
@@ -62,6 +63,10 @@ public static class PictureSpike
                         + $"in {snap.Geometry?.Instances.Length ?? 0} pieces, built in {clock.ElapsedMilliseconds} ms");
 
         var bodies = new ClientGraphicsSystem(new LocalPlayerState()).BodiesOf(snap, -1, eye);
+        var lamps = ClientGraphicsSystem.LampsOf(snap);
+        var lit = lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry);
+        Console.WriteLine($"  {lamps.All.Count:N0} lamps in the world; {lit.Lamps.Count} drawn from here, "
+                        + $"{lit.EyeLux:F1} lux on the eye from those in sight");
         int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;
         foreach (float headingDeg in headings)
         {
@@ -73,7 +78,7 @@ public static class PictureSpike
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
             {
-                ClientGraphicsSystem.Build(scene, sky);
+                ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, lamps, hour);
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 ClientGraphicsSystem.Look(scene, pose);
             }, out string error, backend);

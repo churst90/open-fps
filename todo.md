@@ -29,9 +29,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
 The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
-  Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): steps 1
-  to 5 are in (sun, moon, clear sky, night, exposure, shadows); step 6, lamps placed by the city generator, can start:
-  City Hall, the catalogue and the flats' hobs are merged into the generator. The Windows graphics library is
+  Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): all six
+  steps are in (sun, moon, clear sky, night, exposure, shadows, and lamps: 196 street lights and 100 lit rooms on
+  the city). The Windows graphics library is
   built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
   dropout count with the pictures on is still to measure.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other

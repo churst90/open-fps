@@ -75,6 +75,8 @@ struct Graphics {
     uint32_t width = 1, height = 1;
     std::unordered_map<int32_t, Mesh> meshes;
     int32_t nextMesh = 1;
+    std::unordered_map<int32_t, Entity> spots;
+    int32_t nextSpot = 1;
 };
 
 void fail(const char* what) { g_error = what; }
@@ -94,6 +96,12 @@ void destroyMesh(Graphics* g, Mesh& m) {
     g->engine->destroy(m.vertices);
     g->engine->destroy(m.indices);
     EntityManager::get().destroy(m.entity);
+}
+
+void destroyLight(Graphics* g, Entity e) {
+    g->scene->remove(e);
+    g->engine->destroy(e);
+    EntityManager::get().destroy(e);
 }
 
 // Puts away whatever sky was set, so a new one can take its place.
@@ -246,6 +254,54 @@ OFG_API void ofg_sun_shadows(Graphics* g, uint32_t mapSize, uint32_t cascades, f
     options.shadowFar = farMetres;
     options.screenSpaceContactShadows = contactShadows != 0;
     lm.setShadowOptions(li, options);
+}
+
+// A lamp as a spot light: where it is, the way its axis points, its intensity along the axis in candela, its cone
+// (half-angles from the axis, radians), the distance its light is cut off at, its colour (linear), and whether it
+// casts shadows. SPOT, not FOCUSED_SPOT, so the candela the caller worked out from the fitting's lumens is the
+// intensity drawn whatever the cone. Id 0 makes a new one; the id is returned, 0 on failure.
+OFG_API int32_t ofg_spot(Graphics* g, int32_t id, const float* position, const float* direction, float candela,
+                         float inner, float outer, float falloff, const float* color, int32_t shadows) {
+    g_error.clear();
+    OFG_GUARD(0,
+    auto& lm = g->engine->getLightManager();
+    auto it = g->spots.find(id);
+    if (it == g->spots.end()) {
+        Entity e = EntityManager::get().create();
+        LightManager::ShadowOptions options;
+        options.mapSize = 512;
+        LightManager::Builder(LightManager::Type::SPOT)
+            .position({position[0], position[1], position[2]})
+            .direction({direction[0], direction[1], direction[2]})
+            .intensityCandela(candela)
+            .spotLightCone(inner, outer)
+            .falloff(falloff)
+            .color({color[0], color[1], color[2]})
+            .castShadows(shadows != 0)
+            .shadowOptions(options)
+            .build(*g->engine, e);
+        g->scene->addEntity(e);
+        int32_t made = g->nextSpot++;
+        g->spots.emplace(made, e);
+        return made;
+    }
+    auto li = lm.getInstance(it->second);
+    lm.setPosition(li, {position[0], position[1], position[2]});
+    lm.setDirection(li, {direction[0], direction[1], direction[2]});
+    lm.setIntensityCandela(li, candela);
+    lm.setSpotLightCone(li, inner, outer);
+    lm.setFalloff(li, falloff);
+    lm.setColor(li, {color[0], color[1], color[2]});
+    lm.setShadowCaster(li, shadows != 0);
+    return id;
+    )
+}
+
+OFG_API void ofg_spot_remove(Graphics* g, int32_t id) {
+    auto it = g->spots.find(id);
+    if (it == g->spots.end()) return;
+    destroyLight(g, it->second);
+    g->spots.erase(it);
 }
 
 // Screen-space ambient occlusion: on or off, its radius in metres, and its quality (0 low, 1 medium, 2 high).
@@ -432,6 +488,8 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (!g) return;
     for (auto& [id, m] : g->meshes) destroyMesh(g, m);
     g->meshes.clear();
+    for (auto& [id, e] : g->spots) destroyLight(g, e);
+    g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }
     clearSky(g);
     if (g->surface) g->engine->destroy(g->surface);

@@ -1,0 +1,14 @@
+{
+  "Id": "street_light",
+  "Name": "Street light",
+  "Description": "A steel column 9 m tall with its lantern on a 1 m arm over the road, the height IS 1944 gives a main city street. The light is the client's (OpenFPS.Graphics Lamps, by this id): 14 500 lm at 4000 K, switched by a photocell at dusk. Placed by the generator along the kerb, staggered 27 m apart; the arm and lantern are not modelled as solids. Solid to walk into; sound goes round it, as round any post (WallTransmission.IsPost).",
+  "Material": "Metal",
+  "ColliderSize": {
+    "X": 0.18,
+    "Y": 9.0,
+    "Z": 0.18
+  },
+  "Type": "StaticObject",
+  "IsSolid": true,
+  "Announce": false
+}

@@ -105,6 +105,20 @@ public sealed class Scene : IDisposable
     public void IndirectScale(float share) => F.ofg_indirect_intensity(_handle, share);
 
     /// <summary>
+    /// A spot light, made with <paramref name="id"/> 0 or changed in place: where it is and the way its axis points in
+    /// game coordinates, its intensity along the axis in candela, its cone as half-angles from the axis in radians,
+    /// the distance its light is cut off at, its linear colour and whether it casts shadows. Returns its id, 0 if
+    /// Filament refused it.
+    /// </summary>
+    public int Spot(int id, Vector3 at, Vector3 axis, float candela, float innerRadians, float outerRadians,
+                    float falloffMetres, Vector3 color, bool shadows = true)
+        => F.ofg_spot(_handle, id, Axes.Array(Axes.ToFilament(at)), Axes.Array(Axes.ToFilament(Vector3.Normalize(axis))),
+                      candela, innerRadians, outerRadians, falloffMetres, Axes.Array(color), shadows ? 1 : 0);
+
+    /// <summary>Takes a spot light out of the scene.</summary>
+    public void RemoveSpot(int id) => F.ofg_spot_remove(_handle, id);
+
+    /// <summary>
     /// A mesh in game coordinates: positions, normals pointing out of the surface, three indices a triangle, and one
     /// surface. Each triangle is wound for Filament from its normals, so a mesh wound either way draws its outside.
     /// Returns its handle, or 0 if Filament refused it.

@@ -293,7 +293,7 @@ glow on the night sky from its lamps, the eye's colour loss in the dark (stage 1
 The light's laws are in `OpenFPS.Graphics` in C#, pure and tested; the C face hands Filament what they work out.
 `ClientGraphicsSystem` asks `OpenFPS.Astronomy` for the sun's and the moon's positions, phase and distance at the
 server's hour and day, at `RoadDrainageSpec.Default.LatitudeDegrees`, and carries the hour forward between updates
-at the rate the last two show. Steps 1 to 5 are committed; step 6 (lamps) is not begun.
+at the rate the last two show. Steps 1 to 5 are committed; step 6, lamps, is in the section after this one.
 
 **The sun and the moon.** `Sunlight` and `Moonlight` follow Janiczek and DeYoung, USNO Circular 171 (1987):
 the circular's atmosphere (`X = 753.66156`), its air mass and its direct and diffuse terms, scaled at 133,775 lux
@@ -365,8 +365,78 @@ does see well then. The noon sky is paler than a real one, with a faint pink ban
 sky's colour to be checked against measured skies.
 
 **What is left.** Stars (the Yale Bright Star Catalogue, by sidereal time), clouds and the weather's light, the
-city's lamps' glow on the night sky, and the eye's colour loss in the dark (stage 10). Lamps are step 6, not this
-work. No light card is thought wrong; none was changed.
+city's lamps' glow on the night sky, and the eye's colour loss in the dark (stage 10). No light card is thought
+wrong; none was changed.
+
+### Stage 3, step 6, lamps, as built (2026-12-08)
+
+Lamps are map objects the city's generator places, found by the client from the prefab id every entity already
+carries, so nothing new goes on the wire. Their figures are in `OpenFPS.Graphics.Lamps`; which are drawn from
+where the eye is, in `LampField`.
+
+**A fitting.** A `Luminaire` is its lumens, colour temperature and Filament's spot cone (inner and outer half
+angles). Its axial intensity is the lumens over the cone's solid angle, 2 pi ((1 - cos inner) + (cos inner - cos
+outer) / 3) for Filament's squared ramp, so the lumens integrate back to within half a per cent. Its light is drawn
+out to where the inverse square falls to 0.1 lux, under the moonlight. The colour of a temperature is Kim et al.'s
+Planckian locus spline through the sRGB matrix, luminance 1: 6504 K comes out white within 7 per cent.
+
+**Street lights.** IS 1944 (1970), free from law.resource.org, gives the levels and the layout: group A2 (main
+streets) 15 lux average and 0.4 minimum to average, B2 (secondary roads) 4 lux and 0.3, each designed at 1.33
+times for maintenance; mounting heights by group; spacing at most three times the height for cut-off fittings; an
+overhang of at most a quarter of the height. Collector roads get 9 m columns, staggered every 27 m, 0.5 m behind
+the kerb with the fitting 1 m out, 14,500 lm; residential and service roads 7.5 m columns on one side every 22.5 m,
+0.3 m behind the kerb, 0.3 m out, 2,500 lm. Both are a 60 and 75 degree cone at 4000 K. The lumens are the least,
+in steps of 500, that meet the initial level at the widest spacing: on a half-metre grid a main street gets 20.42
+lux at 0.48 and a residential one 5.75 lux at 0.47, and 500 lm less fails each. `tools/gen_city.py` walks each
+road's centreline, tries its own side then the other at shifts up to 4 m, and keeps a column where nothing above
+0.3 m stands and a body's width clear of the lines the pavement's walkers keep, on a pavement where the road has
+one and on the verge where neither side is paved. A side street's column at a corner would otherwise stand on the
+crossing street's pavement, in its people's way; 16 corner columns moved half a metre to a metre for it. That
+gives 196 street lights. Main Street's first 121 m is the covered tunnel: its four spots stay unlit, and tunnel
+lighting (CIE 88) is left for later.
+
+**Heard as posts.** The columns are solid steel to walk into, but no screen to sound. A body D across casts a
+shadow about D squared over the wavelength long; at 8 kHz an 18 cm column's ends 76 cm behind it and a 14 cm one's
+46 cm. `WallTransmission.IsPost` calls a box a post when its two narrower sides both cast a top-band shadow no
+longer than a metre (`PostShadowMetres`), about 21 cm across, and passes it whole in every band, in Steam Audio's
+scene and in the hand-rolled paths alike. Without it a column 1.6 m from a listener blocked all five of the
+occlusion rays, which converge at the ear, and a footstep 10 m off lost its middle band. A stuff with its own
+transmission figures, the railway's Fence rails, keeps them. On every map the rule touches only the 196 columns.
+
+**Photocells.** On at 1.5 foot-candles (16.1 lux) of light on a level surface, off at 1.5 times that, the figures
+utilities give for ANSI C136.10 photocontrols; each cell is set within 0.3 foot-candles of the figure by its id,
+so a street does not switch at one instant. Between the two levels a lamp holds what it was doing: off in the
+evening until the light falls past its level, on in the morning until it rises past 1.5 times. On the equinox
+they come on at 18:35 with the sun 4.5 degrees down, in civil twilight.
+
+**Rooms.** EN 12464-1 (2011)'s maintained levels, read through DIALux's support pages and Glamox's summary: offices
+and the council chamber 500 lux at 0.6 on a 0.75 m plane, records rooms 200 at 0.4, corridors 100 at 0.4, stairs
+150 at 0.4, the lobby and the terminal's concourse 100 at 0.4, the parking garage 75 at 0.4, those last on the
+floor. The generator puts one non-solid, silent box per lit room, filling it, named for the room (a scan leaves
+out such a space, made of nothing and as tall as a person, as it does a region); the client lays
+out 3,600 lm, 4000 K, 600 mm panels 5 cm under its ceiling. The layout is the fewest on an even grid whose direct
+light alone meets the level and the uniformity over the plane, 0.5 m in from the walls (the standard's area when
+the task's place is not known), growing a twentieth at a time; at each count the outer rows stand half, a third
+or a quarter of a spacing from the walls, as designers bring them in, and panels never closer than their own
+size. Without that the Council chamber, 2.7 m above its plane, never met 0.6: its corners see a quarter of the
+ceiling. Inter-reflections, which are not drawn, are the margin. Every one of the 100 rooms meets its level (the
+Council chamber 54 panels, 526 lux, 0.72; a garage level 285 panels, 110 lux, 0.42, where uniformity, not the
+average, sets the count). The whole city lays out in under a second, once per size, on the niced thread.
+
+**What is drawn.** Filament draws a few shadowed spot lights well and the city's 2,331 not at all. Off the render
+thread, whenever the eye has moved half a metre or a quarter of a second has passed, the lamps that are on are
+ranked by the light each puts on a surface facing it at the eye; the 64 brightest are asked by a ray whether the
+eye sees them; 16 are drawn, those in sight first, then those behind something, which still light a floor round a
+corner. The light of the ones in sight joins the sky's in the camera's incident meter. Spots that leave are removed
+before new ones are added, so Filament's light count never passes 16.
+
+**Pictures.** `--picture map=city at=2,132,0 hour=23` (Main Street) shows the column, its pool on the road and
+both pavements and the brick fronts lit warm, the street beyond falling to dark; 45 lux on the eye. A City Hall
+office at night is lit on the floor and the lower walls, with a dark ceiling, since nothing bounces. The picture
+test draws one main-street light over a lot at night against the same night without it, and finds it off at noon.
+
+**What is left.** Light bouncing (the ceiling and the far walls are dark), lamps' glow on the night sky, tunnel
+lighting, lamps in the other places' maps, and windows lit from inside.
 
 ## 8. What may run beside what
 

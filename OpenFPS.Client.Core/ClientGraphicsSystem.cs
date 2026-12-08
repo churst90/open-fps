@@ -60,6 +60,19 @@ public sealed class ClientGraphicsSystem
     private Vector3 _skyViewAt;
     private double _skyViewTime = double.NegativeInfinity;
 
+    // The lamps (step 6): every one the world's entities carry, gathered off the render thread when the world's
+    // entities change, and the few drawn from where the eye is, chosen there too a few times a second. The render
+    // thread keeps Filament's spot for each lamp it has drawn, so a choice that keeps a lamp moves nothing.
+    private LampField? _lampField;
+    private (long Version, int Count) _lampsOf = (-1, -1);
+    private volatile bool _lampsWorking;
+    private LampField.Lit _lit = LampField.None;
+    private volatile bool _litWorking;
+    private Vector3 _litAt;
+    private double _litTime = double.NegativeInfinity;
+    private LampField.Lit? _appliedLit;
+    private readonly Dictionary<(int Id, Vector3 At), int> _spots = new();
+
     /// <summary>Where the eye is and which way it looks, in the engine's frame.</summary>
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
 
@@ -86,6 +99,8 @@ public sealed class ClientGraphicsSystem
         _appliedSky = null;
         _appliedView = float.NaN;
         _fallbackSky = false;
+        _appliedLit = null;
+        _spots.Clear();
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -118,7 +133,76 @@ public sealed class ClientGraphicsSystem
             _taken = false;
             Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye)));
         }
-        if (Current is { } viewer) RequestSkyView(Volatile.Read(ref _frame)?.World, viewer.Eye, now);
+        if (snapshot != null) RequestLamps(snapshot);
+        if (Current is { } viewer)
+        {
+            var world = Volatile.Read(ref _frame)?.World;
+            RequestSkyView(world, viewer.Eye, now);
+            RequestLit(world, viewer.Eye, light, hour, now);
+        }
+    }
+
+    /// <summary>
+    /// Gathers the world's lamps on a niced thread when its entities have changed: a new geometry version or a
+    /// different count, as tiles stream in and out.
+    /// </summary>
+    private void RequestLamps(WorldSnapshot snapshot)
+    {
+        var of = (snapshot.GeometryVersion, snapshot.Entities.Count);
+        if (_lampsWorking || of == _lampsOf) return;
+        _lampsWorking = true;
+        _lampsOf = of;
+        Runner(() =>
+        {
+            try
+            {
+                Volatile.Write(ref _lampField, LampsOf(snapshot));
+                _litTime = double.NegativeInfinity;
+            }
+            catch (Exception) { }
+            finally { _lampsWorking = false; }
+        });
+    }
+
+    /// <summary>The lamps a snapshot's entities carry, keyed by their prefab (<see cref="Lamps"/>).</summary>
+    public static LampField LampsOf(WorldSnapshot snapshot)
+    {
+        var fixtures = new List<LampField.Fixture>();
+        foreach (var s in snapshot.Entities.Values)
+        {
+            if (s.Definition is not { } def || !Lamps.IsLamp(def.Identity.PrefabId)) continue;
+            fixtures.Add(new LampField.Fixture(s.Id, def.Identity.PrefabId, s.Transform.Position, s.Transform.Rotation,
+                                               def.Collider.Size));
+        }
+        return LampField.From(fixtures);
+    }
+
+    /// <summary>
+    /// Chooses the lamps to draw on a niced thread when the eye has moved half a metre or a quarter second has passed:
+    /// photocells change over minutes, and a lamp chosen late by that is not seen.
+    /// </summary>
+    private void RequestLit(TriangleWorld? world, Vector3 eye, SkyLight light, float hour, double now)
+    {
+        if (_litWorking || Volatile.Read(ref _lampField) is not { } field) return;
+        if (Vector3.DistanceSquared(eye, _litAt) < 0.25f && now - _litTime < 0.25) return;
+        _litWorking = true;
+        _litAt = eye;
+        _litTime = now;
+        double ambient = AmbientLux(light);
+        bool morning = hour < 12f;
+        Runner(() =>
+        {
+            try { Volatile.Write(ref _lit, field.Choose(eye, ambient, morning, world)); }
+            catch (Exception) { }
+            finally { _litWorking = false; }
+        });
+    }
+
+    /// <summary>What a photocell on a column reads: the sun's and the sky's light on a level surface.</summary>
+    public static double AmbientLux(SkyLight light)
+    {
+        double elevation = Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
+        return Sunlight.HorizontalLux(elevation) + Sunlight.NightSkyLux;
     }
 
     /// <summary>
@@ -257,7 +341,7 @@ public sealed class ClientGraphicsSystem
     private void UpdateExposure(SkyLight light, double now)
     {
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
-        double target = Photometer.AppliedEv100(light, skyLux);
+        double target = Photometer.AppliedEv100(light, skyLux, Volatile.Read(ref _lit).EyeLux);
         double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
         _exposureEv = Photometer.Adapt(_exposureEv, target, seconds);
         _exposureAt = now;
@@ -299,7 +383,42 @@ public sealed class ClientGraphicsSystem
             scene.IndirectScale(view);
             _appliedView = view;
         }
+        var lit = Volatile.Read(ref _lit);
+        if (!ReferenceEquals(lit, _appliedLit))
+        {
+            Light(scene, lit.Lamps, _spots);
+            _appliedLit = lit;
+        }
     }
+
+    /// <summary>
+    /// Draws <paramref name="lamps"/> as Filament's shadowed spot lights: each keeps the spot it had if it was drawn
+    /// before, and a lamp no longer chosen has its spot taken away. <paramref name="spots"/> is the scene's own record.
+    /// </summary>
+    public static void Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At), int> spots)
+    {
+        // The ones leaving go first, so their shadow maps are free for the ones coming.
+        var keep = new HashSet<(int, Vector3)>();
+        foreach (var lamp in lamps) keep.Add((lamp.Id, lamp.At));
+        foreach (var gone in spots.Keys.Where(k => !keep.Contains(k)).ToList())
+        {
+            scene.RemoveSpot(spots[gone]);
+            spots.Remove(gone);
+        }
+        foreach (var lamp in lamps)
+        {
+            var key = (lamp.Id, lamp.At);
+            if (spots.ContainsKey(key)) continue;
+            var f = lamp.Fitting;
+            int spot = scene.Spot(0, lamp.At, lamp.Axis, (float)f.Candela, (float)(f.InnerDegrees * Math.PI / 180.0),
+                                  (float)(f.OuterDegrees * Math.PI / 180.0), (float)f.FalloffMetres,
+                                  ColourTemperature.Linear(f.Kelvin));
+            if (spot != 0) spots[key] = spot;
+        }
+    }
+
+    /// <summary>The lamps the render thread last heard of. Diagnostic and test access.</summary>
+    internal LampField.Lit CurrentLit => Volatile.Read(ref _lit);
 
     /// <summary>The light the render thread last heard of. Diagnostic and test access.</summary>
     internal SkyLight? CurrentLight => Volatile.Read(ref _light);
@@ -391,12 +510,16 @@ public sealed class ClientGraphicsSystem
     /// The scene's camera exposure, its light, its clear sky, its sun's shadows and ambient occlusion, for a picture
     /// at a known moment. The sky is made here on the calling thread, which is the picture instrument's; the client
     /// makes it on a niced thread. With a world and an eye, the sky's light is scaled by the sky view factor there.
+    /// With lamps, those the client would draw from the eye at <paramref name="hour"/> are lit.
     /// </summary>
-    public static void Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default)
+    public static void Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
+                             LampField? lamps = null, float hour = 12f)
     {
         Apply(scene, light);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
-        scene.ExposureEv100((float)Photometer.AppliedEv100(light, sky.HorizontalLux));
+        var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world) ?? LampField.None;
+        if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3), int>());
+        scene.ExposureEv100((float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux));
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
         scene.SunShadows();
         scene.AmbientOcclusion();
