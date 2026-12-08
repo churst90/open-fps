@@ -130,6 +130,21 @@ public static class UnitWords
         return Math.Abs(whole) == 1 ? $"{whole} degree {scale}" : $"{whole} degrees {scale}";
     }
 
+    /// <summary>Litres in a US quart (US liquid quart, NIST Handbook 44).</summary>
+    public const float LitresPerQuart = 0.946353f;
+
+    /// <summary>"1.5 litres"; or "1.6 quarts". To a tenth.</summary>
+    public static string Volume(float litres, UnitSystem units)
+    {
+        string n = Number(units == UnitSystem.US ? litres / LitresPerQuart : litres, "0.#");
+        string unit = units == UnitSystem.US ? "quart" : "litre";
+        return n == "1" ? $"1 {unit}" : $"{n} {unit}s";
+    }
+
+    /// <summary>A volume a player typed in their own units, in litres (US quarts, Metric litres).</summary>
+    public static float VolumeToLitres(float typed, UnitSystem units)
+        => units == UnitSystem.US ? typed * LitresPerQuart : typed;
+
     /// <summary>A distance a player typed in their own units, in metres (US feet, Metric metres).</summary>
     public static float DistanceToMetres(float typed, UnitSystem units)
         => units == UnitSystem.US ? typed * MetresPerFoot : typed;

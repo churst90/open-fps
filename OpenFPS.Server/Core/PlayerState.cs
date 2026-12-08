@@ -124,5 +124,13 @@ public sealed class SavedItem
     public int? Capacity { get; set; }
     public int? SpareRounds { get; set; }
 
+    /// <summary>For a food that must be cooked (CookingFoodComponent): how far it got, the hottest its middle
+    /// was, its time simmered as a share and its char, so cooked food is still cooked after a logout. For a pan:
+    /// its water, kg. Null for anything else.</summary>
+    public float? PeakCoreCelsius { get; set; }
+    public float? Simmered { get; set; }
+    public float? Char { get; set; }
+    public float? WaterKg { get; set; }
+
     public const string Right = "right", Left = "left", BothHands = "both", Back = "back";
 }

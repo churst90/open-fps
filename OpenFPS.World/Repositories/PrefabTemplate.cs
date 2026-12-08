@@ -139,6 +139,18 @@ public class PrefabTemplate
     /// </summary>
     public ContainerData? Container { get; set; }
 
+    /// <summary>
+    /// Cookware (docs/COOKING.md 1): a pan's depth and how its surface radiates, which with its base (ItemSize),
+    /// mass and material make the body that a burner heats; or a lid, which stops a pan's water evaporating.
+    /// </summary>
+    public CookwareData? Cookware { get; set; }
+
+    /// <summary>
+    /// What cooking this food takes (docs/COOKING.md 2): thickness, shape, the temperature its middle must reach,
+    /// the water it gives up, and for a grain its time in simmering water. Food with none is eaten as it is.
+    /// </summary>
+    public OpenFPS.Environment.FoodCooking? Cooking { get; set; }
+
     /// <summary>A premium item: hard to come by, so only somebody with the give-premium permission can
     /// give one (the teleporter). Ordinary items are given by developers. Only meaningful on an item.</summary>
     public bool Premium { get; set; }
@@ -394,6 +406,19 @@ public class StockLineData
 
     /// <summary>How many are on the shelf.</summary>
     public int Count { get; set; }
+}
+
+/// <summary>A pan or a lid (PrefabTemplate.Cookware).</summary>
+public class CookwareData
+{
+    /// <summary>The side's height, m: what holds the water and what loses heat to the room. None for a lid.</summary>
+    public float DepthMetres { get; set; }
+
+    /// <summary>Its surface's emissivity, 0..1: 0.8 for a coated pan, 0.3 for stainless [handbook range, recalled].</summary>
+    public float Emissivity { get; set; } = 0.3f;
+
+    /// <summary>A lid: set on a pan, it keeps the water in.</summary>
+    public bool IsLid { get; set; }
 }
 
 /// <summary>What a container holds, by volume and by mass (PrefabTemplate.Container).</summary>

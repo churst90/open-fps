@@ -526,10 +526,8 @@ Also open:
 ### The gas hob, the rest (2026-10-10)
 Built, measured against fifteen recordings; round 2 approved by ear 2026-10-10 (docs/GAS_HOB.md
 sections 10 and 11). Open:
-- a gas hob in the city's flats and houses (tools/gen_city.py, beside the kitchen sinks);
-- changing the heat in the game: the knob's settings are in the state and the model, the interact key
-  only lights and turns off;
-- a pan on the burner (it shields the cap and the sparks), an oven and a grill; a North American range's
+- a gas hob in the houses (the flats have theirs, 2026-12-07, docs/COOKING.md);
+- the pan's effect on the burner's sound (it shields the cap and the sparks), an oven and a grill; a North American range's
   own mains, pressure and injectors (its switching and no flame safety are in: `hob4`, `hob4_reignite`);
 - if the tick is still too present: the hob top's image is idealised (fully coherent), and its 2 kHz octave
   is 6.6 dB over the recordings' median (docs/GAS_HOB.md section 4).

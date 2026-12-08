@@ -15,5 +15,11 @@
   },
   "ItemWorth": 150,
   "FoodKcal": 1855,
-  "FoodNeedsCooking": true
+  "FoodNeedsCooking": true,
+  "Cooking": {
+    "ThicknessMetres": 0.002,
+    "NeedsWater": true,
+    "SimmerSeconds": 600,
+    "AbsorbsKgPerKg": 1.4
+  }
 }

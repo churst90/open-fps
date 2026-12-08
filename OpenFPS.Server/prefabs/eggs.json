@@ -15,5 +15,11 @@
   },
   "ItemWorth": 300,
   "FoodKcal": 429,
-  "FoodNeedsCooking": true
+  "FoodNeedsCooking": true,
+  "Cooking": {
+    "ThicknessMetres": 0.043,
+    "Shape": "Ball",
+    "CoreCelsius": 71,
+    "WaterLossShare": 0.05
+  }
 }

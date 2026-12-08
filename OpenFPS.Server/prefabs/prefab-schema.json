@@ -171,7 +171,7 @@
     },
     "FoodNeedsCooking": {
       "type": "boolean",
-      "description": "Whether it must be cooked before it can be eaten, as dry rice must. Cooking comes later; until then it is refused in words."
+      "description": "Whether it must be cooked before it can be eaten, as dry rice must: eaten only once Cooking says it is cooked, and refused when burnt. Needs a Cooking block."
     },
     "HealPoints": {
       "type": "integer",
@@ -213,6 +213,46 @@
           "exclusiveMinimum": 0,
           "maximum": 10000
         }
+      }
+    },
+    "Cookware": {
+      "type": "object",
+      "description": "A pan, a pot, a kettle or a lid (docs/COOKING.md): put down at a hob, a pan goes on the burner that suits its base (ItemSize.X) and heats by the cooking law; a lid goes on a pan. Its material gives its specific heat and ItemWeight its mass.",
+      "additionalProperties": false,
+      "properties": {
+        "DepthMetres": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Inside depth, m: with the base, what it holds and the side that loses heat."
+        },
+        "Emissivity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How well its outside radiates: about 0.8 for a dark coating, 0.3 for steel."
+        },
+        "IsLid": {
+          "type": "boolean",
+          "description": "A lid: it goes on a pan and stops the water evaporating."
+        }
+      }
+    },
+    "Cooking": {
+      "type": "object",
+      "description": "How a food cooks (docs/COOKING.md 2): heat conducted to its middle until it reaches a safe core temperature, or time simmered in water for rice and pasta; char from its surface's heat. FoodNeedsCooking foods carry this.",
+      "additionalProperties": false,
+      "required": ["ThicknessMetres"],
+      "properties": {
+        "ThicknessMetres": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.5, "description": "Its thickness, or a ball's diameter, m." },
+        "Shape": { "type": "string", "enum": ["Slab", "Ball"], "description": "A slab heated from one face, or a ball heated all round." },
+        "Diffusivity": { "type": "number", "exclusiveMinimum": 0, "description": "Thermal diffusivity, m²/s." },
+        "SpecificHeat": { "type": "number", "exclusiveMinimum": 0, "description": "J/(kg K)." },
+        "CoreCelsius": { "type": "number", "description": "The middle's temperature that makes it cooked, °C (food-safety figure)." },
+        "WaterLossShare": { "type": "number", "minimum": 0, "exclusiveMaximum": 1, "description": "The share of its mass lost as water by the time it is cooked." },
+        "NeedsWater": { "type": "boolean", "description": "Cooked by time simmering in water, as rice and pasta are." },
+        "SimmerSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "Time at a simmer to cook through, s." },
+        "AbsorbsKgPerKg": { "type": "number", "minimum": 0, "description": "Water it soaks up as it cooks, kg per kg dry." }
       }
     },
     "Premium": {

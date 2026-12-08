@@ -253,6 +253,12 @@ public class PrefabRepository : PrefabLibrary
             });
         }
 
+        // A pan's heat and water, and a food's cooking (docs/COOKING.md): both start at the room's temperature.
+        if (t.Cookware is { IsLid: false })
+            components.Add(new OpenFPS.Server.Core.PanComponent(OpenFPS.Server.Core.Cookware.RoomCelsius));
+        if (t.Cooking != null)
+            components.Add(new OpenFPS.Server.Core.CookingFoodComponent(OpenFPS.Server.Core.Cookware.RoomCelsius));
+
         bool isDoor = t.IsDoor == true;
 
         // A door is always a portal. One with no regions named joins the outside, which is right for a

@@ -110,7 +110,7 @@ let go and press G at the cart: its contents are the list. A basket or a bag is 
   temperature and the food's water boiling off, the boil from the pot, a lid rattling from the steam: cookware as
   physics (docs/BACKLOG.md "Building services").
 
-As built (2026-12-07), energy and eating; cooking is still to come:
+As built (2026-12-07), energy, eating and cooking (cooking in docs/COOKING.md; its sound is still to come):
 - Energy is on the server, in kilocalories (`BodyEnergy`, `EnergySystem`). A full store is 2000 kcal, the
   reference day's intake food labels use. Being in the world spends the resting rate of the game's 70 kg body,
   1649 kcal a day (Mifflin and St Jeor 1990); moving on foot adds 1 kcal per kg per km (Margaria et al. 1963), so
@@ -127,6 +127,11 @@ As built (2026-12-07), energy and eating; cooking is still to come:
   which never takes health below 1. `/use` (U on foot, `/eat`, `/drink`) uses a thing up whole and refuses what
   would do nothing. `/feed [PLAYER] PERCENT` (Dev) sets energy for testing.
 - Eating makes no sound yet.
+- Cooking (docs/COOKING.md): a pan set down at a hob goes on the burner that suits it and heats by the burner's
+  output at the knob's setting; water boils and boils away; food is cooked from its middle's temperature, or rice
+  and pasta from time at a simmer, and burns on a dry hot pan. E or `/heat` turns the knob under a pan, E or
+  `/fill` at a tap fills a held pan, Shift+I at a hob reads it. Food with `FoodNeedsCooking` is eaten only when
+  cooked. Every flat in the city has a hob beside its sink.
 
 ### 4.5 Money
 

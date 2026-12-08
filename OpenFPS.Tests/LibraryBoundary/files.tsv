@@ -248,6 +248,7 @@ OpenFPS.Editor/ModelStore.cs	host
 OpenFPS.Editor/OverlayRoute.cs	host		
 OpenFPS.Editor/Pose.cs	host		
 OpenFPS.Environment/AirLayers.cs	lib	Environment	
+OpenFPS.Environment/Cooking.cs	lib	Environment	
 OpenFPS.Environment/Fire.cs	lib	Environment	
 OpenFPS.Environment/FireShape.cs	lib	Environment	
 OpenFPS.Environment/FireSpread.cs	lib	Environment	

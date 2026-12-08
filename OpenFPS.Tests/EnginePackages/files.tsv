@@ -254,6 +254,7 @@ OpenFPS.Editor/ModelStore.cs	Editor
 OpenFPS.Editor/OverlayRoute.cs	Editor	
 OpenFPS.Editor/Pose.cs	Editor	
 OpenFPS.Environment/AirLayers.cs	Environment	
+OpenFPS.Environment/Cooking.cs	Environment	
 OpenFPS.Environment/Fire.cs	Environment	
 OpenFPS.Environment/FireShape.cs	Environment	
 OpenFPS.Environment/FireSpread.cs	Environment	
@@ -397,6 +398,7 @@ OpenFPS.Server/Core/CommandCatalog.cs	game
 OpenFPS.Server/Core/CommandHandler.Admin.cs	game	
 OpenFPS.Server/Core/CommandHandler.Bans.cs	game	
 OpenFPS.Server/Core/CommandHandler.Building.cs	game	
+OpenFPS.Server/Core/CommandHandler.Cooking.cs	game	
 OpenFPS.Server/Core/CommandHandler.Doors.cs	game	
 OpenFPS.Server/Core/CommandHandler.Food.cs	game	
 OpenFPS.Server/Core/CommandHandler.Hands.cs	game	
@@ -417,9 +419,11 @@ OpenFPS.Server/Core/CompositeAcoustics.cs	game
 OpenFPS.Server/Core/CompositeService.cs	game	
 OpenFPS.Server/Core/ContainerComponent.cs	game	
 OpenFPS.Server/Core/Containers.cs	game	
+OpenFPS.Server/Core/Cookware.cs	game	
 OpenFPS.Server/Core/EntityDefinitionFactory.cs	game	
 OpenFPS.Server/Core/FragmentGuard.cs	game	
 OpenFPS.Server/Core/GroundProbeMemo.cs	game	physics survey: a server cache (was Common: stage 6)
+OpenFPS.Server/Core/HandsService.Cooking.cs	game	
 OpenFPS.Server/Core/HandsService.Use.cs	game	
 OpenFPS.Server/Core/HandsService.cs	game	
 OpenFPS.Server/Core/IMessageDispatcher.cs	game	
@@ -490,6 +494,7 @@ OpenFPS.Server/Systems/AirFieldSystem.cs	game
 OpenFPS.Server/Systems/BodyWorldSystem.cs	game	
 OpenFPS.Server/Systems/CharacterSystem.cs	game	host: steps Agents
 OpenFPS.Server/Systems/ContactStreams.cs	game	
+OpenFPS.Server/Systems/CookingSystem.cs	game	
 OpenFPS.Server/Systems/CrossingSystem.cs	game	host: steps Agents
 OpenFPS.Server/Systems/CrowdSystem.cs	game	host: steps Agents
 OpenFPS.Server/Systems/DoorLeafBodies.cs	game	

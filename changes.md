@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-07
+- Cooking on the gas hob (docs/COOKING.md, docs/OPEN_WORLD.md 4.4). A pan, pot or kettle set down standing at a hob
+  goes on the free burner that suits it, and heats by the burner's output at the knob's setting through one law
+  for every pan and food (`OpenFPS.Environment.Cooking`): its body's heat, convection and radiation, water that
+  boils and boils away, food cooked when its middle reaches its safe temperature (chicken, mince, eggs, potato) or
+  by time at a simmer (rice, pasta), and charred on a dry hot pan. Measured against what is known: an empty coated
+  pan on full is at 326 °C at five minutes (EWG measured 383 on a larger burner), 1.5 L boils in 5.8 minutes, chicken
+  on medium is cooked in 11 minutes and burns on high. E at the hob turns the knob under the newest pan, `/heat`
+  a named one; E at a tap holding a pan fills it while the tap runs, `/fill` and `/empty` by amount; Shift+I at a
+  hob reads every pan. Nearby players are told when water boils, a pan boils dry, food burns or is cooked, and
+  cooked food is renamed. Food with `FoodNeedsCooking` (rice, chicken and the rest) is eaten only cooked; cooked
+  state, and a pan's water, survive a logout. `/take` takes out of a pan or any container in reach. Beside a sink,
+  E works the nearer of tap and hob. Every flat in the city has a hob beside its kitchen sink (tools/gen_city.py:
+  333 hobs appended, every other entity's id kept). The prefabs frying_pan, saucepan, stock_pot, kettle and
+  pan_lid gained a `Cookware` block, and chicken_breast, minced_beef, eggs, potato, pasta and rice a `Cooking` one. The wire hash moves
+  (new hashed types); the door and cart fingerprints do not. No sound yet: the sizzle and the boil are stage 2.
 - A thing let go over water goes in (docs/OPEN_WORLD.md 7.8). A stone or anything else dropped or thrown onto a
   water box no longer bounces or knocks as on a floor: it is heard as a splash from its own mass, size and entry
   speed, by the law a round's water entry already uses (slap, cavity, the bubble's Minnaert ring, the drops), and

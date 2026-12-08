@@ -212,8 +212,10 @@ What E does, in order:
 1. A thing on the ground within 2 m: picks it up. It takes the one you chose with comma or period,
    else the one in front of you, else it opens a list to choose from. It then says if others are
    still within reach.
-2. A tap or a gas hob you are standing at (within about 1.3 m): turns the tap on or off, or on a hob
-   lights the next burner (with every burner lit it turns them all off). The tap's plug is separate:
+2. A tap or a gas hob you are standing at (within about 1.3 m), the nearer of the two: turns the tap on
+   or off, or on a hob lights the next burner (with every burner lit it turns them all off). Holding a pan
+   or kettle at a tap, E fills it to three quarters instead. With a pan on the hob, E turns the knob under
+   the pan you set down last: high, medium, low, off. The tap's plug is separate:
    Shift+E at a basin you face puts it in or pulls it out.
 3. A shut door within reach: opens it. Between two doors (a corridor's doors facing each other), or a
    door and a vehicle, the one you face wins, else the nearer, measured to its doorway. A door on the
@@ -465,8 +467,25 @@ Type these on the chat line. The `/` is optional and case does not matter.
   the city that is Alex, who asks everybody for something; he keeps it and thanks you.
 - `/use [name]` (or `/eat`, `/drink`, or U on foot): eat or use what you hold. Food puts back energy: a
   tin of beans about a sixth of a full store. A bandage gives back 10 points of health and a first-aid kit
-  50. Rice needs cooking first, which is not in the game yet.
+  50. Rice, chicken and other raw food need cooking first, and burnt food is refused too.
 - `/health` (or `/energy`, `/hp`): your health and your energy, as H says them.
+
+### Cooking
+Every flat in the city has a gas hob beside its kitchen sink.
+- Put a pan down (Q or `/drop`) standing at a hob, and it goes on the free burner that suits it; the
+  frying pan takes the large front left one. A lid put down there goes on the newest pan without one,
+  and food put down goes into the newest pan with room.
+- E at the hob turns the knob under the pan you set down last: high, medium, low, off.
+  `/heat [BURNER or PAN] off|low|medium|high` turns a named one, as `/heat saucepan low` or
+  `/heat front left high`.
+- E at a tap holding a pan or kettle fills it to three quarters; the tap runs while it fills. `/fill [AMOUNT]`
+  fills it by litres, or quarts in US units, and `/empty` (or `/pour`) pours it out.
+- Shift+I at a hob reads each pan on it: its burner and knob, its heat, its water, its lid and its food.
+- You are told when the water boils, a pan boils dry, food starts to burn, and food is cooked or burnt;
+  anyone within 6 m hears the same. Cooked food is renamed ("Cooked chicken breast"); `/take chicken` or
+  G takes it out of the pan, and U eats it.
+- Chicken breast on medium takes about 11 minutes; rice, lidded and turned down to low once it boils,
+  about 17 more. On high, chicken burns in under 10.
 
 ### Energy
 You have food energy as well as health, a day's food when full. Being in the world spends it slowly, and
