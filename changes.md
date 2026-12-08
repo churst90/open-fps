@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-07
+- The catalogue of things (docs/OPEN_WORLD.md 4.1): 69 new item prefabs, all data, so every kind
+  section 4.1 lists can be found, carried and used. Ten tools with masses from their makers; the dollar's
+  coins and notes at face value; gold by mass and purity at the LBMA PM price of 2026-12-04 ($3,725.60 an
+  ounce, the constant in Money); nineteen foods, their energy USDA's per 100 g times the contents, the
+  ones a person would not eat raw marked as needing cooking; cookware with true pan bases; painkillers;
+  a backpack and a box; and thirteen found-in-nature things, mushrooms and berries among them, with real
+  look and smell, published poison sources and a poison as negative HealPoints. Nature is its own kind in
+  the Shift+comma ring, appended so old settings still read, chosen by a prefab field and stepped through
+  by comma and period; it shares the item's beacon tone because no new sound was this task's. The grocery
+  shelf stocks the food and the hardware shelf the tools (Magnolia's and Albany's shops), and Elm Park
+  holds two of each nature find, laid by the generator (24 entities, city now 8,951). No sound is new;
+  the wire hash (5cb8877d5c9d), the door fingerprint and the cart fingerprint are unchanged.
 - The sound library's v0.6.0 (docs/LIBRARY_CHANGES.md), tagged library/v0.6.0 and pushed with main. Its notes
   gained the changes that had none: moving air and leaf litter, the gentle knob shut, the loaded cart, the audio
   camera, and things in hand. The VPS and the Windows zip are not deployed: they stay at d848bb06f9e3.

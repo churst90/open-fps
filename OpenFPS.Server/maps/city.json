@@ -152130,6 +152130,342 @@
     "W": 0.707107
    },
    "Name": "Pram, 64 Alder Street, by the front door"
+  },
+  {
+   "EntityId": 9933,
+   "PrefabId": "mushroom_field",
+   "Position": {
+    "X": -383.2,
+    "Y": 0.1,
+    "Z": 180.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9934,
+   "PrefabId": "mushroom_field",
+   "Position": {
+    "X": -372.0,
+    "Y": 0.1,
+    "Z": 248.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9935,
+   "PrefabId": "mushroom_chanterelle",
+   "Position": {
+    "X": -386.8,
+    "Y": 0.1,
+    "Z": 181.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9936,
+   "PrefabId": "mushroom_chanterelle",
+   "Position": {
+    "X": -346.5,
+    "Y": 0.1,
+    "Z": 263.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9937,
+   "PrefabId": "mushroom_fly_agaric",
+   "Position": {
+    "X": -353.2,
+    "Y": 0.1,
+    "Z": 176.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9938,
+   "PrefabId": "mushroom_fly_agaric",
+   "Position": {
+    "X": -306.0,
+    "Y": 0.1,
+    "Z": 256.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9939,
+   "PrefabId": "mushroom_death_cap",
+   "Position": {
+    "X": -356.5,
+    "Y": 0.1,
+    "Z": 173.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9940,
+   "PrefabId": "mushroom_death_cap",
+   "Position": {
+    "X": -276.5,
+    "Y": 0.1,
+    "Z": 251.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9941,
+   "PrefabId": "blackberries",
+   "Position": {
+    "X": -336.5,
+    "Y": 0.1,
+    "Z": 171.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9942,
+   "PrefabId": "blackberries",
+   "Position": {
+    "X": -388.5,
+    "Y": 0.1,
+    "Z": 278.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9943,
+   "PrefabId": "elderberries",
+   "Position": {
+    "X": -339.5,
+    "Y": 0.1,
+    "Z": 168.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9944,
+   "PrefabId": "elderberries",
+   "Position": {
+    "X": -341.5,
+    "Y": 0.1,
+    "Z": 284.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9945,
+   "PrefabId": "wild_garlic",
+   "Position": {
+    "X": -308.5,
+    "Y": 0.1,
+    "Z": 191.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9946,
+   "PrefabId": "wild_garlic",
+   "Position": {
+    "X": -266.5,
+    "Y": 0.1,
+    "Z": 282.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9947,
+   "PrefabId": "hazelnuts",
+   "Position": {
+    "X": -311.5,
+    "Y": 0.1,
+    "Z": 188.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9948,
+   "PrefabId": "hazelnuts",
+   "Position": {
+    "X": -386.0,
+    "Y": 0.1,
+    "Z": 211.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9949,
+   "PrefabId": "daisy",
+   "Position": {
+    "X": -266.5,
+    "Y": 0.1,
+    "Z": 179.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9950,
+   "PrefabId": "daisy",
+   "Position": {
+    "X": -369.5,
+    "Y": 0.1,
+    "Z": 238.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9951,
+   "PrefabId": "dandelion",
+   "Position": {
+    "X": -269.5,
+    "Y": 0.1,
+    "Z": 176.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9952,
+   "PrefabId": "dandelion",
+   "Position": {
+    "X": -299.0,
+    "Y": 0.1,
+    "Z": 231.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9953,
+   "PrefabId": "feather",
+   "Position": {
+    "X": -260.5,
+    "Y": 0.1,
+    "Z": 206.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9954,
+   "PrefabId": "feather",
+   "Position": {
+    "X": -330.0,
+    "Y": 0.1,
+    "Z": 264.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9955,
+   "PrefabId": "firewood",
+   "Position": {
+    "X": -263.5,
+    "Y": 0.1,
+    "Z": 203.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 9956,
+   "PrefabId": "firewood",
+   "Position": {
+    "X": -359.0,
+    "Y": 0.1,
+    "Z": 231.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
   }
  ],
  "Crossings": [

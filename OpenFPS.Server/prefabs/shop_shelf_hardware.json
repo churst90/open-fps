@@ -22,6 +22,38 @@
     {
       "Product": "screws",
       "Count": 15
+    },
+    {
+      "Product": "hammer",
+      "Count": 3
+    },
+    {
+      "Product": "screwdriver",
+      "Count": 5
+    },
+    {
+      "Product": "wrench_set",
+      "Count": 2
+    },
+    {
+      "Product": "saw",
+      "Count": 2
+    },
+    {
+      "Product": "shovel",
+      "Count": 2
+    },
+    {
+      "Product": "axe",
+      "Count": 2
+    },
+    {
+      "Product": "jack",
+      "Count": 2
+    },
+    {
+      "Product": "tyre_iron",
+      "Count": 3
     }
   ]
 }

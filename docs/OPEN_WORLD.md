@@ -81,6 +81,59 @@ The kinds, to start:
 - containers: a basket, a bag, a backpack, a box, the cart;
 - weapons (exist), and later clothing and carried gear (docs/SOUND_INVENTORY.md "Not built yet").
 
+### 4.1 The catalogue as built (2026-12-07)
+
+Section 4.1's kinds are data: 69 new item prefabs, every one a name, a description, a material, a mass, a
+declared shape and size, a worth and what it does. The sound of a dropped thing is its material and shape
+(docs/PHYSICS_BOUNDARY.md 18.12); no item has a clip or code of its own. The five shapes are the whole
+vocabulary, so a coin is a Plate because there is no disc, and a shovel is the blade's Plate while its shaft
+only carries it; the report records those approximations.
+
+- Tools, ten: the eight new ones (hammer, screwdriver, wrench set, saw, shovel, axe, jack, tyre iron) and
+  the existing crowbar and torch, now with worth. Masses are the makers' published figures: Estwing E3-16S
+  16 oz head, Stanley 100 Plus 6-inch, Draper 8-piece set and 2-tonne bottle jack, Bahco 244 22-inch,
+  Bulldog 2 kg spade, Gransfors Bruk Small Forest Axe 0.9 kg, an 18-inch tyre lever at 1.1 kg. A hammer is
+  the bar its head makes (the head dominates the mass), a shovel the blade's plate, a jack a block.
+- Valuables, sixteen, in the ledger's dollar: pennies, nickels, dimes and quarters; 1, 5, 10, 20, 50 and
+  100 dollar notes; a 400 troy ounce London Good Delivery bar, a 1 kg 999.9 bar, a 1 oz American Gold Eagle
+  and a 22-karat sovereign; an 18-karat 5 g ring and a steel watch. Coin and note masses are the United
+  States Mint's and the Bureau of Engraving and Printing's; the bars and coins are the LBMA's and the
+  mints' standards. Gold worth is its fine gold at the LBMA Gold Price PM of 2026-12-04, $3,725.60 a troy
+  ounce, the one game constant `Money.GoldCentsPerTroyOunce` (372,560 cents) names with its date; cash is
+  face value and the watch a retail price.
+- Food and drink, nineteen new (twenty-two with beans, peas and rice): tins of tomatoes and sweetcorn, dry
+  pasta, apple, banana, orange, potato, carrot, bread, raw chicken breast and minced beef, eggs, milk,
+  bottled water, cola, orange juice, ginger beer, an energy bar and coffee. FoodKcal is USDA FoodData
+  Central's figure per 100 g times the contents, as beans and peas were; the energy bar is its label and
+  coffee is an ingredient with no eating value yet. Dry pasta, potato, raw meat and eggs need cooking.
+  Packaging is the table's stuffs: Metal tins, an Aluminium can, Glass (Annealed) and Plastic bottles, a
+  Fabric paper packet and a Generic carton.
+- Cookware, eleven: a 24 cm frying pan with a 4.5 mm base, an 18 cm saucepan and a 24 cm stock pot with
+  5 mm bases (Tefal and Vogue published figures), a kettle, a lid, a wooden spoon, a spatula, a ladle, a
+  plate, a cup and a mug. The pan bases are the Plate shape's thickness, for the hob to read later;
+  porcelain is the table's Tile. No cooking is built.
+- Medical, three with the bandage and first-aid kit: painkillers, a blister pack in a carton. HealPoints
+  are game figures, 5 beside the bandage's 10 and the kit's 50, not measurements.
+- Containers, four with the bag and basket: a backpack (40 litres, 15 kg) and a cardboard box (30 litres,
+  20 kg), both `Container` data. The box's cardboard is the table's Wood.
+- Found in nature, thirteen with the stone: four mushrooms (field, chanterelle, fly agaric, death cap),
+  blackberries, elderberries, wild garlic, hazelnuts, a daisy, a dandelion, a feather and firewood. Their
+  look and smell are from Arora's Mushrooms Demystified; the poisonous ones from North Carolina State
+  University Extension, and elderberries' cooking from Penn State Extension. A negative HealPoints is the
+  poison, which never takes health below one, and edible finds carry USDA food energy. Nature is a new
+  TrackCategory appended at the end of the Shift+comma ring, chosen by a prefab's BeaconCategory "nature"
+  and never by a name list; comma and period step through it as items, Shift+comma says "Nature", E picks
+  one up, and its beacon category is beside item. It shares the item's ring tone: new synthesis is not
+  this task's.
+
+Where they are in the world: the grocery shelf's stock is the food (22 lines, beans, peas and rice first)
+and the hardware shelf's the tools (11 lines, paint, rope and screws first); the shelves that stand in
+Magnolia's and Albany's shops take them from those prefabs, and the city has no shop premises to place
+one. The city's Elm Park lawn and the ground under its trees hold two of each nature find, 24 entities at
+the end of the map (ids 9,933 to 9,956; the city is 8,951 entities), laid by the generator, never by hand.
+**Note:** the items are placed but not yet heard in play; the listening line says what to try.
+
+
 ### 4.2 Taking one thing from among several
 
 Today G takes the nearest thing within reach. On a shelf that is a guess. Recommended:

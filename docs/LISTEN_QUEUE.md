@@ -4,6 +4,17 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The catalogue of things (2026-12-07, docs/OPEN_WORLD.md 4.1). On the city, walk Elm Park's lawn and
+  the ground under its trees and step through Nature with comma and period: fields, chanterelles, a fly
+  agaric and a death cap, berries, wild garlic, hazelnuts, flowers, a feather and firewood, each named and
+  placed. Take one with E and use a mushroom with U: an edible one puts back energy, a poisonous one says
+  you feel sick (never below one point of health). On Magnolia or Albany, press G at a grocery shelf and
+  hear the tins, packets, fruit, bread, meat, eggs, milk, drinks and coffee among beans, peas and rice; at
+  a hardware shelf, the hammer, screwdriver, wrench set, saw, shovel, axe, jack and tyre iron among paint,
+  rope and screws. Drop a few from a height and listen for the shape and material doing the sound: a bar
+  rings, a tin shell, a paper packet thuds, a glass bottle rings. Shift+comma should say "Nature, none
+  nearby" on bare pavement. Spots to be added by Claude.
+
 - The audio camera (2026-12-07, docs/OPEN_WORLD.md 7.7). Restart the server and update the client first. Press `=`
   in the street (Main Street, `/tp 4.0 120.2 0.2`), then W or the up arrow: the sound should move with the camera, your own footsteps stay where your
   body was, with a soft tick from your body. At a shop window the camera stops at the glass and still hears in; P
