@@ -9,7 +9,8 @@ its own terms. Anyone who forks OpenFPS takes these terms with it.
   licence for small developers; a fork that ships it needs its own FMOD licence from fmod.com. Audio engine by
   FMOD Studio by Firelight Technologies Pty Ltd.
 - **Steam Audio** (Valve Corporation), Apache License 2.0.
-- **Filament** (Google), Apache License 2.0, built into `openfps_filament` by `tools/build-filament.sh`.
+- **Filament** (Google), Apache License 2.0, built into `openfps_filament` by `tools/build-filament.sh`. Its
+  KTX2 reader carries Basis Universal (Binomial), Apache License 2.0, and Zstandard (Meta), BSD.
 - **NVDA Controller Client** (NV Access), GNU LGPL 2.1, Windows client only; it is loaded as a separate DLL.
 - **Jolt Physics** (Jorrit Rouwe), MIT, through JoltPhysicsSharp.
 - **SQLite**, public domain, through SQLitePCLRaw (Apache License 2.0).
@@ -28,6 +29,12 @@ Apache License 2.0: Serilog and its sinks. BSD 3-Clause: Concentus (a port of th
 - **Overture Maps Foundation**: buildings and places, under ODbL and CDLA Permissive 2.0 by layer.
 - **USGS 3DEP** elevation and **NLCD** land cover: public domain (United States Government works).
 - **US Census Bureau TIGER/Line**: public domain.
+
+## Textures
+
+The texture sets the pictures are drawn with (`OpenFPS.Graphics/SurfaceTextures.json`) are fetched by the client,
+not carried in the downloads. They are CC0 (public domain) scans from Poly Haven (polyhaven.com) and ambientCG
+(ambientcg.com); the manifest names each set's page and authors.
 
 ## Sounds
 

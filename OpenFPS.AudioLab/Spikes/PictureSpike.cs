@@ -13,7 +13,7 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// out=FILE.png
+/// [flat] [frames=N] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -21,7 +21,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// day= the day of the year (default the equinox), the picture's moment as the sound's is. The world is what a
 /// streamed client holds standing there, or every definition with full. Several headings make a picture each, the
 /// heading added to the file's name. The sky's light is scaled by the sky view factor at the eye, and the lamps the
-/// client would draw from there are lit. Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
+/// client would draw from there are lit. Surfaces are drawn with their texture sets from the cache or
+/// OPENFPS_TEXTURES (stage 4), waited for before the picture is taken; flat draws every surface in its card's colour.
+/// frames=N draws the settled view N more times and prints the mean time a frame, read-back included.
+/// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
 {
@@ -45,6 +48,7 @@ public static class PictureSpike
         var headings = (Arg(args, "heading") ?? "0").Split(',').Select(h => float.Parse(h, CultureInfo.InvariantCulture)).ToArray();
         var size = (Arg(args, "size") ?? "1280x720").Split('x').Select(uint.Parse).ToArray();
         float hour = Num(args, "hour", 12f);
+        int frames = (int)Num(args, "frames", 0f);
         int day = (int)Num(args, "day", OpenFPS.Environment.AirLayers.EquinoxDay);
         var sky = ClientGraphicsSystem.LightAt(hour, day);
 
@@ -74,20 +78,32 @@ public static class PictureSpike
             var pose = new ClientGraphicsSystem.Pose(eye, new Vector3(MathF.Sin(heading) * MathF.Cos(pitch), MathF.Sin(pitch),
                                                                        MathF.Cos(heading) * MathF.Cos(pitch)));
             // Each picture is a scene of its own: Picture makes one and lets it go.
-            var picture = new WorldPicture { Runner = work => work() };
+            double frameMs = 0;
+            var picture = new WorldPicture { Runner = work => work(), Textures = args.Contains("flat") ? null : new SurfaceTextures() };
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
             {
                 ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, lamps, hour);
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
+                picture.Settle(scene);
                 ClientGraphicsSystem.Look(scene, pose);
+                // frames=N draws the settled view N more times and reports the mean, read-back included.
+                if (frames > 0)
+                {
+                    scene.Read(out _);
+                    var frameClock = Stopwatch.StartNew();
+                    for (int i = 0; i < frames; i++) scene.Read(out _);
+                    frameMs = frameClock.Elapsed.TotalMilliseconds / frames;
+                }
             }, out string error, backend);
             if (rgba == null) { Console.WriteLine($"  no picture: {error}"); return 1; }
             string file = headings.Length == 1 ? output : Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}.png";
             Png.Save(file, rgba, (int)size[0], (int)size[1]);
             Console.WriteLine($"  eye {PlayerCoordinates.Format(eye)} heading {headingDeg:F0} pitch {pitchDeg:F0} "
                             + $"hour {hour:F2} day {day}: {picture.PiecesDrawn} pieces and {bodies.Count} bodies "
-                            + $"in {clock.ElapsedMilliseconds} ms, {file}");
+                            + $"with {picture.SetsDrawn} texture sets in {clock.ElapsedMilliseconds} ms, {file}");
+            if (frames > 0) Console.WriteLine($"  {frameMs:F2} ms a frame over {frames} frames");
+            foreach (string failed in picture.TextureFailures) Console.WriteLine($"  texture set failed: {failed}");
         }
         return 0;
     }

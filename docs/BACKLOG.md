@@ -478,6 +478,16 @@ composite (only if building houses needs it); a preview of a wall being struck. 
 phrases: in `/edit build column 0.3 by 3 ahead 2` the 2 is read as a size and the phrase refused
 (`WorldEditor.TryShapePhrase` adds "ahead" and counts the number with the sizes); "distance 2" works.
 
+### Graphics (docs/GRAPHICS.md)
+- A vehicle's paint chosen in an editor (Cody, 2026-12-08): until then a car's colour is picked in the client from
+  published popularity shares by its id (stage 4, step 6), and an editor choice would need the colour on the wire.
+- Interior walls that end flush with an outer wall's face are coplanar with it, so the picture flickers between the
+  two there with the draw order (found in stage 4). Rule for `tools/gen_city.py`: an interior wall stops at the
+  outer wall's inner face. Check that no sound path depends on the overlap before changing it.
+- The texture tier (2K or 1K) as a setting with stage 9's quality settings; today `OPENFPS_TEXTURE_TIER`.
+- The texture host: upload `tools/textures/pack.py`'s 2k and 1k folders to the VPS when its domain is up, and make
+  that URL `SurfaceTextures.Host`'s default.
+
 ### Weather, the rest
 - Snow and ice underfoot: measure before synthesising (synthetic footsteps failed three times);
   recordings may be the answer.

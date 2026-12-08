@@ -105,8 +105,10 @@ public static class SurfaceSets
         ["GlassWool"] = "lies inside walls and roofs, never a face in the open",
     };
 
-    /// <summary>The set <paramref name="material"/> is drawn with, or false if it has none.</summary>
-    public static bool TryGet(string material, out SurfaceSet set) => Sets.TryGetValue(material, out set);
+    /// <summary>The set <paramref name="material"/> (or the material it is another name for) is drawn with, or false
+    /// if it has none.</summary>
+    public static bool TryGet(string material, out SurfaceSet set)
+        => Sets.TryGetValue(material, out set) || Sets.TryGetValue(AcousticRegistry.Canonical(material), out set);
 
     /// <summary>Why <paramref name="material"/> has no set, or null if it has one.</summary>
     public static string? WhyNone(string material) => Without.TryGetValue(material, out var why) ? why : null;

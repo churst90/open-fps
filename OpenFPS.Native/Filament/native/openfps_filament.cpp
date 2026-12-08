@@ -18,6 +18,7 @@
 #include <filament/Skybox.h>
 #include <filament/SwapChain.h>
 #include <filament/Texture.h>
+#include <filament/TextureSampler.h>
 #include <filament/TransformManager.h>
 #include <filament/VertexBuffer.h>
 #include <filament/View.h>
@@ -25,15 +26,21 @@
 
 #include <backend/PixelBufferDescriptor.h>
 #include <geometry/SurfaceOrientation.h>
+#include <ktxreader/Ktx2Reader.h>
 #include <utils/EntityManager.h>
 
+#include <math/mat3.h>
 #include <math/mat4.h>
 #include <math/vec3.h>
 
+#include <condition_variable>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <exception>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -42,20 +49,42 @@ using namespace filament::math;
 using utils::Entity;
 using utils::EntityManager;
 
-// The compiled surface material, made from surface.mat by matc at build time (CMakeLists.txt), so the library and
-// its material always come from the same Filament.
+// The compiled materials, made from surface.mat and textured.mat by matc at build time (CMakeLists.txt), so the
+// library and its materials always come from the same Filament.
 extern "C" const unsigned char ofg_surface_material[];
 extern "C" const unsigned long long ofg_surface_material_size;
+extern "C" const unsigned char ofg_textured_material[];
+extern "C" const unsigned long long ofg_textured_material_size;
 
 namespace {
 
 thread_local std::string g_error;
+
+// What a textured mesh is drawn with (textured.mat): its two textures and the figures that set the level.
+struct Pattern {
+    int32_t color = 0, normal = 0;
+    float3 baseColor, meanColor;
+    float roughness = 0.5f, metallic = 0.0f, meanRoughness = 0.5f;
+    float2 repeat = {1.0f, 1.0f};
+};
 
 struct Mesh {
     Entity entity;
     VertexBuffer* vertices = nullptr;
     IndexBuffer* indices = nullptr;
     MaterialInstance* instance = nullptr;
+    mat4f transform;
+    // Asked for and not yet drawn, because a texture is still on its way; drawn once both have arrived.
+    bool patternWanted = false, patterned = false;
+    Pattern pattern;
+};
+
+// A KTX2 texture on its way: made on the render thread, transcoded on the worker, its mips uploaded on the render
+// thread once the worker is done. state: 0 waiting, 1 transcoded, 2 uploaded, -1 failed.
+struct TextureLoad {
+    ktxreader::Ktx2Reader::Async* async = nullptr;
+    Texture* texture = nullptr;
+    int state = 0;
 };
 
 struct Graphics {
@@ -77,6 +106,19 @@ struct Graphics {
     int32_t nextMesh = 1;
     std::unordered_map<int32_t, Entity> spots;
     int32_t nextSpot = 1;
+    Material* textured = nullptr;
+    ktxreader::Ktx2Reader* ktx = nullptr;
+    std::unordered_map<int32_t, TextureLoad> textures;
+    int32_t nextTexture = 1;
+    std::vector<int32_t> waitingMeshes;
+    // One worker transcodes the textures, one at a time, at the render thread's lowered priority: a city's sets
+    // arrive in turn, and a 2K set is tens of milliseconds a map, far more than a frame.
+    std::thread worker;
+    std::mutex lock;
+    std::condition_variable wake, done;
+    std::deque<int32_t> toTranscode;
+    int32_t transcoding = 0;
+    bool stopping = false;
 };
 
 void fail(const char* what) { g_error = what; }
@@ -109,6 +151,84 @@ void clearSky(Graphics* g) {
     if (g->skybox) { g->scene->setSkybox(nullptr); g->engine->destroy(g->skybox); g->skybox = nullptr; }
     if (g->ambient) { g->scene->setIndirectLight(nullptr); g->engine->destroy(g->ambient); g->ambient = nullptr; }
     if (g->skyTexture) { g->engine->destroy(g->skyTexture); g->skyTexture = nullptr; }
+}
+
+void transcodeLoop(Graphics* g) {
+    std::unique_lock<std::mutex> hold(g->lock);
+    while (true) {
+        g->wake.wait(hold, [g] { return g->stopping || !g->toTranscode.empty(); });
+        if (g->stopping) return;
+        int32_t id = g->toTranscode.front();
+        g->toTranscode.pop_front();
+        g->transcoding = id;
+        auto* async = g->textures[id].async;
+        hold.unlock();
+        bool ok = async->doTranscoding() == ktxreader::Ktx2Reader::Result::SUCCESS;
+        hold.lock();
+        g->textures[id].state = ok ? 1 : -1;
+        g->transcoding = 0;
+        g->done.notify_all();
+    }
+}
+
+// The pattern's frame from the mesh's: the mesh's own coordinates, so a swinging door's grain swings with it.
+void placePattern(Mesh& m) {
+    mat3f r = m.transform.upperLeft();
+    mat3f inverse = transpose(r);
+    float3 t = m.transform[3].xyz;
+    m.instance->setParameter("patternFromWorld", inverse);
+    m.instance->setParameter("patternOffset", -(inverse * t));
+}
+
+// Draws a mesh with its pattern, in place of its flat colour.
+void applyPattern(Graphics* g, Mesh& m) {
+    const Pattern& p = m.pattern;
+    TextureSampler sampler(TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, TextureSampler::MagFilter::LINEAR,
+                           TextureSampler::WrapMode::REPEAT);
+    sampler.setAnisotropy(8.0f);
+    MaterialInstance* instance = g->textured->createInstance();
+    instance->setParameter("colorMap", g->textures[p.color].texture, sampler);
+    instance->setParameter("normalMap", g->textures[p.normal].texture, sampler);
+    instance->setParameter("baseColor", RgbType::LINEAR, p.baseColor);
+    instance->setParameter("roughness", p.roughness);
+    instance->setParameter("metallic", p.metallic);
+    instance->setParameter("meanColor", p.meanColor);
+    instance->setParameter("meanRoughness", p.meanRoughness);
+    instance->setParameter("repeatMetres", p.repeat);
+    auto& rm = g->engine->getRenderableManager();
+    rm.setMaterialInstanceAt(rm.getInstance(m.entity), 0, instance);
+    g->engine->destroy(m.instance);
+    m.instance = instance;
+    placePattern(m);
+    m.patterned = true;
+    m.patternWanted = false;
+}
+
+int textureState(Graphics* g, int32_t id) {
+    auto it = g->textures.find(id);
+    return it == g->textures.end() ? -1 : it->second.state;
+}
+
+// On the render thread: uploads what the worker has transcoded, then patterns the meshes whose textures are both in.
+void pumpTextures(Graphics* g) {
+    std::lock_guard<std::mutex> hold(g->lock);
+    for (auto& [id, t] : g->textures) {
+        if (t.state == 0 || !t.async) continue;
+        if (t.state == 1) t.async->uploadImages();
+        g->ktx->asyncDestroy(&t.async);
+        if (t.state == 1) t.state = 2;
+    }
+    if (g->waitingMeshes.empty()) return;
+    std::vector<int32_t> still;
+    for (int32_t id : g->waitingMeshes) {
+        auto it = g->meshes.find(id);
+        if (it == g->meshes.end() || !it->second.patternWanted) continue;
+        int c = textureState(g, it->second.pattern.color), n = textureState(g, it->second.pattern.normal);
+        if (c == 2 && n == 2) applyPattern(g, it->second);
+        else if (c >= 0 && n >= 0) still.push_back(id);
+        else it->second.patternWanted = false;   // a texture failed: the flat colour stays
+    }
+    g->waitingMeshes.swap(still);
 }
 
 // Copies held until Filament has uploaded them, then freed by its callback.
@@ -153,6 +273,14 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->view->setCamera(g->camera);
     g->surface = Material::Builder().package(ofg_surface_material, ofg_surface_material_size).build(*engine);
     if (!g->surface) { fail("the surface material did not load"); }
+    g->textured = Material::Builder().package(ofg_textured_material, ofg_textured_material_size).build(*engine);
+    g->ktx = new ktxreader::Ktx2Reader(*engine, true);
+    // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
+    // linear for normals, the reader choosing by the file's own transfer function.
+    for (auto format : {Texture::InternalFormat::SRGB_ALPHA_BPTC_UNORM, Texture::InternalFormat::RGBA_BPTC_UNORM,
+                        Texture::InternalFormat::SRGB8_A8, Texture::InternalFormat::RGBA8})
+        g->ktx->requestFormat(format);
+    g->worker = std::thread(transcodeLoop, g);
     Renderer::ClearOptions clear{};
     clear.clear = true;
     g->renderer->setClearOptions(clear);
@@ -438,6 +566,65 @@ OFG_API void ofg_mesh_transform(Graphics* g, int32_t id, const float* matrix) {
     mat4f m;
     std::memcpy(&m, matrix, sizeof(float) * 16);
     tm.setTransform(tm.getInstance(it->second.entity), m);
+    it->second.transform = m;
+    if (it->second.patterned) placePattern(it->second);
+}
+
+// Starts loading a KTX2 texture (srgb for colour, else linear, as the file says): the bytes are copied, and the
+// texture is transcoded off this thread and uploaded by a later frame. Its handle, or 0 if it cannot be read.
+OFG_API int32_t ofg_texture_add(Graphics* g, const uint8_t* data, uint64_t size, int32_t srgb) {
+    g_error.clear();
+    if (!g->ktx || !g->textured) { fail("no textured material"); return 0; }
+    OFG_GUARD(0,
+    auto* async = g->ktx->asyncCreate(data, size_t(size), srgb ? ktxreader::Ktx2Reader::TransferFunction::sRGB
+                                                               : ktxreader::Ktx2Reader::TransferFunction::LINEAR);
+    if (!async) { fail("the texture is not a KTX2 file this card can draw"); return 0; }
+    int32_t id = g->nextTexture++;
+    {
+        std::lock_guard<std::mutex> hold(g->lock);
+        TextureLoad& t = g->textures[id];
+        t.async = async;
+        t.texture = async->getTexture();
+        g->toTranscode.push_back(id);
+    }
+    g->wake.notify_one();
+    return id;
+    )
+}
+
+// 0 while a texture is on its way, 1 once it is drawn with, -1 if it failed or is unknown.
+OFG_API int32_t ofg_texture_state(Graphics* g, int32_t id) {
+    std::lock_guard<std::mutex> hold(g->lock);
+    int s = textureState(g, id);
+    return s == 2 ? 1 : (s < 0 ? -1 : 0);
+}
+
+// Waits until every texture asked for is transcoded, and uploads them: a picture taken at once has them all.
+OFG_API void ofg_textures_wait(Graphics* g) {
+    {
+        std::unique_lock<std::mutex> hold(g->lock);
+        g->done.wait(hold, [g] { return g->toTranscode.empty() && g->transcoding == 0; });
+    }
+    pumpTextures(g);
+}
+
+// Draws a mesh with a texture set in place of its flat colour, once both textures have arrived: colour (sRGB, with
+// roughness in alpha) and normals, the set's linear mean colour and roughness, which the card's figures replace,
+// and the size of one repeat in metres (width, height). The pattern is laid in the mesh's own frame.
+OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t normal, const float* baseColor,
+                              float roughness, float metallic, const float* meanColor, float meanRoughness,
+                              float repeatWidth, float repeatHeight) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || it->second.patterned || !g->textured) return;
+    Pattern& p = it->second.pattern;
+    p.color = color; p.normal = normal;
+    p.baseColor = {baseColor[0], baseColor[1], baseColor[2]};
+    p.meanColor = {meanColor[0], meanColor[1], meanColor[2]};
+    p.roughness = roughness; p.metallic = metallic; p.meanRoughness = meanRoughness;
+    p.repeat = {repeatWidth, repeatHeight};
+    if (!it->second.patternWanted) g->waitingMeshes.push_back(id);
+    it->second.patternWanted = true;
+    pumpTextures(g);
 }
 
 OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
@@ -452,6 +639,7 @@ OFG_API int32_t ofg_render(Graphics* g) {
     g_error.clear();
     if (!g->swapChain) return 0;
     OFG_GUARD(-1,
+    pumpTextures(g);
     if (!g->renderer->beginFrame(g->swapChain)) return 0;
     g->renderer->render(g->view);
     g->renderer->endFrame();
@@ -465,6 +653,7 @@ OFG_API int32_t ofg_read(Graphics* g, uint8_t* rgba, uint32_t width, uint32_t he
     if (!g->swapChain || width != g->width || height != g->height) { fail("not attached at this size"); return 0; }
     size_t size = size_t(width) * height * 4;
     OFG_GUARD(0,
+    pumpTextures(g);
     auto* buffer = new uint8_t[size];
     bool drawn = false;
     for (int tries = 0; tries < 100 && !drawn; tries++) {
@@ -486,8 +675,21 @@ OFG_API int32_t ofg_read(Graphics* g, uint8_t* rgba, uint32_t width, uint32_t he
 
 OFG_API void ofg_destroy(Graphics* g) {
     if (!g) return;
+    {
+        std::lock_guard<std::mutex> hold(g->lock);
+        g->stopping = true;
+    }
+    g->wake.notify_all();
+    if (g->worker.joinable()) g->worker.join();
     for (auto& [id, m] : g->meshes) destroyMesh(g, m);
     g->meshes.clear();
+    for (auto& [id, t] : g->textures) {
+        if (t.async) g->ktx->asyncDestroy(&t.async);
+        if (t.texture) g->engine->destroy(t.texture);
+    }
+    g->textures.clear();
+    delete g->ktx;
+    if (g->textured) g->engine->destroy(g->textured);
     for (auto& [id, e] : g->spots) destroyLight(g, e);
     g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }

@@ -172,4 +172,64 @@ public class WorldPictureTests
         Assert.True(wall.X > wall.Y && wall.X > wall.Z, $"the wall is {wall}, not brick");
         Assert.True(sky.Z > sky.X, $"the sky is {sky}, not blue");
     }
+
+    [TexturedFact]
+    public void Textures_give_the_pattern_and_the_card_the_level()
+    {
+        const int W = 320, H = 240;
+        var world = Yard();
+        var pose = new ClientGraphicsSystem.Pose(new Vector3(0f, 1.7f, 0f), Vector3.Normalize(new Vector3(0f, -0.15f, 1f)));
+        byte[] Draw(SurfaceTextures? textures, out WorldPicture picture)
+        {
+            var p = picture = new WorldPicture { Runner = work => work(), Textures = textures };
+            var rgba = Renderer.Picture(W, H, scene =>
+            {
+                ClientGraphicsSystem.Build(scene);
+                p.Update(scene, world, null, budgetMs: double.MaxValue);
+                p.Settle(scene);
+                ClientGraphicsSystem.Look(scene, pose);
+            }, out string error);
+            Assert.True(rgba != null, error);
+            return rgba!;
+        }
+        var flat = Draw(null, out _);
+        var textured = Draw(new SurfaceTextures { Folder = null }, out var picture);
+        GraphicsForTests.Keep("lawn-and-wall-textured", textured, W, H);
+        Assert.Empty(picture.TextureFailures);
+        Assert.Equal(2, picture.SetsDrawn);
+
+        // The wall's middle and the lawn's near strip, in linear light: patterned, but as bright as the card.
+        static float Linear(byte c) { float v = c / 255f; return v <= 0.04045f ? v / 12.92f : MathF.Pow((v + 0.055f) / 1.055f, 2.4f); }
+        (float Mean, float Spread) Region(byte[] rgba, int x0, int y0, int x1, int y1)
+        {
+            var l = new List<float>();
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                {
+                    int i = (y * W + x) * 4;
+                    l.Add(0.2126f * Linear(rgba[i]) + 0.7152f * Linear(rgba[i + 1]) + 0.0722f * Linear(rgba[i + 2]));
+                }
+            float mean = l.Average();
+            return (mean, MathF.Sqrt(l.Average(v => (v - mean) * (v - mean))) / mean);
+        }
+        foreach (var (name, box) in new[] { ("wall", (100, 100, 220, 130)), ("lawn", (40, 215, 280, 238)) })
+        {
+            var f = Region(flat, box.Item1, box.Item2, box.Item3, box.Item4);
+            var t = Region(textured, box.Item1, box.Item2, box.Item3, box.Item4);
+            Assert.InRange(t.Mean / f.Mean, 0.85f, 1.15f);
+            Assert.True(t.Spread > f.Spread + 0.05f, $"the {name} has no pattern: spread {t.Spread:F3} against {f.Spread:F3}");
+        }
+    }
+}
+
+/// <summary>A picture drawn with the texture sets: needs Filament and the packed files (OPENFPS_TEXTURES).</summary>
+public sealed class TexturedFactAttribute : FactAttribute
+{
+    public TexturedFactAttribute()
+    {
+        if (!GraphicsForTests.Available)
+            Skip = "Needs Filament: run on its own with OPENFPS_GRAPHICS_TESTS=1 (see GraphicsForTests).";
+        else if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("OPENFPS_TEXTURES")))
+            Skip = "Needs the packed texture sets: OPENFPS_TEXTURES=<host or folder> (tools/textures/pack.py).";
+    }
 }

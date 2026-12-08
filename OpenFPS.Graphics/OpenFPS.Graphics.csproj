@@ -21,4 +21,9 @@
     <InternalsVisibleTo Include="OpenFPS.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The texture sets' manifest, written by tools/textures/pack.py (stage 4). -->
+    <EmbeddedResource Include="SurfaceTextures.json" LogicalName="SurfaceTextures.json" />
+  </ItemGroup>
+
 </Project>

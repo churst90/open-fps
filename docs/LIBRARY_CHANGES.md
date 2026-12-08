@@ -6,7 +6,13 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased (no version yet)
 
-Nothing yet.
+- Surfaces drawn with texture sets (docs/GRAPHICS.md 7.2): `SurfaceSets` in `OpenFPS.Materials` names each
+  material's CC0 set and its size in metres; `SurfaceTextures` in `OpenFPS.Graphics` fetches, checks and keeps the
+  packed sets from a host (`OPENFPS_TEXTURES`); `WorldPicture.Textures` draws with them, and without it every
+  surface keeps its flat colour as before. `Scene.Texture`, `Scene.Pattern` and `Scene.WaitForTextures` are new.
+- A host must build the native graphics library again (`tools/build-filament.sh`): it gains `ofg_texture_add`,
+  `ofg_texture_state`, `ofg_textures_wait` and `ofg_mesh_pattern`, the `textured` material, and links Filament's
+  `ktxreader` and `basis_transcoder`. `tools/check-filament.sh` says whether a library is current.
 
 ## library/v0.7.0 (2026-12-08)
 

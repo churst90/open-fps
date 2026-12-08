@@ -218,7 +218,7 @@ including the Windows client.
 3. **Light.** Sun and sky from astronomy and weather, shadows, the physical camera, night and lamps. Planned in
    detail in section 7.1; begun 2026-12-07.
 4. **Surfaces.** Triplanar texture sets per material, normal maps, how they are fetched and kept. Glass, water and
-   car paint as their own physical kinds.
+   car paint as their own physical kinds. Planned in section 7.2; begun 2026-12-08.
 5. **Wear and weather.** Wet roads and puddles, rain falling, dirt by enclosure, worn paths, tyre marks, fire and
    smoke.
 6. **Vehicles.** Bodies at their `VehicleSpec` sizes: the shell first, then CC0 bodies where the shape matters.
@@ -437,6 +437,66 @@ test draws one main-street light over a lot at night against the same night with
 
 **What is left.** Light bouncing (the ceiling and the far walls are dark), lamps' glow on the night sky, tunnel
 lighting, lamps in the other places' maps, and windows lit from inside.
+
+### 7.2 Stage 4, surfaces
+
+Cody's decisions (2026-12-08): the textures are hosted on the VPS once its domain is up; 2K by default and 1K for
+slower machines; a car's paint colour from published popularity shares, picked in the client by the vehicle's id,
+so nothing goes on the wire; choosing a vehicle's paint in an editor waits in docs/BACKLOG.md. The steps:
+
+1. A texture set for every material, or the reason it has none (`SurfaceSets`).
+2. The pack, the manifest and the store that fetches and keeps the sets.
+3. Triplanar projection, normal maps and repetition broken up, in the client.
+4. Glass, its index of refraction 1.52.
+5. Water, 1.33, with ripples.
+6. Car paint: a clear coat over the colour.
+
+### Stage 4, steps 1 to 3, as built (2026-12-08)
+
+**Sets.** `SurfaceSets` in `OpenFPS.Materials` names the CC0 set from Poly Haven or ambientCG each material is drawn
+with and the ground one repeat covers in metres: 45 materials share 31 sets, and 12 have a reason instead (glass and
+water are their own kinds, people wait for stage 7, MDF has no pattern, glass wool is never seen). A material known
+by another name in the acoustic registry (steel is Metal, plasterboard Plaster) is drawn with its canonical
+material's set. The set gives the pattern and the light card the level: the shader divides the colour by the set's
+own linear mean and multiplies by the card's albedo, and the roughness likewise, so a set was chosen for a pattern
+that says what the card says about how the stuff was made, and among those for the mean colour that needs the most
+even scaling to reach the card's. About 330 sets were measured to choose the 31.
+
+**The pack.** `python3 -I tools/textures/pack.py` fetches each set at the publisher's 2K and 1K and writes two files
+a set and tier: the colour with the roughness in its alpha, and the normal map. Both are KTX2, UASTC with
+Zstandard, through the Filament release's `basisu`; UASTC kept concrete's tint where ETC1S lost it (45.7 dB against
+40.2 on the colour, 44.6 against 34.1 on the normals, transcoded to BC7). It then writes
+`OpenFPS.Graphics/SurfaceTextures.json`, built into the library: each file's sha256 and size, and each tier's mean
+colour and roughness. The 31 sets are 234 MB at 2K and 56 MB at 1K on disk; on the card, as BC7 with mips, 347 MB
+and 87 MB.
+
+**Fetching and keeping.** `SurfaceTextures` asks for a set the first time a surface of it is drawn, reads it from
+the cache (LocalApplicationData/OpenFPS/textures, by sha256; `OPENFPS_TEXTURE_CACHE` moves it, `off` keeps none),
+else fetches it from the host (`OPENFPS_TEXTURES`, a URL or a folder), two files at a time, off the render thread.
+A file whose sha256 or size is not the manifest's is refused and not kept. `OPENFPS_TEXTURE_TIER=1k` takes the
+lighter tier; a setting for it comes with stage 9's quality settings. Until a set arrives, and always when there is
+no host, a surface keeps its card's flat colour, and the client logs a set that failed (with a host) once, saying
+why. The host is not set yet: the packed files go to the VPS when its domain is up, and the default host then goes
+in `SurfaceTextures.Host`.
+
+**Drawing.** A Filament worker thread transcodes each file to BC7 (sRGB for colour) where the card has it, else to
+plain RGBA, one at a time at the render thread's lowered priority, and the next frame uploads it. The `textured`
+material projects the set along the mesh's own three axes and blends them by the fourth power of the normal, so a
+wall keeps to its plane and only a slope's turn blends. On every plane the pattern runs to the viewer's right and
+up, so it is never mirrored and the normal map's green points up the wall. A door's grain turns with it: the
+projection is set from the mesh's placement. Repetition is broken by the set's own colour read far down its mips
+at 0.137 times the scale and an odd offset, mixed half in; its mean is the set's, so the level stays the card's.
+
+**Measured.** At the city spawn, at 1920x1080, brick and lawn drawn textured come out within 2 per cent of their
+flat colour's linear brightness; on brick with no coplanar strip, within 1 per cent. Bricks stand the right way up
+at their real size (a course 75 mm), and their mortar is lit on the sun's side. A frame took 14.08 ms flat, 12.62
+ms at 2K and 13.76 ms at 1K (AudioLab `--picture frames=N`, read-back included, which is most of it): textures cost
+nothing measurable. The picture test draws a yard flat and textured and checks the level holds within 15 per cent
+while the pattern adds spread.
+
+**What is left.** A set with a distinctive brick visibly repeats at its 1.5 m. Interior walls that end flush with an
+outer wall's face are coplanar with it, so which is drawn there flickers with the draw order: the city's generator
+should stop interior walls at the outer wall's inner face (docs/BACKLOG.md). Rooms stay dark until light bounces.
 
 ## 8. What may run beside what
 

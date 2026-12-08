@@ -320,6 +320,7 @@ OpenFPS.Graphics/Shapes.cs	Graphics
 OpenFPS.Graphics/SkyView.cs	Graphics	
 OpenFPS.Graphics/Spike.cs	Graphics	
 OpenFPS.Graphics/SunMoon.cs	Graphics	
+OpenFPS.Graphics/SurfaceTextures.cs	Graphics	
 OpenFPS.Graphics/WorldPicture.cs	Graphics	
 OpenFPS.Materials/AcousticRegistry.cs	Materials	
 OpenFPS.Materials/Air.cs	Materials	

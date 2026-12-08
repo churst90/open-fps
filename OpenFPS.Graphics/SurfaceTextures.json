@@ -1,0 +1,1500 @@
+{
+ "licence": "CC0 1.0",
+ "encoding": "UASTC 4x4, RDO lambda 1, Zstandard; colour sRGB with roughness in alpha, normal maps OpenGL (green up)",
+ "sets": {
+  "ambientcg/Metal041A": {
+   "page": "https://ambientcg.com/view?id=Metal041A",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.47027,
+      0.49206,
+      0.49667
+     ],
+     "meanRoughness": 0.19314,
+     "color": {
+      "file": "2k/ambientcg_Metal041A_color.ktx2",
+      "sha256": "a83ddf7daf3737042784a95c3fbe0c772b6bbef9af7ab6edec2eda4baa537a65",
+      "bytes": 2636915
+     },
+     "normal": {
+      "file": "2k/ambientcg_Metal041A_normal.ktx2",
+      "sha256": "45334d81c640e3ada471f7c364b1278c8bd6ea4d63841e48347f44d5e7e5b9d0",
+      "bytes": 1382162
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.47025,
+      0.49202,
+      0.49663
+     ],
+     "meanRoughness": 0.19314,
+     "color": {
+      "file": "1k/ambientcg_Metal041A_color.ktx2",
+      "sha256": "a70be29fe25a0999f6eb6ceabc558a5fd786043a862ff191031df8a480660e71",
+      "bytes": 715482
+     },
+     "normal": {
+      "file": "1k/ambientcg_Metal041A_normal.ktx2",
+      "sha256": "581ef8c68ca685f93339ec7228b2990fb1875db52ee6abb52a09c97e33fef18c",
+      "bytes": 319843
+     }
+    }
+   }
+  },
+  "ambientcg/Metal009": {
+   "page": "https://ambientcg.com/view?id=Metal009",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.28878,
+      0.29933,
+      0.31411
+     ],
+     "meanRoughness": 0.46942,
+     "color": {
+      "file": "2k/ambientcg_Metal009_color.ktx2",
+      "sha256": "1ce2385a52945be95cb0bb9d406c6c0868db150d04c8f89b9cfcb2e49a28f0d4",
+      "bytes": 2753932
+     },
+     "normal": {
+      "file": "2k/ambientcg_Metal009_normal.ktx2",
+      "sha256": "1cdfab408574ef613ea40eb81d620188e0e52572173325f053628d18ba67ef33",
+      "bytes": 2246590
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.28856,
+      0.29907,
+      0.31402
+     ],
+     "meanRoughness": 0.46942,
+     "color": {
+      "file": "1k/ambientcg_Metal009_color.ktx2",
+      "sha256": "6472de1b36a94cc3eaf8434c40d355eb22aaffb6a7a6179d9b403461d1124184",
+      "bytes": 718946
+     },
+     "normal": {
+      "file": "1k/ambientcg_Metal009_normal.ktx2",
+      "sha256": "32d465071d1becc7fdcf64981e56d15f798db67dc34be98e9c5b787582cebdb5",
+      "bytes": 465833
+     }
+    }
+   }
+  },
+  "polyhaven/oak_veneer_05": {
+   "page": "https://polyhaven.com/a/oak_veneer_05",
+   "authors": [
+    "Jenelle van Heerden"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.39495,
+      0.25589,
+      0.16541
+     ],
+     "meanRoughness": 0.4932,
+     "color": {
+      "file": "2k/polyhaven_oak_veneer_05_color.ktx2",
+      "sha256": "7b383bb72728a60327c6e234e0c51e08ee67667a442f73495843639510cddd71",
+      "bytes": 4165485
+     },
+     "normal": {
+      "file": "2k/polyhaven_oak_veneer_05_normal.ktx2",
+      "sha256": "fa6534dfe201cc2e92c7e8d39490f36c20ea62178aef7ac7040d9ccb967e42e0",
+      "bytes": 1497995
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.39476,
+      0.25562,
+      0.16521
+     ],
+     "meanRoughness": 0.49321,
+     "color": {
+      "file": "1k/polyhaven_oak_veneer_05_color.ktx2",
+      "sha256": "363d9563429d2bd7c9251def849515c513aa70e4bfed0c58ecbdf04b7928cba7",
+      "bytes": 1048763
+     },
+     "normal": {
+      "file": "1k/polyhaven_oak_veneer_05_normal.ktx2",
+      "sha256": "7559926b961c204eaccffdc0b80234f88ff412e30a5d39d44d08fdcff0a4d9d3",
+      "bytes": 363407
+     }
+    }
+   }
+  },
+  "ambientcg/Plastic010": {
+   "page": "https://ambientcg.com/view?id=Plastic010",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.36817,
+      0.38329,
+      0.40928
+     ],
+     "meanRoughness": 0.36348,
+     "color": {
+      "file": "2k/ambientcg_Plastic010_color.ktx2",
+      "sha256": "6ef15ac70cc0c0857a55310c02287a3db10bd5c3f1af4c9adcdbc16f64fcd01c",
+      "bytes": 1853805
+     },
+     "normal": {
+      "file": "2k/ambientcg_Plastic010_normal.ktx2",
+      "sha256": "d92ec93aebeacca881615500c40950313464ecd8be4bae2d3cfa00f43892ac62",
+      "bytes": 2007512
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.36796,
+      0.38308,
+      0.40906
+     ],
+     "meanRoughness": 0.36348,
+     "color": {
+      "file": "1k/ambientcg_Plastic010_color.ktx2",
+      "sha256": "fe2dad0c53bffa778298325321669bc48ef2379b1c67f05bf5d0ea0bd2a0772e",
+      "bytes": 448587
+     },
+     "normal": {
+      "file": "1k/ambientcg_Plastic010_normal.ktx2",
+      "sha256": "c6a850be3df06462fa7d7582092160a16046239e51d20ad89d3f727cc631959c",
+      "bytes": 401414
+     }
+    }
+   }
+  },
+  "ambientcg/Rubber004": {
+   "page": "https://ambientcg.com/view?id=Rubber004",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.02379,
+      0.02551,
+      0.03232
+     ],
+     "meanRoughness": 0.59068,
+     "color": {
+      "file": "2k/ambientcg_Rubber004_color.ktx2",
+      "sha256": "f6c69ecb63ebc675972c17853cefb233bd915e4626aa6d4d176d214f53a5cf05",
+      "bytes": 4499299
+     },
+     "normal": {
+      "file": "2k/ambientcg_Rubber004_normal.ktx2",
+      "sha256": "5d5c6427582bfcd5b4ad51f8cacc61178d1defcade16c88a062332221efdcba4",
+      "bytes": 5370607
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.0236,
+      0.02527,
+      0.03202
+     ],
+     "meanRoughness": 0.59068,
+     "color": {
+      "file": "1k/ambientcg_Rubber004_color.ktx2",
+      "sha256": "fe0eb894e7bdf6c8cfd69e26b8d3fb80fcdfe63d8e0baea94f198c46d6b1265f",
+      "bytes": 1089060
+     },
+     "normal": {
+      "file": "1k/ambientcg_Rubber004_normal.ktx2",
+      "sha256": "5f4048af848644288c8e292906513c39d731158ce4a5fc9c515345a703119d65",
+      "bytes": 1309891
+     }
+    }
+   }
+  },
+  "ambientcg/Metal038": {
+   "page": "https://ambientcg.com/view?id=Metal038",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.11666,
+      0.12088,
+      0.12188
+     ],
+     "meanRoughness": 0.36603,
+     "color": {
+      "file": "2k/ambientcg_Metal038_color.ktx2",
+      "sha256": "f111899e99b0132753f1712d004f72e5a6af6ca6d60b8a227e29f06abdd552f9",
+      "bytes": 2761860
+     },
+     "normal": {
+      "file": "2k/ambientcg_Metal038_normal.ktx2",
+      "sha256": "6df5694fee092a1392dc353f361104a1771e04038199d492d2c66e1016277e9a",
+      "bytes": 3999280
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.11666,
+      0.12087,
+      0.12186
+     ],
+     "meanRoughness": 0.36603,
+     "color": {
+      "file": "1k/ambientcg_Metal038_color.ktx2",
+      "sha256": "29aea8ab0ff0fe9fd2460c03b375718028db0feb574474f2a9f3251adae16c4c",
+      "bytes": 773132
+     },
+     "normal": {
+      "file": "1k/ambientcg_Metal038_normal.ktx2",
+      "sha256": "28ea80203503b1d67194afcab09cfffb823759ba39f021bfca6930db5a931b93",
+      "bytes": 776630
+     }
+    }
+   }
+  },
+  "polyhaven/concrete_floor_worn_001": {
+   "page": "https://polyhaven.com/a/concrete_floor_worn_001",
+   "authors": [
+    "Dimitrios Savva",
+    "Rico Cilliers"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.09305,
+      0.09484,
+      0.08908
+     ],
+     "meanRoughness": 0.54109,
+     "color": {
+      "file": "2k/polyhaven_concrete_floor_worn_001_color.ktx2",
+      "sha256": "53734385f661108d8520d37c77524c7cfbbf0a356d278088f59c37c792c16f89",
+      "bytes": 3479386
+     },
+     "normal": {
+      "file": "2k/polyhaven_concrete_floor_worn_001_normal.ktx2",
+      "sha256": "1d30b9503e3ff02b219e3349ce5d30526075013621a58000e5e7266d395464d8",
+      "bytes": 4126160
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.09321,
+      0.09427,
+      0.08907
+     ],
+     "meanRoughness": 0.54109,
+     "color": {
+      "file": "1k/polyhaven_concrete_floor_worn_001_color.ktx2",
+      "sha256": "d30bef25d4fb9d7e22dcee1a2a5fd3f0ac7c0a284ddcc4c9dc645d3f81ae9cb6",
+      "bytes": 852470
+     },
+     "normal": {
+      "file": "1k/polyhaven_concrete_floor_worn_001_normal.ktx2",
+      "sha256": "97f499c0fe4c62f9262c33c5be1fead3cd8a21592f8ebe0bdfa3cec0e0ce0a5f",
+      "bytes": 640764
+     }
+    }
+   }
+  },
+  "polyhaven/red_brick": {
+   "page": "https://polyhaven.com/a/red_brick",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.27721,
+      0.13844,
+      0.08613
+     ],
+     "meanRoughness": 0.92318,
+     "color": {
+      "file": "2k/polyhaven_red_brick_color.ktx2",
+      "sha256": "ae00893cc35cb542574b0691a80cd388defa488b4323422e1145e0ce6f81660b",
+      "bytes": 4713296
+     },
+     "normal": {
+      "file": "2k/polyhaven_red_brick_normal.ktx2",
+      "sha256": "47dd7d025db45f72232cb37bb9b25363c125d1f18045c32c01a3462a4f21d14b",
+      "bytes": 5259778
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.27669,
+      0.138,
+      0.08558
+     ],
+     "meanRoughness": 0.92318,
+     "color": {
+      "file": "1k/polyhaven_red_brick_color.ktx2",
+      "sha256": "d1ddfb50e3c3cc19da1f04ea84e15163ebd2f830d929438f239fae7b2b5f9b76",
+      "bytes": 1158316
+     },
+     "normal": {
+      "file": "1k/polyhaven_red_brick_normal.ktx2",
+      "sha256": "678dff2217f90fe9db69a72e65f435607be10a9afc6c3f0d318465e070042e05",
+      "bytes": 1287154
+     }
+    }
+   }
+  },
+  "ambientcg/Marble012": {
+   "page": "https://ambientcg.com/view?id=Marble012",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.42224,
+      0.42732,
+      0.47565
+     ],
+     "meanRoughness": 0.06588,
+     "color": {
+      "file": "2k/ambientcg_Marble012_color.ktx2",
+      "sha256": "b3761b1ec930d2122da88b350b0a48aabf3c076ecd167d482eeb5a7dd9f494d7",
+      "bytes": 4467416
+     },
+     "normal": {
+      "file": "2k/ambientcg_Marble012_normal.ktx2",
+      "sha256": "128227e6d5ef0f8fc0aef7979224b1a3f394acd49c85ddd8b4a9c99bb3c110b2",
+      "bytes": 1437796
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.42037,
+      0.42549,
+      0.47359
+     ],
+     "meanRoughness": 0.06588,
+     "color": {
+      "file": "1k/ambientcg_Marble012_color.ktx2",
+      "sha256": "b52bdc0113e529063feeaa269093b7236848ae37b338bcf109898fa360280ed9",
+      "bytes": 1134638
+     },
+     "normal": {
+      "file": "1k/ambientcg_Marble012_normal.ktx2",
+      "sha256": "8f3492c64011aa9e2dad42126c8083dafd2911862e6e6765f0d4bd5c56d640b5",
+      "bytes": 359770
+     }
+    }
+   }
+  },
+  "ambientcg/Tiles107": {
+   "page": "https://ambientcg.com/view?id=Tiles107",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.94328,
+      0.94253,
+      0.94117
+     ],
+     "meanRoughness": 0.05358,
+     "color": {
+      "file": "2k/ambientcg_Tiles107_color.ktx2",
+      "sha256": "ef45a551c492b8023a2695b3fc258725bfea9975ee100afc1984fca1be70d68b",
+      "bytes": 1229746
+     },
+     "normal": {
+      "file": "2k/ambientcg_Tiles107_normal.ktx2",
+      "sha256": "308b7dc146c783b633575599fffa3820d8e37276b9de9f33c36e81606b99b698",
+      "bytes": 1273524
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.94296,
+      0.94221,
+      0.94068
+     ],
+     "meanRoughness": 0.05358,
+     "color": {
+      "file": "1k/ambientcg_Tiles107_color.ktx2",
+      "sha256": "ceb70186e3b4280df59305ad5bf2577ea6e5779af488623d9aa82d351f5a8933",
+      "bytes": 359662
+     },
+     "normal": {
+      "file": "1k/ambientcg_Tiles107_normal.ktx2",
+      "sha256": "40e6351f069d1a803b68e8743c2c8204d44f49ca207b4600d5329947388c8e71",
+      "bytes": 443180
+     }
+    }
+   }
+  },
+  "polyhaven/asphalt_02": {
+   "page": "https://polyhaven.com/a/asphalt_02",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.11619,
+      0.11434,
+      0.10195
+     ],
+     "meanRoughness": 0.77031,
+     "color": {
+      "file": "2k/polyhaven_asphalt_02_color.ktx2",
+      "sha256": "ce832dda9dad311db50f858db297223f7eb77483de7ed4c7803ffc1892fb3adb",
+      "bytes": 4514017
+     },
+     "normal": {
+      "file": "2k/polyhaven_asphalt_02_normal.ktx2",
+      "sha256": "e39621113e564ae2f7efb1598a9693b886d7db4bc45e55f504340bca8c8a8008",
+      "bytes": 5334972
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.11198,
+      0.11036,
+      0.09824
+     ],
+     "meanRoughness": 0.77032,
+     "color": {
+      "file": "1k/polyhaven_asphalt_02_color.ktx2",
+      "sha256": "e9e5fc7037ecd5d67c584dca39608a170a5645883b56ca9cc0cc33e1e5cb6762",
+      "bytes": 1103006
+     },
+     "normal": {
+      "file": "1k/polyhaven_asphalt_02_normal.ktx2",
+      "sha256": "7b0926239f057ae9c69e76c696f068387e124c7123273bddfb98a1f190fdd90d",
+      "bytes": 1317470
+     }
+    }
+   }
+  },
+  "polyhaven/granite_tile": {
+   "page": "https://polyhaven.com/a/granite_tile",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.07688,
+      0.07761,
+      0.0782
+     ],
+     "meanRoughness": 0.54347,
+     "color": {
+      "file": "2k/polyhaven_granite_tile_color.ktx2",
+      "sha256": "aad85308815ea831eb6e735564048371236b0792d03417be64008e09960bc353",
+      "bytes": 4122092
+     },
+     "normal": {
+      "file": "2k/polyhaven_granite_tile_normal.ktx2",
+      "sha256": "596d7b42cfead346e83b2409a9bdd8a847bd36055f07e17215df9b915e081342",
+      "bytes": 2663050
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.07649,
+      0.07736,
+      0.07789
+     ],
+     "meanRoughness": 0.54347,
+     "color": {
+      "file": "1k/polyhaven_granite_tile_color.ktx2",
+      "sha256": "3a127a16bd437e15662594959ef387408b91248c446b4c1e0d991568ebe56219",
+      "bytes": 1009963
+     },
+     "normal": {
+      "file": "1k/polyhaven_granite_tile_normal.ktx2",
+      "sha256": "e096317e316bf995a20a1d696db13ce33c041475a52c6f81422ee7b3c005a8e5",
+      "bytes": 585656
+     }
+    }
+   }
+  },
+  "polyhaven/sandstone_blocks_08": {
+   "page": "https://polyhaven.com/a/sandstone_blocks_08",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.37739,
+      0.28924,
+      0.17659
+     ],
+     "meanRoughness": 0.5061,
+     "color": {
+      "file": "2k/polyhaven_sandstone_blocks_08_color.ktx2",
+      "sha256": "f889a680513d9c330c94d03c1f23875d78e401231aa8201b6664447a25a6bc15",
+      "bytes": 3331013
+     },
+     "normal": {
+      "file": "2k/polyhaven_sandstone_blocks_08_normal.ktx2",
+      "sha256": "bec4be9f6224dad44dac12644267f24c486c4bbfbd63fb956375ce0a575719e2",
+      "bytes": 2094486
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.3772,
+      0.28912,
+      0.17644
+     ],
+     "meanRoughness": 0.5061,
+     "color": {
+      "file": "1k/polyhaven_sandstone_blocks_08_color.ktx2",
+      "sha256": "3d4dae1b00f3138e27b63638df7ec0f99e8277726d1ed02ea01a11d266ac5e54",
+      "bytes": 725814
+     },
+     "normal": {
+      "file": "1k/polyhaven_sandstone_blocks_08_normal.ktx2",
+      "sha256": "c5e2cf4a99b95b6f747699e58e3133b3a4f952ed28e5a05bdaa383de12527f06",
+      "bytes": 480424
+     }
+    }
+   }
+  },
+  "polyhaven/rock_boulder_dry": {
+   "page": "https://polyhaven.com/a/rock_boulder_dry",
+   "authors": [
+    "Dimitrios Savva",
+    "Rico Cilliers"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.4008,
+      0.33982,
+      0.27311
+     ],
+     "meanRoughness": 0.6335,
+     "color": {
+      "file": "2k/polyhaven_rock_boulder_dry_color.ktx2",
+      "sha256": "d3c17b1056e4cff592e1dc1835f0a3e0b6a0e2e8023730ef407a22e4140dddb6",
+      "bytes": 4836307
+     },
+     "normal": {
+      "file": "2k/polyhaven_rock_boulder_dry_normal.ktx2",
+      "sha256": "d7e441406808bcbe6877b8e225bf76d5bae37eb06d60d02742d9f57f5fdf427e",
+      "bytes": 4724718
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.39996,
+      0.33893,
+      0.27223
+     ],
+     "meanRoughness": 0.6335,
+     "color": {
+      "file": "1k/polyhaven_rock_boulder_dry_color.ktx2",
+      "sha256": "57851ab9cf1da1d5fbefb12b743528c96c150be8ed71567401b3211ea1002e73",
+      "bytes": 1225782
+     },
+     "normal": {
+      "file": "1k/polyhaven_rock_boulder_dry_normal.ktx2",
+      "sha256": "3e162770927e0223bdb3056e463d1cf586aa2316ca19ad412bcc12245eb43eb1",
+      "bytes": 1142071
+     }
+    }
+   }
+  },
+  "polyhaven/sand_03": {
+   "page": "https://polyhaven.com/a/sand_03",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.15122,
+      0.11831,
+      0.07855
+     ],
+     "meanRoughness": 0.83429,
+     "color": {
+      "file": "2k/polyhaven_sand_03_color.ktx2",
+      "sha256": "62ef5d70b8b3b7e76cef6419092728d62853b96065123f19e4fd1904d56beee8",
+      "bytes": 3851262
+     },
+     "normal": {
+      "file": "2k/polyhaven_sand_03_normal.ktx2",
+      "sha256": "beb2c53ddf169666e8146f9b2e8cd0436388cd858a9ce9ac56716c93acfb974a",
+      "bytes": 5196146
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.15048,
+      0.11785,
+      0.07811
+     ],
+     "meanRoughness": 0.83429,
+     "color": {
+      "file": "1k/polyhaven_sand_03_color.ktx2",
+      "sha256": "b2c32be6ce947507e90f7e74a122d73efa67c6924226e9e2c6738c5572c99e1a",
+      "bytes": 889132
+     },
+     "normal": {
+      "file": "1k/polyhaven_sand_03_normal.ktx2",
+      "sha256": "8d5552297eb45295fdc8bd32ae3876a1086a9f7e734409d74004ff1622655a99",
+      "bytes": 1281355
+     }
+    }
+   }
+  },
+  "polyhaven/gravel_floor_02": {
+   "page": "https://polyhaven.com/a/gravel_floor_02",
+   "authors": [
+    "Dimitrios Savva",
+    "Jenelle van Heerden"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.42886,
+      0.40752,
+      0.35194
+     ],
+     "meanRoughness": 0.47307,
+     "color": {
+      "file": "2k/polyhaven_gravel_floor_02_color.ktx2",
+      "sha256": "d540c4445290acb5e3cb64ac8745388def7d51becc444f4da07fa9fd4bed51b4",
+      "bytes": 4611194
+     },
+     "normal": {
+      "file": "2k/polyhaven_gravel_floor_02_normal.ktx2",
+      "sha256": "ed0ad29f172ba573ebb7573db349970e619df37c81a8640d9f6a36e794f9768f",
+      "bytes": 5358744
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.42374,
+      0.40231,
+      0.34729
+     ],
+     "meanRoughness": 0.47307,
+     "color": {
+      "file": "1k/polyhaven_gravel_floor_02_color.ktx2",
+      "sha256": "175ff153cdbb3203409a41fea25b9f5cad3d556a88f7cf98437b1f174c9dfc9c",
+      "bytes": 1122056
+     },
+     "normal": {
+      "file": "1k/polyhaven_gravel_floor_02_normal.ktx2",
+      "sha256": "375dce6a97a731ccf2e616133aa7f45c9a30bff067bcb47ba2377f6d005d263c",
+      "bytes": 1362794
+     }
+    }
+   }
+  },
+  "polyhaven/dry_mud_field_001": {
+   "page": "https://polyhaven.com/a/dry_mud_field_001",
+   "authors": [
+    "Rico Cilliers",
+    "Rob Tuytel"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.13751,
+      0.10423,
+      0.06451
+     ],
+     "meanRoughness": 0.82762,
+     "color": {
+      "file": "2k/polyhaven_dry_mud_field_001_color.ktx2",
+      "sha256": "123f8b4c60b736d925263b5ea5aad1c332c55b5f0c2992715cffedfc4ab6444c",
+      "bytes": 4657943
+     },
+     "normal": {
+      "file": "2k/polyhaven_dry_mud_field_001_normal.ktx2",
+      "sha256": "6e3be7844f3d016d9fe714f6ec3a705089bd878072a884b8d3790a99c0ea2fd4",
+      "bytes": 5464140
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.13541,
+      0.10238,
+      0.06363
+     ],
+     "meanRoughness": 0.82763,
+     "color": {
+      "file": "1k/polyhaven_dry_mud_field_001_color.ktx2",
+      "sha256": "25b42e706424cca4bdc30ccce51501e0f514a61994ffd02b88a132546386cefa",
+      "bytes": 1147036
+     },
+     "normal": {
+      "file": "1k/polyhaven_dry_mud_field_001_normal.ktx2",
+      "sha256": "9f9dc1dd4a1faf7026522bab4666e61fe7ff078ab0bf20879d900b48aac1ac93",
+      "bytes": 1366744
+     }
+    }
+   }
+  },
+  "polyhaven/clay_floor_001": {
+   "page": "https://polyhaven.com/a/clay_floor_001",
+   "authors": [
+    "Dimitrios Savva",
+    "Rico Cilliers"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.19547,
+      0.11623,
+      0.04778
+     ],
+     "meanRoughness": 0.68615,
+     "color": {
+      "file": "2k/polyhaven_clay_floor_001_color.ktx2",
+      "sha256": "b40cac7c7dc7a219dc7da7d25d0ff9a8c78a675b1fef456684e82d418ea07c8d",
+      "bytes": 3019181
+     },
+     "normal": {
+      "file": "2k/polyhaven_clay_floor_001_normal.ktx2",
+      "sha256": "fb5f04627be40f13fbac0833cb99125e3b34ef891cec33c6775814e1183dd08a",
+      "bytes": 2247238
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.19506,
+      0.11621,
+      0.0476
+     ],
+     "meanRoughness": 0.68615,
+     "color": {
+      "file": "1k/polyhaven_clay_floor_001_color.ktx2",
+      "sha256": "ff275c97ec4edead97f750084060eea139a66e5f7ac56d7e0ab687b2277fb8c4",
+      "bytes": 751596
+     },
+     "normal": {
+      "file": "1k/polyhaven_clay_floor_001_normal.ktx2",
+      "sha256": "9e514b3c48fdd29aeb5a9218ddfb483a51159641115b95ccb565d76b0554e865",
+      "bytes": 416232
+     }
+    }
+   }
+  },
+  "polyhaven/snow_02": {
+   "page": "https://polyhaven.com/a/snow_02",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.37923,
+      0.37869,
+      0.38878
+     ],
+     "meanRoughness": 0.80129,
+     "color": {
+      "file": "2k/polyhaven_snow_02_color.ktx2",
+      "sha256": "4a43e136ef877005f8e97eb0ffea312cf6b87a2fb23630a99dfacadfc3463b3a",
+      "bytes": 3362171
+     },
+     "normal": {
+      "file": "2k/polyhaven_snow_02_normal.ktx2",
+      "sha256": "c17a52b3c0973aa77fb33ce6e87578dfd154f7cfeef478a626ff65d049d9d2af",
+      "bytes": 5335259
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.37901,
+      0.37856,
+      0.38863
+     ],
+     "meanRoughness": 0.8013,
+     "color": {
+      "file": "1k/polyhaven_snow_02_color.ktx2",
+      "sha256": "d075537e073fe3276bce1380be78936051ce34ca8e707debd1e990fba5fd5d20",
+      "bytes": 836822
+     },
+     "normal": {
+      "file": "1k/polyhaven_snow_02_normal.ktx2",
+      "sha256": "42a55533e8391e93804eb04cf72746cb4f39ac46376ef1cba1d4e37c3a2d2e54",
+      "bytes": 1329355
+     }
+    }
+   }
+  },
+  "ambientcg/Grass001": {
+   "page": "https://ambientcg.com/view?id=Grass001",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.06127,
+      0.11037,
+      0.02293
+     ],
+     "meanRoughness": 0.54402,
+     "color": {
+      "file": "2k/ambientcg_Grass001_color.ktx2",
+      "sha256": "f4b7b4b8d3a4033a9d5bc4c9664732c09e535c17f132ba616c5c1de4d6988502",
+      "bytes": 5302135
+     },
+     "normal": {
+      "file": "2k/ambientcg_Grass001_normal.ktx2",
+      "sha256": "82d74ca341b70703b3b9c6f9f496d2128b81b8469a7bb7c3822f9381046debbb",
+      "bytes": 5449431
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.06032,
+      0.10911,
+      0.02263
+     ],
+     "meanRoughness": 0.54402,
+     "color": {
+      "file": "1k/ambientcg_Grass001_color.ktx2",
+      "sha256": "85681dd4adc05d54a4ea36566c212fa85a19b2467808f61a39fd3e0aa80ee425",
+      "bytes": 1328070
+     },
+     "normal": {
+      "file": "1k/ambientcg_Grass001_normal.ktx2",
+      "sha256": "253664be05d8275d675c340e29160d0865fa058c4e1305c88cdcb2dc980240da",
+      "bytes": 1352218
+     }
+    }
+   }
+  },
+  "polyhaven/hinoki_planks": {
+   "page": "https://polyhaven.com/a/hinoki_planks",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.32102,
+      0.18646,
+      0.08695
+     ],
+     "meanRoughness": 0.9154,
+     "color": {
+      "file": "2k/polyhaven_hinoki_planks_color.ktx2",
+      "sha256": "4c137f127e88a1d1a66cd0bde2ba6348828f06fe146e74cc085e155f13b6729e",
+      "bytes": 2881903
+     },
+     "normal": {
+      "file": "2k/polyhaven_hinoki_planks_normal.ktx2",
+      "sha256": "8afa89bedf190ef78d26eab07d4708eb2fe91bd1ef744ce6ab60f7131758d4be",
+      "bytes": 2130104
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.32065,
+      0.18611,
+      0.08676
+     ],
+     "meanRoughness": 0.91542,
+     "color": {
+      "file": "1k/polyhaven_hinoki_planks_color.ktx2",
+      "sha256": "df0c03c376690baf1869cac72c7d8168d8363fd81e651cea1615dd68c08975bb",
+      "bytes": 732337
+     },
+     "normal": {
+      "file": "1k/polyhaven_hinoki_planks_normal.ktx2",
+      "sha256": "d2fb97b16816525c089fb0016cf417c88aeb175a8f39a1e4c57a1dcc9184208b",
+      "bytes": 443738
+     }
+    }
+   }
+  },
+  "polyhaven/oak_veneer_02": {
+   "page": "https://polyhaven.com/a/oak_veneer_02",
+   "authors": [
+    "Jenelle van Heerden"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.71612,
+      0.48588,
+      0.30156
+     ],
+     "meanRoughness": 0.57378,
+     "color": {
+      "file": "2k/polyhaven_oak_veneer_02_color.ktx2",
+      "sha256": "c6f6870ca60942c6eef9b8a01f2f317e997dccbf8156f9b1c3820e63cc103a9c",
+      "bytes": 4079539
+     },
+     "normal": {
+      "file": "2k/polyhaven_oak_veneer_02_normal.ktx2",
+      "sha256": "d486c5c5dd45fd872daf57cb6b82764b1855dfb6c6811b01d25c4df4ee75da04",
+      "bytes": 1473338
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.71513,
+      0.4853,
+      0.30082
+     ],
+     "meanRoughness": 0.57379,
+     "color": {
+      "file": "1k/polyhaven_oak_veneer_02_color.ktx2",
+      "sha256": "437f0cd173c9ac6d75198f50d93258363581d0ac33961e10a0b379f8b133abfe",
+      "bytes": 1009012
+     },
+     "normal": {
+      "file": "1k/polyhaven_oak_veneer_02_normal.ktx2",
+      "sha256": "53b8338667159616266da5396ec714717fe4f9ff731c5161ab7249a8b28599ef",
+      "bytes": 299295
+     }
+    }
+   }
+  },
+  "polyhaven/plywood": {
+   "page": "https://polyhaven.com/a/plywood",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.21477,
+      0.12456,
+      0.05668
+     ],
+     "meanRoughness": 0.74838,
+     "color": {
+      "file": "2k/polyhaven_plywood_color.ktx2",
+      "sha256": "f0d3efcdfc9f4910be21974a8d5c951a9ea35603899bf5555236844f9c6e1643",
+      "bytes": 4299364
+     },
+     "normal": {
+      "file": "2k/polyhaven_plywood_normal.ktx2",
+      "sha256": "0aab0270dafe149155de3333860fbed4f0e1b0782a8eedc28d901c4053bd6587",
+      "bytes": 3546522
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.21266,
+      0.12233,
+      0.05466
+     ],
+     "meanRoughness": 0.74887,
+     "color": {
+      "file": "1k/polyhaven_plywood_color.ktx2",
+      "sha256": "1ae1c5c20b7953a5da61b6bd620a30479307d54b872a7432d7a49056868801f8",
+      "bytes": 1080284
+     },
+     "normal": {
+      "file": "1k/polyhaven_plywood_normal.ktx2",
+      "sha256": "362da502c0e18d35f62eca66c52c32b89005f24ed07feb82abcb663252a7957c",
+      "bytes": 757548
+     }
+    }
+   }
+  },
+  "polyhaven/wood_floor": {
+   "page": "https://polyhaven.com/a/wood_floor",
+   "authors": [
+    "Dimitrios Savva"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.2185,
+      0.11801,
+      0.05561
+     ],
+     "meanRoughness": 0.47146,
+     "color": {
+      "file": "2k/polyhaven_wood_floor_color.ktx2",
+      "sha256": "0862571cc47b4cd6fb8b6203c114da3d381294ca5dc07f35d16bfa76b89f288c",
+      "bytes": 4284198
+     },
+     "normal": {
+      "file": "2k/polyhaven_wood_floor_normal.ktx2",
+      "sha256": "feee686be339323e9ec3665211c3074d75ca5ec482982d42a8b163c9807980a7",
+      "bytes": 1964463
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.21761,
+      0.11746,
+      0.05541
+     ],
+     "meanRoughness": 0.47146,
+     "color": {
+      "file": "1k/polyhaven_wood_floor_color.ktx2",
+      "sha256": "93bb0668c705db8f8989c76468d2c99afbf3db0bde6e7eebe7738ed176530adb",
+      "bytes": 1067471
+     },
+     "normal": {
+      "file": "1k/polyhaven_wood_floor_normal.ktx2",
+      "sha256": "4ac2a7d11f53a69309a9cfaad002ce72020c22ebcdb4d21c01e674ad32be0dd7",
+      "bytes": 409054
+     }
+    }
+   }
+  },
+  "polyhaven/painted_plaster_wall": {
+   "page": "https://polyhaven.com/a/painted_plaster_wall",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.40832,
+      0.36725,
+      0.35196
+     ],
+     "meanRoughness": 0.91883,
+     "color": {
+      "file": "2k/polyhaven_painted_plaster_wall_color.ktx2",
+      "sha256": "74cdc578b85da50da1cbfe5ecb0c0d9e9e3afba045d701dd1de22dda64d99f30",
+      "bytes": 3809520
+     },
+     "normal": {
+      "file": "2k/polyhaven_painted_plaster_wall_normal.ktx2",
+      "sha256": "3a26c62f937a76f05bb8ff909ccc7e07cf4afdc47d459e015632fcdeb1dce404",
+      "bytes": 5071138
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.40733,
+      0.36626,
+      0.35118
+     ],
+     "meanRoughness": 0.91884,
+     "color": {
+      "file": "1k/polyhaven_painted_plaster_wall_color.ktx2",
+      "sha256": "8caa8bd4ee97eb101dd5aa06e37f6b89daef780693789330b454795dd8797fdb",
+      "bytes": 891707
+     },
+     "normal": {
+      "file": "1k/polyhaven_painted_plaster_wall_normal.ktx2",
+      "sha256": "844eb13d28f0da784460bee9572be2f176c08dc11c1b438c2b941c99041d43b7",
+      "bytes": 1163524
+     }
+    }
+   }
+  },
+  "ambientcg/OfficeCeiling001": {
+   "page": "https://ambientcg.com/view?id=OfficeCeiling001",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.9087,
+      0.9087,
+      0.9087
+     ],
+     "meanRoughness": 0.69182,
+     "color": {
+      "file": "2k/ambientcg_OfficeCeiling001_color.ktx2",
+      "sha256": "c84409b6cce195dbad60a696c44f7f092aaa16613cf9cf8cf82efe99bcc380ce",
+      "bytes": 2482718
+     },
+     "normal": {
+      "file": "2k/ambientcg_OfficeCeiling001_normal.ktx2",
+      "sha256": "c17b8ad225cbe04d341ebe90fb155f512fe5b0111f803652c41e3801dc9f3289",
+      "bytes": 5097677
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.90869,
+      0.90869,
+      0.90869
+     ],
+     "meanRoughness": 0.69181,
+     "color": {
+      "file": "1k/ambientcg_OfficeCeiling001_color.ktx2",
+      "sha256": "2db83431c394d3d00c6e8a2f815d94afa2b68b81e522d9d02226cb64ce0b8c59",
+      "bytes": 684543
+     },
+     "normal": {
+      "file": "1k/ambientcg_OfficeCeiling001_normal.ktx2",
+      "sha256": "1d007f0dbeca5ac10ebfd952b4033c7292346515a41c415ac794ef8dec580d31",
+      "bytes": 1254500
+     }
+    }
+   }
+  },
+  "ambientcg/AcousticFoam001": {
+   "page": "https://ambientcg.com/view?id=AcousticFoam001",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.01169,
+      0.01169,
+      0.01169
+     ],
+     "meanRoughness": 0.87219,
+     "color": {
+      "file": "2k/ambientcg_AcousticFoam001_color.ktx2",
+      "sha256": "127d07dcc6ca545d496f9f25ff1e62308890f61d653fed5764b21969568c8e2b",
+      "bytes": 2436419
+     },
+     "normal": {
+      "file": "2k/ambientcg_AcousticFoam001_normal.ktx2",
+      "sha256": "b5d66fd6b3326f80e6daca0c0dca9c2d11f6db8a7df606c5651fdce193e4ed2d",
+      "bytes": 5282018
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.01167,
+      0.01167,
+      0.01167
+     ],
+     "meanRoughness": 0.87218,
+     "color": {
+      "file": "1k/ambientcg_AcousticFoam001_color.ktx2",
+      "sha256": "ca8714201ec80a28a93e535c35f4858aede278bbe2b2db249253e2fd06041f53",
+      "bytes": 326441
+     },
+     "normal": {
+      "file": "1k/ambientcg_AcousticFoam001_normal.ktx2",
+      "sha256": "43dd53ca8abbe37de7e74ed31f61ef8a079431cc4f53808107dd30a7cba6dc85",
+      "bytes": 1255501
+     }
+    }
+   }
+  },
+  "ambientcg/Carpet016": {
+   "page": "https://ambientcg.com/view?id=Carpet016",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.50147,
+      0.43648,
+      0.2953
+     ],
+     "meanRoughness": 0.6481,
+     "color": {
+      "file": "2k/ambientcg_Carpet016_color.ktx2",
+      "sha256": "9a5ea3a00e40b9b21a459f3e75ee7bcc37e6807f9e045ec6b3668641552df98e",
+      "bytes": 4279910
+     },
+     "normal": {
+      "file": "2k/ambientcg_Carpet016_normal.ktx2",
+      "sha256": "72634688c4d4f6c2966ab89821fc4ac9f70e1d540365f5837f05d405ec18c087",
+      "bytes": 5299185
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.50125,
+      0.43616,
+      0.29491
+     ],
+     "meanRoughness": 0.6481,
+     "color": {
+      "file": "1k/ambientcg_Carpet016_color.ktx2",
+      "sha256": "d75cd6e0e87027d044b4bf364dfcc5f07ffccd29465cef0876c678f312ca87b8",
+      "bytes": 1073119
+     },
+     "normal": {
+      "file": "1k/ambientcg_Carpet016_normal.ktx2",
+      "sha256": "034d950ca4c2d58814b1ecf97bab63a3cf1d339c116e6aea9e9fef66d9c2d99b",
+      "bytes": 1293700
+     }
+    }
+   }
+  },
+  "polyhaven/poly_wool_herringbone": {
+   "page": "https://polyhaven.com/a/poly_wool_herringbone",
+   "authors": [
+    "Rico Cilliers",
+    "colormass"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2091,
+     "meanColor": [
+      0.195,
+      0.18244,
+      0.16747
+     ],
+     "meanRoughness": 0.86107,
+     "color": {
+      "file": "2k/polyhaven_poly_wool_herringbone_color.ktx2",
+      "sha256": "807340187375a6bbebb6f02a6d105a07978d8adc17b13a327a67acb13e74851d",
+      "bytes": 4783138
+     },
+     "normal": {
+      "file": "2k/polyhaven_poly_wool_herringbone_normal.ktx2",
+      "sha256": "d510921997a2d530ceb6bc2192eeb1d3fbde47f1891c5030c64e307b91000780",
+      "bytes": 4976069
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1045,
+     "meanColor": [
+      0.19405,
+      0.18156,
+      0.16691
+     ],
+     "meanRoughness": 0.86107,
+     "color": {
+      "file": "1k/polyhaven_poly_wool_herringbone_color.ktx2",
+      "sha256": "bcef44f2f704d959a3bf26e2ee47950c14c0febbdaced70b1a9c1ba90352b971",
+      "bytes": 1156132
+     },
+     "normal": {
+      "file": "1k/polyhaven_poly_wool_herringbone_normal.ktx2",
+      "sha256": "d75e7a04732ab40dbb3ba83fd9eac6d075c2cb220feac16d43b6d9fa2d91e3dd",
+      "bytes": 1255690
+     }
+    }
+   }
+  },
+  "ambientcg/Fabric061": {
+   "page": "https://ambientcg.com/view?id=Fabric061",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.29297,
+      0.26675,
+      0.2401
+     ],
+     "meanRoughness": 0.8395,
+     "color": {
+      "file": "2k/ambientcg_Fabric061_color.ktx2",
+      "sha256": "926d5f5e2531a1dd39ebf483b9a68a24b89d851f6e8e5cdc80088919c16561e7",
+      "bytes": 4334750
+     },
+     "normal": {
+      "file": "2k/ambientcg_Fabric061_normal.ktx2",
+      "sha256": "3083ac36070e304436db1128a5f5b147ed44ec57b1a7ac134abd61b2609395f2",
+      "bytes": 5149122
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.29072,
+      0.26494,
+      0.23864
+     ],
+     "meanRoughness": 0.8395,
+     "color": {
+      "file": "1k/ambientcg_Fabric061_color.ktx2",
+      "sha256": "c719779a465ff0c470c9df4b31bc75320af93a171dc770ad6fcaadc426dfc8b6",
+      "bytes": 962661
+     },
+     "normal": {
+      "file": "1k/ambientcg_Fabric061_normal.ktx2",
+      "sha256": "712bffaa2a0df5a074626c706bfd1b541090c2af048e7f56c21ee32f50ac4b55",
+      "bytes": 1118341
+     }
+    }
+   }
+  },
+  "ambientcg/Leather030": {
+   "page": "https://ambientcg.com/view?id=Leather030",
+   "authors": [
+    "ambientCG"
+   ],
+   "tiers": {
+    "2k": {
+     "width": 2048,
+     "height": 2048,
+     "meanColor": [
+      0.04463,
+      0.0216,
+      0.01588
+     ],
+     "meanRoughness": 0.4805,
+     "color": {
+      "file": "2k/ambientcg_Leather030_color.ktx2",
+      "sha256": "879d7cb94bd2ca6b573ac3399dda99ebfbdf19b014bf316754a6d63fcf819bd2",
+      "bytes": 4751549
+     },
+     "normal": {
+      "file": "2k/ambientcg_Leather030_normal.ktx2",
+      "sha256": "2efa69078e8beaa3d81e07ea2cec908c78cab3804c420629b6b37791c589b801",
+      "bytes": 4887370
+     }
+    },
+    "1k": {
+     "width": 1024,
+     "height": 1024,
+     "meanColor": [
+      0.04335,
+      0.02114,
+      0.01555
+     ],
+     "meanRoughness": 0.48049,
+     "color": {
+      "file": "1k/ambientcg_Leather030_color.ktx2",
+      "sha256": "7cb18b8c3f9c2fe87cf671396b533aa036054980a59c3c83d8bcf5a24f00c85a",
+      "bytes": 1141531
+     },
+     "normal": {
+      "file": "1k/ambientcg_Leather030_normal.ktx2",
+      "sha256": "c3115f1e60d88c12b7d8f065a1fc124d51e929f2e47876539bd2d03c1ee102b9",
+      "bytes": 1074193
+     }
+    }
+   }
+  }
+ }
+}

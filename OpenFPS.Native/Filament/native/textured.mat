@@ -1,0 +1,81 @@
+// One surface drawn with its material's texture set (docs/GRAPHICS.md section 5, stage 4). The set gives the
+// pattern and the light card the level: the colour map is divided by its own linear mean and multiplied by the
+// card's albedo, the roughness (in the colour map's alpha) likewise. World triangles carry no texture coordinates, so
+// the set is projected along the three axes and blended by the surface's facing (triplanar), at the set's real size
+// in metres. The projection follows the mesh: patternFromWorld and patternOffset are set when the mesh is placed, so
+// a door's grain swings with it and a piece that never moves is patterned in plain world coordinates, continuous
+// across the pieces it meets.
+material {
+    name : textured,
+    shadingModel : lit,
+    parameters : [
+        { type : sampler2d, name : colorMap },
+        { type : sampler2d, name : normalMap },
+        { type : float3, name : baseColor },
+        { type : float, name : roughness },
+        { type : float, name : metallic },
+        { type : float3, name : meanColor },
+        { type : float, name : meanRoughness },
+        { type : float2, name : repeatMetres },
+        { type : mat3, name : patternFromWorld },
+        { type : float3, name : patternOffset }
+    ],
+    requires : [ tangents ],
+    quality : high
+}
+
+fragment {
+    // Filament's frame is y up and right-handed. Each plane's u runs to the viewer's right as they face the surface
+    // and v upward (north, -z, on the ground and on a ceiling), so the pattern is never mirrored and the normal map's
+    // green, which points up its picture, points up the wall. Textures are read with the first row at t = 0, so v is
+    // negated to stand the picture the right way up.
+    void planeOf(int axis, highp vec3 p, vec3 s, out highp vec2 uv, out vec3 t, out vec3 b) {
+        if (axis == 0) { uv = vec2(-s.x * p.z, p.y); t = vec3(0.0, 0.0, -s.x); b = vec3(0.0, 1.0, 0.0); }
+        else if (axis == 1) { uv = vec2(s.y * p.x, -p.z); t = vec3(s.y, 0.0, 0.0); b = vec3(0.0, 0.0, -1.0); }
+        else { uv = vec2(s.z * p.x, p.y); t = vec3(s.z, 0.0, 0.0); b = vec3(0.0, 1.0, 0.0); }
+        uv = vec2(uv.x, -uv.y) / materialParams.repeatMetres;
+    }
+
+    void material(inout MaterialInputs material) {
+        mat3 toPattern = materialParams.patternFromWorld;
+        highp vec3 p = toPattern * getUserWorldPosition() + materialParams.patternOffset;
+        vec3 n = normalize(toPattern * getWorldGeometricNormalVector());
+        vec3 s = vec3(n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0);
+        // A fourth power keeps a wall to its own plane and blends only around a slope's turn.
+        vec3 w = pow(abs(n), vec3(4.0));
+        w /= w.x + w.y + w.z;
+
+        // Repetition broken up: the set's own colour, read so far down its mips that it is a few blotches across,
+        // at an odd scale and offset, varies each repeat's brightness. Its mean is the set's, so the level stays
+        // the card's on average.
+        float macroLod = max(0.0, log2(float(textureSize(materialParams_colorMap, 0).x)) - 4.0);
+        vec3 lum = vec3(0.2126, 0.7152, 0.0722);
+        float meanLum = max(dot(materialParams.meanColor, lum), 1e-4);
+
+        vec4 color = vec4(0.0);
+        vec3 normal = vec3(0.0);
+        float macro = 0.0;
+        for (int axis = 0; axis < 3; axis++) {
+            float weight = w[axis];
+            if (weight < 0.002) continue;
+            highp vec2 uv;
+            vec3 t, b;
+            planeOf(axis, p, s, uv, t, b);
+            color += weight * texture(materialParams_colorMap, uv);
+            vec3 tn = texture(materialParams_normalMap, uv).xyz * 2.0 - 1.0;
+            normal += weight * (t * tn.x + b * tn.y + n * tn.z);
+            macro += weight * dot(textureLod(materialParams_colorMap, uv * 0.137 + vec2(0.31, 0.57), macroLod).rgb, lum);
+        }
+        float vary = mix(1.0, macro / meanLum, 0.5);
+
+        // Back to the world, then into the tangent frame Filament shades in.
+        vec3 worldNormal = normalize(transpose(toPattern) * normal);
+        material.normal = normalize(worldNormal * getWorldTangentFrame());
+        prepareMaterial(material);
+
+        vec3 albedo = materialParams.baseColor * color.rgb / max(materialParams.meanColor, vec3(1e-4)) * vary;
+        material.baseColor.rgb = min(albedo, vec3(1.0));
+        material.roughness = clamp(materialParams.roughness * color.a / max(materialParams.meanRoughness, 1e-3), 0.045, 1.0);
+        material.metallic = materialParams.metallic;
+    }
+}

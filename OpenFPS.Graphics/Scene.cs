@@ -167,6 +167,33 @@ public sealed class Scene : IDisposable
 
     public void Remove(int mesh) => F.ofg_mesh_remove(_handle, mesh);
 
+    /// <summary>
+    /// Starts loading a KTX2 texture, sRGB colour or linear (normals) as the file says: it is transcoded off this
+    /// thread and uploaded by a later frame. Its handle, or 0 if it cannot be read, with the reason.
+    /// </summary>
+    public int Texture(byte[] ktx2, bool srgb, out string error)
+    {
+        int id = F.ofg_texture_add(_handle, ktx2, (ulong)ktx2.Length, srgb ? 1 : 0);
+        error = id == 0 ? F.Error() : "";
+        return id;
+    }
+
+    /// <summary>0 while a texture is on its way, 1 once it is drawn with, -1 if it failed.</summary>
+    public int TextureState(int texture) => F.ofg_texture_state(_handle, texture);
+
+    /// <summary>Waits until every texture asked for is uploaded: a picture taken next has them all.</summary>
+    public void WaitForTextures() => F.ofg_textures_wait(_handle);
+
+    /// <summary>
+    /// Draws a mesh with a texture set instead of its flat colour, once both its textures are in (stage 4): the
+    /// card's colour, roughness and metalness set the level, the set's linear means are divided out, and one repeat
+    /// of the set is <paramref name="repeatMetres"/> wide and high, laid in the mesh's own frame.
+    /// </summary>
+    public void Pattern(int mesh, int color, int normal, Vector3 baseColor, float roughness, float metallic,
+                        Vector3 meanColor, float meanRoughness, Vector2 repeatMetres)
+        => F.ofg_mesh_pattern(_handle, mesh, color, normal, Axes.Array(baseColor), roughness, metallic,
+                              Axes.Array(meanColor), meanRoughness, repeatMetres.X, repeatMetres.Y);
+
     public void Dispose()
     {
         if (_handle == IntPtr.Zero) return;

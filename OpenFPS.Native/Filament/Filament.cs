@@ -53,6 +53,13 @@ internal static class Filament
                                           uint[] indices, uint indexCount, float[] baseColor, float roughness, float metallic);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_transform(IntPtr g, int id, float[] matrix);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_remove(IntPtr g, int id);
+    [DllImport(Lib, CallingConvention = CC)]
+    public static extern void ofg_mesh_pattern(IntPtr g, int id, int color, int normal, float[] baseColor, float roughness,
+                                               float metallic, float[] meanColor, float meanRoughness, float repeatWidth, float repeatHeight);
+
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_add(IntPtr g, byte[] data, ulong size, int srgb);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_state(IntPtr g, int id);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_textures_wait(IntPtr g);
 
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_render(IntPtr g);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_read(IntPtr g, byte[] rgba, uint width, uint height);

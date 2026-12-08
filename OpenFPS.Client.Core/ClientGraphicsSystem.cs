@@ -22,6 +22,7 @@ public sealed class ClientGraphicsSystem
     private readonly LocalPlayerState _state;
     private Renderer? _renderer;
     private WorldPicture _picture = new();
+    private int _textureFailuresLogged;
     private Pose? _pose;
     private Frame? _frame;
     // Set by the render thread when it has drawn the last frame published: the game loop spins faster than frames
@@ -95,7 +96,8 @@ public sealed class ClientGraphicsSystem
     {
         Publish();
         // A new renderer has a new scene: nothing drawn in an old one is in it.
-        _picture = new WorldPicture();
+        _picture = new WorldPicture { Textures = new SurfaceTextures() };
+        _textureFailuresLogged = 0;
         _appliedSky = null;
         _appliedView = float.NaN;
         _fallbackSky = false;
@@ -348,6 +350,16 @@ public sealed class ClientGraphicsSystem
         Volatile.Write(ref _exposure, (float)_exposureEv);
     }
 
+    // A set that could not be had is drawn in its card's flat colour; the log says why, once a set. With no host at
+    // all every set is flat by design, and saying so thirty times would bury the log.
+    private void LogTextureFailures()
+    {
+        var failures = _picture.TextureFailures;
+        if (_picture.Textures?.Host == null) { _textureFailuresLogged = failures.Count; return; }
+        for (; _textureFailuresLogged < failures.Count; _textureFailuresLogged++)
+            Serilog.Log.Warning("Graphics: texture set drawn flat: {Why}", failures[_textureFailuresLogged]);
+    }
+
     private static double SkyFallbackLux(SkyLight light)
     {
         double elevation = Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
@@ -357,6 +369,7 @@ public sealed class ClientGraphicsSystem
     private void Draw(Scene scene)
     {
         if (Volatile.Read(ref _frame) is { } frame) _picture.Update(scene, frame.World, frame.Bodies);
+        LogTextureFailures();
         _taken = true;
         if (Volatile.Read(ref _pose) is { } pose) Look(scene, pose);
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));

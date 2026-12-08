@@ -30,6 +30,18 @@ public class SurfaceSetTests
     }
 
     [Fact]
+    public void An_alias_is_drawn_with_its_material_s_set()
+    {
+        // Prefabs say "Steel" and "Plasterboard"; the cards and sets are under the table's own names.
+        foreach (var (alias, real) in new[] { ("Steel", "Metal"), ("Plasterboard", "Plaster"), ("Soil", "Dirt") })
+        {
+            Assert.True(SurfaceSets.TryGet(real, out var set), real);
+            Assert.True(SurfaceSets.TryGet(alias, out var aliased), alias);
+            Assert.Equal(set, aliased);
+        }
+    }
+
+    [Fact]
     public void Sets_are_public_domain_and_at_a_real_scale()
     {
         foreach (var set in SurfaceSets.Distinct)

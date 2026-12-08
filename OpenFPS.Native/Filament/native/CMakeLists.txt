@@ -1,4 +1,4 @@
-# The C face on Filament (openfps_filament.cpp) and its surface material, built against a Filament release.
+# The C face on Filament (openfps_filament.cpp) and its surface materials, built against a Filament release.
 #   cmake -S . -B <build> -G Ninja -DFILAMENT_DIR=<release>/filament && cmake --build <build>
 # tools/build-filament.sh does this and copies the library into lib/.
 cmake_minimum_required(VERSION 3.20)
@@ -13,19 +13,23 @@ if(NOT FILAMENT_DIR)
   message(FATAL_ERROR "FILAMENT_DIR is the release's filament folder")
 endif()
 
-# The material, compiled by the release's own matc and turned into a C++ array.
-set(FILAMAT ${CMAKE_BINARY_DIR}/surface.filamat)
-set(FILAMAT_CPP ${CMAKE_BINARY_DIR}/surface_material.cpp)
-add_custom_command(
-  OUTPUT ${FILAMAT}
-  COMMAND ${FILAMENT_DIR}/bin/matc${CMAKE_EXECUTABLE_SUFFIX} -p desktop -a opengl -a vulkan -o ${FILAMAT} ${CMAKE_SOURCE_DIR}/surface.mat
-  DEPENDS ${CMAKE_SOURCE_DIR}/surface.mat)
-add_custom_command(
-  OUTPUT ${FILAMAT_CPP}
-  COMMAND ${CMAKE_COMMAND} -DIN=${FILAMAT} -DOUT=${FILAMAT_CPP} -P ${CMAKE_SOURCE_DIR}/embed.cmake
-  DEPENDS ${FILAMAT} ${CMAKE_SOURCE_DIR}/embed.cmake)
+# The materials, each compiled by the release's own matc and turned into a C++ array named ofg_<name>_material.
+set(MATERIAL_SOURCES)
+foreach(NAME surface textured)
+  set(FILAMAT ${CMAKE_BINARY_DIR}/${NAME}.filamat)
+  set(FILAMAT_CPP ${CMAKE_BINARY_DIR}/${NAME}_material.cpp)
+  add_custom_command(
+    OUTPUT ${FILAMAT}
+    COMMAND ${FILAMENT_DIR}/bin/matc${CMAKE_EXECUTABLE_SUFFIX} -p desktop -a opengl -a vulkan -o ${FILAMAT} ${CMAKE_SOURCE_DIR}/${NAME}.mat
+    DEPENDS ${CMAKE_SOURCE_DIR}/${NAME}.mat)
+  add_custom_command(
+    OUTPUT ${FILAMAT_CPP}
+    COMMAND ${CMAKE_COMMAND} -DIN=${FILAMAT} -DOUT=${FILAMAT_CPP} -DNAME=ofg_${NAME}_material -P ${CMAKE_SOURCE_DIR}/embed.cmake
+    DEPENDS ${FILAMAT} ${CMAKE_SOURCE_DIR}/embed.cmake)
+  list(APPEND MATERIAL_SOURCES ${FILAMAT_CPP})
+endforeach()
 
-add_library(openfps_filament SHARED openfps_filament.cpp ${FILAMAT_CPP})
+add_library(openfps_filament SHARED openfps_filament.cpp ${MATERIAL_SOURCES})
 target_include_directories(openfps_filament PRIVATE ${FILAMENT_DIR}/include)
 if(WIN32)
   set(FILAMENT_LIBS ${FILAMENT_DIR}/lib/x86_64/mt)
@@ -47,8 +51,9 @@ if(WIN32)
 else()
   set(WEBGPU webgpu_dawn)
 endif()
+# ktxreader and basis_transcoder read the packed texture sets (docs/GRAPHICS.md, stage 4).
 target_link_libraries(openfps_filament PRIVATE
-  filament backend bluegl bluevk ${WEBGPU} filabridge filaflat geometry ibl-lite smol-v utils abseil zstd perfetto)
+  ktxreader basis_transcoder filament backend bluegl bluevk ${WEBGPU} filabridge filaflat geometry ibl-lite smol-v utils abseil zstd perfetto)
 if(UNIX)
   # Filament's Linux release is built on LLVM's libc++; LIBCXX_DIR holds it as static archives
   # (tools/build-filament.sh), linked in whole so a player needs no libc++ of their own.

@@ -13,6 +13,9 @@ namespace OpenFPS.Graphics;
 /// <para>A piece arriving costs its triangles once, sorted off the render thread and handed to Filament under a time
 /// budget a frame, so a city streaming in never holds a frame long; a piece that only moves (a door, a lift) is placed
 /// again, never rebuilt.</para>
+///
+/// <para>With <see cref="Textures"/>, a surface whose material has a texture set (<see cref="SurfaceSets"/>) is drawn
+/// with it once the set has arrived (stage 4), and in its card's flat colour until then.</para>
 /// </summary>
 public sealed class WorldPicture
 {
@@ -39,6 +42,10 @@ public sealed class WorldPicture
     private readonly HashSet<int> _bodiesSeen = new();
     private TriangleWorld? _world;
     private Job? _job;
+    // Each set's two textures in the scene, once it has arrived; and the meshes made before their set arrived.
+    private readonly Dictionary<string, (int Color, int Normal, SurfaceTextures.Tier Tier)> _sets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<(int Mesh, LightCard Card, SurfaceSet Set)>> _flatUntil = new(StringComparer.Ordinal);
+    private readonly List<string> _textureFailures = new();
 
     /// <summary>Runs a piece's sorting off the render thread: a niced thread in the game, in place in a test.</summary>
     public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Pictures", work);
@@ -46,6 +53,14 @@ public sealed class WorldPicture
     /// <summary>Pieces drawn, and pieces still waiting for their meshes.</summary>
     public int PiecesDrawn => _pieces.Values.Count(d => d.Built);
     public int PiecesWaiting => _pieces.Count - PiecesDrawn;
+
+    /// <summary>The texture sets surfaces are drawn with; null draws every surface in its card's flat colour. One
+    /// store for one scene: the store hands each set over once.</summary>
+    public SurfaceTextures? Textures { get; init; }
+
+    /// <summary>Sets in the scene, and why any could not be drawn with.</summary>
+    public int SetsDrawn => _sets.Count;
+    public IReadOnlyList<string> TextureFailures => _textureFailures;
 
     /// <summary>
     /// Brings the scene up to <paramref name="world"/> and <paramref name="bodies"/>: pieces gone are removed, pieces
@@ -60,6 +75,48 @@ public sealed class WorldPicture
         }
         Build(scene, budgetMs);
         Move(scene, bodies ?? Array.Empty<Body>());
+        Arrive(scene);
+    }
+
+    /// <summary>
+    /// Waits until every set asked for has arrived or failed and is uploaded, so a picture taken next is drawn with
+    /// them: the camera instrument's, never the game's (it blocks).
+    /// </summary>
+    public void Settle(Scene scene, double timeoutSeconds = 300)
+    {
+        if (Textures == null) return;
+        var clock = Stopwatch.StartNew();
+        while (Textures.Busy && clock.Elapsed.TotalSeconds < timeoutSeconds) Thread.Sleep(10);
+        Arrive(scene);
+        scene.WaitForTextures();
+    }
+
+    // Puts the sets that have arrived into the scene, and draws with them the meshes that were waiting.
+    private void Arrive(Scene scene)
+    {
+        if (Textures == null) return;
+        foreach (var ready in Textures.TakeReady())
+        {
+            if (_sets.ContainsKey(ready.Id)) continue;
+            int color = scene.Texture(ready.Color, srgb: true, out string why);
+            int normal = color == 0 ? 0 : scene.Texture(ready.Normal, srgb: false, out why);
+            if (normal == 0) { _textureFailures.Add($"{ready.Id}: {why}"); continue; }
+            _sets[ready.Id] = (color, normal, ready.Tier);
+            if (!_flatUntil.Remove(ready.Id, out var waiting)) continue;
+            foreach (var (mesh, card, set) in waiting) Pattern(scene, mesh, card, set);
+        }
+        foreach (string failed in Textures.Failures)
+            if (!_textureFailures.Contains(failed)) _textureFailures.Add(failed);
+    }
+
+    // Draws a mesh with its set, which has arrived. One repeat is the set's size across, and as high as its picture
+    // is tall for its width.
+    private void Pattern(Scene scene, int mesh, LightCard card, SurfaceSet set)
+    {
+        var (color, normal, tier) = _sets[set.Id];
+        var (c, rough, metal) = Look(card);
+        var repeat = new Vector2(set.SizeMetres, set.SizeMetres * tier.Height / tier.Width);
+        scene.Pattern(mesh, color, normal, c, rough, metal, tier.MeanColor, tier.MeanRoughness, repeat);
     }
 
     /// <summary>Removes every mesh this made, as when the pictures stop or the map changes.</summary>
@@ -67,7 +124,8 @@ public sealed class WorldPicture
     {
         foreach (var d in _pieces.Values) Remove(scene, d.Meshes);
         foreach (var b in _bodies.Values) Remove(scene, b.Meshes);
-        _pieces.Clear(); _waiting.Clear(); _bodies.Clear();
+        // The sets stay in the scene for whatever is drawn next; the meshes waiting for them are gone.
+        _pieces.Clear(); _waiting.Clear(); _bodies.Clear(); _flatUntil.Clear();
         _job = null;
         _world = null;
     }
@@ -168,14 +226,22 @@ public sealed class WorldPicture
         if (gone != null) foreach (int id in gone) _bodies.Remove(id);
     }
 
-    private static int[] Add(Scene scene, List<Flat> parts)
+    private int[] Add(Scene scene, List<Flat> parts)
     {
         var meshes = new List<int>(parts.Count);
         foreach (var p in parts)
         {
             var (color, rough, metal) = Look(p.Card);
             int m = scene.Mesh(p.Positions, p.Normals, p.Indices, color, rough, metal);
-            if (m != 0) meshes.Add(m);
+            if (m == 0) continue;
+            meshes.Add(m);
+            if (Textures == null || !SurfaceSets.TryGet(p.Material, out var set) || !Textures.Want(set.Id)) continue;
+            if (_sets.ContainsKey(set.Id)) Pattern(scene, m, p.Card, set);
+            else
+            {
+                if (!_flatUntil.TryGetValue(set.Id, out var waiting)) _flatUntil[set.Id] = waiting = new();
+                waiting.Add((m, p.Card, set));
+            }
         }
         return meshes.ToArray();
     }
@@ -200,13 +266,14 @@ public sealed class WorldPicture
     internal sealed class Flat
     {
         public readonly LightCard Card;
+        public readonly string Material;
         private readonly List<Vector3> _p = new(), _n = new();
         public Vector3[] Positions => _p.ToArray();
         public Vector3[] Normals => _n.ToArray();
         public int[] Indices => Enumerable.Range(0, _p.Count).ToArray();
         public int Triangles => _p.Count / 3;
 
-        private Flat(LightCard card) => Card = card;
+        private Flat(LightCard card, string material) { Card = card; Material = material; }
 
         private void Add(Vector3 a, Vector3 b, Vector3 c)
         {
@@ -229,7 +296,7 @@ public sealed class WorldPicture
                 {
                     var card = LightCards.Of(material);
                     if (card.Invisible) continue;
-                    by[material] = flat = new Flat(card);
+                    by[material] = flat = new Flat(card, material);
                 }
                 var t = piece.TriangleAt(i);
                 flat.Add(t.V0, t.V0 + t.E1, t.V0 + t.E2);
@@ -248,9 +315,10 @@ public sealed class WorldPicture
                 int s = shape.TriangleSurface.Length > t ? shape.TriangleSurface[t] : 0;
                 if (!by.TryGetValue(s, out var flat))
                 {
-                    var card = LightCards.Of(s < materials.Count ? materials[s] : null);
+                    string material = s < materials.Count ? materials[s] ?? "" : "";
+                    var card = LightCards.Of(material);
                     if (card.Invisible) continue;
-                    by[s] = flat = new Flat(card);
+                    by[s] = flat = new Flat(card, material);
                 }
                 flat.Add(v[idx[t * 3]], v[idx[t * 3 + 1]], v[idx[t * 3 + 2]]);
             }

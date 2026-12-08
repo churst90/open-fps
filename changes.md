@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-08
+- Graphics, stage 4, steps 2 and 3, surfaces (docs/GRAPHICS.md 7.2). `tools/textures/pack.py` packs the 31 CC0
+  texture sets at 2K and 1K as KTX2 (UASTC, Zstandard): 234 MB and 56 MB, with a manifest of sha256s and mean
+  levels built into `OpenFPS.Graphics`. `SurfaceTextures` fetches each set the first time it is drawn, from
+  `OPENFPS_TEXTURES` (a URL or a folder), checks it, and keeps it in the player's cache; the client logs a set
+  that failed. Filament transcodes them to BC7 on a worker thread. The `textured` material projects a set along
+  the mesh's three axes at its real size, with its normal map, the pattern never mirrored, and repetition broken
+  by the set's own low mips; the set gives the pattern and the light card the level, which holds within 2 per
+  cent. No frame cost measured (14.1 ms flat, 12.6 at 2K, 13.8 at 1K, at 1080p). AudioLab `--picture` gains
+  `frames=N`. No host yet: until the VPS has its domain every surface stays flat.
 - The 0.7.0 Linux client download carried a graphics library built before the lamps, which lacked `ofg_spot`, so
   the pictures failed at login and the client called the library missing. The download on the release was replaced
   with one carrying a library built from the release's sources (and the README's glibc note); nothing else in it
