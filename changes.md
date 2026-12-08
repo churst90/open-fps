@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-07
+- The audio camera hears from where it is (docs/OPEN_WORLD.md 7.7): its shelter and its indoor reading are taken at the
+  camera by the code the body uses, so a camera pushed out of a doorway is outdoors while the body is still indoors,
+  and the ear wind's shelter follows the camera's ear. It costs 0.098 ms a frame on the city (Debug). The camera's pose
+  now crosses threads as one immutable object swapped with Volatile, not a half-written place and facing. No wire
+  message, emitter stream or replay changes.
 - The sound library's v0.6.0 (docs/LIBRARY_CHANGES.md), tagged library/v0.6.0 and pushed with main. Its notes
   gained the changes that had none: moving air and leaf litter, the gentle knob shut, the loaded cart, the audio
   camera, and things in hand. The VPS and the Windows zip are not deployed: they stay at d848bb06f9e3.

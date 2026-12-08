@@ -7,6 +7,7 @@ using OpenFPS.Client.Services;
 using OpenFPS.Models;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
+using OpenFPS.Common;
 using OpenFPS.Geometry;
 using OpenFPS.Acoustics;
 using OpenFPS.Sound;
@@ -117,10 +118,13 @@ internal sealed class ClientAudioHarness
         => Audio.WorldAudio.HornReceived!(carId, horn, new[] { seconds });
 
     /// <summary>One audio frame: the update, then the facade's audio thread, pumped by hand.</summary>
-    public void Tick()
+    public void Tick() => Tick(World.GetSnapshot());
+
+    /// <summary>One audio frame over a world the test built (the real city), not the harness's own.</summary>
+    public void Tick(WorldSnapshot snapshot)
     {
         Now += 1.0 / ClientAudioSystem.UpdateHz;
-        Audio.Update(World.GetSnapshot());
+        Audio.Update(snapshot);
         // Twice: a submitted voice is queued as a direct play, which the next pump hands to the mixer.
         Facade.StepByHand();
         Facade.StepByHand();

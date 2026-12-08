@@ -158,7 +158,9 @@ public sealed class ClientAudioSystem : IAudioHost
         _previous = _sources.Filled ? _sources.World : null;
         _sources.Refill(world);
         _movingAir = AirFeed.Enabled(_audio.Lab);
-        _airFeed.Update(world, _state.VisualPosition + new Vector3(0f, _state.EyeHeight, 0f), _audio.Weather,
+        // The air is built round the ears, the camera's when it is up.
+        var listener = ((IAudioHost)this).Listener;
+        _airFeed.Update(world, listener.Feet + new Vector3(0f, listener.EyeHeight, 0f), _audio.Weather,
                         _movingAir, _now());
         UpdateLitter(world);
         _sources.LitterCover = _movingAir ? LitterCoverAt : null;
@@ -350,20 +352,21 @@ public sealed class ClientAudioSystem : IAudioHost
     // ── The audio world's host ──────────────────────────────────────────────────────────────────
 
     /// <summary>The local player as the audio world hears from them.</summary>
-    ListenerState IAudioHost.Listener => CameraAt is { } camera
+    ListenerState IAudioHost.Listener => Camera is { } camera
         ? new()
         {
             // The ears at the camera (docs/OPEN_WORLD.md 7.1): every sound for ears is placed from the eye height
             // above Feet, so the camera is a second pose here and not a second engine. Body stays the body's.
-            Feet = camera - new Vector3(0f, _state.EyeHeight, 0f),
+            Feet = camera.At - new Vector3(0f, _state.EyeHeight, 0f),
             Body = _state.Position,
             EyeHeight = _state.EyeHeight,
-            Rotation = Quaternion.CreateFromYawPitchRoll(CameraYaw, CameraPitch, 0f),
-            Yaw = CameraYaw,
+            Rotation = Quaternion.CreateFromYawPitchRoll(camera.Yaw, camera.Pitch, 0f),
+            Yaw = camera.Yaw,
             Velocity = Vector3.Zero,
             RidingId = -1,
-            Shelter = _state.ShelterFactor,
-            Indoor = _state.IsIndoor,
+            // Read at the camera, as the body's are at the body: it sounds as sheltered as where it is.
+            Shelter = camera.Shelter,
+            Indoor = Volatile.Read(ref _cameraIndoor),
             Away = true,
         }
         : new()
@@ -379,13 +382,30 @@ public sealed class ClientAudioSystem : IAudioHost
             Indoor = _state.IsIndoor,
         };
 
-    /// <summary>Where the audio camera is, ears there, or null with them on the body. Set by the session
-    /// every frame the camera is up; read by the placement thread.</summary>
-    public Vector3? CameraAt { get; set; }
+    /// <summary>The camera as one immutable object, swapped whole: the game loop writes it and the placement and
+    /// footstep threads read it, and a place, a facing and a shelter read apart could be from two frames.</summary>
+    public sealed record CameraPose(Vector3 At, float Yaw, float Pitch, float Shelter);
 
-    /// <summary>Which way the camera faces, radians (the body's own convention).</summary>
-    public float CameraYaw { get; set; }
-    public float CameraPitch { get; set; }
+    private CameraPose? _camera;
+    private bool _cameraIndoor;
+
+    /// <summary>The camera while it is up, else null with the ears on the body.</summary>
+    public CameraPose? Camera => Volatile.Read(ref _camera);
+
+    /// <summary>Where the audio camera is, ears there, or null with them on the body.</summary>
+    public Vector3? CameraAt => Camera?.At;
+
+    /// <summary>Puts the ears at the camera: its place, its facing (the body's convention, radians) and its shelter
+    /// reading (the session's, taken at the camera as the body's is taken at the body).</summary>
+    public void SetCamera(Vector3 at, float yaw, float pitch, float shelter)
+    {
+        // Raised just now: the body's reading until the first frame has read the camera's.
+        if (Volatile.Read(ref _camera) == null) Volatile.Write(ref _cameraIndoor, _state.IsIndoor);
+        Volatile.Write(ref _camera, new CameraPose(at, yaw, pitch, shelter));
+    }
+
+    /// <summary>Puts the ears back on the body.</summary>
+    public void ClearCamera() => Volatile.Write(ref _camera, null);
 
     /// <summary>The name of where the camera is, kept apart from the body's (<see cref="LocalPlayerState.CurrentRegion"/>
     /// goes on naming the body while the camera is up, so no walk of the camera announces a place the body
@@ -445,22 +465,19 @@ public sealed class ClientAudioSystem : IAudioHost
         // The place's name, by the boxes: in a doorway (the room on your side of it, for sound) you are
         // told you are in the doorway.
         int zone = _world.Acoustics.GetZoneAt(world, eyePos);
-        bool camera = CameraAt != null;
+        var cameraPose = Camera;
+        bool camera = cameraPose != null;
+        // The one reading, for the body or for the camera: whether the room at the ears is indoors.
+        bool indoor = world.AcousticMap != null && world.AcousticMap.Regions.TryGetValue(regId, out var reg) && reg.IsIndoor;
         if (!camera)
         {
             _state.CurrentRegionId = zone;
             _state.CurrentRoomId = _world.Acoustics.GetRoomAt(world, eyePos);
-            if (world.AcousticMap != null && world.AcousticMap.Regions.TryGetValue(regId, out var reg))
-            {
-                _state.IsIndoor = reg.IsIndoor;
-            }
-            else
-            {
-                _state.IsIndoor = false;
-            }
+            _state.IsIndoor = indoor;
         }
+        else Volatile.Write(ref _cameraIndoor, indoor);
         string name = NamedPlaces.NameOf(world, zone)
-                      ?? NameOfPlace(world.AcousticMap, zone, _state.CurrentMaterial, _state.ShelterFactor);
+                      ?? NameOfPlace(world.AcousticMap, zone, _state.CurrentMaterial, cameraPose?.Shelter ?? _state.ShelterFactor);
         // A zone stops at its walls, so a doorway, the wall's own thickness, is in none: it is named
         // from the zones either side of it.
         if (name == UnderShelter) name = DoorwayName(world, eyePos) ?? name;
