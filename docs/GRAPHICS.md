@@ -77,10 +77,15 @@ Why Filament:
 What is not known yet, and stage 0 finds out:
 - Whether Filament draws into a Wayland window natively. Its build notes list only X11 libraries for Linux. Not
   needed (Cody, 2026-12-07): screen reader users run X11, so the GTK client draws under X11 and says so elsewhere.
-- Whether the release has a prebuilt Windows archive. Two of its fourteen assets did not load. If there is none, the
-  Windows library is built on a GitHub Actions Windows runner.
+- Whether the release has a prebuilt Windows archive. It has (`filament-v1.81.1-windows.tgz`, 870 MB, MSVC static
+  libraries for each C runtime), with no WebGPU backend.
 - How the C library is built for Windows from this Linux machine, since the Windows client is cross-built here with
-  `-p:EnableWindowsTargeting=true`.
+  `-p:EnableWindowsTargeting=true`. It is not: MSVC builds it on a GitHub Actions Windows runner
+  (`.github/workflows/filament-windows.yml`, chosen by Cody 2026-12-07), against the `mt` libraries so the DLL needs
+  no Visual C++ runtime. The artifact is named by the git hash of the C face's sources, and `publish-windows.sh`
+  fetches the one matching its own sources (`tools/fetch-filament-windows.sh`), so a zip never carries a DLL built
+  from other code. Cross-building with clang-cl was the other way; it needs Microsoft's SDK fetched under its
+  licence and may not read MSVC's libraries.
 
 What Filament does not do, and we write in C#:
 - what to draw and in what detail at a distance
@@ -189,7 +194,8 @@ including the Windows client.
    count does not change (`AudioDiagnostics`), and the frame time. One headless render to PNG on lavapipe. Settles
    the in-window question of section 4 and the Windows build. A spike on its branch; small. Done on Linux
    2026-12-07: an X11 child window of the game window, 150 to 165 frames a second at 2560x1600 on Vulkan, Orca
-   unaffected (Cody). The Windows build and the dropout count are still to do.
+   unaffected (Cody). The Windows build is a GitHub Actions job (section 3), first run on the push that carries it;
+   the dropout count is still to do. Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
 1. **The checkbox.** The two settings, F11, the spoken failure, `ClientGraphicsSystem`, the `OpenFPS.Graphics`
    project, its place in the surveys and the ratchet. A first-person camera at the player's eyes following their
    facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour. Done on Linux 2026-12-07 and
