@@ -13,6 +13,8 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 - A host must build the native graphics library again (`tools/build-filament.sh`): it gains `ofg_texture_add`,
   `ofg_texture_state`, `ofg_textures_wait` and `ofg_mesh_pattern`, the `textured` material, and links Filament's
   `ktxreader` and `basis_transcoder`. `tools/check-filament.sh` says whether a library is current.
+- Glass drawn clear: `WorldPicture` draws a material light passes through (glass, clear plastics) as a sheet with
+  the new `Scene.ClearSheet`; the native library gains `ofg_mesh_clear` and the `clear` material.
 
 ## library/v0.7.0 (2026-12-08)
 

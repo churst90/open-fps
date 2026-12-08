@@ -10,6 +10,10 @@
   by the set's own low mips; the set gives the pattern and the light card the level, which holds within 2 per
   cent. No frame cost measured (14.1 ms flat, 12.6 at 2K, 13.8 at 1K, at 1080p). AudioLab `--picture` gains
   `frames=N`. No host yet: until the VPS has its domain every surface stays flat.
+- Graphics, stage 4, step 4, glass (docs/GRAPHICS.md 7.2). Glass, laminated glass, acrylic and polycarbonate are
+  drawn as clear sheets: what is behind shows through, bent as parallel faces bend it, and the faces reflect by
+  Fresnel's law at their card's index (1.52 for glass). A pane casts no shadow. Water and ice fill their shape and
+  wait for step 5. Brick seen through a pane keeps 95 per cent of its level; no frame cost measured.
 - The 0.7.0 Linux client download carried a graphics library built before the lamps, which lacked `ofg_spot`, so
   the pictures failed at login and the client called the library missing. The download on the release was replaced
   with one carrying a library built from the release's sources (and the README's glibc note); nothing else in it

@@ -15,7 +15,7 @@ endif()
 
 # The materials, each compiled by the release's own matc and turned into a C++ array named ofg_<name>_material.
 set(MATERIAL_SOURCES)
-foreach(NAME surface textured)
+foreach(NAME surface textured clear)
   set(FILAMAT ${CMAKE_BINARY_DIR}/${NAME}.filamat)
   set(FILAMAT_CPP ${CMAKE_BINARY_DIR}/${NAME}_material.cpp)
   add_custom_command(

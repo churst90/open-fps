@@ -498,6 +498,27 @@ while the pattern adds spread.
 outer wall's face are coplanar with it, so which is drawn there flickers with the draw order: the city's generator
 should stop interior walls at the outer wall's inner face (docs/BACKLOG.md). Rooms stay dark until light bounces.
 
+### Stage 4, step 4, glass, as built (2026-12-08)
+
+**Sheets and bodies.** A card that passes light is drawn clear. Water, and ice, which is water frozen, fill their
+shape (step 5). Everything else that passes light, glass, laminated glass, acrylic and polycarbonate, is made and
+fitted as a sheet, so it is drawn as one whatever depth its box has for its sound: a glazing box is two 6 mm leaves
+with air between (`LeafMetres`), and a sheet of parallel faces shifts what is behind it and does not bend it. The
+`clear` material is Filament's screen-space refraction of the thin kind, at the card's transmission, colour (white
+for all four, as physicallybased.info gives them, so float glass's faint green is not drawn) and index (glass 1.52,
+acrylic 1.49, polycarbonate 1.58, from physicallybased.info). Its faces reflect by Fresnel's law at that index,
+about 4 per cent each head on and more at a slant. A pane casts no shadow: it passes nine tenths of the sun.
+
+**Measured.** The picture test puts a pane 3 m before a brick wall: the brick comes through at 95 per cent of its
+level (two faces' Fresnel loss, less a little reflected sky), against an opaque plastic pane that hides it. On Main
+Street (`--picture at=3,-56,0 heading=110`) the bus shelter shows the brick behind it through its panes, the panes
+visible only by their faint reflection and edges, and only the roof's shadow on the pavement. A frame with the
+shelter in view took 9.53 and 10.15 ms at 1920x1080, looking away 10.82 and 10.20: nothing measurable.
+
+**What is left.** Under the shelter's roof the brick behind the glass is near black: the wall is in the roof's
+shade and nothing bounces light onto it (stage 3's "light bouncing"). What is seen through glass is what was drawn
+before the clear things, so a pane behind another pane is not seen through the nearer one.
+
 ## 8. What may run beside what
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game

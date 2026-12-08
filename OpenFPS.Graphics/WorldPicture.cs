@@ -235,6 +235,11 @@ public sealed class WorldPicture
             int m = scene.Mesh(p.Positions, p.Normals, p.Indices, color, rough, metal);
             if (m == 0) continue;
             meshes.Add(m);
+            switch (Clearness(p.Material, p.Card))
+            {
+                case Seen.Sheet: scene.ClearSheet(m, p.Card.Color, p.Card.Roughness, p.Card.Transmission, p.Card.Ior); continue;
+                case Seen.Body: continue;
+            }
             if (Textures == null || !SurfaceSets.TryGet(p.Material, out var set) || !Textures.Want(set.Id)) continue;
             if (_sets.ContainsKey(set.Id)) Pattern(scene, m, p.Card, set);
             else
@@ -251,9 +256,32 @@ public sealed class WorldPicture
         foreach (int m in meshes) scene.Remove(m);
     }
 
+    /// <summary>How something light passes through is drawn.</summary>
+    internal enum Seen
+    {
+        /// <summary>Light does not pass through it.</summary>
+        Opaque,
+        /// <summary>A sheet: two parallel faces close together, as glass and clear plastic are made and fitted, whatever
+        /// depth the box it is built as has for its sound (a glazing box is two 6 mm leaves with air between).</summary>
+        Sheet,
+        /// <summary>A body that fills its shape, as water fills a basin and ice the water it froze from.</summary>
+        Body,
+    }
+
+    private static readonly HashSet<string> Bodies = new(StringComparer.OrdinalIgnoreCase) { "Water", "Ice" };
+
+    /// <summary>How a surface of <paramref name="material"/> with <paramref name="card"/> is drawn: a liquid, or the
+    /// solid it freezes to, fills its shape; anything else light passes through is a sheet.</summary>
+    internal static Seen Clearness(string material, LightCard card)
+    {
+        if (card.Transmission <= 0f) return Seen.Opaque;
+        return Bodies.Contains(material) || Bodies.Contains(AcousticRegistry.Canonical(material)) ? Seen.Body : Seen.Sheet;
+    }
+
     /// <summary>
-    /// What stage 2 draws for a card. Something light passes through is drawn as only what its surface reflects,
-    /// Fresnel's ((n - 1) / (n + 1))^2 of its index on black, until stage 4 draws glass and water as themselves.
+    /// What a surface is drawn as in flat colours. Something light passes through is drawn as only what its surface
+    /// reflects, Fresnel's ((n - 1) / (n + 1))^2 of its index on black, until it is drawn clear: a sheet at once, a
+    /// body once stage 4's step 5 draws water.
     /// </summary>
     internal static (Vector3 Color, float Roughness, float Metallic) Look(LightCard card)
     {

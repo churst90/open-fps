@@ -55,6 +55,8 @@ extern "C" const unsigned char ofg_surface_material[];
 extern "C" const unsigned long long ofg_surface_material_size;
 extern "C" const unsigned char ofg_textured_material[];
 extern "C" const unsigned long long ofg_textured_material_size;
+extern "C" const unsigned char ofg_clear_material[];
+extern "C" const unsigned long long ofg_clear_material_size;
 
 namespace {
 
@@ -76,6 +78,8 @@ struct Mesh {
     mat4f transform;
     // Asked for and not yet drawn, because a texture is still on its way; drawn once both have arrived.
     bool patternWanted = false, patterned = false;
+    // Drawn as something light passes through, never patterned.
+    bool clear = false;
     Pattern pattern;
 };
 
@@ -107,6 +111,7 @@ struct Graphics {
     std::unordered_map<int32_t, Entity> spots;
     int32_t nextSpot = 1;
     Material* textured = nullptr;
+    Material* clear = nullptr;
     ktxreader::Ktx2Reader* ktx = nullptr;
     std::unordered_map<int32_t, TextureLoad> textures;
     int32_t nextTexture = 1;
@@ -274,6 +279,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->surface = Material::Builder().package(ofg_surface_material, ofg_surface_material_size).build(*engine);
     if (!g->surface) { fail("the surface material did not load"); }
     g->textured = Material::Builder().package(ofg_textured_material, ofg_textured_material_size).build(*engine);
+    g->clear = Material::Builder().package(ofg_clear_material, ofg_clear_material_size).build(*engine);
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
     // linear for normals, the reader choosing by the file's own transfer function.
@@ -615,7 +621,7 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
                               float roughness, float metallic, const float* meanColor, float meanRoughness,
                               float repeatWidth, float repeatHeight) {
     auto it = g->meshes.find(id);
-    if (it == g->meshes.end() || it->second.patterned || !g->textured) return;
+    if (it == g->meshes.end() || it->second.patterned || it->second.clear || !g->textured) return;
     Pattern& p = it->second.pattern;
     p.color = color; p.normal = normal;
     p.baseColor = {baseColor[0], baseColor[1], baseColor[2]};
@@ -625,6 +631,28 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
     if (!it->second.patternWanted) g->waitingMeshes.push_back(id);
     it->second.patternWanted = true;
     pumpTextures(g);
+}
+
+// Draws a mesh as a clear sheet in place of its flat colour: what is behind it shows through, tinted by its colour, and
+// its face reflects at its index. It casts no shadow: a pane passes nine tenths of the sun.
+OFG_API void ofg_mesh_clear(Graphics* g, int32_t id, const float* baseColor, float roughness, float transmission,
+                            float ior) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || it->second.clear || !g->clear) return;
+    Mesh& m = it->second;
+    MaterialInstance* instance = g->clear->createInstance();
+    instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
+    instance->setParameter("roughness", roughness);
+    instance->setParameter("transmission", transmission);
+    instance->setParameter("ior", ior);
+    auto& rm = g->engine->getRenderableManager();
+    auto r = rm.getInstance(m.entity);
+    rm.setMaterialInstanceAt(r, 0, instance);
+    rm.setCastShadows(r, false);
+    g->engine->destroy(m.instance);
+    m.instance = instance;
+    m.clear = true;
+    m.patternWanted = false;
 }
 
 OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
@@ -690,6 +718,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     g->textures.clear();
     delete g->ktx;
     if (g->textured) g->engine->destroy(g->textured);
+    if (g->clear) g->engine->destroy(g->clear);
     for (auto& [id, e] : g->spots) destroyLight(g, e);
     g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }

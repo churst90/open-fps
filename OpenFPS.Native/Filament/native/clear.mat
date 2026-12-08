@@ -1,0 +1,26 @@
+// A clear sheet (glass, acrylic, polycarbonate): what is behind it seen through it, bent as a sheet of parallel faces
+// bends it (not at all, only shifted), and its surface reflecting by Fresnel's law at its index.
+material {
+    name : clear,
+    shadingModel : lit,
+    refractionMode : screenspace,
+    refractionType : thin,
+    parameters : [
+        { type : float3, name : baseColor },
+        { type : float, name : roughness },
+        { type : float, name : transmission },
+        { type : float, name : ior }
+    ],
+    requires : [ tangents ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor.rgb = materialParams.baseColor;
+        material.roughness = materialParams.roughness;
+        material.metallic = 0.0;
+        material.transmission = materialParams.transmission;
+        material.ior = materialParams.ior;
+    }
+}

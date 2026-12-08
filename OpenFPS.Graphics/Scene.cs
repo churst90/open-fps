@@ -194,6 +194,14 @@ public sealed class Scene : IDisposable
         => F.ofg_mesh_pattern(_handle, mesh, color, normal, Axes.Array(baseColor), roughness, metallic,
                               Axes.Array(meanColor), meanRoughness, repeatMetres.X, repeatMetres.Y);
 
+    /// <summary>
+    /// Draws a mesh as a clear sheet instead of its flat colour (stage 4): what is behind it shows through,
+    /// <paramref name="transmission"/> of it tinted by <paramref name="baseColor"/>, and its face reflects by Fresnel's
+    /// law at <paramref name="ior"/>. It casts no shadow.
+    /// </summary>
+    public void ClearSheet(int mesh, Vector3 baseColor, float roughness, float transmission, float ior)
+        => F.ofg_mesh_clear(_handle, mesh, Axes.Array(baseColor), roughness, transmission, ior);
+
     public void Dispose()
     {
         if (_handle == IntPtr.Zero) return;

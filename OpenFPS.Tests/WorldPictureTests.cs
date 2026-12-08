@@ -60,13 +60,35 @@ public class WorldPictureTests
     }
 
     [Fact]
-    public void Glass_is_drawn_as_its_reflection_until_stage_4()
+    public void Glass_in_flat_colours_is_its_reflection()
     {
         var (color, _, metal) = WorldPicture.Look(LightCards.Of("Glass"));
         // Fresnel at normal incidence for an index of 1.52: about 4 per cent.
         Assert.InRange(color.X, 0.042f, 0.044f);
         Assert.Equal(0f, metal);
         Assert.Equal(LightCards.Of("Brick").Color, WorldPicture.Look(LightCards.Of("Brick")).Color);
+    }
+
+    [Theory]
+    [InlineData("Glass", "Sheet")]
+    [InlineData("LaminatedGlass", "Sheet")]
+    [InlineData("Acrylic", "Sheet")]
+    [InlineData("Polycarbonate", "Sheet")]
+    [InlineData("Water", "Body")]
+    [InlineData("Ice", "Body")]
+    [InlineData("Brick", "Opaque")]
+    [InlineData("GlassWool", "Opaque")]
+    public void Glass_and_clear_plastic_are_sheets_and_water_and_ice_fill_their_shape(string material, string drawn)
+        => Assert.Equal(drawn, WorldPicture.Clearness(material, LightCards.Of(material)).ToString());
+
+    [Fact]
+    public void Every_card_light_passes_through_is_drawn_clear()
+    {
+        foreach (string name in LightCards.Names)
+        {
+            var card = LightCards.Of(name);
+            Assert.Equal(card.Transmission > 0f, WorldPicture.Clearness(name, card) != WorldPicture.Seen.Opaque);
+        }
     }
 
     [Fact]
@@ -171,6 +193,41 @@ public class WorldPictureTests
         Assert.True(lawn.Y > lawn.X && lawn.Y > lawn.Z, $"the lawn is {lawn}, not green");
         Assert.True(wall.X > wall.Y && wall.X > wall.Z, $"the wall is {wall}, not brick");
         Assert.True(sky.Z > sky.X, $"the sky is {sky}, not blue");
+    }
+
+    [GraphicsFact]
+    public void A_brick_wall_is_seen_through_a_pane_of_glass()
+    {
+        const int W = 320, H = 240;
+        var pose = new ClientGraphicsSystem.Pose(new Vector3(0f, 1.7f, 0f), Vector3.Normalize(new Vector3(0f, -0.15f, 1f)));
+        // The yard alone, then with a pane of glass 3 m off, then with the same pane in an opaque plastic.
+        Vector3 Wall(string? pane)
+        {
+            var solids = new List<SolidSpec>
+            {
+                Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Grass"),
+                Box(2, new Vector3(0f, 1.25f, 6f), new Vector3(8f, 2.5f, 0.3f), "Brick"),
+            };
+            if (pane != null) solids.Add(Box(3, new Vector3(0f, 1.5f, 3f), new Vector3(4f, 3f, 0.1f), pane));
+            var picture = new WorldPicture { Runner = work => work() };
+            var rgba = Renderer.Picture(W, H, scene =>
+            {
+                ClientGraphicsSystem.Build(scene);
+                picture.Update(scene, WorldOf(solids.ToArray()), null, budgetMs: double.MaxValue);
+                ClientGraphicsSystem.Look(scene, pose);
+            }, out string error);
+            Assert.True(rgba != null, error);
+            GraphicsForTests.Keep("wall-through-" + (pane ?? "air"), rgba!, W, H);
+            int i = (H / 2 * W + W / 2) * 4;
+            return new(rgba![i], rgba[i + 1], rgba[i + 2]);
+        }
+        var bare = Wall(null);
+        var glass = Wall("Glass");
+        var plastic = Wall("Plastic");
+        Assert.True(glass.X > glass.Y && glass.X > glass.Z, $"through the glass the wall is {glass}, not brick");
+        Assert.False(plastic.X > plastic.Y * 1.2f, $"through an opaque pane the wall still shows: {plastic}");
+        // Two faces each reflect 4 per cent away and add a little of the sky: the wall comes through a little dimmer.
+        Assert.InRange(glass.X / bare.X, 0.75f, 1.1f);
     }
 
     [TexturedFact]
