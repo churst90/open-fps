@@ -51,9 +51,10 @@ if [ ! -f "$LIBCXX/lib/libc++.a" ]; then
     pinned ninja -C "$CACHE/libcxx-build" -j"$CORES" install-cxx install-cxxabi
 fi
 
-# The library itself.
-pinned cmake -S "$REPO/OpenFPS.Native/Filament/native" -B "$CACHE/filament-shim" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+# The library itself, in a build folder of this checkout's own: CMake refuses a folder made from another worktree.
+SHIM="$CACHE/filament-shim-$(printf %s "$REPO" | sha1sum | cut -c1-8)"
+pinned cmake -S "$REPO/OpenFPS.Native/Filament/native" -B "$SHIM" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_CXX_COMPILER=clang++ -DFILAMENT_DIR="$FILAMENT_DIR" -DLIBCXX_DIR="$LIBCXX"
-pinned ninja -C "$CACHE/filament-shim" -j"$CORES"
-cp "$CACHE/filament-shim/libopenfps_filament.so" "$REPO/lib/"
+pinned ninja -C "$SHIM" -j"$CORES"
+cp "$SHIM/libopenfps_filament.so" "$REPO/lib/"
 echo "lib/libopenfps_filament.so from Filament $FILAMENT_VERSION"

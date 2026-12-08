@@ -55,7 +55,7 @@ public sealed class ClientGraphicsSystem
     // The share of the sky the camera sees (step 5), by rays over the world off the render thread, kept while the
     // eye stays within a metre and the world unchanged.
     private float _skyViewPublished = 1f, _appliedView = float.NaN;
-    private bool _skyViewWorking;
+    private volatile bool _skyViewWorking;
     private TriangleWorld? _skyViewWorld;
     private Vector3 _skyViewAt;
     private double _skyViewTime = double.NegativeInfinity;

@@ -2,9 +2,10 @@
 // through P/Invoke. Every call comes from one thread, the renderer's, as Filament requires. Coordinates are
 // Filament's (y up); the managed side turns the game's (x east, y north, z up) into them.
 
+#include <cmath>
+
 #include <filament/Camera.h>
 #include <filament/Engine.h>
-#include <filament/Exposure.h>
 #include <filament/IndexBuffer.h>
 #include <filament/IndirectLight.h>
 #include <filament/LightManager.h>
@@ -207,9 +208,10 @@ OFG_API void ofg_exposure(Graphics* g, float aperture, float shutterSeconds, flo
     g->camera->setExposure(aperture, shutterSeconds, iso);
 }
 
-// The camera's exposure from an exposure value at ISO 100, as the eye's meter gives it.
+// The camera's exposure from an exposure value at ISO 100, as the eye's meter gives it: f/1 at ISO 100 for
+// 2^-EV100 seconds. Not Camera::setExposure(float): its argument is the inverse of the exposure it sets.
 OFG_API void ofg_exposure_ev100(Graphics* g, float ev100) {
-    g->camera->setExposure(Exposure::exposure(ev100));
+    g->camera->setExposure(1.0f, std::exp2(-ev100), 100.0f);
 }
 
 // The sun: the direction its light travels, its illuminance in lux, its colour (linear).
