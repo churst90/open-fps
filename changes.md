@@ -67,6 +67,12 @@
   be, and without it both Elm Park elderberries were left out of the map. The people replay, the spoken garage
   drive, and the city's door and canopy counts take City Hall in. Wire hash c4d7da68f7c2; door and cart
   fingerprints unchanged.
+- Door leaves are hinged bodies in the game: `BodyWorldSystem.DoorBodies` is on by default, since Cody approved the
+  renders in ~/openfps-listen/door-bodies/ ("those sound good"). `OPENFPS_DOOR_BODIES=0` turns it off and the leaves
+  swing on the old lerp. A closer's latch lands about half a second later than the lerp's, the knob door's shut
+  follows how hard it was shut, and a thing on the floor stops a closing leaf. Vehicle shells were already on (since
+  2026-12-05). Cody also approved the renders of the six other pushed things (docs/CONTACT_IN_TIME.md section 21) for
+  now.
 
 ## 2026-12-07
 - Graphics, stage 3, steps 1 to 5 (docs/GRAPHICS.md 7.1): the sun's and the moon's light follow the Naval

@@ -40,19 +40,20 @@ public static class BodyWorldSystem
 
     private static readonly ConditionalWeakTable<World, MapBodies> _states = new();
 
-    /// <summary>
-    /// Whether people fall as parts (docs/PHYSICS_BOUNDARY.md 18.16): the sound of a body going down is then the parts' own
-    /// contacts, and a hit on a person is taken by the part it lands on. Off, the scripted fall (CombatService.BodyFall) is
-    /// heard as before; it stays the default until Cody has heard the parts (OPENFPS_BODY_FALLS=1 turns them on).
-    /// </summary>
-    /// <summary>Swinging door leaves as hinged bodies (docs/PHYSICS_BOUNDARY.md 18.19). Off until Cody has heard them.</summary>
-    public static bool DoorBodies { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_DOOR_BODIES") == "1";
+    /// <summary>Swinging door leaves as hinged bodies (docs/PHYSICS_BOUNDARY.md 18.19). On since Cody approved the renders
+    /// (2026-12-08); OPENFPS_DOOR_BODIES=0 turns them off and the leaves swing as the old lerp.</summary>
+    public static bool DoorBodies { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_DOOR_BODIES") != "0";
 
     /// <summary>The map's moving door leaves, when the lever is on and the map's world is ready; null otherwise, and the doors
     /// then move as they always did.</summary>
     public static DoorLeafBodies? DoorLeaves(World world)
         => DoorBodies && _states.TryGetValue(world, out var state) && state.Ready ? state.Doors : null;
 
+    /// <summary>
+    /// Whether people fall as parts (docs/PHYSICS_BOUNDARY.md 18.16): the sound of a body going down is then the parts' own
+    /// contacts, and a hit on a person is taken by the part it lands on. Off, the scripted fall (CombatService.BodyFall) is
+    /// heard as before; it stays the default until Cody has heard the parts (OPENFPS_BODY_FALLS=1 turns them on).
+    /// </summary>
     public static bool BodyFalls { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_BODY_FALLS") == "1";
 
     /// <summary>

@@ -3255,7 +3255,8 @@ the audio lab's class and a server lever cannot live in the Sound library). Off,
 
 Built behind `OPENFPS_DOOR_BODIES=1` (`BodyWorldSystem.DoorBodies`), off by default. Off, `BodyWorldSystem.DoorLeaves` is null,
 `DoorSystem` takes its old lerp path and nothing in any stream, replay or render changes (DoorBodiesTests checks the lerp is
-still the lerp).
+still the lerp). On by default since Cody approved the renders (2026-12-08); `OPENFPS_DOOR_BODIES=0`
+turns it off.
 
 **Where it lives.** `OpenFPS.Physics/DoorCloser.cs` is the closer's law, the one home of 35 N m, 6 N m/rad and 2 N m s (glass 30, 8, 2),
 read by `PushBarDoor`, `GlassDoor` and the game's leaves; OneConstantPerLaw fails a second copy. `OpenFPS.Physics/HingedLeaf.cs`

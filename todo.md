@@ -34,8 +34,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   wait for the VPS's domain to be hosted. The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
   dropout count with the pictures on is still to measure.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
-  pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
-  (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
+  pushed things are in the game, heard from stored takes and standing in the places. Cody approved the six for now
+  (2026-12-08); the cart's own check in the game is in docs/LISTEN_QUEUE.md. No map has a hospital yet, so no hospital bed is placed.
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
   catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),
   the audio camera (hearing round you, through a window, over an edge), the city as the test bed (city hall built
@@ -76,14 +76,12 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
    that could make sound on a vehicle"): the tyre and the road (stage 1, in part), suspension in the physics
    (stage 2, done 2026-12-03, docs/VEHICLE_PARTS.md), then suspension heard, body and load with trailers, doors per kind (beside 1 to 4),
    brakes, drivetrain and accessories. Cody has answered all five of the plan's decisions.
-4. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): step 8, scrape and roll, has its law and lab renders
-   (18.14), which Cody heard as white noise (2026-12-01). It is redone as a contact solved in time
-   (docs/CONTACT_IN_TIME.md): one rule for scrapes, rolls, bounces, air inside, paper and crumpling, built in the
-   lab stage by stage. Stage 1's drags and rolls passed (Cody, 2026-12-01) and the decisions are made: a contact
-   message on the wire, carpet's pile its own modulus, Hertz's shocks, levels brought down to a sourced figure, thin
-   metal (foil, cans, a car's panels) the first sheets. Stage 2, the floor's build, is in the lab (2026-12-02), and its level (2026-12-03, section 10: the trolley's Ln 72.9 dB against the measured 70). Next: its delivery to the game, stage 7. Beside it step 10, geometry stage 6's second half (vehicle meshes in the acoustic scene); then
-   step 9, people as eleven parts that fall when hit or shot, which the living world's fights and a driver pulled
-   from a seat stand on. Step 11 (doors as hinged bodies) last, by ear. The dropped things of step 7 left three
+4. Physics, stage 4 (docs/PHYSICS_BOUNDARY.md section 18): steps 1 to 11 are built. Step 8, scrape and roll, was
+   redone as a contact solved in time (docs/CONTACT_IN_TIME.md) and delivered to the game in its stage 7; Cody
+   approved the six pushed things' renders for now (2026-12-08). Step 10, vehicle shells in the acoustic scene, is
+   on since 2026-12-05, and step 11, door leaves as hinged bodies, on since 2026-12-08 (both approved from renders).
+   Step 9, people as eleven parts, is built behind `OPENFPS_BODY_FALLS=1`; its fall's sound is parked (docs/BACKLOG.md,
+   "Bodies and wheels"). Step 12, soft bodies, waits for Cody to name a first use. The dropped things of step 7 left three
    laws to set (docs/DONE_2026-11.md, item 9): a body touching at a few points, the floor's ring against the
    dropped thing's, a hollow box of plate walls.
 5. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
