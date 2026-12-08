@@ -167,6 +167,8 @@ public static class PrefabValidator
             r.Errors.Add("FoodKcal or HealPoints is set but IsItem is false, so nobody can hold it to use it.");
         if (t.FoodNeedsCooking == true && !t.FoodKcal.HasValue)
             r.Errors.Add("FoodNeedsCooking is set without FoodKcal: only food is cooked.");
+        if (t.FoodNeedsCooking == true && t.Cooking == null)
+            r.Errors.Add("FoodNeedsCooking is set without a Cooking block: it could never be cooked.");
 
         if (t.Stock != null)
         {
@@ -191,6 +193,28 @@ public static class PrefabValidator
                 r.Errors.Add($"Container MassKg {t.Container.MassKg} must be greater than 0.");
             if (t.Container.VolumeLitres > 10000f || t.Container.MassKg > 10000f)
                 r.Errors.Add("Container room over 10,000 litres or kilograms is not a cart, a basket or a bag.");
+        }
+
+        if (t.Cookware is { } ware)
+        {
+            if (!ware.IsLid && ware.DepthMetres is <= 0f or > 1f)
+                r.Errors.Add($"Cookware DepthMetres {ware.DepthMetres} must be over 0 and at most 1 for a pan.");
+            if (ware.Emissivity is < 0f or > 1f)
+                r.Errors.Add($"Cookware Emissivity {ware.Emissivity} must be 0 to 1.");
+            if (!ware.IsLid && t.ItemSize is not { X: > 0f })
+                r.Errors.Add("A pan needs ItemSize: its X is the base's diameter.");
+        }
+
+        if (t.Cooking is { } food)
+        {
+            if (food.ThicknessMetres is <= 0f or > 0.5f)
+                r.Errors.Add($"Cooking ThicknessMetres {food.ThicknessMetres} must be over 0 and at most 0.5.");
+            if (food.Diffusivity <= 0f || food.SpecificHeat <= 0f)
+                r.Errors.Add("Cooking Diffusivity and SpecificHeat must be greater than 0.");
+            if (food.WaterLossShare is < 0f or >= 1f)
+                r.Errors.Add($"Cooking WaterLossShare {food.WaterLossShare} must be 0 to under 1.");
+            if (food.NeedsWater ? food.SimmerSeconds <= 0f : food.CoreCelsius <= 0f)
+                r.Errors.Add("Cooking needs SimmerSeconds for a grain cooked in water, or CoreCelsius for anything else.");
         }
 
         // --- Acoustics ------------------------------------------------------------------------------

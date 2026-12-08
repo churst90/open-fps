@@ -13,5 +13,8 @@
     "Y": 0.24,
     "Z": 0.003
   },
-  "ItemWorth": 1500
+  "ItemWorth": 1500,
+  "Cookware": {
+    "IsLid": true
+  }
 }

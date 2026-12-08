@@ -38,7 +38,15 @@ public partial class HandsService
             if (UseOf(world, h) is { } t) { item = h; use = t; break; }
         string name = NameOf(world, item);
         if (use == null) { message = $"You cannot eat or use the {name}."; return false; }
-        if (use.FoodNeedsCooking == true) { message = $"The {name} needs cooking first."; return false; }
+        if (use.FoodNeedsCooking == true)
+        {
+            // Cooked is cooked through: the cooking law says so from its middle's heat or its time simmered.
+            var done = use.Cooking is { } cooking && world.Has<CookingFoodComponent>(item)
+                ? OpenFPS.Environment.Cooking.Of(cooking, world.Get<CookingFoodComponent>(item).State)
+                : OpenFPS.Environment.Doneness.Raw;
+            if (done == OpenFPS.Environment.Doneness.Burnt) { message = $"The {name} is burnt."; return false; }
+            if (done != OpenFPS.Environment.Doneness.Cooked) { message = $"The {name} needs cooking first."; return false; }
+        }
 
         float kcal = use.FoodKcal ?? 0;
         int heal = use.HealPoints ?? 0;

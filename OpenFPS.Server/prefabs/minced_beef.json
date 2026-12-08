@@ -15,5 +15,10 @@
   },
   "ItemWorth": 700,
   "FoodKcal": 1270,
-  "FoodNeedsCooking": true
+  "FoodNeedsCooking": true,
+  "Cooking": {
+    "ThicknessMetres": 0.01,
+    "CoreCelsius": 71,
+    "WaterLossShare": 0.3
+  }
 }

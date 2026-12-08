@@ -313,6 +313,53 @@ public class PlayerPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task ChickenSetOnAHobCooksAndIsEatenAndRiceStaysCookedThroughALogout()
+    {
+        var rig = NewRig();
+        var alice = await rig.Arrive("alice");
+        var world = rig.World(alice);
+        var lookup = rig.Lookup(alice);
+        var at = world.Get<Transform>(alice.Entity).Position;
+        var hob = rig.Maps.SpawnPrefab("default", "gas_hob", at + new Vector3(0.6f, 0f, 0f));
+        Assert.NotEqual(Entity.Null, hob);
+
+        // The pan goes on the burner that suits it, the chicken into the pan.
+        Assert.True(rig.Hands.Give(alice, "frying_pan", 1, out _, out _, out string m), m);
+        Assert.True(rig.Hands.Drop(alice, "", out m), m);
+        Assert.Contains("on the front left burner", m);
+        Assert.True(rig.Hands.Give(alice, "chicken_breast", 1, out _, out _, out m), m);
+        Assert.True(rig.Hands.Drop(alice, "", out m), m);
+        Assert.EndsWith("in the frying pan.", m);
+        Assert.True(rig.Hands.Heat(alice, "", 2, rig.Server.Clock.WorldTime, out m, out var turned), m);
+        Assert.Equal(hob, turned);
+        Assert.StartsWith("You light the front left burner on medium", m);
+
+        var said = new List<string>();
+        for (int s = 0; s < 3600 && !said.Any(x => x.EndsWith("is cooked.")); s++)
+            CookingSystem.Update(world, lookup, rig.Maps.Prefabs, 1f, (_, text) => said.Add(text), _ => { });
+        Assert.Contains("The chicken breast is cooked.", said);
+        Assert.Contains("cooked chicken breast", rig.Hands.ReadHob(alice));
+
+        Assert.True(rig.Hands.Heat(alice, "frying pan", 0, rig.Server.Clock.WorldTime, out m, out _), m);
+        world.Set(alice.Entity, new EnergyComponent(400f));
+        Assert.True(rig.Hands.Take(alice, "chicken", out m), m);
+        Assert.StartsWith("You take the Cooked chicken breast out of the frying pan", m);
+        Assert.True(rig.Hands.Use(alice, "", out m), m);
+        Assert.StartsWith("You eat the ", m);
+
+        // Rice simmered through is still cooked when its cook comes back.
+        Assert.True(rig.Hands.Give(alice, "rice", 1, out _, out _, out m), m);
+        var rice = Assert.Single(rig.Made("default", "rice"));
+        world.Get<CookingFoodComponent>(rice).State.Simmered = 1f;
+        rig.LogOut(alice);
+        var back = await rig.Arrive("alice");
+        var again = Assert.Single(rig.Made("default", "rice"));
+        Assert.Equal("Cooked rice", rig.World(back).Get<IdentityComponent>(again).Name);
+        Assert.True(rig.Hands.Use(back, "", out m), m);
+        Assert.StartsWith("You eat the ", m);
+    }
+
+    [Fact]
     public async Task ABandageHealsOnlyTheHurtAndNoHigherThanWhole()
     {
         var rig = NewRig();

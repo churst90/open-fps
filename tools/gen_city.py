@@ -2824,6 +2824,13 @@ NATURE_FINDS = [
 for _prefab, _x, _z in NATURE_FINDS:
     prop(_prefab, _x, 0.10, _z)
 
+# A gas hob in every flat's kitchen (docs/COOKING.md 3), a metre along the worktop from the sink, at its height,
+# with its back to the outer wall so its front burners are the cook's: a pan put down standing at it goes on a
+# burner, and E turns its knobs. Written last, so no other id moves.
+for (_t_label, _flat, _floor_top, _outer, _inward_a, _b0, _b1, _t_place) in FLAT_PLANS:
+    _hx, _, _hz, _ = _t_place(_outer + _inward_a * 0.3, 0, _b1 - 3.0, 0)
+    _wx, _, _wz, _ = _t_place(_outer, 0, _b1 - 3.0, 0)
+    prop("gas_hob", _hx, _floor_top + 0.9, _hz, name="Gas hob", facing=math.atan2(_wx - _hx, _wz - _hz))
 
 map_data = {
     "Id": "city",

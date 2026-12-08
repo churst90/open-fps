@@ -13,5 +13,13 @@
     "Y": 0.24,
     "Z": 0.0045
   },
-  "ItemWorth": 3500
+  "ItemWorth": 3500,
+  "Cookware": {
+    "DepthMetres": 0.045,
+    "Emissivity": 0.8
+  },
+  "Container": {
+    "VolumeLitres": 2,
+    "MassKg": 3
+  }
 }

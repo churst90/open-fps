@@ -14,5 +14,9 @@
     "Z": 0.2
   },
   "ItemWallMetres": 0.0006,
-  "ItemWorth": 4000
+  "ItemWorth": 4000,
+  "Cookware": {
+    "DepthMetres": 0.045,
+    "Emissivity": 0.3
+  }
 }

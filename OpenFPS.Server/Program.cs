@@ -1088,6 +1088,10 @@ public class GameServer
                     _occupancy.Update(world, lookup);
                     // What moving and being alive cost this tick, after the last body has moved.
                     EnergySystem.Update(world, dt, (person, text) => TellPerson(world, person, text));
+                    // The pans on the hobs, and the food in them (docs/COOKING.md 3).
+                    string cookingMap = entry.Key;
+                    CookingSystem.Update(world, lookup, _maps.Prefabs, dt, (at, text) => TellNear(world, at, CookingSystem.TellMetres, text),
+                                         id => SyncAudioComponent(cookingMap, id));
                     // The air the bodies moved this tick, after the last of them has moved.
                     _airFields.Update(entry.Key, world);
                     // The ground's loose layer: its step is a second's, not a tick's. Nothing reads the server's
@@ -1453,6 +1457,19 @@ public class GameServer
         if (world.IsAlive(person) && world.Has<PlayerComponent>(person)
             && _sessions.TryGetSession(world.Get<PlayerComponent>(person).ConnectionId, out var session))
             SendToSession(session, new TextEvent { Text = text });
+    }
+
+    /// <summary>Says a line to every connected player within a distance of a point.</summary>
+    private void TellNear(World world, Vector3 at, float metres, string text)
+    {
+        var near = new List<int>();
+        world.Query(new QueryDescription().WithAll<Transform, PlayerComponent>(), (ref Transform t, ref PlayerComponent p) =>
+        {
+            if (Vector3.DistanceSquared(t.Position, at) <= metres * metres) near.Add(p.ConnectionId);
+        });
+        foreach (int connection in near)
+            if (_sessions.TryGetSession(connection, out var session))
+                SendToSession(session, new TextEvent { Text = text });
     }
 
     /// <summary>Says something to whoever is driving a vehicle, if a player is.</summary>
@@ -2167,9 +2184,26 @@ public class GameServer
 
             // A tap you are standing at first: it needs you right beside it (TapReach), so it never takes
             // the key from a door across the room, and a door five metres off would otherwise always win.
-            if (ToggleTapInReach(world, position, Say)) return;
+            // Holding a pan there, E fills it instead: the tap runs until it holds what you asked (docs/COOKING.md 3).
+            // A hob beside the sink takes the key when it is the nearer of the two.
+            var tapNear = TapInReach(world, position);
+            var hobNear = Cookware.HobInReach(world, position, Cookware.HobReach);
+            bool hobFirst = hobNear is { } h && (tapNear is not { } tp || FlatDistance(world, h, position) < FlatDistance(world, tp, position));
+            if (!hobFirst)
+            {
+                if (FillAtTap(session, null, Say)) return;
+                if (ToggleTapInReach(world, position, Say)) return;
+            }
 
-            // A gas hob you are standing at, the same way: its knobs are under your hand.
+            // A gas hob you are standing at, the same way: its knobs are under your hand. With a pan on it, E turns
+            // the knob under the pan set down last: high, medium, low, off.
+            if (_hands.PansAtHob(session))
+            {
+                _hands.Heat(session, "", -1, Clock.WorldTime, out string turned, out var turnedHob);
+                if (turnedHob != Entity.Null) SyncAudioComponent(turnedHob.Id);
+                if (turned.Length > 0) Say(turned);
+                return;
+            }
             if (TurnHobInReach(world, position, Say)) return;
 
             // A handle you stand at: its reach is an arm's, so it never takes the key from a door across the bay
@@ -2316,16 +2350,7 @@ public class GameServer
     /// </summary>
     internal bool ToggleTapInReach(World world, Vector3 position, Action<string> say)
     {
-        Entity? nearest = null;
-        float best = TapReach;
-        world.Query(new QueryDescription().WithAll<Transform, SoundEmitterComponent>(), (Entity e, ref Transform t, ref SoundEmitterComponent em) =>
-        {
-            if (!IsTap(em.SoundId)) return;
-            float dx = t.Position.X - position.X, dz = t.Position.Z - position.Z;
-            float distance = MathF.Sqrt(dx * dx + dz * dz);
-            if (distance > best || MathF.Abs(t.Position.Y - position.Y) > 2.5f) return;
-            best = distance; nearest = e;
-        });
+        var nearest = TapInReach(world, position);
         if (nearest == null) return false;
         ref var tap = ref world.Get<SoundEmitterComponent>(nearest.Value);
         tap.SynthRunning = !tap.SynthRunning;
@@ -2336,6 +2361,75 @@ public class GameServer
         return true;
     }
 
+    private static float FlatDistance(World world, Entity e, Vector3 from)
+    {
+        var p = world.Get<Transform>(e).Position;
+        return MathF.Sqrt((p.X - from.X) * (p.X - from.X) + (p.Z - from.Z) * (p.Z - from.Z));
+    }
+
+    /// <summary>The nearest tap within <see cref="TapReach"/> along the floor.</summary>
+    private Entity? TapInReach(World world, Vector3 position)
+    {
+        Entity? nearest = null;
+        float best = TapReach;
+        world.Query(new QueryDescription().WithAll<Transform, SoundEmitterComponent>(), (Entity e, ref Transform t, ref SoundEmitterComponent em) =>
+        {
+            if (!IsTap(em.SoundId)) return;
+            float dx = t.Position.X - position.X, dz = t.Position.Z - position.Z;
+            float distance = MathF.Sqrt(dx * dx + dz * dz);
+            if (distance > best || MathF.Abs(t.Position.Y - position.Y) > 2.5f) return;
+            best = distance; nearest = e;
+        });
+        return nearest;
+    }
+
+    /// <summary>The pans filling at a tap now, so a second press does not run the tap twice.</summary>
+    private readonly HashSet<int> _filling = new();
+
+    /// <summary>
+    /// Fills the pan or kettle you hold at the tap you stand at (E at a tap holding one, and /fill). The tap runs
+    /// at its own flow (RunningWaterSpec.Tap) for as long as the water takes, so every client hears it, and is
+    /// left as it was. Without a number, three quarters of the room left. False with no pan in hand or no tap in
+    /// reach; the caller then does what it would have.
+    /// </summary>
+    internal bool FillAtTap(UserSession session, float? litres, Action<string> say)
+    {
+        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out _, out _)
+            || session.Entity == Entity.Null || !world.IsAlive(session.Entity)) return false;
+        if (_hands.HeldPan(session) is not { } pan) return false;
+        var position = world.Get<Transform>(session.Entity).Position;
+        if (TapInReach(world, position) is not { } tapEntity) return false;
+        string panName = world.Has<IdentityComponent>(pan) ? world.Get<IdentityComponent>(pan).Name.ToLowerInvariant() : "pan";
+        if (!_filling.Add(pan.Id)) { say($"The {panName} is filling."); return true; }
+
+        float room = _hands.PanRoom(session, pan);
+        float want = MathF.Min(room, litres ?? room * 0.75f);
+        if (want < 0.01f) { _filling.Remove(pan.Id); say($"The {panName} is full."); return true; }
+        ref var tap = ref world.Get<SoundEmitterComponent>(tapEntity);
+        float flow = TapSpec(tap.SoundId)?.Tap?.OpenLitresPerSecond ?? 0.12f;
+        bool wasRunning = tap.SynthRunning;
+        tap.SynthRunning = true;
+        SyncAudioComponent(tapEntity.Id);
+        say($"You hold the {panName} under the tap.");
+        string mapId = session.CurrentMapId;
+        int tapId = tapEntity.Id;
+        After(TimeSpan.FromSeconds(want / MathF.Max(0.01f, flow)), () =>
+        {
+            _filling.Remove(pan.Id);
+            if (!wasRunning && _maps.TryGetMap(mapId, out var w, out _, out _, out var lookup)
+                && lookup.TryGetValue(tapId, out var t) && w.IsAlive(t) && w.Has<SoundEmitterComponent>(t))
+            {
+                w.Get<SoundEmitterComponent>(t).SynthRunning = false;
+                SyncAudioComponent(mapId, tapId);
+            }
+            // Carried off or put down meanwhile: what ran went down the drain.
+            if (_hands.HeldPan(session) is not { } still || still != pan) return;
+            float holds = _hands.Water(session, pan, want);
+            say($"The {panName} has {UnitWords.Volume(holds, session.Units)} of water in it.");
+        });
+        return true;
+    }
+
     /// <summary>
     /// Lights the next burner of the hob you are standing at, or with every burner lit turns them all off
     /// (HobControls). The hob's state is its emitter's key: the settings, and when they changed on the shared
@@ -2343,16 +2437,7 @@ public class GameServer
     /// </summary>
     private bool TurnHobInReach(World world, Vector3 position, Action<string> say)
     {
-        Entity? nearest = null;
-        float best = TapReach;
-        world.Query(new QueryDescription().WithAll<Transform, SoundEmitterComponent>(), (Entity e, ref Transform t, ref SoundEmitterComponent em) =>
-        {
-            if (!HobKey.IsKey(em.SoundId)) return;
-            float dx = t.Position.X - position.X, dz = t.Position.Z - position.Z;
-            float distance = MathF.Sqrt(dx * dx + dz * dz);
-            if (distance > best || MathF.Abs(t.Position.Y - position.Y) > 2.5f) return;
-            best = distance; nearest = e;
-        });
+        var nearest = Cookware.HobInReach(world, position, Cookware.HobReach);
         if (nearest == null) return false;
         ref var hob = ref world.Get<SoundEmitterComponent>(nearest.Value);
         string line;

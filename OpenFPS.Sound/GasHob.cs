@@ -402,6 +402,11 @@ public sealed record GasHobSpec
     /// <summary>The heat a burner's flame releases at full, W (net heating value).</summary>
     public float FullHeatWatts(GasBurnerSpec b) => FullFlow(b) * Fuel.NetHeatJm3;
 
+    /// <summary>The heat a burner's flame releases at a knob setting (0 off, 1 low, 2 medium, 3 high), W: what
+    /// a pan on it is heated by (docs/COOKING.md 1).</summary>
+    public float HeatWatts(GasBurnerSpec b, int setting)
+        => setting <= 0 ? 0f : FullHeatWatts(b) * FlowShare(AngleFor(setting), b.ReducedShare);
+
     /// <summary>The share of gas in the mixture leaving the ports: the gas and the air its jet draws in.</summary>
     public float PortFraction => 1f / (1f + PrimaryAeration * Fuel.StoichiometricAir);
 
@@ -621,5 +626,36 @@ public static class HobControls
         }
         newKey = new HobKey(key.Preset, current, after, now).Format();
         return line;
+    }
+
+    /// <summary>A setting's word: off, low, medium or high.</summary>
+    public static string SettingName(int setting) => setting switch
+    {
+        <= 0 => "off",
+        1 => "low",
+        2 => "medium",
+        _ => "high",
+    };
+
+    /// <summary>The key with one burner turned to a setting (0 off to 3 high), and what to tell the player: a
+    /// cook's hand on one knob, for the pan on that burner (docs/COOKING.md 3).</summary>
+    public static string Set(string soundId, int burner, int setting, double now, IPresets presets, out string newKey)
+    {
+        newKey = soundId;
+        if (!HobKey.TryParse(soundId, out var key)) return "";
+        var spec = presets.GasHob(key.Preset);
+        int n = spec.Burners.Length;
+        if (burner < 0 || burner >= n) return "";
+        string current = key.To.Length == n ? key.To : HobKey.Off(n);
+        setting = Math.Clamp(setting, 0, 3);
+        string name = n == 1 ? "the burner" : $"the {spec.Burners[burner].Name} burner";
+        int was = current[burner] - '0';
+        if (was == setting) return $"{char.ToUpperInvariant(name[0])}{name[1..]} is already {SettingName(setting)}.";
+        var chars = current.ToCharArray();
+        chars[burner] = (char)('0' + setting);
+        newKey = new HobKey(key.Preset, current, new string(chars), now).Format();
+        return setting == 0 ? $"You turn {name} off."
+             : was == 0 ? $"You light {name} on {SettingName(setting)}."
+             : $"You turn {name} to {SettingName(setting)}.";
     }
 }

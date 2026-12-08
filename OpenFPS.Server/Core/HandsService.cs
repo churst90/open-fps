@@ -661,6 +661,11 @@ public partial class HandsService
 
         var from = world.Get<Transform>(session.Entity).Position;
         var item = Nearest(world, from, named, out _, out string name);
+        // Nothing loose by that name: the food in a pan, or a thing in a cart, at your feet.
+        if (item == null && !string.IsNullOrEmpty(named))
+            foreach (var c in Candidates(world, lookup, session.Entity))
+                if (c.Kind == ReachTake.Cart && c.Item is { } inside && Matches(world, inside, named))
+                    return TakeFromCart(session, world, lookup, c, out message);
         if (item == null)
         {
             var anywhere = Nearest(world, from, named, out float away, out string itsName, reach: 30f);
@@ -851,9 +856,17 @@ public partial class HandsService
         var names = new List<string>();
         var putBack = new List<string>();
 
+        var atHob = new List<string>();
         foreach (var item in dropping)
         {
             string name = NameOf(world, item);
+
+            // At a hob: a pan goes on a burner, a lid on a pan, food into a pan (docs/COOKING.md 3).
+            if (!world.Has<Corpse>(item) && OntoHob(world, lookup, session.Entity, item, at, out string cooked))
+            {
+                if (cooked.Length > 0) atHob.Add(cooked);
+                continue;
+            }
 
             // A product put back on a shelf of its own kind raises that shelf's count instead of falling.
             if (!world.Has<Corpse>(item) && ShelfFor(world, session.Entity, item, out var shelf))
@@ -925,7 +938,9 @@ public partial class HandsService
         }
         if (names.Count > 0)
             message += (message.Length > 0 ? " " : "") + $"You put down the {string.Join(" and the ", names)}.";
-        Log.Information("{User} put down {Items}.", session.Username, string.Join(", ", names));
+        foreach (string line in atHob) message += (message.Length > 0 ? " " : "") + line;
+        if (names.Count > 0) Log.Information("{User} put down {Items}.", session.Username, string.Join(", ", names));
+        if (atHob.Count > 0) Log.Information("{User} at a hob: {Lines}", session.Username, string.Join(" ", atHob));
         return true;
     }
 
@@ -1179,6 +1194,7 @@ public partial class HandsService
             if (item == Entity.Null) { left.Add(saved); continue; }
             if (saved.Rounds is int rounds)
                 SetOrAdd(world, item, new AmmoComponent { Rounds = rounds, Capacity = saved.Capacity ?? rounds, SpareRounds = saved.SpareRounds ?? 0 });
+            RestoreCooking(world, item, saved);
             string name = NameOf(world, item);
             if (PutInHands(world, player, item, out _))
             {
@@ -1267,6 +1283,7 @@ public partial class HandsService
                 saved.Capacity = ammo.Capacity;
                 saved.SpareRounds = ammo.SpareRounds;
             }
+            KeepCooking(world, item, saved);
             kept.Items.Add(saved);
             into.Add(item);
         }
@@ -1340,6 +1357,7 @@ public partial class HandsService
                     Capacity = saved.Capacity ?? rounds,
                     SpareRounds = saved.SpareRounds ?? 0,
                 });
+            RestoreCooking(world, item, saved);
 
             ref var hands = ref world.Get<HandsComponent>(player);
             switch (saved.Place)

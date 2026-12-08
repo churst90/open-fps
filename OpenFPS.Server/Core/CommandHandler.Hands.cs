@@ -113,7 +113,7 @@ public partial class CommandHandler
 
     /// <summary>
     /// /inv: everything you have on you, hands first, with what it weighs. With both hands on a cart's handle,
-    /// what is in the cart instead: the hands are the cart's.
+    /// what is in the cart instead: the hands are the cart's. At a hob with pans on it, what is on the hob.
     /// </summary>
     private void HandleInventory(UserSession session, Action<IMessage> reply)
     {
@@ -123,6 +123,8 @@ public partial class CommandHandler
             && world.Has<PushingComponent>(session.Entity)
             && lookup.TryGetValue(world.Get<PushingComponent>(session.Entity).Thing, out var cart))
         { Say(reply, svc.ReadContainer(session, cart)); return; }
+        // At a hob with pans on it, what is cooking: the cook's eyes are on the pans (docs/COOKING.md 3).
+        if (svc.ReadHob(session) is { } hob) { Say(reply, hob); return; }
         Say(reply, svc.Readout(session));
     }
 }

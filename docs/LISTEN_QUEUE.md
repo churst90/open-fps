@@ -4,6 +4,14 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Cooking on the gas hob (2026-12-07, docs/COOKING.md). Words only, no sound yet beyond the burners and the tap.
+  Restart the server and update the client (the wire hash moves). In the first ground-floor flat's kitchen,
+  `/tp -29.5 -96.8 0.1`, facing west: the hob is 0.6 m in front, the sink 1.1 m away to the right (checked by
+  CookingTests with StandingSpots). `/give frying_pan` and `/give chicken_breast`, Q the pan ("on the front left
+  burner"), Q the chicken ("in the frying pan"), E twice for medium; about 11 minutes later "The chicken breast is
+  cooked." Shift+I reads the pan as it goes. G or `/take chicken`, then U. For water, `/give saucepan`, stand by the
+  sink and E to fill it while the tap runs, then Q it at the hob and `/heat saucepan high`: it boils in about six
+  minutes. Check E there works the hob, and that from the sink's side it works the tap.
 - A stone into water (2026-12-07, docs/OPEN_WORLD.md 7.8). Renders, not the game yet: ~/openfps-listen/stone-splash/
   has thrown-14ms-from-2m-5m.wav (a 14 m/s throw from 2 m up, heard from 5 m) and dropped-from-1m-5m.wav (from 1 m),
   and the same from 20 m, at game level, with a README.txt. Listen for a splash with a low bubble ring and drops falling

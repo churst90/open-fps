@@ -332,6 +332,16 @@ public partial class CommandHandler
             case "drink":
                 HandleUse(session, args, reply);
                 break;
+            case "heat":
+                HandleHeat(session, args, reply);
+                break;
+            case "fill":
+                HandleFill(session, args, reply);
+                break;
+            case "empty":
+            case "pour":
+                HandleEmpty(session, reply);
+                break;
             case "health":
             case "energy":
             case "hp":
