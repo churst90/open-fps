@@ -4,6 +4,12 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- A stone into water (2026-12-07, docs/OPEN_WORLD.md 7.8). Renders, not the game yet: ~/openfps-listen/stone-splash/
+  has thrown-14ms-from-2m-5m.wav (a 14 m/s throw from 2 m up, heard from 5 m) and dropped-from-1m-5m.wav (from 1 m),
+  and the same from 20 m, at game level, with a README.txt. Listen for a splash with a low bubble ring and drops falling
+  back, no knock like a stone on a floor, the throw bigger than the drop. In the game: restart the server, throw a
+  stone (`/give stone`, Shift+Q) and drop one (Q) into water, then try to pick up what sank (it cannot be) and what
+  floats (it can).
 - The audio camera (2026-12-07, docs/OPEN_WORLD.md 7.7). Restart the server and update the client first. Press `=`
   in the street (Main Street, `/tp 4.0 120.2 0.2`), then W or the up arrow: the sound should move with the camera, your own footsteps stay where your
   body was, with a soft tick from your body. At a shop window the camera stops at the glass and still hears in; P

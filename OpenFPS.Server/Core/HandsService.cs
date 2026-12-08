@@ -305,7 +305,7 @@ public partial class HandsService
         // Loose things on the floor, as E takes them.
         world.Query(new QueryDescription().WithAll<Transform, ItemComponent>(), (Entity e, ref Transform t, ref ItemComponent _) =>
         {
-            if (world.Has<HeldComponent>(e) || world.Has<ContainedComponent>(e)) return;
+            if (world.Has<HeldComponent>(e) || world.Has<ContainedComponent>(e) || world.Has<SubmergedComponent>(e)) return;
             float distance = Vector3.Distance(from, t.Position);
             if (distance > Reach) return;
             var flat = new Vector3(t.Position.X - from.X, 0f, t.Position.Z - from.Z);
@@ -1559,7 +1559,7 @@ public partial class HandsService
         int left = 0;
         world.Query(new QueryDescription().WithAll<Transform, ItemComponent>(), (Entity e, ref Transform t, ref ItemComponent _) =>
         {
-            if (world.Has<HeldComponent>(e) || world.Has<ContainedComponent>(e)) return;
+            if (world.Has<HeldComponent>(e) || world.Has<ContainedComponent>(e) || world.Has<SubmergedComponent>(e)) return;
             if (Vector3.Distance(from, t.Position) <= PhysicsConstants.PickUpReach) left++;
         });
         return left switch { 0 => "", 1 => " Another one within reach.", _ => $" Another {left} within reach." };
@@ -1574,7 +1574,7 @@ public partial class HandsService
         world.Query(new QueryDescription().WithAll<Transform, ItemComponent>(), (Entity e, ref Transform t, ref ItemComponent _) =>
         {
             if (world.Has<HeldComponent>(e)) return;                   // somebody already has it
-            if (world.Has<ContainedComponent>(e)) return;              // and a cart's contents are the cart's
+            if (world.Has<ContainedComponent>(e) || world.Has<SubmergedComponent>(e)) return;              // and a cart's contents are the cart's
             string thisName = NameOf(world, e);
             if (!string.IsNullOrEmpty(named)
                 && !Matches(world, e, named)) return;
