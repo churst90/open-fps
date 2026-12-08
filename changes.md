@@ -14,6 +14,11 @@
   and the ear wind's shelter follows the camera's ear. It costs 0.098 ms a frame on the city (Debug). The camera's pose
   now crosses threads as one immutable object swapped with Volatile, not a half-written place and facing. No wire
   message, emitter stream or replay changes.
+- Graphics on Windows: the Windows client had no graphics library, so the Graphics setting always failed there. A
+  GitHub Actions job now builds it with Microsoft's compiler against Filament's Windows release
+  (`.github/workflows/filament-windows.yml`), and `publish-windows.sh` fetches the one built from its own sources
+  and will not make a zip without it (`OPENFPS_ZIP_WITHOUT_PICTURES=1` makes one on purpose). The pictures start on
+  OpenGL when Vulkan cannot, on Linux too. The job first runs on the push that carries it.
 - The sound library's v0.6.0 (docs/LIBRARY_CHANGES.md), tagged library/v0.6.0 and pushed with main. Its notes
   gained the changes that had none: moving air and leaf litter, the gentle knob shut, the loaded cart, the audio
   camera, and things in hand. The VPS and the Windows zip are not deployed: they stay at d848bb06f9e3.

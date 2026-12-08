@@ -23,6 +23,15 @@ OUT="$ART/publish/OpenFPS.Client/release_win-x64"
 for f in fmod.dll fmodstudio.dll phonon.dll nvdaControllerClient64.dll; do
   [ -f "$REPO/lib/$f" ] || { echo "!! lib/$f is missing; the zip would not start." >&2; exit 1; }
 done
+# The pictures (docs/GRAPHICS.md): the DLL GitHub Actions built from these sources. Without it the zip starts but the
+# Graphics setting fails, so it is required; OPENFPS_ZIP_WITHOUT_PICTURES=1 makes a zip without it on purpose.
+PICTURES=openfps_filament.dll
+if [ "${OPENFPS_ZIP_WITHOUT_PICTURES:-}" = 1 ]; then
+  PICTURES=
+  rm -f "$REPO/lib/openfps_filament.dll"
+else
+  "$REPO/tools/fetch-filament-windows.sh"
+fi
 
 rm -rf "$OUT" "$ART/obj/OpenFPS.Common" "$ART/obj/OpenFPS.Sound"   # one WireContract.g.cs and one DoorModelFingerprint.g.cs, this build's
 # ReadyToRun (the project turns it on for a runtime identifier): code that runs for the first time has
@@ -35,7 +44,7 @@ DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
 BUILD=$(grep -rho '"[0-9a-f]\{12\}"' "$ART"/obj/OpenFPS.Common/*/WireContract.g.cs | head -1 | tr -d '"')
 
 # What must be there, or the zip is not worth sending.
-for f in OpenFPS.Client.exe fmod.dll phonon.dll joltc.dll nvdaControllerClient64.dll machines ASSETS/SOUNDS; do
+for f in OpenFPS.Client.exe fmod.dll phonon.dll joltc.dll nvdaControllerClient64.dll $PICTURES machines ASSETS/SOUNDS; do
   [ -e "$OUT/$f" ] || { echo "!! $f is missing from the publish output." >&2; exit 1; }
 done
 # Every door model sound the client renders at start, rendered here and shipped: a door's simulation
