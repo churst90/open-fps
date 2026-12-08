@@ -325,6 +325,18 @@ are heard at the body from the camera, and stops the own breath voice. The camer
 sound; the body's tick is the Player-category beacon tone (`SYNTH/beacon_player`, the same a `/beacons` player ping
 uses), played from the body's mouth height, heard from the camera when the camera goes up and each time it stops.
 
+Every per-listener reading is taken where the ears are. The region, the enclosure and the reverb send came from the
+listener's eye already. The shelter and the indoor reading did not: they stayed the body's, so a camera pushed out
+of a doorway kept the room's muffling. Now the session takes the camera's shelter with the function the body's uses
+(`ClientGameSession.ShelterTarget`, the indoor region, else 16 rays), slewed the same way, once a frame on the game
+loop, and `UpdateAcousticState` takes the camera's indoor reading from the region at its ears, so the listener reports
+both as the camera's while it is up and the body's when it is home. The ear wind's shelter fan (`AirFeed`) follows the
+listener's ear as well. The extra survey costs 0.098 ms a frame on the city in a Debug build (worst 1.5 ms, the first
+frames in a place); the camera's step and guard questions cost 0.010 ms before. The footsteps' weather still reads the
+body's shelter, since they are the body's. The pose crosses to the audio and footstep threads as one immutable
+`CameraPose` (place, yaw, pitch, shelter) swapped whole with `Volatile`, as `RainVoices` does; the earlier
+`Vector3? CameraAt` plus separate yaw and pitch could be read half-written.
+
 Rules (`CameraRules`, shared by client and server): at most 30 m from the body's eyes; a 0.2 m sphere swept on the
 movement layer, so it stops at solids, closed doors, fences and glass; and the place must be seen from the eyes
 through open air or glass (the sight ray skips glass but not walls). The server accepts `CameraPlace` (union tag 51,

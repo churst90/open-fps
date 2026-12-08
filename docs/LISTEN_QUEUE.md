@@ -19,13 +19,26 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   reads "through the window: ...". From the middle of 49 Alder Street's
   flat roof (`/tp -413.0 109.4 2.9`) face east and move the camera off the edge, about 7 metres: "ground 3 metres
   down"; from the parking garage's roof by its east edge (`/tp -12.0 40.0 8.3`), about 8. A hit or a car coming at you
-  should bring it home with a cue.
+  should bring it home with a cue. The camera now reads shelter and indoor where it is, so a camera out of a doorway
+  sounds outdoors while the body is still inside: in 49 Alder Street at its front door (`/tp -413.0 112.2 0.2`,
+  facing north), open the door with E first (the camera stops at a closed door), press `=`, push the camera out with W
+  about 4 metres to the pavement: the room's muffling and reverb should fall away as it passes the door, and come
+  back as it returns. The pavement outside is `/tp -413.0 116.2 0.2`. Both spots are standable (checked by
+  CheckCollision and the ground height in AudioCameraListenerTests).
 - Moving air: the walk on leaves (2026-12-07, docs/PHYSICS_BOUNDARY.md 18.20). Cody heard the ear, the tree and the
   flame as fine. The first walk pair was the lab's synthesized footstep model and sounded "too white noisy, not
   crunchy"; the game does not use it: a step on the litter plays the recorded leaf footsteps. Files in
   ~/openfps-listen/moving-air/: walker_leaves_game.wav (the recordings the game plays) beside walker_road_game.wav.
   Listen for whether that walk is crunchy leaves. In the game, start both the server and the client with
-  `OPENFPS_MOVING_AIR=1`.
+  `OPENFPS_MOVING_AIR=1`. The moving air near things you can stand beside, each spot checked standable (the city, with
+  both server and client started with `OPENFPS_MOVING_AIR=1`): the kerb at the Main Street bus stop
+  (`/tp 5.8 -60.0 0.2`), when a bus pulls in or passes, a push of air ahead and a wake behind on the ear wind; under a
+  tree in Elm Park (`/tp -340.0 168.0 0.1`), the leaves in the crown and the gusts through them (the nearest road is
+  50 m away, so a passing car is only a faint addition here); the fire pit at 58 Alder Street
+  (`/tp -325.0 141.0 0.1`), the flame leaning and flickering with the wind and a passing bus. Leaf litter under trees
+  cannot be listened to yet: the shipped real-place maps (magnolia_tx, albany_or) carry no tree cover in their ground,
+  and the city has no ground tiles, so the layer has no cells anywhere; the walk on leaves above is heard only from the
+  lab renders until a map has tree cover.
 - The apartment towers' front doors (2026-12-07): leaving, the push bar; coming in, the key and the pull. At Marlow
   Tower, stand in the lobby (`/tp -11.6 -102.0 0.1`), face east and open the front entrance with the door key: the bar
   goes in and the glass door swings out. Wait for the closer to latch it, then from the street (`/tp -7.6 -102.7 0.2`)

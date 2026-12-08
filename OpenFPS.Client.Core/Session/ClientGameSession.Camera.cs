@@ -37,6 +37,12 @@ public sealed partial class ClientGameSession
     private float ListenYaw => _camera.Up ? _camera.Yaw : _state.Yaw;
     private float ListenPitch => _camera.Up ? _camera.Pitch : _state.Pitch;
 
+    /// <summary>The body's shelter reading taken at the camera, slewed as the body's is (<see cref="SlewShelter"/>).</summary>
+    private float _cameraShelter;
+
+    /// <summary>Hands the audio thread the camera as one immutable pose: place, facing and shelter swapped together.</summary>
+    private void PublishCamera() => _audioSystem.SetCamera(_camera.Position, _camera.Yaw, _camera.Pitch, _cameraShelter);
+
     private void RegisterCameraBindings()
     {
         _bindings.Bind(InputContext.Gameplay, GameKey.Equal, ToggleCamera);
@@ -59,11 +65,10 @@ public sealed partial class ClientGameSession
         _cameraBeside = false;
         _cameraMoving = false;
         _cameraBlocked = false;
+        _cameraShelter = _state.ShelterFactor;
         _cameraDirty = true;
         _cameraSentAt = double.NegativeInfinity;
-        _audioSystem.CameraAt = _camera.Position;
-        _audioSystem.CameraYaw = _camera.Yaw;
-        _audioSystem.CameraPitch = _camera.Pitch;
+        PublishCamera();
         _sight.Reset();
         Say("Camera up.");
         TickBody(_world.GetSnapshot());
@@ -74,7 +79,7 @@ public sealed partial class ClientGameSession
     {
         if (!_camera.Up) return;
         _camera.Lower();
-        _audioSystem.CameraAt = null;
+        _audioSystem.ClearCamera();
         _sight.Reset();
         _network.Send(new CameraPlace { Up = false });
         _cameraMoving = false;
@@ -140,9 +145,7 @@ public sealed partial class ClientGameSession
             }
         }
 
-        _audioSystem.CameraAt = _camera.Position;
-        _audioSystem.CameraYaw = _camera.Yaw;
-        _audioSystem.CameraPitch = _camera.Pitch;
+        PublishCamera();
 
         // The server holds the place to the same rules; sent a few times a second, and once more when it stops.
         if (_cameraDirty && _simTime - _cameraSentAt >= CameraSendEvery)
