@@ -1,0 +1,17 @@
+{
+  "Id": "screwdriver",
+  "Name": "Screwdriver",
+  "Description": "A 6-inch Phillips screwdriver, a steel blade in a moulded handle. Light, stiff and bright when it lands point first. Mass: Stanley 100 Plus 6-inch specification, 0.15 kg.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.15,
+  "Hands": 1,
+  "ItemShape": "Bar",
+  "ItemSize": {
+    "X": 0.22,
+    "Y": 0.03,
+    "Z": 0.03
+  },
+  "ItemWorth": 800
+}

@@ -137,9 +137,9 @@ public class MapTrackerTests
         Assert.Equal("Stairs, none nearby.", t.CycleCategory(-1, world, Vector3.Zero, -1));
         t.CycleCategory(-1, world, Vector3.Zero, -1);
         Assert.Equal("Doors, 2 nearby.", t.CycleCategory(-1, world, Vector3.Zero, -1));
-        // Round the ring from the first to the last.
-        Assert.Equal("Places, none nearby.", t.CycleCategory(-1, world, Vector3.Zero, -1));
-        Assert.Equal(TrackCategory.Places, t.Category);
+        // Round the ring from the first to the last: nature was appended at the end.
+        Assert.Equal("Nature, none nearby.", t.CycleCategory(-1, world, Vector3.Zero, -1));
+        Assert.Equal(TrackCategory.Nature, t.Category);
     }
 
     [Fact]
@@ -285,8 +285,25 @@ public class MapTrackerTests
         Assert.Equal(TrackCategory.People, MapTracker.Parse("People"));
         Assert.Equal(TrackCategory.Entrances, MapTracker.Parse("exits"));
         Assert.Null(MapTracker.Parse("cheese"));
-        Assert.Equal(new[] { "Doors", "Entrances", "Stairs", "Items", "People", "Vehicles", "Places" },
+        Assert.Equal(new[] { "Doors", "Entrances", "Stairs", "Items", "People", "Vehicles", "Places", "Nature" },
                      MapTracker.Ring.Select(MapTracker.NameOf));
+    }
+
+    /// <summary>Found in nature is its own kind beside items (Cody's decision 5): a mushroom is stepped
+    /// through under Nature, a rifle under Items, and E still picks either up.</summary>
+    [Fact]
+    public void FoundInNatureIsItsOwnKindBesideItems()
+    {
+        var world = World(
+            Thing(1, "Field mushroom", new Vector3(0.5f, 0.05f, 1f), Beacons.Nature, EntityType.Item),
+            Thing(2, "Rifle", new Vector3(-0.5f, 0.1f, 1f), Beacons.Item, EntityType.Item));
+
+        Assert.Equal(new[] { "Field mushroom" },
+                     MapTracker.Gather(world, Vector3.Zero, TrackCategory.Nature, -1).Select(t => t.Name));
+        Assert.Equal(new[] { "Rifle" },
+                     MapTracker.Gather(world, Vector3.Zero, TrackCategory.Items, -1).Select(t => t.Name));
+        Assert.Equal(TrackCategory.Nature, MapTracker.Parse("nature"));
+        Assert.Contains(PickUp.InReach(world, Vector3.Zero, 0f, -1), l => l.Name == "Field mushroom");
     }
 
     // ── The keys ───────────────────────────────────────────────────────────────────────────────

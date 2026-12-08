@@ -1,0 +1,17 @@
+{
+  "Id": "shovel",
+  "Name": "Shovel",
+  "Description": "A garden spade with a pressed-steel blade and a wooden shaft. The blade is the plate that rings when it is set down; the shaft only carries it. Mass: Bulldog 2 kg specification; blade 300 x 230 mm, 2 mm steel.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 2.0,
+  "Hands": 2,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.3,
+    "Y": 0.23,
+    "Z": 0.002
+  },
+  "ItemWorth": 3000
+}

@@ -1,0 +1,17 @@
+{
+  "Id": "pan_lid",
+  "Name": "Pan lid",
+  "Description": "A 24 cm stainless lid with a knurled knob, 0.5 kg. The plate that rattles when the steam lifts it. Mass: Vogue 24 cm lid specification.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.5,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.24,
+    "Y": 0.24,
+    "Z": 0.003
+  },
+  "ItemWorth": 1500
+}

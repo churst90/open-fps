@@ -1,0 +1,17 @@
+{
+  "Id": "axe",
+  "Name": "Axe",
+  "Description": "A small forest axe, a forged head on a 60 cm hickory haft. The head dominates the mass and rings as the bar it makes. Mass: Gransfors Bruk Small Forest Axe, 0.9 kg.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.9,
+  "Hands": 2,
+  "ItemShape": "Bar",
+  "ItemSize": {
+    "X": 0.7,
+    "Y": 0.18,
+    "Z": 0.04
+  },
+  "ItemWorth": 4500
+}

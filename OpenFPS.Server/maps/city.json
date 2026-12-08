@@ -156164,6 +156164,342 @@
     "Z": 0.04
    },
    "Name": "City Hall office shelf"
+  },
+  {
+   "EntityId": 10189,
+   "PrefabId": "mushroom_field",
+   "Position": {
+    "X": -383.2,
+    "Y": 0.1,
+    "Z": 180.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10190,
+   "PrefabId": "mushroom_field",
+   "Position": {
+    "X": -372.0,
+    "Y": 0.1,
+    "Z": 248.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10191,
+   "PrefabId": "mushroom_chanterelle",
+   "Position": {
+    "X": -386.8,
+    "Y": 0.1,
+    "Z": 181.2
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10192,
+   "PrefabId": "mushroom_chanterelle",
+   "Position": {
+    "X": -346.5,
+    "Y": 0.1,
+    "Z": 263.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10193,
+   "PrefabId": "mushroom_fly_agaric",
+   "Position": {
+    "X": -353.2,
+    "Y": 0.1,
+    "Z": 176.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10194,
+   "PrefabId": "mushroom_fly_agaric",
+   "Position": {
+    "X": -306.0,
+    "Y": 0.1,
+    "Z": 256.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10195,
+   "PrefabId": "mushroom_death_cap",
+   "Position": {
+    "X": -356.5,
+    "Y": 0.1,
+    "Z": 173.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10196,
+   "PrefabId": "mushroom_death_cap",
+   "Position": {
+    "X": -276.5,
+    "Y": 0.1,
+    "Z": 251.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10197,
+   "PrefabId": "blackberries",
+   "Position": {
+    "X": -336.5,
+    "Y": 0.1,
+    "Z": 171.8
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10198,
+   "PrefabId": "blackberries",
+   "Position": {
+    "X": -388.5,
+    "Y": 0.1,
+    "Z": 278.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10199,
+   "PrefabId": "elderberries",
+   "Position": {
+    "X": -339.5,
+    "Y": 0.1,
+    "Z": 168.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10200,
+   "PrefabId": "elderberries",
+   "Position": {
+    "X": -341.5,
+    "Y": 0.1,
+    "Z": 284.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10201,
+   "PrefabId": "wild_garlic",
+   "Position": {
+    "X": -308.5,
+    "Y": 0.1,
+    "Z": 191.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10202,
+   "PrefabId": "wild_garlic",
+   "Position": {
+    "X": -266.5,
+    "Y": 0.1,
+    "Z": 282.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10203,
+   "PrefabId": "hazelnuts",
+   "Position": {
+    "X": -311.5,
+    "Y": 0.1,
+    "Z": 188.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10204,
+   "PrefabId": "hazelnuts",
+   "Position": {
+    "X": -386.0,
+    "Y": 0.1,
+    "Z": 211.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10205,
+   "PrefabId": "daisy",
+   "Position": {
+    "X": -266.5,
+    "Y": 0.1,
+    "Z": 179.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10206,
+   "PrefabId": "daisy",
+   "Position": {
+    "X": -369.5,
+    "Y": 0.1,
+    "Z": 238.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10207,
+   "PrefabId": "dandelion",
+   "Position": {
+    "X": -269.5,
+    "Y": 0.1,
+    "Z": 176.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10208,
+   "PrefabId": "dandelion",
+   "Position": {
+    "X": -299.0,
+    "Y": 0.1,
+    "Z": 231.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10209,
+   "PrefabId": "feather",
+   "Position": {
+    "X": -260.5,
+    "Y": 0.1,
+    "Z": 206.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10210,
+   "PrefabId": "feather",
+   "Position": {
+    "X": -330.0,
+    "Y": 0.1,
+    "Z": 264.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10211,
+   "PrefabId": "firewood",
+   "Position": {
+    "X": -263.5,
+    "Y": 0.1,
+    "Z": 203.5
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
+  },
+  {
+   "EntityId": 10212,
+   "PrefabId": "firewood",
+   "Position": {
+    "X": -359.0,
+    "Y": 0.1,
+    "Z": 231.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   }
   }
  ],
  "Crossings": [

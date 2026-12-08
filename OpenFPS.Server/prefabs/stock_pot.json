@@ -1,0 +1,17 @@
+{
+  "Id": "stock_pot",
+  "Name": "Stock pot",
+  "Description": "A 24 cm stainless stock pot with a 5 mm base, 3.5 kg. Base and mass: Vogue 24 cm stock pot specification.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 3.5,
+  "Hands": 2,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.24,
+    "Y": 0.24,
+    "Z": 0.005
+  },
+  "ItemWorth": 6000
+}

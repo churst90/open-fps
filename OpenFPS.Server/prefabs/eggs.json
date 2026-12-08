@@ -1,0 +1,19 @@
+{
+  "Id": "eggs",
+  "Name": "Eggs",
+  "Description": "A half-dozen box of hen's eggs, 300 g. They must be cooked. USDA FoodData Central, egg, whole, raw, fresh: 143 kcal per 100 g, so 429 kcal.",
+  "Material": "Wood",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.3,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.15,
+    "Y": 0.11,
+    "Z": 0.06
+  },
+  "ItemWorth": 300,
+  "FoodKcal": 429,
+  "FoodNeedsCooking": true
+}

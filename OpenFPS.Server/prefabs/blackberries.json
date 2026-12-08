@@ -1,0 +1,19 @@
+{
+  "Id": "blackberries",
+  "Name": "Blackberries",
+  "Description": "Ripe blackberries (Rubus fruticosus): a cluster of dark drupelets that stain the fingers, sweet and faintly tart. Edible. USDA FoodData Central: 43 kcal per 100 g; 100 g.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.1,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.08,
+    "Y": 0.06,
+    "Z": 0.08
+  },
+  "ItemWorth": 300,
+  "FoodKcal": 43
+}

@@ -2801,6 +2801,29 @@ for _x0, _x1, _z0, _z1, _y0, _y1, _name in (
 # doors; the ATM against the lobby's east wall south of the lift; the vending machine in the lobby's
 # north-east corner; the public phones on the corridor's west wall by the stair door; the lift's car
 # and machinery in its shaft. No machine is placed yet.
+# ══ Found in nature ══════════════════════════════════════════════════════════════════════════════
+#
+# On Elm Park's lawn and under its trees (docs/OPEN_WORLD.md 4.1, Cody's decision 5): two of each
+# kind, a few metres apart and off the paths, so a walk across the park can be followed by ear. The
+# prefabs carry the look, smell, food and poison; the map says only where they lie. Written after
+# everything else, so every entity before them keeps its id.
+NATURE_FINDS = [
+    ("mushroom_field", -383.2, 180.8), ("mushroom_field", -372.0, 248.5),
+    ("mushroom_chanterelle", -386.8, 181.2), ("mushroom_chanterelle", -346.5, 263.0),
+    ("mushroom_fly_agaric", -353.2, 176.5), ("mushroom_fly_agaric", -306.0, 256.5),
+    ("mushroom_death_cap", -356.5, 173.8), ("mushroom_death_cap", -276.5, 251.5),
+    ("blackberries", -336.5, 171.8), ("blackberries", -388.5, 278.5),
+    ("elderberries", -339.5, 168.5), ("elderberries", -341.5, 284.0),
+    ("wild_garlic", -308.5, 191.5), ("wild_garlic", -266.5, 282.0),
+    ("hazelnuts", -311.5, 188.5), ("hazelnuts", -386.0, 211.5),
+    ("daisy", -266.5, 179.5), ("daisy", -369.5, 238.5),
+    ("dandelion", -269.5, 176.5), ("dandelion", -299.0, 231.0),
+    ("feather", -260.5, 206.5), ("feather", -330.0, 264.0),
+    ("firewood", -263.5, 203.5), ("firewood", -359.0, 231.0),
+]
+for _prefab, _x, _z in NATURE_FINDS:
+    prop(_prefab, _x, 0.10, _z)
+
 
 map_data = {
     "Id": "city",

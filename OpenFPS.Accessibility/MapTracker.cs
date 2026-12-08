@@ -222,6 +222,10 @@ public sealed class MapTracker
                 // The server takes the item beacon off anything somebody is holding or carrying.
                 if (!Is(beacon, Beacons.Item)) return null;
                 return Thing(e, Sightline.NameOf(e), feet);
+            case TrackCategory.Nature:
+                // What is found outdoors, a kind of its own so the park is stepped through alone.
+                if (!Is(beacon, Beacons.Nature)) return null;
+                return Thing(e, Sightline.NameOf(e), feet);
             case TrackCategory.People:
                 if (SightKinds.Classify(e) is not (SightKind.Person or SightKind.Player) || Is(beacon, Beacons.Vehicle)) return null;
                 var kind = SightKinds.Classify(e)!.Value;

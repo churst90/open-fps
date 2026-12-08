@@ -1,0 +1,18 @@
+{
+  "Id": "firewood",
+  "Name": "Firewood",
+  "Description": "A bundle of dry ash sticks, split and tied with baler twine, 2.5 kg. It burns; the fire work comes later.",
+  "Material": "Wood",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 2.5,
+  "Hands": 2,
+  "ItemShape": "Bar",
+  "ItemSize": {
+    "X": 0.45,
+    "Y": 0.12,
+    "Z": 0.12
+  },
+  "ItemWorth": 500
+}

@@ -1,0 +1,19 @@
+{
+  "Id": "mushroom_field",
+  "Name": "Field mushroom",
+  "Description": "A field mushroom (Agaricus campestris): a white cap with pink gills that turn brown, and the clean mushroom smell of a button mushroom. Edible. Look and smell: Arora, Mushrooms Demystified (1986). USDA FoodData Central: 22 kcal per 100 g; 50 g.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.05,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.08,
+    "Y": 0.05,
+    "Z": 0.08
+  },
+  "ItemWorth": 200,
+  "FoodKcal": 11
+}

@@ -1,0 +1,19 @@
+{
+  "Id": "pasta",
+  "Name": "Pasta",
+  "Description": "A paper packet of dry spaghetti, 500 g. It must be cooked. USDA FoodData Central, pasta, dry, enriched: 371 kcal per 100 g, so 1855 kcal a packet. The paper is the material table's Fabric, the nearest soft sheet it has to paper.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.5,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.3,
+    "Y": 0.1,
+    "Z": 0.06
+  },
+  "ItemWorth": 150,
+  "FoodKcal": 1855,
+  "FoodNeedsCooking": true
+}

@@ -135,7 +135,7 @@ degrees a second. You cannot turn while riding in a vehicle: you face the way it
 | P | What is ahead of you: name, material and distance, up to 20 m. With nothing ahead, the area and your facing |
 | Shift+P | Named things within 20 m, with directions in words (in front, right, left behind and so on) |
 | Comma, period | Step to the previous or next thing of the chosen kind, nearest first: its name, direction, distance and floor, and its beacon once |
-| Shift+comma, Shift+period | Change the kind: doors, entrances, stairs, items, people, vehicles, places |
+| Shift+comma, Shift+period | Change the kind: doors, entrances, stairs, items, nature, people, vehicles, places |
 | N | Narration of what is ahead on or off (on by default) |
 | H | Health and energy, in percent (in the driver's seat H is the horn; Shift+H says them there) |
 | U | Eat, drink or use what you hold (in the driver's seat U is the siren) |
@@ -886,6 +886,7 @@ Beacons are sounds that mark useful things near you.
 |---|---|---|
 | Door | Two soft notes rising (a gentle ding-dong, upward) | The 3 nearest within 12 m |
 | Item | One small ring that dies away | The 3 nearest within 10 m |
+| Nature | Two soft notes rising a fifth | The 3 nearest within 10 m |
 | Vehicle | A low warm note, twice | The 2 nearest within 25 m |
 | Stairs | Four quick rising notes | The way up or down from your floor, within 15 m |
 | Player | Two soft notes going down; your team on a hollower instrument | The 4 nearest within 30 m |
@@ -899,7 +900,7 @@ Beacons are sounds that mark useful things near you.
 Commands (all saved):
 - `/beacons` (or `/beacon`): each kind of beacon, whether it is on, and why.
 - `/beacons door`: switch door beacons on or off. `/beacons door on` or `off` sets it. The same works
-  for `exit`, `stairs`, `item`, `vehicle`, `waypoint` and `player`.
+  for `exit`, `stairs`, `item`, `nature`, `vehicle`, `waypoint` and `player`.
 - `/beacons every 3`: the gap between soundings in seconds, from half a second to ten.
 - `/beacons louder` and `/beacons quieter`: every beacon 2 dB up or down. They start 4 dB above a
   doorbell's level.
@@ -1280,7 +1281,7 @@ player's own map, which writes the edits into its file and keeps the file as it 
 - `Size`, `MinBound`, `MaxBound`, `MinimumY`, `SpawnPoint`.
 - Weather and air: `Temperature`, `Humidity` (0 to 1), `AirPressure` (millibars),
   `AirAbsorptionMultiplier`, `Gravity`. Values out of range are corrected with a warning.
-- `BeaconPolicy`: for each beacon kind (door, exit, stairs, item, vehicle, waypoint, player), one of
+- `BeaconPolicy`: for each beacon kind (door, exit, stairs, item, nature, vehicle, waypoint, player), one of
   `default_on`, `default_off`, `forced_on` or `forbidden`. A kind not listed is on.
 - `Entities`: the objects, each with `PrefabId`, `Position`, `Rotation`, `Scale`, `Name`, and a door's
   sides or a place's indoor setting where they differ from the prefab. A room is a name and a point:

@@ -1,0 +1,19 @@
+{
+  "Id": "hazelnuts",
+  "Name": "Hazelnuts",
+  "Description": "Hazelnuts (Corylus avellana): round brown nuts in a ragged green husk, the shell hard and the kernel sweet. Edible. USDA FoodData Central: 628 kcal per 100 g; 100 g.",
+  "Material": "Wood",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.1,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.06,
+    "Y": 0.06,
+    "Z": 0.05
+  },
+  "ItemWorth": 400,
+  "FoodKcal": 628
+}

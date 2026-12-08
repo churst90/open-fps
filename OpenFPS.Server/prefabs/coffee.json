@@ -1,0 +1,17 @@
+{
+  "Id": "coffee",
+  "Name": "Coffee",
+  "Description": "A 250 g packet of ground coffee, roasted and sealed. An ingredient, not eaten dry; coffee on the hob comes later. Mass and pack from the roaster's label.",
+  "Material": "Plastic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.25,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.1,
+    "Y": 0.2,
+    "Z": 0.06
+  },
+  "ItemWorth": 450
+}

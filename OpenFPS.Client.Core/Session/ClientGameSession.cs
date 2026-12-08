@@ -416,7 +416,7 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(GameKey.Escape, ShowGameMenu);
 
         RegisterScopeBindings();
-        // Comma and period: the doors, entrances, stairs, items, people, vehicles or places near you.
+        // Comma and period: the doors, entrances, stairs, items, nature, people, vehicles or places near you.
         RegisterTrackerBindings();
         // = raises the audio camera; - and Escape bring it home.
         RegisterCameraBindings();
@@ -488,7 +488,7 @@ public sealed partial class ClientGameSession : IDisposable
         "C coordinates, F facing, H health, Z area, P look ahead, Shift P scan, E interact or pick up, I inventory list, Shift I what you carry.",
         "Shift E at a basin you face works its plug (plug in or plug out); elsewhere it knocks on the door or thing in front of you.",
         "Comma and period step through the nearest things of one kind, nearest first; Shift comma and Shift period change the kind:",
-        "doors, entrances, stairs, items, people, vehicles, places.",
+        "doors, entrances, stairs, items, nature, people, vehicles, places.",
         "N turns the narration of what is ahead, as you turn and move and as things pass, on or off.",
         "Equals raises the audio camera: you hear from it, and W A S D, the arrows, Page Up and Page Down move it, J L K O turn it;",
         "Equals again, minus or Escape brings it home.",
@@ -1931,7 +1931,7 @@ public sealed partial class ClientGameSession : IDisposable
                   + "/narrate on or off, saying what is ahead as you turn and move and what passes in front, also N. /bumps on or off, the knock and name when you walk into something. "
                   + "/edges on or off, walking toward a drop says how far it is. "
                   + "/aimassist on or off, a shot from the hip near somebody in plain view turned onto them. "
-                  + "/track and a kind, what comma and period step through: doors, entrances, stairs, items, people, vehicles or places; also Shift comma and Shift period. "
+                  + "/track and a kind, what comma and period step through: doors, entrances, stairs, items, nature, people, vehicles or places; also Shift comma and Shift period. "
                   + "Each on its own says where it is set now.");
                 return;
             }

@@ -1,0 +1,17 @@
+{
+  "Id": "saw",
+  "Name": "Saw",
+  "Description": "A 22-inch handsaw: a spring-steel blade 1 mm thick with a beech handle. The blade is the plate that rings; the handle is the weight behind it. Mass: Bahco 244 22-inch specification, 0.5 kg.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.5,
+  "Hands": 2,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.55,
+    "Y": 0.12,
+    "Z": 0.001
+  },
+  "ItemWorth": 2000
+}

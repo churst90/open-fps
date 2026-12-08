@@ -1,0 +1,20 @@
+{
+  "Id": "elderberries",
+  "Name": "Elderberries",
+  "Description": "Elderberries (Sambucus nigra): small black berries in flat umbels, sour and a little bitter. They must be cooked; raw berries cause nausea. Source: Penn State Extension. USDA FoodData Central: 73 kcal per 100 g; 100 g.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.1,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.1,
+    "Y": 0.06,
+    "Z": 0.1
+  },
+  "ItemWorth": 300,
+  "FoodKcal": 73,
+  "FoodNeedsCooking": true
+}

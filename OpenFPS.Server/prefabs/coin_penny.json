@@ -1,0 +1,17 @@
+{
+  "Id": "coin_penny",
+  "Name": "Penny",
+  "Description": "A United States one-cent coin, copper-plated zinc. Worth one cent. Mass 2.5 g, diameter 19.05 mm: United States Mint coin specifications.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.0025,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.01905,
+    "Y": 0.01905,
+    "Z": 0.00152
+  },
+  "ItemWorth": 1
+}

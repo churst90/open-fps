@@ -22,6 +22,82 @@
     {
       "Product": "rice",
       "Count": 7
+    },
+    {
+      "Product": "tinned_tomatoes",
+      "Count": 11
+    },
+    {
+      "Product": "tinned_sweetcorn",
+      "Count": 8
+    },
+    {
+      "Product": "pasta",
+      "Count": 10
+    },
+    {
+      "Product": "apple",
+      "Count": 24
+    },
+    {
+      "Product": "banana",
+      "Count": 20
+    },
+    {
+      "Product": "orange",
+      "Count": 18
+    },
+    {
+      "Product": "potato",
+      "Count": 25
+    },
+    {
+      "Product": "carrot",
+      "Count": 20
+    },
+    {
+      "Product": "bread",
+      "Count": 6
+    },
+    {
+      "Product": "chicken_breast",
+      "Count": 6
+    },
+    {
+      "Product": "minced_beef",
+      "Count": 5
+    },
+    {
+      "Product": "eggs",
+      "Count": 8
+    },
+    {
+      "Product": "milk",
+      "Count": 10
+    },
+    {
+      "Product": "water_bottle",
+      "Count": 24
+    },
+    {
+      "Product": "cola_can",
+      "Count": 24
+    },
+    {
+      "Product": "orange_juice",
+      "Count": 8
+    },
+    {
+      "Product": "ginger_beer",
+      "Count": 12
+    },
+    {
+      "Product": "energy_bar",
+      "Count": 16
+    },
+    {
+      "Product": "coffee",
+      "Count": 6
     }
   ]
 }

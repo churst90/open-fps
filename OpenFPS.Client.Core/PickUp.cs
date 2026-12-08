@@ -34,15 +34,18 @@ public static class PickUp
         public bool Nothing => Take == null && Choose == null;
     }
 
-    /// <summary>Every item lying within reach of your feet, nearest first. Something somebody is
-    /// carrying is not an item beacon any more (the server takes it off), so it is not here.</summary>
+    /// <summary>Every item or nature find lying within reach of your feet, nearest first. Something
+    /// somebody is carrying is not an item beacon any more (the server takes it off), so it is not
+    /// here.</summary>
     public static List<Loose> InReach(WorldSnapshot world, Vector3 feet, float yaw, int selfId)
     {
         var found = new List<Loose>();
         foreach (var e in world.Entities.Values)
         {
             if (e.Id == selfId) continue;
-            if (!string.Equals(e.Definition.Identity.BeaconCategory, Beacons.Item, StringComparison.OrdinalIgnoreCase)) continue;
+            string beacon = e.Definition.Identity.BeaconCategory;
+            if (!string.Equals(beacon, Beacons.Item, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(beacon, Beacons.Nature, StringComparison.OrdinalIgnoreCase)) continue;
             var at = e.Transform.Position;
             if (Vector3.Distance(feet, at) > Reach) continue;
             var flat = new Vector3(at.X - feet.X, 0f, at.Z - feet.Z);
