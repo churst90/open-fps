@@ -40,6 +40,7 @@ game figure); a food with no water under it is burnt when its char is complete.
 | minced_beef | slab 10 mm | 71 °C |
 | eggs | ball 43 mm | 71 °C |
 | potato | ball 68 mm | 85 °C |
+| elderberries | ball 5 mm | 85 °C, heated through (an estimate: Penn State Extension says only that they must be cooked) |
 | rice | grain | 18 minutes at a simmer, soaks up 1.75 kg per kg |
 | pasta | grain | 10 minutes at a simmer, soaks up 1.4 kg per kg |
 
