@@ -130,6 +130,10 @@ struct Graphics {
     std::unordered_map<int32_t, TextureLoad> textures;
     int32_t nextTexture = 1;
     std::vector<int32_t> waitingMeshes;
+    // Where the rain lands (wet.fs): every surface and textured instance reads it, so it always holds something, a
+    // single open cell until the client sends a map.
+    Texture* wetMap = nullptr;
+    uint32_t wetSize = 0;
     // One worker transcodes the textures, one at a time, at the render thread's lowered priority: a city's sets
     // arrive in turn, and a 2K set is tens of milliseconds a map, far more than a frame.
     std::thread worker;
@@ -141,6 +145,48 @@ struct Graphics {
 };
 
 void fail(const char* what) { g_error = what; }
+
+// Copies held until Filament has uploaded them, then freed by its callback.
+template <typename T>
+T* copyOf(const T* src, size_t count) {
+    T* p = new T[count];
+    std::memcpy(p, src, count * sizeof(T));
+    return p;
+}
+
+template <typename T>
+void freeArray(void* buffer, size_t, void*) { delete[] static_cast<T*>(buffer); }
+
+// The wet map's sampler: heights read by the cell, water blended between cells, nothing beyond the edge.
+TextureSampler wetSampler() {
+    return TextureSampler(TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR,
+                          TextureSampler::WrapMode::CLAMP_TO_EDGE);
+}
+
+// Whether a mesh's instance is a surface or a textured one, the two that read the wet map.
+bool readsWet(const Mesh& m) { return !m.clear && !m.painted; }
+
+// Makes a wet map of size cells a side, two half floats a cell, and gives it to every instance that reads one.
+void makeWetMap(Graphics* g, uint32_t size) {
+    Texture* old = g->wetMap;
+    g->wetMap = Texture::Builder()
+        .width(size).height(size).levels(1)
+        .sampler(Texture::Sampler::SAMPLER_2D)
+        .format(Texture::InternalFormat::RG16F)
+        .build(*g->engine);
+    g->wetSize = size;
+    for (auto& [id, m] : g->meshes)
+        if (readsWet(m)) m.instance->setParameter("wetMap", g->wetMap, wetSampler());
+    if (old) g->engine->destroy(old);
+}
+
+// Uploads a wet map: size * size cells, two half floats a cell (top, water), row by row northward.
+void uploadWetMap(Graphics* g, const uint16_t* cells, uint32_t size) {
+    if (!g->wetMap || g->wetSize != size) makeWetMap(g, size);
+    size_t bytes = size_t(size) * size * 2 * sizeof(uint16_t);
+    g->wetMap->setImage(*g->engine, 0, Texture::PixelBufferDescriptor(
+        copyOf(cells, size_t(size) * size * 2), bytes, Texture::Format::RG, Texture::Type::HALF, freeArray<uint16_t>));
+}
 
 // A Filament panic thrown on the calling thread becomes a failed call: an exception unwinding into P/Invoke would
 // take the whole game down. A panic on Filament's own driver thread cannot be caught here and still ends the
@@ -215,6 +261,7 @@ void applyPattern(Graphics* g, Mesh& m) {
     instance->setParameter("meanColor", p.meanColor);
     instance->setParameter("meanRoughness", p.meanRoughness);
     instance->setParameter("repeatMetres", p.repeat);
+    instance->setParameter("wetMap", g->wetMap, wetSampler());
     auto& rm = g->engine->getRenderableManager();
     rm.setMaterialInstanceAt(rm.getInstance(m.entity), 0, instance);
     g->engine->destroy(m.instance);
@@ -251,17 +298,6 @@ void pumpTextures(Graphics* g) {
     g->waitingMeshes.swap(still);
 }
 
-// Copies held until Filament has uploaded them, then freed by its callback.
-template <typename T>
-T* copyOf(const T* src, size_t count) {
-    T* p = new T[count];
-    std::memcpy(p, src, count * sizeof(T));
-    return p;
-}
-
-template <typename T>
-void freeArray(void* buffer, size_t, void*) { delete[] static_cast<T*>(buffer); }
-
 } // namespace
 
 extern "C" {
@@ -297,6 +333,9 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->clear = Material::Builder().package(ofg_clear_material, ofg_clear_material_size).build(*engine);
     g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
     g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
+    // One dry cell, which no shader reads until the globals give the map a cell size.
+    const uint16_t dry[2] = {0, 0};
+    uploadWetMap(g, dry, 1);
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
     // linear for normals, the reader choosing by the file's own transfer function.
@@ -574,6 +613,23 @@ OFG_API void ofg_indirect_intensity(Graphics* g, float scale) {
     if (g->ambient) g->ambient->setIntensity(scale);
 }
 
+// Sets the rain the surfaces show (wet.fs): twelve floats, the view's material globals 0 to 2 (Wetness.Globals).
+OFG_API void ofg_wet(Graphics* g, const float* globals) {
+    for (int i = 0; i < 3; i++)
+        g->view->setMaterialGlobal(i, float4(globals[4 * i], globals[4 * i + 1], globals[4 * i + 2], globals[4 * i + 3]));
+}
+
+// Sets where the rain lands (WetMap): size * size cells, two half floats a cell, the column's top and the water
+// standing there, row by row northward. 0 if it could not be made.
+OFG_API int32_t ofg_wet_map(Graphics* g, const uint16_t* cells, uint32_t size) {
+    g_error.clear();
+    if (size == 0) { fail("an empty wet map"); return 0; }
+    OFG_GUARD(0,
+    uploadWetMap(g, cells, size);
+    return 1;
+    )
+}
+
 // A triangle mesh with one surface: positions and normals (three floats a vertex), indices (three a triangle),
 // a linear base colour, roughness and metalness. The mesh's handle, or 0 on failure.
 OFG_API int32_t ofg_mesh_add(Graphics* g, const float* positions, const float* normals, uint32_t vertexCount,
@@ -621,6 +677,7 @@ OFG_API int32_t ofg_mesh_add(Graphics* g, const float* positions, const float* n
     m.instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
     m.instance->setParameter("roughness", roughness);
     m.instance->setParameter("metallic", metallic);
+    m.instance->setParameter("wetMap", g->wetMap, wetSampler());
 
     m.entity = EntityManager::get().create();
     RenderableManager::Builder(1)
@@ -848,6 +905,7 @@ OFG_API void ofg_destroy(Graphics* g) {
         if (t.texture) g->engine->destroy(t.texture);
     }
     g->textures.clear();
+    if (g->wetMap) g->engine->destroy(g->wetMap);
     delete g->ktx;
     if (g->textured) g->engine->destroy(g->textured);
     if (g->clear) g->engine->destroy(g->clear);

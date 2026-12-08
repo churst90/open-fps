@@ -15,7 +15,7 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// [flat] [frames=N] [wind=SPEED,FROM] out=FILE.png
+/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -29,7 +29,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// frames=N draws the settled view N more times and prints the mean time a frame, read-back included, and the time a
 /// new sky and its reflections add to a frame, as the client's quarter-second sky does. wind= is the
 /// ten-metre wind that ripples the water, m/s and the bearing it blows from (default the client's before the server
-/// speaks: 4.5 from 250).
+/// speaks: 4.5 from 250). rain= draws the world after hours of rain at that rate (stage 5): the roads' water settled
+/// at it, the wet map built around the eye as the client builds it, and the time that took.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -67,6 +68,7 @@ public static class PictureSpike
         }
         int day = (int)Num(args, "day", OpenFPS.Environment.AirLayers.EquinoxDay);
         var sky = ClientGraphicsSystem.LightAt(hour, day);
+        float? rain = Arg(args, "rain") is { } rainArg ? float.Parse(rainArg, CultureInfo.InvariantCulture) : null;
 
         List<EntityDefinition> defs;
         if (!args.Contains("full") && data.TileMetres > 0 && maps.TryGetTiles(mapId, out var tiles))
@@ -103,6 +105,28 @@ public static class PictureSpike
         var lit = lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry);
         Console.WriteLine($"  {lamps.All.Count:N0} lamps in the world; {lit.Lamps.Count} drawn from here, "
                         + $"{lit.EyeLux:F1} lux on the eye from those in sight");
+        ClientGraphicsSystem.Wet? wet = null;
+        Wetness.Globals wetGlobals = Wetness.Globals.Dry;
+        if (rain is { } rate)
+        {
+            var water = new OpenFPS.Environment.RoadWater();
+            water.Settle(rate, 0f);
+            var puddles = maps.TryGetRoads(mapId, out var net) ? new OpenFPS.Environment.PuddleField(net.Roads.Select(r => r.ToCarriageway()).ToList()) : null;
+            clock.Restart();
+            var map = WetMap.Build(snap.Geometry, eye, (p, material) => ClientGraphicsSystem.StandingMm(puddles, water, p, material));
+            double buildMs = clock.Elapsed.TotalMilliseconds;
+            wet = new ClientGraphicsSystem.Wet(map, map.Halves());
+            wetGlobals = Wetness.Of(ClientGraphicsSystem.TextureFill(water), wind.Speed, new Vector2(wind.East, wind.North), map, rate);
+            int covered = 0, standing = 0;
+            for (int i = 0; i < map.Top.Length; i++)
+            {
+                if (map.WaterMm[i] > 0f) standing++;
+                if (map.Top[i] > WetMap.NoSurface && map.Top[i] > 2.5f) covered++;
+            }
+            Console.WriteLine($"  rain {rate:F1} mm/h: wet map {map.Size}x{map.Size} of {map.CellMetres} m built in {buildMs:F0} ms "
+                            + $"({clock.Elapsed.TotalMilliseconds - buildMs:F0} ms to halves); {standing:N0} cells with water standing, "
+                            + $"{covered:N0} topped above the eye; {puddles?.PuddlesOn(0).Count ?? 0} puddles on the first road");
+        }
         int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;
         foreach (float headingDeg in headings)
         {
@@ -119,6 +143,8 @@ public static class PictureSpike
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 picture.Settle(scene);
                 ClientGraphicsSystem.Ripple(scene, picture, wind);
+                if (wet != null) scene.WetCells(wet.Halves, wet.Map.Size);
+                scene.Wet(wetGlobals);
                 ClientGraphicsSystem.Look(scene, pose);
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)

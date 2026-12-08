@@ -66,6 +66,9 @@ internal static class Filament
                                              float transmission, float ior);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_waves(IntPtr g, int id, float[] waves, int count);
 
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_wet(IntPtr g, float[] globals);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_wet_map(IntPtr g, ushort[] cells, uint size);
+
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_add(IntPtr g, byte[] data, ulong size, int srgb);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_state(IntPtr g, int id);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_textures_wait(IntPtr g);

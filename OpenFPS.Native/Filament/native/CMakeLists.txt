@@ -13,7 +13,8 @@ if(NOT FILAMENT_DIR)
   message(FATAL_ERROR "FILAMENT_DIR is the release's filament folder")
 endif()
 
-# The materials, each compiled by the release's own matc and turned into a C++ array named ofg_<name>_material.
+# The materials, each compiled by the release's own matc and turned into a C++ array named ofg_<name>_material. Each
+# depends on wet.fs too, which the surfaces include.
 set(MATERIAL_SOURCES)
 foreach(NAME surface textured clear water paint)
   set(FILAMAT ${CMAKE_BINARY_DIR}/${NAME}.filamat)
@@ -21,7 +22,7 @@ foreach(NAME surface textured clear water paint)
   add_custom_command(
     OUTPUT ${FILAMAT}
     COMMAND ${FILAMENT_DIR}/bin/matc${CMAKE_EXECUTABLE_SUFFIX} -p desktop -a opengl -a vulkan -o ${FILAMAT} ${CMAKE_SOURCE_DIR}/${NAME}.mat
-    DEPENDS ${CMAKE_SOURCE_DIR}/${NAME}.mat)
+    DEPENDS ${CMAKE_SOURCE_DIR}/${NAME}.mat ${CMAKE_SOURCE_DIR}/wet.fs)
   add_custom_command(
     OUTPUT ${FILAMAT_CPP}
     COMMAND ${CMAKE_COMMAND} -DIN=${FILAMAT} -DOUT=${FILAMAT_CPP} -DNAME=ofg_${NAME}_material -P ${CMAKE_SOURCE_DIR}/embed.cmake

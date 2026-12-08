@@ -6,6 +6,7 @@ using OpenFPS.Common.Components;
 using OpenFPS.Environment;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
+using OpenFPS.Materials;
 using OpenFPS.Physics;
 using OpenFPS.Sound;
 
@@ -93,11 +94,37 @@ public sealed class ClientGraphicsSystem
     private LampField.Lit? _appliedLit;
     private readonly Dictionary<(int Id, Vector3 At), int> _spots = new();
 
+    // The rain on the surfaces (docs/GRAPHICS.md 7.3, stage 5 step 1): the roads' puddles, made when a map's roads
+    // come, the water the server last sent, and the wet map around the eye, built off the render thread when the eye
+    // has gone a sixteenth of the way to its edge, the world changed, or the water moved. The render thread uploads
+    // a finished map and sets the shaders' globals.
+    private PuddleField? _puddles;
+    private Water? _water;
+    private Wet? _wet;
+    private Wet? _appliedWet;
+    private Wetness.Globals? _appliedGlobals;
+    private volatile bool _wetWorking;
+    private (TriangleWorld? World, Water? Water, PuddleField? Puddles) _wetOf;
+    private Vector3 _wetAt;
+    private double _wetTime = double.NegativeInfinity;
+
     /// <summary>Where the eye is and which way it looks, in the engine's frame.</summary>
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
 
     /// <summary>What the render thread draws: the world's triangles and the bodies in it, as one tick left them.</summary>
     public sealed record Frame(TriangleWorld? World, IReadOnlyList<WorldPicture.Body> Bodies);
+
+    /// <summary>The water on the roads as one update brought it, and how full a level surface's texture is.</summary>
+    public sealed record Water(RoadWater Roads, float Fill);
+
+    /// <summary>A wet map ready to draw, and its cells as the texture takes them.</summary>
+    public sealed record Wet(WetMap Map, ushort[] Halves);
+
+    /// <summary>Metres the eye goes before the wet map is built again around it: a sixteenth of its side.</summary>
+    public const float WetMoveMetres = WetMap.DefaultSize * WetMap.DefaultCellMetres / 8f;
+
+    /// <summary>Seconds a changing water level waits before the map is built again: the server sends it each second.</summary>
+    public const double WetWaterSeconds = 5.0;
 
     /// <summary>Runs heavy work off the render thread: a niced thread in the game, in place in a test.</summary>
     public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Sky", work);
@@ -149,6 +176,8 @@ public sealed class ClientGraphicsSystem
         _fallbackSky = false;
         _appliedLit = null;
         _spots.Clear();
+        _appliedWet = null;
+        _appliedGlobals = null;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -189,7 +218,85 @@ public sealed class ClientGraphicsSystem
             var world = Volatile.Read(ref _frame)?.World;
             RequestSkyView(world, viewer.Eye, now);
             RequestLit(world, viewer.Eye, light, hour, now);
+            RequestWet(world, viewer.Eye, now);
         }
+    }
+
+    /// <summary>
+    /// The roads whose puddles the wet surfaces show, as a map's road data brings them; null when a map has none or
+    /// a new one is loading. Made off the game loop.
+    /// </summary>
+    public void SetRoads(RoadMapData? roads)
+    {
+        if (roads == null) { Volatile.Write(ref _puddles, null); return; }
+        Runner(() =>
+        {
+            try { Volatile.Write(ref _puddles, new PuddleField(roads.Roads.Select(r => r.ToCarriageway()).ToList())); }
+            catch (Exception) { }
+        });
+    }
+
+    /// <summary>The water on the roads as the server last sent it (<c>WorldStateUpdate.RoadWater</c>).</summary>
+    public void SetWater(float[]? roadWater)
+    {
+        var roads = new RoadWater();
+        roads.Load(roadWater);
+        Volatile.Write(ref _water, new Water(roads, TextureFill(roads)));
+    }
+
+    /// <summary>How full a level asphalt surface's texture is, 0..1: what every open level surface is drawn with.</summary>
+    public static float TextureFill(RoadWater water)
+    {
+        byte asphalt = RoadSurfaces.IndexOf(RoadSurfaces.Default);
+        float holds = RoadGripLaw.HoldsMm(asphalt);
+        return holds > 0f ? Math.Clamp(water.TextureMm(asphalt) / holds, 0f, 1f) : 0f;
+    }
+
+    /// <summary>
+    /// The water standing over a surface's texture at <paramref name="p"/>, mm: a road's sheet, gutter and puddles,
+    /// on the surfaces the road water knows, and none on any other.
+    /// </summary>
+    public static float StandingMm(PuddleField? puddles, RoadWater water, Vector3 p, string material)
+    {
+        byte surface = RoadSurfaces.IndexOf(material);
+        if (surface == RoadSurfaces.Unknown) return 0f;
+        float all = puddles?.WaterAt(water, p, surface) ?? water.WaterMm(surface, 2f, float.PositiveInfinity, 0f);
+        return MathF.Max(0f, all - RoadGripLaw.HoldsMm(surface));
+    }
+
+    /// <summary>
+    /// Builds the wet map on a niced thread when it is wet and the eye has gone <see cref="WetMoveMetres"/>, the world
+    /// or the roads changed, or the water changed and <see cref="WetWaterSeconds"/> have passed. Dry, no map is kept.
+    /// </summary>
+    private void RequestWet(TriangleWorld? world, Vector3 eye, double now)
+    {
+        if (_wetWorking) return;
+        var water = Volatile.Read(ref _water);
+        var puddles = Volatile.Read(ref _puddles);
+        if (water == null || water.Fill <= 0f && water.Roads.PuddleFill <= 0f)
+        {
+            Volatile.Write(ref _wet, null);
+            _wetOf = (null, null, null);
+            return;
+        }
+        bool moved = Vector3.DistanceSquared(eye, _wetAt) >= WetMoveMetres * WetMoveMetres;
+        bool remade = !ReferenceEquals(world, _wetOf.World) || !ReferenceEquals(puddles, _wetOf.Puddles);
+        bool risen = !ReferenceEquals(water, _wetOf.Water) && now - _wetTime >= WetWaterSeconds;
+        if (Volatile.Read(ref _wet) != null && !moved && !remade && !risen) return;
+        _wetWorking = true;
+        _wetOf = (world, water, puddles);
+        _wetAt = eye;
+        _wetTime = now;
+        Runner(() =>
+        {
+            try
+            {
+                var map = WetMap.Build(world, eye, (p, material) => StandingMm(puddles, water.Roads, p, material));
+                Volatile.Write(ref _wet, new Wet(map, map.Halves()));
+            }
+            catch (Exception) { }
+            finally { _wetWorking = false; }
+        });
     }
 
     /// <summary>
@@ -456,6 +563,22 @@ public sealed class ClientGraphicsSystem
             Light(scene, lit.Lamps, _spots);
             _appliedLit = lit;
         }
+        Wetten(scene);
+    }
+
+    /// <summary>Hands the shaders the rain: a newly built wet map, and the globals when they change.</summary>
+    private void Wetten(Scene scene)
+    {
+        var wet = Volatile.Read(ref _wet);
+        if (wet != null && !ReferenceEquals(wet, _appliedWet) && scene.WetCells(wet.Halves, wet.Map.Size)) _appliedWet = wet;
+        var water = Volatile.Read(ref _water);
+        var air = Volatile.Read(ref _air)?.Wind ?? default;
+        var globals = water == null ? Wetness.Globals.Dry
+            : Wetness.Of(water.Fill, air.Speed, new Vector2(air.East, air.North),
+                         wet != null && ReferenceEquals(wet, _appliedWet) ? wet.Map : null, water.Roads.RainMmPerHour);
+        if (globals == _appliedGlobals) return;
+        scene.Wet(globals);
+        _appliedGlobals = globals;
     }
 
     /// <summary>
@@ -486,6 +609,9 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>The lamps the render thread last heard of. Diagnostic and test access.</summary>
     internal LampField.Lit CurrentLit => Volatile.Read(ref _lit);
+
+    /// <summary>The wet map the render thread last heard of. Diagnostic and test access.</summary>
+    internal Wet? CurrentWet => Volatile.Read(ref _wet);
 
     /// <summary>The light the render thread last heard of. Diagnostic and test access.</summary>
     internal SkyLight? CurrentLight => Volatile.Read(ref _light);

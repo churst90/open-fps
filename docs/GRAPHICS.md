@@ -644,6 +644,48 @@ lying on the ground is not here: the environment does not model it yet, and it w
 3. Worn paths from the map's routes (recommended); or from steps players and people actually take, kept by the
    server over weeks.
 
+### Stage 5, step 1, wet surfaces, as built (2026-12-08)
+
+Where the rain lands is a map around the eye (`WetMap`): 256 cells of half a metre a side, each holding its
+column's top height and the water standing over that surface's texture. One ray straight down a column finds the
+top, so a canopy, an eave or a bridge keeps what is under it dry, and the map knows nothing of rooms. The client
+builds it on a niced thread when it rains, again after the eye has moved 16 m and when the water has changed and 5 s
+have passed; the render thread only uploads it, as a texture of two half floats a cell. On the city it takes 240 to
+430 ms in a debug build, 2 ms more to pack. Outside the map every surface is open.
+
+Both `surface` and `textured` read it (`native/wet.fs`). A face reads the column one cell in front of it along its
+normal, so a wall reads the street it faces or the eave over it, and a slope is allowed its own rise across a cell.
+Rain falls on what faces up; the wind drives it onto a wall facing into it at the share ISO 15927-3 gives,
+(2/9) U R^(8/9) over R, the rate held at 1 mm/h or more so a wall soaked by a shower dries with the ground. How full
+a surface's texture is comes from the road water the server already sends: what asphalt's texture holds
+(`RoadGripLaw.HoldsMm`), filled and dried by `RoadWater` as the tyres hear it, used for every open surface.
+
+| law | published | as built |
+|---|---|---|
+| diffuse reflectance of water's top, from outside | 0.066 (Lekner and Dorf 1988, n 1.33) | 0.0659 |
+| the same from inside | 0.47 | 0.4719 |
+| a surface of albedo 0.1 under water | keeps a (1 − r)/(1 − a r) | 55 per cent |
+| the same at 0.5 | | 69 per cent |
+| driving rain on a wall, 4 m/s through 5 mm/h | 0.74 of the ground's | 0.74 |
+
+The water over the surface is Filament's clear coat: as rough as satin while it sits in the texture, a mirror once a
+millimetre stands over the peaks, and the surface's own reflectance moves toward what it is under water. These
+roughnesses are estimates for the eye to judge, marked so in the shader. A metal is not darkened, only coated.
+
+Standing water comes through the same map, so step 2's puddles are drawn here: on a surface the road water knows,
+a road's sheet, its gutter and each `PuddleField` puddle, less what the texture holds; on any other surface none.
+At 20 mm/h a 24.2 mm puddle carries 22.9 mm in its cell and the grass beside it none. Gallaway's sheet 2 m from the
+crown is under asphalt's 0.7 mm texture even at that rate, so on a road only the puddles and the gutter stand.
+
+Measured on pictures. A grey floor half under a roof: its open half from 155 to 118 in luma wet, its covered half
+unchanged. A city street at 8 mm/h (`--picture map=city at=3,-56,0 heading=110 rain=8`): the pavement from 50 to
+40 in green, the brick wall facing the wind from 26 to 16 in green, the road from 10 to 7, the floor under the bus
+shelter's glass roof unchanged; 960 cells hold standing water. No frame cost measured; the shader adds two
+texture reads a pixel. AudioLab `--picture` gains `rain=MM_PER_HOUR`.
+
+Not done: a vehicle's paint and the clear sheets are not wetted; every surface takes asphalt's texture depth; rain
+rings on standing water wait for step 2.
+
 ### 7.4 Stage 6, vehicles
 
 Planned 2026-12-08 against main at df0793fc. What the client already has: every vehicle's shell

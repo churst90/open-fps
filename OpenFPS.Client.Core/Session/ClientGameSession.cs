@@ -1003,6 +1003,7 @@ public sealed partial class ClientGameSession : IDisposable
                 _audioSystem.WorldAudio.PrewarmDoors(manifest.DoorRenderKeys ?? Array.Empty<string>());
                 // A new map's roads come with its data; until then there are none.
                 _audioSystem.Driving.SetRoads(null);
+                Graphics.SetRoads(null);
                 _audioSystem.SetCrossings(null);
                 _audioSystem.SetCovers(null);
                 _audioSystem.SetJoints(null);
@@ -1090,6 +1091,7 @@ public sealed partial class ClientGameSession : IDisposable
                 {
                     var data = OpenFPS.Common.RoadMapData.FromJson(roads.Json);
                     _audioSystem.Driving.SetRoads(data);
+                    Graphics.SetRoads(data);
                     _audioSystem.SetCrossings(data?.Crossings);
                     _audioSystem.SetCovers(data?.Covers);
                     _audioSystem.SetJoints(data?.Joints);
@@ -1175,6 +1177,7 @@ public sealed partial class ClientGameSession : IDisposable
 
             case WorldStateUpdate wsu:
                 _world.UpdateAtmosphere(wsu);
+                Graphics.SetWater(wsu.RoadWater);
                 // The picture's moment is the sound's: the same hour and day, carried forward by the picture's
                 // host at the rate these two updates show (docs/GRAPHICS.md 7.1, stage 3).
                 Graphics.SetWorldTime(wsu.GameTime, wsu.DayOfYear, _audioEngine.Clock.Now);

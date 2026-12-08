@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-08
+- Graphics, stage 5, step 1, wet surfaces (docs/GRAPHICS.md 7.3). In rain, what is open to the sky darkens by Lekner
+  and Dorf's law (a dark surface keeps 55 per cent of its light, white stays white) and takes a clear coat of water,
+  glossy in the texture and a mirror where water stands. What a roof, eave or canopy covers stays dry: a map of
+  each half-metre column's top around the eye, built on a niced thread. Walls facing into the wind take the driving
+  rain ISO 15927-3 gives. How wet comes from the road water the server already sends, so the picture dries as the
+  tyres hear the road dry, and the puddles and gutters stand as mirrors where the road water puts them. Nothing new
+  on the wire. AudioLab `--picture` gains `rain=MM_PER_HOUR`.
 - Dropped things, three laws (docs/PHYSICS_BOUNDARY.md 18.21). A thing on a hard floor rests on three Hertz points,
   so only their share of each mode's energy is lost there (Johnson; Rayleigh; Ungar and Kerwin; the floor's point
   mobility from Cremer, Heckl and Petersson): a steel bar on concrete rings 1.7 s where it stopped in 0.13 s, and

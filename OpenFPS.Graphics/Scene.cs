@@ -219,6 +219,15 @@ public sealed class Scene : IDisposable
     public void Water(int mesh, Vector3 absorptionPerMetre, float thicknessMetres, float roughness, float transmission, float ior)
         => F.ofg_mesh_water(_handle, mesh, Axes.Array(absorptionPerMetre), thicknessMetres, roughness, transmission, ior);
 
+    /// <summary>Sets the rain the surfaces show (native/wet.fs): how wet, the wind's driving, and the wet map's place.</summary>
+    public void Wet(Wetness.Globals globals)
+        => F.ofg_wet(_handle, new[] { globals.Rain.X, globals.Rain.Y, globals.Rain.Z, globals.Rain.W,
+                                      globals.Map.X, globals.Map.Y, globals.Map.Z, globals.Map.W,
+                                      globals.Water.X, globals.Water.Y, globals.Water.Z, globals.Water.W });
+
+    /// <summary>Sets where the rain lands: a map's cells as <see cref="WetMap.Halves"/> gives them. False if refused.</summary>
+    public bool WetCells(ushort[] halves, int size) => F.ofg_wet_map(_handle, halves, (uint)size) != 0;
+
     /// <summary>The most trains of ripples one water mesh draws.</summary>
     public const int MaxWaves = 32;
 
