@@ -2124,18 +2124,33 @@ public sealed partial class ClientGameSession : IDisposable
 
     /// <summary>
     /// ShelterFactor, 0 to 1: an indoor region, else the share of 16 upward rays that hit something,
-    /// slewed. Shelter keeps the rain off and ducks the map's ambience.
+    /// slewed. Shelter keeps the rain off and ducks the map's ambience. With the audio camera up the same
+    /// reading is taken at the camera too (<see cref="_cameraShelter"/>), since the ears are there.
     /// </summary>
     private void UpdateShelterFactor(float dt, WorldSnapshot snap)
     {
-        bool isSheltered = false;
-
         // Same eye position as the audio system uses for the listener, so the two agree.
         Vector3 visualEyePos = _state.VisualPosition + new Vector3(0, _state.EyeHeight, 0);
+        _state.ShelterFactor = SlewShelter(_state.ShelterFactor, dt, snap, visualEyePos);
+        if (_camera.Up)
+        {
+            _cameraShelter = SlewShelter(_cameraShelter, dt, snap, _camera.Position);
+            PublishCamera();
+        }
+    }
+
+    // Slewed, so the audio does not pop at a threshold.
+    private float SlewShelter(float current, float dt, WorldSnapshot snap, Vector3 eye)
+        => current + (ShelterTarget(_physics.Spatial, snap, eye) - current) * Math.Clamp(AcousticConstants.ShelterFadeSpeed * dt, 0f, 1f);
+
+    /// <summary>The shelter at an eye, before the slew: 1 in an indoor region, else the share of 16 upward rays stopped.</summary>
+    internal static float ShelterTarget(SpatialService spatial, WorldSnapshot snap, Vector3 eye)
+    {
+        bool isSheltered = false;
 
         if (snap.AcousticMap != null)
         {
-            int regionId = _physics.Spatial.GetRegionAt(snap, visualEyePos);
+            int regionId = spatial.GetRegionAt(snap, eye);
             if (regionId != AcousticConstants.GlobalRegionId && snap.AcousticMap.Regions.TryGetValue(regionId, out var region))
                 isSheltered = region.IsIndoor;
         }
@@ -2159,16 +2174,14 @@ public sealed partial class ClientGameSession : IDisposable
                     MathF.Cos(phi),
                     MathF.Sin(theta) * MathF.Sin(phi));
 
-                if (_physics.Spatial.RaycastSingle(snap, visualEyePos, dir, AcousticConstants.ShelterRayDistance, out _, out _))
+                if (spatial.RaycastSingle(snap, eye, dir, AcousticConstants.ShelterRayDistance, out _, out _))
                     hits++;
             }
 
             targetShelter = (float)hits / rays;
         }
 
-        // Slewed, so the audio does not pop at a threshold.
-        _state.ShelterFactor += (targetShelter - _state.ShelterFactor)
-            * Math.Clamp(AcousticConstants.ShelterFadeSpeed * dt, 0f, 1f);
+        return targetShelter;
     }
 
     public void Dispose()

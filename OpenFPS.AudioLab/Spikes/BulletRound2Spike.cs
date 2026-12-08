@@ -251,7 +251,7 @@ public static class BulletRound2Spike
 
     private static float Departure(Vector3 v) => MathF.Asin(Math.Clamp(Vector3.Normalize(v).Y, -1f, 1f)) * 180f / MathF.PI;
 
-    private static float[] Render(TransientSound s, int seed)
+    internal static float[] Render(TransientSound s, int seed)
     {
         if (BulletFlyby.TryParseCrack(s.SynthKey, out float T)) return BulletFlyby.RenderCrack(T, Sr);
         if (BulletFlyby.TryParseWhizz(s.SynthKey, out var wz)) return BulletFlyby.RenderWhizz(wz, Sr, seed);
@@ -275,7 +275,7 @@ public static class BulletRound2Spike
 
     /// <summary>The game's gain for a sound of this declared level heard this far off: its placement,
     /// then the engine's inverse law beyond the reference distance.</summary>
-    private static float Placed(float levelDb, float distance)
+    internal static float Placed(float levelDb, float distance)
     {
         var (gain, reference) = LabHearing.Place(levelDb);
         return gain * MathF.Min(1f, reference / MathF.Max(0.01f, distance));
@@ -283,7 +283,7 @@ public static class BulletRound2Spike
 
     /// <summary>Lays the sounds down from <paramref name="lead"/> before the first, to
     /// <paramref name="tail"/> after the last.</summary>
-    private static float[] Mix(List<(float At, float[] Pcm, float Gain)> laid, float lead, float tail, out float first)
+    internal static float[] Mix(List<(float At, float[] Pcm, float Gain)> laid, float lead, float tail, out float first)
     {
         first = laid.Count == 0 ? 0f : laid.Min(l => l.At);
         float origin = MathF.Min(0f, first - lead);
@@ -305,10 +305,10 @@ public static class BulletRound2Spike
         return a < 0 ? x : x[a..(b + 1)];
     }
 
-    private static float PeakDb(float[] x) => 20f * MathF.Log10(MathF.Max(1e-9f, x.Max(MathF.Abs)));
+    internal static float PeakDb(float[] x) => 20f * MathF.Log10(MathF.Max(1e-9f, x.Max(MathF.Abs)));
 
     /// <summary>From the first sample within 40 dB of the peak to the last, ms (10 ms rms windows).</summary>
-    private static float LengthToMinus40(float[] x)
+    internal static float LengthToMinus40(float[] x)
     {
         int win = Sr / 100;
         var rms = new List<float>();
@@ -361,7 +361,7 @@ public static class BulletRound2Spike
         return path;
     }
 
-    private static void Write(string dir, string file, float[] samples)
+    internal static void Write(string dir, string file, float[] samples)
     {
         using var fs = new FileStream(Path.Combine(dir, file), FileMode.Create, FileAccess.Write);
         using var w = new BinaryWriter(fs);

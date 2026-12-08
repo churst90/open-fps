@@ -10,10 +10,30 @@
   0.4 s to darken with Krawczyk's key capped so night stays dim, and noon reads about 15.6 EV100. The sun casts a
   2,048-texel, four-cascade shadow to 80 m, ambient occlusion is on at 0.5 m, and the sky's light indoors is scaled
   by the sky view factor (1 on a lawn, 0 in a sealed room, 0.5 beside a wall) by rays off the render thread. A sky
-  cube and its harmonics take 3.92 ms on the niced thread; a view-factor look 0.023 ms. The picture tests (noon
-  sky, mid-grey card, room with and without its roof) are skipped here because no picture can be drawn: Vulkan
-  says `enumerate size error=-3` and OpenGL `Failed to open X display. (exiting).` Nothing heard changes; the wire
-  hash (5cb8877d5c9d) and the door and cart fingerprints do not move.
+  cube and its harmonics take 3.92 ms on the niced thread; a view-factor look 0.023 ms. The exposure goes to Filament
+  as f/1 at ISO 100 for 2^-EV100 seconds: `Camera::setExposure(float)` takes the inverse of the exposure it sets,
+  and passing the exposure itself turned every outdoor picture white. The picture tests (noon sky, mid-grey card,
+  room with and without its roof, and stage 2's) pass drawn on a GPU. `tools/build-filament.sh` builds in a folder
+  of each checkout's own. Nothing heard changes; the wire hash (5cb8877d5c9d) and the door and cart fingerprints
+  do not move.
+- A thing let go over water goes in (docs/OPEN_WORLD.md 7.8). A stone or anything else dropped or thrown onto a
+  water box no longer bounces or knocks as on a floor: it is heard as a splash from its own mass, size and entry
+  speed, by the law a round's water entry already uses (slap, cavity, the bubble's Minnaert ring, the drops), and
+  then sinks under drag and buoyancy (a stone falls at 1.15 m/s) to rest on the bottom, out of reach of E and G, or,
+  if it is lighter than water, floats at its draft and can be picked up. People still stand on water as before. A
+  round's water entry is unchanged to the bit: the cavity law is now continuous in speed and the same at a round's
+  speed. New: `Immersion` (Physics), `WaterEntry` (Server), AudioLab `--stone-splash`; StoneSplashTests. The wire
+  hash does not move; the door and cart fingerprints do not move.
+- The audio camera hears from where it is (docs/OPEN_WORLD.md 7.7): its shelter and its indoor reading are taken at the
+  camera by the code the body uses, so a camera pushed out of a doorway is outdoors while the body is still indoors,
+  and the ear wind's shelter follows the camera's ear. It costs 0.098 ms a frame on the city (Debug). The camera's pose
+  now crosses threads as one immutable object swapped with Volatile, not a half-written place and facing. No wire
+  message, emitter stream or replay changes.
+- Graphics on Windows: the Windows client had no graphics library, so the Graphics setting always failed there. A
+  GitHub Actions job now builds it with Microsoft's compiler against Filament's Windows release
+  (`.github/workflows/filament-windows.yml`), and `publish-windows.sh` fetches the one built from its own sources
+  and will not make a zip without it (`OPENFPS_ZIP_WITHOUT_PICTURES=1` makes one on purpose). The pictures start on
+  OpenGL when Vulkan cannot, on Linux too. The job first runs on the push that carries it.
 - The sound library's v0.6.0 (docs/LIBRARY_CHANGES.md), tagged library/v0.6.0 and pushed with main. Its notes
   gained the changes that had none: moving air and leaf litter, the gentle knob shut, the loaded cart, the audio
   camera, and things in hand. The VPS and the Windows zip are not deployed: they stay at d848bb06f9e3.

@@ -63,14 +63,24 @@ public sealed class Renderer : IDisposable
     /// <summary>The window's new size in pixels.</summary>
     public void Resize(uint width, uint height) => Post(scene => scene.Viewport(width, height));
 
+    private Scene? Open(ulong window, int backend, bool readable, out string error)
+    {
+        var scene = Scene.Create(backend, out error);
+        if (scene == null) return null;
+        if (scene.AttachWindow(window, _width, _height, readable, out error)) return scene;
+        scene.Dispose();
+        return null;
+    }
+
     private void Run(ulong window, int backend, bool readable)
     {
         Scene? scene = null;
         try
         {
-            scene = Scene.Create(backend, out string error);
+            scene = Open(window, backend, readable, out string error);
+            // A machine with no Vulkan driver (a virtual machine, older integrated graphics) still has OpenGL.
+            if (scene == null && backend == F.BackendVulkan) scene = Open(window, F.BackendOpenGL, readable, out _);
             if (scene == null) { Fail(error); return; }
-            if (!scene.AttachWindow(window, _width, _height, readable, out error)) { Fail(error); return; }
             Backend = scene.Backend;
             Running = true;
             _started.Set();

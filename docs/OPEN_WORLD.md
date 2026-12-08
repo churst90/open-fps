@@ -325,6 +325,18 @@ are heard at the body from the camera, and stops the own breath voice. The camer
 sound; the body's tick is the Player-category beacon tone (`SYNTH/beacon_player`, the same a `/beacons` player ping
 uses), played from the body's mouth height, heard from the camera when the camera goes up and each time it stops.
 
+Every per-listener reading is taken where the ears are. The region, the enclosure and the reverb send came from the
+listener's eye already. The shelter and the indoor reading did not: they stayed the body's, so a camera pushed out
+of a doorway kept the room's muffling. Now the session takes the camera's shelter with the function the body's uses
+(`ClientGameSession.ShelterTarget`, the indoor region, else 16 rays), slewed the same way, once a frame on the game
+loop, and `UpdateAcousticState` takes the camera's indoor reading from the region at its ears, so the listener reports
+both as the camera's while it is up and the body's when it is home. The ear wind's shelter fan (`AirFeed`) follows the
+listener's ear as well. The extra survey costs 0.098 ms a frame on the city in a Debug build (worst 1.5 ms, the first
+frames in a place); the camera's step and guard questions cost 0.010 ms before. The footsteps' weather still reads the
+body's shelter, since they are the body's. The pose crosses to the audio and footstep threads as one immutable
+`CameraPose` (place, yaw, pitch, shelter) swapped whole with `Volatile`, as `RainVoices` does; the earlier
+`Vector3? CameraAt` plus separate yaw and pitch could be read half-written.
+
 Rules (`CameraRules`, shared by client and server): at most 30 m from the body's eyes; a 0.2 m sphere swept on the
 movement layer, so it stops at solids, closed doors, fences and glass; and the place must be seen from the eyes
 through open air or glass (the sight ray skips glass but not walls). The server accepts `CameraPlace` (union tag 51,
@@ -358,10 +370,24 @@ finds (decision 5). A stone let go six metres above a floor is first heard when 
 of the body world (1/30 s): the depth read back as g t² / 2 is within two ticks' worth (DroppedThingsTests). There
 is no new sound.
 
-Water is not yet water to a thrown thing. Open water is a ground surface of the Water material, which people stand
-on (there is no wading or swimming yet), so a stone meets it as a hard floor, knocks as one and bounces. A stone
-into water must go under with a splash and sink; that waits for water you are in (section 2), and is filed in
-docs/BACKLOG.md under Water.
+Water is water to a thrown thing (2026-12-07). Open water on a map is a `water_surface` box, solid, whose top is the
+surface and whose thickness is the depth (the fountain pool 0.35 m, a real pond 0.09 m). A body of the server's body
+world that meets a Water-material surface is taken out of the solver and is not knocked: its entry is heard as the
+splash the bullet's water entry already is (`BulletImpact`, `Kind.Water`: the slap, the cavity's volume pulse,
+the pinch-off bubble's Minnaert ring at 3.26/R Hz (Minnaert 1933; Franz 1959; Prosperetti and Oguz 1993) and the crown's
+drops), keyed from the thing's own mass, cross-section and entry speed, so no wire or client change. The cavity law
+was made continuous in speed for that: at a round's 60 m/s and more it is the old law to the last bit (the render
+fingerprints do not move), and slower it takes a cavity as wide as the body and as deep as a tenth of the body's
+energy lifts the water (`BulletImpact.CavityDepth`). It then sinks under `Immersion` (Physics): the weight, the
+buoyancy of the submerged share of its displaced volume (its mass over its material's density for a solid, so a
+stone's box is not its volume), quadratic drag at Cd 0.75 (Hoerner 1965) and the added mass of a sphere (Lamb 1932). A
+stone 8 by 5 by 6 cm falls through water at 1.15 m/s, and `Immersion.FallSeconds` is the closed form the integration
+is held to (Landau and Lifshitz, section 45; StoneSplashTests, within 3 percent). Less dense than 1000 kg/m3 it floats at
+its draft, its heave damped at 0.15 of critical (an estimate), and stays a loose thing at the surface that can be
+picked up. A sunk thing rests on the bottom of the box and carries a server-only `SubmergedComponent`, so E and G
+pass it by; it stays drawn where it lies. Where the water is no box (a ground surface of Water alone, no depth to
+follow it through) the thing is out of play once it has gone in. Underwater it makes no sound. People still stand on
+water as before; wading and swimming are section 2's and not built. The renders are in docs/LISTEN_QUEUE.md.
 
 ## 8. Then the roles
 

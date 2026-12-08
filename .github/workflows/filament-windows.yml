@@ -1,0 +1,86 @@
+# The C face on Filament for Windows: openfps_filament.dll, which the Windows client draws its pictures with
+# (docs/GRAPHICS.md). Linux builds its own with tools/build-filament.sh; Filament's Windows release is built with
+# MSVC, so ours is built with MSVC too, here, against that release's static libraries.
+#
+# The artifact is named by the git hash of OpenFPS.Native/Filament/native, so a zip is only ever made with the DLL
+# its own sources build: publish-windows.sh fetches it through tools/fetch-filament-windows.sh. Artifacts last 90
+# days; an older one is made again from the Actions tab ("Run workflow").
+#
+# Runs on a push to main that changes the C face or this file, and by hand.
+name: Filament for Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - OpenFPS.Native/Filament/native/**
+      - .github/workflows/filament-windows.yml
+  workflow_dispatch:
+
+concurrency:
+  group: filament-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FILAMENT_VERSION: "1.81.1"
+  # GitHub's digest for filament-v1.81.1-windows.tgz.
+  FILAMENT_SHA256: 2de96a60bf21ef348e300494a330b11dfb3d24c160140839bce9db6d926d720b
+
+jobs:
+  build:
+    name: openfps_filament.dll
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Name it by its sources
+        id: tree
+        shell: bash
+        run: echo "hash=$(git rev-parse HEAD:OpenFPS.Native/Filament/native | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      # The release is 870 MB; kept between runs so a change to the C face does not fetch it again.
+      - uses: actions/cache@v4
+        with:
+          path: filament-windows.tgz
+          key: filament-v${{ env.FILAMENT_VERSION }}-windows
+
+      - name: Fetch Filament
+        shell: bash
+        run: |
+          [ -f filament-windows.tgz ] || curl -sSL -o filament-windows.tgz \
+            "https://github.com/google/filament/releases/download/v$FILAMENT_VERSION/filament-v$FILAMENT_VERSION-windows.tgz"
+          echo "$FILAMENT_SHA256  filament-windows.tgz" | sha256sum -c -
+          # The headers, matc and the static-runtime libraries are all the build reads.
+          mkdir -p filament
+          tar -xzf filament-windows.tgz -C filament bin/matc.exe include lib/x86_64/mt
+
+      # No generator named: CMake takes the newest Visual Studio on the runner.
+      - name: Build
+        shell: bash
+        run: |
+          cmake -S OpenFPS.Native/Filament/native -B build -A x64 -DFILAMENT_DIR="$(cygpath -m "$PWD/filament")"
+          cmake --build build --config Release
+
+      # Loading it and calling one function finds a missing dependency here rather than on a player's machine. The
+      # runner has no GPU, so drawing is not tried.
+      - name: Check it loads
+        shell: pwsh
+        run: |
+          $dll = Resolve-Path build/Release/openfps_filament.dll
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object FullName -match 'Hostx64\\x64' | Select-Object -First 1
+          $deps = & $dumpbin.FullName /dependents $dll | Out-String
+          $deps
+          if ($deps -match '(?i)vcruntime|msvcp') { throw "it needs the Visual C++ runtime, which a player may not have" }
+          & $dumpbin.FullName /exports $dll | Select-String ' ofg_'
+          Add-Type -Namespace Ofg -Name Native -MemberDefinition "[System.Runtime.InteropServices.DllImport(@`"$dll`")] public static extern System.IntPtr ofg_error();"
+          [void][Ofg.Native]::ofg_error()
+          "loaded"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openfps_filament-windows-${{ steps.tree.outputs.hash }}
+          path: build/Release/openfps_filament.dll
+          retention-days: 90
+          if-no-files-found: error

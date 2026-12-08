@@ -15,6 +15,7 @@ at 16c65bf5. Stages 0 to 2 are built (library v0.6.0); stage 3 is under way.
 7. The stages
 8. What may run beside what
 9. Decisions for Cody
+10. What is free to use
 
 ## 1. What Cody asked for
 
@@ -77,10 +78,15 @@ Why Filament:
 What is not known yet, and stage 0 finds out:
 - Whether Filament draws into a Wayland window natively. Its build notes list only X11 libraries for Linux. Not
   needed (Cody, 2026-12-07): screen reader users run X11, so the GTK client draws under X11 and says so elsewhere.
-- Whether the release has a prebuilt Windows archive. Two of its fourteen assets did not load. If there is none, the
-  Windows library is built on a GitHub Actions Windows runner.
+- Whether the release has a prebuilt Windows archive. It has (`filament-v1.81.1-windows.tgz`, 870 MB, MSVC static
+  libraries for each C runtime), with no WebGPU backend.
 - How the C library is built for Windows from this Linux machine, since the Windows client is cross-built here with
-  `-p:EnableWindowsTargeting=true`.
+  `-p:EnableWindowsTargeting=true`. It is not: MSVC builds it on a GitHub Actions Windows runner
+  (`.github/workflows/filament-windows.yml`, chosen by Cody 2026-12-07), against the `mt` libraries so the DLL needs
+  no Visual C++ runtime. The artifact is named by the git hash of the C face's sources, and `publish-windows.sh`
+  fetches the one matching its own sources (`tools/fetch-filament-windows.sh`), so a zip never carries a DLL built
+  from other code. Cross-building with clang-cl was the other way; it needs Microsoft's SDK fetched under its
+  licence and may not read MSVC's libraries.
 
 What Filament does not do, and we write in C#:
 - what to draw and in what detail at a distance
@@ -189,7 +195,8 @@ including the Windows client.
    count does not change (`AudioDiagnostics`), and the frame time. One headless render to PNG on lavapipe. Settles
    the in-window question of section 4 and the Windows build. A spike on its branch; small. Done on Linux
    2026-12-07: an X11 child window of the game window, 150 to 165 frames a second at 2560x1600 on Vulkan, Orca
-   unaffected (Cody). The Windows build and the dropout count are still to do.
+   unaffected (Cody). The Windows build is a GitHub Actions job (section 3), first run on the push that carries it;
+   the dropout count is still to do. Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
 1. **The checkbox.** The two settings, F11, the spoken failure, `ClientGraphicsSystem`, the `OpenFPS.Graphics`
    project, its place in the surveys and the ratchet. A first-person camera at the player's eyes following their
    facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour. Done on Linux 2026-12-07 and
@@ -348,10 +355,14 @@ can be drawn in this folder.
 
 **The pictures.** The picture tests gained noon (blue sky; a 0.5 ground's sensible grey), an 0.18 card in full sun
 near mid-grey, the room with its roof on and off (darker on), and the option of any hour and day through the
-AudioLab instrument's `hour=` and `day=`. None was drawn here: with `OPENFPS_GRAPHICS_TESTS` set, the Vulkan test
-host aborts with `enumerate size error=-3` (no Vulkan device) and the OpenGL one with
-`Failed to open X display. (exiting).` (no display), as the handoff's stop condition says. The tests are skipped
-without the environment and are to be run where a GPU and a display exist.
+AudioLab instrument's `hour=` and `day=`. They were first drawn at review, on a GPU: every outdoor picture was
+white, because `Camera::setExposure(float)` takes the inverse of the exposure it sets and the C face passed the
+exposure itself. The exposure now goes as f/1 at ISO 100 for 2^-EV100 seconds, and the tests pass. Main Street
+(`--picture map=city at=7,121,1.7 heading=0 day=80`) at hour 12, 7 and 23 shows shadows and blue shade at noon, a
+low warm sun on the east faces in the morning, and a nearly black street under a lighter sky at night. At 18.6,
+civil twilight, it looks nearly as bright as day: the key darkens only below about 1 cd/m2, and an adapted eye
+does see well then. The noon sky is paler than a real one, with a faint pink band low down; that is left for the
+sky's colour to be checked against measured skies.
 
 **What is left.** Stars (the Yale Bright Star Catalogue, by sidereal time), clouds and the weather's light, the
 city's lamps' glow on the night sky, and the eye's colour loss in the dark (stage 10). Lamps are step 6, not this
@@ -391,3 +402,47 @@ version with graphics.
    blind player can choose as easily as a sighted one (recommended), or generated for them.
 7. **Its place in the order.** Stage 0 next, beside the work in progress, then stages 1 and 2, then the order goes
    on with graphics running alongside (recommended).
+
+## 10. What is free to use
+
+A survey of free models, textures and motion for stages 4 to 8, made 2026-12-07 from the sites' own catalogues
+(Poly Haven's and Sketchfab's public interfaces, counted) and their licence pages. Public domain (CC0) is taken
+first; attribution (CC-BY) is usable, with the author named in the credits. Licences that forbid passing the file on
+inside another product (most "free" models on TurboSquid, CGTrader and Free3D) are not usable: a game download does
+exactly that.
+
+- **Textures (stage 4): plenty, and good.** ambientCG has over 2,000 CC0 scanned materials up to 8K; Poly Haven 875
+  CC0 textures. Both photograph real surfaces with colour, roughness, normal and height maps, at the quality
+  commercial games use. Every material in the light cards can have a set.
+- **Things (stage 8): good where they exist.** Poly Haven has 522 CC0 models, scanned or modelled to a high standard:
+  props 176, industrial 98, furniture 85, tools 70, containers 68, plants 57, rocks 37, seating 34, electronics 32,
+  lighting 30, appliances 22, trees 20, buildings 13. Shop stock, street clutter and furnished rooms can be filled
+  from it. The Smithsonian has about 3,600 CC0 scans, accurate but museum objects.
+- **Trees.** Poly Haven's 20 trees are fine for a park; a forest wants trees grown by rule, as the generators build the
+  city.
+- **People (stage 7): covered.** MakeHuman's bodies and core assets are CC0 (the MPFB plugin itself is GPL, which
+  does not reach what it makes). Community clothes are a mix of CC0 and CC-BY, item by item. Quaternius's Universal
+  Animation Library is CC0; Carnegie Mellon's motion capture may go inside a sold product but not be resold as data.
+  The plan already drives walking from the sound's gait.
+- **Vehicles (stage 6): the gap.** Not one CC0 road vehicle turned up: Poly Haven has a car under a cover, a tyre and
+  two wheel rims; Sketchfab's CC0 vehicles are museum scans (boats, wagons, about forty aircraft); Kenney's 45 CC0 cars
+  and Quaternius's are deliberately toy-like, which the realistic look (decision 5) rules out. CC-BY vehicles exist
+  and some are usable, at about the standard of a game from 2010:
+  - comrade1280's "Generic passenger car pack" (12 cars: saloon, estate, hatchbacks, minivan, pickup, SUVs, a sports
+    car; 69,000 triangles in all) and "Generic civil service vehicles pack" (police car, taxi, ambulance, fire
+    engine, school bus, city bus, tow truck, refuse lorry, van; 93,000).
+  - DanielZhabotinsky's 1980s and 1990s cars under made-up names (a police saloon, a van and its ambulance, pickups;
+    about 20,000 triangles each, textured, worn).
+  Most of them, and nearly all of the most-liked free cars on Sketchfab (Porsche, BMW, Toyota, Fiat, Volvo, a
+  Mercedes van), are copies of real makers' cars, some with the badge renamed. A car maker's design is protected,
+  which is why commercial games license them; a public game should not carry copies.
+- **The measured route for vehicles.** Wikimedia Commons sorts freely licensed car photographs by view: about 400
+  side views, 450 front and 660 rear at the top level, and about a hundred subcategories under each. The outline of a
+  type of vehicle (saloon, van, bus) can be measured from many of them, scaled by the wheel, averaged, and built as a
+  body by a Blender script, then checked by laying our render's outline over the photographs (section 6). That
+  gives every vehicle the same method, no maker's design and the realistic look; the CC-BY packs above can stand in
+  meanwhile, or be measured against.
+
+Sources: polyhaven.com (api.polyhaven.com), ambientcg.com, sketchfab.com (api.sketchfab.com/v3/search),
+kenney.nl/assets/car-kit, quaternius.itch.io, 3d.si.edu/cc0, static.makehumancommunity.org/about/license.html,
+extensions.blender.org/add-ons/mpfb, mocap.cs.cmu.edu, commons.wikimedia.org.

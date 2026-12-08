@@ -373,6 +373,11 @@ if (args.Contains("--glass"))
     Environment.Exit(OpenFPS.AudioLab.Spikes.GlassSpike.Run(args));
 }
 
+if (args.Contains("--stone-splash"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.StoneSplashSpike.Run(args));
+}
+
 if (args.Contains("--bullet-round2"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.BulletRound2Spike.Run(args));

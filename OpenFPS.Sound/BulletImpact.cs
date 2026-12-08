@@ -187,6 +187,16 @@ public static class BulletImpact
             string.IsNullOrEmpty(floor) ? "Generic" : floor, (int)MathF.Round(Math.Clamp(drop, 0f, 100f) * 100f));
     }
 
+    /// <summary>
+    /// A body (a thrown or dropped thing) entering water straight on: the same key a round's entry has, with the
+    /// body's own mass and the diameter of its cross-section, its length taken as that diameter (a compact body).
+    /// </summary>
+    public static Hit Entering(string water, float speed, float massKg, float diameter)
+        => new(string.IsNullOrEmpty(water) ? "Water" : water, (int)MathF.Round(Math.Clamp(speed, 1f, 3000f)),
+               (int)MathF.Round(Math.Clamp(massKg, 1e-6f, 2000f) * 1e6f), (int)MathF.Round(Math.Clamp(diameter, 1e-3f, 5f) * 1e4f),
+               (int)MathF.Round(Math.Clamp(diameter, 1e-3f, 5f) * 1e4f), 90, 0, 5, 5, 1,
+               string.IsNullOrEmpty(water) ? "Water" : water, 0);
+
     private static string Body(Hit h) => string.Create(CultureInfo.InvariantCulture,
         $"{h.Material}:{h.Speed}:{h.MassMg}:{h.DiameterTenthMm}:{h.LengthTenthMm}:{h.GrazeDegrees}:{h.KeptPercent}:{h.WidthCm}:{h.HeightCm}:{h.ThicknessMm}:{h.Floor}:{h.DropCm}");
 
@@ -282,7 +292,7 @@ public static class BulletImpact
                 return Math.Clamp(2f * MathF.Min(depth, board) / v * slide, 20e-6f, 5e-3f);
             }
             case Kind.Water:
-                return Math.Clamp(2f * h.Diameter / v, 10e-6f, 1e-3f);
+                return Math.Clamp(2f * h.Diameter / v, 10e-6f, 20e-3f);
             default:
             {
                 float depth = MathF.Min(0.5f, h.Dumped / (MathF.Max(1e6f, s.CraterJoulesPerM3 * 3f) * MathF.PI / 4f * h.Diameter * h.Diameter));
@@ -330,7 +340,8 @@ public static class BulletImpact
     /// <summary>The time a crater or cavity takes to open, seconds.</summary>
     private static float OpeningSeconds(Hit h) => KindOf(h.Material) switch
     {
-        Kind.Water => 4e-3f,
+        // A round's cavity opens in 4 ms; a slow body's takes as long as it needs to sink its own depth.
+        Kind.Water => MathF.Max(4e-3f, CavityDepth(h) / h.V),
         Kind.Soil => 3e-3f,
         _ => 1.5e-3f,
     };
@@ -504,13 +515,48 @@ public static class BulletImpact
         return pieces;
     }
 
-    /// <summary>A water entry's cavity, m³: about four calibres across and a quarter of a metre deep,
-    /// longer for a faster round.</summary>
+    /// <summary>
+    /// A water entry's cavity, m³: for a round, about four calibres across and a quarter of a metre deep, longer
+    /// for a faster one. A thrown or dropped body goes in far slower, and its cavity is the width of the body
+    /// and as deep as a share of its energy can open against the water's weight: see <see cref="CavityWidth"/>
+    /// and <see cref="CavityDepth"/>, which meet the round's figures above <see cref="CavityRoundMetresPerSecond"/>.
+    /// </summary>
     private static float CavityCubicMetres(Hit h)
     {
-        float width = 4f * h.Diameter;
-        float depth = Math.Clamp(0.25f * h.V / 300f, 0.1f, 0.6f);
+        float width = CavityWidth(h);
+        float depth = CavityDepth(h);
         return MathF.PI / 4f * width * width * depth * (1f - 0.7f * h.Kept);
+    }
+
+    /// <summary>Entry speeds under which a body is no round: the cavity is its own width, not four calibres.
+    /// Rounds enter at 60 m/s and more (the slowest, a .22 subsonic or an air rifle, near 100); a thrown
+    /// stone at 5 to 20.</summary>
+    public const float CavityBodyMetresPerSecond = 25f, CavityRoundMetresPerSecond = 60f;
+
+    /// <summary>The share of a body's kinetic energy that opens its cavity against the hydrostatic pressure; the
+    /// rest goes to the slap, the drag and the spray. An estimate.</summary>
+    public const float CavityEnergyShare = 0.1f;
+
+    /// <summary>The cavity's width: four calibres for a round (a supercavity), the body's own width for a body
+    /// that enters slowly (a blunt body's cavity is about its radius, Aristoff and Bush, J. Fluid Mech. 619,
+    /// 2009), and between the two across the speeds in between.</summary>
+    private static float CavityWidth(Hit h)
+    {
+        float round = Math.Clamp((h.V - CavityBodyMetresPerSecond) / (CavityRoundMetresPerSecond - CavityBodyMetresPerSecond), 0f, 1f);
+        return (1f + 3f * round) * h.Diameter;
+    }
+
+    /// <summary>The cavity's depth: a quarter of a metre at 300 m/s for a round; for a slow body, as deep as
+    /// <see cref="CavityEnergyShare"/> of its energy opens it, the work of pushing a cylinder of water of its
+    /// width aside to a depth z being rho g (pi/4 w^2) z^2 / 2.</summary>
+    private static float CavityDepth(Hit h)
+    {
+        float round = Math.Clamp((h.V - CavityBodyMetresPerSecond) / (CavityRoundMetresPerSecond - CavityBodyMetresPerSecond), 0f, 1f);
+        float fast = Math.Clamp(0.25f * h.V / 300f, 0.1f, 0.6f);
+        if (round >= 1f) return fast;
+        float width = CavityWidth(h);
+        float slow = MathF.Sqrt(8f * CavityEnergyShare * h.Joules / (MathF.PI * 1000f * Earth.StandardGravity * width * width));
+        return slow + (fast - slow) * round;
     }
 
     /// <summary>A piece's flight until it lands <paramref name="drop"/> below where it left, with
@@ -857,10 +903,10 @@ public static class BulletImpact
             {
                 float cavity = CavityCubicMetres(h);
                 AddVolumePulse(p, lead + 0.0003f, OpeningSeconds(h), VolumePascals(cavity, OpeningSeconds(h)), sampleRate);
-                // The pinch-off: a bubble of about a calibre and a quarter in radius, ringing at its
+                // The pinch-off: a bubble of about a third of the cavity's width (a calibre and a quarter for a round) in radius, ringing at its
                 // Minnaert frequency 3.26/R Hz (R in metres), damped δ 0.08, rising as it nears the
                 // surface; 15-40 ms after entry.
-                float radius = 1.25f * h.Diameter * (1f + 0.3f * (float)fixedRng.NextDouble());
+                float radius = 0.3125f * CavityWidth(h) * (1f + 0.3f * (float)fixedRng.NextDouble());
                 float hz = 3.26f / radius;
                 float at = lead + 0.015f + 0.025f * (float)fixedRng.NextDouble();
                 AddBubble(p, at, hz, 0.08f, 0.5f * VolumePascals(cavity, OpeningSeconds(h)), 1.4f, sampleRate);

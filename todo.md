@@ -28,11 +28,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
 The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
-  Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light, is under way (GRAPHICS.md
-  7.1): the sun, moon, clear sky, night, exposure and shadows first, then lamps placed by the city generator once
-  city hall and the catalogue are merged (they change the same generator). The Windows client's pictures wait on a
-  Windows build of the C face, which GitHub Actions does not make yet; the mixer's dropout count with the pictures
-  on is still to measure.
+  Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): steps 1
+  to 5 are in (sun, moon, clear sky, night, exposure, shadows); step 6, lamps placed by the city generator, waits
+  until city hall and the catalogue are merged (they change the same generator). The Windows graphics library is
+  built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
+  dropout count with the pictures on is still to measure.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
   (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
