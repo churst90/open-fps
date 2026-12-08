@@ -504,7 +504,7 @@ public class DoorSidesTests : IDisposable
             });
         _o.WriteLine($"{into} doors swing into their rooms, {outOf} exits swing out; wrong: {string.Join(", ", wrong.Take(10))}");
         Assert.Empty(wrong);
-        Assert.Equal(397, into);
-        Assert.Equal(49, outOf);
+        Assert.Equal(409, into);    // City Hall's twelve inner doors among them
+        Assert.Equal(51, outOf);    // and its back door and stair door
     }
 }

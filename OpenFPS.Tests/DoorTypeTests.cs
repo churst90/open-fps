@@ -456,13 +456,13 @@ public class DoorTypeTests : IDisposable
                 if (Vector3.Dot(world.Get<Transform>(room).Position - t.Position, key) < 0f) frontDoorsFacingOut++;
             });
         _o.WriteLine(string.Join(", ", counts.OrderBy(c => c.Key).Select(c => $"{c.Key} {c.Value}")));
-        Assert.Equal(397, counts.GetValueOrDefault(DoorKind.Hinged));
-        Assert.Equal(44, counts.GetValueOrDefault(DoorKind.PushBar));    // one onto each tower's roof, one onto each storey's stair
+        Assert.Equal(409, counts.GetValueOrDefault(DoorKind.Hinged));    // twelve of them City Hall's inner doors
+        Assert.Equal(46, counts.GetValueOrDefault(DoorKind.PushBar));    // one onto each tower's roof, one onto each storey's stair, City Hall's back door and stair door
         Assert.Equal(5, counts.GetValueOrDefault(DoorKind.GlassPushBar));
         Assert.Equal(0, counts.GetValueOrDefault(DoorKind.GlassPull));
-        Assert.Equal(4, counts.GetValueOrDefault(DoorKind.AutoSliding));
+        Assert.Equal(6, counts.GetValueOrDefault(DoorKind.AutoSliding));    // City Hall's front entrance, both leaves
         Assert.Equal(64, counts.GetValueOrDefault(DoorKind.PatioSliding));
-        Assert.Equal(0, counts.GetValueOrDefault(DoorKind.Elevator));
+        Assert.Equal(2, counts.GetValueOrDefault(DoorKind.Elevator));    // City Hall's lift doors, two leaves; no car yet
         Assert.Equal(5, frontDoorsFacingOut);
     }
 

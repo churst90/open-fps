@@ -326,7 +326,7 @@ public class DoorGapsTests
                 }
             });
         _o.WriteLine($"{stairs} stair doors sealed, {others} other steel doors at the default");
-        Assert.Equal(37, stairs);
+        Assert.Equal(38, stairs);    // City Hall's among them
         Assert.Equal(7, others);
     }
 }
