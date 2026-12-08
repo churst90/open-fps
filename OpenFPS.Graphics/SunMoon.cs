@@ -41,16 +41,17 @@ public static class Sunlight
     public static double HorizontalLux(double elevationDegrees)
         => TopOfAtmosphereLux * AtmosphericFactor(elevationDegrees);
 
-    /// <summary>The sky's share of <see cref="HorizontalLux"/>, lux: what the sun does not send straight down.</summary>
-    public static double SkyHorizontalLux(double elevationDegrees)
+    /// <summary>The sky's share of <see cref="HorizontalLux"/>, lux, without the night sky's background: what the
+    /// sun does not send straight down. The twilight's fall uses this ratio.</summary>
+    public static double TwilightLux(double elevationDegrees)
     {
         double h = elevationDegrees * Rad;
-        double u = Math.Sin(h);
-        double m = ModifiedAirMass(elevationDegrees);
-        double direct = Math.Exp(-0.21 * m) * u;
-        double total = AtmosphericFactor(elevationDegrees);
-        return TopOfAtmosphereLux * Math.Max(0.0, total - direct) + NightSkyLux;
+        double direct = Math.Exp(-0.21 * ModifiedAirMass(elevationDegrees)) * Math.Sin(h);
+        return TopOfAtmosphereLux * Math.Max(0.0, AtmosphericFactor(elevationDegrees) - direct);
     }
+
+    /// <summary>The sky's light on a level surface, lux: the twilight's own plus the natural night sky.</summary>
+    public static double SkyHorizontalLux(double elevationDegrees) => TwilightLux(elevationDegrees) + NightSkyLux;
 
     /// <summary>The night sky's horizontal illuminance with the moon down, lux: a dark site's 22 magnitudes a
     /// square arcsecond (2e-4 cd/m2, Cinzano, Falchi and Elvidge, Mon. Not. R. Astron. Soc. 328, 2001) over the

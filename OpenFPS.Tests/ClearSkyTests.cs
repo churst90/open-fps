@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using OpenFPS.Astronomy;
 using OpenFPS.Graphics;
 using Xunit;
 using Xunit.Abstractions;
@@ -89,6 +90,60 @@ public class ClearSkyTests
         double averageLuma = cube.RadianceSh[0] * 0.2126 + cube.RadianceSh[1] * 0.7152 + cube.RadianceSh[2] * 0.0722;
         double mean = averageLuma / (0.282095 * 4.0 * Math.PI);
         Assert.True(mean > 0, "the sky carries light");
+    }
+
+    private static Vector3 SunAt(double elevationDegrees)
+    {
+        double e = elevationDegrees * Math.PI / 180.0;
+        return new Vector3(0f, (float)Math.Sin(e), (float)Math.Cos(e));
+    }
+
+    [Fact]
+    public void The_skys_light_is_continuous_through_sunset()
+    {
+        var above = ClearSky.Make(SunAt(0.01), 16);
+        var below = ClearSky.Make(SunAt(-0.01), 16);
+        Assert.InRange(below.HorizontalLux / above.HorizontalLux, 0.98, 1.02);
+        // The same holds for a direction's radiance, where the two sides use the model's horizon.
+        var direction = Vector3.Normalize(new Vector3(0f, 0.5f, 1f));
+        Assert.InRange(ClearSky.Radiance(SunAt(-0.01), direction).Length(),
+                       0.95f * ClearSky.Radiance(SunAt(0.01), direction).Length(),
+                       1.05f * ClearSky.Radiance(SunAt(0.01), direction).Length());
+    }
+
+    [Fact]
+    public void Twilight_falls_as_the_Naval_Observatorys_tables_between_its_bands()
+    {
+        // The circular's sky illuminance ratio at civil (-6) and nautical (-12) twilight, and the natural night
+        // floor beyond astronomical (-18). The factors are the USNO twilight's own curve, anchored at the bands
+        // Astronomy names.
+        var bands = new ClearSky.Twilight(Sun.CivilAltitude, Sun.NauticalAltitude, Sun.AstronomicalAltitude);
+        Assert.Equal(Sunlight.TwilightLux(Sun.CivilAltitude) / Sunlight.TwilightLux(0.0),
+                     ClearSky.TwilightFactor(Sun.CivilAltitude, bands), 12);
+        Assert.Equal(Sunlight.TwilightLux(Sun.NauticalAltitude) / Sunlight.TwilightLux(0.0),
+                     ClearSky.TwilightFactor(Sun.NauticalAltitude, bands), 12);
+        Assert.Equal(1.0, ClearSky.TwilightFactor(0.0, bands), 12);
+
+        var day = ClearSky.Make(SunAt(0.0), 16, bands);
+        var civil = ClearSky.Make(SunAt(Sun.CivilAltitude), 16, bands);
+        var nautical = ClearSky.Make(SunAt(Sun.NauticalAltitude), 16, bands);
+        var astronomical = ClearSky.Make(SunAt(Sun.AstronomicalAltitude), 16, bands);
+        var night = ClearSky.Make(SunAt(-30.0), 16, bands);
+        Assert.InRange(civil.HorizontalLux / day.HorizontalLux, 0.0034, 0.0046);
+        Assert.InRange(nautical.HorizontalLux / day.HorizontalLux, 4.0e-6, 8.0e-6);
+        Assert.InRange(astronomical.HorizontalLux, 5.0e-4, 8.0e-4);
+        Assert.InRange(night.HorizontalLux, 5.0e-4, 8.0e-4);
+        Assert.True(civil.HorizontalLux > nautical.HorizontalLux && nautical.HorizontalLux > astronomical.HorizontalLux);
+    }
+
+    [Fact]
+    public void A_moonless_night_sky_is_a_dark_sites_two_hundred_microlamberts()
+    {
+        var cube = ClearSky.Make(SunAt(-30.0), 8);
+        // Every texel is the natural night sky, 2e-4 cd/m2, and its horizontal illuminance is pi times it.
+        int mid = ((2 * cube.Size + cube.Size / 2) * cube.Size + cube.Size / 2) * 4;
+        Assert.Equal((float)ClearSky.NightRadianceCdM2, cube.Faces[mid], 6);
+        Assert.Equal(Math.PI * ClearSky.NightRadianceCdM2, cube.HorizontalLux, 4);
     }
 
     [Fact]

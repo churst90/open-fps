@@ -104,7 +104,7 @@ public class GraphicsPictureTests
     [GraphicsFact]
     public void The_noon_sky_is_blue_and_a_grey_card_in_the_sun_is_mid_grey()
     {
-        byte[] rgba = Renderer.Picture(W, H, scene =>
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
         {
             ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80));   // equinox noon
             var (gp, gn, gi) = Shapes.Box(new Vector3(40f, 0.1f, 40f));

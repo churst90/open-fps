@@ -56,6 +56,9 @@ public sealed class ClientGraphicsSystem
     /// <summary>Runs heavy work off the render thread: a niced thread in the game, in place in a test.</summary>
     public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Sky", work);
 
+    /// <summary>The twilight bands' sun heights, from Astronomy's own constants: civil, nautical, astronomical.</summary>
+    private static readonly ClearSky.Twilight Bands = new(Sun.CivilAltitude, Sun.NauticalAltitude, Sun.AstronomicalAltitude);
+
     public ClientGraphicsSystem(LocalPlayerState state) => _state = state;
 
     /// <summary>Whether a renderer is drawing for this session.</summary>
@@ -159,7 +162,7 @@ public sealed class ClientGraphicsSystem
         {
             try
             {
-                var cube = ClearSky.Make(sun);
+                var cube = ClearSky.Make(sun, ClearSky.CubeSize, Bands);
                 Volatile.Write(ref _sky, cube);
             }
             catch (Exception) { }
@@ -325,7 +328,7 @@ public sealed class ClientGraphicsSystem
     {
         scene.Exposure();
         Apply(scene, light);
-        var sky = ClearSky.Make(light.SunTo);
+        var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
     }
 }

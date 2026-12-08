@@ -18,6 +18,17 @@ public static class ClearSky
     /// <summary>The cube map's edge in texels: the sky is smooth, so 32 is under a degree a texel.</summary>
     public const int CubeSize = 32;
 
+    /// <summary>A dark site's natural night sky, cd/m2: 22 magnitudes a square arcsecond (Cinzano, Falchi and
+    /// Elvidge, Mon. Not. R. Astron. Soc. 328, 2001). The sky never falls below it.</summary>
+    public const double NightRadianceCdM2 = 2e-4;
+
+    /// <summary>The three twilight bands' sun heights, degrees: the civil, nautical and astronomical definitions
+    /// (the U.S. Naval Observatory's and OpenFPS.Astronomy.Sun's constants). The host passes Astronomy's.</summary>
+    public readonly record struct Twilight(double Civil, double Nautical, double Astronomical)
+    {
+        public static readonly Twilight Usno = new(-6.0, -12.0, -18.0);
+    }
+
     /// <summary>A clear sky's cube map and the light it sheds.</summary>
     /// <param name="Size">Texels along a face's edge.</param>
     /// <param name="Faces">Six faces in Filament's order (+x, -x, +y, -y, +z, -z), RGBA floats, the first row the
@@ -31,9 +42,10 @@ public static class ClearSky
     /// harmonics and the horizontal illuminance they integrate to. Off the render thread, where a cube costs its
     /// texels once.
     /// </summary>
-    public static Cube Make(Vector3 sunTo, int size = CubeSize)
+    public static Cube Make(Vector3 sunTo, int size = CubeSize, Twilight? twilight = null)
     {
         size = Math.Max(1, size);
+        var bands = twilight ?? Twilight.Usno;
         var faces = new float[6 * size * size * 4];
         var sh = new double[9 * 3];
         Span<double> basis = stackalloc double[9];
@@ -47,7 +59,7 @@ public static class ClearSky
                 {
                     float cx = 2f * (column + 0.5f) / size - 1f;
                     Vector3 to = FaceDirection(face, cx, cy);
-                    Vector3 radiance = Radiance(sunTo, to);
+                    Vector3 radiance = Radiance(sunTo, to, bands);
                     int at = ((face * size + row) * size + column) * 4;
                     faces[at] = radiance.X;
                     faces[at + 1] = radiance.Y;
@@ -78,7 +90,7 @@ public static class ClearSky
     /// its Perez distribution, and its chromaticity converted to linear sRGB. The model is defined while the sun is
     /// up; the twilight of step 3 scales and floors it below the horizon.
     /// </summary>
-    public static Vector3 Radiance(Vector3 sunTo, Vector3 to)
+    public static Vector3 Radiance(Vector3 sunTo, Vector3 to, Twilight? twilight = null)
     {
         if (to.Y < 0f) to = Vector3.Normalize(new Vector3(to.X, 0f, to.Z));
         if (to.LengthSquared() < 1e-12f) to = Vector3.UnitX;
@@ -89,7 +101,7 @@ public static class ClearSky
 
         double yz = ZenithLuminanceKcdM2(thetaS);           // kcd/m2
         double luminance = yz * Distribution(theta, gamma, thetaS, YCoefficients) / Distribution(0, thetaS, thetaS, YCoefficients);
-        if (!(luminance > 0)) return Vector3.Zero;
+        if (!(luminance > 0)) return Night();
 
         double x = ZenithX(thetaS) * Distribution(theta, gamma, thetaS, XCoefficients) / Distribution(0, thetaS, thetaS, XCoefficients);
         double y = ZenithY(thetaS) * Distribution(theta, gamma, thetaS, YChromaCoefficients) / Distribution(0, thetaS, thetaS, YChromaCoefficients);
@@ -99,10 +111,44 @@ public static class ClearSky
         // xyY in kcd/m2 to XYZ, then the linear sRGB primaries (IEC 61966-2-1).
         double bigY = luminance * 1000.0;
         double bigX = x / y * bigY, bigZ = (1.0 - x - y) / y * bigY;
-        return new Vector3(
+        var colour = new Vector3(
             (float)Math.Max(0.0, 3.2406 * bigX - 1.5372 * bigY - 0.4986 * bigZ),
             (float)Math.Max(0.0, -0.9689 * bigX + 1.8758 * bigY + 0.0415 * bigZ),
             (float)Math.Max(0.0, 0.0557 * bigX - 0.2040 * bigY + 1.0570 * bigZ));
+        if (sunElevation >= 0) return colour;
+
+        // Below the horizon the model's sunset shape is kept but falls with the USNO twilight tables' relative
+        // brightness through civil, nautical and astronomical twilight, and no direction is darker than the
+        // natural night sky (step 3).
+        float fall = (float)TwilightFactor(sunElevation * 180.0 / Math.PI, twilight ?? Twilight.Usno);
+        return Vector3.Max(colour * fall, Night());
+    }
+
+    private static Vector3 Night() => new((float)NightRadianceCdM2);
+
+    /// <summary>
+    /// The share of the horizon model's light left at a sun height below the horizon: the USNO sky illuminance at
+    /// that height over its value at the horizon, interpolated geometrically between the three twilight bands.
+    /// </summary>
+    internal static double TwilightFactor(double elevationDegrees, Twilight bands)
+    {
+        if (elevationDegrees >= 0) return 1.0;
+        double e0 = Sunlight.TwilightLux(0.0);
+        var anchors = new (double Height, double Factor)[]
+        {
+            (0.0, 1.0),
+            (bands.Civil, Sunlight.TwilightLux(bands.Civil) / e0),
+            (bands.Nautical, Sunlight.TwilightLux(bands.Nautical) / e0),
+            (bands.Astronomical, Sunlight.TwilightLux(bands.Astronomical) / e0),
+        };
+        if (elevationDegrees <= anchors[3].Height) return anchors[3].Factor;
+        for (int i = 0; i < 3; i++)
+            if (elevationDegrees >= anchors[i + 1].Height)
+            {
+                double w = (elevationDegrees - anchors[i].Height) / (anchors[i + 1].Height - anchors[i].Height);
+                return anchors[i].Factor * Math.Pow(anchors[i + 1].Factor / anchors[i].Factor, w);
+            }
+        return anchors[3].Factor;
     }
 
     /// <summary>The model's absolute zenith luminance in kcd/m2 (Preetham 1999, Appendix A.2).</summary>
