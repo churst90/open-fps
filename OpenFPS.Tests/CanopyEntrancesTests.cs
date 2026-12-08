@@ -64,10 +64,12 @@ public class CanopyEntrancesTests
     }
 
     /// <summary>The maps' tops and roofs, by the rule: unchanged where no canopy or sheltered floor is new.</summary>
+    /// The places' tops grew on 2026-12-05 (ce96e1eb) by the concrete aprons laid under wheelie bins, prams and
+    /// trolleys: ground a person stands on, never a roof.
     [Theory]
     [InlineData("city", 1441, 99)]
-    [InlineData("albany_or", 13563, 1377)]
-    [InlineData("magnolia_tx", 10768, 1030)]
+    [InlineData("albany_or", 13730, 1377)]
+    [InlineData("magnolia_tx", 10952, 1030)]
     public void The_maps_roof_counts_are_what_the_rule_gives(string id, int tops, int roofs)
     {
         var loaded = Load(id);
