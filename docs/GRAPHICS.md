@@ -220,10 +220,10 @@ including the Windows client.
 4. **Surfaces.** Triplanar texture sets per material, normal maps, how they are fetched and kept. Glass, water and
    car paint as their own physical kinds. Planned in section 7.2; begun 2026-12-08.
 5. **Wear and weather.** Wet roads and puddles, rain falling, dirt by enclosure, worn paths, tyre marks, fire and
-   smoke.
+   smoke. Planned in section 7.3.
 6. **Vehicles.** Bodies at their `VehicleSpec` sizes: the shell first, then CC0 bodies where the shape matters.
    Wheels turning and steering from the physics, suspension travel, lights, brake lights and sirens from `Signals`,
-   doors as they open.
+   doors as they open. Planned in section 7.4.
 7. **People.** Bodies made from parameters (height, build, age) by a Blender script using MakeHuman's MPFB, CC0
    clothing, a skeleton. Walking driven by the gait the sound already uses, so a foot lands in the picture when it
    is heard; feet placed on kerbs and stairs. CC0 animation sets for the rest. Each player's look goes on the wire,
@@ -590,9 +590,103 @@ deviations of its share, and an id gives the same paint every time. Another test
 round its root, turned a quarter as the city's are, and only the shell and a crate beside it are drawn. The parked
 cars under the garage at Main and Elm (`--picture at=-2,38,0.1 heading=270`) show white, silver, gray and black.
 
-**What is left.** The shells have no wheels yet (stage 3). A composite's door swung open moves its centre out of the
+**What is left.** The shells have no wheels yet (stage 6). A composite's door swung open moves its centre out of the
 shell's bounds and would be drawn as a steel slab. Reflections are of the sky only, not the street (stage 9's
 screen-space reflections).
+
+### 7.3 Stage 5, wear and weather
+
+Planned 2026-12-08 against main at df0793fc. Each step reads the same numbers the sound already reads, so a road
+heard wet looks wet and a fire heard burning is seen burning. Nothing new goes on the wire: the atmosphere update
+carries the rain rate, its kind and drop size and the road water (`RoadWater`); the client builds the same puddles
+as the server from the map's roads (`PuddleField` is seeded from each road's id); fires are entities with their
+size and quench; each wheel already carries its slip and its share of grip in use.
+
+1. **Wet surfaces.** A surface under open sky gets wet while it rains and dries at `RoadWaterLaw`'s evaporation
+   rate; one under a roof stays dry. That is stage 3's sky view (`SkyView.Factor`), there measured at the eye and here
+   for each surface, worked out once a tile off the render thread. Wetting does two
+   things, both from published optics. The surface darkens: light that enters the water film and scatters back from
+   the surface below is partly turned back by total internal reflection at the water's top, so the colour is
+   multiplied in again (Lekner and Dorf, "Why some things are darker when wet", Applied Optics 27, 1278-1280, 1988,
+   with water's index 1.33). And it smooths: once the water stands deeper than the surface's texture, the top is the
+   water's own, smooth. Roads get their depth from `RoadWater.WaterMm` (crown to kerb, the depth the tyres hear);
+   other surfaces from the rain alone. A road's texture depth is a figure per surface, sourced at the step (the
+   mean texture depths in the road surface standards).
+2. **Puddles.** Each `PuddleField` puddle drawn as a water body (stage 4's water) at its depth, filled and emptied
+   by `RoadWater.PuddleFill`. Rain rings on standing water at the drop rate the sound uses.
+3. **Rain falling.** Streaks in a box round the camera. The count from the drop size spectrum the sound uses
+   (Marshall and Palmer 1948, with the gamma shape in `Precipitation`), the speed from the drop's fall speed
+   (Gunn and Kinzer 1949), each streak's length from that speed and the camera's shutter time (stage 3's physical
+   camera), bent by the wind. Sleet and hail as small pellets, snow as slow flakes. Filament has no particle
+   system, so this is one mesh of thin quads rebuilt off the render thread.
+4. **Tyre marks.** Where a wheel slides (its demand over 1, or its slip ratio past the peak of its tyre's curve),
+   the client lays a dark strip of rubber along its path, the width of its tyre. The marks are the client's own:
+   two players see the marks of what each of them saw. They fade over game days, sooner in rain.
+5. **Fire and smoke.** Each fire entity drawn as flames its collider's size, the height `FireSpread` gives from the
+   fuel (Heskestad's correlation), dimmed by its quench, with a light at its centre. The flame's light from its heat
+   release: about 30 per cent of it leaves as radiation, at the colour of soot at about 1,200 K. Smoke as a column
+   of quads rising and leaning with the wind. Its exact figures are sourced at the step.
+6. **Dirt and worn paths.** Dirt where rain does not wash a surface (under ledges and roofs, on the sheltered side
+   of a wall) and soot where traffic passes close, from the same sky view as step 1. Worn grass along the map's
+   routes for people (the paths its generator lays for them), not from steps actually taken. No measured figure
+   gives how dirty a wall gets in a year; the amounts are estimates, marked as such, for Cody's sighted helpers to
+   judge.
+
+Steps 1 and 2 go first: they are most of what rain looks like. Steps 3 and 5 share the one mesh of quads. Snow
+lying on the ground is not here: the environment does not model it yet, and it waits in docs/BACKLOG.md.
+
+**Decisions for Cody (stage 5).** Recommended first in each.
+
+1. Rain falling in this stage, as simple streaks (recommended); or left to stage 10 with the other particles.
+   Stage 10 then keeps spray and dust and refines the rest.
+2. Tyre marks each client's own, so nothing goes on the wire (recommended); or kept by the server and sent, the
+   same for everyone, which changes the wire.
+3. Worn paths from the map's routes (recommended); or from steps players and people actually take, kept by the
+   server over weeks.
+
+### 7.4 Stage 6, vehicles
+
+Planned 2026-12-08 against main at df0793fc. What the client already has: every vehicle's shell
+(`BodyShell`, stage 2) in its paint (stage 4); for each wheel, front axle first and left before right, its
+spin, its suspension travel and speed, its slip and the water under it (`WheelState`); the horn and siren
+(`Signals`); the tyre's size and the axles' places from the vehicle's chassis (`ChassisSpec`,
+`TyreSize.UnloadedRadiusMetres`). What it does not have: how far the front wheels are steered, whether the brake
+is pressed, and whether the lights are on. Car doors are not door entities: a car door is a sound event from the
+seat (`OccupancyService.CarDoor`), opened and shut 1.3 s later.
+
+1. **Wheels.** A tyre and a rim for each wheel at its axle's place and track, the size of its tyre, turning at its
+   angular speed and moving up and down with its travel. The shell is raised off the road by the wheels instead
+   of standing on its underside.
+2. **Steering.** The server fills each steered wheel's `Swivel` (now a castor's only) with how far it is turned.
+   It is a field already on the wire, so the wire hash does not change; a client too old to read it sees nothing
+   new. Until the server is deployed, front wheels point straight ahead.
+3. **The body on its springs.** If the vehicle's transform does not already pitch and roll it, the shell is tilted
+   by the difference in travel between front and rear, left and right.
+4. **Lights.** Head lamps, tail lamps and their faces glowing. Their light from the regulations: dipped beams as
+   two spot lights cut off above the horizon (UN ECE Regulation 112), tail lamps 4 to 17 candela and stop lamps
+   60 to 185 (Regulation 7). On by a rule, not a switch: from sunset to sunrise and when the visibility is poor, as
+   the Highway Code asks. The client already has both (stage 3's sun and the weather).
+5. **Brake lights.** The server sets a spare bit of `Signals` (bit 5) while the brake is pressed, for players' cars
+   and for traffic, and bit 6 while in reverse. A spare bit in a byte already sent: no wire hash change, a server
+   deploy only.
+6. **Sirens and light bars.** The light bar flashes while `Signals` says the siren is on, at a flash rate from the
+   standard for warning lamps, sourced at the step.
+7. **Doors.** A car door swings open on the car door event and shut 1.3 s later, from the side of the seat it came
+   from: the door panels of the shell cut out and hinged at their front edge.
+8. **CC0 bodies.** Where the shape matters (the bus, the police car, the sports cars), a CC0 model scaled to the
+   vehicle's measured length, width and height, with its wheels placed on the physics' axles. Its doors and
+   lights follow the same rules as the shell's. The shell stays for every vehicle with no model.
+
+Steps 1 to 3 need no server change. Steps 2 and 5 change the server only, so the VPS needs a deploy for them to
+show but the clients do not need to change together.
+
+**Decisions for Cody (stage 6).** Recommended first in each.
+
+1. Steering sent in the wheels' `Swivel`, with no wire hash change (recommended); or a new field, which changes
+   the hash and makes the server and Windows client deploy together.
+2. Head lamps on by the rule from the sun and the weather, with nothing sent (recommended); or a switch the
+   driver works, sent in `Signals`, for players' cars only.
+3. CC0 bodies after the shells have their wheels and lights (recommended); or now, before the rest.
 
 ## 8. What may run beside what
 
@@ -603,7 +697,9 @@ screen-space reflections).
 - Stage 2 adds the light cards to `OpenFPS.Materials`. Anything else changing the material table runs before or
   after it, not beside it.
 - Stages 5 and 6 read the environment and vehicle code. They run after any work changing those files' public shapes,
-  based on it.
+  based on it. They run beside each other: stage 6's steps 2 and 5 change the server's vehicle code and nothing in
+  stage 5 does. Both add to `ClientGraphicsSystem` and `WorldPicture`, so the second to merge is rebased on the
+  first.
 - Stage 7 changes the wire, so the server and the Windows client deploy together then.
 
 ## 9. Decisions for Cody
