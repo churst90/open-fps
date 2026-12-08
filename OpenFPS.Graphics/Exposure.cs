@@ -1,0 +1,61 @@
+namespace OpenFPS.Graphics;
+
+/// <summary>
+/// The physical camera exposed like an eye (docs/GRAPHICS.md, stage 3 step 4): an incident meter on the light
+/// reaching it, EV100 = log2(E x 100 / 250), and the eye's adaptation as Krawczyk, Myszkowski and Seidel model it
+/// ("Perceptual effects in real-time tone mapping", SCCG 2005): a cone time constant of 0.1 s to brighter light,
+/// a rod time constant of 0.4 s to darker (their equations 5 and 6), and their key value from the adapting
+/// luminance (equation 11). The key is held at the photopic 0.18, so the dark's low key keeps night dim instead of
+/// lifting it to a daylight exposure; their paper does not simulate the minutes of dark adaptation either.
+/// </summary>
+public static class Photometer
+{
+    /// <summary>The incident meter's constant, 250, as the EV100 formula uses it (ISO 2720's incident calibration).</summary>
+    public const double MeterConstant = 250.0;
+
+    /// <summary>The photographic key of a well lit scene: 0.18, the middle grey of the tone reproduction.</summary>
+    public const double PhotopicKey = 0.18;
+
+    /// <summary>The eye's time constants, seconds: cones adapt to brighter light in 0.1, rods to darker in 0.4
+    /// (Krawczyk, Myszkowski and Seidel 2005, equation 6).</summary>
+    public const double ConeSeconds = 0.1, RodSeconds = 0.4;
+
+    /// <summary>The light on the camera, lux: the sun on a surface facing it, the moon on one, and the sky.</summary>
+    public static double Lux(SkyLight light, double skyLux) => light.SunLux + light.MoonLux + skyLux;
+
+    /// <summary>The incident meter's exposure value at ISO 100: EV100 = log2(E x 100 / 250).</summary>
+    public static double Ev100(double lux) => Math.Log2(Math.Max(lux, 1e-9) * 100.0 / MeterConstant);
+
+    /// <summary>
+    /// Krawczyk, Myszkowski and Seidel's key value for an adapting luminance in cd/m2 (their equation 11):
+    /// 1.03 - 2 / (2 + log10(Y + 1)), about 0.18 at a bright interior's few hundred cd/m2 and 0.03 in the dark.
+    /// </summary>
+    public static double Key(double adaptingLuminance)
+        => 1.03 - 2.0 / (2.0 + Math.Log10(Math.Max(0.0, adaptingLuminance) + 1.0));
+
+    /// <summary>
+    /// The exposure the picture is given: the meter's EV100 with the eye's key folded in. The key is capped at
+    /// 0.18, so brighter than that changes nothing (a sunny day is exposed as the meter says) and the dark's low
+    /// key makes the night darker, never a daylight exposure. The luminance the key reads is the meter's
+    /// illuminance over pi, a Lambertian scene's average, since the renderer has no frame buffer to average.
+    /// </summary>
+    public static double AppliedEv100(SkyLight light, double skyLux)
+    {
+        double lux = Lux(light, skyLux);
+        double key = Math.Min(PhotopicKey, Key(lux / Math.PI));
+        return Ev100(lux) + Math.Log2(key / PhotopicKey);
+    }
+
+    /// <summary>
+    /// One step of the eye's adaptation towards a target exposure value: every step covers 1 - e^(-dt/tau) of
+    /// the way, with the cone time constant when the light is brightening and the rod's when it dims. A NaN
+    /// current value is the first look: it starts adapted.
+    /// </summary>
+    public static double Adapt(double current, double target, double seconds)
+    {
+        if (double.IsNaN(current)) return target;
+        double tau = target > current ? ConeSeconds : RodSeconds;
+        double step = 1.0 - Math.Exp(-Math.Max(0.0, seconds) / tau);
+        return current + (target - current) * step;
+    }
+}

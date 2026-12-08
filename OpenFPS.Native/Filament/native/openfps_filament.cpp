@@ -4,6 +4,7 @@
 
 #include <filament/Camera.h>
 #include <filament/Engine.h>
+#include <filament/Exposure.h>
 #include <filament/IndexBuffer.h>
 #include <filament/IndirectLight.h>
 #include <filament/LightManager.h>
@@ -203,6 +204,11 @@ OFG_API void ofg_camera(Graphics* g, const float* eye, const float* target, cons
 // The camera's exposure as a real camera's: f-stop, shutter in seconds, ISO.
 OFG_API void ofg_exposure(Graphics* g, float aperture, float shutterSeconds, float iso) {
     g->camera->setExposure(aperture, shutterSeconds, iso);
+}
+
+// The camera's exposure from an exposure value at ISO 100, as the eye's meter gives it.
+OFG_API void ofg_exposure_ev100(Graphics* g, float ev100) {
+    g->camera->setExposure(Exposure::exposure(ev100));
 }
 
 // The sun: the direction its light travels, its illuminance in lux, its colour (linear).

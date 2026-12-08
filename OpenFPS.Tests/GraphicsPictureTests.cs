@@ -122,4 +122,28 @@ public class GraphicsPictureTests
         Assert.InRange(luma, 30f, 235f);
         Assert.True(MathF.Abs(card.X - card.Z) < 25f, $"the grey card is grey: {card}");
     }
+
+    /// <summary>
+    /// Stage 3 step 4: an 0.18 card in full noon sun, exposed by the eye's incident meter (the clear sky's own
+    /// light, not a camera's sunny-16 guess), comes out near the middle of the picture's range.
+    /// </summary>
+    [GraphicsFact]
+    public void A_mid_grey_card_in_full_sun_is_exposed_near_mid_grey()
+    {
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80));
+            var (cp, cn, ci) = Shapes.Box(new Vector3(4f, 3f, 0.05f));
+            int card = scene.Mesh(cp, cn, ci, baseColor: new Vector3(0.18f, 0.18f, 0.18f), roughness: 0.9f, metallic: 0f);
+            scene.Place(card, new Vector3(0f, 1.5f, 5f), Quaternion.Identity);
+            scene.Camera(new Vector3(0f, 1.6f, 0f), new Vector3(0f, 1.5f, 5f));
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep("stage3-noon-grey-card", rgba!, W, H);
+
+        Vector3 card = At(rgba!, W / 2, H / 2);
+        float luma = Luma(card);
+        Assert.InRange(luma, 80f, 180f);
+        Assert.True(MathF.Abs(card.X - card.Z) < 30f, $"the card is neutral: {card}");
+    }
 }

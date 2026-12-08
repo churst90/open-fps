@@ -75,6 +75,9 @@ public sealed class Scene : IDisposable
     public void Exposure(float aperture = 16f, float shutterSeconds = 1f / 125f, float iso = 100f)
         => F.ofg_exposure(_handle, aperture, shutterSeconds, iso);
 
+    /// <summary>The camera's exposure from an exposure value at ISO 100, as the eye's incident meter gives it.</summary>
+    public void ExposureEv100(float ev100) => F.ofg_exposure_ev100(_handle, ev100);
+
     /// <summary>The sun: the direction its light travels (game coordinates), illuminance in lux, linear colour.</summary>
     public void Sun(Vector3 travel, float lux, Vector3 color)
         => F.ofg_sun(_handle, Axes.Array(Axes.ToFilament(Vector3.Normalize(travel))), lux, Axes.Array(color));

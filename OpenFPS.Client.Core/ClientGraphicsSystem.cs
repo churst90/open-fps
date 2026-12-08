@@ -47,6 +47,11 @@ public sealed class ClientGraphicsSystem
     private volatile bool _skyWorking;
     private bool _fallbackSky;
 
+    // The eye's exposure, in EV100, as the incident meter reads and adaptation moves it (step 4). The game loop
+    // adapts it; the render thread only sets it on the camera.
+    private double _exposureEv = double.NaN, _exposureAt = double.NaN;
+    private float _exposure = float.NaN;
+
     /// <summary>Where the eye is and which way it looks, in the engine's frame.</summary>
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
 
@@ -97,6 +102,7 @@ public sealed class ClientGraphicsSystem
         var light = LightAt(hour, day);
         Volatile.Write(ref _light, light);
         RequestSky(light, now);
+        UpdateExposure(light, now);
         Publish(audioCamera);
         if (snapshot != null && _taken)
         {
@@ -212,11 +218,32 @@ public sealed class ClientGraphicsSystem
     public static Pose EyeOf(LocalPlayerState state)
         => new(state.VisualPosition + new Vector3(0f, state.EyeHeight, 0f), Vector3.Transform(Vector3.UnitZ, state.Rotation));
 
+    /// <summary>
+    /// The eye's exposure at this tick: the incident meter on the sun, the moon and the sky the clear-sky cube
+    /// last gave, moved towards by the eye's adaptation (cones in 0.1 s to brighten, rods in 0.4 s to darken).
+    /// </summary>
+    private void UpdateExposure(SkyLight light, double now)
+    {
+        double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
+        double target = Photometer.AppliedEv100(light, skyLux);
+        double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
+        _exposureEv = Photometer.Adapt(_exposureEv, target, seconds);
+        _exposureAt = now;
+        Volatile.Write(ref _exposure, (float)_exposureEv);
+    }
+
+    private static double SkyFallbackLux(SkyLight light)
+    {
+        double elevation = Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
+        return Sunlight.SkyHorizontalLux(elevation);
+    }
+
     private void Draw(Scene scene)
     {
         if (Volatile.Read(ref _frame) is { } frame) _picture.Update(scene, frame.World, frame.Bodies);
         _taken = true;
         if (Volatile.Read(ref _pose) is { } pose) Look(scene, pose);
+        if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
         if (Volatile.Read(ref _light) is not { } light) return;
         Apply(scene, light);
         if (Volatile.Read(ref _sky) is { } sky)
@@ -326,9 +353,9 @@ public sealed class ClientGraphicsSystem
     /// </summary>
     public static void Build(Scene scene, SkyLight light)
     {
-        scene.Exposure();
         Apply(scene, light);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
+        scene.ExposureEv100((float)Photometer.AppliedEv100(light, sky.HorizontalLux));
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
     }
 }
