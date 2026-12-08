@@ -21,6 +21,10 @@
     <ProjectReference Include="..\OpenFPS.Audio\OpenFPS.Audio.csproj" />
     <!-- The pictures (docs/GRAPHICS.md section 4): ClientGraphicsSystem beside ClientAudioSystem. -->
     <ProjectReference Include="..\OpenFPS.Graphics\OpenFPS.Graphics.csproj" />
+    <!-- The sun and the moon's directions, phase and distance for the picture's light (docs/GRAPHICS.md 7.1,
+         stage 3): the host asks Astronomy and hands the numbers to the light laws in Graphics, which must not
+         reference Astronomy itself. -->
+    <ProjectReference Include="..\OpenFPS.Astronomy\OpenFPS.Astronomy.csproj" />
   </ItemGroup>
 
   <ItemGroup>

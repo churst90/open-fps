@@ -741,7 +741,8 @@ public sealed partial class ClientGameSession : IDisposable
 
         // Capped to 60 Hz inside (ClientAudioSystem.UpdateHz); this loop spins faster for the socket.
         _audioSystem.Update(snapshot);
-        Graphics.Update(_camera.Up ? new ClientGraphicsSystem.Pose(_camera.Position, _camera.Look) : null, snapshot, _ownEntityId);
+        Graphics.Update(_camera.Up ? new ClientGraphicsSystem.Pose(_camera.Position, _camera.Look) : null, snapshot, _ownEntityId,
+                        _audioEngine.Clock.Now);
         UpdateGuidance();
 
         // After the audio update: the region it just worked out is the one to say.
@@ -1174,6 +1175,9 @@ public sealed partial class ClientGameSession : IDisposable
 
             case WorldStateUpdate wsu:
                 _world.UpdateAtmosphere(wsu);
+                // The picture's moment is the sound's: the same hour and day, carried forward by the picture's
+                // host at the rate these two updates show (docs/GRAPHICS.md 7.1, stage 3).
+                Graphics.SetWorldTime(wsu.GameTime, wsu.DayOfYear, _audioEngine.Clock.Now);
                 // The one wind the trees, the fires and your ears read, and the water over the ground the
                 // drainage lines' voices read: this world's weather, as the server sends it.
                 _audioEngine.Weather.Wind = _world.Wind;

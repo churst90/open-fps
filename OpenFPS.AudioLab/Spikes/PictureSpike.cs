@@ -12,12 +12,15 @@ using OpenFPS.Server.Systems;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [full] [opengl] out=FILE.png
+/// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
+/// out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
-/// 0 north and 90 east, pitch above the level positive. The world is what a streamed client holds standing there,
-/// or every definition with full. Several headings make a picture each, the heading added to the file's name. Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
+/// 0 north and 90 east, pitch above the level positive. hour= is the world's local solar time (default noon) and
+/// day= the day of the year (default the equinox), the picture's moment as the sound's is. The world is what a
+/// streamed client holds standing there, or every definition with full. Several headings make a picture each, the
+/// heading added to the file's name. Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
 {
@@ -40,6 +43,9 @@ public static class PictureSpike
         float pitchDeg = Num(args, "pitch", 0f);
         var headings = (Arg(args, "heading") ?? "0").Split(',').Select(h => float.Parse(h, CultureInfo.InvariantCulture)).ToArray();
         var size = (Arg(args, "size") ?? "1280x720").Split('x').Select(uint.Parse).ToArray();
+        float hour = Num(args, "hour", 12f);
+        int day = (int)Num(args, "day", OpenFPS.Environment.AirLayers.EquinoxDay);
+        var sky = ClientGraphicsSystem.LightAt(hour, day);
 
         List<EntityDefinition> defs;
         if (!args.Contains("full") && data.TileMetres > 0 && maps.TryGetTiles(mapId, out var tiles))
@@ -67,15 +73,16 @@ public static class PictureSpike
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
             {
-                ClientGraphicsSystem.Build(scene);
+                ClientGraphicsSystem.Build(scene, sky);
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 ClientGraphicsSystem.Look(scene, pose);
             }, out string error, backend);
             if (rgba == null) { Console.WriteLine($"  no picture: {error}"); return 1; }
             string file = headings.Length == 1 ? output : Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}.png";
             Png.Save(file, rgba, (int)size[0], (int)size[1]);
-            Console.WriteLine($"  eye {PlayerCoordinates.Format(eye)} heading {headingDeg:F0} pitch {pitchDeg:F0}: {picture.PiecesDrawn} pieces "
-                            + $"and {bodies.Count} bodies in {clock.ElapsedMilliseconds} ms, {file}");
+            Console.WriteLine($"  eye {PlayerCoordinates.Format(eye)} heading {headingDeg:F0} pitch {pitchDeg:F0} "
+                            + $"hour {hour:F2} day {day}: {picture.PiecesDrawn} pieces and {bodies.Count} bodies "
+                            + $"in {clock.ElapsedMilliseconds} ms, {file}");
         }
         return 0;
     }

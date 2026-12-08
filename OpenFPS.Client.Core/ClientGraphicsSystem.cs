@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.Numerics;
+using OpenFPS.Astronomy;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
+using OpenFPS.Environment;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
 
@@ -26,6 +29,14 @@ public sealed class ClientGraphicsSystem
     private volatile bool _taken = true;
     private readonly Dictionary<(Vector3 Size, string Material), MeshAsset> _boxes = new();
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
+
+    // The world's clock as the server last sent it, and the rate the last two samples show. The hour is local solar
+    // time, and at the default a game minute passes a real second, so between updates the sun is carried forward at
+    // that rate instead of stepping a few times a second (docs/GRAPHICS.md 7.1, stage 3).
+    private SkyLight? _light;
+    private double _baseHour = 12.0, _baseAt, _hourRate, _lastRawHour;
+    private bool _haveHour;
+    private int _baseDay = AirLayers.EquinoxDay;
 
     /// <summary>Where the eye is and which way it looks, in the engine's frame.</summary>
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
@@ -60,15 +71,86 @@ public sealed class ClientGraphicsSystem
     /// (docs/OPEN_WORLD.md 7.1) the ears are there, and so is the picture. With a snapshot, the world and
     /// everyone in it but <paramref name="ownId"/>, once for each frame drawn.
     /// </summary>
-    public void Update(Pose? audioCamera = null, WorldSnapshot? snapshot = null, int ownId = -1)
+    public void Update(Pose? audioCamera = null, WorldSnapshot? snapshot = null, int ownId = -1,
+                       double nowSeconds = double.NaN)
     {
         if (_renderer == null) return;
+        double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
+        var (hour, day) = EffectiveHour(now);
+        Volatile.Write(ref _light, LightAt(hour, day));
         Publish(audioCamera);
         if (snapshot != null && _taken)
         {
             _taken = false;
             Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye)));
         }
+    }
+
+    /// <summary>
+    /// The world's hour and day, as the server sends them in <c>WorldStateUpdate</c> (local solar time and the
+    /// day of the year). Two samples give the rate the clock runs at, so the sun can be carried forward between
+    /// them. <paramref name="nowSeconds"/> is the caller's real-time clock; the same one must be given to
+    /// <see cref="Update"/> while this world is up.
+    /// </summary>
+    public void SetWorldTime(float hour, int dayOfYear, double nowSeconds = double.NaN)
+    {
+        double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
+        if (dayOfYear <= 0) dayOfYear = AirLayers.EquinoxDay;
+        if (_haveHour && now > _baseAt + 1e-4)
+        {
+            // Midnight is a wrap of the hour, not the sun travelling backwards: the shortest signed step is the
+            // rate, and a jump of the server's clock is held to no backwards travel at all.
+            double delta = hour - _lastRawHour;
+            if (delta < -12.0) delta += 24.0;
+            else if (delta > 12.0) delta -= 24.0;
+            double rate = delta / (now - _baseAt);
+            _hourRate = double.IsFinite(rate) ? Math.Clamp(rate, 0.0, 1.0) : 0.0;
+        }
+        _baseHour = hour;
+        _baseDay = dayOfYear;
+        _baseAt = now;
+        _lastRawHour = hour;
+        _haveHour = true;
+        Volatile.Write(ref _light, LightAt(hour, dayOfYear));
+    }
+
+    internal (float Hour, int Day) EffectiveHour(double now)
+    {
+        if (!_haveHour) return (12f, AirLayers.EquinoxDay);
+        double h = _baseHour + _hourRate * (now - _baseAt);
+        int day = _baseDay;
+        while (h >= 24.0) { h -= 24.0; day++; }
+        while (h < 0.0) { h += 24.0; day--; }
+        return ((float)h, day);
+    }
+
+    private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
+    /// <summary>
+    /// The sun and the moon at the world's moment and <c>RoadDrainageSpec.Default.LatitudeDegrees</c>. The hour
+    /// is local solar time, so the date is handed to Astronomy at longitude 0 with that hour as UTC; a map that
+    /// comes to carry a real place later passes its own latitude and longitude here.
+    /// </summary>
+    public static SkyLight LightAt(float hour, int dayOfYear)
+    {
+        int day = Math.Clamp(dayOfYear, 1, 365);
+        var utc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(day - 1).AddHours(hour);
+        double latitude = RoadDrainageSpec.Default.LatitudeDegrees;
+        var sun = Sun.Position(utc, latitude, 0.0);
+        var moon = Moon.Position(utc, latitude, 0.0);
+        return new SkyLight(
+            ToWorld(sun.Azimuth, sun.Elevation), Sunlight.DirectNormalLux(sun.Elevation), Sunlight.Color(sun.Elevation),
+            ToWorld(moon.Azimuth, moon.Elevation),
+            Moonlight.DirectNormalLux(moon.Elevation, moon.Illuminated, moon.DistanceKm),
+            Moonlight.Color(moon.Elevation));
+    }
+
+    /// <summary>A bearing from true north through east and a height, as a direction in the engine's frame.</summary>
+    private static Vector3 ToWorld(double azimuthDegrees, double elevationDegrees)
+    {
+        double az = azimuthDegrees * Math.PI / 180.0, el = elevationDegrees * Math.PI / 180.0;
+        return new Vector3((float)(Math.Cos(el) * Math.Sin(az)), (float)Math.Sin(el),
+                           (float)(Math.Cos(el) * Math.Cos(az)));
     }
 
     /// <summary>What the render thread will draw from next.</summary>
@@ -91,6 +173,23 @@ public sealed class ClientGraphicsSystem
         if (Volatile.Read(ref _frame) is { } frame) _picture.Update(scene, frame.World, frame.Bodies);
         _taken = true;
         if (Volatile.Read(ref _pose) is { } pose) Look(scene, pose);
+        if (Volatile.Read(ref _light) is { } light) Apply(scene, light);
+    }
+
+    /// <summary>The light the render thread last heard of. Diagnostic and test access.</summary>
+    internal SkyLight? CurrentLight => Volatile.Read(ref _light);
+
+    /// <summary>
+    /// The sun's and the moon's light on the scene (docs/GRAPHICS.md, stage 3 step 1): the brighter body is
+    /// Filament's one shadowed sun, and the sky's own light is the USNO atmosphere's diffuse share for the sun's
+    /// height, so noon is bright and a moonless night is dark. The sky is one clear blue until the clear-sky
+    /// model of step 2 draws it.
+    /// </summary>
+    public static void Apply(Scene scene, SkyLight light)
+    {
+        scene.Sun(travel: -light.To, lux: (float)light.Lux, color: light.Color);
+        double elevation = Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
+        scene.Sky(color: new Vector3(0.25f, 0.45f, 0.9f), ambientLux: (float)Sunlight.SkyHorizontalLux(elevation));
     }
 
     /// <summary>
@@ -150,13 +249,15 @@ public sealed class ClientGraphicsSystem
     public static void Look(Scene scene, Pose pose) => scene.Camera(pose.Eye, pose.Eye + pose.Forward);
 
     /// <summary>
-    /// The light of the stage-2 scene: a sky's colour and a sun high in the south-west, exposed as a sunny day is
-    /// (docs/GRAPHICS.md, stage 2). Stage 3 takes the sun from astronomy and the sky from the weather.
+    /// The default light for a scene made without a world's hour: noon at the equinox, when the sun is at its
+    /// year's middle height (docs/GRAPHICS.md, stage 2's pictures and tests).
     /// </summary>
-    public static void Build(Scene scene)
+    public static void Build(Scene scene) => Build(scene, LightAt(12f, AirLayers.EquinoxDay));
+
+    /// <summary>The scene's camera exposure and its light, for a picture at a known moment.</summary>
+    public static void Build(Scene scene, SkyLight light)
     {
         scene.Exposure();
-        scene.Sun(travel: new Vector3(0.4f, -1f, 0.5f), lux: 100_000f, color: new Vector3(1f, 0.96f, 0.9f));
-        scene.Sky(color: new Vector3(0.25f, 0.45f, 0.9f), ambientLux: 20_000f);
+        Apply(scene, light);
     }
 }
