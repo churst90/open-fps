@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-08
+- City Hall, the catalogue and cooking merged; city.json made again from the merged generator (9,540 entities:
+  City Hall's, then the nature finds, then the flats' hobs). Elderberries carry a `Cooking` block (a 5 mm berry
+  heated through to 85 °C, an estimate): cooking's prefab rule rejects food that must be cooked but has no way to
+  be, and without it both Elm Park elderberries were left out of the map. The people replay, the spoken garage
+  drive, and the city's door and canopy counts take City Hall in. Wire hash c4d7da68f7c2; door and cart
+  fingerprints unchanged.
+
 ## 2026-12-07
 - Graphics, stage 3, steps 1 to 5 (docs/GRAPHICS.md 7.1): the sun's and the moon's light follow the Naval
   Observatory's circular 171 and meet its printed figures (123,786 lux from a 90-degree sun, 0.0317 from a 97

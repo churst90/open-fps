@@ -9,9 +9,10 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Shipped 2026-12-07: pushed to GitHub and tagged library/v0.6.0 at build 5cb8877d5c9d (the wire hash). The VPS
-  and the Windows zip are still at d848bb06f9e3 (2026-12-04), so a client built from main cannot join it until
-  they are deployed together. Door fingerprint f602fef7aaf8, cart fingerprint 615dc05a020a. Push and deploy only
+- Shipped 2026-12-07: pushed to GitHub and tagged library/v0.6.0 at build 5cb8877d5c9d (the wire hash). Pushed
+  2026-12-08 with City Hall, the catalogue and cooking at build c4d7da68f7c2. The VPS and the Windows zip are
+  still at d848bb06f9e3 (2026-12-04), so a client built from main cannot join it until they are deployed
+  together. Door fingerprint f602fef7aaf8, cart fingerprint 615dc05a020a. Push and deploy only
   when Cody says so, each time.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.6 (0.6
   on 2026-12-07, moving air, hinged doors, jointed bodies and the graphics project); engine packages (docs/ENGINE_PACKAGES.md) all
@@ -29,14 +30,15 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
   Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): steps 1
-  to 5 are in (sun, moon, clear sky, night, exposure, shadows); step 6, lamps placed by the city generator, waits
-  until city hall and the catalogue are merged (they change the same generator). The Windows graphics library is
+  to 5 are in (sun, moon, clear sky, night, exposure, shadows); step 6, lamps placed by the city generator, can start:
+  City Hall, the catalogue and the flats' hobs are merged into the generator. The Windows graphics library is
   built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
   dropout count with the pictures on is still to measure.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
   (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
-- Then the environment, things (taking from several, the cart as a container, food, cooking, money as a ledger),
+- Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
+  catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),
   the audio camera (hearing round you, through a window, over an edge), the city as the test bed (city hall built
   2026-12-07; the grocery store, bank, library, park and the rest next), and a forest joined to the city (docs/OPEN_WORLD.md 3 to 7, its decisions in section 9).
 - The roles after that: item 5 is held until then.
