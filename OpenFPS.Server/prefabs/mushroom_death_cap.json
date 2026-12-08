@@ -1,0 +1,19 @@
+{
+  "Id": "mushroom_death_cap",
+  "Name": "Death cap",
+  "Description": "A death cap (Amanita phalloides): an olive-green cap, white gills, a white cup at the base, and a sweet, sickly smell. Deadly poisonous. Source: North Carolina State University Extension, Poisonous Plants. HealPoints is a game poison and never takes health below one.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.05,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.1,
+    "Y": 0.12,
+    "Z": 0.1
+  },
+  "ItemWorth": 0,
+  "HealPoints": -100
+}

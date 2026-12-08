@@ -357,7 +357,7 @@ public class BeaconAidsMutationTests
 
         var fresh = new Rig();
         fresh.Run(world, Ear, 10, 4);
-        Assert.Equal(6, fresh.Mixer.Registrations);     // door, item, vehicle, stairs, player, teammate
+        Assert.Equal(6, fresh.Mixer.Registrations);     // door, item (nature shares it), vehicle, stairs, player, teammate
     }
 
     // ── Through walls, and round corners ────────────────────────────────────────────────────
@@ -582,7 +582,7 @@ public class BeaconAidsMutationTests
         prefs.Set(Beacons.Vehicle, false);
         var aids = new BeaconAids(new AudioEngineFacade(new EmitterRecordingProvider()), prefs);
         aids.SetMapPolicy(new[] { "door=forced_on", "item=forbidden" });
-        Assert.Equal("Door on, always on for this map. exit on. stairs on. item off, not allowed on this map. "
+        Assert.Equal("Door on, always on for this map. exit on. stairs on. item off, not allowed on this map. nature on. "
                    + "vehicle off. waypoint on. player on. Each sounds every 1.6 seconds, at +4 decibels. Say slash beacons and a name to "
                    + "switch one, slash beacons every and a number of seconds, or slash beacons louder or quieter.",
                      aids.Command(Array.Empty<string>()));
@@ -646,7 +646,7 @@ public class BeaconAidsMutationTests
         Assert.Equal("Vehicle beacons on.", aids.Command(new[] { "vehicle" }));          // no word: the other way
         Assert.True(aids.IsOn(Beacons.Vehicle));
 
-        Assert.Equal("There is no beacon called frogs. There are door, exit, stairs, item, vehicle, waypoint, player.",
+        Assert.Equal("There is no beacon called frogs. There are door, exit, stairs, item, nature, vehicle, waypoint, player.",
                      aids.Command(new[] { "frogs" }));
     }
 

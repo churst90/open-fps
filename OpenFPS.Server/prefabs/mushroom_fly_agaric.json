@@ -1,0 +1,19 @@
+{
+  "Id": "mushroom_fly_agaric",
+  "Name": "Fly agaric",
+  "Description": "A fly agaric (Amanita muscaria): a scarlet cap with white warts, white gills, and an earthy smell. Poisonous: vomiting, confusion and drowsiness. Source: North Carolina State University Extension, Poisonous Plants. HealPoints is a game poison.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.1,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.12,
+    "Y": 0.14,
+    "Z": 0.12
+  },
+  "ItemWorth": 0,
+  "HealPoints": -15
+}

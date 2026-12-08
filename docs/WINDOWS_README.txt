@@ -48,7 +48,7 @@ Moving and looking:
 Finding out:
 - C coordinates, F facing, H health, Z area, B breath.
 - P what is ahead, Shift+P what is near you.
-- Comma and period step through the nearest doors, entrances, stairs, items, people, vehicles or
+- Comma and period step through the nearest doors, entrances, stairs, items, nature, people, vehicles or
   places. Shift+comma and Shift+period change which kind.
 - N turns the narration of what is ahead on or off.
 - I lists what you carry; Shift+I says it in one sentence.

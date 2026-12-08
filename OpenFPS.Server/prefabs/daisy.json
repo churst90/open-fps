@@ -1,0 +1,18 @@
+{
+  "Id": "daisy",
+  "Name": "Daisy",
+  "Description": "A daisy (Bellis perennis): a yellow centre with white ray florets on a short green stem. Not for eating. Look: a common lawn flower, in flower most of the year.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.003,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.04,
+    "Y": 0.04,
+    "Z": 0.002
+  },
+  "ItemWorth": 0
+}

@@ -492,7 +492,7 @@
     },
     "BeaconCategory": {
       "type": "string",
-      "enum": ["door", "exit", "stairs", "item", "vehicle", "waypoint"],
+      "enum": ["door", "exit", "stairs", "item", "nature", "vehicle", "waypoint"],
       "description": "The beacon category of a prefab of Type Beacon: which kind of place its blip marks. Doors and items need not say — they are door and item beacons by being doors and items. A Beacon that says nothing is a waypoint. Whether a category is heard is the map's BeaconPolicy and each player's /beacons switch."
     },
     "SwingSeconds": {

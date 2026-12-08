@@ -12,11 +12,12 @@ namespace OpenFPS.Common;
 public static class Beacons
 {
     public const string Door = "door", Exit = "exit", Stairs = "stairs", Item = "item",
-                        Vehicle = "vehicle", Waypoint = "waypoint", Player = "player";
+                        Nature = "nature", Vehicle = "vehicle", Waypoint = "waypoint", Player = "player";
 
     /// <summary>Every category, in the order they are read out. A player is a beacon by being a player:
-    /// every other person on the map, and your own team's in a tone of their own.</summary>
-    public static readonly string[] Categories = { Door, Exit, Stairs, Item, Vehicle, Waypoint, Player };
+    /// every other person on the map, and your own team's in a tone of their own. Nature is its own kind
+    /// beside item, so what you find in the park is stepped to on its own (Cody's decision 5).</summary>
+    public static readonly string[] Categories = { Door, Exit, Stairs, Item, Nature, Vehicle, Waypoint, Player };
 
     public enum Policy { DefaultOn, DefaultOff, ForcedOn, Forbidden }
 

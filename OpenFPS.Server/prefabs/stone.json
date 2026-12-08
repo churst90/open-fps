@@ -12,5 +12,7 @@
     "X": 0.08,
     "Y": 0.05,
     "Z": 0.06
-  }
+  },
+  "BeaconCategory": "nature",
+  "ItemWorth": 0
 }

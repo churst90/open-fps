@@ -1,0 +1,18 @@
+{
+  "Id": "dandelion",
+  "Name": "Dandelion",
+  "Description": "A dandelion (Taraxacum officinale): a bright yellow flower on a hollow stem, with bitter milky sap. The young leaves are edible; the flower is for the eye and the nose. Look: a common lawn and verge flower.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.005,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.05,
+    "Y": 0.05,
+    "Z": 0.002
+  },
+  "ItemWorth": 0
+}

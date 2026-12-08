@@ -37,6 +37,7 @@ public sealed class BeaconAids
     {
         [Beacons.Door] = ("SYNTH/beacon_door_chime", 523f, 12f, 3),
         [Beacons.Item] = ("SYNTH/beacon_item_ring", 1046f, 10f, 3),
+        [Beacons.Nature] = ("SYNTH/beacon_item_ring", 1046f, 10f, 3),
         [Beacons.Vehicle] = ("SYNTH/beacon_vehicle_hum", 262f, 25f, 2),
         // One a floor, and only your floor's (StairCues.FloorBeacons): the levels in between need one
         // too (Cody, 2026-10-04), and every flight end on every floor filled the shaft with blips.
@@ -140,6 +141,7 @@ public sealed class BeaconAids
             TrackCategory.Doors or TrackCategory.Entrances => Beacons.Door,
             TrackCategory.Stairs => Beacons.Stairs,
             TrackCategory.Items => Beacons.Item,
+            TrackCategory.Nature => Beacons.Nature,
             TrackCategory.People => Beacons.Player,
             TrackCategory.Vehicles => Beacons.Vehicle,
             _ => null,
@@ -451,8 +453,11 @@ public sealed class BeaconAids
         if (_registered) return;
         int rate = TransientSynth.SampleRate;
         bool ok = true;
+        var made = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (category, kind) in Kinds)
         {
+            // Nature shares the item's ring: the boundary says no new sound is the catalogue's to make.
+            if (!made.Add(kind.Sound)) continue;
             float[] pcm = Tone(category, rate);
             ok &= _audio.RegisterSynthesisedSoundFloat(kind.Sound, pcm, rate);
         }
@@ -469,6 +474,7 @@ public sealed class BeaconAids
     ///   door      two notes rising a fourth, C5 then F5 — a soft ding-dong, upward
     ///   vehicle   two low warm pulses on one note, C4 — a hum, twice
     ///   item      one small ring, C6, that dies away — a glass tapped once
+    ///   nature    the item's ring again: its own kind, with no new sound made for it
     ///   exit      a rising major chord, C5 E5 G5 — the way out
     ///   stairs    four quick notes climbing by tones, G4 A4 B4 C#5 — steps
     ///   waypoint  one slow swell on A4 — somewhere to go

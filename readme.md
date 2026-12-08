@@ -45,7 +45,7 @@ reverb that comes from the room's actual size and materials.
   every storey of the city's towers), keyed glass front doors, automatic sliding doors and patio
   doors. Each is pushed from one side and pulled from the other, and no door shuts on a person. E
   opens the door you face.
-- Find your way: step through the nearest doors, entrances, stairs, items, people, vehicles or
+- Find your way: step through the nearest doors, entrances, stairs, items, nature, people, vehicles or
   places with comma and period (a door a wall keeps from you is said to be "behind a wall"); spoken
   stair cues; spoken coordinates and facing.
 - Drive: get into a parked car and drive it, with lane and kerb tones, a guide beep, turn clicks,

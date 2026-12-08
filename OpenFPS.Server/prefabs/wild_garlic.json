@@ -1,0 +1,19 @@
+{
+  "Id": "wild_garlic",
+  "Name": "Wild garlic",
+  "Description": "Wild garlic leaves (Allium ursinum): broad, pointed leaves that smell strongly of garlic when crushed, which tells them from lily of the valley. Edible. USDA FoodData Central, spinach, raw, as the leafy-green figure: 23 kcal per 100 g; 50 g.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "BeaconCategory": "nature",
+  "ItemWeight": 0.05,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.2,
+    "Y": 0.15,
+    "Z": 0.002
+  },
+  "ItemWorth": 200,
+  "FoodKcal": 12
+}
