@@ -25,8 +25,7 @@ public struct WheelState
     /// positive; and how fast, 0.05 m/s steps (to 6.35 m/s). Zero where nothing works out a suspension.</summary>
     public sbyte Travel, TravelSpeed;
     /// <summary>How far the wheel is turned to the left of straight ahead, in 1/127ths of a half turn (1.4 degrees):
-    /// a car's steered wheel by its steering, and a castor's swivel; zero on a fixed wheel and on everything that is
-    /// not pushed (PushedThing).</summary>
+    /// a vehicle's steered wheel by its steering, a pushed thing's castor by its swivel; zero on a fixed wheel.</summary>
     public sbyte Swivel;
 
     public float LoadNewtons => LoadDaN * 10f;

@@ -722,9 +722,7 @@ turns a steered wheel about the vertical by `SwivelRad`.
 **The body on its springs.** It already pitches and rolls: `VehicleStep.cs` line 324 sets
 `output.Rotation = Quaternion.CreateFromYawPitchRoll(newHeading, -pitch, roll)` with the pitch and roll that
 `Suspension.Step` left, and `position.Y` its heave. Traffic and parked vehicles carry no travel on the wire, so
-there is nothing there for a tilt law to move. `VehicleWheels.Lean` holds the law a host would need if a transform
-did not: the mean travel lifts, front less rear over the wheelbase pitches the nose down, and left less right over
-the track rolls it. It is tested but not applied, because the server's transform already carries it.
+there is nothing there for a tilt law to move, and none was added.
 
 **Costs.** A tyre-and-rim shape takes 24.9 microseconds to build, measured over the 38 tyre sizes the presets use;
 it is made once per size on `WorldPicture.Runner`'s niced thread, and the render thread makes each wheel's two
@@ -733,8 +731,8 @@ frame time could not be measured here: there is no display or Vulkan device, and
 device, so that figure waits on review.
 
 **Stores and the wire.** Filling `Swivel` moved no stored stream: DrivingReplay, RailReplay, MovementReplay and
-PhysicsCrossMachine pass plain and on four processors, 36/36 each. The wire hash moves from 524bc13fa969 to
-c18eac09f11c because `OpenFPS.Physics/WheelState.cs` is hashed and step 2 asked for the Swivel doc comment to
+PhysicsCrossMachine pass plain and on four processors, 36/36 each. The wire hash moves (to e5f4a8e644bd on
+top of the dropped things) because `OpenFPS.Physics/WheelState.cs` is hashed and the Swivel doc comment had to
 change; no wire byte or field moved, but the server and the Windows client deploy together. The door fingerprint is
 unchanged (f602fef7aaf8).
 

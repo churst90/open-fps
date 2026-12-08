@@ -17,11 +17,11 @@
   with no wheels on the wire (parked, or out of range) draws them still, at no travel. The shell already stood at
   the right height (its underside 0.15 m over the road, the wheel's unloaded radius putting its bottom on it), so no
   lift was needed. The server fills each steered wheel's `Swivel` with its turn to the left of straight ahead, the
-  existing field: no wire byte moved, though the mandated doc comment moves the source hash from 524bc13fa969 to
-  c18eac09f11c, so the server and the Windows client deploy together. The client turns the front wheels by it.
+  existing field: no wire byte moved, though its doc comment moves the source hash (e5f4a8e644bd on top of the
+  dropped things), so the server and the Windows client deploy together. The client turns the front wheels by it.
   Nothing in the sound reads a car's swivel, and no stored stream moved (the four replays pass plain and on four
   processors). The vehicle transform already pitches and rolls the body from its suspension (VehicleStep line 324),
-  so the travel-based lean law is tested but not applied. A tyre shape builds in 24.9 us off the thread, once per
+  so no lean law was added. A tyre shape builds in 24.9 us off the thread, once per
   size; a frame only composes turns and places the wheel meshes. Traffic's wheels stay straight because its hold
   sets no steer angle. The picture test (a stock car side on, rim and tyre pixels) could not run here (no display or
   Vulkan device) and runs at review. Door fingerprint unchanged (f602fef7aaf8).

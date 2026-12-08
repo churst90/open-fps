@@ -5,7 +5,7 @@ namespace OpenFPS.Client.Core;
 
 /// <summary>
 /// The wheels the picture draws from a vehicle's chassis (docs/GRAPHICS.md 7.4, steps 1 to 3): where each sits in
-/// its body's frame, and the client's laws on the server's wheel states. Nothing here is per vehicle or per map:
+/// its body's frame. Nothing here is per vehicle or per map:
 /// the axles, tracks and tyres are the physics' own (<see cref="OpenFPS.Physics.ChassisSpec"/>), and the order is
 /// the wire's, front axle first and left before right.
 /// </summary>
@@ -39,53 +39,5 @@ public static class VehicleWheels
             }
         }
         return fits.ToArray();
-    }
-
-    /// <summary>
-    /// A wheel's angle <paramref name="seconds"/> later at <paramref name="radiansPerSecond"/>, radians: the
-    /// spin the wire's angular speed carries it through between states.
-    /// </summary>
-    public static float Spin(float radians, float radiansPerSecond, float seconds)
-        => radians + radiansPerSecond * seconds;
-
-    /// <summary>
-    /// The body's lean from its wheels' spring travel (closing positive, m): how far it lifts (the mean travel),
-    /// its nose-down pitch from the front's less the rear's travel over the wheelbase, and its left-down roll
-    /// from the left's less the right's over the track. What a host uses when the vehicle's transform does not
-    /// already carry the springs' attitude.
-    /// </summary>
-    public static (float Lift, float Pitch, float Roll) Lean(ReadOnlySpan<Fit> wheels, ReadOnlySpan<float> travel)
-    {
-        if (wheels.Length == 0 || travel.Length != wheels.Length) return (0f, 0f, 0f);
-        float front = 0f, rear = 0f, frontZ = 0f, rearZ = 0f, left = 0f, right = 0f, track = 0f;
-        int fronts = 0, rears = 0, lefts = 0, rights = 0;
-        float lo = float.MaxValue, hi = float.MinValue;
-        foreach (var w in wheels) { lo = MathF.Min(lo, w.Z); hi = MathF.Max(hi, w.Z); }
-        float mid = 0.5f * (lo + hi);
-        float lift = 0f;
-        for (int i = 0; i < wheels.Length; i++)
-        {
-            var w = wheels[i];
-            float at = travel[i];
-            lift += at;
-            if (w.Z > mid) { front += at; frontZ += w.Z; fronts++; }
-            else { rear += at; rearZ += w.Z; rears++; }
-            if (w.X < 0f) { left += at; lefts++; }
-            else if (w.X > 0f) { right += at; rights++; }
-        }
-        lift /= wheels.Length;
-        float wheelbase = fronts > 0 && rears > 0 ? frontZ / fronts - rearZ / rears : 0f;
-        float pitch = wheelbase > 1e-4f ? MathF.Atan((front / fronts - rear / rears) / wheelbase) : 0f;
-        if (lefts > 0 && rights > 0)
-        {
-            // The track is the mean distance between a left and a right wheel, twice the mean half-track.
-            float half = 0f;
-            int pairs = 0;
-            foreach (var w in wheels)
-                if (w.X > 0f) { half += w.X; pairs++; }
-            track = pairs > 0 ? 2f * half / pairs : 0f;
-        }
-        float roll = track > 1e-4f ? MathF.Atan((left / lefts - right / rights) / track) : 0f;
-        return (lift, pitch, roll);
     }
 }
