@@ -1,0 +1,193 @@
+using System.Numerics;
+
+namespace OpenFPS.Graphics;
+
+/// <summary>
+/// The clear sky (docs/GRAPHICS.md, stage 3 step 2): Preetham, Shirley and Smits's analytic daylight model
+/// (SIGGRAPH 1999, "A Practical Analytic Model for Daylight") at the turbidity of <see cref="Sunlight.ClearSkyTurbidity"/>.
+/// Its luminance and chromaticity are worked out for a direction and the sun's, then written as a small cube map
+/// in absolute radiance (cd/m2) and as the spherical harmonics Filament's indirect light takes. Pure functions,
+/// so tests check the model against its own published zenith-luminance formula.
+/// </summary>
+public static class ClearSky
+{
+    /// <summary>The turbidity of the clear sky drawn: Preetham's own fit is for 2 to 6, and the review of the model
+    /// (Zotti, Wilkie and Purgathofer, WSCG 2007) finds the CIE clear sky best matched at 2.3 to 2.5.</summary>
+    public const double Turbidity = Sunlight.ClearSkyTurbidity;
+
+    /// <summary>The cube map's edge in texels: the sky is smooth, so 32 is under a degree a texel.</summary>
+    public const int CubeSize = 32;
+
+    /// <summary>A clear sky's cube map and the light it sheds.</summary>
+    /// <param name="Size">Texels along a face's edge.</param>
+    /// <param name="Faces">Six faces in Filament's order (+x, -x, +y, -y, +z, -z), RGBA floats, the first row the
+    /// top of the face, in absolute radiance (cd/m2).</param>
+    /// <param name="RadianceSh">Nine RGB radiance coefficients in Filament's basis (index l(l+1)+m).</param>
+    /// <param name="HorizontalLux">The level surface's illuminance from the sky, lux, the model's own integral.</param>
+    public sealed record Cube(int Size, float[] Faces, float[] RadianceSh, double HorizontalLux);
+
+    /// <summary>
+    /// The clear sky's cube map for a sun direction (towards the sun, unit, game axes), with the sky's radiance
+    /// harmonics and the horizontal illuminance they integrate to. Off the render thread, where a cube costs its
+    /// texels once.
+    /// </summary>
+    public static Cube Make(Vector3 sunTo, int size = CubeSize)
+    {
+        size = Math.Max(1, size);
+        var faces = new float[6 * size * size * 4];
+        var sh = new double[9 * 3];
+        Span<double> basis = stackalloc double[9];
+        double horizontal = 0.0;
+        double texel = 4.0 / (size * (double)size);
+        for (int face = 0; face < 6; face++)
+            for (int row = 0; row < size; row++)
+            {
+                float cy = 1f - 2f * (row + 0.5f) / size;
+                for (int column = 0; column < size; column++)
+                {
+                    float cx = 2f * (column + 0.5f) / size - 1f;
+                    Vector3 to = FaceDirection(face, cx, cy);
+                    Vector3 radiance = Radiance(sunTo, to);
+                    int at = ((face * size + row) * size + column) * 4;
+                    faces[at] = radiance.X;
+                    faces[at + 1] = radiance.Y;
+                    faces[at + 2] = radiance.Z;
+                    faces[at + 3] = 1f;
+
+                    double solidAngle = texel / Math.Pow(1.0 + cx * cx + (double)cy * cy, 1.5);
+                    if (to.Y > 0f) horizontal += radiance.X * 0.2126 * to.Y * solidAngle
+                                             + radiance.Y * 0.7152 * to.Y * solidAngle
+                                             + radiance.Z * 0.0722 * to.Y * solidAngle;
+                    Basis(to, basis);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        double weight = solidAngle * basis[i];
+                        sh[i * 3] += radiance.X * weight;
+                        sh[i * 3 + 1] += radiance.Y * weight;
+                        sh[i * 3 + 2] += radiance.Z * weight;
+                    }
+                }
+            }
+        var radianceSh = new float[27];
+        for (int i = 0; i < 27; i++) radianceSh[i] = (float)sh[i];
+        return new Cube(size, faces, radianceSh, horizontal);
+    }
+
+    /// <summary>
+    /// The sky's radiance in a direction, cd/m2, from the Preetham model: its zenith luminance at the sun's height,
+    /// its Perez distribution, and its chromaticity converted to linear sRGB. The model is defined while the sun is
+    /// up; the twilight of step 3 scales and floors it below the horizon.
+    /// </summary>
+    public static Vector3 Radiance(Vector3 sunTo, Vector3 to)
+    {
+        if (to.Y < 0f) to = Vector3.Normalize(new Vector3(to.X, 0f, to.Z));
+        if (to.LengthSquared() < 1e-12f) to = Vector3.UnitX;
+        double sunElevation = Math.Asin(Math.Clamp(sunTo.Y, -1f, 1f));
+        double thetaS = Math.PI / 2.0 - Math.Max(0.0, sunElevation);
+        double theta = Math.Acos(Math.Clamp(to.Y, 0f, 1f));
+        double gamma = Math.Acos(Math.Clamp(Vector3.Dot(sunTo, to), -1f, 1f));
+
+        double yz = ZenithLuminanceKcdM2(thetaS);           // kcd/m2
+        double luminance = yz * Distribution(theta, gamma, thetaS, YCoefficients) / Distribution(0, thetaS, thetaS, YCoefficients);
+        if (!(luminance > 0)) return Vector3.Zero;
+
+        double x = ZenithX(thetaS) * Distribution(theta, gamma, thetaS, XCoefficients) / Distribution(0, thetaS, thetaS, XCoefficients);
+        double y = ZenithY(thetaS) * Distribution(theta, gamma, thetaS, YChromaCoefficients) / Distribution(0, thetaS, thetaS, YChromaCoefficients);
+        x = Math.Clamp(x, 1e-4, 0.99);
+        y = Math.Clamp(y, 1e-4, 0.99 - x);
+
+        // xyY in kcd/m2 to XYZ, then the linear sRGB primaries (IEC 61966-2-1).
+        double bigY = luminance * 1000.0;
+        double bigX = x / y * bigY, bigZ = (1.0 - x - y) / y * bigY;
+        return new Vector3(
+            (float)Math.Max(0.0, 3.2406 * bigX - 1.5372 * bigY - 0.4986 * bigZ),
+            (float)Math.Max(0.0, -0.9689 * bigX + 1.8758 * bigY + 0.0415 * bigZ),
+            (float)Math.Max(0.0, 0.0557 * bigX - 0.2040 * bigY + 1.0570 * bigZ));
+    }
+
+    /// <summary>The model's absolute zenith luminance in kcd/m2 (Preetham 1999, Appendix A.2).</summary>
+    public static double ZenithLuminanceKcdM2(double thetaS)
+    {
+        double chi = (4.0 / 9.0 - Turbidity / 120.0) * (Math.PI - 2.0 * thetaS);
+        return (4.0453 * Turbidity - 4.9710) * Math.Tan(chi) - 0.2155 * Turbidity + 2.4192;
+    }
+
+    /// <summary>The model's zenith luminance in cd/m2 for a sun height in degrees (the test's form).</summary>
+    public static double ZenithLuminanceCdM2(double sunElevationDegrees)
+        => ZenithLuminanceKcdM2(Math.PI / 2.0 - sunElevationDegrees * Math.PI / 180.0) * 1000.0;
+
+    private static double ZenithX(double thetaS)
+    {
+        double t = Turbidity, s = thetaS;
+        return (0.0017 * t * t - 0.0290 * t + 0.1169) * s * s * s
+             + (-0.0037 * t * t + 0.0638 * t - 0.2120) * s * s
+             + (0.0021 * t * t - 0.0320 * t + 0.0605) * s
+             + (0.0039 * t + 0.2589);
+    }
+
+    private static double ZenithY(double thetaS)
+    {
+        double t = Turbidity, s = thetaS;
+        return (0.0028 * t * t - 0.0421 * t + 0.1535) * s * s * s
+             + (-0.0061 * t * t + 0.0897 * t - 0.2676) * s * s
+             + (0.0032 * t * t - 0.0415 * t + 0.0667) * s
+             + (0.0052 * t + 0.2669);
+    }
+
+    private readonly record struct Coefficients(double A, double B, double C, double D, double E);
+
+    private static Coefficients YCoefficients => new(
+        0.1787 * Turbidity - 1.4630, -0.3554 * Turbidity + 0.4275, -0.0227 * Turbidity + 5.3251,
+        0.1206 * Turbidity - 2.5771, -0.0670 * Turbidity + 0.3703);
+
+    private static Coefficients XCoefficients => new(
+        -0.0193 * Turbidity - 0.2592, -0.0665 * Turbidity + 0.0008, -0.0004 * Turbidity + 0.2125,
+        -0.0641 * Turbidity - 0.8989, -0.0033 * Turbidity + 0.0452);
+
+    private static Coefficients YChromaCoefficients => new(
+        -0.0167 * Turbidity - 0.2608, -0.0950 * Turbidity + 0.0092, -0.0079 * Turbidity + 0.2102,
+        -0.0441 * Turbidity - 1.6537, -0.0109 * Turbidity + 0.0529);
+
+    private static double Distribution(double theta, double gamma, double thetaS, Coefficients c)
+    {
+        double cosTheta = Math.Max(Math.Cos(theta), 1e-4);
+        return (1.0 + c.A * Math.Exp(c.B / cosTheta))
+             * (1.0 + c.C * Math.Exp(c.D * gamma) + c.E * Math.Cos(gamma) * Math.Cos(gamma));
+    }
+
+    /// <summary>
+    /// A direction for a face and its coordinates in -1 to 1, in Filament's cube map convention (its ibl Cubemap's
+    /// getDirectionFor): pixel row 0 is the top of the face.
+    /// </summary>
+    private static Vector3 FaceDirection(int face, float cx, float cy)
+    {
+        var d = face switch
+        {
+            0 => new Vector3(1f, cy, -cx),
+            1 => new Vector3(-1f, cy, cx),
+            2 => new Vector3(cx, 1f, -cy),
+            3 => new Vector3(cx, -1f, cy),
+            4 => new Vector3(cx, cy, 1f),
+            _ => new Vector3(-cx, cy, -1f),
+        };
+        return Vector3.Normalize(d);
+    }
+
+    /// <summary>
+    /// Filament's plain radiance SH basis, the polynomial its IndirectLight::Builder::radiance takes: index l(l+1)+m,
+    /// with its signs (x, y, z are the direction, z the polar axis of the l=2 form).
+    /// </summary>
+    private static void Basis(Vector3 d, Span<double> into)
+    {
+        double x = d.X, y = d.Y, z = d.Z;
+        into[0] = 0.282095;
+        into[1] = -0.488603 * y;
+        into[2] = 0.488603 * z;
+        into[3] = -0.488603 * x;
+        into[4] = 1.092548 * x * y;
+        into[5] = -1.092548 * y * z;
+        into[6] = 0.315392 * (3.0 * z * z - 1.0);
+        into[7] = -1.092548 * x * z;
+        into[8] = 0.546274 * (x * x - y * y);
+    }
+}

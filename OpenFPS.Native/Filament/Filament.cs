@@ -35,6 +35,9 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_exposure(IntPtr g, float aperture, float shutterSeconds, float iso);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_sun(IntPtr g, float[] direction, float lux, float[] color);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_sky(IntPtr g, float[] color, float ambientLux);
+    [DllImport(Lib, CallingConvention = CC)]
+    public static extern int ofg_sky_cube(IntPtr g, float[] faces, uint size, float[] sh, uint bands, int showSun);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_indirect_intensity(IntPtr g, float scale);
 
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_mesh_add(IntPtr g, float[] positions, float[] normals, uint vertexCount,

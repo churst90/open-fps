@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Client.Core;
 using OpenFPS.Graphics;
 using Xunit;
 
@@ -94,4 +95,31 @@ public class GraphicsPictureTests
     }
 
     private static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
+
+    /// <summary>
+    /// Stage 3 step 2 at noon: the clear sky's real cube map and the sun's light, a lawn and a grey card in full
+    /// sun. The sky is blue (B &gt; G &gt; R) and the card is a sensible mid grey for a 0.5 albedo, not black or
+    /// blown out.
+    /// </summary>
+    [GraphicsFact]
+    public void The_noon_sky_is_blue_and_a_grey_card_in_the_sun_is_mid_grey()
+    {
+        byte[] rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80));   // equinox noon
+            var (gp, gn, gi) = Shapes.Box(new Vector3(40f, 0.1f, 40f));
+            int ground = scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
+            scene.Place(ground, new Vector3(0f, -0.05f, 0f), Quaternion.Identity);
+            scene.Camera(new Vector3(0f, 1.7f, 0f), new Vector3(0f, 1.2f, 20f));
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep("stage3-noon-sky", rgba!, W, H);
+
+        Vector3 sky = At(rgba!, W / 2, 6);
+        Assert.True(sky.Z > sky.Y && sky.Y > sky.X, $"the noon sky is blue: {sky}");
+        Vector3 card = At(rgba!, W / 2, H - 8);
+        float luma = Luma(card);
+        Assert.InRange(luma, 30f, 235f);
+        Assert.True(MathF.Abs(card.X - card.Z) < 25f, $"the grey card is grey: {card}");
+    }
 }

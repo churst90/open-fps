@@ -38,11 +38,23 @@ public sealed class ClientGraphicsSystem
     private bool _haveHour;
     private int _baseDay = AirLayers.EquinoxDay;
 
+    // The clear sky's cube map and harmonics are made off the render thread, a few times a second at most, and
+    // handed over finished (docs/GRAPHICS.md 7.1, stage 3 step 2).
+    private ClearSky.Cube? _sky;
+    private ClearSky.Cube? _appliedSky;
+    private Vector3 _skySunTo;
+    private double _skyAt = double.NegativeInfinity;
+    private volatile bool _skyWorking;
+    private bool _fallbackSky;
+
     /// <summary>Where the eye is and which way it looks, in the engine's frame.</summary>
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
 
     /// <summary>What the render thread draws: the world's triangles and the bodies in it, as one tick left them.</summary>
     public sealed record Frame(TriangleWorld? World, IReadOnlyList<WorldPicture.Body> Bodies);
+
+    /// <summary>Runs heavy work off the render thread: a niced thread in the game, in place in a test.</summary>
+    public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Sky", work);
 
     public ClientGraphicsSystem(LocalPlayerState state) => _state = state;
 
@@ -55,6 +67,8 @@ public sealed class ClientGraphicsSystem
         Publish();
         // A new renderer has a new scene: nothing drawn in an old one is in it.
         _picture = new WorldPicture();
+        _appliedSky = null;
+        _fallbackSky = false;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -77,7 +91,9 @@ public sealed class ClientGraphicsSystem
         if (_renderer == null) return;
         double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
         var (hour, day) = EffectiveHour(now);
-        Volatile.Write(ref _light, LightAt(hour, day));
+        var light = LightAt(hour, day);
+        Volatile.Write(ref _light, light);
+        RequestSky(light, now);
         Publish(audioCamera);
         if (snapshot != null && _taken)
         {
@@ -127,6 +143,31 @@ public sealed class ClientGraphicsSystem
     private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
 
     /// <summary>
+    /// Starts the clear sky's cube map on a niced thread when the sun has moved enough to see, or a quarter second
+    /// has passed; one job at a time, and the render thread only ever sees a finished cube.
+    /// </summary>
+    private void RequestSky(SkyLight light, double now)
+    {
+        if (_skyWorking) return;
+        if (_sky != null && now - _skyAt < 0.25 && Vector3.Dot(_skySunTo, light.SunTo) > 0.999999)
+            return;
+        _skyWorking = true;
+        _skySunTo = light.SunTo;
+        _skyAt = now;
+        Vector3 sun = light.SunTo;
+        Runner(() =>
+        {
+            try
+            {
+                var cube = ClearSky.Make(sun);
+                Volatile.Write(ref _sky, cube);
+            }
+            catch (Exception) { }
+            finally { _skyWorking = false; }
+        });
+    }
+
+    /// <summary>
     /// The sun and the moon at the world's moment and <c>RoadDrainageSpec.Default.LatitudeDegrees</c>. The hour
     /// is local solar time, so the date is handed to Astronomy at longitude 0 with that hour as UTC; a map that
     /// comes to carry a real place later passes its own latitude and longitude here.
@@ -173,21 +214,43 @@ public sealed class ClientGraphicsSystem
         if (Volatile.Read(ref _frame) is { } frame) _picture.Update(scene, frame.World, frame.Bodies);
         _taken = true;
         if (Volatile.Read(ref _pose) is { } pose) Look(scene, pose);
-        if (Volatile.Read(ref _light) is { } light) Apply(scene, light);
+        if (Volatile.Read(ref _light) is not { } light) return;
+        Apply(scene, light);
+        if (Volatile.Read(ref _sky) is { } sky)
+        {
+            if (!ReferenceEquals(sky, _appliedSky))
+            {
+                scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
+                _appliedSky = sky;
+            }
+        }
+        else if (!_fallbackSky)
+        {
+            FallbackSky(scene, light);
+            _fallbackSky = true;
+        }
     }
 
     /// <summary>The light the render thread last heard of. Diagnostic and test access.</summary>
     internal SkyLight? CurrentLight => Volatile.Read(ref _light);
 
+    /// <summary>The clear sky the render thread last heard of. Diagnostic and test access.</summary>
+    internal ClearSky.Cube? CurrentSky => Volatile.Read(ref _sky);
+
     /// <summary>
     /// The sun's and the moon's light on the scene (docs/GRAPHICS.md, stage 3 step 1): the brighter body is
-    /// Filament's one shadowed sun, and the sky's own light is the USNO atmosphere's diffuse share for the sun's
-    /// height, so noon is bright and a moonless night is dark. The sky is one clear blue until the clear-sky
-    /// model of step 2 draws it.
+    /// Filament's one shadowed sun.
     /// </summary>
     public static void Apply(Scene scene, SkyLight light)
+        => scene.Sun(travel: -light.To, lux: (float)light.Lux, color: light.Color);
+
+    /// <summary>
+    /// One blue sky for the first moment, before the clear-sky cube is ready: its brightness is the USNO
+    /// atmosphere's diffuse share for the sun's height, so the first frame is neither black nor a noon sky at
+    /// midnight.
+    /// </summary>
+    private static void FallbackSky(Scene scene, SkyLight light)
     {
-        scene.Sun(travel: -light.To, lux: (float)light.Lux, color: light.Color);
         double elevation = Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
         scene.Sky(color: new Vector3(0.25f, 0.45f, 0.9f), ambientLux: (float)Sunlight.SkyHorizontalLux(elevation));
     }
@@ -254,10 +317,15 @@ public sealed class ClientGraphicsSystem
     /// </summary>
     public static void Build(Scene scene) => Build(scene, LightAt(12f, AirLayers.EquinoxDay));
 
-    /// <summary>The scene's camera exposure and its light, for a picture at a known moment.</summary>
+    /// <summary>
+    /// The scene's camera exposure, its light and its clear sky, for a picture at a known moment. The sky is made
+    /// here on the calling thread, which is the picture instrument's; the client makes it on a niced thread.
+    /// </summary>
     public static void Build(Scene scene, SkyLight light)
     {
         scene.Exposure();
         Apply(scene, light);
+        var sky = ClearSky.Make(light.SunTo);
+        scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
     }
 }

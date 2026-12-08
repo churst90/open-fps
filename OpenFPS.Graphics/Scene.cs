@@ -83,6 +83,17 @@ public sealed class Scene : IDisposable
     public void Sky(Vector3 color, float ambientLux) => F.ofg_sky(_handle, Axes.Array(color), ambientLux);
 
     /// <summary>
+    /// The sky as a cube map in absolute radiance (cd/m2): six faces in Filament's order (+x, -x, +y, -y, +z,
+    /// -z), RGBA floats, the first row the top of the face, and its radiance spherical harmonics (index
+    /// l(l+1)+m). Filament draws the sun's disc from the SUN light when <paramref name="showSun"/>.
+    /// </summary>
+    public void SkyCube(int size, float[] faces, float[] radianceSh, bool showSun = true)
+        => F.ofg_sky_cube(_handle, faces, (uint)size, radianceSh, 3, showSun ? 1 : 0);
+
+    /// <summary>Scales the sky's indirect light by the share of the sky the camera sees (step 5's view factor).</summary>
+    public void IndirectScale(float share) => F.ofg_indirect_intensity(_handle, share);
+
+    /// <summary>
     /// A mesh in game coordinates: positions, normals pointing out of the surface, three indices a triangle, and one
     /// surface. Each triangle is wound for Filament from its normals, so a mesh wound either way draws its outside.
     /// Returns its handle, or 0 if Filament refused it.

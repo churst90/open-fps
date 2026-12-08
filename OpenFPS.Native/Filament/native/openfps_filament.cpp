@@ -14,6 +14,7 @@
 #include <filament/Scene.h>
 #include <filament/Skybox.h>
 #include <filament/SwapChain.h>
+#include <filament/Texture.h>
 #include <filament/TransformManager.h>
 #include <filament/VertexBuffer.h>
 #include <filament/View.h>
@@ -64,6 +65,7 @@ struct Graphics {
     SwapChain* swapChain = nullptr;
     Material* surface = nullptr;
     Skybox* skybox = nullptr;
+    Texture* skyTexture = nullptr;
     IndirectLight* ambient = nullptr;
     Entity sun;
     bool hasSun = false;
@@ -89,6 +91,13 @@ void destroyMesh(Graphics* g, Mesh& m) {
     g->engine->destroy(m.vertices);
     g->engine->destroy(m.indices);
     EntityManager::get().destroy(m.entity);
+}
+
+// Puts away whatever sky was set, so a new one can take its place.
+void clearSky(Graphics* g) {
+    if (g->skybox) { g->scene->setSkybox(nullptr); g->engine->destroy(g->skybox); g->skybox = nullptr; }
+    if (g->ambient) { g->scene->setIndirectLight(nullptr); g->engine->destroy(g->ambient); g->ambient = nullptr; }
+    if (g->skyTexture) { g->engine->destroy(g->skyTexture); g->skyTexture = nullptr; }
 }
 
 // Copies held until Filament has uploaded them, then freed by its callback.
@@ -219,14 +228,53 @@ OFG_API void ofg_sun(Graphics* g, const float* direction, float lux, const float
 
 // The sky as one colour behind everything, and the light it sheds on what the sun does not reach, in lux.
 OFG_API void ofg_sky(Graphics* g, const float* color, float ambientLux) {
-    if (g->skybox) { g->scene->setSkybox(nullptr); g->engine->destroy(g->skybox); }
-    if (g->ambient) { g->scene->setIndirectLight(nullptr); g->engine->destroy(g->ambient); }
+    g_error.clear();
+    clearSky(g);
     g->skybox = Skybox::Builder().color({color[0], color[1], color[2], 1.0f}).build(*g->engine);
     g->scene->setSkybox(g->skybox);
     // One spherical-harmonics band: the same light from every direction, the sky's colour.
     float3 band0 = {color[0], color[1], color[2]};
     g->ambient = IndirectLight::Builder().irradiance(1, &band0).intensity(ambientLux).build(*g->engine);
     g->scene->setIndirectLight(g->ambient);
+}
+
+// The sky as a cube map in absolute radiance (cd/m2), six faces in Filament's order (+x, -x, +y, -y, +z, -z),
+// the first row of each the top; and the radiance spherical harmonics the indirect light takes, bands 1 or 3.
+// showSun lets Filament draw the sun's disc from the SUN light. 0 on failure.
+OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, const float* sh,
+                             uint32_t bands, int32_t showSun) {
+    g_error.clear();
+    if (!faces || !sh || size == 0) { fail("a sky cube with no faces"); return 0; }
+    OFG_GUARD(0,
+    clearSky(g);
+    g->skyTexture = Texture::Builder()
+        .width(size).height(size).levels(1)
+        .sampler(Texture::Sampler::SAMPLER_CUBEMAP)
+        .format(Texture::InternalFormat::RGBA32F)
+        .build(*g->engine);
+    if (!g->skyTexture) { fail("the sky cube texture did not load"); return 0; }
+    for (uint32_t face = 0; face < 6; face++) {
+        const float* src = faces + size_t(face) * size * size * 4;
+        size_t count = size_t(size) * size * 4;
+        g->skyTexture->setImage(*g->engine, 0, 0, 0, face, size, size, 1,
+            Texture::PixelBufferDescriptor(copyOf(src, count), count * sizeof(float),
+                backend::PixelDataFormat::RGBA, backend::PixelDataType::FLOAT, freeArray<float>));
+    }
+    g->skybox = Skybox::Builder().environment(g->skyTexture).showSun(showSun != 0).build(*g->engine);
+    g->scene->setSkybox(g->skybox);
+    uint8_t used = uint8_t(bands < 1 ? 1 : (bands > 3 ? 3 : bands));
+    g->ambient = IndirectLight::Builder()
+        .radiance(used, reinterpret_cast<const float3*>(sh))
+        .intensity(1.0f)
+        .build(*g->engine);
+    g->scene->setIndirectLight(g->ambient);
+    return 1;
+    )
+}
+
+// Scales the sky's indirect light by the share of the sky the camera sees (the view factor indoors).
+OFG_API void ofg_indirect_intensity(Graphics* g, float scale) {
+    if (g->ambient) g->ambient->setIntensity(scale);
 }
 
 // A triangle mesh with one surface: positions and normals (three floats a vertex), indices (three a triangle),
@@ -352,8 +400,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     for (auto& [id, m] : g->meshes) destroyMesh(g, m);
     g->meshes.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }
-    if (g->skybox) g->engine->destroy(g->skybox);
-    if (g->ambient) g->engine->destroy(g->ambient);
+    clearSky(g);
     if (g->surface) g->engine->destroy(g->surface);
     if (g->swapChain) g->engine->destroy(g->swapChain);
     g->engine->destroyCameraComponent(g->cameraEntity);
