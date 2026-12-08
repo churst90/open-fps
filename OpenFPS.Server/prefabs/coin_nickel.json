@@ -1,0 +1,17 @@
+{
+  "Id": "coin_nickel",
+  "Name": "Nickel",
+  "Description": "A United States five-cent coin. Worth five cents. Mass 5.0 g, diameter 21.21 mm: United States Mint coin specifications.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.005,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.02121,
+    "Y": 0.02121,
+    "Z": 0.00195
+  },
+  "ItemWorth": 5
+}

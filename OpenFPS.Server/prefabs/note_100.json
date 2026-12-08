@@ -1,0 +1,17 @@
+{
+  "Id": "note_100",
+  "Name": "Hundred-dollar note",
+  "Description": "A United States hundred-dollar note. Worth one hundred dollars. Mass 1 g, 156.1 x 66.3 mm: Bureau of Engraving and Printing.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.001,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.1561,
+    "Y": 0.0663,
+    "Z": 0.00011
+  },
+  "ItemWorth": 10000
+}

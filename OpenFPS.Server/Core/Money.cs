@@ -14,6 +14,13 @@ public static class Money
     public const string MinorUnitPlural = "cents";
     public const long MinorUnitsPerUnit = 100;
 
+    /// <summary>
+    /// The gold price the catalogue's gold is worth, in cents a troy ounce: the LBMA Gold Price PM of
+    /// 4 December 2026, $3,725.60 (LBMA auction, as tabled by goldsilver.com's London Fix history).
+    /// Prefabs carry the whole figure their mass and purity make of it; this names the one date and source.
+    /// </summary>
+    public const long GoldCentsPerTroyOunce = 372_560;
+
     /// <summary>"12 dollars 50", "1 dollar", "50 cents", "0 dollars": what a screen reader hears.</summary>
     public static string Format(long cents)
     {

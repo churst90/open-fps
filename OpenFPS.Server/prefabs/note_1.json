@@ -1,0 +1,17 @@
+{
+  "Id": "note_1",
+  "Name": "One-dollar note",
+  "Description": "A United States one-dollar note. Worth one dollar. Mass 1 g, 156.1 x 66.3 mm: Bureau of Engraving and Printing.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.001,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.1561,
+    "Y": 0.0663,
+    "Z": 0.00011
+  },
+  "ItemWorth": 100
+}

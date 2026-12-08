@@ -1,0 +1,17 @@
+{
+  "Id": "gold_bar_1kg",
+  "Name": "Gold bar, one kilogram",
+  "Description": "A one-kilogram bullion bar, 999.9 fine, 80 x 40 x 16 mm. Worth its fine gold at the LBMA Gold Price PM of 2026-12-04, $3,725.60 a troy ounce. Standard: LBMA Good Delivery Rules.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.0,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.08,
+    "Y": 0.04,
+    "Z": 0.016
+  },
+  "ItemWorth": 11978082
+}

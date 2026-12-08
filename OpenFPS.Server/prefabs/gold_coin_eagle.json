@@ -1,0 +1,17 @@
+{
+  "Id": "gold_coin_eagle",
+  "Name": "Gold Eagle",
+  "Description": "A one-ounce American Gold Eagle, 22 karat with one troy ounce of fine gold, 33.93 g, 32.7 mm across. Worth its fine gold at the LBMA PM price of 2026-12-04. Standard: United States Mint.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.03393,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.0327,
+    "Y": 0.0327,
+    "Z": 0.00287
+  },
+  "ItemWorth": 372560
+}

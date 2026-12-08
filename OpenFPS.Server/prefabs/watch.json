@@ -1,0 +1,17 @@
+{
+  "Id": "watch",
+  "Name": "Watch",
+  "Description": "A stainless-steel wristwatch on a leather strap, 42 mm across and 100 g. Not gold: worth a department-store price, 150 dollars.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.1,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.042,
+    "Y": 0.048,
+    "Z": 0.012
+  },
+  "ItemWorth": 15000
+}

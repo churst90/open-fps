@@ -1,0 +1,18 @@
+{
+  "Id": "gold_ring",
+  "Name": "Gold ring",
+  "Description": "A plain 18-carat gold band, 5 g. Worth its fine gold (75 per cent) at the LBMA PM price of 2026-12-04; the work is a shop's margin, not the metal.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.005,
+  "Hands": 1,
+  "ItemShape": "Tube",
+  "ItemSize": {
+    "X": 0.02,
+    "Y": 0.02,
+    "Z": 0.003
+  },
+  "ItemWallMetres": 0.001,
+  "ItemWorth": 44918
+}
