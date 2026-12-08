@@ -52,6 +52,14 @@ public sealed class ClientGraphicsSystem
     private double _exposureEv = double.NaN, _exposureAt = double.NaN;
     private float _exposure = float.NaN;
 
+    // The share of the sky the camera sees (step 5), by rays over the world off the render thread, kept while the
+    // eye stays within a metre and the world unchanged.
+    private float _skyViewPublished = 1f, _appliedView = float.NaN;
+    private bool _skyViewWorking;
+    private TriangleWorld? _skyViewWorld;
+    private Vector3 _skyViewAt;
+    private double _skyViewTime = double.NegativeInfinity;
+
     /// <summary>Where the eye is and which way it looks, in the engine's frame.</summary>
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
 
@@ -76,6 +84,7 @@ public sealed class ClientGraphicsSystem
         // A new renderer has a new scene: nothing drawn in an old one is in it.
         _picture = new WorldPicture();
         _appliedSky = null;
+        _appliedView = float.NaN;
         _fallbackSky = false;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
@@ -109,6 +118,7 @@ public sealed class ClientGraphicsSystem
             _taken = false;
             Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye)));
         }
+        if (Current is { } viewer) RequestSkyView(Volatile.Read(ref _frame)?.World, viewer.Eye, now);
     }
 
     /// <summary>
@@ -173,6 +183,28 @@ public sealed class ClientGraphicsSystem
             }
             catch (Exception) { }
             finally { _skyWorking = false; }
+        });
+    }
+
+    /// <summary>
+    /// Starts the sky view factor's rays on a niced thread when the eye has moved a metre, the world changed, or
+    /// half a second has passed. The render thread only ever sees a finished factor.
+    /// </summary>
+    private void RequestSkyView(TriangleWorld? world, Vector3 eye, double now)
+    {
+        if (world == null || _skyViewWorking) return;
+        if (ReferenceEquals(world, _skyViewWorld) && Vector3.DistanceSquared(eye, _skyViewAt) < 1f
+            && now - _skyViewTime < 0.5)
+            return;
+        _skyViewWorking = true;
+        _skyViewWorld = world;
+        _skyViewAt = eye;
+        _skyViewTime = now;
+        Runner(() =>
+        {
+            try { Volatile.Write(ref _skyViewPublished, SkyView.Factor(world, eye)); }
+            catch (Exception) { }
+            finally { _skyViewWorking = false; }
         });
     }
 
@@ -252,12 +284,20 @@ public sealed class ClientGraphicsSystem
             {
                 scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
                 _appliedSky = sky;
+                _appliedView = float.NaN;
             }
         }
         else if (!_fallbackSky)
         {
             FallbackSky(scene, light);
             _fallbackSky = true;
+            _appliedView = float.NaN;
+        }
+        float view = Volatile.Read(ref _skyViewPublished);
+        if (view != _appliedView)
+        {
+            scene.IndirectScale(view);
+            _appliedView = view;
         }
     }
 
@@ -348,14 +388,18 @@ public sealed class ClientGraphicsSystem
     public static void Build(Scene scene) => Build(scene, LightAt(12f, AirLayers.EquinoxDay));
 
     /// <summary>
-    /// The scene's camera exposure, its light and its clear sky, for a picture at a known moment. The sky is made
-    /// here on the calling thread, which is the picture instrument's; the client makes it on a niced thread.
+    /// The scene's camera exposure, its light, its clear sky, its sun's shadows and ambient occlusion, for a picture
+    /// at a known moment. The sky is made here on the calling thread, which is the picture instrument's; the client
+    /// makes it on a niced thread. With a world and an eye, the sky's light is scaled by the sky view factor there.
     /// </summary>
-    public static void Build(Scene scene, SkyLight light)
+    public static void Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default)
     {
         Apply(scene, light);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
         scene.ExposureEv100((float)Photometer.AppliedEv100(light, sky.HorizontalLux));
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
+        scene.SunShadows();
+        scene.AmbientOcclusion();
+        if (world != null) scene.IndirectScale(SkyView.Factor(world, eye));
     }
 }

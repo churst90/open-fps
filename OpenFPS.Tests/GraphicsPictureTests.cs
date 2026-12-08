@@ -1,6 +1,9 @@
 using System.Numerics;
 using OpenFPS.Client.Core;
+using OpenFPS.Common;
+using OpenFPS.Geometry;
 using OpenFPS.Graphics;
+using GShapes = OpenFPS.Graphics.Shapes;
 using Xunit;
 
 namespace OpenFPS.Tests;
@@ -107,7 +110,7 @@ public class GraphicsPictureTests
         byte[]? rgba = Renderer.Picture(W, H, scene =>
         {
             ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80));   // equinox noon
-            var (gp, gn, gi) = Shapes.Box(new Vector3(40f, 0.1f, 40f));
+            var (gp, gn, gi) = GShapes.Box(new Vector3(40f, 0.1f, 40f));
             int ground = scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
             scene.Place(ground, new Vector3(0f, -0.05f, 0f), Quaternion.Identity);
             scene.Camera(new Vector3(0f, 1.7f, 0f), new Vector3(0f, 1.2f, 20f));
@@ -133,7 +136,7 @@ public class GraphicsPictureTests
         byte[]? rgba = Renderer.Picture(W, H, scene =>
         {
             ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80));
-            var (cp, cn, ci) = Shapes.Box(new Vector3(4f, 3f, 0.05f));
+            var (cp, cn, ci) = GShapes.Box(new Vector3(4f, 3f, 0.05f));
             int card = scene.Mesh(cp, cn, ci, baseColor: new Vector3(0.18f, 0.18f, 0.18f), roughness: 0.9f, metallic: 0f);
             scene.Place(card, new Vector3(0f, 1.5f, 5f), Quaternion.Identity);
             scene.Camera(new Vector3(0f, 1.6f, 0f), new Vector3(0f, 1.5f, 5f));
@@ -145,5 +148,52 @@ public class GraphicsPictureTests
         float luma = Luma(card);
         Assert.InRange(luma, 80f, 180f);
         Assert.True(MathF.Abs(card.X - card.Z) < 30f, $"the card is neutral: {card}");
+    }
+
+    /// <summary>
+    /// Stage 3 step 5: the same room with and without its roof. With the roof on the sun's shadow and the zero sky
+    /// view factor leave the inside darker than the open-topped room, where the sky and the sun reach it.
+    /// </summary>
+    [GraphicsFact]
+    public void A_room_is_darker_with_its_roof_on()
+    {
+        byte[] open = RoomPicture(roof: false);
+        byte[] covered = RoomPicture(roof: true);
+        GraphicsForTests.Keep("stage3-room-with-roof", covered, W, H);
+        GraphicsForTests.Keep("stage3-room-without-roof", open, W, H);
+        Vector3 insideOpen = At(open, W / 2, H - 10);
+        Vector3 insideCovered = At(covered, W / 2, H - 10);
+        Assert.True(Luma(insideCovered) + 10 < Luma(insideOpen),
+                    $"the roof leaves the floor darker: {insideCovered} against {insideOpen}");
+    }
+
+    private static byte[] RoomPicture(bool roof)
+    {
+        var boxes = new List<(Vector3 At, Vector3 Size)>
+        {
+            (new Vector3(0f, -0.05f, 0f), new Vector3(4f, 0.1f, 4f)),       // floor
+            (new Vector3(-2.05f, 1.5f, 0f), new Vector3(0.1f, 3f, 4f)),    // walls
+            (new Vector3(2.05f, 1.5f, 0f), new Vector3(0.1f, 3f, 4f)),
+            (new Vector3(0f, 1.5f, -2.05f), new Vector3(4f, 3f, 0.1f)),
+            (new Vector3(0f, 1.5f, 2.05f), new Vector3(4f, 3f, 0.1f)),
+        };
+        if (roof) boxes.Add((new Vector3(0f, 3.05f, 0f), new Vector3(4f, 0.1f, 4f)));
+        var world = new TriangleWorldBuilder(250f).Build(boxes.Select(b => new SolidSpec(1, b.At, Quaternion.Identity, b.Size,
+            EntityGeometry.SurfaceOf("Concrete", b.Size, 0, 0, false, 0, 0, false, false, false))).ToArray(),
+            Array.Empty<SolidSpec>());
+        Vector3 eye = new(0f, 1.6f, 0f);
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80), world, eye);
+            foreach (var (at, size) in boxes)
+            {
+                var (p, n, i) = GShapes.Box(size);
+                int mesh = scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
+                scene.Place(mesh, at, Quaternion.Identity);
+            }
+            scene.Camera(eye, new Vector3(0f, 1.2f, 4f));
+        }, out string error);
+        Assert.True(rgba != null, error);
+        return rgba!;
     }
 }

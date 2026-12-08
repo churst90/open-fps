@@ -82,6 +82,14 @@ public sealed class Scene : IDisposable
     public void Sun(Vector3 travel, float lux, Vector3 color)
         => F.ofg_sun(_handle, Axes.Array(Axes.ToFilament(Vector3.Normalize(travel))), lux, Axes.Array(color));
 
+    /// <summary>The sun's shadow map: texels a side, cascades (1 to 4), how far shadows are drawn, contact shadows.</summary>
+    public void SunShadows(uint mapSize = 2048, uint cascades = 4, float farMetres = 80f, bool contactShadows = false)
+        => F.ofg_sun_shadows(_handle, mapSize, cascades, farMetres, contactShadows ? 1 : 0);
+
+    /// <summary>Screen-space ambient occlusion: its radius in metres and quality (0 low, 1 medium, 2 high).</summary>
+    public void AmbientOcclusion(bool enabled = true, float radiusMetres = 0.5f, uint quality = 1)
+        => F.ofg_ambient_occlusion(_handle, enabled ? 1 : 0, radiusMetres, quality);
+
     /// <summary>The sky behind everything, in one linear colour, and the light it sheds into shade, in lux.</summary>
     public void Sky(Vector3 color, float ambientLux) => F.ofg_sky(_handle, Axes.Array(color), ambientLux);
 

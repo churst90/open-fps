@@ -10,6 +10,7 @@
 #include <filament/LightManager.h>
 #include <filament/Material.h>
 #include <filament/MaterialInstance.h>
+#include <filament/Options.h>
 #include <filament/RenderableManager.h>
 #include <filament/Renderer.h>
 #include <filament/Scene.h>
@@ -230,6 +231,30 @@ OFG_API void ofg_sun(Graphics* g, const float* direction, float lux, const float
     lm.setDirection(li, {direction[0], direction[1], direction[2]});
     lm.setIntensity(li, lux);
     lm.setColor(li, {color[0], color[1], color[2]});
+}
+
+// The sun's shadow map: its size, its cascades (1 to 4), how far shadows are drawn, and contact shadows.
+OFG_API void ofg_sun_shadows(Graphics* g, uint32_t mapSize, uint32_t cascades, float farMetres, int32_t contactShadows) {
+    if (!g->hasSun) return;
+    auto& lm = g->engine->getLightManager();
+    auto li = lm.getInstance(g->sun);
+    LightManager::ShadowOptions options = lm.getShadowOptions(li);
+    options.mapSize = mapSize;
+    options.shadowCascades = uint8_t(cascades < 1 ? 1 : (cascades > 4 ? 4 : cascades));
+    options.shadowFar = farMetres;
+    options.screenSpaceContactShadows = contactShadows != 0;
+    lm.setShadowOptions(li, options);
+}
+
+// Screen-space ambient occlusion: on or off, its radius in metres, and its quality (0 low, 1 medium, 2 high).
+OFG_API void ofg_ambient_occlusion(Graphics* g, int32_t enabled, float radiusMetres, uint32_t quality) {
+    AmbientOcclusionOptions ao = g->view->getAmbientOcclusionOptions();
+    ao.enabled = enabled != 0;
+    ao.radius = radiusMetres;
+    ao.quality = quality >= 2 ? QualityLevel::HIGH : (quality == 1 ? QualityLevel::MEDIUM : QualityLevel::LOW);
+    ao.lowPassFilter = QualityLevel::MEDIUM;
+    ao.upsampling = QualityLevel::MEDIUM;
+    g->view->setAmbientOcclusionOptions(ao);
 }
 
 // The sky as one colour behind everything, and the light it sheds on what the sun does not reach, in lux.
