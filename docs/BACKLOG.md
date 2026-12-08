@@ -483,6 +483,10 @@ phrases: in `/edit build column 0.3 by 3 ahead 2` the 2 is read as a size and th
   that depends on the wind's direction (a wall upwind).
 - Grip on snow and ice from the weather (0.2 and 0.1 exist in `RoadSurfaces`, from map materials only).
 - A more physical weather model: fronts, clouds, fog, a random walk instead of four fixed states.
+- Cloud cover as weather (Cody, 2026-12-07, with graphics stage 3): the weather has no clouds of its own; the
+  road water and the air's layers read a cloud share off the humidity (`RoadWaterLaw.CloudFrom`). Cover, base
+  height and kind as the weather's own state, made more robust, so the sky drawn (docs/GRAPHICS.md 7.1), the
+  sun's light, the road water's drying and the air's layers all read the same clouds.
 - Ear wind assumptions to check: the per-angle figures, a helmet's 12 dB, the open-window cabin airflow.
 - Wet roads, not modelled: wipers, ruts, porous asphalt, puddles away from kerbs, spray in the air
   (docs/WET_ROADS.md section 6). In a car the wet tyres are about 12 dB up, against a recalled 2-5.

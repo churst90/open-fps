@@ -2,7 +2,7 @@
 
 The plan for drawing the world in the client: a renderer used as a library beside the audio engine, a setting that
 turns it on, and light that falls out of materials and geometry the way sound does. Written 2026-12-07 against main
-at 16c65bf5. Nothing is built yet.
+at 16c65bf5. Stages 0 to 2 are built (library v0.6.0); stage 3 is under way.
 
 ## Contents
 
@@ -208,7 +208,8 @@ including the Windows client.
    tested, and a test picture puts a person and a bus on a lawn. Vehicles come out nearly black: their panels are
    steel by their acoustic card, and bare metal with only a flat sky to reflect is dark. Paint is a layer the
    acoustic card does not have; it comes with car paint in stage 4.
-3. **Light.** Sun and sky from astronomy and weather, shadows, the physical camera, night and lamps.
+3. **Light.** Sun and sky from astronomy and weather, shadows, the physical camera, night and lamps. Planned in
+   detail in section 7.1; begun 2026-12-07.
 4. **Surfaces.** Triplanar texture sets per material, normal maps, how they are fetched and kept. Glass, water and
    car paint as their own physical kinds.
 5. **Wear and weather.** Wet roads and puddles, rain falling, dirt by enclosure, worn paths, tyre marks, fire and
@@ -228,6 +229,57 @@ including the Windows client.
 
 Stages 0 to 2 are the "basic graphics" milestone: the world drawn, with people and cars moving in it. Stages 3 to 6
 are where it starts to look good. Stage 7 is the longest: people are the hardest thing in graphics.
+
+### 7.1 Stage 3, light, in detail
+
+Planned 2026-12-07 against main f4057d95 (library v0.6.0). Cody's decisions: lamps are real objects on the map,
+placed by the generators and never typed into a map (they change the sound little: a pole is a small steel
+collider); the sky is clear first, and cloud cover comes later as part of a more complete weather system
+(docs/BACKLOG.md, "Weather, the rest").
+
+The picture's moment is the one the sound already uses. The server sends the hour (`GameTime`) and the day of the
+year (`DayOfYear`) in `WorldStateUpdate`, and the client works out the air's layers from them at
+`RoadDrainageSpec.Default.LatitudeDegrees` (45 degrees north). The picture takes the same hour, day and latitude, so
+what is heard and what is seen agree, and needs nothing new on the wire. The hour is local solar time, so the sun
+is worked out as if at longitude 0 with the hour as UTC; a map that comes to carry a real place later passes its
+own latitude and longitude. The day runs a minute a second by default (`OPENFPS_TIME_MULTIPLIER`), so the sun
+moves a quarter of a degree a second and everything below is cheap to redo several times a second, off the render
+thread. The light's laws live in `OpenFPS.Graphics` in C#, where tests can check them against published figures;
+the C face only hands Filament what C# worked out.
+
+1. **The sun and the moon.** Their directions from `OpenFPS.Astronomy` (`Sun.Position`, `Moon.Position`) for the
+   moment. The sun's illuminance on the ground and its colour from its height through the air (air mass and a
+   clear atmosphere's extinction); the moon's from its height, phase and distance. The figures to meet are the U.S.
+   Naval Observatory's (Janiczek and DeYoung, USNO Circular 171, 1987, public domain): about 100,000 lux from a high
+   sun, about 0.1 to 0.3 lux from a full moon. Filament has one shadowed sun; the moon takes it when the sun is
+   down far enough that the moon is the brighter.
+2. **A clear sky.** A published analytic clear-sky model worked out from the sun's direction (Preetham, Shirley and
+   Smits 1999, with the turbidity of a clear day), as a small cube map behind everything, the sun's disc drawn by
+   Filament, and the light the sky sheds as spherical harmonics from the same cube map. Its zenith luminance is
+   checked against the model's own published formula.
+3. **Twilight and night.** The clear-sky model holds while the sun is up; below the horizon the sky's brightness
+   falls with the sun's depression as the USNO illuminance tables do, through civil, nautical and astronomical
+   twilight, to a natural night sky (about 2 x 10^-4 cd/m^2, a dark site's 22 magnitudes a square arcsecond) with
+   the moon's light on top. Stars, if there is room: the Yale Bright Star Catalogue (public domain), placed by
+   sidereal time, down to the faintest the sky's brightness leaves visible.
+4. **The physical camera, exposed like an eye.** An incident meter on the light reaching the camera (sun, sky and
+   lamps) sets the exposure value, EV100 = log2(E x 100 / 250); the eye adapts towards it quickly to brighter light
+   and more slowly to darker, and night is kept dim as the eye sees it, not lifted to daylight. The key and the
+   adaptation's speed from a published perceptual tone-mapping model (Krawczyk, Myszkowski and Seidel 2005).
+5. **Shadows and the light indoors.** Filament's cascaded sun shadows set for a street (cascades, distance, map
+   size, contact shadows) and screen-space ambient occlusion, each measured for its cost a frame. Filament's sky
+   light reaches everywhere, so a room would be lit as if roofless: the sky's light is scaled by how much of the
+   sky the camera sees (a cosine-weighted share of the upper half of the directions, by rays over the triangle
+   world, off the render thread), the same idea as the reverb's enclosure, measured the picture's own way.
+6. **Lamps.** Street lights placed by `tools/gen_city.py` along the city's roads at a published spacing for their
+   mounting height, and lights in rooms at the levels a lighting standard gives each kind of room, each a real
+   object: a pole or fitting with its acoustic material, and a light with its luminous flux, colour temperature and
+   spread. Street lights switch on at dusk by their photocells' figure. This step follows the city-hall and
+   catalogue work, which change the same generator, and is based on them.
+
+Each step ends with pictures at fixed spots (noon, low sun, civil twilight, moonlit night, indoors), checked by
+their pixels as stage 2's are. What stage 3 leaves: clouds and the weather's light (the backlog), the city's own
+glow on the night sky from its lamps, the eye's colour loss in the dark (stage 10, with the tone curve).
 
 ## 8. What may run beside what
 
