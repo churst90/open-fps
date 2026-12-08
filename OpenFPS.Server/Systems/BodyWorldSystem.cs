@@ -550,8 +550,8 @@ public static class BodyWorldSystem
         /// <summary>
         /// A flying thing has met water: its body leaves the solver, the entry is heard as a splash of its own mass,
         /// cross-section and speed (the law a round's water entry uses), and it goes on under <see cref="Immersion"/>.
-        /// False when the water is no box of the map's (no depth to follow it through): the thing is then knocked as
-        /// on any floor.
+        /// Water that is no box of the map's has no depth to follow it through: the thing splashes and is gone from
+        /// play. False only when the thing no longer exists.
         /// </summary>
         private bool Enter(World world, Flight flight, ContactEvent contact, Action<int, string, IReadOnlyList<TransientSound>>? heard)
         {
