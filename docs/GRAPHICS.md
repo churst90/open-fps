@@ -550,10 +550,49 @@ a blur of its colours, and in calm (`wind=0`) the bricks are sharp. A frame faci
 1280x720, facing away 2.96 and 3.17: nothing measurable. The picture test lays a striped floor under 0.35 m of water:
 calm keeps the floor's level within a quarter and takes more red than blue, and a 6 m/s breeze bends the stripes.
 
-**What is left.** Water reflects only the sky Filament's light gives it, not the buildings round it (screen-space
+**What is left.** Water reflects only the sky (step 6 gave it the sky's reflections), not the buildings round it (screen-space
 reflections are stage 9's). Filament blurs what is seen through a rough surface as if it were far behind, so the
 ripples too fine to draw are dropped rather than turned into roughness. Water does not yet rise and fall: the trains
 bend the light, not the surface. Ice's absorption needs a figure (docs/BACKLOG.md).
+
+### Stage 4, step 6, car paint, as built (2026-12-08)
+
+**Paints.** `Paints` in `OpenFPS.Graphics` holds twelve paints in the shares of new cars' colours in North America,
+from Axalta's Global Automotive 2022 Color Popularity Report: white 30 per cent (18 solid, 12 pearl), gray 20, black
+19 (8 solid, 11 effect), blue 11, silver 9, red 7, brown and beige 2, green 1, yellow and gold under 1; the report's 1
+per cent of others is left out. A car's paint is picked by its entity id through a fixed mix (SplitMix64's
+finaliser), so every client draws the same car the same colour and nothing goes on the wire. Cars, the vehicles
+of CNOSSOS category 1, take these paints; buses, lorries and the rest keep their materials until fleet liveries can
+be set in an editor (docs/BACKLOG.md). The report gives families, not reflectances, so each paint's colour is this
+table's choice within its family.
+
+**The coat.** The `paint` material is Filament's lit model with a clear coat: the colour, and for a metallic or pearl
+paint its flakes drawn as a rough metal, under a smooth lacquer of index 1.5 (physicallybased.info's car paint,
+roughness 0). Only a shell's panels, doors and roof are painted; its glass and underside keep their materials.
+
+**Reflections.** A metal reflects only what is round it, and Filament's indirect light had the sky's diffuse
+harmonics but no cube to reflect, so steel and metallic paints drew near black wherever the sun did not reach. The
+sky cube is now filtered for glossy reflections too (Filament's GGX prefilter, on the render thread when the client
+makes a new sky, every quarter second at most or when the sun moves). The filter works in half floats, so the sky
+round the sun brighter than 65,504 cd/m² is clipped there; the sun's own disc is the sun light's, not the cube's.
+Metals, paint and water now reflect the sky. A frame with the parked cars in view took 10.15 ms at 1920x1080, facing
+away 10.88; a frame that makes a new sky takes 4 to 6 ms more, about what it cost before the reflections.
+
+**A car's own parts.** A parked car, and a bus that takes passengers, is a composite: its floor, roof, doors, glass,
+bonnet and boot are boxes of their own, of steel and glass, round the root that carries the engine and so draws the
+shell. Drawn as well, the bare steel showed through the paint. A box whose centre lies within a vehicle shell's
+bounds (in the shell's own frame, with 5 cm for a panel's half-thickness) is that vehicle's, and only the shell is
+drawn; a crate beside the car, or a person in it, is drawn as before.
+
+**Measured.** The picture test draws a car shell in its panels' own steel and then in red paint: more than half of
+the pixels the paint changed are red. The paint test takes 10,000 ids and finds every paint within three standard
+deviations of its share, and an id gives the same paint every time. Another test builds a real parked car's parts
+round its root, turned a quarter as the city's are, and only the shell and a crate beside it are drawn. The parked
+cars under the garage at Main and Elm (`--picture at=-2,38,0.1 heading=270`) show white, silver, gray and black.
+
+**What is left.** The shells have no wheels yet (stage 3). A composite's door swung open moves its centre out of the
+shell's bounds and would be drawn as a steel slab. Reflections are of the sky only, not the street (stage 9's
+screen-space reflections).
 
 ## 8. What may run beside what
 

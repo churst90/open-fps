@@ -23,6 +23,7 @@
 #include <filament/VertexBuffer.h>
 #include <filament/View.h>
 #include <filament/Viewport.h>
+#include <filament-iblprefilter/IBLPrefilterContext.h>
 
 #include <backend/PixelBufferDescriptor.h>
 #include <geometry/SurfaceOrientation.h>
@@ -33,6 +34,7 @@
 #include <math/mat4.h>
 #include <math/vec3.h>
 
+#include <algorithm>
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
@@ -49,7 +51,7 @@ using namespace filament::math;
 using utils::Entity;
 using utils::EntityManager;
 
-// The compiled materials, made from surface.mat and textured.mat by matc at build time (CMakeLists.txt), so the
+// The compiled materials, made from the .mat files beside this one by matc at build time (CMakeLists.txt), so the
 // library and its materials always come from the same Filament.
 extern "C" const unsigned char ofg_surface_material[];
 extern "C" const unsigned long long ofg_surface_material_size;
@@ -59,6 +61,8 @@ extern "C" const unsigned char ofg_clear_material[];
 extern "C" const unsigned long long ofg_clear_material_size;
 extern "C" const unsigned char ofg_water_material[];
 extern "C" const unsigned long long ofg_water_material_size;
+extern "C" const unsigned char ofg_paint_material[];
+extern "C" const unsigned long long ofg_paint_material_size;
 
 namespace {
 
@@ -82,6 +86,8 @@ struct Mesh {
     bool patternWanted = false, patterned = false;
     // Drawn as something light passes through, never patterned; water takes the wind's ripples.
     bool clear = false, water = false;
+    // Drawn as paint under a clear coat, never patterned.
+    bool painted = false;
     Pattern pattern;
 };
 
@@ -105,6 +111,10 @@ struct Graphics {
     Skybox* skybox = nullptr;
     Texture* skyTexture = nullptr;
     IndirectLight* ambient = nullptr;
+    // The sky prefiltered for glossy reflections, with the filter made the first time a sky cube is set.
+    IBLPrefilterContext* prefilter = nullptr;
+    IBLPrefilterContext::SpecularFilter* specular = nullptr;
+    Texture* reflections = nullptr;
     Entity sun;
     bool hasSun = false;
     uint32_t width = 1, height = 1;
@@ -115,6 +125,7 @@ struct Graphics {
     Material* textured = nullptr;
     Material* clear = nullptr;
     Material* water = nullptr;
+    Material* paint = nullptr;
     ktxreader::Ktx2Reader* ktx = nullptr;
     std::unordered_map<int32_t, TextureLoad> textures;
     int32_t nextTexture = 1;
@@ -158,6 +169,7 @@ void destroyLight(Graphics* g, Entity e) {
 void clearSky(Graphics* g) {
     if (g->skybox) { g->scene->setSkybox(nullptr); g->engine->destroy(g->skybox); g->skybox = nullptr; }
     if (g->ambient) { g->scene->setIndirectLight(nullptr); g->engine->destroy(g->ambient); g->ambient = nullptr; }
+    if (g->reflections) { g->engine->destroy(g->reflections); g->reflections = nullptr; }
     if (g->skyTexture) { g->engine->destroy(g->skyTexture); g->skyTexture = nullptr; }
 }
 
@@ -284,6 +296,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->textured = Material::Builder().package(ofg_textured_material, ofg_textured_material_size).build(*engine);
     g->clear = Material::Builder().package(ofg_clear_material, ofg_clear_material_size).build(*engine);
     g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
+    g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
     // linear for normals, the reader choosing by the file's own transfer function.
@@ -465,6 +478,61 @@ OFG_API void ofg_sky(Graphics* g, const float* color, float ambientLux) {
     g->scene->setIndirectLight(g->ambient);
 }
 
+// The glossy reflections of a sky cube in absolute radiance: Filament's GGX filter over a mipmapped copy. Without
+// them a metal has nothing to reflect but black, so a steel panel or a metallic paint drew nearly black wherever the
+// sun did not reach. The filter works in half floats: the sky round the sun brighter than their largest value is
+// clipped there (the sun's own disc is the SUN light's, not the cube's). The skybox takes the indirect light's
+// intensity, so the radiance cannot be scaled down to fit instead.
+constexpr float HalfMax = 65504.0f;
+
+Texture* reflectionsOf(Graphics* g, const float* faces, uint32_t size) {
+    if (!g->prefilter) {
+        g->prefilter = new IBLPrefilterContext(*g->engine);
+        g->specular = new IBLPrefilterContext::SpecularFilter(*g->prefilter);
+    }
+    uint8_t levels = 1;
+    while ((size >> levels) > 0) levels++;
+    Texture* mipped = Texture::Builder()
+        .width(size).height(size).levels(levels)
+        .sampler(Texture::Sampler::SAMPLER_CUBEMAP)
+        .format(Texture::InternalFormat::RGBA16F)
+        .build(*g->engine);
+    // Each level is the one above averaged four texels to one, face by face.
+    std::vector<float> above, level;
+    for (uint32_t face = 0; face < 6; face++) {
+        const float* src = faces + size_t(face) * size * size * 4;
+        above.assign(src, src + size_t(size) * size * 4);
+        for (float& v : above) v = std::min(v, HalfMax);
+        uint32_t side = size;
+        for (uint8_t l = 0; l < levels; l++) {
+            if (l > 0) {
+                uint32_t half = side / 2;
+                level.assign(size_t(half) * half * 4, 0.0f);
+                for (uint32_t y = 0; y < half; y++)
+                    for (uint32_t x = 0; x < half; x++)
+                        for (uint32_t c = 0; c < 4; c++)
+                            level[(size_t(y) * half + x) * 4 + c] = 0.25f * (
+                                above[(size_t(2 * y) * side + 2 * x) * 4 + c] + above[(size_t(2 * y) * side + 2 * x + 1) * 4 + c] +
+                                above[(size_t(2 * y + 1) * side + 2 * x) * 4 + c] + above[(size_t(2 * y + 1) * side + 2 * x + 1) * 4 + c]);
+                above.swap(level);
+                side = half;
+            }
+            size_t count = size_t(side) * side * 4;
+            mipped->setImage(*g->engine, l, 0, 0, face, side, side, 1,
+                Texture::PixelBufferDescriptor(copyOf(above.data(), count), count * sizeof(float),
+                    backend::PixelDataFormat::RGBA, backend::PixelDataType::FLOAT, freeArray<float>));
+        }
+    }
+    IBLPrefilterContext::SpecularFilter::Options options;
+    options.generateMipmap = false;
+    // Absolute radiance is not compressed: the filter's own range is the half floats'.
+    options.hdrLinear = HalfMax / 2;
+    options.hdrMax = HalfMax;
+    Texture* filtered = (*g->specular)(options, mipped);
+    g->engine->destroy(mipped);
+    return filtered;
+}
+
 // The sky as a cube map in absolute radiance (cd/m2), six faces in Filament's order (+x, -x, +y, -y, +z, -z),
 // the first row of each the top; and the radiance spherical harmonics the indirect light takes, bands 1 or 3.
 // showSun lets Filament draw the sun's disc from the SUN light. 0 on failure.
@@ -490,7 +558,9 @@ OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, con
     g->skybox = Skybox::Builder().environment(g->skyTexture).showSun(showSun != 0).build(*g->engine);
     g->scene->setSkybox(g->skybox);
     uint8_t used = uint8_t(bands < 1 ? 1 : (bands > 3 ? 3 : bands));
+    g->reflections = reflectionsOf(g, faces, size);
     g->ambient = IndirectLight::Builder()
+        .reflections(g->reflections)
         .radiance(used, reinterpret_cast<const float3*>(sh))
         .intensity(1.0f)
         .build(*g->engine);
@@ -625,7 +695,7 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
                               float roughness, float metallic, const float* meanColor, float meanRoughness,
                               float repeatWidth, float repeatHeight) {
     auto it = g->meshes.find(id);
-    if (it == g->meshes.end() || it->second.patterned || it->second.clear || !g->textured) return;
+    if (it == g->meshes.end() || it->second.patterned || it->second.clear || it->second.painted || !g->textured) return;
     Pattern& p = it->second.pattern;
     p.color = color; p.normal = normal;
     p.baseColor = {baseColor[0], baseColor[1], baseColor[2]};
@@ -635,6 +705,26 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
     if (!it->second.patternWanted) g->waitingMeshes.push_back(id);
     it->second.patternWanted = true;
     pumpTextures(g);
+}
+
+// Draws a mesh as paint in place of its flat colour: a base of baseColor (linear), roughness and metallic (a metallic or
+// pearl paint's flakes) under a clear coat of clearCoatRoughness. It still casts its shadow.
+OFG_API void ofg_mesh_paint(Graphics* g, int32_t id, const float* baseColor, float roughness, float metallic,
+                            float clearCoatRoughness) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || it->second.clear || it->second.painted || !g->paint) return;
+    Mesh& m = it->second;
+    MaterialInstance* instance = g->paint->createInstance();
+    instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
+    instance->setParameter("roughness", roughness);
+    instance->setParameter("metallic", metallic);
+    instance->setParameter("clearCoatRoughness", clearCoatRoughness);
+    auto& rm = g->engine->getRenderableManager();
+    rm.setMaterialInstanceAt(rm.getInstance(m.entity), 0, instance);
+    g->engine->destroy(m.instance);
+    m.instance = instance;
+    m.painted = true;
+    m.patternWanted = false;
 }
 
 // Draws a mesh as a clear sheet in place of its flat colour: what is behind it shows through, tinted by its colour, and
@@ -762,10 +852,13 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->textured) g->engine->destroy(g->textured);
     if (g->clear) g->engine->destroy(g->clear);
     if (g->water) g->engine->destroy(g->water);
+    if (g->paint) g->engine->destroy(g->paint);
     for (auto& [id, e] : g->spots) destroyLight(g, e);
     g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }
     clearSky(g);
+    delete g->specular;
+    delete g->prefilter;
     if (g->surface) g->engine->destroy(g->surface);
     if (g->swapChain) g->engine->destroy(g->swapChain);
     g->engine->destroyCameraComponent(g->cameraEntity);

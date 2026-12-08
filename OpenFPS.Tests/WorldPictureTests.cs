@@ -172,6 +172,32 @@ public class WorldPictureTests
         Assert.Same(bodies[0].Shape, graphics.BodiesOf(snap, 1, new Vector3(0, 1.7f, 0))[0].Shape);
     }
 
+    [Fact]
+    public void A_parked_cars_panels_are_drawn_by_its_shell_and_a_crate_beside_it_is_not()
+    {
+        // A parked car is a composite: the root carries the engine, its panels are boxes of their own where the
+        // shell already is. Turned a quarter, as the city's are.
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+        var at = new Vector3(10f, 0.25f, 5f);
+        var car = Entity(10, EntityType.StaticObject, at, new(2f, 1.5f, 4f), sound: "engine:i4_economy", solid: false);
+        car.Transform.Rotation = turn;
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(car);
+        var v = OpenFPS.Models.MachineRegistry.VehicleFor("i4_economy");
+        int id = 11;
+        foreach (var (prefab, centre, size) in OpenFPS.Sound.VehicleCabin.Shell(v, OpenFPS.Sound.VehicleCabin.Measure(v)!.Value))
+        {
+            var part = Entity(id++, EntityType.StaticObject, at + Vector3.Transform(centre, turn), size,
+                              OpenFPS.Sound.VehicleCabin.MaterialOf(prefab));
+            part.Transform.Rotation = turn;
+            snap.DynamicEntities.Add(part);
+        }
+        snap.DynamicEntities.Add(Entity(id, EntityType.Item, at + new Vector3(0f, 0.2f, 2f), new(0.4f, 0.4f, 0.4f), "Wood"));
+
+        var bodies = new ClientGraphicsSystem(new LocalPlayerState()).BodiesOf(snap, ownId: 1, eye: at);
+        Assert.Equal(new[] { 10, id }, bodies.Select(b => b.Id));
+    }
+
     // ── One picture ──────────────────────────────────────────────────────────────────────────────
 
     [GraphicsFact]
@@ -302,6 +328,44 @@ public class WorldPictureTests
         double changed = 0;
         for (int i = 0; i < calm.Length; i += 4) changed += Math.Abs(calm[i] - breeze[i]);
         Assert.True(changed / (calm.Length / 4) > 2, $"the breeze changed red by {changed / (calm.Length / 4):F1} a pixel");
+    }
+
+    [GraphicsFact]
+    public void A_painted_car_is_its_colour_under_a_clear_coat()
+    {
+        const int W = 320, H = 240;
+        var car = OpenFPS.Models.MachineRegistry.Shell("i4_midsize");
+        var red = Paints.All.Single(p => p.Name == "red");
+        var pose = new ClientGraphicsSystem.Pose(new Vector3(0f, 1.7f, 0f), Vector3.Normalize(new Vector3(0f, -0.25f, 1f)));
+        // The same car in its panels' own material and in red paint, broadside 5 m off.
+        byte[] Car(Paint? paint)
+        {
+            var body = paint is { } p
+                ? new WorldPicture.Body(1, car.Shell.Mesh, car.Materials, new Vector3(0f, 0f, 5f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f), p, Paints.BodyFaces)
+                : new WorldPicture.Body(1, car.Shell.Mesh, car.Materials, new Vector3(0f, 0f, 5f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f));
+            var picture = new WorldPicture { Runner = work => work() };
+            var rgba = Renderer.Picture(W, H, scene =>
+            {
+                ClientGraphicsSystem.Build(scene);
+                picture.Update(scene, WorldOf(Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Concrete")), new[] { body }, double.MaxValue);
+                ClientGraphicsSystem.Look(scene, pose);
+            }, out string error);
+            Assert.True(rgba != null, error);
+            GraphicsForTests.Keep("car-" + (paint?.Name.Replace(' ', '-') ?? "bare"), rgba!, W, H);
+            return rgba!;
+        }
+        var bare = Car(null);
+        var painted = Car(red);
+        // Pixels that changed between the two are the paint's; most of them are red.
+        int changed = 0, reddish = 0;
+        for (int i = 0; i < bare.Length; i += 4)
+        {
+            if (Math.Abs(bare[i] - painted[i]) + Math.Abs(bare[i + 1] - painted[i + 1]) + Math.Abs(bare[i + 2] - painted[i + 2]) < 30) continue;
+            changed++;
+            if (painted[i] > 1.5f * painted[i + 1] && painted[i] > 1.5f * painted[i + 2]) reddish++;
+        }
+        Assert.True(changed > W * H / 50, $"only {changed} pixels changed: the paint was not drawn");
+        Assert.True(reddish > changed / 2, $"{reddish} of {changed} painted pixels are red");
     }
 
     [TexturedFact]

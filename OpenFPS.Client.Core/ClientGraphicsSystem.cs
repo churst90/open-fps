@@ -7,6 +7,7 @@ using OpenFPS.Environment;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
 using OpenFPS.Physics;
+using OpenFPS.Sound;
 
 namespace OpenFPS.Client.Core;
 
@@ -31,6 +32,8 @@ public sealed class ClientGraphicsSystem
     private volatile bool _taken = true;
     private readonly Dictionary<(Vector3 Size, string Material), MeshAsset> _boxes = new();
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
+    // Whether each vehicle preset is painted in the popular colours.
+    private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
 
     // The world's clock as the server last sent it, and the rate the last two samples show. The hour is local solar
     // time, and at the default a game minute passes a real second, so between updates the sun is carried forward at
@@ -91,7 +94,7 @@ public sealed class ClientGraphicsSystem
     public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Sky", work);
 
     /// <summary>The twilight bands' sun heights, from Astronomy's own constants: civil, nautical, astronomical.</summary>
-    private static readonly ClearSky.Twilight Bands = new(Sun.CivilAltitude, Sun.NauticalAltitude, Sun.AstronomicalAltitude);
+    public static readonly ClearSky.Twilight Bands = new(Sun.CivilAltitude, Sun.NauticalAltitude, Sun.AstronomicalAltitude);
 
     public ClientGraphicsSystem(LocalPlayerState state)
     {
@@ -503,14 +506,23 @@ public sealed class ClientGraphicsSystem
     /// What moves, and the solids the triangle world does not hold, within <see cref="BodyRangeMetres"/> of
     /// <paramref name="eye"/>: a vehicle as its kind's shell, a person as a figure their collider's size, anything
     /// else as the box it collides as. Markers and triggers are not things, and are left out.
+    ///
+    /// <para>A parked car or a bus that takes passengers is a composite: its floor, roof, doors, glass, bonnet and
+    /// boot are steel and glass boxes of their own, in the place the vehicle's shell already fills. A box whose
+    /// centre is inside a vehicle's shell is that vehicle, drawn by the shell; drawn as well, the bare steel showed
+    /// through the paint.</para>
     /// </summary>
     public IReadOnlyList<WorldPicture.Body> BodiesOf(WorldSnapshot snapshot, int ownId, Vector3 eye)
     {
-        var bodies = new List<WorldPicture.Body>();
+        var found = new List<(WorldPicture.Body Body, BodyKind Kind)>();
+        var vehicles = new List<WorldPicture.Body>();
         float r2 = BodyRangeMetres * BodyRangeMetres;
         foreach (var s in snapshot.DynamicEntities) Add(s);
         foreach (int id in snapshot.UnindexedStatics)
             if (snapshot.Entities.TryGetValue(id, out var s)) Add(s);
+        var bodies = new List<WorldPicture.Body>(found.Count);
+        foreach (var (body, kind) in found)
+            if (kind != BodyKind.Box || !InsideAShell(body.Position, vehicles)) bodies.Add(body);
         return bodies;
 
         void Add(in EntitySnapshot s)
@@ -518,11 +530,36 @@ public sealed class ClientGraphicsSystem
             if (s.Id == ownId || s.Unplaced || s.Definition is not { } def) return;
             var at = s.Transform.Position;
             if (Vector3.DistanceSquared(at, eye) > r2) return;
-            if (BodyOf(def) is { } shape) bodies.Add(new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation));
+            if (BodyOf(def) is not { } shape) return;
+            var body = shape.Painted
+                ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id), Paints.BodyFaces)
+                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation);
+            found.Add((body, shape.Kind));
+            if (shape.Kind == BodyKind.Vehicle) vehicles.Add(body);
         }
     }
 
-    private (MeshAsset Mesh, IReadOnlyList<string> Materials)? BodyOf(OpenFPS.Common.Networking.EntityDefinition def)
+    /// <summary>How far outside a shell's bounds a part's centre may lie and still be the shell's, m: the panels
+    /// lie on its faces, so their centres can sit a half-thickness beyond the shell.</summary>
+    private const float ShellMarginMetres = 0.05f;
+
+    // Whether a point is inside the bounds of one of the vehicles, in that vehicle's own frame.
+    private static bool InsideAShell(Vector3 at, List<WorldPicture.Body> vehicles)
+    {
+        foreach (var v in vehicles)
+        {
+            var local = Vector3.Transform(at - v.Position, Quaternion.Conjugate(v.Rotation));
+            var lo = v.Shape.BoundsMin - new Vector3(ShellMarginMetres);
+            var hi = v.Shape.BoundsMax + new Vector3(ShellMarginMetres);
+            if (local.X >= lo.X && local.X <= hi.X && local.Y >= lo.Y && local.Y <= hi.Y && local.Z >= lo.Z && local.Z <= hi.Z)
+                return true;
+        }
+        return false;
+    }
+
+    private enum BodyKind { Person, Vehicle, Box }
+
+    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind)? BodyOf(OpenFPS.Common.Networking.EntityDefinition def)
     {
         switch (def.Type)
         {
@@ -531,7 +568,7 @@ public sealed class ClientGraphicsSystem
                 var size = def.Collider.Size;
                 if (!(size.Y > 0f)) size = Figures.PersonSize;
                 if (!_people.TryGetValue(size, out var person)) _people[size] = person = Figures.Person(size);
-                return (person, Figures.PersonMaterials);
+                return (person, Figures.PersonMaterials, false, BodyKind.Person);
             }
             case EntityType.Beacon or EntityType.Trigger or EntityType.None:
                 return null;
@@ -541,7 +578,9 @@ public sealed class ClientGraphicsSystem
             try
             {
                 var shell = OpenFPS.Models.MachineRegistry.Shell(preset);
-                return (shell.Shell.Mesh, shell.Materials);
+                if (!_painted.TryGetValue(preset, out bool painted))
+                    _painted[preset] = painted = TakesPopularPaint(OpenFPS.Models.MachineRegistry.VehicleFor(preset));
+                return (shell.Shell.Mesh, shell.Materials, painted, BodyKind.Vehicle);
             }
             catch (Exception) { }
         }
@@ -549,8 +588,15 @@ public sealed class ClientGraphicsSystem
         if (!(box.X > 0f && box.Y > 0f && box.Z > 0f) || (!def.Collider.IsSolid && def.Type == EntityType.StaticObject)) return null;
         string material = def.Material.Material ?? "";
         if (!_boxes.TryGetValue((box, material), out var mesh)) _boxes[(box, material)] = mesh = Figures.Box(box);
-        return (mesh, new[] { material });
+        return (mesh, new[] { material }, false, BodyKind.Box);
     }
+
+    /// <summary>
+    /// Whether a vehicle is drawn in the colours new cars are bought in (<see cref="Paints"/>): a light road vehicle,
+    /// CNOSSOS category 1, is. A bus, a truck, a racing car and a motorcycle keep their panels' material until a
+    /// vehicle's own paint can be set (docs/BACKLOG.md): their colours are a fleet's or a team's, not a buyer's.
+    /// </summary>
+    public static bool TakesPopularPaint(VehicleProfile vehicle) => VehicleClass.Of(vehicle).Cnossos == 1;
 
     /// <summary>Points the camera: a vertical field of view of 60 degrees, as a first-person game's.</summary>
     public static void Look(Scene scene, Pose pose) => scene.Camera(pose.Eye, pose.Eye + pose.Forward);

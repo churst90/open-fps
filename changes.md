@@ -20,6 +20,12 @@
   into 32 trains of capillary-gravity waves, from the same fetch-limited sea the shore sounds use. Calm water below
   1.5 m/s is glass. The Elm Park fountain at the default wind gets 9.5 cm ripples; no frame cost measured. AudioLab
   `--picture` gains `wind=SPEED,FROM`.
+- Graphics, stage 4, step 6, car paint (docs/GRAPHICS.md 7.2). Cars are painted in the shares of new cars' colours
+  (Axalta 2022, North America: white 30 per cent, gray 20, black 19, blue 11, silver 9, red 7, the rest a few), each
+  picked by its id so every client agrees, under a clear coat of index 1.5. The sky is now reflected too: metals and
+  metallic paints had drawn near black away from the sun, and water reflects the sky. A parked car's own steel
+  panels are no longer drawn over its painted shell. No frame cost measured (10.2 and 10.9 ms at 1080p). Buses and
+  lorries keep their materials until an editor can set liveries (docs/BACKLOG.md).
 - The 0.7.0 Linux client download carried a graphics library built before the lamps, which lacked `ofg_spot`, so
   the pictures failed at login and the client called the library missing. The download on the release was replaced
   with one carrying a library built from the release's sources (and the README's glibc note); nothing else in it

@@ -25,7 +25,12 @@ public sealed class WorldPicture
     /// <summary>Something that moves, drawn as its shape at its pose. A person's position is their feet.</summary>
     /// <param name="Id">The host's id for it, which keeps its meshes from frame to frame.</param>
     /// <param name="Shape">Its triangles in its own frame; each triangle's surface indexes <paramref name="Materials"/>.</param>
-    public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation);
+    /// <param name="Paint">The paint its <paramref name="PaintedSurfaces"/> are drawn in, over their material's look; a
+    /// surface light passes through is never painted.</param>
+    /// <param name="PaintedSurfaces">A bit for each surface index painted (<see cref="Paints.BodyFaces"/> for a body
+    /// shell).</param>
+    public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation,
+                                       Paint? Paint = null, uint PaintedSurfaces = 0);
 
     // A piece's meshes and where they were last put. Keyed by the piece itself (pieces are shared between worlds
     // made from one another) and by which copy of it this is, for a piece placed twice.
@@ -236,7 +241,7 @@ public sealed class WorldPicture
             if (!_bodies.TryGetValue(b.Id, out var held) || !ReferenceEquals(held.Shape, b.Shape))
             {
                 if (held.Meshes != null) Remove(scene, held.Meshes);
-                _bodies[b.Id] = held = (b.Shape, Add(scene, Flat.Of(b.Shape, b.Materials)));
+                _bodies[b.Id] = held = (b.Shape, Add(scene, Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces));
             }
             foreach (int m in held.Meshes) scene.Place(m, b.Position, b.Rotation);
         }
@@ -291,7 +296,7 @@ public sealed class WorldPicture
         return true;
     }
 
-    private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null)
+    private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null, Paint? paint = null, uint painted = 0)
     {
         var meshes = new List<int>(parts.Count);
         foreach (var p in parts)
@@ -307,6 +312,11 @@ public sealed class WorldPicture
                     scene.Water(m, Absorption(p.Material), MathF.Max(p.Depth, 0.001f), p.Card.Roughness, p.Card.Transmission, p.Card.Ior);
                     _waters[m] = new Water(p, owner);
                     continue;
+            }
+            if (paint is { } coat && p.Surface is >= 0 and < 32 && (painted & (1u << p.Surface)) != 0)
+            {
+                scene.Paint(m, coat.Color, coat.Roughness, coat.Metallic, Paints.ClearCoatRoughness);
+                continue;
             }
             if (Textures == null || !SurfaceSets.TryGet(p.Material, out var set) || !Textures.Want(set.Id)) continue;
             if (_sets.ContainsKey(set.Id)) Pattern(scene, m, p.Card, set);
@@ -375,6 +385,8 @@ public sealed class WorldPicture
     {
         public readonly LightCard Card;
         public readonly string Material;
+        /// <summary>The shape's surface index its triangles came from; -1 for a piece's, which are by material.</summary>
+        public readonly int Surface;
         /// <summary>For a body: how deep it is, m (the mean height of its top less that of its bottom, by area), and
         /// its top's corners in the ground plane (x, z), which its fetch is measured over.</summary>
         public float Depth { get; private set; }
@@ -385,7 +397,7 @@ public sealed class WorldPicture
         public int[] Indices => Enumerable.Range(0, _p.Count).ToArray();
         public int Triangles => _p.Count / 3;
 
-        private Flat(LightCard card, string material) { Card = card; Material = material; }
+        private Flat(LightCard card, string material, int surface = -1) { Card = card; Material = material; Surface = surface; }
 
         private void Add(Vector3 a, Vector3 b, Vector3 c)
         {
@@ -429,7 +441,7 @@ public sealed class WorldPicture
             for (int t = 0; t < n; t++)
             {
                 int root = Find(t);
-                if (!by.TryGetValue(root, out var body)) by[root] = body = new Flat(all.Card, all.Material);
+                if (!by.TryGetValue(root, out var body)) by[root] = body = new Flat(all.Card, all.Material, all.Surface);
                 for (int c = 0; c < 3; c++) { body._p.Add(all._p[3 * t + c]); body._n.Add(all._n[3 * t + c]); }
             }
             foreach (var body in by.Values) body.Measure();
@@ -490,7 +502,7 @@ public sealed class WorldPicture
                     string material = s < materials.Count ? materials[s] ?? "" : "";
                     var card = LightCards.Of(material);
                     if (card.Invisible) continue;
-                    by[s] = flat = new Flat(card, material);
+                    by[s] = flat = new Flat(card, material, s);
                 }
                 flat.Add(v[idx[t * 3]], v[idx[t * 3 + 1]], v[idx[t * 3 + 2]]);
             }

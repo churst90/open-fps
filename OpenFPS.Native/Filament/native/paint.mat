@@ -1,0 +1,26 @@
+// A vehicle's paint (docs/GRAPHICS.md 7.2, step 6): a coloured base under a clear lacquer. The base is the colour, and
+// for a metallic or pearl paint its flakes, which reflect as a rough metal; the lacquer over it is a smooth dielectric
+// of index 1.5 (Filament's clear coat, as physicallybased.info gives car paint), so a car keeps a sharp reflection
+// of the sky whatever its colour.
+material {
+    name : paint,
+    shadingModel : lit,
+    parameters : [
+        { type : float3, name : baseColor },
+        { type : float, name : roughness },
+        { type : float, name : metallic },
+        { type : float, name : clearCoatRoughness }
+    ],
+    requires : [ tangents ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor.rgb = materialParams.baseColor;
+        material.roughness = materialParams.roughness;
+        material.metallic = materialParams.metallic;
+        material.clearCoat = 1.0;
+        material.clearCoatRoughness = materialParams.clearCoatRoughness;
+    }
+}

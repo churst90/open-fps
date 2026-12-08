@@ -8,6 +8,7 @@ using OpenFPS.Graphics;
 using OpenFPS.Materials;
 using OpenFPS.Physics;
 using OpenFPS.Server.Core;
+using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
 
 namespace OpenFPS.AudioLab.Spikes;
@@ -20,11 +21,13 @@ namespace OpenFPS.AudioLab.Spikes;
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
 /// 0 north and 90 east, pitch above the level positive. hour= is the world's local solar time (default noon) and
 /// day= the day of the year (default the equinox), the picture's moment as the sound's is. The world is what a
-/// streamed client holds standing there, or every definition with full. Several headings make a picture each, the
+/// streamed client holds standing there, or every definition with full, with the map's composites placed (parked cars
+/// among them) and what moves within the client's range drawn where it stands. Several headings make a picture each, the
 /// heading added to the file's name. The sky's light is scaled by the sky view factor at the eye, and the lamps the
 /// client would draw from there are lit. Surfaces are drawn with their texture sets from the cache or
 /// OPENFPS_TEXTURES (stage 4), waited for before the picture is taken; flat draws every surface in its card's colour.
-/// frames=N draws the settled view N more times and prints the mean time a frame, read-back included. wind= is the
+/// frames=N draws the settled view N more times and prints the mean time a frame, read-back included, and the time a
+/// new sky and its reflections add to a frame, as the client's quarter-second sky does. wind= is the
 /// ten-metre wind that ripples the water, m/s and the bearing it blows from (default the client's before the server
 /// speaks: 4.5 from 250).
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
@@ -42,6 +45,10 @@ public static class PictureSpike
         string mapId = Arg(args, "map") ?? "city";
         string output = Arg(args, "out") ?? "picture.png";
         if (!WalkPairSpike.Load(mapId, out var maps)) return 1;
+        // The composites the map records (buildings put together from parts, the parked cars), as the server
+        // places them at startup.
+        new CompositeService(maps, new PrefabRepository(OpenFPS.AudioLab.LabPaths.Server("prefabs")),
+            new CompositeRepository(Path.Combine(Path.GetTempPath(), "openfps-no-composites-" + Guid.NewGuid()))).PlaceRecorded(maps);
         maps.TryGetMap(mapId, out var ecs, out _, out _, out var lookup);
         maps.TryGetMapData(mapId, out var data);
 
@@ -70,8 +77,24 @@ public static class PictureSpike
                 if (lookup.TryGetValue(id, out var e) || tiles.TryGetGlobal(id, out e)) defs.Add(TileStreamer.Definition(ecs, e, tiles, interest));
         }
         else defs = EntityDefinitionFactory.StaticDefinitions(ecs);
+        // What moves (a parked car, a walker) is drawn once a state has placed it: its definition, and a state at
+        // rest where the map puts it, as far off as the client draws bodies.
+        var moving = new List<Arch.Core.Entity>();
+        ecs.Query(new Arch.Core.QueryDescription().WithAll<OpenFPS.Common.Components.Transform, OpenFPS.Common.Components.Velocity>(),
+                  (Arch.Core.Entity e, ref OpenFPS.Common.Components.Transform t) =>
+                  {
+                      if (!ecs.Has<OpenFPS.Common.Components.PlayerComponent>(e)
+                          && Vector3.Distance(t.Position, feet) < ClientGraphicsSystem.BodyRangeMetres) moving.Add(e);
+                  });
+        var states = new List<EntityState>(moving.Count);
+        foreach (var e in moving)
+        {
+            var def = EntityDefinitionFactory.From(ecs, e);
+            defs.Add(def);
+            states.Add(new EntityState { EntityId = def.EntityId, Transform = QuantizedTransform.FromTransform(def.Transform) });
+        }
         var clock = Stopwatch.StartNew();
-        var (_, snap) = GeometryParitySpike.ClientSnapshots(defs, data.TileMetres);
+        var (_, snap) = GeometryParitySpike.ClientSnapshots(defs, data.TileMetres, states);
         Console.WriteLine($"  {defs.Count:N0} definitions; triangle world {(snap.Geometry?.TriangleCount ?? 0):N0} triangles "
                         + $"in {snap.Geometry?.Instances.Length ?? 0} pieces, built in {clock.ElapsedMilliseconds} ms");
 
@@ -87,7 +110,7 @@ public static class PictureSpike
             var pose = new ClientGraphicsSystem.Pose(eye, new Vector3(MathF.Sin(heading) * MathF.Cos(pitch), MathF.Sin(pitch),
                                                                        MathF.Cos(heading) * MathF.Cos(pitch)));
             // Each picture is a scene of its own: Picture makes one and lets it go.
-            double frameMs = 0;
+            double frameMs = 0, skyMs = 0;
             var picture = new WorldPicture { Runner = work => work(), Textures = args.Contains("flat") ? null : new SurfaceTextures() };
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
@@ -104,6 +127,10 @@ public static class PictureSpike
                     var frameClock = Stopwatch.StartNew();
                     for (int i = 0; i < frames; i++) scene.Read(out _);
                     frameMs = frameClock.Elapsed.TotalMilliseconds / frames;
+                    var cube = ClearSky.Make(sky.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
+                    frameClock.Restart();
+                    for (int i = 0; i < frames; i++) { scene.SkyCube(cube.Size, cube.Faces, cube.RadianceSh); scene.Read(out _); }
+                    skyMs = frameClock.Elapsed.TotalMilliseconds / frames - frameMs;
                 }
             }, out string error, backend);
             if (rgba == null) { Console.WriteLine($"  no picture: {error}"); return 1; }
@@ -112,7 +139,7 @@ public static class PictureSpike
             Console.WriteLine($"  eye {PlayerCoordinates.Format(eye)} heading {headingDeg:F0} pitch {pitchDeg:F0} "
                             + $"hour {hour:F2} day {day}: {picture.PiecesDrawn} pieces and {bodies.Count} bodies "
                             + $"with {picture.SetsDrawn} texture sets in {clock.ElapsedMilliseconds} ms, {file}");
-            if (frames > 0) Console.WriteLine($"  {frameMs:F2} ms a frame over {frames} frames");
+            if (frames > 0) Console.WriteLine($"  {frameMs:F2} ms a frame over {frames} frames; a new sky adds {skyMs:F2} ms");
             foreach (string failed in picture.TextureFailures) Console.WriteLine($"  texture set failed: {failed}");
         }
         return 0;

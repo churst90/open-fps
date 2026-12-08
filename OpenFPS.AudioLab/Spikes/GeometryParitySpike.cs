@@ -1934,13 +1934,15 @@ public static class GeometryParitySpike
 
     /// <summary>Two client snapshots of the same definitions: one answering from the static grid, one
     /// from a triangle world built from them.</summary>
-    internal static (WorldSnapshot Old, WorldSnapshot New) ClientSnapshots(List<EntityDefinition> defs, float tileMetres)
+    internal static (WorldSnapshot Old, WorldSnapshot New) ClientSnapshots(List<EntityDefinition> defs, float tileMetres,
+                                                                           IEnumerable<EntityState>? states = null)
     {
         var state = new ClientWorldState();
         state.Geometry.Runner = work => work();
         state.Clear(new Vector3(4000f, 400f, 4000f));          // as a map's manifest does: the static grid exists
         state.ConfigureAcoustics(Vector3.Zero, 0.5f, 0.2f, tileMetres);
         foreach (var def in defs) state.RegisterDefinition(def);
+        if (states != null) state.SyncState(states);
         var built = state.GetSnapshot();
         var fresh = state.GetSnapshot();
         // The first snapshot started the build (in place); the next one carries it.

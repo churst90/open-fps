@@ -203,6 +203,14 @@ public sealed class Scene : IDisposable
         => F.ofg_mesh_clear(_handle, mesh, Axes.Array(baseColor), roughness, transmission, ior);
 
     /// <summary>
+    /// Draws a mesh as paint instead of its flat colour (stage 4): a base of <paramref name="baseColor"/> (linear),
+    /// <paramref name="roughness"/> and <paramref name="metallic"/> under a clear coat of
+    /// <paramref name="clearCoatRoughness"/>. It still casts its shadow, and is never patterned.
+    /// </summary>
+    public void Paint(int mesh, Vector3 baseColor, float roughness, float metallic, float clearCoatRoughness)
+        => F.ofg_mesh_paint(_handle, mesh, Axes.Array(baseColor), roughness, metallic, clearCoatRoughness);
+
+    /// <summary>
     /// Draws a mesh as a body of water or ice instead of its flat colour (stage 4): what is under and beyond it shows
     /// through, bent at <paramref name="ior"/> and dimmed by Beer's law, <paramref name="absorptionPerMetre"/> (linear
     /// red, green, blue) over <paramref name="thicknessMetres"/>. Its top is still until <see cref="Waves"/>. It casts

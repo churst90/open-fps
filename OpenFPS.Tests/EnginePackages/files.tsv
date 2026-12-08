@@ -314,6 +314,7 @@ OpenFPS.Graphics/Exposure.cs	Graphics
 OpenFPS.Graphics/Figures.cs	Graphics	
 OpenFPS.Graphics/LampField.cs	Graphics	
 OpenFPS.Graphics/Lamps.cs	Graphics	
+OpenFPS.Graphics/Paints.cs	Graphics	
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Renderer.cs	Graphics	
 OpenFPS.Graphics/Scene.cs	Graphics	

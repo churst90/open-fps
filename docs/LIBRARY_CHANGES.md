@@ -19,6 +19,11 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   a fetch and depth); `WorldPicture.Ripple` and `RaiseWaves`, `Scene.Water` and `Scene.Waves`. The native library
   gains `ofg_mesh_water`, `ofg_mesh_waves` and the `water` material, so a host builds it again. The wire hash changes
   (`WindRipples` is in `OpenFPS.Environment`); nothing on the wire does.
+- Car paint: `Paints` in `OpenFPS.Graphics` (twelve paints in Axalta's 2022 North America shares, picked by entity
+  id); `WorldPicture.Body` takes an optional `Paint` and the faces it covers, and the new `Scene.Paint` draws them
+  under a clear coat. The sky cube is now also filtered for glossy reflections, so metals, paint and water reflect
+  the sky; every picture changes where a metal or water is in it. The native library gains `ofg_mesh_paint` and the
+  `paint` material and links Filament's `filament-iblprefilter`, so a host builds it again.
 
 ## library/v0.7.0 (2026-12-08)
 

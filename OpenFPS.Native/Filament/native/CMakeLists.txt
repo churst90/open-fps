@@ -15,7 +15,7 @@ endif()
 
 # The materials, each compiled by the release's own matc and turned into a C++ array named ofg_<name>_material.
 set(MATERIAL_SOURCES)
-foreach(NAME surface textured clear water)
+foreach(NAME surface textured clear water paint)
   set(FILAMAT ${CMAKE_BINARY_DIR}/${NAME}.filamat)
   set(FILAMAT_CPP ${CMAKE_BINARY_DIR}/${NAME}_material.cpp)
   add_custom_command(
@@ -53,7 +53,7 @@ else()
 endif()
 # ktxreader and basis_transcoder read the packed texture sets (docs/GRAPHICS.md, stage 4).
 target_link_libraries(openfps_filament PRIVATE
-  ktxreader basis_transcoder filament backend bluegl bluevk ${WEBGPU} filabridge filaflat geometry ibl-lite smol-v utils abseil zstd perfetto)
+  ktxreader basis_transcoder filament-iblprefilter filament backend bluegl bluevk ${WEBGPU} filabridge filaflat geometry ibl-lite smol-v utils abseil zstd perfetto)
 if(UNIX)
   # Filament's Linux release is built on LLVM's libc++; LIBCXX_DIR holds it as static archives
   # (tools/build-filament.sh), linked in whole so a player needs no libc++ of their own.
