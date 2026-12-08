@@ -4,10 +4,10 @@ using OpenFPS.Sound;
 namespace OpenFPS.Client.Core;
 
 /// <summary>
-/// The wheels the picture draws from a vehicle's chassis (docs/GRAPHICS.md 7.4, steps 1 to 3): where each sits in
-/// its body's frame, and the client's laws on the server's wheel states. Nothing here is per vehicle or per map:
-/// the axles, tracks and tyres are the physics' own (<see cref="OpenFPS.Physics.ChassisSpec"/>), and the order is
-/// the wire's, front axle first and left before right.
+/// The wheels the picture draws from a vehicle's chassis (docs/GRAPHICS.md 7.4, steps 1 and 2): where each sits in
+/// its body's frame, and the client's spin law on the server's wheel states. Nothing here is per vehicle or per
+/// map: the axles, tracks and tyres are the physics' own (<see cref="OpenFPS.Physics.ChassisSpec"/>), and the
+/// order is the wire's, front axle first and left before right.
 /// </summary>
 public static class VehicleWheels
 {

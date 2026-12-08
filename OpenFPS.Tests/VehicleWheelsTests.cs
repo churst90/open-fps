@@ -1,4 +1,5 @@
 using System.Numerics;
+using Arch.Core;
 using OpenFPS.Client.Core;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
@@ -7,17 +8,24 @@ using OpenFPS.Geometry;
 using OpenFPS.Graphics;
 using OpenFPS.Models;
 using OpenFPS.Physics;
+using OpenFPS.Server.Systems;
 using OpenFPS.Sound;
 using Xunit;
 
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// The picture's wheels (docs/GRAPHICS.md 7.4, step 1): where a vehicle's chassis puts them, the spin the client
-/// carries between the wire's states, and the meshes its tyre and rim are drawn with.
+/// The picture's wheels (docs/GRAPHICS.md 7.4, steps 1 and 2): where a vehicle's chassis puts them, the spin the
+/// client carries between the wire's states, the meshes its tyre and rim are drawn with, and the steering the
+/// server sends and the client turns the front wheels by.
 /// </summary>
 public class VehicleWheelsTests
 {
+    private const float Dt = PhysicsConstants.FixedDeltaTime;
+
+    /// <summary>The tyre size's step on the wire is 1/127 of a half turn, 1.4 degrees.</summary>
+    private const float Step = MathF.PI / 127f;
+
     [Theory]
     [InlineData("i4_economy")]
     [InlineData("school_bus")]
@@ -86,6 +94,83 @@ public class VehicleWheelsTests
         Assert.Equal(4, first.Wheels!.Count);
         for (int i = 0; i < 4; i++)
             Assert.Equal(first.Wheels[i].Spin + 3f, second.Wheels![i].Spin, 3);
+    }
+
+    [Fact]
+    public void The_clients_steered_wheels_take_the_wires_swivel()
+    {
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var body = graphics.BodiesOf(Car(angularSpeed: 0f, swivel: 0.6f), ownId: -1, eye: Vector3.Zero).Single();
+        var wheels = body.Wheels!;
+        // Front axle first, left before right: the first two are the steered ones.
+        foreach (int i in new[] { 0, 1 })
+            Assert.InRange(MathF.Abs(wheels[i].Steer - 0.6f), 0f, MathF.PI / 127f);
+        Assert.Equal(0f, wheels[2].Steer);
+        Assert.Equal(0f, wheels[3].Steer);
+        // A left swivel turns the wheel's forward direction to the left (the engine's -x).
+        var turned = Vector3.Transform(Vector3.UnitZ, Wheels.Rotation(wheels[0]));
+        Assert.True(turned.X < -0.5f, $"a left swivel points the wheel left: {turned}");
+        // And the spin turns the top of the wheel forward.
+        var spun = Wheels.Rotation(new Wheel(default, 0.35f, 0.3f, 0.23f, MathF.PI / 2f, 0f));
+        Assert.True(Vector3.Transform(Vector3.UnitY, spun).Z > 0.9f, "the top of a forward-turning wheel goes forward");
+    }
+
+    [Fact]
+    public void A_steered_wheels_swivel_round_trips_within_one_step()
+    {
+        foreach (float angle in new[] { 0.6f, -0.6f })
+        {
+            var wire = WheelState.Encode(4000f, 0f, 0f, 0f, 0, 0f, swivel: angle);
+            Assert.InRange(MathF.Abs(wire.SwivelRad - angle), 0f, Step);
+        }
+    }
+
+    private static (World World, SpatialGrid<Entity> Grid, Entity Car) Road()
+    {
+        var world = World.Create();
+        var grid = new SpatialGrid<Entity>(10f);
+        var floor = world.Create(new Transform { Position = new Vector3(0, -0.5f, 0), Rotation = Quaternion.Identity, Scale = Vector3.One },
+            new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(100, 1, 100), IsSolid = true },
+            new MaterialComponent { Material = "Asphalt" });
+        grid.AddOverlapping(new Vector3(0, -0.5f, 0), new Vector3(100, 1, 100), floor, isStatic: true);
+        var profile = MachineRegistry.VehicleFor("i4_economy");
+        var car = world.Create(
+            new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity, Scale = Vector3.One },
+            new DriveComponent { Preset = "i4_economy", Speed = 5f, Steer = 1f, SteerTarget = 1f, EngineOn = true, EngineOnFor = 10f },
+            new Velocity { Linear = new Vector3(0, 0, 5f) }, new MaterialComponent { Material = "Metal" },
+            new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(profile.WidthMetres, profile.HeightMetres, profile.LengthMetres), IsSolid = true });
+        world.Create(new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity, Scale = Vector3.One },
+                     new OccupantComponent { RootEntityId = car.Id, SeatIndex = 0, Controls = true });
+        return (world, grid, car);
+    }
+
+    [Fact]
+    public void The_servers_wheels_at_full_lock_carry_the_lock_angle()
+    {
+        var (world, grid, car) = Road();
+        try
+        {
+            DrivingSystem.Update(world, grid, new Vector3(-50, -10, -50), new Vector3(50, 50, 50), Dt);
+            Assert.True(DrivingSystem.TryGetWheels(world, car, out var wire));
+            var vehicle = MachineRegistry.VehicleFor("i4_economy");
+            var chassis = vehicle.Mechanics.Running;
+            var expected = new WheelDynamics(vehicle.Mechanics);
+            expected.Step(0f, chassis.MaxSteerAngleRad, 0f);
+            Assert.Equal(expected.Wheels.Length, wire!.Length);
+            float most = 0f;
+            int steered = 0;
+            for (int i = 0; i < wire.Length; i++)
+            {
+                float want = expected.Wheels[i].Steered ? -expected.Wheels[i].SteerAngle : 0f;
+                Assert.True(MathF.Abs(wire[i].SwivelRad - want) <= Step,
+                            $"wheel {i}: the wire says {wire[i].SwivelRad:F3} rad, the physics {want:F3}");
+                if (expected.Wheels[i].Steered) { steered++; most = MathF.Max(most, MathF.Abs(wire[i].SwivelRad)); }
+            }
+            Assert.True(steered > 0, "the car has steered wheels");
+            Assert.True(most >= chassis.MaxSteerAngleRad - Step,
+                        $"full lock is {chassis.MaxSteerAngleRad:F3} rad; the wire's most turned wheel is {most:F3}");
+        }
+        finally { World.Destroy(world); }
     }
 
     [Fact]

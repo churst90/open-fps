@@ -1070,7 +1070,9 @@ public sealed partial class VehicleSystem
         for (int i = 0; i < wire.Length; i++)
         {
             ref var w = ref body.Wheels[i];
-            wire[i] = OpenFPS.Physics.WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water);
+            // A steered wheel goes on the wire turned to the left of straight ahead; a fixed one is zero.
+            wire[i] = OpenFPS.Physics.WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water,
+                                                        swivel: -w.SteerAngle);
         }
     }
 

@@ -558,10 +558,10 @@ public sealed class ClientGraphicsSystem
     }
 
     /// <summary>
-    /// The wheels to draw for <paramref name="s"/>'s vehicle: the chassis' places, the wire's travel, and the spin
-    /// its angular speed has carried each wheel through since the last frame (between states, a wheel keeps turning
-    /// at the last speed the wire gave). No wheels on the wire (a parked vehicle, or a far one whose wheels were not
-    /// sent) draw still, at no travel.
+    /// The wheels to draw for <paramref name="s"/>'s vehicle: the chassis' places, the wire's travel and swivel,
+    /// and the spin its angular speed has carried each wheel through since the last frame (between states, a wheel
+    /// keeps turning at the last speed the wire gave). No wheels on the wire (a parked vehicle, or a far one whose
+    /// wheels were not sent) draw still, at no travel.
     /// </summary>
     private IReadOnlyList<Wheel> WheelsOf(in EntitySnapshot s, VehicleProfile vehicle, double now)
     {
@@ -579,7 +579,8 @@ public sealed class ClientGraphicsSystem
             turning.Angle[i] += state.AngularSpeedRadPerSec * seconds;
             wheels[i] = new Wheel(
                 new Vector3(fit.X, fit.Y + state.TravelMetres, fit.Z), fit.Radius, fit.Width, fit.RimRadius,
-                (float)Math.IEEERemainder(turning.Angle[i], 2.0 * Math.PI));
+                (float)Math.IEEERemainder(turning.Angle[i], 2.0 * Math.PI),
+                fit.Steered ? state.SwivelRad : 0f);
         }
         return wheels;
     }

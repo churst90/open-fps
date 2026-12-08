@@ -310,10 +310,12 @@ public sealed class VehicleStep
         for (int i = 0; i < car.Wire.Length; i++)
         {
             ref var w = ref body.Wheels[i];
+            // A steered wheel goes on the wire turned to the left of straight ahead; a fixed one is zero.
             car.Wire[i] = car.Springs is { Settled: true } sp
                 ? WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water,
-                                    sp.Corners[i].Compression, sp.Corners[i].CompressionSpeed)
-                : WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water);
+                                    sp.Corners[i].Compression, sp.Corners[i].CompressionSpeed, swivel: -w.SteerAngle)
+                : WheelState.Encode(w.Load, w.AngularSpeed, w.SlipRatio, w.SlipAngle, w.Surface, w.Demand, w.Water,
+                                    swivel: -w.SteerAngle);
         }
 
         // Pitch about the car's own right, nose up positive; roll about its own forward, right side up. A

@@ -12,17 +12,20 @@ namespace OpenFPS.Graphics;
 /// <param name="Width">The tyre's section width, m.</param>
 /// <param name="RimRadius">The rim's radius, m (half its diameter from the tyre's size code).</param>
 /// <param name="Spin">Radians turned forward about the axle, carried by the client between the wire's states.</param>
-public readonly record struct Wheel(Vector3 Centre, float Radius, float Width, float RimRadius, float Spin);
+/// <param name="Steer">Radians turned to the left of straight ahead, as the wire's SwivelRad gives it.</param>
+public readonly record struct Wheel(Vector3 Centre, float Radius, float Width, float RimRadius, float Spin, float Steer);
 
 /// <summary>
-/// The wheels the picture draws (docs/GRAPHICS.md 7.4, step 1), in the engine's frame. A wheel rolls forward about
-/// the body's +x, so a point on its top moves forward.
+/// The laws of the wheels the picture draws (docs/GRAPHICS.md 7.4, steps 1 to 3), in the engine's frame. A wheel
+/// rolls forward about the body's +x, so a point on its top moves forward; a positive steer turns it to the left,
+/// which is a turn about -y.
 /// </summary>
 public static class Wheels
 {
-    /// <summary>The wheel's turn in its body's frame: its spin about its axle.</summary>
+    /// <summary>The wheel's turn in its body's frame: the spin about its axle, then the steer about the vertical.</summary>
     public static Quaternion Rotation(in Wheel wheel)
-        => Quaternion.CreateFromAxisAngle(Vector3.UnitX, wheel.Spin);
+        => Quaternion.CreateFromAxisAngle(Vector3.UnitY, -wheel.Steer)
+         * Quaternion.CreateFromAxisAngle(Vector3.UnitX, wheel.Spin);
 
     /// <summary>
     /// A tyre and a rim from a tyre's size, built for one size and reused by every wheel of it: a tyre as a tube
