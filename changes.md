@@ -10,6 +10,21 @@
   plastic box goes from one 7.7 kHz mode to 145 Hz and up; the first-aid kit and the cardboard box are boxes. Body
   falls on concrete are 2 to 5 dB quieter in rms. Renders in ~/openfps-listen/drop-laws/. Wire hash 18f0db442bee
   (server and Windows client together); door fingerprint f602fef7aaf8 unchanged.
+- Graphics, stage 6, steps 1 to 3, vehicles (docs/GRAPHICS.md 7.4). Every vehicle drawn as its shell now has a
+  wheel wherever its chassis puts one: a tyre tube of the tyre's unloaded radius and section width with a rim disc
+  inside it, at each axle's place and half its track out, from `VehicleWheels.Of`. Each wheel spins at the wire's
+  angular speed, carried between states in the client, and rides by the wire's travel (`TravelMetres`); a vehicle
+  with no wheels on the wire (parked, or out of range) draws them still, at no travel. The shell already stood at
+  the right height (its underside 0.15 m over the road, the wheel's unloaded radius putting its bottom on it), so no
+  lift was needed. The server fills each steered wheel's `Swivel` with its turn to the left of straight ahead, the
+  existing field: no wire byte moved, though the mandated doc comment moves the source hash from 524bc13fa969 to
+  c18eac09f11c, so the server and the Windows client deploy together. The client turns the front wheels by it.
+  Nothing in the sound reads a car's swivel, and no stored stream moved (the four replays pass plain and on four
+  processors). The vehicle transform already pitches and rolls the body from its suspension (VehicleStep line 324),
+  so the travel-based lean law is tested but not applied. A tyre shape builds in 24.9 us off the thread, once per
+  size; a frame only composes turns and places the wheel meshes. Traffic's wheels stay straight because its hold
+  sets no steer angle. The picture test (a stock car side on, rim and tyre pixels) could not run here (no display or
+  Vulkan device) and runs at review. Door fingerprint unchanged (f602fef7aaf8).
 - Graphics, stage 4, steps 2 and 3, surfaces (docs/GRAPHICS.md 7.2). `tools/textures/pack.py` packs the 31 CC0
   texture sets at 2K and 1K as KTX2 (UASTC, Zstandard): 234 MB and 56 MB, with a manifest of sha256s and mean
   levels built into `OpenFPS.Graphics`. `SurfaceTextures` fetches each set the first time it is drawn, from

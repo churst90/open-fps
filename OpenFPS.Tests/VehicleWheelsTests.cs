@@ -15,9 +15,8 @@ using Xunit;
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// The picture's wheels (docs/GRAPHICS.md 7.4, steps 1 and 2): where a vehicle's chassis puts them, the spin the
-/// client carries between the wire's states, the meshes its tyre and rim are drawn with, and the steering the
-/// server sends and the client turns the front wheels by.
+/// The picture's wheels (docs/GRAPHICS.md 7.4, steps 1 to 3): where a vehicle's chassis puts them, the spin the
+/// client carries between the wire's states, the lean its springs give, and the steering the server sends.
 /// </summary>
 public class VehicleWheelsTests
 {
@@ -198,5 +197,31 @@ public class VehicleWheelsTests
         // A tyre's sidewalls face along the axle, outward.
         Assert.Contains(shape.TyreNormals, n => n.X > 0.99f);
         Assert.Contains(shape.TyreNormals, n => n.X < -0.99f);
+    }
+
+    [Fact]
+    public void Equal_travels_lift_without_tilting()
+    {
+        var fits = VehicleWheels.Of(MachineRegistry.VehicleFor("i4_economy"));
+        var travel = new float[fits.Length];
+        Array.Fill(travel, 0.04f);
+        var (lift, pitch, roll) = VehicleWheels.Lean(fits, travel);
+        Assert.Equal(0.04f, lift, 4);
+        Assert.Equal(0f, pitch, 4);
+        Assert.Equal(0f, roll, 4);
+    }
+
+    [Fact]
+    public void A_front_closed_more_than_the_rear_pitches_the_nose_down()
+    {
+        var vehicle = MachineRegistry.VehicleFor("i4_economy");
+        var chassis = vehicle.Mechanics.Running;
+        var fits = VehicleWheels.Of(vehicle);
+        var travel = new float[fits.Length];
+        for (int i = 0; i < fits.Length; i++) travel[i] = fits[i].Z > 0f ? 0.05f : 0.01f;
+        var (_, pitch, _) = VehicleWheels.Lean(fits, travel);
+        // Nose down positive: the front springs closed 40 mm more over a 2.5 m wheelbase.
+        Assert.Equal(MathF.Atan((0.05f - 0.01f) / chassis.Wheelbase), pitch, 4);
+        Assert.True(pitch > 0f, "the nose is down");
     }
 }

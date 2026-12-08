@@ -688,6 +688,63 @@ show but the clients do not need to change together.
    driver works, sent in `Signals`, for players' cars only.
 3. CC0 bodies after the shells have their wheels and lights (recommended); or now, before the rest.
 
+### Stage 6, steps 1 to 3, as built (2026-12-08)
+
+**Wheels.** Every vehicle drawn as its `BodyShell` now has a wheel wherever its chassis puts one. `VehicleWheels.Of`
+reads the vehicle's `Mechanics.Running` (`ChassisSpec.PlacedOn(FrontAxleZ, RearAxleZ)`), so each wheel is at its
+axle's place along the body and half its track out from the centre line (or on it), in the wire's order, front axle
+first and left before right. A tyre is a tube of the tyre size's unloaded radius and section width with two
+sidewalls; a rim is a solid disc inside it, of half the rim's diameter (18 inches is 18 x 25.4 / 2 mm) and 2 mm over
+the tyre's hole, its length 96 per cent of the tyre's width so its cap is just inside the sidewall. The tyre uses
+`LightCards`' Rubber card (physicallybased.info's Tire, measured: 0.023 linear, roughness 0.7) and the rim the card
+of the shell's panel material (Metal or SheetMetal, steel); rubber has a card of its own, so no nearer material was
+needed. A wheel's spin is carried in the client between the wire's states: `ClientGraphicsSystem.WheelsOf` keeps a
+double angle for each wheel of each entity and adds `AngularSpeedRadPerSec` times the seconds since the last
+published frame, the remainder going to the transform, so a state that stops arriving leaves its wheel turning at
+its last speed. `TravelMetres` lifts the hub by the spring's closure (the server's Compression, closing positive),
+and step 2's `SwivelRad` turns a steered wheel about the vertical after its spin about the axle. A vehicle with no
+`Wheels` on the wire (a parked car, or one whose wheels the server did not send) draws them still, at no travel.
+
+**The shell's height.** It already stands where its wheels need it: `VehicleBodyShell.SpecOf` makes its underside
+`min(VehicleCabin.ChassisBottom = 0.15 m, height / 2)`, and a driven car's transform is at the road
+(`VehicleStep.cs`: `position.Y = springs.Z - cog * springs.Pitch`). A wheel at its unloaded radius therefore touches
+the road with its hub R over it, and no lift was needed. The shells are boxes without wheel arches, so a body wider
+than the tyre's outer face hides the top of its wheels; a stock car's 0.365 m tyre stands 0.145 m proud of its
+1.95 m shell and a side view sees it, while a hatchback's 0.195 m tyre lies 21 mm inside its 1.75 m shell.
+
+**Steering.** `VehicleStep`'s wire fill (driven cars) and `VehicleSystem.EncodeWheels` (traffic) now put each
+steered wheel's turn in `Swivel`, to the left of straight ahead: the negative of `WheelDynamics`' right-positive
+`SteerAngle`, so the Ackermann difference between the front wheels is kept. A fixed wheel is zero, and a pushed
+thing's castor keeps the swivel it had (`BodyWorldSystem.Encode`). Nothing in the sound reads `Swivel` for a car:
+outside the wire, `Swivel` is read only by PushedThing's castors and CarrierSolver's own swivel model. The client
+turns a steered wheel about the vertical by `SwivelRad`.
+
+**The body on its springs.** It already pitches and rolls: `VehicleStep.cs` line 324 sets
+`output.Rotation = Quaternion.CreateFromYawPitchRoll(newHeading, -pitch, roll)` with the pitch and roll that
+`Suspension.Step` left, and `position.Y` its heave. Traffic and parked vehicles carry no travel on the wire, so
+there is nothing there for a tilt law to move. `VehicleWheels.Lean` holds the law a host would need if a transform
+did not: the mean travel lifts, front less rear over the wheelbase pitches the nose down, and left less right over
+the track rolls it. It is tested but not applied, because the server's transform already carries it.
+
+**Costs.** A tyre-and-rim shape takes 24.9 microseconds to build, measured over the 38 tyre sizes the presets use;
+it is made once per size on `WorldPicture.Runner`'s niced thread, and the render thread makes each wheel's two
+scene meshes from it once. A frame with four wheels composes four turns and makes eight `Place` calls. The picture's
+frame time could not be measured here: there is no display or Vulkan device, and the picture test aborts selecting a
+device, so that figure waits on review.
+
+**Stores and the wire.** Filling `Swivel` moved no stored stream: DrivingReplay, RailReplay, MovementReplay and
+PhysicsCrossMachine pass plain and on four processors, 36/36 each. The wire hash moves from 524bc13fa969 to
+c18eac09f11c because `OpenFPS.Physics/WheelState.cs` is hashed and step 2 asked for the Swivel doc comment to
+change; no wire byte or field moved, but the server and the Windows client deploy together. The door fingerprint is
+unchanged (f602fef7aaf8).
+
+**What is left.** Steps 4 to 8: lights, brake lights, sirens, doors and CC0 bodies. The tyre and rim are round and
+unspoked, so a spin is right in the maths but not visible; wheel arches and a spoked rim come with the CC0 bodies.
+Traffic's front wheels stay straight because `Hold` leaves every wheel's steer angle zero, the physics' own state,
+so its swivels are zero until traffic's wheel angles are worked out. The picture test draws a stock car side on and
+checks its near wheels' hub pixels are the rim's colour and the ring just outside the rim the tyre's; it is
+`[GraphicsFact]` and could not run here, so it runs at review with the rest of the pictures.
+
 ## 8. What may run beside what
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game
