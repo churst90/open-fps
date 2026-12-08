@@ -6,6 +6,7 @@ using OpenFPS.Common.Components;
 using OpenFPS.Environment;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
+using OpenFPS.Physics;
 
 namespace OpenFPS.Client.Core;
 
@@ -68,6 +69,12 @@ public sealed class ClientGraphicsSystem
     private (long Version, int Count) _lampsOf = (-1, -1);
     private volatile bool _lampsWorking;
     private LampField.Lit _lit = LampField.None;
+    // The wind as the last tick had it, which the water is rippled by, and when the ripples were last raised.
+    private sealed record Air(WindAir Wind);
+    private Air? _air;
+    private long _rippledAt;
+    private WindAir _rippleWind;
+    private readonly WorldPicture.RaiseWaves _raise;
     private volatile bool _litWorking;
     private Vector3 _litAt;
     private double _litTime = double.NegativeInfinity;
@@ -86,7 +93,34 @@ public sealed class ClientGraphicsSystem
     /// <summary>The twilight bands' sun heights, from Astronomy's own constants: civil, nautical, astronomical.</summary>
     private static readonly ClearSky.Twilight Bands = new(Sun.CivilAltitude, Sun.NauticalAltitude, Sun.AstronomicalAltitude);
 
-    public ClientGraphicsSystem(LocalPlayerState state) => _state = state;
+    public ClientGraphicsSystem(LocalPlayerState state)
+    {
+        _state = state;
+        _raise = (fetch, depth, trains) => Ripples(_rippleWind, fetch, depth, trains);
+    }
+
+    /// <summary>Ripples are raised again at most this often, s: the server's wind changes over a second.</summary>
+    public const double RippleSeconds = 0.1;
+
+    /// <summary>
+    /// The trains of ripples <paramref name="wind"/> raises on water <paramref name="depthMetres"/> deep over
+    /// <paramref name="fetchMetres"/> (<see cref="WindRipples"/>), in the engine's frame: x east and z north.
+    /// </summary>
+    public static void Ripples(WindAir wind, float fetchMetres, float depthMetres, Span<Vector4> trains)
+    {
+        Span<WindRipples.Wave> waves = stackalloc WindRipples.Wave[WindRipples.Count];
+        WindRipples.Raise(wind.Speed, wind.East, wind.North, fetchMetres, depthMetres, waves);
+        for (int i = 0; i < waves.Length && i < trains.Length; i++)
+        {
+            var w = waves[i];
+            trains[i] = new Vector4(w.Wavenumber * w.East, w.Wavenumber * w.North, w.Amplitude, w.Omega);
+        }
+    }
+
+    /// <summary>Raises <paramref name="wind"/>'s ripples on every body of water <paramref name="picture"/> draws.</summary>
+    public static void Ripple(Scene scene, WorldPicture picture, WindAir wind)
+        => picture.Ripple(scene, new Vector2(wind.East, wind.North),
+                          (fetch, depth, trains) => Ripples(wind, fetch, depth, trains));
 
     /// <summary>Whether a renderer is drawing for this session.</summary>
     public bool Attached => _renderer != null;
@@ -117,12 +151,14 @@ public sealed class ClientGraphicsSystem
     /// <summary>
     /// The game loop's tick: the camera at the ears, turned as the listener is. With the audio camera up
     /// (docs/OPEN_WORLD.md 7.1) the ears are there, and so is the picture. With a snapshot, the world and
-    /// everyone in it but <paramref name="ownId"/>, once for each frame drawn.
+    /// everyone in it but <paramref name="ownId"/>, once for each frame drawn. With <paramref name="wind"/>, the water
+    /// is rippled by it.
     /// </summary>
     public void Update(Pose? audioCamera = null, WorldSnapshot? snapshot = null, int ownId = -1,
-                       double nowSeconds = double.NaN)
+                       double nowSeconds = double.NaN, WindAir? wind = null)
     {
         if (_renderer == null) return;
+        if (wind is { } air) Volatile.Write(ref _air, new Air(air));
         double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
         var (hour, day) = EffectiveHour(now);
         var light = LightAt(hour, day);
@@ -369,6 +405,12 @@ public sealed class ClientGraphicsSystem
     private void Draw(Scene scene)
     {
         if (Volatile.Read(ref _frame) is { } frame) _picture.Update(scene, frame.World, frame.Bodies);
+        if (Volatile.Read(ref _air) is { } air && Stopwatch.GetElapsedTime(_rippledAt).TotalSeconds >= RippleSeconds)
+        {
+            _rippledAt = Stopwatch.GetTimestamp();
+            _rippleWind = air.Wind;
+            _picture.Ripple(scene, new Vector2(air.Wind.East, air.Wind.North), _raise);
+        }
         LogTextureFailures();
         _taken = true;
         if (Volatile.Read(ref _pose) is { } pose) Look(scene, pose);

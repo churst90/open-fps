@@ -82,6 +82,34 @@ public class WorldPictureTests
         => Assert.Equal(drawn, WorldPicture.Clearness(material, LightCards.Of(material)).ToString());
 
     [Fact]
+    public void Each_body_of_water_is_drawn_with_its_own_depth_and_fetch()
+    {
+        // A pool 10 m by 4 and 0.35 deep, a second apart from it, and a third touching the second.
+        var world = WorldOf(
+            Box(1, new Vector3(0f, 0.175f, 0f), new Vector3(10f, 0.35f, 4f), "Water"),
+            Box(1, new Vector3(20f, 0.05f, 0f), new Vector3(2f, 0.1f, 2f), "Water"),
+            Box(1, new Vector3(22f, 0.05f, 0f), new Vector3(2f, 0.1f, 2f), "Water"));
+        var bodies = world.Instances.ToArray().SelectMany(i => WorldPicture.Flat.Of(i.Piece))
+                          .Where(p => p.Material == "Water").OrderByDescending(p => p.Depth).ToList();
+        Assert.Equal(2, bodies.Count);
+        Assert.Equal(0.35f, bodies[0].Depth, 0.001f);
+        Assert.Equal(10f, bodies[0].FetchAlong(Vector2.UnitX), 0.001f);
+        Assert.Equal(4f, bodies[0].FetchAlong(Vector2.UnitY), 0.001f);
+        // The two boxes that share a face are one pond 4 m long.
+        Assert.Equal(0.1f, bodies[1].Depth, 0.001f);
+        Assert.Equal(4f, bodies[1].FetchAlong(Vector2.UnitX), 0.001f);
+    }
+
+    [Fact]
+    public void Water_takes_more_red_than_blue()
+    {
+        var a = WorldPicture.WaterAbsorption;
+        Assert.True(a.X > a.Y && a.Y > a.Z);
+        Assert.Equal(Vector3.Zero, WorldPicture.Absorption("Ice"));
+        Assert.Equal(a, WorldPicture.Absorption("Water"));
+    }
+
+    [Fact]
     public void Every_card_light_passes_through_is_drawn_clear()
     {
         foreach (string name in LightCards.Names)
@@ -228,6 +256,52 @@ public class WorldPictureTests
         Assert.False(plastic.X > plastic.Y * 1.2f, $"through an opaque pane the wall still shows: {plastic}");
         // Two faces each reflect 4 per cent away and add a little of the sky: the wall comes through a little dimmer.
         Assert.InRange(glass.X / bare.X, 0.75f, 1.1f);
+    }
+
+    [GraphicsFact]
+    public void A_brick_floor_is_seen_through_a_pool_and_the_wind_ripples_it()
+    {
+        const int W = 320, H = 240;
+        var pose = new ClientGraphicsSystem.Pose(new Vector3(0f, 1.7f, -1f), Vector3.Normalize(new Vector3(0f, -1f, 1f)));
+        // A floor striped brick and concrete a quarter metre at a time, then the same floor under a pool 0.35 m deep
+        // in calm and in a breeze.
+        byte[] Pool(bool water, float wind)
+        {
+            var solids = new List<SolidSpec> { Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Grass") };
+            for (int i = 0; i < 40; i++)
+                solids.Add(Box(3, new Vector3(0f, 0.005f, -3f + 0.25f * i + 0.125f), new Vector3(10f, 0.01f, 0.25f),
+                               i % 2 == 0 ? "Brick" : "Concrete"));
+            if (water) solids.Add(Box(2, new Vector3(0f, 0.175f, 2f), new Vector3(10f, 0.35f, 10f), "Water"));
+            var picture = new WorldPicture { Runner = work => work() };
+            var rgba = Renderer.Picture(W, H, scene =>
+            {
+                ClientGraphicsSystem.Build(scene);
+                picture.Update(scene, WorldOf(solids.ToArray()), null, budgetMs: double.MaxValue);
+                ClientGraphicsSystem.Ripple(scene, picture, OpenFPS.Physics.WindAir.FromCompass(wind, 250f, 0f));
+                ClientGraphicsSystem.Look(scene, pose);
+                if (water) Assert.Equal(1, picture.WatersDrawn);
+            }, out string error);
+            Assert.True(rgba != null, error);
+            GraphicsForTests.Keep($"pool-{(water ? "water" : "dry")}-{wind:F1}", rgba!, W, H);
+            return rgba!;
+        }
+        static Vector3 Mean(byte[] rgba)
+        {
+            var sum = Vector3.Zero;
+            for (int i = 0; i < rgba.Length; i += 4) sum += new Vector3(rgba[i], rgba[i + 1], rgba[i + 2]);
+            return sum / (rgba.Length / 4);
+        }
+        var dry = Pool(false, 0f);
+        var calm = Pool(true, 0f);
+        var breeze = Pool(true, 6f);
+        var (d, c) = (Mean(dry), Mean(calm));
+        // A 2 per cent reflection off the top, and the depth takes more of the red than of the blue.
+        Assert.InRange(c.X / d.X, 0.75f, 1.1f);
+        Assert.True(c.X / c.Z < d.X / d.Z, $"through the water the floor is {c}, dry {d}");
+        // The breeze moves the floor about under the water: the picture changes, and not by a uniform shade.
+        double changed = 0;
+        for (int i = 0; i < calm.Length; i += 4) changed += Math.Abs(calm[i] - breeze[i]);
+        Assert.True(changed / (calm.Length / 4) > 2, $"the breeze changed red by {changed / (calm.Length / 4):F1} a pixel");
     }
 
     [TexturedFact]

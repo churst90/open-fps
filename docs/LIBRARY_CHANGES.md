@@ -15,6 +15,10 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   `ktxreader` and `basis_transcoder`. `tools/check-filament.sh` says whether a library is current.
 - Glass drawn clear: `WorldPicture` draws a material light passes through (glass, clear plastics) as a sheet with
   the new `Scene.ClearSheet`; the native library gains `ofg_mesh_clear` and the `clear` material.
+- Water drawn as bodies, rippled by the wind: `WindRipples` in `OpenFPS.Environment` (the trains a wind raises over
+  a fetch and depth); `WorldPicture.Ripple` and `RaiseWaves`, `Scene.Water` and `Scene.Waves`. The native library
+  gains `ofg_mesh_water`, `ofg_mesh_waves` and the `water` material, so a host builds it again. The wire hash changes
+  (`WindRipples` is in `OpenFPS.Environment`); nothing on the wire does.
 
 ## library/v0.7.0 (2026-12-08)
 

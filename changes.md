@@ -14,6 +14,12 @@
   drawn as clear sheets: what is behind shows through, bent as parallel faces bend it, and the faces reflect by
   Fresnel's law at their card's index (1.52 for glass). A pane casts no shadow. Water and ice fill their shape and
   wait for step 5. Brick seen through a pane keeps 95 per cent of its level; no frame cost measured.
+- Graphics, stage 4, step 5, water (docs/GRAPHICS.md 7.2). Each body of water is drawn as its own clear body at
+  index 1.33, its floor dimmed over its depth by pure water's absorption (more red than blue), and its top rippled by
+  the wind: `WindRipples` in `OpenFPS.Environment` turns the ten-metre wind, the body's fetch along it and its depth
+  into 32 trains of capillary-gravity waves, from the same fetch-limited sea the shore sounds use. Calm water below
+  1.5 m/s is glass. The Elm Park fountain at the default wind gets 9.5 cm ripples; no frame cost measured. AudioLab
+  `--picture` gains `wind=SPEED,FROM`.
 - The 0.7.0 Linux client download carried a graphics library built before the lamps, which lacked `ofg_spot`, so
   the pictures failed at login and the client called the library missing. The download on the release was replaced
   with one carrying a library built from the release's sources (and the README's glibc note); nothing else in it

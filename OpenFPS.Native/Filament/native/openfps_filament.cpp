@@ -57,6 +57,8 @@ extern "C" const unsigned char ofg_textured_material[];
 extern "C" const unsigned long long ofg_textured_material_size;
 extern "C" const unsigned char ofg_clear_material[];
 extern "C" const unsigned long long ofg_clear_material_size;
+extern "C" const unsigned char ofg_water_material[];
+extern "C" const unsigned long long ofg_water_material_size;
 
 namespace {
 
@@ -78,8 +80,8 @@ struct Mesh {
     mat4f transform;
     // Asked for and not yet drawn, because a texture is still on its way; drawn once both have arrived.
     bool patternWanted = false, patterned = false;
-    // Drawn as something light passes through, never patterned.
-    bool clear = false;
+    // Drawn as something light passes through, never patterned; water takes the wind's ripples.
+    bool clear = false, water = false;
     Pattern pattern;
 };
 
@@ -112,6 +114,7 @@ struct Graphics {
     int32_t nextSpot = 1;
     Material* textured = nullptr;
     Material* clear = nullptr;
+    Material* water = nullptr;
     ktxreader::Ktx2Reader* ktx = nullptr;
     std::unordered_map<int32_t, TextureLoad> textures;
     int32_t nextTexture = 1;
@@ -280,6 +283,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     if (!g->surface) { fail("the surface material did not load"); }
     g->textured = Material::Builder().package(ofg_textured_material, ofg_textured_material_size).build(*engine);
     g->clear = Material::Builder().package(ofg_clear_material, ofg_clear_material_size).build(*engine);
+    g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
     // linear for normals, the reader choosing by the file's own transfer function.
@@ -655,6 +659,44 @@ OFG_API void ofg_mesh_clear(Graphics* g, int32_t id, const float* baseColor, flo
     m.patternWanted = false;
 }
 
+// Draws a mesh as a body of water (or ice) in place of its flat colour: what is under and beyond it shows through, bent
+// at its index and dimmed over thickness metres by absorption (per metre, linear red, green, blue). Its top is still
+// until ofg_mesh_waves raises ripples. It casts no shadow: the sun lights a pool's floor.
+OFG_API void ofg_mesh_water(Graphics* g, int32_t id, const float* absorption, float thickness, float roughness,
+                            float transmission, float ior) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || it->second.clear || !g->water) return;
+    Mesh& m = it->second;
+    MaterialInstance* instance = g->water->createInstance();
+    instance->setParameter("absorption", float3(absorption[0], absorption[1], absorption[2]));
+    instance->setParameter("thickness", thickness);
+    instance->setParameter("roughness", roughness);
+    instance->setParameter("transmission", transmission);
+    instance->setParameter("ior", ior);
+    float4 still[32] = {};
+    instance->setParameter("waves", still, 32);
+    auto& rm = g->engine->getRenderableManager();
+    auto r = rm.getInstance(m.entity);
+    rm.setMaterialInstanceAt(r, 0, instance);
+    rm.setCastShadows(r, false);
+    g->engine->destroy(m.instance);
+    m.instance = instance;
+    m.clear = true;
+    m.water = true;
+    m.patternWanted = false;
+}
+
+// Sets a water mesh's ripples: count trains (at most 32), each four floats, its wavevector east and north (rad/m), its
+// amplitude (m) and its angular frequency (rad/s). The rest are still.
+OFG_API void ofg_mesh_waves(Graphics* g, int32_t id, const float* waves, int32_t count) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || !it->second.water) return;
+    float4 trains[32] = {};
+    for (int32_t i = 0; i < count && i < 32; i++)
+        trains[i] = float4(waves[4 * i], waves[4 * i + 1], waves[4 * i + 2], waves[4 * i + 3]);
+    it->second.instance->setParameter("waves", trains, 32);
+}
+
 OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
     auto it = g->meshes.find(id);
     if (it == g->meshes.end()) return;
@@ -719,6 +761,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     delete g->ktx;
     if (g->textured) g->engine->destroy(g->textured);
     if (g->clear) g->engine->destroy(g->clear);
+    if (g->water) g->engine->destroy(g->water);
     for (auto& [id, e] : g->spots) destroyLight(g, e);
     g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }

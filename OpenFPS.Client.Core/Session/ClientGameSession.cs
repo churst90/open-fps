@@ -742,7 +742,7 @@ public sealed partial class ClientGameSession : IDisposable
         // Capped to 60 Hz inside (ClientAudioSystem.UpdateHz); this loop spins faster for the socket.
         _audioSystem.Update(snapshot);
         Graphics.Update(_camera.Up ? new ClientGraphicsSystem.Pose(_camera.Position, _camera.Look) : null, snapshot, _ownEntityId,
-                        _audioEngine.Clock.Now);
+                        _audioEngine.Clock.Now, _world.Wind.At(_world.Clock.WorldTime));
         UpdateGuidance();
 
         // After the audio update: the region it just worked out is the one to say.

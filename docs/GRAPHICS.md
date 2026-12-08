@@ -519,6 +519,42 @@ shelter in view took 9.53 and 10.15 ms at 1920x1080, looking away 10.82 and 10.2
 shade and nothing bounces light onto it (stage 3's "light bouncing"). What is seen through glass is what was drawn
 before the clear things, so a pane behind another pane is not seen through the nearer one.
 
+### Stage 4, step 5, water, as built (2026-12-08)
+
+**Bodies.** Water and ice fill their shape. A piece's water is parted into the bodies its triangles make (those that
+share corners, to a millimetre), so a string of boxes is one pond, and each body is its own mesh with its own depth
+(the mean height of its top less that of its bottom, by area, exact for a box) and its top's outline. The `water`
+material is Filament's screen-space refraction of the solid kind at the card's index (1.33): what lies under and
+beyond is bent as a body bends it, and dimmed by Beer's law over the depth with pure water's absorption, Pope and
+Fry (1997) at sRGB's dominant wavelengths, 0.264, 0.0565 and 0.0101 per metre for red, green and blue. Over a metre
+that takes a quarter of the red and a hundredth of the blue. Ice is drawn the same way with no absorption, which has
+no figure yet, and stays still. Water casts no shadow.
+
+**Ripples.** `WindRipples` in `OpenFPS.Environment` turns the ten-metre wind into 32 trains of waves: the sea's height
+and peak period from `WindWaves.FetchLimited` over the body's length along the wind and at its depth, spread over
+frequency by JONSWAP's shape (each band integrated, since the peak is narrower than a band), and each frequency's
+wavelength from capillary-gravity dispersion, ω² = (g k + σ/ρ k³) tanh k h. The trains stand on a fixed grid, 16
+frequencies from 0.6 Hz a factor 1.224 apart, each on two axes at right angles turned by the golden angle from the
+frequency below. A train runs along its axis whichever way is downwind and takes cos² of its axis's angle to the
+wind, so a pair carries its frequency's whole share in any wind and a changing wind changes only heights: a ripple
+never jumps. Below the onset wind (1.5 m/s) the water is glass. The shader sums the trains' slopes on the top face,
+using Filament's precise time so a ripple does not stutter after hours, and fades out a train whose phase turns
+more than a quarter turn across a pixel, so far water is calm rather than shimmering. The client hands the wind to
+the picture each tick and raises the ripples again at most ten times a second, on the render thread; a body whose
+trains moved less than a fiftieth of the largest is left alone.
+
+**Measured.** The Elm Park fountain pool (10.4 m square, 0.35 m deep) in the default 4.5 m/s from 250 degrees has a
+fetch of 13.3 m, a sea of 8.4 mm and a peak at 4.1 Hz, a 9.5 cm ripple. Seen from its rim (`--picture
+at=-325,221.5,0.35 pitch=-60`) the brick floor wobbles under it as a ruffled pool's does; from 8 m off the floor is
+a blur of its colours, and in calm (`wind=0`) the bricks are sharp. A frame facing the pool took 2.70 and 2.69 ms at
+1280x720, facing away 2.96 and 3.17: nothing measurable. The picture test lays a striped floor under 0.35 m of water:
+calm keeps the floor's level within a quarter and takes more red than blue, and a 6 m/s breeze bends the stripes.
+
+**What is left.** Water reflects only the sky Filament's light gives it, not the buildings round it (screen-space
+reflections are stage 9's). Filament blurs what is seen through a rough surface as if it were far behind, so the
+ripples too fine to draw are dropped rather than turned into roughness. Water does not yet rise and fall: the trains
+bend the light, not the surface. Ice's absorption needs a figure (docs/BACKLOG.md).
+
 ## 8. What may run beside what
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game

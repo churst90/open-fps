@@ -484,6 +484,10 @@ phrases: in `/edit build column 0.3 by 3 ahead 2` the 2 is read as a size and th
 - Interior walls that end flush with an outer wall's face are coplanar with it, so the picture flickers between the
   two there with the draw order (found in stage 4). Rule for `tools/gen_city.py`: an interior wall stops at the
   outer wall's inner face. Check that no sound path depends on the overlap before changing it.
+- Ice's absorption per metre at red, green and blue (Warren and Brandt 2008 has it, if a free copy of the table is
+  found), and whether ice in the wind should glint; today it is drawn clear with none.
+- Water that rises and falls with its trains (a displaced mesh), for the sea and the larger ponds; today the trains
+  bend the light only.
 - The texture tier (2K or 1K) as a setting with stage 9's quality settings; today `OPENFPS_TEXTURE_TIER`.
 - The texture host: upload `tools/textures/pack.py`'s 2k and 1k folders to the VPS when its domain is up, and make
   that URL `SurfaceTextures.Host`'s default.

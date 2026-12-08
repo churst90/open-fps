@@ -266,6 +266,7 @@ OpenFPS.Environment/Water/Drainage.cs	lib	Environment
 OpenFPS.Environment/Water/DrainageNetwork.cs	lib	Environment	
 OpenFPS.Environment/Water/GroundWaterSystem.cs	lib	Environment	
 OpenFPS.Environment/WeatherType.cs	lib	Environment	
+OpenFPS.Environment/WindRipples.cs	lib	Environment	
 OpenFPS.Environment/WindWaves.cs	lib	Environment	
 OpenFPS.Environment/WorldClock.cs	lib	Environment	
 OpenFPS.Environment/WorldWeather.cs	lib	Environment	

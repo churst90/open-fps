@@ -1,0 +1,59 @@
+// A body of water (or ice) filling its shape (docs/GRAPHICS.md 7.2, step 5): what lies under and beyond it seen
+// through it, bent as a body of its index bends it and dimmed by Beer's law over its depth, and its top rippled by
+// the trains of waves the wind raises (OpenFPS.Environment's WindRipples). A train too fine to be resolved where it
+// is seen fades out rather than flicker. Its slopes are not made roughness: Filament blurs what is seen through a
+// rough surface as though it were far behind, and under a pool's few tens of centimetres they spread the floor's
+// light by a centimetre or so.
+material {
+    name : water,
+    shadingModel : lit,
+    refractionMode : screenspace,
+    refractionType : solid,
+    parameters : [
+        { type : float3, name : absorption },
+        { type : float, name : thickness },
+        { type : float, name : roughness },
+        { type : float, name : transmission },
+        { type : float, name : ior },
+        { type : float4[32], name : waves }
+    ],
+    requires : [ tangents ],
+    quality : high
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        highp vec3 p = getUserWorldPosition();
+        vec3 n = normalize(getWorldGeometricNormalVector());
+        // How far the surface runs across one pixel, m: a train whose phase turns more than a quarter turn in that
+        // is fading, and by half a turn it is gone.
+        highp float pixel = max(length(dFdx(p)), length(dFdy(p)));
+
+        // Each train is (k east, k north, amplitude, ω): world x is east and z north.
+        vec2 slope = vec2(0.0);
+        for (int i = 0; i < 32; i++) {
+            highp vec4 w = materialParams.waves[i];
+            if (w.z <= 0.0) continue;
+            float k = length(w.xy);
+            float ak = w.z * k;
+            float keep = clamp(2.0 - k * pixel / 1.5707963, 0.0, 1.0);
+            if (keep <= 0.0) continue;
+            highp float phase = dot(w.xy, p.xz) - w.w * getUserTimeMod(6.2831853 / w.w);
+            slope += keep * ak * cos(phase) * (w.xy / k);
+        }
+        // Ripples on the face open to the sky; a side or the bottom keeps its plane.
+        float up = clamp(n.y, 0.0, 1.0);
+        vec3 rippled = normalize(vec3(-slope.x, 1.0, -slope.y));
+        vec3 worldNormal = normalize(mix(n, rippled, up));
+        material.normal = normalize(worldNormal * getWorldTangentFrame());
+        prepareMaterial(material);
+
+        material.baseColor.rgb = vec3(1.0);
+        material.metallic = 0.0;
+        material.roughness = materialParams.roughness;
+        material.transmission = materialParams.transmission;
+        material.ior = materialParams.ior;
+        material.absorption = materialParams.absorption;
+        material.thickness = materialParams.thickness;
+    }
+}

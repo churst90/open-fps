@@ -272,6 +272,7 @@ OpenFPS.Environment/Water/Drainage.cs	Environment
 OpenFPS.Environment/Water/DrainageNetwork.cs	Environment	
 OpenFPS.Environment/Water/GroundWaterSystem.cs	Environment	
 OpenFPS.Environment/WeatherType.cs	Environment	
+OpenFPS.Environment/WindRipples.cs	Environment	
 OpenFPS.Environment/WindWaves.cs	Environment	
 OpenFPS.Environment/WorldClock.cs	Environment	
 OpenFPS.Environment/WorldWeather.cs	Environment	

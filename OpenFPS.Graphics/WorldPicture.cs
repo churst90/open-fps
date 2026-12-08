@@ -16,6 +16,9 @@ namespace OpenFPS.Graphics;
 ///
 /// <para>With <see cref="Textures"/>, a surface whose material has a texture set (<see cref="SurfaceSets"/>) is drawn
 /// with it once the set has arrived (stage 4), and in its card's flat colour until then.</para>
+///
+/// <para>Water is drawn as the bodies it fills, each its own mesh, rippled by what the host raises on it
+/// (<see cref="Ripple"/>).</para>
 /// </summary>
 public sealed class WorldPicture
 {
@@ -46,6 +49,22 @@ public sealed class WorldPicture
     private readonly Dictionary<string, (int Color, int Normal, SurfaceTextures.Tier Tier)> _sets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<(int Mesh, LightCard Card, SurfaceSet Set)>> _flatUntil = new(StringComparer.Ordinal);
     private readonly List<string> _textureFailures = new();
+    // Each body of water drawn, by its mesh; and the trains of waves a ripple is worked out in.
+    private readonly Dictionary<int, Water> _waters = new();
+    private readonly Vector4[] _trains = new Vector4[Scene.MaxWaves];
+
+    private sealed class Water(Flat body, Drawn? owner)
+    {
+        public readonly Flat Body = body;
+        // The piece it is part of, whose turn decides which way its fetch runs; null for a body moved on its own.
+        public readonly Drawn? Owner = owner;
+        public Vector4[] Set = Array.Empty<Vector4>();
+    }
+
+    /// <summary>Fills <paramref name="waves"/> with the trains a wind raises over <paramref name="fetchMetres"/> of
+    /// water <paramref name="depthMetres"/> deep: each its wavevector in the ground plane (x and z, rad/m), its
+    /// amplitude (m, in Z) and its angular frequency (rad/s, in W). Trains left at nought are still.</summary>
+    public delegate void RaiseWaves(float fetchMetres, float depthMetres, Span<Vector4> waves);
 
     /// <summary>Runs a piece's sorting off the render thread: a niced thread in the game, in place in a test.</summary>
     public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Pictures", work);
@@ -124,6 +143,7 @@ public sealed class WorldPicture
     {
         foreach (var d in _pieces.Values) Remove(scene, d.Meshes);
         foreach (var b in _bodies.Values) Remove(scene, b.Meshes);
+        _waters.Clear();
         // The sets stay in the scene for whatever is drawn next; the meshes waiting for them are gone.
         _pieces.Clear(); _waiting.Clear(); _bodies.Clear(); _flatUntil.Clear();
         _job = null;
@@ -171,7 +191,7 @@ public sealed class WorldPicture
                 _job = null;
                 if (_pieces.TryGetValue(key, out var d) && !d.Built)
                 {
-                    d.Meshes = Add(scene, parts);
+                    d.Meshes = Add(scene, parts, d);
                     d.Built = true;
                     foreach (int m in d.Meshes) scene.Place(m, d.Position, d.Rotation);
                 }
@@ -226,7 +246,52 @@ public sealed class WorldPicture
         if (gone != null) foreach (int id in gone) _bodies.Remove(id);
     }
 
-    private int[] Add(Scene scene, List<Flat> parts)
+    /// <summary>Bodies of water drawn, each its own mesh.</summary>
+    public int WatersDrawn => _waters.Count;
+
+    /// <summary>
+    /// Raises ripples on every body of water drawn for a wind blowing toward <paramref name="downwind"/> (the engine's
+    /// x and z): each body's fetch is its length along the wind, and its depth its own. A body whose trains have not
+    /// changed is left alone. Ice stays still.
+    /// </summary>
+    public void Ripple(Scene scene, Vector2 downwind, RaiseWaves raise)
+    {
+        float len = downwind.Length();
+        downwind = len > 1e-6f ? downwind / len : Vector2.UnitX;
+        foreach (var (mesh, water) in _waters)
+        {
+            if (!Rippled(water.Body.Material)) continue;
+            Vector2 along = downwind;
+            if (water.Owner is { } owner)
+            {
+                // The wind in the piece's own frame, where its footprint is.
+                var back = Vector3.Transform(new Vector3(downwind.X, 0f, downwind.Y), Quaternion.Inverse(owner.Rotation));
+                along = new Vector2(back.X, back.Z);
+            }
+            Array.Clear(_trains);
+            raise(water.Body.FetchAlong(along), water.Body.Depth, _trains);
+            if (Same(water.Set, _trains)) continue;
+            water.Set = (Vector4[])_trains.Clone();
+            scene.Waves(mesh, water.Set);
+        }
+    }
+
+    // Trains the same to a fiftieth of the largest amplitude: a wind that has barely changed leaves a pond alone.
+    private static bool Same(Vector4[] was, Vector4[] now)
+    {
+        if (was.Length != now.Length) return false;
+        float largest = 0f;
+        foreach (var w in now) largest = MathF.Max(largest, MathF.Abs(w.Z));
+        float tolerance = MathF.Max(largest * 0.02f, 1e-6f);
+        for (int i = 0; i < now.Length; i++)
+        {
+            if (MathF.Abs(was[i].Z - now[i].Z) > tolerance) return false;
+            if (was[i].Z != 0f && (was[i].X != now[i].X || was[i].Y != now[i].Y || was[i].W != now[i].W)) return false;
+        }
+        return true;
+    }
+
+    private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null)
     {
         var meshes = new List<int>(parts.Count);
         foreach (var p in parts)
@@ -238,7 +303,10 @@ public sealed class WorldPicture
             switch (Clearness(p.Material, p.Card))
             {
                 case Seen.Sheet: scene.ClearSheet(m, p.Card.Color, p.Card.Roughness, p.Card.Transmission, p.Card.Ior); continue;
-                case Seen.Body: continue;
+                case Seen.Body:
+                    scene.Water(m, Absorption(p.Material), MathF.Max(p.Depth, 0.001f), p.Card.Roughness, p.Card.Transmission, p.Card.Ior);
+                    _waters[m] = new Water(p, owner);
+                    continue;
             }
             if (Textures == null || !SurfaceSets.TryGet(p.Material, out var set) || !Textures.Want(set.Id)) continue;
             if (_sets.ContainsKey(set.Id)) Pattern(scene, m, p.Card, set);
@@ -251,9 +319,9 @@ public sealed class WorldPicture
         return meshes.ToArray();
     }
 
-    private static void Remove(Scene scene, int[] meshes)
+    private void Remove(Scene scene, int[] meshes)
     {
-        foreach (int m in meshes) scene.Remove(m);
+        foreach (int m in meshes) { scene.Remove(m); _waters.Remove(m); }
     }
 
     /// <summary>How something light passes through is drawn.</summary>
@@ -270,6 +338,19 @@ public sealed class WorldPicture
 
     private static readonly HashSet<string> Bodies = new(StringComparer.OrdinalIgnoreCase) { "Water", "Ice" };
 
+    /// <summary>Pure water's absorption, per metre, at the dominant wavelengths of sRGB's red, green and blue (610, 550
+    /// and 465 nm): Pope and Fry (1997). Over a metre it takes a
+    /// quarter of the red and a hundredth of the blue, which is why deep clear water is blue.</summary>
+    public static readonly Vector3 WaterAbsorption = new(0.264f, 0.0565f, 0.0101f);
+
+    /// <summary>What a body of <paramref name="material"/> absorbs per metre: water's, and nothing for ice, whose
+    /// figure this has not found.</summary>
+    internal static Vector3 Absorption(string material)
+        => Rippled(material) ? WaterAbsorption : Vector3.Zero;
+
+    // A liquid ripples in a wind; ice does not.
+    private static bool Rippled(string material) => AcousticRegistry.IsLiquid(material);
+
     /// <summary>How a surface of <paramref name="material"/> with <paramref name="card"/> is drawn: a liquid, or the
     /// solid it freezes to, fills its shape; anything else light passes through is a sheet.</summary>
     internal static Seen Clearness(string material, LightCard card)
@@ -280,8 +361,7 @@ public sealed class WorldPicture
 
     /// <summary>
     /// What a surface is drawn as in flat colours. Something light passes through is drawn as only what its surface
-    /// reflects, Fresnel's ((n - 1) / (n + 1))^2 of its index on black, until it is drawn clear: a sheet at once, a
-    /// body once stage 4's step 5 draws water.
+    /// reflects, Fresnel's ((n - 1) / (n + 1))^2 of its index on black, until it is drawn clear as a sheet or a body.
     /// </summary>
     internal static (Vector3 Color, float Roughness, float Metallic) Look(LightCard card)
     {
@@ -295,6 +375,10 @@ public sealed class WorldPicture
     {
         public readonly LightCard Card;
         public readonly string Material;
+        /// <summary>For a body: how deep it is, m (the mean height of its top less that of its bottom, by area), and
+        /// its top's corners in the ground plane (x, z), which its fetch is measured over.</summary>
+        public float Depth { get; private set; }
+        public Vector2[] Footprint { get; private set; } = Array.Empty<Vector2>();
         private readonly List<Vector3> _p = new(), _n = new();
         public Vector3[] Positions => _p.ToArray();
         public Vector3[] Normals => _n.ToArray();
@@ -313,7 +397,67 @@ public sealed class WorldPicture
             _n.Add(n); _n.Add(n); _n.Add(n);
         }
 
-        /// <summary>A piece's triangles, boxes and terrain, by material, in the piece's frame.</summary>
+        /// <summary>How far the body's top runs along <paramref name="direction"/> (a unit vector in x and z), m.</summary>
+        public float FetchAlong(Vector2 direction)
+        {
+            if (Footprint.Length == 0) return 0f;
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var c in Footprint) { float d = Vector2.Dot(c, direction); lo = MathF.Min(lo, d); hi = MathF.Max(hi, d); }
+            return hi - lo;
+        }
+
+        /// <summary>
+        /// A body's triangles parted into the bodies they make, each the triangles that share corners with one
+        /// another: a river is a string of boxes, and each pool its own depth and fetch.
+        /// </summary>
+        public static List<Flat> Bodies(Flat all)
+        {
+            int n = all.Triangles;
+            var parent = new int[n];
+            for (int i = 0; i < n; i++) parent[i] = i;
+            int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+            var corner = new Dictionary<(long, long, long), int>();
+            for (int t = 0; t < n; t++)
+                for (int c = 0; c < 3; c++)
+                {
+                    var v = all._p[3 * t + c];
+                    var key = ((long)MathF.Round(v.X * 1000f), (long)MathF.Round(v.Y * 1000f), (long)MathF.Round(v.Z * 1000f));
+                    if (corner.TryGetValue(key, out int other)) parent[Find(t)] = Find(other);
+                    else corner[key] = t;
+                }
+            var by = new Dictionary<int, Flat>();
+            for (int t = 0; t < n; t++)
+            {
+                int root = Find(t);
+                if (!by.TryGetValue(root, out var body)) by[root] = body = new Flat(all.Card, all.Material);
+                for (int c = 0; c < 3; c++) { body._p.Add(all._p[3 * t + c]); body._n.Add(all._n[3 * t + c]); }
+            }
+            foreach (var body in by.Values) body.Measure();
+            return by.Values.ToList();
+        }
+
+        // Depth and footprint from the faces that look up and down.
+        private void Measure()
+        {
+            double upArea = 0, upHeight = 0, downArea = 0, downHeight = 0;
+            var top = new List<Vector2>();
+            for (int t = 0; t < Triangles; t++)
+            {
+                Vector3 a = _p[3 * t], b = _p[3 * t + 1], c = _p[3 * t + 2];
+                float area = Vector3.Cross(b - a, c - a).Length() / 2f, ny = _n[3 * t].Y, mid = (a.Y + b.Y + c.Y) / 3f;
+                if (ny > 0.5f)
+                {
+                    upArea += area; upHeight += area * mid;
+                    top.Add(new Vector2(a.X, a.Z)); top.Add(new Vector2(b.X, b.Z)); top.Add(new Vector2(c.X, c.Z));
+                }
+                else if (ny < -0.5f) { downArea += area; downHeight += area * mid; }
+            }
+            Depth = upArea > 0 && downArea > 0 ? (float)Math.Max(0.0, upHeight / upArea - downHeight / downArea) : 0f;
+            Footprint = top.ToArray();
+        }
+
+        /// <summary>A piece's triangles, boxes and terrain, by material, in the piece's frame, each body of water
+        /// its own.</summary>
         public static List<Flat> Of(GeometryPiece piece)
         {
             var by = new Dictionary<string, Flat>(StringComparer.OrdinalIgnoreCase);
@@ -329,7 +473,7 @@ public sealed class WorldPicture
                 var t = piece.TriangleAt(i);
                 flat.Add(t.V0, t.V0 + t.E1, t.V0 + t.E2);
             }
-            return by.Values.Where(f => f.Triangles > 0).ToList();
+            return Parted(by.Values);
         }
 
         /// <summary>A shape's triangles by surface, each surface the material at its index.</summary>
@@ -350,7 +494,19 @@ public sealed class WorldPicture
                 }
                 flat.Add(v[idx[t * 3]], v[idx[t * 3 + 1]], v[idx[t * 3 + 2]]);
             }
-            return by.Values.Where(f => f.Triangles > 0).ToList();
+            return Parted(by.Values);
+        }
+
+        private static List<Flat> Parted(IEnumerable<Flat> flats)
+        {
+            var parts = new List<Flat>();
+            foreach (var f in flats)
+            {
+                if (f.Triangles == 0) continue;
+                if (Clearness(f.Material, f.Card) == Seen.Body) parts.AddRange(Bodies(f));
+                else parts.Add(f);
+            }
+            return parts;
         }
     }
 }

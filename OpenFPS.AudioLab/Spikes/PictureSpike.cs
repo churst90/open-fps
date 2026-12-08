@@ -6,6 +6,7 @@ using OpenFPS.Common;
 using OpenFPS.Common.Networking;
 using OpenFPS.Graphics;
 using OpenFPS.Materials;
+using OpenFPS.Physics;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Systems;
 
@@ -13,7 +14,7 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// [flat] [frames=N] out=FILE.png
+/// [flat] [frames=N] [wind=SPEED,FROM] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -23,7 +24,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// heading added to the file's name. The sky's light is scaled by the sky view factor at the eye, and the lamps the
 /// client would draw from there are lit. Surfaces are drawn with their texture sets from the cache or
 /// OPENFPS_TEXTURES (stage 4), waited for before the picture is taken; flat draws every surface in its card's colour.
-/// frames=N draws the settled view N more times and prints the mean time a frame, read-back included.
+/// frames=N draws the settled view N more times and prints the mean time a frame, read-back included. wind= is the
+/// ten-metre wind that ripples the water, m/s and the bearing it blows from (default the client's before the server
+/// speaks: 4.5 from 250).
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -49,6 +52,12 @@ public static class PictureSpike
         var size = (Arg(args, "size") ?? "1280x720").Split('x').Select(uint.Parse).ToArray();
         float hour = Num(args, "hour", 12f);
         int frames = (int)Num(args, "frames", 0f);
+        var wind = WindWeather.Default.At(0);
+        if (Arg(args, "wind") is { } windArg)
+        {
+            var w = windArg.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+            wind = WindAir.FromCompass(w[0], w.Length > 1 ? w[1] : WindWeather.PrevailingFromDegrees, 0f);
+        }
         int day = (int)Num(args, "day", OpenFPS.Environment.AirLayers.EquinoxDay);
         var sky = ClientGraphicsSystem.LightAt(hour, day);
 
@@ -86,6 +95,7 @@ public static class PictureSpike
                 ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, lamps, hour);
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 picture.Settle(scene);
+                ClientGraphicsSystem.Ripple(scene, picture, wind);
                 ClientGraphicsSystem.Look(scene, pose);
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)

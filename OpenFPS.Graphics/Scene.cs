@@ -202,6 +202,34 @@ public sealed class Scene : IDisposable
     public void ClearSheet(int mesh, Vector3 baseColor, float roughness, float transmission, float ior)
         => F.ofg_mesh_clear(_handle, mesh, Axes.Array(baseColor), roughness, transmission, ior);
 
+    /// <summary>
+    /// Draws a mesh as a body of water or ice instead of its flat colour (stage 4): what is under and beyond it shows
+    /// through, bent at <paramref name="ior"/> and dimmed by Beer's law, <paramref name="absorptionPerMetre"/> (linear
+    /// red, green, blue) over <paramref name="thicknessMetres"/>. Its top is still until <see cref="Waves"/>. It casts
+    /// no shadow.
+    /// </summary>
+    public void Water(int mesh, Vector3 absorptionPerMetre, float thicknessMetres, float roughness, float transmission, float ior)
+        => F.ofg_mesh_water(_handle, mesh, Axes.Array(absorptionPerMetre), thicknessMetres, roughness, transmission, ior);
+
+    /// <summary>The most trains of ripples one water mesh draws.</summary>
+    public const int MaxWaves = 32;
+
+    /// <summary>
+    /// Sets a water mesh's ripples, at most <see cref="MaxWaves"/> trains: each its wavevector in the engine's ground
+    /// plane (x and z, rad/m), its amplitude (m, in Z) and its angular frequency (rad/s, in W). Trains not given are
+    /// still.
+    /// </summary>
+    public void Waves(int mesh, ReadOnlySpan<Vector4> waves)
+    {
+        int n = Math.Min(waves.Length, MaxWaves);
+        var flat = new float[4 * n];
+        for (int i = 0; i < n; i++)
+        {
+            flat[4 * i] = waves[i].X; flat[4 * i + 1] = waves[i].Y; flat[4 * i + 2] = waves[i].Z; flat[4 * i + 3] = waves[i].W;
+        }
+        F.ofg_mesh_waves(_handle, mesh, flat, n);
+    }
+
     public void Dispose()
     {
         if (_handle == IntPtr.Zero) return;
