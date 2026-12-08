@@ -281,6 +281,82 @@ Each step ends with pictures at fixed spots (noon, low sun, civil twilight, moon
 their pixels as stage 2's are. What stage 3 leaves: clouds and the weather's light (the backlog), the city's own
 glow on the night sky from its lamps, the eye's colour loss in the dark (stage 10, with the tone curve).
 
+### Stage 3, steps 1 to 5, as built (2026-12-07)
+
+The light's laws are in `OpenFPS.Graphics` in C#, pure and tested; the C face hands Filament what they work out.
+`ClientGraphicsSystem` asks `OpenFPS.Astronomy` for the sun's and the moon's positions, phase and distance at the
+server's hour and day, at `RoadDrainageSpec.Default.LatitudeDegrees`, and carries the hour forward between updates
+at the rate the last two show. Steps 1 to 5 are committed; step 6 (lamps) is not begun.
+
+**The sun and the moon.** `Sunlight` and `Moonlight` follow Janiczek and DeYoung, USNO Circular 171 (1987):
+the circular's atmosphere (`X = 753.66156`), its air mass and its direct and diffuse terms, scaled at 133,775 lux
+at the top of the air; the moon's Lumme and Bowell phase (Astron. J. 86, 1981) with the circular's 0.418 fit and
+distance squared about the mean 385,000.56 km (Meeus). The sun's colour reddens with Kasten and Young's air mass
+(Applied Optics 28, 1989) through Rayleigh scattering (Hansen and Travis 1974) and the clear sky's haze, its
+luminance held at 1. The figures met:
+
+| law | published | as built |
+| --- | --- | --- |
+| sun on a level surface, 90 degrees | 123,786 lux | 123,789 |
+| sun on a level surface, 0 degrees (the table's whole degree; about -0.15 in fact) | 697 | 692 at -0.15 degrees |
+| sun on a level surface, -10 degrees (about -10.3 in fact) | 0.0278 | 0.0280 at -10.3 degrees |
+| moon 97 per cent lit, 18 degrees up | 0.0317 lux | 0.0327 |
+| moon 79 per cent lit, 24 degrees up | 0.020 lux | 0.0209 |
+| full moon 40 degrees up | 0.1 to 0.3 lux | 0.225 (0.397 at the zenith) |
+
+The tests allow the circular's two significant figures and its whole-degree printed heights (1 per cent at 90
+degrees, 10 per cent at the horizon, 45 per cent at -10 where the printed degree moves the value; 10 per cent for
+the moon). The brighter body takes Filament's one shadowed sun light.
+
+**The clear sky.** Preetham, Shirley and Smits (SIGGRAPH 1999) at turbidity 2.5: the model was fitted for 2 to 6,
+and Zotti, Wilkie and Purgathofer (WSCG 2007) find the CIE clear sky best matched at 2.3 to 2.5. Its zenith
+luminance is 2,646 cd/m2 at 10 degrees, 5,916 at 45 and 14,467 at 80. A 32-texel-a-face cube map (under a degree a
+texel) in absolute radiance and its nine radiance harmonics are made on a niced thread; the first row is the
+top of the face, as Filament's cubemap reader takes it. The sun's disc is Filament's, from the SUN light. The
+sky's own horizontal illuminance at the horizon is 10,654 lux and about 26,000 at equinox noon. The C face's
+`ofg_sky_cube` sets the skybox and the indirect light; `ofg_sky` still sets a one-colour sky.
+
+**Twilight and night.** Below the horizon the model's sunset shape is scaled by the USNO twilight's own
+illuminance ratio at the sun's height, anchored at the civil, nautical and astronomical heights (`-6`, `-12`,
+`-18` degrees, Astronomy's constants), and the dark site's 22 magnitudes a square arcsecond (2 x 10^-4 cd/m2:
+Cinzano, Falchi and Elvidge, Mon. Not. R. Astron. Soc. 328, 2001) floors every direction. The ratios are 3.955 x
+10^-3 at civil, 5.77 x 10^-6 at nautical and 8.7 x 10^-9 at astronomical; from the model's horizon 10,654 lux the
+sky's horizontal light is 42.1 lux, 0.0615 lux and the night's 6.28 x 10^-4 lux. The test holds the light within 2
+per cent through sunset. The model's absolute sky is its own and brighter than the USNO's 757 lux at the horizon;
+the tables give the fall, not the model's calibration, so there is no jump. The moon's directional light is the
+host's, on top. Stars are left.
+
+**The physical camera.** `Photometer` sums the sun's and the moon's direct normal illuminances and the sky's
+horizontal one, and gives EV100 = log2(E x 100 / 250). It moves the exposure towards that with Krawczyk,
+Myszkowski and Seidel's (SCCG 2005) time constants: 0.1 s for the cones to brighten, 0.4 s for the rods to darken.
+Their key, 1.03 - 2 / (2 + log10(Y + 1)), is capped at the photopic 0.18, so a bright day is exposed as the meter
+says and the dark's low key keeps night dim rather than lifting it to daylight; the paper does not simulate the
+minutes of dark adaptation. At the equinox noon the meter reads about 15.6 EV100, at civil twilight 4.07, and
+under the 40-degree full moon -3.47, which the key lowers to -5.48. The C face's `ofg_exposure_ev100` sets
+Filament's exposure; pictures use the settled meter value.
+
+**Shadows and indoors.** The sun's shadow map is 2,048 texels a side with four cascades to 80 m; screen-space
+contact shadows are off until a GPU can measure them. Screen-space ambient occlusion is on, 0.5 m, medium quality.
+The sky's indirect light is scaled by the sky view factor: 64 cosine-weighted rays over the triangle world's
+physical geometry, on a niced thread when the eye moves a metre or the world changes, never on the render thread.
+`SkyView.Factor` gives 1 on an open lawn, 0 in a sealed room and 0.5 beside a tall wall (the half-space's answer);
+the tests use a 200 m wall, where the factor is 0.5. The render thread applies the finished factor.
+
+**Costs.** The 32-texel cube map and its nine harmonics take 3.92 ms on the niced thread; one 64-ray look takes
+0.023 ms on a small world. The shadow and ambient-occlusion costs a frame could not be measured here: no picture
+can be drawn in this folder.
+
+**The pictures.** The picture tests gained noon (blue sky; a 0.5 ground's sensible grey), an 0.18 card in full sun
+near mid-grey, the room with its roof on and off (darker on), and the option of any hour and day through the
+AudioLab instrument's `hour=` and `day=`. None was drawn here: with `OPENFPS_GRAPHICS_TESTS` set, the Vulkan test
+host aborts with `enumerate size error=-3` (no Vulkan device) and the OpenGL one with
+`Failed to open X display. (exiting).` (no display), as the handoff's stop condition says. The tests are skipped
+without the environment and are to be run where a GPU and a display exist.
+
+**What is left.** Stars (the Yale Bright Star Catalogue, by sidereal time), clouds and the weather's light, the
+city's lamps' glow on the night sky, and the eye's colour loss in the dark (stage 10). Lamps are step 6, not this
+work. No light card is thought wrong; none was changed.
+
 ## 8. What may run beside what
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game
