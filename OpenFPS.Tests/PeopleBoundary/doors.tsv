@@ -514,3 +514,21 @@
 7113	63 Alder Street back door	Outside	in	out
 7142	64 Alder Street front door	Outside	out	in
 7143	64 Alder Street back door	Outside	out	in
+9106	City Hall front entrance	ShutsItself	out	in
+9107	City Hall front entrance	ShutsItself	in	out
+9108	City Hall back door	ShutsItself	out	in
+9109	City Hall office door, west	Inside	out	in
+9110	City Hall office door, east	Inside	out	in
+9111	City Hall office door, ground floor	Inside	in	out
+9112	City Hall stairwell door	ShutsItself	in	out
+9113	City Hall records room door	Inside	out	in
+9114	City Hall clerks' office door	Inside	in	out
+9115	City Hall office door, north-east	Inside	out	in
+9116	City Hall lift doors	ShutsItself	in	out
+9117	City Hall lift doors	ShutsItself	out	in
+9118	City Hall office door, upper floor west	Inside	out	in
+9119	City Hall office door, upper floor north	Inside	out	in
+9120	City Hall office door, upper floor	Inside	out	in
+9121	City Hall records room door, upper floor	Inside	out	in
+9122	Council chamber door, west leaf	Inside	out	in
+9123	Council chamber door, east leaf	Inside	out	in
