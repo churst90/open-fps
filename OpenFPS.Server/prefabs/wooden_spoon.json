@@ -1,0 +1,17 @@
+{
+  "Id": "wooden_spoon",
+  "Name": "Wooden spoon",
+  "Description": "A beech spoon with a long handle, 30 cm and 30 g. Wood, so it lands soft and dull. Mass: 30 g, a kitchen spoon's usual figure.",
+  "Material": "Wood",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.03,
+  "Hands": 1,
+  "ItemShape": "Bar",
+  "ItemSize": {
+    "X": 0.3,
+    "Y": 0.05,
+    "Z": 0.02
+  },
+  "ItemWorth": 300
+}

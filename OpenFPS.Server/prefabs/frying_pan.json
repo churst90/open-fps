@@ -1,0 +1,17 @@
+{
+  "Id": "frying_pan",
+  "Name": "Frying pan",
+  "Description": "A 24 cm aluminium frying pan with a 4.5 mm base and a steel handle, 1.2 kg. The base is the plate the cooking work will read. Base and mass: Tefal 24 cm frying pan specification.",
+  "Material": "Aluminium",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.2,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.24,
+    "Y": 0.24,
+    "Z": 0.0045
+  },
+  "ItemWorth": 3500
+}

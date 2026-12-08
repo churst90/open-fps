@@ -1,0 +1,17 @@
+{
+  "Id": "gold_bar_400oz",
+  "Name": "Gold bar, 400 ounces",
+  "Description": "A London Good Delivery bar: about 400 troy ounces (12.4 kg) at 995 fineness or better, 200 x 80 x 40 mm. Worth its fine gold at the LBMA Gold Price PM of 2026-12-04, $3,725.60 a troy ounce. Standard: LBMA Good Delivery Rules.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 12.4,
+  "Hands": 2,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.2,
+    "Y": 0.08,
+    "Z": 0.04
+  },
+  "ItemWorth": 149024000
+}

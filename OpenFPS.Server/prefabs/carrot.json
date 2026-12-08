@@ -1,0 +1,18 @@
+{
+  "Id": "carrot",
+  "Name": "Carrot",
+  "Description": "A carrot, 80 g. USDA FoodData Central, carrots, raw: 41 kcal per 100 g, so 33 kcal.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.08,
+  "Hands": 1,
+  "ItemShape": "Bar",
+  "ItemSize": {
+    "X": 0.18,
+    "Y": 0.03,
+    "Z": 0.03
+  },
+  "ItemWorth": 30,
+  "FoodKcal": 33
+}

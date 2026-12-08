@@ -1,0 +1,17 @@
+{
+  "Id": "saucepan",
+  "Name": "Saucepan",
+  "Description": "An 18 cm stainless saucepan with a 5 mm base and a long handle, 1.4 kg. Base and mass: Vogue 18 cm saucepan specification.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.4,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.18,
+    "Y": 0.18,
+    "Z": 0.005
+  },
+  "ItemWorth": 3000
+}

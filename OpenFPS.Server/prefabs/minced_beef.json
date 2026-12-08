@@ -1,0 +1,19 @@
+{
+  "Id": "minced_beef",
+  "Name": "Minced beef",
+  "Description": "A pack of raw ground beef, 500 g, 80 per cent lean. It must be cooked. USDA FoodData Central, beef, ground, 80 per cent lean meat, raw: 254 kcal per 100 g, so 1270 kcal.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.5,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.18,
+    "Y": 0.12,
+    "Z": 0.06
+  },
+  "ItemWorth": 700,
+  "FoodKcal": 1270,
+  "FoodNeedsCooking": true
+}

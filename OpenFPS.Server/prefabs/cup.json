@@ -1,0 +1,18 @@
+{
+  "Id": "cup",
+  "Name": "Cup",
+  "Description": "A glazed porcelain cup, 9 cm across and 8 cm high, 250 g. A thin shell; it chinks. Mass: a standard teacup.",
+  "Material": "Tile",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.25,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.09,
+    "Y": 0.08,
+    "Z": 0.08
+  },
+  "ItemWallMetres": 0.004,
+  "ItemWorth": 500
+}

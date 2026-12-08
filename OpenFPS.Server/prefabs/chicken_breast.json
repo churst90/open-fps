@@ -1,0 +1,19 @@
+{
+  "Id": "chicken_breast",
+  "Name": "Chicken breast",
+  "Description": "A raw skinless chicken breast, 300 g. It must be cooked. USDA FoodData Central, chicken, broilers or fryers, breast, meat only, raw: 120 kcal per 100 g, so 360 kcal.",
+  "Material": "Generic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.3,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.18,
+    "Y": 0.12,
+    "Z": 0.05
+  },
+  "ItemWorth": 600,
+  "FoodKcal": 360,
+  "FoodNeedsCooking": true
+}

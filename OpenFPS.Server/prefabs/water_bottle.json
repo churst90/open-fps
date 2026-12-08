@@ -1,0 +1,19 @@
+{
+  "Id": "water_bottle",
+  "Name": "Bottled water",
+  "Description": "A half-litre plastic bottle of still water, 520 g. No food energy.",
+  "Material": "Plastic",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.52,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.21,
+    "Y": 0.062,
+    "Z": 0.062
+  },
+  "ItemWallMetres": 0.0005,
+  "ItemWorth": 100,
+  "FoodKcal": 0
+}

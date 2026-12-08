@@ -1,0 +1,17 @@
+{
+  "Id": "coin_dime",
+  "Name": "Dime",
+  "Description": "A United States ten-cent coin. Worth ten cents. Mass 2.268 g, diameter 17.91 mm: United States Mint coin specifications.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.00227,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.01791,
+    "Y": 0.01791,
+    "Z": 0.00135
+  },
+  "ItemWorth": 10
+}

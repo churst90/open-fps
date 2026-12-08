@@ -1,0 +1,18 @@
+{
+  "Id": "mug",
+  "Name": "Mug",
+  "Description": "A glazed stoneware mug, 11 cm across and 9 cm high, 350 g. Thicker than a cup, so it lands duller. Mass: a standard 350 ml mug.",
+  "Material": "Tile",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.35,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.11,
+    "Y": 0.09,
+    "Z": 0.09
+  },
+  "ItemWallMetres": 0.005,
+  "ItemWorth": 800
+}

@@ -1,0 +1,17 @@
+{
+  "Id": "coin_quarter",
+  "Name": "Quarter",
+  "Description": "A United States twenty-five-cent coin. Worth twenty-five cents. Mass 5.67 g, diameter 24.26 mm: United States Mint coin specifications.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.00567,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.02426,
+    "Y": 0.02426,
+    "Z": 0.00175
+  },
+  "ItemWorth": 25
+}
