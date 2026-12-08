@@ -11,7 +11,8 @@ Running it
    directly: the launcher starts the game in its own folder, where it finds its files.
 4. Use headphones. Every sound is placed around your head.
 
-The pictures (the Graphics setting) need glibc 2.43 or newer. On an older system the game plays as
+The game needs a 64-bit system with glibc 2.34 or newer (Debian 12, Ubuntu 22.04, Fedora 35 and
+later). The pictures (the Graphics setting) need glibc 2.43; on an older system the game plays as
 before and only the pictures fail to start.
 
 First connection
