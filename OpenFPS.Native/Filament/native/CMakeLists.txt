@@ -7,6 +7,8 @@ project(openfps_filament CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# Filament's Windows release links its lib/x86_64/mt archives against the static C runtime; ours must match.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 if(NOT FILAMENT_DIR)
   message(FATAL_ERROR "FILAMENT_DIR is the release's filament folder")
 endif()
@@ -16,7 +18,7 @@ set(FILAMAT ${CMAKE_BINARY_DIR}/surface.filamat)
 set(FILAMAT_CPP ${CMAKE_BINARY_DIR}/surface_material.cpp)
 add_custom_command(
   OUTPUT ${FILAMAT}
-  COMMAND ${FILAMENT_DIR}/bin/matc -p desktop -a opengl -a vulkan -o ${FILAMAT} ${CMAKE_SOURCE_DIR}/surface.mat
+  COMMAND ${FILAMENT_DIR}/bin/matc${CMAKE_EXECUTABLE_SUFFIX} -p desktop -a opengl -a vulkan -o ${FILAMAT} ${CMAKE_SOURCE_DIR}/surface.mat
   DEPENDS ${CMAKE_SOURCE_DIR}/surface.mat)
 add_custom_command(
   OUTPUT ${FILAMAT_CPP}
@@ -32,10 +34,21 @@ else()
 endif()
 target_link_directories(openfps_filament PRIVATE ${FILAMENT_LIBS})
 # Only the ofg_ functions are exported; everything of Filament's stays inside.
-set_target_properties(openfps_filament PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-target_compile_definitions(openfps_filament PRIVATE "OFG_API=__attribute__((visibility(\"default\")))")
+if(WIN32)
+  target_compile_definitions(openfps_filament PRIVATE "OFG_API=__declspec(dllexport)" NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_compile_options(openfps_filament PRIVATE /bigobj /utf-8)
+else()
+  set_target_properties(openfps_filament PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+  target_compile_definitions(openfps_filament PRIVATE "OFG_API=__attribute__((visibility(\"default\")))")
+endif()
+# The Windows release has no WebGPU backend (no webgpu_dawn.lib in v1.81.1); it draws with OpenGL or Vulkan.
+if(WIN32)
+  set(WEBGPU "")
+else()
+  set(WEBGPU webgpu_dawn)
+endif()
 target_link_libraries(openfps_filament PRIVATE
-  filament backend bluegl bluevk webgpu_dawn filabridge filaflat geometry ibl-lite smol-v utils abseil zstd perfetto)
+  filament backend bluegl bluevk ${WEBGPU} filabridge filaflat geometry ibl-lite smol-v utils abseil zstd perfetto)
 if(UNIX)
   # Filament's Linux release is built on LLVM's libc++; LIBCXX_DIR holds it as static archives
   # (tools/build-filament.sh), linked in whole so a player needs no libc++ of their own.
@@ -48,4 +61,8 @@ if(UNIX)
     # does not, and glibc refuses to load one that says so.
     -Wl,-z,noexecstack)
   target_link_libraries(openfps_filament PRIVATE ${LIBCXX_DIR}/lib/libc++.a ${LIBCXX_DIR}/lib/libc++abi.a X11 dl pthread m)
+endif()
+if(WIN32)
+  # OpenGL and its window glue, as Filament's own Windows samples link them; Vulkan's loader BlueVK opens at run time.
+  target_link_libraries(openfps_filament PRIVATE opengl32 gdi32 user32 shlwapi ws2_32)
 endif()

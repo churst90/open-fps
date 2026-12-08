@@ -519,3 +519,6 @@ dist/
 
 # Downloaded papers and their text extracts stay local: the repo is public.
 research_notes/**/dl/
+
+# The Windows build of the C face on Filament, fetched from GitHub Actions by tools/fetch-filament-windows.sh
+lib/openfps_filament.dll
