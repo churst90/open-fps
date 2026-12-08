@@ -397,10 +397,12 @@ MAP_MAX = (900.0, 900.0, 1350.0)
 BUILT_MIN = (-520.0, -360.0)
 BUILT_MAX = (520.0, 560.0)
 
-# Where a new player lands: on the south pavement of Foundry Street (x 60, z 122; the pavement is
-# z 120.5..124 and 0.12 high), facing north across the street. It was the middle of Main Street, in
-# the traffic, until Cody asked on 2026-10-04 to start on a sidewalk, at a spot he had stood on.
-SPAWN = (60.0, 0.15, 122.0)
+# Where a new player lands: in City Hall's lobby, three metres in from the main doors (x 60, z 114),
+# facing in, south. Cody's decision 6 (docs/OPEN_WORLD.md 5 and 9): the city hall is the new spawn.
+# History, kept: it was the south pavement of Foundry Street (x 60, z 122; pavement z 120.5..124,
+# 0.12 high), facing north across the street, from Cody's 2026-10-04 ask for a sidewalk start.
+SPAWN = (60.0, 0.15, 114.0)
+SPAWN_FACING = math.pi                   # in: +Z is north, so a half turn faces south into the hall
 
 # ══ Ground ════════════════════════════════════════════════════════════════════════════════════════
 #
@@ -2431,8 +2433,9 @@ prop("fire_pit", FIRE_X, 0.6, FIRE_Z, name="58 Alder Street fire pit")
 
 # ══ Rain running off Foundry Street ═══════════════════════════════════════════════════════════════
 #
-# The south kerb by the spawn, where every new player lands: fifteen metres of gutter falling east,
-# and the road drain it runs into (RunningWaterSpec.KerbGutter and DrainGrate). Both carry only what
+# The south kerb outside City Hall's doors, a few metres from where every new player lands: fifteen
+# metres of gutter falling east, and the road drain it runs into (RunningWaterSpec.KerbGutter and
+# DrainGrate). Both carry only what
 # the rain puts on the road and the pavement, through their catchment (Runoff): silent in dry weather,
 # filling over a few minutes when it rains, running on and dripping after it stops. The gutter is
 # heard from places along its length, so it lies east-west with the kerb. Laid after everything else
@@ -2521,6 +2524,284 @@ for _i, (_label, _cx, _cz, _facing, _h) in enumerate(HOUSE_PLANS):
         _put("pram", _cx + 1.7, _front_z + _facing * (0.2 + _pw / 2), 0.09, (1.0, 0.0), f"{_label}, by the front door")
 
 
+# ══ City hall ══
+#
+# The site: the free plot east of Union Building and south of Foundry Street, x 44..76, z 78..120.5.
+# A short walk east along Foundry Street's south pavement from the old spawn at x 60, and its entrance
+# faces that pavement, so the doors are on a street with a pavement. Nothing above the ground already
+# stands in the plot, checked with the generator's own solid boxes before a part of the hall is laid: a
+# road, rail, tower, house, tree, pipe or path here would stop it. The check only looks at what is above
+# the ground: the map's dirt and the pavements lie under every building.
+CH_X0, CH_X1 = 44.0, 76.0
+CH_Z0, CH_Z1 = 78.0, 117.5
+CH_SITE_Z1 = 120.5                         # the plot runs to the Foundry Street building line
+CH_WX0, CH_WX1 = CH_X0 + WALL_T, CH_X1 - WALL_T          # inner faces of the outer walls
+CH_WZ0, CH_WZ1 = CH_Z0 + WALL_T, CH_Z1 - WALL_T
+for _b in _solid_boxes():
+    if (_b[3] > 0.2 and _b[1] > CH_X0 and _b[0] < CH_X1
+            and _b[5] > CH_Z0 and _b[4] < CH_SITE_Z1):
+        raise SystemExit(f"City hall's site is not free: {_b}")
+
+# Two storeys to the International Building Code figures the generator already uses: a 3.5 m ground
+# storey under the upper floor's slab, a 3.3 m clear upper storey (the 2.3 m minimum is in IBC 1208.2),
+# a 2.1 m door leaf (DOOR_H), and the lobby a double-height hall to 7.2 m, which is what makes a city
+# hall lobby sound like one. The upper floor is over the south block and the west wing only; the
+# lobby's air runs to the roof.
+
+# ── The rooms, named as the places they are ───────────────────────────────────────────────────────
+lobby = region("City Hall lobby", 50.0, 70.0, 0.07, 7.2, 102.0, CH_WZ1)
+clerks = region("City Hall clerks' office", 44.35, 49.65, 0.07, 3.2, 106.0, CH_WZ1)
+corridor = region("City Hall corridor", 50.0, 70.0, 0.07, 3.2, 96.0, 102.0)
+stair = region("City Hall stairwell", 50.0, 52.4, 0.07, 7.2, 88.8, 96.0)
+office_g = region("City Hall office, ground floor", 52.75, 70.0, 0.07, 3.2, 78.35, 96.0)
+office_w = region("City Hall office, west", 44.35, 49.65, 0.07, 3.2, 78.35, 106.0)
+office_e = region("City Hall office, east", 70.35, 75.65, 0.07, 3.2, 78.35, 106.0)
+records_g = region("City Hall records room", 50.0, 52.4, 0.07, 3.2, 78.35, 88.45)
+office_ne = region("City Hall office, north-east", 70.35, 75.65, 0.07, 3.2, 112.0, CH_WZ1)
+forecourt = region("City Hall forecourt", CH_X0, CH_X1, 0.0, 4.0, CH_Z1, CH_SITE_Z1)
+shaft = region("City Hall elevator shaft", 70.35, 75.65, 0.07, 7.2, 106.0, 112.0)
+corridor_up = region("City Hall upper corridor", 50.0, 75.65, 3.5, 6.8, 86.35, 88.45)
+office_w_up = region("City Hall office, upper floor west", 44.35, 49.65, 3.5, 6.8, 78.35, 102.0)
+office_a_up = region("City Hall office, upper floor", 52.75, 75.65, 3.5, 6.8, 78.35, 86.0)
+records_up = region("City Hall records room, upper floor", 50.0, 52.4, 3.5, 6.8, 78.35, 86.0)
+nook_up = region("City Hall office, upper floor north", 50.0, 52.4, 3.5, 6.8, 96.0, 102.0)
+chamber = region("Council chamber", 52.75, 75.65, 3.5, 7.0, 88.8, 102.0)
+
+# ── The floors ────────────────────────────────────────────────────────────────────────────────────
+# The lobby's floor is tile: glazed tile on a solid bed is the hardest ordinary floor and the terrazzo
+# a civic lobby is laid in is the same thing acoustically; brick paving is outdoors and there is no
+# stone floor prefab. Offices and the chamber are carpeted, which is what a council chamber is.
+box("concrete_floor", CH_X0, CH_X1, -0.15, 0.02, CH_Z0, CH_Z1, name="City Hall ground floor structure")
+box("concrete_floor", CH_X0, CH_X1, 7.2, 7.45, CH_Z0, CH_Z1, name="City Hall roof")
+# The forecourt between the doors and the pavement: a paved, open public space, so people walking
+# past on Foundry Street are more than the automatic door's 2.5 m from it and do not hold it open.
+box("brick_floor", CH_X0, CH_X1, 0.0, 0.10, CH_Z1, CH_SITE_Z1, name="City Hall forecourt")
+for _name, _x0, _x1, _z0, _z1, _prefab in (
+        ("City Hall lobby", 50.0, 70.0, 102.0, CH_WZ1, "tile_floor"),
+        ("City Hall clerks' office", 44.35, 49.65, 106.0, CH_WZ1, "carpet_floor"),
+        ("City Hall corridor", 50.0, 70.0, 96.0, 102.0, "tile_floor"),
+        ("City Hall stairwell", 50.0, 52.4, 88.8, 96.0, "tile_floor"),
+        ("City Hall office, ground floor", 52.75, 70.0, 78.35, 96.0, "carpet_floor"),
+        ("City Hall office, west", 44.35, 49.65, 78.35, 106.0, "carpet_floor"),
+        ("City Hall office, east", 70.35, 75.65, 78.35, 106.0, "carpet_floor"),
+        ("City Hall records room", 50.0, 52.4, 78.35, 88.45, "carpet_floor"),
+        ("City Hall office, north-east", 70.35, 75.65, 112.0, CH_WZ1, "carpet_floor"),
+        ("City Hall elevator shaft", 70.35, 75.65, 106.0, 112.0, "concrete_floor")):
+    box(_prefab, _x0, _x1, 0.02, 0.07, _z0, _z1, name=f"{_name} floor")
+
+# The upper floor's slab goes round the stairwell, which is open from the ground to the roof; the
+# lobby's double height is the same absence of slab in the north block.
+for _x0, _x1, _z0, _z1 in ((44.35, 75.65, 78.35, 86.0),
+                           (44.35, 52.4, 86.0, 88.8),
+                           (52.75, 75.65, 86.0, 88.8),
+                           (44.35, 49.65, 88.8, 102.0),
+                           (52.75, 75.65, 88.8, 102.0),
+                           (50.0, 52.4, 96.0, 102.0)):
+    box("concrete_floor", _x0, _x1, 3.35, 3.5, _z0, _z1, name="City Hall upper floor structure")
+for _name, _x0, _x1, _z0, _z1, _prefab in (
+        ("City Hall upper corridor", 50.0, 75.65, 86.35, 88.45, "tile_floor"),
+        ("City Hall office, upper floor west", 44.35, 49.65, 78.35, 102.0, "carpet_floor"),
+        ("City Hall office, upper floor", 52.75, 75.65, 78.35, 86.0, "carpet_floor"),
+        ("City Hall records room, upper floor", 50.0, 52.4, 78.35, 86.0, "carpet_floor"),
+        ("City Hall office, upper floor north", 50.0, 52.4, 96.0, 102.0, "carpet_floor"),
+        ("Council chamber", 52.75, 75.65, 88.8, 102.0, "carpet_floor")):
+    box(_prefab, _x0, _x1, 3.5, 3.54, _z0, _z1, name=f"{_name} floor")
+
+# ── The ceilings ─────────────────────────────────────────────────────────────────────────────────
+# Suspended acoustic tile over every office and the corridor, as the terminal has: it takes the middle
+# and top and lets the bass into the void. The lobby keeps a plaster ceiling under the roof and the
+# chamber a plaster one, so the hall and the chamber keep their own liveness.
+for _name, _x0, _x1, _z0, _z1 in (
+        ("City Hall clerks' office", 44.35, 49.65, 106.0, CH_WZ1),
+        ("City Hall corridor", 50.0, 70.0, 96.0, 102.0),
+        ("City Hall office, ground floor", 52.75, 70.0, 78.35, 96.0),
+        ("City Hall office, west", 44.35, 49.65, 78.35, 106.0),
+        ("City Hall office, east", 70.35, 75.65, 78.35, 106.0),
+        ("City Hall records room", 50.0, 52.4, 78.35, 88.45),
+        ("City Hall office, north-east", 70.35, 75.65, 112.0, CH_WZ1)):
+    box("acoustic_ceiling", _x0, _x1, 3.2, 3.25, _z0, _z1, name=f"{_name} ceiling")
+for _name, _x0, _x1, _z0, _z1 in (
+        ("City Hall upper corridor", 50.0, 75.65, 86.35, 88.45),
+        ("City Hall office, upper floor west", 44.35, 49.65, 78.35, 102.0),
+        ("City Hall office, upper floor", 52.75, 75.65, 78.35, 86.0),
+        ("City Hall records room, upper floor", 50.0, 52.4, 78.35, 86.0),
+        ("City Hall office, upper floor north", 50.0, 52.4, 96.0, 102.0)):
+    box("acoustic_ceiling", _x0, _x1, 6.8, 6.85, _z0, _z1, name=f"{_name} ceiling")
+box("plaster_wall", 50.0, 70.0, 7.15, 7.2, 102.0, CH_WZ1, name="City Hall lobby ceiling")
+box("plaster_wall", 50.0, 52.4, 7.15, 7.2, 88.8, 96.0, name="City Hall stairwell ceiling")
+box("plaster_wall", 52.75, 75.65, 7.0, 7.05, 88.8, 102.0, name="Council chamber ceiling")
+
+# ── The outer walls: brick, with the two ways out cut in ─────────────────────────────────────────
+box("brick_wall", CH_X0, CH_X0 + WALL_T, 0, 7.2, CH_Z0, CH_Z1, name="City Hall west wall")
+box("brick_wall", CH_X1 - WALL_T, CH_X1, 0, 7.2, CH_Z0, CH_Z1, name="City Hall east wall")
+# The staff door at the back, in office G's south wall: a doorway is an absence, not a leaf against solid brick.
+box("brick_wall", CH_X0, 63.5, 0, 7.2, CH_Z0, CH_WZ0, name="City Hall south wall")
+box("brick_wall", 64.5, CH_X1, 0, 7.2, CH_Z0, CH_WZ0, name="City Hall south wall")
+box("brick_wall", 63.5, 64.5, 2.1, 7.2, CH_Z0, CH_WZ0, name="City Hall south wall")
+# The main entrance, on Foundry Street's pavement: an automatic glass pair two and a half metres wide.
+box("brick_wall", CH_X0, 58.8, 0, 7.2, CH_WZ1, CH_Z1, name="City Hall north wall")
+box("brick_wall", 61.2, CH_X1, 0, 7.2, CH_WZ1, CH_Z1, name="City Hall north wall")
+box("brick_wall", 58.8, 61.2, 2.05, 7.2, CH_WZ1, CH_Z1, name="City Hall north wall")
+
+# ── Inside, ground floor ─────────────────────────────────────────────────────────────────────────
+# The lobby's west wall, and the clerks' counter with glazing over it: four bays, each with a pane
+# either side and the transaction opening in the middle, which is the hole the two rooms are joined
+# through. The counter is wood; the panes are glass; the openings are portals, not glass.
+box("plaster_wall", 49.65, 50.0, 0, 7.2, 102.0, 106.0, name="City Hall lobby west wall")
+CLERK_BAYS = (108.0, 110.6, 113.2, 115.8)
+_edges = [106.0]
+for _c in CLERK_BAYS:
+    _edges += [_c - 0.9, _c + 0.9]
+_edges.append(CH_WZ1)
+for _a, _b in zip(_edges[::2], _edges[1::2]):
+    box("plaster_wall", 49.65, 50.0, 0, 7.2, _a, _b, name="City Hall clerks' window wall")
+for _c in CLERK_BAYS:
+    box("plaster_wall", 49.65, 50.0, 0, 1.05, _c - 0.9, _c + 0.9, name="City Hall clerks' window wall")
+    box("plaster_wall", 49.65, 50.0, 2.4, 7.2, _c - 0.9, _c + 0.9, name="City Hall clerks' window wall")
+    for _a, _b in ((_c - 0.9, _c - 0.3), (_c + 0.3, _c + 0.9)):
+        box("glass_wall", 49.65, 50.0, 1.05, 2.4, _a, _b, name="City Hall clerks' glazing")
+    portal(49.65, 50.0, 1.05, 2.4, _c - 0.3, _c + 0.3, lobby, clerks, "x")
+box("wood_floor", 50.0, 50.65, 0.07, 1.05, 107.1, 116.7, name="City Hall clerks' counter")
+
+# The lobby's east wall: the lift's landing doors, and a door to the north-east office.
+box("plaster_wall", 70.0, 70.35, 0, 7.2, 102.0, 106.0, name="City Hall lobby east wall")
+box("concrete_wall", 70.0, 70.35, 0, 7.2, 106.0, 108.5, name="City Hall lift shaft wall")
+box("concrete_wall", 70.0, 70.35, 2.1, 7.2, 108.5, 110.3, name="City Hall lift shaft wall")
+box("concrete_wall", 70.0, 70.35, 0, 7.2, 110.3, 112.0, name="City Hall lift shaft wall")
+box("plaster_wall", 70.0, 70.35, 0, 7.2, 112.0, 115.8, name="City Hall lobby east wall")
+box("plaster_wall", 70.0, 70.35, 2.1, 7.2, 115.8, 116.7, name="City Hall lobby east wall")
+box("plaster_wall", 70.0, 70.35, 0, 7.2, 116.7, CH_WZ1, name="City Hall lobby east wall")
+
+# The lobby's south side: its opening to the corridor, with the chamber and the upper floor above it.
+box("plaster_wall", 50.0, 55.0, 0, 7.2, 102.0, 102.35, name="City Hall lobby south wall")
+box("plaster_wall", 65.0, 70.0, 0, 7.2, 102.0, 102.35, name="City Hall lobby south wall")
+box("plaster_wall", 55.0, 65.0, 3.0, 7.2, 102.0, 102.35, name="City Hall lobby south wall")
+portal(55.0, 65.0, 0.07, 3.0, 102.0, 102.35, lobby, corridor, "z")
+
+# The corridor's walls: offices west and east, the stair and office G south.
+box("plaster_wall", 49.65, 50.0, 0, 3.2, 96.0, 98.55, name="City Hall corridor west wall")
+box("plaster_wall", 49.65, 50.0, 2.1, 3.2, 98.55, 99.45, name="City Hall corridor west wall")
+box("plaster_wall", 49.65, 50.0, 0, 3.2, 99.45, 102.0, name="City Hall corridor west wall")
+box("plaster_wall", 70.0, 70.35, 0, 3.2, 96.0, 98.55, name="City Hall corridor east wall")
+box("plaster_wall", 70.0, 70.35, 2.1, 3.2, 98.55, 99.45, name="City Hall corridor east wall")
+box("plaster_wall", 70.0, 70.35, 0, 3.2, 99.45, 102.0, name="City Hall corridor east wall")
+box("plaster_wall", 50.0, 50.7, 0, 3.2, 96.0, 96.35, name="City Hall corridor south wall")
+box("plaster_wall", 51.7, 59.55, 0, 3.2, 96.0, 96.35, name="City Hall corridor south wall")
+box("plaster_wall", 60.45, 70.0, 0, 3.2, 96.0, 96.35, name="City Hall corridor south wall")
+box("plaster_wall", 50.7, 51.7, 2.1, 3.2, 96.0, 96.35, name="City Hall corridor south wall")
+box("plaster_wall", 59.55, 60.45, 2.1, 3.2, 96.0, 96.35, name="City Hall corridor south wall")
+# One tall shaft above the stair door: the stairwell runs on up to the roof.
+box("concrete_wall", 50.0, 52.4, 3.2, 7.2, 96.0, 96.35, name="City Hall stairwell wall")
+
+# The offices' own walls.
+box("plaster_wall", 49.65, 50.0, 0, 3.2, 78.35, 88.45, name="City Hall office west wall")
+box("concrete_wall", 49.65, 50.0, 0, 7.2, 88.45, 88.8, name="City Hall stairwell wall")
+box("concrete_wall", 49.65, 50.0, 0, 7.2, 88.8, 96.0, name="City Hall stairwell wall")
+box("concrete_wall", 52.4, 52.75, 0, 7.2, 88.8, 96.0, name="City Hall stairwell wall")
+box("plaster_wall", 52.4, 52.75, 0, 3.2, 78.35, 83.05, name="City Hall office west wall")
+box("plaster_wall", 52.4, 52.75, 2.1, 3.2, 83.05, 83.95, name="City Hall office west wall")
+box("plaster_wall", 52.4, 52.75, 0, 3.2, 83.95, 96.0, name="City Hall office west wall")
+box("plaster_wall", 70.0, 70.35, 0, 3.2, 78.35, 96.0, name="City Hall office east wall")
+box("plaster_wall", 44.35, 46.55, 0, 3.2, 106.0, 106.35, name="City Hall clerks' office south wall")
+box("plaster_wall", 47.45, 49.65, 0, 3.2, 106.0, 106.35, name="City Hall clerks' office south wall")
+box("plaster_wall", 46.55, 47.45, 2.1, 3.2, 106.0, 106.35, name="City Hall clerks' office south wall")
+# The stair's south wall: solid up to the upper floor, then the opening the top step walks out of.
+box("concrete_wall", 50.0, 52.4, 0, 3.5, 88.45, 88.8, name="City Hall stairwell wall")
+box("concrete_wall", 50.0, 52.4, 6.8, 7.2, 88.45, 88.8, name="City Hall stairwell wall")
+portal(50.0, 52.4, 3.5, 6.8, 88.45, 88.8, stair, corridor_up, "z")
+
+# The lift shaft and the north-east office.
+box("concrete_wall", 70.0, 75.65, 0, 7.2, 106.0, 106.35, name="City Hall lift shaft south wall")
+box("concrete_wall", 70.0, 75.65, 0, 7.2, 112.0, 112.35, name="City Hall lift shaft north wall")
+
+# ── Inside, upper floor ──────────────────────────────────────────────────────────────────────────
+# The west office's wall to the corridor and the north office, with a door to each.
+box("plaster_wall", 49.65, 50.0, 3.5, 6.8, 78.35, 87.05, name="City Hall office wall, upper floor")
+box("plaster_wall", 49.65, 50.0, 5.6, 6.8, 87.05, 87.95, name="City Hall office wall, upper floor")
+box("plaster_wall", 49.65, 50.0, 3.5, 6.8, 87.95, 98.55, name="City Hall office wall, upper floor")
+box("plaster_wall", 49.65, 50.0, 5.6, 6.8, 98.55, 99.45, name="City Hall office wall, upper floor")
+box("plaster_wall", 49.65, 50.0, 3.5, 6.8, 99.45, 102.0, name="City Hall office wall, upper floor")
+box("plaster_wall", 44.35, 49.65, 3.5, 6.8, 102.0, 102.35, name="City Hall office north wall, upper floor")
+# The upper corridor's south wall: the way into the upper office, with the records rooms behind it.
+box("plaster_wall", 50.0, 63.55, 3.5, 6.8, 86.0, 86.35, name="City Hall upper corridor south wall")
+box("plaster_wall", 64.45, 75.65, 3.5, 6.8, 86.0, 86.35, name="City Hall upper corridor south wall")
+box("plaster_wall", 63.55, 64.45, 5.6, 6.8, 86.0, 86.35, name="City Hall upper corridor south wall")
+# The upper records room's walls.
+box("plaster_wall", 52.4, 52.75, 3.5, 6.8, 78.35, 81.55, name="City Hall records room wall, upper floor")
+box("plaster_wall", 52.4, 52.75, 5.6, 6.8, 81.55, 82.45, name="City Hall records room wall, upper floor")
+box("plaster_wall", 52.4, 52.75, 3.5, 6.8, 82.45, 86.0, name="City Hall records room wall, upper floor")
+# The chamber's south wall, with its double doors, and its west and north walls.
+box("plaster_wall", 52.75, 63.1, 3.5, 7.0, 88.45, 88.8, name="Council chamber south wall")
+box("plaster_wall", 64.9, 75.65, 3.5, 7.0, 88.45, 88.8, name="Council chamber south wall")
+box("plaster_wall", 63.1, 64.9, 5.6, 7.0, 88.45, 88.8, name="Council chamber south wall")
+box("plaster_wall", 52.4, 52.75, 3.5, 7.0, 88.8, 102.0, name="Council chamber west wall")
+box("plaster_wall", 70.35, 75.65, 3.5, 7.0, 102.0, 102.35, name="Council chamber north wall")
+
+# ── The stair to the upper floor, to the code figures above ──────────────────────────────────────
+# A straight flight inside a closed stairwell: twenty 17.15 cm risers on 28 cm goings, 1.6 m wide,
+# a 1.6 m landing at its foot, and the upper corridor as its top landing. It climbs south from z 94.4.
+STAIR_CH_RISE = (3.5 - 0.07) / 20
+for _k in range(20):
+    _z_hi = 94.4 - _k * STAIR_GOING
+    _z_lo = _z_hi - STAIR_GOING
+    box("concrete_floor", 50.4, 52.0, 0.07, 0.07 + (_k + 1) * STAIR_CH_RISE, _z_lo, _z_hi,
+        name="City Hall stairs, ground to upper floor")
+prop("stair_marker", 51.2, 1.07, 94.4 - MARKER_BACK, name="Stairs up, 20 steps, to floor 1", facing=math.pi)
+prop("stair_marker", 51.2, 4.5, 88.8 + MARKER_BACK, name="Stairs down, 20 steps, to floor 0", facing=0.0)
+
+# ── The doors ─────────────────────────────────────────────────────────────────────────────────────
+bi_parting(60.0, 0.07, 117.325, lobby, forecourt, facing_z=True, opening=2.4, name="City Hall front entrance")
+door(64.0, 0.07, 78.175, office_g, -1, facing_z=True, prefab="steel_door", opening=1.0,
+     name="City Hall back door")
+door(49.825, 0.07, 99.0, office_w, corridor, facing_z=False, opening=0.9, name="City Hall office door, west")
+door(70.175, 0.07, 99.0, office_e, corridor, facing_z=False, opening=0.9, name="City Hall office door, east")
+door(60.0, 0.07, 96.175, office_g, corridor, facing_z=True, opening=0.9, name="City Hall office door, ground floor")
+door(51.2, 0.07, 96.175, corridor, stair, facing_z=True, prefab="steel_door", opening=1.0,
+     gaps=FIRE_DOOR_GAPS, name="City Hall stairwell door")
+door(52.575, 0.07, 83.5, records_g, office_g, facing_z=False, opening=0.9, name="City Hall records room door")
+door(47.0, 0.07, 106.175, clerks, office_w, facing_z=True, opening=0.9, name="City Hall clerks' office door")
+door(70.175, 0.07, 116.25, office_ne, lobby, facing_z=False, opening=0.9, name="City Hall office door, north-east")
+bi_parting(70.175, 0.07, 109.4, lobby, shaft, facing_z=False, prefab="elevator_door", opening=1.8,
+           name="City Hall lift doors")
+door(49.825, 3.5, 87.5, office_w_up, corridor_up, facing_z=False, opening=0.9,
+     name="City Hall office door, upper floor west")
+door(49.825, 3.5, 99.0, nook_up, office_w_up, facing_z=False, opening=0.9,
+     name="City Hall office door, upper floor north")
+door(64.0, 3.5, 86.175, office_a_up, corridor_up, facing_z=True, opening=0.9,
+     name="City Hall office door, upper floor")
+door(52.575, 3.5, 82.0, records_up, office_a_up, facing_z=False, opening=0.9,
+     name="City Hall records room door, upper floor")
+door(63.55, 3.5, 88.625, chamber, corridor_up, facing_z=True, opening=0.9, name="Council chamber door, west leaf")
+door(64.45, 3.5, 88.625, chamber, corridor_up, facing_z=True, opening=0.9, name="Council chamber door, east leaf")
+
+# ── The furniture that makes each room sound as it should ────────────────────────────────────────
+# Lobby benches: wood, against the walls and clear of the way in from the doors.
+for _x0, _x1, _z0, _z1 in ((51.0, 52.6, 102.45, 103.05), (67.4, 69.0, 102.45, 103.05),
+                           (68.9, 69.5, 104.0, 105.6), (68.9, 69.5, 112.9, 114.5)):
+    box("wood_floor", _x0, _x1, 0.07, 0.52, _z0, _z1, name="City Hall lobby bench")
+# The council chamber: carpet, rows of soft seats facing the dais, a wooden dais and table, three chairs.
+for _row in range(5):
+    for _col in range(11):
+        _xc, _zc = 61.0 + _col * 0.7, 90.3 + _row * 1.1
+        box("furniture_soft", _xc - 0.3, _xc + 0.3, 3.54, 4.39, _zc - 0.25, _zc + 0.25,
+            name=f"Council chamber seat, row {_row + 1}")
+box("wood_floor", 60.0, 68.3, 3.54, 3.99, 99.0, 101.5, name="Council chamber dais")
+box("wood_floor", 61.5, 66.8, 3.99, 4.79, 99.5, 100.2, name="Council chamber table")
+for _xc in (62.2, 64.15, 66.1):
+    box("furniture_soft", _xc - 0.3, _xc + 0.3, 3.99, 4.84, 100.6, 101.2, name="Council chamber chair")
+# A few shelves in the offices and both records rooms.
+for _x0, _x1, _z0, _z1, _y0, _y1, _name in (
+        (53.0, 53.4, 90.0, 91.2, 0.07, 1.87, "City Hall office shelf"),
+        (75.2, 75.6, 113.0, 114.2, 0.07, 1.87, "City Hall office shelf"),
+        (44.7, 45.1, 90.0, 91.2, 3.5, 5.3, "City Hall office shelf"),
+        (55.0, 56.2, 78.7, 79.1, 3.5, 5.3, "City Hall office shelf")):
+    box("wood_floor", _x0, _x1, _y0, _y1, _z0, _z1, name=_name)
+
+# Where the machines will go, each to be heard on its own later: the wall clock high over the main
+# doors; the ATM against the lobby's east wall south of the lift; the vending machine in the lobby's
+# north-east corner; the public phones on the corridor's west wall by the stair door; the lift's car
+# and machinery in its shaft. No machine is placed yet.
+
 map_data = {
     "Id": "city",
     "IsDefault": False,
@@ -2536,7 +2817,7 @@ map_data = {
     "PlayMin": v3(BUILT_MIN[0], -20.0, BUILT_MIN[1]),
     "PlayMax": v3(BUILT_MAX[0], MAP_MAX[1], BUILT_MAX[1]),
     "MinimumY": -20.0,
-    "SpawnPoint": {"Position": v3(*SPAWN), "Rotation": {"X": 0, "Y": 0, "Z": 0, "W": 1}},
+    "SpawnPoint": {"Position": v3(*SPAWN), "Rotation": yaw(SPAWN_FACING)},
     # No ambience bed. See no-ambience-beds: a recorded loop has no source, no distance and no
     # geometry, and on a map built to demonstrate exactly those three it buries all of them.
     # A warm, dry afternoon. Temperature and Humidity are read as OFFSETS from the sim's baselines
@@ -2584,4 +2865,4 @@ print(f"  bounds {MAP_MAX[0] - MAP_MIN[0]:.0f} x {MAP_MAX[1]:.0f} x {MAP_MAX[2] 
       f"{len(HOUSES)} houses, {len(TRACKS)} routes, {len(VEHICLES) - len(AIR)} vehicles, {len(AIR)} aircraft")
 print(f"  rail loop {sum(math.dist((RAIL[i][0], RAIL[i][2]), (RAIL[(i + 1) % len(RAIL)][0], RAIL[(i + 1) % len(RAIL)][2])) for i in range(len(RAIL))):.0f} m, "
       f"{len(RAIL)} points")
-print(f"  spawn {SPAWN}, on the Foundry Street pavement facing north")
+print(f"  spawn {SPAWN}, in the City Hall lobby facing in")

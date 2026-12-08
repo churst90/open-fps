@@ -204,7 +204,8 @@ public class RemoteFootstepsTests
     [InlineData(true)]
     public void AnotherPlayerWalkingIsHeardStepping(bool realistic)
     {
-        var r = Build(realistic: realistic);
+        // The old Foundry Street pavement spawn: a clear street, as the city spawn is now inside City Hall.
+        var r = Build(new Vector3(60f, 1.07f, 122f), realistic);
         var others = new OtherBodies();
         int steps = 0;
         others.OnStepTriggered += Near(r, () => steps++);

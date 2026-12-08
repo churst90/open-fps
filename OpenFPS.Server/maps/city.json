@@ -32,13 +32,13 @@
   "Position": {
    "X": 60.0,
    "Y": 0.15,
-   "Z": 122.0
+   "Z": 114.0
   },
   "Rotation": {
-   "X": 0,
-   "Y": 0,
-   "Z": 0,
-   "W": 1
+   "X": 0.0,
+   "Y": 1.0,
+   "Z": 0.0,
+   "W": 0.0
   }
  },
  "Temperature": 42.0,
@@ -152130,6 +152130,4040 @@
     "W": 0.707107
    },
    "Name": "Pram, 64 Alder Street, by the front door"
+  },
+  {
+   "EntityId": 9933,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 60.0,
+    "Y": 3.635,
+    "Z": 109.575
+   },
+   "Scale": {
+    "X": 2.0,
+    "Y": 1.426,
+    "Z": 1.515
+   },
+   "Name": "City Hall lobby"
+  },
+  {
+   "EntityId": 9934,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 47.0,
+    "Y": 1.635,
+    "Z": 111.575
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.626,
+    "Z": 1.115
+   },
+   "Name": "City Hall clerks' office"
+  },
+  {
+   "EntityId": 9935,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 60.0,
+    "Y": 1.635,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 2.0,
+    "Y": 0.626,
+    "Z": 0.6
+   },
+   "Name": "City Hall corridor"
+  },
+  {
+   "EntityId": 9936,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 51.2,
+    "Y": 3.635,
+    "Z": 92.4
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 1.426,
+    "Z": 0.72
+   },
+   "Name": "City Hall stairwell"
+  },
+  {
+   "EntityId": 9937,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 61.375,
+    "Y": 1.635,
+    "Z": 87.175
+   },
+   "Scale": {
+    "X": 1.725,
+    "Y": 0.626,
+    "Z": 1.765
+   },
+   "Name": "City Hall office, ground floor"
+  },
+  {
+   "EntityId": 9938,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 47.0,
+    "Y": 1.635,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.626,
+    "Z": 2.765
+   },
+   "Name": "City Hall office, west"
+  },
+  {
+   "EntityId": 9939,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 73.0,
+    "Y": 1.635,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.626,
+    "Z": 2.765
+   },
+   "Name": "City Hall office, east"
+  },
+  {
+   "EntityId": 9940,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.635,
+    "Z": 83.4
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 0.626,
+    "Z": 1.01
+   },
+   "Name": "City Hall records room"
+  },
+  {
+   "EntityId": 9941,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 73.0,
+    "Y": 1.635,
+    "Z": 114.575
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.626,
+    "Z": 0.515
+   },
+   "Name": "City Hall office, north-east"
+  },
+  {
+   "EntityId": 9942,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 60.0,
+    "Y": 2.0,
+    "Z": 119.0
+   },
+   "Scale": {
+    "X": 3.2,
+    "Y": 0.8,
+    "Z": 0.3
+   },
+   "Name": "City Hall forecourt"
+  },
+  {
+   "EntityId": 9943,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 73.0,
+    "Y": 3.635,
+    "Z": 109.0
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 1.426,
+    "Z": 0.6
+   },
+   "Name": "City Hall elevator shaft"
+  },
+  {
+   "EntityId": 9944,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 62.825,
+    "Y": 5.15,
+    "Z": 87.4
+   },
+   "Scale": {
+    "X": 2.565,
+    "Y": 0.66,
+    "Z": 0.21
+   },
+   "Name": "City Hall upper corridor"
+  },
+  {
+   "EntityId": 9945,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 47.0,
+    "Y": 5.15,
+    "Z": 90.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.66,
+    "Z": 2.365
+   },
+   "Name": "City Hall office, upper floor west"
+  },
+  {
+   "EntityId": 9946,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 64.2,
+    "Y": 5.15,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 2.29,
+    "Y": 0.66,
+    "Z": 0.765
+   },
+   "Name": "City Hall office, upper floor"
+  },
+  {
+   "EntityId": 9947,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 51.2,
+    "Y": 5.15,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 0.66,
+    "Z": 0.765
+   },
+   "Name": "City Hall records room, upper floor"
+  },
+  {
+   "EntityId": 9948,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 51.2,
+    "Y": 5.15,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 0.66,
+    "Z": 0.6
+   },
+   "Name": "City Hall office, upper floor north"
+  },
+  {
+   "EntityId": 9949,
+   "PrefabId": "acoustic_region",
+   "Position": {
+    "X": 64.2,
+    "Y": 5.25,
+    "Z": 95.4
+   },
+   "Scale": {
+    "X": 2.29,
+    "Y": 0.7,
+    "Z": 1.32
+   },
+   "Name": "Council chamber"
+  },
+  {
+   "EntityId": 9950,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 60.0,
+    "Y": -0.065,
+    "Z": 97.75
+   },
+   "Scale": {
+    "X": 3.2,
+    "Y": 1.7,
+    "Z": 3.95
+   },
+   "Name": "City Hall ground floor structure"
+  },
+  {
+   "EntityId": 9951,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 60.0,
+    "Y": 7.325,
+    "Z": 97.75
+   },
+   "Scale": {
+    "X": 3.2,
+    "Y": 2.5,
+    "Z": 3.95
+   },
+   "Name": "City Hall roof"
+  },
+  {
+   "EntityId": 9952,
+   "PrefabId": "brick_floor",
+   "Position": {
+    "X": 60.0,
+    "Y": 0.05,
+    "Z": 119.0
+   },
+   "Scale": {
+    "X": 3.2,
+    "Y": 1.0,
+    "Z": 0.3
+   },
+   "Name": "City Hall forecourt"
+  },
+  {
+   "EntityId": 9953,
+   "PrefabId": "tile_floor",
+   "Position": {
+    "X": 60.0,
+    "Y": 0.045,
+    "Z": 109.575
+   },
+   "Scale": {
+    "X": 2.0,
+    "Y": 0.5,
+    "Z": 1.515
+   },
+   "Name": "City Hall lobby floor"
+  },
+  {
+   "EntityId": 9954,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 47.0,
+    "Y": 0.045,
+    "Z": 111.575
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.5,
+    "Z": 1.115
+   },
+   "Name": "City Hall clerks' office floor"
+  },
+  {
+   "EntityId": 9955,
+   "PrefabId": "tile_floor",
+   "Position": {
+    "X": 60.0,
+    "Y": 0.045,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 2.0,
+    "Y": 0.5,
+    "Z": 0.6
+   },
+   "Name": "City Hall corridor floor"
+  },
+  {
+   "EntityId": 9956,
+   "PrefabId": "tile_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.045,
+    "Z": 92.4
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 0.5,
+    "Z": 0.72
+   },
+   "Name": "City Hall stairwell floor"
+  },
+  {
+   "EntityId": 9957,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 61.375,
+    "Y": 0.045,
+    "Z": 87.175
+   },
+   "Scale": {
+    "X": 1.725,
+    "Y": 0.5,
+    "Z": 1.765
+   },
+   "Name": "City Hall office, ground floor floor"
+  },
+  {
+   "EntityId": 9958,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 47.0,
+    "Y": 0.045,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.5,
+    "Z": 2.765
+   },
+   "Name": "City Hall office, west floor"
+  },
+  {
+   "EntityId": 9959,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 73.0,
+    "Y": 0.045,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.5,
+    "Z": 2.765
+   },
+   "Name": "City Hall office, east floor"
+  },
+  {
+   "EntityId": 9960,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.045,
+    "Z": 83.4
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 0.5,
+    "Z": 1.01
+   },
+   "Name": "City Hall records room floor"
+  },
+  {
+   "EntityId": 9961,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 73.0,
+    "Y": 0.045,
+    "Z": 114.575
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.5,
+    "Z": 0.515
+   },
+   "Name": "City Hall office, north-east floor"
+  },
+  {
+   "EntityId": 9962,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 73.0,
+    "Y": 0.045,
+    "Z": 109.0
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.5,
+    "Z": 0.6
+   },
+   "Name": "City Hall elevator shaft floor"
+  },
+  {
+   "EntityId": 9963,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 60.0,
+    "Y": 3.425,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 3.13,
+    "Y": 1.5,
+    "Z": 0.765
+   },
+   "Name": "City Hall upper floor structure"
+  },
+  {
+   "EntityId": 9964,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 48.375,
+    "Y": 3.425,
+    "Z": 87.4
+   },
+   "Scale": {
+    "X": 0.805,
+    "Y": 1.5,
+    "Z": 0.28
+   },
+   "Name": "City Hall upper floor structure"
+  },
+  {
+   "EntityId": 9965,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 64.2,
+    "Y": 3.425,
+    "Z": 87.4
+   },
+   "Scale": {
+    "X": 2.29,
+    "Y": 1.5,
+    "Z": 0.28
+   },
+   "Name": "City Hall upper floor structure"
+  },
+  {
+   "EntityId": 9966,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 47.0,
+    "Y": 3.425,
+    "Z": 95.4
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 1.5,
+    "Z": 1.32
+   },
+   "Name": "City Hall upper floor structure"
+  },
+  {
+   "EntityId": 9967,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 64.2,
+    "Y": 3.425,
+    "Z": 95.4
+   },
+   "Scale": {
+    "X": 2.29,
+    "Y": 1.5,
+    "Z": 1.32
+   },
+   "Name": "City Hall upper floor structure"
+  },
+  {
+   "EntityId": 9968,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 3.425,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 1.5,
+    "Z": 0.6
+   },
+   "Name": "City Hall upper floor structure"
+  },
+  {
+   "EntityId": 9969,
+   "PrefabId": "tile_floor",
+   "Position": {
+    "X": 62.825,
+    "Y": 3.52,
+    "Z": 87.4
+   },
+   "Scale": {
+    "X": 2.565,
+    "Y": 0.4,
+    "Z": 0.21
+   },
+   "Name": "City Hall upper corridor floor"
+  },
+  {
+   "EntityId": 9970,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 47.0,
+    "Y": 3.52,
+    "Z": 90.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 0.4,
+    "Z": 2.365
+   },
+   "Name": "City Hall office, upper floor west floor"
+  },
+  {
+   "EntityId": 9971,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 64.2,
+    "Y": 3.52,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 2.29,
+    "Y": 0.4,
+    "Z": 0.765
+   },
+   "Name": "City Hall office, upper floor floor"
+  },
+  {
+   "EntityId": 9972,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 3.52,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 0.4,
+    "Z": 0.765
+   },
+   "Name": "City Hall records room, upper floor floor"
+  },
+  {
+   "EntityId": 9973,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 3.52,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 0.4,
+    "Z": 0.6
+   },
+   "Name": "City Hall office, upper floor north floor"
+  },
+  {
+   "EntityId": 9974,
+   "PrefabId": "carpet_floor",
+   "Position": {
+    "X": 64.2,
+    "Y": 3.52,
+    "Z": 95.4
+   },
+   "Scale": {
+    "X": 2.29,
+    "Y": 0.4,
+    "Z": 1.32
+   },
+   "Name": "Council chamber floor"
+  },
+  {
+   "EntityId": 9975,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 47.0,
+    "Y": 3.225,
+    "Z": 111.575
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 1.0,
+    "Z": 1.115
+   },
+   "Name": "City Hall clerks' office ceiling"
+  },
+  {
+   "EntityId": 9976,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 60.0,
+    "Y": 3.225,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 2.0,
+    "Y": 1.0,
+    "Z": 0.6
+   },
+   "Name": "City Hall corridor ceiling"
+  },
+  {
+   "EntityId": 9977,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 61.375,
+    "Y": 3.225,
+    "Z": 87.175
+   },
+   "Scale": {
+    "X": 1.725,
+    "Y": 1.0,
+    "Z": 1.765
+   },
+   "Name": "City Hall office, ground floor ceiling"
+  },
+  {
+   "EntityId": 9978,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 47.0,
+    "Y": 3.225,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 1.0,
+    "Z": 2.765
+   },
+   "Name": "City Hall office, west ceiling"
+  },
+  {
+   "EntityId": 9979,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 73.0,
+    "Y": 3.225,
+    "Z": 92.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 1.0,
+    "Z": 2.765
+   },
+   "Name": "City Hall office, east ceiling"
+  },
+  {
+   "EntityId": 9980,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 51.2,
+    "Y": 3.225,
+    "Z": 83.4
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 1.0,
+    "Z": 1.01
+   },
+   "Name": "City Hall records room ceiling"
+  },
+  {
+   "EntityId": 9981,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 73.0,
+    "Y": 3.225,
+    "Z": 114.575
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 1.0,
+    "Z": 0.515
+   },
+   "Name": "City Hall office, north-east ceiling"
+  },
+  {
+   "EntityId": 9982,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 62.825,
+    "Y": 6.825,
+    "Z": 87.4
+   },
+   "Scale": {
+    "X": 2.565,
+    "Y": 1.0,
+    "Z": 0.21
+   },
+   "Name": "City Hall upper corridor ceiling"
+  },
+  {
+   "EntityId": 9983,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 47.0,
+    "Y": 6.825,
+    "Z": 90.175
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 1.0,
+    "Z": 2.365
+   },
+   "Name": "City Hall office, upper floor west ceiling"
+  },
+  {
+   "EntityId": 9984,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 64.2,
+    "Y": 6.825,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 2.29,
+    "Y": 1.0,
+    "Z": 0.765
+   },
+   "Name": "City Hall office, upper floor ceiling"
+  },
+  {
+   "EntityId": 9985,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 51.2,
+    "Y": 6.825,
+    "Z": 82.175
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 1.0,
+    "Z": 0.765
+   },
+   "Name": "City Hall records room, upper floor ceiling"
+  },
+  {
+   "EntityId": 9986,
+   "PrefabId": "acoustic_ceiling",
+   "Position": {
+    "X": 51.2,
+    "Y": 6.825,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 0.24,
+    "Y": 1.0,
+    "Z": 0.6
+   },
+   "Name": "City Hall office, upper floor north ceiling"
+  },
+  {
+   "EntityId": 9987,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 60.0,
+    "Y": 7.175,
+    "Z": 109.575
+   },
+   "Scale": {
+    "X": 10.0,
+    "Y": 0.0167,
+    "Z": 126.25
+   },
+   "Name": "City Hall lobby ceiling"
+  },
+  {
+   "EntityId": 9988,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 51.2,
+    "Y": 7.175,
+    "Z": 92.4
+   },
+   "Scale": {
+    "X": 1.2,
+    "Y": 0.0167,
+    "Z": 60.0
+   },
+   "Name": "City Hall stairwell ceiling"
+  },
+  {
+   "EntityId": 9989,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 64.2,
+    "Y": 7.025,
+    "Z": 95.4
+   },
+   "Scale": {
+    "X": 11.45,
+    "Y": 0.0167,
+    "Z": 110.0
+   },
+   "Name": "Council chamber ceiling"
+  },
+  {
+   "EntityId": 9990,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 44.175,
+    "Y": 3.6,
+    "Z": 97.75
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 112.8571
+   },
+   "Name": "City Hall west wall"
+  },
+  {
+   "EntityId": 9991,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 75.825,
+    "Y": 3.6,
+    "Z": 97.75
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 112.8571
+   },
+   "Name": "City Hall east wall"
+  },
+  {
+   "EntityId": 9992,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 53.75,
+    "Y": 3.6,
+    "Z": 78.175
+   },
+   "Scale": {
+    "X": 9.75,
+    "Y": 2.4,
+    "Z": 1.0
+   },
+   "Name": "City Hall south wall"
+  },
+  {
+   "EntityId": 9993,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 70.25,
+    "Y": 3.6,
+    "Z": 78.175
+   },
+   "Scale": {
+    "X": 5.75,
+    "Y": 2.4,
+    "Z": 1.0
+   },
+   "Name": "City Hall south wall"
+  },
+  {
+   "EntityId": 9994,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 64.0,
+    "Y": 4.65,
+    "Z": 78.175
+   },
+   "Scale": {
+    "X": 0.5,
+    "Y": 1.7,
+    "Z": 1.0
+   },
+   "Name": "City Hall south wall"
+  },
+  {
+   "EntityId": 9995,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 51.4,
+    "Y": 3.6,
+    "Z": 117.325
+   },
+   "Scale": {
+    "X": 7.4,
+    "Y": 2.4,
+    "Z": 1.0
+   },
+   "Name": "City Hall north wall"
+  },
+  {
+   "EntityId": 9996,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 68.6,
+    "Y": 3.6,
+    "Z": 117.325
+   },
+   "Scale": {
+    "X": 7.4,
+    "Y": 2.4,
+    "Z": 1.0
+   },
+   "Name": "City Hall north wall"
+  },
+  {
+   "EntityId": 9997,
+   "PrefabId": "brick_wall",
+   "Position": {
+    "X": 60.0,
+    "Y": 4.625,
+    "Z": 117.325
+   },
+   "Scale": {
+    "X": 1.2,
+    "Y": 1.7167,
+    "Z": 1.0
+   },
+   "Name": "City Hall north wall"
+  },
+  {
+   "EntityId": 9998,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 104.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 33.3333
+   },
+   "Name": "City Hall lobby west wall"
+  },
+  {
+   "EntityId": 9999,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 106.55
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 9.1667
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10000,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 109.3
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 6.6667
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10001,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 111.9
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 6.6667
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10002,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 114.5
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 6.6667
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10003,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 116.925
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 3.75
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10004,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 0.525,
+    "Z": 108.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.35,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10005,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 4.8,
+    "Z": 108.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.6,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10006,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 107.4
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10007,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 108.6
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10008,
+   "PrefabId": "portal",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 108.0
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 0.675,
+    "Z": 3.5
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9934,
+   "ApertureSize": 0.6,
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   }
+  },
+  {
+   "EntityId": 10009,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 0.525,
+    "Z": 110.6
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.35,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10010,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 4.8,
+    "Z": 110.6
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.6,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10011,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 110.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10012,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 111.2
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10013,
+   "PrefabId": "portal",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 110.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 0.675,
+    "Z": 3.5
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9934,
+   "ApertureSize": 0.6,
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   }
+  },
+  {
+   "EntityId": 10014,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 0.525,
+    "Z": 113.2
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.35,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10015,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 4.8,
+    "Z": 113.2
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.6,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10016,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 112.6
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10017,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 113.8
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10018,
+   "PrefabId": "portal",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 113.2
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 0.675,
+    "Z": 3.5
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9934,
+   "ApertureSize": 0.6,
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   }
+  },
+  {
+   "EntityId": 10019,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 0.525,
+    "Z": 115.8
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.35,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10020,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 4.8,
+    "Z": 115.8
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.6,
+    "Z": 15.0
+   },
+   "Name": "City Hall clerks' window wall"
+  },
+  {
+   "EntityId": 10021,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 115.2
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10022,
+   "PrefabId": "glass_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 116.4
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.45,
+    "Z": 30.0
+   },
+   "Name": "City Hall clerks' glazing"
+  },
+  {
+   "EntityId": 10023,
+   "PrefabId": "portal",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.725,
+    "Z": 115.8
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 0.675,
+    "Z": 3.5
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9934,
+   "ApertureSize": 0.6,
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   }
+  },
+  {
+   "EntityId": 10024,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 50.325,
+    "Y": 0.56,
+    "Z": 111.9
+   },
+   "Scale": {
+    "X": 0.065,
+    "Y": 9.8,
+    "Z": 0.96
+   },
+   "Name": "City Hall clerks' counter"
+  },
+  {
+   "EntityId": 10025,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 3.6,
+    "Z": 104.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 33.3333
+   },
+   "Name": "City Hall lobby east wall"
+  },
+  {
+   "EntityId": 10026,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 3.6,
+    "Z": 107.25
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 5.0
+   },
+   "Name": "City Hall lift shaft wall"
+  },
+  {
+   "EntityId": 10027,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 4.65,
+    "Z": 109.4
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.7,
+    "Z": 3.6
+   },
+   "Name": "City Hall lift shaft wall"
+  },
+  {
+   "EntityId": 10028,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 3.6,
+    "Z": 111.15
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 3.4
+   },
+   "Name": "City Hall lift shaft wall"
+  },
+  {
+   "EntityId": 10029,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 3.6,
+    "Z": 113.9
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 31.6667
+   },
+   "Name": "City Hall lobby east wall"
+  },
+  {
+   "EntityId": 10030,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 4.65,
+    "Z": 116.25
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.7,
+    "Z": 7.5
+   },
+   "Name": "City Hall lobby east wall"
+  },
+  {
+   "EntityId": 10031,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 3.6,
+    "Z": 116.925
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 3.75
+   },
+   "Name": "City Hall lobby east wall"
+  },
+  {
+   "EntityId": 10032,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.5,
+    "Y": 3.6,
+    "Z": 102.175
+   },
+   "Scale": {
+    "X": 2.5,
+    "Y": 2.4,
+    "Z": 2.9167
+   },
+   "Name": "City Hall lobby south wall"
+  },
+  {
+   "EntityId": 10033,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 67.5,
+    "Y": 3.6,
+    "Z": 102.175
+   },
+   "Scale": {
+    "X": 2.5,
+    "Y": 2.4,
+    "Z": 2.9167
+   },
+   "Name": "City Hall lobby south wall"
+  },
+  {
+   "EntityId": 10034,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 60.0,
+    "Y": 5.1,
+    "Z": 102.175
+   },
+   "Scale": {
+    "X": 5.0,
+    "Y": 1.4,
+    "Z": 2.9167
+   },
+   "Name": "City Hall lobby south wall"
+  },
+  {
+   "EntityId": 10035,
+   "PrefabId": "portal",
+   "Position": {
+    "X": 60.0,
+    "Y": 1.535,
+    "Z": 102.175
+   },
+   "Scale": {
+    "X": 5.0,
+    "Y": 1.465,
+    "Z": 3.5
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9935,
+   "ApertureSize": 10.0
+  },
+  {
+   "EntityId": 10036,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.6,
+    "Z": 97.275
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 21.25
+   },
+   "Name": "City Hall corridor west wall"
+  },
+  {
+   "EntityId": 10037,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 2.65,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.3667,
+    "Z": 7.5
+   },
+   "Name": "City Hall corridor west wall"
+  },
+  {
+   "EntityId": 10038,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.6,
+    "Z": 100.725
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 21.25
+   },
+   "Name": "City Hall corridor west wall"
+  },
+  {
+   "EntityId": 10039,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 1.6,
+    "Z": 97.275
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 21.25
+   },
+   "Name": "City Hall corridor east wall"
+  },
+  {
+   "EntityId": 10040,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 2.65,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.3667,
+    "Z": 7.5
+   },
+   "Name": "City Hall corridor east wall"
+  },
+  {
+   "EntityId": 10041,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 1.6,
+    "Z": 100.725
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 21.25
+   },
+   "Name": "City Hall corridor east wall"
+  },
+  {
+   "EntityId": 10042,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 50.35,
+    "Y": 1.6,
+    "Z": 96.175
+   },
+   "Scale": {
+    "X": 0.35,
+    "Y": 1.0667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall corridor south wall"
+  },
+  {
+   "EntityId": 10043,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 55.625,
+    "Y": 1.6,
+    "Z": 96.175
+   },
+   "Scale": {
+    "X": 3.925,
+    "Y": 1.0667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall corridor south wall"
+  },
+  {
+   "EntityId": 10044,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 65.225,
+    "Y": 1.6,
+    "Z": 96.175
+   },
+   "Scale": {
+    "X": 4.775,
+    "Y": 1.0667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall corridor south wall"
+  },
+  {
+   "EntityId": 10045,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 51.2,
+    "Y": 2.65,
+    "Z": 96.175
+   },
+   "Scale": {
+    "X": 0.5,
+    "Y": 0.3667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall corridor south wall"
+  },
+  {
+   "EntityId": 10046,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 60.0,
+    "Y": 2.65,
+    "Z": 96.175
+   },
+   "Scale": {
+    "X": 0.45,
+    "Y": 0.3667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall corridor south wall"
+  },
+  {
+   "EntityId": 10047,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 51.2,
+    "Y": 5.2,
+    "Z": 96.175
+   },
+   "Scale": {
+    "X": 1.2,
+    "Y": 1.3333,
+    "Z": 0.7
+   },
+   "Name": "City Hall stairwell wall"
+  },
+  {
+   "EntityId": 10048,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.6,
+    "Z": 83.4
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 84.1667
+   },
+   "Name": "City Hall office west wall"
+  },
+  {
+   "EntityId": 10049,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 88.625
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 0.7
+   },
+   "Name": "City Hall stairwell wall"
+  },
+  {
+   "EntityId": 10050,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 3.6,
+    "Z": 92.4
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 14.4
+   },
+   "Name": "City Hall stairwell wall"
+  },
+  {
+   "EntityId": 10051,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 3.6,
+    "Z": 92.4
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 2.4,
+    "Z": 14.4
+   },
+   "Name": "City Hall stairwell wall"
+  },
+  {
+   "EntityId": 10052,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 1.6,
+    "Z": 80.7
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 39.1667
+   },
+   "Name": "City Hall office west wall"
+  },
+  {
+   "EntityId": 10053,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 2.65,
+    "Z": 83.5
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.3667,
+    "Z": 7.5
+   },
+   "Name": "City Hall office west wall"
+  },
+  {
+   "EntityId": 10054,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 1.6,
+    "Z": 89.975
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 100.4167
+   },
+   "Name": "City Hall office west wall"
+  },
+  {
+   "EntityId": 10055,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.175,
+    "Y": 1.6,
+    "Z": 87.175
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.0667,
+    "Z": 147.0833
+   },
+   "Name": "City Hall office east wall"
+  },
+  {
+   "EntityId": 10056,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 45.45,
+    "Y": 1.6,
+    "Z": 106.175
+   },
+   "Scale": {
+    "X": 1.1,
+    "Y": 1.0667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall clerks' office south wall"
+  },
+  {
+   "EntityId": 10057,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 48.55,
+    "Y": 1.6,
+    "Z": 106.175
+   },
+   "Scale": {
+    "X": 1.1,
+    "Y": 1.0667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall clerks' office south wall"
+  },
+  {
+   "EntityId": 10058,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 47.0,
+    "Y": 2.65,
+    "Z": 106.175
+   },
+   "Scale": {
+    "X": 0.45,
+    "Y": 0.3667,
+    "Z": 2.9167
+   },
+   "Name": "City Hall clerks' office south wall"
+  },
+  {
+   "EntityId": 10059,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.75,
+    "Z": 88.625
+   },
+   "Scale": {
+    "X": 1.2,
+    "Y": 1.1667,
+    "Z": 0.7
+   },
+   "Name": "City Hall stairwell wall"
+  },
+  {
+   "EntityId": 10060,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 51.2,
+    "Y": 7.0,
+    "Z": 88.625
+   },
+   "Scale": {
+    "X": 1.2,
+    "Y": 0.1333,
+    "Z": 0.7
+   },
+   "Name": "City Hall stairwell wall"
+  },
+  {
+   "EntityId": 10061,
+   "PrefabId": "portal",
+   "Position": {
+    "X": 51.2,
+    "Y": 5.15,
+    "Z": 88.625
+   },
+   "Scale": {
+    "X": 1.2,
+    "Y": 1.65,
+    "Z": 3.5
+   },
+   "RegionAId": 9936,
+   "RegionBId": 9944,
+   "ApertureSize": 2.4
+  },
+  {
+   "EntityId": 10062,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 72.825,
+    "Y": 3.6,
+    "Z": 106.175
+   },
+   "Scale": {
+    "X": 2.825,
+    "Y": 2.4,
+    "Z": 0.7
+   },
+   "Name": "City Hall lift shaft south wall"
+  },
+  {
+   "EntityId": 10063,
+   "PrefabId": "concrete_wall",
+   "Position": {
+    "X": 72.825,
+    "Y": 3.6,
+    "Z": 112.175
+   },
+   "Scale": {
+    "X": 2.825,
+    "Y": 2.4,
+    "Z": 0.7
+   },
+   "Name": "City Hall lift shaft north wall"
+  },
+  {
+   "EntityId": 10064,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 5.15,
+    "Z": 82.7
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.1,
+    "Z": 72.5
+   },
+   "Name": "City Hall office wall, upper floor"
+  },
+  {
+   "EntityId": 10065,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 6.2,
+    "Z": 87.5
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.4,
+    "Z": 7.5
+   },
+   "Name": "City Hall office wall, upper floor"
+  },
+  {
+   "EntityId": 10066,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 5.15,
+    "Z": 93.25
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.1,
+    "Z": 88.3333
+   },
+   "Name": "City Hall office wall, upper floor"
+  },
+  {
+   "EntityId": 10067,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 6.2,
+    "Z": 99.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.4,
+    "Z": 7.5
+   },
+   "Name": "City Hall office wall, upper floor"
+  },
+  {
+   "EntityId": 10068,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 49.825,
+    "Y": 5.15,
+    "Z": 100.725
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.1,
+    "Z": 21.25
+   },
+   "Name": "City Hall office wall, upper floor"
+  },
+  {
+   "EntityId": 10069,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 47.0,
+    "Y": 5.15,
+    "Z": 102.175
+   },
+   "Scale": {
+    "X": 2.65,
+    "Y": 1.1,
+    "Z": 2.9167
+   },
+   "Name": "City Hall office north wall, upper floor"
+  },
+  {
+   "EntityId": 10070,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 56.775,
+    "Y": 5.15,
+    "Z": 86.175
+   },
+   "Scale": {
+    "X": 6.775,
+    "Y": 1.1,
+    "Z": 2.9167
+   },
+   "Name": "City Hall upper corridor south wall"
+  },
+  {
+   "EntityId": 10071,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.05,
+    "Y": 5.15,
+    "Z": 86.175
+   },
+   "Scale": {
+    "X": 5.6,
+    "Y": 1.1,
+    "Z": 2.9167
+   },
+   "Name": "City Hall upper corridor south wall"
+  },
+  {
+   "EntityId": 10072,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 64.0,
+    "Y": 6.2,
+    "Z": 86.175
+   },
+   "Scale": {
+    "X": 0.45,
+    "Y": 0.4,
+    "Z": 2.9167
+   },
+   "Name": "City Hall upper corridor south wall"
+  },
+  {
+   "EntityId": 10073,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 5.15,
+    "Z": 79.95
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.1,
+    "Z": 26.6667
+   },
+   "Name": "City Hall records room wall, upper floor"
+  },
+  {
+   "EntityId": 10074,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 6.2,
+    "Z": 82.0
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 0.4,
+    "Z": 7.5
+   },
+   "Name": "City Hall records room wall, upper floor"
+  },
+  {
+   "EntityId": 10075,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 5.15,
+    "Z": 84.225
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.1,
+    "Z": 29.5833
+   },
+   "Name": "City Hall records room wall, upper floor"
+  },
+  {
+   "EntityId": 10076,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 57.925,
+    "Y": 5.25,
+    "Z": 88.625
+   },
+   "Scale": {
+    "X": 5.175,
+    "Y": 1.1667,
+    "Z": 2.9167
+   },
+   "Name": "Council chamber south wall"
+  },
+  {
+   "EntityId": 10077,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 70.275,
+    "Y": 5.25,
+    "Z": 88.625
+   },
+   "Scale": {
+    "X": 5.375,
+    "Y": 1.1667,
+    "Z": 2.9167
+   },
+   "Name": "Council chamber south wall"
+  },
+  {
+   "EntityId": 10078,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 64.0,
+    "Y": 6.3,
+    "Z": 88.625
+   },
+   "Scale": {
+    "X": 0.9,
+    "Y": 0.4667,
+    "Z": 2.9167
+   },
+   "Name": "Council chamber south wall"
+  },
+  {
+   "EntityId": 10079,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 52.575,
+    "Y": 5.25,
+    "Z": 95.4
+   },
+   "Scale": {
+    "X": 0.175,
+    "Y": 1.1667,
+    "Z": 110.0
+   },
+   "Name": "Council chamber west wall"
+  },
+  {
+   "EntityId": 10080,
+   "PrefabId": "plaster_wall",
+   "Position": {
+    "X": 73.0,
+    "Y": 5.25,
+    "Z": 102.175
+   },
+   "Scale": {
+    "X": 2.65,
+    "Y": 1.1667,
+    "Z": 2.9167
+   },
+   "Name": "Council chamber north wall"
+  },
+  {
+   "EntityId": 10081,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.1557,
+    "Z": 94.26
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 1.715,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10082,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.2415,
+    "Z": 93.98
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 3.43,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10083,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.3273,
+    "Z": 93.7
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 5.145,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10084,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.413,
+    "Z": 93.42
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 6.86,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10085,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.4988,
+    "Z": 93.14
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 8.575,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10086,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.5845,
+    "Z": 92.86
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 10.29,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10087,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.6703,
+    "Z": 92.58
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 12.005,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10088,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.756,
+    "Z": 92.3
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 13.72,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10089,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.8418,
+    "Z": 92.02
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 15.435,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10090,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 0.9275,
+    "Z": 91.74
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 17.15,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10091,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.0132,
+    "Z": 91.46
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 18.865,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10092,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.099,
+    "Z": 91.18
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 20.58,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10093,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.1847,
+    "Z": 90.9
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 22.295,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10094,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.2705,
+    "Z": 90.62
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 24.01,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10095,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.3562,
+    "Z": 90.34
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 25.725,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10096,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.442,
+    "Z": 90.06
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 27.44,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10097,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.5277,
+    "Z": 89.78
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 29.155,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10098,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.6135,
+    "Z": 89.5
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 30.87,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10099,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.6992,
+    "Z": 89.22
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 32.585,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10100,
+   "PrefabId": "concrete_floor",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.785,
+    "Z": 88.94
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 34.3,
+    "Z": 0.028
+   },
+   "Name": "City Hall stairs, ground to upper floor"
+  },
+  {
+   "EntityId": 10101,
+   "PrefabId": "stair_marker",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.07,
+    "Z": 93.9
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "Name": "Stairs up, 20 steps, to floor 1"
+  },
+  {
+   "EntityId": 10102,
+   "PrefabId": "stair_marker",
+   "Position": {
+    "X": 51.2,
+    "Y": 4.5,
+    "Z": 89.3
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "Name": "Stairs down, 20 steps, to floor 0"
+  },
+  {
+   "EntityId": 10103,
+   "PrefabId": "auto_sliding_door",
+   "Position": {
+    "X": 60.625,
+    "Y": 1.12,
+    "Z": 117.325
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9942,
+   "Scale": {
+    "X": 1.25,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall front entrance"
+  },
+  {
+   "EntityId": 10104,
+   "PrefabId": "auto_sliding_door",
+   "Position": {
+    "X": 59.375,
+    "Y": 1.12,
+    "Z": 117.325
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9942,
+   "Scale": {
+    "X": 1.25,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall front entrance"
+  },
+  {
+   "EntityId": 10105,
+   "PrefabId": "steel_door",
+   "Position": {
+    "X": 64.0,
+    "Y": 1.12,
+    "Z": 78.175
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "RegionAId": 9937,
+   "RegionBId": -1,
+   "Scale": {
+    "X": 1.1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall back door"
+  },
+  {
+   "EntityId": 10106,
+   "PrefabId": "door",
+   "Position": {
+    "X": 49.825,
+    "Y": 1.12,
+    "Z": 99.0
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "RegionAId": 9938,
+   "RegionBId": 9935,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall office door, west"
+  },
+  {
+   "EntityId": 10107,
+   "PrefabId": "door",
+   "Position": {
+    "X": 70.175,
+    "Y": 1.12,
+    "Z": 99.0
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": -0.707107
+   },
+   "RegionAId": 9939,
+   "RegionBId": 9935,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall office door, east"
+  },
+  {
+   "EntityId": 10108,
+   "PrefabId": "door",
+   "Position": {
+    "X": 60.0,
+    "Y": 1.12,
+    "Z": 96.175
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "RegionAId": 9937,
+   "RegionBId": 9935,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall office door, ground floor"
+  },
+  {
+   "EntityId": 10109,
+   "PrefabId": "steel_door",
+   "Position": {
+    "X": 51.2,
+    "Y": 1.12,
+    "Z": 96.175
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "RegionAId": 9935,
+   "RegionBId": 9936,
+   "Scale": {
+    "X": 1.1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall stairwell door",
+   "DoorGapMetres": 0.003,
+   "DoorUndercutMetres": 0.003
+  },
+  {
+   "EntityId": 10110,
+   "PrefabId": "door",
+   "Position": {
+    "X": 52.575,
+    "Y": 1.12,
+    "Z": 83.5
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "RegionAId": 9940,
+   "RegionBId": 9937,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall records room door"
+  },
+  {
+   "EntityId": 10111,
+   "PrefabId": "door",
+   "Position": {
+    "X": 47.0,
+    "Y": 1.12,
+    "Z": 106.175
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "RegionAId": 9934,
+   "RegionBId": 9938,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall clerks' office door"
+  },
+  {
+   "EntityId": 10112,
+   "PrefabId": "door",
+   "Position": {
+    "X": 70.175,
+    "Y": 1.12,
+    "Z": 116.25
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": -0.707107
+   },
+   "RegionAId": 9941,
+   "RegionBId": 9933,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall office door, north-east"
+  },
+  {
+   "EntityId": 10113,
+   "PrefabId": "elevator_door",
+   "Position": {
+    "X": 70.175,
+    "Y": 1.12,
+    "Z": 108.925
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9943,
+   "Scale": {
+    "X": 1.7273,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall lift doors"
+  },
+  {
+   "EntityId": 10114,
+   "PrefabId": "elevator_door",
+   "Position": {
+    "X": 70.175,
+    "Y": 1.12,
+    "Z": 109.875
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": -0.707107
+   },
+   "RegionAId": 9933,
+   "RegionBId": 9943,
+   "Scale": {
+    "X": 1.7273,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall lift doors"
+  },
+  {
+   "EntityId": 10115,
+   "PrefabId": "door",
+   "Position": {
+    "X": 49.825,
+    "Y": 4.55,
+    "Z": 87.5
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "RegionAId": 9945,
+   "RegionBId": 9944,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall office door, upper floor west"
+  },
+  {
+   "EntityId": 10116,
+   "PrefabId": "door",
+   "Position": {
+    "X": 49.825,
+    "Y": 4.55,
+    "Z": 99.0
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": -0.707107
+   },
+   "RegionAId": 9948,
+   "RegionBId": 9945,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall office door, upper floor north"
+  },
+  {
+   "EntityId": 10117,
+   "PrefabId": "door",
+   "Position": {
+    "X": 64.0,
+    "Y": 4.55,
+    "Z": 86.175
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.0,
+    "Z": 0.0,
+    "W": 1.0
+   },
+   "RegionAId": 9946,
+   "RegionBId": 9944,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall office door, upper floor"
+  },
+  {
+   "EntityId": 10118,
+   "PrefabId": "door",
+   "Position": {
+    "X": 52.575,
+    "Y": 4.55,
+    "Z": 82.0
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 0.707107,
+    "Z": 0.0,
+    "W": 0.707107
+   },
+   "RegionAId": 9947,
+   "RegionBId": 9946,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "City Hall records room door, upper floor"
+  },
+  {
+   "EntityId": 10119,
+   "PrefabId": "door",
+   "Position": {
+    "X": 63.55,
+    "Y": 4.55,
+    "Z": 88.625
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "RegionAId": 9949,
+   "RegionBId": 9944,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Council chamber door, west leaf"
+  },
+  {
+   "EntityId": 10120,
+   "PrefabId": "door",
+   "Position": {
+    "X": 64.45,
+    "Y": 4.55,
+    "Z": 88.625
+   },
+   "Rotation": {
+    "X": 0.0,
+    "Y": 1.0,
+    "Z": 0.0,
+    "W": 0.0
+   },
+   "RegionAId": 9949,
+   "RegionBId": 9944,
+   "Scale": {
+    "X": 1.1111,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Council chamber door, east leaf"
+  },
+  {
+   "EntityId": 10121,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 51.8,
+    "Y": 0.295,
+    "Z": 102.75
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 4.5,
+    "Z": 0.06
+   },
+   "Name": "City Hall lobby bench"
+  },
+  {
+   "EntityId": 10122,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 68.2,
+    "Y": 0.295,
+    "Z": 102.75
+   },
+   "Scale": {
+    "X": 0.16,
+    "Y": 4.5,
+    "Z": 0.06
+   },
+   "Name": "City Hall lobby bench"
+  },
+  {
+   "EntityId": 10123,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 69.2,
+    "Y": 0.295,
+    "Z": 104.8
+   },
+   "Scale": {
+    "X": 0.06,
+    "Y": 4.5,
+    "Z": 0.16
+   },
+   "Name": "City Hall lobby bench"
+  },
+  {
+   "EntityId": 10124,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 69.2,
+    "Y": 0.295,
+    "Z": 113.7
+   },
+   "Scale": {
+    "X": 0.06,
+    "Y": 4.5,
+    "Z": 0.16
+   },
+   "Name": "City Hall lobby bench"
+  },
+  {
+   "EntityId": 10125,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.0,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10126,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.7,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10127,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 62.4,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10128,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.1,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10129,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.8,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10130,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 64.5,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10131,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.2,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10132,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.9,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10133,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 66.6,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10134,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 67.3,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10135,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 68.0,
+    "Y": 3.965,
+    "Z": 90.3
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 1"
+  },
+  {
+   "EntityId": 10136,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.0,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10137,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.7,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10138,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 62.4,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10139,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.1,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10140,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.8,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10141,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 64.5,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10142,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.2,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10143,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.9,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10144,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 66.6,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10145,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 67.3,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10146,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 68.0,
+    "Y": 3.965,
+    "Z": 91.4
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 2"
+  },
+  {
+   "EntityId": 10147,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.0,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10148,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.7,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10149,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 62.4,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10150,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.1,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10151,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.8,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10152,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 64.5,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10153,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.2,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10154,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.9,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10155,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 66.6,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10156,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 67.3,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10157,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 68.0,
+    "Y": 3.965,
+    "Z": 92.5
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 3"
+  },
+  {
+   "EntityId": 10158,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.0,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10159,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.7,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10160,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 62.4,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10161,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.1,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10162,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.8,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10163,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 64.5,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10164,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.2,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10165,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.9,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10166,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 66.6,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10167,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 67.3,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10168,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 68.0,
+    "Y": 3.965,
+    "Z": 93.6
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 4"
+  },
+  {
+   "EntityId": 10169,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.0,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10170,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 61.7,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10171,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 62.4,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10172,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.1,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10173,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 63.8,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10174,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 64.5,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10175,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.2,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10176,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 65.9,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10177,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 66.6,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10178,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 67.3,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10179,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 68.0,
+    "Y": 3.965,
+    "Z": 94.7
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.5556
+   },
+   "Name": "Council chamber seat, row 5"
+  },
+  {
+   "EntityId": 10180,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 64.15,
+    "Y": 3.765,
+    "Z": 100.25
+   },
+   "Scale": {
+    "X": 0.83,
+    "Y": 4.5,
+    "Z": 0.25
+   },
+   "Name": "Council chamber dais"
+  },
+  {
+   "EntityId": 10181,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 64.15,
+    "Y": 4.39,
+    "Z": 99.85
+   },
+   "Scale": {
+    "X": 0.53,
+    "Y": 8.0,
+    "Z": 0.07
+   },
+   "Name": "Council chamber table"
+  },
+  {
+   "EntityId": 10182,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 62.2,
+    "Y": 4.415,
+    "Z": 100.9
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.6667
+   },
+   "Name": "Council chamber chair"
+  },
+  {
+   "EntityId": 10183,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 64.15,
+    "Y": 4.415,
+    "Z": 100.9
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.6667
+   },
+   "Name": "Council chamber chair"
+  },
+  {
+   "EntityId": 10184,
+   "PrefabId": "furniture_soft",
+   "Position": {
+    "X": 66.1,
+    "Y": 4.415,
+    "Z": 100.9
+   },
+   "Scale": {
+    "X": 0.3,
+    "Y": 1.0625,
+    "Z": 0.6667
+   },
+   "Name": "Council chamber chair"
+  },
+  {
+   "EntityId": 10185,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 53.2,
+    "Y": 0.97,
+    "Z": 90.6
+   },
+   "Scale": {
+    "X": 0.04,
+    "Y": 18.0,
+    "Z": 0.12
+   },
+   "Name": "City Hall office shelf"
+  },
+  {
+   "EntityId": 10186,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 75.4,
+    "Y": 0.97,
+    "Z": 113.6
+   },
+   "Scale": {
+    "X": 0.04,
+    "Y": 18.0,
+    "Z": 0.12
+   },
+   "Name": "City Hall office shelf"
+  },
+  {
+   "EntityId": 10187,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 44.9,
+    "Y": 4.4,
+    "Z": 90.6
+   },
+   "Scale": {
+    "X": 0.04,
+    "Y": 18.0,
+    "Z": 0.12
+   },
+   "Name": "City Hall office shelf"
+  },
+  {
+   "EntityId": 10188,
+   "PrefabId": "wood_floor",
+   "Position": {
+    "X": 55.6,
+    "Y": 4.4,
+    "Z": 78.9
+   },
+   "Scale": {
+    "X": 0.12,
+    "Y": 18.0,
+    "Z": 0.04
+   },
+   "Name": "City Hall office shelf"
   }
  ],
  "Crossings": [

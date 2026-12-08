@@ -4,6 +4,13 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- City Hall (2026-12-07, docs/OPEN_WORLD.md 5.1). Walk in from the Foundry Street forecourt: the automatic glass
+  doors, then a tall Tile-and-plaster lobby, the clerks' counter and glazing on the west, the shut lift doors on the
+  east, the carpeted offices and records rooms under acoustic tile, the stair to the upper corridor, and the council
+  chamber upstairs with its wood dais and rows of soft seats. The clock, ATM, vending machine, phones and lift
+  machinery are not there yet. Listen for the size and materials of each room, the entrance leaves, the steel stair
+  and back doors, the knob doors and the chamber's double doors. Start at the spawn in the lobby: the entrance is
+  behind you to the north, through the brick forecourt.
 - The audio camera (2026-12-07, docs/OPEN_WORLD.md 7.7). Restart the server and update the client first. Press `=`
   in the street (Main Street, `/tp 4.0 120.2 0.2`), then W or the up arrow: the sound should move with the camera, your own footsteps stay where your
   body was, with a soft tick from your body. At a shop window the camera stops at the glass and still hears in; P

@@ -7,7 +7,8 @@ north, height (the same order C reads out). Heights are just above the floor; yo
 teleporter charges for two seconds before it moves you. `/tp` also takes a place name, for example
 `/tp Elm Park`.
 
-The city spawn is on the Foundry Street pavement, `/tp 60 122 0.15`, facing north.
+The city spawn is in the City Hall lobby, `/tp 60 114 0.1`, facing south into it; the automatic entrance is north
+behind you, across the brick forecourt.
 
 ## Spots checked to stand on (2026-10-11)
 
@@ -37,7 +38,7 @@ and furniture stands there. To make another, give AudioLab the room's id from th
 | Elm Park, by the fountain | `/tp -325 219 0.2` | Water falling into the basin; the trees round the park |
 | Elm Park, among the trees | `/tp -375 195 0.2` | Wind in the leaves; a gust reaches the west trees first |
 | 58 Alder Street back garden, by the fire | `/tp -325 141 0.2` | The fire pit: flames, crackle, hiss; the timber fence as the near wall |
-| Foundry Street spawn, in rain | `/tp 60 122 0.15` | Only when it rains, and for a while after: the gutter at your feet running east, the drain 7 m to your right (east) gurgling into its pot; drips from the grate as it dries |
+| Foundry Street pavement outside City Hall, in rain | `/tp 60 122 0.15` | Only when it rains, and for a while after: the gutter at your feet running east, the drain 7 m to your right (east) gurgling into its pot; drips from the grate as it dries. The spawn is in the lobby now; this is the pavement outside its forecourt |
 | Foundry Street drain | `/tp 67.3 122.8 0.15` | The drain close, in rain: water pouring between the bars into the pot below |
 | Union Building flat 11F, at the kitchen sink | `/tp 10.8 55.3 3.3` | The tap that drips, onto the steel. Press E at the sink: the tap runs and the bowl fills; E again: it drains and gurgles |
 | Any flat's kitchen, washbasin or shower | the far end of the flat from its sofa, against the outer wall | Each tap is off until you press E standing at it (within 1.3 m) |
@@ -53,7 +54,8 @@ and furniture stands there. To make another, give AudioLab the room's id from th
 | Union Building roof | `/tp 12 29 30.3` | Open air ten storeys up; the roof access door (steel, push bar) a few steps away |
 | Union Building stairwell, floor 1 | `/tp 12 30 3.3` | The stairs: a flight up, a flight down, the open well |
 
-There is no lift door on any map yet: the `elevator_door` prefab exists but nothing places it.
+City Hall's lift doors are the first `elevator_door` pair placed, in the lobby's east wall (`/tp 69 109.4 0.1`);
+they are shut, with no car or machinery behind them yet.
 The level crossing bells ring at the two Southgate crossings, on Mill Road (`/tp -160 -175 0.5`) and
 Tanner Road (`/tp -40 -175 0.5`); the Main Street crossing has no bell.
 
@@ -68,6 +70,10 @@ Tanner Road (`/tp -40 -175 0.5`); the Main Street crossing has no bell.
 | Parking garage, level 0, by the open edge | `/tp -118 62 0.5` | The street coming in over the parapet |
 | Union Building, ground floor corridor | `/tp 20 67 0.5` | A long narrow corridor |
 | Union Building, flat 00B | `/tp 26 28 0.5` | A furnished flat |
+| City Hall lobby | `/tp 60 109.6 0.1` | A tall Tile-and-plaster hall; the automatic entrance north, the clerks' counter west, the shut lift doors east |
+| City Hall clerks' office | `/tp 47 111.6 0.1` | Behind the counter: carpet, acoustic tile, the glazing to the lobby |
+| City Hall council chamber | `/tp 64.2 95.4 3.6` | Upstairs: carpet, plaster, the wood dais and five rows of soft seats |
+| City Hall upper corridor | `/tp 62.8 87.4 3.6` | The chamber's double doors, the stairwell, acoustic tile above |
 | Union Building, stairwell | `/tp 14 28 0.5` | A hard stairwell |
 | Marlow Tower, flat 01F | `/tp -14 -85 0.5` | Another flat, the other side of Main Street |
 | 64 Alder Street, living room | `/tp -215 130.5 0.5` | A small furnished house; front door on the street side |

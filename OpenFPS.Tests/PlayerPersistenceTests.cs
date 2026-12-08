@@ -542,10 +542,10 @@ public class PlayerPersistenceTests : IDisposable
 
     // ── Where a new player lands on the city ────────────────────────────────────────────────────
 
-    /// <summary>A new player lands on a pavement, not in the road (Cody, 2026-10-04: "somewhere like 60 122
-    /// 1"; his x east, y north, z height is engine (60, _, 122)).</summary>
+    /// <summary>A new player lands in the City Hall lobby, on its tile and clear of its walls (Cody,
+    /// 2026-12-07). His x east, y north, z height is engine (60, _, 114); the entrance is north.</summary>
     [Fact]
-    public void ANewPlayerOnTheCityLandsOnTheFoundryStreetPavementAndNotInTheRoad()
+    public void ANewPlayerOnTheCityLandsInTheCityHallLobby()
     {
         var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")),
                                   new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs")));
@@ -553,16 +553,16 @@ public class PlayerPersistenceTests : IDisposable
         Assert.True(maps.TryGetMap("city", out var world, out _, out var grid, out _));
         Assert.True(maps.TryGetMapData("city", out var data));
         var spawn = maps.GetSpawnPoint("city").Position;
-        Assert.Equal(PlayerCoordinates.ToWorld(60f, 122f, spawn.Y), spawn);
+        Assert.Equal(PlayerCoordinates.ToWorld(60f, 114f, spawn.Y), spawn);
 
         float ground = PhysicsUtils.GetGroundHeight(world, grid, spawn, out string material);
-        Assert.Equal("Concrete", material);
-        Assert.InRange(ground, 0.1f, 0.13f);                   // the pavement's top, not the road's 0.05
+        Assert.Equal("Tile", material);
+        Assert.InRange(ground, 0.06f, 0.08f);                  // the lobby's tile, not the pavement's 0.12
         Assert.InRange(spawn.Y - ground, 0.99f, 1.01f);        // MapManager stands a spawn a metre over its floor
         Assert.False(MovementSystem.CheckCollision(world, grid, spawn, PhysicsConstants.PlayerRadius, PhysicsConstants.PlayerHeight));
         Assert.True(PlayerStore.IsSafe(world, grid, data, spawn, out _));
 
-        // What is under it, by name: the pavement, and no carriageway within a body's width.
+        // What is under it, by name: the lobby's floor, and no street or road within a body's width.
         var under = new List<string>();
         world.Query(new QueryDescription().WithAll<Transform, ColliderComponent, IdentityComponent>(),
             (Entity e, ref Transform t, ref ColliderComponent c, ref IdentityComponent id) =>
@@ -573,7 +573,7 @@ public class PlayerPersistenceTests : IDisposable
                     && t.Position.Y - half.Y < 1f)
                     under.Add($"{id.PrefabId}: {id.Name}");
             });
-        Assert.Contains(under, u => u.StartsWith("concrete_floor") && u.Contains("sidewalk", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(under, u => u.StartsWith("tile_floor") && u.Contains("lobby", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(under, u => u.StartsWith("asphalt_road"));
     }
 
