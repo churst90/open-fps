@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-08
+- Release 0.7.0: the first release of the server and clients, and library/v0.7.0, on one commit with one version
+  (`Directory.Build.props`). The repository is MIT licensed (`LICENSE`), with what it is built on in
+  `THIRD_PARTY_NOTICES.md`. `publish-linux.sh` packages the Linux client (GTK) with a launcher and
+  `docs/LINUX_README.txt`; `publish-server.sh win-x64` now makes a zip; every download carries the version and the
+  license in its name and folder. The door renders and cart takes both clients ship are made by
+  `tools/publish-renders.sh`, moved out of `publish-windows.sh`. docs/LIBRARY_CHANGES.md has the version's notes.
+  Wire hash 93d52cd9d127, door fingerprint f602fef7aaf8 and cart fingerprint 615dc05a020a, all as the lamps left
+  them.
 - Graphics, stage 3, step 6, lamps (docs/GRAPHICS.md 7.1). `tools/gen_city.py` places 196 street lights along the
   city's roads by IS 1944 (1970): 9 m columns staggered every 27 m with 14,500 lm on collector roads, 7.5 m columns
   on one side every 22.5 m with 2,500 lm on residential and service roads, each at the kerb setback with its arm

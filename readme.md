@@ -99,8 +99,16 @@ reverb that comes from the room's actual size and materials.
   that is not up yet for 30 seconds (Escape cancels), and reconnecting after a dropped connection.
   The Windows client is built from Linux (`./publish-windows.sh`) and is less tested. See
   [docs/WINDOWS_AND_SERVER.md](docs/WINDOWS_AND_SERVER.md).
-- `./publish-server.sh` packages the server for a VPS.
+- `./publish-server.sh` packages the server for Linux (`./publish-server.sh win-x64` for Windows),
+  `./publish-windows.sh` the Windows client and `./publish-linux.sh` the Linux client.
 - Speech: speech-dispatcher (Orca, espeak-ng) on Linux; NVDA or SAPI on Windows.
+
+## Downloads
+
+Each release on GitHub's Releases page has the server for Linux and Windows and the client for Linux and
+Windows, all of one version. A client talks only to a server of the same build: the build is in each
+download's name. The library, the server and the clients share the version number (0.7.0 is the first
+release of them all), and below 1.0 anything may still change between versions.
 
 ## Getting started
 
@@ -278,3 +286,10 @@ Diagnoses and reports, kept as written:
 - [COVERAGE_2026-09-24.md](docs/COVERAGE_2026-09-24.md), [COVERAGE_2026-10-06.md](docs/COVERAGE_2026-10-06.md):
   test coverage. [MUTATION_2026-09-24.md](docs/MUTATION_2026-09-24.md),
   [MUTATION_2026-10-01.md](docs/MUTATION_2026-10-01.md): mutation testing.
+
+## License
+
+OpenFPS is free on purpose, under the MIT license ([LICENSE](LICENSE)): take it and make your own game of it,
+with your own places, people, sounds, pictures and story. What it is built on is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); FMOD in particular is not open source, and a fork that ships
+it needs its own FMOD licence.

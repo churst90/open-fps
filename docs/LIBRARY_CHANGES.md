@@ -6,8 +6,38 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased (no version yet)
 
-Listed as they merge; the rest since v0.6.0 is written when the version is cut.
+Nothing yet.
 
+## library/v0.7.0 (2026-12-08)
+
+Light for the pictures (the sun, moon, sky, exposure, shadows and lamps), things that land in water, cooking on a
+gas hob, and finds in nature as a beacon kind of their own. 11 commits touched the library's projects since v0.6.0
+(24 files, 1,953 lines in, 22 out). The wire hash is 93d52cd9d127, the door fingerprint f602fef7aaf8 and the cart
+fingerprint 615dc05a020a (both unchanged).
+
+From this version the library, the server and the clients share one version number and are released together:
+the same commit carries `library/v0.7.0` and `v0.7.0`, and `Directory.Build.props` stamps 0.7.0 on every
+assembly. The repository is MIT licensed (`LICENSE`); FMOD is not, and a host shipping it needs its own FMOD
+licence (`THIRD_PARTY_NOTICES.md`).
+
+What a host must act on:
+
+- A prefab with `FoodNeedsCooking` and no `Cooking` block is now rejected at load (`PrefabValidator`), as are
+  out-of-range `Cooking` and `Cookware` figures. A rejected prefab spawns nothing, so a host's own food prefabs
+  need a `Cooking` block (docs/COOKING.md has the table).
+- Posts no longer block sound (`WallTransmission.IsPost`, below): a host's columns, bollards and poles stop
+  muffling what is behind them. It is in `OpenFPS.Acoustics`, so the wire hash moves from c4d7da68f7c2.
+- The native graphics library changed (sky cube, sun shadows, ambient occlusion, indirect light, spot lights). A
+  host that draws builds it again (`tools/build-filament.sh`, or the Windows DLL from GitHub Actions); a host that
+  does not draw never loads it.
+
+What is new, and changes nothing for a host that does not use it:
+
+- Light (docs/GRAPHICS.md, stage 3 steps 1 to 5), in `OpenFPS.Graphics`. `SunMoon` (`Sunlight`, `Moonlight`,
+  `SkyLight`) gives the sun's and moon's direction, colour and lux from the Naval Observatory's law and the air
+  mass; `ClearSky` makes the clear sky of Preetham, Shirley and Smits as a cube with twilight bands
+  (`Twilight.Usno`); `Exposure` (`Photometer`) exposes the camera like an eye adapting; `SkyView.Factor` is how
+  much sky a point sees. `Scene` gains `SunShadows`, `AmbientOcclusion`, `SkyCube` and `IndirectScale`.
 - Lamps (docs/GRAPHICS.md, stage 3 step 6): `OpenFPS.Graphics` gains `Luminaire` (lumens, colour temperature and
   a spot cone, with its candela), `Lamp`, `Lamps` (the city's street lights by IS 1944 and room installations by
   EN 12464-1, found from a prefab id by `Lamps.Of`, with `Layout` and `Measure`), `Photocell` (ANSI C136.10
@@ -18,6 +48,18 @@ Listed as they merge; the rest since v0.6.0 is written when the version is cut.
   `OpenFPS.Acoustics`' `WallTransmission` gains `IsPost` and `PostShadowMetres`: a box whose two narrower sides
   cast a top-band shadow no longer than a metre passes sound whole, unless its stuff has its own transmission
   figures. The wire hash moves to 93d52cd9d127; the door fingerprint does not move.
+- Things in water, in `OpenFPS.Physics`: `Immersion` enters a body into water, says whether it sinks or floats,
+  steps it down to the bottom or up to its floating height, and gives the fall time. `BulletImpact.Entering`
+  (`OpenFPS.Sound`) gives a thrown or dropped body's splash by the round's law, its cavity sized for a slow body
+  (`CavityBodyMetresPerSecond`, `CavityRoundMetresPerSecond`, `CavityEnergyShare`).
+- Cooking (docs/COOKING.md), in `OpenFPS.Environment`: `Cooking.Step` heats a `PanBody` on a burner, boils and
+  evaporates its water, and cooks each `FoodCooking` through by conduction to a `Doneness`, or burns it.
+  `GasHob.HeatWatts` and `SettingName` (`OpenFPS.Sound`) give a burner's heat at each setting; `UnitWords.Volume`
+  and `VolumeToLitres` speak and read volumes in the player's units. `PrefabTemplate` gains `Cookware` and
+  `Cooking`.
+- Found in nature (docs/OPEN_WORLD.md 4.1), in `OpenFPS.Accessibility`: `TrackCategory.Nature` is appended, so
+  stored settings keep their meaning, and `Beacons.Nature` is a beacon category of its own, stepped through and
+  blipped like items.
 
 ## library/v0.6.0 (2026-12-07)
 

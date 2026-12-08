@@ -1,0 +1,35 @@
+# Third-party notices
+
+OpenFPS itself is MIT licensed (`LICENSE`). It is built on, ships with or was made from the following, each under
+its own terms. Anyone who forks OpenFPS takes these terms with it.
+
+## Native libraries shipped with the clients
+
+- **FMOD** (Firelight Technologies). Not open source. The release downloads carry it under Firelight's free
+  licence for small developers; a fork that ships it needs its own FMOD licence from fmod.com. Audio engine by
+  FMOD Studio by Firelight Technologies Pty Ltd.
+- **Steam Audio** (Valve Corporation), Apache License 2.0.
+- **Filament** (Google), Apache License 2.0, built into `openfps_filament` by `tools/build-filament.sh`.
+- **NVDA Controller Client** (NV Access), GNU LGPL 2.1, Windows client only; it is loaded as a separate DLL.
+- **Jolt Physics** (Jorrit Rouwe), MIT, through JoltPhysicsSharp.
+- **SQLite**, public domain, through SQLitePCLRaw (Apache License 2.0).
+- **.NET runtime** (.NET Foundation), MIT, inside the self-contained downloads.
+
+## .NET packages
+
+MIT: Arch, BCrypt.Net-Next, GirCore, JoltPhysicsSharp, LiteNetLib, MemoryPack, NAudio, Parquet.Net,
+Microsoft.EntityFrameworkCore, Microsoft.Extensions.DependencyInjection, Microsoft.CodeAnalysis, System.Speech.
+Apache License 2.0: Serilog and its sinks. BSD 3-Clause: Concentus (a port of the Opus codec).
+
+## Data the maps are made from
+
+- **OpenStreetMap** contributors, Open Database License (ODbL): streets, buildings and addresses in the real
+  places (Magnolia, Texas and Albany, Oregon). © OpenStreetMap contributors.
+- **Overture Maps Foundation**: buildings and places, under ODbL and CDLA Permissive 2.0 by layer.
+- **USGS 3DEP** elevation and **NLCD** land cover: public domain (United States Government works).
+- **US Census Bureau TIGER/Line**: public domain.
+
+## Sounds
+
+The recorded sounds in `OpenFPS.Client/ASSETS/SOUNDS` are free to use. Most of what the game plays is
+synthesised from physics in OpenFPS's own code.
