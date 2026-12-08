@@ -1,0 +1,21 @@
+{
+  "Id": "backpack",
+  "Name": "Backpack",
+  "Description": "A nylon backpack with two shoulder straps and a top lid, 1.2 kg empty. Whatever is put in it is carried with it: 40 litres and 15 kg. Mass and room: a standard 40-litre day pack.",
+  "Material": "Fabric",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.2,
+  "Hands": 1,
+  "ItemShape": "Block",
+  "ItemSize": {
+    "X": 0.3,
+    "Y": 0.48,
+    "Z": 0.22
+  },
+  "ItemWorth": 5000,
+  "Container": {
+    "VolumeLitres": 40,
+    "MassKg": 15
+  }
+}

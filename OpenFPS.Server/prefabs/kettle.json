@@ -1,0 +1,18 @@
+{
+  "Id": "kettle",
+  "Name": "Kettle",
+  "Description": "A 1.7-litre stainless stovetop kettle, 1.2 kg. A thin shell, so it rings hollow when set down. Mass: Le Creuset 1.7-litre kettle specification.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 1.2,
+  "Hands": 1,
+  "ItemShape": "Shell",
+  "ItemSize": {
+    "X": 0.22,
+    "Y": 0.2,
+    "Z": 0.2
+  },
+  "ItemWallMetres": 0.0006,
+  "ItemWorth": 4000
+}

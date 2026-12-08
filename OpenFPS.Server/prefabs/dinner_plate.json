@@ -1,0 +1,17 @@
+{
+  "Id": "dinner_plate",
+  "Name": "Dinner plate",
+  "Description": "A glazed porcelain dinner plate, 27 cm across and 8 mm thick, 400 g. Porcelain is the material table's Tile. Mass: a standard 27 cm plate.",
+  "Material": "Tile",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.4,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.27,
+    "Y": 0.27,
+    "Z": 0.008
+  },
+  "ItemWorth": 800
+}

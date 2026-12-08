@@ -1,0 +1,17 @@
+{
+  "Id": "spatula",
+  "Name": "Spatula",
+  "Description": "A stainless slotted turner with a wooden grip, 32 cm and 100 g. The blade is a thin plate.",
+  "Material": "Metal",
+  "Type": "Item",
+  "IsItem": true,
+  "ItemWeight": 0.1,
+  "Hands": 1,
+  "ItemShape": "Plate",
+  "ItemSize": {
+    "X": 0.32,
+    "Y": 0.08,
+    "Z": 0.002
+  },
+  "ItemWorth": 800
+}
