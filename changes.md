@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-08
+- The 0.7.0 Linux client download carried a graphics library built before the lamps, which lacked `ofg_spot`, so
+  the pictures failed at login and the client called the library missing. The download on the release was replaced
+  with one carrying a library built from the release's sources (and the README's glibc note); nothing else in it
+  changed. `tools/check-filament.sh` lists what the client calls that a library lacks: `publish-linux.sh` refuses
+  such a library, `run-gtk-client.sh` rebuilds it, and the client now says the library is older than the game rather
+  than missing. The Windows library comes from Actions, built from the pushed sources, and was whole.
 - Release 0.7.0: the first release of the server and clients, and library/v0.7.0, on one commit with one version
   (`Directory.Build.props`). The repository is MIT licensed (`LICENSE`), with what it is built on in
   `THIRD_PARTY_NOTICES.md`. `publish-linux.sh` packages the Linux client (GTK) with a launcher and

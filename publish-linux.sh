@@ -18,6 +18,7 @@ OUT="$ART/publish/OpenFPS.Client.Gtk/release_linux-x64"
 for f in libfmod.so libphonon.so; do
   [ -f "$REPO/lib/$f" ] || { echo "!! lib/$f is missing; the client would not start." >&2; exit 1; }
 done
+"$REPO/tools/check-filament.sh" >&2 || { echo "!! run tools/build-filament.sh; the pictures would not start." >&2; exit 1; }
 
 rm -rf "$OUT" "$ART/obj/OpenFPS.Common" "$ART/obj/OpenFPS.Sound"   # one WireContract.g.cs and one fingerprint, this build's
 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
@@ -29,6 +30,7 @@ BUILD=$(grep -rho '"[0-9a-f]\{12\}"' "$ART"/obj/OpenFPS.Common/*/WireContract.g.
 for f in OpenFPS.Client.Gtk libfmod.so libphonon.so machines ASSETS/SOUNDS; do
   [ -e "$OUT/$f" ] || { echo "!! $f is missing from the publish output." >&2; exit 1; }
 done
+"$REPO/tools/check-filament.sh" "$OUT/libopenfps_filament.so" >&2 || exit 1
 "$REPO/tools/publish-renders.sh" "$ART" "$OUT"
 
 # The logging builds are for debugging here, not for players.

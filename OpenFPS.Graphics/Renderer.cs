@@ -95,9 +95,14 @@ public sealed class Renderer : IDisposable
                 else Thread.Sleep(2);
             }
         }
-        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
+        catch (DllNotFoundException)
         {
             Fail($"Graphics could not start: the graphics library {F.FileName} is missing.");
+        }
+        catch (EntryPointNotFoundException e)
+        {
+            // The library loaded but was built before the client last grew a call (tools/check-filament.sh).
+            Fail($"Graphics could not start: the graphics library {F.FileName} is older than the game. {e.Message}");
         }
         catch (Exception e)
         {

@@ -157,6 +157,13 @@ if [ $# -gt 0 ]; then
   esac
 fi
 
+# A graphics library built before the client last grew a call turns the pictures off at login, so it is rebuilt
+# here; with none at all the game plays without pictures, as before.
+if [ -f "$REPO/lib/libopenfps_filament.so" ] && ! "$REPO/tools/check-filament.sh"; then
+  echo "Rebuilding lib/libopenfps_filament.so ..."
+  "$REPO/tools/build-filament.sh"
+fi
+
 echo "Building GTK client ($CONFIG) to tmpfs ($ART) ..."
 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
   "$DOTNET" build "$REPO/OpenFPS.Client.Gtk" -c "$CONFIG" --artifacts-path "$ART" \
