@@ -191,9 +191,9 @@ cart refusal by mass and volume, the load following contents, and two players ra
 ## 5. The city as the test bed
 
 Built into today's city by its generator (tools/gen_city.py), never by hand. Places, each with what it holds:
-- City hall, the new default spawn: a lobby with a wall clock (an escapement's tick and a strike, a struck-bar
-  model), benches, people talking (a crowd murmur, section 9), clerks' windows, doors to the street with people
-  coming and going, an ATM, a vending machine, phones ringing, an elevator.
+- City hall, the new default spawn: the hall is built (5.1). Its plan adds a lobby wall clock (an escapement's
+  tick and a strike, a struck-bar model), people talking (a crowd murmur, section 9), an ATM, a vending machine,
+  phones ringing, and the lift's car and machinery; the benches, clerks' windows and doors are in.
 - A grocery store: shelves with stock (4.2), carts and baskets, fridges and freezers humming, a checkout counter
   (silent until money moves).
 - A bank: a counter, a vault door, an ATM outside.
@@ -216,7 +216,92 @@ Filed for later (Cody, 2026-12-05), each a shop of its kind with what makes it h
 - a shoe store: a fitting bench, shoeboxes of card with tissue paper, a try-on floor of carpet with a hard strip,
   new shoes heard on each, the shoe bench's sizer.
 
-The 10 km city (docs/NEXT_CITY_10KM.md) stays the later plan; this grows today's city first.
+### 5.1 City hall as built (2026-12-07)
+
+The city's first civic building stands on a free plot east of the Union Building, x 44 to 76 and z 78 to
+120.5, facing Foundry Street's south pavement west of Main Street. The generator checks the plot against
+its own solid boxes before it builds, so nothing already there is inside it. The building is set back
+three metres behind a paved brick forecourt: the automatic entrance then has no one walking past within
+its 2.5 m sensor, which on a pavement would hold it open.
+
+Two storeys, 16 named rooms with a double-height lobby, and the forecourt. The server's survey measured
+every room 6/6 walled. Sizes are x by z on the ground, then height; walls are north, south, east, west.
+
+| Room | Size (m) | Floor / ceiling | Walls |
+|---|---|---|---|
+| Lobby | 20 x 15.15, 7.13 high | Tile / Plaster | Brick; Plaster; Plaster; Plaster |
+| Clerks' office | 5.3 x 11.15, 3.13 high | Carpet / AcousticTile | Brick; Plaster; Wood; Brick |
+| Corridor | 20 x 6, 3.13 high | Tile / AcousticTile | Plaster; Plaster; Plaster; Plaster |
+| Stairwell | 2.4 x 7.2, 7.13 high | Tile / Plaster | Concrete; Concrete; Concrete; Concrete |
+| Office, ground floor | 17.25 x 17.65, 3.13 high | Carpet / AcousticTile | Plaster; Brick; Plaster; Plaster |
+| Office, west | 5.3 x 27.65, 3.13 high | Carpet / AcousticTile | Plaster; Brick; Plaster; Brick |
+| Office, east | 5.3 x 27.65, 3.13 high | Carpet / AcousticTile | Concrete; Brick; Brick; Plaster |
+| Records room | 2.4 x 10.1, 3.13 high | Carpet / AcousticTile | Concrete; Brick; Plaster; Plaster |
+| Office, north-east | 5.3 x 5.15, 3.13 high | Carpet / AcousticTile | Brick; Concrete; Brick; Plaster |
+| Elevator shaft | 5.3 x 6, 7.13 high | Concrete / Concrete | Concrete; Concrete; Brick; Concrete |
+| Upper corridor | 25.65 x 2.1, 3.3 high | Tile / AcousticTile | Plaster; Plaster; Brick; Plaster |
+| Office, upper floor west | 5.3 x 23.65, 3.3 high | Carpet / AcousticTile | Plaster; Brick; Plaster; Brick |
+| Office, upper floor | 22.9 x 7.65, 3.3 high | Carpet / AcousticTile | Plaster; Brick; Brick; Plaster |
+| Records room, upper floor | 2.4 x 7.65, 3.3 high | Carpet / AcousticTile | Plaster; Brick; Plaster; Plaster |
+| Office, upper floor north | 2.4 x 6, 3.3 high | Carpet / AcousticTile | Plaster; Concrete; Plaster; Plaster |
+| Council chamber | 22.9 x 13.2, 3.5 high | Carpet / Plaster | Plaster; Plaster; Brick; Plaster |
+
+The server's own survey lines:
+
+```
+[00:11:34 INF] MapManager: 'city' measured 'Council chamber' (<22.9, 3.5, 13.200001>): 6/6 walled, 4 % solid -> took floor Carpet, ceiling Plaster, north wall Plaster, south wall Plaster, east wall Brick, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall office, upper floor north' (<2.3999999, 3.3000002, 6>): 6/6 walled, 7 % solid -> took floor Carpet, ceiling AcousticTile, north wall Plaster, south wall Concrete, east wall Plaster, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall records room, upper floor' (<2.3999999, 3.3000002, 7.6499996>): 6/6 walled, 1 % solid -> took floor Carpet, ceiling AcousticTile, north wall Plaster, south wall Brick, east wall Plaster, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall office, upper floor' (<22.9, 3.3000002, 7.6499996>): 6/6 walled, 1 % solid -> took floor Carpet, ceiling AcousticTile, north wall Plaster, south wall Brick, east wall Brick, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall office, upper floor west' (<5.2999997, 3.3000002, 23.65>): 6/6 walled, 1 % solid -> took floor Carpet, ceiling AcousticTile, north wall Plaster, south wall Brick, east wall Plaster, west wall Brick
+[00:11:34 INF] MapManager: 'city' measured 'City Hall upper corridor' (<25.650002, 3.3000002, 2.1>): 6/6 walled, 1 % solid -> took floor Tile, ceiling AcousticTile, north wall Plaster, south wall Plaster, east wall Brick, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall elevator shaft' (<5.2999997, 7.13, 6>): 6/6 walled, 6 % solid -> took floor Concrete, ceiling Concrete, north wall Concrete, south wall Concrete, east wall Brick, west wall Concrete
+[00:11:34 INF] MapManager: 'city' measured 'City Hall office, north-east' (<5.2999997, 3.1299999, 5.1499996>): 6/6 walled, 8 % solid -> took floor Carpet, ceiling AcousticTile, north wall Brick, south wall Concrete, east wall Brick, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall records room' (<2.3999999, 3.1299999, 10.1>): 6/6 walled, 0 % solid -> took floor Carpet, ceiling AcousticTile, north wall Concrete, south wall Brick, east wall Plaster, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall office, east' (<5.2999997, 3.1299999, 27.650002>): 6/6 walled, 0 % solid -> took floor Carpet, ceiling AcousticTile, north wall Concrete, south wall Brick, east wall Brick, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall office, west' (<5.2999997, 3.1299999, 27.650002>): 6/6 walled, 0 % solid -> took floor Carpet, ceiling AcousticTile, north wall Plaster, south wall Brick, east wall Plaster, west wall Brick
+[00:11:34 INF] MapManager: 'city' measured 'City Hall office, ground floor' (<17.25, 3.1299999, 17.65>): 6/6 walled, 0 % solid -> took floor Carpet, ceiling AcousticTile, north wall Plaster, south wall Brick, east wall Plaster, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall stairwell' (<2.3999999, 7.13, 7.2000003>): 6/6 walled, 14 % solid -> took floor Tile, ceiling Plaster, north wall Concrete, south wall Concrete, east wall Concrete, west wall Concrete
+[00:11:34 INF] MapManager: 'city' measured 'City Hall corridor' (<20, 3.1299999, 6>): 6/6 walled, 6 % solid -> took floor Tile, ceiling AcousticTile, north wall Plaster, south wall Plaster, east wall Plaster, west wall Plaster
+[00:11:34 INF] MapManager: 'city' measured 'City Hall clerks' office' (<5.2999997, 3.1299999, 11.15>): 6/6 walled, 3 % solid -> took floor Carpet, ceiling AcousticTile, north wall Brick, south wall Plaster, east wall Wood, west wall Brick
+[00:11:34 INF] MapManager: 'city' measured 'City Hall lobby' (<20, 7.13, 15.15>): 6/6 walled, 3 % solid -> took floor Tile, ceiling Plaster, north wall Brick, south wall Plaster, east wall Plaster, west wall Plaster
+```
+
+The lobby's Tile and plaster make the tall room; the offices and corridors have acoustic tile over carpet;
+the chamber is carpet and plaster, with a wood dais, a table, three chairs and five rows of eleven soft
+seats. The clerks' counter and its glazing stand between the clerks' office and the lobby, the east wall
+measuring Wood because the counter is what the room meets. The forecourt is brick, open to the sky.
+
+The entrance is an automatic glass pair in the north wall, two `auto_sliding_door` leaves, with the
+building's name over it. The lift is a `elevator_door` pair in the lobby's east wall: the shaft has no car
+and no machinery, so the doors do not move. A steel push-bar staff door is at the back, a steel stair door
+with `FIRE_DOOR_GAPS` at the stairwell, knob doors on the nine offices and records rooms and the clerks' office, and
+two 0.9 m leaves on the chamber. All 18 new leaves are in cut walls; the site check and the city's opening
+tests pass. The clock over the main doors, the ATM by the lift, the vending machine in the lobby's north-east
+corner, the phones by the stair door and the lift's car and machinery are one comment each where they will
+go; no machine entity was placed, so the map's 114 machines are unchanged.
+
+The spawn is the lobby at x 60, z 114, facing south into the room with the entrance behind you. The
+server's spawn check put the feet on the lobby's Tile at 0.07 m and stood the body at 1.07 m; the old
+Foundry Street pavement spawn stays as a comment in the generator. The city grew from 8,927 to 9,183
+entities (+2.9%), from 724 to 741 regions (16 rooms and the forecourt), 57 to 63 portals and 514 to 532
+doors; the 76 named parts of rooms and the 114 machines are unchanged, and the load stayed in the same
+second. The generator remains the only source: `tools/gen_city.py` builds the hall in its own block and
+`OpenFPS.Server/maps/city.json` is generated, never hand-edited.
+
+The boundary surveys kept their ratchets because no library, package or engine file changed: the
+LibraryBoundary, EnginePackages and PhysicsBoundary guards pass (85 tests). The city's own checks pass:
+part names, floors, openings, zones, room flood, road network, roofs and entrances, stairs, stop-and-go,
+and the hour on the city with Alex and parking. That hour's watch leaves automatic doors to their sensor,
+because City Hall's lobby is one of Alex's places and the doors stay open for the body waiting in it; the
+automatic door's motor is tested on its own. The physics replays pass plain and with
+`DOTNET_PROCESSOR_COUNT=4` (36 each), and the three spoken-lines replays are unchanged. Nothing heard is new
+yet: the machines wait, and the wire hash (5cb8877d5c9d), door fingerprint (f602fef7aaf8), cart
+fingerprint (615dc05a020a) and render fingerprints do not move.
+
+The next place in the plan is the park: its paths, benches, trees, birds, fountain, pond and dogs, then the
+grocery store and the rest of the test bed. The 10 km city (docs/NEXT_CITY_10KM.md) stays the later plan;
+this grows today's city first.
 
 ## 6. The forest
 

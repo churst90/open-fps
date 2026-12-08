@@ -34,6 +34,19 @@
   (`.github/workflows/filament-windows.yml`), and `publish-windows.sh` fetches the one built from its own sources
   and will not make a zip without it (`OPENFPS_ZIP_WITHOUT_PICTURES=1` makes one on purpose). The pictures start on
   OpenGL when Vulkan cannot, on Linux too. The job first runs on the push that carries it.
+- City Hall (docs/OPEN_WORLD.md 5.1): the generated city has a two-storey civic building on the free plot east of
+  the Union Building, fronting Foundry Street, and the spawn moves into its lobby at 60, 114, facing in.
+  Sixteen named rooms round a double-height Tile-and-plaster lobby: the clerks' counter and glazing, the corridor,
+  carpeted offices and records rooms under acoustic tile, a stairwell and upper corridor, and the carpeted council
+  chamber with a wood dais and soft seats. The entrance is an automatic glass pair across a brick forecourt; the
+  lift doors are the first `elevator_door` pair placed, with no car or machinery; steel push-bar back and stair
+  doors, knob doors and the chamber's two leaves fill the rest. The clock, ATM, vending machine, phones and lift
+  machinery are one comment each where they will go. The city goes from 8,927 to 9,183 entities (+2.9%), 724 to
+  741 regions, 57 to 63 portals and 514 to 532 doors; the named parts and 114 machines are unchanged. Every new
+  room measured 6/6 walled, and the city tests, the hour on the city with Alex, the physics replays plain and at
+  four processors, and the three spoken-lines replays pass. The wire hash (5cb8877d5c9d), door fingerprint
+  (f602fef7aaf8), cart fingerprint (615dc05a020a) and render fingerprints do not move; no stream is regenerated.
+  The next place in the plan is the park.
 - The sound library's v0.6.0 (docs/LIBRARY_CHANGES.md), tagged library/v0.6.0 and pushed with main. Its notes
   gained the changes that had none: moving air and leaf litter, the gentle knob shut, the loaded cart, the audio
   camera, and things in hand. The VPS and the Windows zip are not deployed: they stay at d848bb06f9e3.

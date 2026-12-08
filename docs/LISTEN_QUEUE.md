@@ -13,6 +13,13 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   drops it at your feet. Then try E on what sank (it cannot be taken). A can of beans (`/give beans`) floats by its
   declared size and weight (888 kg/m3; a real full can is near neutral) and can be taken. To hear it from 5 m, a
   second player at `/tp -328.5 215.9 0.2`. All three checked with `--walk-pair ears=`.
+- City Hall (2026-12-07, docs/OPEN_WORLD.md 5.1). Walk in from the Foundry Street forecourt: the automatic glass
+  doors, then a tall Tile-and-plaster lobby, the clerks' counter and glazing on the west, the shut lift doors on the
+  east, the carpeted offices and records rooms under acoustic tile, the stair to the upper corridor, and the council
+  chamber upstairs with its wood dais and rows of soft seats. The clock, ATM, vending machine, phones and lift
+  machinery are not there yet. Listen for the size and materials of each room, the entrance leaves, the steel stair
+  and back doors, the knob doors and the chamber's double doors. Start at the spawn in the lobby: the entrance is
+  behind you to the north, through the brick forecourt.
 - The audio camera (2026-12-07, docs/OPEN_WORLD.md 7.7). Restart the server and update the client first. Press `=`
   in the street (Main Street, `/tp 4.0 120.2 0.2`), then W or the up arrow: the sound should move with the camera, your own footsteps stay where your
   body was, with a soft tick from your body. At a shop window the camera stops at the glass and still hears in; P

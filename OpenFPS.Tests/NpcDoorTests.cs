@@ -394,7 +394,11 @@ public class NpcDoorTests : IDisposable
         public int CountOpen(World world)
         {
             int n = 0;
-            world.Query(new QueryDescription().WithAll<DoorComponent>(), (ref DoorComponent d) => { if (d.Target > 0f || d.Openness > 0f) n++; });
+            world.Query(new QueryDescription().WithAll<DoorComponent>(), (ref DoorComponent d) =>
+            {
+                if (d.Kind == (int)DoorKind.AutoSliding) return;   // held by the body in its sensor, not left open
+                if (d.Target > 0f || d.Openness > 0f) n++;
+            });
             return n;
         }
 
@@ -402,6 +406,9 @@ public class NpcDoorTests : IDisposable
         {
             world.Query(new QueryDescription().WithAll<DoorComponent>(), (Entity e, ref DoorComponent d) =>
             {
+                // An automatic door follows the body in its sensor, so it is in use while somebody waits
+                // near it; the hour's rule is for a door shut behind the person who went through.
+                if (d.Kind == (int)DoorKind.AutoSliding) return;
                 bool open = d.Target > 0f || d.Openness > 0f;
                 if (open && !OpenSince.ContainsKey(e.Id)) { OpenSince[e.Id] = now; Openings++; }
                 else if (!open) OpenSince.Remove(e.Id);
@@ -415,6 +422,8 @@ public class NpcDoorTests : IDisposable
     /// An hour on the city with Alex keeping a cold night's hours and somebody parking every twenty
     /// seconds or so: every door anybody went through is shut again within a minute, and as many stand
     /// open at the end as at the start. The 352 walkers keep to the pavements and go through none.
+    /// Automatic sliding doors are not watched: their sensor holds them open for the body waiting in it
+    /// (City Hall's lobby is one of Alex's places at night), and their motor is tested above.
     /// </summary>
     [Fact]
     public void Over_an_hour_on_the_city_no_door_is_left_open_behind_anybody()

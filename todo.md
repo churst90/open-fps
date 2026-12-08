@@ -37,8 +37,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   pushed things are in the game, heard from stored takes and standing in the places; they await Cody's ear there
   (docs/LISTEN_QUEUE.md). No map has a hospital yet, so no hospital bed is placed.
 - Then the environment, things (taking from several, the cart as a container, food, cooking, money as a ledger),
-  the audio camera (hearing round you, through a window, over an edge), the city as the test bed with city hall as
-  the spawn, and a forest joined to the city (docs/OPEN_WORLD.md 3 to 7, its decisions in section 9).
+  the audio camera (hearing round you, through a window, over an edge), the city as the test bed (city hall built
+  2026-12-07; the grocery store, bank, library, park and the rest next), and a forest joined to the city (docs/OPEN_WORLD.md 3 to 7, its decisions in section 9).
 - The roles after that: item 5 is held until then.
 
 1. Sound levels from published measurements (docs/SOUND_FROM_PHYSICS.md): stages 1, 2, 3A, 3c to 3e and piston

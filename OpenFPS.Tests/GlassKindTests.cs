@@ -109,9 +109,9 @@ public class GlassKindTests
 
         Assert.DoesNotContain(counts, x => x.Key.Item1 == "patio_door" && x.Key.Item2 != GlassType.Tempered);
         Assert.True(counts.GetValueOrDefault(("patio_door", GlassType.Tempered)) >= 60);
-        Assert.Equal(11, counts.GetValueOrDefault(("glass_wall", GlassType.Tempered)));       // 6 shelter panels, 5 terminal bays
+        Assert.Equal(19, counts.GetValueOrDefault(("glass_wall", GlassType.Tempered)));       // 6 shelter panels, 5 terminal bays, 8 clerks' glazing panes
         Assert.Equal(5, counts.GetValueOrDefault(("glass_front_door", GlassType.Tempered)));
-        Assert.Equal(4, counts.GetValueOrDefault(("auto_sliding_door", GlassType.Tempered)));
+        Assert.Equal(6, counts.GetValueOrDefault(("auto_sliding_door", GlassType.Tempered))); // 2 terminal pairs, the city hall entrance
         Assert.DoesNotContain(counts, x => x.Key.Item2 == GlassType.Annealed);
         // Each car: one windscreen, laminated; its sides and back window tempered.
         Assert.Equal(vehicles, counts.Where(x => x.Key.Item2 == GlassType.Laminated).Sum(x => x.Value));
