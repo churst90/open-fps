@@ -95,22 +95,13 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   from the shelf, and it goes into the cart. The cart now sounds loaded (2026-12-07): files in
   ~/openfps-listen/cart-loaded/for-cody/ (README.txt there), each floor empty then loaded, at a walk, on one gain. Let go, press G at
   the cart for its contents, and Shift+I to hear what is in it.
-- Door leaves as hinged bodies (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.19). Off by default: start the server with
-  `OPENFPS_DOOR_BODIES=1`. Files in ~/openfps-listen/door-bodies/ (README.txt there), lever off beside lever on. In the city, beside a door
+- APPROVED by Cody 2026-12-08 (renders heard; in-game check still open): door leaves as hinged bodies (2026-12-05,
+  changes.md; docs/PHYSICS_BOUNDARY.md 18.19). On by default since the approval; `OPENFPS_DOOR_BODIES=0` for the old lerp. Files in ~/openfps-listen/door-bodies/ (README.txt there), lever off beside lever on. In the city, beside a door
   in Marlow Tower: knob door (flat 00B) `/tp -20.7 -101.5 0.1`, steel push-bar (stairwell, floor 0) `/tp -18.2 -101.5 0.1`, glass push-bar
   (front entrance) `/tp -9.2 -101.2 0.2`; the glass pull door is on Magnolia (`/join magnolia tx`), the Dollar General's entrance
   `/tp -1179.2 1172.0 -2.6` (x east, y north, z floor height; all checked with StandingSpots through AudioLab `--walk-pair ears=`). Open each and let it go, or shut the knob door
   by hand. Listen for the closer's latch landing a little later than before (about half a second), the knob door's shut following how hard you
   shut it, a thing on the floor stopping a closing leaf, and a door held open while somebody stands in it. A gentle hand shut takes about 2.7 s.
-- The six other pushed things in the game (2026-12-05, changes.md; docs/CONTACT_IN_TIME.md section 21). E takes hold,
-  W walks, Shift runs, A and D steer. The spots are each a metre and a half beside one, all checked with StandingSpots.
-  Magnolia (`/join magnolia tx`): wheelie bin `/tp -112.9 985.2 2.4`, pram `/tp 88.0 1004.7 2.0`, hand truck `/tp -1157.1
-  1180.7 -3.0` and flat-bed `/tp -1156.9 1187.2 -3.0` (the Dollar General's back). The city: bin `/tp -328.0 -29.9 0.2`,
-  pram `/tp -343.8 -18.2 0.2`, hand truck `/tp -119.6 63.4 0.3` and flat-bed `/tp -118.6 63.4 0.3` (the garage), luggage
-  trolley `/tp 198.5 66.0 0.1` (the terminal). x east, y north, z floor height. `/spawn bed` for the hospital bed, as
-  no map has a hospital. Listen for each thing's roll coming up as you push and a fade when you stop, the two-wheeled
-  hand truck and the bin being the ones that differ most from a cart, and for a repeat every 25 seconds that does not
-  sound like a loop. The takes are the approved renders; what is new is that they are placed, blocked and pushed.
 - A person as eleven parts going down (2026-12-05, changes.md; docs/PHYSICS_BOUNDARY.md 18.16). Start the server
   with `OPENFPS_BODY_FALLS=1`; without it the old two-thud fall plays. Main Street, concrete, a clear stretch:
   `/tp 7.0 121.0 0.2` (x east, y north, z floor height; checked with StandingSpots in CartPlacesTests), and the
