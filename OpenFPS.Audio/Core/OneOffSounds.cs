@@ -241,6 +241,7 @@ public sealed class OneOffSounds
         _prewarms = prewarm;
         if (!prewarm) return;
         PrewarmThunder();
+        PrewarmDrops();
     }
 
     private readonly bool _prewarms;
@@ -498,6 +499,25 @@ public sealed class OneOffSounds
                 Thunder.Render(strike, new Vector3(0f, StandingEarHeight, 0f), Thunder.StandardAir, new Thunder.Options { Threads = 1 });
             }
             catch (Exception ex) { Serilog.Log.Debug(ex, "[THUNDER] prewarm failed"); }
+        });
+
+    /// <summary>
+    /// One landing rendered at start and thrown away, as the thunder is: a steel bar on a timber deck took 0.42 s
+    /// cold in Release against the 0.4 s a strike waits (<see cref="GlassRenderLateness"/>), and 0.09 s after.
+    /// It warms the struck things' engine too, which a drop shares.
+    /// </summary>
+    private void PrewarmDrops()
+        => BackgroundWork.Run(_work, "Drop prewarm", () =>
+        {
+            try
+            {
+                var deck = new[] { new FloorLayer("Wood", new Vector3(4.2f, 0.2635f, 4.2f), -Vector3.UnitY, 0.2635f, 0.016f, 0.4f) };
+                if (!Drops.TryFloor(deck, out var floor, out string face, out float faceMetres, out string? under, out bool onGround)) return;
+                var bar = new ItemShape(ItemShapeKind.Bar, new Vector3(1f, 0.025f, 0.025f));
+                Drops.Render(new Drop(floor, face, faceMetres, under, onGround, "Metal", bar, 4.9f, 4.8f, OpenFPS.Physics.Earth.StandardGravity, 0),
+                             TransientSynth.SampleRate, out _);
+            }
+            catch (Exception ex) { Serilog.Log.Debug(ex, "[DROP] prewarm failed"); }
         });
 
     /// <summary>Registers each part of a rendered strike and queues it, placed in its direction.</summary>
