@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-08
+- Dropped things are heard landing on the floor as built by default (docs/PHYSICS_BOUNDARY.md 18.22);
+  `OPENFPS_DROP_INTIME=0` on the server brings back the half-sine drops. A dropped thing's own stop now radiates
+  as a rigid sphere of its size does (Kinsler and Frey), falling off above sqrt 2 c / (2 pi a): 620 Hz for a 20 cm
+  block. Through a carpet, the slab under it is held to its own hardness rather than the pile's: a steel bar sank 18
+  cm into the clerks' 50 mm carpet and took 0.75 s to render, and now meets the slab in 16 ms and renders in 0.09 s.
+  The client renders one landing at start so the first is not late. Every landing on the city's floors renders in
+  under 0.27 s, inside the 0.4 s a strike waits. Knuckle and palm strikes are byte for byte as before. The wire
+  hash changes (the strike engine is in it), so the server and the Windows client deploy together; the door and cart
+  fingerprints do not.
 - Graphics, stage 5, step 5, fire and smoke (docs/GRAPHICS.md 7.3). Every fire is drawn: a map's and those the
   spread lights, at the point of its life the sound is, less what water has taken. Its flames are the sound's own
   bodies of fire, as tall as its heat makes them, leaning in the wind by the spread's tilt law and puffing at the

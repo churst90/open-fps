@@ -144,10 +144,10 @@ public static class DroppedThings
                                        hitterMassKg, struckMassKg, face.Width, face.Height, face.Thickness, struckFixed, gravity);
     }
 
-    /// <summary>OPENFPS_DROP_INTIME=1 hears landings on a built floor solved in time (18.22). Off until its level is
-    /// settled by ear and its render fits the strike's wait: in-time landings are 15 to 40 dB over the approved
-    /// half-sine ones, and a landing on carpet renders in up to 0.8 s against OneOffSounds' 0.4 s.</summary>
-    public static readonly bool InTime = System.Environment.GetEnvironmentVariable("OPENFPS_DROP_INTIME") == "1";
+    /// <summary>Landings on a built floor are solved in time (18.22); OPENFPS_DROP_INTIME=0 hears them by the
+    /// half-sine law again. On since 2026-12-08: a landing renders in under 0.27 s warm in Release, inside the 0.4 s
+    /// a strike waits, and its level is the contact's own on the strikes' footstep anchor.</summary>
+    public static readonly bool InTime = System.Environment.GetEnvironmentVariable("OPENFPS_DROP_INTIME") != "0";
 
     /// <summary>A contact whose normal is this near upright is a landing on a floor; a steeper face is a wall.</summary>
     public const float FloorNormalY = 0.7f;
@@ -155,7 +155,7 @@ public static class DroppedThings
     /// <summary>
     /// A thing landing on the world's own floor (docs/PHYSICS_BOUNDARY.md 18.22): the floor as built under the
     /// contact, struck in time by the thing (Drops), as one sound the client renders from its key. Where the floor
-    /// is the ground itself, a heap of soft things, a wall or not found, or without OPENFPS_DROP_INTIME=1, it is the
+    /// is the ground itself, a heap of soft things, a wall or not found, or with OPENFPS_DROP_INTIME=0, it is the
     /// half-sine law's sounds, which also give the landing its level until the render is back.
     /// </summary>
     public static List<TransientSound> Landing(TriangleWorld? triangles, int except, Vector3 point, Vector3 normal,

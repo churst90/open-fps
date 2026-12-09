@@ -3711,9 +3711,26 @@ box's six walls are coupled through the air inside (Pretlove), where 18.21 rang 
 **The resting weight is the map's gravity** (`PhysicsConstants.GravityOf`), in the key, and `HandsService` and
 AudioLab's old script take the item's `FixedMassKg`.
 
-**Switch.** Off by default: `OPENFPS_DROP_INTIME=1` on the server hears landings on a built floor in time. It stays off
-until its level is settled by ear (15 to 40 dB over the approved half-sine drops, 7 of 24 lab renders at full scale)
-and a landing renders inside the 0.4 s a strike waits (carpet takes up to 0.8 s on this machine).
+**Switch.** On since 2026-12-08 (branch `drop-fast`): landings on a built floor are heard in time, and
+`OPENFPS_DROP_INTIME=0` on the server hears them by the half-sine law again. Two things held it off, and each was
+answered by a law, not a scale:
+- Level. The in-time drops are 15 to 40 dB over the half-sine ones because the half-sine's reference (74 dB for a
+  newton second, `PanelAcoustics.ImpactReferenceDb`) is unsourced, and the contact's own level is physical: a 4.9
+  kg bar on a 30 mm table drives the top with about 14 kN, and the point-driven plate's law, rho0 F / (2 pi r m''),
+  gives about 140 dB at a metre before the strikes' footstep anchor (`StruckThings.LevelAnchorDb`, -15.8 dB) brings
+  it to the game's scale. The one overstatement found was the thing's own stop: the compact dipole held to the top
+  of the band, where a body as large as a wavelength radiates less. A dropped thing's stop now follows the rigid
+  sphere's radiation, the compact dipole times 2 / (2 - (ka)^2 + 2ika) (Kinsler and Frey, *Fundamentals of
+  Acoustics*, the oscillating sphere), a Butterworth low-pass at sqrt 2 c / (2 pi a), a the radius of the sphere of
+  its volume: 620 Hz for a 20 cm block, 3.2 kHz for a bottle. A body part keeps its fitted radiation (the knuckle's
+  volume is the moving mass its blow was fitted with), so the 67 struck renders are byte for byte as before.
+- Time. A landing must render inside the 0.4 s a strike waits (`GlassRenderLateness`). Cold, the first took 0.42 s
+  in Release: the client renders one landing at start and throws it away (`OneOffSounds.PrewarmDrops`), as it does
+  the thunder. Steel on carpet took 0.45 to 0.75 s, and that was a fault in the contact: the force through a pad was
+  held to the pad's hardness (carpet, 0.1 MPa) even after the thing had gone through it, so a bar sank 18 cm into 50
+  mm of carpet and crept out for a second. Each layer is now held to its own hardness, the pile to the carpet's and
+  the core to what is under it, and the bar meets the slab after 16 ms.
+
 The server sends one transient whose key (`drop:`) carries the floor, the face, the item, the speed, the gravity and
 a seed; the client renders it ahead on a worker at its own level (`OneOffSounds`), as it does a strike.
 
@@ -3748,6 +3765,22 @@ from 145 to 156 dB in the first try to 79 to 106; the cardboard box is its own d
 78 to 81. The solid wooden block stops at 111 to 132 dB, its Hertz radius half its side. Seven of the 24 in-time
 files touch full scale in the lab. A landing renders in 60 to 780 ms on a worker, the most on carpet.
 
+After the switch (Release, warm, one landing on one core), in ms for a steel crowbar, a steel bar, a cardboard box
+and a glass bottle at 4.8 m/s, on the city's floors as `FloorUnder` reads them:
+
+| floor (/tp spot) | crowbar | bar | carton | bottle |
+|---|---|---|---|---|
+| carpet 10 mm on a slab (lab) | 172 | 173 | 75 | 48 |
+| house, wood 60 mm on the ground (-415 106 0.1) | 95 | 98 | 92 | 49 |
+| council dais, wood 450 mm on carpet on concrete (65 100.7 4.1) | 172 | 222 | 262 | 65 |
+| garage, concrete 250 mm on the ground (-66 62 0.3) | 57 | 58 | 48 | 67 |
+| hangar, concrete 260 mm (254 190 0.1) | 69 | 71 | 80 | 53 |
+| clerks' office, carpet 50 mm on concrete 170 mm (47 111.6 0.1) | 84 | 86 | 72 | 106 |
+
+On the clerks' carpet the steel things now reach the slab (contact 16 to 17 ms, peak 13.6 to 15.4 kN, 98 dB at a
+metre); the bottle stops in the pile (81 ms, 385 N, 74 dB). Before the layer rule the bar there took 1.17 s of
+contact at 715 N and 69 dB.
+
 **Tests.** `DropsTests` (new, 10): the deck is its leaf on joists; a slab on the ground is carried, one alone is
 not; carpet is a pad over the slab; the ground and a carpet on the ground keep the drop law; the key carries the
 whole drop and refuses a still thing and a short key; the steel bar on the deck is the deck's knock over 20 dB above
@@ -3760,9 +3793,9 @@ declared one or what its mass makes over six faces.
 door models' sources changed, and the strike engine's new paths run only for a drop.
 
 **Left open.**
-- The in-time drops are 15 to 40 dB louder at the peak than the half-sine ones Cody heard, and a solid block on
-  concrete reaches 132 dB SPL at a metre. Nothing scales them; no calibrated drop recording is at hand to say
-  whether the acceleration-noise law (compact-body, ka near 1 for a 0.2 m block) overstates them.
+- The in-time drops are 15 to 40 dB louder at the peak than the half-sine ones Cody heard. Nothing scales them;
+  the level is the contact's (see Switch) and waits on Cody's ear. No calibrated drop recording is at hand.
+- Whether a body part's stop should follow the rigid sphere too: it would need the knuckle refitted (Cody).
 - The deck is its leaf between two joists; the joists' own beam modes are not in it.
 - `FloorUnder` passes no form (`ShapeSpec`), so a round table top is a rectangle.
 - A glass bottle still bounces where it would break (another branch).

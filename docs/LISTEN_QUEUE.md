@@ -48,10 +48,15 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   it. On a house floor `/tp -415.0 106.0 0.1` or the council chamber's dais `/tp 65.0 100.7 4.1`: the floor's knock,
   hollow and woody, should lead and the crowbar's ring sit under it. On the garage's concrete `/tp -66.0 62.0 0.3`
   or the hangar `/tp 254.0 190.0 0.1`: a hard short tick and the crowbar ringing on. On carpet, City Hall's clerks'
-  office `/tp 47.0 111.6 0.1`: soft and late. The carton should be a dull thump everywhere. Start the server with
-  `OPENFPS_DROP_INTIME=1` to hear it (off by default) and say whether the drops are too loud: they are 15 to 40 dB
-  above the half-sine ones. A drop on carpet may be silent: its render can take longer than the 0.4 s a strike waits. Renders, half-sine and in time on four floors, in ~/openfps-listen/drop-floors/ with a README.txt. (Spots
-  from the drop-laws entry below, checked there; which floor each spot finds under it is not yet checked.)
+  office `/tp 47.0 111.6 0.1`: the crowbar goes through the pile to the slab, a duller knock than the garage's; a
+  bottle stops in the pile, soft. The carton should be a dull thump everywhere. On by default since 2026-12-08 (start
+  the server with `OPENFPS_DROP_INTIME=0` to compare the half-sine drops); say whether the drops are too loud: they
+  are 15 to 40 dB above the half-sine ones. Every landing now renders inside the 0.4 s a strike waits (at most 0.26 s
+  in Release), carpet included. Renders, half-sine and in time on four floors, in ~/openfps-listen/drop-floors/ with
+  a README.txt (made before the switch: the stops of large things and carpet have changed since). The floor under
+  each spot was checked with `DroppedThings.FloorUnder` on the city map: the house wood 60 mm on the ground, the dais
+  wood 450 mm on carpet on concrete, the garage concrete 250 mm on the ground, the hangar concrete 260 mm, the
+  clerks' office carpet 50 mm on concrete 170 mm.
 - The cardboard box as cardboard (2026-12-08, docs/MATTER.md). Restart the server and update the client (the wire
   hash moves). `/give cardboard_box` and Q to drop it on the garage's concrete `/tp -66.0 62.0 0.3` and on the
   house floor `/tp -415.0 106.0 0.1`: a short papery knock near 1 kHz over a dull drum, gone in a tenth of a second,

@@ -436,7 +436,7 @@ public static class StruckThings
         {
             var s = blows[b].Striker;
             // It stops against the thing's face: its image in that face cancels it at low frequencies.
-            noise[b] = new NearSurfaceDipole(Math.Max(1e-7, s.VolumeM3), dtF, Math.Max(0.003, s.RadiusM));
+            noise[b] = new NearSurfaceDipole(Math.Max(1e-7, s.VolumeM3), dtF, Math.Max(0.003, s.RadiusM), drop != null);
             k1[b] = s.LinearStiffness > 0 ? s.LinearStiffness : HertzK(s.ModulusGPa, s.Poisson, face.AcrossGrainGPa, face.Poisson, s.RadiusM);
             k2[b] = s.PadM > 0 ? HertzK(s.CoreModulusGPa, 0.3, core.AcrossGrainGPa, core.Poisson, s.RadiusM) : 0;
         }
@@ -462,20 +462,26 @@ public static class StruckThings
         double Hertz(Striker st, int b, double dep, double rt, ref double appr)
         {
             double e = Math.Clamp(st.Restitution, 0.05, 0.95);
-            double force = ContactRestitution(k1[b], e, dep, rt, ref appr);
-            // Through the pad to the bone: the knuckle's crack.
+            double force = Dented(st, b, face, hardness, dep, ContactRestitution(k1[b], e, dep, rt, ref appr));
+            // Through the pad to its core: the knuckle's crack, or a dropped thing through a carpet's pile to the
+            // slab. The core is held to its own hardness: crushed pile does not cap the concrete under it.
             if (st.PadM > 0 && dep > st.PadM)
             {
-                double coreApproach = appr;
-                force += ContactRestitution(k2[b], e, dep - st.PadM, rt, ref coreApproach);
+                double coreApproach = appr, coreDepth = dep - st.PadM;
+                force += Dented(st, b, core, core.HardnessMPa * 1e6, coreDepth,
+                                ContactRestitution(k2[b], e, coreDepth, rt, ref coreApproach));
             }
-            // A striker harder than the thing dents it once the mean pressure under it reaches its
-            // hardness: the force grows only with the area, pi R depth H (Johnson, Contact Mechanics, ch. 6).
-            if (st.ModulusGPa > face.AcrossGrainGPa && hardness > 0 && dep > 0)
-                force = Math.Min(force, Math.PI * st.RadiusM * dep * hardness);
+            return force;
+        }
+        // A striker harder than the thing dents it once the mean pressure under it reaches its
+        // hardness: the force grows only with the area, pi R depth H (Johnson, Contact Mechanics, ch. 6).
+        double Dented(Striker st, int b, MaterialProperties under, double hardnessPa, double dep, double force)
+        {
+            if (st.ModulusGPa > under.AcrossGrainGPa && hardnessPa > 0 && dep > 0)
+                return Math.Min(force, Math.PI * st.RadiusM * dep * hardnessPa);
             // A dropped thing softer than the floor is the one that dents: its own hardness holds the pressure.
-            else if (b == 0 && drop is { ItemHardnessPa: > 0 } && dep > 0)
-                force = Math.Min(force, Math.PI * st.RadiusM * dep * drop.ItemHardnessPa);
+            if (b == 0 && drop is { ItemHardnessPa: > 0 } && dep > 0)
+                return Math.Min(force, Math.PI * st.RadiusM * dep * drop.ItemHardnessPa);
             return force;
         }
         // A dropped thing's own modes, moved where it touches: the blow is between two bodies that both give.
@@ -817,21 +823,46 @@ public static class StruckThings
     /// points the other way, so on the normal the two give s(t) - s(t - 2d/c): a quadrupole, nothing at the
     /// bottom, the plain dipole again above c / 4d. A hand stopping on a wall, a block bouncing on the floor.
     /// Zero distance: in open air, no image.
+    /// The dipole law holds while the body is small against the wavelength. A rigid sphere of radius a moving
+    /// as a whole radiates the compact dipole times 2 / (2 - (ka)^2 + 2ika) (Kinsler and Frey, the oscillating
+    /// sphere): in s, 2 / (tau^2 s^2 + 2 tau s + 2) with tau = a / c, a second-order Butterworth low-pass at
+    /// sqrt(2) c / (2 pi a): a 20 cm block's corner is at 620 Hz, and its
+    /// 5 kHz stop on concrete is 30 dB under what the compact law gives. The sphere is the body's own volume.
+    /// Only a dropped thing is heard so (whole): it is a rigid body of its own size. A body part's
+    /// volume is the moving mass its blow was fitted with (the knuckle to Cody's door knocks), and the fit holds
+    /// its radiation as it is.
     /// </summary>
     private sealed class NearSurfaceDipole
     {
         private readonly AccelerationNoise dipole;
         private readonly double[] ring;
         private int at;
-        public NearSurfaceDipole(double volume, double dt, double distance)
+        private readonly bool rigid;
+        private readonly double b0, b1, a1, a2;
+        private double x1, x2, y1, y2;
+        public NearSurfaceDipole(double volume, double dt, double distance, bool whole = false)
         {
             dipole = new AccelerationNoise(volume, dt);
             int delay = distance > 0 ? Math.Max(1, (int)Math.Round(2 * distance / C0 / dt)) : 0;
             ring = new double[delay];
+            double corner = Math.Sqrt(2) * C0 / (2 * Math.PI * Math.Cbrt(3 * volume / (4 * Math.PI)));
+            // Above a third of the rate the body is compact for everything the render carries.
+            rigid = whole && corner < 1 / (3 * dt);
+            if (!rigid) return;
+            double w = 2 * Math.PI * corner * dt, cw = Math.Cos(w), alpha = Math.Sin(w) / Math.Sqrt(2);
+            double a0 = 1 + alpha;
+            b0 = (1 - cw) / 2 / a0; b1 = (1 - cw) / a0;
+            a1 = -2 * cw / a0; a2 = (1 - alpha) / a0;
         }
         public double Pressure(double acc)
         {
             double s = dipole.Pressure(acc);
+            if (rigid)
+            {
+                double y = b0 * (s + x2) + b1 * x1 - a1 * y1 - a2 * y2;
+                x2 = x1; x1 = s; y2 = y1; y1 = y;
+                s = y;
+            }
             if (ring.Length == 0) return s;
             double image = ring[at];
             ring[at] = s;
