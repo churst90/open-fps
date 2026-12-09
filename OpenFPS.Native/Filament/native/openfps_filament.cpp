@@ -988,13 +988,15 @@ OFG_API int32_t ofg_rain(Graphics* g, const float* starts, const float* drops, u
 }
 
 // Moves what is falling: the seconds it has fallen, the eye's integration time (s), how far the wind has carried it (m,
-// three floats in Filament's axes), and the wind now (m/s east and north), which slants each streak.
+// three floats in Filament's axes), the wind now (m/s east and north), which slants each streak, and the eye's pupil
+// (m), the width a near drop is blurred across.
 OFG_API void ofg_rain_motion(Graphics* g, float seconds, float integration, const float* drift, float windEast,
-                             float windNorth) {
+                             float windNorth, float pupil) {
     auto it = g->meshes.find(g->rainMesh);
     if (it == g->meshes.end()) return;
     it->second.instance->setParameter("motion", float4(seconds, integration, windEast, windNorth));
     it->second.instance->setParameter("drift", float3(drift[0], drift[1], drift[2]));
+    it->second.instance->setParameter("pupil", pupil);
 }
 
 // Takes away the tyre marks, if any are drawn.

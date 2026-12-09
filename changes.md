@@ -1,5 +1,18 @@
 # Changes
 
+## 2026-12-09
+- Graphics: lamps drawn only as far as their light lands, and near raindrops blurred (docs/GRAPHICS.md 7.1, 7.3).
+  Each lamp casts 65 rays across its cone once per world and is drawn to 2.1 times its farthest lit landing, not to
+  the 0.1 lux inverse-square cut: a main-street lamp 9 m up to 46 m, not 199. Filament gives a light to every
+  screen tile and depth slice its sphere crosses, under the road as well, so the long reach was all cost. The
+  eye is focused far off, so a drop near it is now blurred across the pupil (Moon and Spencer's fit, about 2 mm by
+  day and 7 mm at night) and its light spread over that: the sharp near streaks that crossed the picture like glass
+  rods are soft and faint, a 1 mm drop near the eye passing under half its light by day and a seventh at night.
+  The client logs where the eye is, which way it faces, the hour and the lights drawn every 10 seconds, so a
+  screenshot of the flickering tiles seen after five minutes can be matched and drawn again in the lab; the
+  flicker has not been reproduced yet. The graphics library is built again (the rain material); the wire hash
+  (56928e6653cc) and the door fingerprint do not change.
+
 ## 2026-12-08
 - Graphics, stage 5, step 6, dirt and worn paths (docs/GRAPHICS.md 7.3). Dirt settles on every surface out of
   doors, more of it near the roads and low down, and stays where the rain does not wash it: under eaves, canopies and

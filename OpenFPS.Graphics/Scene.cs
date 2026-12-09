@@ -263,10 +263,11 @@ public sealed class Scene : IDisposable
 
     /// <summary>
     /// Moves what is falling: the seconds it has fallen, the eye's integration time (s), how far the wind has carried
-    /// it (m, the engine's axes) and the wind now (m/s east and north), which slants each streak.
+    /// it (m, the engine's axes), the wind now (m/s east and north), which slants each streak, and the eye's pupil (m),
+    /// which blurs the near ones.
     /// </summary>
-    public void RainMotion(float seconds, float integration, Vector3 drift, Vector2 wind)
-        => F.ofg_rain_motion(_handle, seconds, integration, Axes.Array(Axes.ToFilament(drift)), wind.X, wind.Y);
+    public void RainMotion(float seconds, float integration, Vector3 drift, Vector2 wind, float pupil)
+        => F.ofg_rain_motion(_handle, seconds, integration, Axes.Array(Axes.ToFilament(drift)), wind.X, wind.Y, pupil);
 
     /// <summary>
     /// Makes room for <paramref name="capacity"/> tyre-mark quads in place of any drawn, all empty, in rubber of

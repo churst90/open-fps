@@ -112,7 +112,7 @@ public sealed class ClientGraphicsSystem
     private Vector3 _litAt;
     private double _litTime = double.NegativeInfinity;
     private LampField.Lit? _appliedLit;
-    private readonly Dictionary<(int Id, Vector3 At), int> _spots = new();
+    private readonly Dictionary<(int Id, Vector3 At, float Reach), int> _spots = new();
 
     // The rain and the dirt on the surfaces (docs/GRAPHICS.md 7.3, stage 5 steps 1 and 6): the roads' puddles and
     // their soiling, made when a map's roads come, the water the server last sent, and the wet map around the eye,
@@ -267,7 +267,7 @@ public sealed class ClientGraphicsSystem
         {
             var world = Volatile.Read(ref _frame)?.World;
             RequestSkyView(world, viewer.Eye, now);
-            RequestLit(world, viewer.Eye, light, hour, now);
+            RequestLit(world, viewer, light, hour, now);
             RequestWet(world, viewer.Eye, now);
         }
     }
@@ -437,9 +437,10 @@ public sealed class ClientGraphicsSystem
     /// Chooses the lamps to draw on a niced thread when the eye has moved half a metre or a quarter second has passed:
     /// photocells change over minutes, and a lamp chosen late by that is not seen.
     /// </summary>
-    private void RequestLit(TriangleWorld? world, Vector3 eye, SkyLight light, float hour, double now)
+    private void RequestLit(TriangleWorld? world, Pose viewer, SkyLight light, float hour, double now)
     {
         if (_litWorking || Volatile.Read(ref _lampField) is not { } field) return;
+        var eye = viewer.Eye;
         if (Vector3.DistanceSquared(eye, _litAt) < 0.25f && now - _litTime < 0.25) return;
         _litWorking = true;
         _litAt = eye;
@@ -448,10 +449,40 @@ public sealed class ClientGraphicsSystem
         bool morning = hour < 12f;
         Runner(() =>
         {
-            try { Volatile.Write(ref _lit, field.Choose(eye, ambient, morning, world)); }
+            try
+            {
+                var lit = field.Choose(eye, ambient, morning, world);
+                Volatile.Write(ref _lit, lit);
+                if (now - _litLogged >= LitLogSeconds)
+                {
+                    _litLogged = now;
+                    LogLights(lit, viewer, hour, ambient);
+                }
+            }
             catch (Exception) { }
             finally { _litWorking = false; }
         });
+    }
+
+    /// <summary>How often the lights drawn are written to the log, seconds.</summary>
+    private const double LitLogSeconds = 10.0;
+    private double _litLogged = double.NegativeInfinity;
+
+    // The lights drawn and where from, so a picture gone wrong can be drawn again in the lab from the time it was seen.
+    private void LogLights(LampField.Lit lit, Pose viewer, float hour, double ambient)
+    {
+        var glows = Volatile.Read(ref _fireFrame)?.Glows ?? Array.Empty<FireFlames.Glow>();
+        double reach = lit.Lamps.Count == 0 ? 0.0 : lit.Lamps.Max(l => l.FalloffMetres);
+        double fireReach = glows.Length == 0 ? 0.0 : glows.Max(g => (double)g.FalloffMetres);
+        var e = viewer.Eye;
+        var f = Vector3.Normalize(viewer.Forward);
+        // As the picture instrument takes them: heading clockwise from north, pitch up.
+        double heading = (Math.Atan2(f.X, f.Z) * 180.0 / Math.PI + 360.0) % 360.0;
+        double pitch = Math.Asin(Math.Clamp(f.Y, -1f, 1f)) * 180.0 / Math.PI;
+        Serilog.Log.Information(
+            "Graphics: eye at engine {X:F1}, {Y:F1}, {Z:F1}, heading {Heading:F0}, pitch {Pitch:F0}; hour {Hour:F2}, {Ambient:F0} lux on a level "
+            + "surface; {Lamps} lamp(s) drawn, farthest reach {Reach:F0} m; {Fires} fire light(s), farthest reach {FireReach:F0} m.",
+            e.X, e.Y, e.Z, heading, pitch, hour, ambient, lit.Lamps.Count, reach, glows.Length, fireReach);
     }
 
     /// <summary>What a photocell on a column reads: the sun's and the sky's light on a level surface.</summary>
@@ -828,13 +859,14 @@ public sealed class ClientGraphicsSystem
     /// <summary>
     /// Moves what is falling to <paramref name="seconds"/> after it began, the wind having carried it
     /// <paramref name="drift"/> (the engine's frame), streaked over the eye's integration time at
-    /// <paramref name="ev100"/> (daylight's when NaN) and slanted by <paramref name="wind"/>.
+    /// <paramref name="ev100"/> (daylight's when NaN), blurred near the eye by the pupil that exposure opens, and
+    /// slanted by <paramref name="wind"/>.
     /// </summary>
     public static void Move(Scene scene, double seconds, float ev100, Vector3 drift, WindAir wind)
     {
-        float integration = float.IsNaN(ev100) ? RainFall.PhotopicSeconds
-                          : RainFall.IntegrationSeconds(RainFall.LuminanceOfEv100(ev100));
-        scene.RainMotion((float)(seconds % RainFall.WrapSeconds), integration, drift, new Vector2(wind.East, wind.North));
+        float luminance = RainFall.LuminanceOfEv100(float.IsNaN(ev100) ? RainFall.DaylightEv100 : ev100);
+        scene.RainMotion((float)(seconds % RainFall.WrapSeconds), RainFall.IntegrationSeconds(luminance), drift,
+                         new Vector2(wind.East, wind.North), RainFall.PupilMetres(luminance));
     }
 
     /// <summary>The rain rings on standing water in rain of <paramref name="rainMmPerHour"/> (RainRings).</summary>
@@ -865,11 +897,12 @@ public sealed class ClientGraphicsSystem
     /// Draws <paramref name="lamps"/> as Filament's shadowed spot lights: each keeps the spot it had if it was drawn
     /// before, and a lamp no longer chosen has its spot taken away. <paramref name="spots"/> is the scene's own record.
     /// </summary>
-    public static void Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At), int> spots)
+    public static void Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At, float Reach), int> spots)
     {
-        // The ones leaving go first, so their shadow maps are free for the ones coming.
-        var keep = new HashSet<(int, Vector3)>();
-        foreach (var lamp in lamps) keep.Add((lamp.Id, lamp.At));
+        // The ones leaving go first, so their shadow maps are free for the ones coming. A lamp is known by its reach
+        // too, which changes when its landing is cast in another world.
+        var keep = new HashSet<(int, Vector3, float)>();
+        foreach (var lamp in lamps) keep.Add((lamp.Id, lamp.At, (float)lamp.FalloffMetres));
         foreach (var gone in spots.Keys.Where(k => !keep.Contains(k)).ToList())
         {
             scene.RemoveSpot(spots[gone]);
@@ -877,11 +910,11 @@ public sealed class ClientGraphicsSystem
         }
         foreach (var lamp in lamps)
         {
-            var key = (lamp.Id, lamp.At);
+            var key = (lamp.Id, lamp.At, (float)lamp.FalloffMetres);
             if (spots.ContainsKey(key)) continue;
             var f = lamp.Fitting;
             int spot = scene.Spot(0, lamp.At, lamp.Axis, (float)f.Candela, (float)(f.InnerDegrees * Math.PI / 180.0),
-                                  (float)(f.OuterDegrees * Math.PI / 180.0), (float)f.FalloffMetres,
+                                  (float)(f.OuterDegrees * Math.PI / 180.0), (float)lamp.FalloffMetres,
                                   ColourTemperature.Linear(f.Kelvin));
             if (spot != 0) spots[key] = spot;
         }
@@ -1079,15 +1112,16 @@ public sealed class ClientGraphicsSystem
     /// at a known moment. The sky is made here on the calling thread, which is the picture instrument's; the client
     /// makes it on a niced thread. With a world and an eye, the sky's light is scaled by the sky view factor there.
     /// With lamps, those the client would draw from the eye at <paramref name="hour"/> are lit. With fires, they are
-    /// drawn and their light is taken into the exposure. Gives the exposure set, EV100.
+    /// drawn and their light is taken into the exposure. <paramref name="land"/> false draws the lamps to their
+    /// fittings' whole reach, for the instruments that compare the two (LampField.Choose). Gives the exposure set, EV100.
     /// </summary>
     public static float Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
-                              LampField? lamps = null, float hour = 12f, FireFlames.Frame? fires = null)
+                              LampField? lamps = null, float hour = 12f, FireFlames.Frame? fires = null, bool land = true)
     {
         Apply(scene, light);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
-        var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world) ?? LampField.None;
-        if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3), int>());
+        var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world, land) ?? LampField.None;
+        if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3, float), int>());
         if (fires != null)
         {
             if (!DrawFires(scene, fires, new FireDrawing(), out string why))
