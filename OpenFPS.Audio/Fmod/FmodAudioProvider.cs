@@ -3401,6 +3401,10 @@ public partial class FmodAudioProvider : IAudioProvider
                                 && rainPart < RainParts(rainSlot)
                         ? new RainVoiceState(RainFeeds.Feed[rainSlot], mrate, rainSlot * 53 + 23 + rainPart * 7919, rainPart, RainParts(rainSlot), Clock)
                         : null,
+                    // Moving leaf litter near the listener, fed by the litter survey (LitterVoiceState).
+                    OpenFPS.Models.ModelSynth.Litter => LitterFeeds.TryParse(emitter.PhysicalKey, out int litterSlot)
+                        ? new LitterVoiceState(LitterFeeds.Feed[litterSlot], mrate, emitter.Seed)
+                        : null,
                     // A gas hob: its knobs' settings and when they were turned are in the key (HobKey).
                     OpenFPS.Models.ModelSynth.Stove => new StoveVoiceState(OpenFPS.Models.ModelLibrary.Presets.GasHob(emitter.PhysicalKey), emitter.PhysicalKey,
                                                    mrate, emitter.Seed * 59 + 29, Clock, Lab),

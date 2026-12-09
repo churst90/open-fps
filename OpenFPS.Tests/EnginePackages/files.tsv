@@ -114,6 +114,7 @@ OpenFPS.Audio/Core/CartRenderCache.cs	Audio
 OpenFPS.Audio/Core/CartVoices.cs	Audio	
 OpenFPS.Audio/Core/DoorRenderCache.cs	Audio	
 OpenFPS.Audio/Core/LoudspeakerVoices.cs	Audio	
+OpenFPS.Audio/Core/MovingLitter.cs	Audio	
 OpenFPS.Audio/Core/OneOffSounds.cs	Audio	
 OpenFPS.Audio/Core/PlacementThread.cs	Audio	
 OpenFPS.Audio/Core/RenderFiles.cs	Audio	
@@ -139,6 +140,7 @@ OpenFPS.Audio/Fmod/FmodDebugLog.cs	Audio
 OpenFPS.Audio/Fmod/GranularBank.cs	Audio	
 OpenFPS.Audio/Fmod/GranularProcessor.cs	Audio	
 OpenFPS.Audio/Fmod/IAudioProvider.cs	Audio	
+OpenFPS.Audio/Fmod/LitterVoices.cs	Audio	
 OpenFPS.Audio/Fmod/MachineProcessor.cs	Audio	
 OpenFPS.Audio/Fmod/MasterDither.cs	Audio	
 OpenFPS.Audio/Fmod/MasterLimiter.cs	Audio	

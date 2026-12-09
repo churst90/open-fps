@@ -1,3 +1,4 @@
+using OpenFPS.Audio.Fmod;
 using OpenFPS.Environment;
 using OpenFPS.Physics;
 using OpenFPS.Sound;
@@ -48,6 +49,15 @@ public static class LitterSpike
             Console.WriteLine($"   gust {gusts[k],4:F0} m/s: rms {Db(Rms(game)):F1} dBFS, loudest second {Enumerable.Range(0, game.Length / Rate).Max(t => Db(Rms(game.AsSpan(t * Rate, Rate)))):F1}, peak {Db(game.Max(MathF.Abs)):F1} dBFS");
             if (dir != null) Write(Path.Combine(dir, $"litter_gust_{gusts[k]:F0}ms.wav"), game);
         }
+        // The headroom a game voice needs (LitterVoiceState.HeadroomDb): its 10 ms peaks over the level it measures
+        // and renders at, the way it measures it, here and with the game's nearest leaves the ear's height away.
+        for (int k = 0; k < gusts.Length; k++)
+            Console.WriteLine($"   gust {gusts[k],4:F0} m/s: 10 ms peaks over the voice's level, 99.9th percentile {PeakOverLevel(renders[k], 0.999):F1} dB, " +
+                              $"highest {PeakOverLevel(renders[k], 1.0):F1} dB");
+        var standing = Render(15f, sec, wet: false, print: false, near: 1.6f, far: MathF.Sqrt(4.5f * 4.5f + 1.6f * 1.6f));
+        var beside = Render(15f, sec, wet: false, print: false, near: MathF.Sqrt(1.2f * 1.2f + 1.6f * 1.6f), far: MathF.Sqrt(10.2f * 10.2f + 1.6f * 1.6f));
+        Console.WriteLine($"   in the game, 15 m/s, standing in the cell: 99.9th percentile {PeakOverLevel(standing, 0.999):F1} dB, highest {PeakOverLevel(standing, 1.0):F1}; " +
+                          $"the next cell: {PeakOverLevel(beside, 0.999):F1} dB, highest {PeakOverLevel(beside, 1.0):F1}");
         var wet = Render(15f, sec, wet: true, print: false);
         Console.WriteLine($"   wet litter in the 15 m/s gust: {Db(Rms(wet)) + 94:F1} dB SPL (silent)");
         return 0;
@@ -62,11 +72,33 @@ public static class LitterSpike
         return MathF.Max(2f, gust - (second - fall) * gust / 3f);
     }
 
-    private static float[] Render(float gust, float sec, bool wet, bool print)
+    /// <summary>The 10 ms peaks of <paramref name="pcm"/> over the 1.5 s running level LitterVoiceState renders by,
+    /// dB, at the quantile <paramref name="q"/> of the windows where anything is sounding; under the voice's floor
+    /// it is the floor the peaks stand over. The renders are pressure where the ear stands, as the voice's are at a
+    /// metre when the cell is a metre off; further off the voice's level is higher and its floor lower.</summary>
+    private static double PeakOverLevel(float[] pcm, double q)
+    {
+        int window = Rate / 100;
+        double ms = 0, alpha = 1.0 / (LitterVoiceState.LevelSeconds * Rate);
+        long n = 0;
+        var ratios = new List<double>();
+        double peak = 0;
+        for (int i = 0; i < pcm.Length; i++)
+        {
+            double x = pcm[i];
+            ms += (x * x - ms) * Math.Max(alpha, 1.0 / ++n);
+            peak = Math.Max(peak, Math.Abs(x) / Math.Sqrt(Math.Max(LitterVoiceState.FloorMeanSquare, ms)));
+            if ((i + 1) % window == 0) { if (peak > 0) ratios.Add(peak); peak = 0; }
+        }
+        ratios.Sort();
+        return 20 * Math.Log10(ratios[Math.Min(ratios.Count - 1, (int)(q * ratios.Count))]);
+    }
+
+    private static float[] Render(float gust, float sec, bool wet, bool print, float near = 0.5f, float far = 0f)
     {
         var field = LitterField.Seed(new[] { Patch() }, moisture: wet ? 1f : 0f);
         // The ear stands in the patch, 4 m from its middle: its leaves from half a metre to a disc of the patch's area.
-        var synth = new LitterSynth(Rate, seed: 20261209) { FarMetres = MathF.Sqrt(16f * 16f / MathF.PI), NearMetres = 0.5f };
+        var synth = new LitterSynth(Rate, seed: 20261209) { FarMetres = far > 0f ? far : MathF.Sqrt(16f * 16f / MathF.PI), NearMetres = near };
         int seconds = (int)MathF.Ceiling(sec);
         var pcm = new float[seconds * Rate];
         const int control = 240;

@@ -396,6 +396,9 @@ less above 8 kHz and less at 1 to 2 kHz (docs/PHYSICS_BOUNDARY.md 18.26). Two pl
 (`FoliageSynth.LeafStrike`'s burst, its top at 7 kHz times `DryTone`, about 11 kHz) stops short of a dry leaf's
 crackle, and every strike shares one spectrum shape, where a real bed's strikes differ leaf by leaf. Measure the takes'
 band balance first, then change the dry strike only: the crown's living leaf is approved and stays as it is.
+In the game (docs/PHYSICS_BOUNDARY.md 18.27) three things are left: the ground under each cell is taken at the
+listener's feet, not read per cell; only leaf litter has a voice; and a passing bus's air does not lift the litter,
+because the client steps the layer with the weather alone.
 
 ### Scrapes, rolls and boxes heard (Cody, 2026-12-09)
 Heard from ~/openfps-listen/rolls-rest/ and in the game; the drops approved for now, the carts approved.

@@ -167,6 +167,10 @@ public interface IAudioSources
     /// <summary>The water in a wheel path of the roads, mm, for vehicles whose wheels are not sent.</summary>
     float RoadWaterMm { get; }
 
+    /// <summary>The leaf litter on the ground as the host steps it (MovingLitter), or null: none, or the host's
+    /// moving air is off.</summary>
+    LitterField? Litter { get; }
+
     /// <summary>The air outdoors as the host's weather has it (for thunder rendered for where the listener stands).</summary>
     OutdoorAir Outdoors { get; }
 }
