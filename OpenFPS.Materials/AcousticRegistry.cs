@@ -163,6 +163,16 @@ public struct MaterialProperties
     /// <summary>How a round skips off it; null where a round goes in at any angle.</summary>
     public RicochetFace? Ricochet { get; set; }
 
+    // ── How it breaks when it lands (BrittleFracture) ─────────────────────────────────────────
+
+    /// <summary>The Weibull modulus of its strength: how widely one piece's strength scatters about another's
+    /// (Weibull 1951). Null where a blow dents or bends it rather than snapping it; only a brittle thing has one.</summary>
+    public float? WeibullModulus { get; set; }
+
+    /// <summary>The exponent n of slow crack growth, v ~ K^n: a brittle thing is stronger under a short blow than
+    /// under a load it holds, by (t / t_ref)^(-1/n). Null where <see cref="WeibullModulus"/> is.</summary>
+    public float? CrackGrowthExponent { get; set; }
+
     /// <summary>The loss factor at <paramref name="hz"/>: <see cref="LossFactor"/> at 1 kHz, scaled by
     /// <see cref="LossExponent"/>.</summary>
     public readonly float LossAt(float hz)
@@ -309,6 +319,7 @@ public static class AcousticRegistry
             AddGroundImpedance(reg);
             AddGroundUse(reg);
             AddContact(reg);
+            AddFracture(reg);
 
             foreach (var kvp in reg)
                 if (kvp.Value.Strike == null)
@@ -859,6 +870,25 @@ public static class AcousticRegistry
         Set("Gravel", 0.70f, null);
         // Ice on ice at -12 C 0.3, sliding 0.035 (ETB); the table's ice is near -10 C.
         Set("Ice", 0.3f, 0.035f);
+    }
+
+    /// <summary>
+    /// What snaps rather than dents, and how its strength scatters and lasts (BrittleFracture). Sources:
+    ///   NEN   Nentwig, Steinhoff, Adamec and Kunz, Int. J. Legal Med. 135, 2091-2100 (2021), open access: 20 empty
+    ///         0.5 l beer bottles struck on their sides broke at 318 to 922 N (table 1), which fit a Weibull modulus of
+    ///         3.75 (median 535 N). That is a bottle's scatter, flaws, wall and wear together; flat float glass
+    ///         scatters less, 5 to 10 (Haldimann, EPFL thesis 3671, 2006, chapter 3), but nothing flat breaks yet.
+    ///   EN    EN 16612:2019, the load-duration factor k_mod = 0.663 t^(-1/16), t in hours: soda-lime glass's
+    ///         stress-corrosion exponent is 16, and its characteristic strength (45 MPa, EN 572-1) holds for
+    ///         0.663^16 h, about five seconds.
+    /// Laminated glass is left out: its interlayer holds the pieces together, so it cracks but does not come apart.
+    /// </summary>
+    private static void AddFracture(Dictionary<string, MaterialProperties> reg)
+    {
+        var glass = reg["Glass"];
+        glass.WeibullModulus = 3.75f;
+        glass.CrackGrowthExponent = 16f;
+        reg["Glass"] = glass;
     }
 
     /// <summary>The properties beyond sound for a material already in the table.</summary>

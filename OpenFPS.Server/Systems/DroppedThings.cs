@@ -226,4 +226,50 @@ public static class DroppedThings
         }
         return layers;
     }
+
+    /// <summary>
+    /// A landing as the fracture rule reads it (OpenFPS.Physics.BrittleFracture): the wall that bends is a hollow
+    /// thing's own (worked out from its mass and outer size when it declares none), else its smallest side; the span
+    /// of wall round the point it lands on is half its middle side; the part that meets the floor is the shape's own;
+    /// it turns end over end about its longest side.
+    /// </summary>
+    public static BrittleLanding Landing(ItemShape shape, float massKg, float closingSpeed, string material)
+    {
+        var (length, middle, smallest) = Face(shape.Size);
+        float wall = smallest;
+        if (shape.Kind is ItemShapeKind.Shell or ItemShapeKind.Tube or ItemShapeKind.Box)
+        {
+            wall = shape.WallMetres;
+            if (!(wall > 0f))
+            {
+                // No wall declared: the glass a mass this heavy makes over the outer surface.
+                float density = MathF.Max(1f, AcousticRegistry.GetProperties(material).DensityKgM3);
+                float surface = shape.Kind == ItemShapeKind.Box
+                    ? 2f * (length * middle + length * smallest + middle * smallest)
+                    : MathF.PI * middle * length;
+                wall = Math.Clamp(massKg / (density * surface), 0.0005f, 0.5f * smallest);
+            }
+        }
+        return new BrittleLanding(massKg, wall, 0.5f * middle, shape.ContactRadiusMetres, closingSpeed, length);
+    }
+
+    /// <summary>
+    /// A glass vessel breaking where it landed: one sound, keyed for <see cref="GlassFracture"/> to simulate on the
+    /// client from its size, wall, mass, speed and the floor (its crack, its pieces' rings, their bounces and slides).
+    /// </summary>
+    public static List<TransientSound> Broke(ContactEvent contact, ItemShape shape, float massKg, string material, int seed)
+    {
+        var (length, middle, _) = Face(shape.Size);
+        float wall = Landing(shape, massKg, contact.ClosingSpeed, material).WallMetres;
+        var spec = new GlassFracture.Spec(GlassFracture.Part.Vessel, GlassType.Annealed, length, middle, wall, massKg,
+                                          contact.ClosingSpeed, 1, contact.SlipSpeed, contact.OtherSurface, seed);
+        return new List<TransientSound>
+        {
+            new()
+            {
+                Character = SoundCharacter.Knock, Position = contact.Point, LevelDb = GlassFracture.DeclaredDb(spec),
+                Hz = 4000f, DecaySeconds = 1f, Noisiness = 0.8f, SynthKey = GlassFracture.Key(spec),
+            },
+        };
+    }
 }

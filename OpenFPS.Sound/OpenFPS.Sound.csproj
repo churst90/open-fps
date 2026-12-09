@@ -67,7 +67,7 @@
        lever for anything else. A listed file that is gone fails the build. -->
   <Import Project="..\tools\build\SourceHash.targets" />
   <ItemGroup>
-    <DoorModelSource Include="KnobDoor.cs;PushBarDoor.cs;SlidingDoor.cs;GlassDoor.cs;LockCylinder.cs;ElevatorDoor.cs;CarWindow.cs;GlassFracture.cs;DoorPhysics.cs;Doors.cs;Glass.cs;VehicleCabin.cs;VehicleBody.cs;..\OpenFPS.Materials\AcousticRegistry.cs;..\OpenFPS.Physics\DoorCloser.cs"
+    <DoorModelSource Include="KnobDoor.cs;PushBarDoor.cs;SlidingDoor.cs;GlassDoor.cs;LockCylinder.cs;ElevatorDoor.cs;CarWindow.cs;GlassFracture.cs;GlassFracture.Vessel.cs;DoorPhysics.cs;Doors.cs;Glass.cs;VehicleCabin.cs;VehicleBody.cs;..\OpenFPS.Materials\AcousticRegistry.cs;..\OpenFPS.Physics\DoorCloser.cs"
                      HashName="%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="GenerateDoorModelFingerprint" BeforeTargets="CoreCompile" Inputs="@(DoorModelSource);$(MSBuildProjectFullPath)"

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using Arch.Core;
+using OpenFPS.Acoustics;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Geometry;
@@ -19,7 +20,7 @@ namespace OpenFPS.Tests;
 /// Dropped and thrown things as real bodies (docs/PHYSICS_BOUNDARY.md 18.2 step 7, 18.11): the server's body
 /// world on the default map's own floor, an item let go from the hand at the height it was held, the fall's
 /// speed read from the first contact, a bounce heard as a second impact, a body that lies still leaving the
-/// world, and a throw that follows the pitch the right way up.
+/// world, a throw that follows the pitch the right way up, and a glass bottle that breaks.
 /// </summary>
 public class DroppedThingsTests : IDisposable
 {
@@ -187,6 +188,49 @@ public class DroppedThingsTests : IDisposable
         Assert.True(f.World.Has<HeldComponent>(anvil));
     }
 
+    // ── Glass that breaks (18.23) ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void AGlassBottleThrownDownOntoConcreteBreaksLeavesTheWorldAndSpillsWhatItHeld()
+    {
+        using var f = new Fixture(_dir);
+        var player = f.Player(new Vector3(0f, f.Floor(0f, 10f), 10f));
+        var bottle = f.Item("Bottle", player, massKg: 0.56f, material: "Glass");
+        ref var item = ref f.World.Get<ItemComponent>(bottle);
+        item.ShapeKind = ItemShapeKind.Shell;
+        item.ShapeSize = new Vector3(0.062f, 0.24f, 0.062f);
+        item.ShapeWallMetres = 0.003f;
+        // As the ginger beer prefab: its shape is its item's, with no collider size to make it a box.
+        f.World.Get<ColliderComponent>(bottle).Size = Vector3.Zero;
+        f.World.Add(bottle, new ContainerComponent { VolumeLitres = 0.33f, MassKg = 1f });
+        var coin = f.Item("Coin", player, massKg: 0.005f, material: "Metal");
+        Containers.Put(f.World, bottle, coin, f.Lookup);
+        Assert.True(f.Hands.Take(player, "Bottle", out string message), message);
+        f.TickParent();
+
+        // Looking well down: it meets the concrete at over 10 m/s, where every bottle of the batch breaks.
+        f.Face(player, pitch: 1.2f);
+        Assert.True(f.Hands.Throw(player, "Bottle", out message, f.Heard), message);
+        f.RunUntilRest(bottle, out var impacts);
+        f.TickBodies();
+
+        Assert.Contains(bottle, f.Gone);
+        Assert.False(BodyWorldSystem.IsMoving(f.World, bottle));
+        // Heard once, at its first landing; every contact that tick carries the tick's sounds.
+        Assert.NotEmpty(impacts);
+        var first = impacts[0];
+        Assert.All(impacts, x => Assert.Equal(first.Tick, x.Tick));
+        Assert.True(first.Contact.ClosingSpeed > 10f, $"it met the floor at {first.Contact.ClosingSpeed:F1} m/s");
+        var broke = Assert.Single(first.Sounds);
+        Assert.True(GlassFracture.TryParseKey(broke.SynthKey, out var spec) && spec.Part == GlassFracture.Part.Vessel,
+                    broke.SynthKey);
+        Assert.Equal(first.Contact.OtherSurface, spec.Ground);
+
+        // What it held is loose where it broke, in nothing.
+        Assert.False(f.World.Has<ContainedComponent>(coin));
+        Assert.True(Vector3.Distance(first.Contact.Point, f.World.Get<Transform>(coin).Position) < 0.01f);
+    }
+
     // ── Finding a drop (OPEN_WORLD 7.4) ─────────────────────────────────────────────────────────
 
     [Fact]
@@ -262,6 +306,7 @@ public class DroppedThingsTests : IDisposable
         private int _ticks;
         private readonly List<(int Tick, List<TransientSound> Sounds)> _heard = new();
         public readonly List<Impact> Imps = new();
+        public readonly List<Entity> Gone = new();
 
         public Fixture(string dir)
         {
@@ -337,7 +382,7 @@ public class DroppedThingsTests : IDisposable
             var contacts = ContactStreams.Of(World);
             contacts.Begin();
             Maps.TryGetGeometry(MapId, out var geometry);
-            BodyWorldSystem.Update(MapId, World, geometry, contacts, Heard);
+            BodyWorldSystem.Update(MapId, World, geometry, contacts, Heard, gone: Gone.Add);
             contacts.Close();
             _ticks++;
             var thisTick = _heard.Where(h => h.Tick == tick).SelectMany(h => h.Sounds).ToList();

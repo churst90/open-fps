@@ -119,6 +119,23 @@ public static class Containers
             world.Remove<ParentComponent>(item);
     }
 
+    private static readonly Arch.Core.QueryDescription Contained = new Arch.Core.QueryDescription().WithAll<ContainedComponent, Transform>();
+
+    /// <summary>A container that broke: whatever was in it is loose where it broke, and nothing holds it any more.</summary>
+    public static void Spill(World world, Entity container, Vector3 at)
+    {
+        var inside = new List<Entity>();
+        int id = container.Id;
+        world.Query(in Contained, (Entity e, ref ContainedComponent c) => { if (c.ContainerEntityId == id) inside.Add(e); });
+        foreach (var item in inside)
+        {
+            Take(world, container, item, new Dictionary<int, Entity>());
+            ref var t = ref world.Get<Transform>(item);
+            t.Position = at;
+            t.IsDirty = true;
+        }
+    }
+
     /// <summary>A thing's spoken name: its identity's, else its name's, else "thing".</summary>
     private static string NameOf(World world, Entity e)
         => world.Has<IdentityComponent>(e) && !string.IsNullOrWhiteSpace(world.Get<IdentityComponent>(e).Name)

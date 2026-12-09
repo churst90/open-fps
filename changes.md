@@ -11,6 +11,14 @@
   its own dull thump. The resting weight uses the map's gravity. In time is off until heard: `OPENFPS_DROP_INTIME=1`
   on the server turns it on. In-time landings are 15 to 40 dB louder at the peak than the half-sine ones, and one on
   carpet renders in up to 0.8 s where a strike waits 0.4 s, so both wait on Cody's ear and a faster render. The wire hash changes; the door fingerprint does not. AudioLab `--drops floors` renders both.
+- A glass bottle breaks where it lands (docs/PHYSICS_BOUNDARY.md 18.23). One rule for everything brittle: the
+  blow against the bottle's wall, from both materials and the attitude its body landed in, against glass's
+  strength for a blow of a few milliseconds, each bottle drawing its own strength from the spread measured on 30
+  beer bottles (Nentwig et al. 2021). From a metre, about two bottles in five break on concrete and tile and one in
+  four on wood; thrown down, every one on a hard floor; none on carpet, almost none on grass. A broken bottle is
+  heard as a crack, the base and neck ringing short, and the shards bouncing and sliding; it leaves the world and
+  what it held falls out. Glass gains a Weibull modulus and a crack growth exponent. The wire hash and the door
+  fingerprint change.
 - The editor's Place menu has a Lights category for the room lights and street light columns graphics stage 3 added;
   they had fallen under Other, which the category test forbids.
 - A cardboard material (resonance index 64): single-wall corrugated board, 4 mm and 0.56 kg/m2, its stiffness along

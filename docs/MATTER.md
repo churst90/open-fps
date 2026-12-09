@@ -315,6 +315,21 @@ Sources, on the lines of `AcousticRegistry.AddContact`:
 The figures checked at those pages; the original handbooks were not opened. Marks' Standard Handbook for
 Mechanical Engineers (table 3.2.1) is recalled to hold the same metal, glass and oak figures, but was not checked.
 
+#### Brittle fracture (2026-12-08)
+
+Two columns `BrittleFracture` reads when a thing lands (docs/PHYSICS_BOUNDARY.md, "Glass that breaks when it lands").
+Only Glass has them; every other material is null, and a null thing does not break on landing.
+
+- `WeibullModulus`: how widely one piece's strength scatters about another's. Glass 3.75, fitted to the 20 empty
+  0.5 l beer bottles that Nentwig, Steinhoff, Adamec and Kunz broke on their sides (Int. J. Legal Med. 135,
+  2091-2100, 2021, open access, table 1: 318 to 922 N, median 535 N). That is a bottle's scatter, wall and wear
+  included; flat float glass scatters less, 5 to 10 (Haldimann, EPFL thesis 3671, 2006, chapter 3), but nothing
+  flat breaks on landing yet.
+- `CrackGrowthExponent`: n in the slow crack growth law; glass is stronger under a short blow by (t / t_ref)^(-1/n).
+  Glass 16, from EN 16612:2019's load-duration factor k_mod = 0.663 t^(-1/16), t in hours, which also puts the
+  reference time of `StrengthMPa` (EN 572-1's 45 MPa) at 0.663^16 h, about five seconds.
+- LaminatedGlass is left out: its interlayer holds the pieces, so it cracks without coming apart.
+
 #### What a material is to a player (2026-10-16)
 
 Five places decided by a material's name; they read a property now, so every material that has it gets the

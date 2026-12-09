@@ -177,6 +177,7 @@ string[] usage =
     "  --pushbar-vs-ref [before=] [only=] [out=]     the push-bar door's push, release and slam against recordings, side by side",
     "  --car-window [out=] [only=]                   a car's power window going down, up and half way, each character",
     "  --glass survey [quick] | round1 [out=DIR] | kernels | ringfit [out=FILE]",
+    "  --glass-vessel [out=DIR] [variants=N]        a glass bottle let go and thrown onto five floors: who breaks, and the sound",
     "                                                the physical glass model: levels and render times, windows shot, contact kernels, shards for ringclick.py",
     "  --beacon-tones [out=] [rate=]                 each beacon three times at its real 1.6 s period, then the teammate's call",
     "  --presence-sounds [out=]                      the online, logged out, connection lost, away and back cues, measured",
@@ -366,6 +367,11 @@ if (args.Contains("--siren-route"))
 if (args.Contains("--bullet-pass"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.BulletPassSpike.Run(args));
+}
+
+if (args.Contains("--glass-vessel"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.GlassVesselSpike.Run(args));
 }
 
 if (args.Contains("--glass"))

@@ -616,7 +616,6 @@ public static class BodyWorldSystem
         private void Sounded(World world, TriangleWorld triangles, ContactStream contacts,
                              Action<int, string, IReadOnlyList<TransientSound>>? heard)
         {
-            if (heard == null) return;
             foreach (var contact in contacts.Events)
             {
                 if (contact.Phase != ContactPhase.Began) continue;
@@ -624,13 +623,15 @@ public static class BodyWorldSystem
                 if (!_flights.TryGetValue(BodyWorld.BodyOfContactId(contact.Body), out var flight)) continue;
 
                 // Water is not a floor to a thing let go: it goes in, and the splash is its sound.
-                if (BulletImpact.KindOf(contact.OtherSurface) == StrikeKind.Water && Enter(world, flight, contact, heard)) continue;
+                if (heard != null && BulletImpact.KindOf(contact.OtherSurface) == StrikeKind.Water && Enter(world, flight, contact, heard)) continue;
 
                 // The other side: another flying item (its own mass and box), or a tile or leaf (fixed, a mesh with
                 // no panel size of its own).
                 Flight? other = null;
                 bool otherIsItem = BodyWorld.IsContactId(contact.Other)
                                    && _flights.TryGetValue(BodyWorld.BodyOfContactId(contact.Other), out other);
+                if (!otherIsItem && Broke(world, flight, contact, heard)) continue;
+                if (heard == null) continue;
                 float struckMass = otherIsItem ? _world.Mass(other!.Body) : DroppedThings.FixedMassKg;
                 var struckShape = otherIsItem
                     ? other!.ItemShape
@@ -646,6 +647,38 @@ public static class BodyWorldSystem
                                                    _world.Gravity, sounds);
                 if (sounds.Count > 0) heard(flight.Item.Id, flight.Name, sounds);
             }
+        }
+
+        /// <summary>
+        /// A brittle thing landing on something fixed breaks if the blow's stress passes its strength
+        /// (BrittleFracture, docs/PHYSICS_BOUNDARY.md 18.23), at the attitude its body landed in: it is heard
+        /// breaking, whatever it held is spilled where it broke, and it leaves the world (no pieces are kept as
+        /// things). False when it holds.
+        /// </summary>
+        private bool Broke(World world, Flight flight, ContactEvent contact, Action<int, string, IReadOnlyList<TransientSound>>? heard)
+        {
+            var body = AcousticRegistry.GetProperties(flight.Material);
+            if (!BrittleFracture.IsBrittle(body) || !world.IsAlive(flight.Item)) return false;
+            var floor = AcousticRegistry.GetProperties(contact.OtherSurface);
+            var landing = DroppedThings.Landing(flight.ItemShape, flight.MassKg, contact.ClosingSpeed, flight.Material);
+            if (!BrittleFracture.Land(body, floor, landing, BrittleFracture.Draw(flight.Item.Id), Rise(flight, contact.Normal)).Breaks)
+                return false;
+            heard?.Invoke(flight.Item.Id, flight.Name,
+                          DroppedThings.Broke(contact, flight.ItemShape, flight.MassKg, flight.Material, flight.Item.Id));
+            Containers.Spill(world, flight.Item, contact.Point);
+            Remove(flight);
+            _lost.Add(flight.Item);
+            return true;
+        }
+
+        /// <summary>The sine of a flight's long axis's rise off the surface it struck: its box's longest side, turned
+        /// as its body is turned, against the contact's normal.</summary>
+        private float Rise(Flight flight, Vector3 normal)
+        {
+            var size = flight.ItemShape.Size;
+            var along = size.X >= size.Y && size.X >= size.Z ? Vector3.UnitX : size.Y >= size.Z ? Vector3.UnitY : Vector3.UnitZ;
+            var axis = Vector3.Transform(along, _world.Orientation(flight.Body));
+            return normal.LengthSquared() > 1e-12f ? MathF.Abs(Vector3.Dot(axis, Vector3.Normalize(normal))) : 1f;
         }
 
         // ═══ Prepared pieces ══════════════════════════════════════════════════════════════════════

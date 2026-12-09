@@ -3768,6 +3768,103 @@ door models' sources changed, and the strike engine's new paths run only for a d
 - The deck is its leaf between two joists; the joists' own beam modes are not in it.
 - `FloorUnder` passes no form (`ShapeSpec`), so a round table top is a rectangle.
 - A glass bottle still bounces where it would break (another branch).
+### 18.23 Glass that breaks when it lands (2026-12-08)
+
+Cody, 2026-12-08: "a glass bottle thrown on concrete ideally should shatter". Until now a bottle bounced where it
+would break (18.11). Built on branch `glass-breaks` from main `148b2243`, rebased on `22f2b06d`. One rule decides for
+everything brittle, from the blow and both materials, never by name: `BrittleFracture` (`OpenFPS.Physics`).
+
+**Whether it breaks.** The wall is a thin plate struck at a point, and pushes back with its point impedance
+Z = 8 sqrt(B m'') (Cremer, Heckl and Petersson, 2005, section 5.3), 282 N s/m for 3 mm of glass. The force is the
+least of a share of Z v, the whole body's Hertz peak (Johnson, 1985, section 11.4) and the force at which a soft
+floor yields, v sqrt(2 pi R H m). The stress is a clamped plate's under a patch (Roark, 7th ed., table 11.2 case
+16); the strength is EN 572-1's 45 MPa, raised for a blow of a few milliseconds by EN 16612's load-duration law
+(n = 16), and each piece draws its own place in its batch's Weibull spread from its item id, from the 5 % to the
+95 %, so a bottle that survived one drop is as strong at the next. A material is brittle when it has a Weibull
+modulus and a crack growth exponent (`MaterialProperties.WeibullModulus`, `CrackGrowthExponent`, docs/MATTER.md);
+only Glass has them. Laminated glass is left out, since its interlayer holds the pieces.
+
+**The figure it rests on.** Nentwig, Steinhoff, Adamec and Kunz, Int. J. Legal Med. 135, 2091-2100 (2021), doi
+10.1007/s00414-021-02562-7, open access: 30 empty 0.5 l beer bottles (345 g) struck on their sides broke at 605 N on
+average (318 to 952 N), in blows of 4 to 5 ms; the most a bottle took and held was 1209 N. Two numbers come from it.
+The share of the point blow that reaches the wall, `LandingShare`, follows from the blow's length: a half-sine of
+length T peaks at pi m v / (2 T), so the share is pi 0.345 / (2 x 282 x T), 0.38 to 0.48, and 0.43 is the middle
+(it was 0.45, an estimate). The Weibull modulus, fitted to their table 1 (5 %, middle and 95 % at 267, 535 and
+791 N), is 3.75 (it was 7, the textbook figure for flat float glass, which made a whole batch break at once). Their
+bottle in this law, struck on its side against acrylic, breaks at 194, 406 and 621 N in blows of 3.8 ms (AudioLab
+`--glass-vessel`): the same spread and a quarter weaker, as much as a wall 0.4 mm thicker would make up; their walls
+were not measured. Nothing is fitted to their forces. An earlier draft credited the 605 N to Bolliger et al.
+(2009); that was wrong, and Bolliger is cited only for a full bottle breaking under less than an empty one.
+
+**Which part lands.** A thing let go turns as it falls. It meets the floor at the lowest corner of its lower end,
+and unless it lands on its end that corner is off to the side of its middle, so the floor stops only m / (1 + d^2 /
+k^2) of it (d the corner's reach across, k the radius of gyration; Goldsmith, *Impact*, 1960, chapter 2). The
+server reads the attitude from the body itself: the rise is |long axis . contact normal|, the long axis being the
+shape's longest side turned by the body's orientation (`BodyWorldSystem.Rise`). A batch (`BrittleFracture.Share`,
+for the lab) averages 16 attitudes evenly spread in the sine of the rise. On concrete the impedance limits the
+force, so the attitude matters little there; it matters where the Hertz or yielding limit holds, and in the
+blow's length. Nentwig et al. found the base and the neck take much more but gave no figure, so every part of the
+wall is taken as strong as the side.
+
+**The floor's give.** A floor built as a plate (`BuiltThicknessMetres`) gives at the point too, and the two point
+impedances act in series. Even a 21 mm pine board is about 2900 N s/m against the glass wall's 282, so a board takes
+a tenth of the blow at most. What spares a bottle on wood is the wood's softness and the yielding limit. Only
+TimberFloor has a build; Wood, Tile and Concrete do not give.
+
+**How often it breaks.** The ginger beer bottle (560 g, 240 x 62 mm, 3 mm wall), share of a batch broken from 1 m,
+2 m, thrown level (5.0 m/s into the floor) and thrown down (10.1 m/s); a set-down never breaks one:
+
+| floor | before | after |
+|---|---|---|
+| concrete | 100 100 100 100 | 42 84 58 100 |
+| tile | 100 100 100 100 | 48 90 65 100 |
+| wood | 88 100 100 100 | 24 56 34 100 |
+| carpet | 0 0 0 0 | 0 0 0 0 |
+| grass | 0 0 0 8 | 0 0 0 2 |
+
+Half a batch breaks let go from 1.14 m over concrete, 1.04 m over tile and 1.80 m over wood; never on carpet, and
+only from tens of metres onto grass. A filled 250 ml bottle with a thinner wall breaks from 45 to 56 cm on concrete
+(US patent 9169042 B2), lower as it should be.
+
+**In the server.** `BodyWorldSystem` tries `Broke` on every first contact of a flying item with something fixed
+(not with another flying item). A bottle that breaks is heard breaking (`DroppedThings.Broke`, one
+`GlassFracture` vessel key), whatever it held is spilled where it broke (`Containers.Spill`: free, at the contact
+point), and it leaves the world through the same `gone` callback as a thing lost in water. No pieces stay as
+things.
+
+**The sound.** `GlassFracture.Vessel.cs` adds a fourth part to the pane's key, `vessel`, with the bottle's length,
+diameter, wall, mass, its speed into the floor and along it, and the floor. The client simulates it with the
+pane's own pieces and contacts: the strike is the whole bottle's change of speed, cut short at half its impulse
+where the wall gives (the crack); the crack crosses the bottle and kicks each piece loose; then every piece comes
+down as a pane's pieces do (arrival, bounces, slide, the pile). The base rings as a free disc and the top as a ring
+(Love), both damped by the cracks that run into them; the wall's shards are Grady's size for the strain rate the
+blow makes (1.7 cm at 4 m/s, 8 mm at 12 m/s) and are heard by their contacts, not by rings. Against 18 CC0 smash
+recordings (6 bottles), the length to -30 dB above 2 kHz is 0.37 to 1.06 s (bottles 0.24 to 1.16), the onset rise
+21 to 229 us (21 to 333), but ours puts 0.69 to 0.92 of its energy in the first 20 ms (bottles 0.22 to 0.74), and
+the 2 to 4 kHz octaves are 6 to 10 dB short of the bottles. Nothing in the physics yet says why; it is left, not
+tuned by ear. Renders and a README are in `~/openfps-listen/glass-breaks/`.
+
+**Tests.** `BrittleFractureTests`: only Glass is brittle; a set-down never breaks, carpet and grass spare a bottle
+and a hard throw down always breaks it; Nentwig's middle bottle breaks within the forces that broke theirs, in a 3
+to 6 ms blow; half a batch breaks from 0.56 to 2 m over concrete, lower over tile and higher over wood; a level
+landing stops less mass than a corner, a corner less than an end; a board gives a little and a slab not at all; the
+vessel key round-trips and its render is heard within 6 dB of its declared level. `DroppedThingsTests`: a bottle
+holding a coin, thrown down onto the default map's concrete, is heard once as a vessel break on that floor, leaves
+the world, and the coin is loose where it broke.
+
+**Wire.** The wire hash moves from `7919c3103cdc` (main `22f2b06d`) to `4c959d6433f6`: the appended `Vessel` part,
+the glass's two new columns and the Physics, Sound and Materials sources; the server and the Windows client deploy
+together. The door fingerprint moves from `fff597913732` to `dd1d8c7e76ed`, since `GlassFracture.cs` and the
+registry are door model sources and `GlassFracture.Vessel.cs` joins them; the door renders are made again.
+
+**Left open.**
+- A landing with no body world (HandsService's fallback) never breaks a bottle, and neither does a contact with
+  another flying thing.
+- There is no liquid: a full bottle spills only the things in it, and is not weaker for being full.
+- The sound is more front-loaded than the recordings, and the throw straight down has a gap while the pieces are
+  in the air (0.1 to 0.6 s).
+- No part of the bottle is stronger than another; the base and neck need a figure.
+- The plain Wood floor has no build, so it does not give; only TimberFloor does.
 
 ## Decisions (Cody, 2026-10-11)
 

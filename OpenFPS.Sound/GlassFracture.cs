@@ -66,7 +66,7 @@ namespace OpenFPS.Sound;
 /// a bounce is one damped quasi-periodic train, a break an initial burst then many independent trains
 /// with asynchronous onsets. That is what this produces, because every piece bounces on its own.
 /// </summary>
-public static class GlassFracture
+public static partial class GlassFracture
 {
     // ── The material ─────────────────────────────────────────────────────────────────────────────
 
@@ -106,9 +106,10 @@ public static class GlassFracture
     public const string KeyPrefix = "glass:";
     public const int Variants = 4;
 
-    /// <summary>Which of the three sounds a key names: the pane going (at the window), the pieces arriving
-    /// (at the foot of the wall), or a round through a pane that stays up.</summary>
-    public enum Part { Break, Land, Hole }
+    /// <summary>Which of the four sounds a key names: the pane going (at the window), the pieces arriving
+    /// (at the foot of the wall), a round through a pane that stays up, or a glass vessel breaking where it
+    /// lands (GlassFracture.Vessel.cs).</summary>
+    public enum Part { Break, Land, Hole, Vessel }
 
     /// <summary>Everything a render depends on. Sizes in metres, the round in kilograms and m/s at the pane;
     /// <see cref="Drop"/> is the pane's bottom edge above the ground it falls to; <see cref="Ground"/> a
@@ -133,6 +134,7 @@ public static class GlassFracture
 
     public static string Key(Spec s)
     {
+        if (s.Part == Part.Vessel) return VesselKey(s);
         string part = s.Part switch { Part.Break => "break", Part.Land => "land", _ => "hole" };
         string type = s.Type switch { GlassType.Tempered => "tempered", GlassType.Laminated => "laminated", _ => "annealed" };
         // The break needs the drop only to know when its pieces stop ringing in the air, so it is held
@@ -163,7 +165,7 @@ public static class GlassFracture
         if (key == null || !key.StartsWith(KeyPrefix, StringComparison.Ordinal)) return false;
         var p = key.Substring(KeyPrefix.Length).Split(':');
         if (p.Length != 11) return false;
-        Part part = p[0] switch { "break" => Part.Break, "land" => Part.Land, "hole" => Part.Hole, _ => (Part)(-1) };
+        Part part = p[0] switch { "break" => Part.Break, "land" => Part.Land, "hole" => Part.Hole, "vessel" => Part.Vessel, _ => (Part)(-1) };
         if ((int)part < 0) return false;
         GlassType type = p[1] switch { "tempered" => GlassType.Tempered, "laminated" => GlassType.Laminated, "annealed" => GlassType.Annealed, _ => (GlassType)(-1) };
         if ((int)type < 0) return false;
@@ -174,6 +176,12 @@ public static class GlassFracture
             || !int.TryParse(p[8], NumberStyles.Integer, ci, out int drop) || !int.TryParse(p[10], NumberStyles.Integer, ci, out int variant))
             return false;
         if (w <= 0 || h <= 0 || t <= 0 || g <= 0 || speed <= 0 || pellets <= 0 || drop < 0) return false;
+        if (part == Part.Vessel)
+        {
+            spec = new Spec(part, type, w / 1000f, h / 1000f, t / 2000f, g / 2000f, speed / 10f, 1, drop / 10f,
+                            p[9] == "-" ? "Concrete" : p[9], ((variant % Variants) + Variants) % Variants);
+            return true;
+        }
         spec = new Spec(part, type, w / 100f, h / 100f, t / 2000f, g / 2000f, speed, pellets, drop / 10f,
                         p[9] == "-" ? "Concrete" : p[9], ((variant % Variants) + Variants) % Variants);
         return true;
@@ -208,6 +216,7 @@ public static class GlassFracture
         // panes, a car's side window; Glock, AKM, shotgun; two variants; four grounds, two drops): break
         // medians 137 (annealed), 133-139 (tempered); hole 139; landing on concrete 142 (annealed window),
         // 131 (2 x 2.5 m tempered), on grass or carpet 6-10 dB under that.
+        if (s.Part == Part.Vessel) return VesselDb(s);
         bool soft = s.Part == Part.Land && !Rigid(AcousticRegistry.GetProperties(s.Ground ?? "Concrete"));
         return s.Part switch
         {
@@ -235,6 +244,9 @@ public static class GlassFracture
         /// damps it (state: 0 frame, 1 air, 2 ground, 3 silenced).</summary>
         public readonly List<(double T, double Joules, double Tau, int State, double Eta)> Events = new();
         public bool OnGround;
+        /// <summary>A vessel's base or neck: not a flat piece, so neither a plate's slap as it rocks flat nor
+        /// the plate's breaking on landing applies to it.</summary>
+        public bool Whole;
         /// <summary>Made on the ground, by a piece breaking there: the landing render hears it from its birth.</summary>
         public bool Born;
         /// <summary>Lying on the ground: how high its middle sits (half its thickness, and the tilt of a piece
@@ -354,6 +366,7 @@ public static class GlassFracture
     /// <summary>A render in pascals at a metre.</summary>
     public static double[] Render(Spec s, int rate)
     {
+        if (s.Part == Part.Vessel) return RenderVessel(s, rate);
         var sim = new Sim(s);
         Shatter(sim);
         return s.Part switch
@@ -458,7 +471,20 @@ public static class GlassFracture
         sim.ImpactY = h * U(r, 0.35, 0.65);
         sim.T0 = LandingStart(s.Drop);
 
-        sim.Ground = AcousticRegistry.GetProperties(s.Ground ?? "Concrete");
+        Floor(sim, s.Ground);
+        sim.PileArea = (w + 1.0) * (1.0 + 0.15 * s.Drop);
+
+        if (s.Part == Part.Hole) { PaneModesEnergy(sim, cut: false); return; }
+
+        PaneModesEnergy(sim, cut: true);
+        if (s.Type == GlassType.Tempered) Dice(sim); else Crack(sim);
+        Fall(sim);
+    }
+
+    /// <summary>The ground the pieces land on, from the registry.</summary>
+    private static void Floor(Sim sim, string? ground)
+    {
+        sim.Ground = AcousticRegistry.GetProperties(ground ?? "Concrete");
         double eGround = Math.Max(1e-3, sim.Ground.YoungsModulusGPa) * 1e9;
         sim.GroundEStar = 1 / ((1 - Poisson * Poisson) / YoungsPa + (1 - 0.2 * 0.2) / eGround);
         sim.GlassEStar = YoungsPa / (2 * (1 - Poisson * Poisson));
@@ -471,13 +497,6 @@ public static class GlassFracture
         sim.GroundEta = GroundContactLoss(sim.Ground);
         // The ground is a mirror under the contact, as much as it reflects (see Click).
         sim.GroundImage = 1 - Math.Clamp(sim.Ground.AbsorptionHigh, 0, 1);
-        sim.PileArea = (w + 1.0) * (1.0 + 0.15 * s.Drop);
-
-        if (s.Part == Part.Hole) { PaneModesEnergy(sim, cut: false); return; }
-
-        PaneModesEnergy(sim, cut: true);
-        if (s.Type == GlassType.Tempered) Dice(sim); else Crack(sim);
-        Fall(sim);
     }
 
     // ── The pane ─────────────────────────────────────────────────────────────────────────────────
@@ -785,8 +804,14 @@ public static class GlassFracture
             }
         }
         hz.Sort();
-        int m = hz.Count;
         f.Hz = hz.ToArray(); f.Count = count.ToArray();
+        Radiate(f);
+    }
+
+    /// <summary>Each mode's level at a metre per unit modal velocity and its radiation loss, as a free piece.</summary>
+    private static void Radiate(Frag f)
+    {
+        int m = f.Hz.Length;
         f.Gain = new double[m]; f.EtaRad = new double[m];
         double fc = CoincidenceHz(f.H) / Math.Sqrt(f.EScale);
         double sRad = 2 * f.Area, aEq = Math.Sqrt(f.Area / Math.PI);
@@ -868,7 +893,7 @@ public static class GlassFracture
     /// </summary>
     private static void Hit(Sim sim, List<Click> clicks, double t, double mass, double volume, double dv, double eStar,
                             double radius, double restitution, double reflector, Frag? a, Frag? b, double vibShare = -1,
-                            double hEdge = 0, double sizeMass = 0, bool sliding = false, byte tag = TagContact)
+                            double hEdge = 0, double sizeMass = 0, bool sliding = false, byte tag = TagContact, double centre = 0)
     {
         if (dv <= 0) return;
         if (vibShare < 0) vibShare = RingShare;
@@ -884,11 +909,12 @@ public static class GlassFracture
         // Pressure: rho0 V_eff cos(theta) / (4 pi c) times the derivative of the acceleration, whose integral
         // is the change of velocity. cos(theta) averaged over directions, with a random sign. Over a floor
         // (reflector > 0), the image: struck straight down, it pushes the other way from under the floor, at
-        // twice the body's centre height (half its thickness) times cos(theta); sliding, the same way.
+        // twice the body's centre height (half its thickness, or <paramref name="centre"/> for a body that
+        // stands taller than its wall, a bottle) times cos(theta); sliding, the same way.
         double amp = Rho0 * volume * dv * (1 + restitution) * 0.6 / (4 * Math.PI * C0);
         if (sim.Rng.NextDouble() < 0.5) amp = -amp;
         double mirror = reflector <= 0 ? 0 : sliding ? reflector : -reflector;
-        double delay = 2 * 0.5 * thickness * 0.6 / C0;
+        double delay = 2 * (centre > 0 ? centre : 0.5 * thickness) * 0.6 / C0;
         sim.Emit(clicks, new Click(t, amp, tauBody, mirror, delay, false, tag));
         double joules = vibShare * 0.5 * (b == null ? mass : mass / 2) * dv * dv;
         if (a != null && a.Hz.Length > 0)
@@ -1146,7 +1172,7 @@ public static class GlassFracture
             f.GroundR = image;
             f.OnGround = true;
             // A plate rocks down onto its face a few milliseconds later: the slap, face-on.
-            if (f.Kind != Kind.Sliver && f.Lx > 0.01)
+            if (f.Kind != Kind.Sliver && f.Lx > 0.01 && !f.Whole)
                 Hit(sim, clicks, t + U(r, 0.001, 0.008), mass, VolumeOf(f, 1), 0.4 * vz, eStar, 0.002, e, image, f, null, RingShare / 2, thick,
                     tag: TagSlap);
             sim.PileCover += f.Area / sim.PileArea;
@@ -1154,7 +1180,7 @@ public static class GlassFracture
 
             // Estimate: an annealed piece breaks on hard ground once its speed passes about 2.5 m/s for a
             // 10 cm piece, less for a bigger one (the bending stress grows with its span).
-            if (hard && f.Kind != Kind.Clump && f.Lx > 0.02)
+            if (hard && f.Kind != Kind.Clump && f.Lx > 0.02 && !f.Whole)
             {
                 double vBreak = 2.5 * Math.Sqrt(0.1 / f.Lx);
                 double pBreak = vz > vBreak ? 1 - Math.Exp(-(Sq(vz / vBreak) - 1)) : 0;

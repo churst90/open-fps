@@ -51,6 +51,9 @@ OpenFPS.Physics.BulletState	V
 OpenFPS.Physics.FlightPoint	P
 OpenFPS.Physics.Projectile	V
 OpenFPS.Materials.Air	V
+OpenFPS.Physics.BrittleFracture	P
+OpenFPS.Physics.BrittleBlow	V
+OpenFPS.Physics.BrittleLanding	V
 OpenFPS.Physics.RicochetLaw	P
 OpenFPS.Physics.Slug	V
 OpenFPS.Physics.WindField	P

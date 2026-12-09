@@ -342,6 +342,7 @@ OpenFPS.Physics/BodyWorld.Forces.cs	lib	Physics
 OpenFPS.Physics/BodyWorld.Joints.cs	lib	Physics	
 OpenFPS.Physics/BodyWorld.cs	lib	Physics	
 OpenFPS.Physics/Brakes.cs	lib	Physics	
+OpenFPS.Physics/BrittleFracture.cs	lib	Physics	
 OpenFPS.Physics/BuiltMesh.cs	lib	Physics	
 OpenFPS.Physics/Chassis.cs	lib	Physics	
 OpenFPS.Physics/ContactStream.cs	lib	Physics	
@@ -501,6 +502,7 @@ OpenFPS.Sound/Footsteps.cs	lib	Sound
 OpenFPS.Sound/GasHob.cs	lib	Sound	
 OpenFPS.Sound/Glass.cs	lib	Sound	
 OpenFPS.Sound/GlassDoor.cs	lib	Sound	
+OpenFPS.Sound/GlassFracture.Vessel.cs	lib	Sound	
 OpenFPS.Sound/GlassFracture.cs	lib	Sound	
 OpenFPS.Sound/GroundChannels.cs	lib	Sound	
 OpenFPS.Sound/HandOverSounds.cs	lib	Sound	

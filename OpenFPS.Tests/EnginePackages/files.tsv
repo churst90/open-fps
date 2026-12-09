@@ -367,6 +367,7 @@ OpenFPS.Physics/BodyWorld.Forces.cs	Physics
 OpenFPS.Physics/BodyWorld.Joints.cs	Physics	
 OpenFPS.Physics/BodyWorld.cs	Physics	
 OpenFPS.Physics/Brakes.cs	Physics	
+OpenFPS.Physics/BrittleFracture.cs	Physics	
 OpenFPS.Physics/BuiltMesh.cs	Physics	
 OpenFPS.Physics/Chassis.cs	Physics	
 OpenFPS.Physics/ContactStream.cs	Physics	
@@ -671,6 +672,7 @@ OpenFPS.Sound/Footsteps.cs	Sound
 OpenFPS.Sound/GasHob.cs	Sound	
 OpenFPS.Sound/Glass.cs	Sound	
 OpenFPS.Sound/GlassDoor.cs	Sound	
+OpenFPS.Sound/GlassFracture.Vessel.cs	Sound	
 OpenFPS.Sound/GlassFracture.cs	Sound	
 OpenFPS.Sound/GroundChannels.cs	Sound	
 OpenFPS.Sound/HandOverSounds.cs	Sound	
