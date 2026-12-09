@@ -683,8 +683,42 @@ unchanged. A city street at 8 mm/h (`--picture map=city at=3,-56,0 heading=110 r
 shelter's glass roof unchanged; 960 cells hold standing water. No frame cost measured; the shader adds two
 texture reads a pixel. AudioLab `--picture` gains `rain=MM_PER_HOUR`.
 
-Not done: a vehicle's paint and the clear sheets are not wetted; every surface takes asphalt's texture depth; rain
-rings on standing water wait for step 2.
+Not done: a vehicle's paint and the clear sheets are not wetted; every surface takes asphalt's texture depth.
+
+### Stage 5, step 2, rain rings, as built (2026-12-08)
+
+The puddles were already drawn by step 1: the wet map carries each puddle's standing water and the surface under it
+becomes a mirror there, so no separate water body is laid for them. Step 2 adds the rings. A drop's splash sends out
+capillary-gravity waves, ω² = g k + σ/ρ k³ (the law `WindRipples` already uses), whose group speed has a least value;
+no wave energy gets inside a circle growing at that speed, so the ring seen is that circle's edge, and its crests
+are the waves of the slowest group running out through it at their phase speed (Lighthill, Waves in Fluids, 1978,
+section 3.7). `RainRings` finds that group on the law, and how many rings fall is the rain's own drop flux, the
+sound's (`Rainfall.Flux`), from a millimetre drop up. Only the picture reads it, so it lives in the client and the
+wire's hash does not move.
+
+| figure | published | as built |
+|---|---|---|
+| slowest group speed on deep water | about 0.18 m/s (Lighthill 1978) | 0.1776 m/s |
+| its wavelength | about 44 mm | 43.6 mm |
+| its crests' phase speed | | 0.280 m/s |
+| rings of 1 mm drops and up, a m² a second | | 130 at 1 mm/h, 920 at 8 mm/h |
+
+Estimates, marked so for the eye to judge: a ring is drawn until its edge is 8 cm out (0.45 s), a smaller drop than
+a millimetre leaves none worth drawing, and a fresh ring's crests tilt the water by up to 0.3. The shader
+(`native/wet.fs`) lays rings on a grid of cells 8 cm across, up to four in a cell at once, each at a hashed place
+and time, and bends the clear coat's normal by their slope wherever water stands; water bodies drawn with
+`water.mat` take the same slope where they are open to the sky. That is 36 small evaluations a pixel of standing
+water and nothing elsewhere. Four rings a cell at a time hold 1,388 a m² a second, reached at 13.5 mm/h; heavier rain
+is drawn at that.
+
+Measured on pictures. A grey floor under 3 mm of standing water with a white wall beyond: two still pictures are
+identical; at 8 mm/h 6 to 7 per cent of the water changes by more than two levels, by up to 18. The city street at
+8 mm/h (`--picture map=city at=3,-56,0 heading=200 pitch=-30 rain=8`), drawn twice: 0.18 per cent of the picture
+changes between the two, all of it along the gutters, where the road water stands at that spot, by up to 27 levels.
+
+Not done: Filament's clear coat mirrors the sky's light and not the scene, so a puddle shows the sky's gradient and
+not the wall beside it, and the rings show only as that gradient bent; puddles a few millimetres deep slow real
+rings somewhat, and the deep-water law is used everywhere.
 
 ### 7.4 Stage 6, vehicles
 

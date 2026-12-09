@@ -1,13 +1,14 @@
-// Rain on a surface (docs/GRAPHICS.md section 7.3, stage 5 step 1), included by surface.mat and textured.mat, whose
-// wetMap sampler is the map of where rain lands (WetMap: each cell its column's top height and the water standing
-// there, mm). The client sets the view's material globals (Wetness.Globals): 0 is the rain (how full a level open
-// surface's texture is, the share a wall square to the wind takes, the direction the wind blows toward, x and z); 1
-// the map (cell (0, 0)'s corner east and north, its cell in metres, 0 for no map, its cells a side); 2 the water (the
-// height the map's tops are counted from, and water's internal diffuse reflectance).
+// Rain on a surface (docs/GRAPHICS.md section 7.3, stage 5 steps 1 and 2), included by surface.mat, textured.mat and
+// water.mat, whose wetMap sampler is the map of where rain lands (WetMap: each cell its column's top height and the
+// water standing there, mm). The client sets the view's material globals (Wetness.Globals): 0 is the rain (how full a
+// level open surface's texture is, the share a wall square to the wind takes, the direction the wind blows toward, x
+// and z); 1 the map (cell (0, 0)'s corner east and north, its cell in metres, 0 for no map, its cells a side); 2 the
+// water (the height the map's tops are counted from, water's internal diffuse reflectance, the rain rings' crest speed
+// and their steepest slope); 3 the rain rings (the chance a ring is drawn in each place each time round, their
+// visible radius, their wavenumber and their life, from the client's RainRings).
 
-// How full this point's texture is (0..1) and the water standing over it, mm.
-vec2 wetHere(highp vec3 p, vec3 n) {
-    vec4 rain = getMaterialGlobal0();
+// Whether the rain reaches this point (0 or 1), and the water standing over it, mm.
+vec2 openHere(highp vec3 p, vec3 n) {
     highp vec4 map = getMaterialGlobal1();
     highp vec4 water = getMaterialGlobal2();
     float open = 1.0;
@@ -25,6 +26,15 @@ vec2 wetHere(highp vec3 p, vec3 n) {
             standing = texture(materialParams_wetMap, cell / map.w).g;
         }
     }
+    return vec2(open, standing);
+}
+
+// How full this point's texture is (0..1) and the water standing over it, mm.
+vec2 wetHere(highp vec3 p, vec3 n) {
+    vec4 rain = getMaterialGlobal0();
+    vec2 here = openHere(p, n);
+    float open = here.x;
+    float standing = here.y;
     // Rain falls on what faces up, and the wind drives it onto walls that face into it; nothing wets an underside.
     float level = smoothstep(0.0, 0.3, n.y);
     float driven = rain.y * max(0.0, -dot(n.xz, rain.zw));
@@ -33,6 +43,8 @@ vec2 wetHere(highp vec3 p, vec3 n) {
     return vec2(fill, standing * open * smoothstep(0.9, 0.98, n.y));
 }
 
+// Water itself (water.mat) has no clear coat to lay.
+#if defined(MATERIAL_HAS_CLEAR_COAT)
 // Darkens the surface under the water in its texture (Wetness.Soaked) and lays the water over it as a clear coat:
 // glossy while it sits in the texture's voids, a mirror once a millimetre stands over the peaks.
 void wetten(inout MaterialInputs material, vec2 wet) {
@@ -50,4 +62,70 @@ void wetten(inout MaterialInputs material, vec2 wet) {
     float sheet = smoothstep(0.0, 1.0, wet.y);
     material.clearCoat = fill;
     material.clearCoatRoughness = mix(0.3, 0.05, sheet);
+}
+#endif
+
+// A ring's draw: a well-mixed hash of a cell, a place in it and a time round (Jarzynski and Olano's 2020 survey,
+// the "lowbias32" finaliser), and its top 24 bits as a number in 0..1.
+uint ringHash(ivec2 cell, uint place, uint turn) {
+    uint h = uint(cell.x) * 0x8da6b343u ^ uint(cell.y) * 0xd8163841u ^ place * 0xcb1ab31fu ^ turn * 0x165667b1u;
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    return h;
+}
+float unitOf(uint h) { return float(h >> 8u) * (1.0 / 16777216.0); }
+
+// The slope the rain rings put on open water at p (Filament's x and z): each cell of the grid a ring's visible radius
+// across holds up to four places, each its own clock, and each time round a place draws a ring at a hashed point in
+// its cell with the chance the drop flux gives. A ring is still water inside its edge, which grows at the slowest
+// group speed; just outside it its crests run outward at their phase speed and fade over a few wavelengths, spreading
+// as one over the square root of the radius and dying away as the ring reaches its visible radius. The edge and the
+// crests are RainRings' law; the packet's shape is an estimate, for the eye to judge. A ring too fine for the pixel
+// it lands in fades out rather than flicker.
+vec2 rainRings(highp vec3 p) {
+    highp vec4 rings = getMaterialGlobal3();
+    if (rings.x <= 0.0) return vec2(0.0);
+    float radius = rings.y, k = rings.z, life = rings.w;
+    vec4 water = getMaterialGlobal2();
+    float crestSpeed = water.z, steepest = water.w;
+    float edgeSpeed = radius / life;
+    float wavelength = 6.2831853 / k;
+    highp float pixel = max(length(dFdx(p)), length(dFdy(p)));
+    float keep = clamp(2.0 - k * pixel / 1.5707963, 0.0, 1.0);
+    if (keep <= 0.0) return vec2(0.0);
+
+    // A whole number of lives, so every place's clock runs on across the wrap.
+    highp float t = getUserTimeMod(life * 4096.0) / life;
+    ivec2 home = ivec2(floor(p.xz / radius));
+    vec2 slope = vec2(0.0);
+    for (uint place = 0u; place < 4u; place++) {
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                ivec2 cell = home + ivec2(dx, dz);
+                highp float clock = t + unitOf(ringHash(cell, place, 0xffffffffu));
+                highp float turn = floor(clock);
+                uint h = ringHash(cell, place, uint(turn));
+                if (unitOf(h) >= rings.x) continue;
+                vec2 centre = (vec2(cell) + vec2(unitOf(ringHash(cell, place + 4u, h)),
+                                                 unitOf(ringHash(cell, place + 8u, h)))) * radius;
+                float age = float(clock - turn);
+                vec2 d = vec2(p.xz - centre);
+                float r = length(d);
+                float beyond = r - edgeSpeed * age * life;
+                if (beyond < -0.5 * wavelength || beyond > 3.0 * wavelength || r < 1e-4) continue;
+                float packet = smoothstep(-0.5 * wavelength, 0.25 * wavelength, beyond) * exp(-beyond / wavelength);
+                float fade = (1.0 - age) * inversesqrt(max(r * k, 1.0));
+                float crest = sin(k * (r - crestSpeed * age * life));
+                slope += steepest * crest * packet * fade * (d / r);
+            }
+        }
+    }
+    return keep * slope;
+}
+
+// The normal, in the tangent frame Filament shades in, of a level face of water rippled by the rain rings, as much as
+// weight (0..1) of the way from its plane.
+vec3 ringedNormal(highp vec3 p, vec3 n, float weight) {
+    vec2 slope = weight * rainRings(p);
+    vec3 world = normalize(n + vec3(-slope.x, 0.0, -slope.y));
+    return normalize(world * getWorldTangentFrame());
 }

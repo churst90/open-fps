@@ -116,7 +116,8 @@ public static class PictureSpike
             var map = WetMap.Build(snap.Geometry, eye, (p, material) => ClientGraphicsSystem.StandingMm(puddles, water, p, material));
             double buildMs = clock.Elapsed.TotalMilliseconds;
             wet = new ClientGraphicsSystem.Wet(map, map.Halves());
-            wetGlobals = Wetness.Of(ClientGraphicsSystem.TextureFill(water), wind.Speed, new Vector2(wind.East, wind.North), map, rate);
+            wetGlobals = Wetness.Of(ClientGraphicsSystem.TextureFill(water), wind.Speed, new Vector2(wind.East, wind.North), map, rate,
+                                      ClientGraphicsSystem.RingsIn(rate));
             int covered = 0, standing = 0;
             for (int i = 0; i < map.Top.Length; i++)
             {

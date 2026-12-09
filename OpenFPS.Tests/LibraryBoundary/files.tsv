@@ -202,6 +202,7 @@ OpenFPS.Client.Core/Platform/TimerResolution.cs	host
 OpenFPS.Client.Core/Platform/VoiceCodec.cs	host		
 OpenFPS.Client.Core/PredictionReconciler.cs	host		
 OpenFPS.Client.Core/ProcessLifeLog.cs	host		
+OpenFPS.Client.Core/RainRings.cs	host		
 OpenFPS.Client.Core/Scope.cs	host		
 OpenFPS.Client.Core/ScopeSounds.cs	host		
 OpenFPS.Client.Core/Services/ChatManager.cs	host		

@@ -4,7 +4,7 @@
 // the set is projected along the three axes and blended by the surface's facing (triplanar), at the set's real size
 // in metres. The projection follows the mesh: patternFromWorld and patternOffset are set when the mesh is placed, so
 // a door's grain swings with it and a piece that never moves is patterned in plain world coordinates, continuous
-// across the pieces it meets. Rain wets it where it reaches (wet.fs).
+// across the pieces it meets. Rain wets it where it reaches and rings the water standing on it (wet.fs).
 material {
     name : textured,
     shadingModel : lit,
@@ -74,12 +74,17 @@ fragment {
         // Back to the world, then into the tangent frame Filament shades in.
         vec3 worldNormal = normalize(transpose(toPattern) * normal);
         material.normal = normalize(worldNormal * getWorldTangentFrame());
+        // Where water stands, the rain rings it.
+        highp vec3 world = getUserWorldPosition();
+        vec3 up = normalize(getWorldGeometricNormalVector());
+        vec2 wet = wetHere(world, up);
+        if (wet.y > 0.0) material.clearCoatNormal = ringedNormal(world, up, smoothstep(0.0, 0.5, wet.y));
         prepareMaterial(material);
 
         vec3 albedo = materialParams.baseColor * color.rgb / max(materialParams.meanColor, vec3(1e-4)) * vary;
         material.baseColor.rgb = min(albedo, vec3(1.0));
         material.roughness = clamp(materialParams.roughness * color.a / max(materialParams.meanRoughness, 1e-3), 0.045, 1.0);
         material.metallic = materialParams.metallic;
-        wetten(material, wetHere(getUserWorldPosition(), normalize(getWorldGeometricNormalVector())));
+        wetten(material, wet);
     }
 }

@@ -163,8 +163,8 @@ TextureSampler wetSampler() {
                           TextureSampler::WrapMode::CLAMP_TO_EDGE);
 }
 
-// Whether a mesh's instance is a surface or a textured one, the two that read the wet map.
-bool readsWet(const Mesh& m) { return !m.clear && !m.painted; }
+// Whether a mesh's instance reads the wet map: a surface or a textured one, and a body of water for its rain rings.
+bool readsWet(const Mesh& m) { return m.water || (!m.clear && !m.painted); }
 
 // Makes a wet map of size cells a side, two half floats a cell, and gives it to every instance that reads one.
 void makeWetMap(Graphics* g, uint32_t size) {
@@ -613,9 +613,9 @@ OFG_API void ofg_indirect_intensity(Graphics* g, float scale) {
     if (g->ambient) g->ambient->setIntensity(scale);
 }
 
-// Sets the rain the surfaces show (wet.fs): twelve floats, the view's material globals 0 to 2 (Wetness.Globals).
+// Sets the rain the surfaces show (wet.fs): sixteen floats, the view's material globals 0 to 3 (Wetness.Globals).
 OFG_API void ofg_wet(Graphics* g, const float* globals) {
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 4; i++)
         g->view->setMaterialGlobal(i, float4(globals[4 * i], globals[4 * i + 1], globals[4 * i + 2], globals[4 * i + 3]));
 }
 
@@ -822,6 +822,7 @@ OFG_API void ofg_mesh_water(Graphics* g, int32_t id, const float* absorption, fl
     instance->setParameter("ior", ior);
     float4 still[32] = {};
     instance->setParameter("waves", still, 32);
+    instance->setParameter("wetMap", g->wetMap, wetSampler());
     auto& rm = g->engine->getRenderableManager();
     auto r = rm.getInstance(m.entity);
     rm.setMaterialInstanceAt(r, 0, instance);

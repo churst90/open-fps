@@ -11,9 +11,10 @@ using GShapes = OpenFPS.Graphics.Shapes;
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// Stage 5 step 1 of docs/GRAPHICS.md: rain on the surfaces. Water in a texture darkens it by Lekner and Dorf's
-/// law, white staying white; a wall takes the driving rain ISO 15927-3 gives; the wet map finds what a roof covers and
-/// the water standing on a road; and a wet picture is darker than a dry one but for what a roof keeps dry.
+/// Stage 5 steps 1 and 2 of docs/GRAPHICS.md: rain on the surfaces. Water in a texture darkens it by Lekner and
+/// Dorf's law, white staying white; a wall takes the driving rain ISO 15927-3 gives; the wet map finds what a roof
+/// covers and the water standing on a road; a wet picture is darker than a dry one but for what a roof keeps dry; and
+/// the rain rings standing water at the slowest group speed of its ripples, as often as the sound's drops fall.
 /// </summary>
 public class WetnessTests
 {
@@ -118,6 +119,46 @@ public class WetnessTests
         Assert.Equal(1f, ClientGraphicsSystem.TextureFill(water));
     }
 
+    [Fact]
+    public void A_rings_edge_runs_at_the_slowest_group_speed_of_waters_ripples()
+    {
+        var slowest = RainRings.Slowest;
+        float wavelengthMm = 2000f * MathF.PI / slowest.Wavenumber;
+        _output.WriteLine($"slowest group: {slowest.GroupSpeed:F4} m/s at {wavelengthMm:F1} mm; crests {slowest.PhaseSpeed:F4} m/s; "
+                        + $"a ring lives {RainRings.LifeSeconds:F2} s");
+        // Lighthill, Waves in Fluids (1978) 3.7: about 0.178 m/s at a wavelength of about 44 mm.
+        Assert.InRange(slowest.GroupSpeed, 0.175f, 0.181f);
+        Assert.InRange(wavelengthMm, 42f, 46f);
+        // Either side of it the groups are faster, and the crests overtake the edge.
+        Assert.True(RainRings.GroupSpeed(0.8f * slowest.Wavenumber) > slowest.GroupSpeed);
+        Assert.True(RainRings.GroupSpeed(1.25f * slowest.Wavenumber) > slowest.GroupSpeed);
+        Assert.True(slowest.PhaseSpeed > slowest.GroupSpeed);
+        // On the same dispersion law the ripples use.
+        Assert.Equal(slowest.Wavenumber, WindRipples.Wavenumber(slowest.Omega), 2);
+    }
+
+    [Fact]
+    public void Rings_fall_as_often_as_the_sounds_drops_of_a_millimetre_and_up()
+    {
+        // From the smallest drop the count is the sound's own.
+        Assert.Equal(Rainfall.DropsPerSquareMetreSecond(8f), RainRings.DropsFrom(8f, Rainfall.SmallestDropMm), 2);
+        float light = RainRings.PerSquareMetreSecond(1f), moderate = RainRings.PerSquareMetreSecond(8f);
+        float full = 1f;
+        while (RainRings.Globals(full).Chance < 1f && full < 100f) full += 0.5f;
+        _output.WriteLine($"rings a m² a second: {light:F0} at 1 mm/h, {moderate:F0} at 8 mm/h; "
+                        + $"the shader draws at most {RainRings.MostPerSquareMetreSecond:F0}, reached at {full:F1} mm/h");
+        Assert.InRange(moderate, 0.2f * Rainfall.DropsPerSquareMetreSecond(8f), 0.4f * Rainfall.DropsPerSquareMetreSecond(8f));
+        Assert.True(light < moderate);
+        Assert.Equal(0f, RainRings.Globals(0f).Chance);
+        Assert.InRange(RainRings.Globals(8f).Chance, 0.3f, 1f);
+        Assert.Equal(1f, RainRings.Globals(60f).Chance);
+        var rings = ClientGraphicsSystem.RingsIn(8f);
+        var g = Wetness.Of(1f, 0f, Vector2.Zero, null, 8f, rings);
+        Assert.Equal(new Vector4(rings.Chance, RainRings.VisibleRadiusMetres, RainRings.Slowest.Wavenumber, RainRings.LifeSeconds), g.Rings);
+        Assert.Equal(RainRings.Slowest.PhaseSpeed, g.Water.Z);
+        Assert.Equal(Vector4.Zero, Wetness.Globals.Dry.Rings);
+    }
+
     // ── Pictures ────────────────────────────────────────────────────────────────────────────────
 
     private const int W = 96, H = 64;
@@ -176,5 +217,70 @@ public class WetnessTests
         _output.WriteLine($"open {openDry} dry, {openWet} wet; covered {coveredDry} dry, {coveredWet} wet");
         Assert.True(Luma(openWet) + 5 < Luma(openDry), $"the open floor is darker wet: {openWet} against {openDry}");
         Assert.True(MathF.Abs(Luma(coveredWet) - Luma(coveredDry)) < 3, $"the covered floor is dry: {coveredWet} against {coveredDry}");
+    }
+
+    private const int PW = 256, PH = 160;
+
+    /// <summary>
+    /// A grey floor with 3 mm of water standing on it and a white wall three metres off, seen from half a metre up
+    /// along the water to the wall's reflection in it, in rain or not.
+    /// </summary>
+    private static byte[] Puddle(float rainMmPerHour)
+    {
+        var boxes = new (Vector3 At, Vector3 Size, float Grey)[]
+        {
+            (new Vector3(0f, -0.05f, 0f), new Vector3(20f, 0.1f, 20f), 0.3f),
+            (new Vector3(0f, 2f, 3f), new Vector3(20f, 4f, 0.2f), 0.9f),
+        };
+        var world = World(boxes.Select((b, i) => Box(i + 1, b.At, b.Size)).ToArray());
+        Vector3 eye = new(0f, 0.5f, 0f);
+        var map = WetMap.Build(world, eye, (_, _) => 3f, size: 64, cellMetres: 0.5f);
+        byte[]? rgba = Renderer.Picture(PW, PH, scene =>
+        {
+            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80), world, eye);
+            foreach (var (at, size, grey) in boxes)
+            {
+                var (p, n, i) = GShapes.Box(size);
+                int mesh = scene.Mesh(p, n, i, baseColor: new Vector3(grey), roughness: 0.9f, metallic: 0f);
+                scene.Place(mesh, at, Quaternion.Identity);
+            }
+            Assert.True(scene.WetCells(map.Halves(), map.Size));
+            scene.Wet(Wetness.Of(1f, 0f, Vector2.Zero, map, rainMmPerHour, ClientGraphicsSystem.RingsIn(rainMmPerHour)));
+            scene.Camera(eye, new Vector3(0f, 0f, 1.5f));
+        }, out string error);
+        Assert.True(rgba != null, error);
+        return rgba!;
+    }
+
+    /// <summary>The share of the picture's lower half (the water) whose brightness differs between two pictures by
+    /// more than two levels.</summary>
+    private static float Changed(byte[] one, byte[] two)
+    {
+        int changed = 0, count = 0;
+        for (int y = PH / 2; y < PH; y++)
+            for (int x = 0; x < PW; x++, count++)
+            {
+                int i = (y * PW + x) * 4;
+                float a = Luma(new Vector3(one[i], one[i + 1], one[i + 2])), b = Luma(new Vector3(two[i], two[i + 1], two[i + 2]));
+                if (MathF.Abs(a - b) > 2f) changed++;
+            }
+        return (float)changed / count;
+    }
+
+    /// <summary>
+    /// Stage 5 step 2: standing water is still once the rain has stopped and ringed while it falls. Filament's clear
+    /// coat mirrors the sky's light, not the wall, so the rings show as the sky's gradient bent; measured 7 per cent of
+    /// the water changed, by up to 18 levels.
+    /// </summary>
+    [GraphicsFact]
+    public void Rain_rings_the_standing_water()
+    {
+        byte[] still = Puddle(0f), ringed = Puddle(8f), stillAgain = Puddle(0f);
+        GraphicsForTests.Keep("stage5-puddle-still", still, PW, PH);
+        GraphicsForTests.Keep("stage5-puddle-rain", ringed, PW, PH);
+        float rings = Changed(still, ringed), noise = Changed(still, stillAgain);
+        _output.WriteLine($"water changed by the rain: {rings:P1}; between two still pictures: {noise:P1}");
+        Assert.True(noise < 0.005f, $"still water draws the same each time: {noise:P1} changed");
+        Assert.True(rings > 0.03f, $"the rain rings the water: {rings:P1} changed");
     }
 }

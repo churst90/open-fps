@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-08
+- Graphics, stage 5, step 2, rain rings (docs/GRAPHICS.md 7.3). Rain rings the water standing in puddles and gutters
+  and on open water bodies. Each ring's edge runs at the slowest group speed of water's capillary-gravity waves,
+  0.178 m/s, its crests 43.6 mm apart (Lighthill 1978), and they fall as often as the sound's drops of a millimetre
+  and up: 130 a square metre a second at 1 mm/h, 920 at 8 mm/h. The law lives in the client, so the wire hash does
+  not move (e5f4a8e644bd). The puddles themselves were already drawn by step 1. The clear coat mirrors only the sky,
+  so a puddle does not yet reflect the street.
 - Graphics, stage 5, step 1, wet surfaces (docs/GRAPHICS.md 7.3). In rain, what is open to the sky darkens by Lekner
   and Dorf's law (a dark surface keeps 55 per cent of its light, white stays white) and takes a clear coat of water,
   glossy in the texture and a mirror where water stands. What a roof, eave or canopy covers stays dry: a map of

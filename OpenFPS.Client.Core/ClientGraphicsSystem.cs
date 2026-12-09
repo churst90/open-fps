@@ -566,6 +566,13 @@ public sealed class ClientGraphicsSystem
         Wetten(scene);
     }
 
+    /// <summary>The rain rings on standing water in rain of <paramref name="rainMmPerHour"/> (RainRings).</summary>
+    public static Wetness.Rings RingsIn(float rainMmPerHour)
+    {
+        var r = RainRings.Globals(rainMmPerHour);
+        return new Wetness.Rings(r.Chance, r.Radius, r.Wavenumber, r.Life, r.PhaseSpeed, r.Slope);
+    }
+
     /// <summary>Hands the shaders the rain: a newly built wet map, and the globals when they change.</summary>
     private void Wetten(Scene scene)
     {
@@ -575,7 +582,8 @@ public sealed class ClientGraphicsSystem
         var air = Volatile.Read(ref _air)?.Wind ?? default;
         var globals = water == null ? Wetness.Globals.Dry
             : Wetness.Of(water.Fill, air.Speed, new Vector2(air.East, air.North),
-                         wet != null && ReferenceEquals(wet, _appliedWet) ? wet.Map : null, water.Roads.RainMmPerHour);
+                         wet != null && ReferenceEquals(wet, _appliedWet) ? wet.Map : null, water.Roads.RainMmPerHour,
+                         RingsIn(water.Roads.RainMmPerHour));
         if (globals == _appliedGlobals) return;
         scene.Wet(globals);
         _appliedGlobals = globals;

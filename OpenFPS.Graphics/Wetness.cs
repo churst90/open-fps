@@ -66,24 +66,31 @@ public static class Wetness
     /// and the direction the wind blows toward in Filament's frame (x, z).</param>
     /// <param name="Map">The map's cell (0, 0) corner, east and north, its cell in metres (0 for no map: everything
     /// open) and its cells a side.</param>
-    /// <param name="Water">The map's base height, and water's internal diffuse reflectance.</param>
-    public readonly record struct Globals(Vector4 Rain, Vector4 Map, Vector4 Water)
+    /// <param name="Water">The map's base height, water's internal diffuse reflectance, and the rain rings' crest speed
+    /// and steepest slope.</param>
+    /// <param name="Rings">The rain rings on standing water: the chance a ring is drawn in each place each time round,
+    /// the visible radius (a cell's width), the wavenumber and the life (the client's RainRings).</param>
+    public readonly record struct Globals(Vector4 Rain, Vector4 Map, Vector4 Water, Vector4 Rings)
     {
         public static readonly Globals Dry = Of(0f, 0f, Vector2.Zero, null);
     }
 
+    /// <summary>The rings on standing water, as the client's RainRings.Globals gives them; none when dry.</summary>
+    public readonly record struct Rings(float Chance, float Radius, float Wavenumber, float Life, float PhaseSpeed, float Slope);
+
     /// <summary>
     /// The globals for a texture <paramref name="fill"/> full, a wind of <paramref name="windMps"/> blowing toward
     /// <paramref name="downwind"/> (east, north) through rain of <paramref name="rainMmPerHour"/>, over
-    /// <paramref name="map"/>.
+    /// <paramref name="map"/>, with <paramref name="rings"/> on what water stands.
     /// </summary>
-    public static Globals Of(float fill, float windMps, Vector2 downwind, WetMap? map, float rainMmPerHour = 0f)
+    public static Globals Of(float fill, float windMps, Vector2 downwind, WetMap? map, float rainMmPerHour = 0f, Rings rings = default)
     {
         var to = downwind.LengthSquared() > 1e-12f ? Vector2.Normalize(downwind) : Vector2.Zero;
         var f = Axes.ToFilament(new Vector3(to.X, 0f, to.Y));
         float wall = WallShare(windMps, rainMmPerHour);
         return new Globals(new Vector4(Math.Clamp(fill, 0f, 1f), wall, f.X, f.Z),
                            map == null ? new Vector4(0f, 0f, 0f, 1f) : new Vector4(map.Origin.X, map.Origin.Y, map.CellMetres, map.Size),
-                           new Vector4(map?.BaseY ?? 0f, WaterInternal, 0f, 0f));
+                           new Vector4(map?.BaseY ?? 0f, WaterInternal, rings.PhaseSpeed, rings.Slope),
+                           new Vector4(rings.Chance, rings.Radius, rings.Wavenumber, rings.Life));
     }
 }
