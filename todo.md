@@ -31,7 +31,10 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): all six
   steps are in (sun, moon, clear sky, night, exposure, shadows, and lamps: 196 street lights and 100 lit rooms on
   the city). Stage 4, surfaces (7.2): all six steps are in (texture sets, glass, water, car paint); the textures
-  wait for the VPS's domain to be hosted. The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
+  wait for the VPS's domain to be hosted. Stage 6, vehicles (7.4): steps 1 to 3 are in (wheels, steering, the body
+  on its springs). Stage 5, wear and weather (7.3): steps 1 and 2 are in (wet surfaces, rain rings); rain falling is
+  next, then tyre marks, fire and smoke, and dirt. Graphics is pushed when its stages are done or before the next
+  library release (Cody, 2026-12-08). The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
   dropout count with the pictures on is still to measure.
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places. Cody approved the six for now

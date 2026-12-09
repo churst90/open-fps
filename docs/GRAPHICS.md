@@ -226,7 +226,8 @@ including the Windows client.
    doors as they open. Planned in section 7.4.
 7. **People.** Bodies made from parameters (height, build, age) by a Blender script using MakeHuman's MPFB, CC0
    clothing, a skeleton. Walking driven by the gait the sound already uses, so a foot lands in the picture when it
-   is heard; feet placed on kerbs and stairs. CC0 animation sets for the rest. Each player's look goes on the wire,
+   is heard; feet placed on kerbs and stairs; a footprint where the ground is soft enough to take one, once the
+   physics knows how far a foot sinks. CC0 animation sets for the rest. Each player's look goes on the wire,
    appended (memory "component-wire-format"), so the wire hash changes here. Faces last.
 8. **Things.** Items in hand, shop shelves and their stock, carts, props.
 9. **The whole city at speed.** Detail by distance, only the tiles in view, many copies of one thing drawn at once,
@@ -635,14 +636,19 @@ size and quench; each wheel already carries its slip and its share of grip in us
 Steps 1 and 2 go first: they are most of what rain looks like. Steps 3 and 5 share the one mesh of quads. Snow
 lying on the ground is not here: the environment does not model it yet, and it waits in docs/BACKLOG.md.
 
-**Decisions for Cody (stage 5).** Recommended first in each.
+**Decisions for Cody (stage 5).** Recommended first in each; Cody took all three on 2026-12-08.
 
-1. Rain falling in this stage, as simple streaks (recommended); or left to stage 10 with the other particles.
-   Stage 10 then keeps spray and dust and refines the rest.
-2. Tyre marks each client's own, so nothing goes on the wire (recommended); or kept by the server and sent, the
-   same for everyone, which changes the wire.
-3. Worn paths from the map's routes (recommended); or from steps players and people actually take, kept by the
-   server over weeks.
+1. Rain falling in this stage, as simple streaks (taken); or left to stage 10 with the other particles. Stage 10
+   keeps spray and dust and refines the rest, building on this step's mesh.
+2. Tyre marks each client's own, so nothing goes on the wire (taken); or kept by the server and sent, the same for
+   everyone, which changes the wire.
+3. Worn paths from the map's routes (taken); or from steps players and people actually take, kept by the server
+   over weeks.
+
+Footprints and tyre tracks in soft ground are not in this stage (Cody, 2026-12-08). How far a foot or a wheel sinks
+into dirt, sand, mud or snow is the physics' to work out first, since it changes grip and sound before it changes
+the picture; once it does, the tracks are drawn from it, and footprints come with stage 7's feet. Snow lying on the
+ground is the environment's (docs/BACKLOG.md, "Weather, the rest").
 
 ### Stage 5, step 1, wet surfaces, as built (2026-12-08)
 
