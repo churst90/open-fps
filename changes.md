@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-08
+- Scrapes and rolls rest as a drop does (docs/PHYSICS_BOUNDARY.md 18.24). `ContactNoise` and the contact solver take the
+  drop's resting law (three Hertz points, the same `RestingLoss`) at the map's gravity instead of the whole-joint support
+  loss, so a pipe or bottle rolled on wood or concrete rings on as it does when dropped: 4 kHz and up 10 to 25 dB
+  higher in the contact renders, 125 to 500 Hz 3 to 9 dB lower, peaks within 2 dB. A flat face dragged, carpet and the
+  carts keep the whole-joint loss and render as before. The wire hash and the cart fingerprint change (the carts render
+  again once in the client); the door fingerprint does not. Renders in ~/openfps-listen/rolls-rest/.
 - Graphics, stage 5, step 4, tyre marks (docs/GRAPHICS.md 7.3). A sliding wheel lays a strip of rubber the
   width of its tyre along its path, as dark as the friction work it does on the road: a car's locked wheel on dry
   asphalt covers two thirds of the road, one just past its peak sideways a sixth, and on a wet road less. Gravel,
