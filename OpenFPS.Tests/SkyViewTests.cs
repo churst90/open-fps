@@ -81,4 +81,27 @@ public class SkyViewTests
                           + $"{clock.Elapsed.TotalMilliseconds / 1000:F4} ms a look");
         Assert.True(clock.Elapsed.TotalMilliseconds / 1000 < 1.0, "a look is not a frame's work");
     }
+    [Fact]
+    public void Looking_out_of_a_door_sees_daylight_and_the_back_wall_none()
+    {
+        var world = SkyMapTests.RoomWithADoor();
+        var eye = new Vector3(2f, 1.6f, 0f);
+        float outward = SkyView.Daylit(world, eye, Vector3.UnitX);
+        float inward = SkyView.Daylit(world, eye, -Vector3.UnitX);
+        float lawn = SkyView.Daylit(world, new Vector3(20f, 1.6f, 0f), Vector3.UnitX);
+        _output.WriteLine($"out of the door {outward:F2}, at the back wall {inward:F2}, on the lawn {lawn:F2}");
+        Assert.True(outward > 0.1f, $"the door's view is daylit: {outward:F2}");
+        Assert.Equal(0f, inward);
+        Assert.Equal(1f, lawn);
+        Assert.Equal(0f, SkyView.Daylit(world, eye, Vector3.Zero));
+    }
+
+    [Fact]
+    public void A_glass_door_lets_the_daylight_through_and_a_wooden_one_does_not()
+    {
+        var eye = new Vector3(2f, 1.6f, 0f);
+        float open = SkyView.Daylit(SkyMapTests.RoomWithADoor(), eye, Vector3.UnitX);
+        Assert.Equal(open, SkyView.Daylit(SkyMapTests.RoomWithADoor("Glass"), eye, Vector3.UnitX));
+        Assert.True(SkyView.Daylit(SkyMapTests.RoomWithADoor("Wood"), eye, Vector3.UnitX) < open);
+    }
 }

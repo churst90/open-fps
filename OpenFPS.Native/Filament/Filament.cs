@@ -42,7 +42,6 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_sky(IntPtr g, float[] color, float ambientLux);
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_sky_cube(IntPtr g, float[] faces, uint size, float[] sh, uint bands, int showSun);
-    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_indirect_intensity(IntPtr g, float scale);
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_spot(IntPtr g, int id, float[] position, float[] direction, float candela, float inner,
                                       float outer, float falloff, float[] color, int shadows);
@@ -82,6 +81,8 @@ internal static class Filament
 
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_wet(IntPtr g, float[] globals);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_wet_map(IntPtr g, ushort[] cells, uint size);
+    [DllImport(Lib, CallingConvention = CC)]
+    public static extern int ofg_sky_map(IntPtr g, ushort[] cells, uint size, float east, float north, float cellMetres);
 
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_add(IntPtr g, byte[] data, ulong size, int srgb);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_state(IntPtr g, int id);

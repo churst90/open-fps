@@ -6,7 +6,8 @@ namespace OpenFPS.Graphics;
 /// ("Perceptual effects in real-time tone mapping", SCCG 2005): a cone time constant of 0.1 s to brighter light,
 /// a rod time constant of 0.4 s to darker (their equations 5 and 6), and their key value from the adapting
 /// luminance (equation 11). The key is held at the photopic 0.18, so the dark's low key keeps night dim instead of
-/// lifting it to a daylight exposure; their paper does not simulate the minutes of dark adaptation either.
+/// lifting it to a daylight exposure; their paper does not simulate the minutes of dark adaptation either. The meter
+/// stands where the eye does: in a room it reads the sky the room sees, not the street's.
 /// </summary>
 public static class Photometer
 {
@@ -20,10 +21,30 @@ public static class Photometer
     /// (Krawczyk, Myszkowski and Seidel 2005, equation 6).</summary>
     public const double ConeSeconds = 0.1, RodSeconds = 0.4;
 
-    /// <summary>The light on the camera, lux: the sun on a surface facing it, the moon on one, the sky, and the lamps in
-    /// sight, each on a surface facing it.</summary>
-    public static double Lux(SkyLight light, double skyLux, double lampLux = 0.0)
-        => light.SunLux + light.MoonLux + skyLux + lampLux;
+    /// <summary>
+    /// What reaches the eye where it stands: the share of the sky it sees (<see cref="SkyView"/>), whether the sun and
+    /// the moon reach it, and the share of the view ahead that is daylit, the sky or a surface out of doors. The eye
+    /// adapts to the light it stands in or to the daylight it looks at, whichever is brighter: in a room it sees the
+    /// room, and turning to the door it adapts to the street, which shows through it instead of a white glare.
+    /// </summary>
+    public sealed record Sight(float Sky, bool Sun, bool Moon, float Ahead)
+    {
+        /// <summary>Out in the open: the whole sky, the sun and the moon, and daylight ahead.</summary>
+        public static readonly Sight Open = new(1f, true, true, 1f);
+    }
+
+    /// <summary>
+    /// The light on the camera, lux: the sun on a surface facing it, the moon on one, the sky, and the lamps in sight,
+    /// each on a surface facing it. With <paramref name="sight"/>, the daylight is what reaches the eye where it stands,
+    /// or the share of the view ahead that is daylit times all of it, whichever is more. Out of doors both are all of it.
+    /// </summary>
+    public static double Lux(SkyLight light, double skyLux, double lampLux = 0.0, Sight? sight = null)
+    {
+        double daylight = light.SunLux + light.MoonLux + skyLux;
+        if (sight == null) return daylight + lampLux;
+        double standing = (sight.Sun ? light.SunLux : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky;
+        return Math.Max(standing, daylight * sight.Ahead) + lampLux;
+    }
 
     /// <summary>The incident meter's exposure value at ISO 100: EV100 = log2(E x 100 / 250).</summary>
     public static double Ev100(double lux) => Math.Log2(Math.Max(lux, 1e-9) * 100.0 / MeterConstant);
@@ -41,9 +62,9 @@ public static class Photometer
     /// key makes the night darker, never a daylight exposure. The luminance the key reads is the meter's
     /// illuminance over pi, a Lambertian scene's average, since the renderer has no frame buffer to average.
     /// </summary>
-    public static double AppliedEv100(SkyLight light, double skyLux, double lampLux = 0.0)
+    public static double AppliedEv100(SkyLight light, double skyLux, double lampLux = 0.0, Sight? sight = null)
     {
-        double lux = Lux(light, skyLux, lampLux);
+        double lux = Lux(light, skyLux, lampLux, sight);
         double key = Math.Min(PhotopicKey, Key(lux / Math.PI));
         return Ev100(lux) + Math.Log2(key / PhotopicKey);
     }

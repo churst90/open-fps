@@ -97,6 +97,8 @@ struct Mesh {
     bool clear = false, water = false;
     // Drawn as paint under a clear coat, never patterned.
     bool painted = false;
+    // A surface or a textured one: lit by the sky as far as the sky map says it sees it.
+    bool sky = false;
     Pattern pattern;
 };
 
@@ -156,6 +158,11 @@ struct Graphics {
     // single open cell until the client sends a map.
     Texture* wetMap = nullptr;
     uint32_t wetSize = 0;
+    // How much of the sky each place sees (sky.fs), for every surface and textured instance: a single open cell until
+    // the client sends a map. skyFrame is cell (0, 0)'s corner east and north, its cell in metres and its cells a side.
+    Texture* skyMap = nullptr;
+    uint32_t skySize = 0;
+    float4 skyFrame = float4(0.0f);
     // One worker transcodes the textures, one at a time, at the render thread's lowered priority: a city's sets
     // arrive in turn, and a 2K set is tens of milliseconds a map, far more than a frame.
     std::thread worker;
@@ -209,6 +216,33 @@ void makeWetMap(Graphics* g, uint32_t size) {
     for (auto& [id, m] : g->meshes)
         if (readsWet(m)) m.instance->setParameter("wetMap", g->wetMap, wetSampler());
     if (old) g->engine->destroy(old);
+}
+
+// Gives an instance the sky map and where it lies.
+void skyOf(Graphics* g, MaterialInstance* instance) {
+    instance->setParameter("skyMap", g->skyMap, wetSampler());
+    instance->setParameter("skyFrame", g->skyFrame);
+}
+
+// Uploads a sky map: size * size cells, two half floats a cell (the sky seen on top, and under the cover), row by row
+// northward, lying where frame says; every instance that reads one is given it.
+void uploadSkyMap(Graphics* g, const uint16_t* cells, uint32_t size, float4 frame) {
+    if (!g->skyMap || g->skySize != size) {
+        Texture* old = g->skyMap;
+        g->skyMap = Texture::Builder()
+            .width(size).height(size).levels(1)
+            .sampler(Texture::Sampler::SAMPLER_2D)
+            .format(Texture::InternalFormat::RG16F)
+            .build(*g->engine);
+        g->skySize = size;
+        if (old) g->engine->destroy(old);
+    }
+    size_t bytes = size_t(size) * size * 2 * sizeof(uint16_t);
+    g->skyMap->setImage(*g->engine, 0, Texture::PixelBufferDescriptor(
+        copyOf(cells, size_t(size) * size * 2), bytes, Texture::Format::RG, Texture::Type::HALF, freeArray<uint16_t>));
+    g->skyFrame = frame;
+    for (auto& [id, m] : g->meshes)
+        if (m.sky) skyOf(g, m.instance);
 }
 
 // Uploads a wet map: size * size cells, four half floats a cell (top, water, dirt under cover, dirt or wear on top),
@@ -294,6 +328,7 @@ void applyPattern(Graphics* g, Mesh& m) {
     instance->setParameter("meanRoughness", p.meanRoughness);
     instance->setParameter("repeatMetres", p.repeat);
     instance->setParameter("wetMap", g->wetMap, wetSampler());
+    skyOf(g, instance);
     auto& rm = g->engine->getRenderableManager();
     rm.setMaterialInstanceAt(rm.getInstance(m.entity), 0, instance);
     g->engine->destroy(m.instance);
@@ -372,6 +407,9 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     // One dry cell, which no shader reads until the globals give the map a cell size.
     const uint16_t dry[4] = {0, 0, 0, 0};
     uploadWetMap(g, dry, 1);
+    // One cell open to the whole sky, which no shader reads until a frame gives the map a cell size.
+    const uint16_t open[2] = {0x3C00, 0x3C00};
+    uploadSkyMap(g, open, 1, float4(0.0f));
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
     // linear for normals, the reader choosing by the file's own transfer function.
@@ -675,11 +713,6 @@ OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, con
     )
 }
 
-// Scales the sky's indirect light by the share of the sky the camera sees (the view factor indoors).
-OFG_API void ofg_indirect_intensity(Graphics* g, float scale) {
-    if (g->ambient) g->ambient->setIntensity(scale);
-}
-
 // Sets the rain the surfaces show (wet.fs): sixteen floats, the view's material globals 0 to 3 (Wetness.Globals).
 OFG_API void ofg_wet(Graphics* g, const float* globals) {
     for (int i = 0; i < 4; i++)
@@ -693,6 +726,18 @@ OFG_API int32_t ofg_wet_map(Graphics* g, const uint16_t* cells, uint32_t size) {
     if (size == 0) { fail("an empty wet map"); return 0; }
     OFG_GUARD(0,
     uploadWetMap(g, cells, size);
+    return 1;
+    )
+}
+
+// Sets how much of the sky each place sees (SkyMap): size * size cells, two half floats a cell, the share seen on the
+// column's top and the share seen under its cover, row by row northward from cell (0, 0), whose corner is east and
+// north metres out, each cell cellMetres a side. 0 if it could not be made.
+OFG_API int32_t ofg_sky_map(Graphics* g, const uint16_t* cells, uint32_t size, float east, float north, float cellMetres) {
+    g_error.clear();
+    if (size == 0 || cellMetres <= 0.0f) { fail("an empty sky map"); return 0; }
+    OFG_GUARD(0,
+    uploadSkyMap(g, cells, size, float4(east, north, cellMetres, float(size)));
     return 1;
     )
 }
@@ -745,6 +790,8 @@ OFG_API int32_t ofg_mesh_add(Graphics* g, const float* positions, const float* n
     m.instance->setParameter("roughness", roughness);
     m.instance->setParameter("metallic", metallic);
     m.instance->setParameter("wetMap", g->wetMap, wetSampler());
+    m.sky = true;
+    skyOf(g, m.instance);
 
     m.entity = EntityManager::get().create();
     RenderableManager::Builder(1)
@@ -1330,6 +1377,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     }
     g->textures.clear();
     if (g->wetMap) g->engine->destroy(g->wetMap);
+    if (g->skyMap) g->engine->destroy(g->skyMap);
     delete g->ktx;
     if (g->textured) g->engine->destroy(g->textured);
     if (g->clear) g->engine->destroy(g->clear);

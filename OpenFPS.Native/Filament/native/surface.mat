@@ -1,6 +1,6 @@
 // One surface of the world: a measured colour, roughness and metalness from its material's light card, dirty where the
 // rain does not wash it and worn where people walk, wet where the rain reaches it and ringed where water stands on it
-// (wet.fs).
+// (wet.fs), and lit by as much of the sky as it sees (sky.fs).
 material {
     name : surface,
     shadingModel : lit,
@@ -8,13 +8,17 @@ material {
         { type : float3, name : baseColor },
         { type : float, name : roughness },
         { type : float, name : metallic },
-        { type : sampler2d, name : wetMap, precision : high }
+        { type : sampler2d, name : wetMap, precision : high },
+        { type : sampler2d, name : skyMap },
+        { type : float4, name : skyFrame }
     ],
+    specularAmbientOcclusion : simple,
     requires : [ tangents ]
 }
 
 fragment {
     #include "wet.fs"
+    #include "sky.fs"
 
     void material(inout MaterialInputs material) {
         highp vec3 p = getUserWorldPosition();
@@ -27,6 +31,7 @@ fragment {
         material.baseColor.rgb = materialParams.baseColor;
         material.roughness = materialParams.roughness;
         material.metallic = materialParams.metallic;
+        material.ambientOcclusion = skyHere(p, n);
         dirty(material, here);
         wetten(material, wet);
     }

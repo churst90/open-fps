@@ -121,9 +121,6 @@ public sealed class Scene : IDisposable
     public void SkyCube(int size, float[] faces, float[] radianceSh, bool showSun = true)
         => F.ofg_sky_cube(_handle, faces, (uint)size, radianceSh, 3, showSun ? 1 : 0);
 
-    /// <summary>Scales the sky's indirect light by the share of the sky the camera sees (step 5's view factor).</summary>
-    public void IndirectScale(float share) => F.ofg_indirect_intensity(_handle, share);
-
     /// <summary>
     /// A spot light, made with <paramref name="id"/> 0 or changed in place: where it is and the way its axis points in
     /// game coordinates, its intensity along the axis in candela, its cone as half-angles from the axis in radians,
@@ -263,6 +260,14 @@ public sealed class Scene : IDisposable
     /// </summary>
     public bool WetCells(ushort[] halves, int size)
         => size > 0 && halves.Length == size * size * 4 && F.ofg_wet_map(_handle, halves, (uint)size) != 0;
+
+    /// <summary>
+    /// Sets how much of the sky each place sees, which scales the sky's light on every surface: a map's cells as
+    /// <see cref="SkyMap.Halves"/> gives them, two halves a cell. False if refused.
+    /// </summary>
+    public bool SkyCells(SkyMap map, ushort[] halves)
+        => halves.Length == map.Size * map.Size * 2
+           && F.ofg_sky_map(_handle, halves, (uint)map.Size, map.Origin.X, map.Origin.Y, map.CellMetres) != 0;
 
     /// <summary>
     /// Sets what is falling in place of whatever was: <paramref name="count"/> particles, each three floats of its start

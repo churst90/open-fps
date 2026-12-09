@@ -167,6 +167,47 @@ public class GraphicsPictureTests
                     $"the roof leaves the floor darker: {insideCovered} against {insideOpen}");
     }
 
+    /// <summary>
+    /// Section 7.3: from inside a roofed room looking out of its door at a wall across the lawn. The far wall is lit by
+    /// its own sky and the eye adapted to the doorway, where one factor measured at the eye left the whole view black;
+    /// turned round by the door, the floor there is seen by the sky the door lets in. (The back of a room with no lamp
+    /// stays dark: there is no light from one wall to another yet.)
+    /// </summary>
+    [GraphicsFact]
+    public void The_outdoors_seen_from_a_doorway_is_lit_by_its_own_sky()
+    {
+        byte[] outward = DoorwayPicture(new Vector3(1f, 1.6f, 0f), Vector3.UnitX);
+        byte[] inward = DoorwayPicture(new Vector3(3.5f, 1.6f, 0f), Vector3.Normalize(new Vector3(-1f, -0.6f, 0f)));
+        GraphicsForTests.Keep("sky-map-looking-out", outward, W, H);
+        GraphicsForTests.Keep("sky-map-looking-in", inward, W, H);
+        Vector3 across = At(outward, W / 2, H / 2 - 10), floor = At(inward, W / 2, H - 10);
+        Assert.True(Luma(across) > 40f, $"the wall across the lawn is lit: {across}");
+        Assert.True(Luma(across) < 250f, $"and not blown out: {across}");
+        Assert.True(Luma(floor) > 5f, $"the floor by the door is seen by the door's light: {floor}");
+    }
+
+    private static byte[] DoorwayPicture(Vector3 eye, Vector3 forward)
+    {
+        var boxes = SkyMapTests.RoomWithADoorBoxes();
+        boxes.Add((new Vector3(20f, 5f, 0f), new Vector3(0.4f, 10f, 30f), "Concrete"));   // the wall across the lawn
+        var world = new TriangleWorldBuilder(250f).Build(boxes.Select((b, i) => new SolidSpec(i + 1, b.At, Quaternion.Identity, b.Size,
+            EntityGeometry.SurfaceOf(b.Material, b.Size, 0, 0, false, 0, 0, false, false, false))).ToArray(),
+            Array.Empty<SolidSpec>());
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80), world, eye, forward: forward);
+            foreach (var (at, size, _) in boxes)
+            {
+                var (p, n, i) = GShapes.Box(size);
+                int mesh = scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
+                scene.Place(mesh, at, Quaternion.Identity);
+            }
+            scene.Camera(eye, eye + forward);
+        }, out string error);
+        Assert.True(rgba != null, error);
+        return rgba!;
+    }
+
     private static byte[] RoomPicture(bool roof)
     {
         var boxes = new List<(Vector3 At, Vector3 Size)>

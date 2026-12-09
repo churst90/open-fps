@@ -23,7 +23,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// day= the day of the year (default the equinox), the picture's moment as the sound's is. The world is what a
 /// streamed client holds standing there, or every definition with full, with the map's composites placed (parked cars
 /// among them) and what moves within the client's range drawn where it stands. Several headings make a picture each, the
-/// heading added to the file's name. The sky's light is scaled by the sky view factor at the eye, and the lamps the
+/// heading added to the file's name. The sky's light on each surface is scaled by how much of the sky it sees (SkyMap),
+/// the exposure is the eye's where it stands and looks (Photometer.Sight), and the lamps the
 /// client would draw from there are lit. Surfaces are drawn with their texture sets from the cache or
 /// OPENFPS_TEXTURES (stage 4), waited for before the picture is taken; flat draws every surface in its card's colour.
 /// frames=N draws the settled view N more times and prints the mean time a frame, read-back included, and the time a
@@ -159,6 +160,14 @@ public static class PictureSpike
                             + $"{RainFall.CountAtFullReach(sizes):N0} in sight, boxes at {fall.Shrink:F2} of their reach, "
                             + $"the largest {sizes.Max(s => s.Side) * fall.Shrink:F1} m a side");
         }
+        {
+            // The sky map, timed as the client's niced thread builds it (the picture builds its own in Build).
+            var built = System.Diagnostics.Stopwatch.StartNew();
+            var skyMap = SkyMap.Build(snap.Geometry, eye);
+            Console.WriteLine($"  sky map {skyMap.Size}x{skyMap.Size} of {skyMap.CellMetres} m built in {built.Elapsed.TotalMilliseconds:F0} ms; "
+                            + $"here {skyMap.At(eye, covered: false):F2} on top, {skyMap.At(eye, covered: true):F2} under cover; "
+                            + $"eye sees {SkyView.Factor(snap.Geometry, eye):F2} of the sky");
+        }
         int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;
         foreach (float headingDeg in headings)
         {
@@ -171,7 +180,8 @@ public static class PictureSpike
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
             {
-                float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour, land: !args.Contains("unlanded"));
+                float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour,
+                                                      land: !args.Contains("unlanded"), forward: pose.Forward, dry: false);
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 picture.Settle(scene);
                 ClientGraphicsSystem.Ripple(scene, picture, wind);

@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-09
+- Graphics: the street seen from inside a building is lit (docs/GRAPHICS.md, "Shadows and indoors"). Each surface
+  now takes the sky's light by its own view of the sky, from a map of 2 m cells round the eye built on a niced
+  thread, where one share measured at the eye darkened the whole picture; and the eye adapts to the light where it
+  stands or to the daylight it looks at, whichever is more. In the Marlow Tower lobby at noon, looking out of the
+  glass door, the building across the road went from black to lit and the road from a mean of 52 to 190 of 255,
+  none of it clipped; turned away, the lobby went from black to a mean of 69, its tiled floor 178. Glass lets the
+  sky's rays through. Out of doors the exposure is as before; the sky is drawn at its full brightness in a street
+  between tall buildings (it was dimmed with everything else), and the road beside them is slightly darker by its
+  own narrower view. The graphics library is built again (one call removed, one added); the Windows one comes from
+  CI after a push. The wire hash (f9f5695ca366, since the litter) and the door fingerprint do not change.
 - Leaf litter falls from the trees, and the leaves moving in a gust can be heard in the lab (docs/PHYSICS_BOUNDARY.md
   18.26). Every crown, hedge and wood drops litter under it and out to one and a half times its height, as a willow's
   leaves were measured to drift; the city has 938 litter cells (Elm Park) and Magnolia 130,805. Footsteps and tyres read

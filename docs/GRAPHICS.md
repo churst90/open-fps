@@ -351,10 +351,28 @@ Filament's exposure; pictures use the settled meter value.
 
 **Shadows and indoors.** The sun's shadow map is 2,048 texels a side with four cascades to 80 m; screen-space
 contact shadows are off until a GPU can measure them. Screen-space ambient occlusion is on, 0.5 m, medium quality.
-The sky's indirect light is scaled by the sky view factor: 64 cosine-weighted rays over the triangle world's
-physical geometry, on a niced thread when the eye moves a metre or the world changes, never on the render thread.
+The sky view factor is 64 cosine-weighted rays over the triangle world's physical geometry; glass lets them through.
 `SkyView.Factor` gives 1 on an open lawn, 0 in a sealed room and 0.5 beside a tall wall (the half-space's answer);
-the tests use a 200 m wall, where the factor is 0.5. The render thread applies the finished factor.
+the tests use a 200 m wall, where the factor is 0.5.
+
+Each surface's share of the sky's light comes from the sky map (`SkyMap`, 2026-12-09), not from the eye: 64 cells of
+2 m a side round the eye, each with the factor 0.25 m over its column's top and, under a cover, 1.2 m over the
+covered floor nearest the eye's. The shaders (`sky.fs`) read a face's cell half a cell in front of it and take the
+covered share unless the face is on its column's top by the wet map, or looks down; it scales the sky's light as
+Filament's ambient occlusion, reflections included. Past the map's edge the edge cells carry on. The map is built
+on a niced thread when the eye has moved 8 m, or 1.5 m up or down, or 5 s after the world changed; it takes 0.37 to
+0.56 s of a core on the city. It replaced one factor measured at the eye and applied to the whole scene, which left
+the street seen from a lobby black.
+
+The meter stands where the eye does (`Photometer.Sight`): the sky it sees, whether the sun and the moon reach it,
+and the daylit share of the view ahead, 64 cosine-weighted rays about the way it looks, a ray being daylit if it
+meets nothing within 100 m or meets a surface a ray straight up from which escapes. The eye adapts to the light
+it stands in or to the daylight it looks at, whichever is more. Out of doors both are all of it and the exposure is
+as before. In the Marlow Tower lobby (`/tp -11.6 -102.0 0.1`) at the equinox noon, looking out of the glass door,
+the building across the road went from black (mean luma 0.1 of 255) to 99 and the road from 52 to 190, none of it
+clipped; turned away from the door, the lobby went from black (0.4) to 69, its floor 178, by its lamps. The sight
+is measured on a niced thread when the eye moves a metre or turns 10 degrees, and every half second. A room with
+no lamp is still dark away from its door: there is no light from one wall to another yet.
 
 **Costs.** The 32-texel cube map and its nine harmonics take 3.92 ms on the niced thread; one 64-ray look takes
 0.023 ms on a small world. The shadow and ambient-occlusion costs a frame could not be measured here: no picture

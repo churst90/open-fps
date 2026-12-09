@@ -84,4 +84,20 @@ public class ExposureTests
         Assert.True(Photometer.Key(0.0) < Photometer.PhotopicKey);
         Assert.True(Photometer.Key(5000.0) > Photometer.PhotopicKey);
     }
+    [Fact]
+    public void The_meter_stands_where_the_eye_does_and_reads_the_brighter_of_its_light_and_its_view()
+    {
+        var noon = ClientGraphicsSystem.LightAt(12f, 80);
+        double sky = ClearSky.Make(noon.SunTo, 16).HorizontalLux;
+        Assert.Equal(Photometer.Lux(noon, sky, 5.0), Photometer.Lux(noon, sky, 5.0, Photometer.Sight.Open), 9);
+
+        double sealed_ = Photometer.Lux(noon, sky, 5.0, new Photometer.Sight(0f, false, false, 0f));
+        Assert.Equal(5.0, sealed_, 9);
+        double shaded = Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.5f, false, false, 0f));
+        Assert.Equal(1.0, shaded / (sky * 0.5), 6);
+        // In a lobby looking out of its door the view's daylight outweighs the little sky the lobby sees.
+        double doorway = Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.02f, false, false, 0.3f));
+        Assert.Equal(1.0, doorway / ((noon.SunLux + noon.MoonLux + sky) * 0.3), 6);
+        Assert.True(Photometer.Ev100(doorway) > Photometer.Ev100(Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.02f, false, false, 0f))) + 3.0);
+    }
 }

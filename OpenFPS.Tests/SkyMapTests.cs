@@ -1,0 +1,103 @@
+using System.Numerics;
+using OpenFPS.Common;
+using OpenFPS.Geometry;
+using OpenFPS.Graphics;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace OpenFPS.Tests;
+
+/// <summary>
+/// docs/GRAPHICS.md section 7.3: the sky map lights each surface by its own view of the sky. A lawn's cells are all
+/// open, a roofed room's floor sees none while the lawn outside its door sees all of it, and past the map's edge
+/// its edge cells carry on.
+/// </summary>
+public class SkyMapTests
+{
+    private readonly ITestOutputHelper _output;
+    public SkyMapTests(ITestOutputHelper output) => _output = output;
+
+    private static SolidSpec Box(int owner, Vector3 at, Vector3 size, string material = "Concrete")
+        => new(owner, at, Quaternion.Identity, size,
+               EntityGeometry.SurfaceOf(material, size, 0, 0, false, 0, 0, emitter: false, moves: false, doorLeaf: false));
+
+    private static TriangleWorld World(params SolidSpec[] solids)
+        => new TriangleWorldBuilder(250f).Build(solids, Array.Empty<SolidSpec>());
+
+    /// <summary>A lawn with a roofed 8 m room on it, its east wall open from x 4 between z -1 and 1: a door 2 m wide.</summary>
+    internal static TriangleWorld RoomWithADoor(string doorMaterial = "")
+        => World(RoomWithADoorBoxes(doorMaterial).Select((b, i) => Box(i + 1, b.At, b.Size, b.Material)).ToArray());
+
+    /// <summary>The room's boxes, and with <paramref name="doorMaterial"/> a leaf of it in the doorway.</summary>
+    internal static List<(Vector3 At, Vector3 Size, string Material)> RoomWithADoorBoxes(string doorMaterial = "")
+    {
+        var boxes = new List<(Vector3 At, Vector3 Size, string Material)>
+        {
+            (new Vector3(0f, -0.05f, 0f), new Vector3(80f, 0.1f, 80f), "Concrete"),     // lawn
+            (new Vector3(0f, 3.05f, 0f), new Vector3(8.2f, 0.1f, 8.2f), "Concrete"),    // roof
+            (new Vector3(-4.05f, 1.5f, 0f), new Vector3(0.1f, 3f, 8f), "Concrete"),     // west wall
+            (new Vector3(0f, 1.5f, -4.05f), new Vector3(8f, 3f, 0.1f), "Concrete"),     // south wall
+            (new Vector3(0f, 1.5f, 4.05f), new Vector3(8f, 3f, 0.1f), "Concrete"),      // north wall
+            (new Vector3(4.05f, 1.5f, -2.5f), new Vector3(0.1f, 3f, 3f), "Concrete"),   // east wall, south of the door
+            (new Vector3(4.05f, 1.5f, 2.5f), new Vector3(0.1f, 3f, 3f), "Concrete"),    // east wall, north of the door
+            (new Vector3(4.05f, 2.5f, 0f), new Vector3(0.1f, 1f, 2f), "Concrete"),      // over the door
+        };
+        if (doorMaterial != "") boxes.Add((new Vector3(4.05f, 1f, 0f), new Vector3(0.05f, 2f, 2f), doorMaterial));
+        return boxes;
+    }
+
+    [Fact]
+    public void A_lawn_is_open_everywhere_and_no_world_is_the_open_sky()
+    {
+        var lawn = SkyMap.Build(World(Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(200f, 0.1f, 200f))), new Vector3(0f, 1.7f, 0f),
+                                size: 16);
+        Assert.All(lawn.Open, v => Assert.Equal(1f, v));
+        Assert.All(lawn.Covered, v => Assert.Equal(1f, v));
+        var none = SkyMap.Build(null, Vector3.Zero, size: 8);
+        Assert.All(none.Open, v => Assert.Equal(1f, v));
+        Assert.All(none.Covered, v => Assert.Equal(1f, v));
+    }
+
+    [Fact]
+    public void A_roofed_rooms_floor_sees_little_and_the_lawn_by_its_door_all()
+    {
+        var world = RoomWithADoor();
+        var map = SkyMap.Build(world, new Vector3(-2f, 1.7f, 0f), size: 48);
+        float back = map.At(new Vector3(-3f, 0f, 1f), covered: true);
+        float byDoor = map.At(new Vector3(3f, 0f, 0f), covered: true);
+        float lawn = map.At(new Vector3(30f, 0f, 0f), covered: false);
+        float roof = map.At(new Vector3(0f, 3.1f, 0f), covered: false);
+        _output.WriteLine($"back of the room {back:F2}, by the door {byDoor:F2}, lawn {lawn:F2}, roof {roof:F2}");
+        Assert.True(back < 0.05f, $"the back of the room sees almost no sky: {back:F2}");
+        Assert.True(byDoor > back, $"the floor by the door sees more of it: {byDoor:F2} against {back:F2}");
+        Assert.True(byDoor < 0.5f, $"but far from all: {byDoor:F2}");
+        Assert.Equal(1f, lawn);
+        Assert.True(roof > 0.95f, $"the roof's top is out in the open: {roof:F2}");
+    }
+
+    [Fact]
+    public void Glass_lets_the_sky_into_a_room()
+    {
+        var eye = new Vector3(2f, 1.7f, 0f);
+        float open = SkyMap.Build(RoomWithADoor(), eye, size: 16).At(new Vector3(3f, 0f, 0f), covered: true);
+        float glass = SkyMap.Build(RoomWithADoor("Glass"), eye, size: 16).At(new Vector3(3f, 0f, 0f), covered: true);
+        float wood = SkyMap.Build(RoomWithADoor("Wood"), eye, size: 16).At(new Vector3(3f, 0f, 0f), covered: true);
+        Assert.Equal(open, glass);
+        Assert.True(wood < open, $"a wooden door keeps the sky out: {wood:F2} against {open:F2}");
+    }
+
+    [Fact]
+    public void Past_the_edge_the_edge_cells_carry_on_and_the_texture_holds_both_shares()
+    {
+        var map = SkyMap.Build(RoomWithADoor(), new Vector3(-2f, 1.7f, 0f), size: 8);
+        Assert.Equal(map.At(new Vector3(map.Origin.X + 0.5f, 0f, map.Origin.Y + 0.5f), covered: true),
+                     map.At(new Vector3(map.Origin.X - 500f, 0f, map.Origin.Y - 500f), covered: true));
+        var halves = map.Halves();
+        Assert.Equal(8 * 8 * 2, halves.Length);
+        for (int i = 0; i < map.Open.Length; i++)
+        {
+            Assert.Equal(map.Open[i], (float)BitConverter.UInt16BitsToHalf(halves[2 * i]), 3);
+            Assert.Equal(map.Covered[i], (float)BitConverter.UInt16BitsToHalf(halves[2 * i + 1]), 3);
+        }
+    }
+}

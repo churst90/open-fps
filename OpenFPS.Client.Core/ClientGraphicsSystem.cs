@@ -89,10 +89,18 @@ public sealed class ClientGraphicsSystem
 
     // The share of the sky the camera sees (step 5), by rays over the world off the render thread, kept while the
     // eye stays within a metre and the world unchanged.
-    private float _skyViewPublished = 1f, _appliedView = float.NaN;
+    private Photometer.Sight _sight = Photometer.Sight.Open;
     private volatile bool _skyViewWorking;
     private TriangleWorld? _skyViewWorld;
-    private Vector3 _skyViewAt;
+    // How much of the sky each place round the eye sees (SkyMap), built off the render thread; the render thread
+    // uploads a finished one.
+    private SkyCells? _skyMap;
+    private SkyCells? _appliedSkyMap;
+    private volatile bool _skyMapWorking;
+    private TriangleWorld? _skyMapWorld;
+    private Vector3 _skyMapAt = new(float.NaN);
+    private double _skyMapTime = double.NegativeInfinity;
+    private Vector3 _skyViewAt, _skyViewForward;
     private double _skyViewTime = double.NegativeInfinity;
 
     // The lamps (step 6): every one the world's entities carry, gathered off the render thread when the world's
@@ -158,6 +166,21 @@ public sealed class ClientGraphicsSystem
     /// <summary>A wet map ready to draw, and its cells as the texture takes them.</summary>
     public sealed record Wet(WetMap Map, ushort[] Halves);
 
+    /// <summary>A sky map ready to draw, and its cells as the texture takes them.</summary>
+    public sealed record SkyCells(SkyMap Map, ushort[] Halves);
+
+    /// <summary>Degrees the eye turns before what it looks at is measured again: a door's width across the room.</summary>
+    public const float SightTurnDegrees = 10f;
+
+    /// <summary>Metres the eye goes before the sky map is built again around it: a sixteenth of its side.</summary>
+    public const float SkyMapMoveMetres = SkyMap.DefaultSize * SkyMap.DefaultCellMetres / 16f;
+
+    /// <summary>Metres the eye climbs or falls before the sky map is built again: its covered floors are the eye's.</summary>
+    public const float SkyMapFloorMetres = 1.5f;
+
+    /// <summary>Seconds a changed world waits before the sky map is built again.</summary>
+    public const double SkyMapWorldSeconds = 5.0;
+
     /// <summary>Metres the eye goes before the wet map is built again around it: a sixteenth of its side.</summary>
     public const float WetMoveMetres = WetMap.DefaultSize * WetMap.DefaultCellMetres / 8f;
 
@@ -210,9 +233,9 @@ public sealed class ClientGraphicsSystem
         _picture = new WorldPicture { Textures = new SurfaceTextures() };
         _textureFailuresLogged = 0;
         _appliedSky = null;
-        _appliedView = float.NaN;
         _fallbackSky = false;
         _appliedLit = null;
+        _appliedSkyMap = null;
         _spots.Clear();
         // The counts start again with the picture's.
         _litApplied = _spotsMade = _spotsRemoved = 0;
@@ -273,7 +296,8 @@ public sealed class ClientGraphicsSystem
         if (Current is { } viewer)
         {
             var world = Volatile.Read(ref _frame)?.World;
-            RequestSkyView(world, viewer.Eye, now);
+            RequestSkyView(world, viewer, light, now);
+            RequestSkyMap(world, viewer.Eye, now);
             RequestLit(world, viewer, light, hour, now);
             RequestWet(world, viewer.Eye, now);
         }
@@ -592,24 +616,58 @@ public sealed class ClientGraphicsSystem
     }
 
     /// <summary>
-    /// Starts the sky view factor's rays on a niced thread when the eye has moved a metre, the world changed, or
-    /// half a second has passed. The render thread only ever sees a finished factor.
+    /// Starts the rays to the sky, the sun and the moon from the eye and across its view (its exposure's
+    /// <see cref="Photometer.Sight"/>) on a niced thread when the eye has moved a metre or turned
+    /// <see cref="SightTurnDegrees"/>, the world changed, or half a second has passed.
     /// </summary>
-    private void RequestSkyView(TriangleWorld? world, Vector3 eye, double now)
+    private void RequestSkyView(TriangleWorld? world, Pose viewer, SkyLight light, double now)
     {
         if (world == null || _skyViewWorking) return;
+        var eye = viewer.Eye;
+        var forward = viewer.Forward;
         if (ReferenceEquals(world, _skyViewWorld) && Vector3.DistanceSquared(eye, _skyViewAt) < 1f
+            && Vector3.Dot(forward, _skyViewForward) >= MathF.Cos(SightTurnDegrees * MathF.PI / 180f)
             && now - _skyViewTime < 0.5)
             return;
         _skyViewWorking = true;
         _skyViewWorld = world;
         _skyViewAt = eye;
+        _skyViewForward = forward;
         _skyViewTime = now;
         Runner(() =>
         {
-            try { Volatile.Write(ref _skyViewPublished, SkyView.Factor(world, eye)); }
+            try { Volatile.Write(ref _sight, SkyView.SightOf(world, eye, light, forward)); }
             catch (Exception) { }
             finally { _skyViewWorking = false; }
+        });
+    }
+
+    /// <summary>
+    /// Builds the sky map on a niced thread when the eye has gone <see cref="SkyMapMoveMetres"/> or changed floors, or
+    /// the world changed and <see cref="SkyMapWorldSeconds"/> have passed: a door swinging makes a new world, and the
+    /// light it lets in can wait that long.
+    /// </summary>
+    private void RequestSkyMap(TriangleWorld? world, Vector3 eye, double now)
+    {
+        if (world == null || _skyMapWorking) return;
+        bool moved = Vector2.DistanceSquared(new Vector2(eye.X, eye.Z), new Vector2(_skyMapAt.X, _skyMapAt.Z))
+                     >= SkyMapMoveMetres * SkyMapMoveMetres;
+        bool floor = MathF.Abs(eye.Y - _skyMapAt.Y) >= SkyMapFloorMetres;
+        bool remade = !ReferenceEquals(world, _skyMapWorld) && now - _skyMapTime >= SkyMapWorldSeconds;
+        if (Volatile.Read(ref _skyMap) != null && !moved && !floor && !remade) return;
+        _skyMapWorking = true;
+        _skyMapWorld = world;
+        _skyMapAt = eye;
+        _skyMapTime = now;
+        Runner(() =>
+        {
+            try
+            {
+                var map = SkyMap.Build(world, eye);
+                Volatile.Write(ref _skyMap, new SkyCells(map, map.Halves()));
+            }
+            catch (Exception) { }
+            finally { _skyMapWorking = false; }
         });
     }
 
@@ -656,15 +714,15 @@ public sealed class ClientGraphicsSystem
         => new(state.VisualPosition + new Vector3(0f, state.EyeHeight, 0f), Vector3.Transform(Vector3.UnitZ, state.Rotation));
 
     /// <summary>
-    /// The eye's exposure at this tick: the incident meter on the sun, the moon and the sky the clear-sky cube
-    /// last gave, and the lamps and fires in sight, moved towards by the eye's adaptation (cones in 0.1 s to brighten,
+    /// The eye's exposure at this tick: the incident meter on the sun and the moon where they reach the eye, the share
+    /// of the sky the clear-sky cube last gave that the eye sees, and the lamps and fires in sight, moved towards by the eye's adaptation (cones in 0.1 s to brighten,
     /// rods in 0.4 s to darken).
     /// </summary>
     private void UpdateExposure(SkyLight light, double now)
     {
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
         double nearLux = Volatile.Read(ref _lit).EyeLux + (Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0);
-        double target = Photometer.AppliedEv100(light, skyLux, nearLux);
+        double target = Photometer.AppliedEv100(light, skyLux, nearLux, Volatile.Read(ref _sight));
         double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
         _exposureEv = Photometer.Adapt(_exposureEv, target, seconds);
         _exposureAt = now;
@@ -708,21 +766,16 @@ public sealed class ClientGraphicsSystem
             {
                 scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
                 _appliedSky = sky;
-                _appliedView = float.NaN;
             }
         }
         else if (!_fallbackSky)
         {
             FallbackSky(scene, light);
             _fallbackSky = true;
-            _appliedView = float.NaN;
         }
-        float view = Volatile.Read(ref _skyViewPublished);
-        if (view != _appliedView)
-        {
-            scene.IndirectScale(view);
-            _appliedView = view;
-        }
+        var skyMap = Volatile.Read(ref _skyMap);
+        if (skyMap != null && !ReferenceEquals(skyMap, _appliedSkyMap) && scene.SkyCells(skyMap.Map, skyMap.Halves))
+            _appliedSkyMap = skyMap;
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))
         {
@@ -967,6 +1020,9 @@ public sealed class ClientGraphicsSystem
     /// <summary>What is falling, as the render thread last heard of it. Diagnostic and test access.</summary>
     internal RainFall.Field? CurrentFall => Volatile.Read(ref _fall);
 
+    /// <summary>The sky map the render thread last heard of. Diagnostic and test access.</summary>
+    internal SkyCells? CurrentSkyMap => Volatile.Read(ref _skyMap);
+
     /// <summary>The wet map the render thread last heard of. Diagnostic and test access.</summary>
     internal Wet? CurrentWet => Volatile.Read(ref _wet);
 
@@ -1151,13 +1207,17 @@ public sealed class ClientGraphicsSystem
     /// <summary>
     /// The scene's camera exposure, its light, its clear sky, its sun's shadows and ambient occlusion, for a picture
     /// at a known moment. The sky is made here on the calling thread, which is the picture instrument's; the client
-    /// makes it on a niced thread. With a world and an eye, the sky's light is scaled by the sky view factor there.
+    /// makes it on a niced thread. With a world and an eye, the sky's light on each surface is scaled by how much of the
+    /// sky it sees (SkyMap), and the exposure is the eye's where it stands, looking along <paramref name="forward"/>.
     /// With lamps, those the client would draw from the eye at <paramref name="hour"/> are lit. With fires, they are
     /// drawn and their light is taken into the exposure. <paramref name="land"/> false draws the lamps to their
-    /// fittings' whole reach, for the instruments that compare the two (LampField.Choose). Gives the exposure set, EV100.
+    /// fittings' whole reach, for the instruments that compare the two (LampField.Choose). A dry wet map goes with the
+    /// sky map, which reads which surfaces are covered from it, unless <paramref name="dry"/> is false and the caller hands
+    /// the shaders its own. Gives the exposure set, EV100.
     /// </summary>
     public static float Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
-                              LampField? lamps = null, float hour = 12f, FireFlames.Frame? fires = null, bool land = true)
+                              LampField? lamps = null, float hour = 12f, FireFlames.Frame? fires = null, bool land = true,
+                              Vector3 forward = default, bool dry = true)
     {
         Apply(scene, light);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
@@ -1169,12 +1229,22 @@ public sealed class ClientGraphicsSystem
                 Serilog.Log.Warning("Graphics: the fires were refused: {Why}", why);
             scene.FiresLook(0f, FireLight.Colour);
         }
-        float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0));
+        float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
+                                                  world == null ? null : SkyView.SightOf(world, eye, light, forward));
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
         scene.SunShadows();
         scene.AmbientOcclusion();
-        if (world != null) scene.IndirectScale(SkyView.Factor(world, eye));
+        if (world != null)
+        {
+            var map = SkyMap.Build(world, eye);
+            scene.SkyCells(map, map.Halves());
+            if (dry)
+            {
+                var wet = WetMap.Build(world, eye);
+                if (scene.WetCells(wet.Halves(), wet.Size)) scene.Wet(Wetness.Of(0f, 0f, Vector2.Zero, wet));
+            }
+        }
         return ev;
     }
 }

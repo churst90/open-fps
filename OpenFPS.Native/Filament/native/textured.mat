@@ -5,7 +5,8 @@
 // in metres. The projection follows the mesh: patternFromWorld and patternOffset are set when the mesh is placed, so
 // a door's grain swings with it and a piece that never moves is patterned in plain world coordinates, continuous
 // across the pieces it meets. Dirt settles on it where the rain does not wash it, people wear it where they walk, and
-// rain wets it where it reaches and rings the water standing on it (wet.fs).
+// rain wets it where it reaches and rings the water standing on it (wet.fs). It takes as much of the sky's light as it
+// sees (sky.fs).
 material {
     name : textured,
     shadingModel : lit,
@@ -20,14 +21,18 @@ material {
         { type : float2, name : repeatMetres },
         { type : mat3, name : patternFromWorld },
         { type : float3, name : patternOffset },
-        { type : sampler2d, name : wetMap, precision : high }
+        { type : sampler2d, name : wetMap, precision : high },
+        { type : sampler2d, name : skyMap },
+        { type : float4, name : skyFrame }
     ],
+    specularAmbientOcclusion : simple,
     requires : [ tangents ],
     quality : high
 }
 
 fragment {
     #include "wet.fs"
+    #include "sky.fs"
 
     // Filament's frame is y up and right-handed. Each plane's u runs to the viewer's right as they face the surface
     // and v upward (north, -z, on the ground and on a ceiling), so the pattern is never mirrored and the normal map's
@@ -87,6 +92,7 @@ fragment {
         material.baseColor.rgb = min(albedo, vec3(1.0));
         material.roughness = clamp(materialParams.roughness * color.a / max(materialParams.meanRoughness, 1e-3), 0.045, 1.0);
         material.metallic = materialParams.metallic;
+        material.ambientOcclusion = skyHere(world, up);
         dirty(material, here);
         wetten(material, wet);
     }

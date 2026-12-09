@@ -5,8 +5,9 @@ namespace OpenFPS.Graphics;
 
 /// <summary>
 /// How much of the sky reaches a point (docs/GRAPHICS.md, stage 3 step 5): rays from the eye over the cosine-weighted
-/// upper hemisphere, answered by the world's triangles, give the sky view factor that scales the sky's indirect
-/// light. An open lawn sees 1, a sealed room 0, and an eye beside a tall wall about 0.5, the half-space's answer.
+/// upper hemisphere, answered by the world's triangles, give the sky view factor. An open lawn sees 1, a sealed room 0,
+/// and an eye beside a tall wall about 0.5, the half-space's answer. The eye's own sets its exposure; the
+/// <see cref="SkyMap"/>'s scale the sky's light on each surface.
 /// Pure and world-only, so rays can run on a niced thread; the render thread only carries the finished number.
 /// </summary>
 public static class SkyView
@@ -19,13 +20,13 @@ public static class SkyView
 
     /// <summary>
     /// The share of the sky's light reaching <paramref name="eye"/>: the open, cosine-weighted upper hemisphere
-    /// samples that meet nothing physical. 1 with no world, 0 in a sealed box.
+    /// samples that meet nothing physical but glass. 1 with no world, 0 in a sealed box.
     /// </summary>
     public static float Factor(TriangleWorld? world, Vector3 eye, int rays = Rays, float rangeMetres = RangeMetres)
     {
         if (world == null) return 1f;
         rays = Math.Max(1, rays);
-        var accept = new AcceptAll();
+        var accept = new ThroughGlass();
         int open = 0;
         for (int i = 0; i < rays; i++)
         {
@@ -39,6 +40,62 @@ public static class SkyView
             if (!world.Any(eye, to, rangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept)) open++;
         }
         return open / (float)rays;
+    }
+
+    /// <summary>How far a ray to the sun or the moon looks for what shades the eye, metres: a tall block's shadow.</summary>
+    public const float ShadeRangeMetres = 1000f;
+
+    /// <summary>
+    /// What reaches <paramref name="eye"/> of the sky, the sun and the moon (<see cref="Photometer.Sight"/>): the view
+    /// factor, a ray to each body above the horizon that meets nothing physical but glass, and the daylit share of the view
+    /// along <paramref name="forward"/> (none without one).
+    /// </summary>
+    public static Photometer.Sight SightOf(TriangleWorld? world, Vector3 eye, SkyLight light, Vector3 forward = default)
+    {
+        if (world == null) return Photometer.Sight.Open;
+        return new Photometer.Sight(Factor(world, eye), Reaches(world, eye, light.SunTo), Reaches(world, eye, light.MoonTo),
+                                    Daylit(world, eye, forward));
+    }
+
+    /// <summary>
+    /// The share of the view along <paramref name="forward"/> that is daylit, cosine-weighted about it as the light on
+    /// the eye is: a ray that meets nothing within <see cref="RangeMetres"/> sees the sky or the far distance, and one
+    /// that meets a surface sees daylight when a ray straight up from there meets nothing, the surface out of doors.
+    /// 0 with no direction.
+    /// </summary>
+    public static float Daylit(TriangleWorld world, Vector3 eye, Vector3 forward, int rays = Rays)
+    {
+        if (forward.LengthSquared() < 1e-6f) return 0f;
+        var w = Vector3.Normalize(forward);
+        var u = Vector3.Normalize(Vector3.Cross(MathF.Abs(w.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX, w));
+        var v = Vector3.Cross(w, u);
+        var accept = new ThroughGlass();
+        int lit = 0;
+        for (int i = 0; i < rays; i++)
+        {
+            double radial = Math.Sqrt((i + 0.5) / rays);
+            double turn = 2.0 * Math.PI * RadicalInverse(i);
+            var to = Vector3.Normalize(u * (float)(radial * Math.Cos(turn)) + v * (float)(radial * Math.Sin(turn))
+                                       + w * (float)Math.Sqrt(1.0 - (i + 0.5) / rays));
+            if (!world.Closest(eye, to, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept, out var hit)) { lit++; continue; }
+            var n = Vector3.Dot(hit.Normal, to) > 0f ? -hit.Normal : hit.Normal;
+            var at = eye + to * hit.T + n * 0.05f;
+            if (!world.Any(at, Vector3.UnitY, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept)) lit++;
+        }
+        return lit / (float)rays;
+    }
+
+    private static bool Reaches(TriangleWorld world, Vector3 eye, Vector3 to)
+    {
+        if (to.Y <= 0f) return false;
+        var accept = new ThroughGlass();
+        return !world.Any(eye, Vector3.Normalize(to), ShadeRangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept);
+    }
+
+    /// <summary>What daylight stops at: anything but glass, which a window or a glass door lets the sky through.</summary>
+    public readonly struct ThroughGlass : IGeometryFilter
+    {
+        public bool Accept(int owner, in Surface surface) => (surface.Flags & SurfaceFlags.Glass) == 0;
     }
 
     private static double RadicalInverse(int index)
