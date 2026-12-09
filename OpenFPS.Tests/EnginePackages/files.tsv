@@ -193,6 +193,7 @@ OpenFPS.Client.Core/ClientSettings.cs	game
 OpenFPS.Client.Core/ClientWorldState.cs	game	
 OpenFPS.Client.Core/DiagnosticSwitches.cs	game	
 OpenFPS.Client.Core/EdgeWarnings.cs	game	
+OpenFPS.Client.Core/FireFlames.cs	game	
 OpenFPS.Client.Core/GroundAhead.cs	game	
 OpenFPS.Client.Core/Input/InputCommandMapper.cs	game	
 OpenFPS.Client.Core/Input/InputStateBuffer.cs	game	
@@ -316,6 +317,8 @@ OpenFPS.Graphics/Axes.cs	Graphics
 OpenFPS.Graphics/ClearSky.cs	Graphics	
 OpenFPS.Graphics/Exposure.cs	Graphics	
 OpenFPS.Graphics/Figures.cs	Graphics	
+OpenFPS.Graphics/FireCorner.cs	Graphics	
+OpenFPS.Graphics/FireLight.cs	Graphics	
 OpenFPS.Graphics/LampField.cs	Graphics	
 OpenFPS.Graphics/Lamps.cs	Graphics	
 OpenFPS.Graphics/Paints.cs	Graphics	

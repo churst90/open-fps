@@ -1,0 +1,60 @@
+// Smoke (docs/GRAPHICS.md 7.3, stage 5 step 5): a fire's plume as quads up its axis, each turned to face the eye. Each
+// covers as much of what is behind it as the soot across it hides, 1 - exp(-tau), tau the optical depth through the
+// plume's middle (FireLight) falling off across it as the soot's Gaussian profile does, the quad's side at twice its
+// half-width; puffs the plume's width rise at its speed and thicken and thin it about that mean. Lit as a diffuser
+// facing the eye, as pale as its soot (custom2's third), with the light wrapped round it (Filament's cloth with a
+// subsurface colour, no sheen): smoke scatters light from behind it too, so a fire under it lights it from below. The
+// wrap is an ESTIMATE of soot's scattering, not its phase function.
+material {
+    name : smoke,
+    shadingModel : cloth,
+    blending : transparent,
+    doubleSided : true,
+    culling : none,
+    depthWrite : false,
+    parameters : [
+        { type : float, name : clock }
+    ],
+    variables : [ shape, axis, rate ],
+    requires : [ tangents, custom0, custom1, custom2 ],
+    quality : high
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 shape = getCustom0();
+        highp vec4 axis = getCustom1();
+        highp vec3 offset = getUserWorldFromWorldMatrix()[3].xyz;
+        highp vec3 eye = getWorldCameraPosition() + offset;
+        highp vec3 p = getPosition().xyz;
+        vec3 across = cross(axis.xyz, eye - p);
+        float span = length(across);
+        across = span > 1e-5 ? across / span : vec3(1.0, 0.0, 0.0);
+        material.worldPosition = vec4(p + across * (shape.x * shape.y) - offset, 1.0);
+        material.shape = shape;
+        material.axis = axis;
+        material.rate = getCustom2();
+    }
+}
+
+fragment {
+    #include "fire.fs"
+
+    void material(inout MaterialInputs material) {
+        highp vec3 p = getUserWorldPosition();
+        highp vec3 eye = getWorldCameraPosition() + getUserWorldFromWorldMatrix()[3].xyz;
+        material.normal = normalize(normalize(eye - p) * getWorldTangentFrame());
+        prepareMaterial(material);
+        float s = variable_shape.x;
+        float across = exp(-4.0 * s * s);
+        float size = max(variable_rate.y, 0.2);
+        float puffs = 0.4 + 1.2 * fireNoise(vec2(1.5 * s + 13.0 * variable_axis.w,
+                                                 (variable_shape.z - variable_rate.x * materialParams.clock) / size));
+        float alpha = 1.0 - exp(-variable_shape.w * across * puffs);
+        // Transparent blending takes the colour already multiplied by its cover.
+        material.baseColor = vec4(vec3(variable_rate.z * alpha), alpha);
+        material.roughness = 1.0;
+        material.sheenColor = vec3(0.0);
+        material.subsurfaceColor = vec3(1.0);
+    }
+}

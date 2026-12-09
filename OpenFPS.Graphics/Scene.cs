@@ -119,6 +119,17 @@ public sealed class Scene : IDisposable
     public void RemoveSpot(int id) => F.ofg_spot_remove(_handle, id);
 
     /// <summary>
+    /// A light shining the same every way, as a fire's, made with <paramref name="id"/> 0 or changed in place: where it
+    /// is in game coordinates, its intensity in candela, the distance its light is cut off at and its linear colour.
+    /// It casts no shadows. Returns its id, 0 if Filament refused it.
+    /// </summary>
+    public int Point(int id, Vector3 at, float candela, float falloffMetres, Vector3 color)
+        => F.ofg_point(_handle, id, Axes.Array(Axes.ToFilament(at)), candela, falloffMetres, Axes.Array(color));
+
+    /// <summary>Takes a light made by <see cref="Point"/> out of the scene.</summary>
+    public void RemovePoint(int id) => F.ofg_spot_remove(_handle, id);
+
+    /// <summary>
     /// A mesh in game coordinates: positions, normals pointing out of the surface, three indices a triangle, and one
     /// surface. Each triangle is wound for Filament from its normals, so a mesh wound either way draws its outside.
     /// Returns its handle, or 0 if Filament refused it.
@@ -292,6 +303,52 @@ public sealed class Scene : IDisposable
 
     /// <summary>Sets the marks' wear clock now and its half-life, both in worn days.</summary>
     public void MarksWear(float now, float halfLife) => F.ofg_marks_wear(_handle, now, halfLife);
+
+    /// <summary>
+    /// Makes room for <paramref name="flames"/> flame quads and <paramref name="smoke"/> smoke quads in place of any
+    /// drawn, all empty; none when either is 0. False if refused, with <paramref name="error"/> saying why.
+    /// </summary>
+    public bool Fires(int flames, int smoke, out string error)
+    {
+        error = "";
+        if (flames <= 0 || smoke <= 0) { F.ofg_fire_clear(_handle); return true; }
+        bool ok = F.ofg_fire(_handle, (uint)flames, (uint)smoke) != 0;
+        if (!ok) error = F.Error();
+        return ok;
+    }
+
+    /// <summary>
+    /// Fills <paramref name="count"/> quads of the flames, or of the smoke, from quad <paramref name="first"/> on, four
+    /// corners each: the two at its foot, then the two at its head. False if refused.
+    /// </summary>
+    public bool PutFires(bool smoke, ReadOnlySpan<FireCorner> corners, int first, int count, out string error)
+    {
+        error = "";
+        if (count <= 0) return true;
+        if (corners.Length < 4 * count) { error = "fewer corners than the count"; return false; }
+        var positions = new float[12 * count];
+        var custom = new float[48 * count];
+        for (int i = 0; i < 4 * count; i++)
+        {
+            var c = corners[i];
+            var p = Axes.ToFilament(c.At);
+            var a = Axes.ToFilament(c.Axis);
+            positions[3 * i] = p.X; positions[3 * i + 1] = p.Y; positions[3 * i + 2] = p.Z;
+            int k = 12 * i;
+            custom[k] = c.Side; custom[k + 1] = c.HalfWidth; custom[k + 2] = c.Up; custom[k + 3] = c.Value;
+            custom[k + 4] = a.X; custom[k + 5] = a.Y; custom[k + 6] = a.Z; custom[k + 7] = c.Phase;
+            custom[k + 8] = c.Rate; custom[k + 9] = c.Length; custom[k + 10] = c.Albedo;
+        }
+        bool ok = F.ofg_fire_put(_handle, smoke ? 1 : 0, positions, custom, (uint)first, (uint)count) != 0;
+        if (!ok) error = F.Error();
+        return ok;
+    }
+
+    /// <summary>
+    /// The fires' clock in seconds, which moves the flames' puffs and the smoke's rise, and the flames' linear colour
+    /// (each quad's luminance scales it).
+    /// </summary>
+    public void FiresLook(float clock, Vector3 colour) => F.ofg_fire_look(_handle, clock, Axes.Array(colour));
 
     /// <summary>The most trains of ripples one water mesh draws.</summary>
     public const int MaxWaves = 32;

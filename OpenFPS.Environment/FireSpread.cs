@@ -442,14 +442,28 @@ public sealed class FireSpread
     /// </summary>
     private void Lean(Part p, double now, in FireWeather weather)
     {
-        float d = MathF.Max(0.3f, 2f * p.Radius);
-        float ub = MathF.Pow(Earth.StandardGravity * p.HeatKw / (Air.Reference.Density * 1.0f * 293f * d), 1f / 3f);
         var v = WindAt(weather, p.Centre.X, MathF.Max(0.5f, p.Centre.Y + 0.5f * p.Flame), p.Centre.Z, now);
         float u = v.Length();
         p.Lean = u > 1e-3f ? v / u : Vector2.UnitX;
-        float star = u / MathF.Max(0.1f, ub);
-        p.Tilt = star <= 1f ? 0f : MathF.Acos(1f / MathF.Sqrt(star));
+        p.Tilt = Tilt(p.HeatKw, 2f * p.Radius, u);
     }
+
+    /// <summary>The angle from upright, radians, that a fire of <paramref name="heatKw"/> over a body
+    /// <paramref name="widthMetres"/> across leans its flames to in a wind of <paramref name="windSpeed"/> m/s at
+    /// mid-flame (<see cref="Lean"/>).</summary>
+    public static float Tilt(float heatKw, float widthMetres, float windSpeed)
+    {
+        float d = MathF.Max(0.3f, widthMetres);
+        float ub = MathF.Pow(Earth.StandardGravity * heatKw / (Air.Reference.Density * 1.0f * 293f * d), 1f / 3f);
+        float star = windSpeed / MathF.Max(0.1f, ub);
+        return star <= 1f ? 0f : MathF.Acos(1f / MathF.Sqrt(star));
+    }
+
+    /// <summary>A plume's speed up its axis, m/s, <paramref name="heightMetres"/> over a fire of
+    /// <paramref name="heatKw"/>: 1.1 Q^1/3 z^-1/3 (McCaffrey 1979, plume region; z under a metre is taken
+    /// as one).</summary>
+    public static float PlumeSpeed(float heatKw, float heightMetres)
+        => 1.1f * MathF.Pow(heatKw, 1f / 3f) * MathF.Pow(MathF.Max(1f, heightMetres), -1f / 3f);
 
     // ── Moisture ─────────────────────────────────────────────────────────────────────────────────
 
@@ -623,7 +637,7 @@ public sealed class FireSpread
         // Most brands go only part of the way up.
         float loft = MathF.Max(0f, zMax - s.Flame) * Random() * Random();
         float height = top + loft;
-        float plume = 1.1f * MathF.Pow(s.HeatKw, 1f / 3f) * MathF.Pow(MathF.Max(1f, 0.5f * (s.Flame + height - s.Centre.Y)), -1f / 3f);
+        float plume = PlumeSpeed(s.HeatKw, 0.5f * (s.Flame + height - s.Centre.Y));
         float rise = loft / MathF.Max(1f, plume - vt);
         float fall = (height - 0f) / vt;
         float t = rise + fall;

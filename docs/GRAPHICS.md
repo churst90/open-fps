@@ -835,6 +835,74 @@ Not done:
 - Only vehicles within the body range lay marks, so a slide seen from farther away leaves none.
 - The frame cost of the ring is not measured; it is one draw of at most 65,536 vertices.
 
+### Stage 5, step 5, fire and smoke, as built (2026-12-08)
+
+Every entity with a `fire:` sound key is drawn, a map's fires and those the server's spread lights alike
+(`FireFlames`). Its key and spec are the sound's (`FireSpec.KeyForPlaced`), so a fire pit scaled up is a bigger fire
+in the picture too, and it burns at the point of its life the sound does: its life's share on the shared clock
+(`FireSpec.LifeShare`), less the share water has taken (`Quench`), none once it is out. Nothing new goes on the wire.
+The client gathers the fires off the render thread when the world's entities change, burns them on the game loop for
+each frame drawn, and the render thread draws them.
+
+**Flames.** One quad for each body the sound burns (`FireSynth.CellGrid`), turned about its axis to face the eye
+(`native/flame.mat`). A flame is as tall as the preset's flame at full heat, shrinking as Q^(2/5) of its life's share
+as the server's spread grows one, and leans in the wind at mid-flame by the spread's own tilt law
+(`FireSpread.Tilt`). Its foot stands half the fuel's height over the floor under the fire's middle (an estimate:
+flames rise from among the fuel). Its tip rises and falls at the body's puffing rate, the sound's own 1.5 / √D
+(`FireSynth.PuffHz`), and noise rising with it cuts its edge. How the flame looks from moment to moment is an estimate;
+its light is not.
+
+**Light.** The radiated share of the heat release (`FireSpread.RadiantFraction`, 0.35) is turned to lumens by a
+blackbody's luminous efficacy at 1,500 K (`FireLight`). That temperature is an estimate: a flame's light comes from its
+hottest soot, because a blackbody's luminance climbs about as T^16 there, so it sits above McCaffrey's 1,200 K mean
+for the continuous flame. At 1,200 K a fire pit would glow a deep red at 140 cd/m². The efficacy and colour come from
+Planck's law weighted by the CIE 1931 observer (Wyman, Sloan and Shirley's fit, JCGT 2(2), 2013). Checked: 16.5 lm/W at
+illuminant A's 2,856 K, white at D65's 6,504 K. A candle by the same law (80 W, 1,800 K) comes to 1.4 cd, against the
+0.7 to 1 cd measured (Hollan 2006, amper.ped.muni.cz/light/luminance/candle), so the law is good to a factor of two.
+The flames glow at the lumens over pi times their surface, each body a cylinder as wide as it and as tall as its flame.
+The whole fire's light is one point light half a flame up, its range where it falls to the lamps' 0.1 lux. The light a
+fire in sight gives at the eye (behind a wall, none) is taken into the eye's exposure as a lamp's is.
+
+**Smoke.** Sixteen quads up the plume, from the flames' tip to 25 flame heights (an estimate: past it the picture
+does not carry the haze). The plume rises at McCaffrey's plume speed, 1.1 Q^(1/3) z^(-1/3) (`FireSpread.PlumeSpeed`,
+the spread's own), and is carried by the wind at its height, so it bends downwind. Its 1/e half-width is half the
+fire's width plus 0.12 of the path it has come (an estimate from Heskestad's plume, not checked against the paper). The
+soot leaves at the fuel's soot yield over its heat of combustion, per kilowatt: wood 0.015 g/g over 12.4 kJ/g, a
+building's 0.03 over 15, a car's 0.08 over 25 (all estimates). Soot's mass extinction of 8.7 m²/g (Mulholland and
+Croarkin, Fire and Materials 24(5), 2000) gives the optical depth through the plume's middle, with the soot's
+Gaussian profile across it: τ = 8.7 ṁ / (√π V b), V the plume's speed with the wind's. The shader covers what is behind
+it by 1 − exp(−τ) at each point across, with puffs the plume's width rising at its speed. The first row fades in from
+the flames' tip and the last four fade out. Smoke scatters light: wood smoke pale (albedo 0.6), a building's darker
+(0.3), a car's nearly black (0.1), all estimates. It is lit with the light wrapped round it (Filament's cloth model
+with a subsurface colour), so a fire lights its smoke from below. Plain diffuse lighting left the smoke just over the
+flames black, since the fire is behind it as the eye sees it.
+
+| fire | flames | light | smoke at the flames' tip |
+|---|---|---|---|
+| garden fire pit, 80 kW, still air | one body, 0.8 m, 262 cd/m² | 190 cd, to 44 m | τ 0.17 |
+| the same at a quarter of its growth | 0.26 m | 12 cd | |
+| the same in an 8 m/s wind | leaning 40 degrees | | its top 18 m downwind and 9 m up, against 21 m straight up in still air |
+| burning car, 5 MW, 3 m/s wind | two bodies, 3 m, 1,215 cd/m² | 11,853 cd | τ 3.1, 1.8 halfway up |
+
+Measured on the tests' pictures (320 by 200):
+- **Night.** A fire pit 5 m away, seen from 1.7 m. The flames are orange, (205, 104, 30) on the mean over the pixels
+  they brighten by 60 levels. The ground in front goes from 3.3 levels to 81.5, and the smoke over the flames from
+  11.7 to 84.3.
+- **Noon.** A burning car 40 m away in a 3 m/s east wind. 6,753 pixels of the sky are darker by over 10 levels, by 75
+  on the mean, 6,306 of them east of the middle.
+
+The flames are one quad ring of 512 and the smoke one of 512 (`ofg_fire`), filled each frame from the nearest 32
+fires within 3 km. Their clock wraps once an hour to keep a float's precision, and the flames jump once when it does.
+
+Not done:
+- The fire's light casts no shadows, and it is steady: the flames puff, the light does not flicker.
+- A fire put out (its sound stopped) goes at once. One that burns out fades as its life's share does.
+- Flames add their light where bodies overlap, so a wide fire's middle is brighter than one body.
+- A flame's luminance is its light averaged over the mean flame's surface. A big fire's flames are optically thick
+  and brighter where seen, so a burning car's 1,215 cd/m² is faint against a sunlit street.
+- The smoke casts no shadow and does not shade itself; each fire's plume is drawn on its own.
+- The frame cost is not measured, nor the pictures on a Windows PC.
+
 ### 7.4 Stage 6, vehicles
 
 Planned 2026-12-08 against main at df0793fc. What the client already has: every vehicle's shell

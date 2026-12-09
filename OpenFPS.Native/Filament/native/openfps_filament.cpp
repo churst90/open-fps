@@ -67,6 +67,10 @@ extern "C" const unsigned char ofg_rain_material[];
 extern "C" const unsigned long long ofg_rain_material_size;
 extern "C" const unsigned char ofg_marks_material[];
 extern "C" const unsigned long long ofg_marks_material_size;
+extern "C" const unsigned char ofg_flame_material[];
+extern "C" const unsigned long long ofg_flame_material_size;
+extern "C" const unsigned char ofg_smoke_material[];
+extern "C" const unsigned long long ofg_smoke_material_size;
 
 namespace {
 
@@ -137,6 +141,12 @@ struct Graphics {
     Material* marks = nullptr;
     Mesh marksMesh;
     uint32_t marksCapacity = 0;
+    // Fires (flame.mat, smoke.mat): one ring of quads for the flames and one for the smoke, each quad turned to the eye
+    // by its shader. [0] the flames, [1] the smoke.
+    Material* flame = nullptr;
+    Material* smoke = nullptr;
+    Mesh fireMesh[2];
+    uint32_t fireCapacity[2] = {0, 0};
     ktxreader::Ktx2Reader* ktx = nullptr;
     std::unordered_map<int32_t, TextureLoad> textures;
     int32_t nextTexture = 1;
@@ -346,6 +356,8 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
     g->rain = Material::Builder().package(ofg_rain_material, ofg_rain_material_size).build(*engine);
     g->marks = Material::Builder().package(ofg_marks_material, ofg_marks_material_size).build(*engine);
+    g->flame = Material::Builder().package(ofg_flame_material, ofg_flame_material_size).build(*engine);
+    g->smoke = Material::Builder().package(ofg_smoke_material, ofg_smoke_material_size).build(*engine);
     // One dry cell, which no shader reads until the globals give the map a cell size.
     const uint16_t dry[2] = {0, 0};
     uploadWetMap(g, dry, 1);
@@ -496,6 +508,37 @@ OFG_API int32_t ofg_spot(Graphics* g, int32_t id, const float* position, const f
     lm.setFalloff(li, falloff);
     lm.setColor(li, {color[0], color[1], color[2]});
     lm.setShadowCaster(li, shadows != 0);
+    return id;
+    )
+}
+
+// A light that shines the same every way, as a fire: where it is, its intensity in candela, the distance its light is
+// cut off at, and its colour (linear). Kept with the spots, so ofg_spot_remove takes it away. Id 0 makes a new one;
+// the id is returned, 0 on failure.
+OFG_API int32_t ofg_point(Graphics* g, int32_t id, const float* position, float candela, float falloff, const float* color) {
+    g_error.clear();
+    OFG_GUARD(0,
+    auto& lm = g->engine->getLightManager();
+    auto it = g->spots.find(id);
+    if (it == g->spots.end()) {
+        Entity e = EntityManager::get().create();
+        LightManager::Builder(LightManager::Type::POINT)
+            .position({position[0], position[1], position[2]})
+            .intensityCandela(candela)
+            .falloff(falloff)
+            .color({color[0], color[1], color[2]})
+            .castShadows(false)
+            .build(*g->engine, e);
+        g->scene->addEntity(e);
+        int32_t made = g->nextSpot++;
+        g->spots.emplace(made, e);
+        return made;
+    }
+    auto li = lm.getInstance(it->second);
+    lm.setPosition(li, {position[0], position[1], position[2]});
+    lm.setIntensityCandela(li, candela);
+    lm.setFalloff(li, falloff);
+    lm.setColor(li, {color[0], color[1], color[2]});
     return id;
     )
 }
@@ -1047,6 +1090,119 @@ OFG_API void ofg_marks_wear(Graphics* g, float now, float halfLife) {
     g->marksMesh.instance->setParameter("wear", float2(now, halfLife));
 }
 
+// Takes away the fires' flames and smoke, if any are drawn.
+OFG_API void ofg_fire_clear(Graphics* g) {
+    for (int k = 0; k < 2; k++) {
+        if (!g->fireCapacity[k]) continue;
+        destroyMesh(g, g->fireMesh[k]);
+        g->fireMesh[k] = Mesh();
+        g->fireCapacity[k] = 0;
+    }
+}
+
+// Makes room for flames quads of flame and smoke quads of smoke in place of any drawn, all empty. 1 if made, 0 on
+// failure. ofg_fire_put fills them.
+OFG_API int32_t ofg_fire(Graphics* g, uint32_t flames, uint32_t smoke) {
+    g_error.clear();
+    if (!g->flame || !g->smoke) { fail("no fire materials"); return 0; }
+    if (flames == 0 || smoke == 0) { fail("no room"); return 0; }
+    OFG_GUARD(0,
+    ofg_fire_clear(g);
+    for (int k = 0; k < 2; k++) {
+        uint32_t capacity = k == 0 ? flames : smoke;
+        uint32_t vertexCount = capacity * 4;
+        // Empty quads have every corner at the origin and no width, so they cover nothing.
+        auto* positions = new float[size_t(vertexCount) * 3]();
+        auto* quats = new short4[vertexCount];
+        for (uint32_t v = 0; v < vertexCount; v++) quats[v] = short4(0, 0, 0, 32767);
+        auto* indices = new uint32_t[size_t(capacity) * 6];
+        for (uint32_t i = 0; i < capacity; i++) {
+            uint32_t* q = indices + size_t(i) * 6;
+            q[0] = i * 4; q[1] = i * 4 + 1; q[2] = i * 4 + 2;
+            q[3] = i * 4 + 2; q[4] = i * 4 + 1; q[5] = i * 4 + 3;
+        }
+        Mesh m;
+        m.vertices = VertexBuffer::Builder()
+            .vertexCount(vertexCount)
+            .bufferCount(5)
+            .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
+            .attribute(VertexAttribute::TANGENTS, 1, VertexBuffer::AttributeType::SHORT4)
+            .normalized(VertexAttribute::TANGENTS)
+            .attribute(VertexAttribute::CUSTOM0, 2, VertexBuffer::AttributeType::FLOAT4)
+            .attribute(VertexAttribute::CUSTOM1, 3, VertexBuffer::AttributeType::FLOAT4)
+            .attribute(VertexAttribute::CUSTOM2, 4, VertexBuffer::AttributeType::FLOAT4)
+            .build(*g->engine);
+        m.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+            positions, size_t(vertexCount) * 12, freeArray<float>));
+        m.vertices->setBufferAt(*g->engine, 1, VertexBuffer::BufferDescriptor(
+            quats, size_t(vertexCount) * sizeof(short4), freeArray<short4>));
+        for (uint8_t b = 2; b < 5; b++)
+            m.vertices->setBufferAt(*g->engine, b, VertexBuffer::BufferDescriptor(
+                new float[size_t(vertexCount) * 4](), size_t(vertexCount) * 16, freeArray<float>));
+        m.indices = IndexBuffer::Builder()
+            .indexCount(capacity * 6)
+            .bufferType(IndexBuffer::IndexType::UINT)
+            .build(*g->engine);
+        m.indices->setBuffer(*g->engine, IndexBuffer::BufferDescriptor(
+            indices, size_t(capacity) * 24, freeArray<uint32_t>));
+        m.instance = (k == 0 ? g->flame : g->smoke)->createInstance();
+        m.instance->setParameter("clock", 0.0f);
+        if (k == 0) m.instance->setParameter("colour", float3(1.0f));
+        // Fires burn wherever the map has them, so neither ring is culled by where it was made.
+        m.entity = EntityManager::get().create();
+        RenderableManager::Builder(1)
+            .boundingBox({float3(0.0f), float3(1.0f)})
+            .culling(false)
+            .material(0, m.instance)
+            .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, m.vertices, m.indices)
+            .castShadows(false)
+            .receiveShadows(k == 1)
+            .build(*g->engine, m.entity);
+        g->scene->addEntity(m.entity);
+        g->fireMesh[k] = m;
+        g->fireCapacity[k] = capacity;
+    }
+    return 1;
+    )
+}
+
+// Fills count quads of the flames (which 0) or the smoke (1) from quad first on: four corners each, the two at the
+// quad's foot then the two at its head, each three floats of where on its axis it is (Filament's axes) and twelve of
+// custom0, custom1 and custom2 in turn (fire.fs). Quads past the room are refused. 1 if filled, 0 on failure.
+OFG_API int32_t ofg_fire_put(Graphics* g, int32_t which, const float* positions, const float* custom, uint32_t first,
+                             uint32_t count) {
+    g_error.clear();
+    if (which != 0 && which != 1) { fail("no such part of a fire"); return 0; }
+    uint32_t capacity = g->fireCapacity[which];
+    if (!capacity) { fail("no room made for fires"); return 0; }
+    if (count == 0) return 1;
+    if (first >= capacity || count > capacity - first) { fail("past the fires' room"); return 0; }
+    OFG_GUARD(0,
+    size_t corners = size_t(count) * 4;
+    Mesh& m = g->fireMesh[which];
+    m.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        copyOf(positions, corners * 3), corners * 12, freeArray<float>), uint32_t(size_t(first) * 4 * 12));
+    for (uint8_t b = 0; b < 3; b++) {
+        auto* part = new float[corners * 4];
+        for (size_t c = 0; c < corners; c++)
+            for (int j = 0; j < 4; j++) part[c * 4 + j] = custom[c * 12 + b * 4 + j];
+        m.vertices->setBufferAt(*g->engine, uint8_t(2 + b), VertexBuffer::BufferDescriptor(
+            part, corners * 16, freeArray<float>), uint32_t(size_t(first) * 4 * 16));
+    }
+    return 1;
+    )
+}
+
+// The fires' clock (s), which moves the flames' puffs and the smoke's rise, and the flames' colour (linear, three
+// floats, scaled by each quad's luminance).
+OFG_API void ofg_fire_look(Graphics* g, float clock, const float* colour) {
+    if (g->fireCapacity[0]) {
+        g->fireMesh[0].instance->setParameter("clock", clock);
+        g->fireMesh[0].instance->setParameter("colour", float3(colour[0], colour[1], colour[2]));
+    }
+    if (g->fireCapacity[1]) g->fireMesh[1].instance->setParameter("clock", clock);
+}
+
 OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
     auto it = g->meshes.find(id);
     if (it == g->meshes.end()) return;
@@ -1104,6 +1260,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     for (auto& [id, m] : g->meshes) destroyMesh(g, m);
     g->meshes.clear();
     ofg_marks_clear(g);
+    ofg_fire_clear(g);
     for (auto& [id, t] : g->textures) {
         if (t.async) g->ktx->asyncDestroy(&t.async);
         if (t.texture) g->engine->destroy(t.texture);
@@ -1117,6 +1274,8 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->paint) g->engine->destroy(g->paint);
     if (g->rain) g->engine->destroy(g->rain);
     if (g->marks) g->engine->destroy(g->marks);
+    if (g->flame) g->engine->destroy(g->flame);
+    if (g->smoke) g->engine->destroy(g->smoke);
     for (auto& [id, e] : g->spots) destroyLight(g, e);
     g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }

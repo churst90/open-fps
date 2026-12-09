@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-08
+- Graphics, stage 5, step 5, fire and smoke (docs/GRAPHICS.md 7.3). Every fire is drawn: a map's and those the
+  spread lights, at the point of its life the sound is, less what water has taken. Its flames are the sound's own
+  bodies of fire, as tall as its heat makes them, leaning in the wind by the spread's tilt law and puffing at the
+  sound's rate. Its light is the radiated third of its heat at a flame's luminous efficacy (a fire pit 190 cd, a
+  burning car 11,853), and the eye's exposure takes it in, so a fire at night is not a white blaze. Its smoke rises at
+  the plume's speed, bends downwind and thins as it widens, as dark as the soot a fuel gives: wood smoke is a pale
+  wisp, a car's is black. Several figures are estimates, marked in the doc. The graphics library gains two
+  materials, so it is built again; nothing goes on the wire.
 - Graphics, stage 5, step 4, tyre marks (docs/GRAPHICS.md 7.3). A sliding wheel lays a strip of rubber the
   width of its tyre along its path, as dark as the friction work it does on the road: a car's locked wheel on dry
   asphalt covers two thirds of the road, one just past its peak sideways a sixth, and on a wet road less. Gravel,

@@ -449,7 +449,7 @@ public sealed class FireSynth
         _cellDiameter = d;
         var outline = spec.Outline;
         var grid = new Cell[nx * nz];
-        _puffHz = 1.5f / MathF.Sqrt(MathF.Max(0.1f, d));
+        _puffHz = PuffHz(d);
         float w = spec.AreaWidth, dep = spec.AreaDepth;
         int kept = 0;
         for (int i = 0; i < nx; i++)
@@ -647,6 +647,10 @@ public sealed class FireSynth
         float shape = at <= knee ? MathF.Pow(at / puffHz, -1.4f) : MathF.Pow(KneeOverPuff, -1.4f) * MathF.Pow(at / knee, -Tuning.RoarTailExponent);
         return peak * shape;
     }
+
+    /// <summary>How often a body of fire <paramref name="diameterMetres"/> across puffs, Hz: about 1.5 / √D
+    /// (docs/FIRE.md 1.2).</summary>
+    public static float PuffHz(float diameterMetres) => 1.5f / MathF.Sqrt(MathF.Max(0.1f, diameterMetres));
 
     /// <summary>The bodies of fire an area is cut into: how many across, how many along, and their width.</summary>
     public static (int Across, int Along, float Diameter) CellGrid(FireSpec spec)

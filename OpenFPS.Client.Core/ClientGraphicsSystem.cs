@@ -48,6 +48,17 @@ public sealed class ClientGraphicsSystem
     private int _marksNext;
     private double _woreAt = double.NaN;
 
+    // The fires (stage 5 step 5): every one the world's entities carry, gathered off the render thread when they
+    // change, burnt on the game loop for each frame drawn at the point of its life the shared clock gives, and drawn
+    // by the render thread, which keeps a light for each fire's glow and moves the flames on its own clock.
+    private List<FireFlames.Placed>? _fires;
+    private (long Version, int Count) _firesOf = (-1, -1);
+    private volatile bool _firesWorking;
+    private FireFlames.Frame? _fireFrame;
+    private FireFlames.Frame? _appliedFires;
+    private readonly FireDrawing _fireDrawing = new();
+    private readonly Stopwatch _fireClock = Stopwatch.StartNew();
+
     private sealed class Turning
     {
         public double[] Angle = Array.Empty<double>();
@@ -217,10 +228,11 @@ public sealed class ClientGraphicsSystem
     /// The game loop's tick: the camera at the ears, turned as the listener is. With the audio camera up
     /// (docs/OPEN_WORLD.md 7.1) the ears are there, and so is the picture. With a snapshot, the world and
     /// everyone in it but <paramref name="ownId"/>, once for each frame drawn. With <paramref name="wind"/>, the water
-    /// is rippled by it.
+    /// is rippled by it and the fires lean and smoke in it. With <paramref name="worldSeconds"/> (the shared clock's,
+    /// <see cref="WindField.Now"/>), each fire burns at the point of its life the sound does.
     /// </summary>
     public void Update(Pose? audioCamera = null, WorldSnapshot? snapshot = null, int ownId = -1,
-                       double nowSeconds = double.NaN, WindAir? wind = null)
+                       double nowSeconds = double.NaN, WindAir? wind = null, double worldSeconds = double.NaN)
     {
         if (_renderer == null) return;
         if (wind is { } air) Volatile.Write(ref _air, new Air(air));
@@ -238,10 +250,16 @@ public sealed class ClientGraphicsSystem
         {
             _taken = false;
             Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye, now)));
+            if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(worldSeconds))
+                Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, Current.Eye, worldSeconds,
+                                                                Volatile.Read(ref _air)?.Wind ?? default));
+            else if (Volatile.Read(ref _fireFrame) != null)
+                Volatile.Write(ref _fireFrame, null);
         }
         if (snapshot != null)
         {
             RequestLamps(snapshot);
+            RequestFires(snapshot);
             RequestFall(snapshot.Falling);
         }
         if (Current is { } viewer)
@@ -374,6 +392,21 @@ public sealed class ClientGraphicsSystem
             }
             catch (Exception) { }
             finally { _lampsWorking = false; }
+        });
+    }
+
+    /// <summary>Gathers the world's fires on a niced thread when its entities have changed, as the lamps are.</summary>
+    private void RequestFires(WorldSnapshot snapshot)
+    {
+        var of = (snapshot.GeometryVersion, snapshot.Entities.Count);
+        if (_firesWorking || of == _firesOf) return;
+        _firesWorking = true;
+        _firesOf = of;
+        Runner(() =>
+        {
+            try { Volatile.Write(ref _fires, FireFlames.Gather(snapshot)); }
+            catch (Exception) { }
+            finally { _firesWorking = false; }
         });
     }
 
@@ -549,12 +582,14 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>
     /// The eye's exposure at this tick: the incident meter on the sun, the moon and the sky the clear-sky cube
-    /// last gave, moved towards by the eye's adaptation (cones in 0.1 s to brighten, rods in 0.4 s to darken).
+    /// last gave, and the lamps and fires in sight, moved towards by the eye's adaptation (cones in 0.1 s to brighten,
+    /// rods in 0.4 s to darken).
     /// </summary>
     private void UpdateExposure(SkyLight light, double now)
     {
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
-        double target = Photometer.AppliedEv100(light, skyLux, Volatile.Read(ref _lit).EyeLux);
+        double nearLux = Volatile.Read(ref _lit).EyeLux + (Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0);
+        double target = Photometer.AppliedEv100(light, skyLux, nearLux);
         double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
         _exposureEv = Photometer.Adapt(_exposureEv, target, seconds);
         _exposureAt = now;
@@ -622,6 +657,74 @@ public sealed class ClientGraphicsSystem
         Wetten(scene);
         Fall(scene);
         Mark(scene);
+        Burn(scene);
+    }
+
+    /// <summary>Draws the fires the game loop last burnt, when they are new, and moves their flames and smoke.</summary>
+    private void Burn(Scene scene)
+    {
+        var frame = Volatile.Read(ref _fireFrame);
+        if (!ReferenceEquals(frame, _appliedFires))
+        {
+            if (!DrawFires(scene, frame, _fireDrawing, out string why))
+                Serilog.Log.Warning("Graphics: the fires were refused: {Why}", why);
+            _appliedFires = frame;
+        }
+        // The flames' clock wraps every hour, well inside a float's whole seconds.
+        if (_fireDrawing.Made) scene.FiresLook((float)(_fireClock.Elapsed.TotalSeconds % 3600.0), FireLight.Colour);
+    }
+
+    /// <summary>What the render thread has drawn of the fires: whether the quads are made, how many of each are
+    /// filled, and the light kept for each fire's glow.</summary>
+    public sealed class FireDrawing
+    {
+        public bool Made;
+        public int Flames, Smoke;
+        public readonly Dictionary<int, int> Lights = new();
+    }
+
+    /// <summary>
+    /// Draws <paramref name="frame"/>'s fires (none when null), making the quads the first time there is one: fills
+    /// its flames and smoke, empties the quads the last frame filled past them, and gives each fire's glow a light,
+    /// taking away the lights of fires gone. <paramref name="drawn"/> is the scene's own record.
+    /// </summary>
+    public static bool DrawFires(Scene scene, FireFlames.Frame? frame, FireDrawing drawn, out string error)
+    {
+        error = "";
+        var glows = frame?.Glows ?? Array.Empty<FireFlames.Glow>();
+        var keep = new HashSet<int>(glows.Select(g => g.Id));
+        foreach (var gone in drawn.Lights.Keys.Where(id => !keep.Contains(id)).ToList())
+        {
+            scene.RemovePoint(drawn.Lights[gone]);
+            drawn.Lights.Remove(gone);
+        }
+        foreach (var glow in glows)
+        {
+            drawn.Lights.TryGetValue(glow.Id, out int id);
+            int made = scene.Point(id, glow.At, glow.Candela, glow.FalloffMetres, FireLight.Colour);
+            if (made != 0) drawn.Lights[glow.Id] = made;
+        }
+        if (frame == null && !drawn.Made) return true;
+        if (!drawn.Made)
+        {
+            if (!scene.Fires(FireFlames.MaxFlames, FireFlames.MaxSmoke, out error)) return false;
+            drawn.Made = true;
+            drawn.Flames = drawn.Smoke = 0;
+        }
+        bool flames = Fill(false, frame?.Flames ?? Array.Empty<FireCorner>(), ref drawn.Flames, out error);
+        bool smoke = Fill(true, frame?.Smoke ?? Array.Empty<FireCorner>(), ref drawn.Smoke, out string smokeError);
+        if (flames && !smoke) error = smokeError;
+        return flames && smoke;
+
+        bool Fill(bool smoke, FireCorner[] corners, ref int filled, out string why)
+        {
+            int quads = corners.Length / 4, count = Math.Max(quads, filled);
+            filled = quads;
+            if (count == 0) { why = ""; return true; }
+            var all = corners.Length == 4 * count ? corners : new FireCorner[4 * count];
+            if (!ReferenceEquals(all, corners)) Array.Copy(corners, all, corners.Length);
+            return scene.PutFires(smoke, all, 0, count, out why);
+        }
     }
 
     /// <summary>
@@ -964,17 +1067,23 @@ public sealed class ClientGraphicsSystem
     /// The scene's camera exposure, its light, its clear sky, its sun's shadows and ambient occlusion, for a picture
     /// at a known moment. The sky is made here on the calling thread, which is the picture instrument's; the client
     /// makes it on a niced thread. With a world and an eye, the sky's light is scaled by the sky view factor there.
-    /// With lamps, those the client would draw from the eye at <paramref name="hour"/> are lit. Gives the exposure set,
-    /// EV100.
+    /// With lamps, those the client would draw from the eye at <paramref name="hour"/> are lit. With fires, they are
+    /// drawn and their light is taken into the exposure. Gives the exposure set, EV100.
     /// </summary>
     public static float Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
-                              LampField? lamps = null, float hour = 12f)
+                              LampField? lamps = null, float hour = 12f, FireFlames.Frame? fires = null)
     {
         Apply(scene, light);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
         var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world) ?? LampField.None;
         if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3), int>());
-        float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux);
+        if (fires != null)
+        {
+            if (!DrawFires(scene, fires, new FireDrawing(), out string why))
+                Serilog.Log.Warning("Graphics: the fires were refused: {Why}", why);
+            scene.FiresLook(0f, FireLight.Colour);
+        }
+        float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0));
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
         scene.SunShadows();

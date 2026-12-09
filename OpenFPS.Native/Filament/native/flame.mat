@@ -1,0 +1,62 @@
+// Flames (docs/GRAPHICS.md 7.3, stage 5 step 5): each body of fire one quad turned about its axis to face the eye,
+// glowing at the luminance its radiated heat gives (FireLight). Soot in a flame is thin enough to see through, so
+// each adds its light to what is behind it. The tip rises and falls at the body's puffing rate and its edge is cut by
+// noise rising with it: how the flame looks from moment to moment is an ESTIMATE; its light is not.
+material {
+    name : flame,
+    shadingModel : unlit,
+    blending : add,
+    doubleSided : true,
+    culling : none,
+    depthWrite : false,
+    parameters : [
+        { type : float3, name : colour },
+        { type : float, name : clock }
+    ],
+    variables : [ shape, axis, rate ],
+    requires : [ custom0, custom1, custom2 ],
+    quality : high
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec4 shape = getCustom0();
+        highp vec4 axis = getCustom1();
+        highp vec3 offset = getUserWorldFromWorldMatrix()[3].xyz;
+        highp vec3 eye = getWorldCameraPosition() + offset;
+        highp vec3 p = getPosition().xyz;
+        vec3 across = cross(axis.xyz, eye - p);
+        float span = length(across);
+        across = span > 1e-5 ? across / span : vec3(1.0, 0.0, 0.0);
+        material.worldPosition = vec4(p + across * (shape.x * shape.y) - offset, 1.0);
+        material.shape = shape;
+        material.axis = axis;
+        material.rate = getCustom2();
+    }
+}
+
+fragment {
+    #include "fire.fs"
+
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float s = variable_shape.x;
+        float phase = variable_axis.w;
+        float puffs = variable_rate.x;
+        float h = variable_shape.z / max(variable_rate.y, 1e-3);
+        float t = materialParams.clock;
+        // The tip rises and falls once a puff, each puff carried up the flame, with a little of the turbulence's
+        // own unsteadiness on top.
+        float puff = sin(6.2831853 * (puffs * t + phase) - 3.0 * h);
+        float tip = 1.0 + 0.25 * puff + 0.15 * (2.0 * fireNoise(vec2(phase * 17.0, 2.0 * puffs * t)) - 1.0);
+        float edge = fireNoise(vec2(2.0 * s + phase * 31.0, 3.0 * h - 3.0 * puffs * t));
+        // Its edge reaches the quad's side at most, 0.8 of the way on average at its foot.
+        float width = sqrt(max(0.0, 1.0 - h / tip)) * (0.6 + 0.4 * edge);
+        float inside = (1.0 - smoothstep(width - 0.15, width, abs(s))) * (1.0 - smoothstep(0.6 * tip, tip, h));
+        material.baseColor = vec4(0.0);
+        // Weighted by the exposure, so the value is the luminance in cd/m²; held under what the half-float colour
+        // buffer can carry once exposed, past which the flame would turn to infinity and draw black.
+        float luminance = min(variable_shape.w * inside, 4096.0 / max(getExposure(), 1e-12));
+        material.emissive = vec4(materialParams.colour * luminance, 1.0);
+    }
+}

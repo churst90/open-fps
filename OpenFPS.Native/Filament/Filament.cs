@@ -47,6 +47,8 @@ internal static class Filament
     public static extern int ofg_spot(IntPtr g, int id, float[] position, float[] direction, float candela, float inner,
                                       float outer, float falloff, float[] color, int shadows);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_spot_remove(IntPtr g, int id);
+    [DllImport(Lib, CallingConvention = CC)]
+    public static extern int ofg_point(IntPtr g, int id, float[] position, float candela, float falloff, float[] color);
 
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_mesh_add(IntPtr g, float[] positions, float[] normals, uint vertexCount,
@@ -73,6 +75,10 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_marks_put(IntPtr g, float[] positions, float[] custom, uint first, uint count);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_marks_wear(IntPtr g, float now, float halfLife);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_marks_clear(IntPtr g);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_fire(IntPtr g, uint flames, uint smoke);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_fire_put(IntPtr g, int which, float[] positions, float[] custom, uint first, uint count);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_fire_look(IntPtr g, float clock, float[] colour);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_fire_clear(IntPtr g);
 
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_wet(IntPtr g, float[] globals);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_wet_map(IntPtr g, ushort[] cells, uint size);
