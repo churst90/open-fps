@@ -9,15 +9,6 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   before/ and after/ of `--contact` and `--scrape-roll`: listen to steel pipe, bar and glass bottle rolled on wood and
   concrete (contact files 04 to 06, 10 to 12; scrape-roll 10, 11, 19, 20). The after renders should ring brighter and
   longer, less thump below 500 Hz; the drags and carpet should sound as before. The carts are unchanged.
-- A glass bottle breaking where it lands (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.23). Restart the server and update
-  the client (the wire hash moves). `/give ginger_beer` several times: each bottle draws its own strength, so the same
-  drop breaks some and not others. On the concrete in the garage, `/tp -66.0 62.0 0.3`: Q lets one go at your feet
-  (about two in five break), Shift+Q looking well down throws it (every one breaks), Shift+Q looking ahead throws it
-  along the floor (about half). Then the same on the house's wooden floor, `/tp -415.0 106.0 0.1` (a drop breaks
-  about one in four), and on carpet, `/tp 47.0 111.6 0.1`, where none breaks. Listen for a knock and a crack, the
-  base and neck ringing only briefly, then many pieces bouncing and sliding over half a second: a bottle
-  shattering, not a couple of pieces (Cody's note on the first renders, answered the same day). Renders first, in
-  ~/openfps-listen/glass-shatter/ with a README.txt (before/ has the first ones).
 - Cooking on the gas hob (2026-12-07, docs/COOKING.md). Words only, no sound yet beyond the burners and the tap.
   Restart the server and update the client (the wire hash moves). In the first ground-floor flat's kitchen,
   `/tp -29.5 -96.8 0.1`, facing west: the hob is 0.6 m in front, the sink 1.1 m away to the right (checked by
