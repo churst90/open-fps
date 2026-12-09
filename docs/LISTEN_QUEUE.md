@@ -96,6 +96,12 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   about 4 metres to the pavement: the room's muffling and reverb should fall away as it passes the door, and come
   back as it returns. The pavement outside is `/tp -413.0 116.2 0.2`. Both spots are standable (checked by
   CheckCollision and the ground height in AudioCameraListenerTests).
+- Leaves moving in a gust (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.26). Renders only, not in the game yet:
+  ~/openfps-listen/leaves-in-a-gust/ with a README.txt. Three files at game level, standing in a 16 m patch of dry
+  leaves as a gust of 9, 12 and 15 m/s comes and goes: at 9 m/s only a few leaves stir; at 12 and 15 the crackle should
+  come up with the gust and die away after it. Listen for whether it sounds like dry leaves skittering over the
+  ground (separate crisp ticks near you over a softer rush), not hiss, rain or fire. It has less top above 8 kHz than
+  the leaf footsteps; say if it sounds dull.
 - Moving air: the walk on leaves (2026-12-07, docs/PHYSICS_BOUNDARY.md 18.20). Cody heard the ear, the tree and the
   flame as fine. The first walk pair was the lab's synthesized footstep model and sounded "too white noisy, not
   crunchy"; the game does not use it: a step on the litter plays the recorded leaf footsteps. Files in
@@ -106,10 +112,10 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   (`/tp 5.8 -60.0 0.2`), when a bus pulls in or passes, a push of air ahead and a wake behind on the ear wind; under a
   tree in Elm Park (`/tp -340.0 168.0 0.1`), the leaves in the crown and the gusts through them (the nearest road is
   50 m away, so a passing car is only a faint addition here); the fire pit at 58 Alder Street
-  (`/tp -325.0 141.0 0.1`), the flame leaning and flickering with the wind and a passing bus. Leaf litter under trees
-  cannot be listened to yet: the shipped real-place maps (magnolia_tx, albany_or) carry no tree cover in their ground,
-  and the city has no ground tiles, so the layer has no cells anywhere; the walk on leaves above is heard only from the
-  lab renders until a map has tree cover.
+  (`/tp -325.0 141.0 0.1`), the flame leaning and flickering with the wind and a passing bus. Leaf litter now falls
+  from the trees (2026-12-09, 18.26): walk on the Elm Park lawn under the trees (`/tp -340.0 168.0 0.1`, 2.8 m from a
+  tree, checked standable) and the steps should be the leaf recordings; step onto the path at x -325 and they should
+  be asphalt again.
 - The apartment towers' front doors (2026-12-07): leaving, the push bar; coming in, the key and the pull. At Marlow
   Tower, stand in the lobby (`/tp -11.6 -102.0 0.1`), face east and open the front entrance with the door key: the bar
   goes in and the glass door swings out. Wait for the closer to latch it, then from the street (`/tp -7.6 -102.7 0.2`)

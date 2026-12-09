@@ -41,6 +41,9 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   (2026-12-08); the cart's own check in the game is in docs/LISTEN_QUEUE.md. No map has a hospital yet, so no hospital bed is placed.
   A thrown thing sliding on a floor is heard through the solver (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.25), not yet
   heard by Cody (docs/LISTEN_QUEUE.md).
+- Physics stage 5, step 7 (Cody, 2026-12-09: "go ahead and do physics stage 5"): litter falls from the trees and
+  the sound of leaves moving is a library synth heard in the lab (docs/PHYSICS_BOUNDARY.md 18.26). Next: that voice in
+  the game, slots at the moving cells near the listener as the rain has them, behind `OPENFPS_MOVING_AIR=1`.
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
   catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),
   the audio camera (hearing round you, through a window, over an edge), the city as the test bed (city hall built
@@ -113,7 +116,7 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
     addresses and roads (docs/WORLD_STREAMING.md); then the living world's stages 2 onward.
 
 Held: the audio warm start's parts 4 to 6 (docs/AUDIO_WARM_START.md; only if a measurement names them); geometry
-stage 5, diggable ground (until wanted); physics stages 5 and 6 (after stage 4).
+stage 5, diggable ground (until wanted); physics stage 6 (after stage 4).
 
 ## Waiting on Cody
 

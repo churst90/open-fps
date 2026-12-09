@@ -4018,6 +4018,83 @@ above and the cost.
   drop.
 - The thing's roll (a tin, a bottle) is solved as a slide; the stream does not say which it is.
 
+### 18.26 Litter from the trees, and the sound of leaves moving in a gust (2026-12-09)
+
+Stage 5, step 7 continued. 18.20's layer was seeded from the ground tiles' land cover alone, and no shipped map's tiles
+carry tree cover, so no map had a litter cell and nothing could be heard. Two parts are in: the layer now falls from the
+leafy bodies that stand on the map, and the sound of moving leaves is a library synth that the lab can hear. It is not
+yet played in the game.
+
+**Litter from leafy bodies.** Every fixed, non-solid body whose material has the table's leaves property (a crown, a
+hedge, a wood) drops litter under its footprint and drifting past it, out to 1.5 times the body's height
+(`LitterField.DriftPerHeight`; `LitterSystem.Sources`). The cover falls off linearly to that edge, a simple stand-in
+for the measured exponential fall-off. The 1.5 comes from a willow in Hokkaido: its upper crown dropped leaves 15 to
+25 m from the trunk and its lower crown 5 to 15 m, further in the windy leaf-fall season
+([J-STAGE willow leaf dispersal](https://www.jstage.jst.go.jp/article/jjfs/91/2/91_2_104/_article/-char/en); see also
+the [Journal of the Japanese Forest Society](https://www.jstage.jst.go.jp/article/jjfs/96/3/96_132/_article/-char/en)
+and the [VU wind-influenced litterfall model](https://research.vu.nl/en/publications/a-model-of-wind-influenced-leaf-litterfall-in-a-mixed-hardwood-fo/)).
+A park crown 8 m deep then drops litter 12 m past its drip line, inside that band. When sources overlap a cell, the seed
+keeps the largest cover any one of them gives. A footstep or a tyre reads the litter only on open ground
+(`LitterField.LiesOn`: the table's ground family, not a carriageway), so leaves blown onto a road, a pavement or a floor
+are not heard yet. The server seeds the layer off the tick and steps it there too (`LitterSystem`).
+
+Measured: the city lays 938 litter cells, Elm Park's five trees each with cover of at least 0.5 under them, and the
+client lays the same cells (`LitterFieldTests`). Magnolia lays 130,805 cells, seeded in 74 ms with a step of 10.1 ms
+(Debug), and its client matches it cell for cell (`RealPlaceMapTests`). That step is ten times the 1 ms tick budget,
+which is why it runs off the tick.
+
+**The voice.** `OpenFPS.Sound/Core/Nature/LitterSynth.cs` is the sound of dry leaves tumbling over the bed. A lifted
+leaf moves at 0.4 of the air speed at 0.1 m (`CreepShare`, unsourced). Its edge strikes the bed about twice per turn,
+and one turn is a leaf's length, so the strike rate is moving leaves x 2 x leaf speed / leaf length. Each strike is the
+crown's leaf strike (`FoliageSynth.LeafStrike`, now shared between the two synths): a tap followed by the membrane's
+short ring. The dry leaf rings 1.6 times higher than a living one (`DryTone`, unsourced: drying stiffens the lamina).
+The strike's force grows with its closing speed by the crown's law (power 1.2), and the closing speed is the leaf's
+speed times a uniform cosine. The number of moving leaves comes from the layer: the aloft share times the patch's area
+times a top layer one leaf thick (250 leaves of 40 cm² per square metre). The air is read live, so strikes come and go
+with each gust inside the layer's one-second step. Still air or wet litter makes no sound. Above 6,000 strikes a second
+the extra strikes are added as level, as the crown does. Each strike's distance is drawn evenly over a ring of ground
+round the ear and falls off as 1/r, so the leaves nearest the feet are heard one by one over the merged far ones.
+
+**Its anchor is measured, not chosen.** The crown's living-leaf strike was 20 dB too quiet for a dry leaf. Instead
+the level comes from the game's own leaf footsteps. The 137 takes in `FOOTSTEPS/Leaves` were each brought to the
+folder's median and played with full scale at `Loudness.FootstepDb` (68 dB, so 1 FS is 0.0502 Pa). They hold about 55
+clicks per step over 328 ms, and the median click is 0.00125 Pa at a metre (75th percentile 0.00221), centred near
+4.3 kHz. Those clicks were struck at the heel's speed, `Footsteps.HeelVelocityRatio` 0.28 x 1.4 m/s = 0.39 m/s, so
+`DryStrikePascals` is 0.00125 at `DryStrikeSpeed` 0.39 m/s. A single synthesized strike at that speed peaks at a
+median of 0.00140 Pa, +1.0 dB from the anchor (`LitterSynthTests`, within 1.5 dB).
+
+**Lab renders** (`--litter out=DIR`). A 16 m square of dry litter, stepped once a second in a 10 m wind that rises
+from 2 m/s to a gust, holds it for 6.4 s and falls back over 3 s, heard from inside the patch (leaves from 0.5 m to
+9 m off). Each file is at game level: the 15 m/s gust's loudest second is placed as the source's level, 49.8 dB, at
+compression 0.8, with one gain (-36.4 dB) for the whole set.
+
+| Gust at 10 m | rms dBFS | loudest second | peak dBFS |
+|---|---|---|---|
+| 9 m/s | -80.0 | -72.0 | -40.3 |
+| 12 m/s | -49.3 | -42.0 | -16.6 |
+| 15 m/s | -43.4 | -36.4 | -14.8 |
+
+At 6 m/s nothing lifts, since the air at 0.1 m stays under every threshold. At 15 m/s the layer's aloft share reaches
+1.77 (litter carried in from upwind) and about 400,000 strikes a second. The same patch wet is silent. The spectrogram
+shows separate broadband crackles over a 2 to 7 kHz bed. Compared with a leaf footstep take, the synth has less above
+8 kHz and less at 1 to 2 kHz. This is noted and not yet fixed. The files are in ~/openfps-listen/leaves-in-a-gust/
+with a README.
+
+**Fingerprints and ratchets.** The wire hash moves from cb94302e66d5 to f9f5695ca366, because the Environment, Physics
+and Sound sources are hashed whole. Nothing sent changed. `FoliageSynth`'s strike was moved into `LeafStrike` with the
+same draws in the same order, so the trees are bit for bit as before: RenderFingerprint and EmitterStreamReplay pass,
+and the door and cart fingerprints are unchanged. Each ratchet's files list gains `LitterSynth.cs`; the allowances,
+layers, types and crossings are unchanged.
+
+**Left open.**
+- The voice in the game. The layer's moving cells near the listener need slots with game voices, in the way the rain
+  has them (`RainField`, a `NatureVoiceState` per slot, a key prefix, the voice-id band), placed behind
+  `OPENFPS_MOVING_AIR=1`. That is the next task.
+- A tyre on litter still reads Gravel, because `RoadSurfaces` has no Grass or leaves entry. Adding one moves the door
+  and cart fingerprints, so it waits for its own task.
+- The lift-and-land totals (`LiftedLastStep`, `LandedLastStep`) are still not voiced as events of their own. The
+  voice above hears the leaves while they move, not the instant a patch lifts.
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

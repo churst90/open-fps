@@ -49,7 +49,7 @@ public sealed class FoliageSynth
     /// <summary>How the strike's force grows with the speed the leaf meets its neighbour at:
     /// impact pressure as the closing speed to this power. With the strike rate going as the speed
     /// too, the power goes as U^3.4 — 34 dB a decade, inside Fégeant's 30 (oak) to 36 (birch).</summary>
-    private const float StrikeSpeedPower = 1.2f;
+    internal const float StrikeSpeedPower = 1.2f;
     /// <summary>The scale on (cos θ)^StrikeSpeedPower that gives a strike the mean energy the fit of
     /// <see cref="LeafStrikePascals"/> was made with: √(1.533 (2 · 1.2 + 1)).</summary>
     private const float StrikeAngleScale = 2.283f;
@@ -570,12 +570,20 @@ public sealed class FoliageSynth
             // 0.15 + 3u³ poked out of the rustle as scratches; this has its mean energy (1.53).
             float u = _sum.Uniform() * Increment(_incrementOrder);
             float p = LeafStrikePascals * _leafScale * scale * weight * StrikeAngleScale * MathF.Pow(u, StrikeSpeedPower) * LeafPart / _incrementNorm;
-            // The tap: a light plate stopped over a few tenths of a millisecond...
-            place.Pulse(at, 70e-6f * (0.7f + 0.6f * _sum.Uniform()) * _leafScale / tone, p);
-            // ...and the leaf's own membrane ringing, damped almost at once, with the scrape of
-            // edge over edge as they part.
-            place.Burst(at + 3, 0.0002f, 0.0006f + 0.0012f * _sum.Uniform(), 0.35f * p,
-                       900f * tone / _leafScale, 7000f * tone / MathF.Sqrt(_leafScale));
+            LeafStrike(_sum, place, at, p, _leafScale, tone);
         }
+    }
+
+    /// <summary>One leaf striking another, or the litter it lands on, peak <paramref name="pascals"/> at a metre: the
+    /// numbers drawn from <paramref name="draws"/>, the sound written into <paramref name="into"/>. <paramref name="leafScale"/>
+    /// is the leaf's size against 40 cm²; <paramref name="tone"/> raises the membrane's band (a stiffer leaf).</summary>
+    internal static void LeafStrike(EventSum draws, EventSum into, int at, float pascals, float leafScale, float tone)
+    {
+        // The tap: a light plate stopped over a few tenths of a millisecond...
+        into.Pulse(at, 70e-6f * (0.7f + 0.6f * draws.Uniform()) * leafScale / tone, pascals);
+        // ...and the leaf's own membrane ringing, damped almost at once, with the scrape of
+        // edge over edge as they part.
+        into.Burst(at + 3, 0.0002f, 0.0006f + 0.0012f * draws.Uniform(), 0.35f * pascals,
+                   900f * tone / leafScale, 7000f * tone / MathF.Sqrt(leafScale));
     }
 }

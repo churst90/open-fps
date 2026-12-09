@@ -698,6 +698,12 @@ if (args.Contains("--weather-wind"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.WeatherWindSpike.Run(args));
 }
+if (args.Contains("--litter"))
+{
+    int litterCode = OpenFPS.AudioLab.Spikes.LitterSpike.Run(args);
+    Log.CloseAndFlush();
+    Environment.Exit(litterCode);
+}
 if (args.Contains("--moving-air"))
 {
     int airCode = OpenFPS.AudioLab.Spikes.MovingAirSpike.Run(args);

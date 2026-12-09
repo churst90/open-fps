@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-09
+- Leaf litter falls from the trees, and the leaves moving in a gust can be heard in the lab (docs/PHYSICS_BOUNDARY.md
+  18.26). Every crown, hedge and wood drops litter under it and out to one and a half times its height, as a willow's
+  leaves were measured to drift; the city has 938 litter cells (Elm Park) and Magnolia 130,805. Footsteps and tyres read
+  the litter only on open ground, not on roads or floors, and the server steps the layer off the tick. The sound of the
+  moving leaves is a new library synth: each leaf strikes the bed as it tumbles, at a strike level measured from the
+  game's own leaf footstep recordings, with the air read live, so the leaves crackle as each gust comes and stop when it
+  passes or when they are wet. Heard in renders only (~/openfps-listen/leaves-in-a-gust/); the in-game voice is next.
+  All behind `OPENFPS_MOVING_AIR=1`. The wire hash changes (cb94302e66d5 to f9f5695ca366), so the server and the
+  Windows client deploy together; the door and cart fingerprints do not change, and the trees sound exactly as before.
 - Heard by Cody: the drops on the floor as built, the cardboard box and the three drop laws approved for now
   ("generally better"; the boxes on wood sound small, docs/BACKLOG.md "Scrapes, rolls and boxes heard"); the
   rolled things ringing on and the carts unchanged by it approved; the stone into water approved from renders.
