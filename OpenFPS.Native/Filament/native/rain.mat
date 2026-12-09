@@ -1,0 +1,80 @@
+// What is falling (docs/GRAPHICS.md 7.3, stage 5 step 3): each drop, pellet or flake a thin quad along its path, as long
+// as the eye's integration time lets it run and as clear as the time it spends over any one point (Garg and Nayar,
+// "Vision and Rain", IJCV 75, 2007, section 4.3). The mesh is built once for a rain (RainFall); this shader moves it.
+// Each particle keeps to a box round the eye the size of the distance it can be seen from, and wraps across it, so
+// the boxes stay full wherever the eye goes. Under a roof nothing falls (wet.fs).
+material {
+    name : rain,
+    shadingModel : lit,
+    blending : transparent,
+    doubleSided : true,
+    culling : none,
+    depthWrite : false,
+    parameters : [
+        { type : float, name : brightness },
+        { type : float, name : facing },
+        { type : float4, name : motion },
+        { type : float3, name : drift },
+        { type : sampler2d, name : wetMap, precision : high }
+    ],
+    variables : [ streak ],
+    requires : [ tangents, custom0 ],
+    quality : high
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        // custom0: the particle's size (m), its fall speed (m/s), its box's side (m) and which corner this is.
+        highp vec4 drop = getCustom0();
+        highp vec3 offset = getUserWorldFromWorldMatrix()[3].xyz;
+        highp vec3 eye = getWorldCameraPosition() + offset;
+        // motion: the seconds it has been falling, the eye's integration time (s), and the wind (m/s east and north,
+        // x and -z here).
+        highp vec4 motion = materialParams.motion;
+        highp vec3 velocity = vec3(motion.z, -drop.y, -motion.w);
+        highp vec3 travel = getPosition().xyz * drop.z + vec3(0.0, -drop.y * motion.x, 0.0) + materialParams.drift;
+        highp vec3 centre = eye + mod(travel - eye + 0.5 * drop.z, drop.z) - 0.5 * drop.z;
+
+        // It runs a streak of its speed over the integration time, plus its own size.
+        float speed = length(velocity);
+        vec3 along = velocity / max(speed, 1e-4);
+        float size = drop.x;
+        float run = speed * motion.y + size;
+        // One pixel's width where it is: a particle narrower than that still lights a whole pixel, by its share.
+        highp vec3 world = centre - offset;
+        float depth = max(-(getViewFromWorldMatrix() * vec4(world, 1.0)).z, 1e-3);
+        float pixel = 2.0 * depth / (getResolution().y * getClipFromViewMatrix()[1][1]);
+        float width = max(size, pixel);
+        // The share of the integration it covers a point for, and of the pixel it covers.
+        float alpha = (size / run) * min(1.0, size / pixel);
+
+        vec3 across = cross(along, centre - eye);
+        float span = length(across);
+        across = span > 1e-5 ? across / span : vec3(1.0, 0.0, 0.0);
+        float corner = drop.w;
+        float a = mod(corner, 2.0) - 0.5;
+        float b = floor(corner * 0.5) - 0.5;
+        material.worldPosition = vec4(world + along * (a * run) + across * (b * width), 1.0);
+        material.streak = vec4(alpha, 0.0, 0.0, 0.0);
+    }
+}
+
+fragment {
+    #include "wet.fs"
+
+    void material(inout MaterialInputs material) {
+        highp vec3 p = getUserWorldPosition();
+        highp vec3 eye = getWorldCameraPosition() + getUserWorldFromWorldMatrix()[3].xyz;
+        // A drop refracts what lies behind it over 165 degrees, a flake scatters the light falling on its front: lit
+        // as a diffuser facing away from the eye or towards it.
+        vec3 n = normalize(p - eye) * materialParams.facing;
+        material.normal = normalize(n * getWorldTangentFrame());
+        prepareMaterial(material);
+        float alpha = variable_streak.x * openHere(p, vec3(0.0, 1.0, 0.0)).x;
+        // Transparent blending takes the colour already multiplied by its cover.
+        material.baseColor = vec4(vec3(materialParams.brightness * alpha), alpha);
+        material.metallic = 0.0;
+        material.roughness = 1.0;
+        material.reflectance = 0.0;
+    }
+}

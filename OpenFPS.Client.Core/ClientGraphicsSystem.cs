@@ -108,6 +108,19 @@ public sealed class ClientGraphicsSystem
     private Vector3 _wetAt;
     private double _wetTime = double.NegativeInfinity;
 
+    // What is falling (stage 5 step 3): built off the render thread when the weather or the picture's height changes
+    // enough to show, from the height the render thread last drew at. The render thread uploads a finished field and
+    // moves it each frame, carried by the wind it last heard of.
+    private RainFall.Field? _fall;
+    private RainFall.Field? _appliedFall;
+    private volatile bool _fallWorking;
+    private Precipitation _fallOf;
+    private float _fallFocal;
+    private int _pictureHeight;
+    private long _fallDrawnAt;
+    private double _fallSeconds;
+    private Vector3 _drift;
+
     /// <summary>Where the eye is and which way it looks, in the engine's frame.</summary>
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
 
@@ -178,6 +191,7 @@ public sealed class ClientGraphicsSystem
         _spots.Clear();
         _appliedWet = null;
         _appliedGlobals = null;
+        _appliedFall = null;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -212,7 +226,11 @@ public sealed class ClientGraphicsSystem
             _taken = false;
             Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye, now)));
         }
-        if (snapshot != null) RequestLamps(snapshot);
+        if (snapshot != null)
+        {
+            RequestLamps(snapshot);
+            RequestFall(snapshot.Falling);
+        }
         if (Current is { } viewer)
         {
             var world = Volatile.Read(ref _frame)?.World;
@@ -262,6 +280,29 @@ public sealed class ClientGraphicsSystem
         if (surface == RoadSurfaces.Unknown) return 0f;
         float all = puddles?.WaterAt(water, p, surface) ?? water.WaterMm(surface, 2f, float.PositiveInfinity, 0f);
         return MathF.Max(0f, all - RoadGripLaw.HoldsMm(surface));
+    }
+
+    /// <summary>
+    /// Builds what is falling on a niced thread when the weather has changed by <see cref="RainFall.Alike"/>'s
+    /// measure or the picture's height by a tenth, once the render thread has drawn a frame to say how high it is.
+    /// </summary>
+    private void RequestFall(Precipitation falling)
+    {
+        if (_fallWorking) return;
+        int height = Volatile.Read(ref _pictureHeight);
+        if (height <= 0) return;
+        float focal = RainFall.FocalPixels(height);
+        if (Volatile.Read(ref _fall) != null && RainFall.Alike(falling, _fallOf)
+            && MathF.Abs(focal - _fallFocal) <= 0.1f * _fallFocal) return;
+        _fallWorking = true;
+        _fallOf = falling;
+        _fallFocal = focal;
+        Runner(() =>
+        {
+            try { Volatile.Write(ref _fall, RainFall.Build(falling, focal)); }
+            catch (Exception) { }
+            finally { _fallWorking = false; }
+        });
     }
 
     /// <summary>
@@ -564,6 +605,46 @@ public sealed class ClientGraphicsSystem
             _appliedLit = lit;
         }
         Wetten(scene);
+        Fall(scene);
+    }
+
+    /// <summary>
+    /// Hands the shader what is falling when a new field is built, and moves it each frame: the seconds it has fallen,
+    /// the eye's integration time at the exposure, and the wind's drift.
+    /// </summary>
+    private void Fall(Scene scene)
+    {
+        if ((int)scene.Height != _pictureHeight) Volatile.Write(ref _pictureHeight, (int)scene.Height);
+        if (Volatile.Read(ref _fall) is not { } fall) return;
+        long now = Stopwatch.GetTimestamp();
+        if (!ReferenceEquals(fall, _appliedFall))
+        {
+            if (!scene.Rain(fall.Starts, fall.Drops, fall.Count, fall.Brightness, fall.Refracts, out string why))
+                Serilog.Log.Warning("Graphics: the falling rain was refused: {Why}", why);
+            _appliedFall = fall;
+            _fallDrawnAt = now;
+        }
+        if (fall.Count == 0) return;
+        // A stalled frame moves it no further than a quarter second, as the eye would have lost it anyway.
+        double dt = Math.Min(0.25, Stopwatch.GetElapsedTime(_fallDrawnAt, now).TotalSeconds);
+        _fallDrawnAt = now;
+        var wind = Volatile.Read(ref _air)?.Wind ?? default;
+        _fallSeconds = (_fallSeconds + dt) % RainFall.WrapSeconds;
+        _drift = new Vector3((float)((_drift.X + wind.East * dt) % RainFall.WrapMetres), 0f,
+                             (float)((_drift.Z + wind.North * dt) % RainFall.WrapMetres));
+        Move(scene, _fallSeconds, Volatile.Read(ref _exposure), _drift, wind);
+    }
+
+    /// <summary>
+    /// Moves what is falling to <paramref name="seconds"/> after it began, the wind having carried it
+    /// <paramref name="drift"/> (the engine's frame), streaked over the eye's integration time at
+    /// <paramref name="ev100"/> (daylight's when NaN) and slanted by <paramref name="wind"/>.
+    /// </summary>
+    public static void Move(Scene scene, double seconds, float ev100, Vector3 drift, WindAir wind)
+    {
+        float integration = float.IsNaN(ev100) ? RainFall.PhotopicSeconds
+                          : RainFall.IntegrationSeconds(RainFall.LuminanceOfEv100(ev100));
+        scene.RainMotion((float)(seconds % RainFall.WrapSeconds), integration, drift, new Vector2(wind.East, wind.North));
     }
 
     /// <summary>The rain rings on standing water in rain of <paramref name="rainMmPerHour"/> (RainRings).</summary>
@@ -617,6 +698,9 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>The lamps the render thread last heard of. Diagnostic and test access.</summary>
     internal LampField.Lit CurrentLit => Volatile.Read(ref _lit);
+
+    /// <summary>What is falling, as the render thread last heard of it. Diagnostic and test access.</summary>
+    internal RainFall.Field? CurrentFall => Volatile.Read(ref _fall);
 
     /// <summary>The wet map the render thread last heard of. Diagnostic and test access.</summary>
     internal Wet? CurrentWet => Volatile.Read(ref _wet);
@@ -794,19 +878,22 @@ public sealed class ClientGraphicsSystem
     /// The scene's camera exposure, its light, its clear sky, its sun's shadows and ambient occlusion, for a picture
     /// at a known moment. The sky is made here on the calling thread, which is the picture instrument's; the client
     /// makes it on a niced thread. With a world and an eye, the sky's light is scaled by the sky view factor there.
-    /// With lamps, those the client would draw from the eye at <paramref name="hour"/> are lit.
+    /// With lamps, those the client would draw from the eye at <paramref name="hour"/> are lit. Gives the exposure set,
+    /// EV100.
     /// </summary>
-    public static void Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
-                             LampField? lamps = null, float hour = 12f)
+    public static float Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
+                              LampField? lamps = null, float hour = 12f)
     {
         Apply(scene, light);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
         var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world) ?? LampField.None;
         if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3), int>());
-        scene.ExposureEv100((float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux));
+        float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux);
+        scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
         scene.SunShadows();
         scene.AmbientOcclusion();
         if (world != null) scene.IndirectScale(SkyView.Factor(world, eye));
+        return ev;
     }
 }

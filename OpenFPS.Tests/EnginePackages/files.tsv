@@ -208,6 +208,7 @@ OpenFPS.Client.Core/Platform/TimerResolution.cs	game
 OpenFPS.Client.Core/Platform/VoiceCodec.cs	game	
 OpenFPS.Client.Core/PredictionReconciler.cs	game	
 OpenFPS.Client.Core/ProcessLifeLog.cs	game	
+OpenFPS.Client.Core/RainFall.cs	game	
 OpenFPS.Client.Core/RainRings.cs	game	
 OpenFPS.Client.Core/Scope.cs	game	
 OpenFPS.Client.Core/ScopeSounds.cs	game	

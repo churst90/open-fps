@@ -63,6 +63,8 @@ extern "C" const unsigned char ofg_water_material[];
 extern "C" const unsigned long long ofg_water_material_size;
 extern "C" const unsigned char ofg_paint_material[];
 extern "C" const unsigned long long ofg_paint_material_size;
+extern "C" const unsigned char ofg_rain_material[];
+extern "C" const unsigned long long ofg_rain_material_size;
 
 namespace {
 
@@ -126,6 +128,9 @@ struct Graphics {
     Material* clear = nullptr;
     Material* water = nullptr;
     Material* paint = nullptr;
+    // What is falling (rain.mat): one mesh at a time, among the meshes so it reads the wet map, 0 when none.
+    Material* rain = nullptr;
+    int32_t rainMesh = 0;
     ktxreader::Ktx2Reader* ktx = nullptr;
     std::unordered_map<int32_t, TextureLoad> textures;
     int32_t nextTexture = 1;
@@ -333,6 +338,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->clear = Material::Builder().package(ofg_clear_material, ofg_clear_material_size).build(*engine);
     g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
     g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
+    g->rain = Material::Builder().package(ofg_rain_material, ofg_rain_material_size).build(*engine);
     // One dry cell, which no shader reads until the globals give the map a cell size.
     const uint16_t dry[2] = {0, 0};
     uploadWetMap(g, dry, 1);
@@ -845,6 +851,101 @@ OFG_API void ofg_mesh_waves(Graphics* g, int32_t id, const float* waves, int32_t
     it->second.instance->setParameter("waves", trains, 32);
 }
 
+// Takes away what is falling, if anything is.
+OFG_API void ofg_rain_clear(Graphics* g) {
+    auto it = g->meshes.find(g->rainMesh);
+    if (it != g->meshes.end()) { destroyMesh(g, it->second); g->meshes.erase(it); }
+    g->rainMesh = 0;
+}
+
+// Sets what is falling in place of whatever was: count particles, each three floats of where it starts in its box (0..1
+// east, up and south) and three of its size (m), fall speed (m/s) and its box's side (m) (RainFall). brightness is the
+// share of the light it passes on; facing 1 lights it from behind (a drop, which refracts), -1 from the eye's side (a
+// flake, which scatters). 1 if it was made, 0 on failure. rain.mat moves it; ofg_rain_motion says how far.
+OFG_API int32_t ofg_rain(Graphics* g, const float* starts, const float* drops, uint32_t count, float brightness,
+                         float facing) {
+    g_error.clear();
+    if (!g->rain) { fail("no rain material"); return 0; }
+    if (count == 0) { fail("no particles"); return 0; }
+    OFG_GUARD(0,
+    ofg_rain_clear(g);
+    uint32_t vertexCount = count * 4;
+    auto* positions = new float[size_t(vertexCount) * 3];
+    auto* custom = new float[size_t(vertexCount) * 4];
+    // Every corner the same frame; the shader sets the normal it needs.
+    auto* quats = new short4[vertexCount];
+    auto* indices = new uint32_t[size_t(count) * 6];
+    for (uint32_t i = 0; i < count; i++) {
+        for (uint32_t c = 0; c < 4; c++) {
+            uint32_t v = i * 4 + c;
+            std::memcpy(positions + size_t(v) * 3, starts + size_t(i) * 3, 12);
+            std::memcpy(custom + size_t(v) * 4, drops + size_t(i) * 3, 12);
+            custom[size_t(v) * 4 + 3] = float(c);
+            quats[v] = short4(0, 0, 0, 32767);
+        }
+        uint32_t* q = indices + size_t(i) * 6;
+        q[0] = i * 4; q[1] = i * 4 + 1; q[2] = i * 4 + 2;
+        q[3] = i * 4 + 2; q[4] = i * 4 + 1; q[5] = i * 4 + 3;
+    }
+
+    Mesh m;
+    m.vertices = VertexBuffer::Builder()
+        .vertexCount(vertexCount)
+        .bufferCount(3)
+        .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
+        .attribute(VertexAttribute::TANGENTS, 1, VertexBuffer::AttributeType::SHORT4)
+        .normalized(VertexAttribute::TANGENTS)
+        .attribute(VertexAttribute::CUSTOM0, 2, VertexBuffer::AttributeType::FLOAT4)
+        .build(*g->engine);
+    m.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        positions, size_t(vertexCount) * 12, freeArray<float>));
+    m.vertices->setBufferAt(*g->engine, 1, VertexBuffer::BufferDescriptor(
+        quats, size_t(vertexCount) * sizeof(short4), freeArray<short4>));
+    m.vertices->setBufferAt(*g->engine, 2, VertexBuffer::BufferDescriptor(
+        custom, size_t(vertexCount) * 16, freeArray<float>));
+    m.indices = IndexBuffer::Builder()
+        .indexCount(count * 6)
+        .bufferType(IndexBuffer::IndexType::UINT)
+        .build(*g->engine);
+    m.indices->setBuffer(*g->engine, IndexBuffer::BufferDescriptor(
+        indices, size_t(count) * 24, freeArray<uint32_t>));
+
+    m.instance = g->rain->createInstance();
+    m.instance->setParameter("brightness", brightness);
+    m.instance->setParameter("facing", facing);
+    m.instance->setParameter("motion", float4(0.0f, 0.025f, 0.0f, 0.0f));
+    m.instance->setParameter("drift", float3(0.0f));
+    m.instance->setParameter("wetMap", g->wetMap, wetSampler());
+
+    // The shader puts it round the eye wherever the eye is, so it is never culled by where it was built.
+    m.entity = EntityManager::get().create();
+    RenderableManager::Builder(1)
+        .boundingBox({float3(0.0f), float3(1.0f)})
+        .culling(false)
+        .material(0, m.instance)
+        .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, m.vertices, m.indices)
+        .castShadows(false)
+        .receiveShadows(true)
+        .build(*g->engine, m.entity);
+    g->scene->addEntity(m.entity);
+
+    int32_t id = g->nextMesh++;
+    g->meshes.emplace(id, m);
+    g->rainMesh = id;
+    return 1;
+    )
+}
+
+// Moves what is falling: the seconds it has fallen, the eye's integration time (s), how far the wind has carried it (m,
+// three floats in Filament's axes), and the wind now (m/s east and north), which slants each streak.
+OFG_API void ofg_rain_motion(Graphics* g, float seconds, float integration, const float* drift, float windEast,
+                             float windNorth) {
+    auto it = g->meshes.find(g->rainMesh);
+    if (it == g->meshes.end()) return;
+    it->second.instance->setParameter("motion", float4(seconds, integration, windEast, windNorth));
+    it->second.instance->setParameter("drift", float3(drift[0], drift[1], drift[2]));
+}
+
 OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
     auto it = g->meshes.find(id);
     if (it == g->meshes.end()) return;
@@ -912,6 +1013,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->clear) g->engine->destroy(g->clear);
     if (g->water) g->engine->destroy(g->water);
     if (g->paint) g->engine->destroy(g->paint);
+    if (g->rain) g->engine->destroy(g->rain);
     for (auto& [id, e] : g->spots) destroyLight(g, e);
     g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }

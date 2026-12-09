@@ -9,6 +9,14 @@
   crate but knocks and dies in a twentieth of a second at 1 kHz. Its colour is an estimate until the USGS brown-box
   spectrum is read. A box may now declare its wall (ItemWallMetres), as the box's modes already read it; the prefab
   check allowed it only on tubes and shells. The wire hash and the door fingerprint change.
+- Graphics, stage 5, step 3, rain falling (docs/GRAPHICS.md 7.3). Rain, sleet, hail and snow fall as streaks, drawn
+  from the spectrum the sound counts, each size kept out to three times the distance at which it fills a pixel (Garg
+  and Nayar 2005). A streak is as long as the particle falls while the eye integrates, 25 ms by day and 100 ms in
+  the dark, and as clear as the time it covers a point. It slants with the wind, and none falls under a roof. Up to
+  100,000 are drawn, about 1.4 ms a frame. The mesh is built once and the shader moves it, so the render thread
+  only sets four numbers a frame. Flakes are seen at 3.5 times their melted size, and hail brings the storm's rain
+  with it. The field lives in the client, so the wire hash does not move (e5f4a8e644bd). AudioLab `--picture`
+  gains `falling=KIND` and `still`.
 - Graphics, stage 5, step 2, rain rings (docs/GRAPHICS.md 7.3). Rain rings the water standing in puddles and gutters
   and on open water bodies. Each ring's edge runs at the slowest group speed of water's capillary-gravity waves,
   0.178 m/s, its crests 43.6 mm apart (Lighthill 1978), and they fall as often as the sound's drops of a millimetre

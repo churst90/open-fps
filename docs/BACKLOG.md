@@ -359,6 +359,10 @@ physics are done.
   stage 4; Next, in order, item 9).
 - Stage 4: rolling noise per wheel outside the car (inside it is per wheel since 2026-10-06), left and
   right as separate directions, the surface under each, joints struck by each axle.
+- Soft ground (Cody, 2026-12-08): how far a wheel or a foot sinks into dirt, sand, mud and snow, from published
+  terramechanics (Bekker's pressure-sinkage law and Wong's rolling resistance, sourced at the step), and what the
+  sinking does to rolling resistance, grip and the sound of the contact. The picture's tyre tracks and footprints
+  are drawn from it afterwards (docs/GRAPHICS.md 7.3; footprints with stage 7).
 - Turning paths cut over the kerb on the 7 m estate roads (a junction connector needs a kerb-aware
   radius).
 - No physical value hard-coded in a model or map; presets move to data (engines and vehicles are
@@ -498,6 +502,10 @@ phrases: in `/edit build column 0.3 by 3 ahead 2` the 2 is read as a size and th
 - Wind tilting the rain onto walls and windows (a vertical pane takes no drops today); ear-wind shelter
   that depends on the wind's direction (a wall upwind).
 - Grip on snow and ice from the weather (0.2 and 0.1 exist in `RoadSurfaces`, from map materials only).
+- Snow lying on the ground (Cody, 2026-12-08: an environment task, not graphics): how deep it builds while snow
+  falls and how fast it melts, from what the server already sends of the weather. One depth then feeds the three
+  lines above it: fresh snow absorbs sound strongly, so a snowy street is quieter; footsteps crunch; grip falls.
+  The picture draws it last (docs/GRAPHICS.md 7.3).
 - A more physical weather model: fronts, clouds, fog, a random walk instead of four fixed states.
 - Cloud cover as weather (Cody, 2026-12-07, with graphics stage 3): the weather has no clouds of its own; the
   road water and the air's layers read a cloud share off the humidity (`RoadWaterLaw.CloudFrom`). Cover, base

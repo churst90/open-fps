@@ -226,7 +226,8 @@ including the Windows client.
    doors as they open. Planned in section 7.4.
 7. **People.** Bodies made from parameters (height, build, age) by a Blender script using MakeHuman's MPFB, CC0
    clothing, a skeleton. Walking driven by the gait the sound already uses, so a foot lands in the picture when it
-   is heard; feet placed on kerbs and stairs. CC0 animation sets for the rest. Each player's look goes on the wire,
+   is heard; feet placed on kerbs and stairs; a footprint where the ground is soft enough to take one, once the
+   physics knows how far a foot sinks. CC0 animation sets for the rest. Each player's look goes on the wire,
    appended (memory "component-wire-format"), so the wire hash changes here. Faces last.
 8. **Things.** Items in hand, shop shelves and their stock, carts, props.
 9. **The whole city at speed.** Detail by distance, only the tiles in view, many copies of one thing drawn at once,
@@ -635,14 +636,19 @@ size and quench; each wheel already carries its slip and its share of grip in us
 Steps 1 and 2 go first: they are most of what rain looks like. Steps 3 and 5 share the one mesh of quads. Snow
 lying on the ground is not here: the environment does not model it yet, and it waits in docs/BACKLOG.md.
 
-**Decisions for Cody (stage 5).** Recommended first in each.
+**Decisions for Cody (stage 5).** Recommended first in each; Cody took all three on 2026-12-08.
 
-1. Rain falling in this stage, as simple streaks (recommended); or left to stage 10 with the other particles.
-   Stage 10 then keeps spray and dust and refines the rest.
-2. Tyre marks each client's own, so nothing goes on the wire (recommended); or kept by the server and sent, the
-   same for everyone, which changes the wire.
-3. Worn paths from the map's routes (recommended); or from steps players and people actually take, kept by the
-   server over weeks.
+1. Rain falling in this stage, as simple streaks (taken); or left to stage 10 with the other particles. Stage 10
+   keeps spray and dust and refines the rest, building on this step's mesh.
+2. Tyre marks each client's own, so nothing goes on the wire (taken); or kept by the server and sent, the same for
+   everyone, which changes the wire.
+3. Worn paths from the map's routes (taken); or from steps players and people actually take, kept by the server
+   over weeks.
+
+Footprints and tyre tracks in soft ground are not in this stage (Cody, 2026-12-08). How far a foot or a wheel sinks
+into dirt, sand, mud or snow is the physics' to work out first, since it changes grip and sound before it changes
+the picture; once it does, the tracks are drawn from it, and footprints come with stage 7's feet. Snow lying on the
+ground is the environment's (docs/BACKLOG.md, "Weather, the rest").
 
 ### Stage 5, step 1, wet surfaces, as built (2026-12-08)
 
@@ -719,6 +725,72 @@ changes between the two, all of it along the gutters, where the road water stand
 Not done: Filament's clear coat mirrors the sky's light and not the scene, so a puddle shows the sky's gradient and
 not the wall beside it, and the rings show only as that gradient bent; puddles a few millimetres deep slow real
 rings somewhat, and the deep-water law is used everywhere.
+
+### Stage 5, step 3, rain falling, as built (2026-12-08)
+
+What falls is drawn from the spectrum the sound counts (`ParticleSpectrum`): 64 sizes, each at the middle of an
+equal share of the arrivals. Each size's number in the air is its flux over its fall speed. Hail brings the storm's
+own rain with it, at the rate the server takes, and snow is seen at its swollen size, 3.5 times its melted one. A
+particle can be seen to about three times the distance at which it fills a pixel. That distance is f D, for focal
+length f in pixels and size D (Garg and Nayar, "When Does a Camera See Rain?", ICCV 2005, section 2). Each size is
+kept in a box twice that a side, centred on the eye. On 1080 rows a 1 mm drop's box is 5.6 m a side and a 5 mm
+drop's 28 m. A drizzle droplet is drawn within half a metre, a big drop tens of metres out. Where the count passes
+100,000, every box shrinks by the same share, so the farthest streaks go first. `RainFall` builds the field on the
+client's runner, and builds it again only when the kind changes or the rate or the sizes move by a fifth (an
+estimate) or the picture's height changes. Only the picture reads it, so it lives in the client.
+
+The mesh is uploaded once, and the shader moves it (`native/rain.mat`). Each particle falls at its own speed and
+drifts with the wind, and wraps across its box round the eye, so the boxes stay full wherever the eye goes. This is
+a refinement of the plan, which rebuilt the mesh off the render thread every frame; the render thread now only
+sets four numbers a frame. A streak is as long as the particle falls while the eye integrates, plus its own size.
+It is as clear as the share of that time it covers any one point, D / (v T + D). When it is narrower than a pixel it
+is weakened by the share of the pixel it covers (Garg and Nayar, "Vision and Rain", IJCV 75, 2007, section 4.3). The
+integration time T is the eye's, from the exposure's luminance. It is 25 ms in daylight (Webvision, Kalloniatis and
+Luu, "Temporal Resolution") and 100 ms in the dark. In between it is interpolated on the logarithm across CIE
+191:2010's mesopic range, 0.005 to 5 cd/m².
+
+A drop passes on 94 per cent of the light behind it over its 165-degree view, so it shows about the mean of its
+surroundings (IJCV 2007, section 4.2.3). It is drawn as a diffuser at 0.94, lit from behind. A flake is lit from the
+eye's side at an albedo of 0.9 (an estimate). Under a roof nothing falls: the streak reads the same wet map as the
+surfaces. The motion's seconds and metres wrap at 1000, to keep the shader's single floats to the millimetre, and the
+whole field moves once each wrap.
+
+| figure | as built |
+|---|---|
+| 1 mm/h of rain on 1080 rows | 25,303 in sight, all drawn |
+| 8 mm/h | 144,695 in sight |
+| 50 mm/h | 714,023 in sight, 100,000 drawn, boxes at 0.52 |
+| 2 mm/h of snow | 6.8 million in sight |
+| water the field brings down, against the rate | 98 per cent for rain, 98 for sleet, 91 for snow |
+
+Measured on pictures. These are lab renders at 1280 × 720 on the city street, `--picture map=city at=3,-56,0
+heading=110 rain=8`, with `still` for the same wet street with nothing falling:
+
+| scene | particles drawn | in sight | boxes shrunk to | largest box |
+|---|---|---|---|---|
+| rain, 8 mm/h | 42,871 | 42,873 | 1.00 | 8.9 m |
+| rain, 50 mm/h | 99,995 | 211,562 | 0.78 | 10.0 m |
+| hail (marbles), 25 mm/h | 100,000 | 168,113 | 0.84 | 76.6 m |
+| snow, 2 mm/h | 100,003 | 2,023,362 | 0.37 | 14.0 m |
+
+- **Rain at 8 mm/h against still.** 26 per cent of the pixels change by more than two levels, by a mean of 2.3 and
+  at most 36. Nearly all of the change is brighter.
+- **Two still renders.** They differ by 1.1 per cent.
+- **What the streaks look like.** They slant with the wind. They show bright against the dark brick and faint
+  against the sunlit pavement.
+- **Frame cost.** 100,000 streaks cost about 1.4 ms a frame: 9.22 ms against 7.80 ms still.
+- **The test scene.** A wall across a floor: 13 per cent of the open picture brightens in 25 mm/h, and none of the
+  picture under a roof.
+
+AudioLab `--picture` gains `falling=KIND` (freezing, sleet, snow, hail=SIZE) and `still`.
+
+Not done:
+- A flake lit from behind does not glow forward as a real one does.
+- Snow against sunlit pavement shows grey, as it can in life.
+- A roof's edge is as sharp as a wet map cell, half a metre. Standing right at an eave, the drops nearest the eye
+  may still show on the covered side.
+- Sleet and hail are drawn as streaks like rain and do not bounce.
+- No drop is lit by a lamp's own colour beyond what the diffuser takes from the scene's light.
 
 ### 7.4 Stage 6, vehicles
 
