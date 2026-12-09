@@ -18,6 +18,9 @@ public sealed class RoadMapData
     public List<RoadCover> Covers { get; set; } = new();
     /// <summary>Joints across the concrete carriageways, derived from the roads (SlabJoints).</summary>
     public List<RoadJoint> Joints { get; set; } = new();
+    /// <summary>The walks the map's people keep to, from where each sets off to where each turns back: the client wears
+    /// the grass along them (docs/GRAPHICS.md 7.3, stage 5 step 6).</summary>
+    public List<WalkData> Walks { get; set; } = new();
 
     public bool IsEmpty => Roads.Count == 0 && Crossings.Count == 0 && Tracks.Count == 0;
 
@@ -65,6 +68,13 @@ public sealed class CrossingRails
         float h = RailCentresMetres * 0.5f;
         return (Centre - across * h, Centre + across * h);
     }
+}
+
+/// <summary>A walk a person on the map keeps to: a straight line from one end to the other.</summary>
+public sealed class WalkData
+{
+    public Vector3 Start { get; set; }
+    public Vector3 End { get; set; }
 }
 
 /// <summary>A closed track a vehicle can drive round (a speedway), as the map declares it.</summary>

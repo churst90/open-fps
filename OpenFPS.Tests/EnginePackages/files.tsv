@@ -327,6 +327,7 @@ OpenFPS.Graphics/Renderer.cs	Graphics
 OpenFPS.Graphics/Scene.cs	Graphics	
 OpenFPS.Graphics/Shapes.cs	Graphics	
 OpenFPS.Graphics/SkyView.cs	Graphics	
+OpenFPS.Graphics/Soiling.cs	Graphics	
 OpenFPS.Graphics/Spike.cs	Graphics	
 OpenFPS.Graphics/SunMoon.cs	Graphics	
 OpenFPS.Graphics/SurfaceTextures.cs	Graphics	

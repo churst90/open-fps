@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-08
+- Graphics, stage 5, step 6, dirt and worn paths (docs/GRAPHICS.md 7.3). Dirt settles on every surface out of
+  doors, more of it near the roads and low down, and stays where the rain does not wash it: under eaves, canopies and
+  the car park's decks, and at a wall's foot. A room behind a wall stays clean. The grass along the paths the map's
+  people walk is worn to the soil. All the amounts are estimates, for sighted helpers to judge. The walks join the
+  roads message, so the wire hash changes (e19e76640830 to 56928e6653cc); the graphics library is built again; the
+  door fingerprint does not change.
 - Graphics, stage 5, step 5, fire and smoke (docs/GRAPHICS.md 7.3). Every fire is drawn: a map's and those the
   spread lights, at the point of its life the sound is, less what water has taken. Its flames are the sound's own
   bodies of fire, as tall as its heat makes them, leaning in the wind by the spread's tilt law and puffing at the

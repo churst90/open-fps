@@ -6,8 +6,8 @@ namespace OpenFPS.Server.Core;
 /// <summary>
 /// What a client is told about a map's roads (the MapRoads message): the roads and junctions as the map
 /// declares them, the level crossings as the rails lie (CrossingSystem.Rails), the sewer covers and slab
-/// joints as the roads place them (SewerCovers, SlabJoints), and the tracks no train runs on, which are tracks
-/// a vehicle can drive round.
+/// joints as the roads place them (SewerCovers, SlabJoints), the tracks no train runs on, which are tracks
+/// a vehicle can drive round, and the walks the map's people keep to.
 /// </summary>
 public static class MapRoadsBuilder
 {
@@ -24,6 +24,10 @@ public static class MapRoadsBuilder
                 foreach (var t in map.Tracks)
                     if (!rail.Contains(t.Id) && t.Waypoints.Count >= 3)
                         data.Tracks.Add(new DriveTrack { Id = t.Id, Waypoints = t.Waypoints, WidthMetres = t.WidthMetres, BankingDegrees = t.BankingDegrees });
+            if (map.Vehicles != null)
+                foreach (var v in map.Vehicles)
+                    if (string.Equals(v.Preset, "walker", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(v.Track))
+                        data.Walks.Add(new WalkData { Start = v.RoadStart, End = v.RoadEnd });
         }
         foreach (var c in crossings)
         {

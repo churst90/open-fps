@@ -1,18 +1,34 @@
-// Rain on a surface (docs/GRAPHICS.md section 7.3, stage 5 steps 1 and 2), included by surface.mat, textured.mat and
-// water.mat, whose wetMap sampler is the map of where rain lands (WetMap: each cell its column's top height and the
-// water standing there, mm). The client sets the view's material globals (Wetness.Globals): 0 is the rain (how full a
+// Rain and dirt on a surface (docs/GRAPHICS.md section 7.3, stage 5 steps 1, 2 and 6), included by surface.mat,
+// textured.mat, water.mat and rain.mat, whose wetMap sampler is the map of where rain lands (WetMap: each cell its
+// column's top height, the water standing there, mm, the dirt on covered ground out of doors, and the dirt settling
+// on the top, or, negative, how worn bare its grass is). The client sets the view's material globals (Wetness.Globals): 0 is the rain (how full a
 // level open surface's texture is, the share a wall square to the wind takes, the direction the wind blows toward, x
 // and z); 1 the map (cell (0, 0)'s corner east and north, its cell in metres, 0 for no map, its cells a side); 2 the
 // water (the height the map's tops are counted from, water's internal diffuse reflectance, the rain rings' crest speed
 // and their steepest slope); 3 the rain rings (the chance a ring is drawn in each place each time round, their
 // visible radius, their wavenumber and their life, from the client's RainRings).
 
-// Whether the rain reaches this point (0 or 1), and the water standing over it, mm.
-vec2 openHere(highp vec3 p, vec3 n) {
+// The dirt (Soiling), all estimates for Cody's sighted helpers to judge. What settles thins up a wall as it does up
+// from the road (Soiling.TrafficHeightMetres, kept in step by a test). The rain washes most of it off an open face
+// looking up and half of it off an open wall, and splashes some of what lies in front onto a wall's foot. Settled dirt is mostly soot,
+// a dark grey-brown; worn grass shows the soil under it (LightCards "Dirt", kept in step by a test).
+const float grimeHeight = 10.0;
+const float groundKeeps = 0.15;
+const float wallKeeps = 0.5;
+const float splash = 0.2;
+const float splashHeight = 0.3;
+const vec3 grimeColor = vec3(0.05, 0.045, 0.04);
+const vec3 soilColor = vec3(0.21, 0.16, 0.11);
+
+// Whether the rain reaches this point (0 or 1), the water standing over it, mm, the dirt on it (0..1) and how worn
+// bare it is (0..1).
+vec4 openHere(highp vec3 p, vec3 n) {
     highp vec4 map = getMaterialGlobal1();
     highp vec4 water = getMaterialGlobal2();
     float open = 1.0;
     float standing = 0.0;
+    float grime = 0.0;
+    float worn = 0.0;
     if (map.z > 0.0) {
         // East and north are x and -z here. A face reads the column a cell in front of it, so a wall reads the open
         // street it faces, or the eave over it.
@@ -23,16 +39,26 @@ vec2 openHere(highp vec3 p, vec3 n) {
             // A slope rises across its own cell, by up to a cell's width.
             float rise = map.z * min(length(n.xz) / max(n.y, 1e-3), 1.0);
             open = p.y >= top - 0.1 - rise ? 1.0 : 0.0;
-            standing = texture(materialParams_wetMap, cell / map.w).g;
+            vec3 blended = texture(materialParams_wetMap, cell / map.w).gba;
+            standing = blended.x;
+            if (open > 0.0) {
+                float above = max(float(p.y - top), 0.0);
+                float level = smoothstep(0.0, 0.3, n.y);
+                float settles = max(blended.z, 0.0);
+                grime = settles * exp(-above / grimeHeight) * mix(wallKeeps, groundKeeps, level)
+                      + (settles > 0.0 ? splash * (1.0 - level) * (1.0 - smoothstep(0.0, splashHeight, above)) : 0.0);
+                worn = max(-blended.z, 0.0) * smoothstep(0.9, 0.98, n.y);
+            } else {
+                grime = blended.y;
+            }
         }
     }
-    return vec2(open, standing);
+    return vec4(open, standing, grime, worn);
 }
 
-// How full this point's texture is (0..1) and the water standing over it, mm.
-vec2 wetHere(highp vec3 p, vec3 n) {
+// How full this point's texture is (0..1) and the water standing over it, mm, from what the map says of it.
+vec2 wetOf(vec4 here, vec3 n) {
     vec4 rain = getMaterialGlobal0();
-    vec2 here = openHere(p, n);
     float open = here.x;
     float standing = here.y;
     // Rain falls on what faces up, and the wind drives it onto walls that face into it; nothing wets an underside.
@@ -42,6 +68,8 @@ vec2 wetHere(highp vec3 p, vec3 n) {
     // Water stands only on what is level.
     return vec2(fill, standing * open * smoothstep(0.9, 0.98, n.y));
 }
+
+vec2 wetHere(highp vec3 p, vec3 n) { return wetOf(openHere(p, n), n); }
 
 // Water itself (water.mat) has no clear coat to lay.
 #if defined(MATERIAL_HAS_CLEAR_COAT)
@@ -62,6 +90,16 @@ void wetten(inout MaterialInputs material, vec2 wet) {
     float sheet = smoothstep(0.0, 1.0, wet.y);
     material.clearCoat = fill;
     material.clearCoatRoughness = mix(0.3, 0.05, sheet);
+}
+
+// Lays the dirt over the surface's own colour: settled dirt is matte and hides a metal, worn grass is the soil's.
+void dirty(inout MaterialInputs material, vec4 here) {
+    float grime = clamp(here.z, 0.0, 1.0);
+    float worn = clamp(here.w, 0.0, 1.0);
+    if (grime <= 0.0 && worn <= 0.0) return;
+    material.baseColor.rgb = mix(mix(material.baseColor.rgb, soilColor, worn), grimeColor, grime);
+    material.roughness = mix(material.roughness, 0.95, max(grime, worn));
+    material.metallic *= 1.0 - grime;
 }
 #endif
 

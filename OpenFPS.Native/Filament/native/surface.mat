@@ -1,5 +1,6 @@
-// One surface of the world: a measured colour, roughness and metalness from its material's light card, wet where the
-// rain reaches it and ringed where water stands on it (wet.fs).
+// One surface of the world: a measured colour, roughness and metalness from its material's light card, dirty where the
+// rain does not wash it and worn where people walk, wet where the rain reaches it and ringed where water stands on it
+// (wet.fs).
 material {
     name : surface,
     shadingModel : lit,
@@ -18,13 +19,15 @@ fragment {
     void material(inout MaterialInputs material) {
         highp vec3 p = getUserWorldPosition();
         vec3 n = normalize(getWorldGeometricNormalVector());
-        vec2 wet = wetHere(p, n);
+        vec4 here = openHere(p, n);
+        vec2 wet = wetOf(here, n);
         // Where water stands, the rain rings it.
         if (wet.y > 0.0) material.clearCoatNormal = ringedNormal(p, n, smoothstep(0.0, 0.5, wet.y));
         prepareMaterial(material);
         material.baseColor.rgb = materialParams.baseColor;
         material.roughness = materialParams.roughness;
         material.metallic = materialParams.metallic;
+        dirty(material, here);
         wetten(material, wet);
     }
 }
