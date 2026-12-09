@@ -1052,7 +1052,7 @@ item?"). Untried with Orca and NVDA: tests only.
 ### Place's categories
 
 In this order: Buildings, Vehicles, Walls and fences, Floors roads and roofs, Doors, Stairs and ramps,
-Furniture and seating, Machines, Water, Fire, Trees and plants, Sounds, Places and markers, Things to
+Furniture and seating, Lights, Machines, Water, Fire, Trees and plants, Sounds, Places and markers, Things to
 carry, Other, Groups. A category with nothing in it is not listed. `CategoryOf` decides a prefab's from
 what it is, never from a list of ids, and the first rule that holds wins:
 

@@ -1,6 +1,8 @@
 # Changes
 
 ## 2026-12-08
+- The editor's Place menu has a Lights category for the room lights and street light columns graphics stage 3 added;
+  they had fallen under Other, which the category test forbids.
 - Graphics, stage 5, step 2, rain rings (docs/GRAPHICS.md 7.3). Rain rings the water standing in puddles and gutters
   and on open water bodies. Each ring's edge runs at the slowest group speed of water's capillary-gravity waves,
   0.178 m/s, its crests 43.6 mm apart (Lighthill 1978), and they fall as often as the sound's drops of a millimetre

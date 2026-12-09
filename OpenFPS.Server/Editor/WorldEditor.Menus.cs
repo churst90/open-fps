@@ -450,7 +450,7 @@ public sealed partial class WorldEditor
     public static readonly string[] Categories =
     {
         BuildingsCategory, VehiclesCategory, "Walls and fences", "Floors, roads and roofs", "Doors", "Stairs and ramps",
-        "Furniture and seating", "Machines", "Water", "Fire", "Trees and plants", "Sounds", "Places and markers",
+        "Furniture and seating", "Lights", "Machines", "Water", "Fire", "Trees and plants", "Sounds", "Places and markers",
         "Things to carry", "Things to push", "Other", GroupsCategory,
     };
 
@@ -462,6 +462,9 @@ public sealed partial class WorldEditor
         if (t.IsItem) return "Things to carry";
         if (t.Pushed != null) return "Things to push";
         if (t.IsDoor == true) return "Doors";
+        // A room's lights and a street's columns, the client's lamps by these ids (OpenFPS.Graphics Lamps); before
+        // the rules below, whose words their names hold (stair, tree).
+        if (id.StartsWith("lights_") || id.StartsWith("street_light")) return "Lights";
         if (model == ModelSynth.Machine) return "Machines";
         if (model is ModelSynth.Water or ModelSynth.Flow or ModelSynth.Shore || id.Contains("water") || id.StartsWith("shore_")) return "Water";
         if (model == ModelSynth.Fire) return "Fire";

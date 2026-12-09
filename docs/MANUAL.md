@@ -703,7 +703,7 @@ holding a placed group). Items that need a number or a name open a small dialog 
 - The build cursor: `/origin` sets it where you stand, `/at` moves it. With "Where it goes" set to the
   build cursor, Place puts the prefab there, for places you cannot walk to (a roof).
 - Place lists, by category: Buildings, Vehicles, Walls and fences, Floors, roads and roofs, Doors,
-  Stairs and ramps, Furniture and seating, Machines, Water, Fire, Trees and plants, Sounds, Places and
+  Stairs and ramps, Furniture and seating, Lights, Machines, Water, Fire, Trees and plants, Sounds, Places and
   markers, Things to carry, then Groups. A prefab's category comes from what it is (a door, a machine's
   sound, a room, its name), not from a list kept by hand.
 - Vehicles: every vehicle `/spawn vehicle` takes, by its plain name ("1.6 hatchback", "Helicopter").
