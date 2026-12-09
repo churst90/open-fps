@@ -223,7 +223,7 @@ public static class ContactSpike
                                                     float speed, bool roll)
     {
         var profile = new SurfaceProfile(floor.Build, item.Properties, Seed(floor.Key));
-        var (longSide, middle, _) = Sides(item.Shape.Size);
+        float longSide = LooseContacts.Sides(item.Shape.Size).Long;
 
         float[] across;
         Vector2[] touch;
@@ -245,19 +245,8 @@ public static class ContactSpike
         }
         else
         {
-            // Dragged lengthwise on its widest face: lanes across that face's width, the face's length along the way.
-            float width = middle;
-            flat = longSide;
-            int lanes = Math.Clamp((int)Math.Ceiling(width / profile.CutoffMetres), 1, 8);
-            across = new float[lanes];
-            touch = new Vector2[lanes];
-            for (int l = 0; l < lanes; l++)
-            {
-                float f = (l + 0.5f) / lanes;
-                across[l] = (f - 0.5f) * width;
-                // A face is struck near its leading edge, where the summit under it first bears.
-                touch[l] = new Vector2(0.2f, f);
-            }
+            // Dragged lengthwise on its widest face, as the game drags a slide.
+            (across, touch) = LooseContacts.DragLanes(item.Shape.Size, profile, out flat);
         }
 
         var setup = new ContactSolver.Setup(item.Properties, item.MassKg, item.Shape,
@@ -333,13 +322,6 @@ public static class ContactSpike
     }
 
     private static double Db(double energy) => 10 * Math.Log10(Math.Max(1e-30, energy));
-
-    private static (float, float, float) Sides(Vector3 size)
-    {
-        float a = MathF.Abs(size.X), b = MathF.Abs(size.Y), c = MathF.Abs(size.Z);
-        float longSide = MathF.Max(a, MathF.Max(b, c)), shortSide = MathF.Min(a, MathF.Min(b, c));
-        return (longSide, a + b + c - longSide - shortSide, shortSide);
-    }
 
     private static string? Arg(string[] args, string name)
         => args.FirstOrDefault(a => a.StartsWith(name, StringComparison.Ordinal))?[name.Length..];

@@ -5,6 +5,7 @@ using Arch.Core;
 using OpenFPS.Acoustics;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
+using OpenFPS.Common.Networking;
 using OpenFPS.Geometry;
 using OpenFPS.Materials;
 using OpenFPS.Physics;
@@ -159,12 +160,27 @@ public static class BodyWorldSystem
     /// </summary>
     public static void Update(string mapId, World world, ServerGeometry? geometry, ContactStream contacts,
                               Action<int, string, IReadOnlyList<TransientSound>>? heard = null, Action<Entity, string>? told = null,
-                              Action<Entity>? gone = null)
+                              Action<Entity>? gone = null, Action<IReadOnlyList<Sliding>>? slid = null)
     {
         if (geometry == null) return;
         var state = _states.GetValue(world, w => new MapBodies(mapId, w, geometry.Builder.TileMetres));
         state.Update(world, geometry, contacts, heard, told, gone);
+        slid?.Invoke(state.Slides);
     }
+
+    /// <summary>A slide going on (18.25), and where its contact is, for who is in earshot.</summary>
+    public readonly record struct Sliding(ContactSlide Slide, Vector3 At);
+
+    /// <summary>How many ticks a thing must slip on a floor before its slide is heard: one tick of slip is a bounce's
+    /// skid, already in its impact.</summary>
+    public const int SlideStartTicks = 2;
+
+    /// <summary>How many ticks a slide may lose its floor and still be the same slide: a hop over a joint.</summary>
+    public const int SlideHopTicks = 3;
+
+    /// <summary>The slides going on in a map now (a test rig's view).</summary>
+    public static IReadOnlyList<Sliding> SlidesOf(World world)
+        => _states.TryGetValue(world, out var state) ? state.Slides : Array.Empty<Sliding>();
 
     /// <summary>Frees a map's body world (a test rig, or the server's shutdown). Safe when there is none.</summary>
     public static void Forget(World world)
@@ -183,6 +199,12 @@ public static class BodyWorldSystem
         public float MassKg;
         /// <summary>Its velocity at the end of the last tick: before a contact that began in this one.</summary>
         public Vector3 LastVelocity;
+        /// <summary>Its slide (18.25): the key once heard ("" on a floor no slide is heard on), the ticks it has slipped
+        /// and lost its floor, its fastest slip on a floor this tick (negative with none) and where.</summary>
+        public string? SlideKey;
+        public int SlideTicks, SlideMissing;
+        public float SlipNow;
+        public Vector3 SlideAt;
     }
 
     /// <summary>A thing that has gone into water and is being followed through it (<see cref="Immersion"/>).</summary>
@@ -274,6 +296,9 @@ public static class BodyWorldSystem
 
         public int MovingCount => _flights.Count;
 
+        /// <summary>The slides after the last tick.</summary>
+        public readonly List<Sliding> Slides = new();
+
         public bool Ready => !_disposed && _wantedTiles > 0 && _pieces.TileCount >= _wantedTiles && _pieces.PendingBodies == 0;
 
         public bool IsMoving(Entity item)
@@ -310,6 +335,7 @@ public static class BodyWorldSystem
             _world.Tick(contacts, _beforeStep);
             Doors.Observe();
             Sounded(world, geometry.World, contacts, heard);
+            Slid(geometry.World, contacts);
             if (heard != null) People.Sounded(contacts, heard);
             People.Follow(world);
             FollowFlights(world);
@@ -647,6 +673,67 @@ public static class BodyWorldSystem
                                                    _world.Gravity, sounds);
                 if (sounds.Count > 0) heard(flight.Item.Id, flight.Name, sounds);
             }
+        }
+
+        /// <summary>
+        /// Which flying things are sliding on a floor (docs/PHYSICS_BOUNDARY.md 18.25): each one's fastest slip this tick
+        /// on something fixed that faces up as a floor does. A slide starts after <see cref="SlideStartTicks"/> ticks over
+        /// <see cref="LooseContacts.StartSlipSpeed"/> and goes on until its slip falls under
+        /// <see cref="LooseContacts.StopSlipSpeed"/> or it has been off its floor for <see cref="SlideHopTicks"/>; a body
+        /// put to sleep or taken away ends it with its flight. Two flying things rubbing are not a floor.
+        /// </summary>
+        private void Slid(TriangleWorld triangles, ContactStream contacts)
+        {
+            foreach (var flight in _flights.Values) flight.SlipNow = -1f;
+            foreach (var contact in contacts.Events)
+            {
+                if (contact.Phase == ContactPhase.Ended || !BodyWorld.IsContactId(contact.Body)) continue;
+                if (!_flights.TryGetValue(BodyWorld.BodyOfContactId(contact.Body), out var flight)) continue;
+                if (contact.Normal.Y < DroppedThings.FloorNormalY) continue;
+                if (BodyWorld.IsContactId(contact.Other) && _flights.ContainsKey(BodyWorld.BodyOfContactId(contact.Other))) continue;
+                if (contact.SlipSpeed > flight.SlipNow)
+                {
+                    flight.SlipNow = contact.SlipSpeed;
+                    flight.SlideAt = contact.Point;
+                }
+            }
+            Slides.Clear();
+            foreach (var flight in _flights.Values)
+            {
+                bool heard = !string.IsNullOrEmpty(flight.SlideKey);
+                if (flight.SlipNow >= (heard ? LooseContacts.StopSlipSpeed : LooseContacts.StartSlipSpeed))
+                {
+                    flight.SlideTicks++;
+                    flight.SlideMissing = 0;
+                }
+                else if (!(heard && flight.SlipNow < 0f && ++flight.SlideMissing <= SlideHopTicks))
+                {
+                    flight.SlideKey = null;
+                    flight.SlideTicks = flight.SlideMissing = 0;
+                    continue;
+                }
+                if (flight.SlideKey == null && flight.SlideTicks >= SlideStartTicks) flight.SlideKey = SlideKey(triangles, flight);
+                if (!string.IsNullOrEmpty(flight.SlideKey))
+                    Slides.Add(new Sliding(new ContactSlide { EntityId = flight.Item.Id, Key = flight.SlideKey, Slip = MathF.Max(0f, flight.SlipNow) },
+                                           flight.SlideAt));
+            }
+        }
+
+        /// <summary>A slide's key: the floor as built under its contact, whether a roof is over it, the thing, its slip and
+        /// the map's gravity; "" where no slide is heard (soft ground, nothing under it).</summary>
+        private string SlideKey(TriangleWorld triangles, Flight flight)
+        {
+            var at = flight.SlideAt;
+            var layers = DroppedThings.FloorUnder(triangles, at, flight.Item.Id);
+            if (!LooseContacts.TryFloor(layers, out var floor, out string face, out float faceMetres, out string? under, out bool onGround))
+                return "";
+            var filter = new ExceptOwners(flight.Item.Id);
+            bool sheltered = triangles.Any(at + Vector3.UnitY * Drops.TouchingMetres, Vector3.UnitY, AcousticConstants.ShelterRayDistance,
+                                           GeometryLayers.Physical, RayFaces.Both, ref filter);
+            float slip = Math.Clamp(flight.SlipNow, LooseContacts.StartSlipSpeed, LooseContacts.MaxSlipSpeed);
+            var drop = new Drop(floor, face, faceMetres, under, onGround, flight.Material, flight.ItemShape, flight.MassKg, slip,
+                                _world.Gravity, ImpactAcoustics.SeedFor(at, slip) & 3);
+            return LooseContacts.Key(new LooseContact(drop, sheltered));
         }
 
         /// <summary>

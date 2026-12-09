@@ -171,6 +171,18 @@ public sealed class ContactSolver
         _handSpeed = metresPerSecond;
     }
 
+    /// <summary>It is already sliding at <paramref name="metresPerSecond"/>, as a thrown thing is when its slide is first
+    /// heard: the hand's spring stretched to carry the kinetic friction and the bristles bent to it, so nothing has to
+    /// break loose. From rest, the first fifth of a second was the hand taking up the static friction, a basket 60 dB
+    /// under its own slide.</summary>
+    public void Sliding(float metresPerSecond)
+    {
+        Drag(metresPerSecond);
+        _vs = metresPerSecond;
+        _handAt = _s + _kineticMu * _mass * _gravity / HandNewtonsPerMetre;
+        _bristle = Math.Sign(metresPerSecond) * _kineticMu / _tangentialPerNewton;
+    }
+
     /// <summary>It rolls along at <paramref name="metresPerSecond"/>: no slip, the floor's bumps under it.</summary>
     public void Roll(float metresPerSecond)
     {

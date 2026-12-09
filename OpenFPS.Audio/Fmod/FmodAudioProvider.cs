@@ -3912,6 +3912,11 @@ public partial class FmodAudioProvider : IAudioProvider
                     {
                         mach.TargetGroundSpeed = emitter.Velocity.Length();
                     }
+                    else if (active.MachineState is ContactVoiceState slide)
+                    {
+                        // A slide's slip as the server sends it (ContactSlides).
+                        slide.TargetSlip = emitter.PowerLever;
+                    }
                     else if (active.MachineState is StoveVoiceState stove)
                     {
                         // A knob turned: the server sends the hob's key again with the change in it.

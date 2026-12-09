@@ -978,7 +978,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (!_physicalLevels.TryGetValue(soundId, out var cached))
         {
             cached = LookUpPhysicalLevel(soundId);
-            _physicalLevels[soundId] = cached;
+            // A slide's level is measured as its voice is made (ModelKind.MeasuredWhenMade): unknown until then, and
+            // asked again. Each slide is a new id, so the memo is let go past a bound.
+            if (cached is not null || OpenFPS.Models.ModelKindTable.KindOf(soundId) is not { MeasuredWhenMade: true })
+            {
+                if (_physicalLevels.Count > 4096) _physicalLevels.Clear();
+                _physicalLevels[soundId] = cached;
+            }
         }
         if (cached is null) { sourceLevelDb = 0f; extentMetres = 1f; return false; }
         (sourceLevelDb, extentMetres) = cached.Value;
@@ -1252,7 +1258,14 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             if (!_sources.TryGet(entityId, out var src)) continue;
             ref readonly var em = ref src.Spec;
             if (!em.IsSynth || em.SoundId == null) continue;
-            if (!PhysicalLevel(VoiceKey(em), out float levelDb, out float extent)) continue;
+            if (!PhysicalLevel(VoiceKey(em), out float levelDb, out float extent))
+            {
+                // A slide (ContactSlides) is ranked by the level its solver measures as its voice is made: made now,
+                // off the threads that place sounds, and ranked once it is.
+                if (OpenFPS.Models.ModelKindTable.KindOf(em.SoundId) is { MeasuredWhenMade: true })
+                    _audio.PrepareVoice(em.SoundId, VoiceRegistry.SeedOf(OwnVoiceKind(em, entityId, true), entityId));
+                continue;
+            }
             if (Dry(em.SoundId, entityId, em.SynthRunning, now)) continue;
             // A train's horn or bell that nobody is sounding.
             if (SilentSignal(em.SoundId, now)) continue;
@@ -3522,6 +3535,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                     powerLever = src.State.Lever;
                     rotorWake = src.State.Velocity.Length();
                 }
+                // A slide's slip as the server sends it (ContactSlides), carried in the lever slot.
+                else if (physicalSynth == OpenFPS.Models.ModelSynth.Contact) powerLever = src.State.Lever;
             }
             else if (OpenFPS.Models.ModelKindTable.KnownVehiclePreset(resolvedSoundId) is { } vehiclePreset)
             {

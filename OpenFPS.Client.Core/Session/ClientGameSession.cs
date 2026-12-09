@@ -1175,6 +1175,11 @@ public sealed partial class ClientGameSession : IDisposable
                 _audioSystem.WorldAudio.Receive(audioEvent, _audioEngine.Clock.Now);
                 break;
 
+            case ContactSlides slides:
+                // Things sliding on floors: the nearest are heard, each from its own solver (PHYSICS_BOUNDARY 18.25).
+                _world.SetSlides(slides, _state.Position);
+                break;
+
             case WorldStateUpdate wsu:
                 _world.UpdateAtmosphere(wsu);
                 Graphics.SetWater(wsu.RoadWater);

@@ -57,6 +57,13 @@ public class ClientWorldState
     /// read for sound, which smooths what it reads.</summary>
     private readonly ConcurrentDictionary<int, WheelState[]> _serverWheels = new();
     private readonly ConcurrentDictionary<int, byte> _audioEntityIds = new();
+    /// <summary>The slides being heard (ContactSlides), by thing: its key, its slip and when it was last said.</summary>
+    private readonly Dictionary<int, (string Key, float Slip, double SaidAt)> _slides = new();
+    private readonly List<int> _slidesGone = new();
+
+    /// <summary>How long a slide no longer said is still heard, at no slip, seconds: the thing's last skid as the hand
+    /// stops and the floor's ring after it.</summary>
+    public const float SlideLingerSeconds = 0.5f;
     /// <summary>Everything that declares a region, so the moved-region check is not a walk over the
     /// whole map every frame. See WorldSnapshot.RegionEntityIds.</summary>
     private readonly ConcurrentDictionary<int, byte> _regionEntityIds = new();
@@ -279,6 +286,7 @@ public class ClientWorldState
         _serverGrounding.Clear();
         _serverWheels.Clear();
         _audioEntityIds.Clear();
+        lock (_slides) _slides.Clear();
         _regionEntityIds.Clear();
         _markerEntityIds.Clear();
         lock (_snapshotBuffer) { _held.Clear(); _carried.Clear(); _settled.Clear(); }
@@ -835,6 +843,33 @@ public class ClientWorldState
         _serverGrounding[id] = said.Grounding;
     }
 
+    /// <summary>
+    /// The slides the server says go on now (docs/PHYSICS_BOUNDARY.md 18.25): the nearest
+    /// <see cref="LooseContacts.VoicesAtOnce"/> to <paramref name="listener"/> are heard. An empty message says every
+    /// slide stopped; one not said for <see cref="ContactSlides.HeldSeconds"/> has stopped too, and is heard at no slip
+    /// for <see cref="SlideLingerSeconds"/> more.
+    /// </summary>
+    public void SetSlides(ContactSlides said, Vector3 listener)
+    {
+        double now = Clock.Now;
+        lock (_slides)
+        {
+            if (said.Slides.Count == 0)
+                foreach (int id in _slides.Keys.ToList())
+                    _slides[id] = _slides[id] with { SaidAt = Math.Min(_slides[id].SaidAt, now - ContactSlides.HeldSeconds) };
+            var nearest = said.Slides
+                .Where(s => _definitions.ContainsKey(s.EntityId) && !string.IsNullOrEmpty(s.Key))
+                .OrderBy(s => Vector3.DistanceSquared(_serverTransforms.TryGetValue(s.EntityId, out var t) ? t.Position
+                                                      : _definitions[s.EntityId].Transform.Position, listener))
+                .ThenBy(s => s.EntityId)
+                .Take(LooseContacts.VoicesAtOnce);
+            foreach (var slide in nearest)
+                // A thing that slid again is a new slide: its key is new, and so is its voice.
+                _slides[slide.EntityId] = (slide.Key, Math.Clamp(slide.Slip, 0f, LooseContacts.MaxSlipSpeed), now);
+        }
+        Touch();
+    }
+
     public void SyncState(IEnumerable<EntityState> states)
     {
         foreach (var s in states)
@@ -936,6 +971,7 @@ public class ClientWorldState
         }
 
         snap.AudioEntityIds.AddRange(_audioEntityIds.Keys);
+        AddSlides(snap);
         snap.RegionEntityIds.AddRange(_regionEntityIds.Keys);
         snap.MarkerEntityIds.AddRange(_markerEntityIds.Keys);
 
@@ -952,6 +988,30 @@ public class ClientWorldState
             snap.UnindexedStatics = unindexed;
         }
         return snap;
+    }
+
+    /// <summary>The slides heard now, on their things: a key and a slip each, and among the things heard.</summary>
+    private void AddSlides(WorldSnapshot snap)
+    {
+        double now = Clock.Now;
+        lock (_slides)
+        {
+            _slidesGone.Clear();
+            foreach (var (id, slide) in _slides)
+            {
+                double quiet = now - slide.SaidAt;
+                if (quiet > ContactSlides.HeldSeconds + SlideLingerSeconds || !snap.Entities.TryGetValue(id, out var thing))
+                {
+                    _slidesGone.Add(id);
+                    continue;
+                }
+                thing.Slide = slide.Key;
+                thing.Lever = quiet >= ContactSlides.HeldSeconds ? 0f : slide.Slip;
+                snap.Entities[id] = thing;
+                if (!_audioEntityIds.ContainsKey(id)) snap.AudioEntityIds.Add(id);
+            }
+            foreach (int id in _slidesGone) _slides.Remove(id);
+        }
     }
 
     /// <summary>Every definition with the transform a snapshot would give it: what a geometry build reads.</summary>

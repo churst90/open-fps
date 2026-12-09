@@ -1195,3 +1195,34 @@ the count its rule gives, and checks a /tp spot beside each kind is standable. `
 cover the key space and the editor's category.
 
 The wire hash and the door fingerprint are unchanged; the cart fingerprint changes, as above.
+
+## 22. Loose things sliding, in the game (2026-12-09)
+
+A dropped or thrown thing sliding on a floor is now heard through the solver in the game (PHYSICS_BOUNDARY.md 18.25 for the
+server, the wire and the client). Decision 2 of section 6 is built: a contact message on the wire (`ContactSlides`), the
+slip from the server each tick. Decision 3 needed nothing retired, since `ContactNoise` was never heard in the game; its law
+is the level check in `LooseContactsTests`. Stage 7's plan for this (section 11): a few solvers, for the contacts nearest
+the listener, fed each tick from the server, made off the threads that place sounds. It is two (`LooseContacts.VoicesAtOnce`).
+
+`LooseContacts` (OpenFPS.Sound) turns a slide into a key and back, and the key into a solver. The thing is the drop's
+(`Drops.ShapeOf`, its modes on resting points as 18.24 gives them), the floor the one it lands on (`FloorBuild` from the
+landings; a paved floor a 12 cm slab on the ground, jointed every 30 thicknesses, trowelled under a roof; carpet the lab's
+pad), the drag lanes across its widest face.
+
+Three changes to the solver, found by rendering the game's things:
+- **`ContactSolver.Sliding`.** A thrown thing is already sliding when it is first heard. From rest, the first fifth of a
+  second was the hand's spring taking up the static friction, and a basket sat 60 dB under its own slide. `Sliding` sets
+  the hand and the bristles where the kinetic friction leaves them.
+- **`ProfileTrack` behind a flat face.** The floor's grid began at the face's middle, so for its first half length the face
+  rode the one highest summit ahead and nothing behind: a basket was silent for its first 17 cm. A flat face now has floor
+  under all of it from the start. A round body (every wheel, the carts) keeps the grid it had, so the carts' takes render
+  byte for byte as before; lab drags of a flat face change over their first half length.
+- **Headroom.** A slide's peak is held 48 dB over its measured level (`LooseContacts.PeakHeadroomDb`): a contact's first
+  touches are far over its running level.
+
+The voice (`ContactVoiceState`, OpenFPS.Audio) plays the first 0.2 s rendered when it is made (`HeadSeconds`, the stretch
+its level is measured on), then the solver on from there in blocks of 256, dragged at the slip sent.
+
+`ContactSolver.cs` and `ProfileTrack.cs` are among the cart model's sources, so the cart fingerprint moves and clients
+render the carts' takes once more. The takes are the same: the pram's 18, rendered by the lab before and after, are
+identical byte for byte, and every build's wheels take the round body's path, which did not change.

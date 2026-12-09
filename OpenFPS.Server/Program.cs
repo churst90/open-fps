@@ -379,6 +379,32 @@ public class GameServer
         }
     }
 
+    // The sessions told of a slide last tick, by connection: the one each is told once that its last slide stopped.
+    private readonly HashSet<int> _toldSlides = new();
+
+    /// <summary>
+    /// A map's slides this tick (docs/PHYSICS_BOUNDARY.md 18.25), to each session in earshot of any: every slide it
+    /// can hear, unreliably, as the next tick says them again. A session told of slides last tick and of none now is
+    /// told once that they stopped. A text player is not told.
+    /// </summary>
+    private void TellSlides(string mapId, IReadOnlyList<BodyWorldSystem.Sliding> slides)
+    {
+        if (slides.Count == 0 && _toldSlides.Count == 0) return;
+        if (!_maps.TryGetMap(mapId, out var world, out _, out _, out _)) return;
+        float earshot = _maps.GetEarshotRange(mapId);
+        foreach (var session in _sessions.GetSessionsInMap(mapId))
+        {
+            if (session.IsTextClient || session.Entity == Entity.Null || !world.IsAlive(session.Entity)) continue;
+            var at = world.Get<Transform>(session.Entity).Position;
+            ContactSlides? message = null;
+            foreach (var slide in slides)
+                if (Vector3.Distance(at, slide.At) <= earshot) (message ??= new ContactSlides()).Slides.Add(slide.Slide);
+            if (message != null) _toldSlides.Add(session.ConnectionId);
+            else if (_toldSlides.Remove(session.ConnectionId)) message = new ContactSlides();
+            if (message != null) SendToSession(session, message, DeliveryMethod.Unreliable);
+        }
+    }
+
     private readonly List<HeldSky> _heldSkies = new();
 
     /// <summary>One tick of lightning: the server's storm, and the storm of each map that holds its own weather.</summary>
@@ -1084,7 +1110,8 @@ public class GameServer
                     BodyWorldSystem.Update(entry.Key, world, bodyGeometry, contacts,
                                            (id, label, sounds) => EmitWorldAudio(entry.Key, id, label, sounds),
                                            (person, text) => TellPerson(world, person, text),
-                                           thing => { int lost = thing.Id; _maps.DestroyEntity(entry.Key, thing); BroadcastRemoval(entry.Key, lost); });
+                                           thing => { int lost = thing.Id; _maps.DestroyEntity(entry.Key, thing); BroadcastRemoval(entry.Key, lost); },
+                                           slides => TellSlides(entry.Key, slides));
                     _occupancy.Update(world, lookup);
                     // What moving and being alive cost this tick, after the last body has moved.
                     EnergySystem.Update(world, dt, (person, text) => TellPerson(world, person, text));

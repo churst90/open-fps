@@ -3946,8 +3946,77 @@ concrete, carpet equal to the old, the moon no more lossy than Earth, `Rested` e
 
 **Left open.**
 - Nothing in the game reaches `ContactNoise` or `ContactSolver` yet but the lab; the game passes no map gravity because
-  it has no caller. A caller must pass `PhysicsConstants.GravityOf(world)`.
+  it has no caller. A caller must pass `PhysicsConstants.GravityOf(world)`. (18.25: thrown things sliding now reach the
+  solver at the map's gravity.)
 - The rider on a wire is not on three Hertz points of its own; a rider support law would need the wire as a plate.
+
+### 18.25 A thrown thing heard sliding on the floor (2026-12-09)
+
+A dropped or thrown thing that slides along a floor is heard as it slides, through `ContactSolver` at the map's gravity
+(CONTACT_IN_TIME.md section 22 for the solver's side). It answers 18.24's first open point: the game now reaches the
+solver, and passes `PhysicsConstants.GravityOf(world)` (the body world's `Gravity`). `ContactNoise` is still reached by
+nothing in the game, so it has no sound to retire (decision 3 of CONTACT_IN_TIME.md section 6); its law stays the level
+check, below.
+
+**On the server.** `BodyWorldSystem` reads the contact stream each tick (`Slid`). A flying thing slides while it touches a
+floor (the normal at least `DroppedThings.FloorNormalY` up) that is not another flying thing, at its fastest slip on that
+floor: heard from 0.1 m/s (`LooseContacts.StartSlipSpeed`), heard until under 0.03 m/s (`StopSlipSpeed`), so a slide
+that slows past the start does not flicker. Two ticks of slide (`SlideStartTicks`) before it is heard, so a bounce is not a
+slide; up to three ticks off the floor (`SlideHopTicks`) and it is the same slide, so a skip is not a new one. The key is
+made once, when the slide is first heard: the thing as it drops (`Drop`, its shape, size, mass and material), the floor
+under it as built (`FloorUnder`, then `LooseContacts.TryFloor`), whether it is under a roof (the drop's shelter ray), and
+the map's gravity. `Program.TellSlides` sends each player the slides within earshot as `ContactSlides`, unreliable, every
+tick there are any, and one empty message after the last.
+
+**On the wire.** `ContactSlides` (union 52): each slide's entity, key and slip. A slide not said again for
+`ContactSlides.HeldSeconds` (0.25 s, about eight ticks) has stopped. The wire hash moves (cb94302e66d5 on the branch,
+from 96eb08d203c4), so the server and the Windows client deploy together.
+
+**On the client.** `ClientWorldState.SetSlides` keeps the nearest `LooseContacts.VoicesAtOnce` (two) to the listener.
+The snapshot gives that thing the slide's key as its sound (`EntitySnapshot.Slide`, `SnapshotSources.SlideSpec`) and its
+slip in the lever slot; a stopped slide plays on at zero slip for half a second (`SlideLingerSeconds`) so its ring dies
+rather than cuts, then the thing is silent again. The voice is a `ContactVoiceState` made on the render pool
+(`VoiceBuilds`, model kind "contact", `MeasuredWhenMade`): the solver is set up and its first stretch rendered there, and
+the level it measures ranks the voice. The drag follows the slip sent over 50 ms.
+
+**Measured** (the five game things a player can throw, on five floors, `LooseContactsTests` and the lab; dB at a metre,
+the solver's head, then the law `ContactNoise` gives the same contact):
+
+| Thing | Wooden deck | Slab indoors | Slab outdoors | Carpet | Asphalt |
+|---|---|---|---|---|---|
+| rifle | 34.0 / 71.9 | 25.1 / 64.4 | 60.9 / 64.4 | 53.1 / 51.6 | 61.0 / 64.4 |
+| axe | 39.5 / 67.2 | 57.4 / 82.7 | 86.8 / 82.7 | 50.4 / 48.9 | 68.6 / 72.7 |
+| tin of beans | 47.4 / 55.5 | 50.7 / 56.0 | 63.9 / 56.0 | 48.4 / 34.7 | 51.6 / 44.2 |
+| water bottle | 44.2 / 56.4 | 37.2 / 43.8 | 42.5 / 43.8 | 31.3 / 37.6 | 38.4 / 41.3 |
+| basket | 44.0 / 66.3 | 32.3 / 72.0 | 44.4 / 72.0 | 43.0 / 48.6 | 41.4 / 66.8 |
+
+On the rough floors (asphalt, an outdoor slab, carpet) the solver lands within a few dB of the law, either side. On a
+smooth floor indoors and on wood it is 20 to 40 dB under: the solver's smooth floors carry little to excite the thing, the
+law a fixed roughness. The loudest head is the axe on an outdoor slab, 86.8 dB (`LooseContacts.LoudestLevelDb`, 87, sets
+the voice's range). Each voice's peak is held 48 dB over its level (`PeakHeadroomDb`).
+
+**Cost and delay.** A voice costs 0.04 to 0.52 s of one core per second of slide (Release), so two at once. A slide is
+first heard two ticks after it starts, plus the network, plus making the voice (30 to 600 ms, longest for the rifle on
+wood). A change of slip, and the stop, are heard 0.25 to 0.7 s late, the render's lead.
+
+**What slides.** Thrown level, or 0.3 rad up or down, on the test map's concrete at each prefab's size, mass and material:
+the cardboard box, first aid kit, basket, bread, rice, water bottle, rifle and firewood land at 5 to 10 m/s and are heard
+sliding for 1 to 2 s (30 to 56 ticks). A tin of beans, the dinner plate, the pan lid and the frying pan slide only when
+thrown level, under 0.7 s. The shovel, the wrench set and a 1 kg gold bar hop, and a crowbar tumbles end over end:
+touches of a tick each, heard only as drops. A wooden board thrown nearly flat slides about 2 s and is heard all the way
+(`DroppedThingsTests`, at the map's gravity). Pushed things stay on their stored takes (`EntityState.Wheels`).
+
+**Tests.** `ContactSlidesTests`: the message round trip, the nearest two heard, the linger, the empty message, and a slide
+rendered from a key finite, under full scale, not silent, and quieter at zero slip. `DroppedThingsTests`: a board thrown
+along the floor is heard on its own id, one key, at the map's gravity, until it stops. `LooseContactsTests`: the levels
+above and the cost.
+
+**Left open.**
+- Smooth floors and wood are 20 to 40 dB under the law; Cody's ear decides whether that is right (decision 4 of 18.14:
+  the law's levels were too loud).
+- A long thing tumbling on concrete is heard only as drops; a scrape on each touch would need the contact's slip in the
+  drop.
+- The thing's roll (a tin, a bottle) is solved as a slide; the stream does not say which it is.
 
 ## Decisions (Cody, 2026-10-11)
 

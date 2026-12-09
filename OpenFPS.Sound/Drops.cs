@@ -109,7 +109,8 @@ public static class Drops
         return new Strike(d.Floor, new[] { new Blow(striker, d.Speed, 0.35f + 0.1f * seed, 0.45f + 0.1f * (seed & 1)) }, seed);
     }
 
-    private static ItemShape ShapeOf(in Drop d)
+    /// <summary>The thing's shape: its own, else a cube of its mass at its material's density.</summary>
+    public static ItemShape ShapeOf(in Drop d)
     {
         if (d.Item.IsDeclared) return d.Item;
         float rho = MathF.Max(1f, AcousticRegistry.GetProperties(d.ItemMaterial).DensityKgM3);
