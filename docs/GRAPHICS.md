@@ -657,7 +657,8 @@ column's top height and the water standing over that surface's texture. One ray 
 top, so a canopy, an eave or a bridge keeps what is under it dry, and the map knows nothing of rooms. The client
 builds it on a niced thread when it rains, again after the eye has moved 16 m and when the water has changed and 5 s
 have passed; the render thread only uploads it, as a texture of two half floats a cell. On the city it takes 240 to
-430 ms in a debug build, 2 ms more to pack. Outside the map every surface is open.
+430 ms in a debug build, 2 ms more to pack; step 6 builds it in dry weather too, and its dirt raises that
+to 0.3 to 1.3 s. Outside the map every surface is open.
 
 Both `surface` and `textured` read it (`native/wet.fs`). A face reads the column one cell in front of it along its
 normal, so a wall reads the street it faces or the eave over it, and a slope is allowed its own rise across a cell.
@@ -901,6 +902,57 @@ Not done:
 - A flame's luminance is its light averaged over the mean flame's surface. A big fire's flames are optically thick
   and brighter where seen, so a burning car's 1,215 cd/m² is faint against a sunlit street.
 - The smoke casts no shadow and does not shade itself; each fire's plume is drawn on its own.
+- The frame cost is not measured, nor the pictures on a Windows PC.
+
+### Stage 5, step 6, dirt and worn paths, as built (2026-12-08)
+
+The dirt comes through step 1's wet map (`WetMap`), now built in dry weather too, from what `Soiling` says settles
+where. Every figure here is an estimate, marked so in the code, for Cody's sighted helpers to judge: no measured
+figure gives how dirty a surface gets in a year.
+
+**What settles.** A background of 0.15 everywhere out of doors, and traffic's 0.35 more at the kerb, falling to 1/e
+over 50 m from the carriageway (the shape Zhu and colleagues measured for black carbon beside a freeway, Atmospheric
+Environment 36, 2002) and over 10 m up from the road, a street canyon's soot thinning toward its roofs. Each figure
+is the share of the way a surface's colour goes to soot's dark grey-brown, with its roughness toward matte and its
+metal hidden. The roads are the map's own carriageways, as the client already has them.
+
+**Where the rain leaves it.** An open face looking up keeps 0.15 of what settles and an open wall half, thinning up
+the wall as it does up from the road, and the rain splashes some onto the foot of a wall, 0.2 over its lowest 0.3 m.
+Covered ground keeps all of it, but only out of doors: a room's floor is covered too. So the map floods from covered
+cells beside open ground lower than a person's height on them, cell to cell while the floor steps less than half a
+metre and nothing physical stands between the cells' middles at 1 m up. A wall a few centimetres thick stops it. Each
+covered cell out of doors carries what settles at its floor; a wall under an eave reads the cell in front of it.
+
+**Worn grass.** The map's people who walk and keep to no track (the city's 352 walkers) each walk a line, start to
+end. These walks join the roads message (`RoadMapData.Walks`), so the wire changes. Grass under a walk is worn 0.8 of
+the way to the soil's colour (LightCards "Dirt") for 0.3 m each side of the line, fading out over 0.3 m more. Only
+grass wears, and only where it faces up.
+
+| check | as built |
+|---|---|
+| settling on the ground at the kerb, 10 m on, 25 m on | 0.498, 0.435, 0.361 |
+| on a roof 12 m up at the kerb | 0.210 |
+| covered ground under an eave, and in the room behind its thin wall | 0.150, none |
+| grass on a walk, half a metre off it, two metres off | worn 0.800, worn 0.267, settling 0.150 |
+| paving under a walk | settling 0.150, not worn |
+
+Measured on the tests' pictures (320 by 200), each figure the soiled picture's brightness over the clean one's:
+- **An eave.** A wall in the open goes to 0.962, the wall and ground under an eave to 0.897.
+- **A wall by a road.** Its upper part goes to 0.978, its foot to 0.899.
+- **A lawn with a walk, from above.** Red over green is 1.05 on the walk, against 0.65 on the lawn beside it.
+
+On the city the map takes 0.3 to 1.3 s in a debug build (step 1's 240 to 430 ms, and the flood's sideways rays), on
+its niced thread, built again after the eye moves 16 m. The texture is four half floats a cell. Main street's map
+(`--picture map=city at=3,-56,0`) finds 12,371 covered cells out of doors, nearly all of them the open-sided car park
+(x −122 to −11.5, z 20 to 104). Its own (`at=-30,40,0.05`) finds 27,549. No walk in the city crosses grass, so none
+is worn there yet. AudioLab `--picture` prints the dirt map's figures and time, rain or dry.
+
+Not done:
+- The sheltered side of a wall: no prevailing wind is kept, so both sides get the same.
+- An open doorway or a window without glass at 1 m up lets the flood into the room behind it.
+- One floor a column: a car park's levels all take what settles at its highest covered floor.
+- A fire lays no soot on what is round it.
+- The city's walks run along its pavements, so its grass is not worn; a park's paths would be.
 - The frame cost is not measured, nor the pictures on a Windows PC.
 
 ### 7.4 Stage 6, vehicles

@@ -237,8 +237,12 @@ public sealed class Scene : IDisposable
                                       globals.Water.X, globals.Water.Y, globals.Water.Z, globals.Water.W,
                                       globals.Rings.X, globals.Rings.Y, globals.Rings.Z, globals.Rings.W });
 
-    /// <summary>Sets where the rain lands: a map's cells as <see cref="WetMap.Halves"/> gives them. False if refused.</summary>
-    public bool WetCells(ushort[] halves, int size) => F.ofg_wet_map(_handle, halves, (uint)size) != 0;
+    /// <summary>
+    /// Sets where the rain lands and the dirt lies: a map's cells as <see cref="WetMap.Halves"/> gives them, four halves
+    /// a cell. False if refused.
+    /// </summary>
+    public bool WetCells(ushort[] halves, int size)
+        => size > 0 && halves.Length == size * size * 4 && F.ofg_wet_map(_handle, halves, (uint)size) != 0;
 
     /// <summary>
     /// Sets what is falling in place of whatever was: <paramref name="count"/> particles, each three floats of its start

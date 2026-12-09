@@ -81,9 +81,10 @@ public class WorldWireBytesTests
         // the city's roads message carries its 79 covers. 2026-12-01: Mill Road, Kiln Street, Tanner Road and
         // Terminal Approach are concrete (gen_city.py, docs/VEHICLE_PARTS.md decision 5): their Surfaces records. Then their 96 slab joints (SlabJoints).
         // 2026-12-05: EntityDefinition.LoadKg appended (a cart's contents, docs/OPEN_WORLD.md 4.7): one float
-        // more, zero here.
+        // more, zero here. 2026-12-08: RoadMapData.Walks appended (the paths the map's people keep to, worn into its
+        // grass: docs/GRAPHICS.md 7.3, stage 5 step 6): the city's roads message carries its 352 walkers' walks.
         public const string Definition = "584aca302a34dd9d277c1a79f82e2691931e77e5329e9803bac9fe33851dfc77";
         public const string TileStream = "e40761c663bb9337d817ce3814e979f91896f28cf198bc06672be7f637419f69";
-        public const string CityRoads = "c7919664896db4d1bd473c53f7f81417a3a5d617909803764826af59ce706b35";
+        public const string CityRoads = "f91a9c148ded8c4c0496fbd25c5070799b45aff83d4f0edb85f388a5c9c53e41";
     }
 }

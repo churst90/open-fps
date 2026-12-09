@@ -32,7 +32,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// speaks: 4.5 from 250). rain= draws the world after hours of rain at that rate (stage 5): the roads' water settled
 /// at it, the wet map built around the eye as the client builds it, and the time that took; and what falls at that
 /// rate (step 3), rain unless falling= names freezing, sleet, snow or a hailstone's size (hail=25mm and the like), drawn
-/// a few seconds into its fall; still draws the wet world with nothing falling, to set beside it.
+/// a few seconds into its fall; still draws the wet world with nothing falling, to set beside it. Rain or dry, the map
+/// carries the dirt the roads and the walks lay (step 6), as the client's does, and the spike prints its time.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -108,15 +109,27 @@ public static class PictureSpike
         var lit = lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry);
         Console.WriteLine($"  {lamps.All.Count:N0} lamps in the world; {lit.Lamps.Count} drawn from here, "
                         + $"{lit.EyeLux:F1} lux on the eye from those in sight");
+        var soiling = ClientGraphicsSystem.SoilingOf(MapRoadsBuilder.Build(data, Array.Empty<CrossingRails>()));
         ClientGraphicsSystem.Wet? wet = null;
         Wetness.Globals wetGlobals = Wetness.Globals.Dry;
+        if (rain is not { })
+        {
+            clock.Restart();
+            var map = WetMap.Build(snap.Geometry, eye, soiling: soiling);
+            double buildMs = clock.Elapsed.TotalMilliseconds;
+            wet = new ClientGraphicsSystem.Wet(map, map.Halves());
+            wetGlobals = Wetness.Of(0f, 0f, Vector2.Zero, map);
+            int sheltered = map.Sheltered.Count(v => v > 0f), worn = map.Exposed.Count(v => v < 0f);
+            Console.WriteLine($"  dry: map {map.Size}x{map.Size} of {map.CellMetres} m built in {buildMs:F0} ms; "
+                            + $"{sheltered:N0} covered cells out of doors, {worn:N0} cells of worn grass");
+        }
         if (rain is { } rate)
         {
             var water = new OpenFPS.Environment.RoadWater();
             water.Settle(rate, 0f);
             var puddles = maps.TryGetRoads(mapId, out var net) ? new OpenFPS.Environment.PuddleField(net.Roads.Select(r => r.ToCarriageway()).ToList()) : null;
             clock.Restart();
-            var map = WetMap.Build(snap.Geometry, eye, (p, material) => ClientGraphicsSystem.StandingMm(puddles, water, p, material));
+            var map = WetMap.Build(snap.Geometry, eye, (p, material) => ClientGraphicsSystem.StandingMm(puddles, water, p, material), soiling);
             double buildMs = clock.Elapsed.TotalMilliseconds;
             wet = new ClientGraphicsSystem.Wet(map, map.Halves());
             wetGlobals = Wetness.Of(ClientGraphicsSystem.TextureFill(water), wind.Speed, new Vector2(wind.East, wind.North), map, rate,

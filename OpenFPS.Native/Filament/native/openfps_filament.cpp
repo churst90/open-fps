@@ -178,7 +178,7 @@ T* copyOf(const T* src, size_t count) {
 template <typename T>
 void freeArray(void* buffer, size_t, void*) { delete[] static_cast<T*>(buffer); }
 
-// The wet map's sampler: heights read by the cell, water blended between cells, nothing beyond the edge.
+// The wet map's sampler: heights read by the cell, water and dirt blended between cells, nothing beyond the edge.
 TextureSampler wetSampler() {
     return TextureSampler(TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR,
                           TextureSampler::WrapMode::CLAMP_TO_EDGE);
@@ -187,13 +187,13 @@ TextureSampler wetSampler() {
 // Whether a mesh's instance reads the wet map: a surface or a textured one, and a body of water for its rain rings.
 bool readsWet(const Mesh& m) { return m.water || (!m.clear && !m.painted); }
 
-// Makes a wet map of size cells a side, two half floats a cell, and gives it to every instance that reads one.
+// Makes a wet map of size cells a side, four half floats a cell, and gives it to every instance that reads one.
 void makeWetMap(Graphics* g, uint32_t size) {
     Texture* old = g->wetMap;
     g->wetMap = Texture::Builder()
         .width(size).height(size).levels(1)
         .sampler(Texture::Sampler::SAMPLER_2D)
-        .format(Texture::InternalFormat::RG16F)
+        .format(Texture::InternalFormat::RGBA16F)
         .build(*g->engine);
     g->wetSize = size;
     for (auto& [id, m] : g->meshes)
@@ -201,12 +201,13 @@ void makeWetMap(Graphics* g, uint32_t size) {
     if (old) g->engine->destroy(old);
 }
 
-// Uploads a wet map: size * size cells, two half floats a cell (top, water), row by row northward.
+// Uploads a wet map: size * size cells, four half floats a cell (top, water, dirt under cover, dirt or wear on top),
+// row by row northward.
 void uploadWetMap(Graphics* g, const uint16_t* cells, uint32_t size) {
     if (!g->wetMap || g->wetSize != size) makeWetMap(g, size);
-    size_t bytes = size_t(size) * size * 2 * sizeof(uint16_t);
+    size_t bytes = size_t(size) * size * 4 * sizeof(uint16_t);
     g->wetMap->setImage(*g->engine, 0, Texture::PixelBufferDescriptor(
-        copyOf(cells, size_t(size) * size * 2), bytes, Texture::Format::RG, Texture::Type::HALF, freeArray<uint16_t>));
+        copyOf(cells, size_t(size) * size * 4), bytes, Texture::Format::RGBA, Texture::Type::HALF, freeArray<uint16_t>));
 }
 
 // A Filament panic thrown on the calling thread becomes a failed call: an exception unwinding into P/Invoke would
@@ -359,7 +360,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->flame = Material::Builder().package(ofg_flame_material, ofg_flame_material_size).build(*engine);
     g->smoke = Material::Builder().package(ofg_smoke_material, ofg_smoke_material_size).build(*engine);
     // One dry cell, which no shader reads until the globals give the map a cell size.
-    const uint16_t dry[2] = {0, 0};
+    const uint16_t dry[4] = {0, 0, 0, 0};
     uploadWetMap(g, dry, 1);
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
@@ -675,8 +676,8 @@ OFG_API void ofg_wet(Graphics* g, const float* globals) {
         g->view->setMaterialGlobal(i, float4(globals[4 * i], globals[4 * i + 1], globals[4 * i + 2], globals[4 * i + 3]));
 }
 
-// Sets where the rain lands (WetMap): size * size cells, two half floats a cell, the column's top and the water
-// standing there, row by row northward. 0 if it could not be made.
+// Sets where the rain lands and the dirt lies (WetMap): size * size cells, four half floats a cell, the column's top,
+// the water standing there, the dirt on covered ground and the dirt or wear on the top, row by row northward. 0 if it could not be made.
 OFG_API int32_t ofg_wet_map(Graphics* g, const uint16_t* cells, uint32_t size) {
     g_error.clear();
     if (size == 0) { fail("an empty wet map"); return 0; }

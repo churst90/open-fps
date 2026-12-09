@@ -114,17 +114,18 @@ public sealed class ClientGraphicsSystem
     private LampField.Lit? _appliedLit;
     private readonly Dictionary<(int Id, Vector3 At), int> _spots = new();
 
-    // The rain on the surfaces (docs/GRAPHICS.md 7.3, stage 5 step 1): the roads' puddles, made when a map's roads
-    // come, the water the server last sent, and the wet map around the eye, built off the render thread when the eye
-    // has gone a sixteenth of the way to its edge, the world changed, or the water moved. The render thread uploads
-    // a finished map and sets the shaders' globals.
+    // The rain and the dirt on the surfaces (docs/GRAPHICS.md 7.3, stage 5 steps 1 and 6): the roads' puddles and
+    // their soiling, made when a map's roads come, the water the server last sent, and the wet map around the eye,
+    // built off the render thread when the eye has gone a sixteenth of the way to its edge, the world changed, or the
+    // water moved. The render thread uploads a finished map and sets the shaders' globals.
     private PuddleField? _puddles;
+    private Soiling? _soiling;
     private Water? _water;
     private Wet? _wet;
     private Wet? _appliedWet;
     private Wetness.Globals? _appliedGlobals;
     private volatile bool _wetWorking;
-    private (TriangleWorld? World, Water? Water, PuddleField? Puddles) _wetOf;
+    private (TriangleWorld? World, Water? Water, PuddleField? Puddles, Soiling? Soiling) _wetOf;
     private Vector3 _wetAt;
     private double _wetTime = double.NegativeInfinity;
 
@@ -272,20 +273,29 @@ public sealed class ClientGraphicsSystem
     }
 
     /// <summary>
-    /// The roads whose puddles the wet surfaces show, as a map's road data brings them; null when a map has none or
-    /// a new one is loading. Made off the game loop.
+    /// The roads whose puddles the wet surfaces show and whose traffic soils them, and the walks that wear the grass, as
+    /// a map's road data brings them; null when a map has none or a new one is loading. Made off the game loop.
     /// </summary>
     public void SetRoads(RoadMapData? roads)
     {
         // A new map keeps none of the last one's marks.
         _marks.Clear();
-        if (roads == null) { Volatile.Write(ref _puddles, null); return; }
+        if (roads == null) { Volatile.Write(ref _puddles, null); Volatile.Write(ref _soiling, null); return; }
         Runner(() =>
         {
-            try { Volatile.Write(ref _puddles, new PuddleField(roads.Roads.Select(r => r.ToCarriageway()).ToList())); }
+            try
+            {
+                Volatile.Write(ref _puddles, new PuddleField(roads.Roads.Select(r => r.ToCarriageway()).ToList()));
+                Volatile.Write(ref _soiling, SoilingOf(roads));
+            }
             catch (Exception) { }
         });
     }
+
+    /// <summary>The dirt a map's roads and walks lay: traffic on every road, and the walks worn into the grass.</summary>
+    public static Soiling SoilingOf(RoadMapData roads)
+        => new(roads.Roads.Where(r => r.Centreline.Count >= 2).Select(r => new Soiling.Line(r.Centreline, r.WidthMetres)).ToList(),
+               roads.Walks.Select(w => new Soiling.Line(new[] { w.Start, w.End }, 0f)).ToList());
 
     /// <summary>The water on the roads as the server last sent it (<c>WorldStateUpdate.RoadWater</c>).</summary>
     public void SetWater(float[]? roadWater)
@@ -339,33 +349,33 @@ public sealed class ClientGraphicsSystem
     }
 
     /// <summary>
-    /// Builds the wet map on a niced thread when it is wet and the eye has gone <see cref="WetMoveMetres"/>, the world
-    /// or the roads changed, or the water changed and <see cref="WetWaterSeconds"/> have passed. Dry, no map is kept.
+    /// Builds the wet map on a niced thread when the eye has gone <see cref="WetMoveMetres"/>, the world or the roads
+    /// changed, or the water changed and <see cref="WetWaterSeconds"/> have passed. It is built dry too, for the dirt;
+    /// dry, the water no longer moves it.
     /// </summary>
     private void RequestWet(TriangleWorld? world, Vector3 eye, double now)
     {
-        if (_wetWorking) return;
+        if (_wetWorking || world == null) return;
         var water = Volatile.Read(ref _water);
+        if (water != null && water.Fill <= 0f && water.Roads.PuddleFill <= 0f) water = null;
         var puddles = Volatile.Read(ref _puddles);
-        if (water == null || water.Fill <= 0f && water.Roads.PuddleFill <= 0f)
-        {
-            Volatile.Write(ref _wet, null);
-            _wetOf = (null, null, null);
-            return;
-        }
+        var soiling = Volatile.Read(ref _soiling) ?? Soiling.None;
         bool moved = Vector3.DistanceSquared(eye, _wetAt) >= WetMoveMetres * WetMoveMetres;
-        bool remade = !ReferenceEquals(world, _wetOf.World) || !ReferenceEquals(puddles, _wetOf.Puddles);
+        bool remade = !ReferenceEquals(world, _wetOf.World) || !ReferenceEquals(puddles, _wetOf.Puddles)
+                      || !ReferenceEquals(soiling, _wetOf.Soiling);
         bool risen = !ReferenceEquals(water, _wetOf.Water) && now - _wetTime >= WetWaterSeconds;
         if (Volatile.Read(ref _wet) != null && !moved && !remade && !risen) return;
         _wetWorking = true;
-        _wetOf = (world, water, puddles);
+        _wetOf = (world, water, puddles, soiling);
         _wetAt = eye;
         _wetTime = now;
         Runner(() =>
         {
             try
             {
-                var map = WetMap.Build(world, eye, (p, material) => StandingMm(puddles, water.Roads, p, material));
+                var map = WetMap.Build(world, eye,
+                                       water == null ? null : (p, material) => StandingMm(puddles, water.Roads, p, material),
+                                       soiling);
                 Volatile.Write(ref _wet, new Wet(map, map.Halves()));
             }
             catch (Exception) { }
@@ -841,9 +851,10 @@ public sealed class ClientGraphicsSystem
         if (wet != null && !ReferenceEquals(wet, _appliedWet) && scene.WetCells(wet.Halves, wet.Map.Size)) _appliedWet = wet;
         var water = Volatile.Read(ref _water);
         var air = Volatile.Read(ref _air)?.Wind ?? default;
-        var globals = water == null ? Wetness.Globals.Dry
-            : Wetness.Of(water.Fill, air.Speed, new Vector2(air.East, air.North),
-                         wet != null && ReferenceEquals(wet, _appliedWet) ? wet.Map : null, water.Roads.RainMmPerHour,
+        // The map's place goes to the shaders wet or dry: the dirt is on it.
+        var map = wet != null && ReferenceEquals(wet, _appliedWet) ? wet.Map : null;
+        var globals = water == null ? Wetness.Of(0f, 0f, Vector2.Zero, map)
+            : Wetness.Of(water.Fill, air.Speed, new Vector2(air.East, air.North), map, water.Roads.RainMmPerHour,
                          RingsIn(water.Roads.RainMmPerHour));
         if (globals == _appliedGlobals) return;
         scene.Wet(globals);
