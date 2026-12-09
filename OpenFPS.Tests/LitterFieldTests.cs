@@ -1,10 +1,13 @@
 using System.Diagnostics;
 using System.Numerics;
 using Arch.Core;
+using OpenFPS.Client.Core;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Environment;
 using OpenFPS.Physics;
 using OpenFPS.Server.Core;
+using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
 using Xunit.Abstractions;
 
@@ -13,7 +16,7 @@ namespace OpenFPS.Tests;
 /// <summary>
 /// The leaf-litter layer (docs/PHYSICS_BOUNDARY.md 5.3 and 18.20, step 6): dry broadleaf litter from
 /// tree cover, the measured lift band, wet litter held, the carry, determinism, seeding from the land
-/// cover and the step's cost on a city's worth of cover.
+/// cover and from the crowns, hedges and woods (the city's park), and the step's cost on a city's worth of cover.
 /// </summary>
 public class LitterFieldTests
 {
@@ -157,6 +160,58 @@ public class LitterFieldTests
         Assert.True(field.LitterCells > 0);
         Assert.True(field.TryAt(5f, 5f, out var kind, out _, out _, out _, out _));
         Assert.Equal(LitterKind.LeafLitter, kind);
+    }
+
+    [Fact]
+    public void ACrownDropsItsLitterUnderItAndDownTheDrift()
+    {
+        // A park tree's leafy box: 8 m across, 8 m deep, its middle 7 m up.
+        var crown = LeafSource.Of(new Vector3(100f, 7f, 100f), Quaternion.Identity, new Vector3(8f, 8f, 8f));
+        var field = LitterField.Seed(Array.Empty<GroundPatch>(), new[] { crown });
+        float under = field.CoverAt(100f, 100f), drift = field.CoverAt(100f, 110f), past = field.CoverAt(100f, 120f);
+        _o.WriteLine($"cover under the crown {under:F2}, 6 m past its drip line {drift:F2}, 16 m past {past:F2}; " +
+                     $"{field.LitterCells} cells, reach {crown.Reach:F0} m");
+        Assert.Equal(1f, under);
+        Assert.InRange(drift, 0.3f, 0.7f);
+        Assert.Equal(0f, past);
+        // The most any source gives a cell, not their sum, and in any order.
+        var hedge = LeafSource.Of(new Vector3(104f, 0.9f, 100f), Quaternion.Identity, new Vector3(0.8f, 1.8f, 23f));
+        var ab = LitterField.Seed(Array.Empty<GroundPatch>(), new[] { crown, hedge });
+        var ba = LitterField.Seed(Array.Empty<GroundPatch>(), new[] { hedge, crown });
+        Assert.Equal(ab.LitterCells, ba.LitterCells);
+        for (float x = 80f; x <= 120f; x += 4f)
+            for (float z = 80f; z <= 120f; z += 4f)
+            {
+                Assert.Equal(ab.CoverAt(x, z), ba.CoverAt(x, z));
+                Assert.InRange(ab.CoverAt(x, z), 0f, 1f);
+            }
+    }
+
+    [Fact]
+    public void TheCitysParkTreesDropLitterTheClientLaysToo()
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")), prefabs);
+        maps.Initialize();
+        Assert.True(maps.TryGetMap("city", out World world, out _, out _, out _));
+        var server = new LitterSystem().SeedNow("city", world);
+        var snapshot = new WorldSnapshot();
+        foreach (var def in EntityDefinitionFactory.StaticDefinitions(world))
+            snapshot.Entities[def.EntityId] = new EntitySnapshot { Id = def.EntityId, Definition = def, Transform = def.Transform };
+        var client = ClientAudioSystem.SeedLitter(snapshot);
+        // Elm Park's trees stand at (-385, 180), (-355, 175), (-338, 170), (-310, 190) and (-388, 210), x east, z north.
+        foreach (var (x, z) in new[] { (-385f, 180f), (-355f, 175f), (-338f, 170f), (-310f, 190f), (-388f, 210f) })
+        {
+            _o.WriteLine($"under the tree at ({x}, {z}): server {server.CoverAt(x, z):F2}, client {client.CoverAt(x, z):F2}");
+            Assert.True(server.CoverAt(x, z) >= 0.5f);
+        }
+        _o.WriteLine($"{server.LitterCells} litter cells on the city, the client {client.LitterCells}");
+        Assert.Equal(server.LitterCells, client.LitterCells);
+        for (float x = -440f; x <= -260f; x += 4f)
+            for (float z = 120f; z <= 240f; z += 4f)
+                Assert.Equal(server.CoverAt(x, z), client.CoverAt(x, z));
+        // Calder Avenue at x 200 east is 62 m from the nearest tree.
+        Assert.Equal(0f, server.CoverAt(200f, 0f));
     }
 
     [Fact]

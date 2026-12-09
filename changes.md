@@ -1,6 +1,9 @@
 # Changes
 
 ## 2026-12-09
+- Heard by Cody: the drops on the floor as built, the cardboard box and the three drop laws approved for now
+  ("generally better"; the boxes on wood sound small, docs/BACKLOG.md "Scrapes, rolls and boxes heard"); the
+  rolled things ringing on and the carts unchanged by it approved; the stone into water approved from renders.
 - Graphics: F9 saves the next 30 frames the game draws, every one in a row, to openfps-frames/<date-time>/ in the
   home folder, with frames.txt giving when each was drawn (docs/GRAPHICS.md section 6). The frames are read back as
   the GPU finishes them, without waiting, so they are drawn at the same pace and overlap as on screen; the game

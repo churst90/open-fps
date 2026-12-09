@@ -40,7 +40,7 @@ public sealed class SnapshotSources : IAudioSources
     public bool Filled => _frame > 0;
 
     /// <summary>How much leaf litter lies at a point, 0 to 1, when the moving-air lever is on (the host's
-    /// litter layer); null off, when no wheel's surface moves. A wheel on litter reads it as the top layer,
+    /// litter layer); null off, when no wheel's surface moves. A wheel on open ground under litter reads it as the top layer,
     /// which is loose ground to the tyre's sound (Gravel's surface: no coherent stick-slip, the road's rolling).</summary>
     public Func<Vector3, float>? LitterCover { get; set; }
 
@@ -89,7 +89,8 @@ public sealed class SnapshotSources : IAudioSources
             {
                 var copy = (WheelState[])wheels.Clone();
                 byte leaves = RoadSurfaces.IndexOf("Gravel");
-                for (int i = 0; i < copy.Length; i++) copy[i].Surface = leaves;
+                for (int i = 0; i < copy.Length; i++)
+                    if (LitterField.LiesOn(RoadSurfaces.NameOf(copy[i].Surface))) copy[i].Surface = leaves;
                 state = state with { Wheels = copy };
             }
             var spec = snap.Slide is { } slide ? SlideSpec(slide) : SpecOf(def);

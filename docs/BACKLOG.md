@@ -389,6 +389,21 @@ Shelved by Cody, 2026-12-04: "the brightness can wait ... shelve the rest".
   of rolling onto the edge and stopping against a tall one.
 - A figure for how a walking person damps what they push (section 15 uses critical damping, a choice).
 
+### Scrapes, rolls and boxes heard (Cody, 2026-12-09)
+Heard from ~/openfps-listen/rolls-rest/ and in the game; the drops approved for now, the carts approved.
+- The cardboard box and the plastic box (the first aid kit) dropped on wood sound small, "a quick tick". A box should
+  sound like a box: the panels drumming on the air inside, the flaps and the corners, not one short knock.
+- Dragged on carpet (the contact solver, `--contact` files 13 to 15): "more poppy than cleanly dragging". The pile
+  should give a continuous soft brush, not separate pops.
+- A steel bar rolled on carpet (file 16): far too bumpy, "like the bar is square", with no ring. The bar's
+  faces are flat, so it rolls over its corners; a round bar or pipe should be what rolls, and a bar should tip over.
+- The broomed slab (files 24 to 27) sounds like concrete, which it is; its broomed texture is not heard as more than
+  that.
+- The open-loop scrape and roll (`--scrape-roll`) sound mostly like white noise. It is the old law, kept as the level
+  check only; the game's slides and the contact folder are the solver in time, which Cody heard as better.
+- From the slides in the game (18.25): smooth concrete and wood 20 to 40 dB under the old law; a crowbar tumbling end
+  over end heard only as landings, no scrape at each touch; a rolling tin played as a slide.
+
 ### Left from the 2026-10-01 mutation triage
 [docs/MUTATION_2026-10-01.md](MUTATION_2026-10-01.md)
 - A car stopped for a crossing on a turn can have a front corner up to 0.36 m inside the walkers'

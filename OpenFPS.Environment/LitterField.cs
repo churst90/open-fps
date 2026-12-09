@@ -31,12 +31,47 @@ public readonly record struct GroundPatch(float X0, float Z0, int NX, int NZ, fl
 }
 
 /// <summary>
+/// A body of leaves the litter falls from (a tree's crown, a hedge, a wood): its footprint on the ground, centre,
+/// half sizes along its own axes and the way its X axis points, and its height, from which the leaves drift.
+/// </summary>
+public readonly record struct LeafSource(float X, float Z, float HalfX, float HalfZ, float AxisX, float AxisZ, float Height)
+{
+    /// <summary>How far past the footprint the litter reaches, m: <see cref="LitterField.DriftPerHeight"/> heights.</summary>
+    public float Reach => LitterField.DriftPerHeight * MathF.Max(0f, Height);
+
+    /// <summary>The share of the ground covered at a point: whole under the footprint, falling to nothing at the reach
+    /// past it.</summary>
+    public float CoverAt(float x, float z)
+    {
+        float dx = x - X, dz = z - Z;
+        float len = MathF.Sqrt(AxisX * AxisX + AxisZ * AxisZ);
+        float ax = len > 0f ? AxisX / len : 1f, az = len > 0f ? AxisZ / len : 0f;
+        float u = MathF.Abs(dx * ax + dz * az) - HalfX, v = MathF.Abs(-dx * az + dz * ax) - HalfZ;
+        float outside = MathF.Sqrt(MathF.Max(0f, u) * MathF.Max(0f, u) + MathF.Max(0f, v) * MathF.Max(0f, v));
+        if (outside <= 0f) return 1f;
+        float reach = Reach;
+        return reach > 0f ? MathF.Max(0f, 1f - outside / reach) : 0f;
+    }
+
+    /// <summary>A leafy body's footprint and height as a source, from its place, turn and box: the server and each
+    /// client call this on the same map data, so both lay the same litter.</summary>
+    public static LeafSource Of(System.Numerics.Vector3 position, System.Numerics.Quaternion rotation, System.Numerics.Vector3 size)
+    {
+        var axis = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, rotation);
+        return new LeafSource(position.X, position.Z, 0.5f * size.X, 0.5f * size.Z, axis.X, axis.Z, size.Y);
+    }
+
+    /// <summary>The farthest the litter lies from the centre along either world axis, m.</summary>
+    public float Extent => MathF.Sqrt(HalfX * HalfX + HalfZ * HalfZ) + Reach;
+}
+
+/// <summary>
 /// The leaf-litter layer (docs/PHYSICS_BOUNDARY.md 5.3 and 18.20, decision 5): dry broadleaf litter from
-/// tree cover, data per ground cell, not objects. A cell holds its kind, cover, depth, moisture and how
-/// much is aloft; dry litter lifts when the air at 0.1 m is over its threshold (0.7 to 2.0 m/s by
+/// tree cover and from the crowns, hedges and woods standing on the map, data per ground cell, not objects.
+/// A cell holds its kind, cover, depth, moisture and how much is aloft; dry litter lifts when the air at 0.1 m is over its threshold (0.7 to 2.0 m/s by
 /// fragment weight; Yan et al. 2016), is carried by the local air and set down when the air falls back;
-/// wet litter is held until it dries. It is seeded from the land cover by the server and by each client
-/// from the same tile data, and the step reads one air sample per 64 m of ground, so a city's cover
+/// wet litter is held until it dries. It is seeded from the land cover and the leafy bodies by the server and
+/// by each client from the same map data, and the step reads one air sample per 64 m of ground, so a city's cover
 /// costs a second's worth of arithmetic rather than a second's worth of gust field.
 /// </summary>
 public sealed class LitterField
@@ -49,6 +84,15 @@ public sealed class LitterField
     /// six litter types: 0.7 to 2.0). A cell's threshold lies between them by its fragments' weight.</summary>
     public const float DryThresholdMin = 0.7f;
     public const float DryThresholdMax = 2f;
+
+    /// <summary>How far leaves drift past the body they fall from, in heights of that body. A willow's upper crown in
+    /// Hokkaido dropped its leaves 15 to 25 m from the trunk and its lower crown 5 to 15 m, further with the wind of the
+    /// leaf-fall season; one and a half heights of the leafy body puts a park crown 8 m deep 12 m past its drip line,
+    /// inside that band. Cover falls off linearly out to it, a simple stand-in for the measured exponential decay.</summary>
+    public const float DriftPerHeight = 1.5f;
+
+    /// <summary>Under this share a cell holds no litter: a scattering of leaves is not a layer.</summary>
+    public const float LeastCover = 0.05f;
 
     /// <summary>The height above the ground the litter's threshold is read at, m (Yan et al.).</summary>
     public const float LiftHeightMetres = 0.1f;
@@ -125,8 +169,16 @@ public sealed class LitterField
     /// are taken in the order given (the server sorts them by key), so two machines seed the same layer.
     /// </summary>
     public static LitterField Seed(IReadOnlyList<GroundPatch> patches, float moisture = 0f)
+        => Seed(patches, Array.Empty<LeafSource>(), moisture);
+
+    /// <summary>
+    /// The layer from the land cover and from the bodies of leaves standing on the map: each crown, hedge or wood
+    /// drops its litter under itself and drifting past it (<see cref="DriftPerHeight"/>). A cell takes the most any
+    /// source gives it, so the order the sources come in does not matter.
+    /// </summary>
+    public static LitterField Seed(IReadOnlyList<GroundPatch> patches, IReadOnlyList<LeafSource> sources, float moisture = 0f)
     {
-        if (patches.Count == 0)
+        if (patches.Count == 0 && sources.Count == 0)
             return new LitterField(0f, 0f, 0, 0, DefaultCellMetres);
         float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
         foreach (var p in patches)
@@ -134,11 +186,18 @@ public sealed class LitterField
             minX = MathF.Min(minX, p.X0); minZ = MathF.Min(minZ, p.Z0);
             maxX = MathF.Max(maxX, p.X0 + p.SizeX); maxZ = MathF.Max(maxZ, p.Z0 + p.SizeZ);
         }
+        foreach (var src in sources)
+        {
+            float e = src.Extent;
+            minX = MathF.Min(minX, src.X - e); minZ = MathF.Min(minZ, src.Z - e);
+            maxX = MathF.Max(maxX, src.X + e); maxZ = MathF.Max(maxZ, src.Z + e);
+        }
         float cell = DefaultCellMetres;
         int nx = Math.Max(1, (int)MathF.Ceiling((maxX - minX) / cell));
         int nz = Math.Max(1, (int)MathF.Ceiling((maxZ - minZ) / cell));
         var field = new LitterField(minX, minZ, nx, nz, cell);
         foreach (var patch in patches) field.SeedPatch(patch, moisture);
+        foreach (var src in sources) field.SeedSource(src, moisture);
         return field;
     }
 
@@ -154,22 +213,51 @@ public sealed class LitterField
                 float cx = X0 + (i + 0.5f) * CellMetres, cz = Z0 + (j + 0.5f) * CellMetres;
                 string? material = patch.MaterialAt(cx, cz);
                 if (!AcousticRegistry.IsLeaves(material)) continue;
-                int k = j * NX + i;
-                if (_kind[k] == LitterKind.None)
-                {
-                    _litter.Add(k);
-                    _litterI.Add(i); _litterJ.Add(j); _airOf.Add(-1);
-                }
-                _kind[k] = LitterKind.LeafLitter;
-                _cover[k] = 1f;
-                _depth[k] = FullDepthMetres;
-                _moisture[k] = Math.Clamp(moisture, 0f, 1f);
-                // Fragment weight sets the threshold between the measured ends; a stable hash of the
-                // cell's place stands for the mix a tree drops there.
-                _threshold[k] = DryThresholdMin + (DryThresholdMax - DryThresholdMin) * Hash01(i, j);
-                _aloft[k] = 0f;
+                Lay(i, j, 1f, moisture);
             }
     }
+
+    private void SeedSource(in LeafSource src, float moisture)
+    {
+        float e = src.Extent;
+        int i0 = Math.Max(0, (int)MathF.Floor((src.X - e - X0) / CellMetres));
+        int j0 = Math.Max(0, (int)MathF.Floor((src.Z - e - Z0) / CellMetres));
+        int i1 = Math.Min(NX - 1, (int)MathF.Floor((src.X + e - X0) / CellMetres));
+        int j1 = Math.Min(NZ - 1, (int)MathF.Floor((src.Z + e - Z0) / CellMetres));
+        for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
+            {
+                float cover = src.CoverAt(X0 + (i + 0.5f) * CellMetres, Z0 + (j + 0.5f) * CellMetres);
+                if (cover >= LeastCover) Lay(i, j, cover, moisture);
+            }
+    }
+
+    /// <summary>Lays litter on a cell, keeping the most any source gave it.</summary>
+    private void Lay(int i, int j, float cover, float moisture)
+    {
+        int k = j * NX + i;
+        if (_kind[k] == LitterKind.None)
+        {
+            _litter.Add(k);
+            _litterI.Add(i); _litterJ.Add(j); _airOf.Add(-1);
+        }
+        else if (_cover[k] >= cover) return;
+        _kind[k] = LitterKind.LeafLitter;
+        _cover[k] = cover;
+        _depth[k] = FullDepthMetres * cover;
+        _moisture[k] = Math.Clamp(moisture, 0f, 1f);
+        // Fragment weight sets the threshold between the measured ends; a stable hash of the
+        // cell's place stands for the mix a tree drops there.
+        _threshold[k] = DryThresholdMin + (DryThresholdMax - DryThresholdMin) * Hash01(i, j);
+        _aloft[k] = 0f;
+    }
+
+    /// <summary>Whether litter on this ground is heard underfoot or under a wheel: open ground (the table's ground
+    /// family) that is not a road's carriageway. Leaves on a pavement, a road or a floor indoors are not built yet, so
+    /// there the ground's own material stands.</summary>
+    public static bool LiesOn(string? material)
+        => !string.IsNullOrEmpty(material) && AcousticRegistry.GetProperties(material).Family == "ground"
+           && !AcousticRegistry.IsCarriageway(material);
 
     /// <summary>The layer at a point: its kind, cover, depth, moisture and share aloft.</summary>
     public bool TryAt(float x, float z, out LitterKind kind, out float cover, out float depth, out float moisture, out float aloft)

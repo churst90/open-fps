@@ -167,9 +167,10 @@ public sealed class ClientAudioSystem : IAudioHost
         _world.Tick(world, _sources);
     }
 
-    /// <summary>A footstep or a tyre's surface: litter's top layer when the lever is on and one lies there.</summary>
+    /// <summary>A footstep's surface: litter's top layer when the lever is on, one lies there and the ground under it
+    /// is open ground (<see cref="LitterField.LiesOn"/>).</summary>
     private string GroundMaterial(Vector3 at, string material)
-        => _movingAir && _litter != null
+        => _movingAir && _litter != null && LitterField.LiesOn(material)
            && _litter.TryAt(at.X, at.Z, out var kind, out float cover, out _, out _, out _)
            && kind == LitterKind.LeafLitter && cover >= 0.5f
             ? LeavesMaterial : material;
@@ -232,7 +233,16 @@ public sealed class ClientAudioSystem : IAudioHost
                                         terrain.Cells, terrain.Materials));
         }
         patches.Sort(static (a, b) => a.X0 != b.X0 ? a.X0.CompareTo(b.X0) : a.Z0.CompareTo(b.Z0));
-        return LitterField.Seed(patches);
+        // The crowns, hedges and woods drop theirs too, read from the same definitions the server placed.
+        var sources = new List<LeafSource>();
+        foreach (var snap in world.Entities.Values)
+        {
+            var def = snap.Definition;
+            if (def == null || def.Collider.IsSolid || !AcousticRegistry.IsLeaves(def.Material.Material)) continue;
+            sources.Add(LeafSource.Of(snap.Transform.Position, snap.Transform.Rotation, def.Collider.Size));
+        }
+        sources.Sort(static (a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Z.CompareTo(b.Z));
+        return LitterField.Seed(patches, sources);
     }
 
     /// <summary>Called when a map starts loading and again at spawn (AudioWorld.NoteSceneLoading).</summary>

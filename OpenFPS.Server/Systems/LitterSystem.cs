@@ -2,16 +2,17 @@ using System.Diagnostics;
 using Arch.Core;
 using OpenFPS.Common.Components;
 using OpenFPS.Environment;
+using OpenFPS.Materials;
 using OpenFPS.Physics;
 
 namespace OpenFPS.Server.Systems;
 
 /// <summary>
-/// The server's leaf-litter layer (docs/PHYSICS_BOUNDARY.md 5.3 and 18.20, decisions 5 and 6): seeded
-/// once per map from the land cover its ground tiles carry (Foliage becomes dry broadleaf litter) and
-/// stepped once a second, not every tick. The grid is built off the tick thread; the step is arithmetic
-/// over the litter cells and one air sample per 64 m of ground. The server owns what lies where; each
-/// client seeds the same layer from the same tile data, and no layer or air goes on the wire.
+/// The server's leaf-litter layer (docs/PHYSICS_BOUNDARY.md 5.3 and 18.20, decisions 5 and 6): seeded once per map
+/// from the land cover its ground tiles carry (Foliage becomes dry broadleaf litter) and from the crowns, hedges and
+/// woods standing on it, and stepped once a second, not every tick. The grid is built and stepped off the tick
+/// thread; the step is arithmetic over the litter cells and one air sample per 64 m of ground. The server owns what
+/// lies where; each client seeds the same layer from the same map data, and no layer or air goes on the wire.
 /// </summary>
 public sealed class LitterSystem
 {
@@ -25,6 +26,7 @@ public sealed class LitterSystem
     {
         public LitterField? Field;
         public Task<LitterField>? Seeding;
+        public Task? Stepping;
         public float Waited;
         public double LastStepMs;
     }
@@ -43,7 +45,7 @@ public sealed class LitterSystem
     {
         if (!_maps.TryGetValue(mapId, out var m)) _maps[mapId] = m = new MapLitter();
         m.Seeding = null;
-        return m.Field = LitterField.Seed(Patches(world));
+        return m.Field = LitterField.Seed(Patches(world), Sources(world));
     }
 
     /// <summary>
@@ -60,7 +62,8 @@ public sealed class LitterSystem
             if (m.Seeding == null)
             {
                 var patches = Patches(world);
-                m.Seeding = Task.Run(() => LitterField.Seed(patches));
+                var sources = Sources(world);
+                m.Seeding = Task.Run(() => LitterField.Seed(patches, sources));
             }
             if (!m.Seeding.IsCompleted) return;
             m.Field = m.Seeding.IsCompletedSuccessfully ? m.Seeding.Result : LitterField.Seed(Array.Empty<GroundPatch>());
@@ -69,13 +72,24 @@ public sealed class LitterSystem
         }
 
         m.Waited += dt;
-        if (m.Waited < StepSeconds) return;
+        if (m.Waited < StepSeconds || m.Stepping is { IsCompleted: false }) return;
         float step = m.Waited;
         m.Waited = 0f;
         var wind = FireSystem.WindFor(env, now, windTravel);
-        var clock = Stopwatch.StartNew();
-        m.Field.Step(wind, air: null, now, step, rainMmPerHour);
-        m.LastStepMs = clock.Elapsed.TotalMilliseconds;
+        // A wood's layer is tens of thousands of cells, milliseconds a step: off the tick, one step at a time.
+        var field = m.Field;
+        m.Stepping = Task.Run(() =>
+        {
+            var clock = Stopwatch.StartNew();
+            field.Step(wind, air: null, now, step, rainMmPerHour);
+            m.LastStepMs = clock.Elapsed.TotalMilliseconds;
+        });
+    }
+
+    /// <summary>Waits for a map's step in flight: for tests.</summary>
+    public void Settle(string mapId)
+    {
+        if (_maps.TryGetValue(mapId, out var m)) m.Stepping?.Wait();
     }
 
     /// <summary>The map's ground tiles as litter patches, in a stable order so two servers seed alike.</summary>
@@ -92,5 +106,20 @@ public sealed class LitterSystem
         });
         patches.Sort(static (a, b) => a.X0 != b.X0 ? a.X0.CompareTo(b.X0) : a.Z0.CompareTo(b.Z0));
         return patches;
+    }
+
+    /// <summary>The map's bodies of leaves (not solid, the table's leaves property) as the litter's sources, in a stable
+    /// order. The seed keeps the most any source gives a cell, so the order is for tidiness, not for the answer.</summary>
+    public static List<LeafSource> Sources(World world)
+    {
+        var sources = new List<LeafSource>();
+        var query = new QueryDescription().WithAll<MaterialComponent, ColliderComponent, Transform>();
+        world.Query(in query, (Entity e, ref MaterialComponent m, ref ColliderComponent c, ref Transform t) =>
+        {
+            if (c.IsSolid || !AcousticRegistry.IsLeaves(m.Material)) return;
+            sources.Add(LeafSource.Of(t.Position, t.Rotation, c.Size));
+        });
+        sources.Sort(static (a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Z.CompareTo(b.Z));
+        return sources;
     }
 }

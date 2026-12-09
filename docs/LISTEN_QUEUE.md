@@ -16,11 +16,6 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   Only the two nearest slides are heard at once. Each slide starts about a tenth of a second to 0.7 s after it begins
   (a rifle on wood is the slowest), and is heard stopping up to 0.7 s late. (Spots from the drop entries below, checked
   there.)
-- Rolled things ring on (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.24). Renders only: nothing in the game calls the scrape
-  and roll solvers yet but AudioLab, so there is no /tp spot. In ~/openfps-listen/rolls-rest/ with a README.txt,
-  before/ and after/ of `--contact` and `--scrape-roll`: listen to steel pipe, bar and glass bottle rolled on wood and
-  concrete (contact files 04 to 06, 10 to 12; scrape-roll 10, 11, 19, 20). The after renders should ring brighter and
-  longer, less thump below 500 Hz; the drags and carpet should sound as before. The carts are unchanged.
 - Cooking on the gas hob (2026-12-07, docs/COOKING.md). Words only, no sound yet beyond the burners and the tap.
   Restart the server and update the client (the wire hash moves). In the first ground-floor flat's kitchen,
   `/tp -29.5 -96.8 0.1`, facing west: the hob is 0.6 m in front, the sink 1.1 m away to the right (checked by
@@ -29,7 +24,8 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   cooked." Shift+I reads the pan as it goes. G or `/take chicken`, then U. For water, `/give saucepan`, stand by the
   sink and E to fill it while the tap runs, then Q it at the hob and `/heat saucepan high`: it boils in about six
   minutes. Check E there works the hob, and that from the sink's side it works the tap.
-- A stone into water (2026-12-07, docs/OPEN_WORLD.md 7.8). Renders, not the game yet: ~/openfps-listen/stone-splash/
+- APPROVED by Cody 2026-12-09 (renders heard: "the stone splashes sound great"; in-game check still open): a stone
+  into water (2026-12-07, docs/OPEN_WORLD.md 7.8). Renders, not the game yet: ~/openfps-listen/stone-splash/
   has thrown-14ms-from-2m-5m.wav (a 14 m/s throw from 2 m up, heard from 5 m) and dropped-from-1m-5m.wav (from 1 m),
   and the same from 20 m, at game level, with a README.txt. Listen for a splash with a low bubble ring and drops falling
   back, no knock like a stone on a floor, the throw bigger than the drop. In the game (city, Elm Park fountain), restart
@@ -55,7 +51,8 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   rope and screws. Drop a few from a height and listen for the shape and material doing the sound: a bar
   rings, a tin shell, a paper packet thuds, a glass bottle rings. Shift+comma should say "Nature, none
   nearby" on bare pavement. Spots to be added by Claude.
-- Drops on the floor as built (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.22). Restart the server and update the
+- APPROVED for now by Cody 2026-12-09 ("generally better"; the cardboard and plastic boxes on wood sound small,
+  docs/BACKLOG.md "Scrapes, rolls and boxes heard"): drops on the floor as built (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.22). Restart the server and update the
   client (the wire hash moves). `/give crowbar`, `/give cardboard_box` and `/give first_aid_kit`, and Q each to drop
   it. On a house floor `/tp -415.0 106.0 0.1` or the council chamber's dais `/tp 65.0 100.7 4.1`: the floor's knock,
   hollow and woody, should lead and the crowbar's ring sit under it. On the garage's concrete `/tp -66.0 62.0 0.3`
@@ -69,12 +66,14 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   each spot was checked with `DroppedThings.FloorUnder` on the city map: the house wood 60 mm on the ground, the dais
   wood 450 mm on carpet on concrete, the garage concrete 250 mm on the ground, the hangar concrete 260 mm, the
   clerks' office carpet 50 mm on concrete 170 mm.
-- The cardboard box as cardboard (2026-12-08, docs/MATTER.md). Restart the server and update the client (the wire
+- APPROVED for now by Cody 2026-12-09 ("generally better"; the cardboard and plastic boxes on wood sound small,
+  docs/BACKLOG.md "Scrapes, rolls and boxes heard"): the cardboard box as cardboard (2026-12-08, docs/MATTER.md). Restart the server and update the client (the wire
   hash moves). `/give cardboard_box` and Q to drop it on the garage's concrete `/tp -66.0 62.0 0.3` and on the
   house floor `/tp -415.0 106.0 0.1`: a short papery knock near 1 kHz over a dull drum, gone in a tenth of a second,
   not the wooden crate's second-long ring. Renders before (as Wood) and after in ~/openfps-listen/cardboard/, files
   106 and 112. (Spots from the drop-laws entry below, checked there.)
-- Dropped things, three laws (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.21). Restart the server and update the client
+- APPROVED for now by Cody 2026-12-09 ("generally better"; the cardboard and plastic boxes on wood sound small,
+  docs/BACKLOG.md "Scrapes, rolls and boxes heard"): dropped things, three laws (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.21). Restart the server and update the client
   (the wire hash moves). `/give crowbar`, `/give first_aid_kit` and `/give cardboard_box`, and Q each to drop it. On
   concrete, the parking garage, `/tp -66.0 62.0 0.3` (or by its edge, `/tp -118.0 62.0 0.3`), the hangar
   `/tp 254.0 190.0 0.1` or the Union roof `/tp 12.0 29.0 30.3`: the crowbar should clang and ring on for a second

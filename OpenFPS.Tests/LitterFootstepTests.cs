@@ -53,26 +53,11 @@ public class LitterFootstepTests
     [Fact]
     public void ATyreOnLitterReadsTheTopLayer()
     {
-        var snapshot = new WorldSnapshot();
-        var wheels = new WheelState[4];
-        for (int i = 0; i < wheels.Length; i++)
-            wheels[i] = WheelState.Encode(4000f, 30f, 0f, 0f, RoadSurfaces.IndexOf("Asphalt"), 0.2f);
-        snapshot.Entities[9] = new EntitySnapshot
-        {
-            Id = 9,
-            Definition = new EntityDefinition
-            {
-                EntityId = 9,
-                Collider = new ColliderComponent { Size = new Vector3(1.8f, 1.4f, 4.2f) },
-            },
-            Transform = new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity },
-            Velocity = new Vector3(10f, 0f, 0f),
-            Wheels = wheels,
-        };
+        var snapshot = Car("Dirt");
         var sources = new SnapshotSources();
         sources.Refill(snapshot);
         Assert.True(sources.TryGet(9, out var plain));
-        Assert.Equal(RoadSurfaces.IndexOf("Asphalt"), plain!.State.Wheels![0].Surface);
+        Assert.Equal(RoadSurfaces.IndexOf("Dirt"), plain!.State.Wheels![0].Surface);
 
         sources.LitterCover = _ => 1f;
         sources.Refill(snapshot);
@@ -86,6 +71,45 @@ public class LitterFootstepTests
         sources.LitterCover = null;
         sources.Refill(snapshot);
         Assert.True(sources.TryGet(9, out var again));
-        Assert.Equal(RoadSurfaces.IndexOf("Asphalt"), again!.State.Wheels![0].Surface);
+        Assert.Equal(RoadSurfaces.IndexOf("Dirt"), again!.State.Wheels![0].Surface);
+    }
+
+    [Fact]
+    public void LitterOnARoadLeavesTheRoadsSurface()
+    {
+        // Leaves on a carriageway or a floor are not built: there the ground's own material stands.
+        var sources = new SnapshotSources { LitterCover = _ => 1f };
+        var snapshot = Car("Asphalt");
+        sources.Refill(snapshot);
+        Assert.True(sources.TryGet(9, out var car));
+        Assert.All(car!.State.Wheels!, w => Assert.Equal(RoadSurfaces.IndexOf("Asphalt"), w.Surface));
+        Assert.True(LitterField.LiesOn("Grass"));
+        Assert.True(LitterField.LiesOn("Dirt"));
+        Assert.False(LitterField.LiesOn("Asphalt"));
+        Assert.False(LitterField.LiesOn("Concrete"));
+        Assert.False(LitterField.LiesOn("Wood"));
+        Assert.False(LitterField.LiesOn("Carpet"));
+        Assert.False(LitterField.LiesOn(""));
+    }
+
+    private static WorldSnapshot Car(string surface)
+    {
+        var snapshot = new WorldSnapshot();
+        var wheels = new WheelState[4];
+        for (int i = 0; i < wheels.Length; i++)
+            wheels[i] = WheelState.Encode(4000f, 30f, 0f, 0f, RoadSurfaces.IndexOf(surface), 0.2f);
+        snapshot.Entities[9] = new EntitySnapshot
+        {
+            Id = 9,
+            Definition = new EntityDefinition
+            {
+                EntityId = 9,
+                Collider = new ColliderComponent { Size = new Vector3(1.8f, 1.4f, 4.2f) },
+            },
+            Transform = new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity },
+            Velocity = new Vector3(10f, 0f, 0f),
+            Wheels = wheels,
+        };
+        return snapshot;
     }
 }
