@@ -38,6 +38,11 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   rope and screws. Drop a few from a height and listen for the shape and material doing the sound: a bar
   rings, a tin shell, a paper packet thuds, a glass bottle rings. Shift+comma should say "Nature, none
   nearby" on bare pavement. Spots to be added by Claude.
+- The cardboard box as cardboard (2026-12-08, docs/MATTER.md). Restart the server and update the client (the wire
+  hash moves). `/give cardboard_box` and Q to drop it on the garage's concrete `/tp -66.0 62.0 0.3` and on the
+  house floor `/tp -415.0 106.0 0.1`: a short papery knock near 1 kHz over a dull drum, gone in a tenth of a second,
+  not the wooden crate's second-long ring. Renders before (as Wood) and after in ~/openfps-listen/cardboard/, files
+  106 and 112. (Spots from the drop-laws entry below, checked there.)
 - Dropped things, three laws (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.21). Restart the server and update the client
   (the wire hash moves). `/give crowbar`, `/give first_aid_kit` and `/give cardboard_box`, and Q each to drop it. On
   concrete, the parking garage, `/tp -66.0 62.0 0.3` (or by its edge, `/tp -118.0 62.0 0.3`), the hangar

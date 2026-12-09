@@ -3,6 +3,12 @@
 ## 2026-12-08
 - The editor's Place menu has a Lights category for the room lights and street light columns graphics stage 3 added;
   they had fallen under Other, which the category test forbids.
+- A cardboard material (resonance index 64): single-wall corrugated board, 4 mm and 0.56 kg/m2, its stiffness along
+  and across the flutes measured (Fitas et al. 2025) and its damping from Goff's 1957 thesis. The cardboard box is
+  made of it with its 4 mm wall declared, where it was Wood: dropped, it no longer rings for a second like a wooden
+  crate but knocks and dies in a twentieth of a second at 1 kHz. Its colour is an estimate until the USGS brown-box
+  spectrum is read. A box may now declare its wall (ItemWallMetres), as the box's modes already read it; the prefab
+  check allowed it only on tubes and shells. The wire hash and the door fingerprint change.
 - Graphics, stage 5, step 2, rain rings (docs/GRAPHICS.md 7.3). Rain rings the water standing in puddles and gutters
   and on open water bodies. Each ring's edge runs at the slowest group speed of water's capillary-gravity waves,
   0.178 m/s, its crests 43.6 mm apart (Lighthill 1978), and they fall as often as the sound's drops of a millimetre

@@ -112,6 +112,9 @@ conductivity, melting point, water uptake and vapour resistance. The fuel fields
   zero). Each figure's source or estimate is on its line in `AcousticRegistry.AddMatter`. The floor's double leaf is the
   box's WallBuild or an assembly, not the row. Rock, SheetMetal and the door keep the strike and ricochet face of the
   material they were made like (Granite, Metal, Wood's figures as a Panel), so the ricochet table gains no row.
+- Cardboard (2026-12-08, index 64): corrugated board at 4 mm, 0.56 kg/m2, made like HollowDoor (a light panel) with
+  its moduli along and across the flutes. A box declares its wall (`ItemWallMetres`), since a box's mass also holds
+  its doubled flaps and tape.
 - Aliases: Steel and MildSteel are Metal, Aluminum is Aluminium, SodaLimeGlass is Glass, Soil is Dirt,
   Porcelain and CeramicTile are Tile, Plasterboard and Gypsum are Plaster, Stainless is StainlessSteel.
   An alias reads its material; lists show only the table's own names.

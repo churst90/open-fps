@@ -48,7 +48,7 @@ public static class DropsSpike
     };
 
     /// <summary>The shapes Cody asked to hear (docs/PHYSICS_BOUNDARY.md 18.12): a bar, a pipe, a bottle, a plank and
-    /// a box, each dropped from one metre onto concrete and onto a wood floor, old script beside new.</summary>
+    /// two boxes, each dropped from one metre onto concrete and onto a wood floor, old script beside new.</summary>
     private static readonly (string Name, float MassKg, string Material, ItemShape Shape)[] RingItems =
     {
         ("steel bar", 4.9f, "Metal", new ItemShape(ItemShapeKind.Bar, new Vector3(1f, 0.025f, 0.025f))),
@@ -56,6 +56,7 @@ public static class DropsSpike
         ("glass bottle", 0.5f, "Glass", new ItemShape(ItemShapeKind.Shell, new Vector3(0.08f, 0.28f, 0.08f))),
         ("wooden plank", 1.63f, "Wood", new ItemShape(ItemShapeKind.Bar, new Vector3(1f, 0.1f, 0.025f))),
         ("plastic box", 1f, "Plastic", new ItemShape(ItemShapeKind.Box, new Vector3(0.2f, 0.2f, 0.2f))),
+        ("cardboard box", 0.8f, "Cardboard", new ItemShape(ItemShapeKind.Box, new Vector3(0.4f, 0.3f, 0.3f), 0.004f)),
     };
 
     private static readonly string[] RingFloors = { "Concrete", "Wood" };

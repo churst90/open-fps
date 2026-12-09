@@ -105,8 +105,8 @@ public class PrefabTemplate
     /// <see cref="ItemShape"/>: a shape with no size is a name, not a thing.</summary>
     public Vector3? ItemSize { get; set; }
 
-    /// <summary>A tube's or a shell's wall, metres. Omit to work it out from <see cref="ItemWeight"/> and the
-    /// material's density; only meaningful for Tube and Shell.</summary>
+    /// <summary>A tube's, a shell's or a box's wall, metres. Omit to work it out from <see cref="ItemWeight"/> and the
+    /// material's density; only meaningful for Tube, Shell and Box.</summary>
     public float? ItemWallMetres { get; set; }
 
     /// <summary>What the thing is worth in whole cents (ItemComponent.WorthCents). Only meaningful on an

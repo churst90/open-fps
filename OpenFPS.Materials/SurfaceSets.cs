@@ -103,6 +103,7 @@ public static class SurfaceSets
         ["Audience"] = "waits for people (stage 7)",
         ["MDF"] = "no pattern to see: its fibres are under a millimetre and pressed even, so its card is its look",
         ["GlassWool"] = "lies inside walls and roofs, never a face in the open",
+        ["Cardboard"] = "no scanned set (ambientCG's are procedural); a box's plain liner has no pattern, so its card is its look",
     };
 
     /// <summary>The set <paramref name="material"/> (or the material it is another name for) is drawn with, or false

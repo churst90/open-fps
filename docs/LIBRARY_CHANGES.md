@@ -6,6 +6,13 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased (no version yet)
 
+- A material a host can name: `Cardboard` (resonance index 64), single-wall corrugated board 4 mm thick, 0.56 kg/m2.
+  Its moduli along and across the flutes are measured (Fitas, Schaffrath and Schabel, arXiv:2507.02189, 2025) and its
+  loss is from Goff's 1957 measurement on pressed board; the rest is marked estimate on its line in
+  `AcousticRegistry.AddMatter`. Until now a box was played as Wood, which is five times as dense and six times as stiff.
+  Its light card is an estimate until the USGS brown-box spectrum is read. The material table is part of the wire
+  contract and of the door model's source, so the wire hash and the door fingerprint change.
+
 - Surfaces drawn with texture sets (docs/GRAPHICS.md 7.2): `SurfaceSets` in `OpenFPS.Materials` names each
   material's CC0 set and its size in metres; `SurfaceTextures` in `OpenFPS.Graphics` fetches, checks and keeps the
   packed sets from a host (`OPENFPS_TEXTURES`); `WorldPicture.Textures` draws with them, and without it every

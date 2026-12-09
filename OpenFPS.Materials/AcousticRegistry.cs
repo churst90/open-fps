@@ -638,6 +638,27 @@ public static class AcousticRegistry
         Built(reg, "TimberFloor", 0.234f);
         Matter(reg, "TimberFloor", "wood", 0.37f, 0.8f, 16f, 0.01f, 88f, 1600f, 0.13f, null, 30f, 50f, acrossGrainGPa: 0.009f);
 
+        // Cardboard: single-wall corrugated board, as a shipping box is made of. The board's homogenised moduli are Fitas,
+        // Schaffrath and Schabel's (arXiv:2507.02189, 2025, Table 1, C flute of mixed fibre): 1.69 GPa along the flutes'
+        // machine direction and 1.15 across. Their spread is wide (SD 0.5 to 0.9 GPa); the means are used. A C-flute board
+        // is about 4 mm thick and weighs about 0.55 kg/m2 with its two liners and its fluting (EST, the common figures for
+        // a box board), 140 kg/m3. Loss 0.03: Goff (The damping capacity of corrugated paperboard, PhD, Michigan State,
+        // 1957) measured a damping capacity of 0.12 to 0.20 per cycle on A-flute board pressed through its thickness at
+        // 1/8 to 7.5 Hz, a loss factor of 0.02 to 0.03 by his own 2 pi between the two; bent rather than pressed it is
+        // not measured (EST). Exponent 0.8 as wood's, the same fibre. Poisson 0.3 (EST, paper); hardness 0.2 MPa, what
+        // the flutes stand before they crush flat (EST, the usual flat crush of a C-flute board, 150 to 250 kPa); strength
+        // 8 MPa (EST, the liners' tensile strength spread over the board's thickness); kraft liner Ra 5 um (EST); cp 1340
+        // and conductivity 0.065 (EST, paper and the air in the flutes); it chars, it does not melt; 8 % water, Goff's
+        // board at 50 % RH; vapour resistance 5 (EST, an open fibre web). Absorption: a light panel with air behind it,
+        // HollowDoor's shape, a little more in the low band (EST). Transmission: the mass law from Canvas's figures at
+        // 0.55 against 0.41 kg/m2, 2.6 dB more loss. A round goes through it as through a door leaf, far cheaper (EST).
+        Solid(reg, "Cardboard", 64, like: "HollowDoor", 140f, 1.69f, 0.03f);
+        Face(reg, "Cardboard", 0.10f, 0.15f, 0.08f, 0.06f, 0.1f, 1.0f, 0.24f, 0.04f);
+        Built(reg, "Cardboard", 0.004f);
+        Matter(reg, "Cardboard", "wood", 0.3f, 0.8f, 0.2f, 0.005f, 8f, 1340f, 0.065f, null, 8f, 5f, acrossGrainGPa: 1.15f);
+        SetStrike(reg, "Cardboard", new(StrikeKind.Panel, 3e6f, 0.05f, 300e-6f));
+        SetUnderfoot(reg, "Cardboard", null);
+
         // ── Liquids, and the rest ───────────────────────────────────────────────────────────────────────
         // Water at 20 C: a liquid, Poisson 0.5; cp 4182, k 0.6; freezes (and ice melts) at 0 C.
         Matter(reg, "Water", "liquid", 0.5f, 0f, 0f, 0f, 0f, 4182f, 0.6f, 0f, 0f, 0f);

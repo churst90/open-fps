@@ -90,6 +90,7 @@ public static class LightCards
         ["MDF"] = E(0.45f, 0.33f, 0.22f, 0.8f, "bare MDF"),
         ["HollowDoor"] = E(0.45f, 0.30f, 0.17f, 0.5f, "a veneered hollow-core door"),
         ["TimberFloor"] = E(0.40f, 0.26f, 0.14f, 0.35f, "varnished boards"),
+        ["Cardboard"] = E(0.46f, 0.30f, 0.15f, 0.9f, "unbleached kraft liner; USGS measured a brown box (splib, GDS371), not yet read"),
 
         // Walls and ceilings inside.
         ["Plaster"] = E(0.75f, 0.74f, 0.71f, 0.9f, "plaster painted in an off-white emulsion"),

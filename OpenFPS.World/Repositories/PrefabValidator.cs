@@ -148,8 +148,9 @@ public static class PrefabValidator
         }
         if (t.ItemWallMetres.HasValue)
         {
-            if (t.ItemShape is not (OpenFPS.Acoustics.ItemShapeKind.Tube or OpenFPS.Acoustics.ItemShapeKind.Shell))
-                r.Errors.Add("ItemWallMetres is set on a shape with no wall: only Tube and Shell have one.");
+            if (t.ItemShape is not (OpenFPS.Acoustics.ItemShapeKind.Tube or OpenFPS.Acoustics.ItemShapeKind.Shell
+                                     or OpenFPS.Acoustics.ItemShapeKind.Box))
+                r.Errors.Add("ItemWallMetres is set on a shape with no wall: only Tube, Shell and Box have one.");
             else if (t.ItemWallMetres <= 0)
                 r.Errors.Add($"ItemWallMetres {t.ItemWallMetres} must be greater than 0 (omit it to derive the wall from the mass).");
             else if (t.ItemSize is { } s && t.ItemWallMetres >= MathF.Min(s.X, MathF.Min(s.Y, s.Z)) / 2f)

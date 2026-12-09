@@ -163,7 +163,7 @@ public class AcousticRegistryTests
         Assert.False(AcousticRegistry.IsKnown("Unobtainium"));
     }
 
-    /// <summary>The five built materials (docs/LIBRARY_CHANGES.md, Unreleased): each is its own row, not the Generic one
+    /// <summary>The built materials (docs/LIBRARY_CHANGES.md): each is its own row, not the Generic one
     /// an unknown name falls back to, each weighs what the real thing does per square metre, and each figure sits in the
     /// range its source gives (the comments at AcousticRegistry.AddMatter).</summary>
     [Theory]
@@ -172,6 +172,7 @@ public class AcousticRegistryTests
     [InlineData("Rock", 0f, 0f, 2500f, 2700f, 30f, 60f, 0.005f, 0.02f)]
     [InlineData("SheetMetal", 7.85f, 0.05f, 7800f, 7900f, 190f, 210f, 0.0001f, 0.002f)]
     [InlineData("TimberFloor", 35f, 1f, 120f, 180f, 0.5f, 1.5f, 0.02f, 0.05f)]
+    [InlineData("Cardboard", 0.56f, 0.05f, 100f, 200f, 1.0f, 2.5f, 0.02f, 0.05f)]
     public void ABuiltMaterialIsItselfAndSitsInItsSourcedRange(string name, float kgM2, float kgM2Tolerance, float rhoMin, float rhoMax,
                                                                float eMin, float eMax, float lossMin, float lossMax)
     {

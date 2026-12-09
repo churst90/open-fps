@@ -1,13 +1,14 @@
 {
   "Id": "cardboard_box",
   "Name": "Box",
-  "Description": "A corrugated cardboard box, 40 x 30 x 30 cm, 0.8 kg empty. Whatever is put in it is carried with it: 30 litres and 20 kg. Cardboard is wood pulp, so it is the material table's Wood.",
-  "Material": "Wood",
+  "Description": "A corrugated cardboard box, 40 x 30 x 30 cm, 0.8 kg empty. Whatever is put in it is carried with it: 30 litres and 20 kg. Its walls are the material table's Cardboard, a 4 mm corrugated board.",
+  "Material": "Cardboard",
   "Type": "Item",
   "IsItem": true,
   "ItemWeight": 0.8,
   "Hands": 2,
   "ItemShape": "Box",
+  "ItemWallMetres": 0.004,
   "ItemSize": {
     "X": 0.4,
     "Y": 0.3,

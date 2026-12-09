@@ -3661,8 +3661,10 @@ Acoustics and Sound sources; the server and the Windows client deploy together. 
   rolls take the resting law when stage 7 of the contact in time delivers them.
 - The weight is standard gravity, not the map's (`PhysicsConstants.GravityOf`); on the moon a thing rests a little
   lighter on its points.
-- The cardboard box is catalogued as Wood; cardboard's own card (density 100 to 700 kg/m3, low modulus) would
-  lower and dull it further.
+- The cardboard box was catalogued as Wood; it is Cardboard since 2026-12-08 (resonance index 64, docs/MATTER.md), its
+  4 mm wall declared. Its modes moved from 103 to 610 Hz ringing up to 1.2 s, to 165 to 1,100 Hz dying in 0.05 to 0.5
+  s, the strongest near 1 kHz for 60 ms; one metre onto concrete its RMS fell from -43.8 to -47.7 dBFS and its peak
+  stayed at -13.9 (AudioLab --drops, 106 and 112). The number 18.17 is held by the body-falls branch, not lost.
 - A glass bottle still bounces where it would break (18.11).
 
 ## Decisions (Cody, 2026-10-11)
