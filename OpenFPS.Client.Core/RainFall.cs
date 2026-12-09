@@ -75,6 +75,17 @@ public static class RainFall
     /// <summary>The luminance the exposure takes for mid-grey, cd/m²: L = 2^EV100 K / 100, K = 12.5.</summary>
     public static float LuminanceOfEv100(float ev100) => MathF.Pow(2f, ev100) * 12.5f / 100f;
 
+    /// <summary>The exposure taken for daylight when none is known, EV100: a sunlit scene.</summary>
+    public const float DaylightEv100 = 15f;
+
+    /// <summary>
+    /// The eye's pupil at an adapting luminance, m: Moon and Spencer's D = 4.9 - 3 tanh(0.4 log10 L) mm (J. Opt. Soc.
+    /// Am. 34, 1944, as Watson and Yellott review it, Journal of Vision 12(10), 2012), about 2 mm in sunlight and 7 mm
+    /// in the dark. The eye is focused far off, so a point near it is blurred over a disc this wide where it is.
+    /// </summary>
+    public static float PupilMetres(float luminance)
+        => 1e-3f * (4.9f - 3f * MathF.Tanh(0.4f * MathF.Log10(MathF.Max(luminance, 1e-6f))));
+
     /// <summary>The eye's integration time at a luminance, s.</summary>
     public static float IntegrationSeconds(float luminance)
     {

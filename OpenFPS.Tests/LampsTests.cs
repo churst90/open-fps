@@ -174,6 +174,35 @@ public class LampsTests
         Assert.Equal(new[] { 1, 2 }, field.Choose(eye, 50_000, false, null).Lamps.Select(l => l.Id));
     }
 
+    // A slab of material under the origin, its top at the ground, owned by entity 50.
+    private static TriangleWorld Slab(string material)
+    {
+        var size = new Vector3(400f, 0.2f, 400f);
+        var slab = new SolidSpec(50, new Vector3(0f, -0.1f, 0f), Quaternion.Identity, size,
+                                 EntityGeometry.SurfaceOf(material, size, 0, 0, false, 0, 0, emitter: false, moves: false, doorLeaf: false));
+        return new TriangleWorldBuilder(250f).Build(new[] { slab }, Array.Empty<SolidSpec>());
+    }
+
+    [Fact]
+    public void A_street_lights_cone_lands_on_the_road_and_is_drawn_no_farther_than_its_window_needs()
+    {
+        // A main-street fitting 9 m up over open ground: its cone lands within a few tens of metres, and the reach is
+        // that landing over the falloff window's tenth, short of the inverse-square cut.
+        var lamp = new Lamp(1, new Vector3(0f, 9f, 0f), -Vector3.UnitY, Lamps.MainStreet.Fitting, true);
+        double cut = lamp.Fitting.FalloffMetres;
+        double reach = LampField.Reach(lamp, Slab("Concrete"));
+        double window = Math.Pow(1.0 - Math.Sqrt(1.0 - LampField.WindowLoss), 0.25);
+        Assert.InRange(reach, 9.0 / window, 9.0 / Math.Cos(Lamps.StreetOuterDegrees * Math.PI / 180.0) / window);
+        Assert.True(reach < cut, $"reach {reach:F1} m, cut {cut:F1} m");
+
+        // Glass lets it through, and with no world the fitting keeps its whole reach.
+        Assert.Equal(cut, LampField.Reach(lamp, Slab("Glass")));
+        Assert.Equal(0.0, LampField.Reach(lamp, null));
+        Assert.Equal(cut, lamp.FalloffMetres);
+        Assert.Equal(reach, (lamp with { LandingMetres = reach }).FalloffMetres);
+        Assert.Equal(cut, (lamp with { LandingMetres = 2.0 * cut }).FalloffMetres);
+    }
+
     // The shipped city through the server's own loader, as the client is sent it.
     private static readonly Lazy<List<EntityDefinition>> CityDefinitions = new(() =>
     {

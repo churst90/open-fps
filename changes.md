@@ -1,15 +1,28 @@
 # Changes
 
 ## 2026-12-09
-- A thrown thing is heard sliding on the floor (docs/PHYSICS_BOUNDARY.md 18.25, docs/CONTACT_IN_TIME.md 22). The server
-  follows each flying thing's slip along a floor and sends the slides within earshot each tick (`ContactSlides`); the
-  client plays the nearest two through the contact solver, at the slip sent and the map's gravity, with the thing and
-  the floor as the drop has them. Each voice is made on the render pool and costs 0.04 to 0.52 s of a core a second. The
-  levels at a metre run from 25 dB (a rifle on a smooth slab indoors) to 87 dB (an axe on an outdoor slab): within a few
-  dB of the old scrape law on rough floors, 20 to 40 dB under it on smooth floors and wood. A slide is heard about 0.1 to
-  0.7 s after it starts, and its stop 0.25 to 0.7 s late. Boxes, bags, bottles, the basket, the rifle and firewood slide 1 to
-  2 s when thrown; thin metal things, small metal blocks and a crowbar hop or tumble and are heard only as drops. The wire hash changes, so the server and the Windows client deploy together; the cart fingerprint changes
-  (the solver's sources changed; the pram's takes, rendered before and after, are byte for byte the same), the door fingerprint does not.
+- Graphics: lamps drawn only as far as their light lands, and near raindrops blurred (docs/GRAPHICS.md 7.1, 7.3).
+  Each lamp casts 65 rays across its cone once per world and is drawn to 2.1 times its farthest lit landing, not to
+  the 0.1 lux inverse-square cut: a main-street lamp 9 m up to 46 m, not 199. Filament gives a light to every
+  screen tile and depth slice its sphere crosses, under the road as well, so the long reach was all cost. The
+  eye is focused far off, so a drop near it is now blurred across the pupil (Moon and Spencer's fit, about 2 mm by
+  day and 7 mm at night) and its light spread over that: the sharp near streaks that crossed the picture like glass
+  rods are soft and faint, a 1 mm drop near the eye passing under half its light by day and a seventh at night.
+  The client logs where the eye is, which way it faces, the hour and the lights drawn every 10 seconds, so a
+  screenshot of the flickering tiles seen after five minutes can be matched and drawn again in the lab; the
+  flicker has not been reproduced yet. The graphics library is built again (the rain material); the wire hash
+  (96eb08d203c4 since the drops) and the door fingerprint do not change.
+- A thrown thing is heard sliding on the floor (docs/PHYSICS_BOUNDARY.md 18.25, docs/CONTACT_IN_TIME.md 22). The
+  server follows each flying thing's slip along a floor and sends the slides within earshot each tick
+  (`ContactSlides`); the client plays the nearest two through the contact solver, at the slip sent and the map's
+  gravity, with the thing and the floor as the drop has them. Each voice is made on the render pool and costs 0.04 to
+  0.52 s of a core a second. The levels at a metre run from 25 dB (a rifle on a smooth slab indoors) to 87 dB (an axe
+  on an outdoor slab): within a few dB of the old scrape law on rough floors, 20 to 40 dB under it on smooth floors
+  and wood. A slide is heard about 0.1 to 0.7 s after it starts, and its stop 0.25 to 0.7 s late. Boxes, bread, rice,
+  bottles, the basket, the rifle and firewood slide 1 to 2 s when thrown; thin metal things, small metal blocks and a
+  crowbar hop or tumble and are heard only as drops. The wire hash changes, so the server and the Windows client
+  deploy together; the cart fingerprint changes (the solver's sources changed; the pram's takes, rendered before and
+  after, are byte for byte the same), the door fingerprint does not.
 
 ## 2026-12-08
 - Graphics, stage 5, step 6, dirt and worn paths (docs/GRAPHICS.md 7.3). Dirt settles on every surface out of

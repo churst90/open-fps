@@ -15,7 +15,7 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] out=FILE.png
+/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [unlanded] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -34,6 +34,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// rate (step 3), rain unless falling= names freezing, sleet, snow or a hailstone's size (hail=25mm and the like), drawn
 /// a few seconds into its fall; still draws the wet world with nothing falling, to set beside it. Rain or dry, the map
 /// carries the dirt the roads and the walks lay (step 6), as the client's does, and the spike prints its time.
+/// sweep=N turns the eye a degree a frame for N frames from each heading, saving every frame beside the picture. unlanded draws the lamps to their
+/// fittings' whole reach, as before their cones were landed. walk=N steps the eye walkstep= metres (default 2) a
+/// frame along the heading for N frames, choosing and swapping the lamps as the client does, every frame saved.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -63,6 +66,9 @@ public static class PictureSpike
         var size = (Arg(args, "size") ?? "1280x720").Split('x').Select(uint.Parse).ToArray();
         float hour = Num(args, "hour", 12f);
         int frames = (int)Num(args, "frames", 0f);
+        int sweep = (int)Num(args, "sweep", 0f);
+        int walk = (int)Num(args, "walk", 0f);
+        float walkStep = Num(args, "walkstep", 2f);
         var wind = WindWeather.Default.At(0);
         if (Arg(args, "wind") is { } windArg)
         {
@@ -164,7 +170,7 @@ public static class PictureSpike
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
             {
-                float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, lamps, hour);
+                float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour, land: !args.Contains("unlanded"));
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 picture.Settle(scene);
                 ClientGraphicsSystem.Ripple(scene, picture, wind);
@@ -176,6 +182,32 @@ public static class PictureSpike
                     if (scene.Rain(fall.Starts, fall.Drops, fall.Count, fall.Brightness, fall.Refracts, out string why))
                         ClientGraphicsSystem.Move(scene, FallSeconds, ev, new Vector3(wind.East, 0f, wind.North) * FallSeconds, wind);
                     else Console.WriteLine($"  the rain was refused: {why}");
+                }
+                // sweep=N turns the eye a degree a frame for N frames, each saved, to catch what changes between frames.
+                for (int i = 1; i <= sweep; i++)
+                {
+                    float turned = heading + i * MathF.PI / 180f;
+                    ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, new Vector3(MathF.Sin(turned) * MathF.Cos(pitch),
+                        MathF.Sin(pitch), MathF.Cos(turned) * MathF.Cos(pitch))));
+                    if (scene.Read(out _) is { } turnedFrame)
+                        Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-t{i:D3}.png", turnedFrame, (int)size[0], (int)size[1]);
+                }
+                if (sweep > 0) ClientGraphicsSystem.Look(scene, pose);
+                // walk=N steps the eye forward walkstep= metres a frame for N frames, choosing and swapping the lamps
+                // as the client does (one record of the spots across frames), each frame saved.
+                if (walk > 0)
+                {
+                    var spots = new Dictionary<(int, Vector3, float), int>();
+                    var flat = Vector3.Normalize(new Vector3(pose.Forward.X, 0f, pose.Forward.Z));
+                    for (int i = 0; i <= walk; i++)
+                    {
+                        var at = eye + flat * (i * walkStep);
+                        var chosen = lamps.Choose(at, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry, !args.Contains("unlanded"));
+                        ClientGraphicsSystem.Light(scene, chosen.Lamps, spots);
+                        ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(at, pose.Forward));
+                        if (scene.Read(out _) is { } walked)
+                            Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-w{i:D3}.png", walked, (int)size[0], (int)size[1]);
+                    }
                 }
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)

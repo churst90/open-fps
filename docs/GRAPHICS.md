@@ -378,7 +378,13 @@ where the eye is, in `LampField`.
 **A fitting.** A `Luminaire` is its lumens, colour temperature and Filament's spot cone (inner and outer half
 angles). Its axial intensity is the lumens over the cone's solid angle, 2 pi ((1 - cos inner) + (cos inner - cos
 outer) / 3) for Filament's squared ramp, so the lumens integrate back to within half a per cent. Its light is drawn
-out to where the inverse square falls to 0.1 lux, under the moonlight. The colour of a temperature is Kim et al.'s
+out to where the inverse square falls to 0.1 lux, under the moonlight, or less where its cone lands on the world
+first. `LampField.Reach` casts 65 rays across the cone (8 rings of 8, and the axis) against what does not move,
+glass and leaves passing them, and takes the farthest landing that still gets 0.1 lux. The reach is that over
+(1 - sqrt(0.9))^(1/4), 2.1 times it, so Filament's falloff window, (1 - (d/r)^4)^2, takes no more than a tenth of
+the light where the cone lands farthest. A main-street fitting 9 m up lands about 22 m out and is drawn to about
+46 m, not 199: Filament gives a light to every tile and slice its sphere crosses, under the road as well, and shades
+it there for nothing. The landings are cast once per world, on the thread that chooses the lamps. The colour of a temperature is Kim et al.'s
 Planckian locus spline through the sRGB matrix, luminance 1: 6504 K comes out white within 7 per cent.
 
 **Street lights.** IS 1944 (1970), free from law.resource.org, gives the levels and the layout: group A2 (main
@@ -750,6 +756,15 @@ integration time T is the eye's, from the exposure's luminance. It is 25 ms in d
 Luu, "Temporal Resolution") and 100 ms in the dark. In between it is interpolated on the logarithm across CIE
 191:2010's mesopic range, 0.005 to 5 cd/m².
 
+The eye is focused far off, so a drop near it is blurred over a disc as wide as the pupil, whatever its distance (the
+blur's angle is the pupil over the distance, as is the drop's size in metres). A streak is drawn at least as wide
+and as long as the pupil, and its light spread over that: D / (v T + max(D, p)) along, D / max(D, p, pixel) across,
+rounded across as 1.5 (1 - x²), which passes the same light as a flat strip. The pupil p is Moon and Spencer's fit,
+4.9 - 3 tanh(0.4 log10 L) mm (J. Opt. Soc. Am. 34, 1944, as given by Watson and Yellott, Journal of Vision 12(10),
+2012), about 2 mm in sunlight and 7 mm on a lamp-lit street. Before this, a drop a hand from the eye was drawn
+sharp and as bright as a far one, a rod of glass across the picture; now it is a soft, faint smear, and a 1 mm drop
+passes under half the light it did by day and a seventh at night.
+
 A drop passes on 94 per cent of the light behind it over its 165-degree view, so it shows about the mean of its
 surroundings (IJCV 2007, section 4.2.3). It is drawn as a diffuser at 0.94, lit from behind. A flake is lit from the
 eye's side at an albedo of 0.9 (an estimate). Under a roof nothing falls: the streak reads the same wet map as the
@@ -861,7 +876,8 @@ Planck's law weighted by the CIE 1931 observer (Wyman, Sloan and Shirley's fit, 
 illuminant A's 2,856 K, white at D65's 6,504 K. A candle by the same law (80 W, 1,800 K) comes to 1.4 cd, against the
 0.7 to 1 cd measured (Hollan 2006, amper.ped.muni.cz/light/luminance/candle), so the law is good to a factor of two.
 The flames glow at the lumens over pi times their surface, each body a cylinder as wide as it and as tall as its flame.
-The whole fire's light is one point light half a flame up, its range where it falls to the lamps' 0.1 lux. The light a
+The whole fire's light is one point light half a flame up, its range where it falls to the lamps' 0.1 lux: a fire
+pit's 190 cd reach 44 m, a burning car's 344. A point light shines every way, so it is not landed as a lamp's cone is. The light a
 fire in sight gives at the eye (behind a wall, none) is taken into the eye's exposure as a lamp's is.
 
 **Smoke.** Sixteen quads up the plume, from the flames' tip to 25 flame heights (an estimate: past it the picture

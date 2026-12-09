@@ -115,6 +115,16 @@ public class RainFallTests
     }
 
     [Fact]
+    public void The_pupil_is_about_2_mm_in_sunlight_and_7_mm_in_the_dark()
+    {
+        // Moon and Spencer's fit: a sunlit street at EV 15 and a lamp-lit street at 0.005 cd/m².
+        Assert.InRange(RainFall.PupilMetres(RainFall.LuminanceOfEv100(RainFall.DaylightEv100)), 2.0e-3f, 2.5e-3f);
+        Assert.InRange(RainFall.PupilMetres(0.005f), 6.8e-3f, 7.3e-3f);
+        Assert.Equal(4.9e-3f, RainFall.PupilMetres(1f), 6);
+        Assert.InRange(RainFall.PupilMetres(0f), 7.5e-3f, 7.9e-3f);
+    }
+
+    [Fact]
     public void A_field_is_built_again_only_when_the_weather_moves_a_fifth()
     {
         var rain = new Precipitation(PrecipitationKind.Rain, 8f);
