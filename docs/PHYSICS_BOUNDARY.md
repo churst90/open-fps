@@ -3713,7 +3713,9 @@ box's six walls are coupled through the air inside (Pretlove), where 18.21 rang 
 **The resting weight is the map's gravity** (`PhysicsConstants.GravityOf`), in the key, and `HandsService` and
 AudioLab's old script take the item's `FixedMassKg`.
 
-**Switch.** On by default. `OPENFPS_DROP_HALFSINE=1` on the server hears every landing by the half-sine law again.
+**Switch.** Off by default: `OPENFPS_DROP_INTIME=1` on the server hears landings on a built floor in time. It stays off
+until its level is settled by ear (15 to 40 dB over the approved half-sine drops, 7 of 24 lab renders at full scale)
+and a landing renders inside the 0.4 s a strike waits (carpet takes up to 0.8 s on this machine).
 The server sends one transient whose key (`drop:`) carries the floor, the face, the item, the speed, the gravity and
 a seed; the client renders it ahead on a worker at its own level (`OneOffSounds`), as it does a strike.
 

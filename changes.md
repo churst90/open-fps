@@ -8,9 +8,9 @@
   heard stopping (acceleration noise, Richards 1979) and ringing. On a light floor the knock leads, so a steel bar on
   a table or a timber deck is the table's knock 33 to 37 dB over the bar's ring; on a slab on the ground the bar
   rings. A bottle or a box gives way through its wall, a plate in series with the contact, and a cardboard box is
-  its own dull thump. The resting weight uses the map's gravity. `OPENFPS_DROP_HALFSINE=1` on the server restores
-  the half-sine law. In-time landings are 15 to 40 dB louder at the peak than the half-sine ones; that level waits
-  on Cody's ear. The wire hash changes; the door fingerprint does not. AudioLab `--drops floors` renders both.
+  its own dull thump. The resting weight uses the map's gravity. In time is off until heard: `OPENFPS_DROP_INTIME=1`
+  on the server turns it on. In-time landings are 15 to 40 dB louder at the peak than the half-sine ones, and one on
+  carpet renders in up to 0.8 s where a strike waits 0.4 s, so both wait on Cody's ear and a faster render. The wire hash changes; the door fingerprint does not. AudioLab `--drops floors` renders both.
 - The editor's Place menu has a Lights category for the room lights and street light columns graphics stage 3 added;
   they had fallen under Other, which the category test forbids.
 - A cardboard material (resonance index 64): single-wall corrugated board, 4 mm and 0.56 kg/m2, its stiffness along
