@@ -46,11 +46,31 @@ public sealed class Scene : IDisposable
     public uint Height { get; private set; }
 
     /// <summary>Draws a frame: true if drawn, false if Filament skipped it. Throws if the engine failed.</summary>
-    internal bool Render()
+    public bool Render()
     {
         int drawn = F.ofg_render(_handle);
         if (drawn < 0) throw new InvalidOperationException(F.Error());
         return drawn != 0;
+    }
+
+    /// <summary>
+    /// Draws a frame as <see cref="Render"/> does and has it read back into capture <paramref name="slot"/> when the
+    /// GPU has drawn it, without waiting. True if drawn; false if skipped, and the slot is not used.
+    /// </summary>
+    internal bool RenderCapture(int slot)
+    {
+        int drawn = F.ofg_render_capture(_handle, slot);
+        if (drawn < 0) throw new InvalidOperationException(F.Error());
+        return drawn != 0;
+    }
+
+    /// <summary>A captured frame as RGBA bytes, the top row first, with its size, once read back; null until then,
+    /// or if there is no such slot. The slot is free again after.</summary>
+    internal byte[]? TakeCapture(int slot, out uint width, out uint height)
+    {
+        if (F.ofg_capture_ready(_handle, slot, out width, out height) != 1) return null;
+        var rgba = new byte[width * height * 4];
+        return F.ofg_capture_take(_handle, slot, rgba, width, height) == 1 ? rgba : null;
     }
 
     /// <summary>Draws a frame and reads it back as RGBA bytes, the top row first; null on failure, with the reason.

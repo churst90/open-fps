@@ -181,6 +181,12 @@ Claude looking, and by measuring against real photographs.
   recordings method (memory "a-body-fall-is-not-a-click") turned to light.
 - **Players later.** Once sighted players are in the game, a command lets anyone say what looks wrong at the spot
   they stand on, and it is logged with the position and the direction they face.
+- **What the screen showed.** In the game, F9 saves the next 30 frames drawn, every one in a row, to
+  `openfps-frames/<date-time>/` in the home folder, with `frames.txt` saying when each was drawn. The frames are
+  read back as the GPU finishes them, without waiting, so they are drawn with the same pace and overlap as on screen.
+  The log then has the graphics line (written every 10 s): where the eye is and which way it faces, the lamps and
+  fires drawn, and what changed in the scene since the last line, including lamp spots made and removed, new worlds,
+  and pieces removed and rebuilt.
 - **Honest limits.** Claude can tell broken from right far better than ugly from beautiful. Motion is judged from
   frame sequences and from measured quantities, not watched. Faces will lag behind everything else.
 

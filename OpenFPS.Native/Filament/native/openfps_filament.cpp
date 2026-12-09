@@ -35,6 +35,7 @@
 #include <math/vec3.h>
 
 #include <algorithm>
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
@@ -163,6 +164,15 @@ struct Graphics {
     std::deque<int32_t> toTranscode;
     int32_t transcoding = 0;
     bool stopping = false;
+    // Frames being read back as they are drawn (ofg_render_capture), by number: each filled by Filament when the GPU
+    // has drawn it, frames later, and taken by ofg_capture_take.
+    struct Capture {
+        uint8_t* rgba = nullptr;
+        size_t size = 0;
+        uint32_t width = 0, height = 0;
+        std::atomic<bool> ready{false};
+    };
+    std::unordered_map<int32_t, Capture*> captures;
 };
 
 void fail(const char* what) { g_error = what; }
@@ -1252,6 +1262,56 @@ OFG_API int32_t ofg_read(Graphics* g, uint8_t* rgba, uint32_t width, uint32_t he
     )
 }
 
+// Draws one frame as ofg_render does and asks for it to be read back into capture slot, without waiting: the frames go
+// on being drawn as they are on screen, so what shows only in the pipelined frames is caught too. 1 if drawn, 0 if
+// skipped (the slot is not used), -1 on a fault.
+OFG_API int32_t ofg_render_capture(Graphics* g, int32_t slot) {
+    g_error.clear();
+    if (!g->swapChain) return 0;
+    if (g->captures.count(slot)) { fail("that capture slot is in use"); return -1; }
+    OFG_GUARD(-1,
+    pumpTextures(g);
+    if (!g->renderer->beginFrame(g->swapChain)) return 0;
+    g->renderer->render(g->view);
+    auto* c = new Graphics::Capture;
+    c->width = g->width; c->height = g->height;
+    c->size = size_t(c->width) * c->height * 4;
+    c->rgba = new uint8_t[c->size];
+    g->captures[slot] = c;
+    g->renderer->readPixels(0, 0, c->width, c->height,
+        backend::PixelBufferDescriptor(c->rgba, c->size, backend::PixelDataFormat::RGBA, backend::PixelDataType::UBYTE,
+            [](void*, size_t, void* user) { static_cast<Graphics::Capture*>(user)->ready = true; }, c));
+    g->renderer->endFrame();
+    return 1;
+    )
+}
+
+// Copies a captured frame into rgba (its width * height * 4 bytes, the top row first) and frees the slot. 1 if it was
+// there, 0 if not read back yet, -1 if there is no such slot or the size is not the frame's.
+OFG_API int32_t ofg_capture_take(Graphics* g, int32_t slot, uint8_t* rgba, uint32_t width, uint32_t height) {
+    auto it = g->captures.find(slot);
+    if (it == g->captures.end()) return -1;
+    Graphics::Capture* c = it->second;
+    if (!c->ready) return 0;
+    if (width != c->width || height != c->height) return -1;
+    std::memcpy(rgba, c->rgba, c->size);
+    delete[] c->rgba;
+    delete c;
+    g->captures.erase(it);
+    return 1;
+}
+
+// Whether a captured frame has been read back: 1 with its width and height, 0 if not yet, -1 if there is no such slot.
+OFG_API int32_t ofg_capture_ready(Graphics* g, int32_t slot, uint32_t* width, uint32_t* height) {
+    auto it = g->captures.find(slot);
+    if (it == g->captures.end()) return -1;
+    Graphics::Capture* c = it->second;
+    if (!c->ready) g->engine->pumpMessageQueues();
+    if (!c->ready) return 0;
+    *width = c->width; *height = c->height;
+    return 1;
+}
+
 OFG_API void ofg_destroy(Graphics* g) {
     if (!g) return;
     {
@@ -1293,6 +1353,8 @@ OFG_API void ofg_destroy(Graphics* g) {
     g->engine->destroy(g->scene);
     g->engine->destroy(g->renderer);
     Engine::destroy(&g->engine);
+    // Read backs still waiting were called back or dropped when the engine went.
+    for (auto& [slot, c] : g->captures) { delete[] c->rgba; delete c; }
     delete g;
 }
 

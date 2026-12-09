@@ -397,6 +397,8 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(GameKey.F12, ToggleEditorDialog);
         // The game window full screen or not (docs/GRAPHICS.md section 4); saved.
         _bindings.Bind(GameKey.F11, ToggleFullScreen);
+        // The next 30 frames saved as pictures, for what flickers on screen to be measured frame by frame.
+        _bindings.Bind(GameKey.F9, CaptureFrames);
         // The build dialog (section 15). A chord: Control on its own stays the screen reader's.
         _bindings.Bind(InputContext.Gameplay, BuildDialog.Key.Key, BuildDialog.Key.Modifiers, ToggleBuildDialog);
 
@@ -507,6 +509,19 @@ public sealed partial class ClientGameSession : IDisposable
     public bool IsBound(InputContext context, GameKey key) => _bindings.IsBound(context, key);
 
     private void Say(string text) => _speech.Speak(text, interrupt: true);
+
+    /// <summary>How many frames F9 saves: half a second at 60 a second, a second at 30.</summary>
+    private const int CapturedFrames = 30;
+
+    private void CaptureFrames()
+    {
+        if (!Graphics.Capture(CapturedFrames, said => _queued.Enqueue(() => Say(said))))
+        {
+            Say("No pictures are being drawn.");
+            return;
+        }
+        Say($"Saving the next {CapturedFrames} frames.");
+    }
 
     /// <summary>
     /// /reverb: how the trace is doing. The tail is the place's own impulse response traced through

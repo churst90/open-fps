@@ -57,7 +57,8 @@ internal sealed class GraphicsHost : IDisposable
 
         _renderer.Post(build);
         if (shot != null) ShotLater(shot);
-        if (!_renderer.Start(_child, (uint)_width, (uint)_height, readable: shot != null))
+        // Readable, so F9 can save what the window shows (Renderer.Capture).
+        if (!_renderer.Start(_child, (uint)_width, (uint)_height, readable: true))
         {
             why = _renderer.Failure ?? "Graphics could not start.";
             Close();

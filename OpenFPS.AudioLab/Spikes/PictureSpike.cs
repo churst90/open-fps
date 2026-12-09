@@ -15,7 +15,7 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [unlanded] out=FILE.png
+/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [unlanded] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -37,6 +37,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// sweep=N turns the eye a degree a frame for N frames from each heading, saving every frame beside the picture. unlanded draws the lamps to their
 /// fittings' whole reach, as before their cones were landed. walk=N steps the eye walkstep= metres (default 2) a
 /// frame along the heading for N frames, choosing and swapping the lamps as the client does, every frame saved.
+/// hold=N draws the view three frames without waiting and reads the fourth, N times, each read saved.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -208,6 +209,15 @@ public static class PictureSpike
                         if (scene.Read(out _) is { } walked)
                             Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-w{i:D3}.png", walked, (int)size[0], (int)size[1]);
                     }
+                }
+                // hold=N: the same view drawn as the client draws it, frames one after another without waiting, every
+                // fourth read back and saved, to catch what changes when nothing moves.
+                int hold = (int)Num(args, "hold", 0f);
+                for (int i = 0; i < hold; i++)
+                {
+                    for (int k = 0; k < 3; k++) scene.Render();
+                    if (scene.Read(out _) is { } held)
+                        Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-f{i:D3}.png", held, (int)size[0], (int)size[1]);
                 }
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)

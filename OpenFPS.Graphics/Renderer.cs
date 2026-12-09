@@ -60,6 +60,109 @@ public sealed class Renderer : IDisposable
     /// <summary>Runs a command on the render thread before the next frame.</summary>
     public void Post(Action<Scene> command) => _commands.Enqueue(command);
 
+    /// <summary>
+    /// Saves the next <paramref name="frames"/> frames drawn, every one in a row as the screen shows them, as PNG
+    /// files in <paramref name="folder"/>, with frames.txt saying when each was drawn: what changes from one frame to
+    /// the next can be measured afterwards. The frames are read back as the GPU finishes them, without waiting, so
+    /// the drawing keeps the pace and overlap it has on screen. <paramref name="done"/> is told what was saved, or
+    /// why not, in a sentence fit to be spoken, on another thread.
+    /// </summary>
+    public void Capture(int frames, string folder, Action<string> done)
+        => Post(scene =>
+        {
+            if (_burst != null) { done("Frames are already being saved."); return; }
+            _burst = new Burst(frames, folder, done, _nextSlot);
+            _nextSlot += frames;
+        });
+
+    // A burst being captured, on the render thread; null when none is.
+    private Burst? _burst;
+    // Slots are never used twice, so a frame never read back cannot collide with a later burst's.
+    private int _nextSlot = 1;
+
+    // The frames of one capture: drawn into slots on the render thread, taken as they are read back, and written to
+    // disk by a niced thread of their own, one at a time, so at most a few frames' bytes are held at once.
+    private sealed class Burst
+    {
+        // A frame not read back this long after the last was drawn is given up.
+        private const double GiveUpSeconds = 5.0;
+        private readonly int _count, _firstSlot;
+        private readonly string _folder;
+        private readonly Action<string> _done;
+        private readonly List<(int Slot, int Index)> _waiting = new();
+        private readonly double[] _drawnAt;
+        private readonly System.Collections.Concurrent.BlockingCollection<(int Index, byte[] Rgba, uint W, uint H)> _toSave = new();
+        private readonly long _start = System.Diagnostics.Stopwatch.GetTimestamp();
+        private readonly Thread _saver;
+        private int _drawn, _saved;
+        private volatile string? _failure;
+        private long _lastDrawn;
+
+        public Burst(int count, string folder, Action<string> done, int firstSlot)
+        {
+            _count = count; _folder = folder; _done = done; _firstSlot = firstSlot;
+            _drawnAt = new double[count];
+            _saver = OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Frame capture", Save);
+        }
+
+        // Draws the next frame into its slot; true if drawn. With a library too old to capture, it draws as usual.
+        public bool Draw(Scene scene)
+        {
+            if (_drawn >= _count || _failure != null) return scene.Render();
+            int slot = _firstSlot + _drawn;
+            bool drawn;
+            try { drawn = scene.RenderCapture(slot); }
+            catch (EntryPointNotFoundException) { _failure = "This graphics library cannot save frames."; return scene.Render(); }
+            if (!drawn) return false;
+            _drawnAt[_drawn] = System.Diagnostics.Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
+            _waiting.Add((slot, _drawn++));
+            _lastDrawn = System.Diagnostics.Stopwatch.GetTimestamp();
+            return true;
+        }
+
+        // Takes the frames read back since; true once every frame is drawn and taken or given up.
+        public bool Collect(Scene scene)
+        {
+            for (int i = _waiting.Count - 1; i >= 0; i--)
+            {
+                var (slot, index) = _waiting[i];
+                if (scene.TakeCapture(slot, out uint w, out uint h) is not { } rgba) continue;
+                _toSave.Add((index, rgba, w, h));
+                _waiting.RemoveAt(i);
+            }
+            bool finished = _failure != null
+                || (_drawn >= _count && (_waiting.Count == 0
+                    || System.Diagnostics.Stopwatch.GetElapsedTime(_lastDrawn).TotalSeconds > GiveUpSeconds));
+            if (finished) _toSave.CompleteAdding();
+            return finished;
+        }
+
+        private void Save()
+        {
+            try
+            {
+                Directory.CreateDirectory(_folder);
+                foreach (var (index, rgba, w, h) in _toSave.GetConsumingEnumerable())
+                {
+                    Png.Save(Path.Combine(_folder, $"f{index:D3}.png"), rgba, (int)w, (int)h);
+                    _saved++;
+                }
+                var times = new System.Text.StringBuilder("frame\tms since the first was drawn\n");
+                for (int i = 0; i < _drawn; i++)
+                    times.Append(System.Globalization.CultureInfo.InvariantCulture, $"{i}\t{_drawnAt[i] - _drawnAt[0]:F1}\n");
+                File.WriteAllText(Path.Combine(_folder, "frames.txt"), times.ToString());
+                _done(_failure ?? (_saved == _count ? $"Saved {_saved} frames to {_folder}."
+                                                    : $"Saved {_saved} of {_count} frames to {_folder}; the rest never came back."));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Collect stops at the failure; the frames still waiting are let go of with the collection.
+                _failure = $"The frames could not be saved: {e.Message}";
+                _done(_failure);
+            }
+        }
+    }
+
     /// <summary>The window's new size in pixels.</summary>
     public void Resize(uint width, uint height) => Post(scene => scene.Viewport(width, height));
 
@@ -91,8 +194,9 @@ public sealed class Renderer : IDisposable
                 if (_paused) { Thread.Sleep(20); continue; }
                 EveryFrame?.Invoke(scene);
                 // Filament paces to the display: a frame it skips is not drawn, and the thread waits a little.
-                if (scene.Render()) Interlocked.Increment(ref Frames);
+                if (_burst?.Draw(scene) ?? scene.Render()) Interlocked.Increment(ref Frames);
                 else Thread.Sleep(2);
+                if (_burst != null && _burst.Collect(scene)) _burst = null;
             }
         }
         catch (DllNotFoundException)

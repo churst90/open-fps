@@ -100,6 +100,10 @@ public sealed class WorldPicture
     /// store for one scene: the store hands each set over once.</summary>
     public SurfaceTextures? Textures { get; init; }
 
+    /// <summary>Since it was made: worlds followed, pieces removed because a world lacked them, pieces new to a
+    /// world, and pieces made meshes. Diagnostic: a piece removed and built again is a gap in the picture meanwhile.</summary>
+    public long Worlds, PiecesGone, PiecesNew, PiecesBuilt;
+
     /// <summary>Sets in the scene, and why any could not be drawn with.</summary>
     public int SetsDrawn => _sets.Count;
     public IReadOnlyList<string> TextureFailures => _textureFailures;
@@ -113,6 +117,7 @@ public sealed class WorldPicture
         if (!ReferenceEquals(world, _world))
         {
             _world = world;
+            Interlocked.Increment(ref Worlds);
             Follow(scene, world ?? TriangleWorld.Empty);
         }
         Build(scene, budgetMs);
@@ -188,6 +193,7 @@ public sealed class WorldPicture
             {
                 _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation };
                 _waiting.Enqueue(key);
+                Interlocked.Increment(ref PiecesNew);
             }
             d.Seen = true;
             if (d.Position != inst.Position || d.Rotation != inst.Rotation)
@@ -201,6 +207,7 @@ public sealed class WorldPicture
             if (!d.Seen) { Remove(scene, d.Meshes); (gone ??= new()).Add(key); }
         if (gone == null) return;
         foreach (var key in gone) _pieces.Remove(key);
+        Interlocked.Add(ref PiecesGone, gone.Count);
     }
 
     private void Build(Scene scene, double budgetMs)
@@ -217,6 +224,7 @@ public sealed class WorldPicture
                 {
                     d.Meshes = Add(scene, parts, d);
                     d.Built = true;
+                    Interlocked.Increment(ref PiecesBuilt);
                     foreach (int m in d.Meshes) scene.Place(m, d.Position, d.Rotation);
                 }
                 if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= budgetMs) return;

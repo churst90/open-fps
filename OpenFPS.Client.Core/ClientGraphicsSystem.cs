@@ -113,6 +113,10 @@ public sealed class ClientGraphicsSystem
     private double _litTime = double.NegativeInfinity;
     private LampField.Lit? _appliedLit;
     private readonly Dictionary<(int Id, Vector3 At, float Reach), int> _spots = new();
+    // Lamp sets applied, spots made and spots taken away since the start, and what the last log line had of them and
+    // of the picture's own counts: what changed in the scene between two lines.
+    private long _litApplied, _spotsMade, _spotsRemoved;
+    private (long Lit, long Made, long Removed, long Worlds, long Gone, long New, long Built) _loggedCounts;
 
     // The rain and the dirt on the surfaces (docs/GRAPHICS.md 7.3, stage 5 steps 1 and 6): the roads' puddles and
     // their soiling, made when a map's roads come, the water the server last sent, and the wet map around the eye,
@@ -210,6 +214,9 @@ public sealed class ClientGraphicsSystem
         _fallbackSky = false;
         _appliedLit = null;
         _spots.Clear();
+        // The counts start again with the picture's.
+        _litApplied = _spotsMade = _spotsRemoved = 0;
+        _loggedCounts = default;
         _appliedWet = null;
         _appliedGlobals = null;
         _appliedFall = null;
@@ -479,10 +486,37 @@ public sealed class ClientGraphicsSystem
         // As the picture instrument takes them: heading clockwise from north, pitch up.
         double heading = (Math.Atan2(f.X, f.Z) * 180.0 / Math.PI + 360.0) % 360.0;
         double pitch = Math.Asin(Math.Clamp(f.Y, -1f, 1f)) * 180.0 / Math.PI;
+        var picture = _picture;
+        var counts = (Interlocked.Read(ref _litApplied), Interlocked.Read(ref _spotsMade), Interlocked.Read(ref _spotsRemoved),
+                      Interlocked.Read(ref picture.Worlds), Interlocked.Read(ref picture.PiecesGone),
+                      Interlocked.Read(ref picture.PiecesNew), Interlocked.Read(ref picture.PiecesBuilt));
+        var was = _loggedCounts;
+        _loggedCounts = counts;
         Serilog.Log.Information(
             "Graphics: eye at engine {X:F1}, {Y:F1}, {Z:F1}, heading {Heading:F0}, pitch {Pitch:F0}; hour {Hour:F2}, {Ambient:F0} lux on a level "
-            + "surface; {Lamps} lamp(s) drawn, farthest reach {Reach:F0} m; {Fires} fire light(s), farthest reach {FireReach:F0} m.",
-            e.X, e.Y, e.Z, heading, pitch, hour, ambient, lit.Lamps.Count, reach, glows.Length, fireReach);
+            + "surface; {Lamps} lamp(s) drawn, farthest reach {Reach:F0} m; {Fires} fire light(s), farthest reach {FireReach:F0} m. "
+            + "Since the last line: {LitApplied} lamp choice(s) applied, {SpotsMade} spot(s) made, {SpotsRemoved} removed; "
+            + "{Worlds} new world(s), {PiecesGone} piece(s) removed, {PiecesNew} new, {PiecesBuilt} built.",
+            e.X, e.Y, e.Z, heading, pitch, hour, ambient, lit.Lamps.Count, reach, glows.Length, fireReach,
+            counts.Item1 - was.Lit, counts.Item2 - was.Made, counts.Item3 - was.Removed,
+            counts.Item4 - was.Worlds, counts.Item5 - was.Gone, counts.Item6 - was.New, counts.Item7 - was.Built);
+    }
+
+    /// <summary>
+    /// Saves the next <paramref name="frames"/> frames drawn into a new folder under openfps-frames in the home folder,
+    /// named by the time, and writes where the eye is to the log at once: the picture on screen measured frame by
+    /// frame (F9). <paramref name="done"/> is told what was saved, on another thread. False when nothing is drawn.
+    /// </summary>
+    public bool Capture(int frames, Action<string> done)
+    {
+        if (_renderer is not { Running: true } renderer) return false;
+        string folder = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "openfps-frames",
+                                     DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
+        Serilog.Log.Information("Graphics: saving the next {Frames} frames to {Folder}.", frames, folder);
+        // The next choice of lamps writes the graphics line, a quarter second from now at most.
+        _litLogged = double.NegativeInfinity;
+        renderer.Capture(frames, folder, done);
+        return true;
     }
 
     /// <summary>What a photocell on a column reads: the sun's and the sky's light on a level surface.</summary>
@@ -692,8 +726,11 @@ public sealed class ClientGraphicsSystem
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))
         {
-            Light(scene, lit.Lamps, _spots);
+            var (made, removed) = Light(scene, lit.Lamps, _spots);
             _appliedLit = lit;
+            Interlocked.Increment(ref _litApplied);
+            Interlocked.Add(ref _spotsMade, made);
+            Interlocked.Add(ref _spotsRemoved, removed);
         }
         Wetten(scene);
         Fall(scene);
@@ -896,9 +933,11 @@ public sealed class ClientGraphicsSystem
     /// <summary>
     /// Draws <paramref name="lamps"/> as Filament's shadowed spot lights: each keeps the spot it had if it was drawn
     /// before, and a lamp no longer chosen has its spot taken away. <paramref name="spots"/> is the scene's own record.
+    /// Returns how many spots were made and taken away.
     /// </summary>
-    public static void Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At, float Reach), int> spots)
+    public static (int Made, int Removed) Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At, float Reach), int> spots)
     {
+        int made = 0, removed = 0;
         // The ones leaving go first, so their shadow maps are free for the ones coming. A lamp is known by its reach
         // too, which changes when its landing is cast in another world.
         var keep = new HashSet<(int, Vector3, float)>();
@@ -907,6 +946,7 @@ public sealed class ClientGraphicsSystem
         {
             scene.RemoveSpot(spots[gone]);
             spots.Remove(gone);
+            removed++;
         }
         foreach (var lamp in lamps)
         {
@@ -916,8 +956,9 @@ public sealed class ClientGraphicsSystem
             int spot = scene.Spot(0, lamp.At, lamp.Axis, (float)f.Candela, (float)(f.InnerDegrees * Math.PI / 180.0),
                                   (float)(f.OuterDegrees * Math.PI / 180.0), (float)lamp.FalloffMetres,
                                   ColourTemperature.Linear(f.Kelvin));
-            if (spot != 0) spots[key] = spot;
+            if (spot != 0) { spots[key] = spot; made++; }
         }
+        return (made, removed);
     }
 
     /// <summary>The lamps the render thread last heard of. Diagnostic and test access.</summary>

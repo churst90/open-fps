@@ -214,6 +214,63 @@ public class GraphicsPictureTests
         Assert.Empty(noonLit.Lamps);
     }
 
+    /// <summary>
+    /// F9's frames: drawn one after another without waiting, each read back when the GPU has finished it, in its own
+    /// slot. Every frame of a still view comes back, the size it was drawn, and as a picture read by waiting is, but
+    /// for the dither.
+    /// </summary>
+    [GraphicsFact]
+    public void Frames_captured_without_waiting_come_back_as_drawn()
+    {
+        using var scene = Scene.Create(OpenFPS.Native.Filament.Filament.BackendVulkan, out string error);
+        Assert.True(scene != null, error);
+        Assert.True(scene!.AttachHeadless(W, H, out error), error);
+        Spike.LitBox(scene);
+        byte[] waited = scene.Read(out error) ?? throw new Xunit.Sdk.XunitException(error);
+
+        const int frames = 6;
+        var waiting = new List<int>();
+        // A frame Filament skips to keep pace is tried again a little later, as the render loop does.
+        for (int slot = 1, tries = 0; waiting.Count < frames && tries < 1000; tries++)
+            if (scene.RenderCapture(slot)) waiting.Add(slot++);
+            else Thread.Sleep(2);
+        Assert.Equal(frames, waiting.Count);
+        var taken = new Dictionary<int, byte[]>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (taken.Count < frames && clock.Elapsed.TotalSeconds < 20)
+        {
+            // Frames still being drawn bring the read backs on, as the render loop does.
+            if (!scene.Render()) Thread.Sleep(2);
+            foreach (int slot in waiting)
+                if (!taken.ContainsKey(slot) && scene.TakeCapture(slot, out uint w, out uint h) is { } rgba)
+                {
+                    Assert.Equal((W, H), ((int)w, (int)h));
+                    taken[slot] = rgba;
+                }
+        }
+        Assert.Equal(frames, taken.Count);
+        // Filament dithers each frame differently, under half a level on average, and a shadow's edge can move a few
+        // single pixels further (measured: 3 of 76,800 by up to 21 levels). A picture changing moves far more.
+        GraphicsForTests.Keep("capture-waited", waited, W, H);
+        foreach (var (slot, kept) in taken) GraphicsForTests.Keep($"capture-{slot}", kept, W, H);
+        foreach (var rgba in taken.Values)
+        {
+            Assert.Equal(waited.Length, rgba.Length);
+            long sum = 0;
+            int moved = 0;
+            for (int i = 0; i < rgba.Length; i++)
+            {
+                int d = Math.Abs(rgba[i] - waited[i]);
+                sum += d;
+                if (d > 4) moved++;
+            }
+            Assert.InRange(sum / (double)rgba.Length, 0.0, 1.0);
+            Assert.InRange(moved, 0, W * H / 1000);
+        }
+        // A slot taken is free; one never used is not there.
+        Assert.Null(scene.TakeCapture(waiting[0], out _, out _));
+    }
+
     private static byte[] StreetLightPicture(float hour, bool withLamp, out LampField.Lit lit)
     {
         var ground = (At: new Vector3(0f, -0.05f, 0f), Size: new Vector3(80f, 0.1f, 80f));

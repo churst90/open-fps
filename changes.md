@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-09
+- Graphics: F9 saves the next 30 frames the game draws, every one in a row, to openfps-frames/<date-time>/ in the
+  home folder, with frames.txt giving when each was drawn (docs/GRAPHICS.md section 6). The frames are read back as
+  the GPU finishes them, without waiting, so they are drawn at the same pace and overlap as on screen; the game
+  says when it starts and where they went. The 10-second graphics line in the log now also says what changed in
+  the scene since the last one: lamp choices applied, spots made and removed, new worlds, and pieces removed, new
+  and built. Both are to find the flashing seen soon after logging in. The game window is always made readable
+  now. The graphics library is built again (three new calls); the Windows one comes from CI after a push. The wire
+  hash (cb94302e66d5) and the door fingerprint do not change.
 - Graphics: lamps drawn only as far as their light lands, and near raindrops blurred (docs/GRAPHICS.md 7.1, 7.3).
   Each lamp casts 65 rays across its cone once per world and is drawn to 2.1 times its farthest lit landing, not to
   the 0.1 lux inverse-square cut: a main-street lamp 9 m up to 46 m, not 199. Filament gives a light to every

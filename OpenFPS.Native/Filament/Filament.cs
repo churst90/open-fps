@@ -89,5 +89,8 @@ internal static class Filament
 
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_render(IntPtr g);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_read(IntPtr g, byte[] rgba, uint width, uint height);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_render_capture(IntPtr g, int slot);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_capture_ready(IntPtr g, int slot, out uint width, out uint height);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_capture_take(IntPtr g, int slot, byte[] rgba, uint width, uint height);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_destroy(IntPtr g);
 }

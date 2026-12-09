@@ -84,7 +84,8 @@ public sealed partial class MainWindow
         renderer.Failed += why => BeginInvoke(new Action(() => { if (_renderer == renderer) GraphicsFailed(why); }));
         renderer.Post(ClientGraphicsSystem.Build);
         var (w, h) = PixelSize(view);
-        if (!renderer.Start((ulong)view.Handle.ToInt64(), w, h))
+        // Readable, so F9 can save what the window shows (Renderer.Capture).
+        if (!renderer.Start((ulong)view.Handle.ToInt64(), w, h, readable: true))
         {
             string why = renderer.Failure ?? "Graphics could not start.";
             renderer.Dispose();
