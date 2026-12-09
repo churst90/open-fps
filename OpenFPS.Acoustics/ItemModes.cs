@@ -72,7 +72,8 @@ public static class ItemModes
 
     /// <summary>One mode: its note, seconds to fall 60 dB, its level relative to the strongest mode, its total
     /// loss factor and the share of the impact's energy it radiates over its decay.</summary>
-    public readonly record struct Mode(float Hz, float Seconds, float Gain, float Loss, float RadiatedShare);
+    public readonly record struct Mode(float Hz, float Seconds, float Gain, float Loss, float RadiatedShare,
+                                       float RadiationLoss = 0f);
 
     /// <summary>One geometric mode before the materials, contact and impact decide its level and length.</summary>
     private readonly record struct Geometry(float Hz, float Sigma, float Area, float ModalMass, float Shape);
@@ -160,7 +161,7 @@ public static class ItemModes
                          / MathF.Max(1e-4f, mode.ModalMass)
                          * (1f + 0.08f * (float)(rng.NextDouble() * 2.0 - 1.0));
             strongest = MathF.Max(strongest, gain);
-            modes.Add(new Mode(hz, seconds, gain, total, MathF.Max(0f, radiated)));
+            modes.Add(new Mode(hz, seconds, gain, total, MathF.Max(0f, radiated), farField));
         }
 
         // Levels are relative; the impact's is applied once to the whole resonance (ImpactAcoustics.Dropped).
@@ -249,6 +250,31 @@ public static class ItemModes
                                     MathF.Max(1e-5f, material.LossAt(hz)) + farField, farField, radiating, shapes));
         }
         return result;
+    }
+
+    /// <summary>
+    /// A body's modes (<see cref="Body"/>) once the thing lies on <paramref name="floor"/>, a plate
+    /// <paramref name="floorThicknessMetres"/> thick, pressed on it by <paramref name="weightNewtons"/>: each mode's loss
+    /// gains what the few points it rests on take (<see cref="RestingLoss"/>), the same law a dropped thing follows
+    /// (<see cref="Landed"/>), for a contact solved in time or a spectrum of a lasting one. Its shape at the contact is
+    /// the root mean square of the mode's shape over the touch points the body was built with.
+    /// </summary>
+    public static List<BodyMode> Rested(List<BodyMode> modes, MaterialProperties material, MaterialProperties floor,
+                                        float floorThicknessMetres, float weightNewtons, float contactRadiusMetres)
+    {
+        for (int k = 0; k < modes.Count; k++)
+        {
+            var mode = modes[k];
+            float sum = 0f;
+            foreach (float shape in mode.Shape) sum += shape * shape;
+            float atContact = mode.Shape.Length > 0 ? MathF.Sqrt(sum / mode.Shape.Length) : 1f;
+            modes[k] = mode with
+            {
+                Loss = mode.Loss + RestingLoss(material, floor, floorThicknessMetres, weightNewtons, contactRadiusMetres,
+                                               mode.ModalMass, atContact, mode.Hz)
+            };
+        }
+        return modes;
     }
 
     /// <summary>The three sides, longest first; a zero or negative side is no shape at all.</summary>

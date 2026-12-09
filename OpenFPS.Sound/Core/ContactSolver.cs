@@ -52,7 +52,8 @@ public sealed class ContactSolver
     public readonly record struct Setup(
         MaterialProperties Item, float MassKg, ItemShape Shape,
         FloorBuild Floor,
-        float[] LanesAcross, Vector2[] Touch, float RoundRadius, float FlatLength, int Seed);
+        float[] LanesAcross, Vector2[] Touch, float RoundRadius, float FlatLength, int Seed,
+        float Gravity = OpenFPS.Physics.Earth.StandardGravity);
 
     private static readonly float AirDensity = Air.Reference.Density;
     private const float AirSpeed = AcousticConstants.SpeedOfSound;
@@ -60,6 +61,7 @@ public sealed class ContactSolver
     private readonly double _dt = 1.0 / (SampleRate * Oversample);
     private readonly ProfileTrack _track;
     private readonly float _mass;
+    private readonly double _gravity;
     private readonly float[] _across;
     private readonly double _tiltInertia;
     private readonly double _stiffness, _damping, _staticMu, _kineticMu, _tangentialPerNewton;
@@ -118,7 +120,8 @@ public sealed class ContactSolver
         _staticMu = Math.Max(_kineticMu, Math.Sqrt(staticMu * floorStatic));
         // Mindlin: the contact's tangential stiffness, 8 G* a, per newton of load, at the thing's weight.
         double gStar = 1 / (2 * (2 - nu1) * (1 + nu1) / e1 + 2 * (2 - nu2) * (1 + nu2) / e2);
-        double weight = _mass * OpenFPS.Physics.Earth.StandardGravity;
+        _gravity = setup.Gravity;
+        double weight = _mass * _gravity;
         double a = Math.Cbrt(3 * weight * radius / (4 * eStar));
         _tangentialPerNewton = 8 * gStar * a / weight;
 
@@ -127,11 +130,17 @@ public sealed class ContactSolver
         double volume = _mass / Math.Max(1f, setup.Item.DensityKgM3);
         _jerkToPascals = AirDensity * 1.5 * volume / (4 * Math.PI * AirSpeed) / Math.Sqrt(3);
 
-        // A thing resting on a floor loses its ring into it as a dropped thing does (ItemModes.SupportLoss): the floor's
-        // few modes cannot carry that loss, and without it a steel bar's 0.0002 lets friction build a squeal.
+        // A thing resting on a floor loses its ring into it as a dropped thing does, through the few points it rests on
+        // (ItemModes.Rested, 18.21): the floor's few modes cannot carry that loss, and without it a steel bar's 0.0002
+        // lets friction build a squeal. A flat face dragged along the floor is on it along its whole face, as a pile
+        // takes a thing, so it keeps the whole-joint loss (ItemModes.SupportLoss): on a few points its kilohertz ring
+        // lasts seconds and the sliding friction drives it into a squeal 24 dB over the scrape.
         var body = ItemModes.Body(setup.Item, setup.Shape, _mass, setup.Touch, setup.Seed);
-        for (int k = 0; k < body.Count; k++)
-            body[k] = body[k] with { Loss = body[k].Loss + ItemModes.SupportLoss(setup.Item, setup.Floor.Deck, body[k].Hz) };
+        if (setup.FlatLength > 0f)
+            for (int k = 0; k < body.Count; k++)
+                body[k] = body[k] with { Loss = body[k].Loss + ItemModes.SupportLoss(setup.Item, setup.Floor.Deck, body[k].Hz) };
+        else
+            ItemModes.Rested(body, setup.Item, setup.Floor.Deck, setup.Floor.DeckThickness, (float)weight, setup.Shape.ContactRadiusMetres);
         _body = new ModalBody(body, _dt);
         // The floor is struck where the thing is: its shape sampled every five centimetres along the line, starting
         // a little in from a panel's edge, the next panel as the line leaves this one.
@@ -230,7 +239,7 @@ public sealed class ContactSolver
             }
             _body.Quiet();
             _floor.Quiet();
-            _lastAcceleration = Newtons / _mass - OpenFPS.Physics.Earth.StandardGravity;
+            _lastAcceleration = Newtons / _mass - _gravity;
             _vz = 0;
             _spin = 0;
             // The closing speed is a step's difference, so after the floor is stilled its last difference would
@@ -302,7 +311,7 @@ public sealed class ContactSolver
         if (total > _peakNewtons) _peakNewtons = total;
         if (lowest > _peakRise) _peakRise = lowest;
 
-        double acceleration = total / _mass - OpenFPS.Physics.Earth.StandardGravity;
+        double acceleration = total / _mass - _gravity;
         _vz += acceleration * dt;
         _z += _vz * dt;
         if (_tiltInertia > 0)

@@ -9,6 +9,12 @@
   the plume's speed, bends downwind and thins as it widens, as dark as the soot a fuel gives: wood smoke is a pale
   wisp, a car's is black. Several figures are estimates, marked in the doc. The graphics library gains two
   materials, so it is built again; nothing goes on the wire.
+- Scrapes and rolls rest as a drop does (docs/PHYSICS_BOUNDARY.md 18.24). `ContactNoise` and the contact solver take the
+  drop's resting law (three Hertz points, the same `RestingLoss`) at the map's gravity instead of the whole-joint support
+  loss, so a pipe or bottle rolled on wood or concrete rings on as it does when dropped: 4 kHz and up 10 to 25 dB
+  higher in the contact renders, 125 to 500 Hz 3 to 9 dB lower, peaks within 2 dB. A flat face dragged, carpet and the
+  carts keep the whole-joint loss and render as before. The wire hash and the cart fingerprint change (the carts render
+  again once in the client); the door fingerprint does not. Renders in ~/openfps-listen/rolls-rest/.
 - Graphics, stage 5, step 4, tyre marks (docs/GRAPHICS.md 7.3). A sliding wheel lays a strip of rubber the
   width of its tyre along its path, as dark as the friction work it does on the road: a car's locked wheel on dry
   asphalt covers two thirds of the road, one just past its peak sideways a sixth, and on a wet road less. Gravel,
@@ -26,6 +32,12 @@
   its own dull thump. The resting weight uses the map's gravity. In time is off until heard: `OPENFPS_DROP_INTIME=1`
   on the server turns it on. In-time landings are 15 to 40 dB louder at the peak than the half-sine ones, and one on
   carpet renders in up to 0.8 s where a strike waits 0.4 s, so both wait on Cody's ear and a faster render. The wire hash changes; the door fingerprint does not. AudioLab `--drops floors` renders both.
+- A broken bottle shatters into many pieces (docs/PHYSICS_BOUNDARY.md 18.23, "Shattered, not a few pieces").
+  It sounded like a couple of pieces: the whole wall was cut as fine as at the strike, too small to ring where it
+  can be heard. The pieces now grow with their distance from the strike, as a pane's do round its hole, up to
+  2,000 of them, the largest ringing as they land and slide. The tail after the first 20 ms is 10 to 30 dB louder,
+  within the range of 18 recorded bottle smashes. Panes sound as before. The wire hash and the door fingerprint
+  change.
 - A glass bottle breaks where it lands (docs/PHYSICS_BOUNDARY.md 18.23). One rule for everything brittle: the
   blow against the bottle's wall, from both materials and the attitude its body landed in, against glass's
   strength for a blow of a few milliseconds, each bottle drawing its own strength from the spread measured on 30

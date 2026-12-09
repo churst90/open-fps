@@ -87,7 +87,7 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
    "Bodies and wheels"). Step 7's three open drop laws are in (2026-12-08, section 18.21), and drops striking the
    floor as built, the contact in time (18.22), are behind `OPENFPS_DROP_INTIME=1`: both wait on Cody's ear, and
    18.22 on a render inside a strike's 0.4 s wait. Glass bottles break where they land (2026-12-08, section 18.23),
-   waiting on Cody's ear. Step 12, soft bodies, waits for Cody to name a first use.
+   waiting on Cody's ear. Scrapes and rolls rest by the drop's law (18.24), renders waiting. Step 12, soft bodies, waits for Cody to name a first use.
 5. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
    the world, the library's `Hearing` and `Sight`) merged 2026-12-04. Stage 3's first half (minds, fleeing,
    hiding, a silent call, running) merged 2026-12-04. Held (Cody, 2026-12-05) until docs/OPEN_WORLD.md sections 2

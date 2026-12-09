@@ -592,4 +592,24 @@ public class ItemShapeTests
             return y;
         }
     }
+
+    /// <summary>The body a contact is solved on rests by the same law as a drop: <see cref="ItemModes.Rested"/> adds
+    /// <see cref="ItemModes.RestingLoss"/> to each mode, so a pile floor adds the whole-joint figure it always did and a
+    /// hard floor adds less to a kilohertz mode.</summary>
+    [Fact]
+    public void ABodyRestsByTheLawADropDoes()
+    {
+        var bar = Of("Metal");
+        var touch = new[] { new System.Numerics.Vector2(0.2f, 0.5f) };
+        var concrete = ItemModes.Rested(ItemModes.Body(bar, SteelBar, 4.9f, touch, 1), bar, Of("Concrete"), 0.2f,
+                                        4.9f * Earth.StandardGravity, SteelBar.ContactRadiusMetres);
+        var carpet = ItemModes.Rested(ItemModes.Body(bar, SteelBar, 4.9f, touch, 1), bar, Of("Carpet"), 0.2f,
+                                      4.9f * Earth.StandardGravity, SteelBar.ContactRadiusMetres);
+        var bare = ItemModes.Body(bar, SteelBar, 4.9f, touch, 1);
+        for (int i = 0; i < bare.Count; i++)
+        {
+            Assert.Equal(bare[i].Loss + ItemModes.SupportLoss(bar, Of("Carpet"), bare[i].Hz), carpet[i].Loss, 6);
+            if (bare[i].Hz > 1000f) Assert.True(concrete[i].Loss - bare[i].Loss < ItemModes.SupportLoss(bar, Of("Concrete"), bare[i].Hz));
+        }
+    }
 }

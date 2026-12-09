@@ -162,19 +162,21 @@ public static class ContactNoise
     /// </summary>
     public static Pair Prepare(MaterialProperties item, float massKg, ItemShape shape,
                                MaterialProperties floor, float floorThicknessMetres,
-                               MaterialProperties? beneath = null, int seed = 0)
+                               MaterialProperties? beneath = null, int seed = 0,
+                               float gravity = OpenFPS.Physics.Earth.StandardGravity)
     {
         float mass = MathF.Max(0.01f, massKg);
-        var modes = ItemModes.Free(item, shape, mass, floor, 0f, mass, seed);
+        // It lies on the floor on a few points under its weight, as a dropped thing does (ItemModes.Landed, 18.21): the
+        // same law, so a scrape or a roll rings as long as the drop of the same thing, at the map's gravity.
+        var modes = ItemModes.Landed(item, shape, mass, floor, floorThicknessMetres, mass * gravity, 0f, mass, seed, out _);
         var losses = new ModeLoss[modes.Count];
         var density = new float[Bands];
         for (int i = 0; i < modes.Count; i++)
         {
             var mode = modes[i];
-            // The mode's loss is the material's, the support's and radiation's; what is left of it past the first two
-            // is radiation, the share of its vibration that becomes sound.
-            float held = item.LossAt(mode.Hz) + ItemModes.SupportLoss(item, floor, mode.Hz);
-            float radiation = Math.Clamp((mode.Loss - held) / MathF.Max(1e-6f, mode.Loss), 0f, 1f);
+            // The mode's loss is the material's, the support's and radiation's; the radiation share is the part the air
+            // takes, the share of its vibration that becomes sound.
+            float radiation = Math.Clamp(mode.RadiationLoss / MathF.Max(1e-6f, mode.Loss), 0f, 1f);
             losses[i] = new ModeLoss(mode.Hz, mode.Loss, radiation);
             int band = BandOf(mode.Hz);
             if (band >= 0) density[band] += 1f / BandWidth(band);

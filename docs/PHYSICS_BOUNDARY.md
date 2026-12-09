@@ -3657,10 +3657,8 @@ Acoustics and Sound sources; the server and the Windows client deploy together. 
 
 **Left open.**
 - Only the face a box lands on rings; its other five walls and their coupling through the air are not modelled.
-- `ContactNoise`, the contact solver and the carrier still use `Free` and the whole-joint support loss; scrapes and
-  rolls take the resting law when stage 7 of the contact in time delivers them.
-- The weight is standard gravity, not the map's (`PhysicsConstants.GravityOf`); on the moon a thing rests a little
-  lighter on its points.
+- `ContactNoise` and the contact solver take the resting law since 2026-12-08 (18.24); the carrier does not, for the
+  reasons given there. The weight uses the map's gravity wherever a caller passes it (18.24).
 - The cardboard box was catalogued as Wood; it is Cardboard since 2026-12-08 (resonance index 64, docs/MATTER.md), its
   4 mm wall declared. Its modes moved from 103 to 610 Hz ringing up to 1.2 s, to 165 to 1,100 Hz dying in 0.05 to 0.5
   s, the strongest near 1 kHz for 60 ms; one metre onto concrete its RMS fell from -43.8 to -47.7 dBFS and its peak
@@ -3844,6 +3842,22 @@ recordings (6 bottles), the length to -30 dB above 2 kHz is 0.37 to 1.06 s (bott
 the 2 to 4 kHz octaves are 6 to 10 dB short of the bottles. Nothing in the physics yet says why; it is left, not
 tuned by ear. Renders and a README are in `~/openfps-listen/glass-breaks/`.
 
+**Shattered, not a few pieces (2026-12-08).** Cody, on the throw down: "tonally sounds good but it sounds like only
+a couple pieces, not a bottle shattering". The whole wall had been cut at the strike's own strain rate, so every
+piece was 8 mm to 1.7 cm; a flat 3 mm glass piece under about 5 cm has its first mode at 17 to 20 kHz or above, so
+about ten pieces rang where they can be heard and the rest were ticks. A pane's pieces widen in proportion to their
+distance from the hole (its radial cracks, `Sector`), and Grady's size goes as the strain rate to the power -2/3, so
+the rate falls as the distance to the power -3/2 beyond the bottle's radius (`BlowSpread`). The wall is now cut in
+1 cm patches, each at its own rate, up to 2,000 pieces (`MostPieces`); the 160 largest at 4 mm and over ring
+(`MostShards`), and the crack front kicks each piece by the rate where it is. Near the strike the pieces are fine,
+towards the far end several centimetres. Pieces made in the blow on the floor leave their first rebound at any
+angle above it, evenly over the hemisphere (`BornOnFloor`), so some skid off at once: the gap of 0.1 to 0.6 s while
+every piece was in the air is gone. A pane's pieces fall to the floor and still rebound straight up. Thrown down onto concrete, the level above 2 kHz against the loudest in
+the windows 0.02 to 0.05, 0.05 to 0.1, 0.1 to 0.2 and 0.2 to 0.4 s rose from -23, -39, -58 and -63 dB to about -12,
+-19, -30 and -30 (the 18 recordings: -4 to -30 in all four), and the share in the first 20 ms from 0.69 to 0.92 to
+0.36 to 0.73. Still short: the recordings have more separate onsets, and our top octave is strong next to 2 to
+4 kHz. The pane's renders are byte-identical. Renders and a README are in `~/openfps-listen/glass-shatter/`.
+
 **Tests.** `BrittleFractureTests`: only Glass is brittle; a set-down never breaks, carpet and grass spare a bottle
 and a hard throw down always breaks it; Nentwig's middle bottle breaks within the forces that broke theirs, in a 3
 to 6 ms blow; half a batch breaks from 0.56 to 2 m over concrete, lower over tile and higher over wood; a level
@@ -3861,10 +3875,46 @@ registry are door model sources and `GlassFracture.Vessel.cs` joins them; the do
 - A landing with no body world (HandsService's fallback) never breaks a bottle, and neither does a contact with
   another flying thing.
 - There is no liquid: a full bottle spills only the things in it, and is not weaker for being full.
-- The sound is more front-loaded than the recordings, and the throw straight down has a gap while the pieces are
-  in the air (0.1 to 0.6 s).
+- The sound has fewer separate onsets than the recordings, and its top octave is strong next to 2 to 4 kHz.
 - No part of the bottle is stronger than another; the base and neck need a figure.
 - The plain Wood floor has no build, so it does not give; only TimberFloor does.
+
+### 18.24 Scrapes and rolls rest as a drop does (2026-12-08)
+
+A thing rolled or lying on a floor rests on a few Hertz points as a dropped thing does, so its rings are as long as the
+drop's. `ContactNoise.Prepare` (the open-loop spectrum) and `ContactSolver` (the contact in time) took `Free` and the
+whole-joint `SupportLoss`, which treats the thing as pressed along a whole face: a steel pipe on concrete died in 0.1 s
+where the same pipe dropped there rings for seconds. Both now call `ItemModes.Landed`, and the solver `ItemModes.Rested`,
+which adds `RestingLoss` (the same function, 18.21) to each mode of the body the solver builds. Weight is mass times the
+map's gravity (`PhysicsConstants.GravityOf`, the setup's `Gravity`, `Prepare`'s `gravity`), as 18.22 does.
+
+**Kept on the whole-joint loss, and why.**
+- A flat face dragged along (`FlatLength > 0`): it lies on the floor along the face, not on three points. Giving it the
+  resting law let a steel bar dragged on concrete squeal (38 to 92 dB at 1 m), friction feeding a mode with no loss left.
+- A porous floor (carpet, pile): `Landed` gives the whole-joint loss itself; the renders are identical.
+- The carrier's wheel hub on its tread: the tyre is pressed round the whole rim, a face joint; the road is met by the
+  tread's own Hertz patch, a spring solved in time.
+- The carrier's riders on the frame: the wire or tray is the frame's own modal body in the loop, which each rider's
+  contact spring drives. Adding the resting law's infinite plate (as thin as the wire) counted the support twice and took
+  3 to 11 dB from the tins' and bottles' kilohertz ring on a pram or bed; reverted. The carts render identically before
+  and after (69 of 70 files exact, one 1 dB at 8 kHz), and the cart fingerprint is unchanged.
+
+**Measured** (AudioLab, Release, game level, ~/openfps-listen/rolls-rest/ with a README.txt). Rolled steel bar, pipe and
+bottle on wood and concrete: 4 kHz and up 10 to 25 dB higher, 125 to 500 Hz 3 to 9 dB lower, rms up to 5 dB, peak within 2
+dB (the mix compresses). `--scrape-roll` rolled things: 2 to 8 kHz up 1 to 10 dB, rms 0.3 to 2 dB. Drags and carpet are
+unchanged, and so are the seven pushed things.
+
+**Wire.** `ItemModes.cs` is in the wire hash (Acoustics) and in the cart fingerprint, so both move, merged over
+18.23: the wire hash from `06a53c8f116d` to `02d53695d9c0` (the server and the Windows client deploy together) and
+the cart fingerprint from `2ed983f8043a` to `4ae4ad876aa6` (clients render the carts once again, the same takes but
+one 1 dB at 8 kHz). The door fingerprint stays `2e3eb8421f15`. `Mode` gains an appended `RadiationLoss` that no
+stream stores. Tests: a bar's kilohertz loss on points under half the whole-joint loss on
+concrete, carpet equal to the old, the moon no more lossy than Earth, `Rested` equal to `Body` plus `SupportLoss` on carpet.
+
+**Left open.**
+- Nothing in the game reaches `ContactNoise` or `ContactSolver` yet but the lab; the game passes no map gravity because
+  it has no caller. A caller must pass `PhysicsConstants.GravityOf(world)`.
+- The rider on a wire is not on three Hertz points of its own; a rider support law would need the wire as a plate.
 
 ## Decisions (Cody, 2026-10-11)
 
