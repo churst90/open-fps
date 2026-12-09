@@ -79,11 +79,13 @@ public sealed class CarrierSolver
                                         float FillKg = 0f);
 
     /// <summary>What sets a carrier going.</summary>
-    public readonly record struct Setup(PushedBuild Build, FloorBuild Floor, Rider[] Riders, int Seed);
+    public readonly record struct Setup(PushedBuild Build, FloorBuild Floor, Rider[] Riders, int Seed,
+                                        float Gravity = OpenFPS.Physics.Earth.StandardGravity);
 
     private static readonly float AirDensity = Air.Reference.Density;
     private const float AirSpeed = AcousticConstants.SpeedOfSound;
-    private const double Gravity = OpenFPS.Physics.Earth.StandardGravity;
+    /// <summary>The map's gravity, m/s2 (standard unless the setup says).</summary>
+    private readonly double Gravity;
 
     /// <summary>The pushing hand as it holds the cart's handle along its way: an arm's endpoint stiffness and
     /// viscosity at rest posture, a few hundred newtons a metre and some tens of newton-seconds (Mussa-Ivaldi, Hogan
@@ -195,6 +197,7 @@ public sealed class CarrierSolver
 
     public CarrierSolver(Setup setup, double x0, double y0, double heading)
     {
+        Gravity = setup.Gravity;
         var build = setup.Build;
         var frameMaterial = AcousticRegistry.GetProperties(build.Frame);
         var deck = setup.Floor.Deck;
@@ -310,7 +313,9 @@ public sealed class CarrierSolver
             double contactRadius = 1 / (1 / radius + 1 / summit);
             var wheelShape = new ItemShape(ItemShapeKind.Block, new Vector3(c.DiameterMetres, c.DiameterMetres, c.TreadWidthMetres));
             var modes = ItemModes.Body(hub, wheelShape, c.WheelKg, touch, setup.Seed + 7 * i + 3);
-            // The hub rings into its own tread as a resting thing rings into its floor (ItemModes.SupportLoss).
+            // The hub rings into its own tread over its whole rim, the tyre pressed round it: a joint along a face, so the
+            // whole-joint loss (ItemModes.SupportLoss), not three points. The road is met by the tread's own Hertz
+            // patch, a spring solved in time, so no resting loss is added for it here.
             for (int k = 0; k < modes.Count; k++)
                 modes[k] = modes[k] with { Loss = modes[k].Loss + ItemModes.SupportLoss(hub, tread, modes[k].Hz) };
             _wheels[i] = new Wheel
@@ -348,7 +353,10 @@ public sealed class CarrierSolver
             float fill = Math.Clamp(r.FillKg, 0f, 0.95f * r.MassKg), shell = r.MassKg - fill;
             var modes = Filled(ItemModes.Body(material, r.Shape, shell, new[] { new Vector2(0.3f, 0.5f) }, setup.Seed + 11 * j + 5),
                                shell, fill);
-            // It lies on the wire as a joint does, dry and rattling: the joint's loss, whatever its own material keeps.
+            // It lies on the wire as a joint does, dry and rattling: the joint's loss, whatever its own material keeps. The
+            // wire's own give is the frame's modal body in the loop (each rider's contact spring drives it), so the resting
+            // law's plate mobility (ItemModes.RestingLoss, 18.21) is not added: it would count the support twice, and as an
+            // infinite plate as thin as the wire it took the tin's and the bottle's kilohertz ring away (3 to 11 dB).
             for (int k = 0; k < modes.Count; k++)
                 modes[k] = modes[k] with { Loss = modes[k].Loss + ItemModes.SupportLoss(material, frameMaterial, modes[k].Hz) + JointLoss };
             var body = new ModalBody(modes, _dt, kicked: true);

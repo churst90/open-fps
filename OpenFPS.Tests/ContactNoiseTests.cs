@@ -202,4 +202,47 @@ public class ContactNoiseTests
             Assert.All(spectrum.BandPascals, p => Assert.True(float.IsFinite(p) && p >= 0f));
         }
     }
+
+    // ── Resting on points (docs/PHYSICS_BOUNDARY.md 18.24) ───────────────────────────────────────────
+
+    /// <summary>The loss each mode carried before the resting law: the material's, the whole joint's and the air's.</summary>
+    private static float[] WholeJointLosses(string item, float mass, ItemShape shape, string floor)
+        => ItemModes.Free(P(item), shape, mass, P(floor), 0f, mass, 3).Select(m => m.Loss).ToArray();
+
+    /// <summary>A steel bar lying on concrete rests on three points, so its kilohertz modes keep more of their ring than
+    /// the whole joint left them, and its lowest mode, which the points pin, loses nearly what it did.</summary>
+    [Fact]
+    public void ASteelBarsKilohertzRingLastsLongerOnPointsThanInAWholeJoint()
+    {
+        var pair = Pair("Metal", 4.9f, Bar, "Concrete");
+        var whole = WholeJointLosses("Metal", 4.9f, Bar, "Concrete");
+        Assert.Equal(whole.Length, pair.Modes.Length);
+        var bright = Enumerable.Range(0, whole.Length).Where(i => pair.Modes[i].Hz > 1000f).ToList();
+        Assert.NotEmpty(bright);
+        foreach (int i in bright)
+            Assert.True(pair.Modes[i].Loss < 0.5f * whole[i],
+                        $"{pair.Modes[i].Hz:F0} Hz loss {pair.Modes[i].Loss:G3} against whole joint {whole[i]:G3}");
+    }
+
+    /// <summary>A pile takes the thing along its face, so carpet keeps the whole-joint law, mode for mode.</summary>
+    [Fact]
+    public void ACarpetTakesAThingAlongItsFaceAsBefore()
+    {
+        var pair = Pair("Metal", 4.9f, Bar, "Carpet");
+        var whole = WholeJointLosses("Metal", 4.9f, Bar, "Carpet");
+        Assert.Equal(whole.Length, pair.Modes.Length);
+        for (int i = 0; i < whole.Length; i++) Assert.Equal(whole[i], pair.Modes[i].Loss, 5);
+    }
+
+    /// <summary>The weight is the map's: a thing lighter on its points pins its modes less, so on the moon a bar rings
+    /// at least as long as on Earth.</summary>
+    [Fact]
+    public void ALighterThingRestsLessHeavilyOnItsPoints()
+    {
+        var earth = ContactNoise.Prepare(P("Metal"), 4.9f, Bar, P("Concrete"), 0.2f, P("Concrete"), seed: 3);
+        var moon = ContactNoise.Prepare(P("Metal"), 4.9f, Bar, P("Concrete"), 0.2f, P("Concrete"), seed: 3, gravity: 1.62f);
+        Assert.Equal(earth.Modes.Length, moon.Modes.Length);
+        for (int i = 0; i < earth.Modes.Length; i++) Assert.True(moon.Modes[i].Loss <= earth.Modes[i].Loss + 1e-7f);
+        Assert.Contains(Enumerable.Range(0, earth.Modes.Length), i => moon.Modes[i].Loss < earth.Modes[i].Loss);
+    }
 }
