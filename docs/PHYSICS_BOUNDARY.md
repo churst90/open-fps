@@ -3844,6 +3844,22 @@ recordings (6 bottles), the length to -30 dB above 2 kHz is 0.37 to 1.06 s (bott
 the 2 to 4 kHz octaves are 6 to 10 dB short of the bottles. Nothing in the physics yet says why; it is left, not
 tuned by ear. Renders and a README are in `~/openfps-listen/glass-breaks/`.
 
+**Shattered, not a few pieces (2026-12-08).** Cody, on the throw down: "tonally sounds good but it sounds like only
+a couple pieces, not a bottle shattering". The whole wall had been cut at the strike's own strain rate, so every
+piece was 8 mm to 1.7 cm; a flat 3 mm glass piece under about 5 cm has its first mode at 17 to 20 kHz or above, so
+about ten pieces rang where they can be heard and the rest were ticks. A pane's pieces widen in proportion to their
+distance from the hole (its radial cracks, `Sector`), and Grady's size goes as the strain rate to the power -2/3, so
+the rate falls as the distance to the power -3/2 beyond the bottle's radius (`BlowSpread`). The wall is now cut in
+1 cm patches, each at its own rate, up to 2,000 pieces (`MostPieces`); the 160 largest at 4 mm and over ring
+(`MostShards`), and the crack front kicks each piece by the rate where it is. Near the strike the pieces are fine,
+towards the far end several centimetres. Pieces made in the blow on the floor leave their first rebound at any
+angle above it, evenly over the hemisphere (`BornOnFloor`), so some skid off at once: the gap of 0.1 to 0.6 s while
+every piece was in the air is gone. A pane's pieces fall to the floor and still rebound straight up. Thrown down onto concrete, the level above 2 kHz against the loudest in
+the windows 0.02 to 0.05, 0.05 to 0.1, 0.1 to 0.2 and 0.2 to 0.4 s rose from -23, -39, -58 and -63 dB to about -12,
+-19, -30 and -30 (the 18 recordings: -4 to -30 in all four), and the share in the first 20 ms from 0.69 to 0.92 to
+0.36 to 0.73. Still short: the recordings have more separate onsets, and our top octave is strong next to 2 to
+4 kHz. The pane's renders are byte-identical. Renders and a README are in `~/openfps-listen/glass-shatter/`.
+
 **Tests.** `BrittleFractureTests`: only Glass is brittle; a set-down never breaks, carpet and grass spare a bottle
 and a hard throw down always breaks it; Nentwig's middle bottle breaks within the forces that broke theirs, in a 3
 to 6 ms blow; half a batch breaks from 0.56 to 2 m over concrete, lower over tile and higher over wood; a level
@@ -3861,8 +3877,7 @@ registry are door model sources and `GlassFracture.Vessel.cs` joins them; the do
 - A landing with no body world (HandsService's fallback) never breaks a bottle, and neither does a contact with
   another flying thing.
 - There is no liquid: a full bottle spills only the things in it, and is not weaker for being full.
-- The sound is more front-loaded than the recordings, and the throw straight down has a gap while the pieces are
-  in the air (0.1 to 0.6 s).
+- The sound has fewer separate onsets than the recordings, and its top octave is strong next to 2 to 4 kHz.
 - No part of the bottle is stronger than another; the base and neck need a figure.
 - The plain Wood floor has no build, so it does not give; only TimberFloor does.
 

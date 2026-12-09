@@ -17,10 +17,12 @@ namespace OpenFPS.Sound;
 /// base is a disc of the bottle's radius about two walls thick, and the top the band of one diameter below the
 /// shoulder: a 345 g beer bottle's base weighed 15 to 50 g and its neck 36 to 107 g once broken (Bolliger et al.,
 /// Int. J. Legal Med. 2009), and this gives 45 g and 91 g for a 330 ml bottle. The wall goes in shards whose median
-/// size is Grady's for a dynamic fragmentation at the strain rate the blow makes,
-/// s = (sqrt(24) K_IC / (rho c eps'))^(2/3), eps' = v / a (Grady, J. Appl. Phys. 53 (1982) 322): 1.7 cm at 4 m/s,
-/// 8 mm at 12 m/s, spread log-normally (sigma 0.6, estimate). Neighbouring pieces part at about eps' s, which is
-/// what kicks them and their click.
+/// size is Grady's for a dynamic fragmentation at the strain rate the blow makes there,
+/// s = (sqrt(24) K_IC / (rho c eps'))^(2/3) (Grady, J. Appl. Phys. 53 (1982) 322): eps' = v / a at the strike, which
+/// gives 1.7 cm at 4 m/s and 8 mm at 12 m/s, falling beyond the bottle's radius so that the pieces grow in
+/// proportion to their distance from the strike, as a pane's do round its hole (<see cref="BlowSpread"/>); spread
+/// log-normally (sigma 0.6, estimate). Neighbouring pieces part at about eps' s, which is what kicks them and their
+/// click.
 ///
 /// THE SOUND. The strike is the whole bottle's change of speed against the floor, cut short at half its impulse
 /// because the wall breaks at the peak force (the crack); the crack front crosses the bottle at
@@ -28,7 +30,8 @@ namespace OpenFPS.Sound;
 /// a pane's pieces do (ArriveAndSettle: its arrival, its bounces, its slide, the pile), within the length of the
 /// bottle over its speed. The base rings as a free disc, the top as a ring of the bottle's radius by Love's law
 /// (A Treatise on the Mathematical Theory of Elasticity, 4th ed., section 293; the same law as ItemModes' rings);
-/// most shards ring only above hearing and are heard by their contacts. A broken piece carries the cracks that ran
+/// the pieces near the strike ring only above hearing and are heard by their contacts, the larger ones beyond ring
+/// as plates. A broken piece carries the cracks that ran
 /// into it, and a cracked bell is a dull one: what its crack faces take is <see cref="CrackedLoss"/>.
 /// </summary>
 public static partial class GlassFracture
@@ -38,9 +41,13 @@ public static partial class GlassFracture
     /// glass rubbing on glass.</summary>
     private const double CrackedLoss = InFrameLoss;
 
-    /// <summary>The most shards a render follows one by one, and the most fines: a bottle's wall at a throw's speed
-    /// is some 600 pieces, and the render is a first hearing that has to be quick.</summary>
-    private const int MostShards = 160, MostFines = 240;
+    /// <summary>The most shards whose own rings a render follows: the largest, since a piece under about 2 cm rings
+    /// only above hearing and is heard by its contacts. Every piece is heard by its contacts, up to
+    /// <see cref="MostPieces"/>: a bottle's wall at a throw's speed is some 600 pieces, at 20 m/s some 1,500.</summary>
+    private const int MostShards = 160, MostPieces = 2000;
+
+    /// <summary>The patch of wall cut at one strain rate: smaller than the finest pieces' spread over a bottle.</summary>
+    private const double PatchM = 0.01;
 
     /// <summary>The log-normal spread of the shards' sizes about Grady's (estimate).</summary>
     private const double ShardSpread = 0.6;
@@ -83,6 +90,7 @@ public static partial class GlassFracture
         double ignore = 0;
 
         Floor(sim, s.Ground);
+        sim.BornOnFloor = true;
         // The pieces spread over a patch that grows with the speed they are thrown at (estimate).
         sim.PileArea = Math.PI * Sq(0.1 + 0.05 * (v + slip));
 
@@ -111,27 +119,6 @@ public static partial class GlassFracture
         double scale = Math.Min(1, s.BulletKg / glass);
         bottom.Mass *= scale; top.Mass *= scale;
 
-        // Grady's fragment size at the blow's strain rate, and the shards that fill the wall.
-        double strainRate = v / a;
-        double rodSpeed = Math.Sqrt(YoungsPa / Density);
-        double grady = Math.Pow(Math.Sqrt(24) * ToughnessPaRootM / (Density * rodSpeed * strainRate), 2.0 / 3);
-        var shards = new List<Frag>();
-        var fines = new List<Frag>();
-        double left = wall;
-        while (left > 0 && shards.Count < MostShards && fines.Count < MostFines)
-        {
-            double size = Math.Clamp(grady * Math.Exp(ShardSpread * Normal(r)), 0.001, 0.6 * length);
-            double aspect = U(r, 1, 3);
-            double lx = size * Math.Sqrt(aspect), ly = size / Math.Sqrt(aspect);
-            double x = U(r, band, length), y = U(r, 0, Math.PI * diameter);
-            bool fine = Math.Max(lx, ly) < 0.004;
-            var f = AddFrag(sim, lx / ly >= 4 ? Kind.Sliver : Kind.Shard, lx, ly, x, Math.Min(y, diameter), x, ref ignore, fine);
-            f.Mass *= scale;
-            f.Y = y;
-            (fine ? fines : shards).Add(f);
-            left -= f.Area;
-        }
-
         // How the bottle met the floor: tilted from flat at random, an end or its side first.
         double tilt = U(r, 0, Math.PI / 2);
         bool endFirst = tilt > Math.PI / 6;
@@ -139,6 +126,41 @@ public static partial class GlassFracture
         Frag? struck = endFirst ? (baseFirst ? bottom : top) : null;
         double strikeX = !endFirst ? 0.5 * length : baseFirst ? 0 : length;
         double strikeAround = 0;
+
+        // Grady's fragment size at the strain rate the blow makes where each piece is: v / a at the strike, falling
+        // away from it as the blow spreads over the wall, so the wall comes apart fine at the strike and in
+        // larger pieces beyond, as a pane does round its hole. The whole wall goes into pieces, a patch at a
+        // time; the largest ring as plates, the rest are heard by their contacts.
+        double strainRate = v / a;
+        var cut = new List<(double Lx, double Ly, double X, double Y)>();
+        int alongCells = Math.Max(1, (int)Math.Ceiling((length - band) / PatchM));
+        int aroundCells = Math.Max(1, (int)Math.Ceiling(Math.PI * diameter / PatchM));
+        double patch = wall / (alongCells * aroundCells), left = 0;
+        for (int i = 0; i < alongCells && cut.Count < MostPieces; i++)
+            for (int j = 0; j < aroundCells && cut.Count < MostPieces; j++)
+            {
+                double x = band + (i + 0.5) * (length - band) / alongCells, y = (j + 0.5) * Math.PI * diameter / aroundCells;
+                double grady = GradySize(strainRate * BlowSpread(a, StrikeDistance(x, y, a, strikeX, strikeAround)));
+                left += patch;
+                while (left > 0 && cut.Count < MostPieces)
+                {
+                    double size = Math.Clamp(grady * Math.Exp(ShardSpread * Normal(r)), 0.001, 0.6 * length);
+                    double aspect = U(r, 1, 3);
+                    double lx = size * Math.Sqrt(aspect), ly = size / Math.Sqrt(aspect);
+                    cut.Add((lx, ly, Math.Clamp(x + U(r, -0.5, 0.5) * PatchM, band, length),
+                             y + U(r, -0.5, 0.5) * PatchM));
+                    left -= lx * ly * (lx / ly >= 4 ? 1 : 0.75);
+                }
+            }
+        cut.Sort((p, q) => Math.Max(q.Lx, q.Ly).CompareTo(Math.Max(p.Lx, p.Ly)));
+        for (int i = 0; i < cut.Count; i++)
+        {
+            var (lx, ly, x, y) = cut[i];
+            bool rings = i < MostShards && Math.Max(lx, ly) >= 0.004;
+            var f = AddFrag(sim, lx / ly >= 4 ? Kind.Sliver : Kind.Shard, lx, ly, x, Math.Min(y, diameter), x, ref ignore, fine: !rings);
+            f.Mass *= scale;
+            f.Y = y;
+        }
 
         // The buffer first, so the contacts go straight into it: the last piece is down within the bottle's
         // length over its speed and a fine's hop; a second and a half more for the bounces and the slides.
@@ -173,10 +195,10 @@ public static partial class GlassFracture
         {
             double along = Math.Abs(f.X - strikeX);
             double around = f == bottom || f == top ? 0 : Math.Abs(f.Y / Math.Max(1e-3, a) - strikeAround);
-            double arc = a * Math.Min(around, 2 * Math.PI - around);
-            double crack = Math.Sqrt(along * along + arc * arc) / CrackSpeed;
+            double fromStrike = f == bottom || f == top ? along : StrikeDistance(f.X, f.Y, a, strikeX, strikeAround);
+            double crack = fromStrike / CrackSpeed;
             double size = Math.Max(f.Lx, f.H);
-            double kick = strainRate * size * U(r, 0.5, 1.0);
+            double kick = strainRate * BlowSpread(a, fromStrike) * size * U(r, 0.5, 1.0);
             double faceOn = U(r, 0.3, 1);
             double vol = f == top ? Math.PI * a * a * band : VolumeOf(f, faceOn);
             double extent = Math.Sqrt(f.Area / Math.PI);
@@ -235,32 +257,23 @@ public static partial class GlassFracture
         Radiate(f);
     }
 
-    /// <summary>Lab: the pieces of a vessel's break, as its render makes them: the shards followed one by one, the
-    /// fines, and the base's and the top ring's lowest notes.</summary>
-    public static (int Shards, int Fines, double BaseHz, double RingHz, double ShardMetres) VesselCensus(Spec s)
+    /// <summary>How far a point of the wall is from the strike, along the bottle and round it.</summary>
+    private static double StrikeDistance(double x, double y, double a, double strikeX, double strikeAround)
     {
-        var sim = new Sim(s);
-        double ignore = 0, a = 0.5 * Math.Clamp(s.Height, 0.01, Math.Max(0.02, s.Width)), t = Math.Max(0.0005, s.Thickness);
-        var ring = new Frag { Area = 2 * Math.PI * a * a * 2, H = t, Mass = 1 };
-        BuildRing(ring, a, t);
-        double baseSide = Math.Sqrt(Math.PI * a * a / 0.75);
-        var bottom = AddFrag(sim, Kind.Shard, baseSide, baseSide, 0, a, 0, ref ignore, fine: true);
-        bottom.H = 2 * t; bottom.Area = Math.PI * a * a; bottom.Mass = Density * bottom.Area * bottom.H;
-        BuildModes(bottom);
-        double strainRate = Math.Max(0.5, s.BulletSpeed) / a;
-        double grady = Math.Pow(Math.Sqrt(24) * ToughnessPaRootM / (Density * Math.Sqrt(YoungsPa / Density) * strainRate), 2.0 / 3);
-        double length = Math.Max(0.02, s.Width), band = Math.Min(2 * a, 0.5 * length);
-        double wall = Math.PI * 2 * a * Math.Max(0, length - band);
-        int count = 0, fines = 0;
-        var r = new Random(Seed(s));
-        while (wall > 0 && count < MostShards && fines < MostFines)
-        {
-            double size = Math.Clamp(grady * Math.Exp(ShardSpread * Normal(r)), 0.001, 0.6 * length);
-            double aspect = U(r, 1, 3);
-            double lx = size * Math.Sqrt(aspect), ly = size / Math.Sqrt(aspect);
-            if (Math.Max(lx, ly) < 0.004) fines++; else count++;
-            wall -= lx * ly * (lx / ly >= 4 ? 1 : 0.75);
-        }
-        return (count, fines, bottom.Hz.Length > 0 ? bottom.Hz[0] : 0, ring.Hz.Length > 0 ? ring.Hz[0] : 0, grady);
+        double around = Math.Abs(y / Math.Max(1e-3, a) - strikeAround) % (2 * Math.PI);
+        double arc = a * Math.Min(around, 2 * Math.PI - around);
+        return Math.Sqrt(Sq(x - strikeX) + arc * arc);
     }
+
+    /// <summary>
+    /// The blow's strain rate at a distance from the strike, as a share of v / a there. A pane's pieces widen in
+    /// proportion to their distance from the hole (its radial cracks, <see cref="Sector"/>), and Grady's size goes
+    /// as the strain rate to the power -2/3, so the rate goes as the distance to the power -3/2 beyond the bottle's
+    /// radius, where the blow is.
+    /// </summary>
+    private static double BlowSpread(double a, double d) => Math.Pow(a / Math.Max(a, d), 1.5);
+
+    /// <summary>Grady's fragment size for a dynamic fragmentation at a strain rate.</summary>
+    private static double GradySize(double strainRate)
+        => Math.Pow(Math.Sqrt(24) * ToughnessPaRootM / (Density * Math.Sqrt(YoungsPa / Density) * strainRate), 2.0 / 3);
 }

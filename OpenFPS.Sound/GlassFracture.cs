@@ -286,6 +286,10 @@ public static partial class GlassFracture
         public double T0;                    // the landing render's zero: FallSeconds of the bottom edge
         public MaterialProperties Ground = new();
         public double GroundEStar, GlassEStar, Restitution, Friction, AsperityM, GroundEta, GroundImage;
+        /// <summary>The pieces were made in the blow on the floor, not fallen onto it: an irregular piece leaves its
+        /// first rebound at any angle above the floor, so some skid off at once and some fly (a vessel's break).
+        /// A pane's pieces fall to the floor, and their rebound stays as heard, straight up.</summary>
+        public bool BornOnFloor;
         public double PileArea, PileCover;
         public readonly List<int> Landed = new();
         /// <summary>Where clicks go as they are made, when the render's buffer already exists (the landing,
@@ -327,7 +331,7 @@ public static partial class GlassFracture
         {
             Rng = new Random(Seed(parent.S) ^ ((worker + 1) * 7919));
             Ground = parent.Ground; GroundEStar = parent.GroundEStar; GlassEStar = parent.GlassEStar;
-            Restitution = parent.Restitution; Friction = parent.Friction; AsperityM = parent.AsperityM;
+            Restitution = parent.Restitution; Friction = parent.Friction; AsperityM = parent.AsperityM; BornOnFloor = parent.BornOnFloor;
             GroundEta = parent.GroundEta; GroundImage = parent.GroundImage; PileArea = parent.PileArea;
             PileCover = parent.PileCover; PileGrowth = workers;
             DieSize = parent.DieSize; DieKick = parent.DieKick; T0 = parent.T0;
@@ -1219,6 +1223,14 @@ public static partial class GlassFracture
 
         double v1 = vz * e * U(r, 0.5, 1);
         double side = Math.Abs(vSide) * 0.6 + 0.3 * vz * r.NextDouble() * e;
+        if (sim.BornOnFloor)
+        {
+            // Directions spread evenly over the hemisphere have their sine of elevation uniform (Archimedes' hat-box
+            // theorem): the rebound's rise is that share of its speed and the rest goes along the floor.
+            double rise = r.NextDouble();
+            side = Math.Abs(vSide) * 0.6 + v1 * Math.Sqrt(1 - rise * rise);
+            v1 *= rise;
+        }
         Bounces(sim, t, mass, volume, v1, side, radius, thick, f, f == null ? Math.Max(sim.DieSize, thick) : 0);
     }
 

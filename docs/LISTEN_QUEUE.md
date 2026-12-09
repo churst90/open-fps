@@ -10,8 +10,9 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   (about two in five break), Shift+Q looking well down throws it (every one breaks), Shift+Q looking ahead throws it
   along the floor (about half). Then the same on the house's wooden floor, `/tp -415.0 106.0 0.1` (a drop breaks
   about one in four), and on carpet, `/tp 47.0 111.6 0.1`, where none breaks. Listen for a knock and a crack, the
-  base and neck ringing only briefly, then the pieces bouncing and sliding over half a second: not tubes, not
-  static, not bells. Renders first, in ~/openfps-listen/glass-breaks/ with a README.txt.
+  base and neck ringing only briefly, then many pieces bouncing and sliding over half a second: a bottle
+  shattering, not a couple of pieces (Cody's note on the first renders, answered the same day). Renders first, in
+  ~/openfps-listen/glass-shatter/ with a README.txt (before/ has the first ones).
 - Cooking on the gas hob (2026-12-07, docs/COOKING.md). Words only, no sound yet beyond the burners and the tap.
   Restart the server and update the client (the wire hash moves). In the first ground-floor flat's kitchen,
   `/tp -29.5 -96.8 0.1`, facing west: the hob is 0.6 m in front, the sink 1.1 m away to the right (checked by
