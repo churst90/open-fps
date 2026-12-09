@@ -101,8 +101,14 @@ public sealed class OneOffSounds
 
     private static double LatenessFor(in TransientSound sound)
         => DoorModelOf(sound.SynthKey) is { } model ? model.Lateness
-         : sound.SynthKey != null && sound.SynthKey.StartsWith(StruckThings.KeyPrefix, StringComparison.Ordinal) ? GlassRenderLateness
+         : IsStrikeKey(sound.SynthKey) ? GlassRenderLateness
          : MaxRenderLateness;
+
+    /// <summary>A struck thing's key or a dropped thing's (StruckThings, Drops): rendered here from its key, at its
+    /// own render's level, and its own identity.</summary>
+    private static bool IsStrikeKey(string? key)
+        => key != null && (key.StartsWith(StruckThings.KeyPrefix, StringComparison.Ordinal)
+                           || key.StartsWith(Drops.KeyPrefix, StringComparison.Ordinal));
 
     /// <summary>One simulated model's keys: their prefix, how a key renders (with the render's own peak, dB SPL at a
     /// metre, or 0 where the render keeps its own scale), and how late a first hearing of one may play.</summary>
@@ -1773,6 +1779,13 @@ public sealed class OneOffSounds
             _fullScaleDb[sound.SynthKey!] = struckDb;
             return pcm;
         }
+        // A thing landing on a floor as built (Drops), the same way.
+        if (Drops.TryParseKey(sound.SynthKey, out var drop))
+        {
+            var pcm = Drops.Render(drop, TransientSynth.SampleRate, out float dropDb);
+            _fullScaleDb[sound.SynthKey!] = dropDb;
+            return pcm;
+        }
 
         return TransientSynth.Render(sound, seed);
     }
@@ -1914,9 +1927,8 @@ public sealed class OneOffSounds
         if (BulletFlyby.TryParseCrack(sound.SynthKey, out _)) return $"synth:{sound.SynthKey}";
         if (IsDoorModelKey(sound.SynthKey))
             return $"synth:{sound.SynthKey}";
-        // A strike's key carries its own variant.
-        if (sound.SynthKey != null && sound.SynthKey.StartsWith(StruckThings.KeyPrefix, StringComparison.Ordinal))
-            return $"synth:{sound.SynthKey}";
+        // A strike's key carries its own variant, and so does a drop's.
+        if (IsStrikeKey(sound.SynthKey)) return $"synth:{sound.SynthKey}";
         if (!string.IsNullOrEmpty(sound.SynthKey)) return $"synth:{sound.SynthKey}:{seed & 3}";
         return $"synth:{sound.Character}:{hz}:{level}:{decay}:{noise}:{seed & 3}";
     }

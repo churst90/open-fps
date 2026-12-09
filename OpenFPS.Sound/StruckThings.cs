@@ -309,13 +309,25 @@ public static class StruckThings
     /// <summary>The strike as pressure at a metre, pascals, before the anchor; <paramref name="peak"/> its peak.</summary>
     /// <param name="heard">For instruments: which parts of a strike are heard, as bits (1 the listed modes, 2 the
     /// dense field, 4 the strikers' own stop, 8 the thing's own motion and the ground under it, 16 the near field,
-    /// 32 the loose fit's part and frame). All of them unless an instrument says otherwise; nothing in the game
+    /// 32 the loose fit's part and frame, 64 a dropped thing's own modes). All of them unless an instrument says otherwise; nothing in the game
     /// asks for fewer.</param>
+    /// <param name="drop">A thing let fall rather than a striker swung (Drops): the face it meets, the gravity it falls
+    /// under, the ground's loss and its own modes. Null for every other strike, which is then exactly as before.</param>
+    internal static float[] RenderPascals(Strike strike, int rate, out float peak, int heard, DropCoupling? drop)
+        => RenderPascalsCore(strike, rate, out peak, heard, drop);
+
     public static float[] RenderPascals(Strike strike, int rate, out float peak, int heard = -1)
+        => RenderPascalsCore(strike, rate, out peak, heard, null);
+
+    private static float[] RenderPascalsCore(Strike strike, int rate, out float peak, int heard, DropCoupling? drop)
     {
         double On(int part) => (heard & part) != 0 ? 1 : 0;
         var thing = strike.Thing;
         var m = AcousticRegistry.GetProperties(thing.Material);
+        // What the blow meets: the thing's own face, or a floor's top layer over it (a board on a slab, a carpet).
+        var face = drop?.Face ?? m;
+        var core = drop?.Under ?? m;
+        double gravity = drop?.Gravity ?? Earth.StandardGravity;
         int seed = strike.Seed;
         LastContactSeconds = 0; LastPeakForce = 0;
         var blows = strike.Blows;
@@ -328,6 +340,9 @@ public static class StruckThings
         points.Add(thing.LooseKg > 0f ? (0.7, 0.5) : (0.95, 0.5));
 
         var set = BuildModes(thing, m, points, seed);
+        // A slab on the ground gives its bending waves to the soil under it as well (Drops).
+        if (drop?.ExtraLoss is { } extra)
+            for (int k = 0; k < set.Count; k++) set.Loss[k] += extra(set.Hz[k]);
         double dtF = 1.0 / (rate * Oversample);
         double dtC = 1.0 / rate;
 
@@ -348,7 +363,8 @@ public static class StruckThings
         if (set.DenseFromHz > 0 && set.DenseFromHz < 16000)
         {
             Func<double, double> loss = f => m.LossAt((float)f)
-                + (thing.FittedLoss > 0 ? thing.FittedLoss : StruckModes.SupportLoss(thing.Support, m.DensityKgM3 * set.PlateThickness, f, true, m.Family == "glass"));
+                + (thing.FittedLoss > 0 ? thing.FittedLoss : StruckModes.SupportLoss(thing.Support, m.DensityKgM3 * set.PlateThickness, f, true, m.Family == "glass"))
+                + (drop?.ExtraLoss?.Invoke(f) ?? 0);
             double e = Math.Sqrt(m.YoungsModulusGPa * m.AcrossGrainGPa) * 1e9;
             field = new DenseField(set.PlateA, set.PlateB, set.PlateThickness, e, m.DensityKgM3, m.Poisson, loss,
                                    set.DenseFromHz, 16000, new Random(seed * 7 + 1), dtF, DenseSpacing);
@@ -373,7 +389,7 @@ public static class StruckThings
         bool moves = thing.Support != StruckSupport.Built || (loose && thing.LooseKg <= 0f);
         double rigidMass = thing.Support == StruckSupport.Held ? total + HandKg
                          : loose && thing.LooseKg <= 0f && thing.Support == StruckSupport.Built ? total / 3 : total;
-        double weight = total * Earth.StandardGravity;   // its weight is its contact's preload
+        double weight = total * gravity;   // its weight is its contact's preload
         double rigidK = thing.Support == StruckSupport.Held ? HandStiffness
                       : resting ? RestingStiffness(m, weight)
                       : loose && thing.LooseKg <= 0f ? 400 : 0;   // a seal or a closer holding a door in the middle of its play (EST)
@@ -421,8 +437,8 @@ public static class StruckThings
             var s = blows[b].Striker;
             // It stops against the thing's face: its image in that face cancels it at low frequencies.
             noise[b] = new NearSurfaceDipole(Math.Max(1e-7, s.VolumeM3), dtF, Math.Max(0.003, s.RadiusM));
-            k1[b] = s.LinearStiffness > 0 ? s.LinearStiffness : HertzK(s.ModulusGPa, s.Poisson, m.AcrossGrainGPa, m.Poisson, s.RadiusM);
-            k2[b] = s.PadM > 0 ? HertzK(s.CoreModulusGPa, 0.3, m.AcrossGrainGPa, m.Poisson, s.RadiusM) : 0;
+            k1[b] = s.LinearStiffness > 0 ? s.LinearStiffness : HertzK(s.ModulusGPa, s.Poisson, face.AcrossGrainGPa, face.Poisson, s.RadiusM);
+            k2[b] = s.PadM > 0 ? HertzK(s.CoreModulusGPa, 0.3, core.AcrossGrainGPa, core.Poisson, s.RadiusM) : 0;
         }
         var floorHp = new HighPass(30, rate * Oversample);
         double floorGain = thing.Support == StruckSupport.Resting ? Rho0 / (2 * Math.PI * GroundSurfaceDensity) : 0;
@@ -440,7 +456,33 @@ public static class StruckThings
             nearHp = new HighPass(set.DenseFromHz, rate * Oversample);
             nearAlpha = 1 - Math.Exp(-2 * Math.PI * Math.Min(set.CriticalHz, 0.45 * rate) * dtF);
         }
-        double hardness = m.HardnessMPa * 1e6;
+        double hardness = face.HardnessMPa * 1e6;
+        // A blow's Hertz contact at a depth and closing speed: through a pad to its core, and held to the softer
+        // body's hardness once it dents.
+        double Hertz(Striker st, int b, double dep, double rt, ref double appr)
+        {
+            double e = Math.Clamp(st.Restitution, 0.05, 0.95);
+            double force = ContactRestitution(k1[b], e, dep, rt, ref appr);
+            // Through the pad to the bone: the knuckle's crack.
+            if (st.PadM > 0 && dep > st.PadM)
+            {
+                double coreApproach = appr;
+                force += ContactRestitution(k2[b], e, dep - st.PadM, rt, ref coreApproach);
+            }
+            // A striker harder than the thing dents it once the mean pressure under it reaches its
+            // hardness: the force grows only with the area, pi R depth H (Johnson, Contact Mechanics, ch. 6).
+            if (st.ModulusGPa > face.AcrossGrainGPa && hardness > 0 && dep > 0)
+                force = Math.Min(force, Math.PI * st.RadiusM * dep * hardness);
+            // A dropped thing softer than the floor is the one that dents: its own hardness holds the pressure.
+            else if (b == 0 && drop is { ItemHardnessPa: > 0 } && dep > 0)
+                force = Math.Min(force, Math.PI * st.RadiusM * dep * drop.ItemHardnessPa);
+            return force;
+        }
+        // A dropped thing's own modes, moved where it touches: the blow is between two bodies that both give.
+        var item = drop?.Item;
+        double restingFor = 0, releasedAt = -1;
+        // A hollow thing's wall gives where it lands, as a plate does to a point force (Cremer and Heckl, 5.4).
+        double wallU = 0;
 
         // The modes (which ring on at the mixer's rate after the contacts) and everything else (the strikers' and
         // the thing's own motion, the ground, the near field), which is finished at the fine rate on its own: cut
@@ -467,6 +509,13 @@ public static class StruckThings
                 double wd = fine.RateAt(shapeAt[b]) + (ports != null ? ports[b].V : 0) + (moves ? vr : 0);
                 if (!started[b]) { started[b] = true; x[b] = w; v[b] = Math.Max(0.01, blows[b].Speed); }
                 double depth = x[b] - w, rate1 = v[b] - wd;
+                if (item != null && b == 0)
+                {
+                    // Its underside, up positive, moves back from the floor as it rings.
+                    depth -= item.At(drop!.ItemShape);
+                    rate1 -= item.RateAt(drop.ItemShape);
+                }
+                bool wall = b == 0 && drop is { WallDamping: > 0 };
                 double f;
                 if (s.LinearStiffness > 0)
                 {
@@ -476,34 +525,84 @@ public static class StruckThings
                     double soft = depth > 0 ? depth * depth / (depth + ClothesM) : 0;
                     f = depth > 0 ? Math.Max(0, s.LinearStiffness * soft + s.LinearDamping * (soft / peakDepth) * rate1) : 0;
                 }
-                else
+                else if (wall)
                 {
-                    f = ContactRestitution(k1[b], Math.Clamp(s.Restitution, 0.05, 0.95), depth, rate1, ref approach[b]);
-                    // Through the pad to the bone: the knuckle's crack.
-                    if (s.PadM > 0 && depth > s.PadM)
+                    // A hollow thing's wall and the contact in series, solved together: the wall gives as c du/dt
+                    // + k u = f (implicit), the contact pushes with what is left of the closing, and the force is
+                    // the one both agree on. The contact's force falls as the wall takes more, so it bisects.
+                    double c = drop!.WallDamping, give = 1 + drop.WallStiffness * dtF / c;
+                    double reach = depth, closing = rate1, below = 0, trial = approach[b];
+                    double Through(double force, ref double appr)
                     {
-                        double coreApproach = approach[b];
-                        f += ContactRestitution(k2[b], Math.Clamp(s.Restitution, 0.05, 0.95), depth - s.PadM, rate1, ref coreApproach);
+                        double u = (wallU + force * dtF / c) / give;
+                        return Hertz(s, b, reach - u, closing - (u - wallU) / dtF, ref appr);
                     }
-                    // A striker harder than the thing dents it once the mean pressure under it reaches its
-                    // hardness: the force grows only with the area, pi R depth H (Johnson, Contact Mechanics, ch. 6).
-                    if (s.ModulusGPa > m.AcrossGrainGPa && hardness > 0 && depth > 0)
-                        f = Math.Min(f, Math.PI * s.RadiusM * depth * hardness);
+                    double above = Through(0, ref trial);
+                    for (int i = 0; i < 48 && above - below > 1e-9 * (1 + above); i++)
+                    {
+                        double mid = 0.5 * (below + above);
+                        trial = approach[b];
+                        if (mid < Through(mid, ref trial)) below = mid; else above = mid;
+                    }
+                    f = below;
+                    Through(f, ref approach[b]);
+                    double wallNext = (wallU + f * dtF / c) / give;
+                    depth = reach - wallNext;
+                    rate1 = closing - (wallNext - wallU) / dtF;
                 }
-                if (depth <= 0 && rate1 < 0 && t > blows[b].AtSeconds + 1e-4) { done[b] = true; f = 0; }
-                double acc = -f / s.MassKg;
+                else f = Hertz(s, b, depth, rate1, ref approach[b]);
+                if (drop != null)
+                {
+                    // One landing: the body world reports a bounce's next landing as its own contact, so the blow
+                    // ends where the thing leaves, and a thing that leaves too slowly to rise, or sits still in
+                    // the contact, is lying there. Lying, its weight is let off the floor over a few tens of
+                    // milliseconds, slower than any floor note, so the letting go is not itself a blow.
+                    if (releasedAt < 0 && depth > 0 && Math.Abs(rate1) < DropRestingSpeed) restingFor += dtF;
+                    else if (releasedAt < 0) restingFor = 0;
+                    if (releasedAt < 0 && restingFor > DropRestingSeconds) { releasedAt = t; drop!.Lying = true; }
+                    if (releasedAt >= 0)
+                    {
+                        double left = 1 - (t - releasedAt) / DropReleaseSeconds;
+                        f = left > 0 ? s.MassKg * gravity * 0.5 * (1 - Math.Cos(Math.PI * left)) : 0;
+                        if (left <= 0) { done[b] = true; f = 0; }
+                    }
+                    else if (depth <= 0 && rate1 < 0 && t > blows[b].AtSeconds + 1e-4)
+                    {
+                        done[b] = true;
+                        drop!.Lying = -rate1 < DropLeavingSpeed;
+                        f = 0;
+                    }
+                }
+                else if (depth <= 0 && rate1 < 0 && t > blows[b].AtSeconds + 1e-4) { done[b] = true; f = 0; }
+                if (wall)
+                {
+                    double c = drop!.WallDamping, next = (wallU + f * dtF / c) / (1 + drop.WallStiffness * dtF / c);
+                    wallU = next;
+                }
+                double acc = drop != null && releasedAt < 0 ? -f / s.MassKg + gravity : -f / s.MassKg;
+                if (item != null && b == 0) item.Push(drop!.ItemShape, f);
+                if (releasedAt >= 0) { acc = 0; v[b] = 0; }
                 v[b] += acc * dtF; x[b] += v[b] * dtF;
                 // A body is not rigid: its bulk slows over the time a shear wave takes through its flesh, so
                 // only its contact patch stops sharply. Its stop radiates below about 150 Hz (EST: soft tissue's
                 // shear waves at a few metres a second across a shoulder's 20 cm).
                 if (s.LinearStiffness > 0) { bodyAcc[b] += BodyAlpha * (acc - bodyAcc[b]); pt += On(4) * noise[b].Pressure(bodyAcc[b]); }
-                else pt += On(4) * noise[b].Pressure(acc);
+                // A falling thing was already falling: only what the floor does to it is heard.
+                // A hollow thing moves as one only below its first own note, where a free body's response is its
+                // mass line (Ewins, Modal Testing); above it the struck wall's give is its ring's, not the bulk's.
+                else if (b == 0 && drop is { BulkHz: > 0 })
+                {
+                    bodyAcc[b] += (1 - Math.Exp(-2 * Math.PI * drop.BulkHz * dtF)) * (-f / s.MassKg - bodyAcc[b]);
+                    pt += On(4) * noise[b].Pressure(bodyAcc[b]);
+                }
+                else pt += On(4) * noise[b].Pressure(drop != null ? -f / s.MassKg : acc);
                 if (f > 0) { touching = true; lastTouch = t; if (b == 0) { LastContactSeconds += dtF; LastPeakForce = Math.Max(LastPeakForce, f); } }
                 fTotal += f;
                 if (ports != null) portForce[b] = f;
                 else fine.Push(shapeAt[b], f);
                 if (moves) rigidF += f;
             }
+            if (item != null) drop!.ItemPressure.Add((float)item.Step());
             // Every port every step, touched or not: a patch let go mid-swing kept its spring's last push on the
             // panel and its last drive on the field, a step in both, heard as a click as the shoulder came away.
             if (ports != null)
@@ -595,6 +694,7 @@ public static class StruckThings
                 qSnap = (double[])fine.Q.Clone(); vSnap = (double[])fine.V.Clone();
                 if (field != null) { fqSnap = (double[])field.Modes.Q.Clone(); fvSnap = (double[])field.Modes.V.Clone(); }
                 if (frame != null) { gqSnap = (double[])frame.Modes.Q.Clone(); gvSnap = (double[])frame.Modes.V.Clone(); }
+                if (item != null) { drop!.ItemQ = (double[])item.Q.Clone(); drop.ItemV = (double[])item.V.Clone(); drop.SwitchStep = step + 1; }
                 maxFine = Math.Min(maxFine, step + 1);
             }
         }
@@ -683,6 +783,16 @@ public static class StruckThings
         return result;
     }
 
+
+    /// <summary>A dropped thing that has sat this still (m/s) for <see cref="DropRestingSeconds"/> is lying on the floor (EST).</summary>
+    private const double DropRestingSpeed = 0.02, DropRestingSeconds = 0.05;
+
+    /// <summary>How long a lying thing's weight takes to be let off the floor, seconds: longer than a period of the
+    /// lowest floor note (a joisted deck's, about 20 Hz), so the floor is not struck by it.</summary>
+    private const double DropReleaseSeconds = 0.05;
+
+    /// <summary>A thing that leaves slower than this, m/s, rises a millimetre and is lying, not flying (EST).</summary>
+    private const double DropLeavingSpeed = 0.15;
 
     /// <summary>For instruments: how long the first blow of the last strike rendered on this thread touched, and
     /// its peak force (N).</summary>
@@ -948,12 +1058,13 @@ public static class StruckThings
         }
         if (leafMetres > 0f && thick >= 2 * leafMetres + WallTransmission.MinCavityMetres)
         {
-            // One board between two studs, the wall's height, over the cavity.
-            float between = studSpacing > 0f ? MathF.Min(studSpacing, across) : across;
+            // One board between two studs, the wall's height, over the cavity; a floor's deck between two joists,
+            // along them, its joists spanning the shorter way.
+            float between = studSpacing > 0f ? MathF.Min(studSpacing, standing ? across : shortSide) : standing ? across : shortSide;
             lengthIsUp = standing;
             return new StruckThing
             {
-                Material = mat, Shape = StruckShape.Plate, Length = standing ? up : across, Width = standing ? between : up,
+                Material = mat, Shape = StruckShape.Plate, Length = standing ? up : shortSide, Width = between,
                 Thickness = leafMetres, Support = StruckSupport.Built, Cavity = thick - 2 * leafMetres,
             };
         }
@@ -1010,4 +1121,36 @@ public static class StruckThings
             At(Striker.Body, s, across - 0.05f, 0.5f, 0.09f + jitter),
         };
     }
+}
+
+/// <summary>
+/// What a dropped thing brings to a strike that a swung striker does not (Drops): the face it meets when that is not
+/// the struck thing's own (a board or a carpet over a slab), the hard layer under a soft face, the map's gravity, the
+/// ground's loss under a slab on it, and the thing's own modes, which the contact drives and whose sound it keeps.
+/// </summary>
+internal sealed class DropCoupling
+{
+    public MaterialProperties? Face { get; init; }
+    public MaterialProperties? Under { get; init; }
+    public double Gravity { get; init; } = Earth.StandardGravity;
+    public Func<double, double>? ExtraLoss { get; init; }
+    /// <summary>The thing's modes at the fine step, up positive, and their shapes where it touches.</summary>
+    public DoorPhysics.Modes? Item { get; init; }
+    public double[] ItemShape { get; init; } = Array.Empty<double>();
+    /// <summary>A hollow thing's wall where it lands, above its listed modes: the infinite plate's point impedance,
+    /// N s/m, and the stiffness the modes beyond the list leave, N/m. Zero: a solid, which gives only at its modes.</summary>
+    public double WallDamping { get; init; }
+    /// <summary>A hollow thing's first own note, Hz, below which it moves as one body; zero for a solid.</summary>
+    public double BulkHz { get; init; }
+    /// <summary>The thing's hardness, Pa, which caps the contact's mean pressure when it is the softer body.</summary>
+    public double ItemHardnessPa { get; init; }
+    public double WallStiffness { get; init; }
+    /// <summary>The thing's own modes' pressure at a metre, one value per fine step of the contact run.</summary>
+    public List<float> ItemPressure { get; } = new();
+    /// <summary>Set by the run: the thing came to lie on the floor rather than leave it.</summary>
+    public bool Lying { get; set; }
+    /// <summary>Set by the run: the thing's modes where the fine run hands over to the mixer's rate, and the step.</summary>
+    public double[]? ItemQ { get; set; }
+    public double[]? ItemV { get; set; }
+    public int SwitchStep { get; set; }
 }

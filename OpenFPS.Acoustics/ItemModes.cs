@@ -466,52 +466,159 @@ public static class ItemModes
     }
 
     /// <summary>
-    /// A hollow box of thin walls lands on its largest face, and that face rings as a plate on the box's edges:
+    /// A hollow box of thin walls lands on its largest face, and every face rings as a plate on the box's edges:
     /// simply supported, the same Leissa law as <see cref="Plate"/> (Leissa, Vibration of Plates, NASA SP-160,
     /// 1969, chapter 4), its wall declared or the one the declared mass makes over the six faces. The air shut in
-    /// behind it stiffens every mode that changes the box's volume (odd m and n) by rho0 c^2 (integral of the
-    /// shape)^2 / V (Pretlove, J. Sound Vib. 2 (1965) 197). Its inside is closed, so nothing cancels round its edge:
-    /// it radiates from its outer side by Maidanik's efficiency alone. Its shape is 2 sin sin, a mean square of
-    /// one, so its modal mass is the face's whole mass. The other five faces, driven through the edges, are left
-    /// out: the face that was struck is the one heard first and loudest.
+    /// joins them: a face mode that changes the box's volume (odd m and n) sweeps s = 8ab / (m n pi^2) of it, and the
+    /// air pushes back on every such mode of every face by rho0 c^2 s_i s_j / V (Pretlove, J. Sound Vib. 2 (1965)
+    /// 197; Dowell and Voss, AIAA J. 1 (1963) 476, for several flexible walls on one cavity). That stiffness is solved
+    /// with the faces' own, diag(omega^2) + K s s^T in mass-normalised coordinates, by Jacobi's rotations (Jacobi,
+    /// Crelle 30 (1846) 51; Golub and Van Loan, Matrix Computations, 4th ed., 8.5), so a face is heard through the
+    /// air in the others: the struck face's breathing mode is shared out, and a face opposite rings with it. Each
+    /// shape is 2 sin sin, a mean square of one, a face's modal mass its whole mass; a coupled mode's modal mass is
+    /// one, its shape the struck face's part at the blow, and it radiates from every face it moves by Maidanik's
+    /// efficiency on that face. The inside is closed, so nothing cancels round an edge.
     /// </summary>
     private static void Box(List<Geometry> modes, float length, float width, float depth, float wall,
                             float massKg, float rho, float e, float contactU, float contactV)
     {
         if (length <= 0f || width <= 0f || depth <= 0f) return;
-        float surface = 2f * (length * width + length * depth + width * depth);
-        float t = wall > 0f ? wall : massKg / (rho * surface);
-        t = Math.Clamp(t, 0.0002f, depth / 2f);
-        float a = length, b = width;
+        float t = BoxWall(length, width, depth, wall, massKg, rho);
         float scale = 0.4755f * t * MathF.Sqrt(e / rho);
         float fc = WallTransmission.CriticalHz(e, rho, t);
-        float modal = rho * t * a * b;
         float volume = length * width * depth;
-        float airStiffness = AirDensity * AirSpeed * AirSpeed / volume;
-        var found = new List<(float Hz, float Shape)>();
+        double airStiffness = AirDensity * AirSpeed * AirSpeed / volume;
 
-        for (int m = 1; m <= 20; m++)
-            for (int n = 1; n <= 20; n++)
-            {
-                float hz = scale * (m * m / (a * a) + n * n / (b * b));
-                if (hz > MaxHz) break;
-                if (m % 2 == 1 && n % 2 == 1)
+        // The faces: the struck one (index 0), the one opposite, then the two of each other pair.
+        var faces = new (float A, float B)[]
+        {
+            (length, width), (length, width), (length, depth), (length, depth), (width, depth), (width, depth),
+        };
+        var plain = new List<(float Hz, float Shape)>();
+        var coupled = new List<(double Hz, int Face, double Swept, double Mass, float Shape)>();
+        for (int face = 0; face < faces.Length; face++)
+        {
+            var (a, b) = faces[face];
+            double mass = rho * t * a * b;
+            for (int m = 1; m <= 20; m++)
+                for (int n = 1; n <= 20; n++)
                 {
-                    // The shape's integral over the face, 2 (2a / (m pi)) (2b / (n pi)), pushes the shut-in air.
-                    float swept = 8f * a * b / (m * n * MathF.PI * MathF.PI);
-                    float omega = MathF.Tau * hz;
-                    hz *= MathF.Sqrt(1f + airStiffness * swept * swept / (omega * omega * modal));
+                    float hz = scale * (m * m / (a * a) + n * n / (b * b));
+                    if (hz > MaxHz) break;
+                    float shape = face == 0 ? 2f * MathF.Sin(m * MathF.PI * contactU) * MathF.Sin(n * MathF.PI * contactV) : 0f;
+                    // A mode that does not change the volume meets no air and no other face.
+                    if (m % 2 == 1 && n % 2 == 1)
+                        coupled.Add((hz, face, 8.0 * a * b / (m * n * Math.PI * Math.PI), mass, shape));
+                    else if (face == 0 && hz >= PanelAcoustics.MinimumRingHz)
+                        plain.Add((hz, shape));
                 }
-                if (hz < PanelAcoustics.MinimumRingHz || hz > MaxHz) continue;
-                found.Add((hz, 2f * MathF.Sin(m * MathF.PI * contactU) * MathF.Sin(n * MathF.PI * contactV)));
+        }
+        // The lowest of them: the air couples by volume, and a face mode far above another's barely moves it.
+        coupled.Sort((x, y) => x.Hz.CompareTo(y.Hz));
+        if (coupled.Count > CoupledFaceModes) coupled.RemoveRange(CoupledFaceModes, coupled.Count - CoupledFaceModes);
+
+        int count = coupled.Count;
+        var matrix = new double[count, count];
+        var normalised = new double[count];
+        for (int i = 0; i < count; i++) normalised[i] = coupled[i].Swept / Math.Sqrt(coupled[i].Mass);
+        for (int i = 0; i < count; i++)
+        {
+            double omega = 2 * Math.PI * coupled[i].Hz;
+            for (int j = 0; j < count; j++) matrix[i, j] = airStiffness * normalised[i] * normalised[j];
+            matrix[i, i] += omega * omega;
+        }
+        var vectors = JacobiEigen(matrix, out var values);
+
+        var found = new List<(float Hz, float Shape, float Radiating)>();
+        foreach (var (hz, shape) in plain)
+        {
+            var (a, b) = faces[0];
+            float modal = rho * t * a * b;
+            // The coupled modes carry a modal mass of one; a plain face mode is put the same way.
+            found.Add((hz, shape / MathF.Sqrt(modal), PlateSigma(hz, fc, a, b) * a * b / modal));
+        }
+        for (int r = 0; r < count; r++)
+        {
+            float hz = (float)(Math.Sqrt(Math.Max(0, values[r])) / (2 * Math.PI));
+            if (hz < PanelAcoustics.MinimumRingHz || hz > MaxHz) continue;
+            double struck = 0, shape = 0, radiating = 0;
+            for (int i = 0; i < count; i++)
+            {
+                double v = vectors[i, r];
+                var (a, b) = faces[coupled[i].Face];
+                radiating += PlateSigma(hz, fc, a, b) * a * b * v * v / coupled[i].Mass;
+                if (coupled[i].Face != 0) continue;
+                struck += v * v;
+                shape += v * coupled[i].Shape / Math.Sqrt(coupled[i].Mass);
             }
+            // A mode that hardly moves the struck face is not reached by the blow on it.
+            if (struck < MinStruckShare) continue;
+            found.Add((hz, (float)shape, (float)radiating));
+        }
 
         found.Sort((x, y) => x.Hz.CompareTo(y.Hz));
-        foreach (var (hz, shape) in found)
+        foreach (var (hz, shape, radiating) in found)
         {
             if (modes.Count >= MaxModes) break;
-            modes.Add(new Geometry(hz, PlateSigma(hz, fc, a, b), a * b, modal, shape));
+            modes.Add(new Geometry(hz, 1f, radiating, 1f, shape));
         }
+    }
+
+    /// <summary>How many of the faces' volume-changing modes the shut-in air is solved over: the lowest, which hold
+    /// the twelve heard; past this they are far above the struck face's first modes.</summary>
+    private const int CoupledFaceModes = 36;
+
+    /// <summary>A coupled mode with less than this share of its motion in the struck face is not reached by the blow.</summary>
+    private const double MinStruckShare = 0.01;
+
+    /// <summary>
+    /// A real symmetric matrix's eigenvalues and eigenvectors (the columns of the result) by Jacobi's cyclic
+    /// rotations (Golub and Van Loan, Matrix Computations, 4th ed., 8.5.2): each rotation zeroes one off-diagonal
+    /// pair, and the sweeps go on until what is left off the diagonal is negligible. Robust where two faces are
+    /// alike and their notes equal, which a tridiagonal shortcut handles less gracefully.
+    /// </summary>
+    private static double[,] JacobiEigen(double[,] a, out double[] values)
+    {
+        int n = a.GetLength(0);
+        var v = new double[n, n];
+        for (int i = 0; i < n; i++) v[i, i] = 1;
+        double scale = 0;
+        for (int i = 0; i < n; i++) scale += a[i, i] * a[i, i];
+        for (int sweep = 0; sweep < 50; sweep++)
+        {
+            double off = 0;
+            for (int p = 0; p < n; p++) for (int q = p + 1; q < n; q++) off += a[p, q] * a[p, q];
+            if (off <= 1e-24 * scale) break;
+            for (int p = 0; p < n; p++)
+                for (int q = p + 1; q < n; q++)
+                {
+                    if (a[p, q] == 0) continue;
+                    double theta = (a[q, q] - a[p, p]) / (2 * a[p, q]);
+                    double tan = Math.Sign(theta == 0 ? 1 : theta) / (Math.Abs(theta) + Math.Sqrt(theta * theta + 1));
+                    double c = 1 / Math.Sqrt(tan * tan + 1), s = tan * c;
+                    for (int k = 0; k < n; k++)
+                    {
+                        double akp = a[k, p], akq = a[k, q];
+                        a[k, p] = c * akp - s * akq;
+                        a[k, q] = s * akp + c * akq;
+                    }
+                    for (int k = 0; k < n; k++)
+                    {
+                        double apk = a[p, k], aqk = a[q, k];
+                        a[p, k] = c * apk - s * aqk;
+                        a[q, k] = s * apk + c * aqk;
+                    }
+                    for (int k = 0; k < n; k++)
+                    {
+                        double vkp = v[k, p], vkq = v[k, q];
+                        v[k, p] = c * vkp - s * vkq;
+                        v[k, q] = s * vkp + c * vkq;
+                    }
+                }
+        }
+        values = new double[n];
+        for (int i = 0; i < n; i++) values[i] = a[i, i];
+        return v;
     }
 
     /// <summary>A hollow shape's inner radius: its declared wall, else the wall the declared mass makes on
@@ -525,6 +632,31 @@ public static class ItemModes
             return MathF.Sqrt(innerArea / MathF.PI);
         }
         return MathF.Max(0f, outer - Math.Clamp(wall, 0.0002f, outer / 2f));
+    }
+
+    /// <summary>A box's wall: declared, else the one the declared mass makes over its six faces at the material's
+    /// density.</summary>
+    private static float BoxWall(float length, float width, float depth, float wall, float massKg, float rho)
+    {
+        float surface = 2f * (length * width + length * depth + width * depth);
+        float t = wall > 0f ? wall : massKg / (rho * surface);
+        return Math.Clamp(t, 0.0002f, depth / 2f);
+    }
+
+    /// <summary>The wall of a hollow shape, metres, by the same rules its modes use: a tube's, a shell's or a box's,
+    /// declared or made by its mass. Zero for a solid.</summary>
+    public static float WallOf(MaterialProperties material, ItemShape shape, float massKg)
+    {
+        if (!shape.IsDeclared) return 0f;
+        float rho = MathF.Max(1f, material.DensityKgM3);
+        var (longSide, middle, shortSide) = Extents(shape.Size);
+        return shape.Kind switch
+        {
+            ItemShapeKind.Tube => middle / 2f - InnerRadius(middle / 2f, shape.WallMetres, massKg, rho, longSide),
+            ItemShapeKind.Shell => Wall(middle / 2f, shape.WallMetres, massKg, rho, longSide),
+            ItemShapeKind.Box => BoxWall(longSide, middle, shortSide, shape.WallMetres, massKg, rho),
+            _ => 0f,
+        };
     }
 
     /// <summary>A shell's wall: declared, else the one the declared mass makes over its lateral surface,

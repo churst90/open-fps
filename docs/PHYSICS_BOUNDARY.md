@@ -3667,6 +3667,106 @@ Acoustics and Sound sources; the server and the Windows client deploy together. 
   stayed at -13.9 (AudioLab --drops, 106 and 112). The number 18.17 is held by the body-falls branch, not lost.
 - A glass bottle still bounces where it would break (18.11).
 
+### 18.22 A drop is the floor too: the floor as built, the contact in time (2026-12-08)
+
+Cody, after 18.21: the drops are better, but a steel bar on wood should be mostly the table's or the floor's knock,
+the transient of the impact, not the bar ringing; what kind of wood, a table? (memory "a-drop-is-the-floor-too").
+Two things were missing, each a law. The drop law struck an anonymous 2 by 2 m panel, not the floor as built, so a
+table and a slab differed only by material; and its force was a half-sine of fixed shape, so the transient was a
+gain on the item's modes, not a sound of its own. Built on branch `drop-floors` from main `148b2243`, in
+`Drops` (`OpenFPS.Sound`, new), `StruckThings`, `ItemModes` and the server's `DroppedThings`.
+
+**Decision: the contact is solved in time, by the strike engine.** Two ways were open: add laws to
+`ImpactAcoustics.Dropped` (an acceleration-noise term and a floor knock beside the half-sine), or strike the floor
+with the item as `StruckThings` already strikes a door or a wall. The second is taken. Its contact is Hunt and
+Crossley's (`DoorPhysics.ContactRestitution`, Flores' damping) at four times the mixer's rate against the floor's
+own modes, so the force's length and shape come from the two bodies, not a template; it already caps the force
+where the harder dents the softer (Johnson, *Contact Mechanics*, 1985, chapter 6, pi R depth H), radiates the
+struck plate's modes, its dense field and, below coincidence, the point-driven plate's near field rho0 F / (2 pi
+m''), and gives the striker's acceleration noise beside its image in the floor (Richards, Westcott and Jeyapalan,
+J. Sound Vib. 62 (1979) 547). Laws added to `Dropped` would have had to restate each of these beside a force shape
+that is wrong for a light floor. `ContactSolver` was not used: it solves sustained contact (scrape and roll) and
+was being changed by another branch. The item's own modes (`ItemModes.Body`, the resting law of 18.21) run at the
+same fine step, driven by the same force, so its ring is the contact's, not a separate render.
+
+**The floor is read from the geometry.** The server casts straight down from the landing through the world's
+solids (`DroppedThings.FloorUnder`) and lists the layers it meets, touching each other, to 1.5 m. `Drops.TryFloor`
+makes one rule of them: the face is the top layer; a porous top (carpet) is a pad over the first hard layer; the
+structure is the hard layer, not the ground, of the most mass per area; the ground anywhere under it carries it.
+`StruckThings.Describe` reads the structure as it reads anything struck: a leaf build is a deck between its joists
+over a cavity, a thin box a plate held at its edges (a slab, a table top), a thick one a block. A slab carried by
+the ground loses its ring into it (`GroundLossOf`, Amick and Monteiro's ground damping). The ground itself, a heap
+of soft things, a wall (a contact normal under 0.7 upright) or nothing found keep the half-sine law. No map names
+a floor.
+
+**A hollow thing gives way through its wall.** A bottle or a box meets the floor with a wall, not a solid: the
+wall is a plate in series with the contact. Its point impedance is 8 sqrt(B m''), B = E h^3 / (12 (1 - nu^2)),
+m'' = rho h (Cremer, Heckl and Petersson, *Structure-Borne Sound*, 3rd ed., section 5.4); its stiffness is the
+residual of the modes above those listed, pi^2 f_top times that impedance, f_top the highest listed mode (Ewins,
+*Modal Testing*, 2nd ed., 4.3: the sum of 1 / (M omega_n^2) over a plate's flat modal density). The wall and the
+contact are solved together each step (implicit in the wall, bisection on the force). Below the hollow thing's
+first own note it moves as one body, a free body's response being its mass line there (Ewins); above it the
+struck wall's give is its ring's, so its acceleration noise is the bulk's, low-passed at that note.
+Where the thing is softer than the floor, its own hardness caps the force (cardboard, 0.2 MPa, on any floor). A
+box's six walls are coupled through the air inside (Pretlove), where 18.21 rang only the face it lands on.
+
+**The resting weight is the map's gravity** (`PhysicsConstants.GravityOf`), in the key, and `HandsService` and
+AudioLab's old script take the item's `FixedMassKg`.
+
+**Switch.** On by default. `OPENFPS_DROP_HALFSINE=1` on the server hears every landing by the half-sine law again.
+The server sends one transient whose key (`drop:`) carries the floor, the face, the item, the speed, the gravity and
+a seed; the client renders it ahead on a worker at its own level (`OneOffSounds`), as it does a strike.
+
+**Measured.** AudioLab `--drops floors`, debug, at game level (0 dBFS is about 113 dB SPL at 1 m): six things let go
+from the hand onto four floors, a timber deck (16 mm boards on joists at 400 mm), a table top (30 mm, 1.2 by 0.75
+m), a 120 mm slab on the ground and carpet on that slab. Renders and a README in `~/openfps-listen/drop-floors/`.
+Peak and rms dBFS of the whole landing, half-sine then in time:
+
+| thing, floor | half-sine | in time |
+|---|---|---|
+| steel bar, timber deck | -7.0 / -34.8 | -0.6 / -25.1 |
+| steel crowbar, timber deck | -8.7 / -35.3 | 0.0 / -23.9 |
+| glass bottle, timber deck | -14.5 / -48.5 | -2.6 / -25.4 |
+| plastic box, timber deck | -12.5 / -44.0 | -1.4 / -23.9 |
+| wooden block, timber deck | -11.8 / -42.1 | 0.0 / -28.4 |
+| cardboard box, timber deck | -13.4 / -42.6 | -3.0 / -25.3 |
+| steel bar, table top | -7.0 / -34.8 | 0.0 / -21.2 |
+| glass bottle, table top | -14.5 / -48.5 | 0.0 / -31.4 |
+| cardboard box, table top | -13.4 / -42.6 | -2.5 / -26.7 |
+| steel bar, slab on the ground | -9.5 / -32.7 | -7.4 / -20.3 |
+| glass bottle, slab on the ground | -14.5 / -40.6 | -2.8 / -37.7 |
+| wooden block, slab on the ground | -11.8 / -40.7 | 0.0 / -46.6 |
+| cardboard box, slab on the ground | -13.5 / -42.2 | -7.3 / -32.7 |
+| steel bar, carpet on a slab | -9.9 / -46.2 | -15.7 / -41.2 |
+| cardboard box, carpet on a slab | -13.6 / -48.8 | -8.5 / -33.5 |
+
+The floor's part against the item's ring, first impact: the steel bar on the deck +33 dB at the peak (+24 in
+energy), on the table +37 (+26); on the slab on the ground +2 at the peak and -13 in energy, so the bar rings
+there. Parts, dB SPL at a metre: the bar on the deck is the deck's modes 112, its near field 92, the bar's stop 75
+and its ring 79; on the slab the slab's modes 93 and the ring 91. The hollow wall took the stops of hollow things
+from 145 to 156 dB in the first try to 79 to 106; the cardboard box is its own dull ring (98 to 107) over a stop of
+78 to 81. The solid wooden block stops at 111 to 132 dB, its Hertz radius half its side. Seven of the 24 in-time
+files touch full scale in the lab. A landing renders in 60 to 780 ms on a worker, the most on carpet.
+
+**Tests.** `DropsTests` (new, 10): the deck is its leaf on joists; a slab on the ground is carried, one alone is
+not; carpet is a pad over the slab; the ground and a carpet on the ground keep the drop law; the key carries the
+whole drop and refuses a still thing and a short key; the steel bar on the deck is the deck's knock over 20 dB above
+its ring and at least 20 dB more so than on the slab; a cardboard box stops over 30 dB under a solid block; every
+drop is finite and between 40 and 150 dB; the moon's gravity renders differently; a solid has no wall, a box its
+declared one or what its mass makes over six faces.
+
+**Wire.** The wire hash moves from `a45008a159aa` (main `148b2243`) to `7919c3103cdc` (`ItemModes`, `StruckThings`,
+`Drops`): the server and the Windows client deploy together. The door fingerprint stays `fff597913732`: none of the
+door models' sources changed, and the strike engine's new paths run only for a drop.
+
+**Left open.**
+- The in-time drops are 15 to 40 dB louder at the peak than the half-sine ones Cody heard, and a solid block on
+  concrete reaches 132 dB SPL at a metre. Nothing scales them; no calibrated drop recording is at hand to say
+  whether the acceleration-noise law (compact-body, ka near 1 for a 0.2 m block) overstates them.
+- The deck is its leaf between two joists; the joists' own beam modes are not in it.
+- `FloorUnder` passes no form (`ShapeSpec`), so a round table top is a rectangle.
+- A glass bottle still bounces where it would break (another branch).
+
 ## Decisions (Cody, 2026-10-11)
 
 - Approved as recommended, all ten (section 8), with two changes:

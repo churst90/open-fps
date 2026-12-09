@@ -295,10 +295,11 @@ public readonly record struct FloorBuild(
     /// slab-on-grade picture). It falls with frequency, so a slab on the ground answers a low note least.
     /// </summary>
     private float GroundLoss(float hz)
-    {
-        float perArea = MathF.Max(1f, Deck.DensityKgM3) * MathF.Max(0.0002f, DeckThickness);
-        return SoilDensityKgM3 * SoilWaveSpeed / (MathF.Tau * MathF.Max(1f, hz) * perArea);
-    }
+        => GroundLoss(MathF.Max(1f, Deck.DensityKgM3) * MathF.Max(0.0002f, DeckThickness), hz);
+
+    /// <summary>The same for any slab of <paramref name="perArea"/> kg/m2 on the ground (a drop on it, Drops).</summary>
+    internal static float GroundLoss(float perArea, float hz)
+        => SoilDensityKgM3 * SoilWaveSpeed / (MathF.Tau * MathF.Max(1f, hz) * perArea);
 
     /// <summary>
     /// What a floor panel loses across its edges: the floor goes on past the panel, so a bending wave that reaches an

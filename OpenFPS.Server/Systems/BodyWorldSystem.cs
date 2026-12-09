@@ -309,7 +309,7 @@ public static class BodyWorldSystem
             if (Doors.Count > 0) WakeItemsInTheSwing(world);
             _world.Tick(contacts, _beforeStep);
             Doors.Observe();
-            Sounded(world, contacts, heard);
+            Sounded(world, geometry.World, contacts, heard);
             if (heard != null) People.Sounded(contacts, heard);
             People.Follow(world);
             FollowFlights(world);
@@ -613,7 +613,8 @@ public static class BodyWorldSystem
 
         // ═══ What a contact sounds like ═══════════════════════════════════════════════════════════
 
-        private void Sounded(World world, ContactStream contacts, Action<int, string, IReadOnlyList<TransientSound>>? heard)
+        private void Sounded(World world, TriangleWorld triangles, ContactStream contacts,
+                             Action<int, string, IReadOnlyList<TransientSound>>? heard)
         {
             if (heard == null) return;
             foreach (var contact in contacts.Events)
@@ -637,7 +638,12 @@ public static class BodyWorldSystem
                                     new Vector3(DroppedThings.FloorPanelWidthMetres, DroppedThings.FloorPanelHeightMetres,
                                                 DroppedThings.FloorPanelThicknessMetres));
                 var sounds = DroppedThings.Impact(contact, _world.Mass(flight.Body), struckMass,
-                                                  flight.ItemShape, struckShape, struckFixed: !otherIsItem);
+                                                  flight.ItemShape, struckShape, struckFixed: !otherIsItem, _world.Gravity);
+                // On the world's own floor, the floor as built and the contact in time (18.22).
+                if (!otherIsItem)
+                    sounds = DroppedThings.Landing(triangles, flight.Item.Id, contact.Point, contact.Normal, contact.Surface,
+                                                   flight.ItemShape, _world.Mass(flight.Body), contact.ClosingSpeed,
+                                                   _world.Gravity, sounds);
                 if (sounds.Count > 0) heard(flight.Item.Id, flight.Name, sounds);
             }
         }

@@ -81,8 +81,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
    approved the six pushed things' renders for now (2026-12-08). Step 10, vehicle shells in the acoustic scene, is
    on since 2026-12-05, and step 11, door leaves as hinged bodies, on since 2026-12-08 (both approved from renders).
    Step 9, people as eleven parts, is built behind `OPENFPS_BODY_FALLS=1`; its fall's sound is parked (docs/BACKLOG.md,
-   "Bodies and wheels"). Step 7's three open drop laws are in (2026-12-08, section 18.21), waiting on Cody's ear.
-   Step 12, soft bodies, waits for Cody to name a first use.
+   "Bodies and wheels"). Step 7's three open drop laws are in (2026-12-08, section 18.21), and drops strike the
+   floor as built with the contact in time (18.22, branch `drop-floors`), both waiting on Cody's ear. Step 12, soft bodies, waits for Cody to name a first use.
 5. A living world (docs/LIVING_WORLD.md): stage 1 (drivers as people) and stage 2 (walkers hear and see through
    the world, the library's `Hearing` and `Sight`) merged 2026-12-04. Stage 3's first half (minds, fleeing,
    hiding, a silent call, running) merged 2026-12-04. Held (Cody, 2026-12-05) until docs/OPEN_WORLD.md sections 2

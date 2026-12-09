@@ -84,7 +84,7 @@ public static class ImpactAcoustics
                                                Vector3 where, float closingSpeed,
                                                float hitterMassKg, float struckMassKg,
                                                float struckWidth, float struckHeight, float struckThickness,
-                                               bool struckIsFixed = true)
+                                               bool struckIsFixed = true, float gravity = Earth.StandardGravity)
     {
         var sounds = new List<TransientSound>(3);
         if (closingSpeed < MinimumSpeed) return sounds;
@@ -100,9 +100,9 @@ public static class ImpactAcoustics
         // The dropped thing itself, free: its shape's modes, their radiation, and the blow's spectrum and
         // landing point on them (docs/PHYSICS_BOUNDARY.md 18.13). The blow and the resonance take the same
         // impact energy: each mode's amplitude comes from that impulse, not a fixed level per ring.
-        // Once down it lies on the floor's few points (18.21), pressed by its weight at the standard gravity.
+        // Once down it lies on the floor's few points (18.21), pressed by its weight under the map's gravity.
         var modes = ItemModes.Landed(hitter, hitterShape, hitterMassKg, struck, struckThickness,
-                                     hitterMassKg * Earth.StandardGravity, contact, reducedMass,
+                                     hitterMassKg * gravity, contact, reducedMass,
                                      SeedFor(where, closingSpeed), out float strongest);
 
         var softer = hitter.YoungsModulusGPa <= struck.YoungsModulusGPa ? hitter : struck;
