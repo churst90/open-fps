@@ -22,6 +22,7 @@ public sealed class ProfileTrack
     private readonly float[] _across;
     private readonly double _radius, _halfFlat;
     private readonly int _reach;
+    private readonly double _behind;
     private readonly double[] _drop;
     private readonly List<double>[] _raw;
     private readonly List<double>[] _height;
@@ -69,6 +70,10 @@ public sealed class ProfileTrack
             _reach = Math.Max(0, (int)Math.Round(_halfFlat / Step));
             _drop = Array.Empty<double>();
         }
+        // A flat face has lain on the floor behind its middle all along: with the grid starting at its middle, its
+        // first half length rode the one highest summit ahead and nothing behind, a basket silent for 17 cm. A round
+        // body's reach is its own few millimetres, and the carts' approved renders keep their grid.
+        _behind = radius > 0f ? Behind : Behind + _reach * Step;
         _raw = new List<double>[_across.Length];
         _height = new List<double>[_across.Length];
         for (int l = 0; l < _raw.Length; l++)
@@ -84,7 +89,7 @@ public sealed class ProfileTrack
     /// <summary>Each lane's underside height at <paramref name="along"/> metres along the line.</summary>
     public void At(double along, Span<double> heights)
     {
-        double g = (along + Behind) / Step;
+        double g = (along + _behind) / Step;
         int i = Math.Max(0, (int)Math.Floor(g));
         double t = Math.Clamp(g - i, 0, 1);
         Fill(i + 1);
@@ -124,7 +129,7 @@ public sealed class ProfileTrack
             var raw = _raw[l];
             while (raw.Count <= index)
             {
-                double s = raw.Count * Step - Behind;
+                double s = raw.Count * Step - _behind;
                 double x = _x0 + s * _dx - _across[l] * _dy;
                 double y = _y0 + s * _dy + _across[l] * _dx;
                 raw.Add(_floor.Height(x, y));

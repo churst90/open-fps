@@ -63,6 +63,8 @@ namespace OpenFPS.Common.Networking;
 [MemoryPackUnion(49, typeof(ReachList))]
 [MemoryPackUnion(50, typeof(ReachTake))]
 [MemoryPackUnion(51, typeof(CameraPlace))]
+// Loose things sliding on floors (docs/PHYSICS_BOUNDARY.md 18.25).
+[MemoryPackUnion(52, typeof(ContactSlides))]
 public partial interface IMessage { }
 
 /// <summary>What choosing an item of the world editor's menu does.</summary>
@@ -1022,4 +1024,30 @@ public partial class CameraPlace : IMessage
     /// said from.</summary>
     public float Yaw;
     public CameraPlace() { }
+}
+
+/// <summary>One loose thing sliding on a floor: the thing, its slide's key (LooseContacts.Key: the floor as built,
+/// the thing, the map's gravity), and how fast it slips over the floor now.</summary>
+[MemoryPackable]
+public partial struct ContactSlide
+{
+    public int EntityId;
+    public string Key;
+    /// <summary>Metres per second at the contact, the body's own slip from the physics.</summary>
+    public float Slip;
+}
+
+/// <summary>
+/// Every slide within earshot (docs/PHYSICS_BOUNDARY.md 18.25), server to client each tick while any goes on, and once
+/// empty when the last one stops. Sent unreliably: the next tick says it again, and a slide not said for
+/// <see cref="HeldSeconds"/> has stopped.
+/// </summary>
+[MemoryPackable]
+public partial class ContactSlides : IMessage
+{
+    /// <summary>How long a slide is kept without being said again, seconds: a few lost ticks.</summary>
+    public const float HeldSeconds = 0.25f;
+
+    public List<ContactSlide> Slides = new();
+    public ContactSlides() { }
 }

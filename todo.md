@@ -39,6 +39,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places. Cody approved the six for now
   (2026-12-08); the cart's own check in the game is in docs/LISTEN_QUEUE.md. No map has a hospital yet, so no hospital bed is placed.
+  A thrown thing sliding on a floor is heard through the solver (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.25), not yet
+  heard by Cody (docs/LISTEN_QUEUE.md).
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
   catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),
   the audio camera (hearing round you, through a window, over an edge), the city as the test bed (city hall built

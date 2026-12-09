@@ -23,7 +23,7 @@ public enum ModelBody : byte
 /// <summary>Which synth makes a model's voice. The client's provider has one constructor for each.</summary>
 public enum ModelSynth : byte
 {
-    Engine, Machine, Aircraft, Rail, Siren, Bell, Gate, Water, Fire, Foliage, Flow, Shore, Wood, Rain, Stove, Horn,
+    Engine, Machine, Aircraft, Rail, Siren, Bell, Gate, Water, Fire, Foliage, Flow, Shore, Wood, Rain, Stove, Horn, Contact,
 }
 
 /// <summary>
@@ -47,6 +47,9 @@ public sealed class ModelKind
     internal Func<string, (float LevelDb, float ExtentMetres)?>? Level { get; init; }
     /// <summary>Whether ids of this kind declare a level, so that one which does not resolve is a model that is missing.</summary>
     public bool DeclaresLevel => Level != null;
+    /// <summary>Whether its level is measured as its voice is made and unknown until then (a slide's, LooseContacts.LevelOf):
+    /// an id whose level does not resolve yet is not a missing model, and is asked again.</summary>
+    public bool MeasuredWhenMade { get; init; }
     /// <summary>Headroom its voice renders with, dB; null for the shared one.</summary>
     internal Func<string, float?>? Headroom { get; init; }
     /// <summary>The places it is heard from (ExtendedSources.Layout), before the lab's scale and the cap.</summary>
@@ -113,6 +116,10 @@ public static class ModelKindTable
                 Headroom = id => ModelLibrary.Presets.GasHob(id).PeakHeadroomDb },
         new() { Prefix = "horn", Synth = ModelSynth.Horn, Knows = id => Honk.TryParse(id, out _, out _) },
         new() { Prefix = "rain", Synth = ModelSynth.Rain, Knows = _ => true },
+        // A loose thing sliding on a floor: its level is its solver's, measured on the head its voice starts with.
+        new() { Prefix = "contact", Synth = ModelSynth.Contact, MeasuredWhenMade = true,
+                Level = id => LooseContacts.LevelOf(id) is { } level ? (level, LooseContacts.ExtentOf(id)) : null,
+                Headroom = _ => LooseContacts.PeakHeadroomDb, Knows = id => LooseContacts.TryParseKey(id, out _) },
     };
 
     private static readonly Dictionary<string, ModelKind> ByPrefix =
@@ -245,6 +252,7 @@ public static class ModelKindTable
             if (kind.Level != null)
             {
                 if (kind.Level(soundId!) != null) return true;
+                if (kind.MeasuredWhenMade && kind.Knows != null && kind.Knows(soundId!)) return true;
                 why = "declares no level";
                 return false;
             }

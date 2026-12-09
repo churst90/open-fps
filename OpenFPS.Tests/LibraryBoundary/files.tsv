@@ -119,6 +119,7 @@ OpenFPS.Audio/Data/AudioSources.cs	lib	Audio
 OpenFPS.Audio/Data/SpatialEmitter.cs	lib	Audio	
 OpenFPS.Audio/Fmod/BinauralStages.cs	lib	Audio	
 OpenFPS.Audio/Fmod/BoundaryProximityProcessor.cs	lib	Audio	
+OpenFPS.Audio/Fmod/ContactVoiceState.cs	lib	Audio	
 OpenFPS.Audio/Fmod/DspFault.cs	lib	Audio	
 OpenFPS.Audio/Fmod/EarStage.cs	lib	Audio	
 OpenFPS.Audio/Fmod/EarWindVoice.cs	lib	Audio	
@@ -521,6 +522,7 @@ OpenFPS.Sound/IPresets.cs	lib	Sound
 OpenFPS.Sound/ImpactAcoustics.cs	lib	Sound	
 OpenFPS.Sound/KnobDoor.cs	lib	Sound	
 OpenFPS.Sound/LockCylinder.cs	lib	Sound	
+OpenFPS.Sound/LooseContacts.cs	lib	Sound	
 OpenFPS.Sound/Loudness.cs	lib	Sound	
 OpenFPS.Sound/Loudspeakers.cs	lib	Sound	
 OpenFPS.Sound/MachineParts.cs	lib	Sound	

@@ -227,6 +227,10 @@ public struct EntitySnapshot
     /// (EntityState.Lever); zero for anything else.</summary>
     public float Lever;
 
+    /// <summary>The key of the slide it is heard making (ContactSlides, LooseContacts), its slip then in
+    /// <see cref="Lever"/>; null when it is not sliding.</summary>
+    public string? Slide;
+
     /// <summary>Whether a body on foot stands on something, as the server's step left it
     /// (EntityState.Grounding); Unknown for anything no step stands.</summary>
     public Grounding Grounding;

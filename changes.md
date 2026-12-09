@@ -12,6 +12,17 @@
   screenshot of the flickering tiles seen after five minutes can be matched and drawn again in the lab; the
   flicker has not been reproduced yet. The graphics library is built again (the rain material); the wire hash
   (96eb08d203c4 since the drops) and the door fingerprint do not change.
+- A thrown thing is heard sliding on the floor (docs/PHYSICS_BOUNDARY.md 18.25, docs/CONTACT_IN_TIME.md 22). The
+  server follows each flying thing's slip along a floor and sends the slides within earshot each tick
+  (`ContactSlides`); the client plays the nearest two through the contact solver, at the slip sent and the map's
+  gravity, with the thing and the floor as the drop has them. Each voice is made on the render pool and costs 0.04 to
+  0.52 s of a core a second. The levels at a metre run from 25 dB (a rifle on a smooth slab indoors) to 87 dB (an axe
+  on an outdoor slab): within a few dB of the old scrape law on rough floors, 20 to 40 dB under it on smooth floors
+  and wood. A slide is heard about 0.1 to 0.7 s after it starts, and its stop 0.25 to 0.7 s late. Boxes, bread, rice,
+  bottles, the basket, the rifle and firewood slide 1 to 2 s when thrown; thin metal things, small metal blocks and a
+  crowbar hop or tumble and are heard only as drops. The wire hash changes, so the server and the Windows client
+  deploy together; the cart fingerprint changes (the solver's sources changed; the pram's takes, rendered before and
+  after, are byte for byte the same), the door fingerprint does not.
 
 ## 2026-12-08
 - Graphics, stage 5, step 6, dirt and worn paths (docs/GRAPHICS.md 7.3). Dirt settles on every surface out of

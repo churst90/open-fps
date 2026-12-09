@@ -92,10 +92,25 @@ public sealed class SnapshotSources : IAudioSources
                 for (int i = 0; i < copy.Length; i++) copy[i].Surface = leaves;
                 state = state with { Wheels = copy };
             }
-            entry.Source.Set(SpecOf(def), state, def != null && Silenced?.Invoke(def) == true);
+            var spec = snap.Slide is { } slide ? SlideSpec(slide) : SpecOf(def);
+            entry.Source.Set(spec, state, def != null && Silenced?.Invoke(def) == true);
         }
         return entry.Source;
     }
+
+    /// <summary>A thing sliding on a floor as a source (docs/PHYSICS_BOUNDARY.md 18.25): its slide's key as a synth's id,
+    /// which the solver's voice is built from, sounding as long as the slide is heard. Whatever the thing's own emitter
+    /// is gives way to it while it slides.</summary>
+    public static SourceSpec SlideSpec(string key) => new()
+    {
+        SoundId = key,
+        IsSynth = true,
+        SynthRunning = true,
+        Mode = PlaybackMode.LoopOne,
+        Volume = 1f,
+        Range = Loudness.AudibleRange(LooseContacts.LoudestLevelDb, Loudness.ShippedCompression),
+        MinDistance = 0.5f,
+    };
 
     /// <summary>An entity's emitter as a source's spec, field by field, its offset the one its kind implies when
     /// none is authored (<see cref="EntityEmission.LocalOffset(EntityDefinition?)"/>); an empty one for an entity

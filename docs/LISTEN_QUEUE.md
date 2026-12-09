@@ -4,6 +4,18 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- A thrown thing sliding on the floor (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.25). Restart the server and update the
+  client (the wire hash moves). `/give cardboard_box`, `/give first_aid_kit`, `/give water_bottle` and `/give basket`,
+  and Shift+Q each to throw it. In the hangar's middle (`/tp 254.0 190.0 0.1`, 260 mm of concrete under a steel roof,
+  empty for 24 m each way), face any way: after the landing, a scrape that runs a second or two along the floor and
+  slows to a stop, following the thing as it goes, not a loop. Then on Main Street's asphalt (`/tp 3.0 -120.0 0.1`,
+  mind the traffic), the same things: rougher and louder than the hangar's smooth slab. On the clerks' carpet in City
+  Hall (`/tp 47.0 111.6 0.1`) a soft brush, and on a house's wooden floor (`/tp -415.0 106.0 0.1`) a short skid, if
+  there is room. Say whether each is too loud or too quiet: on smooth concrete and wood they are 20 to 40 dB under the
+  old scrape law, on asphalt within a few dB of it. A crowbar or the shovel is heard landing and hopping, not sliding.
+  Only the two nearest slides are heard at once. Each slide starts about a tenth of a second to 0.7 s after it begins
+  (a rifle on wood is the slowest), and is heard stopping up to 0.7 s late. (Spots from the drop entries below, checked
+  there.)
 - Rolled things ring on (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.24). Renders only: nothing in the game calls the scrape
   and roll solvers yet but AudioLab, so there is no /tp spot. In ~/openfps-listen/rolls-rest/ with a README.txt,
   before/ and after/ of `--contact` and `--scrape-roll`: listen to steel pipe, bar and glass bottle rolled on wood and

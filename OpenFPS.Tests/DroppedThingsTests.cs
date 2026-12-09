@@ -234,6 +234,43 @@ public class DroppedThingsTests : IDisposable
     // ── Finding a drop (OPEN_WORLD 7.4) ─────────────────────────────────────────────────────────
 
     [Fact]
+    public void AThingThrownAlongTheFloorIsHeardSlidingUntilItStopsAtTheMapsGravity()
+    {
+        // 18.25: thrown nearly flat, a board lands and skids along the concrete for two seconds. Its slide is said each
+        // tick from the second it slips, with the key its solver is built from, and stops being said once it stops.
+        // (A metal bar thrown so hops end over end, a tick on the floor at a time: no slide.)
+        using var f = new Fixture(_dir);
+        var player = f.Player(new Vector3(0f, f.Floor(0f, 10f), 10f));
+        var item = f.Item("Board", player, massKg: 0.5f, material: "Wood");
+        Assert.True(f.Hands.Take(player, "", out string message), message);
+        f.TickParent();
+        f.Face(player, pitch: 0.1f);
+        Assert.True(f.Hands.Throw(player, "", out message, f.Heard), message);
+
+        var said = new List<(int Tick, BodyWorldSystem.Sliding Slide)>();
+        for (int i = 0; i < 400 && BodyWorldSystem.IsMoving(f.World, item); i++)
+        {
+            f.TickBodies();
+            foreach (var s in BodyWorldSystem.SlidesOf(f.World)) said.Add((f.Ticks, s));
+        }
+        Assert.False(BodyWorldSystem.IsMoving(f.World, item));
+        Assert.Empty(BodyWorldSystem.SlidesOf(f.World));
+        _out.WriteLine($"{said.Count} ticks said, slip {said[0].Slide.Slide.Slip:F2} m/s first and {said[^1].Slide.Slide.Slip:F2} last");
+        Assert.NotEmpty(said);
+        _out.WriteLine(said[0].Slide.Slide.Key);
+
+        Assert.All(said, s => Assert.Equal(item.Id, s.Slide.Slide.EntityId));
+        Assert.Single(said.Select(s => s.Slide.Slide.Key).Distinct());
+        Assert.True(LooseContacts.TryParseKey(said[0].Slide.Slide.Key, out var contact));
+        Assert.Equal(f.Gravity, contact.On.Gravity, 3);
+        Assert.Equal("Wood", contact.On.ItemMaterial);
+        Assert.InRange(contact.On.Speed, LooseContacts.StartSlipSpeed, LooseContacts.MaxSlipSpeed);
+        // One slide, said each tick it went on: no gap longer than a hop over a joint.
+        for (int i = 1; i < said.Count; i++) Assert.InRange(said[i].Tick - said[i - 1].Tick, 1, 1 + BodyWorldSystem.SlideHopTicks);
+    }
+
+
+    [Fact]
     public void AStoneLetGoOverADropIsHeardWhenGravityGetsItThereSoTheTimeSaysTheDepth()
     {
         using var f = new Fixture(_dir);
