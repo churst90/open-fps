@@ -2,7 +2,8 @@
 // as the eye's integration time lets it run and as clear as the time it spends over any one point (Garg and Nayar,
 // "Vision and Rain", IJCV 75, 2007, section 4.3). The mesh is built once for a rain (RainFall); this shader moves it.
 // Each particle keeps to a box round the eye the size of the distance it can be seen from, and wraps across it, so
-// the boxes stay full wherever the eye goes. Under a roof nothing falls (wet.fs).
+// the boxes stay full wherever the eye goes. The eye is focused far off, so a near drop is blurred across its pupil
+// and spreads the light it passes into a wider, fainter smear. Under a roof nothing falls (wet.fs).
 material {
     name : rain,
     shadingModel : lit,
@@ -15,6 +16,7 @@ material {
         { type : float, name : facing },
         { type : float4, name : motion },
         { type : float3, name : drift },
+        { type : float, name : pupil },
         { type : sampler2d, name : wetMap, precision : high }
     ],
     variables : [ streak ],
@@ -35,18 +37,22 @@ vertex {
         highp vec3 travel = getPosition().xyz * drop.z + vec3(0.0, -drop.y * motion.x, 0.0) + materialParams.drift;
         highp vec3 centre = eye + mod(travel - eye + 0.5 * drop.z, drop.z) - 0.5 * drop.z;
 
-        // It runs a streak of its speed over the integration time, plus its own size.
+        // It runs a streak of its speed over the integration time, plus its own size or, when larger, the blur.
         float speed = length(velocity);
         vec3 along = velocity / max(speed, 1e-4);
         float size = drop.x;
-        float run = speed * motion.y + size;
+        // An eye focused far off blurs a near point over a disc as wide as its pupil, wherever the point is.
+        float blur = materialParams.pupil;
+        float seen = max(size, blur);
+        float run = speed * motion.y + seen;
         // One pixel's width where it is: a particle narrower than that still lights a whole pixel, by its share.
         highp vec3 world = centre - offset;
         float depth = max(-(getViewFromWorldMatrix() * vec4(world, 1.0)).z, 1e-3);
         float pixel = 2.0 * depth / (getResolution().y * getClipFromViewMatrix()[1][1]);
-        float width = max(size, pixel);
-        // The share of the integration it covers a point for, and of the pixel it covers.
-        float alpha = (size / run) * min(1.0, size / pixel);
+        float width = max(seen, pixel);
+        // The light it passes spread over the streak it is seen as: the share of the integration it covers a point
+        // for, and of the width it is seen across.
+        float alpha = (size / run) * (size / width);
 
         vec3 across = cross(along, centre - eye);
         float span = length(across);
@@ -55,7 +61,7 @@ vertex {
         float a = mod(corner, 2.0) - 0.5;
         float b = floor(corner * 0.5) - 0.5;
         material.worldPosition = vec4(world + along * (a * run) + across * (b * width), 1.0);
-        material.streak = vec4(alpha, 0.0, 0.0, 0.0);
+        material.streak = vec4(alpha, 2.0 * b, 0.0, 0.0);
     }
 }
 
@@ -70,7 +76,9 @@ fragment {
         vec3 n = normalize(p - eye) * materialParams.facing;
         material.normal = normalize(n * getWorldTangentFrame());
         prepareMaterial(material);
-        float alpha = variable_streak.x * openHere(p, vec3(0.0, 1.0, 0.0)).x;
+        // Rounded across, as a blurred or round thing is; 1.5 (1 - x^2) passes the same light as the flat quad did.
+        float across = variable_streak.y;
+        float alpha = min(1.0, variable_streak.x * 1.5 * (1.0 - across * across)) * openHere(p, vec3(0.0, 1.0, 0.0)).x;
         // Transparent blending takes the colour already multiplied by its cover.
         material.baseColor = vec4(vec3(materialParams.brightness * alpha), alpha);
         material.metallic = 0.0;

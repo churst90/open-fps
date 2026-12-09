@@ -62,6 +62,20 @@ public readonly record struct Lamp(int Id, Vector3 At, Vector3 Axis, Luminaire F
     public const double FadeLux = 0.1;
 
     /// <summary>
+    /// How far the light reaches before its cone lands on something, metres, once <see cref="LampField"/> has cast for
+    /// it; 0 until then.
+    /// </summary>
+    public double LandingMetres { get; init; }
+
+    /// <summary>
+    /// How far the light is drawn, metres: the fitting's inverse-square cut, or less where the cone lands on the world
+    /// short of it (<see cref="LampField.Reach"/>). Filament gives a spot light to every screen tile its cone crosses
+    /// out to here, below the ground as well as above, and shades it in each; past where the cone lands that is all
+    /// cost and no light.
+    /// </summary>
+    public double FalloffMetres => LandingMetres > 0.0 ? Math.Min(LandingMetres, Fitting.FalloffMetres) : Fitting.FalloffMetres;
+
+    /// <summary>
     /// The lamp's direct illuminance on a surface at <paramref name="point"/> facing <paramref name="normal"/>, lux,
     /// with nothing in the way: intensity times the cosine of incidence over the square of the distance, cut off as
     /// Filament cuts it, (1 - (d/r)^4)^2 (its square falloff window).
@@ -74,7 +88,7 @@ public readonly record struct Lamp(int Id, Vector3 At, Vector3 Axis, Luminaire F
         double cosOut = Vector3.Dot(to, Axis) / d;
         double cosIn = -Vector3.Dot(to, normal) / d;
         if (cosOut <= 0.0 || cosIn <= 0.0) return 0.0;
-        double r = Fitting.FalloffMetres;
+        double r = FalloffMetres;
         double window = Math.Clamp(1.0 - d2 * d2 / (r * r * r * r), 0.0, 1.0);
         return Fitting.Candela * Fitting.Profile(cosOut) * cosIn / d2 * window * window;
     }
