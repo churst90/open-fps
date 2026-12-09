@@ -44,6 +44,9 @@ public sealed class SnapshotSources : IAudioSources
     /// which is loose ground to the tyre's sound (Gravel's surface: no coherent stick-slip, the road's rolling).</summary>
     public Func<Vector3, float>? LitterCover { get; set; }
 
+    /// <summary>The client's litter layer when the moving-air lever is on and it is seeded; null otherwise.</summary>
+    public LitterField? Litter { get; set; }
+
     /// <summary>A new frame's table, read from <paramref name="world"/>. What was read of the last one is
     /// forgotten; an entity that has left is let go now and then.</summary>
     public void Refill(WorldSnapshot world)

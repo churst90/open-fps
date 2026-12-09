@@ -40,6 +40,7 @@ public class DspCallbackTests
     {
         "window unit", "mower", "airliner", "siren", "electric horn", "air horn", "crossing bell", "rain",
         "light rail", "fountain", "fountain tap", "fire", "fire place", "tree", "tree place", "creek", "shore", "gas hob",
+        "litter",
     }.Select(k => new object[] { k });
 
     private static readonly Vector3 Somewhere = new(400f, 0f, -300f);
@@ -54,6 +55,7 @@ public class DspCallbackTests
         "air horn" => new HornVoiceState("air:truck_dual", new[] { 2f }, Rate, 3),
         "crossing bell" => new BellVoiceState(ModelLibrary.Bell("crossing_gong"), Rate, 5),
         "rain" => Rain(),
+        "litter" => new LitterVoiceState(new LitterFeed { MovingLeaves = 3000f, AirSpeed = 4f, NearMetres = 1.6f, FarMetres = 6f }, Rate, 7),
         "light rail" => LightRail(),
         "fountain" => new WaterVoiceState(ModelLibrary.Presets.Water("park_fountain"), Rate, 3, Somewhere, weather),
         "fountain tap" => new WaterTapState(new WaterFeatureVoice("park_fountain/test", ModelLibrary.Presets.Water("park_fountain"), Rate, 1), 0, Rate, Somewhere, weather),

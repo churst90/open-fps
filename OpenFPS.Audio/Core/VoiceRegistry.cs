@@ -58,6 +58,8 @@ public enum VoiceKind : byte
     RainDrop,
     /// <summary>One bird's call.</summary>
     Bird,
+    /// <summary>A cell of leaf litter the wind is moving (MovingLitter).</summary>
+    Litter,
     /// <summary>One beacon's blip.</summary>
     Beacon,
     /// <summary>A driving aid: a guide beep, a sensor tick, a tone, a rumble strip, a click.</summary>
@@ -200,7 +202,7 @@ public sealed partial class VoiceRegistry
         VoiceKind.Place => HeardFrom.Spread,
         VoiceKind.Cabin or VoiceKind.OwnVoice or VoiceKind.OwnStep or VoiceKind.Aid or VoiceKind.Reference => HeardFrom.Inside,
         VoiceKind.Reflection or VoiceKind.EngineEcho or VoiceKind.Talker or VoiceKind.TalkerCopy or VoiceKind.OwnVoiceCopy
-            or VoiceKind.Footstep or VoiceKind.StepEcho or VoiceKind.Rain or VoiceKind.RainDrop or VoiceKind.Bird
+            or VoiceKind.Footstep or VoiceKind.StepEcho or VoiceKind.Rain or VoiceKind.RainDrop or VoiceKind.Bird or VoiceKind.Litter
             or VoiceKind.Beacon or VoiceKind.Transient or VoiceKind.Probe => HeardFrom.Own,
         _ => HeardFrom.Point,
     };
@@ -337,6 +339,9 @@ public sealed partial class VoiceRegistry
     /// <summary>The part of nobody's probe a rain patch's loudest surface is asked under, by its slot: below
     /// zero, beside the perched birds' (their perch's entity id, which is never just below zero).</summary>
     public static int RainProbe(int slot) => -1 - slot;
+
+    /// <summary>The part of nobody's probe a moving litter cell is asked under, by its slot: below the rain's.</summary>
+    public static int LitterProbe(int slot) => -64 - slot;
 
     /// <summary>
     /// The id of one voice: <paramref name="kind"/> of <paramref name="owner"/>, the <paramref name="part"/>th of

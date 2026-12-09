@@ -378,6 +378,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // The loudest surface of each rain patch is heard by the worker's answer, as every sustained voice is (P6).
         _rain.Worker = _acousticWorker;
         _rain.SlotProbe = slot => _voices.IdFor(VoiceKind.Probe, VoiceRegistry.NoEntity, VoiceRegistry.RainProbe(slot));
+        _litter = new MovingLitter(audio) { Voices = _voices, Worker = _acousticWorker };
         _acousticWorker.Start();
         audio.Own(this);
     }
@@ -501,6 +502,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _ownerPaths.Clear();
         _oneOffs.Clear();
         _rain.Stop();
+        _litter.Stop();
         _audio.StopAllWorldSounds();
         // Nobody is standing anywhere: no wind at the ears until the next map.
         _audio.SetEarWind(null);
@@ -877,6 +879,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         partAt = System.Diagnostics.Stopwatch.GetTimestamp();
         _rain.EarSpeed = _earSpeed;
         _rain.Update(world, _sources.Falling, visualEyePos, _audio.Clock.Now, listenerRegionId, OwnEntityId, Listener.RidingId);
+        _litter.EarSpeed = _earSpeed;
+        _litter.Update(_sources.Litter, visualEyePos, Listener.Feet.Y, listenerRegionId);
         _partMs[PartRain] += Ms(partAt);
 
         // Every source has been offered to the reflection system: it sets what next frame's reflections
@@ -2566,6 +2570,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     /// <summary>The rain round the listener: the surfaces it lands on, as a few voices. See RainField.</summary>
     private readonly RainField _rain;
+
+    /// <summary>Leaf litter the wind is moving, as a few voices. See MovingLitter.</summary>
+    private readonly MovingLitter _litter;
 
     /// <summary>The rain, for a test.</summary>
     internal RainField Rain => _rain;
@@ -4879,6 +4886,7 @@ file sealed class NoSources : IAudioSources
     public Precipitation Precipitation => Precipitation.None;
     public float RainRateMmPerHour => 0f;
     public Precipitation Falling => Precipitation.None;
+    public LitterField? Litter => null;
     public float RoadWaterMm => 0f;
     public OutdoorAir Outdoors => Thunder.StandardAir;
 }

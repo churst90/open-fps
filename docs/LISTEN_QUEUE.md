@@ -96,12 +96,21 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   about 4 metres to the pavement: the room's muffling and reverb should fall away as it passes the door, and come
   back as it returns. The pavement outside is `/tp -413.0 116.2 0.2`. Both spots are standable (checked by
   CheckCollision and the ground height in AudioCameraListenerTests).
-- Leaves moving in a gust (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.26). Renders only, not in the game yet:
+- APPROVED for now by Cody 2026-12-09 (renders heard: "good for now", "a little sizzly like the high end is cut off",
+  "that low bitrate quality"; docs/BACKLOG.md "Leaves in a gust heard"; in-game check still open): leaves moving in a
+  gust (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.26). Renders only, not in the game yet:
   ~/openfps-listen/leaves-in-a-gust/ with a README.txt. Three files at game level, standing in a 16 m patch of dry
   leaves as a gust of 9, 12 and 15 m/s comes and goes: at 9 m/s only a few leaves stir; at 12 and 15 the crackle should
   come up with the gust and die away after it. Listen for whether it sounds like dry leaves skittering over the
   ground (separate crisp ticks near you over a softer rush), not hiss, rain or fire. It has less top above 8 kHz than
   the leaf footsteps; say if it sounds dull.
+- Leaves moving in a gust, in the game (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.27). Start both the server and the
+  client with `OPENFPS_MOVING_AIR=1` and go to Elm Park on the city (`/tp -340.0 168.0 0.1`, on the lawn 2.8 m from a
+  tree, checked standable). The usual wind lifts no leaves at all, so type `/weather wind 12m/s gusty` and wait a
+  few seconds for the layer to lift (`/weather auto` puts the weather back). The crackle should come from the ground
+  round you, the nearest cell about 2 m off and three more within 10 m, rising and falling with the gusts; the cell
+  north-east of you past the tree at (-338, 170) should be duller, behind its trunk. Turning should move the leaves
+  round your head; walking off the lawn onto the path at x -325 should leave them behind you.
 - Moving air: the walk on leaves (2026-12-07, docs/PHYSICS_BOUNDARY.md 18.20). Cody heard the ear, the tree and the
   flame as fine. The first walk pair was the lab's synthesized footstep model and sounded "too white noisy, not
   crunchy"; the game does not use it: a step on the litter plays the recorded leaf footsteps. Files in

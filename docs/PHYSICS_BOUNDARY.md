@@ -4087,13 +4087,61 @@ and the door and cart fingerprints are unchanged. Each ratchet's files list gain
 layers, types and crossings are unchanged.
 
 **Left open.**
-- The voice in the game. The layer's moving cells near the listener need slots with game voices, in the way the rain
-  has them (`RainField`, a `NatureVoiceState` per slot, a key prefix, the voice-id band), placed behind
-  `OPENFPS_MOVING_AIR=1`. That is the next task.
+- The voice in the game: built the same day, section 18.27.
 - A tyre on litter still reads Gravel, because `RoadSurfaces` has no Grass or leaves entry. Adding one moves the door
   and cart fingerprints, so it waits for its own task.
 - The lift-and-land totals (`LiftedLastStep`, `LandedLastStep`) are still not voiced as events of their own. The
   voice above hears the leaves while they move, not the instant a patch lifts.
+
+### 18.27 The leaves heard in the game (2026-12-09)
+
+Stage 5, step 7 continued: the voice of 18.26 played round the listener, behind `OPENFPS_MOVING_AIR=1`, as rain's
+patches are.
+
+**The cells heard.** `OpenFPS.Audio/Core/MovingLitter.cs` reads the client's layer (`IAudioSources.Litter`, set by
+`ClientAudioSystem` only with the lever on) each frame, cell by cell, within four cells of the ear (32 m at 8 m cells).
+A leaf-litter cell with leaves aloft scores its aloft share over the square of its distance, the power it brings to
+the ear, and the four best are played (`LitterFeeds.Slots`). A cell keeps its slot while it stays among them, so a
+voice does not jump; a slot let go is refilled only on the next frame, so one id is never stopped and started in the
+same frame. These are single-cell reads while the layer's step runs off the thread, a few dozen a frame.
+
+**Each slot.** The cell is a disc of its area on the ground under the ear's height, giving the synth its nearest and
+furthest leaves (`NearMetres`, `FarMetres`; at least the ear's height). Its moving leaves are the aloft share times
+the cell's area times 250 leaves a square metre, as in the lab, and its air is the world's weather at 0.1 m over the
+cell's middle. `OpenFPS.Audio/Fmod/LitterVoices.cs` holds the feed and `LitterVoiceState`, which does what
+`RainVoiceState` does: it renders pressure at the ear times the distance to the cell's middle, measures its own level
+over 1.5 s, renders that level at a 60 dB reference and publishes it, and the survey places the voice by it
+(`Hearing.Place`, the extent the distance). Until the first measurement it is placed at 30 dB at a metre. Under 10 dB
+at a metre (near the threshold of hearing) it plays quieter rather than being lifted, so the first leaves of a gust stay
+a few quiet leaves.
+
+**Its headroom is measured.** The 10 ms peaks over the level, measured the way the voice measures it
+(`--litter` now prints them), reach 33 dB at the 99.9th percentile when a 9 m/s gust moves a few leaves half a metre
+off, and 27 dB with the game's nearest leaves at the ear's height. `HeadroomDb` is 35. Standing in a cell of 6,000
+moving leaves in 4 m/s air, the voice renders at -34.6 dBFS with peaks at -17.7 and measures 60.7 dB at a metre
+(`MovingLitterTests`).
+
+**Its path.** Each slot asks the acoustic worker for a path from 0.5 m over the cell's middle (the ground is no wall),
+every frame within 15 m and every second frame beyond, keeps the last answer, and is silent until the first one, so
+leaves beyond a wall are heard through it. `VoiceKind.Litter` carries its own path (`HeardFrom.Own`); its probes are
+`VoiceRegistry.LitterProbe(slot)`, below the rain's. The model table's `litter` row builds the voice from the key
+`litter:<slot>`.
+
+**Measured in Elm Park** (`/tp -340.0 168.0 0.1`, the client's layer from the city, a minute of steps). In the city's
+default wind (4.5 m/s at 10 m) nothing lifts anywhere on the city, so nothing is heard. In a 12 m/s wind 68 cells lift,
+four slots sound round the spot, the nearest 2.4 m off, and the one past the tree at (-338, 170) is occluded 0.77 by
+its trunk.
+
+**Fingerprints and ratchets.** The wire hash moves from f9f5695ca366 to f8047e1b8f2a, because `OpenFPS.Models` is
+hashed whole and its table gained the row; nothing sent changed. The door renders are bit for bit and the cart
+fingerprint is unchanged. Each ratchet's files list gains `MovingLitter.cs` and `LitterVoices.cs`.
+
+**Left open.**
+- The ground under every cell is taken at the listener's feet. Elm Park is flat; on a slope the nearest and furthest
+  leaves and the probe's height are off by the slope.
+- Only leaf litter is voiced; grit, snow and sand have no synth.
+- A passing bus does not lift the litter: the client's step reads the weather alone (18.20 step 7, "under a passing
+  bus").
 
 ## Decisions (Cody, 2026-10-11)
 

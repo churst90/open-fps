@@ -252,6 +252,7 @@ public sealed class HostedSounds
         public Precipitation Precipitation => _inner.Precipitation;
         public float RainRateMmPerHour => _inner.RainRateMmPerHour;
         public Precipitation Falling => _inner.Falling;
+        public LitterField? Litter => _inner.Litter;
         public float RoadWaterMm => _inner.RoadWaterMm;
         public OutdoorAir Outdoors => _inner.Outdoors;
     }

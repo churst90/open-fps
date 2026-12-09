@@ -42,8 +42,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   A thrown thing sliding on a floor is heard through the solver (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.25), not yet
   heard by Cody (docs/LISTEN_QUEUE.md).
 - Physics stage 5, step 7 (Cody, 2026-12-09: "go ahead and do physics stage 5"): litter falls from the trees and
-  the sound of leaves moving is a library synth heard in the lab (docs/PHYSICS_BOUNDARY.md 18.26). Next: that voice in
-  the game, slots at the moving cells near the listener as the rain has them, behind `OPENFPS_MOVING_AIR=1`.
+  the sound of leaves moving is a library synth, heard in the lab and now in the game round the listener
+  (docs/PHYSICS_BOUNDARY.md 18.26 and 18.27). Next: Cody hears it in the game (docs/LISTEN_QUEUE.md).
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
   catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),
   the audio camera (hearing round you, through a window, over an edge), the city as the test bed (city hall built

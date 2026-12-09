@@ -23,7 +23,7 @@ public enum ModelBody : byte
 /// <summary>Which synth makes a model's voice. The client's provider has one constructor for each.</summary>
 public enum ModelSynth : byte
 {
-    Engine, Machine, Aircraft, Rail, Siren, Bell, Gate, Water, Fire, Foliage, Flow, Shore, Wood, Rain, Stove, Horn, Contact,
+    Engine, Machine, Aircraft, Rail, Siren, Bell, Gate, Water, Fire, Foliage, Flow, Shore, Wood, Rain, Stove, Horn, Contact, Litter,
 }
 
 /// <summary>
@@ -116,6 +116,8 @@ public static class ModelKindTable
                 Headroom = id => ModelLibrary.Presets.GasHob(id).PeakHeadroomDb },
         new() { Prefix = "horn", Synth = ModelSynth.Horn, Knows = id => Honk.TryParse(id, out _, out _) },
         new() { Prefix = "rain", Synth = ModelSynth.Rain, Knows = _ => true },
+        // Leaf litter the wind moves, fed by the litter survey (MovingLitter): its level is its voice's own measure.
+        new() { Prefix = "litter", Synth = ModelSynth.Litter, Knows = _ => true },
         // A loose thing sliding on a floor: its level is its solver's, measured on the head its voice starts with.
         new() { Prefix = "contact", Synth = ModelSynth.Contact, MeasuredWhenMade = true,
                 Level = id => LooseContacts.LevelOf(id) is { } level ? (level, LooseContacts.ExtentOf(id)) : null,

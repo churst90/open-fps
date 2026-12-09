@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-09
+- The leaves moving in a gust are heard in the game (docs/PHYSICS_BOUNDARY.md 18.27). The four cells round you with
+  the most leaves aloft for their distance each play the lab's litter voice, as rain's patches do: it measures its own
+  level, is placed by it, and is heard through walls and round trees by the acoustic worker's path. The city's usual
+  wind lifts nothing; in a 12 m/s wind four cells sound in Elm Park. Behind `OPENFPS_MOVING_AIR=1`. The wire hash
+  changes (f9f5695ca366 to f8047e1b8f2a), so the server and the Windows client deploy together; the door and cart
+  fingerprints do not change.
+- Heard by Cody: the leaves moving in a gust approved for now from renders ("good for now"; a little sizzly, the high
+  end cut off, docs/BACKLOG.md "Leaves in a gust heard").
 - Graphics: the client no longer stops a second after logging in. A car's paint, a pane of glass and a body of water
   start as ordinary surfaces and kept their claim to the sky map after they changed, though their materials have none;
   when the first sky map arrived, giving it to one of them failed, after the one-cell map it replaced had already been
