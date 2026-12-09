@@ -2,6 +2,7 @@ using System.Numerics;
 using Arch.Core;
 using OpenFPS.Acoustics;
 using OpenFPS.Common.Components;
+using OpenFPS.Geometry;
 using OpenFPS.Materials;
 using OpenFPS.Physics;
 using OpenFPS.Sound;
@@ -132,13 +133,97 @@ public static class DroppedThings
     /// an event.
     /// </summary>
     public static List<TransientSound> Impact(ContactEvent contact, float hitterMassKg, float struckMassKg,
-                                              ItemShape hitterShape, ItemShape struckShape, bool struckFixed)
+                                              ItemShape hitterShape, ItemShape struckShape, bool struckFixed,
+                                              float gravity = Earth.StandardGravity)
     {
         if (contact.ClosingSpeed < ImpactAcoustics.MinimumSpeed) return new List<TransientSound>();
         var hitter = AcousticRegistry.GetProperties(contact.Surface);
         var struck = AcousticRegistry.GetProperties(contact.OtherSurface);
         var face = Face(struckShape.Size);
         return ImpactAcoustics.Dropped(hitter, struck, hitterShape, contact.Point, contact.ClosingSpeed,
-                                       hitterMassKg, struckMassKg, face.Width, face.Height, face.Thickness, struckFixed);
+                                       hitterMassKg, struckMassKg, face.Width, face.Height, face.Thickness, struckFixed, gravity);
+    }
+
+    /// <summary>OPENFPS_DROP_INTIME=1 hears landings on a built floor solved in time (18.22). Off until its level is
+    /// settled by ear and its render fits the strike's wait: in-time landings are 15 to 40 dB over the approved
+    /// half-sine ones, and a landing on carpet renders in up to 0.8 s against OneOffSounds' 0.4 s.</summary>
+    public static readonly bool InTime = System.Environment.GetEnvironmentVariable("OPENFPS_DROP_INTIME") == "1";
+
+    /// <summary>A contact whose normal is this near upright is a landing on a floor; a steeper face is a wall.</summary>
+    public const float FloorNormalY = 0.7f;
+
+    /// <summary>
+    /// A thing landing on the world's own floor (docs/PHYSICS_BOUNDARY.md 18.22): the floor as built under the
+    /// contact, struck in time by the thing (Drops), as one sound the client renders from its key. Where the floor
+    /// is the ground itself, a heap of soft things, a wall or not found, or without OPENFPS_DROP_INTIME=1, it is the
+    /// half-sine law's sounds, which also give the landing its level until the render is back.
+    /// </summary>
+    public static List<TransientSound> Landing(TriangleWorld? triangles, int except, Vector3 point, Vector3 normal,
+                                               string itemMaterial, ItemShape itemShape, float itemKg, float speed,
+                                               float gravity, List<TransientSound> halfSine)
+    {
+        if (!InTime || triangles == null || halfSine.Count == 0 || MathF.Abs(normal.Y) < FloorNormalY) return halfSine;
+        var layers = FloorUnder(triangles, point, except);
+        if (!Drops.TryFloor(layers, out var floor, out string face, out float faceMetres, out string? under, out bool onGround))
+            return halfSine;
+        var drop = new Drop(floor, face, faceMetres, under, onGround, itemMaterial, itemShape, itemKg, speed, gravity,
+                            ImpactAcoustics.SeedFor(point, speed) & 3);
+        float level = float.MinValue;
+        foreach (var s in halfSine) level = MathF.Max(level, s.LevelDb);
+        return new List<TransientSound>
+        {
+            new TransientSound
+            {
+                Character = SoundCharacter.Knock,
+                Position = point,
+                // What the client's render of the key puts it at (OneOffSounds.AtOwnLevel); the half-sine law's
+                // loudest part is the starting figure for anything that reads the level before the render is back.
+                LevelDb = level,
+                Hz = 200f, DecaySeconds = 0.5f, Noisiness = 1f,
+                SynthKey = Drops.Key(drop),
+            },
+        };
+    }
+
+    [ThreadStatic] private static List<GeometryCrossing>? _crossings;
+
+    /// <summary>
+    /// The layers straight down under a landing, top first, as the geometry has them: each solid the way down meets
+    /// within <see cref="Drops.FloorDepthMetres"/>, its material, box, the way down in its own frame, how thick the
+    /// way down finds it and its build. A gap wider than <see cref="Drops.TouchingMetres"/> ends the floor (the
+    /// floor under a table is not the table). The thing itself (<paramref name="except"/>) is not a layer.
+    /// </summary>
+    public static List<FloorLayer> FloorUnder(TriangleWorld triangles, Vector3 point, int except)
+    {
+        var layers = new List<FloorLayer>(4);
+        var crossings = _crossings ??= new List<GeometryCrossing>(16);
+        var from = point + Vector3.UnitY * Drops.TouchingMetres;
+        var filter = new ExceptOwners(except);
+        float depth = Drops.FloorDepthMetres + Drops.TouchingMetres;
+        triangles.All(from, -Vector3.UnitY, depth, GeometryLayers.Physical, ref filter, crossings);
+        float last = 0f;
+        for (int i = 0; i < crossings.Count; i++)
+        {
+            var c = crossings[i];
+            if (!c.Front) continue;
+            // The first layer is the one the thing touched (the way down starts a touch above it); each after it
+            // lies on the one before.
+            if (c.T - last > (layers.Count == 0 ? 2f : 1f) * Drops.TouchingMetres) break;
+            float exit = depth;
+            for (int j = i + 1; j < crossings.Count; j++)
+                if (!crossings[j].Front && crossings[j].Solid == c.Solid) { exit = crossings[j].T; break; }
+            ref readonly var surface = ref triangles.SurfaceOf(c.Solid);
+            var (_, size, rotation) = triangles.BoxOf(c.Solid);
+            var down = Vector3.Transform(-Vector3.UnitY, Quaternion.Inverse(rotation));
+            bool ground = triangles.IsTerrain(c.Solid);
+            layers.Add(new FloorLayer(string.IsNullOrEmpty(surface.Material) ? "Generic" : surface.Material, size, down,
+                                      MathF.Max(0.001f, exit - c.T), surface.Construction.Build.LeafMetres,
+                                      surface.Construction.Build.StudSpacingMetres, ground));
+            if (ground) break;
+            last = exit;
+            // The next layer starts where this one ends; skip the crossings inside it.
+            while (i + 1 < crossings.Count && crossings[i + 1].T < exit) i++;
+        }
+        return layers;
     }
 }

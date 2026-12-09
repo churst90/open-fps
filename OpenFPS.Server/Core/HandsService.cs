@@ -920,12 +920,7 @@ public partial class HandsService
                 float fell = MathF.Max(0.05f, from - ground);
                 float speed = MathF.Sqrt(2f * PhysicsConstants.GravityOf(world) * fell);
                 float mass = MassOf(world, item);
-                var itemMaterial = AcousticRegistry.GetProperties(
-                    world.Has<MaterialComponent>(item) ? world.Get<MaterialComponent>(item).Material ?? "Generic" : "Generic");
-                var floorMaterial = AcousticRegistry.GetProperties(string.IsNullOrEmpty(floor) ? "Generic" : floor);
-                heard(item.Id, name,
-                      ImpactAcoustics.Dropped(itemMaterial, floorMaterial, DroppedThings.ShapeOf(world, item),
-                                              landing, speed, mass, mass * 500f, 2f, 2f, 0.2f));
+                heard(item.Id, name, ScriptedLanding(world, session.CurrentMapId, item, floor, landing, speed, mass));
             }
         }
 
@@ -951,6 +946,26 @@ public partial class HandsService
     /// </summary>
     private static Vector3 Land(World world, SpatialGrid<Entity> grid, Entity item, Vector3 at, Vector3 forward)
         => Land(world, grid, item, at, forward, out _);
+
+    /// <summary>
+    /// The scripted landing's sound, with no body world to give it a contact: the drop law as a body's landing has
+    /// it (the floor fixed, its tile panel, the map's gravity), then the floor as built where the geometry has one
+    /// (DroppedThings.Landing).
+    /// </summary>
+    private List<TransientSound> ScriptedLanding(World world, string mapId, Entity item, string floor, Vector3 landing,
+                                                 float speed, float mass)
+    {
+        string material = world.Has<MaterialComponent>(item) ? world.Get<MaterialComponent>(item).Material ?? "Generic" : "Generic";
+        var shape = DroppedThings.ShapeOf(world, item);
+        float gravity = PhysicsConstants.GravityOf(world);
+        var halfSine = ImpactAcoustics.Dropped(AcousticRegistry.GetProperties(material),
+                                               AcousticRegistry.GetProperties(string.IsNullOrEmpty(floor) ? "Generic" : floor),
+                                               shape, landing, speed, mass, DroppedThings.FixedMassKg,
+                                               DroppedThings.FloorPanelWidthMetres, DroppedThings.FloorPanelHeightMetres,
+                                               DroppedThings.FloorPanelThicknessMetres, gravity: gravity);
+        var triangles = _maps.TryGetGeometry(mapId, out var geometry) ? geometry.World : null;
+        return DroppedThings.Landing(triangles, item.Id, landing, Vector3.UnitY, material, shape, mass, speed, gravity, halfSine);
+    }
 
     private static Vector3 Land(World world, SpatialGrid<Entity> grid, Entity item, Vector3 at, Vector3 forward, out string floor)
     {
@@ -1020,12 +1035,7 @@ public partial class HandsService
             {
                 float fell = MathF.Max(0.05f, from - landing.Y);
                 float speed = MathF.Sqrt(2f * PhysicsConstants.GravityOf(world) * fell);
-                var itemMaterial = AcousticRegistry.GetProperties(
-                    world.Has<MaterialComponent>(item) ? world.Get<MaterialComponent>(item).Material ?? "Generic" : "Generic");
-                var floorMaterial = AcousticRegistry.GetProperties(string.IsNullOrEmpty(floor) ? "Generic" : floor);
-                heard(item.Id, name,
-                      ImpactAcoustics.Dropped(itemMaterial, floorMaterial, DroppedThings.ShapeOf(world, item),
-                                              landing, speed, mass, mass * 500f, 2f, 2f, 0.2f));
+                heard(item.Id, name, ScriptedLanding(world, session.CurrentMapId, item, floor, landing, speed, mass));
             }
         }
 

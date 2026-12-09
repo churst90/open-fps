@@ -663,6 +663,7 @@ OpenFPS.Sound/DesignedSoundKit.cs	Sound
 OpenFPS.Sound/DoorKnock.cs	Sound	
 OpenFPS.Sound/DoorPhysics.cs	Sound	
 OpenFPS.Sound/Doors.cs	Sound	
+OpenFPS.Sound/Drops.cs	Sound	
 OpenFPS.Sound/EarWind.cs	Sound	
 OpenFPS.Sound/ElevatorDoor.cs	Sound	
 OpenFPS.Sound/Engines.cs	Sound	

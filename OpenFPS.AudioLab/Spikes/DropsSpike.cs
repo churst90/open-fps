@@ -16,7 +16,7 @@ using OpenFPS.Sound.Hearing;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --drops [out=DIR] [cost]
+/// --drops [out=DIR] [cost] [floors]
 ///
 /// Dropped and thrown things as real bodies (docs/PHYSICS_BOUNDARY.md 18.2 step 7, 18.11): three items of
 /// different mass and material — a glass bottle, a wooden block, a steel crowbar — let go over four floors
@@ -27,7 +27,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// steel bar, a steel pipe, a glass bottle, a wooden plank and a plastic box, each dropped from one metre onto
 /// concrete and wood, and prints each new render's peak, RMS, clipped samples, fall to 30 dB, octave levels over
 /// the first 300 ms, and strongest tail peaks beside the notes its shape's law predicts. `measure=DIR` measures
-/// WAVs already on disk the same way, so a round sits beside the one before it.
+/// WAVs already on disk the same way, so a round sits beside the one before it. The built-floors section (18.22,
+/// alone with `floors`) lets six things fall from the hand on a joisted timber deck, a table top, a slab on the
+/// ground and carpet on that slab, each heard by the half-sine law and by the contact solved in time (Drops).
 /// <c>cost</c> (or always, after) also prices the server's warm-up and a tick with 1, 10 and 50 moving items on the
 /// city's own tiles.
 /// </summary>
@@ -61,6 +63,32 @@ public static class DropsSpike
 
     private static readonly string[] RingFloors = { "Concrete", "Wood" };
 
+    /// <summary>The floors as built (18.22), top layer first: a timber deck on joists (16 mm boards, 235 mm joists at
+    /// 400 mm, a 4.2 m span, a 12.5 mm ceiling), a table top in its frame, a slab on the ground and carpet on that slab.
+    /// The half-sine law hears each as its face's tile panel.</summary>
+    private static readonly (string Name, FloorLayer[] Layers)[] BuiltFloors =
+    {
+        ("joisted timber", new[] { new FloorLayer("Wood", new Vector3(4.2f, 0.2635f, 4.2f), -Vector3.UnitY, 0.2635f, 0.016f, 0.4f) }),
+        ("table top", new[] { new FloorLayer("Wood", new Vector3(1.2f, 0.03f, 0.75f), -Vector3.UnitY, 0.03f) }),
+        ("slab on ground", new[]
+        {
+            new FloorLayer("Concrete", new Vector3(6f, 0.12f, 6f), -Vector3.UnitY, 0.12f),
+            new FloorLayer("Dirt", Vector3.Zero, -Vector3.UnitY, 1f, Ground: true),
+        }),
+        ("carpet on a slab", new[]
+        {
+            new FloorLayer("Carpet", new Vector3(6f, 0.01f, 6f), -Vector3.UnitY, 0.01f),
+            new FloorLayer("Concrete", new Vector3(6f, 0.12f, 6f), -Vector3.UnitY, 0.12f),
+            new FloorLayer("Dirt", Vector3.Zero, -Vector3.UnitY, 1f, Ground: true),
+        }),
+    };
+
+    /// <summary>The things let fall on the built floors: the shapes beside the crowbar and the block.</summary>
+    private static readonly (string Name, float MassKg, string Material, ItemShape Shape)[] FloorItems =
+    {
+        RingItems[0], Items[2], RingItems[2], RingItems[4], Items[1], RingItems[5],
+    };
+
     /// <summary>Where the hand is: the item's middle, a metre and a third above the floor.</summary>
     private const float HandMetres = 1.3f;
 
@@ -81,8 +109,10 @@ public static class DropsSpike
         var hearing = HearingSettings.FromEnvironment();
         Console.WriteLine($"Drops: game level, compression {hearing.Compression:F2}; writing to {outDir}\n");
 
+        if (args.Any(a => a == "floors")) return RenderFloors(outDir, hearing);
         var files = Render(outDir, hearing);
         files += RenderRings(outDir, hearing);
+        files += RenderFloors(outDir, hearing);
         Cost(args);
         return files;
     }
@@ -217,6 +247,102 @@ public static class DropsSpike
         return bad == 0 ? 0 : 1;
     }
 
+    /// <summary>
+    /// The floors as built (18.22): each thing let go from the hand onto each floor, the same bounces heard twice,
+    /// by the half-sine drop law on the face's tile panel and by the contact solved in time on the floor as built
+    /// (Drops). The in-time line adds the first landing's split, the floor's part (its knock, modes, near field and
+    /// the thing's stop) against the thing's own ring, peak and energy, and the longest render's time.
+    /// </summary>
+    private static int RenderFloors(string outDir, HearingSettings hearing)
+    {
+        Console.WriteLine("\nBuilt floors: from the hand, half-sine beside the contact in time");
+        Console.WriteLine("  file                                      secs   peak   rms  clip  nan  impact(s) at (s:knock dB/peak dBFS)");
+        int bad = 0, n = 0;
+        foreach (var (floorName, layers) in BuiltFloors)
+        {
+            if (!Drops.TryFloor(layers, out var floor, out string face, out float faceMetres, out string? under, out bool onGround))
+            {
+                Console.WriteLine($"  FAIL: {floorName} reads as no floor");
+                bad++;
+                continue;
+            }
+            Console.WriteLine($"    {floorName}: {floor.Material} {floor.Shape} {floor.Length:F2} x {floor.Width:F2} x {floor.Thickness:F3} m, " +
+                              $"{floor.Support}, face {face} {faceMetres * 1000f:F0} mm{(under != null ? $" on {under}" : "")}{(onGround ? ", on the ground" : "")}");
+            foreach (var item in FloorItems)
+            {
+                n++;
+                var start = new Vector3(FloorX(face), HandMetres, 0f);
+                var flight = Fly(item, start, Vector3.Zero, face);
+                string stem = $"{n:00}-{Slug(item.Name)}-on-{Slug(floorName)}";
+                var oldPcm = Mix(flight.Impacts, hearing, out var oldTimes);
+                bad += Write(outDir, stem + "-halfsine.wav", oldPcm, oldTimes);
+
+                float end = flight.Impacts.Count == 0 ? 0.5f : flight.Impacts.Max(i => i.Time) + 3f;
+                var mix = new float[(int)(end * Rate)];
+                var times = new List<(float Time, float KnockDb, float PeakDb)>();
+                double slowest = 0;
+                string split = "";
+                for (int k = 0; k < flight.Impacts.Count; k++)
+                {
+                    var impact = flight.Impacts[k];
+                    var drop = new Drop(floor, face, faceMetres, under, onGround, item.Material, item.Shape, item.MassKg,
+                                        impact.Speed, Earth.StandardGravity, ImpactAcoustics.SeedFor(impact.Point, impact.Speed) & 3);
+                    var clock = Stopwatch.StartNew();
+                    var pcm = Drops.Render(drop, Rate, out float db);
+                    slowest = Math.Max(slowest, clock.Elapsed.TotalMilliseconds);
+                    float gain = hearing.Place(db).Gain;
+                    int at = (int)(impact.Time * Rate);
+                    float peak = 0f;
+                    for (int i = 0; i < pcm.Length && at + i < mix.Length; i++)
+                    {
+                        mix[at + i] += pcm[i] * gain;
+                        peak = MathF.Max(peak, MathF.Abs(pcm[i] * gain));
+                    }
+                    times.Add((impact.Time, db, 20f * MathF.Log10(MathF.Max(1e-9f, peak))));
+                    if (k == 0) split = Split(drop);
+                }
+                bad += Write(outDir, stem + "-intime.wav", mix, times);
+                Console.WriteLine($"      {stem}: {split}; slowest landing {slowest:F0} ms");
+            }
+        }
+        Console.WriteLine(bad == 0
+            ? "\nEvery built-floor file is below full scale and holds only finite samples."
+            : $"\n{bad} built-floor file(s) clip, hold a non-finite sample or found no floor.");
+        return bad == 0 ? 0 : 1;
+    }
+
+    /// <summary>A landing's floor part against the thing's own ring: the same contact run twice, once heard whole
+    /// and once only the thing's modes (the parts are summed after the dynamics, so the difference is the floor).</summary>
+    private static string Split(in Drop drop)
+    {
+        var all = Drops.RenderPascals(drop, Rate, out _);
+        var ring = Drops.RenderPascals(drop, Rate, out _, heard: 64);
+        double floorPeak = 0, ringPeak = 0, floorEnergy = 0, ringEnergy = 0;
+        for (int i = 0; i < all.Length; i++)
+        {
+            double r = i < ring.Length ? ring[i] : 0, f = all[i] - r;
+            floorPeak = Math.Max(floorPeak, Math.Abs(f));
+            ringPeak = Math.Max(ringPeak, Math.Abs(r));
+            floorEnergy += f * f;
+            ringEnergy += r * r;
+        }
+        static string Db(double a, double b) => (10 * Math.Log10(Math.Max(1e-30, a) / Math.Max(1e-30, b))).ToString("+0.0;-0.0", CultureInfo.InvariantCulture);
+        // Each part's own peak, dB SPL at a metre on the anchor: modes, dense field, the thing's stop, the floor's
+        // own motion, the near field, the thing's ring.
+        var parts = new List<string>();
+        foreach (var (bit, name) in new[] { (1, "modes"), (2, "field"), (4, "stop"), (8, "motion"), (16, "near"), (64, "ring") })
+        {
+            var part = Drops.RenderPascals(drop, Rate, out float pk, heard: bit);
+            int at = 0;
+            for (int i = 0; i < part.Length; i++) if (MathF.Abs(part[i]) > MathF.Abs(part[at])) at = i;
+            if (pk > 0f) parts.Add($"{name} {20f * MathF.Log10(pk / 2e-5f) + StruckThings.LevelAnchorDb:F0}@{1000.0 * at / Rate:F1}ms");
+        }
+        string split = ringPeak > 0
+            ? $"floor against ring: peak {Db(floorPeak * floorPeak, ringPeak * ringPeak)} dB, energy {Db(floorEnergy, ringEnergy)} dB"
+            : "no ring";
+        return $"{split}; parts dB SPL: {string.Join(", ", parts)}";
+    }
+
     private static float FloorX(string material)
     {
         foreach (var (name, x) in Floors) if (name == material) return x;
@@ -313,15 +439,16 @@ public static class DropsSpike
         return new Flight(impacts, ticks, ticks * BodyWorld.StepSeconds * BodyWorld.StepsPerTick);
     }
 
-    /// <summary>The old scripted drop exactly: one impact at once, at sqrt(2gh), mass m into 500 m of floor, a 2 m square 0.2 m thick.</summary>
+    /// <summary>The scripted drop (HandsService with no body world): one impact at once, at sqrt(2gh), on the fixed
+    /// floor's tile panel, by the half-sine drop law.</summary>
     private static List<ImpactAt> OldScript((string Name, float MassKg, string Material, ItemShape Shape) item, string floorMaterial, Vector3 from)
     {
         float fall = MathF.Max(0.05f, from.Y);
         float speed = MathF.Sqrt(2f * Earth.StandardGravity * fall);
         var at = new Vector3(from.X, 0f, from.Z);
-        var sounds = ImpactAcoustics.Between(AcousticRegistry.GetProperties(item.Material),
-                                             AcousticRegistry.GetProperties(floorMaterial), at, speed,
-                                             item.MassKg, item.MassKg * 500f, 2f, 2f, 0.2f);
+        var sounds = ImpactAcoustics.Dropped(AcousticRegistry.GetProperties(item.Material),
+                                             AcousticRegistry.GetProperties(floorMaterial), item.Shape, at, speed,
+                                             item.MassKg, DroppedThings.FixedMassKg, FloorPanel.X, FloorPanel.Y, FloorPanel.Z);
         return sounds.Count == 0 ? new List<ImpactAt>() : new List<ImpactAt> { new(0f, sounds, at, speed) };
     }
 

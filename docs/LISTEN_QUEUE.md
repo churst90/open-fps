@@ -38,6 +38,15 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   rope and screws. Drop a few from a height and listen for the shape and material doing the sound: a bar
   rings, a tin shell, a paper packet thuds, a glass bottle rings. Shift+comma should say "Nature, none
   nearby" on bare pavement. Spots to be added by Claude.
+- Drops on the floor as built (2026-12-08, docs/PHYSICS_BOUNDARY.md 18.22). Restart the server and update the
+  client (the wire hash moves). `/give crowbar`, `/give cardboard_box` and `/give first_aid_kit`, and Q each to drop
+  it. On a house floor `/tp -415.0 106.0 0.1` or the council chamber's dais `/tp 65.0 100.7 4.1`: the floor's knock,
+  hollow and woody, should lead and the crowbar's ring sit under it. On the garage's concrete `/tp -66.0 62.0 0.3`
+  or the hangar `/tp 254.0 190.0 0.1`: a hard short tick and the crowbar ringing on. On carpet, City Hall's clerks'
+  office `/tp 47.0 111.6 0.1`: soft and late. The carton should be a dull thump everywhere. Start the server with
+  `OPENFPS_DROP_INTIME=1` to hear it (off by default) and say whether the drops are too loud: they are 15 to 40 dB
+  above the half-sine ones. A drop on carpet may be silent: its render can take longer than the 0.4 s a strike waits. Renders, half-sine and in time on four floors, in ~/openfps-listen/drop-floors/ with a README.txt. (Spots
+  from the drop-laws entry below, checked there; which floor each spot finds under it is not yet checked.)
 - The cardboard box as cardboard (2026-12-08, docs/MATTER.md). Restart the server and update the client (the wire
   hash moves). `/give cardboard_box` and Q to drop it on the garage's concrete `/tp -66.0 62.0 0.3` and on the
   house floor `/tp -415.0 106.0 0.1`: a short papery knock near 1 kHz over a dull drum, gone in a tenth of a second,
