@@ -1,6 +1,8 @@
 # Changes
 
 ## 2026-12-09
+- Heard by Cody: the leaves moving in a gust approved for now from renders ("good for now"; a little sizzly, the high
+  end cut off, docs/BACKLOG.md "Leaves in a gust heard").
 - Graphics: the street seen from inside a building is lit (docs/GRAPHICS.md, "Shadows and indoors"). Each surface
   now takes the sky's light by its own view of the sky, from a map of 2 m cells round the eye built on a niced
   thread, where one share measured at the eye darkened the whole picture; and the eye adapts to the light where it

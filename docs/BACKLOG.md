@@ -389,6 +389,14 @@ Shelved by Cody, 2026-12-04: "the brightness can wait ... shelve the rest".
   of rolling onto the edge and stopping against a tall one.
 - A figure for how a walking person damps what they push (section 15 uses critical damping, a choice).
 
+### Leaves in a gust heard (Cody, 2026-12-09)
+Heard from ~/openfps-listen/leaves-in-a-gust/ and approved for now. "A little sizzly like the high end is cut off", with
+"that low bitrate quality". This matches what was measured before sending: against a leaf footstep take, the synth has
+less above 8 kHz and less at 1 to 2 kHz (docs/PHYSICS_BOUNDARY.md 18.26). Two places to look: the strike's ring
+(`FoliageSynth.LeafStrike`'s burst, its top at 7 kHz times `DryTone`, about 11 kHz) stops short of a dry leaf's
+crackle, and every strike shares one spectrum shape, where a real bed's strikes differ leaf by leaf. Measure the takes'
+band balance first, then change the dry strike only: the crown's living leaf is approved and stays as it is.
+
 ### Scrapes, rolls and boxes heard (Cody, 2026-12-09)
 Heard from ~/openfps-listen/rolls-rest/ and in the game; the drops approved for now, the carts approved.
 - The cardboard box and the plastic box (the first aid kit) dropped on wood sound small, "a quick tick". A box should
