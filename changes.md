@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-09
+- Graphics: the client no longer stops a second after logging in. A car's paint, a pane of glass and a body of water
+  start as ordinary surfaces and kept their claim to the sky map after they changed, though their materials have none;
+  when the first sky map arrived, giving it to one of them failed, after the one-cell map it replaced had already been
+  freed, and Filament's driver thread stopped the game on the freed texture. Those three now give the map up when they
+  change, and a new map reaches every surface before the old one is freed. The graphics library is built again; the
+  wire hash and the door fingerprint do not change.
 - Graphics: the street seen from inside a building is lit (docs/GRAPHICS.md, "Shadows and indoors"). Each surface
   now takes the sky's light by its own view of the sky, from a map of 2 m cells round the eye built on a niced
   thread, where one share measured at the eye darkened the whole picture; and the eye adapts to the light where it

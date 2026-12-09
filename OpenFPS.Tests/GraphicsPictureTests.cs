@@ -186,6 +186,54 @@ public class GraphicsPictureTests
         Assert.True(Luma(floor) > 5f, $"the floor by the door is seen by the door's light: {floor}");
     }
 
+    /// <summary>
+    /// The client's order: surfaces drawn under the one open cell the graphics start with, frames still in flight, and
+    /// then the eye's first sky map arriving, and a second. The surfaces take each in turn, and no frame reads the cell a
+    /// map replaced. 12-09: the client stopped a second after logging in. A painted car, a pane and water had been
+    /// surfaces, kept their mark, and refused the map; the upload stopped there with the old cell already freed.
+    /// </summary>
+    [GraphicsFact]
+    public void A_sky_map_reaches_surfaces_already_drawn()
+    {
+        var eye = new Vector3(1f, 1.6f, 0f);
+        var boxes = SkyMapTests.RoomWithADoorBoxes();
+        var world = new TriangleWorldBuilder(250f).Build(boxes.Select((b, i) => new SolidSpec(i + 1, b.At, Quaternion.Identity, b.Size,
+            EntityGeometry.SurfaceOf(b.Material, b.Size, 0, 0, false, 0, 0, false, false, false))).ToArray(),
+            Array.Empty<SolidSpec>());
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene);
+            foreach (var (at, size, _) in boxes)
+            {
+                var (p, n, i) = GShapes.Box(size);
+                int mesh = scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
+                scene.Place(mesh, at, Quaternion.Identity);
+            }
+            // A painted car body, a pane and a pool on the lawn, each first made as a surface, as the client makes them.
+            var (bp, bn, bi) = GShapes.Box(new Vector3(1.8f, 1.4f, 4.5f));
+            int body = scene.Mesh(bp, bn, bi, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
+            scene.Place(body, new Vector3(10f, 0.7f, 3f), Quaternion.Identity);
+            scene.Paint(body, new Vector3(0.6f, 0.05f, 0.05f), 0.4f, 0f, 0.05f);
+            var (gp, gn, gi) = GShapes.Box(new Vector3(0.01f, 1.5f, 1.5f));
+            int pane = scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
+            scene.Place(pane, new Vector3(8f, 1f, -3f), Quaternion.Identity);
+            scene.ClearSheet(pane, new Vector3(0.9f, 0.95f, 0.9f), 0.05f, 0.9f, 1.52f);
+            var (wp, wn, wi) = GShapes.Box(new Vector3(3f, 0.5f, 3f));
+            int pool = scene.Mesh(wp, wn, wi, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f);
+            scene.Place(pool, new Vector3(12f, -0.2f, -6f), Quaternion.Identity);
+            scene.Water(pool, new Vector3(0.4f, 0.06f, 0.02f), 0.5f, 0.02f, 0.9f, 1.33f);
+            scene.Camera(eye, eye + Vector3.UnitX);
+            for (int k = 0; k < 3; k++) scene.Render();
+            var first = SkyMap.Build(world, eye);
+            Assert.True(scene.SkyCells(first, first.Halves()));
+            for (int k = 0; k < 3; k++) scene.Render();
+            var second = SkyMap.Build(world, eye + new Vector3(0f, 0f, 9f), size: 32);
+            Assert.True(scene.SkyCells(second, second.Halves()));
+            for (int k = 0; k < 3; k++) scene.Render();
+        }, out string error);
+        Assert.True(rgba != null, error);
+    }
+
     private static byte[] DoorwayPicture(Vector3 eye, Vector3 forward)
     {
         var boxes = SkyMapTests.RoomWithADoorBoxes();

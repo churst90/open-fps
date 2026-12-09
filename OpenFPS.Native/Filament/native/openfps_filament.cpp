@@ -97,7 +97,8 @@ struct Mesh {
     bool clear = false, water = false;
     // Drawn as paint under a clear coat, never patterned.
     bool painted = false;
-    // A surface or a textured one: lit by the sky as far as the sky map says it sees it.
+    // A surface or a textured one: lit by the sky as far as the sky map says it sees it. Paint, a clear sheet and water
+    // have no sky map, so a mesh drawn as one gives it up.
     bool sky = false;
     Pattern pattern;
 };
@@ -235,6 +236,11 @@ void uploadSkyMap(Graphics* g, const uint16_t* cells, uint32_t size, float4 fram
             .format(Texture::InternalFormat::RG16F)
             .build(*g->engine);
         g->skySize = size;
+        g->skyFrame = frame;
+        for (auto& [id, m] : g->meshes)
+            if (m.sky) skyOf(g, m.instance);
+        // Only once no instance holds it: Filament rebinds an instance's textures whenever it changes, and one that
+        // still named the freed map stopped the driver thread (12-09).
         if (old) g->engine->destroy(old);
     }
     size_t bytes = size_t(size) * size * 2 * sizeof(uint16_t);
@@ -895,6 +901,7 @@ OFG_API void ofg_mesh_paint(Graphics* g, int32_t id, const float* baseColor, flo
     g->engine->destroy(m.instance);
     m.instance = instance;
     m.painted = true;
+    m.sky = false;
     m.patternWanted = false;
 }
 
@@ -917,6 +924,7 @@ OFG_API void ofg_mesh_clear(Graphics* g, int32_t id, const float* baseColor, flo
     g->engine->destroy(m.instance);
     m.instance = instance;
     m.clear = true;
+    m.sky = false;
     m.patternWanted = false;
 }
 
@@ -945,6 +953,7 @@ OFG_API void ofg_mesh_water(Graphics* g, int32_t id, const float* absorption, fl
     m.instance = instance;
     m.clear = true;
     m.water = true;
+    m.sky = false;
     m.patternWanted = false;
 }
 
