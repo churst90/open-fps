@@ -11,7 +11,7 @@
   The client logs where the eye is, which way it faces, the hour and the lights drawn every 10 seconds, so a
   screenshot of the flickering tiles seen after five minutes can be matched and drawn again in the lab; the
   flicker has not been reproduced yet. The graphics library is built again (the rain material); the wire hash
-  (56928e6653cc) and the door fingerprint do not change.
+  (96eb08d203c4 since the drops) and the door fingerprint do not change.
 
 ## 2026-12-08
 - Graphics, stage 5, step 6, dirt and worn paths (docs/GRAPHICS.md 7.3). Dirt settles on every surface out of
