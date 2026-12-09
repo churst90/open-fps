@@ -15,7 +15,7 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] out=FILE.png
+/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -30,7 +30,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// new sky and its reflections add to a frame, as the client's quarter-second sky does. wind= is the
 /// ten-metre wind that ripples the water, m/s and the bearing it blows from (default the client's before the server
 /// speaks: 4.5 from 250). rain= draws the world after hours of rain at that rate (stage 5): the roads' water settled
-/// at it, the wet map built around the eye as the client builds it, and the time that took.
+/// at it, the wet map built around the eye as the client builds it, and the time that took; and what falls at that
+/// rate (step 3), rain unless falling= names freezing, sleet, snow or a hailstone's size (hail=25mm and the like), drawn
+/// a few seconds into its fall; still draws the wet world with nothing falling, to set beside it.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -69,6 +71,7 @@ public static class PictureSpike
         int day = (int)Num(args, "day", OpenFPS.Environment.AirLayers.EquinoxDay);
         var sky = ClientGraphicsSystem.LightAt(hour, day);
         float? rain = Arg(args, "rain") is { } rainArg ? float.Parse(rainArg, CultureInfo.InvariantCulture) : null;
+        var falling = rain is { } fallRate ? Falling(Arg(args, "falling"), fallRate) : OpenFPS.Environment.Precipitation.None;
 
         List<EntityDefinition> defs;
         if (!args.Contains("full") && data.TileMetres > 0 && maps.TryGetTiles(mapId, out var tiles))
@@ -128,6 +131,14 @@ public static class PictureSpike
                             + $"({clock.Elapsed.TotalMilliseconds - buildMs:F0} ms to halves); {standing:N0} cells with water standing, "
                             + $"{covered:N0} topped above the eye; {puddles?.PuddlesOn(0).Count ?? 0} puddles on the first road");
         }
+        var fall = args.Contains("still") ? RainFall.None : RainFall.Build(falling, RainFall.FocalPixels((int)size[1]));
+        if (falling.Falling && fall.Count > 0)
+        {
+            var sizes = RainFall.SizesOf(falling, RainFall.FocalPixels((int)size[1]));
+            Console.WriteLine($"  {falling.Kind} {falling.RateMmPerHour:F1} mm/h: {fall.Count:N0} particles drawn of "
+                            + $"{RainFall.CountAtFullReach(sizes):N0} in sight, boxes at {fall.Shrink:F2} of their reach, "
+                            + $"the largest {sizes.Max(s => s.Side) * fall.Shrink:F1} m a side");
+        }
         int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;
         foreach (float headingDeg in headings)
         {
@@ -140,13 +151,19 @@ public static class PictureSpike
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
             {
-                ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, lamps, hour);
+                float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, lamps, hour);
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 picture.Settle(scene);
                 ClientGraphicsSystem.Ripple(scene, picture, wind);
                 if (wet != null) scene.WetCells(wet.Halves, wet.Map.Size);
                 scene.Wet(wetGlobals);
                 ClientGraphicsSystem.Look(scene, pose);
+                if (fall.Count > 0)
+                {
+                    if (scene.Rain(fall.Starts, fall.Drops, fall.Count, fall.Brightness, fall.Refracts, out string why))
+                        ClientGraphicsSystem.Move(scene, FallSeconds, ev, new Vector3(wind.East, 0f, wind.North) * FallSeconds, wind);
+                    else Console.WriteLine($"  the rain was refused: {why}");
+                }
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)
                 {
@@ -170,6 +187,23 @@ public static class PictureSpike
             foreach (string failed in picture.TextureFailures) Console.WriteLine($"  texture set failed: {failed}");
         }
         return 0;
+    }
+
+    // How long the picture's rain has been falling, s: any time will do, as each particle starts anywhere in its box.
+    private const float FallSeconds = 3f;
+
+    // What falls at a rate: rain, freezing rain, sleet, snow, or hail of a stone's size ("hail=25mm").
+    private static OpenFPS.Environment.Precipitation Falling(string? kind, float rate)
+    {
+        if (kind != null && kind.StartsWith("hail=") && OpenFPS.Environment.Hydrometeors.TryParseHail(kind[5..], out float mm))
+            return new(OpenFPS.Environment.PrecipitationKind.Hail, rate, 0f, mm);
+        return new(kind switch
+        {
+            "freezing" => OpenFPS.Environment.PrecipitationKind.FreezingRain,
+            "sleet" => OpenFPS.Environment.PrecipitationKind.Sleet,
+            "snow" => OpenFPS.Environment.PrecipitationKind.Snow,
+            _ => OpenFPS.Environment.PrecipitationKind.Rain,
+        }, rate);
     }
 
     private static Vector3 Parse(string s)

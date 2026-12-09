@@ -229,6 +229,30 @@ public sealed class Scene : IDisposable
     /// <summary>Sets where the rain lands: a map's cells as <see cref="WetMap.Halves"/> gives them. False if refused.</summary>
     public bool WetCells(ushort[] halves, int size) => F.ofg_wet_map(_handle, halves, (uint)size) != 0;
 
+    /// <summary>
+    /// Sets what is falling in place of whatever was: <paramref name="count"/> particles, each three floats of its start
+    /// in its box (0 to 1 on each axis) and three of its size (m), fall speed (m/s) and its box's side (m).
+    /// <paramref name="brightness"/> is the share of the light it passes on; <paramref name="refracts"/> lights it from
+    /// behind, as a drop, else from the eye's side, as a flake. Nothing falls when the count is 0. False if refused,
+    /// with <paramref name="error"/> saying why.
+    /// </summary>
+    public bool Rain(float[] starts, float[] drops, int count, float brightness, bool refracts, out string error)
+    {
+        error = "";
+        if (count <= 0) { F.ofg_rain_clear(_handle); return true; }
+        if (starts.Length < 3 * count || drops.Length < 3 * count) { error = "fewer particles than the count"; return false; }
+        bool ok = F.ofg_rain(_handle, starts, drops, (uint)count, brightness, refracts ? 1f : -1f) != 0;
+        if (!ok) error = F.Error();
+        return ok;
+    }
+
+    /// <summary>
+    /// Moves what is falling: the seconds it has fallen, the eye's integration time (s), how far the wind has carried
+    /// it (m, the engine's axes) and the wind now (m/s east and north), which slants each streak.
+    /// </summary>
+    public void RainMotion(float seconds, float integration, Vector3 drift, Vector2 wind)
+        => F.ofg_rain_motion(_handle, seconds, integration, Axes.Array(Axes.ToFilament(drift)), wind.X, wind.Y);
+
     /// <summary>The most trains of ripples one water mesh draws.</summary>
     public const int MaxWaves = 32;
 

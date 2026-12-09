@@ -1,0 +1,160 @@
+using OpenFPS.Environment;
+
+namespace OpenFPS.Client.Core;
+
+/// <summary>
+/// What is falling, for the pictures to draw (docs/GRAPHICS.md 7.3, stage 5 step 3): every drop, pellet and flake near
+/// enough to be seen, each a streak as long as it falls while the eye integrates (Garg and Nayar, "When Does a Camera
+/// See Rain?", ICCV 2005, section 2, and "Vision and Rain", IJCV 75, 2007, section 4.3). Only the picture reads it, so
+/// it is the client's and not in the wire's hash.
+///
+/// <para>The sizes are the precipitation's own spectrum (<see cref="ParticleSpectrum"/>), the one the sound counts.
+/// Its share is by arrivals, so the number in the air of each size is its flux over its fall speed. A particle is
+/// seen out to <see cref="VisibleReach"/> times the distance at which it fills a pixel, f D for focal length f
+/// (pixels) and size D; past that its streak is too faint to tell from the haze. Each size is kept in a box round the
+/// eye twice that a side, so a big drop is drawn tens of metres out and a drizzle droplet within a metre, and the
+/// shader wraps each one across its box as it falls and the eye moves.</para>
+/// </summary>
+public static class RainFall
+{
+    /// <summary>A drop passes on 94% of the light over its 165-degree view, so it shows the mean of what lies behind
+    /// it, nearly whatever that is (IJCV 2007, section 4.2.3).</summary>
+    public const float DropBrightness = 0.94f;
+
+    /// <summary>An estimate, for the eye to judge: a flake's albedo, nearly snow's own.</summary>
+    public const float FlakeAlbedo = 0.9f;
+
+    /// <summary>How far past f D a streak still shows: Garg and Nayar measured about three for their camera (ICCV 2005,
+    /// section 2), where the change it makes falls to the noise.</summary>
+    public const float VisibleReach = 3f;
+
+    /// <summary>The most particles drawn: a heavy rain seen to its full reach is near a million, so past this every
+    /// box shrinks alike and the farthest streaks go first.</summary>
+    public const int Budget = 100_000;
+
+    /// <summary>Sizes taken from the spectrum, each at the middle of an equal share of the arrivals.</summary>
+    public const int Sizes = 64;
+
+    /// <summary>
+    /// How long the eye sums light, s: about 25 ms in daylight (cones; Webvision, Kalloniatis and Luu, "Temporal
+    /// Resolution", after 25,000 trolands) and about 100 ms in the dark (rods), between them across the mesopic range
+    /// CIE 191:2010 gives (0.005 to 5 cd/m²), on the logarithm of the luminance.
+    /// </summary>
+    public const float PhotopicSeconds = 0.025f, ScotopicSeconds = 0.1f;
+    public const float MesopicLow = 0.005f, MesopicHigh = 5f;
+
+    /// <summary>The seconds and metres the motion is wrapped at, so the shader's single floats stay to the millimetre;
+    /// the whole field moves once each wrap, to positions as random as before.</summary>
+    public const float WrapSeconds = 1000f, WrapMetres = 1000f;
+
+    /// <summary>What the shader draws: each particle's start in its box (0..1, three floats) and its size (m), fall
+    /// speed (m/s) and box side (m), three floats; how bright and lit from which side; and how much the boxes were
+    /// shrunk to keep within <see cref="Budget"/> (1 none).</summary>
+    public sealed record Field(float[] Starts, float[] Drops, int Count, float Brightness, bool Refracts, float Shrink);
+
+    /// <summary>Nothing falling.</summary>
+    public static readonly Field None = new(Array.Empty<float>(), Array.Empty<float>(), 0, 0f, true, 1f);
+
+    /// <summary>How far the rate moves before the field is built again: a fifth, a step the eye barely tells from
+    /// the streaks' own chance (an estimate). A new field is a few megabytes uploaded, so it is not built for
+    /// every second's drift in the server's weather.</summary>
+    public const float RebuildShare = 0.2f;
+
+    /// <summary>Whether two precipitations draw alike: one kind, and rates and sizes within <see cref="RebuildShare"/>.</summary>
+    public static bool Alike(Precipitation a, Precipitation b)
+        => a.Falling == b.Falling && (!a.Falling || a.Kind == b.Kind && Near(a.RateMmPerHour, b.RateMmPerHour)
+                                      && Near(a.EffectiveMedianMm, b.EffectiveMedianMm) && Near(a.HailMm, b.HailMm));
+
+    private static bool Near(float a, float b) => MathF.Abs(a - b) <= RebuildShare * MathF.Max(MathF.Abs(a), MathF.Abs(b));
+
+    /// <summary>The focal length in pixels of a picture <paramref name="heightPixels"/> high with a vertical field of
+    /// <paramref name="fovDegrees"/>.</summary>
+    public static float FocalPixels(int heightPixels, float fovDegrees = 60f)
+        => heightPixels / 2f / MathF.Tan(fovDegrees * MathF.PI / 360f);
+
+    /// <summary>The luminance the exposure takes for mid-grey, cd/m²: L = 2^EV100 K / 100, K = 12.5.</summary>
+    public static float LuminanceOfEv100(float ev100) => MathF.Pow(2f, ev100) * 12.5f / 100f;
+
+    /// <summary>The eye's integration time at a luminance, s.</summary>
+    public static float IntegrationSeconds(float luminance)
+    {
+        if (!(luminance > MesopicLow)) return ScotopicSeconds;
+        if (luminance >= MesopicHigh) return PhotopicSeconds;
+        float t = MathF.Log(luminance / MesopicLow) / MathF.Log(MesopicHigh / MesopicLow);
+        return ScotopicSeconds * MathF.Pow(PhotopicSeconds / ScotopicSeconds, t);
+    }
+
+    /// <summary>The size a particle is seen at, mm: a flake its swollen size, anything else its own.</summary>
+    public static float SeenMm(PrecipitationKind kind, float diameterMm)
+        => kind == PrecipitationKind.Snow ? diameterMm * Hydrometeors.FlakeSwell : diameterMm;
+
+    /// <summary>One size of the field: its seen size and fall speed, its number in the air (per m³) and its box's side
+    /// at full reach (m).</summary>
+    public readonly record struct Size(float SeenMm, float Speed, float PerCubicMetre, float Side);
+
+    /// <summary>The sizes falling in <paramref name="p"/>: hail's stones and the heavy rain that comes with them.</summary>
+    public static List<Size> SizesOf(Precipitation p, float focalPixels)
+    {
+        var sizes = new List<Size>();
+        if (!p.Falling) return sizes;
+        var spectrum = new ParticleSpectrum();
+        if (p.Kind == PrecipitationKind.Hail)
+        {
+            // The rain the stones fall in, at the storm's own rate as the server's weather takes it.
+            float rain = p.RateMmPerHour > 0f ? p.RateMmPerHour : Hydrometeors.HailRainRate;
+            spectrum.Build(PrecipitationKind.Rain, rain, Hydrometeors.MarshallPalmerMedianMm(rain));
+            Add(sizes, spectrum, PrecipitationKind.Rain, focalPixels);
+            spectrum = new ParticleSpectrum();
+        }
+        spectrum.Build(p);
+        Add(sizes, spectrum, p.Kind, focalPixels);
+        return sizes;
+    }
+
+    private static void Add(List<Size> sizes, ParticleSpectrum spectrum, PrecipitationKind kind, float focalPixels)
+    {
+        float flux = spectrum.PerSquareMetreSecond;
+        if (!(flux > 0f)) return;
+        for (int k = 0; k < Sizes; k++)
+        {
+            float d = spectrum.Draw((k + 0.5f) / Sizes);
+            float speed = Hydrometeors.FallSpeed(kind, d);
+            float seen = SeenMm(kind, d);
+            sizes.Add(new Size(seen, speed, flux / Sizes / MathF.Max(0.05f, speed),
+                               2f * VisibleReach * focalPixels * seen * 1e-3f));
+        }
+    }
+
+    /// <summary>How many particles the sizes hold in their boxes at full reach.</summary>
+    public static double CountAtFullReach(IReadOnlyList<Size> sizes)
+        => sizes.Sum(s => (double)s.PerCubicMetre * s.Side * s.Side * s.Side);
+
+    /// <summary>
+    /// The field for <paramref name="p"/> seen at <paramref name="focalPixels"/>, its starts drawn from
+    /// <paramref name="seed"/>. Each size gets its number in the air times its box's volume, the remainder by chance.
+    /// </summary>
+    public static Field Build(Precipitation p, float focalPixels, int seed = 1, int budget = Budget)
+    {
+        var sizes = SizesOf(p, focalPixels);
+        double full = CountAtFullReach(sizes);
+        if (sizes.Count == 0 || !(full > 0.0)) return None;
+        float shrink = full > budget ? (float)Math.Cbrt(budget / full) : 1f;
+        var random = new Random(seed);
+        var starts = new List<float>();
+        var drops = new List<float>();
+        foreach (var s in sizes)
+        {
+            float side = s.Side * shrink;
+            double expected = (double)s.PerCubicMetre * side * side * side;
+            int n = (int)expected + (random.NextDouble() < expected - Math.Floor(expected) ? 1 : 0);
+            for (int i = 0; i < n; i++)
+            {
+                starts.Add(random.NextSingle()); starts.Add(random.NextSingle()); starts.Add(random.NextSingle());
+                drops.Add(s.SeenMm * 1e-3f); drops.Add(s.Speed); drops.Add(side);
+            }
+        }
+        bool refracts = p.Kind != PrecipitationKind.Snow;
+        return new Field(starts.ToArray(), drops.ToArray(), starts.Count / 3,
+                         refracts ? DropBrightness : FlakeAlbedo, refracts, shrink);
+    }
+}
