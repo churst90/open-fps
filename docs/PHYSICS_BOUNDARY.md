@@ -3657,10 +3657,8 @@ Acoustics and Sound sources; the server and the Windows client deploy together. 
 
 **Left open.**
 - Only the face a box lands on rings; its other five walls and their coupling through the air are not modelled.
-- `ContactNoise`, the contact solver and the carrier still use `Free` and the whole-joint support loss; scrapes and
-  rolls take the resting law when stage 7 of the contact in time delivers them.
-- The weight is standard gravity, not the map's (`PhysicsConstants.GravityOf`); on the moon a thing rests a little
-  lighter on its points.
+- `ContactNoise` and the contact solver take the resting law since 2026-12-08 (18.24); the carrier does not, for the
+  reasons given there. The weight uses the map's gravity wherever a caller passes it (18.24).
 - The cardboard box was catalogued as Wood; it is Cardboard since 2026-12-08 (resonance index 64, docs/MATTER.md), its
   4 mm wall declared. Its modes moved from 103 to 610 Hz ringing up to 1.2 s, to 165 to 1,100 Hz dying in 0.05 to 0.5
   s, the strongest near 1 kHz for 60 ms; one metre onto concrete its RMS fell from -43.8 to -47.7 dBFS and its peak
@@ -3865,6 +3863,40 @@ registry are door model sources and `GlassFracture.Vessel.cs` joins them; the do
   in the air (0.1 to 0.6 s).
 - No part of the bottle is stronger than another; the base and neck need a figure.
 - The plain Wood floor has no build, so it does not give; only TimberFloor does.
+
+### 18.24 Scrapes and rolls rest as a drop does (2026-12-08)
+
+A thing rolled or lying on a floor rests on a few Hertz points as a dropped thing does, so its rings are as long as the
+drop's. `ContactNoise.Prepare` (the open-loop spectrum) and `ContactSolver` (the contact in time) took `Free` and the
+whole-joint `SupportLoss`, which treats the thing as pressed along a whole face: a steel pipe on concrete died in 0.1 s
+where the same pipe dropped there rings for seconds. Both now call `ItemModes.Landed`, and the solver `ItemModes.Rested`,
+which adds `RestingLoss` (the same function, 18.21) to each mode of the body the solver builds. Weight is mass times the
+map's gravity (`PhysicsConstants.GravityOf`, the setup's `Gravity`, `Prepare`'s `gravity`), as 18.22 does.
+
+**Kept on the whole-joint loss, and why.**
+- A flat face dragged along (`FlatLength > 0`): it lies on the floor along the face, not on three points. Giving it the
+  resting law let a steel bar dragged on concrete squeal (38 to 92 dB at 1 m), friction feeding a mode with no loss left.
+- A porous floor (carpet, pile): `Landed` gives the whole-joint loss itself; the renders are identical.
+- The carrier's wheel hub on its tread: the tyre is pressed round the whole rim, a face joint; the road is met by the
+  tread's own Hertz patch, a spring solved in time.
+- The carrier's riders on the frame: the wire or tray is the frame's own modal body in the loop, which each rider's
+  contact spring drives. Adding the resting law's infinite plate (as thin as the wire) counted the support twice and took
+  3 to 11 dB from the tins' and bottles' kilohertz ring on a pram or bed; reverted. The carts render identically before
+  and after (69 of 70 files exact, one 1 dB at 8 kHz), and the cart fingerprint is unchanged.
+
+**Measured** (AudioLab, Release, game level, ~/openfps-listen/rolls-rest/ with a README.txt). Rolled steel bar, pipe and
+bottle on wood and concrete: 4 kHz and up 10 to 25 dB higher, 125 to 500 Hz 3 to 9 dB lower, rms up to 5 dB, peak within 2
+dB (the mix compresses). `--scrape-roll` rolled things: 2 to 8 kHz up 1 to 10 dB, rms 0.3 to 2 dB. Drags and carpet are
+unchanged, and so are the seven pushed things.
+
+**Wire.** The wire hash and the door fingerprint and the cart fingerprint do not change; `Mode` gains an appended
+`RadiationLoss` that no stream stores. Tests: a bar's kilohertz loss on points under half the whole-joint loss on
+concrete, carpet equal to the old, the moon no more lossy than Earth, `Rested` equal to `Body` plus `SupportLoss` on carpet.
+
+**Left open.**
+- Nothing in the game reaches `ContactNoise` or `ContactSolver` yet but the lab; the game passes no map gravity because
+  it has no caller. A caller must pass `PhysicsConstants.GravityOf(world)`.
+- The rider on a wire is not on three Hertz points of its own; a rider support law would need the wire as a plate.
 
 ## Decisions (Cody, 2026-10-11)
 
