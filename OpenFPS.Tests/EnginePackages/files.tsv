@@ -225,6 +225,7 @@ OpenFPS.Client.Core/Session/ConnectRetry.cs	game
 OpenFPS.Client.Core/SnapshotSources.cs	game	
 OpenFPS.Client.Core/SpatialService.cs	game	
 OpenFPS.Client.Core/StrideAccumulator.cs	game	
+OpenFPS.Client.Core/TyreMarks.cs	game	
 OpenFPS.Client.Core/VehicleWheels.cs	game	
 OpenFPS.Client.Core/WorldAudioPlayer.cs	game	the wire's one-off sounds decoded for the audio world's OneOffSounds
 OpenFPS.Common/AudioEvents.cs	Common	wire

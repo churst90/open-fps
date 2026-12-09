@@ -39,6 +39,15 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, Turning> _turning = new();
 
+    // The rubber sliding wheels have laid (stage 5 step 4): laid on the game loop as the vehicles are gathered, and
+    // taken by the render thread into a ring of quads, the newest over the oldest. The ring is made at the first
+    // mark, and again when the marks are cleared; its wear clock runs with the game's days.
+    private readonly TyreMarks _marks = new();
+    private readonly List<TyreMarks.Quad> _marking = new();
+    private int _marksMade = -1;
+    private int _marksNext;
+    private double _woreAt = double.NaN;
+
     private sealed class Turning
     {
         public double[] Angle = Array.Empty<double>();
@@ -192,6 +201,7 @@ public sealed class ClientGraphicsSystem
         _appliedWet = null;
         _appliedGlobals = null;
         _appliedFall = null;
+        _marksMade = -1;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -218,6 +228,9 @@ public sealed class ClientGraphicsSystem
         var (hour, day) = EffectiveHour(now);
         var light = LightAt(hour, day);
         Volatile.Write(ref _light, light);
+        if (double.IsFinite(_woreAt) && now > _woreAt)
+            _marks.Advance((now - _woreAt) * _hourRate / 24.0, Volatile.Read(ref _water)?.Roads.RainMmPerHour ?? 0f);
+        _woreAt = now;
         RequestSky(light, now);
         UpdateExposure(light, now);
         Publish(audioCamera);
@@ -246,6 +259,8 @@ public sealed class ClientGraphicsSystem
     /// </summary>
     public void SetRoads(RoadMapData? roads)
     {
+        // A new map keeps none of the last one's marks.
+        _marks.Clear();
         if (roads == null) { Volatile.Write(ref _puddles, null); return; }
         Runner(() =>
         {
@@ -606,7 +621,69 @@ public sealed class ClientGraphicsSystem
         }
         Wetten(scene);
         Fall(scene);
+        Mark(scene);
     }
+
+    /// <summary>
+    /// Lays the tyre marks laid since the last frame into the ring, making it first if the marks were cleared or none
+    /// has been made, and sets their wear.
+    /// </summary>
+    private void Mark(Scene scene)
+    {
+        int generation = _marks.Generation;
+        _marking.Clear();
+        _marks.Take(_marking);
+        if (_marksMade != generation)
+        {
+            if (_marksMade < 0 && _marking.Count == 0) return;
+            if (!MakeMarks(scene, out string why))
+                Serilog.Log.Warning("Graphics: the tyre marks were refused: {Why}", why);
+            _marksMade = generation;
+            _marksNext = 0;
+        }
+        if (!LayMarks(scene, _marking, ref _marksNext, out string refused))
+            Serilog.Log.Warning("Graphics: tyre marks were refused: {Why}", refused);
+        scene.MarksWear((float)_marks.Wear, TyreMarks.HalfLifeDays);
+    }
+
+    /// <summary>Makes the ring of <see cref="TyreMarks.Capacity"/> quads, all empty, in rubber's own light card.</summary>
+    public static bool MakeMarks(Scene scene, out string error)
+    {
+        var rubber = LightCards.Of("Rubber");
+        return scene.Marks(TyreMarks.Capacity, rubber.Color, rubber.Roughness, out error);
+    }
+
+    /// <summary>
+    /// Lays <paramref name="quads"/> into the ring from quad <paramref name="next"/> on, round past its end over the
+    /// oldest, and moves <paramref name="next"/> past them. Of more than the ring holds, only the newest are laid.
+    /// </summary>
+    public static bool LayMarks(Scene scene, IReadOnlyList<TyreMarks.Quad> quads, ref int next, out string error)
+    {
+        error = "";
+        int capacity = TyreMarks.Capacity;
+        int i = Math.Max(0, quads.Count - capacity);
+        while (i < quads.Count)
+        {
+            int n = Math.Min(quads.Count - i, capacity - next);
+            var corners = new Vector3[4 * n];
+            var laid = new Vector2[4 * n];
+            for (int k = 0; k < n; k++)
+            {
+                var q = quads[i + k];
+                corners[4 * k] = q.StartLeft; corners[4 * k + 1] = q.StartRight;
+                corners[4 * k + 2] = q.EndLeft; corners[4 * k + 3] = q.EndRight;
+                laid[4 * k] = laid[4 * k + 1] = new Vector2(q.StartCover, q.LaidAt);
+                laid[4 * k + 2] = laid[4 * k + 3] = new Vector2(q.EndCover, q.LaidAt);
+            }
+            if (!scene.PutMarks(corners, laid, next, n, out error)) return false;
+            next = (next + n) % capacity;
+            i += n;
+        }
+        return true;
+    }
+
+    /// <summary>The marks laid and not yet drawn, and their wear clock. Diagnostic and test access.</summary>
+    internal TyreMarks Marks => _marks;
 
     /// <summary>
     /// Hands the shader what is falling when a new field is built, and moves it each frame: the seconds it has fallen,
@@ -757,6 +834,7 @@ public sealed class ClientGraphicsSystem
         }
         // A vehicle gone from view loses the angle its wheels were carried to; it is not drawn while it is gone.
         foreach (int id in _turning.Keys.Where(id => !seen.Contains(id)).ToList()) _turning.Remove(id);
+        _marks.Keep(seen);
         return bodies;
 
         void Add(in EntitySnapshot s)
@@ -766,6 +844,8 @@ public sealed class ClientGraphicsSystem
             if (Vector3.DistanceSquared(at, eye) > r2) return;
             if (BodyOf(def, out var vehicle) is not { } shape) return;
             var wheels = vehicle is { } profile ? WheelsOf(s, profile, now) : null;
+            if (vehicle != null && s.Wheels != null)
+                _marks.Lay(s.Id, at, s.Transform.Rotation, vehicle.Mechanics.Tyres, FitsOf(vehicle), s.Wheels, now);
             var body = shape.Painted
                 ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
                                         Paints.BodyFaces, wheels)
@@ -783,7 +863,7 @@ public sealed class ClientGraphicsSystem
     /// </summary>
     private IReadOnlyList<Wheel> WheelsOf(in EntitySnapshot s, VehicleProfile vehicle, double now)
     {
-        if (!_fits.TryGetValue(vehicle, out var fits)) _fits[vehicle] = fits = VehicleWheels.Of(vehicle);
+        var fits = FitsOf(vehicle);
         if (!_turning.TryGetValue(s.Id, out var turning) || turning.Angle.Length != fits.Length)
             _turning[s.Id] = turning = new Turning { Angle = new double[fits.Length], LastAt = now };
         double seconds = double.IsFinite(turning.LastAt) && now > turning.LastAt ? now - turning.LastAt : 0.0;
@@ -801,6 +881,12 @@ public sealed class ClientGraphicsSystem
                 fit.Steered ? state.SwivelRad : 0f);
         }
         return wheels;
+    }
+
+    private VehicleWheels.Fit[] FitsOf(VehicleProfile vehicle)
+    {
+        if (!_fits.TryGetValue(vehicle, out var fits)) _fits[vehicle] = fits = VehicleWheels.Of(vehicle);
+        return fits;
     }
 
     /// <summary>How far outside a shell's bounds a part's centre may lie and still be the shell's, m: the panels

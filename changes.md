@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-08
+- Graphics, stage 5, step 4, tyre marks (docs/GRAPHICS.md 7.3). A sliding wheel lays a strip of rubber the
+  width of its tyre along its path, as dark as the friction work it does on the road: a car's locked wheel on dry
+  asphalt covers two thirds of the road, one just past its peak sideways a sixth, and on a wet road less. Gravel,
+  dirt, snow and ice take no rubber. Each client lays the marks of what it saw slide, from the wheels' state already
+  sent, so nothing goes on the wire. The marks halve each 7 game days, three times as fast in rain; both figures are
+  estimates. The graphics library gains a marks material, so it is built again; the wire hash and the door
+  fingerprint do not change.
 - Dropped things land on the floor as built (docs/PHYSICS_BOUNDARY.md 18.22). The server finds what is under a
   landing in the geometry (a timber deck on joists, a table top, a slab on the ground or held up, carpet over a slab)
   and the client strikes that floor with the thing, the contact solved in time as a door or a wall is struck: the

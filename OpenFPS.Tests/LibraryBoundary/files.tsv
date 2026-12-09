@@ -219,6 +219,7 @@ OpenFPS.Client.Core/Session/ConnectRetry.cs	host
 OpenFPS.Client.Core/SnapshotSources.cs	host		
 OpenFPS.Client.Core/SpatialService.cs	host		
 OpenFPS.Client.Core/StrideAccumulator.cs	host		
+OpenFPS.Client.Core/TyreMarks.cs	host		
 OpenFPS.Client.Core/VehicleWheels.cs	host		
 OpenFPS.Client.Core/WorldAudioPlayer.cs	host		
 OpenFPS.Common/AudioEvents.cs	host		

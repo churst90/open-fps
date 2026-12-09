@@ -65,6 +65,8 @@ extern "C" const unsigned char ofg_paint_material[];
 extern "C" const unsigned long long ofg_paint_material_size;
 extern "C" const unsigned char ofg_rain_material[];
 extern "C" const unsigned long long ofg_rain_material_size;
+extern "C" const unsigned char ofg_marks_material[];
+extern "C" const unsigned long long ofg_marks_material_size;
 
 namespace {
 
@@ -131,6 +133,10 @@ struct Graphics {
     // What is falling (rain.mat): one mesh at a time, among the meshes so it reads the wet map, 0 when none.
     Material* rain = nullptr;
     int32_t rainMesh = 0;
+    // Tyre marks (marks.mat): one ring of quads, kept apart from the meshes because it reads no wet map.
+    Material* marks = nullptr;
+    Mesh marksMesh;
+    uint32_t marksCapacity = 0;
     ktxreader::Ktx2Reader* ktx = nullptr;
     std::unordered_map<int32_t, TextureLoad> textures;
     int32_t nextTexture = 1;
@@ -339,6 +345,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
     g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
     g->rain = Material::Builder().package(ofg_rain_material, ofg_rain_material_size).build(*engine);
+    g->marks = Material::Builder().package(ofg_marks_material, ofg_marks_material_size).build(*engine);
     // One dry cell, which no shader reads until the globals give the map a cell size.
     const uint16_t dry[2] = {0, 0};
     uploadWetMap(g, dry, 1);
@@ -946,6 +953,100 @@ OFG_API void ofg_rain_motion(Graphics* g, float seconds, float integration, cons
     it->second.instance->setParameter("drift", float3(drift[0], drift[1], drift[2]));
 }
 
+// Takes away the tyre marks, if any are drawn.
+OFG_API void ofg_marks_clear(Graphics* g) {
+    if (!g->marksCapacity) return;
+    destroyMesh(g, g->marksMesh);
+    g->marksMesh = Mesh();
+    g->marksCapacity = 0;
+}
+
+// Makes room for capacity tyre-mark quads in place of any drawn, all empty, in rubber of the colour (linear, three
+// floats) and roughness given. 1 if it was made, 0 on failure. ofg_marks_put lays quads in it.
+OFG_API int32_t ofg_marks(Graphics* g, uint32_t capacity, const float* rubber, float roughness) {
+    g_error.clear();
+    if (!g->marks) { fail("no marks material"); return 0; }
+    if (capacity == 0) { fail("no room"); return 0; }
+    OFG_GUARD(0,
+    ofg_marks_clear(g);
+    uint32_t vertexCount = capacity * 4;
+    // Empty quads have every corner at the origin, so they cover nothing.
+    auto* positions = new float[size_t(vertexCount) * 3]();
+    auto* custom = new float[size_t(vertexCount) * 2]();
+    // Every corner faces up: the tangent frame turned a quarter about x, so its normal is Filament's +y.
+    auto* quats = new short4[vertexCount];
+    auto* indices = new uint32_t[size_t(capacity) * 6];
+    for (uint32_t v = 0; v < vertexCount; v++) quats[v] = short4(-23170, 0, 0, 23170);
+    for (uint32_t i = 0; i < capacity; i++) {
+        uint32_t* q = indices + size_t(i) * 6;
+        q[0] = i * 4; q[1] = i * 4 + 1; q[2] = i * 4 + 2;
+        q[3] = i * 4 + 2; q[4] = i * 4 + 1; q[5] = i * 4 + 3;
+    }
+    Mesh m;
+    m.vertices = VertexBuffer::Builder()
+        .vertexCount(vertexCount)
+        .bufferCount(3)
+        .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
+        .attribute(VertexAttribute::TANGENTS, 1, VertexBuffer::AttributeType::SHORT4)
+        .normalized(VertexAttribute::TANGENTS)
+        .attribute(VertexAttribute::CUSTOM0, 2, VertexBuffer::AttributeType::FLOAT2)
+        .build(*g->engine);
+    m.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        positions, size_t(vertexCount) * 12, freeArray<float>));
+    m.vertices->setBufferAt(*g->engine, 1, VertexBuffer::BufferDescriptor(
+        quats, size_t(vertexCount) * sizeof(short4), freeArray<short4>));
+    m.vertices->setBufferAt(*g->engine, 2, VertexBuffer::BufferDescriptor(
+        custom, size_t(vertexCount) * 8, freeArray<float>));
+    m.indices = IndexBuffer::Builder()
+        .indexCount(capacity * 6)
+        .bufferType(IndexBuffer::IndexType::UINT)
+        .build(*g->engine);
+    m.indices->setBuffer(*g->engine, IndexBuffer::BufferDescriptor(
+        indices, size_t(capacity) * 24, freeArray<uint32_t>));
+    m.instance = g->marks->createInstance();
+    m.instance->setParameter("rubber", float3(rubber[0], rubber[1], rubber[2]));
+    m.instance->setParameter("roughness", roughness);
+    m.instance->setParameter("wear", float2(0.0f, 1.0f));
+    // Marks lie wherever wheels have slid, so the ring is never culled by where it was made.
+    m.entity = EntityManager::get().create();
+    RenderableManager::Builder(1)
+        .boundingBox({float3(0.0f), float3(1.0f)})
+        .culling(false)
+        .material(0, m.instance)
+        .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, m.vertices, m.indices)
+        .castShadows(false)
+        .receiveShadows(true)
+        .build(*g->engine, m.entity);
+    g->scene->addEntity(m.entity);
+    g->marksMesh = m;
+    g->marksCapacity = capacity;
+    return 1;
+    )
+}
+
+// Lays count quads from quad first on: four corners each, three floats of where (Filament's axes) and two of the cover
+// its rubber gives and the wear clock it was laid at. Quads past the room are refused. 1 if laid, 0 on failure.
+OFG_API int32_t ofg_marks_put(Graphics* g, const float* positions, const float* custom, uint32_t first, uint32_t count) {
+    g_error.clear();
+    if (!g->marksCapacity) { fail("no room made for marks"); return 0; }
+    if (count == 0) return 1;
+    if (first >= g->marksCapacity || count > g->marksCapacity - first) { fail("past the marks' room"); return 0; }
+    OFG_GUARD(0,
+    size_t corners = size_t(count) * 4;
+    g->marksMesh.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        copyOf(positions, corners * 3), corners * 12, freeArray<float>), uint32_t(size_t(first) * 4 * 12));
+    g->marksMesh.vertices->setBufferAt(*g->engine, 2, VertexBuffer::BufferDescriptor(
+        copyOf(custom, corners * 2), corners * 8, freeArray<float>), uint32_t(size_t(first) * 4 * 8));
+    return 1;
+    )
+}
+
+// Sets the wear clock now and its half-life, both in worn days (TyreMarks).
+OFG_API void ofg_marks_wear(Graphics* g, float now, float halfLife) {
+    if (!g->marksCapacity) return;
+    g->marksMesh.instance->setParameter("wear", float2(now, halfLife));
+}
+
 OFG_API void ofg_mesh_remove(Graphics* g, int32_t id) {
     auto it = g->meshes.find(id);
     if (it == g->meshes.end()) return;
@@ -1002,6 +1103,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->worker.joinable()) g->worker.join();
     for (auto& [id, m] : g->meshes) destroyMesh(g, m);
     g->meshes.clear();
+    ofg_marks_clear(g);
     for (auto& [id, t] : g->textures) {
         if (t.async) g->ktx->asyncDestroy(&t.async);
         if (t.texture) g->engine->destroy(t.texture);
@@ -1014,6 +1116,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->water) g->engine->destroy(g->water);
     if (g->paint) g->engine->destroy(g->paint);
     if (g->rain) g->engine->destroy(g->rain);
+    if (g->marks) g->engine->destroy(g->marks);
     for (auto& [id, e] : g->spots) destroyLight(g, e);
     g->spots.clear();
     if (g->hasSun) { g->scene->remove(g->sun); g->engine->destroy(g->sun); EntityManager::get().destroy(g->sun); }

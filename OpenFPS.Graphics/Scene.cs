@@ -253,6 +253,46 @@ public sealed class Scene : IDisposable
     public void RainMotion(float seconds, float integration, Vector3 drift, Vector2 wind)
         => F.ofg_rain_motion(_handle, seconds, integration, Axes.Array(Axes.ToFilament(drift)), wind.X, wind.Y);
 
+    /// <summary>
+    /// Makes room for <paramref name="capacity"/> tyre-mark quads in place of any drawn, all empty, in rubber of
+    /// <paramref name="rubber"/> (linear) and <paramref name="roughness"/>; none when the capacity is 0. False if
+    /// refused, with <paramref name="error"/> saying why.
+    /// </summary>
+    public bool Marks(int capacity, Vector3 rubber, float roughness, out string error)
+    {
+        error = "";
+        if (capacity <= 0) { F.ofg_marks_clear(_handle); return true; }
+        bool ok = F.ofg_marks(_handle, (uint)capacity, new[] { rubber.X, rubber.Y, rubber.Z }, roughness) != 0;
+        if (!ok) error = F.Error();
+        return ok;
+    }
+
+    /// <summary>
+    /// Lays <paramref name="count"/> quads from quad <paramref name="first"/> on, each four corners in the order a
+    /// strip takes them (the start's two sides, then the end's): the corners where they lie (the engine's frame) and
+    /// each corner's cover and the wear clock it was laid at. False if refused.
+    /// </summary>
+    public bool PutMarks(ReadOnlySpan<Vector3> corners, ReadOnlySpan<Vector2> laid, int first, int count, out string error)
+    {
+        error = "";
+        if (count <= 0) return true;
+        if (corners.Length < 4 * count || laid.Length < 4 * count) { error = "fewer corners than the count"; return false; }
+        var positions = new float[12 * count];
+        var custom = new float[8 * count];
+        for (int i = 0; i < 4 * count; i++)
+        {
+            var p = Axes.ToFilament(corners[i]);
+            positions[3 * i] = p.X; positions[3 * i + 1] = p.Y; positions[3 * i + 2] = p.Z;
+            custom[2 * i] = laid[i].X; custom[2 * i + 1] = laid[i].Y;
+        }
+        bool ok = F.ofg_marks_put(_handle, positions, custom, (uint)first, (uint)count) != 0;
+        if (!ok) error = F.Error();
+        return ok;
+    }
+
+    /// <summary>Sets the marks' wear clock now and its half-life, both in worn days.</summary>
+    public void MarksWear(float now, float halfLife) => F.ofg_marks_wear(_handle, now, halfLife);
+
     /// <summary>The most trains of ripples one water mesh draws.</summary>
     public const int MaxWaves = 32;
 

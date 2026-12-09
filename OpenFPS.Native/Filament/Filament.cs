@@ -69,6 +69,10 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_rain(IntPtr g, float[] starts, float[] drops, uint count, float brightness, float facing);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_rain_motion(IntPtr g, float seconds, float integration, float[] drift, float windEast, float windNorth);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_rain_clear(IntPtr g);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_marks(IntPtr g, uint capacity, float[] rubber, float roughness);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_marks_put(IntPtr g, float[] positions, float[] custom, uint first, uint count);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_marks_wear(IntPtr g, float now, float halfLife);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_marks_clear(IntPtr g);
 
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_wet(IntPtr g, float[] globals);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_wet_map(IntPtr g, ushort[] cells, uint size);

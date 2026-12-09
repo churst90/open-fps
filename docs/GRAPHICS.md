@@ -792,6 +792,49 @@ Not done:
 - Sleet and hail are drawn as streaks like rain and do not bounce.
 - No drop is lit by a lamp's own colour beyond what the diffuser takes from the scene's light.
 
+### Stage 5, step 4, tyre marks, as built (2026-12-08)
+
+Each client lays the marks of the wheels it saw slide, from what each wheel already sends (`WheelState`), so nothing
+new goes on the wire (`TyreMarks`). A wheel lays rubber while its demand is past 1: the physics sets that once its
+force is past the friction circle, or its slip angle past the peak of its tyre's curve. A sliding tyre works
+against the road with its friction, mu N, and its patch slides sqrt(kappa² + tan² alpha) metres for each metre it
+is carried. So each square metre under a strip the tyre's width takes mu N sqrt(kappa² + tan² alpha) / width
+joules, with mu the tyre's peak grip, the surface's grip and the wet road's grip law (`RoadGripLaw`), as the
+physics has them. The rubber covers 1 − exp(−E / 15 kJ/m²) of the road. The 15 kJ/m² is an estimate, for the eye
+to judge: it is what a car's locked wheel does on dry asphalt. No published figure gives the cover for a work.
+Rubber is laid only on a coherent surface (asphalt, concrete); on gravel, dirt, snow or ice the ground shears
+instead, and its tracks wait for the physics of soft ground.
+
+| wheel, 3.5 kN on a 205 mm sports tyre | cover |
+|---|---|
+| locked, dry asphalt | 66 per cent |
+| sliding sideways at 0.15 rad, just past the peak | 15 per cent |
+| locked at 90 km/h under 1.5 mm of water | 39 per cent |
+| gripping (demand 0.95) | none |
+
+A strip follows the wheel's contact point, under its hub at its suspension's travel, a quad each 20 cm, and each
+quad starts where the last ended, so a strip bends with its slide. It ends when the wheel grips again, when its
+vehicle leaves the body range (`BodyRangeMetres`), or when it jumps more than 3 m (a vehicle snapped back or seen
+again). The marks fade by half for each 7 days of a wear clock that runs with the game's days, three times as fast
+while it rains. Both figures are estimates: accident reconstruction finds marks days to weeks after a slide.
+
+The marks are one ring of 16,384 quads, about 3 km of strip, made at the first mark (`native/marks.mat`). Each frame
+the render thread lays only the quads laid since the last one, over the oldest, and sets the wear clock; the shader
+fades each quad from the clock it was laid at. The strip lies a centimetre over the road, drawn in rubber's light
+card (albedo 0.023, roughness 0.7) at its cover. It is blended as fade, not transparent: a transparent surface keeps
+its full shine at any cover, and a mark worn two half-lives came out lighter than the bare road. A new map clears
+the ring.
+
+Measured on the test's picture: a grey road (albedo 0.1) seen from 1.7 m, with a locked wheel's strip 4 to 12 m
+ahead. The strip covers 291 pixels, darker by 38 levels on the mean. Worn one half-life it is 17 darker, two
+half-lives 8, and the road beside it does not change.
+
+Not done:
+- A wheel spinning on the spot lays nothing, since its contact does not move; a burnout's patch is not drawn.
+- The strip is the tyre's width, not the wider path of a tyre sliding sideways.
+- Only vehicles within the body range lay marks, so a slide seen from farther away leaves none.
+- The frame cost of the ring is not measured; it is one draw of at most 65,536 vertices.
+
 ### 7.4 Stage 6, vehicles
 
 Planned 2026-12-08 against main at df0793fc. What the client already has: every vehicle's shell

@@ -1,0 +1,38 @@
+// Tyre marks (docs/GRAPHICS.md 7.3, stage 5 step 4): rubber a sliding wheel has laid on the road, each strip a run of
+// quads a centimetre over the surface. Each corner carries how much of the road its rubber covers when laid and the
+// wear clock it was laid at (TyreMarks); the cover halves each half-life of wear since.
+material {
+    name : marks,
+    shadingModel : lit,
+    blending : fade,
+    culling : none,
+    depthWrite : false,
+    parameters : [
+        { type : float3, name : rubber },
+        { type : float, name : roughness },
+        { type : float2, name : wear }
+    ],
+    variables : [ mark ],
+    requires : [ tangents, custom0 ],
+    quality : high
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.mark = getCustom0();
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        // wear: the clock now and its half-life, both in worn days.
+        float worn = max(0.0, materialParams.wear.x - variable_mark.y);
+        float cover = variable_mark.x * exp2(-worn / materialParams.wear.y);
+        // Fade blending takes the colour already multiplied by its cover, and fades the shine with it: a worn mark
+        // leaves no gloss behind on the road.
+        material.baseColor = vec4(materialParams.rubber * cover, cover);
+        material.metallic = 0.0;
+        material.roughness = materialParams.roughness;
+    }
+}
