@@ -4,7 +4,7 @@
 #
 #   ./publish-linux.sh              -> dist/OpenFPS-<version>-linux-<build>.tar.gz
 #
-# Release and ReadyToRun, for the reasons publish-windows.sh gives. <build> is WireContract.Hash: the download
+# Release, without ReadyToRun for the reasons publish-windows.sh gives. <build> is WireContract.Hash: the download
 # talks only to a server built from the same sources.
 set -e
 
@@ -23,7 +23,7 @@ done
 rm -rf "$OUT" "$ART/obj/OpenFPS.Common" "$ART/obj/OpenFPS.Sound"   # one WireContract.g.cs and one fingerprint, this build's
 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
   "$DOTNET" publish "$REPO/OpenFPS.Client.Gtk/OpenFPS.Client.Gtk.csproj" -c Release -r linux-x64 --self-contained true \
-  --artifacts-path "$ART" -nodeReuse:false -p:UseSharedCompilation=false -p:PublishReadyToRun=true -v minimal
+  --artifacts-path "$ART" -nodeReuse:false -p:UseSharedCompilation=false -v minimal
 
 BUILD=$(grep -rho '"[0-9a-f]\{12\}"' "$ART"/obj/OpenFPS.Common/*/WireContract.g.cs | head -1 | tr -d '"')
 
