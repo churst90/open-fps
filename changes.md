@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-10
+- The Windows client and the Linux download are no longer compiled ahead (ReadyToRun). Measured on the lab's city
+  load, it dropped more engine voices on arrival than the plain build does now (1145–5177 dropouts per run, or
+  0–3581 with the tier-up change below, against 0–124 without it), and it raised the mixer's steady peak from
+  64–68 % to 66–78 %. The download gets smaller. The wire hash does not move (0179d4ba1563), nor the door
+  fingerprint.
 - Graphics: a choice of what draws the pictures, OpenGL or Vulkan, in both Settings dialogs ("Graphics drawn with")
   and as `/graphics opengl` or `/graphics vulkan`. OpenGL is now the default, since the flashing squares appeared
   only under Vulkan. The choice takes effect the next time the pictures start: turn graphics off and on, or restart.
