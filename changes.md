@@ -4,11 +4,15 @@
 - The city's drivers (the following driver, `VirtualDriver`) read a change in their target speed as it is, from
   Sean's patch 0001: the estimate used to divide by at least 0.1 ms and read the change 4.8 times low at the
   mixer's rate. The throttle still uses 0.21 of the estimate; the brake answers it in full, so a car told to slow
-  brakes for it at once instead of lagging. A stepped slow-down now reaches
-  its speed sooner and coasts declutched in its gear instead of changing down. That showed the i4_sport_street's
-  free idle swinging 633 to 1,036 rpm (docs/BACKLOG.md), so the lift-off test now watches the come-down and 1.5 s
-  after it reaches idle, not the free idle after. Neither the wire hash (41fbc1d4ba8f) nor the door fingerprint
-  changes.
+  brakes for it at once instead of lagging. A stepped slow-down now reaches its speed sooner and coasts declutched
+  in its gear instead of changing down. That showed the i4_sport_street's free idle swinging 633 to 1,036 rpm
+  (docs/BACKLOG.md), so the lift-off test now watches the come-down and 1.5 s after it reaches idle, not the free
+  idle after. Neither the wire hash (41fbc1d4ba8f) nor the door fingerprint changes.
+- A sound played through the library can name the vehicle body it belongs to (`AudioSource.Body`, `PlacedSound.Body`),
+  for hosts that play a vehicle's engine, tyres and exhaust under ids of their own (Resonance). The shadow of the
+  bodies, the point put outside the shell and the worker's placing from its own pose all read the body id, so the
+  body's shell no longer shadows its own voices by 10-13 dB wherever the body is found. Unset it is the sound's own
+  id, as for open-fps's vehicles: nothing open-fps plays changes, no render, no stored stream, no wire hash.
 
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes
