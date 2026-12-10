@@ -46,13 +46,13 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   2026-12-10, the rest".
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places. Cody approved the six for now
-  (2026-12-08); the cart's own check in the game is in docs/LISTEN_QUEUE.md. No map has a hospital yet, so no hospital bed is placed.
+  (2026-12-08) and heard the cart good in the game (2026-12-10). No map has a hospital yet, so no hospital bed is placed.
   A thrown thing sliding on a floor is heard through the solver (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.25), not yet
   heard by Cody (docs/LISTEN_QUEUE.md).
 - Physics stage 5, step 7 (Cody, 2026-12-09: "go ahead and do physics stage 5"): litter falls from the trees and
   the sound of leaves moving is a library synth, heard in the lab and now in the game round the listener
-  (docs/PHYSICS_BOUNDARY.md 18.26 and 18.27), and a passing bus lifts the leaves (18.28). Next: Cody hears both in
-  the game (docs/LISTEN_QUEUE.md).
+  (docs/PHYSICS_BOUNDARY.md 18.26 and 18.27), and a passing bus lifts the leaves (18.28). Both heard good in the
+  game (2026-12-10); the walk on leaves is still in docs/LISTEN_QUEUE.md.
 - Snow, tyres in loose ground, traction and flooding (Cody, 2026-12-09; docs/SNOW_AND_TRACTION.md): the snow
   pack as data first, then the ground reading it; four decisions in its section 7.
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
