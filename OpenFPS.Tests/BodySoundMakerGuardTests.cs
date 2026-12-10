@@ -51,6 +51,8 @@ public class BodySoundMakerGuardTests
             "the lift landing door's run, at its leaf",
         ["OpenFPS.Server/Systems/DoorSystem.cs:KnobDoorSound"] =
             "the knob door's own latch and panel, at the leaf",
+        ["OpenFPS.Server/Systems/DroppedThings.cs:Landing"] =
+            "the dropped thing striking the floor as built, where it landed",
         ["OpenFPS.Server/Systems/LightningSystem.cs:SoundFor"] =
             "the strike's thunder at the flash's own place; the client places the parts from the listener",
         ["OpenFPS.Sound/AdminGun.cs:HitSound"] =
