@@ -2118,14 +2118,15 @@ public sealed partial class ClientGameSession : IDisposable
     }
 
     /// <summary>
-    /// Named things as the player comes within range, once a second so the screen reader is not
-    /// flooded, off the tick's snapshot.
+    /// Named things as the player comes within range and reach (<see cref="HandReach"/>), once a second so
+    /// the screen reader is not flooded, off the tick's snapshot.
     /// </summary>
     private void CheckInteractableProximity(WorldSnapshot snap)
     {
         if (++_proximityCheckCounter % PhysicsConstants.TickRate != 0) return;
 
         _currentNearby.Clear();
+        var view = SnapshotPhysicsView.Of(snap);
         foreach (var entity in snap.Entities.Values)
         {
             if (entity.Id == _ownEntityId) continue;
@@ -2138,6 +2139,9 @@ public sealed partial class ClientGameSession : IDisposable
             string name = entity.Definition.Identity.Name;
             if (string.IsNullOrWhiteSpace(name)) continue;
             if (Vector3.Distance(_state.Position, entity.Transform.Position) > InteractionRadius) continue;
+            // Near, and not on the other side of a wall: a hob inside a flat is not named from the pavement.
+            if (!HandReach.Clear(view, _ownEntityId, _state.Position, entity.Id,
+                                 entity.Transform.Position, entity.Definition.Collider.Size.Y)) continue;
 
             _currentNearby.Add(entity.Id);
             if (_announcedNearby.Contains(entity.Id)) continue;

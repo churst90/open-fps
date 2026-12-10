@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-10
+- A hand reaches a thing only with nothing solid between: a wall, door, fence or glass between your shoulder and the
+  thing stops it (`HandReach`, in OpenFPS.Common so the client and the server ask the same walls). Distance alone
+  reached through walls: walking the city, a ground-floor flat's gas hob, 0.3 m inside the outer wall, was named from
+  the pavement, and E there could light it. The client asks before naming a thing near you; the server asks before E
+  or /heat, /fill or a drop at a hob works a hob or a tap. All 333 hobs in the city are reached from their kitchens
+  and none from just outside their walls (HandReachCityTests). Doors and things picked up are still found by
+  distance. The wire hash moves to 033d9420e153 (a new file in OpenFPS.Common), so the server and the Windows client
+  deploy together; no sound, stream or render changes, and the door fingerprint does not move.
 - On Linux FMOD's mixer thread is named "FMOD mixer", kept to the processor's fastest cores when they differ, and
   run at real-time priority (SCHED_FIFO 10) where the desktop allows it, else at a raised nice (`MixerThread`). FMOD
   did none of this: the mixer sat on a slow core half the time and waited for a core at the city's load. On the

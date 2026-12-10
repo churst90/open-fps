@@ -5,6 +5,7 @@ using OpenFPS.Environment;
 using OpenFPS.Models;
 using OpenFPS.Sound;
 using OpenFPS.Common;
+using OpenFPS.Physics;
 using Serilog;
 
 namespace OpenFPS.Server.Core;
@@ -21,10 +22,10 @@ public partial class HandsService
     /// lid on the newest pan without one, food into the newest pan with room. False when there is no hob in
     /// reach or it is not a thing for one; the caller then drops it as anything else.
     /// </summary>
-    private bool OntoHob(World world, Dictionary<int, Entity> lookup, Entity player, Entity item, Vector3 at, out string said)
+    private bool OntoHob(World world, IPhysicsWorld view, Dictionary<int, Entity> lookup, Entity player, Entity item, Vector3 at, out string said)
     {
         said = "";
-        if (Cookware.HobInReach(world, at, Cookware.HobReach) is not { } hob
+        if (Cookware.HobInReach(world, view, player.Id, at, Cookware.HobReach) is not { } hob
             || !Cookware.TryHob(world, hob, out var spec, out _)) return false;
         _maps.Prefabs.TryGetValue(PrefabOf(world, item), out var template);
         string name = NameOf(world, item).ToLowerInvariant();
@@ -120,11 +121,11 @@ public partial class HandsService
     {
         message = "";
         hob = Entity.Null;
-        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out _, out _)
+        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out var grid, out _)
             || session.Entity == Entity.Null || !world.IsAlive(session.Entity))
         { message = "You are not in the world yet."; return false; }
         var at = world.Get<Transform>(session.Entity).Position;
-        if (Cookware.HobInReach(world, at, Cookware.HobReach) is not { } found
+        if (Cookware.HobInReach(world, ServerPhysicsView.Of(world, grid), session.Entity.Id, at, Cookware.HobReach) is not { } found
             || !Cookware.TryHob(world, found, out var spec, out var key))
         { message = "There is no hob within reach."; return false; }
         hob = found;
@@ -164,10 +165,10 @@ public partial class HandsService
     /// burner.</summary>
     public bool PansAtHob(UserSession session)
     {
-        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out _, out _)
+        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out var grid, out _)
             || session.Entity == Entity.Null || !world.IsAlive(session.Entity)) return false;
         var at = world.Get<Transform>(session.Entity).Position;
-        return Cookware.HobInReach(world, at, Cookware.HobReach) is { } hob && Cookware.PansOn(world, hob).Count > 0;
+        return Cookware.HobInReach(world, ServerPhysicsView.Of(world, grid), session.Entity.Id, at, Cookware.HobReach) is { } hob && Cookware.PansOn(world, hob).Count > 0;
     }
 
     /// <summary>
@@ -177,10 +178,10 @@ public partial class HandsService
     /// </summary>
     public string? ReadHob(UserSession session)
     {
-        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out _, out var lookup)
+        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out var grid, out var lookup)
             || session.Entity == Entity.Null || !world.IsAlive(session.Entity)) return null;
         var at = world.Get<Transform>(session.Entity).Position;
-        if (Cookware.HobInReach(world, at, Cookware.HobReach) is not { } hob
+        if (Cookware.HobInReach(world, ServerPhysicsView.Of(world, grid), session.Entity.Id, at, Cookware.HobReach) is not { } hob
             || !Cookware.TryHob(world, hob, out var spec, out var key)) return null;
         var pans = Cookware.PansOn(world, hob);
         if (pans.Count == 0) return null;

@@ -112,6 +112,7 @@ FILE_RULES = [
     # ── Common ──
     ('OpenFPS.Common/AudioEvents.cs', 'Common', 'wire'),
     ('OpenFPS.Common/CameraRules.cs', 'game', 'where the audio camera may be: the client and the server hold it to the same rules'),
+    ('OpenFPS.Common/HandReach.cs', 'game', 'whether a hand reaches a thing: the client and the server ask the same walls'),
     ('OpenFPS.Common/Components.cs', 'Common', 'wire and entity model'),
     ('OpenFPS.Common/DistantMotion.cs', 'Common', 'how sent states are carried between packets'),
     ('OpenFPS.Common/EntityAcoustics.cs', 'Common', 'entity adapter: rooms, openings and the sound\'s world input'),

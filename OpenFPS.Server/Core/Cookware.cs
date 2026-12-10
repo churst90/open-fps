@@ -1,6 +1,8 @@
 using System.Numerics;
 using Arch.Core;
+using OpenFPS.Common;
 using OpenFPS.Common.Components;
+using OpenFPS.Physics;
 using OpenFPS.Environment;
 using OpenFPS.Materials;
 using OpenFPS.Models;
@@ -97,8 +99,9 @@ public static class Cookware
     /// <summary>Whether a prefab is a lid.</summary>
     public static bool IsLid(PrefabTemplate? t) => t?.Cookware is { IsLid: true };
 
-    /// <summary>The nearest hob within reach along the floor, as E finds it.</summary>
-    public static Entity? HobInReach(World world, Vector3 position, float reach)
+    /// <summary>The nearest hob within reach along the floor of the body <paramref name="body"/> at <paramref name="position"/>,
+    /// with no wall between (<see cref="HandReach"/>; a null <paramref name="view"/> skips that), as E finds it.</summary>
+    public static Entity? HobInReach(World world, IPhysicsWorld? view, int body, Vector3 position, float reach)
     {
         Entity? nearest = null;
         float best = reach;
@@ -108,6 +111,7 @@ public static class Cookware
             float dx = t.Position.X - position.X, dz = t.Position.Z - position.Z;
             float distance = MathF.Sqrt(dx * dx + dz * dz);
             if (distance > best || MathF.Abs(t.Position.Y - position.Y) > 2.5f) return;
+            if (!HandReach.Clear(view, body, position, world, e)) return;
             best = distance; nearest = e;
         });
         return nearest;
