@@ -644,14 +644,16 @@ public class AsyncAcousticWorker : IDisposable
             Serve(_pending.Keys, SaMaxSources, _served);
             // The bodies of the vehicles, moved into the scene the simulator traces and committed once, before
             // anything is placed against them.
+            // While a build holds the scenes the bodies stay where they were, and so does what is said to be in the scene.
             var moved = VehicleShells.Snapshot.Empty;
+            bool synced = true;
             if (_tileScenes is { WithVehicles: true } withVehicles && withVehicles.Direct is { IsBuilt: true })
             {
                 moved = _vehicles;
-                withVehicles.SyncVehicles(moved.Poses, _directTraced);
+                synced = withVehicles.SyncVehicles(moved.Poses, _directTraced);
                 SceneVehiclesMs = withVehicles.LastSyncMs;
             }
-            _vehiclesMoved = moved;
+            if (synced) _vehiclesMoved = moved;
             _staged.Clear();
             _lentFrom.Clear();
             foreach (var kv in _pending)

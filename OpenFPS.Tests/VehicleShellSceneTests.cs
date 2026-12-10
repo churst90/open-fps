@@ -204,4 +204,57 @@ public class VehicleShellSceneTests
         Assert.Equal(40, rig.Set.VehicleCount);
         Assert.True(worst < 8.0, $"{worst:F2} ms to move and commit 40 vehicles");
     }
+
+    /// <summary>
+    /// A build (a door swung, the pair made afresh) runs beside the worker moving the bodies in the pair it traces, as
+    /// in the game: making the fresh pair's instances commits every tile's sub-scene, which the traced pair shares,
+    /// and the bodies' commit reads them. Before 12-09 the two ran unguarded and the client died in libphonon.
+    /// </summary>
+    [SteamAudioEmbreeFact]
+    public void Bodies_move_while_a_build_makes_a_pair_afresh()
+    {
+        AcousticRegistry.Initialize();
+        var ctx = SteamAudioForTests.EmbreeContext;
+        using var set = new TileSceneSet(ctx, 20f, withVehicles: true) { Lab = new() { TileRecycleShare = 0 } };
+        using var sim = new SteamAudioSimulator(ctx, maxSources: 8);
+        List<Box> World(int swing)
+        {
+            var boxes = Ground();
+            for (int x = -4; x <= 4; x++)
+                for (int z = -4; z <= 4; z++)
+                    boxes.Add(new(new Vector3(x * 20f + 3f, 1.5f, z * 20f + 3f), new Vector3(4f, 3f, 0.2f), Q, "Brick"));
+            boxes.Add(new(new Vector3(1f, 1f, 1f), new Vector3(0.9f, 2f, 0.04f),
+                          Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.2f * (swing % 8)), "Wood"));
+            return boxes;
+        }
+        set.Update(World(0));
+        set.Assemble();
+        var traced = set.Direct!;
+        sim.SetScene(traced);
+
+        var kinds = new[] { "school_bus", "diesel_truck", "boxer4", "step_van" };
+        var poses = new TileSceneSet.VehiclePose[12];
+        int syncs = 0, builds = 0;
+        var until = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < until)
+        {
+            int swing = ++builds;
+            var build = Task.Run(() => { set.Update(World(swing)); set.Assemble(); });
+            while (!build.IsCompleted)
+            {
+                for (int i = 0; i < poses.Length; i++)
+                    poses[i] = Pose(200 + i, kinds[i % kinds.Length], new Vector3(-60f + 10f * i + syncs * 0.1f % 20f, 0f, (i % 3) * 8f - 8f));
+                set.SyncVehicles(poses, traced);
+                syncs++;
+            }
+            build.GetAwaiter().GetResult();
+            traced = set.Direct!;
+            sim.SetScene(traced);
+        }
+        _o.WriteLine($"{builds} builds, {syncs} syncs beside them, {set.SyncsSkipped} left while a build held the scenes, {set.Recycles} pairs made afresh");
+        Assert.True(set.Recycles > 0);
+        Assert.True(set.SyncsSkipped > 0, "no sync met a build");
+        set.SyncVehicles(poses, traced);
+        Assert.Equal(poses.Length, set.VehicleCount);
+    }
 }
