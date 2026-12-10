@@ -47,6 +47,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// moderate rain (six cars from 45 m out and the far fire pit for six traced echo rigs); each second it notes which
 /// engines run at full detail, which voices hold the late field's slots and the traced echoes, and the render
 /// pool's order, in DIR/ranks.txt, the last of each scene printed.
+///
+/// set=echoes (not in all): the traced echoes on Main Street, its buildings the Steam Audio scene (the city as the
+/// client gets it), heard from the east pavement at the Union Building: a V8 idling 50 m up the street, then one
+/// driving down it at 50 km/h, past and on. echo-order=2 traces and plays them at second order (LabLevers.EchoOrder).
 /// </summary>
 public static class DrivingSpike
 {
@@ -111,11 +115,22 @@ public static class DrivingSpike
         var cs = Phonon.DefaultContextSettings();
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("FAIL: no Steam Audio context"); return 1; }
         var scene = new SteamAudioScene(ctx);
-        scene.Build(new List<AcousticBox> { new(new Vector3(0f, -0.5f, 0f), new Vector3(4000f, 1f, 4000f), Quaternion.Identity, "Asphalt") });
+        SteamAudioScene? streetScene = null;
+        if (set.Split(',').Contains("echoes"))
+        {
+            // Main Street's buildings, and the listener's scene without its open ground, as the worker hands them over.
+            var boxes = AcousticBoxes.FromWorld(PathProbeSpike.LoadAsClient(AppContext.BaseDirectory, "city"));
+            scene.Build(boxes);
+            streetScene = new SteamAudioScene(ctx);
+            streetScene.Build(SteamAudioScene.WithoutOpenGround(boxes));
+            Console.WriteLine($"Street scene: {boxes.Count} boxes of the city.");
+        }
+        else scene.Build(new List<AcousticBox> { new(new Vector3(0f, -0.5f, 0f), new Vector3(4000f, 1f, 4000f), Quaternion.Identity, "Asphalt") });
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new() { RoadEnvelope = System.Environment.GetEnvironmentVariable("LAB_ENVELOPE") != "0",
             SewerCovers = set.Split(',').Contains("covers") || System.Environment.GetEnvironmentVariable("LAB_COVERS") != "0",
-            SlabJoints = set.Split(',').Contains("joints") || System.Environment.GetEnvironmentVariable("LAB_JOINTS") != "0" } };
-        provider.Traced.Configure(ctx, scene);
+            SlabJoints = set.Split(',').Contains("joints") || System.Environment.GetEnvironmentVariable("LAB_JOINTS") != "0",
+            EchoOrder = int.TryParse(Arg(args, "echo-order="), out int echoOrder) ? echoOrder : 1 } };
+        provider.Traced.Configure(ctx, scene, streetScene);
 
         var facade = new AudioEngineFacade(provider);
         string sounds = LabPaths.Sounds();
@@ -822,12 +837,51 @@ public static class DrivingSpike
             File.WriteAllText(Path.Combine(outDir, "ranks.txt"), ranksLog.ToString());
         }
 
+        // ── Traced echoes on Main Street ────────────────────────────────────────────────────────
+        void Echoes()
+        {
+            // The east pavement against the Union Building's west wall (x 10), the parking garage across (x -12).
+            var ear = new Vector3(8f, 0f, 45f);
+            Stand(ear, -MathF.PI / 2f);
+            var south = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI);
+            string preset = Arg(args, "vehicle=") ?? "v8_mild";
+            var v = MachineRegistry.VehicleFor(preset);
+            // Idling in the southbound lane 50 m up the street, past where traced echoes start (30 m).
+            var idleAt = new Vector3(-3f, 0f, 95f);
+            int id = AddVehicle(preset, idleAt, south);
+            var rig = new Rig(v);
+            perFrame = _ => State(id, idleAt, south, Vector3.Zero, rig.Wire(0f, 0f), Sig(false));
+            Record("echoes_idle_50m", 10.0, $"{preset} idling 50 m up Main Street, heard from the east pavement; echo order {provider.Lab.EchoOrder}");
+            perFrame = null;
+            Remove(id);
+            Pump(2.0);
+            // Down the street at 50 km/h from 150 m north to 100 m south: traced from far, handed back inside 22 m.
+            float speed = 50f / 3.6f;
+            var p = new Vector3(-3f, 0f, ear.Z + 150f);
+            id = AddVehicle(preset, p, south);
+            rig = new Rig(v);
+            double last = clock.Elapsed.TotalSeconds;
+            perFrame = t =>
+            {
+                float dt = (float)Math.Clamp(t - last, 0.0, 0.05);
+                last = t;
+                p.Z -= speed * dt;
+                State(id, p, south, new Vector3(0f, 0f, -speed), rig.Wire(speed, 0f), Sig(false));
+            };
+            Record("echoes_pass_50kmh", 18.0, $"{preset} down Main Street at 50 km/h, passing the east pavement 11 m off at about 11 s; echo order {provider.Lab.EchoOrder}");
+            perFrame = null;
+            Remove(id);
+            Stand(new Vector3(0f, 0f, -300f), 0f);
+            Pump(1.0);
+        }
+
         try
         {
             Stand(new Vector3(0f, 0f, -300f), 0f);
             Pump(2.0);
             Record("silence", 2.0, "");
             if (set.Split(',').Contains("ranks")) Ranks();
+            if (set.Split(',').Contains("echoes")) Echoes();
             if (Want("horn"))
             {
                 Horn("i4_economy", seated: false, "horn_car_kerb");
@@ -879,6 +933,7 @@ public static class DrivingSpike
             facade.Dispose();
             provider.Traced.Release();
             scene.Dispose();
+            streetScene?.Dispose();
             Phonon.iplContextRelease(ref ctx);
             File.WriteAllText(Path.Combine(outDir, "clock_end.txt"), end.ToString("F3", CultureInfo.InvariantCulture));
         }

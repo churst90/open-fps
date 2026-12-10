@@ -59,7 +59,7 @@ internal static class TracedBinaural
             Console.WriteLine($"{indent}traced reverb at the ear   " + Describe(listener.Context, p, TracedReverb.Order, listener.SampleRate, listener.FrameSize, listener.IrSize));
         else Console.WriteLine($"{indent}traced reverb at the ear   no IR");
         if (echoes != null && slot >= 0 && echoes.NewestBank >= 0 && echoes.TryGetParams(slot, echoes.NewestBank, out var q))
-            Console.WriteLine($"{indent}traced echoes of the source " + Describe(echoes.Context, q, TracedEchoes.Order, echoes.SampleRate, echoes.FrameSize, echoes.IrSize));
+            Console.WriteLine($"{indent}traced echoes of the source " + Describe(echoes.Context, q, echoes.TraceOrder, echoes.SampleRate, echoes.FrameSize, echoes.IrSize));
         else Console.WriteLine($"{indent}traced echoes of the source no IR");
     }
 
