@@ -28,8 +28,13 @@ internal sealed class TracedEchoes : IDisposable
 {
     public const int MaxSources = 6;
     public const float DurationSeconds = 1.5f;
+    /// <summary>The game's ambisonic order: the direction of each reflection to first order.</summary>
     public const int Order = 1;
     public const int Channels = (Order + 1) * (Order + 1);
+    /// <summary>This tracer's order (the game's unless the lab asks for another, LabLevers.EchoOrder) and
+    /// its channels: the rigs that play its IRs are made for it.</summary>
+    public int TraceOrder { get; }
+    public int TraceChannels => (TraceOrder + 1) * (TraceOrder + 1);
     /// <summary>Rays and bounces per trace. The rays are shot once from the listener and serve every
     /// source; each bounce is then checked for a line of sight to each source.</summary>
     private const int Rays = 4096, Bounces = 32;
@@ -82,17 +87,17 @@ internal sealed class TracedEchoes : IDisposable
 
     /// <summary>A simulator of its own on <paramref name="context"/>, at <paramref name="sampleRate"/>
     /// (0: MixerQuality.DefaultRate; the mixer's is TracedReverbSet.MixerRate) in blocks of <paramref name="frameSize"/>.</summary>
-    public TracedEchoes(IntPtr context, int sampleRate = 0, int frameSize = 1024)
+    public TracedEchoes(IntPtr context, int sampleRate = 0, int frameSize = 1024, int order = Order)
     {
         if (sampleRate <= 0) sampleRate = OpenFPS.Audio.Fmod.MixerQuality.DefaultRate;
-        Context = context; SampleRate = sampleRate; FrameSize = frameSize;
+        Context = context; SampleRate = sampleRate; FrameSize = frameSize; TraceOrder = Math.Clamp(order, 1, 3);
         var s = new Phonon.IPLSimulationSettings
         {
             flags = Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS,
             sceneType = SteamAudioScene.TypeFor(context),
             reflectionType = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION,
             maxNumOcclusionSamples = 16, maxNumRays = Rays, numDiffuseSamples = 32,
-            maxDuration = DurationSeconds, maxOrder = Order, maxNumSources = MaxSources * Banks, numThreads = 2,
+            maxDuration = DurationSeconds, maxOrder = TraceOrder, maxNumSources = MaxSources * Banks, numThreads = 2,
             rayBatchSize = 16, numVisSamples = 4, samplingRate = sampleRate, frameSize = frameSize,
         };
         if (Phonon.iplSimulatorCreate(context, ref s, out _simulator) != Phonon.IPL_STATUS_SUCCESS)
@@ -217,7 +222,7 @@ internal sealed class TracedEchoes : IDisposable
                         var shared = new Phonon.IPLSimulationSharedInputs
                         {
                             listener = Coord(listener), numRays = Rays, numBounces = Bounces,
-                            duration = DurationSeconds, order = Order, irradianceMinDistance = 1.0f,
+                            duration = DurationSeconds, order = TraceOrder, irradianceMinDistance = 1.0f,
                         };
                         Phonon.iplSimulatorSetSharedInputs(sim, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref shared);
                         Phonon.iplSimulatorRunReflections(sim);
@@ -248,7 +253,7 @@ internal sealed class TracedEchoes : IDisposable
         p = outs.reflections;
         if (p.ir == IntPtr.Zero) return false;
         p.type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION;
-        p.numChannels = Channels;
+        p.numChannels = TraceChannels;
         p.irSize = IrSize;
         return true;
     }
@@ -309,6 +314,8 @@ internal sealed class TracedEchoRig : IGuardedUnit
     /// <summary>Each bank's generation when the rig was given its slot (TracedEchoes.BankGeneration).</summary>
     public readonly int[] AttachGeneration = new int[2];
     public float SampleRate = OpenFPS.Audio.Fmod.MixerQuality.DefaultRate;
+    /// <summary>The order the rig's buffers and decode were made for: it plays only a tracer of that order.</summary>
+    public int Order = TracedEchoes.Order;
     public Phonon.IPLCoordinateSpace3 Orientation;
     public FMOD.DSP CaptureDsp, MixDsp;
     public GCHandle Handle;
@@ -428,6 +435,7 @@ internal static class TracedEchoDsp
             var rig = RigOf(ref dsp_state);
             var echoes = rig?.Echoes;
             if (rig == null || echoes is not { IsLive: true } || rig.Slot < 0 || n != rig.FrameSize || rig.Effect == IntPtr.Zero) return RESULT.OK;
+            if (echoes.TraceOrder != rig.Order) return RESULT.OK;
             if (!rig.Fresh) return RESULT.OK;
             rig.Fresh = false;
             int newest = echoes.NewestBank;
@@ -457,7 +465,7 @@ internal static class TracedEchoDsp
             if (!readyA) target = 1f; else if (!readyB) target = 0f;
             if (rig.Blend < 0f) rig.Blend = target;
 
-            int ach = TracedEchoes.Channels;
+            int ach = echoes.TraceChannels;
             float step = 1f / MathF.Max(1f, TracedEchoes.CrossfadeSeconds * rig.SampleRate);
             float b0 = rig.Blend;
             bool moving = MathF.Abs(target - b0) > 1e-6f;
@@ -488,7 +496,7 @@ internal static class TracedEchoDsp
             rig.Blend = bEnd;
             var dp = new Phonon.IPLAmbisonicsDecodeEffectParams
             {
-                order = TracedEchoes.Order, hrtf = rig.Hrtf, orientation = rig.Orientation, binaural = Phonon.IPL_TRUE,
+                order = echoes.TraceOrder, hrtf = rig.Hrtf, orientation = rig.Orientation, binaural = Phonon.IPL_TRUE,
             };
             Phonon.iplAmbisonicsDecodeEffectApply(rig.Decode, ref dp, ref rig.Ambi, ref rig.Stereo);
             Phonon.iplAudioBufferInterleave(rig.ProviderContext, ref rig.Stereo, rig.StereoScratch);

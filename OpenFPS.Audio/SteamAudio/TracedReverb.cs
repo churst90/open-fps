@@ -626,7 +626,7 @@ internal sealed class TracedReverbSet
             // On the scene without its open ground too: every voice carries its own ground bounce
             // (GroundReflection), and traced again a car at 30 m had it twice, a comb under a millisecond
             // late at about the direct level.
-            madeEchoes = new TracedEchoes(context, MixerRate);
+            madeEchoes = new TracedEchoes(context, MixerRate, order: Lab.EchoOrder);
             // Each source's own late energy and its direction, on the listener's scene (LateField).
             madeLate = new LateField(context, MixerRate, clock: Clock);
         }

@@ -7,16 +7,18 @@ using OpenFPS.Acoustics;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --traced-echoes: the per-source tracer headless on a street canyon (brick rows 20 m apart on asphalt).
+/// --traced-echoes [order=1]: the per-source tracer headless on a street canyon (brick rows 20 m apart on asphalt).
 /// Six sources at once: a trace's cost, one source's effect cost per block, and, with one source driven
 /// past at 15 m/s, whether the echo energy moves smoothly from trace to trace or jumps.
-/// SWAP=1 swaps the two banks' effects in the steadiness test.
+/// SWAP=1 swaps the two banks' effects in the steadiness test. order=2 traces and plays at second order;
+/// cost stops after the trace's and one rig's cost.
 /// </summary>
 public static class TracedEchoesSpike
 {
-    public static int Run()
+    public static int Run(string[] args)
     {
         AcousticRegistry.Initialize();
+        int order = int.TryParse(args.FirstOrDefault(a => a.StartsWith("order="))?[6..], out int o) ? o : TracedEchoes.Order;
         var cs = Phonon.DefaultContextSettings();
         if (Phonon.iplContextCreate(ref cs, out IntPtr ctx) != Phonon.IPL_STATUS_SUCCESS) { Console.WriteLine("context failed"); return 1; }
         var q = Quaternion.Identity;
@@ -29,7 +31,7 @@ public static class TracedEchoesSpike
         }
         using var scene = new SteamAudioScene(ctx);
         scene.Build(boxes);
-        using var tr = new TracedEchoes(ctx);
+        using var tr = new TracedEchoes(ctx, order: order);
         tr.SetScene(scene);
         var ear = new Vector3(8f, 1.6f, 0f);
         tr.SetListener(ear);
@@ -37,16 +39,58 @@ public static class TracedEchoesSpike
         for (int k = 0; k < TracedEchoes.MaxSources; k++) slots.Add(tr.Acquire(new Vector3(-3f + k, 0.5f, -40f + 15f * k)));
         var until = DateTime.UtcNow.AddSeconds(20);
         while (tr.Runs < 3 && DateTime.UtcNow < until) Thread.Sleep(50);
-        Console.WriteLine($"six sources: trace {tr.LastRunMs:F0} ms (refresh every 125 ms)");
+        Console.WriteLine($"six sources, order {tr.TraceOrder}: trace {tr.LastRunMs:F0} ms (refresh every 125 ms)");
+        {
+            // Ten traces, each with all six sources: the trace thread's share, which one order sets for all of them.
+            var runs = new List<double>();
+            for (int k = 0; k < 10; k++) { int r0 = tr.Runs; while (tr.Runs == r0) Thread.Sleep(5); runs.Add(tr.LastRunMs); }
+            Console.WriteLine($"six sources, order {tr.TraceOrder}, ten traces: mean {runs.Average():F0} ms, worst {runs.Max():F0} ms");
+            // One rig's mix as the mixer runs it every block: both banks' convolutions and the binaural decode.
+            var au1 = new Phonon.IPLAudioSettings { samplingRate = tr.SampleRate, frameSize = tr.FrameSize };
+            var es1 = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = tr.IrSize, numChannels = tr.TraceChannels };
+            Phonon.iplReflectionEffectCreate(ctx, ref au1, ref es1, out IntPtr ea);
+            Phonon.iplReflectionEffectCreate(ctx, ref au1, ref es1, out IntPtr eb);
+            var hs = new Phonon.IPLHRTFSettings { type = Phonon.IPL_HRTFTYPE_DEFAULT, volume = 1f, normType = Phonon.IPL_HRTFNORMTYPE_NONE };
+            Phonon.iplHRTFCreate(ctx, ref au1, ref hs, out IntPtr hrtf);
+            var ds = new Phonon.IPLAmbisonicsDecodeEffectSettings { speakerLayout = Phonon.StereoLayout(), hrtf = hrtf, maxOrder = tr.TraceOrder };
+            Phonon.iplAmbisonicsDecodeEffectCreate(ctx, ref au1, ref ds, out IntPtr dec);
+            var dp = new Phonon.IPLAmbisonicsDecodeEffectParams { order = tr.TraceOrder, hrtf = hrtf, orientation = Phonon.ListenerFrame(Quaternion.Identity), binaural = Phonon.IPL_TRUE };
+            var mi = new Phonon.IPLAudioBuffer(); var aa = new Phonon.IPLAudioBuffer(); var ab = new Phonon.IPLAudioBuffer(); var st = new Phonon.IPLAudioBuffer();
+            Phonon.iplAudioBufferAllocate(ctx, 1, tr.FrameSize, ref mi);
+            Phonon.iplAudioBufferAllocate(ctx, tr.TraceChannels, tr.FrameSize, ref aa);
+            Phonon.iplAudioBufferAllocate(ctx, tr.TraceChannels, tr.FrameSize, ref ab);
+            Phonon.iplAudioBufferAllocate(ctx, 2, tr.FrameSize, ref st);
+            var noise = new float[tr.FrameSize]; var noiseRng = new Random(3);
+            tr.TryGetParams(slots[0], 0, out var p0); tr.TryGetParams(slots[0], 1, out var p1);
+            var perBlock = new List<double>();
+            for (int b = 0; b < 1200; b++)
+            {
+                for (int k = 0; k < noise.Length; k++) noise[k] = (float)(noiseRng.NextDouble() * 2 - 1);
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                Phonon.iplAudioBufferDeinterleave(ctx, noise, ref mi);
+                Phonon.iplReflectionEffectApply(ea, ref p0, ref mi, ref aa, IntPtr.Zero);
+                Phonon.iplReflectionEffectApply(eb, ref p1, ref mi, ref ab, IntPtr.Zero);
+                Phonon.iplAmbisonicsDecodeEffectApply(dec, ref dp, ref aa, ref st);
+                if (b >= 200) perBlock.Add(System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds * 1000.0);
+            }
+            perBlock.Sort();
+            double blockUs = tr.FrameSize * 1e6 / tr.SampleRate;
+            Console.WriteLine($"one rig's mix, order {tr.TraceOrder} ({tr.TraceChannels} channels): median {perBlock[perBlock.Count / 2]:F0} us a block, "
+                            + $"99th {perBlock[perBlock.Count * 99 / 100]:F0} us, of {blockUs:F0} us ({100 * perBlock[perBlock.Count / 2] / blockUs:F1} % of one core)");
+            Phonon.iplAudioBufferFree(ctx, ref mi); Phonon.iplAudioBufferFree(ctx, ref aa); Phonon.iplAudioBufferFree(ctx, ref ab); Phonon.iplAudioBufferFree(ctx, ref st);
+            Phonon.iplAmbisonicsDecodeEffectRelease(ref dec); Phonon.iplHRTFRelease(ref hrtf);
+            Phonon.iplReflectionEffectRelease(ref ea); Phonon.iplReflectionEffectRelease(ref eb);
+            if (args.Contains("cost")) return 0;
+        }
         {
             // Does a still source get the same IR every trace, or does ray sampling change it? Five traces.
             var au0 = new Phonon.IPLAudioSettings { samplingRate = 44100, frameSize = 1024 };
-            var es0 = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = tr.IrSize, numChannels = TracedEchoes.Channels };
+            var es0 = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = tr.IrSize, numChannels = tr.TraceChannels };
             Phonon.iplReflectionEffectCreate(ctx, ref au0, ref es0, out IntPtr fx);
             var ib = new Phonon.IPLAudioBuffer(); var ob = new Phonon.IPLAudioBuffer();
             Phonon.iplAudioBufferAllocate(ctx, 1, 1024, ref ib);
-            Phonon.iplAudioBufferAllocate(ctx, TracedEchoes.Channels, 1024, ref ob);
-            var m = new float[1024]; var il = new float[1024 * TracedEchoes.Channels];
+            Phonon.iplAudioBufferAllocate(ctx, tr.TraceChannels, 1024, ref ob);
+            var m = new float[1024]; var il = new float[1024 * tr.TraceChannels];
             var line = new List<string>();
             for (int k = 0; k < 5; k++)
             {
@@ -61,7 +105,7 @@ public static class TracedEchoesSpike
                     Phonon.iplAudioBufferDeinterleave(ctx, m, ref ib);
                     Phonon.iplReflectionEffectApply(fx, ref pp, ref ib, ref ob, IntPtr.Zero);
                     Phonon.iplAudioBufferInterleave(ctx, ref ob, il);
-                    for (int j = 0; j < 1024; j++) { double x = il[j * TracedEchoes.Channels]; e += x * x; if (b * 1024 + j < 4410) first += x * x; }
+                    for (int j = 0; j < 1024; j++) { double x = il[j * tr.TraceChannels]; e += x * x; if (b * 1024 + j < 4410) first += x * x; }
                 }
                 line.Add($"{10 * Math.Log10(e + 1e-20):F2}/{10 * Math.Log10(first + 1e-20):F2}");
             }
@@ -71,13 +115,13 @@ public static class TracedEchoesSpike
         for (int k = 1; k < slots.Count; k++) tr.Release(slots[k]);
 
         var au = new Phonon.IPLAudioSettings { samplingRate = 44100, frameSize = 1024 };
-        var es = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = tr.IrSize, numChannels = TracedEchoes.Channels };
+        var es = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = tr.IrSize, numChannels = tr.TraceChannels };
         Phonon.iplReflectionEffectCreate(ctx, ref au, ref es, out IntPtr effect);
         var inBuf = new Phonon.IPLAudioBuffer(); var outBuf = new Phonon.IPLAudioBuffer();
         Phonon.iplAudioBufferAllocate(ctx, 1, 1024, ref inBuf);
-        Phonon.iplAudioBufferAllocate(ctx, TracedEchoes.Channels, 1024, ref outBuf);
+        Phonon.iplAudioBufferAllocate(ctx, tr.TraceChannels, 1024, ref outBuf);
         var mono = new float[1024];
-        var inter = new float[1024 * TracedEchoes.Channels];
+        var inter = new float[1024 * tr.TraceChannels];
 
         // Slot 0 driven from 45 m before the listener to 45 m past; at each trace an impulse through a fresh
         // effect, the echo's W channel metered whole and over its first 60 ms after the direct path.
@@ -100,7 +144,7 @@ public static class TracedEchoesSpike
                 Phonon.iplAudioBufferDeinterleave(ctx, mono, ref inBuf);
                 Phonon.iplReflectionEffectApply(effect, ref prm, ref inBuf, ref outBuf, IntPtr.Zero);
                 Phonon.iplAudioBufferInterleave(ctx, ref outBuf, inter);
-                for (int k = 0; k < 1024; k++) w.Add(inter[k * TracedEchoes.Channels]);
+                for (int k = 0; k < 1024; k++) w.Add(inter[k * tr.TraceChannels]);
             }
             float d = Vector3.Distance(src, ear);
             int direct = (int)(d / 343f * 44100f);
@@ -121,9 +165,9 @@ public static class TracedEchoesSpike
             var r1 = Phonon.iplReflectionEffectCreate(ctx, ref au, ref es, out IntPtr f1);
             Console.WriteLine($"effects: A {ra} {fa}, B {rb} {fb}, single {r1} {f1}");
             var ob2 = new Phonon.IPLAudioBuffer(); var ob3 = new Phonon.IPLAudioBuffer();
-            Phonon.iplAudioBufferAllocate(ctx, TracedEchoes.Channels, 1024, ref ob2);
-            Phonon.iplAudioBufferAllocate(ctx, TracedEchoes.Channels, 1024, ref ob3);
-            var ia = new float[1024 * TracedEchoes.Channels]; var ib = new float[1024 * TracedEchoes.Channels];
+            Phonon.iplAudioBufferAllocate(ctx, tr.TraceChannels, 1024, ref ob2);
+            Phonon.iplAudioBufferAllocate(ctx, tr.TraceChannels, 1024, ref ob3);
+            var ia = new float[1024 * tr.TraceChannels]; var ib = new float[1024 * tr.TraceChannels];
             var rngn = new Random(7);
             var single = new List<double>(); var dual = new List<double>();
             float blend = -1f, stepB = 1f / (TracedEchoes.CrossfadeSeconds * 44100f);
@@ -131,7 +175,7 @@ public static class TracedEchoesSpike
             // The single effect reads its OWN source: a Steam Audio IR update goes to the first effect
             // that reads it, and a shared one starves the other.
             int s1 = tr.Acquire(new Vector3(0f, 0.5f, z0));
-            int ch = TracedEchoes.Channels;
+            int ch = tr.TraceChannels;
             for (int b = 0; b < 44100 * 6 / 1024; b++)
             {
                 float zNow = z0 + 15f * (float)(DateTime.UtcNow - t0).TotalSeconds;

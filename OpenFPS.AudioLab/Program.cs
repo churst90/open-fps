@@ -251,7 +251,7 @@ string[] usage =
     "  --layers [map=city]                           layers in contact against walls apart: Steam Audio, tracer, model",
     "  --floor-render [out=DIR]                      steps and a voice in the flat above heard below, and back, through the client",
     "  --ground-pieces [map=city|magnolia_tx|albany_or] [detail=medium]  the low pieces the listener's trace still holds",
-    "  --traced-reverb / --traced-echoes             the traced reverb and per-source echoes, headless",
+    "  --traced-reverb / --traced-echoes [order=1]   the traced reverb and per-source echoes, headless",
     "  --sa-frame                                    which way Steam Audio's traced soundfield faces (SA_MIRROR=0: unflipped)",
     "  --tail-bands / --tail-iacc / --late-field [place=flat|tunnel|street]",
     "                                                the tail per octave, its ears' coherence, each source's late energy",
@@ -418,7 +418,7 @@ if (args.Contains("--dsp-order"))
 
 if (args.Contains("--traced-echoes"))
 {
-    int code = OpenFPS.AudioLab.Spikes.TracedEchoesSpike.Run();
+    int code = OpenFPS.AudioLab.Spikes.TracedEchoesSpike.Run(args);
     Log.CloseAndFlush();
     Environment.Exit(code);
 }
