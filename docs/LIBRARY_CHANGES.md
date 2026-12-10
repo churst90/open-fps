@@ -4,41 +4,94 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
-## Unreleased (no version yet)
+## library/v0.8.0 (2026-12-10)
+
+Pictures of the street: textured surfaces, glass, water and paint, wet roads and falling rain, tyre marks, fire,
+dirt, the sky reaching each surface, and cars with wheels, measured bodies, lamps, turn signals and doors. In
+sound, dropped things strike the floor as built, glass breaks, things slide and roll, leaves move in the wind, a
+room's openings are counted once, and a kerb screens like the low wall it is. 52 commits touched the library's
+projects since v0.7.0 (107 files, 10,764 lines in, 521 out). The wire hash is c226079ee126, the door fingerprint
+2e3eb8421f15 and the cart fingerprint 99df133c59ef.
+
+What a host must act on:
+
+- The wire hash moves from 93d52cd9d127 to c226079ee126, so a server and its clients update together. On the
+  wire, `EntityState.Signals` is a `ushort` written as a varint (the turn signals are bits 256 and 512),
+  `ClientInputUpdate.Indicator` and `RoadMapData.Walks` are appended, and `ContactSlides` is a new message.
+  `VehicleSignalBits`' readers take a `ushort`; a `byte` still converts.
+- The door fingerprint moves from f602fef7aaf8 to 2e3eb8421f15 (the cardboard material and glass's Weibull
+  modulus are in the door model's source), and the cart fingerprint from 615dc05a020a to 99df133c59ef, so a host
+  that keeps door or cart renders makes them again.
+- Drops in time are on by default: a dropped thing strikes the floor as it is built, the contact solved in time,
+  so every drop sounds different from v0.7.0's.
+- Rooms sound livelier where they open to the outdoors: an opening is counted once, at its true area (below), so a
+  room's decay grows (the city's garage from 2.17 s to 3.50 s). A body resting on another solid is no longer a post
+  (below), so a kerb or a low strip screens what is behind it. Renders of rooms with openings, and of sounds behind
+  kerbs, change.
+- The native graphics library changed a great deal. A host that draws builds it again (`tools/build-filament.sh`,
+  or the Windows DLL from GitHub Actions); `tools/check-filament.sh` says whether a library is current, and the
+  client names an old one when it loads. `ofg_indirect_intensity` and `Scene.IndirectScale` are gone (the sky map
+  replaces them); `ofg_spot` now turns a spot's shadows on or off in place. New calls: `ofg_texture_add`,
+  `ofg_texture_state`, `ofg_textures_wait`, `ofg_mesh_pattern`, `ofg_mesh_clear`, `ofg_mesh_water`,
+  `ofg_mesh_waves`, `ofg_mesh_paint`, `ofg_mesh_lamp`, `ofg_wet`, `ofg_wet_map`, `ofg_sky_map`, `ofg_rain`,
+  `ofg_rain_clear`, `ofg_rain_motion`, `ofg_marks`, `ofg_marks_put`, `ofg_marks_wear`, `ofg_marks_clear`,
+  `ofg_fire`, `ofg_fire_put`, `ofg_fire_look`, `ofg_fire_clear`, `ofg_point`, `ofg_render_capture`,
+  `ofg_capture_ready` and `ofg_capture_take`. A host that does not draw never loads it.
+- Pictures are drawn at most 60 times a second by default (`Renderer.FrameCap`, or `OPENFPS_GRAPHICS_FPS`).
+
+What is new, and changes nothing for a host that does not use it:
 
 - A material a host can name: `Cardboard` (resonance index 64), single-wall corrugated board 4 mm thick, 0.56 kg/m2.
   Its moduli along and across the flutes are measured (Fitas, Schaffrath and Schabel, arXiv:2507.02189, 2025) and its
   loss is from Goff's 1957 measurement on pressed board; the rest is marked estimate on its line in
   `AcousticRegistry.AddMatter`. Until now a box was played as Wood, which is five times as dense and six times as stiff.
-  Its light card is an estimate until the USGS brown-box spectrum is read. The material table is part of the wire
-  contract and of the door model's source, so the wire hash and the door fingerprint change.
-
 - Surfaces drawn with texture sets (docs/GRAPHICS.md 7.2): `SurfaceSets` in `OpenFPS.Materials` names each
   material's CC0 set and its size in metres; `SurfaceTextures` in `OpenFPS.Graphics` fetches, checks and keeps the
   packed sets from a host (`OPENFPS_TEXTURES`); `WorldPicture.Textures` draws with them, and without it every
   surface keeps its flat colour as before. `Scene.Texture`, `Scene.Pattern` and `Scene.WaitForTextures` are new.
-- A host must build the native graphics library again (`tools/build-filament.sh`): it gains `ofg_texture_add`,
-  `ofg_texture_state`, `ofg_textures_wait` and `ofg_mesh_pattern`, the `textured` material, and links Filament's
-  `ktxreader` and `basis_transcoder`. `tools/check-filament.sh` says whether a library is current.
 - Glass drawn clear: `WorldPicture` draws a material light passes through (glass, clear plastics) as a sheet with
-  the new `Scene.ClearSheet`; the native library gains `ofg_mesh_clear` and the `clear` material.
+  the new `Scene.ClearSheet`.
 - Water drawn as bodies, rippled by the wind: `WindRipples` in `OpenFPS.Environment` (the trains a wind raises over
-  a fetch and depth); `WorldPicture.Ripple` and `RaiseWaves`, `Scene.Water` and `Scene.Waves`. The native library
-  gains `ofg_mesh_water`, `ofg_mesh_waves` and the `water` material, so a host builds it again. The wire hash changes
-  (`WindRipples` is in `OpenFPS.Environment`); nothing on the wire does.
+  a fetch and depth); `WorldPicture.Ripple` and `RaiseWaves`, `Scene.Water` and `Scene.Waves`.
 - Car paint: `Paints` in `OpenFPS.Graphics` (twelve paints in Axalta's 2022 North America shares, picked by entity
   id); `WorldPicture.Body` takes an optional `Paint` and the faces it covers, and the new `Scene.Paint` draws them
-  under a clear coat. The sky cube is now also filtered for glossy reflections, so metals, paint and water reflect
-  the sky; every picture changes where a metal or water is in it. The native library gains `ofg_mesh_paint` and the
-  `paint` material and links Filament's `filament-iblprefilter`, so a host builds it again.
+  under a clear coat. The sky cube is also filtered for glossy reflections, so metals, paint and water reflect the
+  sky.
+- Wet streets (docs/GRAPHICS.md 7.3): `Wetness` and `WetMap` wet the surfaces open to the sky, leave them dry under
+  a roof and lie puddles as mirrors; rain rings spread on standing water; rain, sleet, hail and snow fall as
+  streaks, blurred near the eye, never under a roof.
+- Tyre marks laid where tyres slip and worn away in time (`Scene.Marks`, `PutMarks`, `MarksWear`); fire and smoke
+  drawn from the fire sounds' keys (`Scene.Fires`, `PutFires`, `FiresLook`, `FireLight`); dirt and worn paths
+  (`Soiling`) where people walk.
+- `SkyMap`: each surface takes the sky by its own view, so a street seen from a lobby is lit; the eye adapts where
+  it stands. Lamps are drawn to where their cones land and ranked by the pool of light the eye sees.
+- Vehicles: `Wheels` (on every vehicle, the front ones steering), `MeasuredBody` (a 1969 Charger-style coupe and a
+  Crown Victoria-style police car from published measures), `CarFittings` and `CarLights`: head, tail, stop and
+  reverse lamps, amber front indicators and tail lamps that flash for a turn, a patrol car's light bar, doors that
+  swing open, and the nearest cars' head lamp beams casting shadows. `Scene.Lamp` draws a coloured lamp's face no
+  brighter than it is felt, so a tail lamp stays red at night; a clear lens glares white.
+- In sound: `Drops` (resting points, the floor's own ring, a hollow box, each layer its own hardness);
+  `BrittleFracture` and `GlassFracture`'s vessels (glass that breaks when it lands, bottles that shatter);
+  `LooseContacts` (scrapes, rolls and slides, rested by the drop's law); `LitterSynth` and `MovingLitter` (leaves
+  falling and moving in a gust, lifted by a passing bus).
+- A room's opening is counted once, at its true area: the routes already add each opening's S times tau to the
+  room's absorption, and the room's lining now keeps its open area apart (`Room.FaceOpen`; `DecayMs` adds it,
+  `AbsorptionArea` does not). A slanted opening's area takes the surfaces' normal correction, and two open sides
+  meeting at a corner are not read as one slanted plane.
+- A body resting on another solid is no post (`Resting`, found once per box when the scene is built): where a box's
+  face meets another solid's within 2 cm, or is sunk into it, or stands on terrain, that side counts twice before
+  `WallTransmission.IsPost`.
 - A played or hosted sound can name the vehicle body it belongs to (`AudioSource.Body`, set through the optional
-  `body:` argument of `AudioSource.Set`, or `PlacedSound.Body` for a sound from `AudioWorld.Play`). A host that
-  plays a vehicle's engine, tyres and exhaust as sounds with ids of their own, beside a body with another id, names
-  the body, and the library then treats the sound as the body's own wherever it decides that: the body's shell does
-  not shadow it, the point it comes from is put outside the shell and placed by the worker from the same pose
-  snapshot it traces, and the copies of it (reflections, loop echoes) are not answered by the body. Unset, the sound
-  is its own body, which is how open-fps's vehicles are, so a host that sets nothing hears no change. The wire hash
-  and the door fingerprint do not move.
+  `body:` argument of `AudioSource.Set`, or `PlacedSound.Body` for a sound from `AudioWorld.Play`). The body's
+  shell then does not shadow it, its point is put outside the shell, and its copies are not answered by the body.
+  Unset, the sound is its own body, which is how open-fps's vehicles are.
+- The following driver (`VirtualDriver`) reads a change in its target speed as it is (Sean's patch 0001); the
+  brake answers it in full.
+- Less load: the room you stand in plays its late field from a worker thread, off FMOD's mixer; the steady state
+  allocates less (wall transmission, model-kind lookups, machine groups); engine reflections keep their search
+  lists; the server's rooms allocate half as much and flood at their caller's priority, rooms near the player first;
+  one lock over Steam Audio's tile scenes stops a crash where the bodies' commit raced a build.
+- F9 in the client saves the next 30 frames drawn; `OPENFPS_GRAPHICS_BACKEND=opengl` draws with OpenGL on Linux.
 
 ## library/v0.7.0 (2026-12-08)
 

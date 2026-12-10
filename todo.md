@@ -9,12 +9,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Released 2026-12-08: 0.7.0, the first release of the server and clients (Linux and Windows each) and
-  library/v0.7.0, on one commit at build 93d52cd9d127 (the wire hash); MIT licensed. Door fingerprint
-  f602fef7aaf8, cart fingerprint 615dc05a020a. The VPS is still at d848bb06f9e3 (2026-12-04): released clients
-  cannot join it until it is deployed. Push and deploy only when Cody says so, each time.
-- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.7 (0.7
-  on 2026-12-08, light and lamps, water entry, cooking, nature beacons); engine packages (docs/ENGINE_PACKAGES.md) all
+- Released 2026-12-10: 0.8.0, the server and clients (Linux and Windows each) and library/v0.8.0, on one commit at
+  build c226079ee126 (the wire hash). Door fingerprint 2e3eb8421f15, cart fingerprint 99df133c59ef. Push, tag and
+  deploy only when Cody says so, each time; the server and the Windows client deploy together.
+- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.8 (0.8
+  on 2026-12-10, pictures of the street and the cars, drops in time, openings counted once); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
   0 to 3 and stage 4's steps 1 to 7 and step 8 in the lab; geometry (docs/GEOMETRY.md) stages 1 to 4 and the first
   half of 6, stage 5 held; a source heard from the whole of itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound

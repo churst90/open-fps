@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- Release 0.8.0: the server, both clients and library/v0.8.0 on one commit (`Directory.Build.props`).
+  docs/LIBRARY_CHANGES.md has the version's notes: pictures of the street (textures, glass, water, paint, wet roads,
+  rain, tyre marks, fire, dirt, the sky map) and of the cars (wheels, measured bodies, lamps, turn signals, doors);
+  in sound, drops in time, breaking glass, slides and rolls, leaves in the wind, openings counted once, resting
+  posts, and less load. Wire hash c226079ee126, door fingerprint 2e3eb8421f15 and cart fingerprint 99df133c59ef,
+  all as the turn signals left them. The 12-10 entries below that say the wire hash stays 41fbc1d4ba8f are wrong:
+  the hash takes the library's sources, so lessgc, kerb-post and open-once each moved it (a44098ff's merge says so).
 - The city's drivers (the following driver, `VirtualDriver`) read a change in their target speed as it is, from
   Sean's patch 0001: the estimate used to divide by at least 0.1 ms and read the change 4.8 times low at the
   mixer's rate. The throttle still uses 0.21 of the estimate; the brake answers it in full, so a car told to slow
