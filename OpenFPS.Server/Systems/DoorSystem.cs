@@ -254,7 +254,9 @@ public sealed class DoorSystem
         var kind = (DoorKind)door.Kind;
         var none = Array.Empty<TransientSound>();
 
-        if (travel > 0 && (door.Travel != 1 || before <= 0f))
+        // Once as it turns to open: a leaf that is a body is read back a tick late, and until then it is still shut. A
+        // slow body world held a glass door "shut" for seconds, and its opening was sent every tick (2026-12-10).
+        if (travel > 0 && door.Travel != 1)
         {
             if (before <= 0f) OpenStart(world, entity, ref door, kind, heard);
             else if (door.Powered) Emit(heard, entity, kind, DoorEvents.Reopen, none);

@@ -19,7 +19,7 @@ namespace OpenFPS.Tests;
 /// Door leaves as hinged bodies in the server (docs/PHYSICS_BOUNDARY.md 18.19): a closer shuts a push-bar leaf from fully open
 /// in the time and at the latch speed its law gives, a hand shuts a knob door at the speed it brings it to the latch at and
 /// the shut played is the nearest rendered one, something in the swing stops a leaf, somebody in the doorway holds a closer,
-/// and a leaf at rest is not a body.
+/// a leaf at rest is not a body, and a shut leaf's opening is sent once though it reads shut until the body world turns it.
 /// </summary>
 public class DoorBodiesTests : IDisposable
 {
@@ -140,6 +140,25 @@ public class DoorBodiesTests : IDisposable
         for (int i = 0; i < 150 && rig.D(door).Openness < 1f; i++) rig.Tick();
         for (int i = 0; i < 20; i++) rig.Tick();
         Assert.Equal(1f, rig.D(door).Openness, 2);
+    }
+
+    [Theory]
+    [InlineData("door")]
+    [InlineData("steel_door")]
+    [InlineData("glass_front_door")]
+    [InlineData("glass_pull_door")]
+    public void OneOpeningSendsItsOpeningOnce(string prefab)
+    {
+        // A leaf is read back from the body world a tick late, and a push-bar leaf held by its latch for longer; the
+        // opening went out on every one of those ticks, and on Cody's loaded server a glass door's for 34 s (2026-12-10).
+        using var rig = new Rig(_dir);
+        var door = rig.Door(prefab, 0f, -20f);
+        for (int i = 0; i < 10; i++) rig.Tick();
+        rig.Heard.Clear();
+        OpenFully(rig, door);
+        var ticks = rig.Heard.Where(h => h.Sounds.Count > 0).Select(h => h.Tick).Distinct().ToList();
+        _out.WriteLine($"{prefab}: sounds sent on ticks {string.Join(", ", ticks)}");
+        Assert.Single(ticks);
     }
 
     [Fact]
