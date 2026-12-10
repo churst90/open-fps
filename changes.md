@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-10
+- The client's room flood takes its float column maps from the array pool and lets its queue go when a thread's work
+  ends; a copy of a list per overgrown group is gone. No sound, wire byte or stream changes (wire 0179d4ba1563
+  unchanged, door fingerprint unchanged). Garbage was measured again and collector settings compared (gen0 size 32 MB,
+  non-concurrent); none is set, since the default has the shortest pauses. See docs/RESOURCES.md.
 - The Windows client and the Linux download are no longer compiled ahead (ReadyToRun). Measured on the lab's city
   load, it dropped more engine voices on arrival than the plain build does now (1145–5177 dropouts per run, or
   0–3581 with the tier-up change below, against 0–124 without it), and it raised the mixer's steady peak from
