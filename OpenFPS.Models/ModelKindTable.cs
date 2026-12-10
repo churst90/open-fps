@@ -138,7 +138,8 @@ public static class ModelKindTable
         if (string.IsNullOrEmpty(soundId)) return null;
         int colon = soundId.IndexOf(':');
         if (colon <= 0) return null;
-        return ByPrefix.GetValueOrDefault(soundId[..colon]);
+        // By span: this is asked several times a frame per source, and a substring each time was garbage.
+        return ByPrefix.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(soundId.AsSpan(0, colon), out var kind) ? kind : null;
     }
 
     /// <summary>Whether a sound id is of this kind.</summary>
@@ -222,7 +223,10 @@ public static class ModelKindTable
     /// <summary>The vehicle preset a sound id names ("engine:school_bus" is "school_bus"), known or not; null
     /// for anything that is not a road vehicle.</summary>
     public static string? VehiclePreset(string? soundId)
-        => KindOf(soundId) is { Body: ModelBody.Rolls } kind ? kind.Rest(soundId!) : null;
+        => KindOf(soundId) is { Body: ModelBody.Rolls } kind ? Presets.GetOrAdd(soundId!, static (id, k) => k.Rest(id), kind) : null;
+
+    // The preset of each vehicle id, made once: the placement pass asks for it of every vehicle every frame.
+    private static readonly ConcurrentDictionary<string, string> Presets = new();
 
     /// <summary>The vehicle preset a sound id names, when MachineRegistry knows it; an unknown one is logged once.</summary>
     public static string? KnownVehiclePreset(string? soundId)
@@ -288,11 +292,21 @@ public static class ModelKindTable
     {
         preset = ""; train = ""; index = -1;
         if (soundId == null || !soundId.StartsWith("rail:", StringComparison.OrdinalIgnoreCase)) return false;
-        var parts = soundId[5..].Split('/');
-        if (parts.Length != 3) return false;
-        preset = parts[0]; train = parts[1];
-        return int.TryParse(parts[2], out index);
+        // Memoised: every source of every train is parsed every frame, and the split was garbage each time.
+        if (!RailKeys.TryGetValue(soundId, out var key))
+        {
+            var parts = soundId[5..].Split('/');
+            key = parts.Length == 3 && int.TryParse(parts[2], out int i) ? new ParsedKey(true, parts[0], parts[1], i) : default;
+            if (RailKeys.Count > 8192) RailKeys.Clear();
+            RailKeys[soundId] = key;
+        }
+        preset = key.Preset ?? ""; train = key.Name ?? ""; index = key.Index;
+        return key.Ok;
     }
+
+    private readonly record struct ParsedKey(bool Ok, string? Preset, string? Name, int Index = -1);
+    private static readonly ConcurrentDictionary<string, ParsedKey> RailKeys = new();
+    private static readonly ConcurrentDictionary<string, ParsedKey> WaterKeys = new();
 
     /// <summary>"water:&lt;preset&gt;/&lt;feature&gt;/&lt;tap&gt;": one tap of one feature on a map. A plain
     /// "water:&lt;preset&gt;" is the whole feature at one point and is not a tap.</summary>
@@ -300,10 +314,15 @@ public static class ModelKindTable
     {
         preset = ""; feature = ""; tap = -1;
         if (soundId == null || !soundId.StartsWith("water:", StringComparison.OrdinalIgnoreCase)) return false;
-        var parts = soundId[6..].Split('/');
-        if (parts.Length != 3) return false;
-        preset = parts[0]; feature = parts[1];
-        return int.TryParse(parts[2], out tap) && tap >= 0;
+        if (!WaterKeys.TryGetValue(soundId, out var key))
+        {
+            var parts = soundId[6..].Split('/');
+            key = parts.Length == 3 && int.TryParse(parts[2], out int t) && t >= 0 ? new ParsedKey(true, parts[0], parts[1], t) : default;
+            if (WaterKeys.Count > 8192) WaterKeys.Clear();
+            WaterKeys[soundId] = key;
+        }
+        preset = key.Preset ?? ""; feature = key.Name ?? ""; tap = key.Index;
+        return key.Ok;
     }
 
     // ── The kinds' declarations ─────────────────────────────────────────────────────────────────

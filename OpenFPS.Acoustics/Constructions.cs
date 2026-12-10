@@ -217,6 +217,9 @@ public static class Constructions
     /// </summary>
     public static Vector3 Through(List<Crossing> crossings, Vector3 dir) => Through(crossings, dir, asPanels: false);
 
+    // One per thread: a list of a construction's layers was made for every construction on every line cast.
+    [ThreadStatic] private static List<WallTransmission.Layer>? _layers;
+
     /// <summary>
     /// <see cref="Through(List{Crossing}, Vector3)"/>, or with <paramref name="asPanels"/> every solid crossed
     /// face to face whatever way the line went: what a scene whose faces each carry their panel's figure
@@ -256,7 +259,7 @@ public static class Constructions
             }
             // One construction, its layers in the order crossed; what overlaps a layer before it is not
             // crossed twice. The heaviest layer's face sets the flanking.
-            layers ??= new List<WallTransmission.Layer>(j - i);
+            layers ??= _layers ??= new List<WallTransmission.Layer>(8);
             layers.Clear();
             float covered = float.NegativeInfinity, heaviest = -1f, faceA = 0f, faceB = 0f;
             for (int k = i; k < j; k++)

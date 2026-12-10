@@ -1249,6 +1249,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     {
         double now = _now();
         _machineOrder.Clear();
+        // Last frame's groups go back to the pool: one was made per machine per frame.
+        foreach (var old in _machineGroups.Values) _groupPool.Push(old);
         _machineGroups.Clear();
         // Trees the budget left without a voice last frame are heard in their wood (WoodChorus.Weigh).
         if (_sources.Woods is { } woods) woods.Weigh(eyePos, _woodWeights, _isLiveMachine ??= id => _liveMachines.Contains(id));
@@ -1304,10 +1306,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             string group = rail
                 ? preset + "/" + train
                 : OpenFPS.Audio.Fmod.WaterFeatureVoice.ParseKey(em.SoundId, out string waterPreset, out string feature, out _)
-                ? "water:" + waterPreset + "/" + feature : "#" + entityId;
+                ? "water:" + waterPreset + "/" + feature : SoloGroupName(entityId);
             if (!_machineGroups.TryGetValue(group, out var g))
             {
-                _machineGroups[group] = g = new MachineGroup();
+                _machineGroups[group] = g = _groupPool.Count > 0 ? _groupPool.Pop().Reset() : new MachineGroup();
                 if (rail) { SeenTrain(preset, train); g.Train = group; g.Live = _liveTrains.Contains(group); g.Held = _trainStarted.TryGetValue(group, out double t0) && now - t0 < EngineMinimumHoldSeconds; }
                 else if (group.StartsWith("water:", StringComparison.Ordinal)) g.Water = group;
             }
@@ -1463,6 +1465,24 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         public string? Water;
         public readonly List<Vector3> Taps = new();
         public bool Whole;
+
+        /// <summary>Back to a new group's state, its lists kept.</summary>
+        public MachineGroup Reset()
+        {
+            Members.Clear(); Taps.Clear();
+            Level = Key = 0f; FirstId = 0; Live = Held = Whole = false; Train = null; Water = null; Cost = 1;
+            return this;
+        }
+    }
+
+    private readonly Stack<MachineGroup> _groupPool = new();
+    private readonly Dictionary<int, string> _soloGroupNames = new();
+
+    /// <summary>A lone machine's group name, made once per entity: the string was built every frame.</summary>
+    private string SoloGroupName(int entityId)
+    {
+        if (!_soloGroupNames.TryGetValue(entityId, out var name)) _soloGroupNames[entityId] = name = "#" + entityId;
+        return name;
     }
 
     /// <summary>A whole feature's one member, without a list a frame.</summary>

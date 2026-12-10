@@ -299,11 +299,13 @@ public static class WallTransmission
     private static IReadOnlyList<Layer> Plies(IReadOnlyList<Layer> layers)
     {
         bool any = false;
-        foreach (var l in layers) if (l.Build.Assembly != 0) { any = true; break; }
+        for (int i = 0; i < layers.Count; i++) if (layers[i].Build.Assembly != 0) { any = true; break; }
         if (!any) return layers;
-        var plies = new List<Layer>(layers.Count + 4);
-        foreach (var l in layers)
+        var plies = (s_layers ??= new LayerScratch()).Plies;
+        plies.Clear();
+        for (int i = 0; i < layers.Count; i++)
         {
+            var l = layers[i];
             if (Assemblies.Get(l.Build.Assembly) is { } a) Assemblies.Append(a, l.Thickness, l.Reversed, plies);
             else plies.Add(l);
         }
@@ -327,18 +329,22 @@ public static class WallTransmission
         if (!Airtight(layers))
         {
             float gl = 1f, gm = 1f, gh = 1f;
-            foreach (var l in layers)
+            for (int i = 0; i < layers.Count; i++)
             {
+                var l = layers[i];
                 if (l.Thickness <= 0f) continue;
                 gl *= l.Props.TransmissionLow; gm *= l.Props.TransmissionMid; gh *= l.Props.TransmissionHigh;
             }
             return (gl, gm, gh);
         }
         float flank = 1f + FlankingShare(faceA, faceB);
+        // The leaves and cavities do not depend on the frequency: gathered once for all the thirds.
+        var scratch = Scratch;
+        Gather(layers, faceA, faceB, scratch);
         float Band(float[] thirds)
         {
             double sum = 0;
-            foreach (float hz in thirds) sum += LayeredTau(layers, faceA, faceB, hz);
+            foreach (float hz in thirds) sum += TauAt(scratch, hz);
             return MathF.Sqrt((float)Math.Min(1.0, sum / thirds.Length * flank));
         }
         return (Band(AcousticBands.LowThirdsHz), Band(AcousticBands.MidThirdsHz), Band(AcousticBands.HighThirdsHz));
@@ -358,7 +364,7 @@ public static class WallTransmission
 
     private static bool Airtight(IReadOnlyList<Layer> layers)
     {
-        foreach (var l in layers) if (l.Thickness > 0f && Seals(l.Props)) return true;
+        for (int i = 0; i < layers.Count; i++) if (layers[i].Thickness > 0f && Seals(layers[i].Props)) return true;
         return false;
     }
 
@@ -396,10 +402,38 @@ public static class WallTransmission
     /// <summary>The direct path's transmitted energy through layers in contact at one frequency.</summary>
     private static float LayeredTau(IReadOnlyList<Layer> layers, float faceA, float faceB, float hz)
     {
-        // The leaves, and between each two the cavity and what bridges it.
-        var leaves = new List<Leaf>(2);
-        var cavities = new List<(float Depth, float Bridge)>(1);
-        var plies = new List<(float E, float Rho, float Eta, float T)>(layers.Count);
+        var scratch = Scratch;
+        Gather(layers, faceA, faceB, scratch);
+        return TauAt(scratch, hz);
+    }
+
+    /// <summary>
+    /// The lists the transmission figures are built in, one set per thread: they were made afresh for every
+    /// frequency of every line through a wall, a fifth of the client's managed allocation, and each collection
+    /// freezes the native mixer.
+    /// </summary>
+    private sealed class TauScratch
+    {
+        public readonly List<Leaf> Leaves = new(4);
+        public readonly List<(float Depth, float Bridge)> Cavities = new(4);
+        public readonly List<(float E, float Rho, float Eta, float T)> Plies = new(8);
+    }
+
+    private sealed class LayerScratch
+    {
+        public readonly List<Layer> Plies = new(16);
+    }
+
+    [ThreadStatic] private static TauScratch? s_tau;
+    [ThreadStatic] private static LayerScratch? s_layers;
+    private static TauScratch Scratch => s_tau ??= new TauScratch();
+
+    /// <summary>The leaves of these layers, and between each two the cavity and what bridges it, into the scratch.</summary>
+    private static void Gather(IReadOnlyList<Layer> layers, float faceA, float faceB, TauScratch scratch)
+    {
+        var leaves = scratch.Leaves; leaves.Clear();
+        var cavities = scratch.Cavities; cavities.Clear();
+        var plies = scratch.Plies; plies.Clear();
         // A cavity needs something airtight on both sides of it: the last airtight layer, and whether the leaf
         // being gathered has any yet.
         int lastSeal = -1;
@@ -448,6 +482,13 @@ public static class WallTransmission
             if (Seals(p)) leafSeals = true;
         }
         if (plies.Count > 0) leaves.Add(Leaf.Of(plies));
+    }
+
+    /// <summary>The transmitted energy of gathered leaves at one frequency.</summary>
+    private static float TauAt(TauScratch scratch, float hz)
+    {
+        var leaves = scratch.Leaves;
+        var cavities = scratch.Cavities;
         if (leaves.Count == 0) return 1f;
         if (leaves.Count == 1) return MathF.Pow(10f, -leaves[0].Db(hz) / 10f);
         // More than one cavity: each cavity's two leaves a double wall, in a row, a leaf shared by two of

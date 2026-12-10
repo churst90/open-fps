@@ -16,13 +16,20 @@
 - The late field of the room you stand in is convolved on a worker thread, not on FMOD's mixer thread (TailWorkers,
   DiffuseLateConvolver offload). Its answer to a block is due 160 ms after the block is handed over, so a worker has
   that long; the mixer copies the block in and the answer out. The same samples as before (a test compares the
-  two through a field handover and a reset, to within -90 dB). A block the worker is late with plays as silence for its
-  missing part, never a click, and is counted in the "Mixer load" line. City load, Release, machine load 26-35:
+  two through a field handover and a reset, to within -90 dB). A block the worker is late with plays as silence for
+  its missing part, never a click, and is counted in the "Mixer load" line. City load, Release, machine load 26-35:
   traced reverb 29-31 % of the mixer thread down to 24 %, dsp 99-104 % down to 84 %, starves 110-132 a second
-  down to none. Not moved: the directional
-  part (its long level is answered the block it is needed, and giving it lead costs the head more than it saves),
-  the other rooms' Steam convolutions and the echo rigs (Steam's convolution is opaque and cannot be split or run
-  early). Neither the wire hash (41fbc1d4ba8f) nor the door fingerprint changes.
+  down to none. Not moved: the directional part (its long level is answered the block it is needed, and giving it
+  lead costs the head more than it saves), the other rooms' Steam convolutions and the echo rigs (Steam's
+  convolution is opaque and cannot be split or run early). Neither the wire hash (41fbc1d4ba8f) nor the door fingerprint changes.
+- Every garbage collection freezes FMOD's mixer, whose DSP callbacks are managed code, and the client still allocated
+  in its steady state. In the lab's city load the 20 s after the first 10 made 191 collections and now make 99
+  (320 and 190 over the whole run; 1509 and 846 ms paused), and the allocation profile is half the size. No sound
+  differs, these are allocation-only: the wall transmission's layer lists are reused and a band's leaves gathered once
+  instead of per third (WallTransmission, Constructions); model-kind lookups take a span, not a substring, and rail
+  and water sound ids are parsed once (ModelKindTable); the named-place lookup reuses its marker list; machine
+  groups are pooled and a lone machine's group name made once (AudioWorld). The "Mixer load" line counts gen0 and
+  gen1 collections beside gen2. Left: the snapshot's rebuild and interpolation copies, and the Steam Audio tail.
 
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes
