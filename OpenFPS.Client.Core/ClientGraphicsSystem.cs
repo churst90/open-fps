@@ -78,7 +78,6 @@ public sealed class ClientGraphicsSystem
     private ClearSky.Cube? _sky;
     private ClearSky.Cube? _appliedSky;
     private Vector3 _skySunTo;
-    private double _skyAt = double.NegativeInfinity;
     private volatile bool _skyWorking;
     private bool _fallbackSky;
 
@@ -274,7 +273,7 @@ public sealed class ClientGraphicsSystem
         if (double.IsFinite(_woreAt) && now > _woreAt)
             _marks.Advance((now - _woreAt) * _hourRate / 24.0, Volatile.Read(ref _water)?.Roads.RainMmPerHour ?? 0f);
         _woreAt = now;
-        RequestSky(light, now);
+        RequestSky(light);
         UpdateExposure(light, now);
         Publish(audioCamera);
         if (snapshot != null && _taken)
@@ -591,17 +590,25 @@ public sealed class ClientGraphicsSystem
     private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
 
     /// <summary>
-    /// Starts the clear sky's cube map on a niced thread when the sun has moved enough to see, or a quarter second
-    /// has passed; one job at a time, and the render thread only ever sees a finished cube.
+    /// How far the sun moves before the sky is made again, degrees: half its own disc, too little to see in the sky's
+    /// light. The cube is the sun's alone. Until 12-09 it was remade four times a second, a filter pass each time, and tiles
+    /// of the picture flashed at that rate in Cody's F9 frames.
     /// </summary>
-    private void RequestSky(SkyLight light, double now)
+    public const float SkyStepDegrees = 0.25f;
+
+    private static readonly float SkyStepCos = MathF.Cos(SkyStepDegrees * MathF.PI / 180f);
+
+    /// <summary>
+    /// Starts the clear sky's cube map on a niced thread when the sun has moved <see cref="SkyStepDegrees"/>; one job
+    /// at a time, and the render thread only ever sees a finished cube.
+    /// </summary>
+    private void RequestSky(SkyLight light)
     {
         if (_skyWorking) return;
-        if (_sky != null && now - _skyAt < 0.25 && Vector3.Dot(_skySunTo, light.SunTo) > 0.999999)
+        if (_sky != null && Vector3.Dot(_skySunTo, light.SunTo) > SkyStepCos)
             return;
         _skyWorking = true;
         _skySunTo = light.SunTo;
-        _skyAt = now;
         Vector3 sun = light.SunTo;
         Runner(() =>
         {
