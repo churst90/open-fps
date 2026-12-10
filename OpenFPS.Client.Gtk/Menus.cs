@@ -352,6 +352,10 @@ internal static partial class GtkClientProgram
         fullScreen.OnToggled += (_, _) => _speech.Speak(fullScreen.GetActive() ? "On" : "Off", true);
         box.Append(fullScreen);
 
+        // What draws them, from the next time they start (/graphics opengl or vulkan).
+        var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
+        var backend = Choice(box, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
+
         box.Append(Label.New("Interface sound volume, percent"));
         var volume = SpinButton.NewWithRange(0, 100, 10);
         volume.SetValue(Math.Round(_settings.UiVolume * 100));
@@ -377,6 +381,9 @@ internal static partial class GtkClientProgram
             if (graphics.GetActive()) Pictures.Failed = null;
             Pictures.On = graphics.GetActive();
             Pictures.FullScreen = fullScreen.GetActive();
+            string chosen = backends[(int)Math.Min(backend.GetSelected(), (uint)(backends.Count - 1))];
+            if (chosen != Pictures.Backend) Pictures.BackendFromEnvironment = false;
+            Pictures.Backend = chosen;
             _settings.Save();
             _shell?.ApplyGraphics();
             _session.SendAimAssist();

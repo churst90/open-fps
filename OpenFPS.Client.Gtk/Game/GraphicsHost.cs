@@ -57,12 +57,8 @@ internal sealed class GraphicsHost : IDisposable
 
         _renderer.Post(build);
         if (shot != null) ShotLater(shot);
-        // Readable, so F9 can save what the window shows (Renderer.Capture). OPENFPS_GRAPHICS_BACKEND=opengl draws with
-        // OpenGL instead of Vulkan, to tell a fault of one driver from the scene's own.
-        int backend = string.Equals(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"), "opengl",
-                                    StringComparison.OrdinalIgnoreCase)
-            ? Renderer.OpenGL : Renderer.Vulkan;
-        if (!_renderer.Start(_child, (uint)_width, (uint)_height, backend, readable: true))
+        // Readable, so F9 can save what the window shows (Renderer.Capture).
+        if (!_renderer.Start(_child, (uint)_width, (uint)_height, OpenFPS.Client.Core.Pictures.RendererBackend, readable: true))
         {
             why = _renderer.Failure ?? "Graphics could not start.";
             Close();

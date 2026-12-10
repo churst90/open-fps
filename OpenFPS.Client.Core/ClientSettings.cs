@@ -103,6 +103,9 @@ public sealed class ClientSettings
     public bool Graphics { get; set; }
     /// <summary>The game window full screen (F11 in game).</summary>
     public bool FullScreen { get; set; }
+    /// <summary>What draws the pictures, "OpenGL" or "Vulkan" (/graphics opengl or vulkan), from the next time they
+    /// start. See <see cref="Pictures.Backend"/>.</summary>
+    public string GraphicsBackend { get; set; } = Pictures.OpenGL;
 
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
@@ -123,6 +126,12 @@ public sealed class ClientSettings
         Core.WorldDetail.Level = OpenFPS.Common.StreamRadii.Named(WorldDetail) != null ? WorldDetail.Trim().ToLowerInvariant() : "medium";
         Pictures.On = Graphics;
         Pictures.FullScreen = FullScreen;
+        Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.OpenGL;
+        // OPENFPS_GRAPHICS_BACKEND=vulkan or opengl chooses for this run alone, to tell a fault of one driver from
+        // the scene's own.
+        string? backend = Pictures.ParseBackend(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"));
+        Pictures.BackendFromEnvironment = backend != null;
+        if (backend != null) Pictures.Backend = backend;
         // OPENFPS_GRAPHICS=1 (or =full) turns the pictures on for this run without touching the file:
         // ./run-gtk-client.sh graphics.
         string? asked = System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS");
@@ -227,6 +236,7 @@ public sealed class ClientSettings
             Graphics = Pictures.On;
             FullScreen = Pictures.FullScreen;
         }
+        if (!Pictures.BackendFromEnvironment) GraphicsBackend = Pictures.Backend;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
         if (!OperatingSystem.IsWindows())
@@ -289,6 +299,30 @@ public static class Pictures
 
     /// <summary>Whether OPENFPS_GRAPHICS chose the switches for this run, so they are not saved.</summary>
     public static bool FromEnvironment { get; set; }
+
+    /// <summary>The two names <see cref="Backend"/> takes, as said and saved.</summary>
+    public const string OpenGL = "OpenGL", Vulkan = "Vulkan";
+
+    /// <summary>
+    /// What draws the pictures the next time they start: OpenGL by default, since Vulkan showed squares flashing
+    /// where OpenGL showed none (Cody, 2026-12-10). Whichever is chosen, the other is tried if it
+    /// cannot start (<see cref="OpenFPS.Graphics.Renderer.FellBack"/>).
+    /// </summary>
+    public static string Backend { get; set; } = OpenGL;
+
+    /// <summary>Whether OPENFPS_GRAPHICS_BACKEND chose <see cref="Backend"/> for this run, so it is not saved.</summary>
+    public static bool BackendFromEnvironment { get; set; }
+
+    /// <summary>"opengl" or "vulkan" in any case, as its name, or null.</summary>
+    public static string? ParseBackend(string? word) => word?.Trim().ToLowerInvariant() switch
+    {
+        "opengl" => OpenGL,
+        "vulkan" => Vulkan,
+        _ => null,
+    };
+
+    /// <summary>The renderer's number for <see cref="Backend"/>.</summary>
+    public static int RendererBackend => Backend == Vulkan ? OpenFPS.Graphics.Renderer.Vulkan : OpenFPS.Graphics.Renderer.OpenGL;
 
     /// <summary>Whether a head should be drawing now.</summary>
     public static bool Wanted => On && Failed == null;

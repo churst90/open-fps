@@ -10,6 +10,8 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   shared liveries (a `"liveries"` object, now required, and `"livery"` on a vehicle), darker popular paints, and
   spoked rims (`RimKind.Alloy` and `RimKind.Steel`). `MeasuredBody.Built` gains `PopularSlots` and `Rim`;
   `WorldPicture.Body` gains `Rim`.
+- `Renderer.Start` now falls back either way, OpenGL to Vulkan as well as Vulkan to OpenGL, and says so in
+  `Renderer.FellBack` (a sentence to speak) and `Renderer.FellBackBecause` (the driver's reason).
 
 ## library/v0.8.0 (2026-12-10)
 

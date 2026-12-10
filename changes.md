@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-10
+- Graphics: a choice of what draws the pictures, OpenGL or Vulkan, in both Settings dialogs ("Graphics drawn with")
+  and as `/graphics opengl` or `/graphics vulkan`. OpenGL is now the default, since the flashing squares appeared
+  only under Vulkan. The choice takes effect the next time the pictures start: turn graphics off and on, or restart.
+  If the chosen one cannot start, the other is tried and the game says so once; before, only Vulkan fell back.
+  `/graphics` alone now also says which is chosen. Client only: the wire hash does not move (0179d4ba1563), nor the
+  door fingerprint.
 - The crackle in the first seconds after arriving: the clients now let hot code be optimised as soon as it has run
   enough, instead of waiting until nothing new has been compiled for a tenth of a second. A city load compiles new
   code for seconds on end, so the mixer's and the engines' code stayed slow through the arrival and engine voices

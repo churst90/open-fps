@@ -202,6 +202,11 @@ internal sealed class GameWindow
             return false;
         });
         Serilog.Log.Information("Graphics: drawing with {Backend}.", host.Backend);
+        if (host.Renderer.FellBack is { } fellBack)
+        {
+            Serilog.Log.Warning("Graphics: {FellBack} {Because}", fellBack, host.Renderer.FellBackBecause);
+            _say(fellBack);
+        }
         _graphics = host;
         _pictures.Attach(host.Renderer);
         if (host.Renderer.Failure is { } early) GraphicsFailed(early);

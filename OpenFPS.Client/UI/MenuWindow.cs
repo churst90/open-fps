@@ -354,6 +354,9 @@ public sealed class MenuWindow : Form
         // The pictures (docs/GRAPHICS.md section 4): /graphics in game, and F11 for full screen.
         var graphics = Check(layout, "Graphics: draw the world in the game window", Pictures.On);
         var fullScreen = Check(layout, "Game window full screen", Pictures.FullScreen);
+        // What draws them, from the next time they start (/graphics opengl or vulkan).
+        var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
+        var backend = Choice(layout, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
 
         layout.Controls.Add(new Label { Text = "Interface sound volume, percent", AutoSize = true });
         var volume = new NumericUpDown
@@ -384,6 +387,9 @@ public sealed class MenuWindow : Form
             if (graphics.Checked) Pictures.Failed = null;
             Pictures.On = graphics.Checked;
             Pictures.FullScreen = fullScreen.Checked;
+            string chosen = backends[Math.Clamp(backend.SelectedIndex, 0, backends.Count - 1)];
+            if (chosen != Pictures.Backend) Pictures.BackendFromEnvironment = false;
+            Pictures.Backend = chosen;
             _settings.Save();
             _services.ApplySettings();
             form.DialogResult = DialogResult.OK;
