@@ -732,7 +732,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                         // Every voice of this entity carries this one answer in its own emitter (HandPath):
                         // its own, its outlets, its horn and siren, its places. A second writer here lost to
                         // the emitter on every field they share.
-                        _ownerPaths[id] = Shadowed(world, id, path, sourcePos, visualEyePos);
+                        _ownerPaths[id] = Shadowed(world, src.BodyId, path, sourcePos, visualEyePos);
                         continue;
                     }
 
@@ -2194,8 +2194,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (path != null) return path.Nearest(ear, out _);
         // A vehicle in the scene sounds from the outside of its body: its emission point, brought out of the shell
         // when it sits in it, so the shell does not stand between a vehicle and its own sound (VehicleShells).
-        if (src.Id != Listener.RidingId
-            && OpenFPS.Audio.Acoustics.VehicleShells.Outside(_vehicleSnap, src.Id, src.Emission, ear, out var outside, out _))
+        if (src.BodyId != Listener.RidingId
+            && OpenFPS.Audio.Acoustics.VehicleShells.Outside(_vehicleSnap, src.BodyId, src.Emission, ear, out var outside, out _))
             return outside;
         return src.Emission;
     }
@@ -2208,10 +2208,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     private AcousticRequest Asked(AudioSource src, Vector3 ear, Vector3 at, float radius)
     {
         var request = new AcousticRequest { EntityId = src.Id, ListenerPos = ear, SourcePos = at, SourceRadius = radius };
-        if (src.Id != Listener.RidingId
-            && OpenFPS.Audio.Acoustics.VehicleShells.Outside(_vehicleSnap, src.Id, at, ear, out _, out var local))
+        if (src.BodyId != Listener.RidingId
+            && OpenFPS.Audio.Acoustics.VehicleShells.Outside(_vehicleSnap, src.BodyId, at, ear, out _, out var local))
         {
-            request.OwnerBody = src.Id;
+            request.OwnerBody = src.BodyId;
             request.OwnerLocal = local;
         }
         return request;

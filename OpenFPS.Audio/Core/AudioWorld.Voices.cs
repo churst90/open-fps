@@ -68,7 +68,7 @@ public partial class AudioWorld
         OwnerPath p;
         if (_acousticWorker.TryGetDirectFor(owner.Id, at, speed, ear, _earSpeed, out var direct))
         {
-            p = Shadowed(world, owner.Id, direct, at, ear);
+            p = Shadowed(world, owner.BodyId, direct, at, ear);
             _lastOwnerPaths[owner.Id] = p;
         }
         else if (_acousticWorker.Manual)

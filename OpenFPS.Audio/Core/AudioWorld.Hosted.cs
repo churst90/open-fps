@@ -48,6 +48,12 @@ public sealed class PlacedSound
 
     public Vector3 Position { get { lock (_gate) return _at; } }
 
+    /// <summary>The id of the vehicle body (one of <see cref="IAcousticWorld"/>'s moving things) this sound is part of: its
+    /// engine, tyres or exhaust. The body's shell does not shadow it, nor answer it in reflections, wherever the body is
+    /// found; null for a sound of no body.</summary>
+    public int? Body { get { lock (_gate) return _body; } set { lock (_gate) _body = value; } }
+    private int? _body;
+
     /// <summary>The gain in decibels over the recording as authored, heard at its minimum distance (0: as authored;
     /// the unit <see cref="AudioWorld.PlayReferenceVoice"/> takes).</summary>
     public float GainDb
@@ -88,8 +94,8 @@ public sealed class PlacedSound
     /// <summary>Its source for this frame.</summary>
     internal void Fill()
     {
-        Vector3 at, velocity; float db; Quaternion facing;
-        lock (_gate) { at = _at; velocity = _velocity; db = _gainDb; facing = _facing; }
+        Vector3 at, velocity; float db; Quaternion facing; int? body;
+        lock (_gate) { at = _at; velocity = _velocity; db = _gainDb; facing = _facing; body = _body; }
         Source.Set(new SourceSpec
         {
             SoundId = IsHorn ? "" : Sound,
@@ -97,7 +103,7 @@ public sealed class PlacedSound
             Volume = MathF.Pow(10f, db / 20f),
             MinDistance = MinDistance,
             Range = Range,
-        }, new SourceState { Position = at, Rotation = facing, Velocity = velocity });
+        }, new SourceState { Position = at, Rotation = facing, Velocity = velocity }, body: body);
     }
 }
 

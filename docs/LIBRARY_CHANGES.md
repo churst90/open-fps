@@ -31,6 +31,14 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   under a clear coat. The sky cube is now also filtered for glossy reflections, so metals, paint and water reflect
   the sky; every picture changes where a metal or water is in it. The native library gains `ofg_mesh_paint` and the
   `paint` material and links Filament's `filament-iblprefilter`, so a host builds it again.
+- A played or hosted sound can name the vehicle body it belongs to (`AudioSource.Body`, set through the optional
+  `body:` argument of `AudioSource.Set`, or `PlacedSound.Body` for a sound from `AudioWorld.Play`). A host that
+  plays a vehicle's engine, tyres and exhaust as sounds with ids of their own, beside a body with another id, names
+  the body, and the library then treats the sound as the body's own wherever it decides that: the body's shell does
+  not shadow it, the point it comes from is put outside the shell and placed by the worker from the same pose
+  snapshot it traces, and the copies of it (reflections, loop echoes) are not answered by the body. Unset, the sound
+  is its own body, which is how open-fps's vehicles are, so a host that sets nothing hears no change. The wire hash
+  and the door fingerprint do not move.
 
 ## library/v0.7.0 (2026-12-08)
 

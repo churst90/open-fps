@@ -119,10 +119,17 @@ public sealed class AudioSource
     public float ProbeRadius;
     /// <summary>The host has it switched off (open-fps: a beacon whose category is off): its voice is stopped.</summary>
     public bool Silenced;
+    /// <summary>The id of the vehicle body whose sound this is, when it is not the thing's own (a host that plays a
+    /// vehicle's engine, tyres and exhaust as sounds of their own ids beside the body); null: the thing is its own
+    /// body, as in open-fps. The body's shell then neither shadows nor answers this sound, wherever the body is found.</summary>
+    public int? Body;
+    /// <summary>The body this sound is a part of: <see cref="Body"/>, or its own id.</summary>
+    public int BodyId => Body ?? Id;
 
     /// <summary>Fills it for this frame, and works out where its sound comes out.</summary>
-    public void Set(in SourceSpec spec, in SourceState state, bool silenced = false)
+    public void Set(in SourceSpec spec, in SourceState state, bool silenced = false, int? body = null)
     {
+        Body = body;
         Spec = spec;
         State = state;
         Silenced = silenced;

@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-10
+- A sound played through the library can name the vehicle body it belongs to (`AudioSource.Body`, `PlacedSound.Body`),
+  for hosts that play a vehicle's engine, tyres and exhaust under ids of their own (Resonance). The shadow of the
+  bodies, the point put outside the shell and the worker's placing from its own pose all read the body id, so the
+  body's shell no longer shadows its own voices by 10-13 dB wherever the body is found. Unset it is the sound's own
+  id, as for open-fps's vehicles: nothing open-fps plays changes, no render, no stored stream, no wire hash.
+
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes
   the server's hearing again, and it made the map's acoustic regions on the tick: 0.5 to 0.8 s on the city, so the
