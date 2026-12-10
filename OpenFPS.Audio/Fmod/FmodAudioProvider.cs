@@ -2967,6 +2967,8 @@ public partial class FmodAudioProvider : IAudioProvider
     internal int ReverbBusCountForLab => _reverbBuses.Count;
     internal int ListenerRegionForLab => _listenerRegionId;
     internal int TracedStageCountForLab => _traced.Count;
+    internal int TracedStagesRunningForLab { get { int n = 0; foreach (bool on in _tracedRunning.Values) if (on) n++; return n; } }
+    internal int EchoRigsTakenForLab { get { int n = 0; foreach (var r in _echoRigs) if (r.Slot >= 0) n++; return n; } }
     internal string ReverbBlendsForLab => string.Join(" ", _reverbSaVoices.Values.Select(v => v.State.SpatialBlend.ToString("F2")));
 
     /// <summary>Lab only: a voice's binaural stage as it last ran, each ear's level and how placed it

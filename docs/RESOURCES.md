@@ -105,20 +105,100 @@ These are in and on, and the plan builds on them rather than replacing them:
 - **The placement thread,** so nothing heavy runs where sounds are placed.
 - **The render pool skips** what it cannot reach in time: the quietest voices starve first.
 
-## 4. The plan
+## 4. Done on 2026-12-09
+
+Nothing here changes a sound, a wire byte, a stream or a room. The rooms were checked span by span on all four maps
+(speedway, city, magnolia_tx, albany_or): the same spans and the same openings before and after.
+
+- **The server's collector conserves memory** (item 1): `System.GC.ConserveMemory` = 7 in the server's project.
+- **The unused EF Core design package is gone** (item 6). The server has no migrations; it makes its database with
+  `EnsureCreated`. Roslyn left the server's output with it.
+- **The server's start allocates half as much** (item 2): 17.3 GB sampled instead of 35 GB.
+  - `RoomCells.Disjoint` asked LINQ for each cell's spans in a loop: 12 GB. It is a sweep along the row now. A piece
+    lies between two cuts, so a span that covers its first cell covers all of it, and the answer is the same.
+  - The room flood made a new claim array for each group and a new delegate for each page it asked for, and each
+    page raster had its own scratch: about 10 GB. The claims come from the shared pool, the delegate is made once
+    and the scratch is one pair a thread.
+  - The city was flooded six times as its doors and entities arrived. A flood asked for while one runs now waits,
+    and only the latest of those waiting runs: three floods.
+- **The client's flood runs at its caller's priority.** `Parallel.ForEach` put the flood on the thread pool at full
+  priority, beside the mixer, as the player was dropped in. It runs on the calling thread and its own helpers now,
+  which on Linux inherit the build thread's nice.
+- **A snapshot no longer copies the whole world** (item 3). Each of the client's snapshots copied every entity of
+  the city, about ten thousand, into a dictionary of its own: a megabyte on the large-object heap about 150 times a
+  second, which is what drove the gen2 collections. Snapshots now share one base of the entities, made again only
+  when a definition changes, and hold only what moved (`EntityTable`). In the lab's city load (`--city-load`,
+  30 s):
+  - gen2 collections fell from about 50 to between 2 and 7;
+  - all collections from about 528 to between 405 and 448, and their pauses from 1,442 ms to about 1,050 ms;
+  - sampled allocations from 17.3 GB to 7.1 GB.
+- **Engine reflections reuse their lists.** `EngineReflections.FindAll` grew new lists on every call: 1.4 GB in
+  the same run, the largest allocator once the snapshots were gone.
+- **Graphics is capped at 60 frames a second** (item 10). `OPENFPS_GRAPHICS_FPS` sets another cap, and 0 removes
+  it. Each frame is due one period after the last was due, not after it ended, so slow frames do not drag the rate
+  under the cap.
+- **The lab's city load counts the reverb stages running and the echo rigs taken**, beside the mixer's load.
+
+## 5. The crackle when the city arrives
+
+Cody hears the audio crackle when the client drops him into the city. The lab's city load reproduces it: blocks
+late and the capture short, mostly in the first six seconds.
+
+- **The mixer is near its limit as the city arrives:** 75 to 100 % of real time in the first ten seconds, on a
+  machine with a load average of 8 to 15 from other sessions. Its time, from the game's own "Mixer time" lines:
+  - traced reverb 25 to 44 %, with only 2 of 25 stages running (the listener's room and one other; the rest are
+    already bypassed under -60 dB);
+  - traced echoes 13 to 17 %, six rigs;
+  - binaural 11 to 16 %;
+  - engines 2 to 6 %;
+  - FMOD's own units and mixing 17 to 23 %.
+- **One stage, per 256-sample piece** (`--tail-cost`, a quiet core):
+  - the listener's room: 540 us, 10 % of a core. The diffuse late field's convolution is 228 us of it;
+  - another room: 737 us, 14 %, nearly all of it Steam Audio's order-2, nine-channel, two-second convolution.
+- **Already as fast as rounding allows.** The late field's spectrum loop and its FFT are both vectorised, so a
+  faster version would have to compute something different, and that changes the sound.
+- **The collector stops the mixer.** Every DSP callback is managed code, so a gen0 pause holds the mixer until it
+  ends. The snapshot work took the gen2 collections out; about 13 gen0 collections a second remain.
+- **Tried and not kept:**
+  - The mixer on the fast cores. This machine has four fast cores and eight at two thirds of their speed, and the
+    mixer spent 40 to 58 % of its time on the slow ones. FMOD's thread affinity does nothing on Linux: every
+    thread could still run on all 24 cores. Under the machine's load, runs with and without it did not differ.
+  - A larger gen0 budget (`DOTNET_GCgen0size`). In 20 s it took the collections from about 270 to 135 (16 MB),
+    70 (32 MB) or 35 (64 MB), and the pauses from 700 ms to 440, 320 or 250. But the longest pause grew from about
+    12 ms to 35 ms at 32 MB and 63 ms at 64 MB, and the late blocks did not move outside the noise. Worth measuring
+    again on a quiet machine.
+- **What would cut the mixer's load, for Cody's ear:**
+  - another room's reverb at order 1 instead of 2: four channels instead of nine, about half of its 14 %. The
+    direction of that room's tail would be coarser;
+  - fewer echo rigs than six.
+
+## 6. The size of the map
+
+Cody: ideally the size of the map should not change how the game performs. Today it does, in three places:
+
+- **The server floods every map's rooms at start,** whether anyone is on it or not. Flooding only maps with
+  players, nearest first, would make start cost what is used.
+- **The client receives the whole map at once** (9,816 definitions on the city) and floods all its rooms as it
+  arrives. Rooms near the player first, the rest after, would make arrival cost the same on any map.
+- **The cost of each snapshot grew with the map** until the shared base above. It now grows with what moves.
+
+The first two are the next plan items for the server and the client; neither changes what is heard once the
+rooms are flooded.
+
+## 7. The plan
 
 Ranked by what each saves, with whether it can change a sound. "Silent" means the output is the same or within
 rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
 
 ### Silent, first
 
-1. **Tell the server's collector to conserve memory.**
+1. **Tell the server's collector to conserve memory.** Done (section 4).
    - **Change:** `System.GC.ConserveMemory` = 7 in the server's project, as a `RuntimeHostConfigurationOption`.
      No code changes; the game does not change.
    - **Saves:** about 1.7 GB resident on the city, 35 % of the server, at no CPU cost measured. This matters on the
      VPS, where memory is what costs money.
    - **Checks:** a longer run with players moving, to see that the pauses stay small.
-2. **Find what the server allocates at start and at rest.**
+2. **Find what the server allocates at start and at rest.** Start done (section 4); rest still to do.
    - **Why:** 35 GB at start and 20 to 48 MB a second standing still are both far more than the world needs. The
      start costs 20 s before anyone can log in and 8 to 10 s of collector pauses.
    - **Method:** a dotnet-trace allocation profile of start and of a minute at rest, then fix the largest few.
@@ -126,7 +206,7 @@ rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
    - **Saves:** a faster start and fewer collections. It may also shrink the live heap, starting with the
      134 MB array.
    - **Checks:** wire bytes and replays must not move, and the guards cover that.
-3. **Cut the client's allocations on the game loop.**
+3. **Cut the client's allocations on the game loop.** The two largest done (section 4).
    - **Why:** the gen2 collections every 2 to 3 seconds are what put 48 to 92 ms into `audio.update`'s worst
      calls. A hitch there is a hitch in where sounds are placed.
    - **Method:**
@@ -141,7 +221,8 @@ rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
    - **Method:** name them in PerfProbe, then cut repeated work for a listener and sources that have not moved.
      That is a cache keyed on position, which gives the same answer and so changes no sound.
    - **Saves:** possibly most of a core; unknown until it is named.
-5. **The mixer's traced reverb and echoes.**
+5. **The mixer's traced reverb and echoes.** Measured (section 5): idle buses already stop, and the loops are
+   already vectorised; what is left changes the sound.
    - **Why:** at 34 % of the mixer, they set its ceiling.
    - **Method:**
      - see whether a reverb bus with no head still runs its tail at full cost (2 of 24 buses had one);
@@ -149,7 +230,7 @@ rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
    - **Saves:** an idle bus that stops when silent and resumes on its first send changes nothing heard.
      Vectorising changes the rounding only, so the render fingerprint is rechecked.
    - **Pays back:** headroom for more voices before the budget starts giving them up.
-6. **Leave Roslyn out of the server's output.**
+6. **Leave Roslyn out of the server's output.** Done (section 4).
    - **Change:** `ExcludeAssets` on the Design package, or a separate migrations project.
    - **Saves:** 22 MB of download and disk per server deploy. Small.
 
@@ -175,7 +256,7 @@ rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
    - **Saves:** with the mixer at 65 % the adaptive budget never fills, so today all 32 own engines are rendered
      even when masked.
    - **Ear:** says where the floor sits.
-10. **A frame-rate cap for graphics.**
+10. **A frame-rate cap for graphics.** Done (section 4).
     - **Change:** 60 frames a second by default when the pictures are on, settable.
     - **Saves:** about two thirds of the GPU and the render thread's time against 165. For a sighted watcher
       nothing is lost.
@@ -188,7 +269,7 @@ rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
 - **Pinning the render pool to the fast cores.** It would cut CPU-seconds by up to a third but take those cores
   from the mixer and the game loop. It is worth a lab measurement only after items 7 to 9.
 
-## 5. Order and what runs beside what
+## 8. Order and what runs beside what
 
 - **Items 1, 2 and 6 go together:** server only. They change no wire byte and no sound. They can run beside
   anything that does not touch the server's project file or startup.
@@ -197,10 +278,11 @@ rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
 - **Items 7, 8 and 9:** one task after another, each with a listening step through LISTEN_QUEUE.md.
 - **Item 10:** goes to the graphics session.
 
-## 6. Decisions for Cody
+## 9. Cody's decisions (2026-12-09)
 
-1. Item 1 on the VPS: conserve memory, at no measured CPU cost. Yes or no.
-2. The Far detail tier (item 7): build it for listening, with `/enginedetail` to switch it, or leave the far field
-   as it is.
-3. A level floor (item 9): whether masked far engines may be handed to borrowed voices.
-4. Graphics frame cap (item 10): 60 by default, or no cap.
+1. Conserve memory on the server: yes. Done.
+2. The Far detail tier (item 7): only as a physics A/B, not in the game for now.
+3. Borrowed voices are not extended (items 8 and 9). A borrowed voice takes a nearby car's engine sound, rpm
+   included, though each car keeps its own place, distance and Doppler, so nothing snaps; more of it would make
+   the far field sound alike.
+4. Graphics frame cap: 60 by default. Done.

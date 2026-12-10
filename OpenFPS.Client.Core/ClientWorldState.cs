@@ -127,6 +127,16 @@ public class ClientWorldState
     // are one immutable object, so a reader never sees a new version stamped on an old copy.
     private sealed record CachedSnapshot(long Version, WorldSnapshot Snapshot);
 
+    /// <summary>
+    /// Every entity as its definition puts it, and the lists read from the definitions, shared by each snapshot built
+    /// until a definition changes (EntityTable): a snapshot copies only what the server has placed.
+    /// </summary>
+    private sealed record SnapshotBase(long Version, Dictionary<int, EntitySnapshot> Entities, List<int> DynamicIds,
+                                       List<int> AudioIds, List<int> RegionIds, List<int> MarkerIds);
+    private SnapshotBase? _base;
+    // Moved after every change to the definitions or the id lists read from them.
+    private long _definitionsVersion;
+
     /// <summary>Each moving thing's latest state at or before the snapshot playback is reading from, that
     /// snapshot's tick, and how it was changing as the server sent it (DistantMotion.Rates): what it is
     /// doing while the server is not mentioning it. See HoldThrough. Guarded by the snapshot buffer's lock.</summary>
@@ -197,6 +207,9 @@ public class ClientWorldState
     /// <summary>Snapshots actually built (as opposed to served from the cache). Diagnostic; used by tests
     /// to prove the frame builds one.</summary>
     public long SnapshotBuilds => Interlocked.Read(ref _snapshotBuilds);
+
+    /// <summary>How many times the snapshots' shared base was copied from the definitions. Diagnostic.</summary>
+    public long SnapshotBases { get; private set; }
 
     /// <summary>The current world version. Changes on every mutation; a snapshot is valid for exactly one.</summary>
     public long Version => Interlocked.Read(ref _version);
@@ -289,6 +302,7 @@ public class ClientWorldState
         lock (_slides) _slides.Clear();
         _regionEntityIds.Clear();
         _markerEntityIds.Clear();
+        Interlocked.Increment(ref _definitionsVersion);
         lock (_snapshotBuffer) { _held.Clear(); _carried.Clear(); _settled.Clear(); }
 
         lock (_metaLock)
@@ -376,6 +390,7 @@ public class ClientWorldState
         }
         if (IsMarker(def)) _markerEntityIds[def.EntityId] = 0;
         else _markerEntityIds.TryRemove(def.EntityId, out _);
+        Interlocked.Increment(ref _definitionsVersion);
 
         lock (_gridLock)
         {
@@ -529,6 +544,7 @@ public class ClientWorldState
             lock (_snapshotBuffer) { _held.Remove(id); _carried.Remove(id); _settled.Remove(id); }
             if (known) removed.Add(id);
         }
+        Interlocked.Increment(ref _definitionsVersion);
 
         if (removed.Count > 0)
         {
@@ -924,7 +940,8 @@ public class ClientWorldState
             gridCopy = _staticGrid;
         }
 
-        var snap = new WorldSnapshot
+        var shared = BaseOf();
+        var snap = new WorldSnapshot(new EntityTable(shared.Entities, _serverVelocities.Count))
         {
             StaticGrid = gridCopy,
             AcousticMap = AcousticMap,
@@ -948,32 +965,18 @@ public class ClientWorldState
             snap.RoadWaterMm = _roadWaterMm;
         }
 
-        foreach (var kvp in _definitions)
-        {
-            var id = kvp.Key;
-            // Only a state sets a velocity: a definition alone puts the transform it came with.
-            bool placed = _serverVelocities.TryGetValue(id, out var velocity);
-            var s = new EntitySnapshot
-            {
-                Id = id,
-                Definition = kvp.Value,
-                Transform = _serverTransforms.GetValueOrDefault(id, kvp.Value.Transform),
-                Unplaced = !placed,
-                Velocity = velocity,
-                TyreDemand = _serverTyreDemand.GetValueOrDefault(id, 0f),
-                Signals = _serverSignals.GetValueOrDefault(id),
-                Lever = _serverLevers.GetValueOrDefault(id),
-                Grounding = _serverGrounding.GetValueOrDefault(id),
-                Wheels = _serverWheels.GetValueOrDefault(id),
-            };
-            snap.Entities[id] = s;
-            if (s.Definition.Type != EntityType.StaticObject || s.Definition.Moves) snap.DynamicEntities.Add(s);
-        }
+        // Every state sets a velocity and wheels come only with one, so what the base holds is right for the rest.
+        foreach (var (id, _) in _serverVelocities)
+            if (shared.Entities.TryGetValue(id, out var was)) snap.Entities[id] = EntityOf(id, was.Definition);
+        foreach (var (id, _) in _serverWheels)
+            if (!_serverVelocities.ContainsKey(id) && shared.Entities.TryGetValue(id, out var was)) snap.Entities[id] = EntityOf(id, was.Definition);
+        snap.DynamicEntities.EnsureCapacity(shared.DynamicIds.Count);
+        foreach (int id in shared.DynamicIds) snap.DynamicEntities.Add(snap.Entities[id]);
 
-        snap.AudioEntityIds.AddRange(_audioEntityIds.Keys);
+        snap.AudioEntityIds.AddRange(shared.AudioIds);
         AddSlides(snap);
-        snap.RegionEntityIds.AddRange(_regionEntityIds.Keys);
-        snap.MarkerEntityIds.AddRange(_markerEntityIds.Keys);
+        snap.RegionEntityIds.AddRange(shared.RegionIds);
+        snap.MarkerEntityIds.AddRange(shared.MarkerIds);
 
         // The static solids as triangles, as far as the last build has them (ClientGeometry).
         if (Triangles)
@@ -988,6 +991,45 @@ public class ClientWorldState
             snap.UnindexedStatics = unindexed;
         }
         return snap;
+    }
+
+    /// <summary>The definitions as the snapshots share them, made again if a definition changed since. Under the
+    /// snapshot lock.</summary>
+    private SnapshotBase BaseOf()
+    {
+        // Read first: a change made during the copy leaves the version ahead, and the next build copies again.
+        long version = Interlocked.Read(ref _definitionsVersion);
+        if (_base is { } held && held.Version == version) return held;
+        SnapshotBases++;
+        var entities = new Dictionary<int, EntitySnapshot>(_definitions.Count);
+        var dynamic = new List<int>();
+        foreach (var (id, def) in _definitions)
+        {
+            entities[id] = EntityOf(id, def);
+            if (def.Type != EntityType.StaticObject || def.Moves) dynamic.Add(id);
+        }
+        return _base = new SnapshotBase(version, entities, dynamic, new List<int>(_audioEntityIds.Keys),
+                                        new List<int>(_regionEntityIds.Keys), new List<int>(_markerEntityIds.Keys));
+    }
+
+    /// <summary>One entity as the server last said it, or as its definition puts it if the server has not.</summary>
+    private EntitySnapshot EntityOf(int id, EntityDefinition def)
+    {
+        // Only a state sets a velocity: a definition alone puts the transform it came with.
+        bool placed = _serverVelocities.TryGetValue(id, out var velocity);
+        return new EntitySnapshot
+        {
+            Id = id,
+            Definition = def,
+            Transform = _serverTransforms.GetValueOrDefault(id, def.Transform),
+            Unplaced = !placed,
+            Velocity = velocity,
+            TyreDemand = _serverTyreDemand.GetValueOrDefault(id, 0f),
+            Signals = _serverSignals.GetValueOrDefault(id),
+            Lever = _serverLevers.GetValueOrDefault(id),
+            Grounding = _serverGrounding.GetValueOrDefault(id),
+            Wheels = _serverWheels.GetValueOrDefault(id),
+        };
     }
 
     /// <summary>The slides heard now, on their things: a key and a slip each, and among the things heard.</summary>

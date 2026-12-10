@@ -80,7 +80,8 @@ public sealed class EngineReflections
         var wants = new Dictionary<int, Want>(_wanted);
         _wanted.Clear();
         var surfaces = _surfaces; var nodes = _faceNodes; var order = _faceOrder; var boxes = _boxes; var world = _world;
-        _finding = BackgroundWork.Run(Work, "EngineReflections find", () => FindAll(wants, surfaces, nodes, order, boxes, world));
+        var near = _findNear; var hits = _findHits;
+        _finding = BackgroundWork.Run(Work, "EngineReflections find", () => FindAll(wants, surfaces, nodes, order, boxes, world, near, hits));
     }
 
     /// <summary>The first-order reflections found off the placement thread, by engine. Read and written
@@ -92,6 +93,11 @@ public sealed class EngineReflections
     private readonly Dictionary<int, Want> _wanted = new();
     private System.Threading.Tasks.Task<Dictionary<int, Reflection[]>>? _finding;
 
+    // The search's lists, kept from one search to the next (only one runs at a time): grown afresh each time to the
+    // thousands of faces within reach of a city street, they were the client's largest allocation (docs/RESOURCES.md).
+    private readonly List<ReflectingSurface> _findNear = new();
+    private readonly List<int> _findHits = new();
+
     /// <summary>Whether the image-source search is built ahead on a worker thread (the game). A test or
     /// the replay builds it in place, where every frame must come out the same.</summary>
     internal bool PrecomputeInBackground { get; set; }
@@ -100,12 +106,11 @@ public sealed class EngineReflections
                                                           List<ReflectingSurface> surfaces,
                                                           OpenFPS.Geometry.BvhNode[]? nodes, int[] order,
                                                           List<AcousticBox> boxes,
-                                                          OpenFPS.Geometry.TriangleWorld? world)
+                                                          OpenFPS.Geometry.TriangleWorld? world,
+                                                          List<ReflectingSurface> near, List<int> hits)
     {
         OpenFPS.Audio.Core.PlacementThread.Heavy("The engines' reflections");
         var found = new Dictionary<int, Reflection[]>(wants.Count);
-        var near = new List<ReflectingSurface>();
-        var hits = new List<int>();
         foreach (var (id, want) in wants)
         {
             var into = new Reflection[MaxEchoesPerEngine];

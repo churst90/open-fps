@@ -13,7 +13,7 @@ namespace OpenFPS.Common;
 /// which makes it the sound's world input as it is (<see cref="IAcousticWorld"/>): one immutable view per request.</summary>
 public class WorldSnapshot : IAcousticWorld
 {
-    public readonly Dictionary<int, EntitySnapshot> Entities = new();
+    public readonly EntityTable Entities;
     public readonly List<EntitySnapshot> DynamicEntities = new();
     public readonly List<int> AudioEntityIds = new();
 
@@ -29,6 +29,12 @@ public class WorldSnapshot : IAcousticWorld
     /// static grid nor <see cref="DynamicEntities"/>, so a list of its own rather than a walk of the map.
     /// </summary>
     public readonly List<int> MarkerEntityIds = new();
+
+    public WorldSnapshot() : this(new EntityTable()) { }
+
+    /// <summary>A snapshot whose entities start as <paramref name="entities"/> holds them.</summary>
+    public WorldSnapshot(EntityTable entities) => Entities = entities;
+
     public SpatialGrid<int>? StaticGrid;
     public AcousticMap? AcousticMap;
 
