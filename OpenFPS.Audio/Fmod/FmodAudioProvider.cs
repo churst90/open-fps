@@ -2388,7 +2388,7 @@ public partial class FmodAudioProvider : IAudioProvider
             // second per direction.
             if (tailOnly && kv.Value.State.DiffuseLateConv == null && trace != null && kv.Value.State.SubFrame > 0
                 && DiffuseLateNoise.Block % kv.Value.State.SubFrame == 0)
-                kv.Value.State.DiffuseLateConv = trace.NewDiffuseLateConvolver(kv.Value.State.SubFrame);
+                kv.Value.State.DiffuseLateConv = trace.NewDiffuseLateConvolver(kv.Value.State.SubFrame, offload: true);
             kv.Value.State.TailOnly = tailOnly;
             // A cabin's response is the whole of the room you sit in, not reflections beside a direct
             // sound, so it plays at its traced level: trimmed, a bus ride was muffled, the doors and
@@ -4200,13 +4200,14 @@ public partial class FmodAudioProvider : IAudioProvider
                       + "{NoHrtf} direct voice(s) without HRTF ({Misses} new since last, {SaFree} binaural free, {Refused} refused for want of one; "
                       + "{Unheard} one-shot(s) not heard against the loudest, {Outranked} outranked, {LetGo} let go for a louder one), {Starve} starve(s), "
                       + "gc {Gen2} gen2 / {Pause:F0} ms paused, {Late} DSP(s) cut loose after their channel went, {Detach} stuck, "
-                      + "{WrongBus} send drop(s) on the wrong bus; render pool {Pool:P0} busy",
+                      + "{WrongBus} send drop(s) on the wrong bus; render pool {Pool:P0} busy, {TailLate} traced-tail block(s) a worker was late with",
                         cpu.dsp, cpu.update, cpu.stream, voices, _activeSounds.Count, real, playing,
                         noHrtf, _saPoolMisses - _lastSaPoolMisses, SpatialVoicesFree, _refusedForHrtf - _lastRefusedForHrtf,
                         _unheard - _lastUnheard, _outranked - _lastOutranked, _stagesLetGo - _lastStagesLetGo,
                         starves - _lastStarves, gen2 - _lastGen2, pauseMs - _lastPauseMs,
                         _lateDetaches - _lastLateDetaches, _failedDetaches - _lastFailedDetaches,
-                        _sendDropsOnWrongBus, _enginePool?.TakeBusy() ?? 0f);
+                        _sendDropsOnWrongBus, _enginePool?.TakeBusy() ?? 0f, TailWorkers.Late - _lastTailLate);
+        _lastTailLate = TailWorkers.Late;
         // Where the mixer's time went: our own units by kind; the rest of the dsp figure is FMOD's.
         string profile = MixerProfile.Take(out float ours);
         Log.Information("Mixer time: ours {Ours:F1} % ({Profile}); FMOD's own units and mixing about {Theirs:F1} %",
@@ -4260,6 +4261,7 @@ public partial class FmodAudioProvider : IAudioProvider
 
     private readonly System.Diagnostics.Stopwatch _cpuClock = System.Diagnostics.Stopwatch.StartNew();
     private int _lastStarves, _lastGen2;
+    private long _lastTailLate;
     private double _lastPauseMs;
 
     // How long Update takes and how often it runs: whether a pass-by glides or steps. Doppler is a

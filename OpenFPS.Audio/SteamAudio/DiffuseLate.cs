@@ -188,7 +188,7 @@ internal sealed class DiffuseLateIr
 /// out through both and crossfaded. Mixer thread: nothing allocates after construction and nothing
 /// throws.
 /// </summary>
-internal sealed class DiffuseLateConvolver
+internal sealed class DiffuseLateConvolver : ITailJob
 {
     private readonly int _sub, _block, _bins, _steps, _maxP, _dirs, _pairs, _start, _ring;
     private readonly Fft _fft;
@@ -205,10 +205,25 @@ internal sealed class DiffuseLateConvolver
     private volatile DiffuseLateIr? _next;
     private readonly float[] _re, _im, _aRe, _aIm, _bRe, _bIm;
 
+    // Offloaded (a worker does the transforms and the answers; the mixer copies a block in and an answer out).
+    // The answer to a block is due about 160 ms after it is handed over, so a worker has that long.
+    private const int Slots = 4;
+    private readonly bool _offload;
+    private float[][]? _jIn, _res;                   // per slot: the 2-block frame in, dirs * block answers out
+    private DiffuseLateIr?[]? _jCur, _jLat;
+    private bool[]? _jFading, _jLateCounted;
+    private int[]? _jUnits, _jGap, _jEpoch;
+    private long[]? _jT0;
+    private int _nSubmitted, _nIngested, _skipped, _epoch;   // mixer's
+    private int _submittedV, _completedV;            // published to the worker, and back
+    private int _wEpoch = -1;             // worker's
+
     /// <summary>What the last block's work cost, for the lab: ticks per mixer piece, the largest.</summary>
     public long WorstTicks;
 
-    public DiffuseLateConvolver(int sub, int maxPartitions, int directions, int start)
+    /// <param name="offload">The transforms and answers run on a TailWorkers thread, bit for bit the same
+    /// as inline; a block the worker is late with is counted and played as silence.</param>
+    public DiffuseLateConvolver(int sub, int maxPartitions, int directions, int start, bool offload = false)
     {
         _sub = sub; _block = DiffuseLateNoise.Block; _bins = _block + 1;
         if (_block % sub != 0) throw new ArgumentException("The mixer's piece must divide the late block.", nameof(sub));
@@ -223,6 +238,14 @@ internal sealed class DiffuseLateConvolver
         _re = new float[2 * _block]; _im = new float[2 * _block];
         _aRe = new float[_bins]; _aIm = new float[_bins]; _bRe = new float[_bins]; _bIm = new float[_bins];
         _head = _maxP - 1;
+        if (!offload) return;
+        _offload = true;
+        _jIn = new float[Slots][]; _res = new float[Slots][];
+        for (int i = 0; i < Slots; i++) { _jIn[i] = new float[2 * _block]; _res[i] = new float[directions * _block]; }
+        _jCur = new DiffuseLateIr?[Slots]; _jLat = new DiffuseLateIr?[Slots];
+        _jFading = new bool[Slots]; _jLateCounted = new bool[Slots];
+        _jUnits = new int[Slots]; _jGap = new int[Slots]; _jEpoch = new int[Slots]; _jT0 = new long[Slots];
+        TailWorkers.Register(this);
     }
 
     /// <summary>The field to play from the next block on; null fades it out. Any thread.</summary>
@@ -237,6 +260,7 @@ internal sealed class DiffuseLateConvolver
     public void Process(ReadOnlySpan<float> input, float[][] outputs)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_offload) Ingest();
         // What is due now: worked out at least a block ago.
         int at = (int)(_now % _ring);
         for (int d = 0; d < _dirs; d++)
@@ -249,20 +273,21 @@ internal sealed class DiffuseLateConvolver
         _now += _sub;
 
         // This piece's share of the last block's answer.
-        if (_period >= 0)
+        if (_offload) { }
+        else if (_period >= 0)
         {
             int target = (int)((long)(_step + 1) * _units / _steps);
-            while (_done < target) Unit(_done++);
+            while (_done < target) Unit(_done++, _cur, _latched, _fading, _period * _block + _start, _out, null);
             _step++;
         }
         if (_fill == _block)
         {
             if (_period >= 0)
             {
-                while (_done < _units) Unit(_done++);
+                if (!_offload) while (_done < _units) Unit(_done++, _cur, _latched, _fading, _period * _block + _start, _out, null);
                 if (_fading) _cur = _latched;
             }
-            Begin();
+            if (_offload) Submit(); else Begin();
             _fill = 0;
         }
         long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0;
@@ -289,15 +314,15 @@ internal sealed class DiffuseLateConvolver
     }
 
     /// <summary>One pair of directions' answer to the block, through the current field or (while
-    /// one takes over from another) through the old or the new.</summary>
-    private void Unit(int u)
+    /// one takes over from another) through the old or the new. Into <paramref name="rings"/> (inline: each
+    /// direction's ring) or <paramref name="flat"/> (offloaded: a block per direction).</summary>
+    private void Unit(int u, DiffuseLateIr? cur, DiffuseLateIr? latched, bool fading, long t0, float[][]? rings, float[]? flat)
     {
-        int pair = _fading ? u / 2 : u;
-        bool newer = !_fading || u % 2 == 1;
-        var ir = _fading ? (newer ? _latched : _cur) : _cur;
+        int pair = fading ? u / 2 : u;
+        bool newer = !fading || u % 2 == 1;
+        var ir = fading ? (newer ? latched : cur) : cur;
         int da = 2 * pair, db = da + 1;
         bool hasB = db < _dirs;
-        long t0 = _period * _block + _start;
         int n = 2 * _block;
         if (ir == null) { Array.Clear(_re); Array.Clear(_im); }
         else
@@ -309,23 +334,122 @@ internal sealed class DiffuseLateConvolver
             _fft.Inverse(_re, _im);
         }
         // Overlap-save: the second half is the answer to the block.
-        Write(_out[da], _re, t0, _fading, newer);
-        if (hasB) Write(_out[db], _im, t0, _fading, newer);
+        if (rings != null)
+        {
+            Write(rings[da], 0, _ring, t0, _re, fading, newer);
+            if (hasB) Write(rings[db], 0, _ring, t0, _im, fading, newer);
+        }
+        else
+        {
+            Write(flat!, da * _block, _block, 0, _re, fading, newer);
+            if (hasB) Write(flat!, db * _block, _block, 0, _im, fading, newer);
+        }
     }
 
-    private void Write(float[] ring, float[] y, long t0, bool fading, bool newer)
+    private void Write(float[] ring, int off, int len, long t0, float[] y, bool fading, bool newer)
     {
-        int j = (int)(t0 % _ring);
-        for (int i = 0; i < _block; i++, j = j + 1 == _ring ? 0 : j + 1)
+        int j = (int)(t0 % len);
+        for (int i = 0; i < _block; i++, j = j + 1 == len ? 0 : j + 1)
         {
             float v = y[_block + i];
-            if (!fading || !newer) ring[j] = v;
+            if (!fading || !newer) ring[off + j] = v;
             else
             {
                 float up = 0.5f - 0.5f * MathF.Cos(MathF.PI * (i + 0.5f) / _block);
-                ring[j] = ring[j] * (1f - up) + v * up;
+                ring[off + j] = ring[off + j] * (1f - up) + v * up;
             }
         }
+    }
+
+    /// <summary>Offloaded: a block is complete. Its frame and the field go to the worker, which answers
+    /// it. Mixer thread, no allocation, no wait.</summary>
+    private void Submit()
+    {
+        _period = _now / _block - 1;
+        _latched = _next;
+        _fading = !ReferenceEquals(_latched, _cur) && _cur != null;
+        if (!_fading) _cur = _latched;
+        _units = _cur == null && _latched == null ? 0 : _pairs * (_fading ? 2 : 1);
+        if (_nSubmitted - Volatile.Read(ref _completedV) >= Slots)
+        {
+            // The worker is four blocks behind: this block goes unanswered, and the worker is told
+            // so (its history keeps its place).
+            TailWorkers.CountLate(); _skipped++;
+        }
+        else
+        {
+            int s = _nSubmitted % Slots;
+            Array.Copy(_frame, _jIn![s], 2 * _block);
+            _jCur![s] = _cur; _jLat![s] = _latched; _jFading![s] = _fading; _jUnits![s] = _units;
+            _jGap![s] = _skipped; _skipped = 0; _jEpoch![s] = _epoch; _jLateCounted![s] = false;
+            _jT0![s] = _now - _block + _start;
+            _nSubmitted++;
+            Volatile.Write(ref _submittedV, _nSubmitted);
+        }
+        Array.Copy(_frame, _block, _frame, 0, _block);
+    }
+
+    /// <summary>Offloaded: moves the answers the worker has finished into the rings. One that is late
+    /// is counted, and what is left of it is played once it comes.</summary>
+    private void Ingest()
+    {
+        while (_nIngested < _nSubmitted)
+        {
+            int s = _nIngested % Slots;
+            long t0 = _jT0![s];
+            if (t0 + _block <= _now) { if (!_jLateCounted![s] && _nIngested >= Volatile.Read(ref _completedV)) TailWorkers.CountLate(); _nIngested++; continue; }
+            if (_nIngested >= Volatile.Read(ref _completedV))
+            {
+                if (t0 < _now + _sub && !_jLateCounted![s]) { _jLateCounted[s] = true; TailWorkers.CountLate(); }
+                return;
+            }
+            // Only what is still ahead of the read position: behind it, a ring cell would sound a lap late.
+            int i0 = t0 < _now ? (int)(_now - t0) : 0;
+            var res = _res![s];
+            for (int d = 0; d < _dirs; d++)
+            {
+                var r = _out[d]; int o = d * _block;
+                int j = (int)((t0 + i0) % _ring);
+                for (int i = i0; i < _block; i++, j = j + 1 == _ring ? 0 : j + 1) r[j] = res[o + i];
+            }
+            _nIngested++;
+        }
+    }
+
+    /// <summary>Tests and the lab: waits until the worker has answered everything handed over.</summary>
+    public void Drain()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (Volatile.Read(ref _completedV) < _nSubmitted && sw.ElapsedMilliseconds < 5000) Thread.Sleep(0);
+    }
+
+    /// <summary>Worker thread: the next handed-over block's transform and answers.</summary>
+    public bool TryRun()
+    {
+        int done = Volatile.Read(ref _completedV);
+        if (done >= Volatile.Read(ref _submittedV)) return false;
+        int s = done % Slots;
+        if (_jEpoch![s] != _wEpoch)
+        {
+            // A reset on the mixer: nothing before it is in the history any more.
+            Array.Clear(_fdlRe); Array.Clear(_fdlIm); _head = _maxP - 1; _wEpoch = _jEpoch[s];
+        }
+        for (int g = Math.Min(_jGap![s], _maxP); g > 0; g--)
+        {
+            _head = (_head + 1) % _maxP;
+            Array.Clear(_fdlRe, _head * _bins, _bins); Array.Clear(_fdlIm, _head * _bins, _bins);
+        }
+        Array.Copy(_jIn![s], _re, 2 * _block);
+        Array.Clear(_im);
+        _fft.Forward(_re, _im);
+        _head = (_head + 1) % _maxP;
+        Array.Copy(_re, 0, _fdlRe, _head * _bins, _bins);
+        Array.Copy(_im, 0, _fdlIm, _head * _bins, _bins);
+        Array.Clear(_res![s]);
+        for (int u = 0; u < _jUnits![s]; u++) Unit(u, _jCur![s], _jLat![s], _jFading![s], 0, null, _res[s]);
+        _jCur![s] = null; _jLat![s] = null;
+        Volatile.Write(ref _completedV, done + 1);
+        return true;
     }
 
     /// <summary>Sum over the response's blocks of the delayed input spectra times directions
@@ -372,8 +496,11 @@ internal sealed class DiffuseLateConvolver
 
     public void Reset()
     {
-        Array.Clear(_frame); Array.Clear(_fdlRe); Array.Clear(_fdlIm);
+        Array.Clear(_frame);
+        if (!_offload) { Array.Clear(_fdlRe); Array.Clear(_fdlIm); }
         foreach (var r in _out) Array.Clear(r);
         _fill = 0; _period = -1;
+        // The worker's history is cleared by it, at the next block it takes (the epoch); what is in flight is let go.
+        if (_offload) { _epoch++; _nIngested = _nSubmitted; _skipped = 0; }
     }
 }

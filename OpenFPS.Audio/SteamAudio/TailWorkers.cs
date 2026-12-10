@@ -1,0 +1,79 @@
+using OpenFPS.Audio.Core;
+
+namespace OpenFPS.Audio.SteamAudio;
+
+/// <summary>Work a convolver hands to a worker thread, so the mixer's callback only copies a block in and
+/// out (the way EngineRenderPool moved the engines).</summary>
+internal interface ITailJob
+{
+    /// <summary>Does the next piece of queued work, if any. True when it did some. Any worker thread; never
+    /// two at once on one job (TailWorkers claims it).</summary>
+    bool TryRun();
+}
+
+/// <summary>
+/// The threads the traced tails' convolutions run on, off FMOD's one mixer thread. Jobs register once
+/// and are held weakly, so a stage that is dropped needs no unregistering. A worker polls: the mixer
+/// never waits on a lock or a semaphore for it. A block a worker was too slow with is counted
+/// (<see cref="Late"/>) and the mixer plays silence for the missing part, never a click.
+/// </summary>
+internal static class TailWorkers
+{
+    private sealed class Entry { public WeakReference<ITailJob> Job = null!; public int Busy; }
+
+    private static Entry[] _entries = Array.Empty<Entry>();
+    private static readonly object Gate = new();
+    private static Thread[]? _threads;
+    private static long _late;
+    private static volatile bool _stop;
+
+    /// <summary>Blocks (or parts of one) a worker had not finished when the mixer needed them, ever.</summary>
+    public static long Late => Interlocked.Read(ref _late);
+
+    /// <summary>The mixer counts one.</summary>
+    public static void CountLate() => Interlocked.Increment(ref _late);
+
+    /// <summary>Starts watching a job. Not from the mixer thread.</summary>
+    public static void Register(ITailJob job)
+    {
+        lock (Gate)
+        {
+            var live = new List<Entry>();
+            foreach (var e in _entries) if (e.Job.TryGetTarget(out _)) live.Add(e);
+            live.Add(new Entry { Job = new WeakReference<ITailJob>(job) });
+            Volatile.Write(ref _entries, live.ToArray());
+            if (_threads != null) return;
+            _stop = false;
+            // Two: the listener's room and the others' run side by side; more would only take the engines' cores.
+            int count = Math.Clamp(System.Environment.ProcessorCount / 4, 1, 2);
+            _threads = new Thread[count];
+            for (int i = 0; i < count; i++)
+            {
+                int id = i;
+                _threads[i] = new Thread(() => Work(id)) { IsBackground = true, Name = $"TailWorker{id}", Priority = ThreadPriority.Highest };
+                _threads[i].Start(); Shutdown.Started(_threads[i]);
+            }
+        }
+    }
+
+    private static void Work(int id)
+    {
+        // A tail ringing down reaches subnormal numbers, a hundred times slower on an Intel processor.
+        OpenFPS.Native.Platform.FlushToZero.ThisThread($"TailWorker{id}");
+        while (!_stop)
+        {
+            bool any = false;
+            var entries = Volatile.Read(ref _entries);
+            foreach (var e in entries)
+            {
+                if (!e.Job.TryGetTarget(out var job)) continue;
+                if (Interlocked.CompareExchange(ref e.Busy, 1, 0) != 0) continue;
+                try { while (job.TryRun()) any = true; }
+                catch (Exception ex) { Serilog.Log.Error(ex, "TailWorkers: a convolution failed."); }
+                finally { Volatile.Write(ref e.Busy, 0); }
+            }
+            // Short against the 160 ms a tail block is due after it is handed over.
+            if (!any) Thread.Sleep(1);
+        }
+    }
+}
