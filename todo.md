@@ -32,8 +32,9 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   the city). Stage 4, surfaces (7.2): all six steps are in (texture sets, glass, water, car paint); the textures
   wait for the VPS's domain to be hosted. Stage 6, vehicles (7.4): steps 1 to 3 are in (wheels, steering, the body
   on its springs), and stand-in bodies, paints and rims for every car, van and bus (2026-12-10). The OpenGL or
-  Vulkan setting is in, OpenGL by default (2026-12-10). Next (Cody, 2026-12-10): stage 7, people, discussed with
-  Cody before it starts, then stages 8 to 10. Stage 5, wear and weather (7.3): all six steps are in (wet surfaces, rain rings, rain falling,
+  Vulkan setting is in, OpenGL by default (2026-12-10). Stage 7, people (Cody, 2026-12-10: MakeHuman, NPCs first,
+  no one's likeness): step 1 is in (standing bodies sized to the population, the nearest 48 drawn). Next: step 2,
+  walking from the sound's gait, then clothes and skin, then stages 8 to 10. Stage 5, wear and weather (7.3): all six steps are in (wet surfaces, rain rings, rain falling,
   tyre marks, fire and smoke, dirt and worn paths). Graphics is pushed when its stages are done or before the next
   library release (Cody, 2026-12-08). The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
   dropout count with the pictures on is still to measure.

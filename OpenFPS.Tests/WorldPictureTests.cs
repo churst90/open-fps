@@ -160,10 +160,11 @@ public class WorldPictureTests
         snap.DynamicEntities.Add(Entity(6, EntityType.Item, new(1, 0.5f, 3), new(0.3f, 0.3f, 0.3f), "Wood"));
         snap.DynamicEntities.Add(Entity(7, EntityType.NPC, new(900, 0, 0), new(0.5f, 1.8f, 0.5f), solid: false));   // too far
 
-        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        // No body is ever made, so people stay stand-ins.
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { People = new Crowd { Runner = _ => { } } };
         var bodies = graphics.BodiesOf(snap, ownId: 1, eye: new Vector3(0, 1.7f, 0));
         Assert.Equal(new[] { 2, 3, 5, 6 }, bodies.Select(b => b.Id));
-        // People are figures their collider's height; the bus is its stand-in body, the bus's own height; the crate
+        // People are stand-in figures their collider's height until their bodies are made; the bus is its stand-in body, the bus's own height; the crate
         // its box, in its material.
         Assert.Equal(1.8f, bodies[0].Shape.BoundsMax.Y, 4);
         Assert.Equal(1.75f, bodies[1].Shape.BoundsMax.Y, 4);
@@ -172,6 +173,67 @@ public class WorldPictureTests
         Assert.Equal(new[] { "Wood" }, bodies[3].Materials);
         // A shape is made once and kept: the picture tells a body's change of shape by the reference.
         Assert.Same(bodies[0].Shape, graphics.BodiesOf(snap, 1, new Vector3(0, 1.7f, 0))[0].Shape);
+    }
+
+    [Fact]
+    public void A_person_is_a_stand_in_until_their_body_is_made_and_then_it()
+    {
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Entity(3, EntityType.NPC, new(2, 0, 4), new(0.5f, 1.8f, 0.5f), solid: false));
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { People = new Crowd { Runner = work => work() } };
+        var eye = new Vector3(0, 1.7f, 0);
+        var first = Assert.Single(graphics.BodiesOf(snap, ownId: 1, eye));
+        Assert.Null(first.Ready);
+        Assert.Equal(1.8f, first.Shape.BoundsMax.Y, 4);
+        // Made in place, it is taken on the next frame: the person's own height, their meshes made ahead.
+        var made = Assert.Single(graphics.BodiesOf(snap, ownId: 1, eye));
+        Assert.NotNull(made.Ready);
+        Assert.Equal(Human.Materials, made.Materials);
+        Assert.Equal(Population.Of(3).Metres, made.Shape.BoundsMax.Y - made.Shape.BoundsMin.Y, 2);
+        Assert.Same(made.Ready, graphics.BodiesOf(snap, 1, eye)[0].Ready);
+    }
+
+    [Fact]
+    public void The_crowd_keeps_the_nearest_bodies_and_makes_the_nearest_first()
+    {
+        var made = new List<Action>();
+        var crowd = new Crowd { Kept = 2, Runner = made.Add };
+        void Frame(params (int Id, float Distance)[] asked)
+        {
+            crowd.Round();
+            foreach (var (id, d) in asked) crowd.Of(id, d);
+            foreach (var work in made) work();
+            made.Clear();
+        }
+        // A round starts the nearest asked for in the last; each is made by the end of its frame.
+        Frame((1, 30f), (2, 10f), (3, 20f));
+        Frame((1, 30f), (2, 10f), (3, 20f));
+        Assert.NotNull(crowd.Of(2, 10f));
+        Assert.Null(crowd.Of(3, 20f));
+        Frame((1, 30f), (2, 10f), (3, 20f));
+        Frame((1, 30f), (2, 10f), (3, 20f));
+        // Two kept: the farthest waits.
+        Assert.NotNull(crowd.Of(3, 20f));
+        Assert.Null(crowd.Of(1, 30f));
+        Assert.Equal(2, crowd.Made);
+        // The first walks up: made, and the farthest let go.
+        Frame((1, 5f), (2, 10f), (3, 20f));
+        Frame((1, 5f), (2, 10f), (3, 20f));
+        Frame((1, 5f), (2, 10f), (3, 20f));
+        Assert.NotNull(crowd.Of(1, 5f));
+        Assert.Null(crowd.Of(3, 20f));
+        Assert.Equal(2, crowd.Made);
+    }
+
+    [Fact]
+    public void A_vehicle_in_traffic_is_drawn_as_its_body_though_it_is_an_npc_on_the_wire()
+    {
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Entity(5, EntityType.NPC, new(5, 0, 10), new(2f, 1.5f, 4.5f), "Metal", "engine:school_bus", solid: true));
+        var bodies = new ClientGraphicsSystem(new LocalPlayerState()) { People = null }.BodiesOf(snap, ownId: 1, eye: Vector3.Zero);
+        var bus = Assert.Single(bodies);
+        Assert.Equal(OpenFPS.Models.MachineRegistry.VehicleFor("school_bus").HeightMetres, bus.Shape.BoundsMax.Y, 3);
+        Assert.NotNull(bus.Wheels);
     }
 
     [Fact]
@@ -222,6 +284,45 @@ public class WorldPictureTests
         }, out string error);
         Assert.True(rgba != null, error);
         GraphicsForTests.Keep("person-and-bus", rgba!, W, H);
+    }
+
+    [GraphicsFact]
+    public void Five_people_thin_to_heavy_stand_on_the_lawn()
+    {
+        const int W = 480, H = 240;
+        // Of the first three hundred people, five by BMI from the thinnest to the heaviest, facing the eye.
+        var ids = Enumerable.Range(1, 300).OrderBy(id => Population.Of(id).BodyMassIndex).ToArray();
+        var five = new[] { ids[0], ids[75], ids[150], ids[225], ids[^1] }.Select(Crowd.Make).ToArray();
+        var facing = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI);
+        var bodies = five.Select((p, i) => new WorldPicture.Body(i + 1, p.Shape, Human.Materials, new Vector3((i - 2) * 0.9f, 0f, 5f),
+                                                                 facing, Ready: p.Ready)).ToArray();
+        var picture = new WorldPicture { Runner = work => work() };
+        var pose = new ClientGraphicsSystem.Pose(new Vector3(0f, 1.0f, 0f), Vector3.UnitZ);
+        var rgba = Renderer.Picture(W, H, scene =>
+        {
+            ClientGraphicsSystem.Build(scene);
+            picture.Update(scene, WorldOf(Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Grass")), bodies, double.MaxValue);
+            ClientGraphicsSystem.Look(scene, pose);
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep("five-people", rgba!, W, H);
+        // Each body is drawn where it stands: its chest, 1.3 m up, is not the sky behind it. The camera's vertical
+        // field is 60 degrees (Scene.Camera), the top row first; looking north, east (+x) is on the right.
+        float focal = H / 2f / MathF.Tan(MathF.PI / 6f);
+        var sky = Pixel(W / 2, 2);
+        foreach (int i in Enumerable.Range(0, 5))
+        {
+            int x = W / 2 + (int)MathF.Round((i - 2) * 0.9f / 5f * focal);
+            int y = H / 2 - (int)MathF.Round((1.3f - 1.0f) / 5f * focal);
+            var chest = Pixel(x, y);
+            Assert.True(Vector3.Distance(chest, sky) > 20f, $"body {i} at ({x}, {y}) is the sky's colour {sky}: {chest}");
+        }
+
+        Vector3 Pixel(int x, int y)
+        {
+            int at = (y * W + x) * 4;
+            return new(rgba![at], rgba[at + 1], rgba[at + 2]);
+        }
     }
 
     [GraphicsFact]

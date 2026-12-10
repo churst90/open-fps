@@ -8,6 +8,15 @@
   tests. On the lab's city load a worker was late with 6 blocks in a run, in the first seconds, each one block of
   an echo left out; the engines dropped far less on arrival with the mixer lighter (3 to 14 against 594 to 3,947).
   The wire hash does not move (0179d4ba1563), nor the door fingerprint.
+- Graphics, stage 7 begins: people in the street are drawn with bodies of their own instead of the grey figure.
+  Each comes from MakeHuman's CC0 body and is sized to a person drawn from US surveys: sex and age from the
+  Census, height, weight, waist and arm from NHANES, and chest, hips, thigh, calf and neck from ANSUR II. So the
+  crowd runs from thin to heavy as real people do. Each body is made on a background thread in under a second,
+  nearest first, and the old figure stands in until it is ready. The nearest 48 people have bodies, and farther ones
+  keep the figure until distance detail. The bodies stand still and are bare grey for now: walking and clothes come
+  next. No one's likeness is used. Also fixed: cars and buses in traffic were drawn as person-shaped boxes, because
+  traffic is an NPC on the wire. They are now drawn with their bodies and wheels. Client only: the wire hash does not
+  move (0179d4ba1563), nor the door fingerprint.
 - Heard good in the game by Cody: leaves rising and falling in a gust in Elm Park, the leaves a passing bus lifts on
   Main Street (docs/PHYSICS_BOUNDARY.md 18.27 and 18.28), and the cart, empty and loaded (docs/CONTACT_IN_TIME.md
   section 20). The leaves' synth stays as approved; the note on its top end is in docs/BACKLOG.md, "Leaves in a gust
