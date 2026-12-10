@@ -56,6 +56,7 @@ OpenFPS.Acoustics/OpeningRoutes.cs	Acoustics
 OpenFPS.Acoustics/PanelAcoustics.cs	Acoustics	
 OpenFPS.Acoustics/Refraction.cs	Acoustics	
 OpenFPS.Acoustics/Regions.cs	Acoustics	
+OpenFPS.Acoustics/Resting.cs	Acoustics	
 OpenFPS.Acoustics/Room.cs	Acoustics	
 OpenFPS.Acoustics/RoomAcoustics.cs	Acoustics	
 OpenFPS.Acoustics/RoomEchoes.cs	Acoustics	

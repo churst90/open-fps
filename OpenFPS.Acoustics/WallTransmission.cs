@@ -173,10 +173,10 @@ public static class WallTransmission
 
     /// <summary>The transmission loss of a box of this material, size and build at one frequency, dB,
     /// flanking included. The box's smallest dimension is its thickness; the other two are its face.</summary>
-    public static float BoxLossDb(MaterialProperties p, Vector3 size, WallBuild build, float hz)
+    public static float BoxLossDb(MaterialProperties p, Vector3 size, WallBuild build, float hz, int rests = 0)
     {
         Faces(size, out float t, out float a, out float b);
-        if (!p.Porous && p.DensityKgM3 > 0f && IsPost(t, a, b)) return 0f;
+        if (!p.Porous && p.DensityKgM3 > 0f && IsPost(size, rests)) return 0f;
         float tau = DirectTau(p, t, a, b, build, hz) * (1f + FlankingShare(a, b));
         return -10f * MathF.Log10(MathF.Max(1e-30f, tau));
     }
@@ -187,14 +187,14 @@ public static class WallTransmission
     /// flanking included, square-rooted. A porous material (<see cref="MaterialProperties.Porous"/>), or one
     /// with no density, lets sound through its holes, and keeps its table figures.
     /// </summary>
-    public static (float Low, float Mid, float High) BandGains(string material, Vector3 size, WallBuild build)
-        => BandGains(AcousticRegistry.GetProperties(material), size, build);
+    public static (float Low, float Mid, float High) BandGains(string material, Vector3 size, WallBuild build, int rests = 0)
+        => BandGains(AcousticRegistry.GetProperties(material), size, build, rests);
 
-    /// <inheritdoc cref="BandGains(string, Vector3, WallBuild)"/>
-    public static (float Low, float Mid, float High) BandGains(MaterialProperties p, Vector3 size, WallBuild build)
+    /// <inheritdoc cref="BandGains(string, Vector3, WallBuild, int)"/>
+    public static (float Low, float Mid, float High) BandGains(MaterialProperties p, Vector3 size, WallBuild build, int rests = 0)
     {
         Faces(size, out float t, out float a, out float b);
-        return BandGains(p, t, a, b, build);
+        return BandGains(p, t, a, b, build, IsPost(size, rests));
     }
 
     /// <summary>A panel <paramref name="t"/> thick with a face <paramref name="a"/> by <paramref name="b"/>,
@@ -204,6 +204,9 @@ public static class WallTransmission
 
     /// <summary>A panel <paramref name="t"/> thick with a face <paramref name="a"/> by <paramref name="b"/>.</summary>
     private static (float Low, float Mid, float High) BandGains(MaterialProperties p, float t, float a, float b, WallBuild build)
+        => BandGains(p, t, a, b, build, IsPost(t, a, b));
+
+    private static (float Low, float Mid, float High) BandGains(MaterialProperties p, float t, float a, float b, WallBuild build, bool post)
     {
         if (Assemblies.Get(build.Assembly) is { } assembly)
         {
@@ -214,7 +217,7 @@ public static class WallTransmission
         if (p.Porous || p.DensityKgM3 <= 0f || t <= 0f)
             return (p.TransmissionLow, p.TransmissionMid, p.TransmissionHigh);
         // A stuff's own figures, above, already say what passes it, a railway's rails among them.
-        if (IsPost(t, a, b)) return (1f, 1f, 1f);
+        if (post) return (1f, 1f, 1f);
         float flank = 1f + FlankingShare(a, b);
         float Band(float[] thirds)
         {
@@ -314,7 +317,7 @@ public static class WallTransmission
 
     /// <summary>
     /// What layers in contact let through, per mixer band, as amplitude gains (the convention of
-    /// <see cref="BandGains(MaterialProperties, Vector3, WallBuild)"/>): one panel, its flanking that of a
+    /// <see cref="BandGains(MaterialProperties, Vector3, WallBuild, int)"/>): one panel, its flanking that of a
     /// face <paramref name="faceA"/> by <paramref name="faceB"/>. One layer is exactly that layer's figure.
     /// </summary>
     public static (float Low, float Mid, float High) LayeredBandGains(IReadOnlyList<Layer> layers, float faceA, float faceB)
@@ -541,6 +544,22 @@ public static class WallTransmission
         float wide = MathF.Max(MathF.Abs(x), MathF.Max(MathF.Abs(y), MathF.Abs(z)));
         float across = MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) - wide - MathF.Min(MathF.Abs(x), MathF.Min(MathF.Abs(y), MathF.Abs(z)));
         return across > 0f && across * across * Diffraction.HighBandHz / SoundSpeed <= PostShadowMetres;
+    }
+
+    /// <summary>
+    /// <see cref="IsPost(float, float, float)"/> for a box that rests on other solids: each of its sides in
+    /// <paramref name="rests"/> (bit k is the box's local axis k, <see cref="Resting"/>) counts twice, since
+    /// the surface it rests on mirrors it and sound cannot pass between them. A kerb's shadow closes only from
+    /// above; it screens like a body twice its height. Doubling only lengthens a side, so a post can stop being
+    /// one here and a body that is no post never becomes one.
+    /// </summary>
+    public static bool IsPost(Vector3 size, int rests)
+    {
+        float x = MathF.Abs(size.X), y = MathF.Abs(size.Y), z = MathF.Abs(size.Z);
+        if ((rests & 1) != 0) x *= 2f;
+        if ((rests & 2) != 0) y *= 2f;
+        if ((rests & 4) != 0) z *= 2f;
+        return IsPost(x, y, z);
     }
 
     /// <summary>A box's thickness (its smallest dimension) and the two sides of its face.</summary>

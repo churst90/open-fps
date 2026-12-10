@@ -354,7 +354,8 @@ public sealed class SteamAudioScene : IDisposable
             ref readonly var rec = ref piece.Solid(s);
             var surface = piece.Surfaces[rec.Surface];
             if (surface.Is(OpenFPS.Geometry.SurfaceFlags.OpenGround) != openGround) continue;
-            int mi = MaterialIndex(surface.Material, surface.Construction.PanelSize, surface.Construction.Build, materials, matIndexByName);
+            int mi = MaterialIndex(surface.Material, surface.Construction.PanelSize, surface.Construction.Build, materials, matIndexByName,
+                                    surface.Construction.Rests);
             var member = layers?.Of(rec.Owner, rec.PlacedAt, rec.BoxSize);
             int first = verts.Count, unique = 0;
             // Traced no thinner than Steam Audio's step past a hit (MinTracedThicknessMetres).
@@ -483,7 +484,7 @@ public sealed class SteamAudioScene : IDisposable
     /// <summary>
     /// A material per (name, what the box lets through): what a wall lets through depends on its mass,
     /// stiffness and build, not only its material
-    /// (<see cref="WallTransmission.BandGains(string, Vector3, WallBuild)"/>, as the hand-rolled tracer).
+    /// (<see cref="WallTransmission.BandGains(string, Vector3, WallBuild, int)"/>, as the hand-rolled tracer).
     ///
     /// The transmission triple is the mixer's three bands (<see cref="AcousticBands"/>), not Steam
     /// Audio's: the direct simulation only multiplies these along its rays, and the engine applies the
@@ -498,10 +499,11 @@ public sealed class SteamAudioScene : IDisposable
     /// see <see cref="MinTracedThicknessMetres"/>.
     /// </summary>
     private static int MaterialIndex(in Box b, List<Phonon.IPLMaterial> materials, Dictionary<string, int> byName)
-        => MaterialIndex(b.Material, b.Size, b.Build, materials, byName);
+        => MaterialIndex(b.Material, b.Size, b.Build, materials, byName, b.Rests);
 
-    private static int MaterialIndex(string? material, Vector3 size, WallBuild build, List<Phonon.IPLMaterial> materials, Dictionary<string, int> byName)
-        => MaterialIndex(material, WallTransmission.BandGains(string.IsNullOrEmpty(material) ? "Generic" : material, size, build), materials, byName);
+    private static int MaterialIndex(string? material, Vector3 size, WallBuild build, List<Phonon.IPLMaterial> materials, Dictionary<string, int> byName,
+                                     int rests = 0)
+        => MaterialIndex(material, WallTransmission.BandGains(string.IsNullOrEmpty(material) ? "Generic" : material, size, build, rests), materials, byName);
 
     /// <summary>A material of this name's surface letting through <paramref name="gains"/> (a construction's).</summary>
     private static int MaterialIndex(string? material, (float Low, float Mid, float High) gains, List<Phonon.IPLMaterial> materials, Dictionary<string, int> byName)

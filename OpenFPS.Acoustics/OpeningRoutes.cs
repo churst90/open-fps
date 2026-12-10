@@ -45,7 +45,7 @@ public sealed class OpeningRoutes
     /// <summary>A box of the scene, as the occlusion model sees it. <paramref name="IsLeaf"/> marks a door
     /// leaf: it belongs in an opening, not in a wall, so it is never taken for a jamb.</summary>
     public readonly record struct Solid(Vector3 Center, Vector3 Size, Quaternion Rotation, string Material,
-                                        WallBuild Build = default, bool IsLeaf = false);
+                                        WallBuild Build = default, bool IsLeaf = false, int Rests = 0);
 
     /// <summary>
     /// An opening as the map declares it. <paramref name="Rotation"/> is the doorway's frame when known
@@ -178,7 +178,7 @@ public sealed class OpeningRoutes
 
     private static Vector3 GainsOf(in Solid s)
     {
-        var (l, m, h) = WallTransmission.BandGains(s.Material, s.Size, s.Build);
+        var (l, m, h) = WallTransmission.BandGains(s.Material, s.Size, s.Build, s.Rests);
         return new Vector3(l, m, h);
     }
 
@@ -266,7 +266,7 @@ public sealed class OpeningRoutes
                     var (centre, size, rotation) = scene.BoxOf(new Geometry.SolidRef(i, s));
                     var surface = piece.Surfaces[piece.Solid(s).Surface];
                     var solid = new Solid(centre, size, rotation, surface.Material, surface.Construction.Build,
-                                          surface.Is(Geometry.SurfaceFlags.DoorLeaf));
+                                          surface.Is(Geometry.SurfaceFlags.DoorLeaf), surface.Construction.Rests);
                     kept.Solids[s] = solid;
                     kept.Frames[s] = FrameOf(solid);
                     kept.Gains[s] = GainsOf(solid);

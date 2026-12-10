@@ -30,6 +30,14 @@
   and water sound ids are parsed once (ModelKindTable); the named-place lookup reuses its marker list; machine
   groups are pooled and a lone machine's group name made once (AudioWorld). The "Mixer load" line counts gen0 and
   gen1 collections beside gen2. Left: the snapshot's rebuild and interpolation copies, and the Steam Audio tail.
+- A body resting on another solid is no longer a post (Sean's question, 12-10). A post passes sound whole because its
+  shadow closes from both sides; a kerb's closes only from above and the ground mirrors it, so a long low strip
+  screens like a body twice its height. Where a box's face on one axis meets another box's face within 2 cm, or is
+  sunk into it, or stands on terrain, that side counts twice before the post test. A rail let into a taller post
+  does not rest. It is found once per box when the scene is built (`Resting`), never per ray, and only the post
+  test sees the doubled side, not the transmission loss. On the city 1 of 196 posts by size changes (a 0.18 x 9 m
+  steel pole beside a wall) and none becomes a post (RestingPostTests). The wire hash (41fbc1d4ba8f) and the door
+  fingerprint do not change; renders with a post-sized body on another solid can (kerbs, low strips).
 
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes

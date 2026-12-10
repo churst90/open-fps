@@ -53,9 +53,11 @@ public enum SurfaceFlags : ushort
 /// <summary>
 /// What WallTransmission (OpenFPS.Common) needs and a triangle does not carry: the panel the sound goes
 /// through (today the box's own size: its smallest side is its thickness, the other two its face) and how
-/// it is built (the prefab's leaves and studs), and for a hollow shell how thick the shell is.
+/// it is built (the prefab's leaves and studs), and for a hollow shell how thick the shell is. <c>Rests</c> is the
+/// box's local axes it rests on another solid along, bit k for axis k (Resting): its sides there count twice for
+/// the post test, because what it rests on mirrors it.
 /// </summary>
-public readonly record struct Construction(Vector3 PanelSize, WallBuild Build, float ShellThickness = 0f);
+public readonly record struct Construction(Vector3 PanelSize, WallBuild Build, float ShellThickness = 0f, int Rests = 0);
 
 /// <summary>
 /// One entry of a surface table (docs/GEOMETRY.md 2.1): what a triangle is made of, how it is built,
