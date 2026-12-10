@@ -1167,11 +1167,11 @@ public sealed class ClientGraphicsSystem
                 if (flash is not null and not 0) bars.Add((s.Id, distance));
                 placed[s.Id] = (fit, at, s.Transform.Rotation, flash ?? 0);
             }
-            var body = shape.Painted
+            var body = shape.Painted != 0
                 ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
-                                        Paints.BodyFaces, wheels, shape.Coats, parts)
+                                        shape.Painted, wheels, shape.Coats, parts, shape.Rim)
                 : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels,
-                                        Coats: shape.Coats, Parts: parts);
+                                        Coats: shape.Coats, Parts: parts, Rim: shape.Rim);
             found.Add((body, shape.Kind));
             if (shape.Kind == BodyKind.Vehicle) vehicles.Add(body);
         }
@@ -1231,8 +1231,10 @@ public sealed class ClientGraphicsSystem
 
     private enum BodyKind { Person, Vehicle, Box }
 
-    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind, IReadOnlyList<Coat>? Coats,
-             CarFittings.Fit? Fit)? BodyOf(
+    // A body to draw: its shape and materials, the surfaces, a bit each, painted in the colour its id picks, and its
+    // livery, lamps and rims if it has them.
+    private (MeshAsset Mesh, IReadOnlyList<string> Materials, uint Painted, BodyKind Kind, IReadOnlyList<Coat>? Coats,
+             CarFittings.Fit? Fit, Rim? Rim)? BodyOf(
         OpenFPS.Common.Networking.EntityDefinition def, out VehicleProfile? vehicle)
     {
         vehicle = null;
@@ -1243,7 +1245,7 @@ public sealed class ClientGraphicsSystem
                 var size = def.Collider.Size;
                 if (!(size.Y > 0f)) size = Figures.PersonSize;
                 if (!_people.TryGetValue(size, out var person)) _people[size] = person = Figures.Person(size);
-                return (person, Figures.PersonMaterials, false, BodyKind.Person, null, null);
+                return (person, Figures.PersonMaterials, 0u, BodyKind.Person, null, null, null);
             }
             case EntityType.Beacon or EntityType.Trigger or EntityType.None:
                 return null;
@@ -1255,11 +1257,12 @@ public sealed class ClientGraphicsSystem
                 var shell = OpenFPS.Models.MachineRegistry.Shell(preset);
                 vehicle = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
                 if (MeasuredOf(preset, vehicle, shell) is { } measured)
-                    return (measured.Mesh, measured.Materials, false, BodyKind.Vehicle, measured.Coats, measured.Fittings);
+                    return (measured.Mesh, measured.Materials, measured.PopularSlots, BodyKind.Vehicle, measured.Coats,
+                            measured.Fittings, measured.Rim);
                 if (!_painted.TryGetValue(preset, out bool painted))
                     _painted[preset] = painted = TakesPopularPaint(vehicle);
                 if (!_fittings.TryGetValue(preset, out var fit)) _fittings[preset] = fit = CarFittings.Of(shell.Shell.Spec);
-                return (shell.Shell.Mesh, shell.Materials, painted, BodyKind.Vehicle, null, fit);
+                return (shell.Shell.Mesh, shell.Materials, painted ? Paints.BodyFaces : 0u, BodyKind.Vehicle, null, fit, null);
             }
             catch (Exception) { vehicle = null; }
         }
@@ -1267,12 +1270,12 @@ public sealed class ClientGraphicsSystem
         if (!(box.X > 0f && box.Y > 0f && box.Z > 0f) || (!def.Collider.IsSolid && def.Type == EntityType.StaticObject)) return null;
         string material = def.Material.Material ?? "";
         if (!_boxes.TryGetValue((box, material), out var mesh)) _boxes[(box, material)] = mesh = Figures.Box(box);
-        return (mesh, new[] { material }, false, BodyKind.Box, null, null);
+        return (mesh, new[] { material }, 0u, BodyKind.Box, null, null, null);
     }
 
     /// <summary>
-    /// The measured body a vehicle is drawn as, if its preset has one (<see cref="MeasuredBody"/>): fitted to its
-    /// length, width and its chassis' own wheels, its panels the shell's material. Made once a preset; the picture
+    /// The measured body or stand-in a vehicle is drawn as, if its preset has one (<see cref="MeasuredBody"/>): fitted
+    /// to its length, width, height and its chassis' own wheels, its panels the shell's material. Made once a preset; the picture
     /// keeps a shape's meshes for as long as it is handed the same one.
     /// </summary>
     private MeasuredBody.Built? MeasuredOf(string preset, VehicleProfile vehicle, VehicleBodyShell shell)

@@ -16,7 +16,9 @@ public readonly record struct Coat(Paint Paint, uint Surfaces);
 /// The shares are Axalta's Global Automotive 2022 Color Popularity Report (North America): white 30 (18 solid, 12
 /// pearl), gray 20, black 19 (8 solid, 11 effect), blue 11, silver 9, red 7, brown and beige 2, green 1, yellow and
 /// gold under 1; its 1 per cent of others is left out and the rest scaled to the whole. The colours are this
-/// table's choice for each family, not measured: a family is a range, and the report gives no reflectances. Every
+/// table's choice for each family, not measured: a family is a range, and the report gives no reflectances. They are
+/// the deep, muted tones most cars are sold in (Cody, 2026-12-10: "generally darker, not vivid"), the metallics'
+/// flakes giving them their sheen. Every
 /// paint has the same clear coat, a smooth lacquer of index 1.5 (physicallybased.info's car paint, roughness 0).
 /// </summary>
 public static class Paints
@@ -27,18 +29,18 @@ public static class Paints
 
     public static readonly IReadOnlyList<Paint> All = new Paint[]
     {
-        new("solid white", new(0.80f, 0.80f, 0.78f), 0.40f, 0f, 18f),
-        new("pearl white", new(0.78f, 0.76f, 0.70f), 0.35f, 0.3f, 12f),
-        new("gray", new(0.20f, 0.20f, 0.21f), 0.35f, 0.6f, 20f),
-        new("solid black", new(0.015f, 0.015f, 0.015f), 0.40f, 0f, 8f),
-        new("effect black", new(0.03f, 0.03f, 0.035f), 0.35f, 0.6f, 11f),
-        new("blue", new(0.02f, 0.06f, 0.30f), 0.35f, 0.5f, 11f),
-        new("silver", new(0.60f, 0.61f, 0.62f), 0.35f, 0.8f, 9f),
-        new("red", new(0.40f, 0.02f, 0.02f), 0.40f, 0f, 7f),
-        new("brown", new(0.10f, 0.05f, 0.025f), 0.35f, 0.5f, 1f),
-        new("beige", new(0.45f, 0.38f, 0.26f), 0.40f, 0.3f, 1f),
-        new("green", new(0.03f, 0.12f, 0.05f), 0.35f, 0.5f, 1f),
-        new("yellow and gold", new(0.55f, 0.40f, 0.08f), 0.35f, 0.5f, 0.5f),
+        new("solid white", new(0.75f, 0.75f, 0.72f), 0.40f, 0f, 18f),
+        new("pearl white", new(0.72f, 0.71f, 0.66f), 0.35f, 0.3f, 12f),
+        new("gray", new(0.16f, 0.165f, 0.17f), 0.35f, 0.7f, 20f),
+        new("solid black", new(0.012f, 0.012f, 0.012f), 0.40f, 0f, 8f),
+        new("effect black", new(0.022f, 0.022f, 0.026f), 0.35f, 0.6f, 11f),
+        new("blue", new(0.012f, 0.035f, 0.13f), 0.30f, 0.6f, 11f),
+        new("silver", new(0.50f, 0.51f, 0.52f), 0.30f, 0.9f, 9f),
+        new("red", new(0.22f, 0.012f, 0.012f), 0.40f, 0.3f, 7f),
+        new("brown", new(0.07f, 0.035f, 0.018f), 0.35f, 0.5f, 1f),
+        new("beige", new(0.38f, 0.32f, 0.22f), 0.40f, 0.3f, 1f),
+        new("green", new(0.015f, 0.06f, 0.03f), 0.35f, 0.5f, 1f),
+        new("yellow and gold", new(0.35f, 0.25f, 0.08f), 0.35f, 0.7f, 0.5f),
     };
 
     private static readonly float Total = All.Sum(p => p.Share);

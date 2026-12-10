@@ -3,17 +3,19 @@ using OpenFPS.Client.Core;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
 using OpenFPS.Models;
+using OpenFPS.Sound;
 using Xunit;
 
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// The measured bodies (docs/GRAPHICS.md 7.4, step 8): each builds on its vehicle, inside its size, its arches over
-/// the physics' own wheels, its outline's surfaces in their slots, wound outward, and painted in its livery.
+/// The measured bodies and the stand-ins (docs/GRAPHICS.md 7.4, step 8): each builds on its vehicle, inside its size,
+/// its arches over the physics' own wheels, its outline's surfaces in their slots, wound outward, and painted in its
+/// livery.
 /// </summary>
 public class MeasuredBodyTests
 {
-    public static TheoryData<string> Presets => new() { "charger440", "police_interceptor", "police_v8" };
+    public static TheoryData<string> Presets => new(MeasuredBody.Presets);
 
     private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset)
     {
@@ -40,11 +42,15 @@ public class MeasuredBodyTests
         // The bumpers and lamps stand a few centimetres proud of the ends.
         Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
         Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
-        Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, fit.Width / 2f);
+        // A wing swells a centimetre past a tyre that reaches the side.
+        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing));
         Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
-        float height = MeasuredBody.Bodies[preset == "charger440" ? "coupe1969" : "saloon2011"].Height;
-        Assert.Equal(height, mesh.BoundsMax.Y, 3);
-        Assert.InRange(mesh.BoundsMin.Y, 0.15f, 0.3f);
+        // A measured body is its own car's height; a stand-in is the vehicle's.
+        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        Assert.Equal(outline.FitHeight ? fit.Height : outline.Height, mesh.BoundsMax.Y, 3);
+        // Its floor is under the axles' height and clear of the road.
+        Assert.InRange(mesh.BoundsMin.Y, 0.12f, fit.Rear.HubY + 0.2f);
     }
 
     [Theory, MemberData(nameof(Presets))]
@@ -144,11 +150,82 @@ public class MeasuredBodyTests
         Assert.True(doorZ.Max() - doorZ.Min() > 1.6f, $"doors span {doorZ.Max() - doorZ.Min():F2} m");
     }
 
-    [Fact]
-    public void A_preset_without_a_measured_body_keeps_its_shell()
+    [Theory]
+    [InlineData("diesel_truck")]
+    [InlineData("nascar_v8")]
+    [InlineData("sportbike")]
+    public void A_preset_without_a_body_keeps_its_shell(string preset)
     {
-        Assert.False(MeasuredBody.Has("i4_economy"));
-        Assert.Null(MeasuredBody.For("i4_economy", default, "Steel"));
+        Assert.False(MeasuredBody.Has(preset));
+        Assert.Null(MeasuredBody.For(preset, default, "Steel"));
+    }
+
+    [Fact]
+    public void Every_car_pickup_van_and_bus_has_a_body()
+    {
+        // Every light road vehicle, and every bus and van: the motorcycles, the lorry and the racing cars keep their
+        // shells.
+        foreach (var preset in OpenFPS.Server.Editor.WorldEditor.VehiclePresets().Where(MachineRegistry.Knows))
+        {
+            var vehicle = MachineRegistry.VehicleFor(preset);
+            int cnossos = VehicleClass.Of(vehicle).Cnossos;
+            bool bus = preset is "school_bus" or "school_bus_na" or "transit_bus" or "step_van";
+            if (cnossos == 1 || bus) Assert.True(MeasuredBody.Has(preset), $"{preset} has no body");
+        }
+    }
+
+    [Fact]
+    public void A_stand_in_takes_its_paint_from_its_id_and_a_fleet_its_own()
+    {
+        var (car, _) = Build("i4_midsize");
+        foreach (var slot in new[] { MeasuredBody.Slot.Panel, MeasuredBody.Slot.Door, MeasuredBody.Slot.Roof })
+        {
+            Assert.NotEqual(0u, car.PopularSlots & (1u << (int)slot));
+            // The picture paints a coat before the popular paint: none may cover what the id picks.
+            Assert.DoesNotContain(car.Coats, c => (c.Surfaces & (1u << (int)slot)) != 0);
+        }
+        Assert.Equal(new Rim(RimKind.Alloy, car.Rim!.Value.Paint), car.Rim);
+        Assert.Equal("wheel silver", car.Rim!.Value.Paint.Name);
+
+        var (bus, _) = Build("school_bus");
+        Assert.Equal(0u, bus.PopularSlots);
+        Assert.Equal("school bus yellow", CoatOf(bus, MeasuredBody.Slot.Panel));
+        Assert.Equal(RimKind.Steel, bus.Rim!.Value.Kind);
+        Assert.Equal("wheel black", bus.Rim!.Value.Paint.Name);
+    }
+
+    [Fact]
+    public void A_pickups_bed_is_open_and_lined()
+    {
+        // Straight down into the bed, half a metre off the centre line and clear of the stripes, the first face met is
+        // its floor, under the rails and over the
+        // wheels' tops; ahead of it, the cab's roof.
+        var (body, fit) = Build("pickup_v8");
+        var m = body.Mesh;
+        const float Across = 0.5f;
+        float Down(float z, out byte slot)
+        {
+            float best = float.NegativeInfinity; slot = 255;
+            for (int t = 0; t < m.TriangleCount; t++)
+            {
+                if (m.TriangleSurface[t] == (byte)MeasuredBody.Slot.Interior) continue;
+                var a = m.Vertices[m.Indices[t * 3]]; var b = m.Vertices[m.Indices[t * 3 + 1]]; var c = m.Vertices[m.Indices[t * 3 + 2]];
+                float d = (b.Z - c.Z) * (a.X - c.X) + (c.X - b.X) * (a.Z - c.Z);
+                if (MathF.Abs(d) < 1e-9f) continue;
+                float u = ((b.Z - c.Z) * (Across - c.X) + (c.X - b.X) * (z - c.Z)) / d;
+                float w = ((c.Z - a.Z) * (Across - c.X) + (a.X - c.X) * (z - c.Z)) / d;
+                if (u < 0f || w < 0f || u + w > 1f) continue;
+                float y = u * a.Y + w * b.Y + (1f - u - w) * c.Y;
+                if (y > best) { best = y; slot = m.TriangleSurface[t]; }
+            }
+            return best;
+        }
+        float floor = Down(fit.Rear.Z - 0.6f, out byte bed);
+        Assert.Equal((byte)MeasuredBody.Slot.Floor, bed);
+        Assert.InRange(floor, fit.Rear.HubY * 2f, fit.Height - 0.6f);
+        float roof = Down(fit.Rear.Z + 2.0f, out byte cab);
+        Assert.Equal((byte)MeasuredBody.Slot.Roof, cab);
+        Assert.InRange(roof, fit.Height - 0.03f, fit.Height);
     }
 
     [Fact]
@@ -196,8 +273,9 @@ public class MeasuredBodyTests
         Assert.Equal(2, f.Lamps.Count(l => l.Kind == CarFittings.LampKind.Indicator));
         // The bar stands on the roof: its underside within a centimetre or two of the crown.
         Assert.InRange(f.Roof.Base.Y, mesh.BoundsMax.Y - 0.03f, mesh.BoundsMax.Y + 0.001f);
-        // Two doors a side on the saloon, one on the coupe, each from sill to belt or roof and hinged ahead of its rear.
-        Assert.Equal(preset == "charger440" ? 2 : 4, f.Doors.Count);
+        // Each of the outline's doors on each side (none on a bus or a van), each from sill to belt or roof and hinged
+        // ahead of its rear.
+        Assert.Equal(2 * MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)].Doors.Length, f.Doors.Count);
         foreach (var d in f.Doors)
         {
             Assert.True(d.Width > 0.5f && d.Top > d.Bottom + 0.6f);

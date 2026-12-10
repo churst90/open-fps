@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-10
+- Every car, pickup, van and bus without a body of its own is drawn as a generic stand-in of its kind (Cody: "generic
+  models for vehicles like sedans, pickups"): a saloon, hatchback, estate, coupe, supercar, crew-cab pickup with an
+  open bed, delivery van, school bus and city bus, each stretched to its vehicle's length, width, height and wheels.
+  Cars take the colours new cars are sold in, now darker and less vivid: white, grey, black, navy, silver, dark red,
+  brown, beige, forest green and champagne gold, the metallics with their sheen. Cars have silver five-spoke alloys;
+  school buses are school-bus yellow with a black bumper and black steel wheels; vans and the city bus are white on
+  silver steel wheels. The lorry, the motorcycles and the racing cars keep their shells. Drawn only: no sound,
+  stream or render changes, the wire hash does not move (0179d4ba1563) and the door fingerprint does not move.
 - Walking at a slant into a wall still slides you along it, and now your sleeve is heard brushing the wall while you
   slide (Cody: "keep sliding, but hear it"). It is a slide like a thrown thing's on a floor, its contact solved in
   time: the wall is the floor, as a bump reads it (a solid wall is the panel between its joints, so a street's 78 m

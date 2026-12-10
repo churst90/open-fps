@@ -4,6 +4,13 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
+## Unreleased
+
+- Pictures: nine stand-in bodies (`MeasuredBodies.json`, marked `fitHeight`) for vehicles without a measured body,
+  shared liveries (a `"liveries"` object, now required, and `"livery"` on a vehicle), darker popular paints, and
+  spoked rims (`RimKind.Alloy` and `RimKind.Steel`). `MeasuredBody.Built` gains `PopularSlots` and `Rim`;
+  `WorldPicture.Body` gains `Rim`.
+
 ## library/v0.8.0 (2026-12-10)
 
 Pictures of the street: textured surfaces, glass, water and paint, wet roads and falling rain, tyre marks, fire,

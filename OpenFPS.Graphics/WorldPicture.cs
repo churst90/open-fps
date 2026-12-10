@@ -33,9 +33,10 @@ public sealed class WorldPicture
     /// <param name="Coats">A livery (a measured body's, stage 6): each coat's paint on its surfaces, the first coat
     /// that covers a surface the one it is drawn in, before <paramref name="Paint"/>.</param>
     /// <param name="Parts">Boxes drawn on it over its shape (stage 6): its lamps' faces, a light bar, a door swung open.</param>
+    /// <param name="Rim">Its wheels' rims, spoked and painted; null for plain discs in its panels' material.</param>
     public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation,
                                        Paint? Paint = null, uint PaintedSurfaces = 0, IReadOnlyList<Wheel>? Wheels = null,
-                                       IReadOnlyList<Coat>? Coats = null, IReadOnlyList<Part>? Parts = null);
+                                       IReadOnlyList<Coat>? Coats = null, IReadOnlyList<Part>? Parts = null, Rim? Rim = null);
 
     // A piece's meshes and where they were last put. Keyed by the piece itself (pieces are shared between worlds
     // made from one another) and by which copy of it this is, for a piece placed twice.
@@ -54,9 +55,9 @@ public sealed class WorldPicture
     private readonly Dictionary<int, Held> _bodies = new();
     private readonly HashSet<int> _bodiesSeen = new();
     // The wheel shapes made for each tyre size, and the one being made on the niced thread now.
-    private readonly Dictionary<(float Radius, float Width, float Rim), Wheels.Geometry> _wheelShapes = new();
-    private readonly Queue<(float Radius, float Width, float Rim)> _wheelWaiting = new();
-    private readonly HashSet<(float Radius, float Width, float Rim)> _wheelWanted = new();
+    private readonly Dictionary<(float Radius, float Width, float Rim, RimKind Kind), Wheels.Geometry> _wheelShapes = new();
+    private readonly Queue<(float Radius, float Width, float Rim, RimKind Kind)> _wheelWaiting = new();
+    private readonly HashSet<(float Radius, float Width, float Rim, RimKind Kind)> _wheelWanted = new();
     private WheelJob? _wheelJob;
     private TriangleWorld? _world;
     private Job? _job;
@@ -83,6 +84,7 @@ public sealed class WorldPicture
         public int[] Meshes = Array.Empty<int>();
         public WheelMesh[] Wheels = Array.Empty<WheelMesh>();
         public string RimMaterial = "Metal";
+        public Rim? Rim;
         public readonly Dictionary<int, PartMesh> Parts = new();
     }
 
@@ -286,6 +288,7 @@ public sealed class WorldPicture
                 _bodies[b.Id] = held = new Held(b.Shape)
                 {
                     RimMaterial = b.Materials.Count > (int)BodyFace.Panel ? b.Materials[(int)BodyFace.Panel] ?? "Metal" : "Metal",
+                    Rim = b.Rim,
                     Meshes = Add(scene, Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces, coats: b.Coats),
                 };
             }
@@ -295,7 +298,7 @@ public sealed class WorldPicture
                 if (held.Wheels.Length != wheels.Count)
                 {
                     RemoveWheels(scene, held.Wheels);
-                    held.Wheels = AddWheels(scene, wheels, held.RimMaterial);
+                    held.Wheels = AddWheels(scene, wheels, held);
                 }
                 PlaceWheels(scene, b, held);
             }
@@ -320,7 +323,7 @@ public sealed class WorldPicture
             if (b.Wheels is { } wheels)
                 foreach (var w in wheels)
                 {
-                    var key = (w.Radius, w.Width, w.RimRadius);
+                    var key = (w.Radius, w.Width, w.RimRadius, b.Rim?.Kind ?? RimKind.Disc);
                     if (!_wheelShapes.ContainsKey(key) && _wheelWanted.Add(key)) _wheelWaiting.Enqueue(key);
                 }
         while (true)
@@ -339,24 +342,28 @@ public sealed class WorldPicture
         }
     }
 
-    private WheelMesh[] AddWheels(Scene scene, IReadOnlyList<Wheel> wheels, string rimMaterial)
+    private WheelMesh[] AddWheels(Scene scene, IReadOnlyList<Wheel> wheels, Held held)
     {
         var made = new WheelMesh[wheels.Count];
-        for (int i = 0; i < wheels.Count; i++) made[i] = MakeWheel(scene, wheels[i], rimMaterial);
+        for (int i = 0; i < wheels.Count; i++) made[i] = MakeWheel(scene, wheels[i], held);
         return made;
     }
 
-    // A wheel's two scene meshes from its size's shape; zero until that shape has been made.
-    private WheelMesh MakeWheel(Scene scene, in Wheel wheel, string rimMaterial)
+    // A wheel's two scene meshes from its size's shape; zero until that shape has been made. A rim of the body's own
+    // is in its paint under a clear coat; a plain disc is in the panels' material.
+    private WheelMesh MakeWheel(Scene scene, in Wheel wheel, Held held)
     {
-        if (!_wheelShapes.TryGetValue((wheel.Radius, wheel.Width, wheel.RimRadius), out var shape)) return default;
+        var kind = held.Rim?.Kind ?? RimKind.Disc;
+        if (!_wheelShapes.TryGetValue((wheel.Radius, wheel.Width, wheel.RimRadius, kind), out var shape)) return default;
         var rubber = LightCards.Of("Rubber");
         int tyre = scene.Mesh(shape.TyrePositions, shape.TyreNormals, shape.TyreIndices,
                               rubber.Color, rubber.Roughness, rubber.Metallic);
         if (tyre == 0) return default;
-        var rim = LightCards.Of(rimMaterial);
+        var rim = LightCards.Of(held.RimMaterial);
         int disc = scene.Mesh(shape.RimPositions, shape.RimNormals, shape.RimIndices, rim.Color, rim.Roughness, rim.Metallic);
         if (disc == 0) { scene.Remove(tyre); return default; }
+        if (held.Rim is { Paint: var paint })
+            scene.Paint(disc, paint.Color, paint.Roughness, paint.Metallic, Paints.ClearCoatRoughness);
         return new WheelMesh(tyre, disc);
     }
 
@@ -365,7 +372,7 @@ public sealed class WorldPicture
         if (b.Wheels is not { } wheels) return;
         for (int i = 0; i < wheels.Count && i < held.Wheels.Length; i++)
         {
-            if (held.Wheels[i].Tyre == 0) held.Wheels[i] = MakeWheel(scene, wheels[i], held.RimMaterial);
+            if (held.Wheels[i].Tyre == 0) held.Wheels[i] = MakeWheel(scene, wheels[i], held);
             if (held.Wheels[i].Tyre == 0) continue;
             var turn = b.Rotation * Wheels.Rotation(wheels[i]);
             var at = b.Position + Vector3.Transform(wheels[i].Centre, b.Rotation);
@@ -444,16 +451,16 @@ public sealed class WorldPicture
         }
     }
 
-    private sealed class WheelJob((float Radius, float Width, float Rim) key)
+    private sealed class WheelJob((float Radius, float Width, float Rim, RimKind Kind) key)
     {
-        public readonly (float Radius, float Width, float Rim) Key = key;
+        public readonly (float Radius, float Width, float Rim, RimKind Kind) Key = key;
         public Wheels.Geometry? Shape;
         private volatile bool _done;
         public bool Done => _done;
 
         public void Run()
         {
-            try { Shape = Wheels.Geometry.Of(Key.Radius, Key.Width, Key.Rim); }
+            try { Shape = Wheels.Geometry.Of(Key.Radius, Key.Width, Key.Rim, Key.Kind); }
             catch (Exception) { }
             _done = true;
         }
