@@ -74,4 +74,35 @@ public class HearingCostTests
                    + $"four (a tick's share when spread) {four * 1000:F1} us, "
                    + $"{graph.At(9001, spawn, level, ears[0]).Occlusion:F2} occlusion on the first");
     }
+
+    /// <summary>A door's swing starts a new hearing: the tick reads the map's entities and goes on, and the regions
+    /// are made off it. Made on the tick, the city's held it 0.5 to 0.8 s at every swing (Cody, 2026-12-09: the
+    /// server dropped ticks and his position snapped back).</summary>
+    [Fact]
+    public void A_new_hearing_does_not_hold_the_tick_for_the_regions()
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")), prefabs);
+        maps.Initialize();
+        Assert.True(maps.TryGetMap("city", out var world, out _, out _, out _));
+        Assert.True(maps.TryGetMapData("city", out var data));
+
+        // Warm both paths once, so neither pays the first call's loading.
+        var definitions = EntityDefinitionFactory.StaticDefinitions(world);
+        OpenFPS.Common.EntityAcoustics.GenerateRegions(definitions, data.Size, data.MinBound, data.VoxelResolution,
+                                                      data.OcclusionFloor, report: false, floods: maps.RoomsOf("city"));
+        var clock = Stopwatch.StartNew();
+        OpenFPS.Common.EntityAcoustics.GenerateRegions(EntityDefinitionFactory.StaticDefinitions(world), data.Size, data.MinBound,
+                                                      data.VoxelResolution, data.OcclusionFloor, report: false, floods: maps.RoomsOf("city"));
+        double regions = clock.Elapsed.TotalMilliseconds;
+
+        var hearing = new ServerHearing(maps);
+        clock.Restart();
+        hearing.For("city");
+        double tick = clock.Elapsed.TotalMilliseconds;
+        Assert.True(SpinWait.SpinUntil(() => hearing.For("city") != null, TimeSpan.FromMinutes(2)), "the city's hearing was not made");
+
+        _o.WriteLine($"city: a new hearing held the tick {tick:F1} ms; the regions alone take {regions:F1} ms");
+        Assert.True(tick < regions / 4, $"the tick waited {tick:F1} ms of the regions' {regions:F1} ms");
+    }
 }
