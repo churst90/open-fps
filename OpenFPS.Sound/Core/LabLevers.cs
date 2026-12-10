@@ -24,6 +24,10 @@ public sealed class LabLevers
     /// dry sound is what the bus path adds.</summary>
     public float ProbeSeconds { get; set; }
 
+    /// <summary>The traced echoes' ambisonic order (TracedEchoes): 1 is the game's, 2 resolves each reflection's
+    /// direction finer, at more than twice the convolution's cost (nine channels for four).</summary>
+    public int EchoOrder { get; set; } = 1;
+
     /// <summary>The traced tail from 50 ms, as before the placed copies (SmoothTail.FromFiftyMs).</summary>
     public bool TailFromFiftyMs { get; set; }
 

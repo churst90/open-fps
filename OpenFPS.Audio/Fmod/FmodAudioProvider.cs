@@ -1934,28 +1934,28 @@ public partial class FmodAudioProvider : IAudioProvider
         {
             var es = new Phonon.IPLReflectionEffectSettings
             {
-                type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = echoes.IrSize, numChannels = TracedEchoes.Channels,
+                type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = echoes.IrSize, numChannels = echoes.TraceChannels,
             };
             if (Phonon.iplReflectionEffectCreate(echoes.Context, ref au, ref es, out IntPtr effect) != Phonon.IPL_STATUS_SUCCESS) break;
             if (Phonon.iplReflectionEffectCreate(echoes.Context, ref au, ref es, out IntPtr effectB) != Phonon.IPL_STATUS_SUCCESS) break;
-            var ds = new Phonon.IPLAmbisonicsDecodeEffectSettings { speakerLayout = Phonon.StereoLayout(), hrtf = _saHrtf, maxOrder = TracedEchoes.Order };
+            var ds = new Phonon.IPLAmbisonicsDecodeEffectSettings { speakerLayout = Phonon.StereoLayout(), hrtf = _saHrtf, maxOrder = echoes.TraceOrder };
             if (Phonon.iplAmbisonicsDecodeEffectCreate(_saContext, ref au, ref ds, out IntPtr decode) != Phonon.IPL_STATUS_SUCCESS) break;
             var rig = new TracedEchoRig
             {
                 FrameSize = _saFrameSize, WorkerContext = echoes.Context, ProviderContext = _saContext,
                 Effect = effect, EffectB = effectB, Decode = decode, Hrtf = _saHrtf,
                 Capture = new float[_saFrameSize], StereoScratch = new float[_saFrameSize * 2],
-                AmbiScratchA = new float[_saFrameSize * TracedEchoes.Channels], AmbiScratchB = new float[_saFrameSize * TracedEchoes.Channels],
-                Orientation = Phonon.ListenerFrame(_listenerRot), SampleRate = echoes.SampleRate,
+                AmbiScratchA = new float[_saFrameSize * echoes.TraceChannels], AmbiScratchB = new float[_saFrameSize * echoes.TraceChannels],
+                Orientation = Phonon.ListenerFrame(_listenerRot), SampleRate = echoes.SampleRate, Order = echoes.TraceOrder,
             };
             Phonon.iplAudioBufferAllocate(echoes.Context, 1, _saFrameSize, ref rig.Mono);
-            Phonon.iplAudioBufferAllocate(echoes.Context, TracedEchoes.Channels, _saFrameSize, ref rig.Ambi);
-            Phonon.iplAudioBufferAllocate(echoes.Context, TracedEchoes.Channels, _saFrameSize, ref rig.AmbiB);
+            Phonon.iplAudioBufferAllocate(echoes.Context, echoes.TraceChannels, _saFrameSize, ref rig.Ambi);
+            Phonon.iplAudioBufferAllocate(echoes.Context, echoes.TraceChannels, _saFrameSize, ref rig.AmbiB);
             Phonon.iplAudioBufferAllocate(_saContext, 2, _saFrameSize, ref rig.Stereo);
             if (TracedEchoDsp.Create(_system, rig) != RESULT.OK) break;
             _echoRigs.Add(rig);
         }
-        Log.Information("Traced echoes: {Count} rigs ready (IR {Ir:F1} s, first order).", _echoRigs.Count, TracedEchoes.DurationSeconds);
+        Log.Information("Traced echoes: {Count} rigs ready (IR {Ir:F1} s, order {Order}).", _echoRigs.Count, TracedEchoes.DurationSeconds, echoes.TraceOrder);
     }
 
     private void AttachEchoRig(ActiveSound a, TracedEchoRig rig, TracedEchoes echoes)

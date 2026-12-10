@@ -169,6 +169,7 @@ public static class RoomFlood
         {
             try { for (int i; Volatile.Read(ref failed) == null && (i = Interlocked.Increment(ref next)) < items.Count;) work(items[i]); }
             catch (Exception e) { Interlocked.CompareExchange(ref failed, e, null); }
+            finally { EndOfThreadsWork(); }
         }
         var helpers = new Thread[Math.Max(0, Math.Min(threads, items.Count) - 1)];
         for (int t = 0; t < helpers.Length; t++)
@@ -254,7 +255,7 @@ public static class RoomFlood
                                          + $"{(c.Hi.Y - c.Lo.Y + 1) * Cell:F0} by {(c.Hi.Z - c.Lo.Z + 1) * Cell:F0} m ({c.Cells:N0} cells, air {air:N0}): {ms:F0} ms");
                 }
             }
-            if (threads <= 1) foreach (var c in pending) One(c);
+            if (threads <= 1) { foreach (var c in pending) One(c); EndOfThreadsWork(); }
             else OnThreads(pending, threads, One);
             // Groups whose rooms' air turned out to be the same air flood again as one.
             pending = Join(groups, seeds, rooms, origin);
@@ -586,9 +587,10 @@ public static class RoomFlood
         bool Inside(int x, int y, int z) => x >= lx && y >= ly && z >= lz && x < lx + nx && y < ly + ny && z < lz + nz;
 
         // Under the open sky: nothing over it (up its column through the pages, what is found kept for the column).
-        var coveredTo = new float[nx * nz];
-        var openFrom = new float[nx * nz];
-        Array.Fill(coveredTo, float.NaN);
+        var coveredTo = System.Buffers.ArrayPool<float>.Shared.Rent(nx * nz);
+        var openFrom = System.Buffers.ArrayPool<float>.Shared.Rent(nx * nz);
+        Array.Fill(coveredTo, float.NaN, 0, nx * nz);
+        Array.Clear(openFrom, 0, nx * nz);
         bool Sky(int x, int y, int z)
         {
             int col = x + nx * z;
@@ -722,6 +724,8 @@ public static class RoomFlood
                 cluster.Lo = (lx - g0x, ly - g0y, lz - g0z); cluster.Hi = (lx + nx - 1 + g1x, ly + ny - 1 + g1y, lz + nz - 1 + g1z);
                 cluster.AirLo = (int.MaxValue, 0, 0); cluster.AirHi = (int.MinValue, 0, 0); cluster.Reaches = new();
                 System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
+                System.Buffers.ArrayPool<float>.Shared.Return(coveredTo);
+                System.Buffers.ArrayPool<float>.Shared.Return(openFrom);
                 block.Return();
                 return;
             }
@@ -730,9 +734,10 @@ public static class RoomFlood
             var nb = new Block(lx - g0x, ly - g0y, lz - g0z, mx, my, mz, pooled: true);
             var nclaim = System.Buffers.ArrayPool<ushort>.Shared.Rent(mx * my * mz);
             Array.Clear(nclaim, 0, mx * my * mz);
-            var ncov = new float[mx * mz];
-            var nopen = new float[mx * mz];
-            Array.Fill(ncov, float.NaN);
+            var ncov = System.Buffers.ArrayPool<float>.Shared.Rent(mx * mz);
+            var nopen = System.Buffers.ArrayPool<float>.Shared.Rent(mx * mz);
+            Array.Fill(ncov, float.NaN, 0, mx * mz);
+            Array.Clear(nopen, 0, mx * mz);
             for (int z = 0; z < nz; z++)
                 for (int y = 0; y < ny; y++)
                 {
@@ -747,8 +752,11 @@ public static class RoomFlood
                     nopen[(x + g0x) + mx * (z + g0z)] = openFrom[x + nx * z];
                 }
             for (int q = 0; q < queue.Count; q++) queue[q] = Moved(queue[q]);
-            var again = atSide.Select(Moved).ToList();
+            var again = new List<int>(atSide.Count);
+            foreach (int a in atSide) again.Add(Moved(a));
             System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
+            System.Buffers.ArrayPool<float>.Shared.Return(coveredTo);
+            System.Buffers.ArrayPool<float>.Shared.Return(openFrom);
             var was = raster;
             block.Return();
             block = nb; claim = nclaim; coveredTo = ncov; openFrom = nopen;
@@ -827,10 +835,14 @@ public static class RoomFlood
         }
         if (measure) MeasureLinings(world, layers, origin, block, raster, claim, local, seeds, rooms, queue);
         System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
+        System.Buffers.ArrayPool<float>.Shared.Return(coveredTo);
+        System.Buffers.ArrayPool<float>.Shared.Return(openFrom);
         block.Return();
-        // A thread keeps its queue for its next group, but not one the size of a city's worth of air.
-        if (queue.Capacity > 1 << 20) _queue = null;
     }
+
+    /// <summary>What a thread that has finished flooding groups lets go: its queue (kept from one group to the next, so a
+    /// city's worth of air is grown to once a thread, not once a group).</summary>
+    private static void EndOfThreadsWork() => _queue = null;
 
     /// <summary>The cells a group's flood has claimed, one list a thread: a new one each group, grown by doubling to
     /// every cell of its air, was a quarter of what the city's flood allocated.</summary>

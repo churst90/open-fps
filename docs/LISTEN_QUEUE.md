@@ -111,27 +111,6 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   about 4 metres to the pavement: the room's muffling and reverb should fall away as it passes the door, and come
   back as it returns. The pavement outside is `/tp -413.0 116.2 0.2`. Both spots are standable (checked by
   CheckCollision and the ground height in AudioCameraListenerTests).
-- APPROVED for now by Cody 2026-12-09 (renders heard: "good for now", "a little sizzly like the high end is cut off",
-  "that low bitrate quality"; docs/BACKLOG.md "Leaves in a gust heard"; in-game check still open): leaves moving in a
-  gust (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.26). Renders only, not in the game yet:
-  ~/openfps-listen/leaves-in-a-gust/ with a README.txt. Three files at game level, standing in a 16 m patch of dry
-  leaves as a gust of 9, 12 and 15 m/s comes and goes: at 9 m/s only a few leaves stir; at 12 and 15 the crackle should
-  come up with the gust and die away after it. Listen for whether it sounds like dry leaves skittering over the
-  ground (separate crisp ticks near you over a softer rush), not hiss, rain or fire. It has less top above 8 kHz than
-  the leaf footsteps; say if it sounds dull.
-- Leaves moving in a gust, in the game (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.27). Start both the server and the
-  client with `OPENFPS_MOVING_AIR=1` and go to Elm Park on the city (`/tp -340.0 168.0 0.1`, on the lawn 2.8 m from a
-  tree, checked standable). The usual wind lifts no leaves at all, so type `/weather wind 12m/s gusty` and wait a
-  few seconds for the layer to lift (`/weather auto` puts the weather back). The crackle should come from the ground
-  round you, the nearest cell about 2 m off and three more within 10 m, rising and falling with the gusts; the cell
-  north-east of you past the tree at (-338, 170) should be duller, behind its trunk. Turning should move the leaves
-  round your head; walking off the lawn onto the path at x -325 should leave them behind you.
-- A passing bus lifts the leaves, in the game (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.28). Start both the server and
-  the client with `OPENFPS_MOVING_AIR=1` and stand on Main Street's east pavement by a street tree
-  (`/tp 7.5 30.0 0.2`, checked standable). Leave the weather as it is: the usual wind lifts nothing there. Wait for
-  the city bus: its route comes north up Main Street past you, and it is the biggest thing on it. As it goes by, the
-  leaves at the kerb should rise behind it with the same crackle as in a gust and die away a few seconds after, and
-  nothing should stir before it reaches you. Say whether cars lift any too.
 - Moving air: the walk on leaves (2026-12-07, docs/PHYSICS_BOUNDARY.md 18.20). Cody heard the ear, the tree and the
   flame as fine. The first walk pair was the lab's synthesized footstep model and sounded "too white noisy, not
   crunchy"; the game does not use it: a step on the litter plays the recorded leaf footsteps. Files in
@@ -163,8 +142,8 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   height, checked with StandingSpots in ShelfStandingSpotTests), press G: the products should list "Beans, 12,
   shelf at chest height, ..." and so on, most nearly in front first; Enter or G takes one, and Q facing the shelf
   puts it back and raises the count. `/spawn trolley` puts a cart at your feet; take its handle, take one product
-  from the shelf, and it goes into the cart. The cart now sounds loaded (2026-12-07): files in
-  ~/openfps-listen/cart-loaded/for-cody/ (README.txt there), each floor empty then loaded, at a walk, on one gain. Let go, press G at
+  from the shelf, and it goes into the cart. The cart's sound, empty and loaded, was heard good in the game on
+  2026-12-10 (changes.md). Let go, press G at
   the cart for its contents, and Shift+I to hear what is in it.
 - APPROVED by Cody 2026-12-08 (renders heard; in-game check still open): door leaves as hinged bodies (2026-12-05,
   changes.md; docs/PHYSICS_BOUNDARY.md 18.19). On by default since the approval; `OPENFPS_DOOR_BODIES=0` for the old lerp. Files in ~/openfps-listen/door-bodies/ (README.txt there), lever off beside lever on. In the city, beside a door
@@ -198,13 +177,6 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   running away along their walk at the player's own run gait, a scatter of steps rather than one steady walk; a
   doorway hides those with nowhere farther, and after the danger some stand still a moment (a silent call for
   help). A shot should leave the brave ones about their day, and the city should not become a chorus of runners.
-- The cart heard (2026-12-04, changes.md; docs/CONTACT_IN_TIME.md section 20). Magnolia: `/join magnolia tx` then `/tp
-  -1175.8 1171.1 -2.9`; the city's garage: `/tp -119.6 60.0 0.3` (x east, y north, z floor height). E takes hold of a
-  cart, W walks, Shift runs, S pulls it back, A and D steer. Listen for: nothing while you stand, the roll coming up
-  as you start, a walk and a run that cross smoothly as you press Shift, a short fade when you stop with no tail, the
-  garage's concrete rougher than the shop's tile, and a repeat every 25 seconds that does not sound like a loop. The
-  roll should be placed where the cart is, behind walls when you are, and louder than your footsteps at a metre or
-  near it (80 to 92 dB at a metre). Lab files as the game plays them: ~/openfps-listen/carts/9_in_game/README.txt.
 - Taking hold of a cart (2026-12-04, changes.md; docs/CONTACT_IN_TIME.md section 16). The cart makes no sound of its
   own until step 5; this is for the keys and the walk. On Main Street at `/tp 7.0 121.0 0.2` face north (the street
   is clear for 11 m ahead) and `/spawn cart`. Step forward and press E: you should be told you take hold. W walks you

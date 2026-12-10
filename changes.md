@@ -10,6 +10,19 @@
   next. No one's likeness is used. Also fixed: cars and buses in traffic were drawn as person-shaped boxes, because
   traffic is an NPC on the wire. They are now drawn with their bodies and wheels. Client only: the wire hash does not
   move (0179d4ba1563), nor the door fingerprint.
+- Heard good in the game by Cody: leaves rising and falling in a gust in Elm Park, the leaves a passing bus lifts on
+  Main Street (docs/PHYSICS_BOUNDARY.md 18.27 and 18.28), and the cart, empty and loaded (docs/CONTACT_IN_TIME.md
+  section 20). The leaves' synth stays as approved; the note on its top end is in docs/BACKLOG.md, "Leaves in a gust
+  heard".
+- The client's room flood takes its float column maps from the array pool and lets its queue go when a thread's work
+  ends; a copy of a list per overgrown group is gone. No sound, wire byte or stream changes (wire 0179d4ba1563
+  unchanged, door fingerprint unchanged). Garbage was measured again and collector settings compared (gen0 size 32 MB,
+  non-concurrent); none is set, since the default has the shortest pauses. See docs/RESOURCES.md.
+- The Windows client and the Linux download are no longer compiled ahead (ReadyToRun). Measured on the lab's city
+  load, it dropped more engine voices on arrival than the plain build does now (1145–5177 dropouts per run, or
+  0–3581 with the tier-up change below, against 0–124 without it), and it raised the mixer's steady peak from
+  64–68 % to 66–78 %. The download gets smaller. The wire hash does not move (0179d4ba1563), nor the door
+  fingerprint.
 - Graphics: a choice of what draws the pictures, OpenGL or Vulkan, in both Settings dialogs ("Graphics drawn with")
   and as `/graphics opengl` or `/graphics vulkan`. OpenGL is now the default, since the flashing squares appeared
   only under Vulkan. The choice takes effect the next time the pictures start: turn graphics off and on, or restart.
