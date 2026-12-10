@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-10
+- Sean's following driver is taken out of 0.8.0, with the lift-off test that was eased for it: GitHub's run found the
+  i4_sport_street stalling at a stop in city traffic with wall heat on, and the i4_turbo 0.6 dB over its approved
+  middle band. The city's drivers brake as they did in 0.7.0. docs/BACKLOG.md says what brings it back. The wire hash
+  stays c226079ee126 (the engine's sources in OpenFPS.Sound/Core are not in it); the door and cart fingerprints do
+  not change. The city's engine voices change back to what Cody approved.
 - A door's opening (its latch, bar or hand) is sent once. Since door leaves became bodies a leaf reads shut for a tick
   or more after it is let go, and the server sent the opening on each of those ticks: on a loaded server a glass
   door's opening played over and over until it shut. In the 0.8.0 servers. No hash or render changes.

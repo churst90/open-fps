@@ -769,13 +769,10 @@ public class EngineSynthTests
         float idle = voice.Engine.GovernedRpm > 0f ? voice.Engine.GovernedRpm : voice.Engine.Profile.IdleRpm;
         float low = float.MaxValue, high = 0f;
         bool declutched = false, reached = false;
-        int b = 0, reachedAt = 0;
+        int b = 0;
         for (; b < 200; b++) voice.Render(buf);
         voice.TargetSpeed = 3f;
-        // The stretch with the clutch out and the pedal up, until the driver blips to change down or takes up a gear,
-        // or 1.5 s after the revs reach idle: the come-down, not the free idle after it. Braking to the target in full
-        // (the following driver, 2026-12-10), the car reaches it in fourth and coasts declutched, and five seconds of
-        // free idle on the i4_sport_street swing 633 to 1,036 rpm, a hunt of its own (docs/BACKLOG.md).
+        // The stretch with the clutch out and the pedal up, until the driver blips to change down or takes up a gear.
         for (; b < 800; b++)
         {
             voice.Render(buf);
@@ -785,9 +782,8 @@ public class EngineSynthTests
             else continue;
             float rpm = voice.Engine.Rpm;
             low = MathF.Min(low, rpm);
-            if (rpm < idle * 1.15f && !reached) { reached = true; reachedAt = b; }
+            if (rpm < idle * 1.15f) reached = true;
             if (reached) high = MathF.Max(high, rpm);
-            if (reached && b - reachedAt >= 150) break;
         }
         string seen = $"{key}: idle {idle:F0}, declutched to {b / 100.0:F2} s, lowest {low:F0}, highest after reaching idle {high:F0} rpm";
         Assert.True(declutched, $"the driver never declutched; {seen}");

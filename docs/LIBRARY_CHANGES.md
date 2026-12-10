@@ -85,8 +85,6 @@ What is new, and changes nothing for a host that does not use it:
   `body:` argument of `AudioSource.Set`, or `PlacedSound.Body` for a sound from `AudioWorld.Play`). The body's
   shell then does not shadow it, its point is put outside the shell, and its copies are not answered by the body.
   Unset, the sound is its own body, which is how open-fps's vehicles are.
-- The following driver (`VirtualDriver`) reads a change in its target speed as it is (Sean's patch 0001); the
-  brake answers it in full.
 - Less load: the room you stand in plays its late field from a worker thread, off FMOD's mixer; the steady state
   allocates less (wall transmission, model-kind lookups, machine groups); engine reflections keep their search
   lists; the server's rooms allocate half as much and flood at their caller's priority, rooms near the player first;

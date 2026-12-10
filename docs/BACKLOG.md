@@ -466,16 +466,23 @@ and at rest, the client's gen2 hitches, the acoustic worker, the reverb's idle b
 quarter-rate far engine detail, more borrowed voices, a level floor); a graphics frame cap for the graphics
 session. Four decisions wait on Cody in its section 6.
 
+### Sean's following driver, taken out of 0.8.0
+Sean's patch 0001 (ec34d88d, the following driver reads its target's change as it is; the brake answers it in
+full) was merged on 2026-12-10 and taken out before 0.8.0 was tagged: with it the i4_sport_street stalled to 0 rpm
+in CityStopAndGoTests with wall heat on, and the i4_turbo's middle band rose 0.6 dB over what Cody approved
+(CityFleetVoiceTests allows 0.5). It comes back, with 700c8190's lift-off test, once the sport four holds its idle
+at a stop and Cody has heard the turbo four.
+
 ### The i4_sport_street's free idle hunts
-Found 2026-12-10 with Sean's following driver: declutched at 3.3 m/s after a lift-off, the i4_sport_street's idle
+Found 2026-12-10 with Sean's following driver (since taken out, above): declutched at 3.3 m/s after a lift-off, the i4_sport_street's idle
 swings 633 to 1,036 rpm about its 850 over five seconds (the other city cars stay within about 10 %). Before, the
 driver changed down within a second and no test watched a free idle that long. Measure it at a plain idle in
 neutral first; it may be the same limit cycle as the v6's (todo.md, "The engine as a tune", stage 5c).
 
 ### Sean's report of 2026-12-10, the rest (inbox/2026-12-10-resonance-since-11-20)
 
-Four of its points were taken on 2026-12-10 (the following driver's patch, openings counted once, kerbs mirrored
-by the ground, a sound naming its body). The rest, each to check or build when its turn comes:
+Three of its points were taken on 2026-12-10 (openings counted once, kerbs mirrored by the ground, a sound
+naming its body); the following driver's patch was taken and then taken out again (above). The rest, each to check or build when its turn comes:
 - Road joints and covers (his question 3): the library derives them from the roads. Check whether our rule puts a
   cover in every lane of a one-way road.
 - Mixer units (his question 4): a bass limiter as an optional library unit; ear cups and their kinds; the
