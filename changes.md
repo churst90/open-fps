@@ -1,6 +1,9 @@
 # Changes
 
 ## 2026-12-10
+- A door's opening (its latch, bar or hand) is sent once. Since door leaves became bodies a leaf reads shut for a tick
+  or more after it is let go, and the server sent the opening on each of those ticks: on a loaded server a glass
+  door's opening played over and over until it shut. In the 0.8.0 servers. No hash or render changes.
 - Release 0.8.0: the server, both clients and library/v0.8.0 on one commit (`Directory.Build.props`).
   docs/LIBRARY_CHANGES.md has the version's notes: pictures of the street (textures, glass, water, paint, wet roads,
   rain, tyre marks, fire, dirt, the sky map) and of the cars (wheels, measured bodies, lamps, turn signals, doors);
