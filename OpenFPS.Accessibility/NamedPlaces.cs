@@ -29,10 +29,13 @@ public static class NamedPlaces
     public static bool Is(in AcousticBody body)
         => Is(body.Prefab, body.Moves, body.Solid, body.Size, body.Name);
 
+    // One per thread: At runs every frame and made a list of every marker each time.
+    [ThreadStatic] private static List<AcousticBody>? _markers;
+
     /// <summary>The smallest named place holding a point, or null for none.</summary>
     public static int? At(IAcousticWorld world, Vector3 point)
     {
-        var markers = new List<AcousticBody>();
+        var markers = _markers ??= new List<AcousticBody>(64);
         world.Markers(markers);
         int? best = null;
         float bestVolume = float.MaxValue;

@@ -4192,19 +4192,19 @@ public partial class FmodAudioProvider : IAudioProvider
         foreach (var a in _activeSounds) if (a.SaState == null && !a.IsReflection && a.Channel.hasHandle()) noHrtf++;
 
         int starves = EngineVoiceState.GlobalStarves + PhysicalVoiceState.GlobalStarves;
-        int gen2 = GC.CollectionCount(2);
+        int gen2 = GC.CollectionCount(2), gen1 = GC.CollectionCount(1), gen0 = GC.CollectionCount(0);
         double pauseMs = GC.GetTotalPauseDuration().TotalMilliseconds;
         _system.getChannelsPlaying(out int playing, out int real);
         Log.Information("Mixer load: dsp {Dsp:F1}%, update {Update:F1}%, stream {Stream:F1}% — "
                       + "{Engines} engine/echo voice(s) of {Total} active, {Real}/{Playing} real channel(s), "
                       + "{NoHrtf} direct voice(s) without HRTF ({Misses} new since last, {SaFree} binaural free, {Refused} refused for want of one; "
                       + "{Unheard} one-shot(s) not heard against the loudest, {Outranked} outranked, {LetGo} let go for a louder one), {Starve} starve(s), "
-                      + "gc {Gen2} gen2 / {Pause:F0} ms paused, {Late} DSP(s) cut loose after their channel went, {Detach} stuck, "
+                      + "gc {Gen0} gen0 / {Gen1} gen1 / {Gen2} gen2 (collections since the last line, each generation counting those above) / {Pause:F0} ms paused, {Late} DSP(s) cut loose after their channel went, {Detach} stuck, "
                       + "{WrongBus} send drop(s) on the wrong bus; render pool {Pool:P0} busy",
                         cpu.dsp, cpu.update, cpu.stream, voices, _activeSounds.Count, real, playing,
                         noHrtf, _saPoolMisses - _lastSaPoolMisses, SpatialVoicesFree, _refusedForHrtf - _lastRefusedForHrtf,
                         _unheard - _lastUnheard, _outranked - _lastOutranked, _stagesLetGo - _lastStagesLetGo,
-                        starves - _lastStarves, gen2 - _lastGen2, pauseMs - _lastPauseMs,
+                        starves - _lastStarves, gen0 - _lastGen0, gen1 - _lastGen1, gen2 - _lastGen2, pauseMs - _lastPauseMs,
                         _lateDetaches - _lastLateDetaches, _failedDetaches - _lastFailedDetaches,
                         _sendDropsOnWrongBus, _enginePool?.TakeBusy() ?? 0f);
         // Where the mixer's time went: our own units by kind; the rest of the dsp figure is FMOD's.
@@ -4215,7 +4215,7 @@ public partial class FmodAudioProvider : IAudioProvider
         _lastRefusedForHrtf = _refusedForHrtf;
         _lastUnheard = _unheard; _lastOutranked = _outranked; _lastStagesLetGo = _stagesLetGo;
         _lastLateDetaches = _lateDetaches;
-        _lastStarves = starves; _lastGen2 = gen2; _lastPauseMs = pauseMs;
+        _lastStarves = starves; _lastGen0 = gen0; _lastGen1 = gen1; _lastGen2 = gen2; _lastPauseMs = pauseMs;
 
         // A DSP callback cannot log (DspFault): a faulting unit says so here, on a thread that may block.
         if (DspFault.TryDrain(out int dspFaults, out string? dspFirst))
@@ -4259,7 +4259,7 @@ public partial class FmodAudioProvider : IAudioProvider
     }
 
     private readonly System.Diagnostics.Stopwatch _cpuClock = System.Diagnostics.Stopwatch.StartNew();
-    private int _lastStarves, _lastGen2;
+    private int _lastStarves, _lastGen2, _lastGen1, _lastGen0;
     private double _lastPauseMs;
 
     // How long Update takes and how often it runs: whether a pass-by glides or steps. Doppler is a

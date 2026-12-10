@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-12-10
+- Every garbage collection freezes FMOD's mixer, whose DSP callbacks are managed code, and the client still allocated
+  in its steady state. In the lab's city load the 20 s after the first 10 made 191 collections and now make 99
+  (320 and 190 over the whole run; 1509 and 846 ms paused), and the allocation profile is half the size. No sound
+  differs, these are allocation-only: the wall transmission's layer lists are reused and a band's leaves gathered once
+  instead of per third (WallTransmission, Constructions); model-kind lookups take a span, not a substring, and rail
+  and water sound ids are parsed once (ModelKindTable); the named-place lookup reuses its marker list; machine
+  groups are pooled and a lone machine's group name made once (AudioWorld). The "Mixer load" line counts gen0 and
+  gen1 collections beside gen2. Left: the snapshot's rebuild and interpolation copies, and the Steam Audio tail.
+
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes
   the server's hearing again, and it made the map's acoustic regions on the tick: 0.5 to 0.8 s on the city, so the
