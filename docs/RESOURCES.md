@@ -139,6 +139,31 @@ Nothing here changes a sound, a wire byte, a stream or a room. The rooms were ch
   under the cap.
 - **The lab's city load counts the reverb stages running and the echo rigs taken**, beside the mixer's load.
 
+### Garbage, measured again on 2026-12-10 (lessgc-2)
+
+Measured with EventPipe allocation ticks and GC events on the lab's `--busy-street` and `--city-load` (Release), on a
+machine with a load average of 20 to 35 from other sessions.
+
+- **Steady state, busy street:** 50 to 83 MB/s allocated, 4 to 6 collections a second, 15 to 24 ms of pause a second,
+  longest pause 12 to 20 ms. The largest client site is `ClientWorldState.BuildSnapshot` (34 %: a per-snapshot
+  dictionary and entity list, about 80 a second); `TracedReverb` is 15 MB/s and belongs to the traced-reverb work.
+  No allocation was seen on FMOD's mixer thread.
+- **City load:** about 150 MB/s, dominated by the client's room flood. Its block-sized arrays are over the shared
+  array pool's million-element limit, so each group allocates its own on the large-object heap. A bounded pool for
+  them was tried and did not pay (group blocks differ in size, so nearly every rent missed); it was taken out.
+  Kept: the flood's float column maps come from the pool, and the queue is let go when a thread's work ends.
+  Collections and pauses on the city load did not change measurably (7.7 to 7.9 a second, 1.0 s of pause in 15 s).
+- **Collector settings, busy street, 12 to 45 s, two runs each, alternated:**
+
+  | setting | collections/s | pause ms/s | longest pause ms |
+  |---|---|---|---|
+  | default | 4.3, 6.3 | 23.7, 19.6 | 20.5, 12.1 |
+  | `DOTNET_GCgen0size=0x2000000` | 1.7, 1.6 | 10.7, 10.7 | 39.9, 33.5 |
+  | `DOTNET_gcConcurrent=0` | 0.9, 0.9 | 14.9, 13.8 | 84.4, 109.5 |
+
+  Fewer, larger collections halve the total pause but make each one two to eight times longer, and a pause longer
+  than a mixer block is a late block. Nothing was put in the runtimeconfig: the default has the shortest pauses.
+
 ## 5. The crackle when the city arrives
 
 Cody hears the audio crackle when the client drops him into the city. The lab's city load reproduces it: blocks
