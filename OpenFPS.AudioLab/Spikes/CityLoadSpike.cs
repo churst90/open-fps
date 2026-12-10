@@ -84,6 +84,7 @@ public static class CityLoadSpike
         public int GcCount, GcGen2;
         public double GcPauseMs, GcLongestMs;
         public int Active, NoHrtf, Refused, BinauralFree;
+        public int StagesMax, StagesRunningMax, EchoRigsMax;
 
         public SecondRow(int second, double startedAt, int stages, int parts)
         {
@@ -111,6 +112,7 @@ public static class CityLoadSpike
         public double MixerMax;
         public long GcCount, GcGen2;
         public double GcPauseMs, GcLongestMs;
+        public long Snapshots, SnapshotBases;
         public int StartedTotal;
         public readonly Dictionary<string, int> StartedKinds = new(StringComparer.Ordinal);
         public readonly List<SecondRow> Seconds = new();
@@ -603,6 +605,9 @@ public static class CityLoadSpike
                     row.MixerSum += mixer;
                     row.MixerSamples++;
                     if (mixer >= 1f) row.MixerOverSamples++;
+                    row.StagesMax = Math.Max(row.StagesMax, provider.TracedStageCountForLab);
+                    row.StagesRunningMax = Math.Max(row.StagesRunningMax, provider.TracedStagesRunningForLab);
+                    row.EchoRigsMax = Math.Max(row.EchoRigsMax, provider.EchoRigsTakenForLab);
                     if (tap != null)
                     {
                         var cadence = tap.LabCadence;
@@ -649,6 +654,8 @@ public static class CityLoadSpike
                 report.GcPauseMs += s.GcPauseMs;
                 report.GcLongestMs = Math.Max(report.GcLongestMs, s.GcLongestMs);
             }
+            report.Snapshots = world.SnapshotBuilds;
+            report.SnapshotBases = world.SnapshotBases;
             report.StartedTotal = (int)startedThisRun;
             foreach (var (kind, count) in startedKindsThisRun) report.StartedKinds[kind] = count;
             if (report.MinBinauralFree == double.MaxValue) report.MinBinauralFree = 0;
@@ -756,13 +763,14 @@ public static class CityLoadSpike
             sb.AppendLine($"  mixer at most {100 * load.MixerMax:F0} %, {load.LateBlocks} block(s) late (worst gap {load.WorstBlockGapMs:F0} ms), "
                         + $"capture {load.FrameGap} frame(s) short; position held up to {load.Seconds.Max(s => s.WorstGapMs):F0} ms; "
                         + $"binaural free at least {load.MinBinauralFree}, direct without HRTF at most {load.MaxNoHrtf}, refused {load.RefusedAtEnd}");
-            sb.AppendLine($"  gc {load.GcCount} collection(s) ({load.GcGen2} gen2), paused {load.GcPauseMs:F0} ms, longest {load.GcLongestMs:F0} ms");
+            sb.AppendLine($"  gc {load.GcCount} collection(s) ({load.GcGen2} gen2), paused {load.GcPauseMs:F0} ms, longest {load.GcLongestMs:F0} ms; "
+                          + $"{load.Snapshots} snapshot(s) built over {load.SnapshotBases} copies of the definitions");
             sb.AppendLine();
-            sb.AppendLine("  sec | mixer max | blocks late | worst pass | emitters | held | worst loop | voices | gc pauses");
+            sb.AppendLine("  sec | mixer max | blocks late | worst pass | emitters | held | worst loop | voices | gc pauses | reverbs running/made, echoes");
             foreach (var s in load.Seconds)
             {
                 if (s.Second >= 10 && s.Second % 5 != 0 && s.Second != load.Seconds.Count - 1) continue;
-                sb.AppendLine($"  {s.Second,3} | {100 * s.MixerMax,8:F0} % | {s.LateBlocks,11} | {s.WorstPassMs,9:F0} ms | {s.WorstEmittersMs,7:F0} ms | {s.WorstGapMs,6:F0} ms | {s.WorstLoopMs,9:F0} ms | {s.Started,6} | {s.GcCount} / {s.GcPauseMs:F0} ms");
+                sb.AppendLine($"  {s.Second,3} | {100 * s.MixerMax,8:F0} % | {s.LateBlocks,11} | {s.WorstPassMs,9:F0} ms | {s.WorstEmittersMs,7:F0} ms | {s.WorstGapMs,6:F0} ms | {s.WorstLoopMs,9:F0} ms | {s.Started,6} | {s.GcCount} / {s.GcPauseMs:F0} ms | {s.StagesRunningMax}/{s.StagesMax}, {s.EchoRigsMax}");
             }
             var steady = load.Seconds.Where(s => s.Second >= 10).ToList();
             if (steady.Count > 0)
