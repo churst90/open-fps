@@ -13,6 +13,16 @@
   bodies, the point put outside the shell and the worker's placing from its own pose all read the body id, so the
   body's shell no longer shadows its own voices by 10-13 dB wherever the body is found. Unset it is the sound's own
   id, as for open-fps's vehicles: nothing open-fps plays changes, no render, no stored stream, no wire hash.
+- The late field of the room you stand in is convolved on a worker thread, not on FMOD's mixer thread (TailWorkers,
+  DiffuseLateConvolver offload). Its answer to a block is due 160 ms after the block is handed over, so a worker has
+  that long; the mixer copies the block in and the answer out. The same samples as before (a test compares the
+  two through a field handover and a reset, to within -90 dB). A block the worker is late with plays as silence for its
+  missing part, never a click, and is counted in the "Mixer load" line. City load, Release, machine load 26-35:
+  traced reverb 29-31 % of the mixer thread down to 24 %, dsp 99-104 % down to 84 %, starves 110-132 a second
+  down to none. Not moved: the directional
+  part (its long level is answered the block it is needed, and giving it lead costs the head more than it saves),
+  the other rooms' Steam convolutions and the echo rigs (Steam's convolution is opaque and cannot be split or run
+  early). Neither the wire hash (41fbc1d4ba8f) nor the door fingerprint changes.
 
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes

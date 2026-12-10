@@ -176,6 +176,7 @@ OpenFPS.Audio/SteamAudio/SmoothTail.cs	Audio
 OpenFPS.Audio/SteamAudio/SteamAudioDsp.cs	Audio	
 OpenFPS.Audio/SteamAudio/SteamAudioScene.cs	Audio	
 OpenFPS.Audio/SteamAudio/SteamAudioSimulator.cs	Audio	
+OpenFPS.Audio/SteamAudio/TailWorkers.cs	Audio	
 OpenFPS.Audio/SteamAudio/TileSceneSet.cs	Audio	
 OpenFPS.Audio/SteamAudio/TracedEchoes.cs	Audio	
 OpenFPS.Audio/SteamAudio/TracedReverb.cs	Audio	

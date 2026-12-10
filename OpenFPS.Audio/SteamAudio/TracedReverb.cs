@@ -195,8 +195,8 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>Most partitions a late part may have: the whole trace in blocks of the traced frame.</summary>
     public int MaxLatePartitions => IrSize / FrameSize + 1;
     /// <summary>The late field's convolver for a stage of <paramref name="sub"/>-sample pieces (DiffuseLate).</summary>
-    public DiffuseLateConvolver NewDiffuseLateConvolver(int sub)
-        => new(sub, DiffuseLateNoise.PartitionsFor(SampleRate, IrSize), DiffuseBranch.Count, DiffuseLateNoise.StartFor(SampleRate));
+    public DiffuseLateConvolver NewDiffuseLateConvolver(int sub, bool offload = false)
+        => new(sub, DiffuseLateNoise.PartitionsFor(SampleRate, IrSize), DiffuseBranch.Count, DiffuseLateNoise.StartFor(SampleRate), offload);
     private IntPtr _extractEffect;
     private Phonon.IPLAudioBuffer _extractIn, _extractOut;
     private float[] _extractMono = Array.Empty<float>(), _extractInter = Array.Empty<float>();

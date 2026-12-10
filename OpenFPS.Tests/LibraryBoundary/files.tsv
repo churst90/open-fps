@@ -170,6 +170,7 @@ OpenFPS.Audio/SteamAudio/SmoothTail.cs	lib	Audio
 OpenFPS.Audio/SteamAudio/SteamAudioDsp.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/SteamAudioScene.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/SteamAudioSimulator.cs	lib	Audio	
+OpenFPS.Audio/SteamAudio/TailWorkers.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/TileSceneSet.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/TracedEchoes.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/TracedReverb.cs	lib	Audio	

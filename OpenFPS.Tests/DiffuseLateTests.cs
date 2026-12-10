@@ -264,6 +264,42 @@ public class DiffuseLateTests
         for (int i = swap; i < swap + Rate / 2; i++) after = MathF.Max(after, MathF.Abs(y[i] - y[i - 1]));
         Assert.True(after <= before * 1.2f, $"step {after:F4} after the handover against {before:F4} before");
     }
+
+    /// <summary>Offloaded to a worker, the convolver plays the same samples as inline, through a
+    /// handover of one field to another and a reset.</summary>
+    [Fact]
+    public void OffloadedToAWorkerItIsTheSameSamples()
+    {
+        var a = Room(5).BuildDiffuseLate(Noise);
+        var s = new SmoothTail(Rate, Length, DiffuseBranch.Count);
+        var w = Tail(6).Select(v => v * 0.5f).ToArray();
+        s.Add(w, w, w, w, Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, Dirs(), null, Vector3.Zero, 1, false);
+        var b = s.BuildDiffuseLate(Noise);
+        var inline = new DiffuseLateConvolver(Sub, Noise.Partitions, DiffuseBranch.Count, Noise.Start);
+        var worker = new DiffuseLateConvolver(Sub, Noise.Partitions, DiffuseBranch.Count, Noise.Start, offload: true);
+        long late = TailWorkers.Late;
+        inline.Set(a); worker.Set(a);
+        var r = new Random(7);
+        int n = 4 * Rate / Sub * Sub, swap = 2 * Rate / Sub * Sub, reset = 32 * DiffuseLateNoise.Block;
+        var oi = Enumerable.Range(0, DiffuseBranch.Count).Select(_ => new float[Sub]).ToArray();
+        var ow = Enumerable.Range(0, DiffuseBranch.Count).Select(_ => new float[Sub]).ToArray();
+        var x = new float[Sub];
+        double diff = 0, energy = 0;
+        for (int at = 0; at < n; at += Sub)
+        {
+            for (int i = 0; i < Sub; i++) x[i] = (float)(r.NextDouble() * 2 - 1);
+            if (at == swap) { inline.Set(b); worker.Set(b); }
+            if (at == reset) { inline.Reset(); worker.Reset(); }
+            inline.Process(x, oi); worker.Process(x, ow);
+            // A real-time mixer has a block's time; the test has none, so it waits.
+            if ((at + Sub) % DiffuseLateNoise.Block == 0) worker.Drain();
+            for (int d = 0; d < oi.Length; d++)
+                for (int i = 0; i < Sub; i++) { diff = Math.Max(diff, Math.Abs(oi[d][i] - ow[d][i])); energy = Math.Max(energy, Math.Abs(oi[d][i])); }
+        }
+        Assert.Equal(late, TailWorkers.Late);
+        Assert.True(energy > 0.001, "the tail should be heard");
+        Assert.True(diff <= energy * 3.2e-5, $"largest difference {diff:E2} against peak {energy:E2}");
+    }
 }
 
 /// <summary>
