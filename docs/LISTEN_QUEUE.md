@@ -416,6 +416,10 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- A hand reaches through no wall (2026-12-10, `HandReach`). On the city, `/tp -31.5 -25.35 0.1` is outside the west wall
+  of Marlow Tower, 1.4 m from a ground-floor flat's gas hob through the wall: nothing is named there now, where
+  "Gas hob" was. Then `/tp -29.4 -25.35 0.1` is in that flat's kitchen: "Gas hob" is named, and facing west E lights
+  it (a step west puts it under your hand, against the wall). Both checked with AudioLab --walk-pair.
 - APPROVED by Cody 2026-12-05 (renders heard; in-game check still open): vehicle shells (docs/PHYSICS_BOUNDARY.md 18.15; on by default from the approval, `OPENFPS_VEHICLE_SHELLS=0` for the old Maekawa shadow alone).
   On the city, stand on a street with buses and cars about and let a bus pass between you and a car: the car should
   dull behind it, mostly the top, and come back clear as the bus passes. Standing beside a parked lorry, a car on

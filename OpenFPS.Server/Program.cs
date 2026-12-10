@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using NetworkEntityState = OpenFPS.Common.Networking.EntityState;
 using OpenFPS.Common;
+using OpenFPS.Physics;
 using OpenFPS.Common.Networking;
 using OpenFPS.Common.Components;
 using OpenFPS.Server.Core;
@@ -2207,7 +2208,7 @@ public class GameServer
             void Say(string text) =>
                 _network.SendMessage(peer, new TextEvent { Text = text }, DeliveryMethod.ReliableOrdered);
 
-            if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out _, out _)
+            if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out var grid, out _)
                 || session.Entity == Entity.Null || !world.IsAlive(session.Entity))
             {
                 Say("You are not in the world yet.");
@@ -2223,13 +2224,16 @@ public class GameServer
             // the key from a door across the room, and a door five metres off would otherwise always win.
             // Holding a pan there, E fills it instead: the tap runs until it holds what you asked (docs/COOKING.md 3).
             // A hob beside the sink takes the key when it is the nearer of the two.
-            var tapNear = TapInReach(world, position);
-            var hobNear = Cookware.HobInReach(world, position, Cookware.HobReach);
+            // Reach is a hand's: nothing solid between (HandReach), so a hob behind a wall is not lit from the street.
+            var view = ServerPhysicsView.Of(world, grid);
+            int body = session.Entity.Id;
+            var tapNear = TapInReach(world, view, body, position);
+            var hobNear = Cookware.HobInReach(world, view, body, position, Cookware.HobReach);
             bool hobFirst = hobNear is { } h && (tapNear is not { } tp || FlatDistance(world, h, position) < FlatDistance(world, tp, position));
             if (!hobFirst)
             {
                 if (FillAtTap(session, null, Say)) return;
-                if (ToggleTapInReach(world, position, Say)) return;
+                if (ToggleTapInReach(world, position, Say, view, body)) return;
             }
 
             // A gas hob you are standing at, the same way: its knobs are under your hand. With a pan on it, E turns
@@ -2241,7 +2245,7 @@ public class GameServer
                 if (turned.Length > 0) Say(turned);
                 return;
             }
-            if (TurnHobInReach(world, position, Say)) return;
+            if (TurnHobInReach(world, view, body, position, Say)) return;
 
             // A handle you stand at: its reach is an arm's, so it never takes the key from a door across the bay
             // (docs/CONTACT_IN_TIME.md section 11, step 4).
@@ -2385,9 +2389,9 @@ public class GameServer
     /// definition goes out again; the basin under it fills and drains on each client from that one flag.
     /// The plug is its own control (Shift+E, CommandHandler.HandleKnock) and is not touched here.
     /// </summary>
-    internal bool ToggleTapInReach(World world, Vector3 position, Action<string> say)
+    internal bool ToggleTapInReach(World world, Vector3 position, Action<string> say, IPhysicsWorld? view = null, int body = -1)
     {
-        var nearest = TapInReach(world, position);
+        var nearest = TapInReach(world, view, body, position);
         if (nearest == null) return false;
         ref var tap = ref world.Get<SoundEmitterComponent>(nearest.Value);
         tap.SynthRunning = !tap.SynthRunning;
@@ -2404,8 +2408,9 @@ public class GameServer
         return MathF.Sqrt((p.X - from.X) * (p.X - from.X) + (p.Z - from.Z) * (p.Z - from.Z));
     }
 
-    /// <summary>The nearest tap within <see cref="TapReach"/> along the floor.</summary>
-    private Entity? TapInReach(World world, Vector3 position)
+    /// <summary>The nearest tap within <see cref="TapReach"/> along the floor of the body <paramref name="body"/>, with
+    /// no wall between (<see cref="HandReach"/>; a null <paramref name="view"/> skips that).</summary>
+    private Entity? TapInReach(World world, IPhysicsWorld? view, int body, Vector3 position)
     {
         Entity? nearest = null;
         float best = TapReach;
@@ -2415,6 +2420,7 @@ public class GameServer
             float dx = t.Position.X - position.X, dz = t.Position.Z - position.Z;
             float distance = MathF.Sqrt(dx * dx + dz * dz);
             if (distance > best || MathF.Abs(t.Position.Y - position.Y) > 2.5f) return;
+            if (!HandReach.Clear(view, body, position, world, e)) return;
             best = distance; nearest = e;
         });
         return nearest;
@@ -2431,11 +2437,11 @@ public class GameServer
     /// </summary>
     internal bool FillAtTap(UserSession session, float? litres, Action<string> say)
     {
-        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out _, out _)
+        if (!_maps.TryGetMap(session.CurrentMapId, out var world, out _, out var grid, out _)
             || session.Entity == Entity.Null || !world.IsAlive(session.Entity)) return false;
         if (_hands.HeldPan(session) is not { } pan) return false;
         var position = world.Get<Transform>(session.Entity).Position;
-        if (TapInReach(world, position) is not { } tapEntity) return false;
+        if (TapInReach(world, ServerPhysicsView.Of(world, grid), session.Entity.Id, position) is not { } tapEntity) return false;
         string panName = world.Has<IdentityComponent>(pan) ? world.Get<IdentityComponent>(pan).Name.ToLowerInvariant() : "pan";
         if (!_filling.Add(pan.Id)) { say($"The {panName} is filling."); return true; }
 
@@ -2472,9 +2478,9 @@ public class GameServer
     /// (HobControls). The hob's state is its emitter's key: the settings, and when they changed on the shared
     /// clock, so every client hears the knob turned, the sparks and the light-up at the same moment.
     /// </summary>
-    private bool TurnHobInReach(World world, Vector3 position, Action<string> say)
+    private bool TurnHobInReach(World world, IPhysicsWorld view, int body, Vector3 position, Action<string> say)
     {
-        var nearest = Cookware.HobInReach(world, position, Cookware.HobReach);
+        var nearest = Cookware.HobInReach(world, view, body, position, Cookware.HobReach);
         if (nearest == null) return false;
         ref var hob = ref world.Get<SoundEmitterComponent>(nearest.Value);
         string line;

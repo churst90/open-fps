@@ -862,7 +862,7 @@ public partial class HandsService
             string name = NameOf(world, item);
 
             // At a hob: a pan goes on a burner, a lid on a pan, food into a pan (docs/COOKING.md 3).
-            if (!world.Has<Corpse>(item) && OntoHob(world, lookup, session.Entity, item, at, out string cooked))
+            if (!world.Has<Corpse>(item) && OntoHob(world, ServerPhysicsView.Of(world, grid), lookup, session.Entity, item, at, out string cooked))
             {
                 if (cooked.Length > 0) atHob.Add(cooked);
                 continue;
