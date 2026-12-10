@@ -174,16 +174,30 @@ late and the capture short, mostly in the first six seconds.
 
 ## 6. The size of the map
 
-Cody: ideally the size of the map should not change how the game performs. Today it does, in three places:
+Cody: ideally the size of the map should not change how the game performs. It did in three places; all three are
+done.
 
-- **The server floods every map's rooms at start,** whether anyone is on it or not. Flooding only maps with
-  players, nearest first, would make start cost what is used.
-- **The client receives the whole map at once** (9,816 definitions on the city) and floods all its rooms as it
-  arrives. Rooms near the player first, the rest after, would make arrival cost the same on any map.
+- **The server floods only the maps people are on.** At start it floods the landing map; another map floods when
+  somebody logs in to it or moves to it. A map nobody is on keeps its boxes, and the last flood it had. The server's
+  hearing is made again when a flood lands, not only when the geometry changes: before, a hearing made from the
+  boxes in the first seconds kept them until the next door swung.
+- **The client floods the rooms round the player first.** It used to flood every room inside the map's bake, and on
+  the city that flood never ran at all: the bake read the geometry before it was built, and the geometry's arrival
+  found no map yet, so the client heard the city's boxes all session. Now the bake never floods. When the spawn
+  arrives, the rooms within 50 m of it flood and are swapped in (120 of the city's 507, 1.2 to 2.1 s on four
+  threads), then the rest flood in the background, keeping the near rooms' groups (7 to 12 s). Both floods
+  end with the same rooms as one flood of them all, cell for cell (NearRoomsFirstTests).
 - **The cost of each snapshot grew with the map** until the shared base above. It now grows with what moves.
 
-The first two are the next plan items for the server and the client; neither changes what is heard once the
-rooms are flooded.
+The flood's memory was cut too, with its output unchanged (the same span and opening hashes on the city and
+magnolia_tx). On the city, at four threads, a flood with measures went from 1,266 MB allocated to 884 MB; on
+magnolia_tx, from 2,230 MB to 1,375 MB. The test for whether two rooms flooded apart share air walks both rooms'
+runs instead of building a table of rows for every pair; the block of cells and the queue of claimed cells are
+reused; the spans are counted before they are listed and merged in place.
+
+While the client floods, the mixer still runs high: 100 to 115 % in the lab's city load for the seconds the far
+rooms flood, with 9 to 17 collections a second. That run was on a machine Cody's own client held at 9 cores; it
+needs measuring again on a quiet one.
 
 ## 7. The plan
 

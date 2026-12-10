@@ -511,7 +511,12 @@ public class GameServer
             Overlays = new OpenFPS.Server.Editor.MapOverlayStore(_mapRepo.OverlayDirectory),
             PrefetchRooms = true,
         };
+        // Rooms flood on the maps people are on, and the one a new player lands on, from the start.
+        _maps.Occupied = id => id.Equals(_maps.DefaultMapId, StringComparison.OrdinalIgnoreCase)
+            || _sessions.GetAllSessions().Any(s => s.CurrentMapId.Equals(id, StringComparison.OrdinalIgnoreCase));
         _maps.Initialize();
+        // The landing map is settled only once every map has loaded (--map names it last).
+        _maps.Arrived(_maps.DefaultMapId);
         // Composites BEFORE vehicles and before the earshot pass: a placed building is geometry that
         // the acoustic scene, the spatial grid and the broadcast radius all have to account for.
         _composites = new CompositeService(_maps, prefabRepo, new CompositeRepository(Roots.Composites));
@@ -1271,6 +1276,7 @@ public class GameServer
             session.CurrentMapId = _store.LandingMap(session, session.Saved, session.CurrentMapId);
         }
         _sessions.AddSession(connectionId, session);
+        _maps.Arrived(session.CurrentMapId);
 
         Log.Information("User {User} authenticated ({Transport}) from {Address}, landing on map '{Map}'.",
                         user.Username, peer == null ? "MUD" : "UDP", address, session.CurrentMapId);
@@ -1754,6 +1760,7 @@ public class GameServer
         LeaveWorld(session);
 
         session.CurrentMapId = mapId;
+        _maps.Arrived(mapId);
         session.Tiles.Reset();
         session.KnownEntities.Clear();
         session.VisibleDynamicEntities.Clear();

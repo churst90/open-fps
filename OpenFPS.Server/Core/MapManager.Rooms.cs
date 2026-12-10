@@ -15,13 +15,41 @@ namespace OpenFPS.Server.Core;
 /// the door leaves shut, from the same definitions the clients are sent and by the same call (EntityAcoustics
 /// .RoomsByFlood), so the server and every client put a point in the same room. Flooded again, only where something
 /// changed, after every change to the fixed geometry. The game's server floods in the background and the boxes serve
-/// until a flood lands; without that (a test) the first question floods, and waits for any flood under way.
+/// until a flood lands; without that (a test) the first question floods, and waits for any flood under way. It floods
+/// only the maps somebody is on (<see cref="Occupied"/>): a map nobody is on keeps its boxes, and the last flood it
+/// had, until somebody arrives, so how many maps are loaded, and how big, is not what the server pays to start.
 /// </summary>
 public partial class MapManager
 {
     /// <summary>Flood each map's rooms in the background as soon as it loads or changes (the game's server), rather
     /// than when they are first asked about (a test).</summary>
     public bool PrefetchRooms { get; init; }
+
+    /// <summary>Whether a map's rooms are wanted: somebody is on it, or will land there (the game's server). Null:
+    /// every map's (a test).</summary>
+    public Func<string, bool>? Occupied { get; set; }
+
+    /// <summary>Whether a map's rooms are flooded: see <see cref="Occupied"/>.</summary>
+    public bool RoomsWanted(string mapId) => Occupied?.Invoke(mapId) ?? true;
+
+    /// <summary>The version of the geometry a map's rooms were last flooded from (-1: never): what the server's hearing
+    /// is made again on, so a flood that lands after it was made is heard.</summary>
+    public long RoomsVersion(string mapId)
+    {
+        MapRooms? r;
+        lock (_rooms) _rooms.TryGetValue(mapId, out r);
+        if (r == null) return -1;
+        lock (r.Lock) return r.Flooded;
+    }
+
+    /// <summary>Somebody arrived on a map (logged in to it, or moved to it): its rooms are flooded now if they are not
+    /// already, or not from what it holds now. On the game thread.</summary>
+    public void Arrived(string mapId)
+    {
+        MapRooms? r;
+        lock (_rooms) _rooms.TryGetValue(mapId, out r);
+        if (r != null && PrefetchRooms && RoomsWanted(mapId)) Queue(mapId, r);
+    }
 
     private sealed class MapRooms
     {
@@ -57,7 +85,7 @@ public partial class MapManager
         lock (_rooms) if (!_rooms.TryGetValue(mapId, out r!)) _rooms[mapId] = r = new MapRooms();
         lock (r.Lock) r.Version++;
         Worlds.AddOrUpdate(m.world, new Owner(this, mapId));
-        if (PrefetchRooms) Queue(mapId, r);
+        if (PrefetchRooms && RoomsWanted(mapId)) Queue(mapId, r);
     }
 
     /// <summary>A flood of what the map holds now, after any under way (they share a cache). On the game thread: the
@@ -102,7 +130,7 @@ public partial class MapManager
         MapRooms? r;
         lock (_rooms) _rooms.TryGetValue(mapId, out r);
         if (r == null) return null;
-        Queue(mapId, r);
+        if (RoomsWanted(mapId)) Queue(mapId, r);
         if (PrefetchRooms) lock (r.Lock) return r.Cells;   // never a tick held up: the last flood, or the boxes
         Task running;
         lock (r.Lock) running = r.Running;

@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-09
+- The city's rooms are heard from their walls again on the client. The client flooded its rooms inside the map's
+  bake, which read the geometry before it was built; when the geometry arrived it found no map yet and did nothing.
+  So on the city no flood ran and every room was its box all session. Now the bake never floods: when the player
+  is placed, the rooms within 50 m flood first and are swapped in, then the rest flood in the background. The end
+  is the same rooms one flood of them all gives, cell for cell (NearRoomsFirstTests). A render can change: indoor
+  rooms are their flooded shapes and linings again, not boxes (docs/RESOURCES.md 6).
+- The server floods the rooms only of maps somebody is on, and the landing map from the start; another map floods
+  when somebody logs in to it or moves to it. Its hearing is made again when a flood lands, so a hearing made from
+  the boxes in the first seconds no longer keeps them.
+- A room flood allocates 30 to 40 % less (the city 1,266 MB to 884 MB, magnolia_tx 2,230 MB to 1,375 MB), with the
+  same rooms to the cell. Neither the wire hash (41fbc1d4ba8f) nor the door fingerprint changes.
 - The client no longer crashes in Steam Audio while doors move and cars drive. Each turn, the sound thread commits the
   cars' bodies into the scene it traces. A build on another thread, remaking the idle pair of scenes after a door
   swung, made instances of every tile, and making an instance commits the tile's own scene. Both pairs share those

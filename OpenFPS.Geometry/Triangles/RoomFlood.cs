@@ -60,6 +60,10 @@ public static class RoomFlood
         public int Hits { get; internal set; }
         public int Misses { get; internal set; }
 
+        /// <summary>Takes the groups another cache's last flood used, ahead of this one's: a flood of some of the rooms
+        /// first (those round a listener), whose groups the flood of all of them keeps where they still hold.</summary>
+        public void Take(Cache first) => Groups = first.Used.Concat(Groups).ToList();
+
         internal sealed class Kept
         {
             public required Seed[] Seeds;
@@ -383,20 +387,21 @@ public static class RoomFlood
         return joined;
     }
 
-    /// <summary>Whether two rooms flooded apart hold any cell of air in common.</summary>
+    /// <summary>Whether two rooms flooded apart hold any cell of air in common. Each room's runs are in row order (z,
+    /// then y, then x, as FloodCluster writes them), so one walk down both answers it: a table of rows for each pair
+    /// was a fifth of what the city's flood allocated.</summary>
     private static bool SameAir(Room a, Room b)
     {
-        if (a.AirRuns.Count > b.AirRuns.Count) (a, b) = (b, a);
-        var rows = new Dictionary<(int, int), List<(int X0, int X1)>>();
-        foreach (var r in a.AirRuns)
+        var ra = a.AirRuns; var rb = b.AirRuns;
+        int i = 0, j = 0;
+        while (i < ra.Count && j < rb.Count)
         {
-            if (!rows.TryGetValue((r.Y, r.Z), out var l)) rows[(r.Y, r.Z)] = l = new List<(int, int)>();
-            l.Add((r.X, r.X + r.Length - 1));
+            var p = ra[i]; var q = rb[j];
+            int row = p.Z != q.Z ? p.Z.CompareTo(q.Z) : p.Y.CompareTo(q.Y);
+            if (row < 0 || (row == 0 && p.X + p.Length <= q.X)) i++;
+            else if (row > 0 || q.X + q.Length <= p.X) j++;
+            else return true;
         }
-        foreach (var r in b.AirRuns)
-            if (rows.TryGetValue((r.Y, r.Z), out var l))
-                foreach (var (x0, x1) in l)
-                    if (r.X <= x1 && r.X + r.Length - 1 >= x0) return true;
         return false;
     }
 
@@ -549,7 +554,7 @@ public static class RoomFlood
             cluster.AirLo = (int.MaxValue, 0, 0); cluster.AirHi = (int.MinValue, 0, 0); cluster.Reaches = new();
             return;
         }
-        var block = new Block(lx, ly, lz, nx, ny, nz);
+        var block = new Block(lx, ly, lz, nx, ny, nz, pooled: true);
         var raster = new Raster(store, block);
         int n = nx * ny * nz, sx = 1, sy = nx, sz = nx * ny;
         // Which seed (its index in the group, plus one) holds each cell: air, or a wall cell its air reached. From the
@@ -579,7 +584,8 @@ public static class RoomFlood
             return sky;
         }
 
-        var queue = new List<int>();
+        var queue = _queue ??= new List<int>();
+        queue.Clear();
         for (int k = 0; k < local.Count; k++)
         {
             var s = seeds[local[k]];
@@ -698,11 +704,12 @@ public static class RoomFlood
                 cluster.Lo = (lx - g0x, ly - g0y, lz - g0z); cluster.Hi = (lx + nx - 1 + g1x, ly + ny - 1 + g1y, lz + nz - 1 + g1z);
                 cluster.AirLo = (int.MaxValue, 0, 0); cluster.AirHi = (int.MinValue, 0, 0); cluster.Reaches = new();
                 System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
+                block.Return();
                 return;
             }
             int ox = nx, oy = ny, oxy = nx * ny;
             int Moved(int c) => (c % ox + g0x) + mx * ((c / ox % oy + g0y) + my * (c / oxy + g0z));
-            var nb = new Block(lx - g0x, ly - g0y, lz - g0z, mx, my, mz);
+            var nb = new Block(lx - g0x, ly - g0y, lz - g0z, mx, my, mz, pooled: true);
             var nclaim = System.Buffers.ArrayPool<ushort>.Shared.Rent(mx * my * mz);
             Array.Clear(nclaim, 0, mx * my * mz);
             var ncov = new float[mx * mz];
@@ -724,8 +731,10 @@ public static class RoomFlood
             for (int q = 0; q < queue.Count; q++) queue[q] = Moved(queue[q]);
             var again = atSide.Select(Moved).ToList();
             System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
+            var was = raster;
+            block.Return();
             block = nb; claim = nclaim; coveredTo = ncov; openFrom = nopen;
-            raster = new Raster(store, block, raster, ox, oy, g0x, g0y, g0z);
+            raster = new Raster(store, block, was, ox, oy, g0x, g0y, g0z);
             (lx, ly, lz) = (block.Lx, block.Ly, block.Lz);
             nx = mx; ny = my; nz = mz; n = nx * ny * nz; sy = nx; sz = nx * ny;
             grow = 0;
@@ -800,7 +809,14 @@ public static class RoomFlood
         }
         if (measure) MeasureLinings(world, layers, origin, block, raster, claim, local, seeds, rooms, queue);
         System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
+        block.Return();
+        // A thread keeps its queue for its next group, but not one the size of a city's worth of air.
+        if (queue.Capacity > 1 << 20) _queue = null;
     }
+
+    /// <summary>The cells a group's flood has claimed, one list a thread: a new one each group, grown by doubling to
+    /// every cell of its air, was a quarter of what the city's flood allocated.</summary>
+    [ThreadStatic] private static List<int>? _queue;
 
     /// <summary>The faces of air against a solid that one ray answers for, cells a side: the faces of a room in one grid
     /// direction within a cube this size are one sample, cast from the face nearest the cube's middle. Each ray costs
@@ -985,11 +1001,20 @@ public static class RoomFlood
     {
         public readonly int Lx, Ly, Lz, Nx, Ny, Nz;
         public readonly Solidity[] State;
-        public Block(int lx, int ly, int lz, int nx, int ny, int nz)
+        private readonly bool _pooled;
+        /// <summary>A block; a flood's own (<paramref name="pooled"/>) takes its cells from the shared pool and gives them
+        /// back (<see cref="Return"/>): a page's is kept for the whole flood, a flood's is megabytes and done with.</summary>
+        public Block(int lx, int ly, int lz, int nx, int ny, int nz, bool pooled = false)
         {
             (Lx, Ly, Lz, Nx, Ny, Nz) = (lx, ly, lz, nx, ny, nz);
-            State = new Solidity[nx * ny * nz];
+            _pooled = pooled;
+            int n = nx * ny * nz;
+            if (!pooled) { State = new Solidity[n]; return; }
+            State = System.Buffers.ArrayPool<Solidity>.Shared.Rent(n);
+            Array.Clear(State, 0, n);
         }
+
+        public void Return() { if (_pooled) System.Buffers.ArrayPool<Solidity>.Shared.Return(State); }
     }
 
     /// <summary>
