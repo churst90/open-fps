@@ -76,6 +76,23 @@ public readonly record struct Lamp(int Id, Vector3 At, Vector3 Axis, Luminaire F
     public double FalloffMetres => LandingMetres > 0.0 ? Math.Min(LandingMetres, Fitting.FalloffMetres) : Fitting.FalloffMetres;
 
     /// <summary>
+    /// How far along its axis the light lands on something, metres, once <see cref="LampField"/> has cast for it; 0
+    /// until then or when it lands on nothing, and the pool is taken at the fitting.
+    /// </summary>
+    public double AxisMetres { get; init; }
+
+    /// <summary>The middle of the pool of light the lamp throws: where its axis lands, or the fitting before it is cast.</summary>
+    public Vector3 Pool => AxisMetres > 0.0 ? At + Vector3.Normalize(Axis) * (float)AxisMetres : At;
+
+    /// <summary>
+    /// What the lamp's pool sends to <paramref name="eye"/>, lux: all its lumens land there, and a white matt pool seen
+    /// from d metres puts lumens over pi d squared on the eye. A downlight lights the floor the eye sees though its
+    /// cone never reaches the eye, so the picture ranks lamps by this, not by the light on the eye.
+    /// </summary>
+    public double PoolFacing(Vector3 eye)
+        => Fitting.Lumens / (Math.PI * Math.Max(Vector3.DistanceSquared(eye, Pool), 1e-2));
+
+    /// <summary>
     /// The lamp's direct illuminance on a surface at <paramref name="point"/> facing <paramref name="normal"/>, lux,
     /// with nothing in the way: intensity times the cosine of incidence over the square of the distance, cut off as
     /// Filament cuts it, (1 - (d/r)^4)^2 (its square falloff window).

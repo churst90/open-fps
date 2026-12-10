@@ -6,7 +6,7 @@ namespace OpenFPS.Graphics;
 /// <summary>
 /// Every lamp in a world, and which of them the picture draws from where the eye is (docs/GRAPHICS.md 7.1, stage 3
 /// step 6). Filament draws a few shadowed spot lights well and a city's worth not at all, so the ones that light the
-/// eye's surroundings most are drawn: those it can see first, by the light each puts on a surface facing it, then
+/// eye's surroundings most are drawn: those whose pool of light it can see first, by the light the pool sends it, then
 /// those behind something, which still light the floor round a corner. Pure, so it runs on a niced thread.
 /// </summary>
 public sealed class LampField
@@ -16,6 +16,9 @@ public sealed class LampField
 
     /// <summary>How many of the brightest are asked whether the eye can see them: rays are the cost.</summary>
     public const int Sighted = 64;
+
+    /// <summary>How many of the nearest fittings have their pools found, ranked by the fitting first: each is 66 rays.</summary>
+    public const int Landing = 128;
 
     /// <summary>One entity that may carry lamps, as the client's snapshot has it.</summary>
     public readonly record struct Fixture(int Id, string PrefabId, Vector3 At, Quaternion Turn, Vector3 Size);
@@ -31,13 +34,14 @@ public sealed class LampField
 
     // Each lamp's landing as found against the world it was cast in, NaN until it is needed. Lamps do not move and the
     // rays see only what does not, so one cast serves until the world is another.
-    private double[] _landing;
+    private double[] _landing, _axis;
     private TriangleWorld? _landingWorld;
 
     private LampField(List<Lamp> all)
     {
         All = all;
         _landing = Fresh(all.Count);
+        _axis = Fresh(all.Count);
     }
 
     private static double[] Fresh(int count)
@@ -97,6 +101,20 @@ public sealed class LampField
         return Math.Clamp(reach, 1e-3, cut);
     }
 
+    /// <summary>
+    /// How far along its axis a lamp's light lands in <paramref name="world"/>, metres, stopped as <see cref="Reach"/>'s
+    /// rays are; 0 when it meets nothing within the fitting's inverse-square cut or there is no world, and the pool is
+    /// taken at the fitting.
+    /// </summary>
+    public static double AxisLanding(in Lamp lamp, TriangleWorld? world)
+    {
+        if (world == null) return 0.0;
+        var through = new Opaque(lamp.Id);
+        return world.Closest(lamp.At, Vector3.Normalize(lamp.Axis), (float)lamp.Fitting.FalloffMetres, GeometryLayers.Acoustics,
+                             RayFaces.Front, ref through, out var hit)
+            ? Math.Max(hit.T, 1e-3) : 0.0;
+    }
+
     // What a lamp's light stops at: anything but glass, leaves and the lamp's own pole or room.
     private readonly struct Opaque : IGeometryFilter
     {
@@ -114,11 +132,14 @@ public sealed class LampField
         if (!ReferenceEquals(world, _landingWorld))
         {
             _landing = Fresh(All.Count);
+            _axis = Fresh(All.Count);
             _landingWorld = world;
         }
         var landing = _landing;
+        var axis = _axis;
         if (double.IsNaN(landing[index])) landing[index] = Reach(lamp, world);
-        return lamp with { LandingMetres = landing[index] };
+        if (double.IsNaN(axis[index])) axis[index] = AxisLanding(lamp, world);
+        return lamp with { LandingMetres = landing[index], AxisMetres = axis[index] };
     }
 
     /// <summary>The lamps the fixtures carry; anything not a lamp is passed over.</summary>
@@ -143,35 +164,57 @@ public sealed class LampField
     /// </summary>
     public Lit Choose(Vector3 eye, double ambientLux, bool morning, TriangleWorld? world, bool land = true)
     {
-        var lit = new List<(int Index, double Lux)>();
+        var facing = new List<(int Index, double Lux)>();
+        var near = new List<(int Index, double Lux)>();
         for (int i = 0; i < All.Count; i++)
         {
             if (!IsOn(All[i], ambientLux, morning)) continue;
+            // Ranked first by the fitting, uncast: casting every lamp's landing in a city is the cost.
+            double rough = All[i].PoolFacing(eye);
+            if (rough > Lamp.FadeLux) near.Add((i, rough));
             if (Vector3.DistanceSquared(All[i].At, eye) > All[i].Fitting.FalloffMetres * All[i].Fitting.FalloffMetres) continue;
             var lamp = land ? Landed(i, world) : All[i];
             double lux = lamp.IlluminanceFacing(eye);
-            if (lux > Lamp.FadeLux) lit.Add((i, lux));
+            if (lux > Lamp.FadeLux) facing.Add((i, lux));
         }
-        if (lit.Count == 0) return None;
-        lit.Sort((a, b) => b.Lux.CompareTo(a.Lux));
-
-        var accept = new AcceptAll();
-        var seen = new List<Lamp>(Drawn);
-        var hidden = new List<Lamp>(Drawn);
-        double eyeLux = 0.0;
-        for (int k = 0; k < lit.Count && k < Sighted; k++)
+        if (near.Count == 0 && facing.Count == 0) return None;
+        facing.Sort((a, b) => b.Lux.CompareTo(a.Lux));
+        near.Sort((a, b) => b.Lux.CompareTo(a.Lux));
+        var pools = new List<(int Index, double Lux)>();
+        for (int k = 0; k < near.Count && k < Landing; k++)
         {
-            var lamp = land ? Landed(lit[k].Index, world) : All[lit[k].Index];
-            Vector3 to = lamp.At - eye;
+            var lamp = land ? Landed(near[k].Index, world) : All[near[k].Index];
+            double pool = lamp.PoolFacing(eye);
+            if (pool > Lamp.FadeLux) pools.Add((near[k].Index, pool));
+        }
+        pools.Sort((a, b) => b.Lux.CompareTo(a.Lux));
+
+        // The light on the eye is the fittings' it can see: what its exposure is set by.
+        var accept = new AcceptAll();
+        double eyeLux = 0.0;
+        for (int k = 0; k < facing.Count && k < Sighted; k++)
+        {
+            var at = All[facing[k].Index].At;
+            Vector3 to = at - eye;
             float d = to.Length();
             // Stopped short of the fitting itself, which sits on the ceiling's or the arm's own face.
+            if (world == null || d < 0.1f || !world.Any(eye, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref accept))
+                eyeLux += facing[k].Lux;
+        }
+
+        // The lamps drawn are those whose pools it sees, through glass as the picture does.
+        var glass = new SkyView.ThroughGlass();
+        var seen = new List<Lamp>(Drawn);
+        var hidden = new List<Lamp>(Drawn);
+        for (int k = 0; k < pools.Count && k < Sighted && seen.Count < Drawn; k++)
+        {
+            var lamp = land ? Landed(pools[k].Index, world) : All[pools[k].Index];
+            Vector3 to = lamp.Pool - eye;
+            float d = to.Length();
+            // Stopped short of the pool, which lies on the face the light landed on.
             bool sight = world == null || d < 0.1f
-                         || !world.Any(eye, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref accept);
-            if (sight)
-            {
-                eyeLux += lit[k].Lux;
-                if (seen.Count < Drawn) seen.Add(lamp);
-            }
+                         || !world.Any(eye, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref glass);
+            if (sight) seen.Add(lamp);
             else if (hidden.Count < Drawn) hidden.Add(lamp);
         }
         for (int k = 0; seen.Count < Drawn && k < hidden.Count; k++) seen.Add(hidden[k]);
