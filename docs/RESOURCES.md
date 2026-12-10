@@ -204,6 +204,36 @@ late and the capture short, mostly in the first six seconds.
 
   Pinned and raised by hand from outside, three runs gave 15 to 21 late blocks and peaks of 67 to 73 %. No sound
   changes. The late blocks left fall in the first three seconds, beside 60 to 180 ms of collection a second.
+- **The rest of the Steam Audio convolution off the mixer (2026-12-10, `OPENFPS_OFFMIX_REST`).** The tail's
+  convolution already ran on `TailWorkers`; two more pieces of it moved there. The traced echo rigs (the capture
+  and the two-bank mix: `TracedEchoRig`, `TracedEchoDsp.MixReadCore`) and the other rooms' traced reverb stages
+  (`TracedReverbDsp.ReadCore`, every stage but the listener's room). The mixer copies a block in, plays the answer
+  to the block before, and never waits, allocates or throws; an answer not ready is counted
+  (`TailWorkers.CountLate`) and plays as silence. The cost is exactly one block (21.3 ms): the echoes and the other
+  rooms' reverb come that much later. `OPENFPS_OFFMIX_REST=0` (or `LabLevers.OffMixRest = false`) keeps the inline
+  path. Busy street, 40 s after a 10 s warm-up, two runs each at a machine load of 16 to 37 from other sessions:
+
+  | | mixer, average / peak | FMOD mixer thread | traced reverb on the mixer | traced echoes on the mixer | TailWorker threads |
+  |---|---|---|---|---|---|
+  | inline | 74 to 77 % / 82 to 87 % | 0.73 to 0.75 cores | 17 to 18 % | 12 to 13 % | 0.07 cores |
+  | offloaded | 57 to 60 % / 62 to 64 % | 0.56 to 0.59 cores | 9 to 11 % | 0.3 to 0.4 % | 0.36 cores |
+
+  The reverb share left on the mixer is the listener's room, which stays there (its late field, SDM and diffuse
+  tail share buffers with the mixer's own pieces). The busy street does not print the late count; the lab's city
+  load does (20 s, warmed, two runs each at a load of 14 to 25, measured again on 2026-12-10):
+
+  | | tail late blocks a run | engine starves a run | mixer, last 10 s |
+  |---|---|---|---|
+  | inline | 0 and 0 | 3,947 and 594 | 66 to 71 % |
+  | offloaded, two workers | 6 and 6 | 14 and 3 | 47 to 48 % |
+  | offloaded, four workers | 0 and 3 | 6 and 7 | 46 % |
+
+  The late blocks fall in the first seconds, beside the collector and the engines' warm-up; settled, there are none
+  or one in ten seconds. Each is one block (21.3 ms) of an echo or another room's tail left out. Four workers
+  took off a few more and took about 0.04 cores more, so two were kept (`Clamp(cores / 4, 1, 2)`): every worker
+  polls, and a polling thread keeps a core awake. With the mixer lighter, the engines starve far less at the start. The other
+  `iplReflectionEffectApply` calls (`TracedReverb.ReadBack`, `LateField.ReadBack`) run on the tracer's and the late
+  field's own threads, not the mixer's.
 - **Tiered JIT off, measured (not in).** With `DOTNET_TieredCompilation=0` the engine renderers start at full speed
   rather than at tier 0: their starves at the load fell from 550 to 2,450 a run to 0 to 58, and with the claimed
   mixer the late blocks to 8 and 14 in two runs. The warm-up took 3.2 s instead of 3.5. How long the client takes

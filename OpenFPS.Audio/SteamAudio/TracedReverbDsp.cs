@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using FMOD;
 using OpenFPS.Audio.Fmod;   // DspCallback.UserData
 using OpenFPS.Native.SteamAudio;
+using Thread = System.Threading.Thread;
 
 namespace OpenFPS.Audio.SteamAudio;
 
@@ -11,7 +12,7 @@ namespace OpenFPS.Audio.SteamAudio;
 /// bus's SFXREVERB, which in traced mode passes its input through dry; in room mode this stage is
 /// bypassed and the SFXREVERB is the tail.
 /// </summary>
-internal sealed class TracedReverbState
+internal sealed class TracedReverbState : ITailJob
 {
     public int FrameSize;
     /// <summary>The traced response's own block (TracedReverb.TracedFrame): the mixer's block is run
@@ -62,11 +63,147 @@ internal sealed class TracedReverbState
         LateConv?.Reset();
         SdmConv?.Reset();
         DiffuseLateConv?.Reset();
-        Left.Reset(); Right.Reset();
         Diffuse?.Reset();
         Delay?.Reset();
+        if (Offload)
+        {
+            // The convolution, the decode and the ear filters are the worker's: it forgets them at the next
+            // block it takes, and the answer in flight is let go.
+            _epoch++; _nPlayed = _nSubmitted;
+            return;
+        }
+        Left.Reset(); Right.Reset();
         if (Effect != IntPtr.Zero) Phonon.iplReflectionEffectReset(Effect);
         if (Decode != IntPtr.Zero) Phonon.iplAmbisonicsDecodeEffectReset(Decode);
+    }
+
+    // ── Offloaded (OPENFPS_OFFMIX_REST) ──────────────────────────────────────────────────────────
+    //
+    // The other rooms' reverb: the convolution at order 2 (nine channels, two seconds), the decode and the ear
+    // filters run on a TailWorkers thread. The mixer copies the block's input (already down to one channel and
+    // waited by the pre-delay) to a slot and plays the answer to the block before: one block, 21.3 ms, later.
+    // A block the worker is late with is silence and is counted, never a click.
+
+    /// <summary>Whether this stage's non-TailOnly path runs on a worker. Set by <see cref="StartOffload"/>.</summary>
+    public bool Offload;
+    private const int Slots = 4;
+    private float[][]? _jIn, _jOut;                   // per slot: one block of the stage's mono in, stereo (L, R) out
+    private TracedReverb?[]? _jReverb;
+    private int[]? _jReader, _jEpoch;
+    private float[]? _jGain, _jOutSum;
+    private bool[]? _jProduced;
+    private Phonon.IPLCoordinateSpace3[]? _jOri;
+    private int _nSubmitted, _nPlayed, _epoch;        // mixer's
+    private int _submittedV, _completedV;             // published to the worker, and back
+    private int _wEpoch = -1;                         // worker's
+
+    /// <summary>Makes the slots and puts the stage where a worker finds it. Not from the mixer thread.</summary>
+    public void StartOffload()
+    {
+        _jIn = new float[Slots][]; _jOut = new float[Slots][];
+        for (int i = 0; i < Slots; i++) { _jIn[i] = new float[FrameSize]; _jOut[i] = new float[FrameSize * 2]; }
+        _jReverb = new TracedReverb?[Slots]; _jReader = new int[Slots]; _jEpoch = new int[Slots];
+        _jGain = new float[Slots]; _jOutSum = new float[Slots]; _jProduced = new bool[Slots];
+        _jOri = new Phonon.IPLCoordinateSpace3[Slots];
+        Staging = new float[FrameSize];
+        Offload = true;
+        TailWorkers.Register(this);
+    }
+
+    /// <summary>True while the worker has a block it has not finished. Mixer thread.</summary>
+    public bool InFlight => Offload && Volatile.Read(ref _completedV) < _nSubmitted;
+
+    /// <summary>The block's input is complete in <see cref="Staging"/>: hands it to the worker. Mixer thread: a
+    /// copy, no wait.</summary>
+    public void Submit(TracedReverb reverb, float gain)
+    {
+        if (_nSubmitted - Volatile.Read(ref _completedV) >= Slots) { TailWorkers.CountLate(); return; }
+        int s = _nSubmitted % Slots;
+        Array.Copy(Staging, _jIn![s], FrameSize);
+        _jReverb![s] = reverb; _jReader![s] = Reader; _jEpoch![s] = _epoch; _jGain![s] = gain;
+        _jOri![s] = Orientation;
+        _nSubmitted++;
+        Volatile.Write(ref _submittedV, _nSubmitted);
+    }
+
+    /// <summary>One block of the mono the worker is handed, filled by the mixer before <see cref="Submit"/>.</summary>
+    public float[] Staging = Array.Empty<float>();
+
+    /// <summary>The answer in flight is given up (the stage went to another path or another place).</summary>
+    public void Discard() { if (Offload) _nPlayed = _nSubmitted; }
+
+    /// <summary>Writes the answer to the block handed over last time into <paramref name="o"/> (every channel, as
+    /// the inline stage does); silence if the worker does not have it, counted. Returns its output energy.</summary>
+    public unsafe double PlayPending(float* o, int outCh, int n)
+    {
+        for (int k = 0; k < n * outCh; k++) o[k] = 0f;
+        if (_nPlayed >= _nSubmitted) return 0.0;
+        int t = _nSubmitted - 1;
+        _nPlayed = _nSubmitted;
+        if (t >= Volatile.Read(ref _completedV)) { TailWorkers.CountLate(); return 0.0; }
+        int s = t % Slots;
+        if (!_jProduced![s]) { Bailed++; return 0.0; }
+        var st = _jOut![s];
+        for (int k = 0; k < n; k++)
+        {
+            o[k * outCh] = st[k * 2];
+            if (outCh > 1) o[k * outCh + 1] = st[k * 2 + 1];
+        }
+        return _jOutSum![s];
+    }
+
+    /// <summary>Worker thread: the next handed-over block, through the convolution, the decode and the ears.</summary>
+    public bool TryRun()
+    {
+        int done = Volatile.Read(ref _completedV);
+        if (done >= Volatile.Read(ref _submittedV)) return false;
+        int s = done % Slots;
+        if (_jEpoch![s] != _wEpoch)
+        {
+            if (Effect != IntPtr.Zero) Phonon.iplReflectionEffectReset(Effect);
+            if (Decode != IntPtr.Zero) Phonon.iplAmbisonicsDecodeEffectReset(Decode);
+            Left.Reset(); Right.Reset();
+            _wEpoch = _jEpoch[s];
+        }
+        bool produced = false; double outSum = 0;
+        var reverb = _jReverb![s];
+        if (reverb != null && Effect != IntPtr.Zero && reverb.TryGetParams(_jReader![s], out var prm))
+        {
+            produced = true;
+            int sub = SubFrame > 0 ? SubFrame : FrameSize;
+            var inp = _jIn![s]; var outp = _jOut![s];
+            var mono = MonoScratch; var st = StereoScratch;
+            float g = _jGain![s];
+            var dp = new Phonon.IPLAmbisonicsDecodeEffectParams
+            {
+                order = TracedReverb.Order, hrtf = Hrtf, orientation = _jOri![s], binaural = Phonon.IPL_TRUE,
+            };
+            for (int at = 0; at + sub <= FrameSize; at += sub)
+            {
+                Array.Copy(inp, at, mono, 0, sub);
+                Phonon.iplAudioBufferDeinterleave(WorkerContext, mono, ref Mono);
+                Phonon.iplReflectionEffectApply(Effect, ref prm, ref Mono, ref Ambi, IntPtr.Zero);
+                Phonon.iplAmbisonicsDecodeEffectApply(Decode, ref dp, ref Ambi, ref Stereo);
+                Phonon.iplAudioBufferInterleave(ProviderContext, ref Stereo, st);
+                for (int k = 0; k < sub; k++)
+                {
+                    float l = Left.Process(st[k * 2]) * g;
+                    float r = Right.Process(st[k * 2 + 1]) * g;
+                    outSum += l * (double)l + r * (double)r;
+                    outp[(at + k) * 2] = l; outp[(at + k) * 2 + 1] = r;
+                }
+            }
+        }
+        _jProduced![s] = produced; _jOutSum![s] = (float)(outSum / 2); _jReverb[s] = null;
+        Volatile.Write(ref _completedV, done + 1);
+        return true;
+    }
+
+    /// <summary>Tests and the lab: waits until the worker has answered everything handed over.</summary>
+    public void Drain()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (Volatile.Read(ref _completedV) < _nSubmitted && sw.ElapsedMilliseconds < 5000) Thread.Sleep(0);
     }
 
     /// <summary>One per ear: the tail the trace hands back is the same in both, and a room is not.
@@ -665,6 +802,31 @@ internal static class TracedReverbDsp
     /// </summary>
     internal static float DownmixGain(int channels) => 1f / MathF.Sqrt(Math.Max(1, channels));
 
+    /// <summary>
+    /// The offloaded stage, a block: plays the answer to the block before, then hands this block's input (the
+    /// bus's sends down to one channel, waited by the pre-delay) to the worker. Mixer thread.
+    /// </summary>
+    private static unsafe RESULT OffloadedBlock(TracedReverbState s, TracedReverb reverb, float* i, float* o, int n, int inchannels, int outCh)
+    {
+        double outSum = s.PlayPending(o, outCh, n);
+        int inCh = Math.Max(1, inchannels);
+        float down = DownmixGain(inCh);
+        var mono = s.Staging;
+        double inSum = 0, chSum = 0;
+        for (int k = 0; k < n; k++)
+        {
+            float v = 0f;
+            for (int c = 0; c < inCh; c++) { float x = i[k * inCh + c]; v += x; chSum += x * (double)x; }
+            v *= down;
+            if (s.Delay != null) v = s.Delay.Process(v);
+            mono[k] = v;
+            inSum += v * (double)v;
+        }
+        s.Submit(reverb, s.Gain);
+        s.InEnergy += inSum; s.OutEnergy += outSum; s.ChannelEnergy += chSum / inCh; s.Channels = inCh;
+        return RESULT.OK;
+    }
+
     private static unsafe RESULT ReadCore(ref DSP_STATE dsp_state, IntPtr inbuffer, IntPtr outbuffer, uint length, int inchannels, ref int outchannels)
     {
         if (outchannels == 0) outchannels = 2;
@@ -674,14 +836,21 @@ internal static class TracedReverbDsp
 
         IntPtr userData = DspCallback.UserData(ref dsp_state);
         TracedReverb? reverb = userData != IntPtr.Zero && GCHandle.FromIntPtr(userData).Target is TracedReverbState own ? own.Trace : null;
+        Phonon.IPLReflectionEffectParams prm = default;
         if (userData == IntPtr.Zero || GCHandle.FromIntPtr(userData).Target is not TracedReverbState s
             || reverb == null || n != s.FrameSize || s.Effect == IntPtr.Zero
-            || !reverb.TryGetParams(s.Reader, out var prm))
+            // Offloaded, the worker reads the IR (an update goes to the first effect that reads it) and the mixer
+            // does not; the listener's own room (TailOnly) is the mixer's, and waits, as silence, for a block the
+            // worker still has of the time before (the buffers and the effect are one thread's at a time).
+            || (s.Offload && s.TailOnly && s.InFlight)
+            || (!(s.Offload && !s.TailOnly) && !reverb.TryGetParams(s.Reader, out prm)))
         {
-            if (userData != IntPtr.Zero && GCHandle.FromIntPtr(userData).Target is TracedReverbState b) b.Bailed++;
+            if (userData != IntPtr.Zero && GCHandle.FromIntPtr(userData).Target is TracedReverbState b) { b.Bailed++; b.Discard(); }
             for (int k = 0; k < n * outCh; k++) o[k] = 0f;
             return RESULT.OK;
         }
+        if (s.Offload && !s.TailOnly) return OffloadedBlock(s, reverb, i, o, n, inchannels, outCh);
+        s.Discard();
 
         // The bus's sends, down to one channel (the tracer's source is a point at the listener), run
         // through the convolution a SubFrame at a time: it answers one of ITS blocks late, and that

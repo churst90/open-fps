@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- The traced echo rigs and the other rooms' traced reverb stages are convolved on the tail workers instead of
+  FMOD's mixer thread (`OPENFPS_OFFMIX_REST=0` keeps the old way). They come one block (21.3 ms) later. On the busy
+  street the mixer went from 74 to 77 % to 57 to 60 % and FMOD's thread from 0.74 to 0.57 cores; the listener's
+  room stays on the mixer. The offloaded output equals the inline output a block late to within -300 dB in the
+  tests. On the lab's city load a worker was late with 6 blocks in a run, in the first seconds, each one block of
+  an echo left out; the engines dropped far less on arrival with the mixer lighter (3 to 14 against 594 to 3,947).
+  The wire hash does not move (0179d4ba1563), nor the door fingerprint.
 - Heard good in the game by Cody: leaves rising and falling in a gust in Elm Park, the leaves a passing bus lifts on
   Main Street (docs/PHYSICS_BOUNDARY.md 18.27 and 18.28), and the cart, empty and loaded (docs/CONTACT_IN_TIME.md
   section 20). The leaves' synth stays as approved; the note on its top end is in docs/BACKLOG.md, "Leaves in a gust

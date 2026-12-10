@@ -30,6 +30,15 @@ internal static class TailWorkers
     /// <summary>Blocks (or parts of one) a worker had not finished when the mixer needed them, ever.</summary>
     public static long Late => Interlocked.Read(ref _late);
 
+    /// <summary>
+    /// Whether the other rooms' traced reverb stages and the traced echo rigs run on a worker, a block (21.3 ms)
+    /// behind, instead of on the mixer thread in their own block. On unless OPENFPS_OFFMIX_REST=0, or the lab's
+    /// lever (<see cref="OpenFPS.Sound.Core.LabLevers.OffMixRest"/>) says otherwise for its world.
+    /// </summary>
+    public static bool OffMixRest(OpenFPS.Sound.Core.LabLevers? lab = null)
+        => lab?.OffMixRest ?? EnvOffMixRest;
+    private static readonly bool EnvOffMixRest = System.Environment.GetEnvironmentVariable("OPENFPS_OFFMIX_REST") != "0";
+
     /// <summary>The mixer counts one.</summary>
     public static void CountLate() => Interlocked.Increment(ref _late);
 

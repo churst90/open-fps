@@ -84,11 +84,14 @@ internal sealed class TracedEchoes : IDisposable
 
     public int Runs;
     public double LastRunMs;
+    /// <summary>How long the tracer rests between traces; a test slows it to hold an IR still.</summary>
+    private readonly int _refreshMs;
 
     /// <summary>A simulator of its own on <paramref name="context"/>, at <paramref name="sampleRate"/>
     /// (0: MixerQuality.DefaultRate; the mixer's is TracedReverbSet.MixerRate) in blocks of <paramref name="frameSize"/>.</summary>
-    public TracedEchoes(IntPtr context, int sampleRate = 0, int frameSize = 1024, int order = Order)
+    public TracedEchoes(IntPtr context, int sampleRate = 0, int frameSize = 1024, int order = Order, int refreshMs = RefreshMs)
     {
+        _refreshMs = refreshMs;
         if (sampleRate <= 0) sampleRate = OpenFPS.Audio.Fmod.MixerQuality.DefaultRate;
         Context = context; SampleRate = sampleRate; FrameSize = frameSize; TraceOrder = Math.Clamp(order, 1, 3);
         var s = new Phonon.IPLSimulationSettings
@@ -239,7 +242,7 @@ internal sealed class TracedEchoes : IDisposable
                 }
             }
             catch (Exception ex) { Serilog.Log.Warning(ex, "Traced echoes: a trace failed."); }
-            Thread.Sleep(RefreshMs);
+            Thread.Sleep(_refreshMs);
         }
     }
 
@@ -297,11 +300,16 @@ internal sealed class TracedEchoes : IDisposable
 /// the head and adds it. Both run in the same block, head first, so the echoes are not late (the
 /// mirror-image echoes read their source two blocks behind: EngineEchoState.MinDelayBlocks).
 /// </summary>
-internal sealed class TracedEchoRig : IGuardedUnit
+internal sealed class TracedEchoRig : IGuardedUnit, ITailJob
 {
     public NonFiniteUnit Guard { get; } = new();
     /// <summary>After a non-finite block: both convolutions start again on the next one.</summary>
-    public void ResetAfterFault() { NeedsReset = true; Blend = -1f; }
+    public void ResetAfterFault()
+    {
+        NeedsReset = true;
+        // Offloaded, the worker owns the blend: the reset it is handed clears it.
+        if (!Offload) Blend = -1f;
+    }
 
     public int FrameSize;
     public IntPtr WorkerContext, ProviderContext;
@@ -336,7 +344,187 @@ internal sealed class TracedEchoRig : IGuardedUnit
     /// first block with a new one.</summary>
     public volatile bool NeedsReset;
     public volatile float InRms, OutRms;
+
+    /// <summary>
+    /// The convolution and the decode run on a TailWorkers thread, a block behind (OPENFPS_OFFMIX_REST=0 keeps
+    /// them on the mixer, in the block they are captured in). Set by <see cref="StartOffload"/> before the rig is used.
+    /// </summary>
+    public bool Offload;
+    private const int Slots = 4;
+    private float[][]? _jIn, _jOut;                   // per slot: the captured block in, the stereo answer out
+    private TracedEchoes?[]? _jEchoes;
+    private int[]? _jSlot, _jGen0, _jGen1;
+    private bool[]? _jReset, _jProduced;
+    private Phonon.IPLCoordinateSpace3[]? _jOri;
+    private float[]? _jRms;
+    private int _nSubmitted, _nPlayed;                // mixer's
+    private int _submittedV, _completedV;             // published to the worker, and back
+    private bool _wReset;                             // worker's
+
+    /// <summary>Makes the slots and puts the rig where a worker finds it. Not from the mixer thread.</summary>
+    public void StartOffload()
+    {
+        _jIn = new float[Slots][]; _jOut = new float[Slots][];
+        for (int i = 0; i < Slots; i++) { _jIn[i] = new float[FrameSize]; _jOut[i] = new float[FrameSize * 2]; }
+        _jEchoes = new TracedEchoes?[Slots]; _jSlot = new int[Slots]; _jGen0 = new int[Slots]; _jGen1 = new int[Slots];
+        _jReset = new bool[Slots]; _jProduced = new bool[Slots]; _jOri = new Phonon.IPLCoordinateSpace3[Slots]; _jRms = new float[Slots];
+        Offload = true;
+        TailWorkers.Register(this);
+    }
+
+    /// <summary>Offloaded: this block's capture goes to the worker. Mixer thread: a copy, no wait.</summary>
+    public void Submit(TracedEchoes echoes)
+    {
+        if (_nSubmitted - Volatile.Read(ref _completedV) >= Slots)
+        {
+            // The worker is four blocks behind: this block goes unanswered.
+            TailWorkers.CountLate();
+            return;
+        }
+        int s = _nSubmitted % Slots;
+        Array.Copy(Capture, _jIn![s], FrameSize);
+        _jEchoes![s] = echoes; _jSlot![s] = Slot;
+        _jGen0![s] = AttachGeneration[0]; _jGen1![s] = AttachGeneration[1];
+        _jOri![s] = Orientation;
+        // A new voice's first block: the worker forgets the last voice's tail before it.
+        _jReset![s] = NeedsReset; NeedsReset = false;
+        _nSubmitted++;
+        Volatile.Write(ref _submittedV, _nSubmitted);
+    }
+
+    /// <summary>Offloaded: gives up the answer in flight (a voice was taken off the rig, or a new one put on).</summary>
+    public void Discard() { if (Offload) _nPlayed = _nSubmitted; }
+
+    /// <summary>Offloaded: adds the answer to the block handed over last time into the block, if the worker has
+    /// it; if not, that is counted and the block is left as it is, never a click. Mixer thread.</summary>
+    public unsafe void PlayPending(float* o, int outCh, int n)
+    {
+        if (_nPlayed >= _nSubmitted) return;
+        int t = _nSubmitted - 1;
+        _nPlayed = _nSubmitted;
+        if (t >= Volatile.Read(ref _completedV)) { TailWorkers.CountLate(); return; }
+        int s = t % Slots;
+        if (!_jProduced![s]) return;
+        var st = _jOut![s];
+        for (int k = 0; k < n; k++)
+        {
+            float l = st[k * 2], r = st[k * 2 + 1];
+            if (outCh >= 2) { o[k * outCh] += l; o[k * outCh + 1] += r; }
+            else o[k] += 0.5f * (l + r);
+        }
+        OutRms = _jRms![s];
+    }
+
+    /// <summary>Worker thread: the next handed-over block's convolutions.</summary>
+    public bool TryRun()
+    {
+        int done = Volatile.Read(ref _completedV);
+        if (done >= Volatile.Read(ref _submittedV)) return false;
+        int s = done % Slots;
+        _wReset |= _jReset![s];
+        bool produced = false; float rms = 0f;
+        var echoes = _jEchoes![s];
+        if (echoes != null)
+        {
+            produced = Render(echoes, _jSlot![s], _jGen0![s], _jGen1![s], _jOri![s], _wReset, _jIn![s], _jOut![s], out rms, out bool resetDone);
+            if (resetDone) _wReset = false;
+        }
+        _jProduced![s] = produced; _jRms![s] = rms;
+        _jEchoes[s] = null;
+        Volatile.Write(ref _completedV, done + 1);
+        return true;
+    }
+
+    /// <summary>Tests and the lab: waits until the worker has answered everything handed over.</summary>
+    public void Drain()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (Volatile.Read(ref _completedV) < _nSubmitted && sw.ElapsedMilliseconds < 5000) Thread.Sleep(0);
+    }
+
+    /// <summary>
+    /// The block's echoes: the captured <paramref name="capture"/> through both banks' IRs, crossfaded, and
+    /// decoded round the head into <paramref name="stereo"/> (interleaved). False when there is nothing to play
+    /// yet. One thread at a time: the mixer inline, the worker offloaded.
+    /// </summary>
+    public bool Render(TracedEchoes echoes, int slot, int gen0, int gen1, in Phonon.IPLCoordinateSpace3 orientation, bool reset,
+                       float[] capture, float[] stereo, out float rms, out bool resetDone)
+    {
+        int n = FrameSize;
+        rms = 0f; resetDone = false;
+        int newest = echoes.NewestBank;
+        bool haveA = echoes.TryGetParams(slot, 0, out var pa);
+        bool haveB = echoes.TryGetParams(slot, 1, out var pb);
+        if (!haveA && !haveB) return false;
+        // A bank not traced since this rig took the slot has given this rig nothing yet.
+        bool readyA = haveA && Volatile.Read(ref echoes.BankGeneration[0]) > gen0;
+        bool readyB = haveB && Volatile.Read(ref echoes.BankGeneration[1]) > gen1;
+        if (reset)
+        {
+            Phonon.iplReflectionEffectReset(Effect);
+            Phonon.iplReflectionEffectReset(EffectB);
+            resetDone = true;
+            Blend = -1f;
+        }
+        Phonon.iplAudioBufferDeinterleave(WorkerContext, capture, ref Mono);
+        // Towards the bank traced last; a bank without an IR yet is not faded to.
+        float target = newest == 1 ? 1f : 0f;
+        if (!readyA && !readyB)
+        {
+            // Keep both convolutions fed so their histories are whole when they are faded to.
+            if (haveA) Phonon.iplReflectionEffectApply(Effect, ref pa, ref Mono, ref Ambi, IntPtr.Zero);
+            if (haveB) Phonon.iplReflectionEffectApply(EffectB, ref pb, ref Mono, ref AmbiB, IntPtr.Zero);
+            return false;
+        }
+        if (!readyA) target = 1f; else if (!readyB) target = 0f;
+        if (Blend < 0f) Blend = target;
+
+        int ach = echoes.TraceChannels;
+        float step = 1f / MathF.Max(1f, TracedEchoes.CrossfadeSeconds * SampleRate);
+        float b0 = Blend;
+        bool moving = MathF.Abs(target - b0) > 1e-6f;
+        // Both banks run every block, faded out or not: a convolution left idle would come back
+        // without its last second and a half of tail, a dip at every crossfade.
+        float bEnd = moving ? (target > b0 ? MathF.Min(target, b0 + step * n) : MathF.Max(target, b0 - step * n)) : b0;
+        bool needA = haveA, needB = haveB;
+        if (needA) Phonon.iplReflectionEffectApply(Effect, ref pa, ref Mono, ref Ambi, IntPtr.Zero);
+        if (needB) Phonon.iplReflectionEffectApply(EffectB, ref pb, ref Mono, ref AmbiB, IntPtr.Zero);
+        if (needA && needB)
+        {
+            Phonon.iplAudioBufferInterleave(WorkerContext, ref Ambi, AmbiScratchA);
+            Phonon.iplAudioBufferInterleave(WorkerContext, ref AmbiB, AmbiScratchB);
+            var xa = AmbiScratchA; var xb = AmbiScratchB;
+            float bl = b0;
+            for (int k = 0; k < n; k++)
+            {
+                if (moving) bl = target > bl ? MathF.Min(target, bl + step) : MathF.Max(target, bl - step);
+                for (int c = 0; c < ach; c++) xa[k * ach + c] = xa[k * ach + c] * (1f - bl) + xb[k * ach + c] * bl;
+            }
+            Phonon.iplAudioBufferDeinterleave(WorkerContext, xa, ref Ambi);
+        }
+        else if (needB && !needA)
+        {
+            Phonon.iplAudioBufferInterleave(WorkerContext, ref AmbiB, AmbiScratchB);
+            Phonon.iplAudioBufferDeinterleave(WorkerContext, AmbiScratchB, ref Ambi);
+        }
+        Blend = bEnd;
+        var dp = new Phonon.IPLAmbisonicsDecodeEffectParams
+        {
+            order = echoes.TraceOrder, hrtf = Hrtf, orientation = orientation, binaural = Phonon.IPL_TRUE,
+        };
+        Phonon.iplAmbisonicsDecodeEffectApply(Decode, ref dp, ref Ambi, ref Stereo);
+        Phonon.iplAudioBufferInterleave(ProviderContext, ref Stereo, stereo);
+        double sum = 0;
+        for (int k = 0; k < n; k++)
+        {
+            float l = stereo[k * 2], r = stereo[k * 2 + 1];
+            sum += l * (double)l + r * (double)r;
+        }
+        rms = (float)Math.Sqrt(sum / (2 * n));
+        return true;
+    }
 }
+
 
 internal static class TracedEchoDsp
 {
@@ -434,83 +622,30 @@ internal static class TracedEchoDsp
 
             var rig = RigOf(ref dsp_state);
             var echoes = rig?.Echoes;
-            if (rig == null || echoes is not { IsLive: true } || rig.Slot < 0 || n != rig.FrameSize || rig.Effect == IntPtr.Zero) return RESULT.OK;
-            if (echoes.TraceOrder != rig.Order) return RESULT.OK;
-            if (!rig.Fresh) return RESULT.OK;
-            rig.Fresh = false;
-            int newest = echoes.NewestBank;
-            bool haveA = echoes.TryGetParams(rig.Slot, 0, out var pa);
-            bool haveB = echoes.TryGetParams(rig.Slot, 1, out var pb);
-            if (!haveA && !haveB) return RESULT.OK;
-            // A bank not traced since this rig took the slot has given this rig nothing yet.
-            bool readyA = haveA && Volatile.Read(ref echoes.BankGeneration[0]) > rig.AttachGeneration[0];
-            bool readyB = haveB && Volatile.Read(ref echoes.BankGeneration[1]) > rig.AttachGeneration[1];
-            if (rig.NeedsReset)
+            if (rig == null || echoes is not { IsLive: true } || rig.Slot < 0 || n != rig.FrameSize || rig.Effect == IntPtr.Zero
+                || echoes.TraceOrder != rig.Order)
             {
-                Phonon.iplReflectionEffectReset(rig.Effect);
-                Phonon.iplReflectionEffectReset(rig.EffectB);
-                rig.NeedsReset = false;
-                rig.Blend = -1f;
-            }
-            Phonon.iplAudioBufferDeinterleave(rig.WorkerContext, rig.Capture, ref rig.Mono);
-            // Towards the bank traced last; a bank without an IR yet is not faded to.
-            float target = newest == 1 ? 1f : 0f;
-            if (!readyA && !readyB)
-            {
-                // Keep both convolutions fed so their histories are whole when they are faded to.
-                if (haveA) Phonon.iplReflectionEffectApply(rig.Effect, ref pa, ref rig.Mono, ref rig.Ambi, IntPtr.Zero);
-                if (haveB) Phonon.iplReflectionEffectApply(rig.EffectB, ref pb, ref rig.Mono, ref rig.AmbiB, IntPtr.Zero);
+                rig?.Discard();
                 return RESULT.OK;
             }
-            if (!readyA) target = 1f; else if (!readyB) target = 0f;
-            if (rig.Blend < 0f) rig.Blend = target;
-
-            int ach = echoes.TraceChannels;
-            float step = 1f / MathF.Max(1f, TracedEchoes.CrossfadeSeconds * rig.SampleRate);
-            float b0 = rig.Blend;
-            bool moving = MathF.Abs(target - b0) > 1e-6f;
-            // Both banks run every block, faded out or not: a convolution left idle would come back
-            // without its last second and a half of tail, a dip at every crossfade.
-            float bEnd = moving ? (target > b0 ? MathF.Min(target, b0 + step * n) : MathF.Max(target, b0 - step * n)) : b0;
-            bool needA = haveA, needB = haveB;
-            if (needA) Phonon.iplReflectionEffectApply(rig.Effect, ref pa, ref rig.Mono, ref rig.Ambi, IntPtr.Zero);
-            if (needB) Phonon.iplReflectionEffectApply(rig.EffectB, ref pb, ref rig.Mono, ref rig.AmbiB, IntPtr.Zero);
-            if (needA && needB)
-            {
-                Phonon.iplAudioBufferInterleave(rig.WorkerContext, ref rig.Ambi, rig.AmbiScratchA);
-                Phonon.iplAudioBufferInterleave(rig.WorkerContext, ref rig.AmbiB, rig.AmbiScratchB);
-                var xa = rig.AmbiScratchA; var xb = rig.AmbiScratchB;
-                float bl = b0;
-                for (int k = 0; k < n; k++)
-                {
-                    if (moving) bl = target > bl ? MathF.Min(target, bl + step) : MathF.Max(target, bl - step);
-                    for (int c = 0; c < ach; c++) xa[k * ach + c] = xa[k * ach + c] * (1f - bl) + xb[k * ach + c] * bl;
-                }
-                Phonon.iplAudioBufferDeinterleave(rig.WorkerContext, xa, ref rig.Ambi);
-            }
-            else if (needB && !needA)
-            {
-                Phonon.iplAudioBufferInterleave(rig.WorkerContext, ref rig.AmbiB, rig.AmbiScratchB);
-                Phonon.iplAudioBufferDeinterleave(rig.WorkerContext, rig.AmbiScratchB, ref rig.Ambi);
-            }
-            rig.Blend = bEnd;
-            var dp = new Phonon.IPLAmbisonicsDecodeEffectParams
-            {
-                order = echoes.TraceOrder, hrtf = rig.Hrtf, orientation = rig.Orientation, binaural = Phonon.IPL_TRUE,
-            };
-            Phonon.iplAmbisonicsDecodeEffectApply(rig.Decode, ref dp, ref rig.Ambi, ref rig.Stereo);
-            Phonon.iplAudioBufferInterleave(rig.ProviderContext, ref rig.Stereo, rig.StereoScratch);
-
+            // Offloaded: the answer to the block handed over last time, one block of delay for none of the
+            // convolution here. A new voice (NeedsReset) is not played the last one's tail.
+            if (rig.Offload) { if (rig.NeedsReset) rig.Discard(); else rig.PlayPending(o, outCh, n); }
+            if (!rig.Fresh) return RESULT.OK;
+            rig.Fresh = false;
+            if (rig.Offload) { rig.Submit(echoes); return RESULT.OK; }
+            bool rendered = rig.Render(echoes, rig.Slot, rig.AttachGeneration[0], rig.AttachGeneration[1], rig.Orientation, rig.NeedsReset,
+                                       rig.Capture, rig.StereoScratch, out float rms, out bool resetDone);
+            if (resetDone) rig.NeedsReset = false;
+            if (!rendered) return RESULT.OK;
             var st = rig.StereoScratch;
-            double sum = 0;
             for (int k = 0; k < n; k++)
             {
                 float l = st[k * 2], r = st[k * 2 + 1];
-                sum += l * (double)l + r * (double)r;
                 if (outCh >= 2) { o[k * outCh] += l; o[k * outCh + 1] += r; }
                 else o[k] += 0.5f * (l + r);
             }
-            rig.OutRms = (float)Math.Sqrt(sum / (2 * n));
+            rig.OutRms = rms;
         }
         catch { }
         return RESULT.OK;

@@ -1953,6 +1953,7 @@ public partial class FmodAudioProvider : IAudioProvider
             Phonon.iplAudioBufferAllocate(echoes.Context, echoes.TraceChannels, _saFrameSize, ref rig.AmbiB);
             Phonon.iplAudioBufferAllocate(_saContext, 2, _saFrameSize, ref rig.Stereo);
             if (TracedEchoDsp.Create(_system, rig) != RESULT.OK) break;
+            if (TailWorkers.OffMixRest(_lab)) rig.StartOffload();
             _echoRigs.Add(rig);
         }
         Log.Information("Traced echoes: {Count} rigs ready (IR {Ir:F1} s, order {Order}).", _echoRigs.Count, TracedEchoes.DurationSeconds, echoes.TraceOrder);
