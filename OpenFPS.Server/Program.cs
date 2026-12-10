@@ -1124,7 +1124,7 @@ public class GameServer
                     // The ground's loose layer: its step is a second's, not a tick's. Nothing reads the server's
                     // yet, so it runs only with the moving-air lever on.
                     if (LitterSystem.Running) _litter.Update(entry.Key, world, roadWeather, _environment.RainRate(roadWeather),
-                                   Clock.Now, _environment.WindTravel, dt);
+                                   Clock.Now, _environment.WindTravel, dt, _airFields.Of(entry.Key));
                     contacts.Close();
                     stage.Dispose();
                 }

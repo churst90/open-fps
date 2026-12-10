@@ -43,7 +43,10 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   heard by Cody (docs/LISTEN_QUEUE.md).
 - Physics stage 5, step 7 (Cody, 2026-12-09: "go ahead and do physics stage 5"): litter falls from the trees and
   the sound of leaves moving is a library synth, heard in the lab and now in the game round the listener
-  (docs/PHYSICS_BOUNDARY.md 18.26 and 18.27). Next: Cody hears it in the game (docs/LISTEN_QUEUE.md).
+  (docs/PHYSICS_BOUNDARY.md 18.26 and 18.27), and a passing bus lifts the leaves (18.28). Next: Cody hears both in
+  the game (docs/LISTEN_QUEUE.md).
+- Snow, tyres in loose ground, traction and flooding (Cody, 2026-12-09; docs/SNOW_AND_TRACTION.md): the snow
+  pack as data first, then the ground reading it; four decisions in its section 7.
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
   catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),
   the audio camera (hearing round you, through a window, over an edge), the city as the test bed (city hall built

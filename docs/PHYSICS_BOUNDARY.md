@@ -4140,8 +4140,56 @@ fingerprint is unchanged. Each ratchet's files list gains `MovingLitter.cs` and 
 - The ground under every cell is taken at the listener's feet. Elm Park is flat; on a slope the nearest and furthest
   leaves and the probe's height are off by the slope.
 - Only leaf litter is voiced; grit, snow and sand have no synth.
-- A passing bus does not lift the litter: the client's step reads the weather alone (18.20 step 7, "under a passing
-  bus").
+- A passing bus did not lift the litter: the client's step read the weather alone. Done in 18.28.
+
+### 18.28 A passing bus lifts the leaves (2026-12-09)
+
+Stage 5, step 7 continued (18.20 step 7, "under a passing bus"): the air a moving body pushes (`AirField`, 18.1) now
+lifts the litter as the wind does, on the server's layer and the client's, behind `OPENFPS_MOVING_AIR=1`.
+
+**Which bodies.** The client's step takes the moving air's last published list (`AirFeed`: the vehicles within 80 m of
+the ear), copied when the step starts off the thread; the server's takes its map's `AirField` (`AirFieldSystem`:
+every vehicle and anyone running). `LitterField.Step` gained the list as `movers`.
+
+**Read along their ways.** A bus at 12 m/s crosses a cell in under a second, and its wake at the kerb is a metre or
+two wide, so neither the 64 m air cells nor an 8 m cell's middle can see it. Each step is cut into pieces of 0.2 s;
+in each, every body is set back along its velocity to the piece's middle, and every cell its air can reach is read at
+points 2 m apart near the body, further apart where the wake has widened (half its width there), as the weather there
+plus that body's air (`AirField.VelocityOf`, the movers' share of `Sample` with the arithmetic unchanged). A cell lifts
+by the share of its points over the threshold, weighted by the piece's time, and the rest of the step by the weather
+alone. A cell a body lifted does not settle that step, and the body's push is added to what carries its leaves aloft.
+Where two bodies' air crosses one cell in one piece, the stronger is taken rather than their sum.
+
+**Which cells are read.** Only where the weather alone leaves the leaves lying, and only where the body's air can
+reach the threshold less the weather there (|w + d| is at most |w| + |d|), never below a quarter of the threshold.
+`AirField.Reaches` bounds a body's air at a point, or over a whole cell with a margin, from the same terms with every
+gap at its smallest and every shape at its largest, so a cell it skips is one the air could not tip. Reading every
+cell within 80 m of each bus, and every point with the whole field, cost 185 ms a step for twenty buses; now about a
+millisecond a bus.
+
+**Measured.**
+- A bus at 12 m/s, 0.8 m off the edge of a 16 m strip of leaves in still air: 0.20 of the cover lifted from four kerb
+  cells, the leaves aloft all behind it, none in the cells ahead. A walker lifts nothing, and wet leaves stay down
+  (`LitterFieldTests`). In still air a bus's air is over 0.7 m/s, the lightest leaf's threshold, within 41.0 m of
+  its middle; past that bound it is under it at every bearing.
+- Heard: a bus in still air by a 64 m patch lifts leaves that sound in four slots, the nearest over 20 m from the ear
+  at the kerb (`MovingLitterTests`).
+- On the city (`ABusUpMainStreetLiftsTheKerbsLeaves`): Main Street's east pavement under the street trees has 0.5 of
+  its ground in leaves. The city's default wind lifts nothing there. A bus at 40 km/h up the outer lane lifts 3.75
+  cells' worth over eight seconds, up the inner lane 2.46, and three cells sound at `/tp 7.5 30.0 0.2` (on the
+  pavement by the tree at (8.2, 27), checked standable with AudioLab `--walk-pair map=city ears=7.5,1.7,30`).
+- Cost: twenty buses at 15 m/s on a kilometre square of leaves, in a breeze just under the leaves' thresholds where a
+  wake tips cells tens of metres back, add 16 to 29 ms to a step that otherwise takes 1 ms (it varies with what else
+  the machine is doing). The step runs once a second off the tick's and the placement thread.
+
+**Fingerprints.** The wire hash moves from f8047e1b8f2a to 41fbc1d4ba8f, because `OpenFPS.Physics` and
+`OpenFPS.Environment` are hashed; nothing sent changed. The replays, door renders and cart fingerprint are unchanged.
+
+**Left open.**
+- Where the weather already lifts a cell, a body's air adds nothing to it; reading those out to 80 m in a gusty wind
+  was most of the cost, and the leaves there are moving anyway.
+- Two bodies' air in one cell at once is taken as the stronger, not summed.
+- The body's air is read 0.1 m over the ground under the body, not under the cell: on a slope the two differ.
 
 ## Decisions (Cody, 2026-10-11)
 

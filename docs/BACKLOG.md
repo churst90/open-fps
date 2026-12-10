@@ -397,8 +397,8 @@ less above 8 kHz and less at 1 to 2 kHz (docs/PHYSICS_BOUNDARY.md 18.26). Two pl
 crackle, and every strike shares one spectrum shape, where a real bed's strikes differ leaf by leaf. Measure the takes'
 band balance first, then change the dry strike only: the crown's living leaf is approved and stays as it is.
 In the game (docs/PHYSICS_BOUNDARY.md 18.27) three things are left: the ground under each cell is taken at the
-listener's feet, not read per cell; only leaf litter has a voice; and a passing bus's air does not lift the litter,
-because the client steps the layer with the weather alone.
+listener's feet, not read per cell; and only leaf litter has a voice. A passing bus's air now lifts the litter
+(18.28).
 
 ### Scrapes, rolls and boxes heard (Cody, 2026-12-09)
 Heard from ~/openfps-listen/rolls-rest/ and in the game; the drops approved for now, the carts approved.
@@ -458,11 +458,16 @@ aluminium sheet is far too sustained and tonal. Kept in the game meanwhile.
 
 ## Next
 
+### Boats (Cody, 2026-12-09)
+
+A rowing boat, a canoe and a small motor boat. They float, so they wait for buoyancy on the water bodies and a
+hull's drag; then they are vehicles like the cars, with oars or an outboard as their parts. Their look is the
+graphics session's. The other things Cody named the same day (cans, bottles, cups, bags, clothing) are
+docs/SNOW_AND_TRACTION.md section 5.
+
 ### Air moved by things, leaves, impacts (asked 2026-10-11; physics stages 4 and 5)
-- A passing bus moves no air today. Wind is the weather's field (`WindField`) and the ear wind reads it; a
-  vehicle only blocks sound (`VehicleShadow`). Wanted: a moving body pushes air (a pressure pulse ahead, a
-  turbulent wake behind that decays with distance and time) into the same local air the ear wind, foliage
-  and loose things read, so a bus at close range is felt at the ears and stirs what lies about.
+- A passing bus's air (`AirField`, docs/PHYSICS_BOUNDARY.md 18.1) is felt at the ears and lifts the leaf litter
+  (18.28). Left: the foliage and loose things other than litter do not read it yet.
 - Leaves on the ground: the litter layer is built (`LitterField`, 2026-12-07, behind the moving-air lever) and
   a step on it plays the recorded leaf footsteps. Left: the lift and set down heard as texture events at their
   rate, and leaves on a hard floor. Cody, 2026-12-07: the recordings sound like "leaves on dirt, not leaves on

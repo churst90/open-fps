@@ -135,6 +135,29 @@ public class MovingLitterTests
     }
 
     [Fact]
+    public void ABusInStillAirIsHeardInTheLeavesItLifts()
+    {
+        using var rig = new Rig();
+        const int cells = 32;
+        var patch = new GroundPatch(0f, 0f, cells, cells, 2f, new byte[cells * cells], new[] { "Foliage" });
+        var field = LitterField.Seed(new[] { patch });
+        var calm = WindWeather.Steady(0f, 0f, 0f);
+        rig.Audio.Weather.Wind = calm;
+        field.Step(calm, null, 0.0, 1f);
+        rig.Run(field, World());
+        Assert.Equal(0, rig.Litter.Sounding);
+
+        // 0.8 m off the patch's east edge, going north past the ear's row at 12 m/s.
+        var bus = AirMover.Of(7, new Vector3(64.8f + 1.275f, 1.6f, 36f), new Vector3(2.55f, 3.2f, 12f), 0f, new Vector3(0f, 0f, 12f));
+        field.Step(calm, null, 1.0, 1f, movers: new[] { bus });
+        rig.Run(field, World());
+        _o.WriteLine($"lifted {field.LiftedLastStep:F2} from {field.CellsLiftedLastStep} cells; {rig.Litter.Sounding} slots sound");
+        Assert.True(rig.Litter.Sounding > 0);
+        foreach (int slot in Enumerable.Range(0, LitterFeeds.Slots).Where(s => LitterFeeds.Feed[s].MovingLeaves > 0f))
+            Assert.True(LitterFeeds.Feed[slot].NearMetres > 20f, "the leaves at the kerb, not under the ear");
+    }
+
+    [Fact]
     public void WetLitterAndNoLayerAreNoVoice()
     {
         using var rig = new Rig();
@@ -186,6 +209,54 @@ public class MovingLitterTests
         Assert.True(peak < 0.9, $"peak {peak:F2}: the headroom is short");
         Assert.InRange(feed.LevelDb, 30f, 80f);
     }
+
+    /// <summary>A bus up Main Street's outer lane in the city's default wind, past the street trees on the east
+    /// pavement: the wind lifts nothing there, the bus's air lifts the leaves at the kerb, and they are heard at the
+    /// listening spot by the tree at (8.2, 27).</summary>
+    [Theory]
+    [InlineData(4.5f)]
+    [InlineData(1.5f)]
+    public void ABusUpMainStreetLiftsTheKerbsLeaves(float lane)
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")), prefabs);
+        maps.Initialize();
+        Assert.True(maps.TryGetMap("city", out World world, out _, out _, out _));
+        var snapshot = new WorldSnapshot();
+        foreach (var def in EntityDefinitionFactory.StaticDefinitions(world))
+            snapshot.Entities[def.EntityId] = new EntitySnapshot { Id = def.EntityId, Definition = def, Transform = def.Transform };
+        var field = ClientAudioSystem.SeedLitter(snapshot);
+        using var rig = new Rig();
+        var wind = WindWeather.Default;
+        rig.Audio.Weather.Wind = wind;
+        var ear = new Vector3(SpotX, SpotHeight + 1.6f, SpotNorth);
+        rig.Audio.UpdateListener(ear, Quaternion.Identity, Vector3.Zero, -1);
+        _o.WriteLine($"cover at the kerb by the spot {field.CoverAt(7f, SpotNorth):F2}, under the tree {field.CoverAt(8.2f, 27f):F2}");
+        for (int t = 0; t < 10; t++) field.Step(wind, null, t, 1f);
+        Assert.Equal(0, field.CellsLiftedLastStep);
+
+        // 40 km/h up the outer lane, from 40 m short of the spot to 40 m past it, a step a second.
+        int most = 0; float lifted = 0f;
+        for (int t = 0; t < 8; t++)
+        {
+            var bus = AirMover.Of(7, new Vector3(lane, 0.1f + 1.6f, SpotNorth - 40f + 11.1f * (t + 1)),
+                                  new Vector3(2.55f, 3.2f, 12f), 0f, new Vector3(0f, 0f, 11.1f));
+            field.Step(wind, null, 10 + t, 1f, movers: new[] { bus });
+            lifted += field.LiftedLastStep;
+            rig.Litter.Update(field, ear, SpotHeight, -1);
+            rig.Worker.UpdateWorld(snapshot);
+            rig.Worker.StepForTest();
+            rig.Audio.StepByHand();
+            most = Math.Max(most, rig.Litter.Sounding);
+        }
+        _o.WriteLine($"the bus in the lane at x {lane}: lifted {lifted:F2} over eight steps; at most {most} slots sounding at the spot");
+        Assert.True(lifted > 0f, "the bus lifted nothing at the kerb");
+        Assert.True(most > 0, "nothing heard at the spot");
+    }
+
+    /// <summary>The listening spot on Main Street's east pavement by the tree at (8.2, 27): /tp 7.5 30.0 0.2, standable on
+    /// concrete (AudioLab --walk-pair map=city ears=7.5,1.7,30).</summary>
+    private const float SpotX = 7.5f, SpotNorth = 30f, SpotHeight = 0.2f;
 
     /// <summary>What the game hears in Elm Park: the client's layer from the city, stepped a minute in the city's
     /// default wind and in a 12 m/s one, the survey run at the listening spot (/tp -340.0 168.0 0.1).</summary>

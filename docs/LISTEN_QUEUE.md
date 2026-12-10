@@ -111,6 +111,12 @@ heard: approved goes to changes.md, a note goes back to todo.md as work.
   round you, the nearest cell about 2 m off and three more within 10 m, rising and falling with the gusts; the cell
   north-east of you past the tree at (-338, 170) should be duller, behind its trunk. Turning should move the leaves
   round your head; walking off the lawn onto the path at x -325 should leave them behind you.
+- A passing bus lifts the leaves, in the game (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.28). Start both the server and
+  the client with `OPENFPS_MOVING_AIR=1` and stand on Main Street's east pavement by a street tree
+  (`/tp 7.5 30.0 0.2`, checked standable). Leave the weather as it is: the usual wind lifts nothing there. Wait for
+  the city bus: its route comes north up Main Street past you, and it is the biggest thing on it. As it goes by, the
+  leaves at the kerb should rise behind it with the same crackle as in a gust and die away a few seconds after, and
+  nothing should stir before it reaches you. Say whether cars lift any too.
 - Moving air: the walk on leaves (2026-12-07, docs/PHYSICS_BOUNDARY.md 18.20). Cody heard the ear, the tree and the
   flame as fine. The first walk pair was the lab's synthesized footstep model and sounded "too white noisy, not
   crunchy"; the game does not use it: a step on the litter plays the recorded leaf footsteps. Files in

@@ -179,10 +179,11 @@ public sealed class ClientAudioSystem : IAudioHost
     private float LitterCoverAt(Vector3 at) => _litter?.CoverAt(at.X, at.Z) ?? 0f;
 
     /// <summary>Seeds the client's litter from its ground definitions off the frame, and steps it once a
-    /// second with the world's weather, both off this thread: a step is about a millisecond a square kilometre
-    /// of cover, and this is where sounds are placed. The step reads the weather alone, not the moving air,
-    /// whose field this thread is writing. The leaves it lifts are heard by MovingLitter. With the lever off
-    /// the layer is let go and nothing changes.</summary>
+    /// second with the world's weather and the bodies moving near the ear, both off this thread: a step is about a
+    /// millisecond a square kilometre of cover, and this is where sounds are placed. The bodies are the moving air's
+    /// last published list (AirFeed), copied here, so a bus lifts the leaves behind it; the air's shelter is the
+    /// ear's and is not read. The leaves it lifts are heard by MovingLitter. With the lever off the layer is let go
+    /// and nothing changes.</summary>
     private void UpdateLitter(WorldSnapshot world)
     {
         if (!_movingAir)
@@ -217,7 +218,8 @@ public sealed class ClientAudioSystem : IAudioHost
         var field = _litter;
         var wind = _audio.Weather.Wind;
         float rain = _audio.Weather.Runoff.RainMmPerHour;
-        _litterStep = Task.Run(() => field.Step(wind, air: null, now, dt, rain));
+        var movers = _audio.Weather.Air?.Field.Movers.ToArray();
+        _litterStep = Task.Run(() => field.Step(wind, air: null, now, dt, rain, movers));
     }
 
     internal static LitterField SeedLitter(WorldSnapshot world)

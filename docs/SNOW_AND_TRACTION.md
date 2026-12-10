@@ -1,0 +1,190 @@
+# Snow lying, tyres in loose ground, traction, and flooding
+
+Cody, 2026-12-09: "begin working on the other models like snow as well. how about vehicles driving over
+crunchy leaves, vehicles driving on snow textures like fluffy, chunky, etc and traction....ice is slippery,
+how about hydroplaning? Flooding?"
+
+This is the plan for the loose layers after the leaf litter (docs/PHYSICS_BOUNDARY.md stage 5, item 7), the
+tyre's side of them, and standing water. It is written against what is already built, which is more than it
+looks from outside.
+
+## 1. What is already there
+
+- **Hydroplaning is built** (docs/WET_ROADS.md section 2). Rain makes a water film on the road
+  (`RoadWater`). A film thicker than the road texture lifts a tyre by Gallaway's 1979 equation, which takes
+  the tyre's pressure and tread (`RoadGripLaw.AquaplaningKmh`). The grip lost goes into `WheelDynamics`
+  each step: a car at 110 km/h in violent rain keeps 0.45 of its dry grip, and kerbside puddles take more.
+  Section 4 below adds the water that stands deeper than a puddle.
+- **Packed snow and ice have their grip** in the road table (`RoadSurfaces`): 0.2 and 0.1 against dry
+  asphalt's 0.85, from Wong. Nothing in the weather puts snow or ice on a road yet, so no wheel has ever
+  stood on either.
+- **Snow is a material**: its acoustic absorption, a flow resistivity of 12.5 kPa s/m² for the ground's
+  answer (so fresh snow quietens a whole street, as it does), a footstep set (`snow_02`), a strike law and a
+  light card. None of it is used, because no ground reads as Snow.
+- **Snow falls**: the weather turns rain to snow below freezing, with Gunn and Marshall's size spectrum and
+  fall speeds (`Precipitation`). It never lands.
+- **The litter layer** (`LitterField`) has `LitterKind.Snow` already reserved, one store per map per 8 m
+  cell, the same on server and client.
+
+So the main job is a store that makes snow lie and makes the ground read as Snow where it lies. The footsteps,
+grip, ground acoustics and picture then follow from rules already built. The rest is sizing that store by
+physics: how deep, how dense, how wet, how packed.
+
+## 2. Snow lying
+
+A `SnowPack` beside the litter, in `OpenFPS.Environment`, per ground cell, as data. It is its own store, not a
+litter kind: snow lies everywhere, on roads and roofs as well as under trees, and it buries the leaves.
+
+Each cell holds four numbers, each with a published law:
+
+- **Water held, mm.** Snowfall adds the precipitation rate in water mm. Melt takes it away by the degree-day
+  law, about 3 to 5 mm a day for each degree above zero, and more in rain (Hock 2003, J. Hydrology 282).
+- **Density, kg/m³.** Fresh snow by Hedstrom and Pomeroy (1998): 67.9 + 51.3 exp(T / 2.59), which is about
+  70 at -10 °C (the fluffy kind) and 120 at 0 °C. It settles under its own weight over days, to 250 to 350
+  (Anderson 1976's compaction, the one SNTHERM and Crocus use). Depth is water over density.
+- **Liquid share.** Melt water held in the pack, up to about 5 % by volume before it drains. A wet pack
+  balls up, slushes under a wheel and refreezes into ice at night.
+- **Packed share.** What wheels and feet have pressed. A tyre presses the snow under it to about 500 kg/m³
+  (the packed snow of the grip table). Traffic in a lane packs it in a few hundred passes, and a refreeze
+  turns packed or wet snow to ice.
+
+Cody's textures fall out of these:
+
+| What it feels like | How the layer has it |
+|---|---|
+| fluffy powder | fresh, cold (density under 100), dry |
+| settled | days old, 200-350 |
+| wet, heavy, slushy | at or above 0 °C, liquid share up |
+| chunky, crusted | refrozen after a thaw: an ice crust over softer snow |
+| packed | under wheels or feet, about 500 |
+| ice | packed or wet snow refrozen, or rain freezing on a cold road |
+
+**Where it does not lie.** Rules, not maps:
+
+- Indoors, and under a roof, by the sky ray the rain already uses.
+- Water bodies.
+- Very thin on a warm road for the first hours, because the ground holds heat. No ground temperature is
+  modelled yet; to begin with, the road's first millimetres of water melt. That is a stand-in, named as one.
+
+**What reads it.** Where a cell holds more than about 1 cm of snow, its top material is Snow, or Ice where
+the ice share wins. That works the same way the litter's top already does for footsteps. Then:
+
+- Footsteps read the snow set, with depth and density setting how far a foot sinks.
+- Tyres read the Snow or Ice road surface.
+- The ground's acoustic answer reads Snow's flow resistivity: fresh snow is the quiet street.
+- The picture reads the Snow light card.
+
+Under about 1 cm, the ground's own material still answers, with the snow only dusting it.
+
+**Wire.** The server owns the pack; clients make the same from the same weather, as the road water is. If the
+weather is sent already, nothing new crosses the wire. The packing by wheels is the one part that differs per
+client, so either the server sends packed cells along a lane, or each client packs from the vehicles it sees
+(they see the same ones). Decision 2.
+
+## 3. A tyre in loose ground
+
+**On leaves.** A wheel over a litter cell:
+
+- crushes some leaves, so the cell's cover falls a little at each pass;
+- throws some up behind it, as the bus's air does now, but from the tread;
+- sounds as the litter's own texture. The approved `LitterSynth` voice stays as it is; the tyre only drives
+  it with a contact rate, the way a footstep would.
+
+Dry leaves under a tyre are a crunch. Wet leaves are slick: a mat of wet leaves on a road is known to lose
+grip, and the railways measure it on the rail. A figure for a road tyre on wet leaves is still to be found.
+Until it is, wet leaves stay at the wet-road grip. That is decision 4.
+
+**On snow.** Two things change, both from Bekker's pressure-sinkage law for a wheel in soft ground,
+p = (kc / b + kφ) zⁿ, with Wong's published snow constants (Theory of Ground Vehicles, Table 2.3; checked
+against the table before use):
+
+- **Sinkage and resistance.** A tyre sinks until the snow under it bears the load. Pushing snow aside and
+  compacting it is a rolling resistance that grows with depth. Fresh powder is deep and soft, so a car
+  slows, and past about the ground clearance it stops (high-centred). Packed snow barely sinks.
+- **Grip.** Packed snow and ice use the table's figures. In soft snow, traction is the snow's shear
+  strength under the tread plus the packed track, which is more than packed snow in shallow fresh snow and
+  far less in deep slush.
+- **Temperature.** Ice near 0 °C has a water film and is the slipperiest: about 0.05, against 0.15 or more
+  at -10 °C. The figure comes with a source when it is built.
+
+**Sound on snow.** The ground answer quietens the tyre at once. The tyre's own sound on snow is crushing,
+like the litter: bonds break between grains, so cold snow squeaks and wet snow hisses and slushes. The cold
+squeak below about -10 °C is a known, measured effect and the deciding feature by ear. This is a new
+synthesis, built the way the litter was: measured against open recordings, with Cody judging.
+
+## 4. Flooding
+
+The road water today is a film, the gutter flow and kerb puddles. Flooding is the water those cannot take:
+
+- **Inlets fill.** Each kerb inlet captures what HEC-22's inlet law allows. The rest runs on down the kerb
+  and gathers at low points.
+- **Low points pond.** Water stands to a depth set by what runs in less what drains away, on the terrain's
+  own low spots, found once from the height map (no hand-placed floods).
+- **A vehicle in deep water:**
+  - wades, with a drag that grows with depth and speed;
+  - splashes, from the bow wave;
+  - and floats past a depth set by its buoyancy against its weight. The US National Weather Service puts it
+    at about 30 cm for many cars and 60 cm for most, and the game works it from each body's own volume and
+    mass.
+  - Water in the engine's intake stalls it.
+- **Sound:** wading, the bow wave and splash, with drains gurgling at their capacity. The running water
+  (docs/RUNNING_WATER.md) already has the pieces for flow and drains.
+
+This is larger than the snow. It needs the terrain's low points and the inlets first.
+
+## 5. Things to add to the catalogue
+
+These are data in `OpenFPS.Models/Catalogue.cs`, each with a material, mass and shape, like the 69 of
+2026-12-07 (docs/OPEN_WORLD.md 4.1). Their look is the graphics session's.
+
+- **Drinks containers:**
+  - an empty aluminium can (the full cola can exists);
+  - glass and plastic bottles, full and empty, in a few sizes;
+  - a red party cup of polystyrene, with its stack.
+- **Bags:**
+  - a plastic carrier bag and a paper grocery bag, both containers;
+  - a bin bag.
+- **Clothing:**
+  - a coat, a jumper, a hat, gloves, a scarf, boots and trainers;
+  - each with a warmth figure (clo, the measure of clothing insulation) for when the cold reads it;
+  - fabric is already a material.
+- **Boats:**
+  - a rowing boat, a canoe and a small motor boat;
+  - these need water to float on, so they are a vehicle task with buoyancy, not just catalogue entries;
+  - filed in docs/BACKLOG.md.
+
+The light things, the cups, bags and cans, are also the ones the moving air will lift: a can rolls and a bag
+blows in a gust. That needs loose things to read `AirSample` (stage 5's last reader) and is listed there.
+
+## 6. The order
+
+1. **The snow pack as data.** It falls, settles, melts and refreezes per cell, on server and client, and is
+   tested against the published laws. Nothing hears it yet.
+2. **The ground reads it.**
+   - Over 1 cm, the top material is Snow or Ice.
+   - Footsteps, tyre grip, the ground's answer and the picture all follow.
+   - This is the first step with something to hear: snow quietens the street.
+3. **Wheels and feet pack it.** Lanes turn to packed snow, then to ice after a refreeze. This is the black
+   ice.
+4. **Sinkage and rolling resistance.** Bekker's law in `WheelDynamics`: deep powder slows and stops a car.
+5. **Tyres on leaves.** Crushing, throwing up, and driving `LitterSynth` from the contact.
+6. **Snow's own crunch and squeak**, as a new synthesis, judged by ear.
+7. **Flooding:** inlets, ponds, wading and floating.
+8. **The catalogue additions**, which can run beside any of the above, with the graphics session alongside.
+
+Steps 1 to 3 change only new files and the readers' choice of material. Step 4 changes `WheelDynamics`, so it
+moves the driving replays and is done alone. Step 5 touches the litter and the tyres. Step 8 touches only the
+catalogue and can run in parallel.
+
+## 7. Decisions for Cody
+
+1. **Snow in the city.** The game takes the weather it is given. Should snow be tried by `/weather snow`,
+   or should a winter be possible from the real weather? Recommended: the command first.
+2. **Who packs the lanes.** The server sends packed cells, or each client packs from the vehicles it sees.
+   Recommended: each client, since they see the same vehicles and nothing new crosses the wire. The server
+   packs its own copy for the grip it drives with.
+3. **Ploughs and gritters.** Real streets are cleared. Without them, a long snow buries every road.
+   Recommended: later, as city vehicles running the bus routes; until then snow melts off the roads after a
+   day.
+4. **Wet leaves on the road.** Keep the wet-road grip until a measured figure for a road tyre on leaves is
+   found, or take the railway's figure scaled. Recommended: wait for a figure.

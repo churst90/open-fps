@@ -51,10 +51,11 @@ public sealed class LitterSystem
     /// <summary>
     /// One tick of a map's litter. The first call starts the seed off the tick thread; a step follows
     /// once a second, in the map's weather (the wind the clients hear, so the same gust lifts the same
-    /// leaves that shake the same trees).
+    /// leaves that shake the same trees) and the air of the bodies the map moves (<paramref name="movers"/>,
+    /// AirFieldSystem's), copied when a step starts.
     /// </summary>
     public void Update(string mapId, World world, in WorldEnvironmentComponent env, float rainMmPerHour,
-                       double now, (double East, double North) windTravel, float dt)
+                       double now, (double East, double North) windTravel, float dt, AirField? movers = null)
     {
         if (!_maps.TryGetValue(mapId, out var m)) _maps[mapId] = m = new MapLitter();
         if (m.Field == null)
@@ -78,10 +79,11 @@ public sealed class LitterSystem
         var wind = FireSystem.WindFor(env, now, windTravel);
         // A wood's layer is tens of thousands of cells, milliseconds a step: off the tick, one step at a time.
         var field = m.Field;
+        var bodies = movers?.Movers.ToArray();
         m.Stepping = Task.Run(() =>
         {
             var clock = Stopwatch.StartNew();
-            field.Step(wind, air: null, now, step, rainMmPerHour);
+            field.Step(wind, air: null, now, step, rainMmPerHour, bodies);
             m.LastStepMs = clock.Elapsed.TotalMilliseconds;
         });
     }

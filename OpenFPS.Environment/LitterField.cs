@@ -115,6 +115,14 @@ public sealed class LitterField
     /// threshold is a gust, so 64 m loses nothing the ear can place.</summary>
     public const float AirCellMetres = 64f;
 
+    /// <summary>The pieces a mover's way over one step is cut into, s: a car at 15 m/s goes 3 m in one, under half
+    /// a cell, so no cell it passes is stepped over.</summary>
+    public const float MoverSubstepSeconds = 0.2f;
+
+    /// <summary>How far apart a cell is read under a mover's air, m: a bus's side gust over the lightest litter
+    /// reaches a metre or two past its side, a quarter of a cell.</summary>
+    public const float StirPointMetres = 2f;
+
     public float CellMetres { get; }
     public float X0 { get; }
     public float Z0 { get; }
@@ -131,6 +139,14 @@ public sealed class LitterField
     private readonly List<int> _touched = new();
     private float[] _speeds, _windX, _windZ;
     private int _airNX, _airNZ;
+
+    /// <summary>A cell a mover's air reached this step: the seconds of lift it gave, weighted by the excess over
+    /// the threshold as the step weighs the weather's, the pieces of the step it was read in, and its push.</summary>
+    private struct Stir { public float Lift; public int Pieces; public float PushX, PushZ; }
+    private readonly Dictionary<int, Stir> _stirs = new();
+    /// <summary>The strongest mover's air over each cell in one piece of the step: its excess and push.</summary>
+    private readonly Dictionary<int, (float Excess, float PushX, float PushZ)> _piece = new();
+    private readonly AirField _moverAir = new(AirField.SeedOf("litter"));
 
     /// <summary>The cells that hold litter (or litter aloft), so a step walks the cover and not the map.</summary>
     public int LitterCells => _litter.Count;
@@ -277,11 +293,14 @@ public sealed class LitterField
 
     /// <summary>
     /// One step of the layer, once a second: wetting and drying, the lift at the threshold, the carry
-    /// downwind and the set down. <paramref name="air"/> is the client's moving air when it has one
-    /// (a bus can lift the litter too); null reads the weather's field alone. Deterministic: no clock
-    /// but the moment passed in, no random.
+    /// downwind and the set down. <paramref name="air"/> is read for the weather at each 64 m (null reads
+    /// the weather's field alone); <paramref name="movers"/> are the bodies moving near the layer as they
+    /// stand at <paramref name="seconds"/>, whose air is read cell by cell along the way each came over the step
+    /// (<see cref="StirFrom"/>): a bus lifts the leaves at the kerb behind it. Deterministic: no clock but the
+    /// moment passed in, no random.
     /// </summary>
-    public void Step(WindWeather weather, AirWorld? air, double seconds, float dt = 1f, float rainMmPerHour = 0f)
+    public void Step(WindWeather weather, AirWorld? air, double seconds, float dt = 1f, float rainMmPerHour = 0f,
+                     IReadOnlyList<AirMover>? movers = null)
     {
         LiftedLastStep = LandedLastStep = 0f;
         CellsLiftedLastStep = CellsLandedLastStep = 0;
@@ -290,6 +309,7 @@ public sealed class LitterField
         bool raining = rainMmPerHour >= 0.05f;
 
         ReadAir(weather, air, seconds);
+        StirFrom(movers, dt);
         float settle = MathF.Min(1f, SettleSharePerSecond * dt);
         float liftShare = MathF.Min(1f, LiftSharePerSecond * dt);
         // The wetting and drying factors are the step's, not the cell's: an exponential per cell was
@@ -311,10 +331,16 @@ public sealed class LitterField
             float speed = AirSpeed(n, i, j);
             bool dry = _moisture[k] < WetShare;
             float threshold = _threshold[k];
-            if (dry && speed > threshold && _cover[k] > 0f)
+            // A cell a mover's air reached is lifted by the seconds it gave, and the weather's for the rest of
+            // the step; it does not settle in the step a body went by.
+            float lift = liftShare * Excess(speed, threshold);
+            bool stirred = _stirs.TryGetValue(k, out var stir) && stir.Lift > 0f;
+            if (stirred)
+                lift = MathF.Min(1f, LiftSharePerSecond * (stir.Lift
+                       + MathF.Max(0f, dt - stir.Pieces * dt / Pieces(dt)) * Excess(speed, threshold)));
+            if (dry && lift > 0f && _cover[k] > 0f)
             {
-                float excess = MathF.Min(1f, (speed - threshold) / MathF.Max(0.2f, threshold));
-                float take = MathF.Min(_cover[k], liftShare * excess);
+                float take = MathF.Min(_cover[k], lift);
                 if (take > 0f)
                 {
                     _cover[k] -= take;
@@ -325,7 +351,7 @@ public sealed class LitterField
                     CellsLiftedLastStep++;
                 }
             }
-            else if (_aloft[k] > 0f && (!dry || speed < threshold * 0.85f))
+            else if (_aloft[k] > 0f && (!dry || (!stirred && speed < threshold * 0.85f)))
             {
                 float land = MathF.Min(_aloft[k], _aloft[k] * settle);
                 _cover[k] = MathF.Min(1f, _cover[k] + land);
@@ -346,6 +372,7 @@ public sealed class LitterField
             if (!(_aloft[k] > 0f)) continue;
             int i = _litterI[n], j = _litterJ[n];
             AirAt(n, out float vx, out float vz);
+            if (_stirs.TryGetValue(k, out var push)) { vx += push.PushX / dt; vz += push.PushZ / dt; }
             int ti = i + (int)MathF.Round(vx * dt / CellMetres);
             int tj = j + (int)MathF.Round(vz * dt / CellMetres);
             ti = Math.Clamp(ti, 0, NX - 1);
@@ -386,6 +413,104 @@ public sealed class LitterField
         float aloft = 0f;
         for (int n = 0; n < _litter.Count; n++) aloft += _aloft[_litter[n]];
         AloftTotal = aloft;
+    }
+
+    private static float Excess(float speed, float threshold)
+        => speed > threshold ? MathF.Min(1f, (speed - threshold) / MathF.Max(0.2f, threshold)) : 0f;
+
+    private static int Pieces(float dt) => Math.Max(1, (int)MathF.Ceiling(dt / MoverSubstepSeconds - 1e-3f));
+
+    /// <summary>
+    /// The movers' air over the step, cell by cell: each mover is set back along its velocity to the middle of
+    /// each piece of the step, and every litter cell its air can tip over (<see cref="AirField.Reaches"/> over the
+    /// whole cell) reads the weather's coarse air plus that mover's air at the lift height over its own ground, at
+    /// points <see cref="StirPointMetres"/> apart near the body and further apart where its wake has widened: a bus's
+    /// air at the kerb reaches a metre or two, not a cell's middle, so a cell lifts by the share of its ground the
+    /// air reaches. Where two movers' air crosses a cell, the stronger is taken rather than their sum: summing every
+    /// mover at every point was 180 ms a step for twenty buses, and two wakes on one patch of kerb at once are rare.
+    /// About a millisecond a mover a step.
+    /// </summary>
+    private void StirFrom(IReadOnlyList<AirMover>? movers, float dt)
+    {
+        _stirs.Clear();
+        if (movers == null || movers.Count == 0) return;
+        int pieces = Pieces(dt);
+        float piece = dt / pieces;
+        float halfDiagonal = CellMetres * 0.70711f;
+        for (int p = 0; p < pieces; p++)
+        {
+            float back = dt - (p + 0.5f) * piece;
+            _piece.Clear();
+            for (int n = 0; n < movers.Count; n++)
+            {
+                _moverAir.Clear();
+                _moverAir.Add(movers[n] with
+                {
+                    Centre = movers[n].Centre - new Vector3(movers[n].Velocity.X, 0f, movers[n].Velocity.Z) * back,
+                });
+                if (_moverAir.Count == 0) continue;
+                var m = _moverAir.Movers[0];
+                float reach = AirField.FeltWithin(m, 0.25f * DryThresholdMin);
+                float ground = m.Centre.Y - 0.5f * m.Size.Y;
+                float half = 0.5f * MathF.Max(m.Size.X, m.Size.Z);
+                float narrow = 0.5f * MathF.Min(m.Size.X, m.Size.Z);
+                int i0 = Math.Max(0, (int)MathF.Floor((m.Centre.X - reach - X0) / CellMetres));
+                int i1 = Math.Min(NX - 1, (int)MathF.Floor((m.Centre.X + reach - X0) / CellMetres));
+                int j0 = Math.Max(0, (int)MathF.Floor((m.Centre.Z - reach - Z0) / CellMetres));
+                int j1 = Math.Min(NZ - 1, (int)MathF.Floor((m.Centre.Z + reach - Z0) / CellMetres));
+                for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        int k = j * NX + i;
+                        if (_kind[k] == LitterKind.None) continue;
+                        int a = AirIndexOf(i, j);
+                        // Where the weather already lifts the cell, a body's air would add only a little more of what
+                        // is moving anyway; reading it there out to 80 m in a gusty wind was most of the cost. The body
+                        // is read where the weather alone leaves the leaves lying: there it can tip a cell over within
+                        // the reach of the threshold less the weather (|w + d| is at most |w| + |d|), and never below
+                        // a quarter of the threshold, under the gusts' own spread near it.
+                        if (_speeds[a] >= _threshold[k]) continue;
+                        float least = MathF.Max(0.25f * _threshold[k], _threshold[k] - _speeds[a]);
+                        float x0 = X0 + i * CellMetres, z0 = Z0 + j * CellMetres;
+                        var middle = new Vector3(x0 + 0.5f * CellMetres, ground + LiftHeightMetres, z0 + 0.5f * CellMetres);
+                        if (!AirField.Reaches(m, middle, least, halfDiagonal)) continue;
+                        // Points at half the air's own width there: the side gust's 2 m near the body, the wake's
+                        // widening spread behind it, so a cell deep in the wake is read once rather than sixteen times.
+                        float gap = MathF.Max(0f, Vector2.Distance(new Vector2(middle.X, middle.Z),
+                                                                   new Vector2(m.Centre.X, m.Centre.Z)) - half - halfDiagonal);
+                        float apart = MathF.Max(StirPointMetres, 0.5f * (narrow + 0.18f * gap));
+                        int across = Math.Max(1, (int)MathF.Ceiling(CellMetres / apart - 1e-3f));
+                        float step = CellMetres / across;
+                        float excess = 0f, pushX = 0f, pushZ = 0f;
+                        for (int v = 0; v < across; v++)
+                            for (int u = 0; u < across; u++)
+                            {
+                                float x = x0 + (u + 0.5f) * step;
+                                float z = z0 + (v + 0.5f) * step;
+                                var point = new Vector3(x, ground + LiftHeightMetres, z);
+                                var d = AirField.Reaches(m, point, least)
+                                    ? _moverAir.VelocityOf(point)
+                                    : Vector3.Zero;
+                                float wx = _windX[a] + d.X, wz = _windZ[a] + d.Z;
+                                excess += Excess(MathF.Sqrt(wx * wx + wz * wz), _threshold[k]);
+                                pushX += d.X; pushZ += d.Z;
+                            }
+                        float points = across * across;
+                        if (!(excess > 0f)) continue;
+                        if (!_piece.TryGetValue(k, out var had) || excess / points > had.Excess)
+                            _piece[k] = (excess / points, pushX / points, pushZ / points);
+                    }
+            }
+            foreach (var (k, air) in _piece)
+            {
+                _stirs.TryGetValue(k, out var stir);
+                stir.Lift += piece * air.Excess;
+                stir.Pieces++;
+                stir.PushX += piece * air.PushX;
+                stir.PushZ += piece * air.PushZ;
+                _stirs[k] = stir;
+            }
+        }
     }
 
     // ── The coarse air the step reads ───────────────────────────────────────────────────────────

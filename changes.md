@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-09
+- A passing bus lifts the leaves (docs/PHYSICS_BOUNDARY.md 18.28). The air a moving vehicle pushes, read along its
+  way five times a second, lifts the leaf litter where the wind leaves it lying, and the leaves it lifts are heard
+  as the wind's are. On Main Street in the city's usual wind nothing lifts until a bus goes by; then the leaves at
+  the kerb under the street trees rise behind it. Twenty buses cost 16 to 29 ms a second off the game's threads.
+  Behind `OPENFPS_MOVING_AIR=1`. The wire hash changes (f8047e1b8f2a to 41fbc1d4ba8f), so the server and the
+  Windows client deploy together; the door and cart fingerprints do not change.
 - The leaves moving in a gust are heard in the game (docs/PHYSICS_BOUNDARY.md 18.27). The four cells round you with
   the most leaves aloft for their distance each play the lab's litter voice, as rain's patches do: it measures its own
   level, is placed by it, and is heard through walls and round trees by the acoustic worker's path. The city's usual

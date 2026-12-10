@@ -100,6 +100,23 @@ public sealed class AirField
     }
 
     /// <summary>
+    /// How far from a mover's middle its air can still reach <paramref name="speed"/>, m: the wake's measured
+    /// decay solved for the distance behind its tail, or the side gust's inverse square beside it, whichever is
+    /// further, from half the body's diagonal (its furthest corner at any heading), and never past
+    /// <see cref="MaxReachMetres"/>. A reader that wants only the air over a threshold asks no point beyond it.
+    /// </summary>
+    public static float FeltWithin(in AirMover mover, float speed)
+    {
+        float moving = mover.Speed;
+        if (!(moving > MinimumSpeed) || !(speed > 0f)) return 0f;
+        float height = MathF.Max(0.3f, mover.Size.Y);
+        float half = 0.5f * MathF.Sqrt(mover.Size.X * mover.Size.X + mover.Size.Z * mover.Size.Z);
+        float wake = moving * WakeGain > speed ? height * MathF.Pow(moving * WakeGain / speed, 1f / WakeExponent) : 0f;
+        float side = MathF.Sqrt(moving * SideGain * mover.FrontalArea / (2f * MathF.PI * speed));
+        return MathF.Min(MaxReachMetres, half + MathF.Max(wake, side));
+    }
+
+    /// <summary>
     /// A stable map seed: FNV-1a over the map id, not <see cref="string.GetHashCode()"/>, which is
     /// salted afresh every process and would make two servers' air differ.
     /// </summary>
@@ -130,99 +147,150 @@ public sealed class AirField
         bool any = false;
 
         foreach (var mover in _movers)
-        {
-            float speed = mover.Speed;
-            if (!(speed > MinimumSpeed)) continue;
-            Vector3 delta = at - mover.Centre;
-            float far = delta.LengthSquared();
-            if (!(far < MaxReachMetres * MaxReachMetres)) continue;
-
-            float area = mover.FrontalArea;
-            float height = MathF.Max(0.3f, mover.Size.Y);
-            float halfHeight = height * 0.5f;
-            Vector3 forward = new(mover.Velocity.X / speed, 0f, mover.Velocity.Z / speed);
-            Vector3 right = new(forward.Z, 0f, -forward.X);
-            float along = Vector3.Dot(delta, forward);
-            float side = Vector3.Dot(delta, right);
-            float up = delta.Y;
-
-            // The box's half extents along the way it moves: a long body seen side-on is wider.
-            float cos = MathF.Cos(mover.Heading), sin = MathF.Sin(mover.Heading);
-            Vector3 bodyForward = new(sin, 0f, cos), bodyRight = new(cos, 0f, -sin);
-            float cs = MathF.Abs(Vector3.Dot(bodyForward, forward));
-            float sn = MathF.Abs(Vector3.Dot(bodyRight, forward));
-            float halfAlong = 0.5f * (mover.Size.Z * cs + mover.Size.X * sn);
-            float halfSide = 0.5f * (mover.Size.X * cs + mover.Size.Z * sn);
-
-            float aheadGap = along - halfAlong;
-            float behindGap = -along - halfAlong;
-            float sideGap = MathF.Abs(side) - halfSide;
-            float downGap = MathF.Abs(up) - halfHeight;
-            float axialGap = MathF.Max(0f, MathF.Max(aheadGap, behindGap));
-            float lateralGap = MathF.Max(0f, sideGap);
-            float verticalGap = MathF.Max(0f, downGap);
-
-            // The body's nearest point, softened by half its height so the face is not a singularity.
-            float soft = 0.5f * height;
-            float near = MathF.Sqrt(lateralGap * lateralGap + axialGap * axialGap + verticalGap * verticalGap);
-            float reach = MathF.Sqrt(near * near + soft * soft);
-            float strength = speed * SideGain * area / (2f * MathF.PI * reach * reach);
-
-            // Beside and ahead: air leaves the face it meets, sideways and forward.
-            if (aheadGap > 0f || sideGap > 0f)
-            {
-                float sideShape = MathF.Exp(-Square(aheadGap > 0f ? aheadGap / (0.7f * height) : 0f))
-                                * MathF.Exp(-Square(behindGap > 0f ? behindGap / (0.9f * height) : 0f))
-                                * MathF.Exp(-Square(sideGap > 0f ? sideGap / (0.9f * height) : 0f));
-                if (side != 0f) velocity += right * (MathF.Sign(side) * strength * sideShape);
-                if (aheadGap > 0f)
-                {
-                    float forwardShare = aheadGap / MathF.Max(0.1f, near + soft);
-                    velocity += forward * (strength * forwardShare);
-                }
-                any = true;
-            }
-
-            // Behind: the measured momentum wake, dragged along the body's way and widening.
-            if (behindGap > 0f)
-            {
-                float decayDistance = MathF.Max(behindGap, 0.75f * height);
-                float decay = MathF.Pow(height / decayDistance, WakeExponent);
-                float spread = halfSide + 0.18f * behindGap;
-                float lateral = MathF.Exp(-Square(side / MathF.Max(0.2f, spread)));
-                float vertical = MathF.Exp(-Square(up / MathF.Max(0.3f, 0.6f * height + 0.1f * behindGap)));
-                float wake = speed * WakeGain * decay * lateral * vertical;
-                velocity += forward * wake;
-                float buffet = wake * WakeBuffetShare
-                             * Noise(along / height, side / MathF.Max(0.2f, spread), up / height,
-                                     mover.Id, Seed);
-                velocity += right * buffet;
-                turbulence = MathF.Min(1f, turbulence + 0.5f * wake / MathF.Max(1f, speed));
-                any = true;
-            }
-
-            // Pressure: a positive pulse at the nose, a suction beside and in the wake.
-            float q = 0.5f * Density * speed * speed;
-            if (aheadGap > 0f)
-                pressure += q * NosePressureCoefficient
-                          * MathF.Exp(-Square(near / MathF.Max(0.3f, 0.7f * height)));
-            if (sideGap > 0f)
-                pressure -= q * SidePressureCoefficient
-                          * MathF.Exp(-Square(near / MathF.Max(0.3f, 0.9f * height)));
-            if (behindGap > 0f)
-            {
-                float lateral = MathF.Exp(-Square(side / MathF.Max(0.2f, halfSide + 0.18f * behindGap)));
-                float vertical = MathF.Exp(-Square(up / MathF.Max(0.3f, 0.6f * height + 0.1f * behindGap)));
-                pressure -= q * WakePressureCoefficient
-                          * MathF.Pow(height / MathF.Max(0.5f * height, behindGap), 1.5f)
-                          * lateral * vertical;
-            }
-            any = true;
-        }
+            any |= Disturb(mover, at, ref velocity, ref turbulence, ref pressure);
 
         return any
             ? new AirSample(at, seconds, velocity, Math.Clamp(turbulence, 0f, 1f), pressure)
             : air;
+    }
+
+    /// <summary>
+    /// The movers' air alone at a point, m/s: what <see cref="Sample"/> adds to the weather, without the weather's
+    /// own field, for a reader that already holds the weather (the litter's coarse air) and asks many points.
+    /// </summary>
+    public Vector3 VelocityOf(Vector3 at)
+    {
+        Vector3 velocity = Vector3.Zero;
+        float turbulence = 0f, pressure = 0f;
+        foreach (var mover in _movers) Disturb(mover, at, ref velocity, ref turbulence, ref pressure);
+        return velocity;
+    }
+
+    /// <summary>
+    /// Whether a mover's air at a point can reach a speed, m/s: a bound over what <see cref="VelocityOf"/> would
+    /// add, from the same terms with the box's half extent taken as half its diagonal every way round, the most it
+    /// can reach at any heading to its way (so every gap is at most the true one), and every shape at its largest. A reader asking many points skips most of them for a few
+    /// multiplies instead of the whole field; false is never wrong, true may be. With a margin, m, the answer holds
+    /// for every point within it of <paramref name="at"/> across the ground, so a whole cell is asked at once.
+    /// </summary>
+    public static bool Reaches(in AirMover mover, Vector3 at, float speed, float margin = 0f)
+    {
+        float moving = mover.Speed;
+        if (!(moving > MinimumSpeed)) return false;
+        float dx = at.X - mover.Centre.X, dz = at.Z - mover.Centre.Z;
+        float far = MaxReachMetres + margin;
+        if (!(dx * dx + dz * dz < far * far)) return false;
+        float height = MathF.Max(0.3f, mover.Size.Y);
+        float half = 0.5f * MathF.Sqrt(mover.Size.X * mover.Size.X + mover.Size.Z * mover.Size.Z);
+        float least = 0.5f * MathF.Min(mover.Size.X, mover.Size.Z);
+        float along = (dx * mover.Velocity.X + dz * mover.Velocity.Z) / moving;
+        float side = (dx * mover.Velocity.Z - dz * mover.Velocity.X) / moving;
+        float aheadGap = MathF.Max(0f, along - half - margin);
+        float behindGap = MathF.Max(0f, -along - half - margin);
+        float sideGap = MathF.Max(0f, MathF.Abs(side) - half - margin);
+        float soft = 0.5f * height;
+        float strength = moving * SideGain * mover.FrontalArea
+                       / (2f * MathF.PI * (aheadGap * aheadGap + behindGap * behindGap + sideGap * sideGap + soft * soft));
+        float shape = MathF.Exp(-Square(aheadGap / (0.7f * height)) - Square(behindGap / (0.9f * height))
+                                - Square(sideGap / (0.9f * height)));
+        float most = strength * (shape + (along + margin > -half ? 1f : 0f));
+        if (most >= speed) return true;
+        if (along - margin >= least) return false;
+        // The wake: nearest the body it may be, and as wide as its true gap behind could make it.
+        float spread = MathF.Max(0.2f, half + 0.18f * MathF.Max(0f, margin - along - least));
+        float wake = moving * WakeGain * MathF.Pow(height / MathF.Max(behindGap, 0.75f * height), WakeExponent)
+                   * MathF.Exp(-Square(MathF.Max(0f, MathF.Abs(side) - margin) / spread));
+        return most + wake * (1f + WakeBuffetShare) >= speed;
+    }
+
+    /// <summary>One mover's push, wake and pressure added at a point; false when it is too slow or too far to add any.</summary>
+    private bool Disturb(in AirMover mover, Vector3 at, ref Vector3 velocity, ref float turbulence, ref float pressure)
+    {
+        float speed = mover.Speed;
+        if (!(speed > MinimumSpeed)) return false;
+        Vector3 delta = at - mover.Centre;
+        float far = delta.LengthSquared();
+        if (!(far < MaxReachMetres * MaxReachMetres)) return false;
+
+        float area = mover.FrontalArea;
+        float height = MathF.Max(0.3f, mover.Size.Y);
+        float halfHeight = height * 0.5f;
+        Vector3 forward = new(mover.Velocity.X / speed, 0f, mover.Velocity.Z / speed);
+        Vector3 right = new(forward.Z, 0f, -forward.X);
+        float along = Vector3.Dot(delta, forward);
+        float side = Vector3.Dot(delta, right);
+        float up = delta.Y;
+
+        // The box's half extents along the way it moves: a long body seen side-on is wider.
+        float cos = MathF.Cos(mover.Heading), sin = MathF.Sin(mover.Heading);
+        Vector3 bodyForward = new(sin, 0f, cos), bodyRight = new(cos, 0f, -sin);
+        float cs = MathF.Abs(Vector3.Dot(bodyForward, forward));
+        float sn = MathF.Abs(Vector3.Dot(bodyRight, forward));
+        float halfAlong = 0.5f * (mover.Size.Z * cs + mover.Size.X * sn);
+        float halfSide = 0.5f * (mover.Size.X * cs + mover.Size.Z * sn);
+
+        float aheadGap = along - halfAlong;
+        float behindGap = -along - halfAlong;
+        float sideGap = MathF.Abs(side) - halfSide;
+        float downGap = MathF.Abs(up) - halfHeight;
+        float axialGap = MathF.Max(0f, MathF.Max(aheadGap, behindGap));
+        float lateralGap = MathF.Max(0f, sideGap);
+        float verticalGap = MathF.Max(0f, downGap);
+
+        // The body's nearest point, softened by half its height so the face is not a singularity.
+        float soft = 0.5f * height;
+        float near = MathF.Sqrt(lateralGap * lateralGap + axialGap * axialGap + verticalGap * verticalGap);
+        float reach = MathF.Sqrt(near * near + soft * soft);
+        float strength = speed * SideGain * area / (2f * MathF.PI * reach * reach);
+
+        // Beside and ahead: air leaves the face it meets, sideways and forward.
+        if (aheadGap > 0f || sideGap > 0f)
+        {
+            float sideShape = MathF.Exp(-Square(aheadGap > 0f ? aheadGap / (0.7f * height) : 0f))
+                            * MathF.Exp(-Square(behindGap > 0f ? behindGap / (0.9f * height) : 0f))
+                            * MathF.Exp(-Square(sideGap > 0f ? sideGap / (0.9f * height) : 0f));
+            if (side != 0f) velocity += right * (MathF.Sign(side) * strength * sideShape);
+            if (aheadGap > 0f)
+            {
+                float forwardShare = aheadGap / MathF.Max(0.1f, near + soft);
+                velocity += forward * (strength * forwardShare);
+            }
+        }
+
+        // Behind: the measured momentum wake, dragged along the body's way and widening.
+        if (behindGap > 0f)
+        {
+            float decayDistance = MathF.Max(behindGap, 0.75f * height);
+            float decay = MathF.Pow(height / decayDistance, WakeExponent);
+            float spread = halfSide + 0.18f * behindGap;
+            float lateral = MathF.Exp(-Square(side / MathF.Max(0.2f, spread)));
+            float vertical = MathF.Exp(-Square(up / MathF.Max(0.3f, 0.6f * height + 0.1f * behindGap)));
+            float wake = speed * WakeGain * decay * lateral * vertical;
+            velocity += forward * wake;
+            float buffet = wake * WakeBuffetShare
+                         * Noise(along / height, side / MathF.Max(0.2f, spread), up / height,
+                                 mover.Id, Seed);
+            velocity += right * buffet;
+            turbulence = MathF.Min(1f, turbulence + 0.5f * wake / MathF.Max(1f, speed));
+        }
+
+        // Pressure: a positive pulse at the nose, a suction beside and in the wake.
+        float q = 0.5f * Density * speed * speed;
+        if (aheadGap > 0f)
+            pressure += q * NosePressureCoefficient
+                      * MathF.Exp(-Square(near / MathF.Max(0.3f, 0.7f * height)));
+        if (sideGap > 0f)
+            pressure -= q * SidePressureCoefficient
+                      * MathF.Exp(-Square(near / MathF.Max(0.3f, 0.9f * height)));
+        if (behindGap > 0f)
+        {
+            float lateral = MathF.Exp(-Square(side / MathF.Max(0.2f, halfSide + 0.18f * behindGap)));
+            float vertical = MathF.Exp(-Square(up / MathF.Max(0.3f, 0.6f * height + 0.1f * behindGap)));
+            pressure -= q * WakePressureCoefficient
+                      * MathF.Pow(height / MathF.Max(0.5f * height, behindGap), 1.5f)
+                      * lateral * vertical;
+        }
+        return true;
     }
 
     private static float Square(float v) => v * v;

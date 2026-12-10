@@ -125,6 +125,104 @@ public class LitterFieldTests
         Assert.True(field.LandedLastStep > 0f);
     }
 
+    /// <summary>A city bus, 2.55 m wide, 3.2 m high and 12 m long, standing on the road with its middle at
+    /// (x, z), going north.</summary>
+    private static AirMover Bus(float x, float z, float speed)
+        => AirMover.Of(7, new Vector3(x, 1.6f, z), new Vector3(2.55f, 3.2f, 12f), 0f, new Vector3(0f, 0f, speed));
+
+    /// <summary>The leaves aloft in the kerb strip's cells whose middles lie between two norths.</summary>
+    private static float AloftBetween(LitterField field, float z0, float z1)
+    {
+        float sum = 0f;
+        for (float z = 4f; z < 200f; z += LitterField.DefaultCellMetres)
+            if (z >= z0 && z <= z1)
+                for (float x = 4f; x < 16f; x += LitterField.DefaultCellMetres)
+                    if (field.TryAt(x, z, out _, out _, out _, out _, out float aloft)) sum += aloft;
+        return sum;
+    }
+
+    [Fact]
+    public void APassingBusLiftsTheLeavesAtTheKerbBehindIt()
+    {
+        // A 16 m strip of leaves along a road running north, in still air; the bus 0.8 m off the kerb.
+        var calm = Wind(0f);
+        var field = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) });
+        var bus = Bus(16.8f + 1.275f, 100f, 12f);
+        field.Step(calm, null, 1000.0, movers: new[] { bus });
+        float reach = AirField.FeltWithin(bus, LitterField.DryThresholdMin);
+        float behind = AloftBetween(field, 0f, 100f), ahead = AloftBetween(field, 100f + 16f, 200f);
+        _o.WriteLine($"bus at 12 m/s, its air over 0.7 m/s within {reach:F1} m: lifted {field.LiftedLastStep:F2} " +
+                     $"from {field.CellsLiftedLastStep} cells, aloft behind it {behind:F2}, two cells ahead {ahead:F2}");
+        Assert.True(field.LiftedLastStep > 0f);
+        Assert.True(behind > 0f, "the wake behind it and the way it came lift the kerb's leaves");
+        Assert.Equal(0f, ahead);
+        Assert.Equal(0f, AloftBetween(field, 0f, 100f - 12f - reach - LitterField.DefaultCellMetres));
+
+        // Gone, the air falls back and the leaves settle.
+        float aloft = field.AloftTotal;
+        field.Step(calm, null, 1001.0);
+        Assert.True(field.LandedLastStep > 0f);
+        Assert.True(field.AloftTotal < aloft);
+
+        // A walker's air never reaches the threshold; wet leaves are held under the bus as under the wind.
+        var walked = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) });
+        walked.Step(calm, null, 1000.0, movers: new[]
+        {
+            AirMover.Of(8, new Vector3(17f, 0.9f, 100f), new Vector3(0.5f, 1.8f, 0.4f), 0f, new Vector3(0f, 0f, 1.4f)),
+        });
+        Assert.Equal(0f, walked.LiftedLastStep);
+        var wet = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) }, moisture: 1f);
+        wet.Step(calm, null, 1000.0, movers: new[] { bus });
+        Assert.Equal(0f, wet.LiftedLastStep);
+    }
+
+    [Theory]
+    [InlineData(12f, 2.55f, 3.2f, 12f)]
+    [InlineData(20f, 1.8f, 1.45f, 4.6f)]
+    [InlineData(30f, 2.5f, 4f, 16f)]
+    [InlineData(14f, 1.8f, 1.45f, 4.6f, 0.8f)] // a car skidding, turned 46 degrees across its way
+    public void AMoversAirIsUnderTheSpeedBeyondItsReach(float speed, float width, float height, float length,
+                                                         float heading = 0f)
+    {
+        var mover = AirMover.Of(3, new Vector3(0f, 0.5f * height, 0f), new Vector3(width, height, length), heading,
+                                new Vector3(0f, 0f, speed));
+        var field = new AirField(AirField.SeedOf("litter"));
+        field.Add(mover);
+        var calm = Wind(0f);
+        foreach (float threshold in new[] { LitterField.DryThresholdMin, LitterField.DryThresholdMax })
+        {
+            float reach = AirField.FeltWithin(mover, threshold);
+            float most = 0f;
+            foreach (float past in new[] { 0.25f, 2f, 6f, 15f })
+                for (int a = 0; a < 720; a++)
+                {
+                    float angle = a * MathF.PI / 360f;
+                    var at = new Vector3(MathF.Sin(angle) * (reach + past), LitterField.LiftHeightMetres,
+                                         MathF.Cos(angle) * (reach + past));
+                    most = MathF.Max(most, field.Sample(calm, at, LitterField.LiftHeightMetres, 0.0).Velocity.Length());
+                    Assert.Equal(field.Sample(calm, at, LitterField.LiftHeightMetres, 0.0).Velocity, field.VelocityOf(at));
+                }
+            // Where Reaches says the air cannot reach a speed, it does not, at any speed asked.
+            foreach (float asked in new[] { 0.25f * threshold, threshold })
+            {
+                float skipped = 0f;
+                for (float x = -reach - 10f; x <= reach + 10f; x += 0.5f)
+                    for (float z = -reach - 10f; z <= reach + 10f; z += 0.5f)
+                    {
+                        var at = new Vector3(x, LitterField.LiftHeightMetres, z);
+                        if (!AirField.Reaches(mover, at, asked)) skipped = MathF.Max(skipped, field.VelocityOf(at).Length());
+                    }
+                Assert.True(skipped < asked, $"{skipped:F3} m/s where the air was said not to reach {asked:F2}");
+            }
+            float tail = field.Sample(calm, new Vector3(0f, LitterField.LiftHeightMetres, -0.5f * length - height),
+                                      LitterField.LiftHeightMetres, 0.0).Velocity.Length();
+            _o.WriteLine($"{speed} m/s, {width}x{height}x{length} m: over {threshold} m/s within {reach:F1} m; " +
+                         $"{most:F2} m/s at most just past it, {tail:F2} a height behind the tail");
+            Assert.True(most <= threshold, $"{most:F2} m/s past the reach");
+            Assert.True(tail > threshold);
+        }
+    }
+
     [Fact]
     public void TheLayerIsDeterministic()
     {
@@ -228,5 +326,20 @@ public class LitterFieldTests
         double ms = clock.Elapsed.TotalMilliseconds / reps;
         _o.WriteLine($"{field.LitterCells} litter cells over a kilometre: {ms:F2} ms a step, aloft {field.AloftTotal:F2}");
         Assert.True(ms < 4.0, $"{ms:F2} ms a step is past the tick's budget");
+
+        // Twenty buses at 15 m/s inside the cover, more than a client hears at once (AirFeed keeps those within
+        // 80 m of the ear), in a breeze just under the leaves' thresholds, where a wake tips cells tens of metres
+        // back: about a millisecond a bus, measured 16-29 ms for the twenty, once a second off the tick's thread.
+        var buses = Enumerable.Range(0, 20)
+            .Select(b => AirMover.Of(b, new Vector3(100f + 40f * b, 1.6f, 200f + 30f * b), new Vector3(2.55f, 3.2f, 12f),
+                                     0.3f * b, 15f * new Vector3(MathF.Sin(0.3f * b), 0f, MathF.Cos(0.3f * b))))
+            .ToArray();
+        field.Step(wind, null, 2000.0, movers: buses);
+        clock.Restart();
+        for (int i = 0; i < reps; i++) field.Step(wind, null, 2001.0 + i, movers: buses);
+        clock.Stop();
+        double withBuses = clock.Elapsed.TotalMilliseconds / reps;
+        _o.WriteLine($"with twenty buses: {withBuses:F2} ms a step");
+        Assert.True(withBuses < ms + 40.0, $"{withBuses - ms:F2} ms for the buses' air, past two a bus");
     }
 }
