@@ -7,7 +7,7 @@
   room stays on the mixer. The offloaded output equals the inline output a block late to within -300 dB in the
   tests. On the lab's city load a worker was late with 6 blocks in a run, in the first seconds, each one block of
   an echo left out; the engines dropped far less on arrival with the mixer lighter (3 to 14 against 594 to 3,947).
-  The wire hash does not move (0179d4ba1563), nor the door fingerprint.
+  The wire hash does not move (f08e24bd72a9, since the room flood change below), nor the door fingerprint.
 - Graphics, stage 7 begins: people in the street are drawn with bodies of their own instead of the grey figure.
   Each comes from MakeHuman's CC0 body and is sized to a person drawn from US surveys: sex and age from the
   Census, height, weight, waist and arm from NHANES, and chest, hips, thigh, calf and neck from ANSUR II. So the
@@ -16,14 +16,15 @@
   keep the figure until distance detail. The bodies stand still and are bare grey for now: walking and clothes come
   next. No one's likeness is used. Also fixed: cars and buses in traffic were drawn as person-shaped boxes, because
   traffic is an NPC on the wire. They are now drawn with their bodies and wheels. Client only: the wire hash does not
-  move (0179d4ba1563), nor the door fingerprint.
+  move (f08e24bd72a9, since the room flood change below), nor the door fingerprint.
 - Heard good in the game by Cody: leaves rising and falling in a gust in Elm Park, the leaves a passing bus lifts on
   Main Street (docs/PHYSICS_BOUNDARY.md 18.27 and 18.28), and the cart, empty and loaded (docs/CONTACT_IN_TIME.md
   section 20). The leaves' synth stays as approved; the note on its top end is in docs/BACKLOG.md, "Leaves in a gust
   heard".
 - The client's room flood takes its float column maps from the array pool and lets its queue go when a thread's work
-  ends; a copy of a list per overgrown group is gone. No sound, wire byte or stream changes (wire 0179d4ba1563
-  unchanged, door fingerprint unchanged). Garbage was measured again and collector settings compared (gen0 size 32 MB,
+  ends; a copy of a list per overgrown group is gone. No sound, wire byte or stream changes, but the wire hash moves
+  from 0179d4ba1563 to f08e24bd72a9, since OpenFPS.Geometry is in it: the server and the Windows client deploy
+  together. The door fingerprint does not move. Garbage was measured again and collector settings compared (gen0 size 32 MB,
   non-concurrent); none is set, since the default has the shortest pauses. See docs/RESOURCES.md.
 - The Windows client and the Linux download are no longer compiled ahead (ReadyToRun). Measured on the lab's city
   load, it dropped more engine voices on arrival than the plain build does now (1145–5177 dropouts per run, or
