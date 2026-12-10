@@ -1188,6 +1188,8 @@ public sealed partial class ClientGameSession : IDisposable
                 // Rendered on arrival, each part queued for its own moment: a latch precedes its impact,
                 // and a pane's glass lands a second and a half after it broke.
                 _audioSystem.WorldAudio.Receive(audioEvent, _audioEngine.Clock.Now);
+                // A car door is seen to swing as it is heard.
+                Graphics.Heard(audioEvent);
                 break;
 
             case ContactSlides slides:

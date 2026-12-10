@@ -318,6 +318,8 @@ OpenFPS.Geometry/Triangles/WheelRays.cs	Geometry
 OpenFPS.Geometry/Vector3Converter.cs	Geometry	
 OpenFPS.Geometry/WallBuild.cs	Geometry	
 OpenFPS.Graphics/Axes.cs	Graphics	
+OpenFPS.Graphics/CarFittings.cs	Graphics	
+OpenFPS.Graphics/CarLights.cs	Graphics	
 OpenFPS.Graphics/ClearSky.cs	Graphics	
 OpenFPS.Graphics/Exposure.cs	Graphics	
 OpenFPS.Graphics/Figures.cs	Graphics	

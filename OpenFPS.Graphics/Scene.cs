@@ -239,6 +239,14 @@ public sealed class Scene : IDisposable
         => F.ofg_mesh_paint(_handle, mesh, Axes.Array(baseColor), roughness, metallic, clearCoatRoughness);
 
     /// <summary>
+    /// Draws a mesh as a lamp's face instead of its flat colour (stage 6): a lens of <paramref name="lens"/> (linear)
+    /// and <paramref name="roughness"/>, glowing in <paramref name="colour"/> (linear) at <paramref name="luminance"/>,
+    /// cd/m²; zero is an unlit lamp. Called again, it changes only the glow, so a lamp switches without a new mesh.
+    /// </summary>
+    public void Lamp(int mesh, Vector3 lens, float roughness, Vector3 colour, float luminance)
+        => F.ofg_mesh_lamp(_handle, mesh, Axes.Array(lens), roughness, Axes.Array(colour), luminance);
+
+    /// <summary>
     /// Draws a mesh as a body of water or ice instead of its flat colour (stage 4): what is under and beyond it shows
     /// through, bent at <paramref name="ior"/> and dimmed by Beer's law, <paramref name="absorptionPerMetre"/> (linear
     /// red, green, blue) over <paramref name="thicknessMetres"/>. Its top is still until <see cref="Waves"/>. It casts

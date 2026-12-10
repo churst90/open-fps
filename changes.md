@@ -1,6 +1,20 @@
 # Changes
 
 ## 2026-12-09
+- Cars have lamps, brake lights, light bars and doors you can see (docs/GRAPHICS.md 7.4, stage 6 steps 4 to 7).
+  - Head lamps throw dipped beams cut off above the horizon, as UN ECE R112 aims them. Tail, stop and reversing
+    lamp faces glow at R7's intensities.
+  - The lamps are on from sunset to sunrise and while rain or snow falls, from the client's own sun and weather.
+  - The street lamps keep their sixteen shadowed spots. The nearest four cars' beams and the nearest two light
+    bars are drawn as well, unshadowed.
+  - The server now sets `Signals` bit 5 while a car brakes (a driven car's pedal, or traffic slowing or standing)
+    and bit 6 while it reverses.
+  - A patrol car's bar flashes red and blue, 1.5 times a second each, while its siren is on. That is the middle of
+    SAE J595's range.
+  - A car door swings open on its door sound and shuts 1.3 s later, on the seat's side. A measured body can give
+    its own doors.
+  - The wire hash changes (41fbc1d4ba8f to 0cdf1933446e before the merge), so the server and the Windows client
+    deploy together. The door fingerprint does not change.
 - The client no longer crashes in Steam Audio while doors move and cars drive. Each turn, the sound thread commits the
   cars' bodies into the scene it traces. A build on another thread, remaking the idle pair of scenes after a door
   swung, made instances of every tile, and making an instance commits the tile's own scene. Both pairs share those

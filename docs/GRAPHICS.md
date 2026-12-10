@@ -1102,6 +1102,103 @@ so its swivels are zero until traffic's wheel angles are worked out. The picture
 checks its near wheels' hub pixels are the rim's colour and the ring just outside the rim the tyre's; it is
 `[GraphicsFact]` and could not run here, so it runs at review with the rest of the pictures.
 
+### Stage 6, steps 4 to 7, as built (2026-12-09)
+
+**Where the fittings are.** `CarFittings.Of(spec, doors)` places a body's lamps, roof bar and doors from its
+`BodyShellSpec` alone, so it does not know what kind of vehicle it is. A head lamp's face is 0.28 by 0.14 m, 50 mm
+in from the body's side (UN ECE R48 asks within 400 mm). Its height is 60 per cent of the way from the underside to
+the waist or the front's top, whichever is lower, held inside R48's 0.5 to 1.2 m. The tail lamps, 0.25 by 0.12 m,
+sit at the back three quarters of that way up, with a 0.10 by 0.08 m reversing lamp inboard of each. These face
+sizes are estimates. The faces stand 30 mm deep, just proud of the body's ends. The bar is 1.2 by 0.12 by 0.3 m
+(an estimate), set across the middle of the highest section's roof and narrowed to fit a smaller roof. The parts
+are drawn over the shell as boxes in the body's frame. `BodyShell` itself is unchanged.
+
+**Head and tail lamps (step 4).**
+- A dipped beam is two spot lights, one from each head lamp face. Its intensity is 7500 cd. R112 asks at least
+  12 lx at 50R and 75R on a screen 25 m off for a class B passing beam, which is 12 x 25² cd. Zone I's ceiling is
+  twice that, so the whole beam passes.
+- R112 aims the cut-off 1 per cent down. The cone's upper edge is pitched down atan(0.01) plus its half-angle, and
+  it reaches full intensity by 0.86° down, where R112's 50L, 50V and 50R points are. So nothing above the
+  horizontal is lit, which the wall picture checks.
+- The half-angle is 12° (an estimate, from zone IV's 12° either side). The beam reaches 75 m, which is 75R, and its
+  colour is a 3200 K halogen white (an estimate).
+- A round cone cannot draw the cut-off's 15° rise on the near side, so 75R sits at the cone's edge rather than
+  under the kink.
+- From R7, a tail lamp is 10 cd and a stop lamp 120 cd, the middle of each range (4 to 17 and 60 to 185).
+- The reversing lamp is 80 cd. UN ECE R23 was not read, so this is an estimate.
+- A face glows at its intensity over its area in cd/m², drawn with the new `lamp` material. The shader caps the
+  glow at 4096 over the exposure so a face cannot blow out a whole picture.
+- The rule is `ClientGraphicsSystem.LampsWanted`: the lamps are on while the sun is below −0.833° (`Sun.RiseAltitude`,
+  sunset to sunrise) or while rain or snow is falling. Both come from the client's own sun and weather, and nothing
+  goes on the wire.
+- The wire says nothing of whether a car is occupied or its engine running, so every vehicle, a parked one too,
+  has its lamps on by the rule. Lamps that wait on the ignition need that sent, which is a wire change.
+
+**Sharing light with the street lamps.** The street lamps keep all sixteen of `LampField`'s shadowed spots, and
+car lights never take one. The nearest four vehicles (`CarLights.BeamsDrawn`) throw their dipped beams as two
+unshadowed spots each, and the nearest two light bars (`BarsDrawn`) throw one point each. A vehicle drawn last time
+keeps its lights while it stays among the nearest twice that many, so two cars at about the same distance do not
+trade lights from frame to frame. Every vehicle's faces glow, at no cost to the budget. Unshadowed lights can show
+through a wall that stands between a car and what it lights. Shadows for them wait on a measure of what they cost.
+
+**Brake lights (step 5).**
+- `VehicleSignalBits.Brake` (bit 5, 32) and `Reverse` (bit 6, 64) are set in the `Signals` byte.
+- A driven car sets Brake while its brake pedal is down. It sets Reverse while it moves backwards faster than
+  0.15 m/s, or while the throttle is pulled back below 0.15 m/s.
+- Traffic sets Brake by `VehicleSystem.StopLampsLit`: while it slows by more than 1 m/s², or stands below
+  0.15 m/s (held on the brake), unless it is parked. The lamp is held 0.3 s so a car easing off does not flicker
+  it.
+- Both bits are spare bits in a byte already sent, but `VehicleSignalBits.cs` is in the hashed sources. The wire
+  hash moves (41fbc1d4ba8f to 0cdf1933446e on this branch), so the server and the Windows client deploy together.
+- No stored stream moved: DrivingReplay, RailReplay, MovementReplay and PhysicsCrossMachine pass plain and on four
+  processors.
+
+**Light bars (step 6).**
+- Rate: the bar flashes 1.5 times a second for each colour. This is the middle of SAE J595's 1 to 2 (the 1990
+  text, as the NIOSH report on warning lights at stacks.cdc.gov/view/cdc/202242 quotes it); SAE J845 allows 1 to
+  4. UN ECE R65's figure was not read, and no paper was bought.
+- Pattern: red for the first half of each cycle and blue for the second. Red is on the left half of the bar, blue
+  on the right. Each vehicle's phase is the fractional part of its id times 0.618, so a street of patrol cars does
+  not flash together.
+- Light thrown: the lit half throws 600 cd from the bar's middle, as a point that reaches 30 m. 600 cd is J595's
+  floor for a yellow beacon as NIOSH quotes it; giving red and blue the same figure is an estimate.
+- The bar flashes only while `Signals` says the siren is on. A vehicle whose preset has no siren carries no bar.
+
+**Doors (step 7).**
+- The client hears each `CarDoor` event as it plays it (`ClientGraphicsSystem.Heard`). The door on the latch's
+  side whose middle is nearest a point 0.5 m forward of the latch swings open. Half a 1 m door is where the server
+  puts the latch.
+- The swing uses the server's own figures (`OccupancyService`): 1.1 rad out, eased over 0.8 s, then shut at a
+  steady speed over the last 0.5 s before the slam 1.3 s after it opened.
+- The door turns about its front edge so its rear edge goes outward. A dark panel (an estimate of the inside)
+  fills the opening it leaves.
+- A door is drawn in the body's paint if its door faces are painted, else in its door material.
+- The queue of heard doors keeps at most 32, so a client with no picture does not let it grow.
+
+**How a body gives its doors.**
+- A box shell's doors are cut from each cabin's sides below the waist. A cabin 1.8 m or longer has a front and a
+  rear door each side.
+- A measured body passes its own as `CarFittings.DoorPanel`s, in its body frame (x right, y up from the road,
+  z forward), to `CarFittings.Of(spec, doors)`.
+- Each door is its hinge line's x and z (the front edge, on the side its x is on), its width back from there, and
+  its bottom and top above the road.
+- A measured body's lamps and bar still come from its spec. A body that knows where its lamps are would pass them
+  the same way. That argument is not written, because no body needs it yet.
+
+**Pictures and tests.** `CarLightsTests` has twelve tests:
+- Ten run anywhere. They cover the signal bits, the stop-lamp rule, the lamp rule, the flash, the beam's
+  cut-off, the fittings, the choice of door, the swing, the choice of lit cars, and a patrol car's parts and
+  lights.
+- Two are `[GraphicsFact]` and passed here, on the worktree's library:
+  - a dipped beam on a wall 30 m ahead is lit below the cut-off and dark above it;
+  - a patrol car at night (EV 4) has a head lamp face of luma over 240, more than 100 above its bonnet's.
+- The Windows `openfps_filament.dll` needs the filament-windows build on GitHub after a push, because `lamp.mat`
+  and `ofg_mesh_lamp` are new.
+
+**What is left.** Step 8, the measured bodies, is done beside this. Shadows for car lights, the beam's 15° kink,
+the patrol car's siren pattern beyond a plain alternation, and turn signals are not built. Turn signals would need
+a bit the wire does not have.
+
 ## 8. What may run beside what
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game

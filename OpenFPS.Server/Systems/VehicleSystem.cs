@@ -110,6 +110,10 @@ public sealed partial class VehicleSystem
         /// it is in nobody's lane (RetireWalker, ReplaceWalker).</summary>
         public bool Gone;
 
+        /// <summary>The stop lamps: lit, and the seconds they stay lit after the last braking tick.</summary>
+        public bool Braking;
+        public float BrakeLampLeft;
+
         /// <summary>Standing on the brakes: seconds left, the speed being braked to, and how hard.</summary>
         public float HardBrakeLeft;
         public float HardBrakeTo;
@@ -611,7 +615,10 @@ public sealed partial class VehicleSystem
 
             if (v.Line != null)
             {
-                if (!HoldParked(v, world, ref t, ref vel, dt)) UpdateRacer(v, ref t, ref vel, dt);
+                float speedBefore = v.Speed;
+                bool parked = HoldParked(v, world, ref t, ref vel, dt);
+                if (!parked) UpdateRacer(v, ref t, ref vel, dt);
+                v.Braking = StopLampsLit(ref v.BrakeLampLeft, parked, speedBefore, v.Speed, dt);
                 // A patrol car's siren, from how it is being driven this tick.
                 if (v.Siren != null) v.SirenMode = v.Siren.Update(v.Speed, dt);
                 // An aircraft lapping a circuit is flown along it and has no ground run: its flight path's lever.
@@ -791,6 +798,35 @@ public sealed partial class VehicleSystem
 
     /// <summary>What a patrol car in traffic has its siren doing (EntityState.Signals). False for anything
     /// with no siren, or not ours.</summary>
+    /// <summary>Whether a vehicle on a line has its stop lamps lit; false for anything not driven on one.</summary>
+    public bool TryGetBraking(string mapId, int entityId, out bool braking)
+    {
+        if (_byEntity.TryGetValue((mapId, entityId), out var v) && v.Line != null) { braking = v.Braking; return true; }
+        braking = false;
+        return false;
+    }
+
+    /// <summary>Deceleration above which a driver is on the brake pedal, m/s². A car lifting off in
+    /// gear slows by under this (rolling resistance, drag and engine braking); the figure is an estimate.</summary>
+    internal const float StopLampDecel = 1f;
+
+    /// <summary>Seconds the stop lamps stay lit after the last tick that braked: a tick-to-tick wobble
+    /// in a driven body's speed must not flicker them.</summary>
+    internal const float StopLampHold = 0.3f;
+
+    /// <summary>
+    /// The stop lamps from the speed: lit while it falls faster than a lift alone slows a car, and
+    /// while the vehicle stands in traffic, as a driver holds the pedal at a light. Off once parked.
+    /// <paramref name="lampLeft"/> is the hold still to run, carried from tick to tick.
+    /// </summary>
+    internal static bool StopLampsLit(ref float lampLeft, bool parked, float speedBefore, float speedAfter, float dt)
+    {
+        bool pressing = !parked && dt > 0f
+                        && ((speedBefore - speedAfter) / dt > StopLampDecel || MathF.Abs(speedAfter) < VehicleStep.StandstillSpeed);
+        lampLeft = pressing ? StopLampHold : MathF.Max(0f, lampLeft - dt);
+        return !parked && lampLeft > 0f;
+    }
+
     public bool TryGetSiren(string mapId, int entityId, out SirenMode mode)
     {
         if (_byEntity.TryGetValue((mapId, entityId), out var v) && v.Siren != null) { mode = v.SirenMode; return true; }
