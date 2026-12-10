@@ -36,6 +36,12 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   tyre marks, fire and smoke, dirt and worn paths). Graphics is pushed when its stages are done or before the next
   library release (Cody, 2026-12-08). The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
   dropout count with the pictures on is still to measure.
+- The client's crackle (Cody, 2026-12-10; docs/RESOURCES.md section 5): measured on a quiet machine, the mixer
+  thread runs at 81 to 103 % on the city. Three steps before Cody chooses between the two options again: the
+  quiet measurement (done), the traced reverb and echoes convolved off the mixer with a head and tail split, and
+  the client's garbage cut. Then a 0.8 release is discussed, once graphics has the vehicles' head and tail lights.
+- Sean's report of 2026-12-10: four points taken that day; the rest are in docs/BACKLOG.md, "Sean's report of
+  2026-12-10, the rest".
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
   pushed things are in the game, heard from stored takes and standing in the places. Cody approved the six for now
   (2026-12-08); the cart's own check in the game is in docs/LISTEN_QUEUE.md. No map has a hospital yet, so no hospital bed is placed.

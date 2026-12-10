@@ -466,6 +466,29 @@ and at rest, the client's gen2 hitches, the acoustic worker, the reverb's idle b
 quarter-rate far engine detail, more borrowed voices, a level floor); a graphics frame cap for the graphics
 session. Four decisions wait on Cody in its section 6.
 
+### The i4_sport_street's free idle hunts
+Found 2026-12-10 with Sean's following driver: declutched at 3.3 m/s after a lift-off, the i4_sport_street's idle
+swings 633 to 1,036 rpm about its 850 over five seconds (the other city cars stay within about 10 %). Before, the
+driver changed down within a second and no test watched a free idle that long. Measure it at a plain idle in
+neutral first; it may be the same limit cycle as the v6's (todo.md, "The engine as a tune", stage 5c).
+
+### Sean's report of 2026-12-10, the rest (inbox/2026-12-10-resonance-since-11-20)
+
+Four of its points were taken on 2026-12-10 (the following driver's patch, openings counted once, kerbs mirrored
+by the ground, a sound naming its body). The rest, each to check or build when its turn comes:
+- Road joints and covers (his question 3): the library derives them from the roads. Check whether our rule puts a
+  cover in every lane of a one-way road.
+- Mixer units (his question 4): a bass limiter as an optional library unit; ear cups and their kinds; the
+  noise-cancelling shelf, which Sean prefers; and the near-field blend that centres a sound at the head
+  (AtTheHead) made a rule rather than a distance.
+- His older asks (1.3): shop speakers, a body's sounds moving with it, one voice crossing over to two. Check each
+  against library/v0.7.0 before building; some may be in.
+- The room flood (2.4), beside items 2 and 3 taken: no floor, so air below the map's lowest point counts as open
+  (item 1); a skylight makes its whole column outdoors (item 4); a doorway cell goes to the nearer seed (item 5,
+  `RoomCells.Disjoint`); faces by name (item 6); boxes drawn short of their walls.
+- Tests (2.5): the idling car's test misses its margin by 0.1 dB on Windows.
+- Sounds the library lacks that his game made itself (item 11): later.
+
 ### Boats (Cody, 2026-12-09)
 
 A rowing boat, a canoe and a small motor boat. They float, so they wait for buoyancy on the water bodies and a
