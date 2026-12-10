@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- With graphics on, the client makes less than half the garbage it did: 50 MB/s instead of 120 on the lab's busy
+  street (66 with graphics off), and the collector's pauses come to 19 ms a second instead of 49 (14 with graphics
+  off). Placing a mesh no longer makes an array every frame, and the bodies, their parts and wheels are filled into
+  lists kept from tick to tick. The pictures do not change. The mixer still runs higher with graphics on (64 % of
+  real time against 49 %), because drawing takes the cores, not because of garbage; see docs/RESOURCES.md. The
+  lab's `--busy-street graphics` draws off screen to measure this. Client and lab only: the wire hash does not move
+  (f08e24bd72a9), nor the door fingerprint, and no native library is rebuilt.
 - The traced echo rigs and the other rooms' traced reverb stages are convolved on the tail workers instead of
   FMOD's mixer thread (`OPENFPS_OFFMIX_REST=0` keeps the old way). They come one block (21.3 ms) later. On the busy
   street the mixer went from 74 to 77 % to 57 to 60 % and FMOD's thread from 0.74 to 0.57 cores; the listener's

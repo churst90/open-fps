@@ -30,7 +30,11 @@ public sealed class ClientGraphicsSystem
     private Frame? _frame;
     // Set by the render thread when it has drawn the last frame published: the game loop spins faster than frames
     // are drawn, and a frame nobody draws is not worth making.
-    private volatile bool _taken = true;
+    // The frame the render thread last finished placing: the next is filled only once it has caught up, and in the
+    // lists the frame before last used, which it no longer reads.
+    private Frame? _drawnFrame;
+    private readonly Filled[] _filled = { new(), new() };
+    private int _filling;
     private readonly Dictionary<(Vector3 Size, string Material), MeshAsset> _boxes = new();
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
 
@@ -300,12 +304,12 @@ public sealed class ClientGraphicsSystem
         RequestSky(light);
         UpdateExposure(light, now);
         Publish(audioCamera);
-        if (snapshot != null && _taken)
+        if (snapshot != null && ReferenceEquals(Volatile.Read(ref _drawnFrame), Volatile.Read(ref _frame)))
         {
-            _taken = false;
             LampsOn = LampsWanted(light, snapshot.Falling);
-            var carLights = new List<CarLights.Light>();
-            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye, now, carLights), carLights));
+            var into = _filled[_filling ^= 1];
+            Fill(snapshot, ownId, Current!.Eye, now, into);
+            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, into.Bodies, into.Lights));
             if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(worldSeconds))
                 Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, Current.Eye, worldSeconds,
                                                                 Volatile.Read(ref _air)?.Wind ?? default));
@@ -780,7 +784,8 @@ public sealed class ClientGraphicsSystem
 
     private void Draw(Scene scene)
     {
-        if (Volatile.Read(ref _frame) is { } frame)
+        var frame = Volatile.Read(ref _frame);
+        if (frame != null)
         {
             _picture.Update(scene, frame.World, frame.Bodies);
             DrawCarLights(scene, frame.CarLights ?? Array.Empty<CarLights.Light>(), _carLights);
@@ -792,7 +797,7 @@ public sealed class ClientGraphicsSystem
             _picture.Ripple(scene, new Vector2(air.Wind.East, air.Wind.North), _raise);
         }
         LogTextureFailures();
-        _taken = true;
+        Volatile.Write(ref _drawnFrame, frame);
         if (Volatile.Read(ref _pose) is { } pose) Look(scene, pose);
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
         if (Volatile.Read(ref _light) is not { } light) return;
@@ -1103,90 +1108,140 @@ public sealed class ClientGraphicsSystem
     public IReadOnlyList<WorldPicture.Body> BodiesOf(WorldSnapshot snapshot, int ownId, Vector3 eye, double nowSeconds = double.NaN,
                                                      List<CarLights.Light>? lights = null)
     {
-        double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
+        var into = new Filled();
+        Fill(snapshot, ownId, eye, double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds, into);
+        lights?.AddRange(into.Lights);
+        return into.Bodies;
+    }
+
+    // One tick's bodies and car lights, kept to be filled again: a tick makes no lists, part lists or wheel arrays of
+    // its own, which with graphics on were most of the client's garbage (docs/RESOURCES.md).
+    private sealed class Filled
+    {
+        public readonly List<WorldPicture.Body> Bodies = new();
+        public readonly List<CarLights.Light> Lights = new();
+        public readonly Dictionary<int, Wheel[]> Wheels = new();
+        private readonly List<List<Part>> _parts = new();
+        private int _partsUsed;
+
+        public void Clear()
+        {
+            Bodies.Clear();
+            Lights.Clear();
+            _partsUsed = 0;
+        }
+
+        public List<Part> Parts()
+        {
+            if (_partsUsed == _parts.Count) _parts.Add(new List<Part>());
+            var parts = _parts[_partsUsed++];
+            parts.Clear();
+            return parts;
+        }
+    }
+
+    // What one fill works with, kept between ticks (the game loop's thread only).
+    private readonly List<(WorldPicture.Body Body, BodyKind Kind)> _found = new();
+    private readonly List<(int Id, float Distance)> _beams = new(), _bars = new();
+    private readonly Dictionary<int, (CarFittings.Fit Fit, Vector3 At, Quaternion Turn, int Flash)> _placed = new();
+    private readonly List<WorldPicture.Body> _vehicles = new();
+    private readonly HashSet<int> _seen = new();
+    private readonly List<int> _unseen = new(), _ascending = new();
+
+    private void Fill(WorldSnapshot snapshot, int ownId, Vector3 eye, double now, Filled into)
+    {
         TakeDoorsHeard(now);
         People?.Round();
-        var found = new List<(WorldPicture.Body Body, BodyKind Kind)>();
-        var beams = new List<(int Id, float Distance)>();
-        var bars = new List<(int Id, float Distance)>();
-        var placed = new Dictionary<int, (CarFittings.Fit Fit, Vector3 At, Quaternion Turn, int Flash)>();
-        var vehicles = new List<WorldPicture.Body>();
+        into.Clear();
+        _found.Clear(); _beams.Clear(); _bars.Clear(); _placed.Clear(); _vehicles.Clear(); _seen.Clear();
         float r2 = BodyRangeMetres * BodyRangeMetres;
-        foreach (var s in snapshot.DynamicEntities) Add(s);
+        foreach (var s in snapshot.DynamicEntities) Add(s, ownId, eye, r2, now, into);
         foreach (int id in snapshot.UnindexedStatics)
-            if (snapshot.Entities.TryGetValue(id, out var s)) Add(s);
-        var bodies = new List<WorldPicture.Body>(found.Count);
-        var seen = new HashSet<int>(found.Count);
-        foreach (var (body, kind) in found)
+            if (snapshot.Entities.TryGetValue(id, out var s)) Add(s, ownId, eye, r2, now, into);
+        foreach (var (body, kind) in _found)
         {
-            if (kind != BodyKind.Box || !InsideAShell(body.Position, vehicles)) bodies.Add(body);
-            seen.Add(body.Id);
+            if (kind != BodyKind.Box || !InsideAShell(body.Position, _vehicles)) into.Bodies.Add(body);
+            _seen.Add(body.Id);
         }
         // A vehicle gone from view loses the angle its wheels were carried to; it is not drawn while it is gone.
-        foreach (int id in _turning.Keys.Where(id => !seen.Contains(id)).ToList()) _turning.Remove(id);
-        foreach (int id in _indicating.Keys.Where(id => !seen.Contains(id)).ToList()) _indicating.Remove(id);
-        _marks.Keep(seen);
-        CarLights.Choose(beams, CarLights.BeamsDrawn, _beamsDrawn);
-        CarLights.Choose(bars, CarLights.BarsDrawn, _barsDrawn);
-        if (lights != null)
-        {
-            var shadowed = CarLights.Shadowed(beams, _beamsDrawn);
-            foreach (int id in _beamsDrawn.OrderBy(i => i))
-                CarLights.Beams(id, placed[id].Fit, placed[id].At, placed[id].Turn, lights, shadowed.Contains(id));
-            foreach (int id in _barsDrawn.OrderBy(i => i))
-                lights.Add(CarLights.BarLight(id, placed[id].Fit, placed[id].At, placed[id].Turn, placed[id].Flash));
-        }
-        return bodies;
+        Forget(_turning);
+        Forget(_indicating);
+        Forget(into.Wheels);
+        _marks.Keep(_seen);
+        CarLights.Choose(_beams, CarLights.BeamsDrawn, _beamsDrawn);
+        CarLights.Choose(_bars, CarLights.BarsDrawn, _barsDrawn);
+        var shadowed = CarLights.Shadowed(_beams, _beamsDrawn);
+        foreach (int id in Ascending(_beamsDrawn))
+            CarLights.Beams(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, into.Lights, shadowed.Contains(id));
+        foreach (int id in Ascending(_barsDrawn))
+            into.Lights.Add(CarLights.BarLight(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, _placed[id].Flash));
+    }
 
-        void Add(in EntitySnapshot s)
+    // Drops what is kept for ids not seen this fill.
+    private void Forget<T>(Dictionary<int, T> kept)
+    {
+        _unseen.Clear();
+        foreach (int id in kept.Keys)
+            if (!_seen.Contains(id)) _unseen.Add(id);
+        foreach (int id in _unseen) kept.Remove(id);
+    }
+
+    private List<int> Ascending(HashSet<int> ids)
+    {
+        _ascending.Clear();
+        _ascending.AddRange(ids);
+        _ascending.Sort();
+        return _ascending;
+    }
+
+    private void Add(in EntitySnapshot s, int ownId, Vector3 eye, float r2, double now, Filled into)
+    {
+        if (s.Id == ownId || s.Unplaced || s.Definition is not { } def) return;
+        var at = s.Transform.Position;
+        if (Vector3.DistanceSquared(at, eye) > r2) return;
+        if (BodyOf(def, out var vehicle) is not { } shape) return;
+        var wheels = vehicle is { } profile ? WheelsOf(s, profile, now, into.Wheels) : null;
+        if (vehicle != null && s.Wheels != null)
+            _marks.Lay(s.Id, at, s.Transform.Rotation, vehicle.Mechanics.Tyres, FitsOf(vehicle), s.Wheels, now);
+        List<Part>? parts = null;
+        if (shape.Fit is { } fit && vehicle != null)
         {
-            if (s.Id == ownId || s.Unplaced || s.Definition is not { } def) return;
-            var at = s.Transform.Position;
-            if (Vector3.DistanceSquared(at, eye) > r2) return;
-            if (BodyOf(def, out var vehicle) is not { } shape) return;
-            var wheels = vehicle is { } profile ? WheelsOf(s, profile, now) : null;
-            if (vehicle != null && s.Wheels != null)
-                _marks.Lay(s.Id, at, s.Transform.Rotation, vehicle.Mechanics.Tyres, FitsOf(vehicle), s.Wheels, now);
-            List<Part>? parts = null;
-            if (shape.Fit is { } fit && vehicle != null)
+            // Every vehicle's engine runs (a parked car idles), so its lamps follow the hour and the weather alone.
+            int? flash = vehicle.Siren == null ? null
+                : VehicleSignalBits.Siren(s.Signals) == SirenMode.Off ? 0 : CarLights.Flash(now, s.Id);
+            int side = VehicleSignalBits.Indicating(s.Signals);
+            bool indicatorLit = false;
+            if (side == 0) _indicating.Remove(s.Id);
+            else
             {
-                // Every vehicle's engine runs (a parked car idles), so its lamps follow the hour and the weather alone.
-                int? flash = vehicle.Siren == null ? null
-                    : VehicleSignalBits.Siren(s.Signals) == SirenMode.Off ? 0 : CarLights.Flash(now, s.Id);
-                int side = VehicleSignalBits.Indicating(s.Signals);
-                bool indicatorLit = false;
-                if (side == 0) _indicating.Remove(s.Id);
-                else
-                {
-                    if (!_indicating.TryGetValue(s.Id, out var on) || on.Side != side) _indicating[s.Id] = on = (side, now);
-                    indicatorLit = CarLights.IndicatorLit(now - on.Since);
-                }
-                var state = new CarLights.State(LampsOn, VehicleSignalBits.Braking(s.Signals),
-                                                VehicleSignalBits.Reversing(s.Signals), flash, side, indicatorLit);
-                parts = new List<Part>();
-                CarLights.Faces(fit, state, 0, parts);
-                AddDoors(s.Id, fit, at, s.Transform.Rotation, now, parts);
-                float distance = Vector3.Distance(at, eye);
-                if (state.Lamps) beams.Add((s.Id, distance));
-                if (flash is not null and not 0) bars.Add((s.Id, distance));
-                placed[s.Id] = (fit, at, s.Transform.Rotation, flash ?? 0);
+                if (!_indicating.TryGetValue(s.Id, out var on) || on.Side != side) _indicating[s.Id] = on = (side, now);
+                indicatorLit = CarLights.IndicatorLit(now - on.Since);
             }
-            // A person is their own body once it is made, a stand-in until then. Players too, by their id, until a
-            // player's body is theirs to choose.
-            if (shape.Kind == BodyKind.Person && People?.Of(s.Id, Vector3.Distance(at, eye)) is { } person)
-            {
-                found.Add((new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready),
-                           BodyKind.Person));
-                return;
-            }
-            var body = shape.Painted != 0
-                ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
-                                        shape.Painted, wheels, shape.Coats, parts, shape.Rim)
-                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels,
-                                        Coats: shape.Coats, Parts: parts, Rim: shape.Rim);
-            found.Add((body, shape.Kind));
-            if (shape.Kind == BodyKind.Vehicle) vehicles.Add(body);
+            var state = new CarLights.State(LampsOn, VehicleSignalBits.Braking(s.Signals),
+                                            VehicleSignalBits.Reversing(s.Signals), flash, side, indicatorLit);
+            parts = into.Parts();
+            CarLights.Faces(fit, state, 0, parts);
+            AddDoors(s.Id, fit, at, s.Transform.Rotation, now, parts);
+            float distance = Vector3.Distance(at, eye);
+            if (state.Lamps) _beams.Add((s.Id, distance));
+            if (flash is not null and not 0) _bars.Add((s.Id, distance));
+            _placed[s.Id] = (fit, at, s.Transform.Rotation, flash ?? 0);
         }
+        // A person is their own body once it is made, a stand-in until then. Players too, by their id, until a
+        // player's body is theirs to choose.
+        if (shape.Kind == BodyKind.Person && People?.Of(s.Id, Vector3.Distance(at, eye)) is { } person)
+        {
+            _found.Add((new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready),
+                        BodyKind.Person));
+            return;
+        }
+        var body = shape.Painted != 0
+            ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
+                                    shape.Painted, wheels, shape.Coats, parts, shape.Rim)
+            : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels,
+                                    Coats: shape.Coats, Parts: parts, Rim: shape.Rim);
+        _found.Add((body, shape.Kind));
+        if (shape.Kind == BodyKind.Vehicle) _vehicles.Add(body);
     }
 
     /// <summary>
@@ -1195,7 +1250,7 @@ public sealed class ClientGraphicsSystem
     /// keeps turning at the last speed the wire gave). No wheels on the wire (a parked vehicle, or a far one whose
     /// wheels were not sent) draw still, at no travel.
     /// </summary>
-    private IReadOnlyList<Wheel> WheelsOf(in EntitySnapshot s, VehicleProfile vehicle, double now)
+    private IReadOnlyList<Wheel> WheelsOf(in EntitySnapshot s, VehicleProfile vehicle, double now, Dictionary<int, Wheel[]> kept)
     {
         var fits = FitsOf(vehicle);
         if (!_turning.TryGetValue(s.Id, out var turning) || turning.Angle.Length != fits.Length)
@@ -1203,7 +1258,7 @@ public sealed class ClientGraphicsSystem
         double seconds = double.IsFinite(turning.LastAt) && now > turning.LastAt ? now - turning.LastAt : 0.0;
         turning.LastAt = now;
         var states = s.Wheels;
-        var wheels = new Wheel[fits.Length];
+        if (!kept.TryGetValue(s.Id, out var wheels) || wheels.Length != fits.Length) kept[s.Id] = wheels = new Wheel[fits.Length];
         for (int i = 0; i < fits.Length; i++)
         {
             var state = states is { } given && i < given.Length ? given[i] : default;
@@ -1376,14 +1431,17 @@ public sealed class ClientGraphicsSystem
     /// </summary>
     public static void DrawCarLights(Scene scene, IReadOnlyList<CarLights.Light> lights, Dictionary<long, int> drawn)
     {
-        var keep = new HashSet<long>(lights.Select(l => l.Key));
-        foreach (var gone in drawn.Keys.Where(k => !keep.Contains(k)).ToList())
+        foreach (var (key, id) in drawn)
         {
-            scene.RemoveSpot(drawn[gone]);
-            drawn.Remove(gone);
+            bool wanted = false;
+            for (int i = 0; i < lights.Count && !wanted; i++) wanted = lights[i].Key == key;
+            if (wanted) continue;
+            scene.RemoveSpot(id);
+            drawn.Remove(key);
         }
-        foreach (var light in lights)
+        for (int i = 0; i < lights.Count; i++)
         {
+            var light = lights[i];
             drawn.TryGetValue(light.Key, out int id);
             int made = light.IsSpot
                 ? scene.Spot(id, light.At, light.Axis, light.Candela, light.InnerRadians, light.OuterRadians,

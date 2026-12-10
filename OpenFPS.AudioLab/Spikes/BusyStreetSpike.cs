@@ -158,6 +158,18 @@ public static class BusyStreetSpike
         var audio = new ClientAudioSystem(facade, mapping, player, () => clock.Elapsed.TotalSeconds, beacons: beacons);
         audio.WorldAudio.Sounds.SelfId = self;
         audio.WorldAudio.Sounds.Self = () => (player.Position, player.Rotation);
+        // graphics: the pictures drawn as the game draws them, off screen, so their cost is measured with the rest.
+        ClientGraphicsSystem? graphics = null;
+        OpenFPS.Graphics.Renderer? renderer = null;
+        if (args.Contains("graphics"))
+        {
+            graphics = new ClientGraphicsSystem(player);
+            graphics.SetRoads(MapRoadsBuilder.Build(data, Array.Empty<CrossingRails>()));
+            graphics.SetWorldTime(F(Arg(args, "hour") ?? "12"), 172, facade.Clock.Now);
+            renderer = new OpenFPS.Graphics.Renderer();
+            if (!renderer.Start(0, 1280, 720, OpenFPS.Graphics.Renderer.OpenGL)) { Console.WriteLine($"FAIL: {renderer.Failure}"); return 1; }
+            graphics.Attach(renderer);
+        }
         var others = new OtherBodies { Clock = facade.Clock };
         others.OnStepTriggered += audio.OnPlayerFootstep;
         long steps = 0;
@@ -266,6 +278,7 @@ public static class BusyStreetSpike
                 var snapshot = world.GetSnapshot();
                 others.Update(snapshot, self);
                 audio.Update(snapshot);
+                graphics?.Update(null, snapshot, self, facade.Clock.Now, world.Wind.At(world.Clock.WorldTime), world.Clock.WorldTime);
                 facade.StepByHand();
 
                 if (now >= nextCensus)
@@ -318,6 +331,8 @@ public static class BusyStreetSpike
             int reduced = ranks.Count(v => v.Detail == OpenFPS.Sound.Core.Engine.EngineDetail.Reduced);
             Say($"render pool: {ranks.Count} engine(s) and machine(s), {reduced} at reduced detail; "
               + $"{ranks.Count(v => v.Distance < 50f)} within 50 m, {ranks.Count(v => v.Distance >= 150f)} past 150 m");
+            if (renderer != null) Say($"pictures: {Interlocked.Read(ref renderer.Frames)} frames drawn");
+            graphics?.Detach(); renderer?.Dispose();
             Volatile.Write(ref running, false); serverThread.Join(); facade.Dispose();
         }
         Say($"totals: {censuses} censuses; binaural free at least {worstFree}; mixer {100 * loadSum / Math.Max(1, censuses):F0} % on average, "

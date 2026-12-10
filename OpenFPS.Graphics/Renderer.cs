@@ -63,8 +63,8 @@ public sealed class Renderer : IDisposable
         int.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_FPS"), out int fps) && fps >= 0 ? fps : 60;
 
     /// <summary>
-    /// Starts drawing into a native window (an X11 Window id, or an HWND) of the given size in pixels. Returns
-    /// once the renderer has started or failed.
+    /// Starts drawing into a native window (an X11 Window id, or an HWND) of the given size in pixels, or off screen
+    /// for window 0 (the lab, to measure what the pictures cost). Returns once the renderer has started or failed.
     /// </summary>
     public bool Start(ulong window, uint width, uint height, int backend = F.BackendVulkan, bool readable = false)
     {
@@ -188,7 +188,8 @@ public sealed class Renderer : IDisposable
     {
         var scene = Scene.Create(backend, out error);
         if (scene == null) return null;
-        if (scene.AttachWindow(window, _width, _height, readable, out error)) return scene;
+        if (window == 0 ? scene.AttachHeadless(_width, _height, out error) : scene.AttachWindow(window, _width, _height, readable, out error))
+            return scene;
         scene.Dispose();
         return null;
     }

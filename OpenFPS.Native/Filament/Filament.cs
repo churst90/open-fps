@@ -52,7 +52,9 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_mesh_add(IntPtr g, float[] positions, float[] normals, uint vertexCount,
                                           uint[] indices, uint indexCount, float[] baseColor, float roughness, float metallic);
-    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_transform(IntPtr g, int id, float[] matrix);
+    // The sixteen floats of a System.Numerics matrix as they lie in memory (copied during the call): no array per mesh
+    // per frame.
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_transform(IntPtr g, int id, in System.Numerics.Matrix4x4 matrix);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_mesh_remove(IntPtr g, int id);
     [DllImport(Lib, CallingConvention = CC)]
     public static extern void ofg_mesh_pattern(IntPtr g, int id, int color, int normal, float[] baseColor, float roughness,

@@ -13,6 +13,9 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
   shared liveries (a `"liveries"` object, now required, and `"livery"` on a vehicle), darker popular paints, and
   spoked rims (`RimKind.Alloy` and `RimKind.Steel`). `MeasuredBody.Built` gains `PopularSlots` and `Rim`;
   `WorldPicture.Body` gains `Rim`.
+- `Renderer.Start` with window 0 draws off screen, for measuring what pictures cost. `Filament.ofg_mesh_transform`
+  takes the matrix as `in Matrix4x4` instead of a float array (the same sixteen floats; the native library is
+  unchanged).
 - `Renderer.Start` now falls back either way, OpenGL to Vulkan as well as Vulkan to OpenGL, and says so in
   `Renderer.FellBack` (a sentence to speak) and `Renderer.FellBackBecause` (the driver's reason).
 

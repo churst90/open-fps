@@ -304,8 +304,10 @@ public sealed class WorldPicture
     private void Move(Scene scene, IReadOnlyList<Body> bodies)
     {
         _bodiesSeen.Clear();
-        foreach (var b in bodies)
+        // Indexed, not foreach: an interface's enumerator is an object a frame, as is each body's parts'.
+        for (int i = 0; i < bodies.Count; i++)
         {
+            var b = bodies[i];
             _bodiesSeen.Add(b.Id);
             object shape = (object?)b.Ready ?? b.Shape;
             if (!_bodies.TryGetValue(b.Id, out var held) || !ReferenceEquals(held.Shape, shape))
@@ -346,10 +348,11 @@ public sealed class WorldPicture
     // thread only ever sees a finished shape.
     private void BuildWheels(IReadOnlyList<Body> bodies)
     {
-        foreach (var b in bodies)
-            if (b.Wheels is { } wheels)
-                foreach (var w in wheels)
+        for (int i = 0; i < bodies.Count; i++)
+            if (bodies[i] is { Wheels: { } wheels } b)
+                for (int j = 0; j < wheels.Count; j++)
                 {
+                    var w = wheels[j];
                     var key = (w.Radius, w.Width, w.RimRadius, b.Rim?.Kind ?? RimKind.Disc);
                     if (!_wheelShapes.ContainsKey(key) && _wheelWanted.Add(key)) _wheelWaiting.Enqueue(key);
                 }
@@ -423,8 +426,9 @@ public sealed class WorldPicture
         if (b.Parts is not { Count: > 0 } && held.Parts.Count == 0) return;
         foreach (var made in held.Parts.Values) made.Seen = false;
         if (b.Parts is { } parts)
-            foreach (var part in parts)
+            for (int i = 0; i < parts.Count; i++)
             {
+                var part = parts[i];
                 if (held.Parts.TryGetValue(part.Key, out var drawn) && !SameMake(drawn.Made, part))
                 {
                     scene.Remove(drawn.Mesh);

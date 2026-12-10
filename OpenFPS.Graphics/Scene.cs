@@ -186,11 +186,7 @@ public sealed class Scene : IDisposable
         Vector3 t = Axes.ToFilament(position);
         m.M41 = t.X; m.M42 = t.Y; m.M43 = t.Z;
         // System.Numerics is row-vector, so its rows are Filament's columns: the floats go across as they lie.
-        F.ofg_mesh_transform(_handle, mesh, new[]
-        {
-            m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
-            m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44,
-        });
+        F.ofg_mesh_transform(_handle, mesh, in m);
     }
 
     public void Remove(int mesh) => F.ofg_mesh_remove(_handle, mesh);

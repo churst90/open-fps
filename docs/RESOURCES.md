@@ -83,7 +83,7 @@ nothing audible.
   - A frame costs 10 to 14 ms in the lab's `--picture`, counting the read-back.
   - The sky is made again only when the sun moves (dc8bb585).
 - **Not measured here.** The GPU's share and the frame cost in the running client would need the GUI client,
-  which this survey did not run.
+  which this survey did not run. Its garbage is measured below ("Garbage with graphics on").
 
 ### Disk
 
@@ -163,6 +163,31 @@ machine with a load average of 20 to 35 from other sessions.
 
   Fewer, larger collections halve the total pause but make each one two to eight times longer, and a pause longer
   than a mixer block is a late block. Nothing was put in the runtimeconfig: the default has the shortest pauses.
+
+### Garbage with graphics on, 2026-12-10 (lessgc-gfx)
+
+The lab's busy street now draws the pictures as the client does, off screen at 1280x720 on OpenGL
+(`--busy-street graphics`; `Renderer.Start` with window 0). Release, EventPipe allocation ticks and GC events,
+20 to 38 s, a load average of 4 to 17 from other sessions.
+
+| | MB/s allocated | collections/s | pause ms/s | longest pause ms |
+|---|---|---|---|---|
+| graphics off | 66 | 6.8 | 14.2 | 4.3 |
+| graphics on, before | 120 | 12.3 | 48.7 | 10.9 |
+| graphics on, after | 50 | 4.9 | 19.2 | 7.9 |
+
+- **Where the extra 54 MB/s came from:**
+  - 35 MB/s on the render thread: `Scene.Place` made a 16-float array for every mesh, every frame (bodies,
+    wheels, lamps and doors). The matrix now goes to Filament as it lies in memory; Filament copies it in the call.
+  - 27 MB/s on the game loop: each tick made a new list of bodies, a list of found bodies, a list of parts per
+    vehicle, a wheel array per vehicle and LINQ lists. Two sets of lists now take turns: the render thread draws
+    from one while the next tick fills the other, and a set is filled again only once the render thread has
+    finished placing the frame after it.
+  - About 2 MB/s from enumerating interfaces on the render thread, and the car lights' LINQ.
+- **What is left with graphics on** is mostly the crowd's background thread making bodies as people come near
+  (about 3 MB/s) and fires; the snapshot and the traced reverb remain as with graphics off.
+- **Not garbage: the mixer's load.** FMOD's mixer ran at 49 % of real time with graphics off and 64 % with them on,
+  before and after this change alike: the render thread competes for the cores, which the collector does not explain.
 
 ## 5. The crackle when the city arrives
 
