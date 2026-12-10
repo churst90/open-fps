@@ -23,16 +23,18 @@
     <!-- The native SQLite under EF Core: 2.1.10 bundles SQLite before 3.50.2 (CVE-2025-6965, GHSA-2m69-gcr7-jv3q).
          The 3.x lib packages carry the native library only and follow SQLite's own version. -->
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.50.3" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.4">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
     <PackageReference Include="Serilog" Version="4.3.1" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <!-- The transport (docs/ENGINE_PACKAGES.md, stage 6): Common holds the wire's types, not the socket.
          Until now this came through Common; the server's own files are the ones that use it. -->
     <PackageReference Include="LiteNetLib" Version="1.2.0" />
+  </ItemGroup>
+
+  <!-- The collector keeps its heap compact instead of holding freed gaps (docs/RESOURCES.md, item 1): on the city
+       4.8 GB resident fell to 3.1 GB with no CPU measurably spent on it. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
   </ItemGroup>
 
   <ItemGroup>
