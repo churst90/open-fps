@@ -40,11 +40,13 @@ public sealed class ServerHearing
             if (entry.Build is { IsCompleted: false }) return entry.Hearing;
             if (!_maps.TryGetMap(mapId, out var world, out _, out _, out _)
                 || !_maps.TryGetMapData(mapId, out var data)) return entry.Hearing;
-            // The entities are read on the tick thread; the graph over the immutable snapshot is built off it.
-            var snapshot = Snapshot(mapId, world, data, key.Item1);
+            // The entities are read on the tick thread; the regions and the graph over them are made off it. Made
+            // on the tick, the city's regions held it 0.5 to 0.8 s at each door's swing, and the server dropped ticks.
+            var read = Read(mapId, world);
             entry.BuildingKey = key;
             entry.Build = Task.Run(() =>
             {
+                var snapshot = Snapshot(read, data, key.Item1);
                 var hearing = new Hearing(snapshot);
                 var sight = new Sight(snapshot);
                 lock (_lock)
@@ -75,14 +77,31 @@ public sealed class ServerHearing
             if (_maps.RoomsWanted(mapId)) For(mapId);
     }
 
-    /// <summary>The server's fixed things as the client would hold them, with the map's rooms, air and bounds.</summary>
-    private WorldSnapshot Snapshot(string mapId, World world, OpenFPS.Server.Repositories.MapData data, long version)
+    /// <summary>What a hearing is made from, read from the map's entities on the tick thread.</summary>
+    private sealed record Reading(List<OpenFPS.Common.Networking.EntityDefinition> Definitions, RoomCells? Rooms, TriangleWorld? Geometry,
+                                  List<int> Unindexed);
+
+    private Reading Read(string mapId, World world)
     {
-        var definitions = EntityDefinitionFactory.StaticDefinitions(world);
+        var unindexed = new List<int>();
+        TriangleWorld? triangles = null;
+        if (_maps.TryGetGeometry(mapId, out var geometry))
+        {
+            triangles = geometry.World;
+            if (_maps.TryGetMap(mapId, out _, out _, out var mapGrid, out _))
+                foreach (var e in mapGrid.Unindexed) unindexed.Add(e.Id);
+        }
+        return new Reading(EntityDefinitionFactory.StaticDefinitions(world), _maps.RoomsOf(mapId), triangles, unindexed);
+    }
+
+    /// <summary>The server's fixed things as the client would hold them, with the map's rooms, air and bounds.</summary>
+    private static WorldSnapshot Snapshot(Reading read, OpenFPS.Server.Repositories.MapData data, long version)
+    {
+        var definitions = read.Definitions;
         var snapshot = new WorldSnapshot
         {
             AcousticMap = EntityAcoustics.GenerateRegions(definitions, data.Size, data.MinBound, data.VoxelResolution,
-                                                          data.OcclusionFloor, report: false, floods: _maps.RoomsOf(mapId)),
+                                                          data.OcclusionFloor, report: false, floods: read.Rooms),
             GeometryVersion = version,
             TileMetres = data.TileMetres,
             Temperature = data.Temperature,
@@ -93,11 +112,10 @@ public sealed class ServerHearing
         foreach (var def in definitions)
             snapshot.Entities[def.EntityId] = new EntitySnapshot { Id = def.EntityId, Definition = def, Transform = def.Transform };
         // The static solids as triangles, as the client holds them: a ray tests the tiles, not every box.
-        if (_maps.TryGetGeometry(mapId, out var geometry))
+        if (read.Geometry != null)
         {
-            snapshot.Geometry = geometry.World;
-            if (_maps.TryGetMap(mapId, out _, out _, out var mapGrid, out _))
-                foreach (var e in mapGrid.Unindexed) snapshot.UnindexedStatics.Add(e.Id);
+            snapshot.Geometry = read.Geometry;
+            foreach (int id in read.Unindexed) snapshot.UnindexedStatics.Add(id);
         }
         // The fixed solids in the static grid a client has, for the box path (no triangle world).
         var grid = new SpatialGrid<int>(10f, 400);

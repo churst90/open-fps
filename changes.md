@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-09
+- The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes
+  the server's hearing again, and it made the map's acoustic regions on the tick: 0.5 to 0.8 s on the city, so the
+  loop fell behind and dropped 15 to 70 ticks at a time, all day while people came and went through doors. It began
+  on 12-04, when the people's sight of falls first asked for the hearing every tick. Now the tick reads the map's
+  entities (12 ms in the test, against 717 ms for the regions) and the regions are made with the rest of the
+  hearing off it (HearingCostTests). The hearing is made from the same things, so nothing heard changes. Neither
+  the wire hash (41fbc1d4ba8f) nor the door fingerprint changes.
 - Graphics: the first measured car bodies (docs/GRAPHICS.md, stage 6 step 8). The `charger440` is drawn as a 1969
   Charger-style coupe, orange with two black racing stripes over the bonnet, roof and boot; the police cars
   (`police_interceptor`, `police_v8`) as a Crown Victoria-style saloon, black with white doors. Badges, names and
