@@ -42,6 +42,8 @@ public class CityListeningSpotsTests
     [InlineData(1489, "-14.2 -102.7 9.3", "Marlow Tower stairwell, floor 3")]
     [InlineData(2013, "-10.6 -105.5 24.1", "Marlow Tower roof access")]
     [InlineData(5824, "0.0 -212.5 0.1", "Tunnel, north portal")]
+    [InlineData(5688, "-66.8 62.0 0.3", "Parking garage, level 0")]
+    [InlineData(6237, "254.0 190.0 0.1", "Hangar")]
     public void You_can_stand_there(int room, string typed, string name)
         => ListeningSpots.Check(DoorChoiceTests.Maps, "city", room, typed, name);
 }

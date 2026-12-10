@@ -4,6 +4,18 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Rooms open to the outdoors ring longer (2026-12-10, open-once). An opening was counted twice, in the room's
+  lining and again by the route out through it, so open rooms died away too fast. Restart the server and update the
+  client (the wire hash moves). Clap or fire once and listen to the tail: the parking garage, level 0
+  (`/tp -66.8 62.0 0.3`) went from about 2.2 s to 3.5 s in the middle band, the hangar (`/tp 254.0 190.0 0.1`) from
+  6.4 to 9.3 s, the tunnel's north portal (`/tp 0.0 -212.5 0.1`) from 1.1 to 1.6 s. Rooms that open only onto other
+  rooms barely change. Say if any now sounds too long for what you can hear of its size.
+- The crackle on arrival (2026-12-10, offmix and lessgc). The late field of the room you stand in is convolved on a
+  worker instead of the mixer, and the client collects garbage about half as often. Log in to the city and stand
+  still for the first twenty seconds, then walk indoors and out: say whether the crackle is gone, rarer or the same.
+  A late block from the worker plays as a moment of silence in the tail, never a click. The client's "Mixer load"
+  line counts late blocks and collections, so a log from a run that still crackles says which it was. Before
+  anything that changes the sound (another room's reverb at order 1, or fewer echo rigs), this has to be heard.
 - A thrown thing sliding on the floor (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.25). Restart the server and update the
   client (the wire hash moves). `/give cardboard_box`, `/give first_aid_kit`, `/give water_bottle` and `/give basket`,
   and Shift+Q each to throw it. In the hangar's middle (`/tp 254.0 190.0 0.1`, 260 mm of concrete under a steel roof,
