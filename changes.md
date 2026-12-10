@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-10
+- Walking at a slant into a wall still slides you along it, and now your sleeve is heard brushing the wall while you
+  slide (Cody: "keep sliding, but hear it"). It is a slide like a thrown thing's on a floor, its contact solved in
+  time: the wall is the floor, as a bump reads it (a solid wall is the panel between its joints, so a street's 78 m
+  brick front is 10.5 m of brick), the upper arm in its sleeve is the thing, leaned on at the share of the walk aimed
+  at the wall, and the slip is the walk along it (`WallBrush`). It sounds where the shoulder touches, not at the
+  wall's middle (`EntitySnapshot.SlideOffset`), is heard only by you, like the bumps, and follows the wall bumps
+  setting. Along a wall of many panels it is one slide; a stop is heard within about 0.15 s. Its voice is made off
+  the thread where sounds are placed, so it starts about a third of a second after the slide does, and plays on the
+  engine render pool at 22 to 32 % of one core while it lasts. At 45 degrees in Brandt Court's lobby it is 52 dB at
+  a metre on plaster and 54 dB on brick, 6 dB under a footstep as the game places them. The lab renders it with
+  `--wall-brush`. The wire hash moves to 0179d4ba1563 (OpenFPS.Common changed), so the server and the Windows client
+  deploy together; the door fingerprint does not move, and no stream or stored render changes.
 - A hand reaches a thing only with nothing solid between: a wall, door, fence or glass between your shoulder and the
   thing stops it (`HandReach`, in OpenFPS.Common so the client and the server ask the same walls). Distance alone
   reached through walls: walking the city, a ground-floor flat's gas hob, 0.3 m inside the outer wall, was named from

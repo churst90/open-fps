@@ -237,6 +237,10 @@ public struct EntitySnapshot
     /// <see cref="Lever"/>; null when it is not sliding.</summary>
     public string? Slide;
 
+    /// <summary>Where on it the slide is heard, in its own frame from its middle: a sleeve brushing a long wall is
+    /// heard where it touches, not at the wall's middle. Zero for a thing's own slide.</summary>
+    public Vector3 SlideOffset;
+
     /// <summary>Whether a body on foot stands on something, as the server's step left it
     /// (EntityState.Grounding); Unknown for anything no step stands.</summary>
     public Grounding Grounding;

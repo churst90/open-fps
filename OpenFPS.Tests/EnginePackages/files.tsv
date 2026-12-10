@@ -28,6 +28,7 @@ OpenFPS.Accessibility/TrackCategory.cs	Accessibility
 OpenFPS.Accessibility/TurnNarration.cs	Accessibility	
 OpenFPS.Accessibility/UiCue.cs	Accessibility	
 OpenFPS.Accessibility/UiSounds.cs	Accessibility	
+OpenFPS.Accessibility/WallBrush.cs	Accessibility	
 OpenFPS.Accessibility/WallBumps.cs	Accessibility	
 OpenFPS.Accessibility/ZoneSettle.cs	Accessibility	
 OpenFPS.Acoustics/AcousticBoxes.cs	Acoustics	

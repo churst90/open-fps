@@ -702,6 +702,7 @@ public sealed partial class ClientGameSession : IDisposable
         _reconciler.Reset();
         _controller.Teleported();
         _bumps.Reset();
+        _brush.Reset();
         _edges.Reset();
         _sight.Reset();
         _state.VisualOffset = Vector3.Zero;
@@ -719,6 +720,7 @@ public sealed partial class ClientGameSession : IDisposable
         _reconciler.Pushing = _state.IsPushing;
         _reconciler.Reset();
         _bumps.Reset();
+        _brush.Reset();
         _edges.Reset();
         _state.VisualOffset = Vector3.Zero;
         if (_state.IsPushing) Serilog.Log.Information("Pushing entity {Id}.", pushingEntityId);
@@ -1153,6 +1155,7 @@ public sealed partial class ClientGameSession : IDisposable
                 _controller.Teleported();
                 _stairs.Reset();
                 _bumps.Reset();
+                _brush.Reset();
                 _edges.Reset();
                 _sight.Reset();
 
@@ -1183,6 +1186,7 @@ public sealed partial class ClientGameSession : IDisposable
                         {
                             _controller.Teleported();   // moved, not walked: forget the stride
                             _bumps.Reset();             // ...and the wall you were against
+                            _brush.Reset();             // ...and brushed along
                             _edges.Reset();             // ...and the drop you were warned of
                         }
                 break;
@@ -1369,6 +1373,8 @@ public sealed partial class ClientGameSession : IDisposable
     // ── Bumping into things ─────────────────────────────────────────────────────────────────────
 
     private readonly WallBumps _bumps = new();
+    private readonly WallBrush _brush = new();
+    private string? _brushLogged;
     private int _bumpSeed;
 
     /// <summary>When the edge of what is built last stopped the body, when its tone last played, and
@@ -1408,11 +1414,12 @@ public sealed partial class ClientGameSession : IDisposable
     /// </summary>
     private void UpdateWallBump(WorldSnapshot snapshot, ClientInputUpdate input)
     {
-        if (_state.IsRiding) { _bumps.Reset(); return; }
+        if (_state.IsRiding) { _bumps.Reset(); _brush.Reset(); _world.BrushQuiet(); return; }
         // Only faces that stand up, and never the ground: a floor's edge, a kerb, a step you could
         // take, a ceiling met on a jump.
         var first = WallBumps.Resolve(_reconciler.LastContact, snapshot, _state.EyeHeight, out var firstStruck);
         var second = WallBumps.Resolve(_reconciler.LastSecondContact, snapshot, _state.EyeHeight, out var secondStruck);
+        UpdateWallBrush(first ?? second, first != null ? firstStruck : secondStruck);
         if (!_bumps.Bump(first, second, _state.Position, out var bumped) || bumped is not { } hit) return;
         var struck = first is { } f && f.EntityId == hit.EntityId ? firstStruck : secondStruck;
         if (!NavigationAids.WallBumps) return;
@@ -1433,6 +1440,23 @@ public sealed partial class ClientGameSession : IDisposable
                 Sounds = sounds,
             }, _audioEngine.Clock.Now);
         _speech.Speak(name, interrupt: true);
+    }
+
+    /// <summary>
+    /// Sliding along what the step pressed into: the sleeve brushing it, heard on it where it touches, while the slide
+    /// lasts (<see cref="WallBrush"/>). Local only, and with the bumps: switched off, neither is heard.
+    /// </summary>
+    private void UpdateWallBrush(BodyContact? contact, in AcousticBody struck)
+    {
+        var brushing = NavigationAids.WallBumps
+            ? _brush.Update(contact, struck, _state.Velocity, _simTime)
+            : null;
+        if (brushing is not { } b) { _world.BrushQuiet(); return; }
+        _world.Brush(b.EntityId, b.Key, b.Slip, b.Where);
+        if (b.Key == _brushLogged) return;
+        _brushLogged = b.Key;
+        Serilog.Log.Information("[BRUSH] e{Id} {Material} at {Pos}, slip {Slip:F2} m/s, {Key}",
+            b.EntityId, struck.Material, b.Where, b.Slip, b.Key);
     }
 
     // ── Saying what is ahead: as you turn, look, walk, and as things pass ─────────────────────

@@ -224,7 +224,7 @@ public sealed class WallBumps
     /// Whether a bump meets a person's own body. The collider is what is struck: a machine somebody walks behind
     /// is a person to the scope (SightKinds), but its box is the machine, so it is struck as a thing.
     /// </summary>
-    static bool MetAsBody(in AcousticBody struck)
+    internal static bool MetAsBody(in AcousticBody struck)
         => Sightline.IsPerson(struck) && ModelKindTable.BodyOf(struck.SoundId) == null;
 
     /// <summary>
