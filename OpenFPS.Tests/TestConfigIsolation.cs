@@ -27,6 +27,7 @@ internal static class TestConfigIsolation
         System.Environment.SetEnvironmentVariable("XDG_DATA_HOME", data);
         System.Environment.SetEnvironmentVariable("OPENFPS_RENDER_CACHE", Path.Combine(data, "renders"));
         System.Environment.SetEnvironmentVariable("OPENFPS_MESH_CACHE", Path.Combine(data, "meshes"));
+        System.Environment.SetEnvironmentVariable("OPENFPS_TEXTURE_CACHE", Path.Combine(data, "textures"));
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try { Directory.Delete(scratch, recursive: true); }
@@ -77,9 +78,12 @@ public class TestConfigIsolationTests
         {
             // Moved by OPENFPS_SETTINGS_DIR.
             "OpenFPS.Accessibility/SettingsFolder.cs: SpecialFolder.ApplicationData",
-            // Moved by OPENFPS_RENDER_CACHE and OPENFPS_MESH_CACHE.
+            // Moved by OPENFPS_RENDER_CACHE, OPENFPS_MESH_CACHE and OPENFPS_TEXTURE_CACHE.
             "OpenFPS.Client.Core/ClientAudioPaths.cs: SpecialFolder.LocalApplicationData",
             "OpenFPS.Client.Core/MeshAssetFetcher.cs: SpecialFolder.LocalApplicationData",
+            "OpenFPS.Graphics/SurfaceTextures.cs: SpecialFolder.LocalApplicationData",
+            // F9's frame capture: asked only while pictures are drawn, and no test saves frames.
+            "OpenFPS.Client.Core/ClientGraphicsSystem.cs: SpecialFolder.UserProfile",
             // The two programs' own start-up (a log folder, a crash folder): no test runs a program's Main.
             "OpenFPS.Client/Program.cs: SpecialFolder.LocalApplicationData",
             "OpenFPS.Client.Gtk/Program.cs: SpecialFolder.UserProfile",

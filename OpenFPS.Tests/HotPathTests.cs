@@ -302,9 +302,14 @@ public class HotPathTests
     private static ClientWorldState LoadedWorld()
     {
         var world = new ClientWorldState();
+        // The walls' triangles built in place and published before a test looks: built off the thread, they landed
+        // between two snapshot requests on a runner and moved the version (2026-12-10).
+        world.Geometry.Runner = work => work();
+        world.RefreshRunner = work => work();
         world.Clear(new Vector3(100, 20, 100));
         world.RegisterDefinition(Wall(id: 1, new Vector3(5, 1, 5)));
         world.RegisterDefinition(Wall(id: 2, new Vector3(-5, 1, -5)));
+        world.GetSnapshot();
         return world;
     }
 
