@@ -163,10 +163,12 @@ public class WorldPictureTests
         var graphics = new ClientGraphicsSystem(new LocalPlayerState());
         var bodies = graphics.BodiesOf(snap, ownId: 1, eye: new Vector3(0, 1.7f, 0));
         Assert.Equal(new[] { 2, 3, 5, 6 }, bodies.Select(b => b.Id));
-        // People are figures their collider's height; the bus is its shell; the crate its box, in its material.
+        // People are figures their collider's height; the bus is its stand-in body, the bus's own height; the crate
+        // its box, in its material.
         Assert.Equal(1.8f, bodies[0].Shape.BoundsMax.Y, 4);
         Assert.Equal(1.75f, bodies[1].Shape.BoundsMax.Y, 4);
-        Assert.Same(OpenFPS.Models.MachineRegistry.Shell("school_bus").Shell.Mesh, bodies[2].Shape);
+        Assert.Equal(OpenFPS.Models.MachineRegistry.VehicleFor("school_bus").HeightMetres, bodies[2].Shape.BoundsMax.Y, 3);
+        Assert.NotSame(OpenFPS.Models.MachineRegistry.Shell("school_bus").Shell.Mesh, bodies[2].Shape);
         Assert.Equal(new[] { "Wood" }, bodies[3].Materials);
         // A shape is made once and kept: the picture tells a body's change of shape by the reference.
         Assert.Same(bodies[0].Shape, graphics.BodiesOf(snap, 1, new Vector3(0, 1.7f, 0))[0].Shape);

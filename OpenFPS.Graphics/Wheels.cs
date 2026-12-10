@@ -15,6 +15,12 @@ namespace OpenFPS.Graphics;
 /// <param name="Steer">Radians turned to the left of straight ahead, as the wire's SwivelRad gives it.</param>
 public readonly record struct Wheel(Vector3 Centre, float Radius, float Width, float RimRadius, float Spin, float Steer);
 
+/// <summary>A rim's face: a plain disc, a cast wheel's five spokes, or a pressed steel wheel's ring of hand holes.</summary>
+public enum RimKind { Disc, Alloy, Steel }
+
+/// <summary>A body's rims: their face and their paint.</summary>
+public readonly record struct Rim(RimKind Kind, Paint Paint);
+
 /// <summary>
 /// The laws of the wheels the picture draws (docs/GRAPHICS.md 7.4, steps 1 to 3), in the engine's frame. A wheel
 /// rolls forward about the body's +x, so a point on its top moves forward; a positive steer turns it to the left,
@@ -29,8 +35,9 @@ public static class Wheels
 
     /// <summary>
     /// A tyre and a rim from a tyre's size, built for one size and reused by every wheel of it: a tyre as a tube
-    /// of the unloaded radius and section width with its two sidewalls, and a rim as a solid disc inside it, its
-    /// radius the rim's own. Built off the render thread; the scene makes a mesh of each wheel from it.
+    /// of the unloaded radius and section width with its two sidewalls, and a rim inside it, its radius the rim's
+    /// own: a solid disc, or a face of spokes over a dark well (<see cref="RimKind"/>). Built off the render thread;
+    /// the scene makes a mesh of each wheel from it.
     /// </summary>
     internal sealed record Geometry(Vector3[] TyrePositions, Vector3[] TyreNormals, int[] TyreIndices,
                                     Vector3[] RimPositions, Vector3[] RimNormals, int[] RimIndices)
@@ -38,7 +45,15 @@ public static class Wheels
         /// <summary>Sides a tyre and rim are drawn with, a choice: 24 holds a 0.35 m wheel's edge to a pixel at 5 m.</summary>
         public const int Sides = 24;
 
-        public static Geometry Of(float radius, float width, float rimRadius)
+        /// <summary>A spoked face, in fractions of the rim's radius: the spokes, the hub's and the lip's radii, the
+        /// share of the lip's circle the spokes cover, and how deep the well behind them is, m. Chosen: a cast wheel's
+        /// five broad spokes, and a steel wheel's ring of ten hand holes, shallow, between a wide centre and rim.</summary>
+        private readonly record struct Face(int Spokes, float Hub, float Lip, float Share, float Depth);
+
+        private static readonly Face AlloyFace = new(5, 0.28f, 0.86f, 0.38f, 0.045f);
+        private static readonly Face SteelFace = new(10, 0.45f, 0.72f, 0.70f, 0.025f);
+
+        public static Geometry Of(float radius, float width, float rimRadius, RimKind kind = RimKind.Disc)
         {
             float half = width * 0.5f;
             float rim = Math.Clamp(rimRadius, 0.02f, radius * 0.95f);
@@ -69,13 +84,65 @@ public static class Wheels
                 metal.Quad(new(-rimHalf, rimOuter * c0, rimOuter * s0), new(-rimHalf, rimOuter * c1, rimOuter * s1),
                            new(rimHalf, rimOuter * c1, rimOuter * s1), new(rimHalf, rimOuter * c0, rimOuter * s0),
                            n0, n1, n1, n0);
+                if (kind != RimKind.Disc) continue;
                 metal.Triangle(new(rimHalf, 0f, 0f), new(rimHalf, rimOuter * c0, rimOuter * s0),
                                new(rimHalf, rimOuter * c1, rimOuter * s1), Vector3.UnitX);
                 metal.Triangle(new(-rimHalf, 0f, 0f), new(-rimHalf, rimOuter * c1, rimOuter * s1),
                                new(-rimHalf, rimOuter * c0, rimOuter * s0), -Vector3.UnitX);
             }
+            if (kind != RimKind.Disc)
+                foreach (float side in new[] { -1f, 1f })
+                    Spoked(tyre, metal, kind == RimKind.Alloy ? AlloyFace : SteelFace, side, rimHalf, rimOuter);
             return new Geometry(tyre.Positions.ToArray(), tyre.Normals.ToArray(), tyre.Indices.ToArray(),
                                 metal.Positions.ToArray(), metal.Normals.ToArray(), metal.Indices.ToArray());
+        }
+
+        // One face of a spoked rim, at the side of the axle side gives: the lip and the hub flush with the rim's end,
+        // the spokes between them, and walls down from each into a well whose floor, in the tyre's dark rubber, is
+        // what the holes show.
+        private static void Spoked(Builder tyre, Builder metal, Face f, float side, float rimHalf, float rim)
+        {
+            var outward = new Vector3(side, 0f, 0f);
+            float depth = MathF.Min(f.Depth, rimHalf * 0.8f);
+            float face = side * rimHalf, back = side * (rimHalf - depth);
+            float hub = f.Hub * rim, lip = f.Lip * rim;
+            static Vector3 At(float x, float r, float a) => new(x, r * MathF.Cos(a), r * MathF.Sin(a));
+            static Vector3 Radial(float a) => new(0f, MathF.Cos(a), MathF.Sin(a));
+            for (int i = 0; i < Sides; i++)
+            {
+                float a0 = 2f * MathF.PI * i / Sides, a1 = 2f * MathF.PI * (i + 1) / Sides;
+                // The lip, from the rim's edge in, and its inside wall down to the well.
+                metal.Facing(At(face, lip, a0), At(face, rim, a0), At(face, rim, a1), At(face, lip, a1), outward);
+                var aMid = 0.5f * (a0 + a1);
+                metal.Facing(At(face, lip, a0), At(face, lip, a1), At(back, lip, a1), At(back, lip, a0), -Radial(aMid));
+                // The hub, and its wall.
+                metal.Facing(At(face, 0f, a0), At(face, hub, a0), At(face, hub, a1), At(face, 0f, a1), outward);
+                metal.Facing(At(face, hub, a0), At(face, hub, a1), At(back, hub, a1), At(back, hub, a0), Radial(aMid));
+                // The well's floor.
+                tyre.Facing(At(back, 0f, a0), At(back, rim, a0), At(back, rim, a1), At(back, 0f, a1), outward);
+            }
+            // Each spoke as broad along its length as at the lip, so it flares towards the hub, short of meeting the
+            // next; a little under the lip and the hub, so their polygons' edges show no gap.
+            float outerHalf = f.Share * MathF.PI / f.Spokes;
+            float innerHalf = MathF.Min(outerHalf * lip / hub, 0.9f * MathF.PI / f.Spokes);
+            float r0 = hub * 0.9f, r1 = MathF.Min(lip + 0.04f * rim, rim);
+            float spokeFace = face - side * 0.003f;
+            for (int k = 0; k < f.Spokes; k++)
+            {
+                float a = 2f * MathF.PI * k / f.Spokes;
+                Vector3 inL = At(spokeFace, r0, a - innerHalf), inR = At(spokeFace, r0, a + innerHalf);
+                Vector3 outL = At(spokeFace, r1, a - outerHalf), outR = At(spokeFace, r1, a + outerHalf);
+                metal.Facing(inL, outL, outR, inR, outward);
+                // Its two sides, facing away from its middle.
+                foreach (var (p, q) in new[] { (inL, outL), (inR, outR) })
+                {
+                    var n = Vector3.Normalize(Vector3.Cross(q - p, Vector3.UnitX));
+                    var middle = At(spokeFace, 0.5f * (r0 + r1), a);
+                    if (Vector3.Dot(n, 0.5f * (p + q) - middle) < 0f) n = -n;
+                    var pb = new Vector3(back, p.Y, p.Z); var qb = new Vector3(back, q.Y, q.Z);
+                    metal.Facing(p, q, qb, pb, n);
+                }
+            }
         }
 
         private sealed class Builder
@@ -91,6 +158,13 @@ public static class Wheels
                 Normals.Add(na); Normals.Add(nb); Normals.Add(nc); Normals.Add(nd);
                 Indices.Add(i); Indices.Add(i + 1); Indices.Add(i + 2);
                 Indices.Add(i); Indices.Add(i + 2); Indices.Add(i + 3);
+            }
+
+            // A flat quad seen from the side n points to, whichever way its corners run.
+            public void Facing(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), n) < 0f) (b, d) = (d, b);
+                Quad(a, b, c, d, n, n, n, n);
             }
 
             public void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 n)

@@ -194,4 +194,23 @@ public class VehicleWheelsTests
         Assert.Contains(shape.TyreNormals, n => n.X > 0.99f);
         Assert.Contains(shape.TyreNormals, n => n.X < -0.99f);
     }
+
+    [Theory]
+    [InlineData(RimKind.Alloy, 5)]
+    [InlineData(RimKind.Steel, 10)]
+    public void A_spoked_rim_has_its_spokes_over_a_dark_well(RimKind kind, int spokes)
+    {
+        const float RimRadius = 0.23f, Width = 0.25f;
+        var shape = Wheels.Geometry.Of(0.35f, Width, RimRadius, kind);
+        Assert.Equal(0, shape.TyreIndices.Length % 3);
+        Assert.Equal(0, shape.RimIndices.Length % 3);
+        static float Radius(Vector3 p) => MathF.Sqrt(p.Y * p.Y + p.Z * p.Z);
+        Assert.InRange(shape.RimPositions.Max(Radius), RimRadius, RimRadius + 0.003f);
+        // Each spoke's face stands just in front of the rim's end, on both sides: its four corners, and the top edges
+        // of its two side walls.
+        float face = shape.RimPositions.Max(p => p.X);
+        Assert.Equal(2 * (4 + 2 * 2) * spokes, shape.RimPositions.Count(p => MathF.Abs(MathF.Abs(p.X) - (face - 0.003f)) < 1e-4f));
+        // Behind them the well's floor is the tyre's rubber, inside the rim, short of the face.
+        Assert.Contains(shape.TyrePositions, p => Radius(p) < RimRadius && MathF.Abs(p.X) < face - 0.01f);
+    }
 }

@@ -1323,6 +1323,55 @@ been clipped to nothing by the narrowing front). The lab parks a signalling car 
 and draws without the beams' shadows with `unshadowed`. The wire hash moves (38618cae9913 to a1de760abe4e); the door
 fingerprint does not.
 
+### Stage 6, stand-in bodies, colours and rims, as built (2026-12-10)
+
+Cody (2026-12-10): generic bodies for saloons, pickups and the rest until each vehicle has a model of its own; the
+paints new cars are sold in, darker and not vivid; school buses yellow with black wheels; silver rims with a
+generic spoke pattern.
+
+**Nine stand-in outlines.** `MeasuredBodies.json` gains a saloon, a hatchback, an estate, a coupe, a mid-engined
+supercar, a crew-cab pickup with an open bed, a delivery van, a conventional school bus and a low-floor city bus.
+Their curves are chosen, not measured: the proportions typical of the class, with no maker's shape, badge or name.
+Each is marked `fitHeight`, so it is drawn at its vehicle's own height as well as its length and width, where a
+measured body keeps its car's. 35 presets wear one: every light road vehicle, the two school buses, the city bus,
+the mail truck and the step van. The lorry, the motorcycles and the two racing cars keep their shells.
+
+**What the builder learned.**
+- A pickup's bed is a range of s with a floor and an inside half-width. Its rings step down inside the rails to the
+  bed's floor, so the bed is open and lined, and the cab's back is a wall of panel with no glass behind it.
+- A wing swells out over a tyre that reaches the body's side (`MeasuredBody.Flare`, 1 cm past the tyre's outer
+  face, most over the top of the arch). Most of the fleet's tyres reach within 6 cm of the body's side, and without
+  it the tyre stood through the wing. The two measured bodies' tyres sit inside, so they do not change.
+- A quad of the loft whose two triangles would face opposite ways is split along its other diagonal, so a sharp
+  step (the bed's rail, a bus's bonnet) never folds a face inward.
+
+**Liveries.** A livery is a named set of coats and a rim, shared by many vehicles:
+- "popular car": panels, doors, roof and stripe take the popular paint picked by the vehicle's id (`Paints`), the
+  rest black plastic, lenses and underbody; silver five-spoke alloys.
+- "school bus": National School Bus Glossy Yellow (FS 595 13432, about #F5A500), a gloss black bumper, black steel
+  wheels.
+- "fleet white": the vans and the city bus, white with silver steel wheels, until a fleet's own paint can be set.
+
+**Paints.** The twelve families and their shares are unchanged (Axalta's 2022 North American figures). The tones are darker and less saturated, as most cars are sold: the blue is a deep navy, the red a
+dark metallic, the green a dark forest green, the gold a muted champagne. The metallics take a metallic share of
+0.3 to 0.9, which is what gives them their sheen; solid white and solid black take none. Green is 1 car in 100 and
+gold 1 in 200, as on the road.
+
+**Rims.** `Wheels.Geometry.Of` takes a `RimKind`. The disc stays for the bodies without a livery. An alloy has five
+broad spokes flaring toward the hub, a steel wheel a ring of ten hand holes between a wide centre and the rim. The
+holes show a well behind them in the tyre's dark rubber. The picture keeps a mesh per wheel size and kind.
+
+**Checks.** `MeasuredBodyTests` run on every preset with a body, so each stand-in meets the same rules as the
+measured bodies: inside its size (the wing's centimetre allowed), arches over the physics' wheels, every face
+outward and with an inside, the lamps inside the body and big enough. New: every car, van and bus has a body; a
+stand-in leaves the popular paint's slots uncoated and the school bus is yellow on black steel wheels; the pickup's
+bed is open with its floor under the rails. `VehicleWheelsTests`: an alloy and a steel rim have their spokes over a
+dark well. Looked at in the lab with `--picture park=`: each body from the side and three-quarters, the pickup's
+bed from above the rail. The wire hash and the door fingerprint do not change: the bodies are drawn only.
+
+**What is left.** A taxi has no preset yet, so nothing is painted taxi yellow. The bus and van liveries are a
+fleet's white until a vehicle's own paint can be set (docs/BACKLOG.md).
+
 ## 8. What may run beside what
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game

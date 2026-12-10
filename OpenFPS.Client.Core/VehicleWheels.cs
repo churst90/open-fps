@@ -42,8 +42,9 @@ public static class VehicleWheels
         return fits.ToArray();
     }
 
-    /// <summary>Where a measured body is fitted on <paramref name="vehicle"/> (<see cref="MeasuredBody"/>): its length
-    /// and width, and its first and last axles from its <paramref name="wheels"/>; null for a vehicle of one axle.</summary>
+    /// <summary>Where a measured body is fitted on <paramref name="vehicle"/> (<see cref="MeasuredBody"/>): its length,
+    /// width and height, and its first and last axles from its <paramref name="wheels"/>; null for a vehicle of one
+    /// axle.</summary>
     public static MeasuredBody.Fit? BodyFitOf(VehicleProfile vehicle, IReadOnlyList<Fit> wheels)
     {
         if (wheels.Count < 2 || wheels.Max(f => f.Z) <= wheels.Min(f => f.Z)) return null;
@@ -52,6 +53,7 @@ public static class VehicleWheels
             var on = wheels.Where(w => w.Z == z).ToList();
             return new(z, on[0].Y, 2f * on.Max(w => MathF.Abs(w.X)), on[0].Width);
         }
-        return new MeasuredBody.Fit(vehicle.LengthMetres, vehicle.WidthMetres, AxleOf(wheels.Max(f => f.Z)), AxleOf(wheels.Min(f => f.Z)));
+        return new MeasuredBody.Fit(vehicle.LengthMetres, vehicle.WidthMetres, AxleOf(wheels.Max(f => f.Z)), AxleOf(wheels.Min(f => f.Z)),
+                                    vehicle.HeightMetres);
     }
 }

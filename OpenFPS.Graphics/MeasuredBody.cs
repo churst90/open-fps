@@ -9,6 +9,10 @@ namespace OpenFPS.Graphics;
 /// MeasuredBodies.json is drawn as that shape instead of its box shell, fitted to the vehicle's own length, width
 /// and axles, and painted in its livery. The sound keeps the box shell; only the picture changes.
 ///
+/// <para>A stand-in is a generic outline of a kind (a saloon, a pickup, a school bus) drawn for every preset of that
+/// kind until it has a measured body of its own: it takes its vehicle's height too, and the paint the vehicle's id
+/// picks (<see cref="Paints"/>) where its livery says so.</para>
+///
 /// <para>A body is a loft: at each station along it, one ring of points from its outline's curves (the crown, the
 /// belt, the sill and their half-widths), mirrored about the centre line, and each pair of rings joined by quads.
 /// The wheel arches are cut out of the outer band of every ring the arch passes, around the physics' own hubs.
@@ -20,16 +24,18 @@ public static class MeasuredBody
     public enum Slot : byte { Panel, Door, Glass, Roof, Floor, Bumper, Grille, HeadLamp, TailLamp, Stripe, Interior, Indicator }
 
     /// <summary>Where the vehicle puts the body: its length and width, and its axles in its own frame (x right, y up
-    /// from the road, z forward), each with the hub's height, the track and the tyre's width.</summary>
-    public readonly record struct Fit(float Length, float Width, Axle Front, Axle Rear);
+    /// from the road, z forward), each with the hub's height, the track and the tyre's width; and its height, which
+    /// only a stand-in's outline is scaled to (0 keeps the outline's own).</summary>
+    public readonly record struct Fit(float Length, float Width, Axle Front, Axle Rear, float Height = 0f);
 
     /// <summary>One axle: where it is along the body, its hub's height, its track and its tyres' width, m.</summary>
     public readonly record struct Axle(float Z, float HubY, float Track, float TyreWidth);
 
     /// <summary>A built body: its mesh, each slot's material by number, the coats it is painted in, and where its
-    /// lamps, light bar and doors are (<see cref="CarLights"/>).</summary>
+    /// lamps, light bar and doors are (<see cref="CarLights"/>); the slots, a bit each, that take the paint its
+    /// vehicle's id picks (none for a fixed livery), and its rims (null for plain discs).</summary>
     public sealed record Built(MeshAsset Mesh, IReadOnlyList<string> Materials, IReadOnlyList<Coat> Coats,
-                               CarFittings.Fit Fittings);
+                               CarFittings.Fit Fittings, uint PopularSlots = 0, Rim? Rim = null);
 
     /// <summary>The space kept between a tyre's inner wall and the wheel well's, m.</summary>
     public const float WellClearance = 0.03f;
@@ -44,6 +50,13 @@ public static class MeasuredBody
     /// <summary>The longest step between stations, m: enough that an arch's curve reads as a curve.</summary>
     public const float Step = 0.04f;
 
+    /// <summary>How far a pickup's bed walls run along it, m, at the cab and at the tailgate: a wall a centimetre
+    /// long stands as good as upright.</summary>
+    public const float BedWall = 0.01f;
+
+    /// <summary>How far a wing's edge stands outside a tyre that reaches the body's side, m: a choice.</summary>
+    public const float Flare = 0.01f;
+
     /// <summary>Whether <paramref name="preset"/> has a measured body.</summary>
     public static bool Has(string preset) => Data.Vehicles.ContainsKey(preset);
 
@@ -54,6 +67,7 @@ public static class MeasuredBody
     public static Built? For(string preset, Fit fit, string panel)
     {
         if (!Data.Vehicles.TryGetValue(preset, out var v) || !Data.Bodies.TryGetValue(v.Body, out var body)) return null;
+        if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
         var materials = new string[Enum.GetValues<Slot>().Length];
         Array.Fill(materials, panel);
         materials[(int)Slot.Glass] = "Glass";
@@ -61,9 +75,11 @@ public static class MeasuredBody
         materials[(int)Slot.Grille] = materials[(int)Slot.HeadLamp] = materials[(int)Slot.TailLamp] = "Plastic";
         materials[(int)Slot.Indicator] = "Plastic";
         var coats = new List<Coat>();
-        foreach (var (slot, paint) in v.Coats)
+        foreach (var (slot, paint) in v.Livery.Coats)
             coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
-        return new Built(Build(body, fit), materials, coats, FittingsOf(body, fit));
+        uint popular = 0;
+        foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
+        return new Built(Build(body, fit), materials, coats, FittingsOf(body, fit), popular, v.Livery.Rim);
     }
 
     /// <summary>
@@ -156,6 +172,8 @@ public static class MeasuredBody
             foreach (var p in c) if (p.X > o.RearTip && p.X < o.FrontTip) named.Add(p.X);
         foreach (float e in new[] { o.Windscreen.X, o.Windscreen.Y, o.BackWindow.X, o.BackWindow.Y, o.Roof.X, o.Roof.Y })
             if (e > o.RearTip && e < o.FrontTip) named.Add(e);
+        if (o.Bed is { } bed)
+            foreach (float e in new[] { bed.From, bed.From + BedWall, bed.To - BedWall, bed.To }) named.Add(e);
         var stations = new List<float>();
         float last = float.NaN;
         foreach (float s in named)
@@ -195,19 +213,27 @@ public static class MeasuredBody
                 float y = 0.25f * (vertices[a].Y + vertices[b].Y + vertices[c].Y + vertices[d].Y);
                 // A band that has closed to nothing here (the wheel well's wall outside an arch) draws nothing.
                 if (Vector3.DistanceSquared(vertices[a], vertices[b]) < 1e-10f && Vector3.DistanceSquared(vertices[c], vertices[d]) < 1e-10f) continue;
-                byte slot = (byte)SlotOf(o, Edge(k), s, y);
-                // The loop runs down the right side and up the left, and ring i + 1 is ahead: a, d, c is outward.
-                Tri(a, d, c, slot); Tri(a, c, b, slot);
+                byte slot = (byte)SlotOf(o, Edge(k), s, y, InBed(o, stations[i]), InBed(o, stations[i + 1]));
+                // The loop runs down the right side and up the left, and ring i + 1 is ahead: a, d, c is outward. A
+                // quad whose two halves would face opposite ways (a pickup's bed wall meeting its cab) folds over that
+                // diagonal, so it is split along the other.
+                var n1 = Vector3.Cross(vertices[d] - vertices[a], vertices[c] - vertices[a]);
+                var n2 = Vector3.Cross(vertices[c] - vertices[a], vertices[b] - vertices[a]);
+                var (t0, t1) = Vector3.Dot(n1, n2) >= 0f ? ((a, d, c), (a, c, b)) : ((a, d, b), (b, d, c));
+                Tri(t0.Item1, t0.Item2, t0.Item3, slot); Tri(t1.Item1, t1.Item2, t1.Item3, slot);
                 // Its inside, seen through the glass: the body is a shell, and without it the street shows through.
-                if (slot != (byte)Slot.Glass) { Tri(a, c, d, (byte)Slot.Interior); Tri(a, b, c, (byte)Slot.Interior); }
+                if (slot != (byte)Slot.Glass)
+                {
+                    Tri(t0.Item1, t0.Item3, t0.Item2, (byte)Slot.Interior); Tri(t1.Item1, t1.Item3, t1.Item2, (byte)Slot.Interior);
+                }
             }
         }
         Cap(rings[0], -1f);
         Cap(rings[^1], 1f);
         // The cabin's walls to the boot and the engine bay, at the feet of the back window and the windscreen: through
-        // the glass nothing behind them shows.
-        Cap(rings[stations.IndexOf(o.BackWindow.X)], -1f, wall: true);
-        Cap(rings[stations.IndexOf(o.Windscreen.Y)], 1f, wall: true);
+        // the glass nothing behind them shows. A cab with no back window (a pickup's, at its bed) has its wall already.
+        if (o.BackWindow.X < o.BackWindow.Y) Wall(o.BackWindow.X, -1f);
+        Wall(o.Windscreen.Y, 1f);
 
         foreach (var f in o.Fittings)
         {
@@ -226,6 +252,13 @@ public static class MeasuredBody
 
         void Tri(int a, int b, int c, byte slot) { indices.Add(a); indices.Add(b); indices.Add(c); surfaces.Add(slot); }
 
+        // A wall only between the ends: one at an end would lie on its cap.
+        void Wall(float s, float outward)
+        {
+            int at = stations.IndexOf(s);
+            if (at > 0 && at < stations.Count - 1) Cap(rings[at], outward, wall: true);
+        }
+
         // An end of the body, as strips across it between the two sides' points at each height, wound to face along
         // the body (outward is +z at the front, -z at the back). A wall inside is the interior on both faces.
         void Cap(int start, float outward, bool wall = false)
@@ -242,6 +275,8 @@ public static class MeasuredBody
             {
                 if (a == b || b == c || a == c) return;
                 var n = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]);
+                // Three points in a line (a box section's straight side) are no face.
+                if (n.LengthSquared() < 1e-12f) return;
                 // Wound out, and its inside the other way, as the sides are: through the glass the cabin's ends show.
                 byte face = (byte)(wall ? Slot.Interior : Slot.Panel);
                 if (n.Z * outward >= 0f) { Tri(a, b, c, face); Tri(a, c, b, (byte)Slot.Interior); }
@@ -280,19 +315,44 @@ public static class MeasuredBody
         float stripeOut = MathF.Min(StripeOut, topHalf - 0.05f), stripeIn = MathF.Min(StripeIn, stripeOut - 0.01f);
 
         // The arch: the outer band's lower edge rises around the hub, the wheel well's wall standing inside the tyre.
-        float low = sill, wellX = sideHalf - Tuck - 0.01f;
+        // Over a tyre that reaches the body's side the edge swells out past it, as a wing does, most over the top.
+        float low = sill, wellX = sideHalf - Tuck - 0.01f, lip = sideHalf - Tuck;
         foreach (var axle in new[] { fit.Front, fit.Rear })
         {
             // The arch stands its clearance off the tyre, whose radius is the hub's height.
             float dz = z - axle.Z, r = axle.HubY + o.Arch;
             if (MathF.Abs(dz) >= r) continue;
-            low = MathF.Max(low, axle.HubY + MathF.Sqrt(r * r - dz * dz));
+            float rise = MathF.Sqrt(r * r - dz * dz);
+            low = MathF.Max(low, axle.HubY + rise);
             wellX = MathF.Min(wellX, 0.5f * (axle.Track - axle.TyreWidth) - WellClearance);
+            float over = 0.5f * (axle.Track + axle.TyreWidth) + Flare;
+            if (over > lip) lip += (over - lip) * rise / r;
         }
         low = MathF.Min(low, belt - 0.05f);
         float waist = MathF.Max(sill + 0.55f * (belt - sill), low + 0.03f);
         waist = MathF.Min(waist, belt - 0.02f);
         float frame = rail + 0.25f * (belt - rail);
+        if (InBed(o, s) && o.Bed is { } bed)
+        {
+            // A pickup's bed: its floor across, up its walls' insides to the rails, and out over them to the belt. The
+            // floor stands over the wheel tubs.
+            float floor = MathF.Min(MathF.Max(bed.Floor, low + 0.03f), belt - 0.05f);
+            float inside = MathF.Min(bed.Inside * across, beltHalf - 0.02f);
+            return new[]
+            {
+                new Vector2(0f, floor),
+                new Vector2(stripeIn, floor),
+                new Vector2(stripeOut, floor),
+                new Vector2(inside, floor),
+                new Vector2(inside, belt),
+                new Vector2(beltHalf, belt),
+                new Vector2(sideHalf, waist),
+                new Vector2(lip, low),
+                new Vector2(wellX, low),
+                new Vector2(wellX, sill),
+                new Vector2(0f, sill),
+            };
+        }
         return new[]
         {
             new Vector2(0f, top),
@@ -302,17 +362,24 @@ public static class MeasuredBody
             new Vector2(topHalf + 0.25f * (beltHalf - topHalf), frame),
             new Vector2(beltHalf, belt),
             new Vector2(sideHalf, waist),
-            new Vector2(sideHalf - Tuck, low),
+            new Vector2(lip, low),
             new Vector2(wellX, low),
             new Vector2(wellX, sill),
             new Vector2(0f, sill),
         };
     }
 
-    private static Slot SlotOf(Outline o, Band band, float s, float y)
+    // Whether s is inside a pickup's bed, its walls' stations aside.
+    private static bool InBed(Outline o, float s) => o.Bed is { } bed && s > bed.From && s < bed.To;
+
+    // The slot of a band between two stations, either of which may be in a bed: in it, the floor and the walls'
+    // insides are the bed's liner and the rails' tops the body's; between it and the cab or the tailgate, the wall.
+    private static Slot SlotOf(Outline o, Band band, float s, float y, bool bedBehind, bool bedAhead)
     {
         bool Within(Vector2 range) => s > range.X && s < range.Y;
         bool Door() => o.Doors.Any(d => Inside(d, s, y));
+        if ((bedBehind || bedAhead) && band <= Band.Window)
+            return bedBehind != bedAhead || band == Band.Window ? Slot.Panel : Slot.Floor;
         switch (band)
         {
             case Band.TopCentre or Band.Stripe or Band.TopOuter:
@@ -361,7 +428,25 @@ public static class MeasuredBody
         float Wheelbase, float RearTip, float FrontTip, float Width, float Height,
         Vector2[] Top, Vector2[] Belt, Vector2[] Sill, Vector2[] SideHalf, Vector2[] BeltHalf, Vector2[] TopHalf,
         float Camber, float Arch, Vector2 Windscreen, Vector2 BackWindow, Vector2 Roof,
-        Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings);
+        Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings, Bed? Bed = null, bool FitHeight = false)
+    {
+        /// <summary>The outline <paramref name="k"/> times as tall: every height in it, its arches' clearance aside.</summary>
+        public Outline Scaled(float k)
+        {
+            static Vector2[] Up(Vector2[] c, float k) => c.Select(p => new Vector2(p.X, p.Y * k)).ToArray();
+            return this with
+            {
+                Height = Height * k, Top = Up(Top, k), Belt = Up(Belt, k), Sill = Up(Sill, k), Camber = Camber * k,
+                SideWindows = SideWindows.Select(w => Up(w, k)).ToArray(), Doors = Doors.Select(d => Up(d, k)).ToArray(),
+                Fittings = Fittings.Select(f => f with { Y = f.Y * k }).ToList(),
+                Bed = Bed is { } b ? b with { Floor = b.Floor * k } : null,
+            };
+        }
+    }
+
+    /// <summary>A pickup's open bed: from and to along the outline, its floor's height, and the half-width inside its
+    /// walls.</summary>
+    internal sealed record Bed(float From, float To, float Floor, float Inside);
 
     /// <summary>A box on an end of the body: across and up as given, running <c>Depth</c> into the body from its
     /// tip and standing <c>Proud</c> out of it; with <c>Pair</c>, again mirrored. A <c>Hidden</c> lamp is behind a
@@ -369,12 +454,21 @@ public static class MeasuredBody
     internal sealed record Fitting(Slot Slot, string End, Vector2 X, Vector2 Y, float Depth, float Proud, bool Pair,
                                    bool Hidden = false);
 
-    private sealed record Vehicle(string Body, IReadOnlyList<(Slot Slot, string Paint)> Coats);
+    /// <summary>A livery: the paint on each slot, the slots that take the paint the vehicle's id picks, and its rims.</summary>
+    private sealed record Livery(IReadOnlyList<(Slot Slot, string Paint)> Coats, IReadOnlyList<Slot> Popular, Rim? Rim);
+
+    private sealed record Vehicle(string Body, Livery Livery);
 
     private sealed record Catalogue(IReadOnlyDictionary<string, Outline> Bodies, IReadOnlyDictionary<string, Paint> Paints,
                                     IReadOnlyDictionary<string, Vehicle> Vehicles);
 
+    /// <summary>The presets drawn as a measured body or a stand-in.</summary>
+    public static IEnumerable<string> Presets => Data.Vehicles.Keys;
+
     internal static IReadOnlyDictionary<string, Outline> Bodies => Data.Bodies;
+
+    /// <summary>The name of the outline <paramref name="preset"/> is drawn with.</summary>
+    internal static string BodyOf(string preset) => Data.Vehicles[preset].Body;
 
     private static readonly Lazy<Catalogue> Loaded = new(Load);
     private static Catalogue Data => Loaded.Value;
@@ -402,7 +496,12 @@ public static class MeasuredBody
                 Curve("top"), Curve("belt"), Curve("sill"), Curve("sideHalf"), Curve("beltHalf"), Curve("topHalf"),
                 F("camber"), F("arch"), Range("windscreen"), Range("backWindow"), Range("roof"),
                 e.GetProperty("sideWindows").EnumerateArray().Select(Points).ToArray(),
-                e.GetProperty("doors").EnumerateArray().Select(Points).ToArray(), fittings);
+                e.GetProperty("doors").EnumerateArray().Select(Points).ToArray(), fittings,
+                e.TryGetProperty("bed", out var bed)
+                    ? new Bed(bed.GetProperty("from").GetSingle(), bed.GetProperty("to").GetSingle(),
+                              bed.GetProperty("floor").GetSingle(), bed.GetProperty("inside").GetSingle())
+                    : null,
+                e.TryGetProperty("fitHeight", out var fh) && fh.GetBoolean());
         }
         var paints = new Dictionary<string, Paint>(StringComparer.Ordinal);
         foreach (var p in root.GetProperty("paints").EnumerateObject())
@@ -411,14 +510,29 @@ public static class MeasuredBody
             paints[p.Name] = new Paint(p.Name, new Vector3(c[0], c[1], c[2]), p.Value.GetProperty("roughness").GetSingle(),
                                        p.Value.GetProperty("metallic").GetSingle(), 0f);
         }
+        var liveries = new Dictionary<string, Livery>(StringComparer.Ordinal);
+        foreach (var l in root.GetProperty("liveries").EnumerateObject()) liveries[l.Name] = LiveryOf(l.Value);
         var vehicles = new Dictionary<string, Vehicle>(StringComparer.Ordinal);
         foreach (var v in root.GetProperty("vehicles").EnumerateObject())
         {
-            var coats = v.Value.GetProperty("coats").EnumerateObject()
-                         .Select(c => (Enum.Parse<Slot>(c.Name), c.Value.GetString()!)).ToList();
-            vehicles[v.Name] = new Vehicle(v.Value.GetProperty("body").GetString()!, coats);
+            // A vehicle names a livery, or gives its own.
+            var livery = v.Value.TryGetProperty("livery", out var named) ? liveries[named.GetString()!] : LiveryOf(v.Value);
+            vehicles[v.Name] = new Vehicle(v.Value.GetProperty("body").GetString()!, livery);
         }
         return new Catalogue(bodies, paints, vehicles);
+
+        Livery LiveryOf(JsonElement e)
+        {
+            var coats = e.GetProperty("coats").EnumerateObject()
+                         .Select(c => (Enum.Parse<Slot>(c.Name), c.Value.GetString()!)).ToList();
+            var popular = e.TryGetProperty("popular", out var p)
+                ? p.EnumerateArray().Select(x => Enum.Parse<Slot>(x.GetString()!)).ToList()
+                : new List<Slot>();
+            Rim? rim = e.TryGetProperty("rim", out var r)
+                ? new Rim(Enum.Parse<RimKind>(r.GetProperty("kind").GetString()!), paints[r.GetProperty("paint").GetString()!])
+                : null;
+            return new Livery(coats, popular, rim);
+        }
 
         static Vector2 Pair(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle());
         static Vector2[] Points(JsonElement e) => e.EnumerateArray().Select(Pair).ToArray();
