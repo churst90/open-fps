@@ -150,6 +150,34 @@ public static class RoomFlood
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="work"/> on each item, taken one at a time in order (biggest first, so the biggest is never
+    /// left to last behind a thread's chunk), on the calling thread and up to threads - 1 more of its own. Not the
+    /// thread pool: a thread started here has its caller's priority (on Linux it is born with its parent's nice), so a
+    /// client's lowered build floods lowered, and the pool stays free for the sample decodes. Parallel.ForEach ran the
+    /// client's flood at full priority beside the mixer as the player was dropped in.
+    /// </summary>
+    private static void OnThreads<T>(List<T> items, int threads, Action<T> work)
+    {
+        int next = -1;
+        Exception? failed = null;
+        void Take()
+        {
+            try { for (int i; Volatile.Read(ref failed) == null && (i = Interlocked.Increment(ref next)) < items.Count;) work(items[i]); }
+            catch (Exception e) { Interlocked.CompareExchange(ref failed, e, null); }
+        }
+        var helpers = new Thread[Math.Max(0, Math.Min(threads, items.Count) - 1)];
+        for (int t = 0; t < helpers.Length; t++)
+        {
+            // Windows does not pass a priority on; there the managed one is real.
+            helpers[t] = new Thread(Take) { IsBackground = true, Name = "RoomFlood", Priority = Thread.CurrentThread.Priority };
+            helpers[t].Start();
+        }
+        Take();
+        foreach (var h in helpers) h.Join();
+        if (failed != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed).Throw();
+    }
+
     /// <summary>Floods every seed through <paramref name="world"/>'s solids of <paramref name="layers"/>, stopped too by
     /// <paramref name="barriers"/>. Cells are on a grid through <paramref name="origin"/> (the acoustic map's corner, so a
     /// voxel is a whole number of cells). Groups that cannot meet flood apart, on up to <paramref name="threads"/>
@@ -223,9 +251,7 @@ public static class RoomFlood
                 }
             }
             if (threads <= 1) foreach (var c in pending) One(c);
-            // Taken one at a time in order, biggest first, so the biggest is never left to last behind a thread's chunk.
-            else Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(pending, System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
-                                  new ParallelOptions { MaxDegreeOfParallelism = threads }, One);
+            else OnThreads(pending, threads, One);
             // Groups whose rooms' air turned out to be the same air flood again as one.
             pending = Join(groups, seeds, rooms, origin);
         }
@@ -526,8 +552,11 @@ public static class RoomFlood
         var block = new Block(lx, ly, lz, nx, ny, nz);
         var raster = new Raster(store, block);
         int n = nx * ny * nz, sx = 1, sy = nx, sz = nx * ny;
-        // Which seed (its index in the group, plus one) holds each cell: air, or a wall cell its air reached.
-        var claim = new ushort[n];
+        // Which seed (its index in the group, plus one) holds each cell: air, or a wall cell its air reached. From the
+        // shared pool: a block is up to megabytes, and a fresh one each flood was most of what the floods cost the
+        // collector (a client floods while its mixer plays).
+        var claim = System.Buffers.ArrayPool<ushort>.Shared.Rent(n);
+        Array.Clear(claim, 0, n);
         var local = cluster.Seeds;
         Vector3 CentreAt(int i) { int x = i % nx, y = i / nx % ny, z = i / sz; return CentreOf(lx + x, ly + y, lz + z, origin); }
         int Index(int x, int y, int z) => (x - lx) + nx * ((y - ly) + ny * (z - lz));
@@ -668,12 +697,14 @@ public static class RoomFlood
                 foreach (int i in cluster.Seeds) rooms[seeds[i].Id] = new Room { Id = seeds[i].Id, Origin = origin, Seed = seeds[i].Centre, TooBig = true };
                 cluster.Lo = (lx - g0x, ly - g0y, lz - g0z); cluster.Hi = (lx + nx - 1 + g1x, ly + ny - 1 + g1y, lz + nz - 1 + g1z);
                 cluster.AirLo = (int.MaxValue, 0, 0); cluster.AirHi = (int.MinValue, 0, 0); cluster.Reaches = new();
+                System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
                 return;
             }
             int ox = nx, oy = ny, oxy = nx * ny;
             int Moved(int c) => (c % ox + g0x) + mx * ((c / ox % oy + g0y) + my * (c / oxy + g0z));
             var nb = new Block(lx - g0x, ly - g0y, lz - g0z, mx, my, mz);
-            var nclaim = new ushort[mx * my * mz];
+            var nclaim = System.Buffers.ArrayPool<ushort>.Shared.Rent(mx * my * mz);
+            Array.Clear(nclaim, 0, mx * my * mz);
             var ncov = new float[mx * mz];
             var nopen = new float[mx * mz];
             Array.Fill(ncov, float.NaN);
@@ -692,6 +723,7 @@ public static class RoomFlood
                 }
             for (int q = 0; q < queue.Count; q++) queue[q] = Moved(queue[q]);
             var again = atSide.Select(Moved).ToList();
+            System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
             block = nb; claim = nclaim; coveredTo = ncov; openFrom = nopen;
             raster = new Raster(store, block, raster, ox, oy, g0x, g0y, g0z);
             (lx, ly, lz) = (block.Lx, block.Ly, block.Lz);
@@ -737,8 +769,6 @@ public static class RoomFlood
         // The cells as runs along x, room by room, over the bounds of what was claimed (the air's and a cell more for
         // its walls), not the whole block, most of which a room in a big block never reaches.
         var counts = new int[local.Count * 2];
-        var held = new List<int>(queue.Count);
-        held.AddRange(queue);
         if (queue.Count > 0)
         {
             int bx0 = Math.Max(0, cluster.AirLo.X - lx), by0 = Math.Max(0, cluster.AirLo.Y - ly), bz0 = Math.Max(0, cluster.AirLo.Z - lz);
@@ -768,7 +798,8 @@ public static class RoomFlood
             room.AirCount = counts[k * 2];
             room.EdgeCount = counts[k * 2 + 1];
         }
-        if (measure) MeasureLinings(world, layers, origin, block, raster, claim, local, seeds, rooms, held);
+        if (measure) MeasureLinings(world, layers, origin, block, raster, claim, local, seeds, rooms, queue);
+        System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
     }
 
     /// <summary>The faces of air against a solid that one ray answers for, cells a side: the faces of a room in one grid
@@ -991,22 +1022,27 @@ public static class RoomFlood
         public PageStore(TriangleWorld world, GeometryLayers layers, Vector3 origin, BarrierIndex bars)
         {
             World = world; Layers = layers; Origin = origin; Bars = bars;
+            _make = Make;
             float top = origin.Y;
             foreach (ref readonly var inst in world.Instances) top = MathF.Max(top, inst.Max.Y);
             foreach (var b in bars.Bounds) top = MathF.Max(top, b.Max.Y);
             _topCell = (int)MathF.Floor((top - origin.Y) / Cell) + 1;
         }
 
-        public (Solidity[] State, Dictionary<int, int> Openings) Get(int px, int py, int pz)
-            => _pages.GetOrAdd((px, py, pz), k =>
-            {
-                var block = new Block(k.Item1 * Page, k.Item2 * Page, k.Item3 * Page, Page, Page, Page);
-                var lo = Origin + new Vector3(block.Lx - 1, block.Ly - 1, block.Lz - 1) * Cell;
-                var hi = Origin + new Vector3(block.Lx + Page + 1, block.Ly + Page + 1, block.Lz + Page + 1) * Cell;
-                var raster = new PageRaster(this, block, Bars.Near(lo, hi));
-                raster.Rasterise(0, 0, 0);
-                return (block.State, raster.OpeningAt);
-            });
+        // Made once: a lambda here would be a new delegate on every call, and the sky asks for pages by the billion.
+        private readonly Func<(int, int, int), (Solidity[], Dictionary<int, int>)> _make;
+
+        public (Solidity[] State, Dictionary<int, int> Openings) Get(int px, int py, int pz) => _pages.GetOrAdd((px, py, pz), _make);
+
+        private (Solidity[], Dictionary<int, int>) Make((int, int, int) k)
+        {
+            var block = new Block(k.Item1 * Page, k.Item2 * Page, k.Item3 * Page, Page, Page, Page);
+            var lo = Origin + new Vector3(block.Lx - 1, block.Ly - 1, block.Lz - 1) * Cell;
+            var hi = Origin + new Vector3(block.Lx + Page + 1, block.Ly + Page + 1, block.Lz + Page + 1) * Cell;
+            var raster = new PageRaster(this, block, Bars.Near(lo, hi));
+            raster.Rasterise(0, 0, 0);
+            return (block.State, raster.OpeningAt);
+        }
 
         /// <summary>Whether the cell at height index <paramref name="y"/> of column (x, z) is under the open sky: nothing
         /// over it within <see cref="SkyReach"/>. What each ray finds is kept for the column (all below the surface it
@@ -1122,8 +1158,10 @@ public static class RoomFlood
         private readonly Vector3 _pieceBase;
         private readonly (int, int, int) _square;
         private readonly List<SolidRef> _refs = new();
-        private Vector4[] _planes = new Vector4[64];
-        private Vector3[] _corners = new Vector3[192];
+        // Scratch for a shape's planes and corners, one pair a thread: a page is 8 cells a side, and the floods make
+        // millions of them, so a pair each was gigabytes.
+        [ThreadStatic] private static Vector4[]? _planes;
+        [ThreadStatic] private static Vector3[]? _corners;
 
         public readonly record struct Piece(Vector4[] Planes, Vector3 Lo, Vector3 Hi);
 
@@ -1237,8 +1275,8 @@ public static class RoomFlood
         {
             int parts = _world.PartCountOf(r);
             int need = _world.TriangleCountOf(r) + 8;
-            if (_planes.Length < need) _planes = new Vector4[need];
-            if (_corners.Length < 3 * need) _corners = new Vector3[3 * need];
+            if (_planes == null || _planes.Length < need) _planes = new Vector4[Math.Max(64, need)];
+            if (_corners == null || _corners.Length < 3 * need) _corners = new Vector3[Math.Max(192, 3 * need)];
             var list = new List<Piece>(Math.Max(1, parts));
             for (int part = 0; part < Math.Max(1, parts); part++)
             {

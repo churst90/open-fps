@@ -111,37 +111,49 @@ public sealed class RoomCells
     /// a flood of the two together would give it to the first to reach it. Sorted by row and x.</summary>
     private static List<Span> Disjoint(List<Span> air, List<Span> edges, IReadOnlyDictionary<int, Vector3> seedOf, Vector3 origin)
     {
-        int Order(Span a, Span b) => a.Row != b.Row ? a.Row.CompareTo(b.Row) : a.X0 != b.X0 ? a.X0.CompareTo(b.X0) : a.Room.CompareTo(b.Room);
+        static int Order(Span a, Span b) => a.Row != b.Row ? a.Row.CompareTo(b.Row) : a.X0 != b.X0 ? a.X0.CompareTo(b.X0) : a.Room.CompareTo(b.Room);
         air.Sort(Order);
-        var airByRow = new Dictionary<long, List<(int X0, int X1)>>();
-        foreach (var a in air) { if (!airByRow.TryGetValue(a.Row, out var l)) airByRow[a.Row] = l = new(); l.Add((a.X0, a.X1)); }
-        var result = new List<Span>(air);
-        foreach (var row in edges.GroupBy(e => e.Row))
+        edges.Sort(Order);
+        var result = new List<Span>(air.Count + edges.Count);
+        result.AddRange(air);
+        // One row at a time, both lists sorted: the row cut at every span's ends, each piece held by the spans over it.
+        // A piece lies between two cuts, so a span over its first cell is over all of it.
+        var cuts = new List<int>();
+        var over = new List<int>();
+        int ai = 0;
+        for (int e0 = 0, e1; e0 < edges.Count; e0 = e1)
         {
-            long r = row.Key;
+            long r = edges[e0].Row;
+            for (e1 = e0 + 1; e1 < edges.Count && edges[e1].Row == r; e1++) { }
+            while (ai < air.Count && air[ai].Row < r) ai++;
+            int a0 = ai, a1 = ai;
+            while (a1 < air.Count && air[a1].Row == r) a1++;
             int y = (int)(uint)(r & 0xFFFFFFFF), z = (int)(r >> 32);
-            var list = row.ToList();
-            // The row cut at every span's ends; each piece is held by the spans over it.
-            var cuts = new SortedSet<int>();
-            foreach (var e in list) { cuts.Add(e.X0); cuts.Add(e.X1 + 1); }
-            if (airByRow.TryGetValue(r, out var al)) foreach (var (a0, a1) in al) { cuts.Add(a0); cuts.Add(a1 + 1); }
-            var bounds = cuts.ToArray();
-            for (int b = 0; b + 1 < bounds.Length; b++)
+            cuts.Clear();
+            for (int i = e0; i < e1; i++) { cuts.Add(edges[i].X0); cuts.Add(edges[i].X1 + 1); }
+            for (int i = a0; i < a1; i++) { cuts.Add(air[i].X0); cuts.Add(air[i].X1 + 1); }
+            cuts.Sort();
+            for (int b = 0; b + 1 < cuts.Count; b++)
             {
-                int x0 = bounds[b], x1 = bounds[b + 1] - 1;
-                if (al != null && al.Any(a => a.X0 <= x0 && a.X1 >= x1)) continue;
-                var over = list.Where(e => e.X0 <= x0 && e.X1 >= x1).Select(e => e.Room).Distinct().OrderBy(id => id).ToList();
+                int x0 = cuts[b], next = cuts[b + 1];
+                if (next == x0) continue;
+                int x1 = next - 1;
+                if (Holds(air, a0, a1, x0)) continue;
+                over.Clear();
+                for (int i = e0; i < e1 && edges[i].X0 <= x0; i++)
+                    if (edges[i].X1 >= x1 && !over.Contains(edges[i].Room)) over.Add(edges[i].Room);
                 if (over.Count == 0) continue;
                 if (over.Count == 1) { result.Add(new Span(r, x0, x1, over[0], true)); continue; }
+                over.Sort();
                 for (int x = x0; x <= x1; x++)
                 {
                     var c = RoomFlood.CentreOf(x, y, z, origin);
                     int best = over[0];
                     float bd = Vector3.DistanceSquared(c, seedOf.GetValueOrDefault(best));
-                    foreach (int id in over.Skip(1))
+                    for (int k = 1; k < over.Count; k++)
                     {
-                        float d = Vector3.DistanceSquared(c, seedOf.GetValueOrDefault(id));
-                        if (d < bd) { bd = d; best = id; }
+                        float d = Vector3.DistanceSquared(c, seedOf.GetValueOrDefault(over[k]));
+                        if (d < bd) { bd = d; best = over[k]; }
                     }
                     result.Add(new Span(r, x, x, best, true));
                 }
@@ -149,6 +161,14 @@ public sealed class RoomCells
         }
         result.Sort(Order);
         return result;
+    }
+
+    /// <summary>Whether one of the sorted spans from..to of a row holds cell x.</summary>
+    private static bool Holds(List<Span> spans, int from, int to, int x)
+    {
+        for (int i = from; i < to && spans[i].X0 <= x; i++)
+            if (spans[i].X1 >= x) return true;
+        return false;
     }
 
     /// <summary>Every span: its room, its row's y and z, and its first and last x, in cells from the origin.</summary>

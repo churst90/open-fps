@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Arch.Core;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
+using OpenFPS.Common.Networking;
 using OpenFPS.Geometry;
 using Serilog;
 using OpenFPS.Acoustics;
@@ -29,7 +30,11 @@ public partial class MapManager
         public long Version, Queued = -1, Flooded = -1;
         public RoomCells? Cells;
         public Task Running = Task.CompletedTask;
+        /// <summary>The flood waiting behind the one under way: what the map held when last changed.</summary>
+        public FloodJob? Next;
     }
+
+    private sealed record FloodJob(List<EntityDefinition> Defs, TriangleWorld World, Vector3 Origin, long Version);
 
     private sealed class Owner
     {
@@ -56,7 +61,8 @@ public partial class MapManager
     }
 
     /// <summary>A flood of what the map holds now, after any under way (they share a cache). On the game thread: the
-    /// entities are read here, the flood runs off it.</summary>
+    /// entities are read here, the flood runs off it. Changes made while one waits go into it: the city's parked
+    /// vehicles, placed one by one at start, are one flood after the first, not one each.</summary>
     private void Queue(string mapId, MapRooms r)
     {
         long version;
@@ -67,18 +73,21 @@ public partial class MapManager
             r.Queued = version;
         }
         if (!_maps.TryGetValue(mapId, out var m) || !_geometry.TryGetValue(mapId, out var geometry)) return;
-        var defs = EntityDefinitionFactory.StaticDefinitions(m.world);
-        var world = geometry.World;
-        var origin = m.data.MinBound;
+        var job = new FloodJob(EntityDefinitionFactory.StaticDefinitions(m.world), geometry.World, m.data.MinBound, version);
         lock (r.Lock)
         {
+            bool waiting = r.Next != null;
+            r.Next = job;
+            if (waiting) return;
             r.Running = r.Running.ContinueWith(_ =>
             {
+                FloodJob next;
+                lock (r.Lock) { next = r.Next!; r.Next = null; }
                 try
                 {
                     var clock = System.Diagnostics.Stopwatch.StartNew();
-                    var cells = EntityAcoustics.RoomsByFlood(world, defs, origin, r.Cache, RoomThreads);
-                    lock (r.Lock) if (version > r.Flooded) { r.Cells = cells; r.Flooded = version; }
+                    var cells = EntityAcoustics.RoomsByFlood(next.World, next.Defs, next.Origin, r.Cache, RoomThreads);
+                    lock (r.Lock) if (next.Version > r.Flooded) { r.Cells = cells; r.Flooded = next.Version; }
                     Log.Information("MapManager: '{Id}' rooms from the walls: {Rooms} flooded in {Ms:F0} ms ({Hits} group(s) as they were, {Misses} flooded).",
                                     mapId, cells.Flooded.Count, clock.Elapsed.TotalMilliseconds, r.Cache.Hits, r.Cache.Misses);
                 }
