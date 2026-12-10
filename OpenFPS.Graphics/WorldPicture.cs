@@ -30,8 +30,11 @@ public sealed class WorldPicture
     /// <param name="PaintedSurfaces">A bit for each surface index painted (<see cref="Paints.BodyFaces"/> for a body
     /// shell).</param>
     /// <param name="Wheels">Its wheels in its own frame (stage 6), or null for anything without.</param>
+    /// <param name="Coats">A livery (a measured body's, stage 6): each coat's paint on its surfaces, the first coat
+    /// that covers a surface the one it is drawn in, before <paramref name="Paint"/>.</param>
     public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation,
-                                       Paint? Paint = null, uint PaintedSurfaces = 0, IReadOnlyList<Wheel>? Wheels = null);
+                                       Paint? Paint = null, uint PaintedSurfaces = 0, IReadOnlyList<Wheel>? Wheels = null,
+                                       IReadOnlyList<Coat>? Coats = null);
 
     // A piece's meshes and where they were last put. Keyed by the piece itself (pieces are shared between worlds
     // made from one another) and by which copy of it this is, for a piece placed twice.
@@ -271,7 +274,7 @@ public sealed class WorldPicture
                 _bodies[b.Id] = held = new Held(b.Shape)
                 {
                     RimMaterial = b.Materials.Count > (int)BodyFace.Panel ? b.Materials[(int)BodyFace.Panel] ?? "Metal" : "Metal",
-                    Meshes = Add(scene, Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces),
+                    Meshes = Add(scene, Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces, coats: b.Coats),
                 };
             }
             foreach (int m in held.Meshes) scene.Place(m, b.Position, b.Rotation);
@@ -433,7 +436,8 @@ public sealed class WorldPicture
         return true;
     }
 
-    private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null, Paint? paint = null, uint painted = 0)
+    private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null, Paint? paint = null, uint painted = 0,
+                      IReadOnlyList<Coat>? coats = null)
     {
         var meshes = new List<int>(parts.Count);
         foreach (var p in parts)
@@ -450,7 +454,7 @@ public sealed class WorldPicture
                     _waters[m] = new Water(p, owner);
                     continue;
             }
-            if (paint is { } coat && p.Surface is >= 0 and < 32 && (painted & (1u << p.Surface)) != 0)
+            if (CoatOf(p.Surface, paint, painted, coats) is { } coat)
             {
                 scene.Paint(m, coat.Color, coat.Roughness, coat.Metallic, Paints.ClearCoatRoughness);
                 continue;
@@ -464,6 +468,17 @@ public sealed class WorldPicture
             }
         }
         return meshes.ToArray();
+    }
+
+    // The paint a body's surface is drawn in, if any: its livery's first coat over it, else the body's paint.
+    private static Paint? CoatOf(int surface, Paint? paint, uint painted, IReadOnlyList<Coat>? coats)
+    {
+        if (surface is < 0 or >= 32) return null;
+        uint bit = 1u << surface;
+        if (coats != null)
+            foreach (var c in coats)
+                if ((c.Surfaces & bit) != 0) return c.Paint;
+        return (painted & bit) != 0 ? paint : null;
     }
 
     private void Remove(Scene scene, int[] meshes)
@@ -546,6 +561,14 @@ public sealed class WorldPicture
             _n.Add(n); _n.Add(n); _n.Add(n);
         }
 
+        // A triangle with a normal at each corner.
+        private void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc)
+        {
+            if (Vector3.Cross(b - a, c - a).LengthSquared() < 1e-18f) return;
+            _p.Add(a); _p.Add(b); _p.Add(c);
+            _n.Add(na); _n.Add(nb); _n.Add(nc);
+        }
+
         /// <summary>How far the body's top runs along <paramref name="direction"/> (a unit vector in x and z), m.</summary>
         public float FetchAlong(Vector2 direction)
         {
@@ -625,12 +648,18 @@ public sealed class WorldPicture
             return Parted(by.Values);
         }
 
-        /// <summary>A shape's triangles by surface, each surface the material at its index.</summary>
+        /// <summary>The cosine of the sharpest edge a shape is drawn smooth across: 30 degrees, so a lofted body's
+        /// curves are curves and a box's edges stay edges.</summary>
+        public const float SmoothCosine = 0.866f;
+
+        /// <summary>A shape's triangles by surface, each surface the material at its index. Where triangles share a
+        /// corner and meet at under 30 degrees, the corner's normal is theirs averaged by area, so it is drawn smooth.</summary>
         public static List<Flat> Of(MeshAsset shape, IReadOnlyList<string> materials)
         {
             var by = new Dictionary<int, Flat>();
             var v = shape.Vertices;
             var idx = shape.Indices;
+            var normals = CornerNormals(shape);
             for (int t = 0; t < shape.TriangleCount; t++)
             {
                 int s = shape.TriangleSurface.Length > t ? shape.TriangleSurface[t] : 0;
@@ -641,9 +670,38 @@ public sealed class WorldPicture
                     if (card.Invisible) continue;
                     by[s] = flat = new Flat(card, material, s);
                 }
-                flat.Add(v[idx[t * 3]], v[idx[t * 3 + 1]], v[idx[t * 3 + 2]]);
+                flat.Add(v[idx[t * 3]], v[idx[t * 3 + 1]], v[idx[t * 3 + 2]], normals[t * 3], normals[t * 3 + 1], normals[t * 3 + 2]);
             }
             return Parted(by.Values);
+        }
+
+        // Each triangle corner's normal: the area-weighted normals of the triangles on that vertex that face within
+        // SmoothCosine of this one's.
+        private static Vector3[] CornerNormals(MeshAsset shape)
+        {
+            var v = shape.Vertices;
+            var idx = shape.Indices;
+            int count = shape.TriangleCount;
+            var face = new Vector3[count];
+            var on = new List<int>?[v.Length];
+            for (int t = 0; t < count; t++)
+            {
+                face[t] = Vector3.Cross(v[idx[t * 3 + 1]] - v[idx[t * 3]], v[idx[t * 3 + 2]] - v[idx[t * 3]]);
+                for (int k = 0; k < 3; k++) (on[idx[t * 3 + k]] ??= new()).Add(t);
+            }
+            var corners = new Vector3[count * 3];
+            for (int t = 0; t < count; t++)
+            {
+                var unit = face[t].LengthSquared() > 0f ? Vector3.Normalize(face[t]) : Vector3.UnitY;
+                for (int k = 0; k < 3; k++)
+                {
+                    var sum = Vector3.Zero;
+                    foreach (int u in on[idx[t * 3 + k]]!)
+                        if (face[u].LengthSquared() > 0f && Vector3.Dot(Vector3.Normalize(face[u]), unit) >= SmoothCosine) sum += face[u];
+                    corners[t * 3 + k] = sum.LengthSquared() > 0f ? Vector3.Normalize(sum) : unit;
+                }
+            }
+            return corners;
         }
 
         private static List<Flat> Parted(IEnumerable<Flat> flats)

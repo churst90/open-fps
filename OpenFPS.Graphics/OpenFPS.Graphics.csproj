@@ -26,6 +26,8 @@
   <ItemGroup>
     <!-- The texture sets' manifest, written by tools/textures/pack.py (stage 4). -->
     <EmbeddedResource Include="SurfaceTextures.json" LogicalName="SurfaceTextures.json" />
+    <!-- The measured bodies' outlines and liveries (stage 6, step 8). -->
+    <EmbeddedResource Include="MeasuredBodies.json" LogicalName="MeasuredBodies.json" />
   </ItemGroup>
 
 </Project>

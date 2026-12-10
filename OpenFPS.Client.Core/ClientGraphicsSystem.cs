@@ -35,6 +35,7 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
     // Whether each vehicle preset is painted in the popular colours.
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, MeasuredBody.Built?> _measured = new(StringComparer.Ordinal);
     // Each vehicle kind's wheels, and the angle each drawn wheel has been carried through between states.
     private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, Turning> _turning = new();
@@ -1099,8 +1100,8 @@ public sealed class ClientGraphicsSystem
                 _marks.Lay(s.Id, at, s.Transform.Rotation, vehicle.Mechanics.Tyres, FitsOf(vehicle), s.Wheels, now);
             var body = shape.Painted
                 ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
-                                        Paints.BodyFaces, wheels)
-                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels);
+                                        Paints.BodyFaces, wheels, shape.Coats)
+                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels, Coats: shape.Coats);
             found.Add((body, shape.Kind));
             if (shape.Kind == BodyKind.Vehicle) vehicles.Add(body);
         }
@@ -1160,7 +1161,7 @@ public sealed class ClientGraphicsSystem
 
     private enum BodyKind { Person, Vehicle, Box }
 
-    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind)? BodyOf(
+    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind, IReadOnlyList<Coat>? Coats)? BodyOf(
         OpenFPS.Common.Networking.EntityDefinition def, out VehicleProfile? vehicle)
     {
         vehicle = null;
@@ -1171,7 +1172,7 @@ public sealed class ClientGraphicsSystem
                 var size = def.Collider.Size;
                 if (!(size.Y > 0f)) size = Figures.PersonSize;
                 if (!_people.TryGetValue(size, out var person)) _people[size] = person = Figures.Person(size);
-                return (person, Figures.PersonMaterials, false, BodyKind.Person);
+                return (person, Figures.PersonMaterials, false, BodyKind.Person, null);
             }
             case EntityType.Beacon or EntityType.Trigger or EntityType.None:
                 return null;
@@ -1182,9 +1183,11 @@ public sealed class ClientGraphicsSystem
             {
                 var shell = OpenFPS.Models.MachineRegistry.Shell(preset);
                 vehicle = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
+                if (MeasuredOf(preset, vehicle, shell) is { } measured)
+                    return (measured.Mesh, measured.Materials, false, BodyKind.Vehicle, measured.Coats);
                 if (!_painted.TryGetValue(preset, out bool painted))
                     _painted[preset] = painted = TakesPopularPaint(vehicle);
-                return (shell.Shell.Mesh, shell.Materials, painted, BodyKind.Vehicle);
+                return (shell.Shell.Mesh, shell.Materials, painted, BodyKind.Vehicle, null);
             }
             catch (Exception) { vehicle = null; }
         }
@@ -1192,7 +1195,21 @@ public sealed class ClientGraphicsSystem
         if (!(box.X > 0f && box.Y > 0f && box.Z > 0f) || (!def.Collider.IsSolid && def.Type == EntityType.StaticObject)) return null;
         string material = def.Material.Material ?? "";
         if (!_boxes.TryGetValue((box, material), out var mesh)) _boxes[(box, material)] = mesh = Figures.Box(box);
-        return (mesh, new[] { material }, false, BodyKind.Box);
+        return (mesh, new[] { material }, false, BodyKind.Box, null);
+    }
+
+    /// <summary>
+    /// The measured body a vehicle is drawn as, if its preset has one (<see cref="MeasuredBody"/>): fitted to its
+    /// length, width and its chassis' own wheels, its panels the shell's material. Made once a preset; the picture
+    /// keeps a shape's meshes for as long as it is handed the same one.
+    /// </summary>
+    private MeasuredBody.Built? MeasuredOf(string preset, VehicleProfile vehicle, VehicleBodyShell shell)
+    {
+        if (_measured.TryGetValue(preset, out var built)) return built;
+        if (MeasuredBody.Has(preset) && VehicleWheels.BodyFitOf(vehicle, FitsOf(vehicle)) is { } fit)
+            built = MeasuredBody.For(preset, fit, shell.MaterialOf(BodyFace.Panel));
+        _measured[preset] = built;
+        return built;
     }
 
     /// <summary>

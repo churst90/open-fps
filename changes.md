@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-09
+- Graphics: the first measured car bodies (docs/GRAPHICS.md, stage 6 step 8). The `charger440` is drawn as a 1969
+  Charger-style coupe, orange with two black racing stripes over the bonnet, roof and boot; the police cars
+  (`police_interceptor`, `police_v8`) as a Crown Victoria-style saloon, black with white doors. Badges, names and
+  logos are left off and the shapes kept. Each is built by our own code from published dimensions and an outline
+  measured off a freely licensed photograph, fitted to the length, width and wheels the physics drives, with wheel
+  arches over the tyres, glass you can see a dark cabin through, chrome or black bumpers, and lamps. Faces that meet
+  at a shallow angle are now drawn smooth. Other vehicles keep their box shells. `--picture park=` draws parked cars
+  in the lab. Neither the wire hash nor the door fingerprint changes.
 - The city's rooms are heard from their walls again on the client. The client flooded its rooms inside the map's
   bake, which read the geometry before it was built; when the geometry arrived it found no map yet and did nothing.
   So on the city no flood ran and every room was its box all session. Now the bake never floods: when the player

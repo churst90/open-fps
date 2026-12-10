@@ -16,7 +16,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
 /// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
-/// [run=N] [glow=X,Z,HEIGHT] [lamps] out=FILE.png
+/// [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -43,7 +43,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// cube again before each fourth frame, as the client did four times a second until 12-09.
 /// run=N draws N frames one after another as the game's render loop does, none waited for, each read back when the GPU has
 /// drawn it and saved, with the rain falling and, with glow=x,z,height, a fire's light there changing every frame. lamps
-/// lists the lamps drawn from the eye: where each hangs, where its axis lands and the light of its pool.
+/// lists the lamps drawn from the eye: where each hangs, where its axis lands and the light of its pool. park= parks
+/// each preset named at its spot and heading, as a copy of the first vehicle the map has with the preset changed, so a
+/// car on no map can be seen (a measured body, stage 6).
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -112,6 +114,7 @@ public static class PictureSpike
             defs.Add(def);
             states.Add(new EntityState { EntityId = def.EntityId, Transform = QuantizedTransform.FromTransform(def.Transform) });
         }
+        if (Arg(args, "park") is { } parkArg) Park(ecs, parkArg, defs, states);
         var clock = Stopwatch.StartNew();
         var (_, snap) = GeometryParitySpike.ClientSnapshots(defs, data.TileMetres, states);
         Console.WriteLine($"  {defs.Count:N0} definitions; triangle world {(snap.Geometry?.TriangleCount ?? 0):N0} triangles "
@@ -317,6 +320,39 @@ public static class PictureSpike
             "snow" => OpenFPS.Environment.PrecipitationKind.Snow,
             _ => OpenFPS.Environment.PrecipitationKind.Rain,
         }, rate);
+    }
+
+    // Each preset of park= at its spot: the map's first vehicle with the preset changed, under a new id.
+    private static void Park(Arch.Core.World ecs, string parkArg, List<EntityDefinition> defs, List<EntityState> states)
+    {
+        Arch.Core.Entity? some = null;
+        string? was = null;
+        ecs.Query(new Arch.Core.QueryDescription().WithAll<OpenFPS.Common.Components.SoundEmitterComponent, OpenFPS.Common.Components.Velocity>(),
+                  (Arch.Core.Entity e, ref OpenFPS.Common.Components.SoundEmitterComponent emitter) =>
+                  {
+                      if (some == null && OpenFPS.Models.ModelKindTable.KnownVehiclePreset(emitter.SoundId) is { } preset)
+                      { some = e; was = preset; }
+                  });
+        if (some is not { } vehicle || was == null) { Console.Error.WriteLine("  park=: the map has no vehicle to copy"); return; }
+        int id = defs.Count == 0 ? 1 : defs.Max(d => d.EntityId);
+        foreach (string one in parkArg.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var (preset, spot) = (one[..one.IndexOf('@')], one[(one.IndexOf('@') + 1)..].Split(','));
+            var def = EntityDefinitionFactory.From(ecs, vehicle);
+            def.EntityId = ++id;
+            var emitter = def.SoundEmitter;
+            emitter.SoundId = emitter.SoundId[..^was.Length] + preset;
+            def.SoundEmitter = emitter;
+            var f = spot.Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+            var transform = def.Transform;
+            transform.Position = PlayerCoordinates.ToWorld(f[0], f[1], f[2]);
+            // Heading 0 north, 90 east, as the camera's: the body's forward is +z.
+            transform.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, f[3] * MathF.PI / 180f);
+            def.Transform = transform;
+            defs.Add(def);
+            states.Add(new EntityState { EntityId = def.EntityId, Transform = QuantizedTransform.FromTransform(def.Transform) });
+            Console.WriteLine($"  parked {preset} (copied from a {was}) at {one[(one.IndexOf('@') + 1)..]}");
+        }
     }
 
     private static Vector3 Parse(string s)
