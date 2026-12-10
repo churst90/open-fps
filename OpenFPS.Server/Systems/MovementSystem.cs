@@ -134,6 +134,7 @@ public static class MovementSystem
                     {
                         DrivingSystem.ApplyControls(world, vehicle, input);
                         VehicleSignals.Horn(world, vehicle, input.Horn);
+                        VehicleSignals.Indicate(world, vehicle, input.Indicator);
                     }
                     continue;
                 }

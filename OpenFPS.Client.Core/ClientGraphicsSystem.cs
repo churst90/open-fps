@@ -39,6 +39,8 @@ public sealed class ClientGraphicsSystem
     // Each vehicle kind's wheels, and the angle each drawn wheel has been carried through between states.
     private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, Turning> _turning = new();
+    /// <summary>Each vehicle's indicator as last seen, and when it came on: its lamps flash from then.</summary>
+    private readonly Dictionary<int, (int Side, double Since)> _indicating = new();
 
     // The vehicles' lamps, bars and doors (stage 6 steps 4 to 7): each preset's fittings, whether lamps are wanted, the
     // vehicles whose beams and bars are drawn, the doors heard opening (queued by whichever thread hears them, taken by
@@ -1118,13 +1120,15 @@ public sealed class ClientGraphicsSystem
         }
         // A vehicle gone from view loses the angle its wheels were carried to; it is not drawn while it is gone.
         foreach (int id in _turning.Keys.Where(id => !seen.Contains(id)).ToList()) _turning.Remove(id);
+        foreach (int id in _indicating.Keys.Where(id => !seen.Contains(id)).ToList()) _indicating.Remove(id);
         _marks.Keep(seen);
         CarLights.Choose(beams, CarLights.BeamsDrawn, _beamsDrawn);
         CarLights.Choose(bars, CarLights.BarsDrawn, _barsDrawn);
         if (lights != null)
         {
+            var shadowed = CarLights.Shadowed(beams, _beamsDrawn);
             foreach (int id in _beamsDrawn.OrderBy(i => i))
-                CarLights.Beams(id, placed[id].Fit, placed[id].At, placed[id].Turn, lights);
+                CarLights.Beams(id, placed[id].Fit, placed[id].At, placed[id].Turn, lights, shadowed.Contains(id));
             foreach (int id in _barsDrawn.OrderBy(i => i))
                 lights.Add(CarLights.BarLight(id, placed[id].Fit, placed[id].At, placed[id].Turn, placed[id].Flash));
         }
@@ -1145,8 +1149,16 @@ public sealed class ClientGraphicsSystem
                 // Every vehicle's engine runs (a parked car idles), so its lamps follow the hour and the weather alone.
                 int? flash = vehicle.Siren == null ? null
                     : VehicleSignalBits.Siren(s.Signals) == SirenMode.Off ? 0 : CarLights.Flash(now, s.Id);
+                int side = VehicleSignalBits.Indicating(s.Signals);
+                bool indicatorLit = false;
+                if (side == 0) _indicating.Remove(s.Id);
+                else
+                {
+                    if (!_indicating.TryGetValue(s.Id, out var on) || on.Side != side) _indicating[s.Id] = on = (side, now);
+                    indicatorLit = CarLights.IndicatorLit(now - on.Since);
+                }
                 var state = new CarLights.State(LampsOn, VehicleSignalBits.Braking(s.Signals),
-                                                VehicleSignalBits.Reversing(s.Signals), flash);
+                                                VehicleSignalBits.Reversing(s.Signals), flash, side, indicatorLit);
                 parts = new List<Part>();
                 CarLights.Faces(fit, state, 0, parts);
                 AddDoors(s.Id, fit, at, s.Transform.Rotation, now, parts);
@@ -1345,9 +1357,9 @@ public sealed class ClientGraphicsSystem
     private const int DoorKey = 100;
 
     /// <summary>
-    /// Draws the vehicles' beams as unshadowed spots and their flashes as points, beside the street lamps' shadowed
-    /// spots: each keeps its light while it is drawn, and a light no longer wanted is taken away. <paramref name="drawn"/>
-    /// is the scene's own record.
+    /// Draws the vehicles' beams as spots, the nearest shadowed, and their flashes as points, beside the street lamps'
+    /// shadowed spots: each keeps its light while it is drawn, and a light no longer wanted is taken away.
+    /// <paramref name="drawn"/> is the scene's own record.
     /// </summary>
     public static void DrawCarLights(Scene scene, IReadOnlyList<CarLights.Light> lights, Dictionary<long, int> drawn)
     {
@@ -1362,7 +1374,7 @@ public sealed class ClientGraphicsSystem
             drawn.TryGetValue(light.Key, out int id);
             int made = light.IsSpot
                 ? scene.Spot(id, light.At, light.Axis, light.Candela, light.InnerRadians, light.OuterRadians,
-                             light.FalloffMetres, light.Colour, shadows: false)
+                             light.FalloffMetres, light.Colour, light.Shadows)
                 : scene.Point(id, light.At, light.Candela, light.FalloffMetres, light.Colour);
             if (made != 0) drawn[light.Key] = made;
         }

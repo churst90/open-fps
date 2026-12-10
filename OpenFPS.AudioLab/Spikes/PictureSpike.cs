@@ -16,7 +16,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
 /// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
-/// [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] [siren] out=FILE.png
+/// [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -45,9 +45,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// drawn it and saved, with the rain falling and, with glow=x,z,height, a fire's light there changing every frame. lamps
 /// lists the lamps drawn from the eye: where each hangs, where its axis lands and the light of its pool. park= parks
 /// each preset named at its spot and heading, as a copy of the first vehicle the map has with the preset changed, so a
-/// car on no map can be seen (a measured body, stage 6); siren turns their sirens on, so a patrol car's bar flashes. Cars'
-/// lamps are lit when the client would light them (at night, or while rain or snow falls), and the nearest cars' beams
-/// and bars are drawn as the client draws them.
+/// car on no map can be seen (a measured body, stage 6); siren turns their sirens on, so a patrol car's bar flashes;
+/// signal= puts their indicators on, caught lit. Cars' lamps are lit when the client would light them (at night, or
+/// while rain or snow falls), and the nearest cars' beams and bars are drawn as the client draws them, the nearest
+/// beams shadowed; unshadowed draws every beam without, to set a frame's time beside.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -116,7 +117,8 @@ public static class PictureSpike
             defs.Add(def);
             states.Add(new EntityState { EntityId = def.EntityId, Transform = QuantizedTransform.FromTransform(def.Transform) });
         }
-        if (Arg(args, "park") is { } parkArg) Park(ecs, parkArg, defs, states, args.Contains("siren"));
+        int signal = Arg(args, "signal") switch { "left" => -1, "right" => 1, _ => 0 };
+        if (Arg(args, "park") is { } parkArg) Park(ecs, parkArg, defs, states, args.Contains("siren"), signal);
         var clock = Stopwatch.StartNew();
         var (_, snap) = GeometryParitySpike.ClientSnapshots(defs, data.TileMetres, states);
         Console.WriteLine($"  {defs.Count:N0} definitions; triangle world {(snap.Geometry?.TriangleCount ?? 0):N0} triangles "
@@ -125,6 +127,9 @@ public static class PictureSpike
         var carLights = new List<CarLights.Light>();
         var bodies = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling) }
             .BodiesOf(snap, -1, eye, 0.0, carLights);
+        if (args.Contains("unshadowed"))
+            for (int i = 0; i < carLights.Count; i++) carLights[i] = carLights[i] with { Shadows = false };
+        Console.WriteLine($"  {carLights.Count} car lights, {carLights.Count(l => l.Shadows)} shadowed");
         var lamps = ClientGraphicsSystem.LampsOf(snap);
         var lit = lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry);
         Console.WriteLine($"  {lamps.All.Count:N0} lamps in the world; {lit.Lamps.Count} drawn from here, "
@@ -328,7 +333,7 @@ public static class PictureSpike
     }
 
     // Each preset of park= at its spot: the map's first vehicle with the preset changed, under a new id.
-    private static void Park(Arch.Core.World ecs, string parkArg, List<EntityDefinition> defs, List<EntityState> states, bool siren)
+    private static void Park(Arch.Core.World ecs, string parkArg, List<EntityDefinition> defs, List<EntityState> states, bool siren, int signal)
     {
         Arch.Core.Entity? some = null;
         string? was = null;
@@ -356,7 +361,8 @@ public static class PictureSpike
             def.Transform = transform;
             defs.Add(def);
             states.Add(new EntityState { EntityId = def.EntityId, Transform = QuantizedTransform.FromTransform(def.Transform),
-                                         Signals = siren ? OpenFPS.Sound.VehicleSignalBits.Encode(false, false, true, OpenFPS.Sound.SirenMode.Wail) : (byte)0 });
+                                         Signals = (ushort)((siren ? OpenFPS.Sound.VehicleSignalBits.Encode(false, false, true, OpenFPS.Sound.SirenMode.Wail) : 0)
+                                                            | OpenFPS.Sound.VehicleSignalBits.Indicator(signal)) });
             Console.WriteLine($"  parked {preset} (copied from a {was}) at {one[(one.IndexOf('@') + 1)..]}");
         }
     }

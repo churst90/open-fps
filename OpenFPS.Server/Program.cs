@@ -1987,9 +1987,9 @@ public class GameServer
                         if (_vehicles.TryGetWheels(mapEntry.Key, e.Id, out var wheels) || DrivingSystem.TryGetWheels(world, e, out wheels)
                             || BodyWorldSystem.TryGetWheels(world, e, out wheels))
                             state.Wheels = wheels;
-                        // A driven vehicle's horn and siren switches: nothing a listener can observe
+                        // A driven vehicle's horn, siren and indicator switches: nothing a listener can observe
                         // says a hand is on the horn.
-                        if (isDynamic) state.Signals = VehicleSignals.WireByte(world, e);
+                        if (isDynamic) state.Signals = VehicleSignals.WireBits(world, e);
                         // A patrol car in traffic has nobody's hand on its switch: its siren is what the
                         // server's own controller has it doing, the same for every client.
                         if (state.Signals == 0 && _vehicles.TryGetSiren(mapEntry.Key, e.Id, out var sirenMode) && sirenMode != SirenMode.Off)

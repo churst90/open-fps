@@ -928,6 +928,8 @@ public sealed partial class ClientGameSession : IDisposable
         if (held.Contains(GameKey.Space)) input.Jump = true;
         // The horn while H is down in the driver's seat; the server lets go a few ticks after.
         input.Horn = _state.RidingControls && !fine && Pressed(GameKey.H);
+        // The stalk as J and L left it, or as it threw itself off after the turn.
+        input.Indicator = _state.RidingControls ? (sbyte)_audioSystem.Driving.Indicator : (sbyte)0;
 
         // A claim about a key, not a speed: the server applies it, and prediction reads the same flag.
         input.Sprint = fine && move != Vector3.Zero;

@@ -32,11 +32,63 @@ public class DrivingControlsTests
         Assert.True(VehicleSignalBits.HornHeld(back.Signals));
         Assert.Equal(SirenMode.Yelp, VehicleSignalBits.Siren(back.Signals));
 
+        // A driver's switches are bit 7, so they go in two bytes; traffic's lamps and siren in one.
         var plain = new EntityState { EntityId = 7 };
+        var traffic = new EntityState { EntityId = 7, Signals = VehicleSignalBits.Encode(false, false, true, SirenMode.Yelp) };
         int withBytes = StatePacking.Pack(new List<EntityState> { s }, 0, 1).Length;
+        int trafficBytes = StatePacking.Pack(new List<EntityState> { traffic }, 0, 1).Length;
         int without = StatePacking.Pack(new List<EntityState> { plain }, 0, 1).Length;
-        Assert.Equal(without + 1, withBytes);
+        Assert.Equal(without + 2, withBytes);
+        Assert.Equal(without + 1, trafficBytes);
+        Assert.Equal(traffic.Signals, RoundTrip(traffic).Signals);
         Assert.Equal(0, RoundTrip(plain).Signals);
+    }
+
+    [Fact]
+    public void AnIndicatorRidesTheWireBesideTheOtherSwitches()
+    {
+        foreach (int side in new[] { -1, 1 })
+        {
+            ushort bits = (ushort)(VehicleSignalBits.Encode(true, true, true, SirenMode.Phaser) | VehicleSignalBits.Lamps(true, false)
+                                   | VehicleSignalBits.Indicator(side));
+            var back = RoundTrip(new EntityState { EntityId = 300, Signals = bits });
+            Assert.Equal(bits, back.Signals);
+            Assert.Equal(side, VehicleSignalBits.Indicating(back.Signals));
+            Assert.True(VehicleSignalBits.Braking(back.Signals));
+            Assert.Equal(SirenMode.Phaser, VehicleSignalBits.Siren(back.Signals));
+        }
+        Assert.Equal(0, VehicleSignalBits.Indicating(VehicleSignalBits.Encode(true, true, true, SirenMode.Wail)));
+    }
+
+    [Fact]
+    public void TheIndicatorFollowsTheDriversPacketsAndGoesBackWhenTheyStop()
+    {
+        var world = World.Create();
+        try
+        {
+            var car = world.Create(new DriveComponent { Preset = "charger440" });
+            Assert.Equal(0, VehicleSignalBits.Indicating(VehicleSignals.WireBits(world, car)));
+            VehicleSignals.Indicate(world, car, -1);
+            Assert.Equal(-1, VehicleSignalBits.Indicating(VehicleSignals.WireBits(world, car)));
+
+            // Every packet says so: it stays over.
+            for (int i = 0; i < 40; i++)
+            {
+                VehicleSignals.Update(1f / 60f);
+                VehicleSignals.Indicate(world, car, 1);
+            }
+            Assert.Equal(1, VehicleSignalBits.Indicating(VehicleSignals.WireBits(world, car)));
+
+            // The driver's client threw it off.
+            VehicleSignals.Indicate(world, car, 0);
+            Assert.Equal(0, VehicleSignals.Indicating(world, car));
+
+            // The driver went: no packets, and past the hold it goes back.
+            VehicleSignals.Indicate(world, car, -1);
+            for (int i = 0; i < 30; i++) VehicleSignals.Update(1f / 60f);
+            Assert.Equal(0, VehicleSignals.Indicating(world, car));
+        }
+        finally { World.Destroy(world); }
     }
 
     [Theory]
@@ -126,7 +178,7 @@ public class DrivingControlsTests
             Assert.True(VehicleSignals.Siren(city, police).On);
             Assert.False(VehicleSignals.Siren(speedway, other).On);
             Assert.False(VehicleSignals.HornSounding(speedway, other));
-            Assert.Equal(SirenMode.Off, VehicleSignalBits.Siren(VehicleSignals.WireByte(speedway, other)));
+            Assert.Equal(SirenMode.Off, VehicleSignalBits.Siren(VehicleSignals.WireBits(speedway, other)));
 
             city.Destroy(police);
             var next = city.Create(new DriveComponent { Preset = "police_interceptor" });
@@ -157,16 +209,16 @@ public class DrivingControlsTests
             Assert.Equal("Siren on, wail.", VehicleSignals.SirenCommand(world, police, new[] { "next" }));
             Assert.Equal("Siren on, hi-lo.", VehicleSignals.SirenCommand(world, police, new[] { "hilo" }));
 
-            byte b = VehicleSignals.WireByte(world, police);
+            ushort b = VehicleSignals.WireBits(world, police);
             Assert.True(VehicleSignalBits.IsManual(b));
             Assert.Equal(SirenMode.HiLo, VehicleSignalBits.Siren(b));
             Assert.Equal("Siren off.", VehicleSignals.SirenCommand(world, police, new[] { "off" }));
-            Assert.Equal(SirenMode.Off, VehicleSignalBits.Siren(VehicleSignals.WireByte(world, police)));
+            Assert.Equal(SirenMode.Off, VehicleSignalBits.Siren(VehicleSignals.WireBits(world, police)));
 
             // Anything somebody can drive is marked as the driver's, siren or not, so the client never
             // runs traffic's siren logic on it; anything else sends nothing at all.
-            Assert.True(VehicleSignalBits.IsManual(VehicleSignals.WireByte(world, hatch)));
-            Assert.Equal(0, VehicleSignals.WireByte(world, walker));
+            Assert.True(VehicleSignalBits.IsManual(VehicleSignals.WireBits(world, hatch)));
+            Assert.Equal(0, VehicleSignals.WireBits(world, walker));
         }
         finally { World.Destroy(world); }
     }

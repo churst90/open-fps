@@ -91,6 +91,47 @@ public class CarLightsTests
     }
 
     [Fact]
+    public void An_indicator_flashes_amber_in_front_and_its_tail_lamp_behind()
+    {
+        // Within SAE J590's 60 to 120 a minute, lit for the first half of each cycle from the moment it is on.
+        Assert.InRange(60.0 / CarLights.IndicatorCycleSeconds, 60.0, 120.0);
+        Assert.True(CarLights.IndicatorLit(0.0), "at 0");
+        Assert.False(CarLights.IndicatorLit(CarLights.IndicatorCycleSeconds * 0.75));
+        Assert.True(CarLights.IndicatorLit(CarLights.IndicatorCycleSeconds * 1.25), "at 1.25");
+        Assert.Equal(1f, 0.2126f * CarLights.Amber.X + 0.7152f * CarLights.Amber.Y + 0.0722f * CarLights.Amber.Z, 3);
+
+        foreach (var fit in new[] { PatrolCar().Fit, CarFittings.Of(Saloon()) })
+        {
+            Assert.False(fit.RearIndicators);
+            var lamps = fit.Lamps.Select((l, i) => (Lamp: l, Key: i)).ToList();
+            // Right indicator on, lit, braking at night.
+            var parts = new List<Part>();
+            CarLights.Faces(fit, new CarLights.State(true, true, false, null, 1, true), 0, parts);
+            float Lum(CarFittings.LampKind kind, float side)
+                => lamps.Where(l => l.Lamp.Kind == kind && l.Lamp.Side == side).Select(l => parts.Single(p => p.Key == l.Key))
+                        .Max(p => p.Luminance * p.Glow.X);
+            var right = lamps.First(l => l.Lamp.Kind == CarFittings.LampKind.Indicator && l.Lamp.Side > 0);
+            Assert.Equal(CarLights.Amber, parts.Single(p => p.Key == right.Key).Glow);
+            Assert.True(Lum(CarFittings.LampKind.Indicator, 1f) > 0f, $"right indicator {Lum(CarFittings.LampKind.Indicator, 1f)}");
+            Assert.Equal(0f, Lum(CarFittings.LampKind.Indicator, -1f));
+            // Behind, the right tail lamp is the indicator, and the left is the stop lamp.
+            var tailRight = lamps.First(l => l.Lamp.Kind == CarFittings.LampKind.Tail && l.Lamp.Side > 0);
+            var tailLeft = lamps.First(l => l.Lamp.Kind == CarFittings.LampKind.Tail && l.Lamp.Side < 0);
+            float Area(CarFittings.Lamp l) => l.Width * l.Height;
+            Assert.Equal(CarLights.Luminance(CarLights.TailCandela + CarLights.RearIndicatorCandela, Area(tailRight.Lamp)),
+                         parts.Single(p => p.Key == tailRight.Key).Luminance, 2);
+            Assert.Equal(CarLights.Luminance(CarLights.TailCandela + CarLights.StopCandela, Area(tailLeft.Lamp)),
+                         parts.Single(p => p.Key == tailLeft.Key).Luminance, 2);
+
+            // Between flashes the right tail lamp is only a position lamp, brakes or not.
+            parts.Clear();
+            CarLights.Faces(fit, new CarLights.State(true, true, false, null, 1, false), 0, parts);
+            Assert.Equal(CarLights.Luminance(CarLights.TailCandela, Area(tailRight.Lamp)), parts.Single(p => p.Key == tailRight.Key).Luminance, 2);
+            Assert.Equal(0f, Lum(CarFittings.LampKind.Indicator, 1f));
+        }
+    }
+
+    [Fact]
     public void A_dipped_beam_lights_nothing_above_its_cut_off()
     {
         var fit = CarFittings.Of(Saloon());
@@ -114,12 +155,12 @@ public class CarLightsTests
         var spec = Saloon();
         var fit = CarFittings.Of(spec);
         float half = spec.Width / 2f, rear = spec.Sections[0].FromZ, front = spec.Sections[^1].ToZ;
-        Assert.Equal(6, fit.Lamps.Count);
+        Assert.Equal(8, fit.Lamps.Count);
         foreach (var lamp in fit.Lamps)
         {
             Assert.InRange(MathF.Abs(lamp.At.X) + lamp.Width / 2f, 0f, half);
             Assert.InRange(half - (MathF.Abs(lamp.At.X) + lamp.Width / 2f), 0f, 0.4f + (lamp.Kind == CarFittings.LampKind.Reverse ? 0.5f : 0f));
-            if (lamp.Kind == CarFittings.LampKind.Head) Assert.InRange(lamp.At.Z, front - 0.02f, front + 0.03f);
+            if (lamp.Kind is CarFittings.LampKind.Head or CarFittings.LampKind.Indicator) Assert.InRange(lamp.At.Z, front - 0.02f, front + 0.03f);
             else Assert.InRange(lamp.At.Z, rear - 0.03f, rear + 0.02f);
         }
         float top = spec.Sections.Max(s => s.Top);
@@ -210,8 +251,8 @@ public class CarLightsTests
         var lights = new List<CarLights.Light>();
         var body = Assert.Single(graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f), 100.0, lights));
         var parts = body.Parts!;
-        // Six lamps and the bar's two halves, one of them lit.
-        Assert.Equal(8, parts.Count);
+        // Six lamps, two indicators and the bar's two halves, one of them lit.
+        Assert.Equal(10, parts.Count);
         Assert.All(parts, p => Assert.Equal(PartKind.Lamp, p.Kind));
         Assert.Single(parts.Skip(6), p => p.Luminance > 0f);
         Assert.All(parts.Where(p => p.Glow == CarLights.Red && p.Size.X < 0.5f), p => Assert.True(p.Luminance > 0f));

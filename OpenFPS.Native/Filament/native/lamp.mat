@@ -20,8 +20,25 @@ fragment {
         material.roughness = materialParams.roughness;
         material.metallic = 0.0;
         // Weighted by the exposure, so the value is the luminance in cd/m², and held under what the half-float colour
-        // buffer can carry once exposed, as a flame's is.
-        float luminance = min(materialParams.luminance, 4096.0 / max(getExposure(), 1e-12));
+        // buffer can carry once exposed, as a flame's is. A coloured lens is held further, to how bright the eye feels
+        // it: past 1, once exposed, the tone mapping (ACES) bleeds its colour toward white, and a plain clip there drew a
+        // tail lamp at night as bright and as pale as a brake lamp or an indicator. Its brightest channel follows
+        // Fechner's law, the logarithm of its luminance, whatever the exposure, from a tail lamp at FMVSS 108's least
+        // (2 cd on a face of about 0.04 m², 50 cd/m²) to an indicator's (3,000). A clear lens has no hue to lose: its
+        // light is white, a halogen's 3200 K as much as an LED's (SAE J578's white), so it glares white as it is seen
+        // to. The hue is the lens's, so it is measured there and not on the light. By day the exposure is the smaller,
+        // and a lamp is what it is. Measured at night: the Charger's tail lamp a red of 127 beside its flashing side's
+        // 243, where the clip drew both 244.
+        float exposure = max(getExposure(), 1e-12);
+        float lit = max(materialParams.luminance, 1e-6);
+        float white = min(lit, 4096.0 / exposure);
+        float peak = max(max(materialParams.colour.r, materialParams.colour.g), max(materialParams.colour.b, 1e-6));
+        float felt = clamp(log(lit / 50.0) / log(60.0), 0.0, 1.0);
+        float coloured = min(lit * exposure * peak, felt) / (peak * exposure);
+        vec3 lens = materialParams.baseColor;
+        float clear = min(min(lens.r, lens.g), lens.b) / max(max(max(lens.r, lens.g), lens.b), 1e-6);
+        float luminance = mix(coloured, white, smoothstep(0.25, 0.75, clear));
+        if (materialParams.luminance <= 0.0) luminance = 0.0;
         material.emissive = vec4(materialParams.colour * luminance, 1.0);
     }
 }
