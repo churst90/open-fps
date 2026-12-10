@@ -8,6 +8,8 @@
   to 71–82 %, and the city starts loading about 3 s sooner after launch. It is one line in each client's runtimeconfig
   (and the lab's); docs/AUDIO_WARM_START.md part 2 has the numbers. No sound, stream or render changes; the wire hash
   stays 0179d4ba1563 and the door fingerprint does not move.
+  Heard 2026-12-10 with the worker's late field, rarer collections and the mixer's own thread (all merged today):
+  Cody: "the crackle is 100% gone".
 - Every car, pickup, van and bus without a body of its own is drawn as a generic stand-in of its kind (Cody: "generic
   models for vehicles like sedans, pickups"): a saloon, hatchback, estate, coupe, supercar, crew-cab pickup with an
   open bed, delivery van, school bus and city bus, each stretched to its vehicle's length, width, height and wheels.
