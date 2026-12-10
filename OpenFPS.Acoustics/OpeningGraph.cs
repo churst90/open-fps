@@ -48,7 +48,7 @@ public static class OpeningGraph
         var solids = new List<OpeningRoutes.Solid>(boxes.Count);
         foreach (var b in boxes)
             solids.Add(new OpeningRoutes.Solid(b.Center, b.Size, b.Rotation, b.Material, b.Build,
-                                               b.EntityId != 0 && leaves.Contains(b.EntityId)));
+                                               b.EntityId != 0 && leaves.Contains(b.EntityId), b.Rests));
 
         return OpeningRoutes.Build(solids, world.Rooms, Declared(world.Rooms, leafList), regionAt, terrains, levers);
     }

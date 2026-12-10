@@ -157,7 +157,7 @@ public sealed class AcousticGeometry
     public static SolidSpec SpecOf(in AcousticBox b, bool openGround, bool leaf = false)
     {
         var flags = (openGround ? SurfaceFlags.OpenGround : SurfaceFlags.None) | (leaf ? SurfaceFlags.DoorLeaf : SurfaceFlags.None);
-        var surface = new Surface(b.Material ?? "", new Construction(b.Size, b.Build), GeometryLayers.Acoustics, flags);
+        var surface = new Surface(b.Material ?? "", new Construction(b.Size, b.Build, 0f, b.Rests), GeometryLayers.Acoustics, flags);
         return SolidSpec.OfShape(b.EntityId, b.Center, b.Rotation, b.Size, surface, b.Form, AcousticRegistry.IsGlass);
     }
 
@@ -165,7 +165,7 @@ public sealed class AcousticGeometry
     {
         var h = new HashCode();
         h.Add(b.Center); h.Add(b.Size); h.Add(b.Rotation);
-        h.Add(b.Material); h.Add(b.Build); h.Add(b.EntityId); h.Add(b.Form);
+        h.Add(b.Material); h.Add(b.Build); h.Add(b.EntityId); h.Add(b.Form); h.Add(b.Rests);
         // A mesh is its box until its asset arrives: the tile is built again then.
         if (b.Form is { Kind: ShapeKind.Mesh } m) h.Add(MeshLibrary.Shared.Contains(m.Mesh ?? ""));
         return h.ToHashCode();

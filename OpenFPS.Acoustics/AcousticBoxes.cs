@@ -7,11 +7,12 @@ namespace OpenFPS.Acoustics;
 /// An axis-box collider in world space (size = full extents) with an acoustic material name, and how it
 /// is built (solid, or two leaves over a cavity: <see cref="WallBuild"/>). <paramref name="EntityId"/>
 /// is the entity it was taken from, 0 for one made by hand. <paramref name="Hung"/>: a door leaf, which
-/// hangs in its frame and is never a layer of the wall round it (LayeredFaces).
+/// hangs in its frame and is never a layer of the wall round it (LayeredFaces). <paramref name="Rests"/>: the
+/// local axes it rests on another solid along, bit k for axis k (<see cref="Resting"/>), 0 for most.
 /// </summary>
 public readonly record struct AcousticBox(Vector3 Center, Vector3 Size, Quaternion Rotation, string Material,
                                           WallBuild Build = default, int EntityId = 0,
-                                          ShapeSpec? Form = null, bool Hung = false);
+                                          ShapeSpec? Form = null, bool Hung = false, int Rests = 0);
 
 /// <summary>
 /// The world's solid box colliders as geometry, one <see cref="AcousticBox"/> each: what the opening graph,
@@ -49,6 +50,22 @@ public static class AcousticBoxes
         // processor count): a box's place in the list is its surfaces' ids (EarlyReflections.SurfaceId),
         // and so which wall each reflection voice is and which of two equal walls is kept.
         boxes.Sort(static (a, b) => a.EntityId.CompareTo(b.EntityId));
+        return WithResting(boxes, world.TerrainSolids());
+    }
+
+    /// <summary>The boxes with <see cref="AcousticBox.Rests"/> filled in, worked out once for the scene: which
+    /// of the posts among them lie on another solid or on <paramref name="terrains"/>, the ground that is no box.</summary>
+    public static List<AcousticBox> WithResting(List<AcousticBox> boxes, IReadOnlyList<SolidSpec>? terrains = null)
+    {
+        var bodies = new Resting.Body[boxes.Count];
+        for (int i = 0; i < bodies.Length; i++)
+        {
+            var b = boxes[i];
+            bodies[i] = new Resting.Body(b.Center, b.Size, b.Rotation, b.Form == null && !b.Hung && Resting.IsCandidate(b.Material, b.Size));
+        }
+        var axes = Resting.Axes(bodies, Resting.GroundOf(terrains));
+        for (int i = 0; i < axes.Length; i++)
+            if (axes[i] != 0) boxes[i] = boxes[i] with { Rests = axes[i] };
         return boxes;
     }
 }
