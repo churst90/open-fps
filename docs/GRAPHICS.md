@@ -1381,6 +1381,53 @@ bed from above the rail. The wire hash and the door fingerprint do not change: t
 **What is left.** A taxi has no preset yet, so nothing is painted taxi yellow. The bus and van liveries are a
 fleet's white until a vehicle's own paint can be set (docs/BACKLOG.md).
 
+### Stage 7, step 1, standing bodies, as built (2026-12-10)
+
+**Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by
+and the game-engine skeleton from MPFB2 at a pinned commit (3dd4b202), all of it CC0 and data only, and writes
+`OpenFPS.Graphics/People.bin.br`: 212 targets, 1.28 MB. The skin is 13,524 vertices and 27,036 triangles, with the
+eyes as their own surface. No likeness is taken from anyone (Cody, 2026-12-10): there are no photographs and no scans.
+
+**Who is drawn.** `Population.Of(id)` draws a person from the id. Sex and age come from the Census, height and BMI by
+band from NHANES 2015-2018, and waist and upper arm at the BMI's own rank. The same id is always the same person.
+
+**How a body is fitted.** `Human.Fit` works in two steps:
+1. The weight slider is set from height and mass, as far as it reaches (BMI 16 to 26).
+2. The height and each part's girth targets are then fitted. Waist and arm go to the person's own measures. Chest,
+   buttocks, thigh, calf, neck and waist depth go to least-squares laws fitted over ANSUR II (US Army, 2012, public
+   domain).
+
+Mass is not fitted the second time. It follows from the girths and lands within 6 per cent of the person's for
+typical bodies, and within 15 per cent across the whole crowd. ANSUR measures soldiers, who carry more muscle than
+the population, so the laws are only taken where NHANES has no measure. Past BMI 45 the targets run out, and a waist
+at BMI 50 is drawn up to 9 cm small. `Human.Standing` brings the arms down to hang by the sides.
+
+**Drawn in the game.** `Crowd` makes each body off the render thread, on a niced thread ("People"), one at a time,
+with the nearest asked for first. A fit takes 0.2 to 0.7 s. Until a body is made, the person is drawn as the old
+stand-in figure. `WorldPicture.Ready` holds a body's meshes made ahead: indexed, with shared vertices and smooth
+normals. So the render thread only uploads them.
+
+At most 48 bodies are kept, the nearest. At 27,000 triangles each, that is 1.3 million triangles. Farther people
+stay stand-ins until distance detail (step 7).
+
+**A fix found on the way.** Vehicles in traffic are NPCs on the wire, and the picture checked for a person before a
+vehicle. So a moving car or bus was drawn as a person-shaped box the size of its hull. A known vehicle is now checked
+first, and traffic is drawn with its body and wheels.
+
+**Checks.**
+- `HumanTests`: the baked data reads whole, and the skin is closed.
+- `HumanTests`: six bodies from thin to BMI 41 meet their height and girths.
+- `HumanTests`: thirty of the crowd, and its five thinnest and five heaviest, meet height, waist and arm within their
+  stated slack.
+- `WorldPictureTests`: a person is a stand-in until made, then their own height.
+- `WorldPictureTests`: the crowd keeps the nearest and makes the nearest first.
+- `WorldPictureTests`: an NPC with a bus's engine is drawn as the bus.
+- `WorldPictureTests`: five bodies from thin to heavy stand on the lawn in a Filament picture.
+
+**What is left.** A body's sex comes from its id, so it may not match the voice the server gives that pedestrian: the
+voice is not on the wire. The bodies are bare grey skin, standing still, until steps 2 and 3. The wire does not change
+in this step. It changes when players choose their own looks.
+
 ## 8. What may run beside what
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game
@@ -1393,7 +1440,8 @@ fleet's white until a vehicle's own paint can be set (docs/BACKLOG.md).
   based on it. They run beside each other: stage 6's steps 2 and 5 change the server's vehicle code and nothing in
   stage 5 does. Both add to `ClientGraphicsSystem` and `WorldPicture`, so the second to merge is rebased on the
   first.
-- Stage 7 changes the wire, so the server and the Windows client deploy together then.
+- Stage 7 changes the wire once players choose their looks, so the server and the Windows client deploy together then.
+  Its first step, NPC bodies, does not.
 
 ## 9. Decisions for Cody
 

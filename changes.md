@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-10
+- Graphics, stage 7 begins: people in the street are drawn with bodies of their own instead of the grey figure.
+  Each comes from MakeHuman's CC0 body and is sized to a person drawn from US surveys: sex and age from the
+  Census, height, weight, waist and arm from NHANES, and chest, hips, thigh, calf and neck from ANSUR II. So the
+  crowd runs from thin to heavy as real people do. Each body is made on a background thread in under a second,
+  nearest first, and the old figure stands in until it is ready. The nearest 48 people have bodies, and farther ones
+  keep the figure until distance detail. The bodies stand still and are bare grey for now: walking and clothes come
+  next. No one's likeness is used. Also fixed: cars and buses in traffic were drawn as person-shaped boxes, because
+  traffic is an NPC on the wire. They are now drawn with their bodies and wheels. Client only: the wire hash does not
+  move (0179d4ba1563), nor the door fingerprint.
 - Graphics: a choice of what draws the pictures, OpenGL or Vulkan, in both Settings dialogs ("Graphics drawn with")
   and as `/graphics opengl` or `/graphics vulkan`. OpenGL is now the default, since the flashing squares appeared
   only under Vulkan. The choice takes effect the next time the pictures start: turn graphics off and on, or restart.

@@ -33,6 +33,9 @@ public sealed class ClientGraphicsSystem
     private volatile bool _taken = true;
     private readonly Dictionary<(Vector3 Size, string Material), MeshAsset> _boxes = new();
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
+
+    /// <summary>People's bodies, made from their ids (stage 7); null draws everyone as a stand-in figure.</summary>
+    public Crowd? People { get; init; } = new();
     // Whether each vehicle preset is painted in the popular colours.
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
     private readonly Dictionary<string, MeasuredBody.Built?> _measured = new(StringComparer.Ordinal);
@@ -1102,6 +1105,7 @@ public sealed class ClientGraphicsSystem
     {
         double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
         TakeDoorsHeard(now);
+        People?.Round();
         var found = new List<(WorldPicture.Body Body, BodyKind Kind)>();
         var beams = new List<(int Id, float Distance)>();
         var bars = new List<(int Id, float Distance)>();
@@ -1166,6 +1170,14 @@ public sealed class ClientGraphicsSystem
                 if (state.Lamps) beams.Add((s.Id, distance));
                 if (flash is not null and not 0) bars.Add((s.Id, distance));
                 placed[s.Id] = (fit, at, s.Transform.Rotation, flash ?? 0);
+            }
+            // A person is their own body once it is made, a stand-in until then. Players too, by their id, until a
+            // player's body is theirs to choose.
+            if (shape.Kind == BodyKind.Person && People?.Of(s.Id, Vector3.Distance(at, eye)) is { } person)
+            {
+                found.Add((new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready),
+                           BodyKind.Person));
+                return;
             }
             var body = shape.Painted != 0
                 ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
@@ -1238,19 +1250,17 @@ public sealed class ClientGraphicsSystem
         OpenFPS.Common.Networking.EntityDefinition def, out VehicleProfile? vehicle)
     {
         vehicle = null;
-        switch (def.Type)
+        if (def.Type is EntityType.Beacon or EntityType.Trigger or EntityType.None) return null;
+        // A vehicle first: one in traffic is an NPC on the wire, and was drawn as a person the size of its hull.
+        string? preset = OpenFPS.Models.ModelKindTable.KnownVehiclePreset(def.SoundEmitter.SoundId);
+        if (preset == null && def.Type is EntityType.Player or EntityType.NPC)
         {
-            case EntityType.Player or EntityType.NPC:
-            {
-                var size = def.Collider.Size;
-                if (!(size.Y > 0f)) size = Figures.PersonSize;
-                if (!_people.TryGetValue(size, out var person)) _people[size] = person = Figures.Person(size);
-                return (person, Figures.PersonMaterials, 0u, BodyKind.Person, null, null, null);
-            }
-            case EntityType.Beacon or EntityType.Trigger or EntityType.None:
-                return null;
+            var size = def.Collider.Size;
+            if (!(size.Y > 0f)) size = Figures.PersonSize;
+            if (!_people.TryGetValue(size, out var person)) _people[size] = person = Figures.Person(size);
+            return (person, Figures.PersonMaterials, 0u, BodyKind.Person, null, null, null);
         }
-        if (OpenFPS.Models.ModelKindTable.KnownVehiclePreset(def.SoundEmitter.SoundId) is { } preset)
+        if (preset != null)
         {
             try
             {

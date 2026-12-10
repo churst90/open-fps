@@ -6,6 +6,9 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- Pictures: people's bodies (`Human`, `Population`, `Crowd`, from MakeHuman's CC0 data in `People.bin.br`, 1.28 MB
+  embedded in `OpenFPS.Graphics`). `WorldPicture.Body` gains `Ready`, meshes made ahead off the render thread
+  (`WorldPicture.Ready.Of`); a host drawing people calls `Crowd.Round` once a frame and `Crowd.Of` per person.
 - Pictures: nine stand-in bodies (`MeasuredBodies.json`, marked `fitHeight`) for vehicles without a measured body,
   shared liveries (a `"liveries"` object, now required, and `"livery"` on a vehicle), darker popular paints, and
   spoked rims (`RimKind.Alloy` and `RimKind.Steel`). `MeasuredBody.Built` gains `PopularSlots` and `Rim`;

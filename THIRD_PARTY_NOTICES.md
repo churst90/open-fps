@@ -30,6 +30,16 @@ Apache License 2.0: Serilog and its sinks. BSD 3-Clause: Concentus (a port of th
 - **USGS 3DEP** elevation and **NLCD** land cover: public domain (United States Government works).
 - **US Census Bureau TIGER/Line**: public domain.
 
+## People
+
+- **MakeHuman** (MPFB2, makehumancommunity.org): the base body, the targets it is shaped by and the game-engine
+  skeleton, CC0 (MPFB2's LICENSE.md, section C), in `OpenFPS.Graphics/People.bin.br`. None of MPFB2's program code
+  (GPL) is used.
+- **NHANES 2015-2018** (CDC) and the **US Census Bureau**'s population estimates: public domain. Heights, weights,
+  waists and arms by sex, age and BMI.
+- **ANSUR II** (US Army anthropometric survey, 2012): public domain. Girth laws; soldiers carry more muscle than the
+  population, so they are used only where NHANES has no measure.
+
 ## Textures
 
 The texture sets the pictures are drawn with (`OpenFPS.Graphics/SurfaceTextures.json`) are fetched by the client,

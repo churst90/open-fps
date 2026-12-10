@@ -34,9 +34,33 @@ public sealed class WorldPicture
     /// that covers a surface the one it is drawn in, before <paramref name="Paint"/>.</param>
     /// <param name="Parts">Boxes drawn on it over its shape (stage 6): its lamps' faces, a light bar, a door swung open.</param>
     /// <param name="Rim">Its wheels' rims, spoked and painted; null for plain discs in its panels' material.</param>
+    /// <param name="Ready">Its shape's meshes made off the render thread (<see cref="Ready"/>), drawn in place of
+    /// <paramref name="Shape"/>'s; null to make them from it.</param>
     public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation,
                                        Paint? Paint = null, uint PaintedSurfaces = 0, IReadOnlyList<Wheel>? Wheels = null,
-                                       IReadOnlyList<Coat>? Coats = null, IReadOnlyList<Part>? Parts = null, Rim? Rim = null);
+                                       IReadOnlyList<Coat>? Coats = null, IReadOnlyList<Part>? Parts = null, Rim? Rim = null,
+                                       Ready? Ready = null);
+
+    /// <summary>
+    /// A shape's meshes made ahead, on whatever thread makes the shape: each surface its own vertices, with the normals
+    /// given, shared between the triangles on them. A person's body is twenty-six thousand triangles; made on the render
+    /// thread, as a vehicle's few hundred are, it would hold a frame.
+    /// </summary>
+    public sealed class Ready
+    {
+        internal readonly List<Flat> Parts;
+
+        private Ready(List<Flat> parts) => Parts = parts;
+
+        /// <summary><paramref name="shape"/> with a normal at each of its vertices, each surface the material at its
+        /// index in <paramref name="materials"/>.</summary>
+        public static Ready Of(MeshAsset shape, Vector3[] normals, IReadOnlyList<string> materials)
+            => new(Flat.Indexed(shape, normals, materials));
+
+        /// <summary>The meshes it makes, and their triangles in all.</summary>
+        public int Meshes => Parts.Count;
+        public int Triangles => Parts.Sum(p => p.Triangles);
+    }
 
     // A piece's meshes and where they were last put. Keyed by the piece itself (pieces are shared between worlds
     // made from one another) and by which copy of it this is, for a piece placed twice.
@@ -77,10 +101,11 @@ public sealed class WorldPicture
         public Vector4[] Set = Array.Empty<Vector4>();
     }
 
-    // A moving body's meshes: its shape's, and a tyre and a rim for each of its wheels.
-    private sealed class Held(MeshAsset shape)
+    // A moving body's meshes: its shape's, and a tyre and a rim for each of its wheels. Kept for as long as it is handed
+    // the same shape, or the same meshes made ahead.
+    private sealed class Held(object shape)
     {
-        public readonly MeshAsset Shape = shape;
+        public readonly object Shape = shape;
         public int[] Meshes = Array.Empty<int>();
         public WheelMesh[] Wheels = Array.Empty<WheelMesh>();
         public string RimMaterial = "Metal";
@@ -282,14 +307,16 @@ public sealed class WorldPicture
         foreach (var b in bodies)
         {
             _bodiesSeen.Add(b.Id);
-            if (!_bodies.TryGetValue(b.Id, out var held) || !ReferenceEquals(held.Shape, b.Shape))
+            object shape = (object?)b.Ready ?? b.Shape;
+            if (!_bodies.TryGetValue(b.Id, out var held) || !ReferenceEquals(held.Shape, shape))
             {
                 if (held != null) RemoveBody(scene, held);
-                _bodies[b.Id] = held = new Held(b.Shape)
+                _bodies[b.Id] = held = new Held(shape)
                 {
                     RimMaterial = b.Materials.Count > (int)BodyFace.Panel ? b.Materials[(int)BodyFace.Panel] ?? "Metal" : "Metal",
                     Rim = b.Rim,
-                    Meshes = Add(scene, Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces, coats: b.Coats),
+                    Meshes = Add(scene, b.Ready?.Parts ?? Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces,
+                                 coats: b.Coats),
                 };
             }
             foreach (int m in held.Meshes) scene.Place(m, b.Position, b.Rotation);
@@ -619,10 +646,12 @@ public sealed class WorldPicture
         public float Depth { get; private set; }
         public Vector2[] Footprint { get; private set; } = Array.Empty<Vector2>();
         private readonly List<Vector3> _p = new(), _n = new();
+        // Set for a shape made with shared vertices (Indexed); otherwise each triangle has three of its own.
+        private int[]? _indices;
         public Vector3[] Positions => _p.ToArray();
         public Vector3[] Normals => _n.ToArray();
-        public int[] Indices => Enumerable.Range(0, _p.Count).ToArray();
-        public int Triangles => _p.Count / 3;
+        public int[] Indices => _indices ?? Enumerable.Range(0, _p.Count).ToArray();
+        public int Triangles => _indices != null ? _indices.Length / 3 : _p.Count / 3;
 
         private Flat(LightCard card, string material, int surface = -1) { Card = card; Material = material; Surface = surface; }
 
@@ -748,6 +777,38 @@ public sealed class WorldPicture
                 flat.Add(v[idx[t * 3]], v[idx[t * 3 + 1]], v[idx[t * 3 + 2]], normals[t * 3], normals[t * 3 + 1], normals[t * 3 + 2]);
             }
             return Parted(by.Values);
+        }
+
+        /// <summary>A shape's triangles by surface, each surface its own vertices with the normals given, shared by the
+        /// triangles on them: smooth as the shape's maker made it, and a third the vertices.</summary>
+        public static List<Flat> Indexed(MeshAsset shape, Vector3[] normals, IReadOnlyList<string> materials)
+        {
+            var by = new Dictionary<int, (Flat Flat, Dictionary<int, int> At, List<int> Indices)>();
+            var idx = shape.Indices;
+            for (int t = 0; t < shape.TriangleCount; t++)
+            {
+                int s = shape.TriangleSurface.Length > t ? shape.TriangleSurface[t] : 0;
+                if (!by.TryGetValue(s, out var part))
+                {
+                    string material = s < materials.Count ? materials[s] ?? "" : "";
+                    var card = LightCards.Of(material);
+                    if (card.Invisible) continue;
+                    by[s] = part = (new Flat(card, material, s), new Dictionary<int, int>(), new List<int>());
+                }
+                for (int k = 0; k < 3; k++)
+                {
+                    int v = idx[t * 3 + k];
+                    if (!part.At.TryGetValue(v, out int i))
+                    {
+                        part.At[v] = i = part.Flat._p.Count;
+                        part.Flat._p.Add(shape.Vertices[v]);
+                        part.Flat._n.Add(normals[v]);
+                    }
+                    part.Indices.Add(i);
+                }
+            }
+            foreach (var part in by.Values) part.Flat._indices = part.Indices.ToArray();
+            return by.Values.Select(p => p.Flat).Where(f => f.Triangles > 0).ToList();
         }
 
         // Each triangle corner's normal: the area-weighted normals of the triangles on that vertex that face within
