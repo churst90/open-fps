@@ -7,6 +7,17 @@
   the kerb under the street trees rise behind it. Twenty buses cost 16 to 29 ms a second off the game's threads.
   Behind `OPENFPS_MOVING_AIR=1`. The wire hash changes (f8047e1b8f2a to 41fbc1d4ba8f), so the server and the
   Windows client deploy together; the door and cart fingerprints do not change.
+- Graphics: the corridor seen from City Hall's lobby is lit (docs/GRAPHICS.md, "What is drawn"). Of the city's lamps,
+  the 16 drawn were ranked by the light each puts on the eye, so a downlight whose cone never reaches the eye counted
+  for nothing: the lobby's ceiling lamps took every place and the corridor through its south opening was black. Lamps
+  are now ranked by the pool of light where each one's beam lands, as seen from the eye, and those whose pools are in
+  sight come first. The exposure still comes from the light on the eye, so it is unchanged.
+- Graphics: rain no longer falls indoors. Each streak kept a sheen of the sky that its cover did not dim, so under a
+  roof, in a dark room's exposure, the drops showed as white rods; the streak now dims all its light by its cover. By
+  day the rain in the open is much fainter than before, since most of what showed was that sheen; at night it looks
+  about the same. The graphics library is built again.
+- Graphics: `OPENFPS_GRAPHICS_BACKEND=opengl` starts the Linux client on OpenGL instead of Vulkan, to tell whether the
+  flashing squares belong to one driver. The wire hash and the door fingerprint do not change in any of these.
 - Graphics: the flashing squares Cody caught with F9 (city hall at dusk, looking out of the door). The 30 frames show
   single frames, about a quarter second apart, where squares of the screen 96 pixels a side (Filament's light grid)
   go darker, brighter, black or white while the view stands still. Two things changed. The sky was made again four

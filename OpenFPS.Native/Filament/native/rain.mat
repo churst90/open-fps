@@ -7,7 +7,9 @@
 material {
     name : rain,
     shadingModel : lit,
-    blending : transparent,
+    // Fade, not transparent: transparent fades only the diffuse light, and a quad with reflectance 0 still kept a sheen
+    // of the sky at its cover's full strength, so drops under a roof showed in a dark room (12-09).
+    blending : fade,
     doubleSided : true,
     culling : none,
     depthWrite : false,
@@ -79,7 +81,7 @@ fragment {
         // Rounded across, as a blurred or round thing is; 1.5 (1 - x^2) passes the same light as the flat quad did.
         float across = variable_streak.y;
         float alpha = min(1.0, variable_streak.x * 1.5 * (1.0 - across * across)) * openHere(p, vec3(0.0, 1.0, 0.0)).x;
-        // Transparent blending takes the colour already multiplied by its cover.
+        // Fade blending takes the colour already multiplied by its cover, and fades the reflected sky by it too.
         material.baseColor = vec4(vec3(materialParams.brightness * alpha), alpha);
         material.metallic = 0.0;
         material.roughness = 1.0;

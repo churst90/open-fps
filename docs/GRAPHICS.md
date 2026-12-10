@@ -456,9 +456,14 @@ average, sets the count). The whole city lays out in under a second, once per si
 
 **What is drawn.** Filament draws a few shadowed spot lights well and the city's 2,331 not at all. Off the render
 thread, whenever the eye has moved half a metre or a quarter of a second has passed, the lamps that are on are
-ranked by the light each puts on a surface facing it at the eye; the 64 brightest are asked by a ray whether the
-eye sees them; 16 are drawn, those in sight first, then those behind something, which still light a floor round a
-corner. The light of the ones in sight joins the sky's in the camera's incident meter. Spots that leave are removed
+ranked by the pool of light each makes where its axis lands, as a white matt floor there seen from the eye would
+show it (lumens over pi times the square of the distance to the pool); the 64 brightest are asked by a ray whether the
+eye sees their pools; 16 are drawn, those whose pools are in sight first, then those behind something, which still
+light a floor round a corner. The light on the eye itself, from the fittings in sight, joins the sky's in the camera's
+incident meter. Until 12-09 the rank was that light on the eye, so a downlight whose cone never reached the eye
+scored nothing: from City Hall's lobby the 7 m ceiling's lamps took all 16, and the corridor through the lobby's
+south opening drew black. Now 14 lobby lamps and the corridor's two nearest are drawn, and its floor, walls and door
+show. Only the 128 roughest-ranked lamps cast for their landing each time; the landing is kept per world. Spots that leave are removed
 before new ones are added, so Filament's light count never passes 16.
 
 **Pictures.** `--picture map=city at=2,132,0 hour=23` (Main Street) shows the column, its pool on the road and
@@ -792,7 +797,10 @@ passes under half the light it did by day and a seventh at night.
 A drop passes on 94 per cent of the light behind it over its 165-degree view, so it shows about the mean of its
 surroundings (IJCV 2007, section 4.2.3). It is drawn as a diffuser at 0.94, lit from behind. A flake is lit from the
 eye's side at an albedo of 0.9 (an estimate). Under a roof nothing falls: the streak reads the same wet map as the
-surfaces. The motion's seconds and metres wrap at 1000, to keep the shader's single floats to the millimetre, and the
+surfaces. It blends as fade, which dims its reflection of the sky by its cover as well as its own light; Filament's
+transparent blending dims only the latter, and until 12-09 every streak kept a sheen of the sky at full strength,
+even under a roof, where a dark room's exposure made it a white rod. By day the rain in the open is now faint, as the
+time a drop covers any one point says it should be; at night it hardly changed. The motion's seconds and metres wrap at 1000, to keep the shader's single floats to the millimetre, and the
 whole field moves once each wrap.
 
 | figure | as built |
@@ -819,8 +827,8 @@ heading=110 rain=8`, with `still` for the same wet street with nothing falling:
 - **What the streaks look like.** They slant with the wind. They show bright against the dark brick and faint
   against the sunlit pavement.
 - **Frame cost.** 100,000 streaks cost about 1.4 ms a frame: 9.22 ms against 7.80 ms still.
-- **The test scene.** A wall across a floor: 13 per cent of the open picture brightens in 25 mm/h, and none of the
-  picture under a roof.
+- **The test scene.** A wall across a floor: 5 per cent of the open picture brightens in 25 mm/h (13 with the sheen
+  before 12-09), and none of the picture under a roof.
 
 AudioLab `--picture` gains `falling=KIND` (freezing, sleet, snow, hail=SIZE) and `still`.
 

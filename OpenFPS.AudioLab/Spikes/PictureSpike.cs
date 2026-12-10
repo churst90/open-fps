@@ -15,7 +15,8 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded] out=FILE.png
+/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
+/// [run=N] [glow=X,Z,HEIGHT] [lamps] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -40,6 +41,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// frame along the heading for N frames, choosing and swapping the lamps as the client does, every frame saved.
 /// hold=N draws the view three frames without waiting and reads the fourth, N times, each read saved; resky sets the sky
 /// cube again before each fourth frame, as the client did four times a second until 12-09.
+/// run=N draws N frames one after another as the game's render loop does, none waited for, each read back when the GPU has
+/// drawn it and saved, with the rain falling and, with glow=x,z,height, a fire's light there changing every frame. lamps
+/// lists the lamps drawn from the eye: where each hangs, where its axis lands and the light of its pool.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -118,6 +122,10 @@ public static class PictureSpike
         var lit = lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry);
         Console.WriteLine($"  {lamps.All.Count:N0} lamps in the world; {lit.Lamps.Count} drawn from here, "
                         + $"{lit.EyeLux:F1} lux on the eye from those in sight");
+        if (args.Contains("lamps"))
+            foreach (var l in lit.Lamps)
+                Console.WriteLine($"    lamp {l.Id} at {l.At.X:F1},{l.At.Y:F1},{l.At.Z:F1} axis {l.Axis.X:F2},{l.Axis.Y:F2},{l.Axis.Z:F2} "
+                                + $"lands {l.AxisMetres:F1} m, reach {l.FalloffMetres:F1} m, {l.Fitting.Lumens:F0} lm, pool {l.PoolFacing(eye):F2} lux");
         var soiling = ClientGraphicsSystem.SoilingOf(MapRoadsBuilder.Build(data, Array.Empty<CrossingRails>()));
         ClientGraphicsSystem.Wet? wet = null;
         Wetness.Globals wetGlobals = Wetness.Globals.Dry;
@@ -234,6 +242,40 @@ public static class PictureSpike
                     }
                     if (scene.Read(out _) is { } held)
                         Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-f{i:D3}.png", held, (int)size[0], (int)size[1]);
+                }
+                // run=N: the game's loop, frames drawn without waiting and read back as they come.
+                int run = (int)Num(args, "run", 0f);
+                if (run > 0)
+                {
+                    var glowAt = Arg(args, "glow") is { } g ? Parse(g) : (Vector3?)null;
+                    var flicker = new Random(7);
+                    int glowId = 0;
+                    var taken = new byte[]?[run];
+                    var runClock = Stopwatch.StartNew();
+                    for (int k = 0, tries = 0; k < run && tries < 20 * run; tries++)
+                    {
+                        if (glowAt is { } at)
+                            glowId = scene.Point(glowId, at + new Vector3(0f, 0.3f * flicker.NextSingle(), 0f),
+                                                 2000f + 1500f * flicker.NextSingle(), 40f + 8f * flicker.NextSingle(),
+                                                 new Vector3(1f, 0.55f, 0.25f));
+                        if (fall.Count > 0)
+                            ClientGraphicsSystem.Move(scene, FallSeconds + runClock.Elapsed.TotalSeconds, ev,
+                                                      new Vector3(wind.East, 0f, wind.North) * FallSeconds, wind);
+                        if (scene.RenderCapture(1000 + k)) k++;
+                        else Thread.Sleep(2);
+                        for (int j = 0; j < k; j++)
+                            if (taken[j] == null && scene.TakeCapture(1000 + j, out _, out _) is { } got) taken[j] = got;
+                    }
+                    while (taken.Any(t => t == null) && runClock.Elapsed.TotalSeconds < 600)
+                    {
+                        if (!scene.Render()) Thread.Sleep(2);
+                        for (int j = 0; j < run; j++)
+                            if (taken[j] == null && scene.TakeCapture(1000 + j, out _, out _) is { } got) taken[j] = got;
+                    }
+                    for (int j = 0; j < run; j++)
+                        if (taken[j] is { } frame)
+                            Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-r{j:D3}.png", frame, (int)size[0], (int)size[1]);
+                    Console.WriteLine($"  run: {taken.Count(t => t != null)} of {run} frames in {runClock.ElapsedMilliseconds} ms");
                 }
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)

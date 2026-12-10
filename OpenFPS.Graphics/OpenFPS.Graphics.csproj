@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OpenFPS.Tests" />
+    <!-- The picture instrument draws frames without waiting, as the game does. -->
+    <InternalsVisibleTo Include="OpenFPS.AudioLab" />
   </ItemGroup>
 
   <ItemGroup>

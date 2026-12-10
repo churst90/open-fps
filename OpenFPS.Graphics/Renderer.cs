@@ -23,6 +23,9 @@ public sealed class Renderer : IDisposable
     /// <summary>Why it could not start or stopped, once it has, or null.</summary>
     public string? Failure { get; private set; }
 
+    /// <summary>The backends <see cref="Start"/> can be asked for; Vulkan falls back to OpenGL if it cannot start.</summary>
+    public const int Vulkan = F.BackendVulkan, OpenGL = F.BackendOpenGL;
+
     /// <summary>The backend Filament chose, once started ("Vulkan", "OpenGL").</summary>
     public string Backend { get; private set; } = "";
 

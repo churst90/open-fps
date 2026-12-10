@@ -174,6 +174,23 @@ public class LampsTests
         Assert.Equal(new[] { 1, 2 }, field.Choose(eye, 50_000, false, null).Lamps.Select(l => l.Id));
     }
 
+    [Fact]
+    public void A_downlight_whose_cone_misses_the_eye_is_drawn_when_its_pool_is_in_sight()
+    {
+        // A corridor's panels over a floor, the eye 15 m off: the cone barely reaches the eye, under the cut the light on
+        // the eye was ranked by, but the floor it lights is in plain view (12-09: the corridor seen from city hall's lobby
+        // drew black).
+        var panel = new LampField.Fixture(1, "lights_corridor", new Vector3(0f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var field = LampField.From(new[] { panel });
+        var eye = new Vector3(15f, 1.6f, 0f);
+        Assert.All(field.All, l => Assert.True(l.IlluminanceFacing(eye) < Lamp.FadeLux));
+
+        var lit = field.Choose(eye, 50_000, false, Slab("Concrete"));
+        Assert.Equal(field.All.Count, lit.Lamps.Count);
+        Assert.All(lit.Lamps, l => Assert.Equal(0f, l.Pool.Y, 2));
+        Assert.Equal(0.0, lit.EyeLux);
+    }
+
     // A slab of material under the origin, its top at the ground, owned by entity 50.
     private static TriangleWorld Slab(string material)
     {
