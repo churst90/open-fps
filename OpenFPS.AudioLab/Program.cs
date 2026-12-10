@@ -669,6 +669,10 @@ if (args.Contains("--picture"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.PictureSpike.Run(args));
 }
+if (args.Contains("--wall-brush"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.WallBrushSpike.Run(args));
+}
 if (args.Contains("--walk-pair"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.WalkPairSpike.Run(args));

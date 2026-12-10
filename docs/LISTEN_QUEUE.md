@@ -4,6 +4,15 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Your sleeve brushing a wall as you slide along it (2026-12-10, `WallBrush`). Restart the server and update the
+  client (the wire hash moves). In Brandt Court's lobby, `/tp -14.2 157.1 0.1`, face northeast and hold W: after about
+  6 m you meet the brick east wall and slide north along it, with the sleeve brushing at your right shoulder for as
+  long as you hold W. Let go and it stops. Then from the same spot face southwest: the plaster stairwell wall, slid
+  along southward, again at your right, its peaks about 6 dB softer than the brick's. Both walks checked with
+  `--walk-pair` (server and client the same to the millimetre). Say whether it sounds like cloth on a wall, whether it
+  is too loud or too quiet beside your footsteps (it is set 6 dB under them), and whether starting about a third of a
+  second late is noticeable. When you stop, a faint creak can follow for half a second as the solver settles; say if
+  it bothers you.
 - Rooms open to the outdoors ring longer (2026-12-10, open-once). An opening was counted twice, in the room's
   lining and again by the route out through it, so open rooms died away too fast. Restart the server and update the
   client (the wire hash moves). Clap or fire once and listen to the tail: the parking garage, level 0

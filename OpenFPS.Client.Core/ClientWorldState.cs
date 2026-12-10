@@ -60,6 +60,9 @@ public class ClientWorldState
     /// <summary>The slides being heard (ContactSlides), by thing: its key, its slip and when it was last said.</summary>
     private readonly Dictionary<int, (string Key, float Slip, double SaidAt)> _slides = new();
     private readonly List<int> _slidesGone = new();
+    /// <summary>Your own sleeve brushing a wall (WallBrush), local only: the thing it is heard on, its key, its slip,
+    /// where it touches and when it was last said. Under the slides' lock.</summary>
+    private (int Id, string Key, float Slip, Vector3 Where, double SaidAt)? _brush;
 
     /// <summary>How long a slide no longer said is still heard, at no slip, seconds: the thing's last skid as the hand
     /// stops and the floor's ring after it.</summary>
@@ -299,7 +302,7 @@ public class ClientWorldState
         _serverGrounding.Clear();
         _serverWheels.Clear();
         _audioEntityIds.Clear();
-        lock (_slides) _slides.Clear();
+        lock (_slides) { _slides.Clear(); _brush = null; }
         _regionEntityIds.Clear();
         _markerEntityIds.Clear();
         Interlocked.Increment(ref _definitionsVersion);
@@ -889,6 +892,26 @@ public class ClientWorldState
         Touch();
     }
 
+    /// <summary>
+    /// Your sleeve brushing a wall this step (WallBrush): heard on <paramref name="entityId"/> at
+    /// <paramref name="where"/>, let go as a slide the server says is (<see cref="SetSlides"/>) but held only
+    /// <see cref="WallBrush.HeldSeconds"/>, since it is said every step. A different key is a new slide.
+    /// </summary>
+    public void Brush(int entityId, string key, float slip, Vector3 where)
+    {
+        lock (_slides) _brush = (entityId, key, Math.Clamp(slip, 0f, LooseContacts.MaxSlipSpeed), where, Clock.Now);
+        Touch();
+    }
+
+    /// <summary>A step with no brushing: a brush still held or lingering is read again, so it falls quiet and goes
+    /// on time when nothing else in the world moves.</summary>
+    public void BrushQuiet()
+    {
+        bool held;
+        lock (_slides) held = _brush != null;
+        if (held) Touch();
+    }
+
     public void SyncState(IEnumerable<EntityState> states)
     {
         foreach (var s in states)
@@ -1035,7 +1058,8 @@ public class ClientWorldState
         };
     }
 
-    /// <summary>The slides heard now, on their things: a key and a slip each, and among the things heard.</summary>
+    /// <summary>The slides heard now, on their things: a key and a slip each, and among the things heard; your sleeve
+    /// brushing a wall on the wall, where it touches.</summary>
     private void AddSlides(WorldSnapshot snap)
     {
         double now = Clock.Now;
@@ -1056,6 +1080,22 @@ public class ClientWorldState
                 if (!_audioEntityIds.ContainsKey(id)) snap.AudioEntityIds.Add(id);
             }
             foreach (int id in _slidesGone) _slides.Remove(id);
+
+            if (_brush is { } b)
+            {
+                double quiet = now - b.SaidAt;
+                if (quiet > WallBrush.HeldSeconds + SlideLingerSeconds || !snap.Entities.TryGetValue(b.Id, out var wall))
+                    _brush = null;
+                // A wall is never a loose thing sliding, but if it were, its own slide is the one heard.
+                else if (wall.Slide == null)
+                {
+                    wall.Slide = b.Key;
+                    wall.Lever = quiet >= WallBrush.HeldSeconds ? 0f : b.Slip;
+                    wall.SlideOffset = Vector3.Transform(b.Where - wall.Transform.Position, Quaternion.Inverse(wall.Transform.Rotation));
+                    snap.Entities[b.Id] = wall;
+                    if (!_audioEntityIds.ContainsKey(b.Id)) snap.AudioEntityIds.Add(b.Id);
+                }
+            }
         }
     }
 
