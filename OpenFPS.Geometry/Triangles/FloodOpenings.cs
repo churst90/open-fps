@@ -106,7 +106,23 @@ public static class FloodOpenings
             float u0 = MathF.Max(-hu, pu0 - c * 0.5f), u1 = MathF.Min(hu, pu1 + c * 0.5f);
             float v0 = MathF.Max(-hv, pv0 - c * 0.5f), v1 = MathF.Min(hv, pv1 + c * 0.5f);
             if (u1 - u0 < 0.01f || v1 - v0 < 0.01f) continue;
-            float area = MathF.Min(n * c * c, (u1 - u0) * (v1 - v0));
+            // An opening the walls drew has its own edges: a carpet or a lintel less than a cell short of one fills the
+            // cell it is in, which the cells lose (a doorway 2.08 m high was 1.75). The air reached the edge to within
+            // that cell, so the frame goes out to it, and the area with it by the cells' fill of the frame.
+            float fill = MathF.Min(1f, n * c * c / ((u1 - u0) * (v1 - v0)));
+            float cells = n * c * c, extra = 0f;
+            const float Reach = c + 1e-3f;
+            if (float.IsFinite(hu))
+            {
+                if (u0 + hu > 0f && u0 + hu <= Reach) { extra += (u0 + hu) * (v1 - v0) * fill; u0 = -hu; }
+                if (hu - u1 > 0f && hu - u1 <= Reach) { extra += (hu - u1) * (v1 - v0) * fill; u1 = hu; }
+            }
+            if (float.IsFinite(hv))
+            {
+                if (v0 + hv > 0f && v0 + hv <= Reach) { extra += (v0 + hv) * (u1 - u0) * fill; v0 = -hv; }
+                if (hv - v1 > 0f && hv - v1 <= Reach) { extra += (hv - v1) * (u1 - u0) * fill; v1 = hv; }
+            }
+            float area = MathF.Min(cells + extra, (u1 - u0) * (v1 - v0));
             patches.Add((u0, u1, v0, v1, area));
         }
         patches.Sort((a, b) => b.Item5.CompareTo(a.Item5));

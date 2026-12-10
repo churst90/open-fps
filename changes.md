@@ -30,14 +30,27 @@
   and water sound ids are parsed once (ModelKindTable); the named-place lookup reuses its marker list; machine
   groups are pooled and a lone machine's group name made once (AudioWorld). The "Mixer load" line counts gen0 and
   gen1 collections beside gen2. Left: the snapshot's rebuild and interpolation copies, and the Steam Audio tail.
+  The wire hash changes, since the library's sources are in it, though nothing on the wire does; the door
+  fingerprint does not.
 - A body resting on another solid is no longer a post (Sean's question, 12-10). A post passes sound whole because its
   shadow closes from both sides; a kerb's closes only from above and the ground mirrors it, so a long low strip
   screens like a body twice its height. Where a box's face on one axis meets another box's face within 2 cm, or is
   sunk into it, or stands on terrain, that side counts twice before the post test. A rail let into a taller post
   does not rest. It is found once per box when the scene is built (`Resting`), never per ray, and only the post
   test sees the doubled side, not the transmission loss. On the city 1 of 196 posts by size changes (a 0.18 x 9 m
-  steel pole beside a wall) and none becomes a post (RestingPostTests). The wire hash (41fbc1d4ba8f) and the door
-  fingerprint do not change; renders with a post-sized body on another solid can (kerbs, low strips).
+  steel pole beside a wall) and none becomes a post (RestingPostTests). The wire hash changes (the library's sources
+  are in it); the door fingerprint does not. Renders with a post-sized body on another solid can (kerbs, low strips).
+- A room's opening is counted once, at its true area (Sean's findings 2 and 3, rooms by flood). The routes already
+  add each opening's S times tau to the room's absorption, but the room's measured lining also absorbed the open
+  area whole, so an opening to the outdoors counted twice and a room read too dead: the city's garage decayed in
+  2.17 s where its lining and openings give 3.50 s, the hangar 6.44 s against 9.25 s, a tunnel portal 1.14 s against
+  1.55 s. The lining now keeps its open area apart (`Room.FaceOpen`; `DecayMs` adds it, `AbsorptionArea` does not).
+  Open and meets areas were also counted by the cells' staircase: a slanted opening came out up to 1.4 times too
+  large (a 2.1 m2 doorway turned 45 degrees read 2.89 m2, now 2.05); they take the same normal correction the
+  surfaces have, where the faces lie on one plane: two open sides meeting at a corner are not one slanted plane
+  (a room open on its south and east read 15.4 m2 open as one, 21.6 now). A doorway the walls draw is framed out to its authored edges where the cells stopped a cell short
+  (carpet and lintel). The wire hash changes (the library's sources are in it); the door fingerprint does not.
+  Tests: OpeningCountedOnceTests.
 
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes

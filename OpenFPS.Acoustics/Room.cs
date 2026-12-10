@@ -19,8 +19,11 @@ public struct Room
     /// <summary>Each face's area as the flood measured it (what lines it, what is open, what is another room's air), m²; null where it did not flood.</summary>
     public float[]? FaceAreas { get; set; }
     /// <summary>Each face's Sabine absorption area, low, mid, high and broadband (W), m², from the materials lining it
-    /// (an open face absorbs all of its area); null where it did not flood.</summary>
+    /// and nothing else (what is open is in <see cref="FaceOpen"/>); null where it did not flood.</summary>
     public Vector4[]? FaceAbsorption { get; set; }
+    /// <summary>Each face's area that is open to the sky or the outdoors, m²: what reaches it leaves. The routes count
+    /// it at each opening's S·tau, so it is not in <see cref="FaceAbsorption"/>; null where it did not flood.</summary>
+    public float[]? FaceOpen { get; set; }
     /// <summary>The size of the bounds of its air in the world, m; zero where it did not flood.</summary>
     public Vector3 Extent { get; set; }
     public Room() { }

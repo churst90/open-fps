@@ -48,8 +48,9 @@ public static class RoomAcoustics
         return MathF.Max(size.X, MathF.Max(size.Y, size.Z));
     }
 
-    /// <summary>The room's Sabine absorption area, low, mid and high, m²: what lines its flood where it flooded,
-    /// else each box face by its material. An open face absorbs all of its area: what reaches it leaves.</summary>
+    /// <summary>The room's Sabine absorption area, low, mid and high, m²: what lines its flood where it flooded (its
+    /// openings are not in it: the routes add each at its own S·tau), else each box face by its material, an open face
+    /// absorbing all of its area, what reaches it leaving.</summary>
     public static Vector3 AbsorptionArea(in Room room)
     {
         Vector3 a = Vector3.Zero;
@@ -77,14 +78,17 @@ public static class RoomAcoustics
     /// <summary>
     /// The room as its flood measured it: its volume, each face's area, absorption and main material (the one lining
     /// most of it), and its air's bounds. A face is "None" where its box's face was (an open side, a portal's end) or
-    /// where half or more of it is open sky; another room's air absorbs nothing here, since the routes count what
-    /// leaves by an opening at its own S·tau. The box's material stands on a face nothing lines and nothing opens.
+    /// where half or more of it is open sky. What is lined absorbs; what is open or another room's air absorbs nothing
+    /// here (<see cref="Room.FaceOpen"/> keeps the open area), since the routes count what leaves by an opening at its
+    /// own S·tau and counting it here too counted it twice. The box's material stands on a face nothing lines and
+    /// nothing opens.
     /// </summary>
     public static Room Measured(in Room room, OpenFPS.Geometry.RoomFlood.Lining lining)
     {
         var measured = room;
         var areas = new float[6];
         var absorption = new Vector4[6];
+        var opens = new float[6];
         var materials = new int[6];
         var generic = AcousticRegistry.GetProperties("Generic");
         for (int f = 0; f < 6; f++)
@@ -101,7 +105,8 @@ public static class RoomAcoustics
             }
             float open = lining.Open[f];
             areas[f] = lined + open + lining.Meets[f];
-            absorption[f] = a + new Vector4(open);
+            absorption[f] = a;
+            opens[f] = open;
             if (FaceIsOpen(room.Materials, f) || (open > 0f && open >= OpenShare * (open + lined))) materials[f] = OpenFaceMaterial;
             else if (main.Length > 0 && AcousticRegistry.TryGetResonanceIndex(main, out int index)) materials[f] = index;
             else if (lined > 0f) materials[f] = generic.ResonanceIndex;
@@ -110,6 +115,7 @@ public static class RoomAcoustics
         measured.Volume = MathF.Max(lining.Volume, 1e-3f);
         measured.FaceAreas = areas;
         measured.FaceAbsorption = absorption;
+        measured.FaceOpen = opens;
         measured.Materials = materials;
         measured.Extent = lining.Max - lining.Min;
         return measured;
@@ -168,7 +174,8 @@ public static class RoomAcoustics
 
         float volume = MathF.Max(0.01f, Volume(region));
         float absorption = 0f;
-        if (IsMeasured(region)) for (int f = 0; f < 6; f++) absorption += region.FaceAbsorption![f].W;
+        // What leaves by its openings counts at α = 1, as an open face's does.
+        if (IsMeasured(region)) for (int f = 0; f < 6; f++) absorption += region.FaceAbsorption![f].W + (region.FaceOpen is { Length: 6 } o ? o[f] : 0f);
         else
         {
             Span<float> areas = stackalloc float[6];

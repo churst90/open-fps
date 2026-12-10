@@ -498,6 +498,24 @@ public static class RoomFlood
             return _outdoors.TryGetValue(id, out bool o) && o;
         }
 
+        private Dictionary<int, Vector3>? _normals;
+
+        /// <summary>The unit normal of the opening of this id (its frame's Z, through it), or zero where there is none.</summary>
+        public Vector3 Normal(int id)
+        {
+            if (_normals == null)
+            {
+                var d = new Dictionary<int, Vector3>();
+                foreach (var b in All)
+                {
+                    var rot = b.Rotation.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(b.Rotation);
+                    d[b.Id] = Vector3.Transform(Vector3.UnitZ, rot);
+                }
+                _normals = d;
+            }
+            return _normals.TryGetValue(id, out var n) ? n : Vector3.Zero;
+        }
+
         /// <summary>The openings whose bounds meet [lo, hi], in id order.</summary>
         public List<Barrier> Near(Vector3 lo, Vector3 hi)
         {
@@ -858,7 +876,7 @@ public static class RoomFlood
         var hi = new Vector3[rc];
         for (int k = 0; k < rc; k++) { linings[k] = new Lining(); lo[k] = new Vector3(float.MaxValue); hi[k] = new Vector3(float.MinValue); }
         var groups = new Dictionary<(int, int, int, int), Group>();
-        var openings = new List<(int Room, int Dir, int Face, bool Meets)>();
+        var openings = new List<(int Room, int Dir, int Face, bool Meets, int Which, int Cell)>();
         const float face = Cell * Cell, reach = 1.5f * Cell + 1e-3f;
         var dirs = new[] { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ };
         foreach (int c in held)
@@ -891,7 +909,7 @@ public static class RoomFlood
                             // its own S·tau. Air no room holds is the open sky (the flood stops there), and an opening
                             // to the outdoors is the same sky: what reaches either leaves.
                             bool between = opening ? !raster.OpensOutdoors(which) : claim[m] != 0;
-                            openings.Add((k, d, Lining.FaceOf(Vector3.TransformNormal(dirs[d], inverse[k])), between));
+                            openings.Add((k, d, Lining.FaceOf(Vector3.TransformNormal(dirs[d], inverse[k])), between, opening ? which : 0, c));
                             continue;
                         }
                         // The cubes on the map's grid, not the block's, so a room samples the same whatever its block.
@@ -973,10 +991,79 @@ public static class RoomFlood
             var surfaces = linings[k].Surfaces[f];
             surfaces[material] = surfaces.GetValueOrDefault(material) + area * grow[k * 3 + d / 2];
         }
-        foreach (var (k, d, f, meets) in openings)
+        // What leaves or meets by cell faces over a slanted plane is counted by its staircase, not its area: an opening's
+        // faces over its true normal's L1 length (as the surfaces' are), and where no opening says which way the plane
+        // lies (open sky, another room's air) over the L1 length the faces' own directions give, a plane's normal being
+        // the direction of its faces' counts. A patch is the faces of one room and kind that touch.
+        var weight = new float[openings.Count];
         {
-            if (meets) linings[k].Meets[f] += face * grow[k * 3 + d / 2];
-            else linings[k].Open[f] += face * grow[k * 3 + d / 2];
+            var parent = new int[openings.Count];
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+            var at = new Dictionary<(int, int, int, int, int), int>();
+            for (int i = 0; i < openings.Count; i++)
+            {
+                var (k, d, _, meets, which, c) = openings[i];
+                if (which > 0) continue;
+                at[(k * 2 + (meets ? 1 : 0), d / 2, c % nx, c / nx % ny, c / sz)] = i;
+            }
+            for (int i = 0; i < openings.Count; i++)
+            {
+                var (k, _, _, meets, which, c) = openings[i];
+                if (which > 0) continue;
+                int x = c % nx, y = c / nx % ny, z = c / sz;
+                for (int ax = -1; ax <= 1; ax++)
+                    for (int ay = -1; ay <= 1; ay++)
+                        for (int az = -1; az <= 1; az++)
+                            for (int a2 = 0; a2 < 3; a2++)
+                                if (at.TryGetValue((k * 2 + (meets ? 1 : 0), a2, x + ax, y + ay, z + az), out int j))
+                                    parent[Find(i)] = Find(j);
+            }
+            var counts = new Dictionary<int, Vector3>();
+            for (int i = 0; i < openings.Count; i++)
+            {
+                if (openings[i].Which > 0) continue;
+                int root = Find(i), axis = openings[i].Dir / 2;
+                counts.TryGetValue(root, out var n);
+                counts[root] = n + (axis == 0 ? Vector3.UnitX : axis == 1 ? Vector3.UnitY : Vector3.UnitZ);
+            }
+            // Two open sides meeting at a corner touch too, and their counts read as one plane at 45 degrees, a third
+            // short. A plane's faces lie within a cell of it along its normal; where a patch's spread further, its
+            // faces are counted each at its own axis, as an axis-aligned side's are.
+            var spread = new Dictionary<int, Vector3>();
+            for (int i = 0; i < openings.Count; i++)
+            {
+                if (openings[i].Which > 0) continue;
+                int root = Find(i), c = openings[i].Cell;
+                var where = new Vector3(c % nx, c / nx % ny, c / sz) + 0.5f * dirs[openings[i].Dir];
+                float along = Vector3.Dot(where, Vector3.Normalize(counts[root]));
+                spread.TryGetValue(root, out var sum);
+                spread[root] = sum + new Vector3(1f, along, along * along);
+            }
+            for (int i = 0; i < openings.Count; i++)
+            {
+                if (openings[i].Which > 0)
+                {
+                    var n = raster.OpeningNormal(openings[i].Which);
+                    float l1 = MathF.Abs(n.X) + MathF.Abs(n.Y) + MathF.Abs(n.Z);
+                    weight[i] = l1 > 1f ? 1f / l1 : 1f;
+                }
+                else
+                {
+                    int root = Find(i);
+                    var n = counts[root];
+                    var sums = spread[root];
+                    float mean = sums.Y / sums.X, flat = sums.Z / sums.X - mean * mean;
+                    float l1 = n.X + n.Y + n.Z;
+                    weight[i] = l1 > 0f && flat <= 1f ? n.Length() / l1 : 1f;
+                }
+            }
+        }
+        for (int i = 0; i < openings.Count; i++)
+        {
+            var (k, d, f, meets, _, _) = openings[i];
+            if (meets) linings[k].Meets[f] += face * weight[i] * grow[k * 3 + d / 2];
+            else linings[k].Open[f] += face * weight[i] * grow[k * 3 + d / 2];
         }
         for (int k = 0; k < rc; k++)
         {
@@ -1160,6 +1247,9 @@ public static class RoomFlood
 
         /// <summary>Whether the opening of this id opens to the outdoors.</summary>
         public bool OpensOutdoors(int id) => _store.Bars.Outdoors(id);
+
+        /// <summary>The opening's normal, to correct the cells' staircase over it to its true area.</summary>
+        public Vector3 OpeningNormal(int id) => _store.Bars.Normal(id);
 
         /// <summary>Whether a cell is an opening's (the flood stops there, but it is not a surface), and whose.</summary>
         public bool IsOpening(int i, out int id)
