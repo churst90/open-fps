@@ -23,11 +23,18 @@ public sealed class Renderer : IDisposable
     /// <summary>Why it could not start or stopped, once it has, or null.</summary>
     public string? Failure { get; private set; }
 
-    /// <summary>The backends <see cref="Start"/> can be asked for; Vulkan falls back to OpenGL if it cannot start.</summary>
+    /// <summary>The backends <see cref="Start"/> can be asked for; either falls back to the other if it cannot start.</summary>
     public const int Vulkan = F.BackendVulkan, OpenGL = F.BackendOpenGL;
 
     /// <summary>The backend Filament chose, once started ("Vulkan", "OpenGL").</summary>
     public string Backend { get; private set; } = "";
+
+    /// <summary>When the backend asked for could not start and the other one did, a sentence fit to be spoken that
+    /// says so; otherwise null. <see cref="FellBackBecause"/> says why, for the log.</summary>
+    public string? FellBack { get; private set; }
+
+    /// <summary>The asked-for backend's own failure, when <see cref="FellBack"/> is set.</summary>
+    public string? FellBackBecause { get; private set; }
 
     /// <summary>Whether the render thread is drawing.</summary>
     public bool Running { get; private set; }
@@ -192,8 +199,18 @@ public sealed class Renderer : IDisposable
         try
         {
             scene = Open(window, backend, readable, out string error);
-            // A machine with no Vulkan driver (a virtual machine, older integrated graphics) still has OpenGL.
-            if (scene == null && backend == F.BackendVulkan) scene = Open(window, F.BackendOpenGL, readable, out _);
+            // A machine with no Vulkan driver (a virtual machine, older integrated graphics) still has OpenGL, and
+            // one whose OpenGL is too old for Filament's 4.1 may have Vulkan.
+            int other = backend == F.BackendVulkan ? F.BackendOpenGL : F.BackendVulkan;
+            if (scene == null && backend is F.BackendVulkan or F.BackendOpenGL)
+            {
+                scene = Open(window, other, readable, out _);
+                if (scene != null)
+                {
+                    FellBack = $"{Name(backend)} could not start, so the pictures are drawn with {Name(other)}.";
+                    FellBackBecause = error;
+                }
+            }
             if (scene == null) { Fail(error); return; }
             Backend = scene.Backend;
             Running = true;
@@ -242,6 +259,8 @@ public sealed class Renderer : IDisposable
             _started.Set();
         }
     }
+
+    private static string Name(int backend) => backend == F.BackendVulkan ? "Vulkan" : "OpenGL";
 
     private void Fail(string why)
     {

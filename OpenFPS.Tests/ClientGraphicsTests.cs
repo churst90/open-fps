@@ -64,10 +64,54 @@ public class ClientGraphicsTests
 
             Assert.Equal("Graphics off.", ClientGameSession.GraphicsCommand(new[] { "off" }, () => saved++));
             Assert.False(Pictures.On);
-            Assert.Equal("Say /graphics on or /graphics off.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
+            Assert.Equal("Say /graphics on, off, opengl or vulkan.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
             Assert.Equal(3, saved);
         }
         finally { (Pictures.On, Pictures.Failed) = (on, failed); }
+    }
+
+    [Fact]
+    public void OpenGL_draws_by_default_and_the_choice_is_saved_for_the_next_start()
+    {
+        var (on, backend, fromEnvironment) = (Pictures.On, Pictures.Backend, Pictures.BackendFromEnvironment);
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-backend-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            // Vulkan flashed where OpenGL did not (Cody, 2026-12-10); a file from before the setting has none.
+            Assert.Equal(Pictures.OpenGL, new ClientSettings().GraphicsBackend);
+            Assert.Equal(Pictures.OpenGL, System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.GraphicsBackend);
+            Assert.Equal(Pictures.Vulkan, Pictures.ParseBackend(" VULKAN "));
+            Assert.Equal(Pictures.OpenGL, Pictures.ParseBackend("opengl"));
+            Assert.Null(Pictures.ParseBackend("directx"));
+
+            int saved = 0;
+            Pictures.On = true;
+            Pictures.Backend = Pictures.OpenGL;
+            Assert.StartsWith("Graphics will draw with Vulkan from the next time they start",
+                              ClientGameSession.GraphicsCommand(new[] { "Vulkan" }, () => saved++));
+            Assert.Equal(1, saved);
+            Assert.Equal(Pictures.Vulkan, Pictures.Backend);
+            Assert.Equal(Renderer.Vulkan, Pictures.RendererBackend);
+            Assert.Equal("Graphics on, with Vulkan.", ClientGameSession.GraphicsCommand(Array.Empty<string>(), () => saved++));
+
+            new ClientSettings().Save(path);
+            var loaded = ClientSettings.Load(path);
+            Assert.Equal(Pictures.Vulkan, loaded.GraphicsBackend);
+            Pictures.Backend = Pictures.OpenGL;
+            loaded.ApplyNavigationAids();
+            if (!Pictures.BackendFromEnvironment) Assert.Equal(Pictures.Vulkan, Pictures.Backend);
+
+            // A word the game does not know falls back to the default rather than failing to start.
+            loaded.GraphicsBackend = "directx";
+            loaded.ApplyNavigationAids();
+            if (!Pictures.BackendFromEnvironment) Assert.Equal(Pictures.OpenGL, Pictures.Backend);
+        }
+        finally
+        {
+            (Pictures.On, Pictures.Backend, Pictures.BackendFromEnvironment) = (on, backend, fromEnvironment);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
     }
 
     [Fact]

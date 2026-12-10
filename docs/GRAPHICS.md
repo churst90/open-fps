@@ -104,6 +104,14 @@ The rejected options:
 - **The setting.** `ClientSettings.Graphics` is a checkbox, off by default, in both Settings dialogs.
   `ClientSettings.FullScreen` is a second checkbox, and F11 toggles it while playing. Both are real, labelled
   checkboxes that speak their state. Turning graphics on or off takes effect without a restart.
+- **The backend.** `ClientSettings.GraphicsBackend`, "OpenGL" or "Vulkan", is a drop-down in both Settings dialogs
+  and `/graphics opengl` or `/graphics vulkan` in game. OpenGL is the default: under Vulkan squares flashed in the
+  picture, under OpenGL they did not (Cody, 2026-12-10). The choice takes effect the next time the pictures start
+  (graphics off and on, or a restart), so a running renderer is never torn down under the player. Whichever is
+  chosen, if it cannot start the other is tried (`Renderer.FellBack`), and the client says so once: "Vulkan could
+  not start, so the pictures are drawn with OpenGL", with the driver's own reason in the log. A fallback is not
+  saved, so a driver fixed tomorrow is used again. `OPENFPS_GRAPHICS_BACKEND=opengl` or `vulkan` chooses for one
+  run without touching the file, in both clients now.
 - **Off costs nothing.** With graphics off, no native renderer is loaded, no thread is started and no GPU is touched.
   The client is what it is today.
 - **Its own thread.** A `Render` thread, below the mixer's priority. It reads published things only: the triangle
@@ -203,6 +211,7 @@ including the Windows client.
    2026-12-07: an X11 child window of the game window, 150 to 165 frames a second at 2560x1600 on Vulkan, Orca
    unaffected (Cody). The Windows build is a GitHub Actions job (section 3), first run on the push that carries it;
    the dropout count is still to do. Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
+   Since 2026-12-10 OpenGL is the default and Vulkan a choice (section 4, "The backend").
 1. **The checkbox.** The two settings, F11, the spoken failure, `ClientGraphicsSystem`, the `OpenFPS.Graphics`
    project, its place in the surveys and the ratchet. A first-person camera at the player's eyes following their
    facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour. Done on Linux 2026-12-07 and

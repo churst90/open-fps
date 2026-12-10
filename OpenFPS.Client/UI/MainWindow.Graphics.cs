@@ -85,7 +85,7 @@ public sealed partial class MainWindow
         renderer.Post(ClientGraphicsSystem.Build);
         var (w, h) = PixelSize(view);
         // Readable, so F9 can save what the window shows (Renderer.Capture).
-        if (!renderer.Start((ulong)view.Handle.ToInt64(), w, h, readable: true))
+        if (!renderer.Start((ulong)view.Handle.ToInt64(), w, h, Pictures.RendererBackend, readable: true))
         {
             string why = renderer.Failure ?? "Graphics could not start.";
             renderer.Dispose();
@@ -95,6 +95,11 @@ public sealed partial class MainWindow
             return;
         }
         Serilog.Log.Information("Graphics: drawing with {Backend}.", renderer.Backend);
+        if (renderer.FellBack is { } fellBack)
+        {
+            Serilog.Log.Warning("Graphics: {FellBack} {Because}", fellBack, renderer.FellBackBecause);
+            _speech.Speak(fellBack, false);
+        }
         _view = view;
         _renderer = renderer;
         _pictures!.Attach(renderer);
