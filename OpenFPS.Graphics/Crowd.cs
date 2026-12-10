@@ -26,6 +26,8 @@ public sealed class Crowd
     private readonly Dictionary<int, (float Distance, long Round)> _asked = new();
     private long _round;
     private Job? _job;
+    // Reused each round, so a frame makes no garbage here.
+    private readonly List<int> _gone = new();
 
     /// <summary>Bodies made and kept.</summary>
     public int Made => _made.Count;
@@ -37,9 +39,11 @@ public sealed class Crowd
     public void Round()
     {
         Take();
-        foreach (int id in _asked.Where(a => a.Value.Round < _round).Select(a => a.Key).ToList()) _asked.Remove(id);
-        if (_made.Count > Kept)
-            foreach (int id in _made.Keys.OrderByDescending(Farness).Take(_made.Count - Kept).ToList()) _made.Remove(id);
+        _gone.Clear();
+        foreach (var (id, a) in _asked)
+            if (a.Round < _round) _gone.Add(id);
+        foreach (int id in _gone) _asked.Remove(id);
+        while (_made.Count > Kept) _made.Remove(Farthest());
         if (_job == null) Start();
         _round++;
     }
@@ -62,6 +66,16 @@ public sealed class Crowd
     // How far a body is, as last asked; one not asked for last round is farthest.
     private float Farness(int id) => _asked.TryGetValue(id, out var a) ? a.Distance : float.MaxValue;
 
+    // The kept body farthest away; one not asked for last round is farthest of all.
+    private int Farthest()
+    {
+        int far = -1;
+        float most = float.MinValue;
+        foreach (int id in _made.Keys)
+            if (Farness(id) > most) { far = id; most = Farness(id); }
+        return far;
+    }
+
     // Starts the nearest body asked for last round and not yet made.
     private void Start()
     {
@@ -71,7 +85,7 @@ public sealed class Crowd
             if (!_made.ContainsKey(id) && a.Distance < nearest) { next = id; nearest = a.Distance; }
         if (next < 0) return;
         // Past the cap, a body farther than every kept one would only be let go again.
-        if (_made.Count >= Kept && _made.Keys.All(k => Farness(k) <= nearest)) return;
+        if (_made.Count >= Kept && Farness(Farthest()) <= nearest) return;
         var job = _job = new Job(next);
         Runner(job.Run);
     }
