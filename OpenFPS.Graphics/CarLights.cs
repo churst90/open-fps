@@ -1,0 +1,227 @@
+using System.Numerics;
+
+namespace OpenFPS.Graphics;
+
+/// <summary>
+/// A vehicle's lamps, light bar and doors as the picture draws them (docs/GRAPHICS.md 7.4, stage 6 steps 4 to 7): the
+/// faces that glow, the lights they throw, the bar's flashing and a door's swing. Pure, so it runs on the game loop.
+/// </summary>
+public static class CarLights
+{
+    /// <summary>
+    /// A dipped beam's intensity, cd: UN ECE R112's floor at 50R and 75R for a class B passing beam, 12 lx on a screen
+    /// 25 m off, which is 12 x 25² cd. Its zone I ceiling is twice that, so the whole beam at this figure passes it.
+    /// </summary>
+    public const float HeadCandela = 12f * 25f * 25f;
+
+    /// <summary>A rear position lamp, cd: UN ECE R7 asks 4 to 17 on its axis; the middle of that.</summary>
+    public const float TailCandela = 10f;
+
+    /// <summary>A stop lamp, cd: UN ECE R7 asks 60 to 185 on its axis; the middle of that.</summary>
+    public const float StopCandela = 120f;
+
+    /// <summary>A reversing lamp, cd. UN ECE R23 was not read: 80 is the floor as remembered, an ESTIMATE.</summary>
+    public const float ReverseCandela = 80f;
+
+    /// <summary>
+    /// A light bar's flash, cd: at least 600 at its peak, which SAE J595 asks of a yellow warning beacon (as the CDC's
+    /// NIOSH report on warning lights quotes it). Red and blue are given the same, an ESTIMATE.
+    /// </summary>
+    public const float BarCandela = 600f;
+
+    /// <summary>
+    /// Flashes a second for each colour of a light bar: SAE J595 asks 1 to 2 (1990, as the NIOSH report quotes it);
+    /// SAE J845 allows 1 to 4. The middle of J595's. UN ECE R65's figure was not read.
+    /// </summary>
+    public const float FlashesPerSecond = 1.5f;
+
+    /// <summary>
+    /// Where a dipped beam's cut-off is, radians below the horizontal: UN ECE R112 aims its horizontal part 1% down
+    /// (25 cm on a screen 25 m off).
+    /// </summary>
+    public static readonly float CutOffRadians = MathF.Atan(0.01f);
+
+    /// <summary>
+    /// How far below the cut-off a dipped beam reaches its full intensity, radians: R112's points 50L, 50V and 50R lie
+    /// 0.86° down, where the beam must be at its 50R figure.
+    /// </summary>
+    public static readonly float FullBelowCutOffRadians = 0.86f * MathF.PI / 180f - CutOffRadians;
+
+    /// <summary>A dipped beam's half-width, radians: about what one spreads across the road. An ESTIMATE: R112's
+    /// zone IV runs 12° to either side.</summary>
+    public static readonly float BeamHalfAngle = 12f * MathF.PI / 180f;
+
+    /// <summary>How far a dipped beam is drawn, m: R112's farthest point, 75R, is 75 m out.</summary>
+    public const float BeamReachMetres = 75f;
+
+    /// <summary>How far a light bar's flash is drawn, m.</summary>
+    public const float BarReachMetres = 30f;
+
+    /// <summary>A dipped beam's lamp: a warm white, a halogen bulb's 3200 K (an ESTIMATE; LED lamps run cooler).</summary>
+    public static readonly Vector3 HeadColour = ColourTemperature.Linear(3200.0);
+
+    /// <summary>Signal red and blue: sRGB's red and blue primaries, the reddest and bluest the picture can show, each
+    /// its luminance 1.</summary>
+    public static readonly Vector3 Red = new(1f / 0.2126f, 0f, 0f);
+    public static readonly Vector3 Blue = new(0f, 0f, 1f / 0.0722f);
+
+    // Lenses unlit: a clear one over a reflector, a red one and a blue one (linear). ESTIMATES.
+    private static readonly Vector3 ClearLens = new(0.6f, 0.6f, 0.6f);
+    private static readonly Vector3 RedLens = new(0.35f, 0.01f, 0.01f);
+    private static readonly Vector3 BlueLens = new(0.01f, 0.02f, 0.3f);
+    private const float LensRoughness = 0.15f;
+
+    /// <summary>What a vehicle is doing with its lamps.</summary>
+    /// <param name="Lamps">Its head and rear position lamps are on.</param>
+    /// <param name="Braking">Its stop lamps are on.</param>
+    /// <param name="Reversing">Its reversing lamps are on.</param>
+    /// <param name="Flash">Its light bar's red half (+1) or blue half (-1) is lit, or neither (0); null for no bar.</param>
+    public readonly record struct State(bool Lamps, bool Braking, bool Reversing, int? Flash);
+
+    /// <summary>
+    /// The light bar's flash at <paramref name="seconds"/>: red for the first half of each cycle and blue for the
+    /// second, each colour <see cref="FlashesPerSecond"/> times a second, from a phase that is the vehicle's own so a
+    /// street of them does not flash together. +1 red, -1 blue.
+    /// </summary>
+    public static int Flash(double seconds, int id)
+    {
+        double phase = (id * 0.6180339887) % 1.0;
+        double cycle = (seconds * FlashesPerSecond + phase) % 1.0;
+        if (cycle < 0.0) cycle += 1.0;
+        return cycle < 0.5 ? 1 : -1;
+    }
+
+    /// <summary>A lamp face's luminance, cd/m²: its intensity over its area, as a face that glows evenly does.</summary>
+    public static float Luminance(float candela, float area) => area > 0f ? candela / area : 0f;
+
+    /// <summary>
+    /// The faces of a body's lamps and bar as parts, keyed from <paramref name="key"/>: each lamp's lens, glowing when
+    /// <paramref name="state"/> has it on; the bar only when <paramref name="state"/> has one.
+    /// </summary>
+    public static void Faces(CarFittings.Fit fit, State state, int key, List<Part> into)
+    {
+        for (int i = 0; i < fit.Lamps.Count; i++)
+        {
+            var lamp = fit.Lamps[i];
+            var size = new Vector3(lamp.Width, lamp.Height, CarFittings.FaceDepth);
+            float candela = lamp.Kind switch
+            {
+                CarFittings.LampKind.Head => state.Lamps ? HeadCandela : 0f,
+                CarFittings.LampKind.Tail => (state.Lamps ? TailCandela : 0f) + (state.Braking ? StopCandela : 0f),
+                _ => state.Reversing ? ReverseCandela : 0f,
+            };
+            if (lamp.Hidden && candela <= 0f) continue;
+            var (lens, glow) = lamp.Kind switch
+            {
+                CarFittings.LampKind.Tail => (RedLens, Red),
+                _ => (ClearLens, HeadColour),
+            };
+            into.Add(new Part(key + i, PartKind.Lamp, size, lamp.At, Quaternion.Identity, lens, LensRoughness, glow,
+                              Luminance(candela, lamp.Width * lamp.Height)));
+        }
+        if (state.Flash is not { } flash) return;
+        var bar = fit.Roof;
+        var halfSize = new Vector3(bar.Size.X / 2f, bar.Size.Y, bar.Size.Z);
+        float faceArea = halfSize.X * halfSize.Y;
+        foreach (int colour in new[] { 1, -1 })
+        {
+            // Red on the left, the driver's side where it is drawn; blue on the right.
+            var at = bar.Centre + new Vector3(-colour * halfSize.X / 2f, 0f, 0f);
+            into.Add(new Part(key + fit.Lamps.Count + (colour > 0 ? 0 : 1), PartKind.Lamp, halfSize, at, Quaternion.Identity,
+                              colour > 0 ? RedLens : BlueLens, LensRoughness, colour > 0 ? Red : Blue,
+                              flash == colour ? Luminance(BarCandela, faceArea) : 0f));
+        }
+    }
+
+    /// <summary>A light a vehicle throws: a dipped beam's spot, or a light bar's flash as a point.</summary>
+    /// <param name="Key">The vehicle's own name for it: its id, and which light.</param>
+    /// <param name="Axis">A spot's direction; zero for a point.</param>
+    public readonly record struct Light(long Key, Vector3 At, Vector3 Axis, float Candela, float InnerRadians,
+                                        float OuterRadians, float FalloffMetres, Vector3 Colour)
+    {
+        public bool IsSpot => Axis != Vector3.Zero;
+    }
+
+    /// <summary>
+    /// A vehicle's two dipped beams, in the world: each a spot from its head lamp's face, its upper edge on R112's
+    /// cut-off and full from the 50 m points down, so nothing of it lights above the horizontal. A cone cannot draw
+    /// the cut-off's rise on the near side (the 15° kink 75R sits under), so 75R itself is left at the cone's edge.
+    /// </summary>
+    public static void Beams(int id, CarFittings.Fit fit, Vector3 position, Quaternion rotation, List<Light> into)
+    {
+        float outer = BeamHalfAngle;
+        float inner = MathF.Max(0f, outer - FullBelowCutOffRadians);
+        float down = outer + CutOffRadians;
+        // Pitched down about the body's x: forward and down, then turned with the body.
+        var local = new Vector3(0f, -MathF.Sin(down), MathF.Cos(down));
+        var axis = Vector3.Normalize(Vector3.Transform(local, rotation));
+        int n = 0;
+        foreach (var lamp in fit.Lamps)
+        {
+            if (lamp.Kind != CarFittings.LampKind.Head) continue;
+            var at = position + Vector3.Transform(lamp.At + new Vector3(0f, 0f, CarFittings.FaceDepth), rotation);
+            into.Add(new Light((long)id * 4 + n++, at, axis, HeadCandela, inner, outer, BeamReachMetres, HeadColour));
+        }
+    }
+
+    /// <summary>A vehicle's light bar flashing <paramref name="flash"/> (+1 red, -1 blue), as one point light from the
+    /// middle of the bar.</summary>
+    public static Light BarLight(int id, CarFittings.Fit fit, Vector3 position, Quaternion rotation, int flash)
+        => new((long)id * 4 + 2, position + Vector3.Transform(fit.Roof.Centre, rotation), Vector3.Zero, BarCandela, 0f, 0f,
+               BarReachMetres, flash > 0 ? Red : Blue);
+
+    /// <summary>
+    /// The vehicles whose lights are drawn: the <paramref name="count"/> nearest of <paramref name="candidates"/>, except
+    /// that one drawn last time stays while it is among the nearest twice that many, so two cars at nearly one distance
+    /// do not trade their lights from frame to frame. <paramref name="drawn"/> is kept for the next call.
+    /// </summary>
+    public static void Choose(IReadOnlyList<(int Id, float Distance)> candidates, int count, HashSet<int> drawn)
+    {
+        var order = candidates.OrderBy(c => c.Distance).ThenBy(c => c.Id).Select(c => c.Id).ToList();
+        var keep = new HashSet<int>();
+        for (int i = 0; i < order.Count && i < 2 * count && keep.Count < count; i++)
+            if (drawn.Contains(order[i])) keep.Add(order[i]);
+        for (int i = 0; i < order.Count && keep.Count < count; i++) keep.Add(order[i]);
+        drawn.Clear();
+        drawn.UnionWith(keep);
+    }
+
+    /// <summary>How many vehicles' dipped beams are drawn at once: two spots each, unshadowed, beside the street lamps'
+    /// sixteen shadowed ones (<see cref="LampField.Drawn"/>), which they never take from.</summary>
+    public const int BeamsDrawn = 4;
+
+    /// <summary>How many light bars throw their flash at once: one point each.</summary>
+    public const int BarsDrawn = 2;
+
+    /// <summary>
+    /// A car door's swing (stage 6 step 7), radians open, <paramref name="since"/> seconds after it began to open and
+    /// shut again at <paramref name="closeAfter"/>, when its slam sounds: the server's figures, 63° (1.1 rad) open eased
+    /// over 0.8 s, and shut through that at a firm push's constant speed over the last 0.5 s (OccupancyService). Nought
+    /// before and after.
+    /// </summary>
+    public static float DoorAngle(double since, double closeAfter)
+    {
+        if (!(since > 0.0) || since >= closeAfter) return 0f;
+        double shutFrom = Math.Max(0.0, closeAfter - DoorShutSeconds);
+        double openAt = Opened(Math.Min(since, shutFrom));
+        if (since <= shutFrom) return (float)openAt;
+        return (float)(openAt * (closeAfter - since) / (closeAfter - shutFrom));
+    }
+
+    // The swing out, eased to a stop at the stay as a hand slows it.
+    private static double Opened(double t)
+    {
+        double x = Math.Clamp(t / DoorOpenSeconds, 0.0, 1.0);
+        return DoorOpenRadians * (1.0 - (1.0 - x) * (1.0 - x));
+    }
+
+    /// <summary>The server's car door figures (OccupancyService.CarDoorSounds): the open, its swing's seconds, and the
+    /// shut's seconds.</summary>
+    public const double DoorOpenRadians = 1.1, DoorOpenSeconds = 0.8, DoorShutSeconds = 0.5;
+
+    /// <summary>A door's middle is this far forward of its latch, m, as the server puts its sounds (half a 1 m door).</summary>
+    public const float LatchToMiddle = 0.5f;
+
+    /// <summary>The dark of a car's inside, seen through a door left open (linear). An ESTIMATE.</summary>
+    public static readonly Vector3 Inside = new(0.02f, 0.02f, 0.02f);
+}

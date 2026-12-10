@@ -26,8 +26,10 @@ public static class MeasuredBody
     /// <summary>One axle: where it is along the body, its hub's height, its track and its tyres' width, m.</summary>
     public readonly record struct Axle(float Z, float HubY, float Track, float TyreWidth);
 
-    /// <summary>A built body: its mesh, each slot's material by number, and the coats it is painted in.</summary>
-    public sealed record Built(MeshAsset Mesh, IReadOnlyList<string> Materials, IReadOnlyList<Coat> Coats);
+    /// <summary>A built body: its mesh, each slot's material by number, the coats it is painted in, and where its
+    /// lamps, light bar and doors are (<see cref="CarLights"/>).</summary>
+    public sealed record Built(MeshAsset Mesh, IReadOnlyList<string> Materials, IReadOnlyList<Coat> Coats,
+                               CarFittings.Fit Fittings);
 
     /// <summary>The space kept between a tyre's inner wall and the wheel well's, m.</summary>
     public const float WellClearance = 0.03f;
@@ -60,18 +62,90 @@ public static class MeasuredBody
         var coats = new List<Coat>();
         foreach (var (slot, paint) in v.Coats)
             coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
-        return new Built(Build(body, fit), materials, coats);
+        return new Built(Build(body, fit), materials, coats, FittingsOf(body, fit));
+    }
+
+    /// <summary>
+    /// The lamps, light bar and doors of <paramref name="o"/> at <paramref name="fit"/>: each lamp the face of its
+    /// lamp box, with a reversing lamp just inside each tail lamp; the bar across the middle of the roof; a door on
+    /// each side for each of the outline's, hinged at its front edge.
+    /// </summary>
+    internal static CarFittings.Fit FittingsOf(Outline o, Fit fit)
+    {
+        float half = fit.Length * 0.5f, across = fit.Width / o.Width;
+        var lamps = new List<CarFittings.Lamp>();
+        foreach (var f in o.Fittings)
+        {
+            if (f.Slot is not (Slot.HeadLamp or Slot.TailLamp)) continue;
+            bool front = f.End == "front";
+            // The face as CarFittings puts one: a centimetre into the box's outer face and the rest proud of it.
+            float reach = f.Proud + CarFittings.FaceDepth / 2f - 0.01f;
+            float z = front ? half + reach : -half - reach;
+            var (outer, top) = Within(o, fit, f);
+            float x = (f.X.X * across + outer) * 0.5f, y = (f.Y.X + top) * 0.5f;
+            float width = outer - f.X.X * across, height = top - f.Y.X;
+            foreach (float at in f.Pair ? new[] { -x, x } : new[] { x })
+            {
+                float side = at < 0f ? -1f : 1f;
+                if (f.Slot == Slot.HeadLamp)
+                {
+                    lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Head, side, new Vector3(at, y, z), width, height, f.Hidden));
+                    continue;
+                }
+                lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Tail, side, new Vector3(at, y, z), width, height, f.Hidden));
+                float inner = MathF.Max(MathF.Abs(at) - width / 2f - 0.02f - CarFittings.ReverseWidth / 2f,
+                                        CarFittings.ReverseWidth / 2f + 0.005f);
+                lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Reverse, side, new Vector3(side * inner, y, z),
+                                               CarFittings.ReverseWidth, CarFittings.ReverseHeight));
+            }
+        }
+
+        float roofMiddle = (o.Roof.X + o.Roof.Y) * 0.5f;
+        var bar = CarFittings.BarOn(At(o.Top, roofMiddle), ZOf(o, fit, roofMiddle), fit.Width,
+                                    ZOf(o, fit, o.Roof.Y) - ZOf(o, fit, o.Roof.X));
+
+        var doors = new List<CarFittings.DoorPanel>();
+        foreach (float side in new[] { -1f, 1f })
+            foreach (var d in o.Doors)
+            {
+                float s0 = d.Min(p => p.X), s1 = d.Max(p => p.X);
+                float hingeZ = ZOf(o, fit, s1);
+                doors.Add(new CarFittings.DoorPanel(side * At(o.SideHalf, (s0 + s1) * 0.5f) * across, hingeZ,
+                                                    hingeZ - ZOf(o, fit, s0), d.Min(p => p.Y), d.Max(p => p.Y)));
+            }
+        return new CarFittings.Fit(lamps, bar, doors);
+    }
+
+    // Where s along the outline is along the vehicle: each overhang and the wheelbase stretched to the vehicle's, so
+    // the arches meet its axles.
+    private static float ZOf(Outline o, Fit fit, float s)
+    {
+        float half = fit.Length * 0.5f, zr = fit.Rear.Z, zf = fit.Front.Z;
+        return s < 0f ? zr + s * (zr + half) / -o.RearTip
+             : s <= o.Wheelbase ? zr + s * (zf - zr) / o.Wheelbase
+             : zf + (s - o.Wheelbase) * (half - zf) / (o.FrontTip - o.Wheelbase);
+    }
+
+    // A fitting's outer edge and top. A lamp is set into its end below the edge of the bonnet or boot lid, a centimetre
+    // under it and inside the side at that height: the loft rounds an end's corners where the real car's lamps wrap
+    // round them, and a box past the surface would stand out of it. A bumper or grille is as measured.
+    private static (float Outer, float Top) Within(Outline o, Fit fit, Fitting f)
+    {
+        float across = fit.Width / o.Width, outer = f.X.Y * across;
+        if (f.Slot is not (Slot.HeadLamp or Slot.TailLamp)) return (outer, f.Y.Y);
+        float s = f.End == "front" ? o.FrontTip : o.RearTip;
+        var right = RightHalf(o, s, ZOf(o, fit, s), fit, across);
+        // The upper band runs from the belt, the lid's edge, out and down to the widest.
+        Vector2 belt = right[(int)Band.Upper], widest = right[(int)Band.Lower];
+        float top = MathF.Min(f.Y.Y, belt.Y - 0.01f);
+        float t = Math.Clamp((belt.Y - top) / MathF.Max(belt.Y - widest.Y, 1e-4f), 0f, 1f);
+        return (MathF.Min(outer, belt.X + (widest.X - belt.X) * t - 0.01f), top);
     }
 
     /// <summary>The body <paramref name="o"/> as a mesh at <paramref name="fit"/>.</summary>
     internal static MeshAsset Build(Outline o, Fit fit)
     {
         float half = fit.Length * 0.5f;
-        float zr = fit.Rear.Z, zf = fit.Front.Z;
-        // Along the body: each overhang and the wheelbase stretched to the vehicle's, so the arches meet its axles.
-        float ZOf(float s) => s < 0f ? zr + s * (zr + half) / -o.RearTip
-                            : s <= o.Wheelbase ? zr + s * (zf - zr) / o.Wheelbase
-                            : zf + (s - o.Wheelbase) * (half - zf) / (o.FrontTip - o.Wheelbase);
         float across = fit.Width / o.Width;
 
         // The stations: every point the outline names, and no step longer than Step between them.
@@ -100,7 +174,7 @@ public static class MeasuredBody
         foreach (float s in stations)
         {
             rings.Add(vertices.Count);
-            float z = ZOf(s);
+            float z = ZOf(o, fit, s);
             var right = RightHalf(o, s, z, fit, across);
             vertices.Add(new Vector3(0f, right[0].Y, z));
             for (int j = 1; j < RingSide; j++) vertices.Add(new Vector3(right[j].X, right[j].Y, z));
@@ -128,15 +202,22 @@ public static class MeasuredBody
         }
         Cap(rings[0], -1f);
         Cap(rings[^1], 1f);
+        // The cabin's walls to the boot and the engine bay, at the feet of the back window and the windscreen: through
+        // the glass nothing behind them shows.
+        Cap(rings[stations.IndexOf(o.BackWindow.X)], -1f, wall: true);
+        Cap(rings[stations.IndexOf(o.Windscreen.Y)], 1f, wall: true);
 
         foreach (var f in o.Fittings)
         {
+            // A lamp behind a cover that opens only to light it is drawn by CarLights while lit, and not here.
+            if (f.Hidden) continue;
             bool front = f.End == "front";
             float tip = front ? half : -half;
             float zIn = front ? tip - f.Depth : tip - f.Proud;
             float zOut = front ? tip + f.Proud : tip + f.Depth;
-            Box(f.X.X * across, f.X.Y * across, f.Y.X, f.Y.Y, zIn, zOut, f.Slot);
-            if (f.Pair) Box(-f.X.Y * across, -f.X.X * across, f.Y.X, f.Y.Y, zIn, zOut, f.Slot);
+            var (outer, top) = Within(o, fit, f);
+            Box(f.X.X * across, outer, f.Y.X, top, zIn, zOut, f.Slot);
+            if (f.Pair) Box(-outer, -f.X.X * across, f.Y.X, top, zIn, zOut, f.Slot);
         }
 
         return new MeshAsset(vertices.ToArray(), indices.ToArray(), surfaces.ToArray(), closed: false, convex: false);
@@ -144,8 +225,8 @@ public static class MeasuredBody
         void Tri(int a, int b, int c, byte slot) { indices.Add(a); indices.Add(b); indices.Add(c); surfaces.Add(slot); }
 
         // An end of the body, as strips across it between the two sides' points at each height, wound to face along
-        // the body (outward is +z at the front, -z at the back).
-        void Cap(int start, float outward)
+        // the body (outward is +z at the front, -z at the back). A wall inside is the interior on both faces.
+        void Cap(int start, float outward, bool wall = false)
         {
             int Left(int j) => start + ring - j;
             for (int j = 0; j < RingSide; j++)
@@ -159,8 +240,10 @@ public static class MeasuredBody
             {
                 if (a == b || b == c || a == c) return;
                 var n = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]);
-                byte slot = (byte)Slot.Panel;
-                if (n.Z * outward >= 0f) Tri(a, b, c, slot); else Tri(a, c, b, slot);
+                // Wound out, and its inside the other way, as the sides are: through the glass the cabin's ends show.
+                byte face = (byte)(wall ? Slot.Interior : Slot.Panel);
+                if (n.Z * outward >= 0f) { Tri(a, b, c, face); Tri(a, c, b, (byte)Slot.Interior); }
+                else { Tri(a, c, b, face); Tri(a, b, c, (byte)Slot.Interior); }
             }
         }
 
@@ -279,8 +362,10 @@ public static class MeasuredBody
         Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings);
 
     /// <summary>A box on an end of the body: across and up as given, running <c>Depth</c> into the body from its
-    /// tip and standing <c>Proud</c> out of it; with <c>Pair</c>, again mirrored.</summary>
-    internal sealed record Fitting(Slot Slot, string End, Vector2 X, Vector2 Y, float Depth, float Proud, bool Pair);
+    /// tip and standing <c>Proud</c> out of it; with <c>Pair</c>, again mirrored. A <c>Hidden</c> lamp is behind a
+    /// cover (the grille's doors over a 1969 coupe's head lamps), so it is not built and shows only while lit.</summary>
+    internal sealed record Fitting(Slot Slot, string End, Vector2 X, Vector2 Y, float Depth, float Proud, bool Pair,
+                                   bool Hidden = false);
 
     private sealed record Vehicle(string Body, IReadOnlyList<(Slot Slot, string Paint)> Coats);
 
@@ -308,7 +393,8 @@ public static class MeasuredBody
             var fittings = e.GetProperty("fittings").EnumerateArray().Select(f => new Fitting(
                 Enum.Parse<Slot>(f.GetProperty("slot").GetString()!), f.GetProperty("end").GetString()!,
                 Pair(f.GetProperty("x")), Pair(f.GetProperty("y")), f.GetProperty("depth").GetSingle(),
-                f.GetProperty("proud").GetSingle(), f.TryGetProperty("pair", out var p) && p.GetBoolean())).ToList();
+                f.GetProperty("proud").GetSingle(), f.TryGetProperty("pair", out var p) && p.GetBoolean(),
+                f.TryGetProperty("hidden", out var h) && h.GetBoolean())).ToList();
             bodies[b.Name] = new Outline(
                 F("wheelbase"), F("rearTip"), F("frontTip"), F("width"), F("height"),
                 Curve("top"), Curve("belt"), Curve("sill"), Curve("sideHalf"), Curve("beltHalf"), Curve("topHalf"),

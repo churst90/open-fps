@@ -174,6 +174,104 @@ public class MeasuredBodyTests
         }
     }
 
+    [Theory, MemberData(nameof(Presets))]
+    public void Its_lamps_bar_and_doors_are_on_its_own_shape(string preset)
+    {
+        var (body, fit) = Build(preset);
+        var f = body.Fittings;
+        var mesh = body.Mesh;
+        // Every lamp's face is on an end, inside the body's width, and a head lamp's facing forward.
+        Assert.NotEmpty(f.Lamps);
+        foreach (var lamp in f.Lamps)
+        {
+            Assert.InRange(MathF.Abs(lamp.At.Z), fit.Length / 2f, fit.Length / 2f + 0.06f);
+            Assert.InRange(MathF.Abs(lamp.At.X) + lamp.Width / 2f, 0f, fit.Width / 2f);
+            Assert.Equal(lamp.Kind == CarFittings.LampKind.Head, lamp.At.Z > 0f);
+        }
+        Assert.Equal(2, f.Lamps.Count(l => l.Kind == CarFittings.LampKind.Head));
+        Assert.Equal(2, f.Lamps.Count(l => l.Kind == CarFittings.LampKind.Reverse));
+        // The bar stands on the roof: its underside within a centimetre or two of the crown.
+        Assert.InRange(f.Roof.Base.Y, mesh.BoundsMax.Y - 0.03f, mesh.BoundsMax.Y + 0.001f);
+        // Two doors a side on the saloon, one on the coupe, each from sill to belt or roof and hinged ahead of its rear.
+        Assert.Equal(preset == "charger440" ? 2 : 4, f.Doors.Count);
+        foreach (var d in f.Doors)
+        {
+            Assert.True(d.Width > 0.5f && d.Top > d.Bottom + 0.6f);
+            Assert.InRange(MathF.Abs(d.HingeX), fit.Width / 2f - 0.05f, fit.Width / 2f);
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void No_lamp_box_stands_out_of_the_body(string preset)
+    {
+        // Every corner of a lamp box inside the body's ends is under the loft: straight down from above it, the loft
+        // is met before the corner is.
+        var (body, fit) = Build(preset);
+        var m = body.Mesh;
+        var tris = Enumerable.Range(0, m.TriangleCount)
+                             .Select(t => (Slot: m.TriangleSurface[t], A: m.Vertices[m.Indices[t * 3]], B: m.Vertices[m.Indices[t * 3 + 1]], C: m.Vertices[m.Indices[t * 3 + 2]]))
+                             .ToList();
+        var loft = tris.Where(t => !IsFitting(t.Slot)).ToList();
+        var corners = tris.Where(t => t.Slot is (byte)MeasuredBody.Slot.HeadLamp or (byte)MeasuredBody.Slot.TailLamp)
+                          .SelectMany(t => new[] { t.A, t.B, t.C }).Where(v => MathF.Abs(v.Z) < fit.Length / 2f - 0.001f).Distinct().ToList();
+        Assert.NotEmpty(corners);
+        foreach (var v in corners)
+        {
+            float over = loft.Select(t => Over(t.A, t.B, t.C, v.X, v.Z)).Max();
+            Assert.True(over > v.Y, $"{preset}: a lamp's corner at {v} stands over the body ({over:F3} m)");
+        }
+
+        // The height of triangle a, b, c over (x, z), or minus infinity where it is not over it.
+        static float Over(Vector3 a, Vector3 b, Vector3 c, float x, float z)
+        {
+            float d = (b.Z - c.Z) * (a.X - c.X) + (c.X - b.X) * (a.Z - c.Z);
+            if (MathF.Abs(d) < 1e-9f) return float.NegativeInfinity;
+            float u = ((b.Z - c.Z) * (x - c.X) + (c.X - b.X) * (z - c.Z)) / d;
+            float w = ((c.Z - a.Z) * (x - c.X) + (a.X - c.X) * (z - c.Z)) / d;
+            return u < 0f || w < 0f || u + w > 1f ? float.NegativeInfinity : u * a.Y + w * b.Y + (1f - u - w) * c.Y;
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_outside_face_has_an_inside_but_the_glass(string preset)
+    {
+        // The body is a shell seen into through its glass: every face of the loft and its ends that is not glass has
+        // the same triangle the other way round, in the interior's slot, so nothing beyond shows through it.
+        var (body, _) = Build(preset);
+        var m = body.Mesh;
+        string Key(int t, bool reversed)
+        {
+            var v = new[] { m.Indices[t * 3], m.Indices[t * 3 + 1], m.Indices[t * 3 + 2] }.Select(i => m.Vertices[i]).ToArray();
+            if (reversed) (v[1], v[2]) = (v[2], v[1]);
+            // The same triangle from any of its corners.
+            int first = Enumerable.Range(0, 3).OrderBy(k => (v[k].X, v[k].Y, v[k].Z)).First();
+            return string.Join(";", Enumerable.Range(0, 3).Select(k => v[(first + k) % 3]));
+        }
+        var inside = Enumerable.Range(0, m.TriangleCount).Where(t => m.TriangleSurface[t] == (byte)MeasuredBody.Slot.Interior)
+                               .Select(t => Key(t, reversed: true)).ToHashSet();
+        var bare = Enumerable.Range(0, m.TriangleCount)
+                             .Where(t => !IsFitting(m.TriangleSurface[t]) && m.TriangleSurface[t] != (byte)MeasuredBody.Slot.Glass
+                                         && !inside.Contains(Key(t, reversed: false)))
+                             .ToList();
+        Assert.True(bare.Count == 0, $"{bare.Count} faces have no inside, the first in slot {(bare.Count > 0 ? (MeasuredBody.Slot)m.TriangleSurface[bare[0]] : default)}");
+    }
+
+    [Fact]
+    public void The_coupes_head_lamps_show_only_while_lit()
+    {
+        var (body, _) = Build("charger440");
+        Assert.All(body.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Head), l => Assert.True(l.Hidden));
+        int Faces(bool lit)
+        {
+            var parts = new List<Part>();
+            CarLights.Faces(body.Fittings, new CarLights.State(lit, false, false, null), 0, parts);
+            return parts.Count;
+        }
+        Assert.Equal(Faces(true) - 2, Faces(false));
+        // No lamp box is built where they hide: the grille is all that is there.
+        Assert.DoesNotContain(body.Mesh.TriangleSurface, t => t == (byte)MeasuredBody.Slot.HeadLamp);
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }

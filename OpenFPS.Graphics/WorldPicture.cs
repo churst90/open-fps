@@ -32,9 +32,10 @@ public sealed class WorldPicture
     /// <param name="Wheels">Its wheels in its own frame (stage 6), or null for anything without.</param>
     /// <param name="Coats">A livery (a measured body's, stage 6): each coat's paint on its surfaces, the first coat
     /// that covers a surface the one it is drawn in, before <paramref name="Paint"/>.</param>
+    /// <param name="Parts">Boxes drawn on it over its shape (stage 6): its lamps' faces, a light bar, a door swung open.</param>
     public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation,
                                        Paint? Paint = null, uint PaintedSurfaces = 0, IReadOnlyList<Wheel>? Wheels = null,
-                                       IReadOnlyList<Coat>? Coats = null);
+                                       IReadOnlyList<Coat>? Coats = null, IReadOnlyList<Part>? Parts = null);
 
     // A piece's meshes and where they were last put. Keyed by the piece itself (pieces are shared between worlds
     // made from one another) and by which copy of it this is, for a piece placed twice.
@@ -82,6 +83,17 @@ public sealed class WorldPicture
         public int[] Meshes = Array.Empty<int>();
         public WheelMesh[] Wheels = Array.Empty<WheelMesh>();
         public string RimMaterial = "Metal";
+        public readonly Dictionary<int, PartMesh> Parts = new();
+    }
+
+    // A part's mesh and what it was made and last glowed as: a lamp switched changes only its glow.
+    private sealed class PartMesh(int mesh, Part made)
+    {
+        public readonly int Mesh = mesh;
+        public readonly Part Made = made;
+        public Vector3 Glow = made.Glow;
+        public float Luminance = float.NaN;
+        public bool Seen;
     }
 
     // The scene's two meshes for one wheel; 0 until its size's shape has been made.
@@ -292,6 +304,7 @@ public sealed class WorldPicture
                 RemoveWheels(scene, held.Wheels);
                 held.Wheels = Array.Empty<WheelMesh>();
             }
+            PlaceParts(scene, b, held);
         }
         List<int>? gone = null;
         foreach (var (id, held) in _bodies)
@@ -365,6 +378,61 @@ public sealed class WorldPicture
     {
         Remove(scene, held.Meshes);
         RemoveWheels(scene, held.Wheels);
+        foreach (var part in held.Parts.Values) scene.Remove(part.Mesh);
+        held.Parts.Clear();
+    }
+
+    // Draws a body's parts where it is: a part is made the first time it is asked for or when its size or look
+    // changes, a lamp's glow is set only when it changes, and a part no longer asked for is taken away.
+    private void PlaceParts(Scene scene, in Body b, Held held)
+    {
+        if (b.Parts is not { Count: > 0 } && held.Parts.Count == 0) return;
+        foreach (var made in held.Parts.Values) made.Seen = false;
+        if (b.Parts is { } parts)
+            foreach (var part in parts)
+            {
+                if (held.Parts.TryGetValue(part.Key, out var drawn) && !SameMake(drawn.Made, part))
+                {
+                    scene.Remove(drawn.Mesh);
+                    held.Parts.Remove(part.Key);
+                    drawn = null;
+                }
+                if (drawn == null)
+                {
+                    int mesh = MakePart(scene, b, part);
+                    if (mesh == 0) continue;
+                    held.Parts[part.Key] = drawn = new PartMesh(mesh, part);
+                }
+                drawn.Seen = true;
+                if (part.Kind == PartKind.Lamp && (part.Luminance != drawn.Luminance || part.Glow != drawn.Glow))
+                {
+                    scene.Lamp(drawn.Mesh, part.Colour, part.Roughness, part.Glow, part.Luminance);
+                    drawn.Luminance = part.Luminance;
+                    drawn.Glow = part.Glow;
+                }
+                scene.Place(drawn.Mesh, b.Position + Vector3.Transform(part.At, b.Rotation), b.Rotation * part.Turn);
+            }
+        List<int>? gone = null;
+        foreach (var (key, made) in held.Parts)
+            if (!made.Seen) { scene.Remove(made.Mesh); (gone ??= new()).Add(key); }
+        if (gone != null) foreach (int key in gone) held.Parts.Remove(key);
+    }
+
+    private static bool SameMake(Part a, Part b)
+        => a.Kind == b.Kind && a.Size == b.Size && a.Colour == b.Colour && a.Roughness == b.Roughness;
+
+    // A part's box: a door in the body's door face's look, a lamp as its lens until its glow is set, anything else flat.
+    private static int MakePart(Scene scene, in Body b, Part part)
+    {
+        var (positions, normals, indices) = Shapes.Box(part.Size);
+        if (part.Kind != PartKind.Door)
+            return scene.Mesh(positions, normals, indices, part.Colour, part.Roughness, 0f);
+        string material = b.Materials.Count > (int)BodyFace.Door ? b.Materials[(int)BodyFace.Door] ?? "Metal" : "Metal";
+        var card = LightCards.Of(material);
+        int mesh = scene.Mesh(positions, normals, indices, card.Color, card.Roughness, card.Metallic);
+        if (mesh != 0 && CoatOf((int)BodyFace.Door, b.Paint, b.PaintedSurfaces, b.Coats) is { } coat)
+            scene.Paint(mesh, coat.Color, coat.Roughness, coat.Metallic, Paints.ClearCoatRoughness);
+        return mesh;
     }
 
     private static void RemoveWheels(Scene scene, WheelMesh[] wheels)

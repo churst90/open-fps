@@ -70,6 +70,8 @@ extern "C" const unsigned char ofg_marks_material[];
 extern "C" const unsigned long long ofg_marks_material_size;
 extern "C" const unsigned char ofg_flame_material[];
 extern "C" const unsigned long long ofg_flame_material_size;
+extern "C" const unsigned char ofg_lamp_material[];
+extern "C" const unsigned long long ofg_lamp_material_size;
 extern "C" const unsigned char ofg_smoke_material[];
 extern "C" const unsigned long long ofg_smoke_material_size;
 
@@ -97,6 +99,8 @@ struct Mesh {
     bool clear = false, water = false;
     // Drawn as paint under a clear coat, never patterned.
     bool painted = false;
+    // Drawn as a lamp's face, which glows; never painted or patterned.
+    bool lamp = false;
     // A surface or a textured one: lit by the sky as far as the sky map says it sees it. Paint, a clear sheet and water
     // have no sky map, so a mesh drawn as one gives it up.
     bool sky = false;
@@ -138,6 +142,7 @@ struct Graphics {
     Material* clear = nullptr;
     Material* water = nullptr;
     Material* paint = nullptr;
+    Material* lamp = nullptr;
     // What is falling (rain.mat): one mesh at a time, among the meshes so it reads the wet map, 0 when none.
     Material* rain = nullptr;
     int32_t rainMesh = 0;
@@ -203,7 +208,7 @@ TextureSampler wetSampler() {
 }
 
 // Whether a mesh's instance reads the wet map: a surface or a textured one, and a body of water for its rain rings.
-bool readsWet(const Mesh& m) { return m.water || (!m.clear && !m.painted); }
+bool readsWet(const Mesh& m) { return m.water || (!m.clear && !m.painted && !m.lamp); }
 
 // Makes a wet map of size cells a side, four half floats a cell, and gives it to every instance that reads one.
 void makeWetMap(Graphics* g, uint32_t size) {
@@ -415,6 +420,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->clear = Material::Builder().package(ofg_clear_material, ofg_clear_material_size).build(*engine);
     g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
     g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
+    g->lamp = Material::Builder().package(ofg_lamp_material, ofg_lamp_material_size).build(*engine);
     g->rain = Material::Builder().package(ofg_rain_material, ofg_rain_material_size).build(*engine);
     g->marks = Material::Builder().package(ofg_marks_material, ofg_marks_material_size).build(*engine);
     g->flame = Material::Builder().package(ofg_flame_material, ofg_flame_material_size).build(*engine);
@@ -881,7 +887,8 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
                               float roughness, float metallic, const float* meanColor, float meanRoughness,
                               float repeatWidth, float repeatHeight) {
     auto it = g->meshes.find(id);
-    if (it == g->meshes.end() || it->second.patterned || it->second.clear || it->second.painted || !g->textured) return;
+    if (it == g->meshes.end() || it->second.patterned || it->second.clear || it->second.painted || it->second.lamp
+        || !g->textured) return;
     Pattern& p = it->second.pattern;
     p.color = color; p.normal = normal;
     p.baseColor = {baseColor[0], baseColor[1], baseColor[2]};
@@ -898,7 +905,7 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
 OFG_API void ofg_mesh_paint(Graphics* g, int32_t id, const float* baseColor, float roughness, float metallic,
                             float clearCoatRoughness) {
     auto it = g->meshes.find(id);
-    if (it == g->meshes.end() || it->second.clear || it->second.painted || !g->paint) return;
+    if (it == g->meshes.end() || it->second.clear || it->second.painted || it->second.lamp || !g->paint) return;
     Mesh& m = it->second;
     MaterialInstance* instance = g->paint->createInstance();
     instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
@@ -912,6 +919,29 @@ OFG_API void ofg_mesh_paint(Graphics* g, int32_t id, const float* baseColor, flo
     m.painted = true;
     m.sky = false;
     m.patternWanted = false;
+}
+
+// Draws a mesh as a lamp's face (lamp.mat): a lens of lens (linear) and roughness, glowing in colour (linear) at
+// luminance, cd/m². The first call gives the mesh its lamp; later calls change only its glow, as a lamp is switched.
+OFG_API void ofg_mesh_lamp(Graphics* g, int32_t id, const float* lens, float roughness, const float* colour,
+                           float luminance) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || it->second.clear || it->second.painted || !g->lamp) return;
+    Mesh& m = it->second;
+    if (!m.lamp) {
+        MaterialInstance* instance = g->lamp->createInstance();
+        auto& rm = g->engine->getRenderableManager();
+        rm.setMaterialInstanceAt(rm.getInstance(m.entity), 0, instance);
+        g->engine->destroy(m.instance);
+        m.instance = instance;
+        m.lamp = true;
+        m.sky = false;
+        m.patternWanted = false;
+    }
+    m.instance->setParameter("baseColor", RgbType::LINEAR, float3(lens[0], lens[1], lens[2]));
+    m.instance->setParameter("roughness", roughness);
+    m.instance->setParameter("colour", RgbType::LINEAR, float3(colour[0], colour[1], colour[2]));
+    m.instance->setParameter("luminance", luminance);
 }
 
 // Draws a mesh as a clear sheet in place of its flat colour: what is behind it shows through, tinted by its colour, and
@@ -1401,6 +1431,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->clear) g->engine->destroy(g->clear);
     if (g->water) g->engine->destroy(g->water);
     if (g->paint) g->engine->destroy(g->paint);
+    if (g->lamp) g->engine->destroy(g->lamp);
     if (g->rain) g->engine->destroy(g->rain);
     if (g->marks) g->engine->destroy(g->marks);
     if (g->flame) g->engine->destroy(g->flame);

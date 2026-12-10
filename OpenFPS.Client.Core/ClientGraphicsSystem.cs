@@ -40,6 +40,22 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, Turning> _turning = new();
 
+    // The vehicles' lamps, bars and doors (stage 6 steps 4 to 7): each preset's fittings, whether lamps are wanted, the
+    // vehicles whose beams and bars are drawn, the doors heard opening (queued by whichever thread hears them, taken by
+    // the game loop) and, on the render thread, the light each vehicle's beam or flash has.
+    private readonly Dictionary<string, CarFittings.Fit> _fittings = new(StringComparer.Ordinal);
+    private readonly HashSet<int> _beamsDrawn = new(), _barsDrawn = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<DoorHeard> _doorsHeard = new();
+    private readonly Dictionary<int, List<DoorHeard>> _doorsOpen = new();
+    private readonly Dictionary<long, int> _carLights = new();
+
+    /// <summary>Whether vehicles have their lamps on (<see cref="LampsWanted"/>): set each tick from the hour and the
+    /// weather, and by hand for a picture.</summary>
+    public bool LampsOn { get; set; }
+
+    // A car door heard opening: the vehicle, where its latch was, when it opened and how long until it shut.
+    private readonly record struct DoorHeard(int Car, Vector3 Latch, double At, double CloseAfter);
+
     // The rubber sliding wheels have laid (stage 5 step 4): laid on the game loop as the vehicles are gathered, and
     // taken by the render thread into a ring of quads, the newest over the oldest. The ring is made at the first
     // mark, and again when the marks are cleared; its wear clock runs with the game's days.
@@ -158,7 +174,8 @@ public sealed class ClientGraphicsSystem
     public sealed record Pose(Vector3 Eye, Vector3 Forward);
 
     /// <summary>What the render thread draws: the world's triangles and the bodies in it, as one tick left them.</summary>
-    public sealed record Frame(TriangleWorld? World, IReadOnlyList<WorldPicture.Body> Bodies);
+    public sealed record Frame(TriangleWorld? World, IReadOnlyList<WorldPicture.Body> Bodies,
+                               IReadOnlyList<CarLights.Light>? CarLights = null);
 
     /// <summary>The water on the roads as one update brought it, and how full a level surface's texture is.</summary>
     public sealed record Water(RoadWater Roads, float Fill);
@@ -237,6 +254,7 @@ public sealed class ClientGraphicsSystem
         _appliedLit = null;
         _appliedSkyMap = null;
         _spots.Clear();
+        _carLights.Clear();
         // The counts start again with the picture's.
         _litApplied = _spotsMade = _spotsRemoved = 0;
         _loggedCounts = default;
@@ -280,7 +298,9 @@ public sealed class ClientGraphicsSystem
         if (snapshot != null && _taken)
         {
             _taken = false;
-            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye, now)));
+            LampsOn = LampsWanted(light, snapshot.Falling);
+            var carLights = new List<CarLights.Light>();
+            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, BodiesOf(snapshot, ownId, Current!.Eye, now, carLights), carLights));
             if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(worldSeconds))
                 Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, Current.Eye, worldSeconds,
                                                                 Volatile.Read(ref _air)?.Wind ?? default));
@@ -755,7 +775,11 @@ public sealed class ClientGraphicsSystem
 
     private void Draw(Scene scene)
     {
-        if (Volatile.Read(ref _frame) is { } frame) _picture.Update(scene, frame.World, frame.Bodies);
+        if (Volatile.Read(ref _frame) is { } frame)
+        {
+            _picture.Update(scene, frame.World, frame.Bodies);
+            DrawCarLights(scene, frame.CarLights ?? Array.Empty<CarLights.Light>(), _carLights);
+        }
         if (Volatile.Read(ref _air) is { } air && Stopwatch.GetElapsedTime(_rippledAt).TotalSeconds >= RippleSeconds)
         {
             _rippledAt = Stopwatch.GetTimestamp();
@@ -1067,11 +1091,19 @@ public sealed class ClientGraphicsSystem
     /// boot are steel and glass boxes of their own, in the place the vehicle's shell already fills. A box whose
     /// centre is inside a vehicle's shell is that vehicle, drawn by the shell; drawn as well, the bare steel showed
     /// through the paint.</para>
+    ///
+    /// <para>A vehicle has its lamps' faces, a light bar if it carries a siren, and any door heard opening drawn on it
+    /// (<see cref="CarLights"/>); the beams and flashes of the nearest go into <paramref name="lights"/>.</para>
     /// </summary>
-    public IReadOnlyList<WorldPicture.Body> BodiesOf(WorldSnapshot snapshot, int ownId, Vector3 eye, double nowSeconds = double.NaN)
+    public IReadOnlyList<WorldPicture.Body> BodiesOf(WorldSnapshot snapshot, int ownId, Vector3 eye, double nowSeconds = double.NaN,
+                                                     List<CarLights.Light>? lights = null)
     {
         double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
+        TakeDoorsHeard(now);
         var found = new List<(WorldPicture.Body Body, BodyKind Kind)>();
+        var beams = new List<(int Id, float Distance)>();
+        var bars = new List<(int Id, float Distance)>();
+        var placed = new Dictionary<int, (CarFittings.Fit Fit, Vector3 At, Quaternion Turn, int Flash)>();
         var vehicles = new List<WorldPicture.Body>();
         float r2 = BodyRangeMetres * BodyRangeMetres;
         foreach (var s in snapshot.DynamicEntities) Add(s);
@@ -1087,6 +1119,15 @@ public sealed class ClientGraphicsSystem
         // A vehicle gone from view loses the angle its wheels were carried to; it is not drawn while it is gone.
         foreach (int id in _turning.Keys.Where(id => !seen.Contains(id)).ToList()) _turning.Remove(id);
         _marks.Keep(seen);
+        CarLights.Choose(beams, CarLights.BeamsDrawn, _beamsDrawn);
+        CarLights.Choose(bars, CarLights.BarsDrawn, _barsDrawn);
+        if (lights != null)
+        {
+            foreach (int id in _beamsDrawn.OrderBy(i => i))
+                CarLights.Beams(id, placed[id].Fit, placed[id].At, placed[id].Turn, lights);
+            foreach (int id in _barsDrawn.OrderBy(i => i))
+                lights.Add(CarLights.BarLight(id, placed[id].Fit, placed[id].At, placed[id].Turn, placed[id].Flash));
+        }
         return bodies;
 
         void Add(in EntitySnapshot s)
@@ -1098,10 +1139,27 @@ public sealed class ClientGraphicsSystem
             var wheels = vehicle is { } profile ? WheelsOf(s, profile, now) : null;
             if (vehicle != null && s.Wheels != null)
                 _marks.Lay(s.Id, at, s.Transform.Rotation, vehicle.Mechanics.Tyres, FitsOf(vehicle), s.Wheels, now);
+            List<Part>? parts = null;
+            if (shape.Fit is { } fit && vehicle != null)
+            {
+                // Every vehicle's engine runs (a parked car idles), so its lamps follow the hour and the weather alone.
+                int? flash = vehicle.Siren == null ? null
+                    : VehicleSignalBits.Siren(s.Signals) == SirenMode.Off ? 0 : CarLights.Flash(now, s.Id);
+                var state = new CarLights.State(LampsOn, VehicleSignalBits.Braking(s.Signals),
+                                                VehicleSignalBits.Reversing(s.Signals), flash);
+                parts = new List<Part>();
+                CarLights.Faces(fit, state, 0, parts);
+                AddDoors(s.Id, fit, at, s.Transform.Rotation, now, parts);
+                float distance = Vector3.Distance(at, eye);
+                if (state.Lamps) beams.Add((s.Id, distance));
+                if (flash is not null and not 0) bars.Add((s.Id, distance));
+                placed[s.Id] = (fit, at, s.Transform.Rotation, flash ?? 0);
+            }
             var body = shape.Painted
                 ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
-                                        Paints.BodyFaces, wheels, shape.Coats)
-                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels, Coats: shape.Coats);
+                                        Paints.BodyFaces, wheels, shape.Coats, parts)
+                : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels,
+                                        Coats: shape.Coats, Parts: parts);
             found.Add((body, shape.Kind));
             if (shape.Kind == BodyKind.Vehicle) vehicles.Add(body);
         }
@@ -1161,7 +1219,8 @@ public sealed class ClientGraphicsSystem
 
     private enum BodyKind { Person, Vehicle, Box }
 
-    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind, IReadOnlyList<Coat>? Coats)? BodyOf(
+    private (MeshAsset Mesh, IReadOnlyList<string> Materials, bool Painted, BodyKind Kind, IReadOnlyList<Coat>? Coats,
+             CarFittings.Fit? Fit)? BodyOf(
         OpenFPS.Common.Networking.EntityDefinition def, out VehicleProfile? vehicle)
     {
         vehicle = null;
@@ -1172,7 +1231,7 @@ public sealed class ClientGraphicsSystem
                 var size = def.Collider.Size;
                 if (!(size.Y > 0f)) size = Figures.PersonSize;
                 if (!_people.TryGetValue(size, out var person)) _people[size] = person = Figures.Person(size);
-                return (person, Figures.PersonMaterials, false, BodyKind.Person, null);
+                return (person, Figures.PersonMaterials, false, BodyKind.Person, null, null);
             }
             case EntityType.Beacon or EntityType.Trigger or EntityType.None:
                 return null;
@@ -1184,10 +1243,11 @@ public sealed class ClientGraphicsSystem
                 var shell = OpenFPS.Models.MachineRegistry.Shell(preset);
                 vehicle = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
                 if (MeasuredOf(preset, vehicle, shell) is { } measured)
-                    return (measured.Mesh, measured.Materials, false, BodyKind.Vehicle, measured.Coats);
+                    return (measured.Mesh, measured.Materials, false, BodyKind.Vehicle, measured.Coats, measured.Fittings);
                 if (!_painted.TryGetValue(preset, out bool painted))
                     _painted[preset] = painted = TakesPopularPaint(vehicle);
-                return (shell.Shell.Mesh, shell.Materials, painted, BodyKind.Vehicle, null);
+                if (!_fittings.TryGetValue(preset, out var fit)) _fittings[preset] = fit = CarFittings.Of(shell.Shell.Spec);
+                return (shell.Shell.Mesh, shell.Materials, painted, BodyKind.Vehicle, null, fit);
             }
             catch (Exception) { vehicle = null; }
         }
@@ -1195,7 +1255,7 @@ public sealed class ClientGraphicsSystem
         if (!(box.X > 0f && box.Y > 0f && box.Z > 0f) || (!def.Collider.IsSolid && def.Type == EntityType.StaticObject)) return null;
         string material = def.Material.Material ?? "";
         if (!_boxes.TryGetValue((box, material), out var mesh)) _boxes[(box, material)] = mesh = Figures.Box(box);
-        return (mesh, new[] { material }, false, BodyKind.Box, null);
+        return (mesh, new[] { material }, false, BodyKind.Box, null, null);
     }
 
     /// <summary>
@@ -1218,6 +1278,95 @@ public sealed class ClientGraphicsSystem
     /// vehicle's own paint can be set (docs/BACKLOG.md): their colours are a fleet's or a team's, not a buyer's.
     /// </summary>
     public static bool TakesPopularPaint(VehicleProfile vehicle) => VehicleClass.Of(vehicle).Cnossos == 1;
+
+    /// <summary>
+    /// Whether vehicles have their lamps on: from sunset to sunrise, when the sun's centre is below
+    /// <see cref="Sun.RiseAltitude"/>, and whenever anything is coming down, as the Highway Code asks in seriously
+    /// reduced visibility. The client's own sun and weather decide it; nothing of it is on the wire.
+    /// </summary>
+    public static bool LampsWanted(SkyLight light, Precipitation falling)
+        => Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI < Sun.RiseAltitude || falling.Falling;
+
+    /// <summary>
+    /// A world sound heard (stage 6 step 7): a car door's opening has the door swing open and shut on the vehicle that
+    /// made it, as the server's sounds of it time it. Any thread.
+    /// </summary>
+    public void Heard(OpenFPS.Common.Networking.WorldAudioEvent heard, double nowSeconds = double.NaN)
+    {
+        // Without a picture nothing takes them off the queue, so it is kept to what a street's doors make in a tick.
+        if (heard.SourceEntityId < 0 || heard.Sounds.Count == 0 || _doorsHeard.Count >= MaxDoorsHeard) return;
+        TransientSound opening = default;
+        bool opened = false;
+        double closeAfter = double.NaN;
+        foreach (var sound in heard.Sounds)
+        {
+            if (!OpenFPS.Sound.CarDoor.TryParseKey(sound.SynthKey, out bool closing)) continue;
+            if (closing) closeAfter = sound.DelaySeconds;
+            else if (!opened) (opening, opened) = (sound, true);
+        }
+        if (!opened || !(closeAfter > opening.DelaySeconds)) return;
+        double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
+        _doorsHeard.Enqueue(new DoorHeard(heard.SourceEntityId, opening.Position,
+                                          now + opening.DelaySeconds, closeAfter - opening.DelaySeconds));
+    }
+
+    // The doors heard since the last tick join those open; a door shut is forgotten.
+    private void TakeDoorsHeard(double now)
+    {
+        while (_doorsHeard.TryDequeue(out var heard))
+        {
+            if (!_doorsOpen.TryGetValue(heard.Car, out var open)) _doorsOpen[heard.Car] = open = new List<DoorHeard>();
+            open.Add(heard);
+        }
+        foreach (var (car, open) in _doorsOpen.ToList())
+        {
+            open.RemoveAll(d => now - d.At >= d.CloseAfter);
+            if (open.Count == 0) _doorsOpen.Remove(car);
+        }
+    }
+
+    // Draws a vehicle's doors that are open, each the door on its latch's side nearest where its sound was.
+    private void AddDoors(int car, CarFittings.Fit fit, Vector3 at, Quaternion turn, double now, List<Part> parts)
+    {
+        if (!_doorsOpen.TryGetValue(car, out var open)) return;
+        var back = Quaternion.Conjugate(turn);
+        foreach (var door in open)
+        {
+            int i = CarFittings.DoorAt(fit.Doors, Vector3.Transform(door.Latch - at, back), CarLights.LatchToMiddle);
+            if (i < 0) continue;
+            CarFittings.Swung(fit.Doors[i], CarLights.DoorAngle(now - door.At, door.CloseAfter), DoorKey + 2 * i,
+                              CarLights.Inside, parts);
+        }
+    }
+
+    private const int MaxDoorsHeard = 32;
+
+    // A door's parts are keyed from here, clear of the lamps'.
+    private const int DoorKey = 100;
+
+    /// <summary>
+    /// Draws the vehicles' beams as unshadowed spots and their flashes as points, beside the street lamps' shadowed
+    /// spots: each keeps its light while it is drawn, and a light no longer wanted is taken away. <paramref name="drawn"/>
+    /// is the scene's own record.
+    /// </summary>
+    public static void DrawCarLights(Scene scene, IReadOnlyList<CarLights.Light> lights, Dictionary<long, int> drawn)
+    {
+        var keep = new HashSet<long>(lights.Select(l => l.Key));
+        foreach (var gone in drawn.Keys.Where(k => !keep.Contains(k)).ToList())
+        {
+            scene.RemoveSpot(drawn[gone]);
+            drawn.Remove(gone);
+        }
+        foreach (var light in lights)
+        {
+            drawn.TryGetValue(light.Key, out int id);
+            int made = light.IsSpot
+                ? scene.Spot(id, light.At, light.Axis, light.Candela, light.InnerRadians, light.OuterRadians,
+                             light.FalloffMetres, light.Colour, shadows: false)
+                : scene.Point(id, light.At, light.Candela, light.FalloffMetres, light.Colour);
+            if (made != 0) drawn[light.Key] = made;
+        }
+    }
 
     /// <summary>Points the camera: a vertical field of view of 60 degrees, as a first-person game's.</summary>
     public static void Look(Scene scene, Pose pose) => scene.Camera(pose.Eye, pose.Eye + pose.Forward);

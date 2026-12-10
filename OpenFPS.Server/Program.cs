@@ -1994,6 +1994,9 @@ public class GameServer
                         // server's own controller has it doing, the same for every client.
                         if (state.Signals == 0 && _vehicles.TryGetSiren(mapEntry.Key, e.Id, out var sirenMode) && sirenMode != SirenMode.Off)
                             state.Signals = VehicleSignalBits.Encode(manual: false, horn: false, sirenOn: true, sirenMode);
+                        // Traffic's stop lamps, from how its driver is slowing it (VehicleSystem.StopLampsLit).
+                        if (_vehicles.TryGetBraking(mapEntry.Key, e.Id, out bool trafficBraking) && trafficBraking)
+                            state.Signals |= VehicleSignalBits.Brake;
                         // How hard a train or an aeroplane is working, which the server knows from driving it.
                         if (_rail.TryGetLever(mapEntry.Key, e.Id, out float lever) || _vehicles.TryGetLever(mapEntry.Key, e.Id, out lever))
                             state.Lever = StatePacking.EncodeLever(lever);

@@ -154,6 +154,9 @@ public static class VehicleSignals
             siren = s.SirenOn;
             tone = s.Tone;
         }
-        return VehicleSignalBits.Encode(manual: true, horn, siren, tone);
+        // The pedal the driver is pressing, and reverse as DrivingSystem.ApplyControls selects it: back once stopped.
+        var drive = world.Get<DriveComponent>(e);
+        bool reversing = drive.Speed < -OpenFPS.Physics.VehicleStep.StandstillSpeed || (drive.Throttle < 0f && drive.Speed <= OpenFPS.Physics.VehicleStep.StandstillSpeed);
+        return (byte)(VehicleSignalBits.Encode(manual: true, horn, siren, tone) | VehicleSignalBits.Lamps(drive.Brake > 0f, reversing));
     }
 }

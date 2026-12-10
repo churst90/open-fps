@@ -1,0 +1,27 @@
+// A lamp's face (docs/GRAPHICS.md 7.4, stage 6 step 4): a lens of its own colour and roughness that the sun and the
+// sky light like any surface, glowing on top at the luminance the lamp behind it gives, its intensity over the face's
+// area. Zero luminance is an unlit lamp, which is only its lens.
+material {
+    name : lamp,
+    shadingModel : lit,
+    parameters : [
+        { type : float3, name : baseColor },
+        { type : float, name : roughness },
+        { type : float3, name : colour },
+        { type : float, name : luminance }
+    ],
+    requires : [ tangents ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor.rgb = materialParams.baseColor;
+        material.roughness = materialParams.roughness;
+        material.metallic = 0.0;
+        // Weighted by the exposure, so the value is the luminance in cd/m², and held under what the half-float colour
+        // buffer can carry once exposed, as a flame's is.
+        float luminance = min(materialParams.luminance, 4096.0 / max(getExposure(), 1e-12));
+        material.emissive = vec4(materialParams.colour * luminance, 1.0);
+    }
+}

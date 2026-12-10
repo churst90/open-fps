@@ -8,7 +8,12 @@
   measured off a freely licensed photograph, fitted to the length, width and wheels the physics drives, with wheel
   arches over the tyres, glass you can see a dark cabin through, chrome or black bumpers, and lamps. Faces that meet
   at a shallow angle are now drawn smooth. Other vehicles keep their box shells. `--picture park=` draws parked cars
-  in the lab. Neither the wire hash nor the door fingerprint changes.
+  in the lab. Their lamps, light bar and doors (the entry below) are their own: the lamps glow on the bodies' lamp
+  boxes, the Charger's head lamps behind its grille show only while lit, as its covers open then, the bar stands on
+  the police car's roof, and the doors swing from the bodies' own door lines, the police car's white. The cabin is
+  walled off from the boot and the engine bay, and the body's ends have an inside, so nothing behind them shows
+  through the glass; a lamp is set into its end below the boot lid's or bonnet's edge, so no lamp box stands out of
+  a rounded corner. `--picture` lights parked cars' lamps at night and in rain, and `siren` flashes their bars.
 - The city's rooms are heard from their walls again on the client. The client flooded its rooms inside the map's
   bake, which read the geometry before it was built; when the geometry arrived it found no map yet and did nothing.
   So on the city no flood ran and every room was its box all session. Now the bake never floods: when the player
@@ -20,6 +25,20 @@
   the boxes in the first seconds no longer keeps them.
 - A room flood allocates 30 to 40 % less (the city 1,266 MB to 884 MB, magnolia_tx 2,230 MB to 1,375 MB), with the
   same rooms to the cell. Neither the wire hash (41fbc1d4ba8f) nor the door fingerprint changes.
+- Cars have lamps, brake lights, light bars and doors you can see (docs/GRAPHICS.md 7.4, stage 6 steps 4 to 7).
+  - Head lamps throw dipped beams cut off above the horizon, as UN ECE R112 aims them. Tail, stop and reversing
+    lamp faces glow at R7's intensities.
+  - The lamps are on from sunset to sunrise and while rain or snow falls, from the client's own sun and weather.
+  - The street lamps keep their sixteen shadowed spots. The nearest four cars' beams and the nearest two light
+    bars are drawn as well, unshadowed.
+  - The server now sets `Signals` bit 5 while a car brakes (a driven car's pedal, or traffic slowing or standing)
+    and bit 6 while it reverses.
+  - A patrol car's bar flashes red and blue, 1.5 times a second each, while its siren is on. That is the middle of
+    SAE J595's range.
+  - A car door swings open on its door sound and shuts 1.3 s later, on the seat's side. A measured body can give
+    its own doors.
+  - The wire hash changes (41fbc1d4ba8f to 38618cae9913), so the server and the Windows client
+    deploy together. The door fingerprint does not change.
 - The client no longer crashes in Steam Audio while doors move and cars drive. Each turn, the sound thread commits the
   cars' bodies into the scene it traces. A build on another thread, remaking the idle pair of scenes after a door
   swung, made instances of every tile, and making an instance commits the tile's own scene. Both pairs share those
