@@ -47,8 +47,8 @@ public class ClientWorldState
     public ICollection<int> InterpolatedIds() => _serverTransforms.Keys;
     private readonly ConcurrentDictionary<int, Vector3> _serverVelocities = new();
     private readonly ConcurrentDictionary<int, float> _serverTyreDemand = new();
-    /// <summary>Each vehicle's horn and siren switches as last sent (EntityState.Signals).</summary>
-    private readonly ConcurrentDictionary<int, byte> _serverSignals = new();
+    /// <summary>Each vehicle's horn, siren, lamp and indicator switches as last sent (EntityState.Signals).</summary>
+    private readonly ConcurrentDictionary<int, ushort> _serverSignals = new();
     /// <summary>Each train source's and aeroplane's lever as last sent (EntityState.Lever).</summary>
     private readonly ConcurrentDictionary<int, float> _serverLevers = new();
     /// <summary>Each body on foot's grounding as last sent (EntityState.Grounding).</summary>

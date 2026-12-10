@@ -94,8 +94,8 @@ public readonly record struct SourceState
     public float TyreDemand { get; init; }
     /// <summary>Each wheel as last sent, front axle first; null for anything without.</summary>
     public WheelState[]? Wheels { get; init; }
-    /// <summary>A vehicle's horn and siren switches (VehicleSignalBits); zero for anything without.</summary>
-    public byte Signals { get; init; }
+    /// <summary>A vehicle's horn, siren, lamp and indicator switches (VehicleSignalBits); zero for anything without.</summary>
+    public ushort Signals { get; init; }
     /// <summary>How hard a train or an aeroplane is working, 0..1.</summary>
     public float Lever { get; init; }
 }

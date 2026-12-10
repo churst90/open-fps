@@ -582,10 +582,11 @@ public partial struct EntityState
     public WheelState[]? Wheels;
 
     /// <summary>
-    /// A vehicle's horn and siren as the driver has them switched (<see cref="OpenFPS.Sound.VehicleSignalBits"/>);
-    /// zero for anything not a player's vehicle. Nothing a client observes says a hand is on the horn.
+    /// A vehicle's horn, siren, lamps and indicators as the driver has them switched
+    /// (<see cref="OpenFPS.Sound.VehicleSignalBits"/>); zero for anything not a vehicle. Nothing a client observes says a
+    /// hand is on the horn.
     /// </summary>
-    public byte Signals;
+    public ushort Signals;
 
     /// <summary>
     /// How a far moving thing is changing, as the server has it, for the client to carry it between states
@@ -819,6 +820,11 @@ public partial class ClientInputUpdate : IMessage
     /// <summary>The horn key is down. Only a driver's counts; the server sounds the horn of the vehicle
     /// they are driving for as long as it stays down.</summary>
     public bool Horn;
+
+    /// <summary>The indicator stalk, -1 left, +1 right, 0 off. Only a driver's counts; the client keeps the stalk
+    /// (J and L, and its own cancel after a turn), and the server flashes that side's lamps for as long as every
+    /// packet says so.</summary>
+    public sbyte Indicator;
 }
 
 /// <summary>

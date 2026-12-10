@@ -7,10 +7,11 @@ using OpenFPS.Sound;
 namespace OpenFPS.Server.Systems;
 
 /// <summary>
-/// A driven vehicle's horn and siren switches. The horn sounds while every input packet says the key
-/// is down (<see cref="OpenFPS.Common.Networking.ClientInputUpdate.Horn"/>); the siren stays on until
-/// switched off, driver or not. Clients hear both from EntityState.Signals. Not on a component: a save
-/// does not carry them.
+/// A driven vehicle's horn, siren and indicator switches. The horn sounds while every input packet says the key
+/// is down (<see cref="OpenFPS.Common.Networking.ClientInputUpdate.Horn"/>), and an indicator flashes while every
+/// packet says it is on (<see cref="OpenFPS.Common.Networking.ClientInputUpdate.Indicator"/>): the driver's client
+/// keeps the stalk, which cancels itself after a turn. The siren stays on until switched off, driver or not.
+/// Clients hear and see them all from EntityState.Signals. Not on a component: a save does not carry them.
 /// </summary>
 public static class VehicleSignals
 {
@@ -23,6 +24,11 @@ public static class VehicleSignals
         public float TapLeft;
         public bool SirenOn;
         public SirenMode Tone = SirenMode.Wail;
+        /// <summary>The stalk: -1 left, +1 right, 0 off.</summary>
+        public int Indicator;
+        /// <summary>Seconds since a packet last said the stalk was over; it goes back past HoldSeconds, as the
+        /// flasher stops when a driver leaves with the engine off.</summary>
+        public float IndicatorAge;
         /// <summary>The vehicle's entity version: an id taken again by a new vehicle starts with its switches off.</summary>
         public int Version;
     }
@@ -31,8 +37,8 @@ public static class VehicleSignals
     /// map's world, and a world that goes takes its switches with it.</summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, ConcurrentDictionary<int, Switches>> _byVehicle = new();
 
-    /// <summary>How long a held horn survives without a packet saying so: a few ticks of loss, not a
-    /// driver who has gone.</summary>
+    /// <summary>How long a held horn or an indicator survives without a packet saying so: a few ticks of loss,
+    /// not a driver who has gone.</summary>
     public const float HoldSeconds = 0.25f;
 
     /// <summary>How long /horn blows, seconds: a firm tap.</summary>
@@ -64,6 +70,18 @@ public static class VehicleSignals
         if (held) s.HornAge = 0f;
     }
 
+    /// <summary>A driver's input packet: the indicator stalk, -1 left, +1 right, 0 off.</summary>
+    public static void Indicate(World world, Entity vehicle, int side)
+    {
+        if (side == 0 && !TryFind(world, vehicle, out _)) return;
+        var s = Of(world, vehicle);
+        s.Indicator = Math.Sign(side);
+        s.IndicatorAge = 0f;
+    }
+
+    /// <summary>Which indicator is on: -1 left, +1 right, 0 neither.</summary>
+    public static int Indicating(World world, Entity vehicle) => TryFind(world, vehicle, out var s) ? s.Indicator : 0;
+
     /// <summary>A half-second blast, for a session that cannot hold a key.</summary>
     public static void Tap(World world, Entity vehicle) => Of(world, vehicle).TapLeft = TapSeconds;
 
@@ -73,7 +91,7 @@ public static class VehicleSignals
     public static (bool On, SirenMode Tone) Siren(World world, Entity vehicle)
         => TryFind(world, vehicle, out var s) ? (s.SirenOn, s.Tone) : (false, SirenMode.Wail);
 
-    /// <summary>Lets go of horns nobody is holding any more. Once a tick.</summary>
+    /// <summary>Lets go of horns and indicators nobody is holding any more. Once a tick.</summary>
     public static void Update(float dt)
     {
         foreach (var (_, all) in _byVehicle)
@@ -85,6 +103,11 @@ public static class VehicleSignals
                 if (s.HornAge > HoldSeconds) s.Horn = false;
             }
             if (s.TapLeft > 0f) s.TapLeft = MathF.Max(0f, s.TapLeft - dt);
+            if (s.Indicator != 0)
+            {
+                s.IndicatorAge += dt;
+                if (s.IndicatorAge > HoldSeconds) s.Indicator = 0;
+            }
         }
     }
 
@@ -140,23 +163,26 @@ public static class VehicleSignals
     }
 
     /// <summary>
-    /// The byte the wire carries for this entity (EntityState.Signals): zero for anything nobody can
+    /// What the wire carries for this entity (EntityState.Signals): zero for anything nobody can
     /// drive, and the driver's switches, marked as a driver's, for anything they can.
     /// </summary>
-    public static byte WireByte(World world, Entity e)
+    public static ushort WireBits(World world, Entity e)
     {
         if (!world.Has<DriveComponent>(e)) return 0;
         bool horn = false, siren = false;
         var tone = SirenMode.Wail;
+        int indicator = 0;
         if (TryFind(world, e, out var s))
         {
             horn = s.Horn || s.TapLeft > 0f;
             siren = s.SirenOn;
             tone = s.Tone;
+            indicator = s.Indicator;
         }
         // The pedal the driver is pressing, and reverse as DrivingSystem.ApplyControls selects it: back once stopped.
         var drive = world.Get<DriveComponent>(e);
         bool reversing = drive.Speed < -OpenFPS.Physics.VehicleStep.StandstillSpeed || (drive.Throttle < 0f && drive.Speed <= OpenFPS.Physics.VehicleStep.StandstillSpeed);
-        return (byte)(VehicleSignalBits.Encode(manual: true, horn, siren, tone) | VehicleSignalBits.Lamps(drive.Brake > 0f, reversing));
+        return (ushort)(VehicleSignalBits.Encode(manual: true, horn, siren, tone) | VehicleSignalBits.Lamps(drive.Brake > 0f, reversing)
+                        | VehicleSignalBits.Indicator(indicator));
     }
 }

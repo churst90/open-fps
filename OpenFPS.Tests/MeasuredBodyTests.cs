@@ -74,7 +74,7 @@ public class MeasuredBodyTests
 
     private static bool IsFitting(byte slot) => slot is (byte)MeasuredBody.Slot.Bumper or (byte)MeasuredBody.Slot.Grille
                                                        or (byte)MeasuredBody.Slot.HeadLamp or (byte)MeasuredBody.Slot.TailLamp
-                                                       or (byte)MeasuredBody.Slot.Interior;
+                                                       or (byte)MeasuredBody.Slot.Indicator or (byte)MeasuredBody.Slot.Interior;
 
     // The generalised winding number of a closed mesh about p: the solid angles of its triangles over 4 pi.
     private static double Winding(List<(Vector3 A, Vector3 B, Vector3 C)> mesh, Vector3 p)
@@ -180,16 +180,20 @@ public class MeasuredBodyTests
         var (body, fit) = Build(preset);
         var f = body.Fittings;
         var mesh = body.Mesh;
-        // Every lamp's face is on an end, inside the body's width, and a head lamp's facing forward.
+        // Every lamp's face is on an end, inside the body's width, and a head lamp and an indicator facing forward: an
+        // American car signals behind with its tail lamps.
         Assert.NotEmpty(f.Lamps);
         foreach (var lamp in f.Lamps)
         {
             Assert.InRange(MathF.Abs(lamp.At.Z), fit.Length / 2f, fit.Length / 2f + 0.06f);
             Assert.InRange(MathF.Abs(lamp.At.X) + lamp.Width / 2f, 0f, fit.Width / 2f);
-            Assert.Equal(lamp.Kind == CarFittings.LampKind.Head, lamp.At.Z > 0f);
+            // Not clipped away by the body's narrowing end.
+            Assert.True(lamp.Width > 0.04f && lamp.Height > 0.03f, $"{lamp.Kind} {lamp.Width} x {lamp.Height}");
+            Assert.Equal(lamp.Kind is CarFittings.LampKind.Head or CarFittings.LampKind.Indicator, lamp.At.Z > 0f);
         }
         Assert.Equal(2, f.Lamps.Count(l => l.Kind == CarFittings.LampKind.Head));
         Assert.Equal(2, f.Lamps.Count(l => l.Kind == CarFittings.LampKind.Reverse));
+        Assert.Equal(2, f.Lamps.Count(l => l.Kind == CarFittings.LampKind.Indicator));
         // The bar stands on the roof: its underside within a centimetre or two of the crown.
         Assert.InRange(f.Roof.Base.Y, mesh.BoundsMax.Y - 0.03f, mesh.BoundsMax.Y + 0.001f);
         // Two doors a side on the saloon, one on the coupe, each from sill to belt or roof and hinged ahead of its rear.

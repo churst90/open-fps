@@ -20,7 +20,8 @@ namespace OpenFPS.Common.Networking;
 /// axis, else three floats. A millimetre a second is a Doppler shift of three parts in a million, and
 /// differentiated (a train's notch, a tyre's demand) a step of 0.03 m/s², under every threshold;</item>
 /// <item>the tyre demand byte, when it is not zero;</item>
-/// <item>the horn and siren byte (EntityState.Signals), when it is not zero;</item>
+/// <item>the horn, siren, lamps and indicators (EntityState.Signals), as a variable-length integer, when they are not
+/// zero: one byte for traffic's lamps and siren, two for a vehicle a player can drive, whose switches are bit 7;</item>
 /// <item>how a far thing is changing (EntityState.SpeedRate and the turn), four 16-bit numbers, when any
 /// is not zero (<see cref="DistantMotion"/>);</item>
 /// <item>the wheels, a count and <see cref="WheelBytes"/> each, when they are sent.</item>
@@ -44,7 +45,7 @@ public static class StatePacking
 
     /// <summary>The largest one state can pack to: id, flags, position, rotation, float velocity,
     /// demand, signals, rates and a count. Wheels are on top of this.</summary>
-    private const int MaxFixedBytes = 5 + 1 + 12 + 6 + 12 + 1 + 1 + 8 + 1;
+    private const int MaxFixedBytes = 5 + 1 + 12 + 6 + 12 + 1 + 3 + 8 + 1;
 
     /// <summary>A machine's lever as the wire carries it (EntityState.Lever; the laws are MachinePower's): steps
     /// of a two-hundredth, so the laws' own values (0.06, 0.25, 0.3, 0.55, 0.9, 1) cross it exactly.</summary>
@@ -126,7 +127,7 @@ public static class StatePacking
                 break;
         }
         if (s.TyreDemand != 0) { flags |= HasTyreDemand; into[at++] = s.TyreDemand; }
-        if (s.Signals != 0) { flags |= HasSignals; into[at++] = s.Signals; }
+        if (s.Signals != 0) { flags |= HasSignals; at += WriteVarUInt(into[at..], s.Signals); }
         if (s.SpeedRate != 0 || s.TurnX != 0 || s.TurnY != 0 || s.TurnZ != 0)
         {
             flags |= HasRates;
@@ -188,7 +189,7 @@ public static class StatePacking
             s.Grounding = (flags & Grounded) != 0 ? OpenFPS.Physics.Grounding.Grounded
                         : (flags & Airborne) != 0 ? OpenFPS.Physics.Grounding.Airborne : OpenFPS.Physics.Grounding.Unknown;
             if ((flags & HasTyreDemand) != 0) s.TyreDemand = data[at++];
-            if ((flags & HasSignals) != 0) s.Signals = data[at++];
+            if ((flags & HasSignals) != 0) s.Signals = (ushort)ReadVarUInt(data, ref at);
             if ((flags & HasRates) != 0)
             {
                 s.SpeedRate = BinaryPrimitives.ReadInt16LittleEndian(data[at..]);

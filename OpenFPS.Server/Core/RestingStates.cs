@@ -15,8 +15,8 @@ public sealed class SentState
     /// <summary>As the wire carries it (<see cref="StatePacking.WireVelocity"/>).</summary>
     public Vector3 Velocity;
     public byte TyreDemand;
-    /// <summary>The horn and siren byte (EntityState.Signals).</summary>
-    public byte Signals;
+    /// <summary>The horn, siren, lamp and indicator switches (EntityState.Signals).</summary>
+    public ushort Signals;
     /// <summary>A train's notch or an aeroplane's power lever (EntityState.Lever).</summary>
     public byte Lever;
     /// <summary>Whether a body on foot stands (EntityState.Grounding).</summary>
@@ -40,7 +40,8 @@ public sealed class SentState
     public Vector3 ToldPosition, ToldVelocity;
     public Quaternion ToldRotation = Quaternion.Identity;
     public DistantMotion.Rates ToldRates;
-    public byte ToldDemand, ToldSignals, ToldLever;
+    public byte ToldDemand, ToldLever;
+    public ushort ToldSignals;
     public Grounding ToldGrounding;
     /// <summary>The wheels last sent, or null.</summary>
     public WheelState[]? ToldWheels;

@@ -48,8 +48,9 @@ public static class CarFittings
         public float MiddleZ => HingeZ - Width / 2f;
     }
 
-    /// <summary>What a lamp is for.</summary>
-    public enum LampKind { Head, Tail, Reverse }
+    /// <summary>What a lamp is for. An indicator is an amber direction indicator; a body without one at the back
+    /// flashes its tail lamps instead, as American cars do.</summary>
+    public enum LampKind { Head, Tail, Reverse, Indicator }
 
     /// <summary>A lamp's face: centred on <paramref name="At"/> on the body's front or back, <paramref name="Width"/>
     /// across and <paramref name="Height"/> high, on <paramref name="Side"/> (+1 right, -1 left). A
@@ -67,12 +68,19 @@ public static class CarFittings
     }
 
     /// <summary>A body's fittings.</summary>
-    public sealed record Fit(IReadOnlyList<Lamp> Lamps, Bar Roof, IReadOnlyList<DoorPanel> Doors);
+    public sealed record Fit(IReadOnlyList<Lamp> Lamps, Bar Roof, IReadOnlyList<DoorPanel> Doors)
+    {
+        /// <summary>Whether it has amber indicators at the back; without, its tail lamps flash for a turn.</summary>
+        public bool RearIndicators { get; } = Lamps.Any(l => l.Kind == LampKind.Indicator && l.At.Z < 0f);
+    }
 
     // The faces' sizes: what a car's lamps measure, roughly. ESTIMATES, as are the heights below inside R48's limits.
     private const float HeadWidth = 0.28f, HeadHeight = 0.14f;
     private const float TailWidth = 0.25f, TailHeight = 0.12f;
     internal const float ReverseWidth = 0.10f, ReverseHeight = 0.08f;
+    private const float IndicatorWidth = 0.12f, IndicatorHeight = 0.06f;
+    // UN ECE R48's lowest mounting height for a direction indicator, m.
+    private const float IndicatorLowest = 0.35f;
     // How far a face's outer edge sits in from the body's side, m: UN ECE R48 asks within 400 mm.
     private const float EdgeInset = 0.05f;
     // UN ECE R48's mounting heights above the road for a dipped beam, m.
@@ -92,7 +100,7 @@ public static class CarFittings
         float half = spec.Width / 2f;
         var rear = s[0];
         var front = s[^1];
-        var lamps = new List<Lamp>(6);
+        var lamps = new List<Lamp>(8);
         // A face's height: a share of the way from the underside up to the waist or the end's top, whichever is lower.
         float headY = Math.Clamp(spec.Underside + 0.6f * (MathF.Min(front.Top, spec.Waist) - spec.Underside), HeadLowest, HeadHighest);
         headY = MathF.Min(headY, front.Top - HeadHeight / 2f);
@@ -102,6 +110,10 @@ public static class CarFittings
         {
             float headX = side * (half - EdgeInset - HeadWidth / 2f);
             lamps.Add(new Lamp(LampKind.Head, side, new Vector3(headX, headY, frontZ), HeadWidth, HeadHeight));
+            // The front indicator under the head lamp's outer edge.
+            float indicatorY = MathF.Max(headY - HeadHeight / 2f - 0.03f - IndicatorHeight / 2f, IndicatorLowest);
+            float indicatorX = side * (half - EdgeInset - IndicatorWidth / 2f);
+            lamps.Add(new Lamp(LampKind.Indicator, side, new Vector3(indicatorX, indicatorY, frontZ), IndicatorWidth, IndicatorHeight));
             float tailX = side * (half - EdgeInset - TailWidth / 2f);
             lamps.Add(new Lamp(LampKind.Tail, side, new Vector3(tailX, tailY, rearZ), TailWidth, TailHeight));
             float reverseX = side * (half - EdgeInset - TailWidth - EdgeInset - ReverseWidth / 2f);

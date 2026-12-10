@@ -24,6 +24,19 @@ public static class CarLights
     public const float ReverseCandela = 80f;
 
     /// <summary>
+    /// A direction indicator, cd, front and rear: UN ECE R6 asks at least 175 of a front one and 50 to 350 of a rear
+    /// one, as remembered (R6 was not read), an ESTIMATE. A front one is given about twice its floor, a rear one the
+    /// middle of its range.
+    /// </summary>
+    public const float FrontIndicatorCandela = 400f, RearIndicatorCandela = 200f;
+
+    /// <summary>
+    /// How long an indicator's flash cycle is, s: SAE J590 asks 60 to 120 flashes a minute, and 90, the middle, is the
+    /// relay the driver hears (DrivingAids). Lit for the first half, from the moment it is switched on.
+    /// </summary>
+    public const double IndicatorCycleSeconds = 60.0 / 90.0;
+
+    /// <summary>
     /// A light bar's flash, cd: at least 600 at its peak, which SAE J595 asks of a yellow warning beacon (as the CDC's
     /// NIOSH report on warning lights quotes it). Red and blue are given the same, an ESTIMATE.
     /// </summary>
@@ -65,10 +78,15 @@ public static class CarLights
     public static readonly Vector3 Red = new(1f / 0.2126f, 0f, 0f);
     public static readonly Vector3 Blue = new(0f, 0f, 1f / 0.0722f);
 
+    /// <summary>Signal amber, its luminance 1: sRGB (255, 126, 0), the SAE and ECE amber as Wikipedia gives it, whose
+    /// green is 0.2086 linear.</summary>
+    public static readonly Vector3 Amber = new Vector3(1f, 0.2086f, 0f) / (0.2126f + 0.7152f * 0.2086f);
+
     // Lenses unlit: a clear one over a reflector, a red one and a blue one (linear). ESTIMATES.
     private static readonly Vector3 ClearLens = new(0.6f, 0.6f, 0.6f);
     private static readonly Vector3 RedLens = new(0.35f, 0.01f, 0.01f);
     private static readonly Vector3 BlueLens = new(0.01f, 0.02f, 0.3f);
+    private static readonly Vector3 AmberLens = new(0.45f, 0.12f, 0.01f);
     private const float LensRoughness = 0.15f;
 
     /// <summary>What a vehicle is doing with its lamps.</summary>
@@ -76,7 +94,13 @@ public static class CarLights
     /// <param name="Braking">Its stop lamps are on.</param>
     /// <param name="Reversing">Its reversing lamps are on.</param>
     /// <param name="Flash">Its light bar's red half (+1) or blue half (-1) is lit, or neither (0); null for no bar.</param>
-    public readonly record struct State(bool Lamps, bool Braking, bool Reversing, int? Flash);
+    /// <param name="Indicator">Which indicator is switched on: -1 left, +1 right, 0 neither.</param>
+    /// <param name="IndicatorLit">Whether it is in the lit half of its flash.</param>
+    public readonly record struct State(bool Lamps, bool Braking, bool Reversing, int? Flash, int Indicator = 0,
+                                        bool IndicatorLit = false);
+
+    /// <summary>Whether an indicator switched on <paramref name="seconds"/> ago is lit now.</summary>
+    public static bool IndicatorLit(double seconds) => seconds >= 0.0 && seconds % IndicatorCycleSeconds < IndicatorCycleSeconds / 2.0;
 
     /// <summary>
     /// The light bar's flash at <paramref name="seconds"/>: red for the first half of each cycle and blue for the
@@ -104,16 +128,23 @@ public static class CarLights
         {
             var lamp = fit.Lamps[i];
             var size = new Vector3(lamp.Width, lamp.Height, CarFittings.FaceDepth);
+            bool signalling = state.Indicator != 0 && lamp.Side == state.Indicator;
+            float flashed = signalling && state.IndicatorLit ? 1f : 0f;
             float candela = lamp.Kind switch
             {
                 CarFittings.LampKind.Head => state.Lamps ? HeadCandela : 0f,
+                // A tail lamp that is its side's indicator too flashes on one filament, which the stop lamp shares.
+                CarFittings.LampKind.Tail when signalling && !fit.RearIndicators
+                    => (state.Lamps ? TailCandela : 0f) + flashed * RearIndicatorCandela,
                 CarFittings.LampKind.Tail => (state.Lamps ? TailCandela : 0f) + (state.Braking ? StopCandela : 0f),
+                CarFittings.LampKind.Indicator => flashed * (lamp.At.Z < 0f ? RearIndicatorCandela : FrontIndicatorCandela),
                 _ => state.Reversing ? ReverseCandela : 0f,
             };
             if (lamp.Hidden && candela <= 0f) continue;
             var (lens, glow) = lamp.Kind switch
             {
                 CarFittings.LampKind.Tail => (RedLens, Red),
+                CarFittings.LampKind.Indicator => (AmberLens, Amber),
                 _ => (ClearLens, HeadColour),
             };
             into.Add(new Part(key + i, PartKind.Lamp, size, lamp.At, Quaternion.Identity, lens, LensRoughness, glow,
@@ -136,8 +167,9 @@ public static class CarLights
     /// <summary>A light a vehicle throws: a dipped beam's spot, or a light bar's flash as a point.</summary>
     /// <param name="Key">The vehicle's own name for it: its id, and which light.</param>
     /// <param name="Axis">A spot's direction; zero for a point.</param>
+    /// <param name="Shadows">Whether it casts shadows: only the nearest cars' beams do (<see cref="BeamsShadowed"/>).</param>
     public readonly record struct Light(long Key, Vector3 At, Vector3 Axis, float Candela, float InnerRadians,
-                                        float OuterRadians, float FalloffMetres, Vector3 Colour)
+                                        float OuterRadians, float FalloffMetres, Vector3 Colour, bool Shadows = false)
     {
         public bool IsSpot => Axis != Vector3.Zero;
     }
@@ -147,7 +179,7 @@ public static class CarLights
     /// cut-off and full from the 50 m points down, so nothing of it lights above the horizontal. A cone cannot draw
     /// the cut-off's rise on the near side (the 15° kink 75R sits under), so 75R itself is left at the cone's edge.
     /// </summary>
-    public static void Beams(int id, CarFittings.Fit fit, Vector3 position, Quaternion rotation, List<Light> into)
+    public static void Beams(int id, CarFittings.Fit fit, Vector3 position, Quaternion rotation, List<Light> into, bool shadows = false)
     {
         float outer = BeamHalfAngle;
         float inner = MathF.Max(0f, outer - FullBelowCutOffRadians);
@@ -160,7 +192,7 @@ public static class CarLights
         {
             if (lamp.Kind != CarFittings.LampKind.Head) continue;
             var at = position + Vector3.Transform(lamp.At + new Vector3(0f, 0f, CarFittings.FaceDepth), rotation);
-            into.Add(new Light((long)id * 4 + n++, at, axis, HeadCandela, inner, outer, BeamReachMetres, HeadColour));
+            into.Add(new Light((long)id * 4 + n++, at, axis, HeadCandela, inner, outer, BeamReachMetres, HeadColour, shadows));
         }
     }
 
@@ -189,6 +221,17 @@ public static class CarLights
     /// <summary>How many vehicles' dipped beams are drawn at once: two spots each, unshadowed, beside the street lamps'
     /// sixteen shadowed ones (<see cref="LampField.Drawn"/>), which they never take from.</summary>
     public const int BeamsDrawn = 4;
+
+    /// <summary>How many of those vehicles' beams cast shadows, the nearest: a shadow map each, 512 texels a side,
+    /// beside the street lamps' sixteen and the sun's four cascades, well inside Filament's 64. A driver's own car is
+    /// always the nearest.</summary>
+    public const int BeamsShadowed = 2;
+
+    /// <summary>Which of the vehicles whose beams are <paramref name="drawn"/> cast shadows: the
+    /// <see cref="BeamsShadowed"/> nearest, by <paramref name="candidates"/>' distances.</summary>
+    public static HashSet<int> Shadowed(IReadOnlyList<(int Id, float Distance)> candidates, IReadOnlySet<int> drawn)
+        => candidates.Where(c => drawn.Contains(c.Id)).OrderBy(c => c.Distance).ThenBy(c => c.Id)
+                     .Take(BeamsShadowed).Select(c => c.Id).ToHashSet();
 
     /// <summary>How many light bars throw their flash at once: one point each.</summary>
     public const int BarsDrawn = 2;

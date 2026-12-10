@@ -225,9 +225,9 @@ public struct EntitySnapshot
     /// first; null for anything without wheels.</summary>
     public WheelState[]? Wheels;
 
-    /// <summary>A vehicle's horn and siren switches as the server last sent them
+    /// <summary>A vehicle's horn, siren, lamp and indicator switches as the server last sent them
     /// (<see cref="OpenFPS.Sound.VehicleSignalBits"/>); zero for anything without.</summary>
-    public byte Signals;
+    public ushort Signals;
 
     /// <summary>How hard a train or an aeroplane is working as the server last sent it, 0..1
     /// (EntityState.Lever); zero for anything else.</summary>

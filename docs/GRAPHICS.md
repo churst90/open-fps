@@ -1152,10 +1152,13 @@ are drawn over the shell as boxes in the body's frame. `BodyShell` itself is unc
 
 **Sharing light with the street lamps.** The street lamps keep all sixteen of `LampField`'s shadowed spots, and
 car lights never take one. The nearest four vehicles (`CarLights.BeamsDrawn`) throw their dipped beams as two
-unshadowed spots each, and the nearest two light bars (`BarsDrawn`) throw one point each. A vehicle drawn last time
+spots each, and the nearest two light bars (`BarsDrawn`) throw one point each. A vehicle drawn last time
 keeps its lights while it stays among the nearest twice that many, so two cars at about the same distance do not
-trade lights from frame to frame. Every vehicle's faces glow, at no cost to the budget. Unshadowed lights can show
-through a wall that stands between a car and what it lights. Shadows for them wait on a measure of what they cost.
+trade lights from frame to frame. Every vehicle's faces glow, at no cost to the budget. The nearest two of those
+vehicles' beams cast shadows (`BeamsShadowed`): four more 512-texel shadow maps beside the street lamps' sixteen and
+the sun's four cascades, well inside Filament's 64. A driver's own car is always the nearest, so its beams never
+show through what stands in front of them. The other two cars' beams and the bars' flashes stay unshadowed, and can
+show through a wall between them and what they light.
 
 **Brake lights (step 5).**
 - `VehicleSignalBits.Brake` (bit 5, 32) and `Reverse` (bit 6, 64) are set in the `Signals` byte.
@@ -1211,9 +1214,9 @@ through a wall that stands between a car and what it lights. Shadows for them wa
 - The Windows `openfps_filament.dll` needs the filament-windows build on GitHub after a push, because `lamp.mat`
   and `ofg_mesh_lamp` are new.
 
-**What is left.** Step 8, the measured bodies, is done beside this. Shadows for car lights, the beam's 15° kink,
-the patrol car's siren pattern beyond a plain alternation, and turn signals are not built. Turn signals would need
-a bit the wire does not have.
+**What is left.** Step 8, the measured bodies, is done beside this. Shadows for the nearest cars' beams, red tail
+lamps and turn signals followed (below, 2026-12-10). The beam's 15° kink and the patrol car's siren pattern beyond a
+plain alternation are not built.
 
 ### Stage 6, step 8, the first two bodies, as built (2026-12-09)
 
@@ -1265,6 +1268,60 @@ where the photograph's are 40.
 **What is left.** The rear tyres stand up inside the cabin, seen through the glass: the wheel wells have walls
 outside the tyres but no tubs over them. The wheelbases from the presets' (3.2 m against 2.972 on the coupe, 3.0 against 2.911 on the police car, whose chassis is the later
 pursuit saloon's); correcting the presets would change the driving replays, so it is Cody's to decide.
+
+### Stage 6, lamps, signals and shadows, as built (2026-12-10)
+
+**Tail lamps that stay red.** At night a lamp's face was clipped at 1 once exposed, and the tone mapping (ACES)
+bleeds a coloured face past that toward white. A tail lamp at 10 cd was then drawn as bright as a stop lamp, and
+as pale. `lamp.mat` now holds a face's brightest channel to the smaller of its physical value and how bright it is
+felt. Felt brightness follows Fechner's law: the logarithm of the luminance, from 50 cd/m² (a tail lamp at FMVSS
+108's least, 2 cd on about 0.04 m²) at nought to 3,000 cd/m² (an indicator) at full. Only a coloured lens is
+held so: a clear one has no hue to lose and keeps the old clip, so a head lamp glares white. Which it is comes from
+the lens, not the light: a halogen's 3200 K is white to the eye (SAE J578's white takes it in), but measured on the
+light it counted nearly as coloured as amber, and the patrol car's head lamp came out a cream of luma 223. By day
+the exposure is the smaller, so a lamp is drawn as before. Measured at night on the Charger, 5 by 5 pixels at each
+lamp's middle: the plain tail lamp is red (127, 0, 2), and the flashing one beside it (243, 25, 17). Under the old
+clip both were 244.
+
+**Turn signals.**
+- The driver's keys are the ones that already worked the stalk: J left, L right, cancelled by the turn as before
+  (`DrivingAids`). The client sends the stalk in every input packet (`ClientInputUpdate.Indicator`, an appended
+  sbyte, -1, 0 or +1) while the player has a vehicle's controls.
+- The server keeps it beside the horn (`VehicleSignals.Indicate`). Like the horn it lapses 0.25 s after the last
+  packet that says so, so a driver who leaves or drops does not leave the car signalling.
+- `EntityState.Signals` is now a ushort, written as a variable-length integer. Bits 8 and 9 (256 and 512) are left
+  and right. Traffic's lamps and siren still fit one byte; a vehicle a player can drive carries the manual bit 7
+  and takes two. Traffic does not signal yet.
+- Every client flashes the lamps from the moment it sees the bit: a 60/90 s cycle, lit for its first half. SAE
+  J590 asks 60 to 120 flashes a minute, and 90, the middle, is the relay the driver already hears. Each client
+  keeps its own phase from when it saw the switch, so two watchers can be a few ticks apart.
+- Front indicators are amber faces, sRGB (255, 126, 0), at 400 cd. A rear one would be 200 cd. Both are estimates
+  from UN ECE R6 as remembered (175 cd least at the front, 50 to 350 at the back); R6 was not read.
+- Neither body has amber at the back, as neither real car did: the 1969 Charger and the 2011 Crown Victoria police
+  car flash their red tail lamps. That lamp shares one filament between stop and turn, so on the signalling side it
+  flashes at 200 cd over its tail lamp and drops the stop lamp; the other side stays a stop lamp.
+- Where the fronts are: the Charger's park and turn lamps are in the valance under the bumper, amber bulbs
+  ([Mopar Connection Magazine's lighting gallery](https://moparconnectionmagazine.com/gallery-troubleshooting-repairing-and-improving-your-lighting/),
+  [Classic Industries' park and turn lamps](https://web1.classicindustries.com/shop/1970/dodge/charger/parts/lighting/park-turn-lamps)).
+  The Crown Victoria's are the outer end of each head lamp unit, at the corner
+  ([CARiD signal lights](https://www.carid.com/2011-ford-crown-victoria-signal-lights/),
+  [CARiD tail lights](https://www.carid.com/2011-ford-crown-victoria-taillights/)). Their sizes are estimates.
+  A box shell gets an indicator under the outer edge of each head lamp, no lower than R48's 0.35 m.
+
+**Shadows from the nearest beams.** The nearest two of the four cars whose beams are drawn
+(`CarLights.BeamsShadowed`) cast shadows, as written above under sharing light. A lamp keeps its spot when it moves
+in or out of the nearest two; the native side turns the spot's shadow on or off in place. On the street at night, a
+lamp post in front of a parked patrol car leaves its gap in the beam on the pavement; without shadows the beam lit
+straight through it. At 1920 by 1080 with two cars, 60 frames took 18.8 and 15.2 ms each with shadows and 16.5 with
+none: the cost is lost in the noise here, under about 2 ms.
+
+**Checks.** `CarLightsTests`: an indicator flashes amber in front and its tail lamp behind; the fittings and the
+patrol car's parts count the indicators. `DrivingControlsTests`: the indicator rides the wire beside the other
+switches, a driver's signals take two bytes and traffic's one, and the server's indicator follows the packets and
+goes back when they stop. `MeasuredBodyTests`: every lamp has a face, at least 4 by 3 cm (the saloon's indicator had
+been clipped to nothing by the narrowing front). The lab parks a signalling car with `--picture park=... signal=left`
+and draws without the beams' shadows with `unshadowed`. The wire hash moves (38618cae9913 to a1de760abe4e); the door
+fingerprint does not.
 
 ## 8. What may run beside what
 

@@ -17,7 +17,7 @@ namespace OpenFPS.Graphics;
 public static class MeasuredBody
 {
     /// <summary>The surface slots of a measured body. The first five are <see cref="BodyFace"/>'s, by number.</summary>
-    public enum Slot : byte { Panel, Door, Glass, Roof, Floor, Bumper, Grille, HeadLamp, TailLamp, Stripe, Interior }
+    public enum Slot : byte { Panel, Door, Glass, Roof, Floor, Bumper, Grille, HeadLamp, TailLamp, Stripe, Interior, Indicator }
 
     /// <summary>Where the vehicle puts the body: its length and width, and its axles in its own frame (x right, y up
     /// from the road, z forward), each with the hub's height, the track and the tyre's width.</summary>
@@ -59,6 +59,7 @@ public static class MeasuredBody
         materials[(int)Slot.Glass] = "Glass";
         materials[(int)Slot.Bumper] = "Metal";
         materials[(int)Slot.Grille] = materials[(int)Slot.HeadLamp] = materials[(int)Slot.TailLamp] = "Plastic";
+        materials[(int)Slot.Indicator] = "Plastic";
         var coats = new List<Coat>();
         foreach (var (slot, paint) in v.Coats)
             coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
@@ -67,7 +68,7 @@ public static class MeasuredBody
 
     /// <summary>
     /// The lamps, light bar and doors of <paramref name="o"/> at <paramref name="fit"/>: each lamp the face of its
-    /// lamp box, with a reversing lamp just inside each tail lamp; the bar across the middle of the roof; a door on
+    /// lamp box, with a reversing lamp just inside each tail lamp, and each indicator the face of its own box; the bar across the middle of the roof; a door on
     /// each side for each of the outline's, hinged at its front edge.
     /// </summary>
     internal static CarFittings.Fit FittingsOf(Outline o, Fit fit)
@@ -76,7 +77,7 @@ public static class MeasuredBody
         var lamps = new List<CarFittings.Lamp>();
         foreach (var f in o.Fittings)
         {
-            if (f.Slot is not (Slot.HeadLamp or Slot.TailLamp)) continue;
+            if (f.Slot is not (Slot.HeadLamp or Slot.TailLamp or Slot.Indicator)) continue;
             bool front = f.End == "front";
             // The face as CarFittings puts one: a centimetre into the box's outer face and the rest proud of it.
             float reach = f.Proud + CarFittings.FaceDepth / 2f - 0.01f;
@@ -87,9 +88,10 @@ public static class MeasuredBody
             foreach (float at in f.Pair ? new[] { -x, x } : new[] { x })
             {
                 float side = at < 0f ? -1f : 1f;
-                if (f.Slot == Slot.HeadLamp)
+                if (f.Slot is Slot.HeadLamp or Slot.Indicator)
                 {
-                    lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Head, side, new Vector3(at, y, z), width, height, f.Hidden));
+                    var kind = f.Slot == Slot.HeadLamp ? CarFittings.LampKind.Head : CarFittings.LampKind.Indicator;
+                    lamps.Add(new CarFittings.Lamp(kind, side, new Vector3(at, y, z), width, height, f.Hidden));
                     continue;
                 }
                 lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Tail, side, new Vector3(at, y, z), width, height, f.Hidden));
@@ -132,7 +134,7 @@ public static class MeasuredBody
     private static (float Outer, float Top) Within(Outline o, Fit fit, Fitting f)
     {
         float across = fit.Width / o.Width, outer = f.X.Y * across;
-        if (f.Slot is not (Slot.HeadLamp or Slot.TailLamp)) return (outer, f.Y.Y);
+        if (f.Slot is not (Slot.HeadLamp or Slot.TailLamp or Slot.Indicator)) return (outer, f.Y.Y);
         float s = f.End == "front" ? o.FrontTip : o.RearTip;
         var right = RightHalf(o, s, ZOf(o, fit, s), fit, across);
         // The upper band runs from the belt, the lid's edge, out and down to the widest.

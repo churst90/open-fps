@@ -5,7 +5,8 @@
       "about": "A 1969 Charger-style two-door hardtop.",
       "sources": [
         "Wikipedia, Dodge Charger (1968-1970): wheelbase 2972 mm, length 5283, width 1948, height 1351",
-        "Side outline from Terrytown_Dodge_Charger_Side.JPG (Infrogmation of New Orleans, CC BY-SA 3.0, Wikimedia Commons), measured only, not shipped: hubs and tyres set the perspective, heights scaled by 0.868 so the roof is the published height"
+        "Side outline from Terrytown_Dodge_Charger_Side.JPG (Infrogmation of New Orleans, CC BY-SA 3.0, Wikimedia Commons), measured only, not shipped: hubs and tyres set the perspective, heights scaled by 0.868 so the roof is the published height",
+        "Front park and turn lamps in the lower valance under the bumper, amber bulbs (Mopar Connection Magazine's lighting gallery; Classic Industries' park lamp listings); the rear signals are the red tail lamps. Their size and place across are ESTIMATES"
       ],
       "wheelbase": 2.972, "rearTip": -1.187, "frontTip": 3.959, "width": 1.948, "height": 1.351,
       "top":  [[-1.187,0.84],[-1.139,0.878],[-0.90,0.94],[-0.40,0.97],[0.30,1.25],[0.742,1.316],[1.237,1.351],[1.55,1.335],[2.10,0.93],[2.891,0.905],[3.85,0.88],[3.959,0.83]],
@@ -24,14 +25,16 @@
         {"slot": "HeadLamp", "end": "front", "x": [0.45, 0.81],  "y": [0.59, 0.75], "depth": 0.02, "proud": 0.01, "pair": true, "hidden": true},
         {"slot": "Bumper",   "end": "front", "x": [-0.95, 0.95], "y": [0.41, 0.53], "depth": 0.30, "proud": 0.04},
         {"slot": "Bumper",   "end": "rear",  "x": [-0.95, 0.95], "y": [0.46, 0.60], "depth": 0.30, "proud": 0.04},
-        {"slot": "TailLamp", "end": "rear",  "x": [0.12, 0.78],  "y": [0.64, 0.76], "depth": 0.02, "proud": 0.01, "pair": true}
+        {"slot": "TailLamp", "end": "rear",  "x": [0.12, 0.78],  "y": [0.64, 0.76], "depth": 0.02, "proud": 0.01, "pair": true},
+        {"slot": "Indicator","end": "front", "x": [0.50, 0.80],  "y": [0.35, 0.40], "depth": 0.10, "proud": 0.00, "pair": true}
       ]
     },
     "saloon2011": {
       "about": "A Crown Victoria-style four-door police saloon.",
       "sources": [
         "Ford, 2011 Police Interceptor brochure: length 212.0 in, wheelbase 114.6, width 78.3, height 58.3, track 63.4 and 65.6, tyres P235/55R17, trunk liftover height 26.8",
-        "Side outline from Black_Ford_CVPI_in_Las_Vegas_Driveway.jpg (Wikimedia Commons, CC BY-SA 3.0), measured only, not shipped: rear overhang 1.50 m from the near rear corner, the front's the rest of the published length; heights from the tyre scale, the roof the published height"
+        "Side outline from Black_Ford_CVPI_in_Las_Vegas_Driveway.jpg (Wikimedia Commons, CC BY-SA 3.0), measured only, not shipped: rear overhang 1.50 m from the near rear corner, the front's the rest of the published length; heights from the tyre scale, the roof the published height",
+        "Front turn lamps amber, the outer end of each head lamp's unit at the corner; rear stop, tail and turn one red lamp on one bulb (parts listings, CARiD and eBay, for the 2011 Police Interceptor). Their size is an ESTIMATE"
       ],
       "wheelbase": 2.911, "rearTip": -1.50, "frontTip": 3.881, "width": 1.989, "height": 1.481,
       "top":  [[-1.50,0.90],[-1.42,0.97],[-1.00,1.00],[-0.70,1.01],[-0.05,1.43],[0.40,1.47],[0.95,1.481],[1.40,1.47],[1.62,1.44],[2.30,1.02],[2.90,0.98],[3.55,0.94],[3.80,0.90],[3.881,0.84]],
@@ -53,8 +56,9 @@
       ],
       "fittings": [
         {"slot": "Grille",   "end": "front", "x": [-0.40, 0.40], "y": [0.58, 0.80], "depth": 0.03, "proud": 0.01},
-        {"slot": "HeadLamp", "end": "front", "x": [0.45, 0.88],  "y": [0.60, 0.77], "depth": 0.03, "proud": 0.01, "pair": true},
-        {"slot": "TailLamp", "end": "rear",  "x": [0.55, 0.95],  "y": [0.66, 0.90], "depth": 0.03, "proud": 0.01, "pair": true}
+        {"slot": "HeadLamp", "end": "front", "x": [0.45, 0.78],  "y": [0.60, 0.77], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear",  "x": [0.55, 0.95],  "y": [0.66, 0.90], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator","end": "front", "x": [0.79, 0.88],  "y": [0.60, 0.77], "depth": 0.03, "proud": 0.01, "pair": true}
       ]
     }
   },
@@ -65,15 +69,16 @@
     "chrome":        {"color": [0.90, 0.90, 0.90], "roughness": 0.05, "metallic": 1.0},
     "black plastic": {"color": [0.02, 0.02, 0.02], "roughness": 0.60, "metallic": 0.0},
     "red lens":      {"color": [0.45, 0.01, 0.01], "roughness": 0.15, "metallic": 0.0},
+    "amber lens":    {"color": [0.45, 0.12, 0.01], "roughness": 0.15, "metallic": 0.0},
     "lamp":          {"color": [0.85, 0.85, 0.85], "roughness": 0.10, "metallic": 1.0, "about": "the reflector seen through a clear lens"},
     "underbody":     {"color": [0.02, 0.02, 0.02], "roughness": 0.80, "metallic": 0.0}
   },
   "vehicles": {
     "charger440": {"body": "coupe1969", "coats": {"Panel": "orange", "Door": "orange", "Roof": "orange", "Stripe": "gloss black",
-                   "Floor": "underbody", "Bumper": "chrome", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Interior": "underbody"}},
+                   "Floor": "underbody", "Bumper": "chrome", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}},
     "police_interceptor": {"body": "saloon2011", "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
-                   "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Interior": "underbody"}},
+                   "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}},
     "police_v8": {"body": "saloon2011", "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
-                   "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Interior": "underbody"}}
+                   "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}}
   }
 }

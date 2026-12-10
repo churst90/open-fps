@@ -554,6 +554,13 @@ phrases: in `/edit build column 0.3 by 3 ahead 2` the 2 is read as a size and th
   found), and whether ice in the wind should glint; today it is drawn clear with none.
 - Water that rises and falls with its trains (a displaced mesh), for the sea and the larger ponds; today the trains
   bend the light only.
+- Wheels and tyres drawn as what they are (Cody, 2026-12-10): styled rims, a Cragar S/S-type five-spoke mag for
+  example, and tyres with their sidewall and tread, from published sizes. Then parts as things in the world: a rack
+  of tyres in a parts store you can carry, an item in your inventory until it is fitted to a car. That is the
+  things and shops work (docs/LIVING_WORLD.md) as much as graphics, so it waits for the city's redesign.
+- Traffic's turn signals: the bits and the lamps are there (2026-12-10); the route planner would set them before a
+  turn or a lane change.
+- The dipped beam's 15° rise on the near side, which a round cone cannot draw.
 - The texture tier (2K or 1K) as a setting with stage 9's quality settings; today `OPENFPS_TEXTURE_TIER`.
 - The texture host: upload `tools/textures/pack.py`'s 2k and 1k folders to the VPS when its domain is up, and make
   that URL `SurfaceTextures.Host`'s default.

@@ -51,6 +51,27 @@
   (a room open on its south and east read 15.4 m2 open as one, 21.6 now). A doorway the walls draw is framed out to its authored edges where the cells stopped a cell short
   (carpet and lintel). The wire hash changes (the library's sources are in it); the door fingerprint does not.
   Tests: OpeningCountedOnceTests.
+- Cars signal their turns, and everyone sees it (docs/GRAPHICS.md, stage 6, lamps, signals and shadows).
+  - J and L, the indicator keys that already ticked the relay, now flash the car's lamps for every player. The
+    client sends the stalk in each input packet; the server lets it go 0.25 s after the packets stop, so a driver
+    who leaves does not leave the car signalling.
+  - The front indicators are amber, 400 cd, flashing 90 times a minute, the middle of SAE J590's range. The
+    Charger's are in the valance under the bumper, the police car's at the outer end of each head lamp, as on the
+    real cars.
+  - Neither car has amber at the back: like the real ones, the red tail lamp on the turning side flashes, and while
+    it flashes it is not a stop lamp. A box-shell car gets an indicator under each head lamp.
+  - `EntityState.Signals` is now two bytes for a vehicle a player can drive; traffic's stays one. Traffic does not
+    signal yet.
+- Tail lamps stay red at night. A coloured lamp face was clipped and turned toward white by the tone mapping, so a
+  tail lamp looked as bright and pale as a brake lamp. A face's brightness now follows how bright it is felt (the
+  logarithm of its luminance): a tail lamp at night measured red 127, its flashing side 243, where both had been 244.
+  Clear lenses, the head and reversing lamps, glare white as before. By day nothing changes.
+- The nearest two cars' head lamp beams cast shadows: a lamp post in front of a car leaves its gap in the beam.
+  Four 512-texel shadow maps beside the street lamps' sixteen; the frame cost was lost in the noise at 1080p.
+- `--picture` takes `signal=left|right` and `unshadowed`.
+- The wire hash changes (c93113c07615 to c226079ee126), so the server and the Windows client deploy together. The
+  door fingerprint does not change. `libopenfps_filament.so` is rebuilt for `lamp.mat`; the Windows library comes
+  from Actions after a push.
 
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes
