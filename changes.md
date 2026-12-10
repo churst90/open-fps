@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-09
+- The client no longer crashes in Steam Audio while doors move and cars drive. Each turn, the sound thread commits the
+  cars' bodies into the scene it traces. A build on another thread, remaking the idle pair of scenes after a door
+  swung, made instances of every tile, and making an instance commits the tile's own scene. Both pairs share those
+  tile scenes, Steam Audio holds no lock, and the bodies' commit read a tile's list of meshes while it was being
+  rewritten. The tile set now holds one lock while it makes, changes or commits scenes. The sound thread does not
+  wait for it: while a build holds the lock, the bodies stay where they were until the next turn. A test runs builds
+  beside the bodies' syncs: without the lock its process died in two runs of three. Neither the wire hash
+  (41fbc1d4ba8f) nor the door fingerprint changes.
 - A passing bus lifts the leaves (docs/PHYSICS_BOUNDARY.md 18.28). The air a moving vehicle pushes, read along its
   way five times a second, lifts the leaf litter where the wind leaves it lying, and the leaves it lifts are heard
   as the wind's are. On Main Street in the city's usual wind nothing lifts until a bus goes by; then the leaves at

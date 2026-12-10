@@ -33,8 +33,14 @@ namespace OpenFPS.Audio.SteamAudio;
 /// afresh when next idle.</item>
 /// </list>
 ///
-/// <para>Not thread-safe: one Update and Assemble at a time. Assemble only once the pair last handed over
-/// is the only one in use (AsyncAcousticWorker waits for TracedReverbSet.Reconfiguring to clear).</para>
+/// <para>One Update and Assemble at a time. Assemble only once the pair last handed over is the only one in use
+/// (AsyncAcousticWorker waits for TracedReverbSet.Reconfiguring to clear). <see cref="SyncVehicles"/> runs on the
+/// thread that traces while they run on a build's, and all three hold <see cref="_scenes"/>: making an instance
+/// commits its sub-scene (Steam Audio's EmbreeInstancedMesh), which rewrites the sub-scene's list of meshes, and
+/// committing a top scene reads that list for every instance it holds, with no lock in Steam Audio. A pair made afresh
+/// after doors had moved made instances of every tile while the worker committed the cars' bodies into the pair it
+/// traces, which holds the same tiles, and the commit read
+/// a list being rewritten (12-09, a native crash in libphonon under SyncVehicles).</para>
 /// </summary>
 internal sealed class TileSceneSet : IDisposable
 {
@@ -103,6 +109,9 @@ internal sealed class TileSceneSet : IDisposable
     private readonly Pair[] _pairs = new Pair[2];
     private int _active = -1;
 
+    /// <summary>Held while Steam Audio's scenes or instances are made, changed or committed (the remarks say why).</summary>
+    private readonly object _scenes = new();
+
     /// <summary>Sub-scenes built by the last <see cref="Update"/>, and in all; tiles held.</summary>
     public int LastBuilt { get; private set; }
     public int TotalBuilt { get; private set; }
@@ -166,17 +175,20 @@ internal sealed class TileSceneSet : IDisposable
 
         int built = 0;
         var seen = new HashSet<TileKey>();
-        foreach (var inst in world.Instances)
+        lock (_scenes)
         {
-            var piece = inst.Piece;
-            seen.Add(piece.Key);
-            if (_current.TryGetValue(piece.Key, out var had) && had.Signature == piece.Signature && had.Layers == LayersHash(piece)) continue;
-            if (had != null) _dead.Add(had);
-            _current[piece.Key] = NewPiece(piece);
-            built++;
+            foreach (var inst in world.Instances)
+            {
+                var piece = inst.Piece;
+                seen.Add(piece.Key);
+                if (_current.TryGetValue(piece.Key, out var had) && had.Signature == piece.Signature && had.Layers == LayersHash(piece)) continue;
+                if (had != null) _dead.Add(had);
+                _current[piece.Key] = NewPiece(piece);
+                built++;
+            }
+            foreach (var k in new List<TileKey>(_current.Keys))
+                if (!seen.Contains(k)) { _dead.Add(_current[k]); _current.Remove(k); }
         }
-        foreach (var k in new List<TileKey>(_current.Keys))
-            if (!seen.Contains(k)) { _dead.Add(_current[k]); _current.Remove(k); }
 
         LastBuilt = built;
         TotalBuilt += built;
@@ -188,6 +200,11 @@ internal sealed class TileSceneSet : IDisposable
     /// full scene and the listener's. Only call once the pair handed over last time is the one in use.
     /// </summary>
     public (SteamAudioScene Full, SteamAudioScene Listener) Assemble()
+    {
+        lock (_scenes) return AssembleHeld();
+    }
+
+    private (SteamAudioScene Full, SteamAudioScene Listener) AssembleHeld()
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         int b = _active < 0 ? 0 : 1 - _active;
@@ -411,11 +428,23 @@ internal sealed class TileSceneSet : IDisposable
     /// The vehicles in a pair's direct scene (the one traced: <paramref name="traced"/>, else the pair in use) brought to <paramref name="poses"/>: a new one made and
     /// added, one that went taken out (disabled; its instance kept for the pair's life, as the tiles' are),
     /// each of the rest moved, and the scene committed once. Does nothing without vehicles or before the
-    /// first <see cref="Assemble"/>.
+    /// first <see cref="Assemble"/>. While a build is making or committing scenes it returns false and the
+    /// bodies stay where the last call left them (a build takes tens of milliseconds, and waiting would hold
+    /// every source's occlusion that long).
     /// </summary>
-    public void SyncVehicles(IReadOnlyList<VehiclePose> poses, SteamAudioScene? traced = null)
+    public bool SyncVehicles(IReadOnlyList<VehiclePose> poses, SteamAudioScene? traced = null)
     {
-        if (!WithVehicles || _active < 0) return;
+        if (!WithVehicles || _active < 0) return true;
+        if (!System.Threading.Monitor.TryEnter(_scenes)) { SyncsSkipped++; return false; }
+        try { SyncVehiclesHeld(poses, traced); return true; }
+        finally { System.Threading.Monitor.Exit(_scenes); }
+    }
+
+    /// <summary>Calls of <see cref="SyncVehicles"/> that found a build holding the scenes and left the bodies.</summary>
+    public int SyncsSkipped { get; private set; }
+
+    private void SyncVehiclesHeld(IReadOnlyList<VehiclePose> poses, SteamAudioScene? traced)
+    {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         // The pair the caller traces, which is the pair in use unless an assemble finished a moment ago.
         var pair = _pairs[_active];
@@ -560,6 +589,11 @@ internal sealed class TileSceneSet : IDisposable
 
     /// <summary>Lets go of everything. Only once nothing traces either pair.</summary>
     public void Dispose()
+    {
+        lock (_scenes) DisposeHeld();
+    }
+
+    private void DisposeHeld()
     {
         for (int b = 0; b < 2; b++)
         {
