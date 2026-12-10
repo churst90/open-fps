@@ -105,6 +105,19 @@ The same burst comes wherever the set of sources changes at once, so the fix cov
    - The Windows client is compiled ahead (`PublishReadyToRun` in `publish-windows.sh`), so code does not run
      slow while it is being compiled. ReadyToRun applies only to a publish, so the GTK client that
      `run-gtk-client.sh` builds relies on the warm-up below.
+   - Hot code is promoted to optimised code as soon as it has been called 30 times. The runtime's default holds
+     that promotion back until no new code has been compiled for 100 ms (`TC_CallCountingDelayMs`), and a city
+     load compiles new code for seconds on end, so the mixer's and the engines' code stayed unoptimised through
+     the arrival and their voices starved. The clients and the lab set the delay to 0 in their runtimeconfig
+     (`System.Runtime.TieredCompilation.CallCountingDelayMs`). Profile-guided optimisation stays on.
+   - **Measured (2026-12-10).** `--city-load sec=20 repeat=1 warm=1`, Release, with the debug server busy beside
+     it. Starves (render-pool voices not ready in time) over the run: 36–2126 in 9 runs with the default, 0–124 in
+     12 with the delay at 0; tiered compilation turned off entirely gave 0–904, without the profile. The mixer's
+     peak fell from 86–92 % to 71–82 %, and the city started loading about 3 s sooner (5.9–7.8 s from launch,
+     against 8.7–10.1 s), because the login warm-up's code is optimised before it ends. ReadyToRun images, as
+     the Windows client and the Linux download ship, did no better: 1145–5177 starves with the default, 0–3581
+     with the delay at 0, and a steady peak of 66–78 % against 64–68 % without them, so whether to keep them is
+     open.
    - At the login screen, a warm-up renders each kind of voice once on a background thread and throws the
      sound away: an engine, a machine, rail, water, fire, birds, the binaural and reverb effects. This covers the
      GTK client and development runs, which are not compiled ahead.

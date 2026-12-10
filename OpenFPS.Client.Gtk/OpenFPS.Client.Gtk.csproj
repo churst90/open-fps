@@ -9,6 +9,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Hot code is promoted to optimised code as soon as it has been called enough, not held back until no new
+         code has been compiled for a tenth of a second. A city load compiles new code for seconds on end, so the
+         default kept the mixer's and the engines' code unoptimised through the arrival and their voices starved:
+         36-1591 starves in a city load against 0-28 without the hold. docs/AUDIO_WARM_START.md, part 2. -->
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OpenFPS.Common\OpenFPS.Common.csproj" />
     <ProjectReference Include="..\OpenFPS.Client.Core\OpenFPS.Client.Core.csproj" />
     <ProjectReference Include="..\OpenFPS.Graphics\OpenFPS.Graphics.csproj" />

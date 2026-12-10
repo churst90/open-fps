@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- The crackle in the first seconds after arriving: the clients now let hot code be optimised as soon as it has run
+  enough, instead of waiting until nothing new has been compiled for a tenth of a second. A city load compiles new
+  code for seconds on end, so the mixer's and the engines' code stayed slow through the arrival and engine voices
+  dropped out. On the lab's city load the dropouts fell from 36–2126 per run to 0–124, the mixer's peak from 86–92 %
+  to 71–82 %, and the city starts loading about 3 s sooner after launch. It is one line in each client's runtimeconfig
+  (and the lab's); docs/AUDIO_WARM_START.md part 2 has the numbers. No sound, stream or render changes; the wire hash
+  stays 0179d4ba1563 and the door fingerprint does not move.
 - Walking at a slant into a wall still slides you along it, and now your sleeve is heard brushing the wall while you
   slide (Cody: "keep sliding, but hear it"). It is a slide like a thrown thing's on a floor, its contact solved in
   time: the wall is the floor, as a bump reads it (a solid wall is the panel between its joints, so a street's 78 m
