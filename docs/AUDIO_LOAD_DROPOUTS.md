@@ -86,6 +86,10 @@ describing a placebo.
 ingestion, scene build — so the mixer and producers win contention. Raising the producers needs
 `rtkit` or `ulimit -r`; not worth it.
 
+*Later (2026-12-10):* a desktop with PipeWire gives the audio group `rtprio 95` and `nice -19`, so the
+mixer itself can be raised without privilege. `MixerThread` does that, and keeps the mixer to the
+fastest cores of a hybrid processor; see the end of this file.
+
 ## 4. GC suspensions freeze the mixer thread at every managed DSP
 
 Every custom DSP is a managed callback entered from FMOD's native mixer thread: engine, echo,
@@ -487,3 +491,21 @@ instead of sixty. A near car's reflection is a cue you can point to; a car three
 contributes a copy of a whisper at a delay nobody can resolve, and thirty of those are the wash.
 Cars that drop out of the set fade through the existing half-second release rather than being cut.
 The census line reports it: `walls answering N of them (nearest first), N reflection voice(s)`.
+
+## The mixer's own thread (2026-12-10)
+
+FMOD on Linux leaves its mixer at nice 0 with every core allowed, and its own affinity setting does
+nothing. On a hybrid processor (here 8 logical cores at 5.2 GHz, 16 at 3.3 GHz) the scheduler put it
+on a slow core more than half the time, beside twelve engine renderers, and at the city's load it
+waited up to 293 ms in one second for a core. The mixer is busy 65 to 80 % of a core in steady state,
+so a slow core alone took its peak from about 73 % to 97 %.
+
+`MixerThread` (OpenFPS.Native/Platform) runs once on the mixer, from FMOD's PREMIX callback: it names
+the thread "FMOD mixer" (so `top -H` shows it), keeps it to the cores with the highest
+`cpuinfo_max_freq` when they are at least 10 % above the rest, and asks for `SCHED_FIFO` 10 with
+`SCHED_RESET_ON_FORK` within RLIMIT_RTPRIO, else the strongest nice down to -10 within RLIMIT_NICE.
+Priority 10 is above every normal thread and below PipeWire's own and the kernel's interrupt threads.
+The client's log says what it was given. Headless providers (the tests) are left alone, and
+`OPENFPS_MIXER_THREAD=plain` leaves the thread as FMOD made it, for comparison. On the lab's city load
+the late blocks fell from 43 to 13 and the steady peak from 99 % to 73 %; docs/RESOURCES.md section 5
+has the table. Windows and macOS are untouched: FMOD raises its mixer there itself.

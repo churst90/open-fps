@@ -38,7 +38,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - The client's crackle (Cody, 2026-12-10; docs/RESOURCES.md section 5): measured on a quiet machine, the mixer
   thread runs at 81 to 103 % on the city. Three steps before Cody chooses between the two options again: the
   quiet measurement (done), the traced reverb and echoes convolved off the mixer with a head and tail split, and
-  the client's garbage cut. Then a 0.8 release is discussed, once graphics has the vehicles' head and tail lights.
+  the client's garbage cut. Then the investigation (2026-12-10): the mixer's thread kept to the fast cores at
+  real-time priority (in); tiered JIT off measured as the next silent step. Then a 0.8 release is discussed, once graphics has the vehicles' head and tail lights.
 - Sean's report of 2026-12-10: four points taken that day; the rest are in docs/BACKLOG.md, "Sean's report of
   2026-12-10, the rest".
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other

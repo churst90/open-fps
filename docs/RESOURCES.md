@@ -160,13 +160,29 @@ late and the capture short, mostly in the first six seconds.
 - **The collector stops the mixer.** Every DSP callback is managed code, so a gen0 pause holds the mixer until it
   ends. The snapshot work took the gen2 collections out; about 13 gen0 collections a second remain.
 - **Tried and not kept:**
-  - The mixer on the fast cores. This machine has four fast cores and eight at two thirds of their speed, and the
-    mixer spent 40 to 58 % of its time on the slow ones. FMOD's thread affinity does nothing on Linux: every
-    thread could still run on all 24 cores. Under the machine's load, runs with and without it did not differ.
   - A larger gen0 budget (`DOTNET_GCgen0size`). In 20 s it took the collections from about 270 to 135 (16 MB),
     70 (32 MB) or 35 (64 MB), and the pauses from 700 ms to 440, 320 or 250. But the longest pause grew from about
     12 ms to 35 ms at 32 MB and 63 ms at 64 MB, and the late blocks did not move outside the noise. Worth measuring
     again on a quiet machine.
+- **The mixer's own thread (2026-12-10, `MixerThread`).** FMOD's thread affinity does nothing on Linux, and FMOD
+  never raises its mixer there: it ran at nice 0 beside the twelve engine renderers, on a slow core about 15 of 27
+  seconds, and waited up to 293 ms in a second for a core at the load. Its time is real work, 65 to 80 % of a core
+  in steady state, so where it runs is most of the margin. Now the mixer's first mix names the thread, keeps it to
+  the cores with the highest top clock (only on a machine whose cores differ) and asks for SCHED_FIFO 10, falling
+  back to a negative nice. The lab's city load, warmed, the same build with `OPENFPS_MIXER_THREAD=plain` and
+  without, on a machine at a load of 12 to 15 from other sessions:
+
+  | | late blocks | capture short | steady peak | last 15 s mean | mixer waiting |
+  |---|---|---|---|---|---|
+  | as FMOD made it | 43 | 47,612 | 99 % | 76 % | 21 ms a second |
+  | claimed | 13 | 12,236 | 73 % | 63 % | 0 |
+
+  Pinned and raised by hand from outside, three runs gave 15 to 21 late blocks and peaks of 67 to 73 %. No sound
+  changes. The late blocks left fall in the first three seconds, beside 60 to 180 ms of collection a second.
+- **Tiered JIT off, measured (not in).** With `DOTNET_TieredCompilation=0` the engine renderers start at full speed
+  rather than at tier 0: their starves at the load fell from 550 to 2,450 a run to 0 to 58, and with the claimed
+  mixer the late blocks to 8 and 14 in two runs. The warm-up took 3.2 s instead of 3.5. How long the client takes
+  to start without it is still to measure.
 - **What would cut the mixer's load, for Cody's ear:**
   - another room's reverb at order 1 instead of 2: four channels instead of nine, about half of its 14 %. The
     direction of that room's tail would be coarser;

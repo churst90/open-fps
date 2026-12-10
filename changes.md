@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-10
+- On Linux FMOD's mixer thread is named "FMOD mixer", kept to the processor's fastest cores when they differ, and
+  run at real-time priority (SCHED_FIFO 10) where the desktop allows it, else at a raised nice (`MixerThread`). FMOD
+  did none of this: the mixer sat on a slow core half the time and waited for a core at the city's load. On the
+  lab's city load the late blocks fell from 43 to 13 and the steady peak from 99 % to 73 %. The client's log says
+  what the thread was given; `OPENFPS_MIXER_THREAD=plain` turns it off. No sound, stream or render changes; the
+  wire hash stays c226079ee126 (OpenFPS.Audio and OpenFPS.Native are not in it) and the door fingerprint does not move.
 - Sean's following driver is taken out of 0.8.0, with the lift-off test that was eased for it: GitHub's run found the
   i4_sport_street stalling at a stop in city traffic with wall heat on, and the i4_turbo 0.6 dB over its approved
   middle band. The city's drivers brake as they did in 0.7.0. docs/BACKLOG.md says what brings it back. The wire hash

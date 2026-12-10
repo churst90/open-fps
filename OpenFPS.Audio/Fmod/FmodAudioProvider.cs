@@ -1052,6 +1052,16 @@ public partial class FmodAudioProvider : IAudioProvider
     /// <summary>What is left of the binaural pool. See IAudioProvider.SpatialVoicesFree.</summary>
     public int SpatialVoicesFree { get { lock (_saPool) return _saPool.Count; } }
 
+    /// <summary>Held for FMOD, which keeps only the function pointer.</summary>
+    private static SYSTEM_CALLBACK? _premix;
+
+    /// <summary>On FMOD's mixer thread before every mix; MixerThread does its work once per thread.</summary>
+    private static RESULT OnPremix(IntPtr system, SYSTEM_CALLBACK_TYPE type, IntPtr data1, IntPtr data2, IntPtr user)
+    {
+        OpenFPS.Native.Platform.MixerThread.Claim();
+        return RESULT.OK;
+    }
+
     /// <summary>Logs and returns false when an FMOD call fails: a discarded result code is silence with
     /// no explanation.</summary>
     private static bool FmodCheck(RESULT result, string operation)
@@ -1106,6 +1116,16 @@ public partial class FmodAudioProvider : IAudioProvider
             // synthesised voice resumed later jumps in pitch: every pass-by on the speedway (91 playing
             // with 64 real). 256 leaves room for footsteps, weapons and ambience over a full field.
             FmodCheck(_system.setSoftwareChannels(256), "setSoftwareChannels");
+
+            // The mixer raises itself and keeps to the fastest cores, from its first mix: FMOD does
+            // neither on Linux. See MixerThread. Not headless, where no device waits on it and the
+            // tests run many mixers side by side.
+            if (!NoSound)
+            {
+                OpenFPS.Native.Platform.MixerThread.Prepare();
+                _premix ??= OnPremix;
+                FmodCheck(_system.setCallback(_premix, SYSTEM_CALLBACK_TYPE.PREMIX), "setCallback(PREMIX)");
+            }
 
             // VOL0_BECOMES_VIRTUAL must stay unset: virtualising a voice at zero volume (occlusion behind
             // a wall, a fading reflection) stops its stateful DSP chain and resumes it against a signal
