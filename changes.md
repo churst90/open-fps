@@ -1,5 +1,17 @@
 # Changes
 
+## 2026-12-10
+- A room's opening is counted once, at its true area (Sean's findings 2 and 3, rooms by flood). The routes already
+  add each opening's S times tau to the room's absorption, but the room's measured lining also absorbed the open
+  area whole, so an opening to the outdoors counted twice and a room read too dead: the city's garage decayed in
+  2.17 s where its lining and openings give 3.50 s, the hangar 6.44 s against 9.25 s, a tunnel portal 1.14 s against
+  1.55 s. The lining now keeps its open area apart (`Room.FaceOpen`; `DecayMs` adds it, `AbsorptionArea` does not).
+  Open and meets areas were also counted by the cells' staircase: a slanted opening came out up to 1.4 times too
+  large (a 2.1 m2 doorway turned 45 degrees read 2.89 m2, now 2.05); they take the same normal correction the
+  surfaces have. A doorway the walls draw is framed out to its authored edges where the cells stopped a cell short
+  (carpet and lintel). The wire hash changes (the library's sources are in it); the door fingerprint does not.
+  Tests: OpeningCountedOnceTests.
+
 ## 2026-12-09
 - The server no longer drops ticks at every door's swing, so a player's position stops snapping back. A swing makes
   the server's hearing again, and it made the map's acoustic regions on the tick: 0.5 to 0.8 s on the city, so the
