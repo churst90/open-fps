@@ -7,6 +7,14 @@
   the kerb under the street trees rise behind it. Twenty buses cost 16 to 29 ms a second off the game's threads.
   Behind `OPENFPS_MOVING_AIR=1`. The wire hash changes (f8047e1b8f2a to 41fbc1d4ba8f), so the server and the
   Windows client deploy together; the door and cart fingerprints do not change.
+- Graphics: the flashing squares Cody caught with F9 (city hall at dusk, looking out of the door). The 30 frames show
+  single frames, about a quarter second apart, where squares of the screen 96 pixels a side (Filament's light grid)
+  go darker, brighter, black or white while the view stands still. Two things changed. The sky was made again four
+  times a second whether the sun had moved or not, with its reflections filtered on the render thread each time; it is
+  now made when the sun has moved a quarter of a degree. Filament's handle arena filled two minutes into the session,
+  and its per-frame arena, which holds that light grid, is undefined behaviour when it overflows; both are now several
+  times their defaults. The lab did not reproduce the flashes, so Cody's next F9 is the check. The wire hash and the
+  door fingerprint do not change.
 - The leaves moving in a gust are heard in the game (docs/PHYSICS_BOUNDARY.md 18.27). The four cells round you with
   the most leaves aloft for their distance each play the lab's litter voice, as rain's patches do: it measures its own
   level, is placed by it, and is heard through walls and round trees by the acoustic worker's path. The city's usual

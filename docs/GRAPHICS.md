@@ -604,7 +604,7 @@ roughness 0). Only a shell's panels, doors and roof are painted; its glass and u
 **Reflections.** A metal reflects only what is round it, and Filament's indirect light had the sky's diffuse
 harmonics but no cube to reflect, so steel and metallic paints drew near black wherever the sun did not reach. The
 sky cube is now filtered for glossy reflections too (Filament's GGX prefilter, on the render thread when the client
-makes a new sky, every quarter second at most or when the sun moves). The filter works in half floats, so the sky
+makes a new sky, when the sun has moved a quarter of a degree, half its disc; until 12-09 it was every quarter second). The filter works in half floats, so the sky
 round the sun brighter than 65,504 cd/m² is clipped there; the sun's own disc is the sun light's, not the cube's.
 Metals, paint and water now reflect the sky. A frame with the parked cars in view took 10.15 ms at 1920x1080, facing
 away 10.88; a frame that makes a new sky takes 4 to 6 ms more, about what it cost before the reflections.

@@ -360,6 +360,84 @@ public class GraphicsPictureTests
         Assert.Null(scene.TakeCapture(waiting[0], out _, out _));
     }
 
+    /// <summary>
+    /// What Cody's F9 frames (12-09) showed: at night, lamps on a wall and a fire's light that moves and changes its reach
+    /// each frame. Every frame drawn without waiting comes back as the same frame drawn by waiting does, but for the
+    /// dither: no tile of the screen lit by another frame's lights.
+    /// </summary>
+    [GraphicsFact]
+    public void A_light_changing_every_frame_lights_only_its_own_frame()
+    {
+        const int w = 1280, h = 800, frames = 30;
+        var boxes = new List<(Vector3 At, Vector3 Size)>
+        {
+            (new Vector3(0f, -0.05f, 10f), new Vector3(60f, 0.1f, 40f)),   // floor
+            (new Vector3(0f, 6f, 12f), new Vector3(60f, 12f, 0.4f)),       // the wall ahead
+        };
+        var world = new TriangleWorldBuilder(250f).Build(boxes.Select(b => new SolidSpec(1, b.At, Quaternion.Identity, b.Size,
+            EntityGeometry.SurfaceOf("Concrete", b.Size, 0, 0, false, 0, 0, false, false, false))).ToArray(),
+            Array.Empty<SolidSpec>());
+        Vector3 eye = new(0f, 1.7f, 0f);
+        using var scene = Scene.Create(OpenFPS.Native.Filament.Filament.BackendVulkan, out string error);
+        Assert.True(scene != null, error);
+        Assert.True(scene!.AttachHeadless(w, h, out error), error);
+        ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(23f, 80), world, eye);
+        foreach (var (at, size) in boxes)
+        {
+            var (p, n, i) = GShapes.Box(size);
+            scene.Place(scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f),
+                        at, Quaternion.Identity);
+        }
+        for (int k = 0; k < 16; k++)
+            scene.Spot(0, new Vector3(-24f + 3.2f * k, 6f + (k % 3), 9f), new Vector3(0f, -1f, 0.3f), 800f, 0.3f, 0.6f, 46f,
+                       Vector3.One);
+        scene.Camera(eye, eye + Vector3.UnitZ);
+        int fire = 0;
+        // The fire's glow as FireFlames makes it: up and down with its flame, its reach the 0.1 lux cut of its candela.
+        void Glow(int k)
+        {
+            float candela = 120f + 80f * MathF.Sin(k * 1.7f);
+            fire = scene.Point(fire, new Vector3(-4f + 0.3f * MathF.Sin(k * 2.3f), 0.6f + 0.2f * MathF.Cos(k * 1.1f), 6f),
+                               candela, MathF.Sqrt(candela / 0.1f), FireLight.Colour);
+        }
+        var waited = new byte[frames][];
+        for (int k = 0; k < frames; k++)
+        {
+            Glow(k);
+            scene.Read(out _);
+            waited[k] = scene.Read(out error) ?? throw new Xunit.Sdk.XunitException(error);
+        }
+        var taken = new byte[frames][];
+        for (int k = 0, tries = 0; k < frames && tries < 5000; tries++)
+        {
+            Glow(k);
+            if (scene.RenderCapture(1000 + k)) k++;
+            else Thread.Sleep(2);
+        }
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (taken.Any(t => t == null) && clock.Elapsed.TotalSeconds < 20)
+        {
+            if (!scene.Render()) Thread.Sleep(2);
+            for (int k = 0; k < frames; k++)
+                if (taken[k] == null && scene.TakeCapture(1000 + k, out _, out _) is { } rgba) taken[k] = rgba;
+        }
+        var report = new List<string>();
+        for (int k = 0; k < frames; k++)
+        {
+            Assert.True(taken[k] != null, $"frame {k} came back");
+            int moved = 0;
+            for (int i = 0; i < taken[k].Length; i += 4)
+                if (Math.Abs(taken[k][i] - waited[k][i]) + Math.Abs(taken[k][i + 1] - waited[k][i + 1]) > 24) moved++;
+            if (moved > w * h / 1000)
+            {
+                report.Add($"frame {k}: {100.0 * moved / (w * h):F1}% of pixels");
+                GraphicsForTests.Keep($"glow-taken-{k}", taken[k], w, h);
+                GraphicsForTests.Keep($"glow-waited-{k}", waited[k], w, h);
+            }
+        }
+        Assert.True(report.Count == 0, string.Join("; ", report));
+    }
+
     private static byte[] StreetLightPicture(float hour, bool withLamp, out LampField.Lit lit)
     {
         var ground = (At: new Vector3(0f, -0.05f, 0f), Size: new Vector3(80f, 0.1f, 80f));

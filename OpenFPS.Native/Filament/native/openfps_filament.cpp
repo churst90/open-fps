@@ -388,7 +388,16 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     Engine::Backend b = backend == 1 ? Engine::Backend::OPENGL
                       : backend == 2 ? Engine::Backend::VULKAN
                       : Engine::Backend::DEFAULT;
-    Engine* engine = Engine::Builder().backend(b).build();
+    // The city outgrows Filament's default arenas: on 12-09 the handle arena filled two minutes in (it then falls back
+    // to the heap), and the per-frame arena, which holds the light grid and the frame's commands, is undefined behaviour
+    // when it overflows in a release build. Each is several times its default; together about 100 MB.
+    Engine::Config config;
+    config.perRenderPassArenaSizeMB = 32;
+    config.perFrameCommandsSizeMB = 16;
+    config.driverHandleArenaSizeMB = 64;
+    config.minCommandBufferSizeMB = 4;
+    config.commandBufferSizeMB = 12;
+    Engine* engine = Engine::Builder().backend(b).config(&config).build();
     if (!engine) { fail("the graphics engine could not start on this backend"); return nullptr; }
 
     auto* g = new Graphics();
