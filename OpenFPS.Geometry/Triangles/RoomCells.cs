@@ -68,11 +68,14 @@ public sealed class RoomCells
     /// met framed (<paramref name="barriers"/>, the ones they were flooded with).</summary>
     public static RoomCells From(IReadOnlyDictionary<int, RoomFlood.Room> rooms, IReadOnlyList<RoomFlood.Barrier>? barriers = null)
     {
-        var spans = new List<Span>();
+        // Each list made its size at once: grown by doubling, a city's were hundreds of megabytes a flood.
+        int airCount = 0, edgeCount = 0;
+        foreach (var room in rooms.Values) { airCount += room.AirRuns.Count; edgeCount += room.EdgeRuns.Count; }
+        var spans = new List<Span>(airCount);
         var flooded = new HashSet<int>();
         var linings = new Dictionary<int, RoomFlood.Lining>();
         Vector3 origin = Vector3.Zero;
-        var edges = new List<Span>();
+        var edges = new List<Span>(edgeCount);
         var air = new Dictionary<int, (Vector3, Vector3, float)>();
         foreach (var (id, room) in rooms)
         {
@@ -95,15 +98,16 @@ public sealed class RoomCells
         var seedOf = new Dictionary<int, Vector3>();
         foreach (var (id, room) in rooms) seedOf[id] = room.Seed;
         spans = Disjoint(spans, edges, seedOf, origin);
-        // A room's air side by side in a row is one span, and so are its wall cells.
-        var merged = new List<Span>(spans.Count);
-        foreach (var s in spans)
+        // A room's air side by side in a row is one span, and so are its wall cells: merged in place.
+        var all = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(spans);
+        int kept = 0;
+        foreach (var s in all)
         {
-            if (merged.Count > 0 && merged[^1] is var last && last.Row == s.Row && last.Room == s.Room && last.Wall == s.Wall && last.X1 + 1 == s.X0)
-                merged[^1] = last with { X1 = s.X1 };
-            else merged.Add(s);
+            if (kept > 0 && all[kept - 1] is var last && last.Row == s.Row && last.Room == s.Room && last.Wall == s.Wall && last.X1 + 1 == s.X0)
+                all[kept - 1] = last with { X1 = s.X1 };
+            else all[kept++] = s;
         }
-        return new RoomCells(merged.ToArray(), flooded, linings, origin, FloodOpenings.From(rooms, barriers ?? Array.Empty<RoomFlood.Barrier>()), air);
+        return new RoomCells(all[..kept].ToArray(), flooded, linings, origin, FloodOpenings.From(rooms, barriers ?? Array.Empty<RoomFlood.Barrier>()), air);
     }
 
     /// <summary>The air spans as they are (no two rooms' air is the same cell), and the wall spans cut to what the air

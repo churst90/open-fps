@@ -8,17 +8,17 @@ namespace OpenFPS.Server.Core;
 /// <summary>
 /// The server's hearing, one per map, made from its own fixed things: the same solids, rooms, openings and
 /// doors a client builds its sound world from, so a walker hears what a player would. It is read-only over
-/// the snapshot it was made with; a change to the fixed geometry or a door's swing starts a new one in the
-/// background, and the last good one answers until it lands.
+/// the snapshot it was made with; a change to the fixed geometry or a door's swing, or a flood of its rooms landing,
+/// starts a new one in the background, and the last good one answers until it lands.
 /// </summary>
 public sealed class ServerHearing
 {
     private sealed class Entry
     {
-        public long Key = long.MinValue;
+        public (long Geometry, long Rooms) Key = (long.MinValue, long.MinValue);
         public Hearing? Hearing;
         public Sight? Sight;
-        public long BuildingKey = long.MinValue;
+        public (long Geometry, long Rooms) BuildingKey = (long.MinValue, long.MinValue);
         public Task? Build;
     }
 
@@ -33,7 +33,7 @@ public sealed class ServerHearing
     {
         Entry entry;
         lock (_lock) entry = _entries.TryGetValue(mapId, out var found) ? found : _entries[mapId] = new Entry();
-        long key = _maps.SoundGeometryVersion(mapId);
+        var key = (_maps.SoundGeometryVersion(mapId), _maps.RoomsVersion(mapId));
         if (entry.Hearing != null && entry.Key == key) return entry.Hearing;
         lock (_lock)
         {
@@ -41,7 +41,7 @@ public sealed class ServerHearing
             if (!_maps.TryGetMap(mapId, out var world, out _, out _, out _)
                 || !_maps.TryGetMapData(mapId, out var data)) return entry.Hearing;
             // The entities are read on the tick thread; the graph over the immutable snapshot is built off it.
-            var snapshot = Snapshot(mapId, world, data, key);
+            var snapshot = Snapshot(mapId, world, data, key.Item1);
             entry.BuildingKey = key;
             entry.Build = Task.Run(() =>
             {
@@ -67,10 +67,12 @@ public sealed class ServerHearing
         lock (_lock) return _entries.TryGetValue(mapId, out var entry) ? entry.Sight : null;
     }
 
-    /// <summary>Makes every loaded map's first hearing in the background (the server's start).</summary>
+    /// <summary>Makes the first hearing of every loaded map whose rooms are wanted in the background (the server's
+    /// start); the rest are made when first asked.</summary>
     public void Prepare()
     {
-        foreach (string mapId in _maps.LoadedMapIds.ToList()) For(mapId);
+        foreach (string mapId in _maps.LoadedMapIds.ToList())
+            if (_maps.RoomsWanted(mapId)) For(mapId);
     }
 
     /// <summary>The server's fixed things as the client would hold them, with the map's rooms, air and bounds.</summary>

@@ -366,8 +366,7 @@ public static class CityLoadSpike
                                 var map = ClientWorldState.BuildAcousticMap(
                                     snapshot.Entities.Values.Select(e => e.Definition),
                                     size, data.MinBound, data.VoxelResolution, data.OcclusionFloor,
-                                    streamed: false, report: true,
-                                    geometry: world.Triangles ? world.Geometry.Built : null);
+                                    streamed: false, report: true);
                                 world.SetAcousticMap(map);
                             }
                             catch (Exception ex)
@@ -389,6 +388,7 @@ public static class CityLoadSpike
                         audio.WorldAudio.Sounds.SelfId = self;
                         player.Position = spawn.SpawnTransform.Position;
                         player.Rotation = spawn.SpawnTransform.Rotation;
+                        world.ArrivedAt(spawn.SpawnTransform.Position);
                         OpenFPS.Geometry.MathHelper.ToYawPitch(player.Rotation, out player.Yaw, out player.Pitch);
                         player.Velocity = Vector3.Zero;
                         controller.Teleported();

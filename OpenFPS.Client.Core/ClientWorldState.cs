@@ -311,6 +311,7 @@ public class ClientWorldState
             // Nothing of the last map's acoustics is left to copy: every region registered before the bake
             // would have cloned the old region and portal tables (a 534 ms /join instead of 25-37 ms).
             AcousticMap = null;
+            _arrivedAt = null;
             // A refresh still running for the last map is thrown away when it finishes (RefreshAcousticsNow).
             _mapEpoch++;
         }
@@ -339,6 +340,8 @@ public class ClientWorldState
             AcousticMap = map;
         }
         Touch();
+        // A spawn that came before its map's bake was set (GeometryPublished found no map either).
+        if (_arrivedAt != null && map.RoomCells == null) FloodRooms();
     }
 
     /// <summary>Region and portal table copies made for definitions arriving on an already baked map.
@@ -1200,7 +1203,29 @@ public class ClientWorldState
     private void GeometryPublished()
     {
         Touch();
-        if (AcousticMap == null || !Triangles) return;
+        FloodRooms();
+    }
+
+    /// <summary>Rooms within this of where the player arrived flood before the rest of the map's.</summary>
+    public const float NearRoomsMetres = 50f;
+
+    private Vector3? _arrivedAt;
+
+    /// <summary>
+    /// Where the player arrived on this map. The map's first flood does the rooms round it first and swaps them in,
+    /// then the rest, so arriving costs the same on any size of map; the far rooms' boxes serve until then.
+    /// </summary>
+    public void ArrivedAt(Vector3 feet)
+    {
+        bool flooded;
+        lock (_metaLock) { _arrivedAt = feet; flooded = AcousticMap?.RoomCells != null; }
+        if (!flooded) FloodRooms();
+    }
+
+    /// <summary>Floods the rooms through the built geometry off this thread, once a map and the geometry are both held.</summary>
+    private void FloodRooms()
+    {
+        if (AcousticMap == null || !Triangles || Geometry.Built == null) return;
         RefreshRunner(() =>
         {
             try
@@ -1208,30 +1233,59 @@ public class ClientWorldState
                 AcousticMap? live;
                 long epoch;
                 Vector3 min;
-                lock (_metaLock) { live = AcousticMap; epoch = _mapEpoch; min = _acousticMin; }
+                Vector3? near;
+                lock (_metaLock) { live = AcousticMap; epoch = _mapEpoch; min = _acousticMin; near = _arrivedAt; }
                 var geometry = Geometry.Built;
                 if (live == null || geometry == null) return;
                 var defs = _definitions.Values.OrderBy(d => d.EntityId).ToList();
-                OpenFPS.Geometry.RoomCells cells;
-                lock (_floodLock) cells = OpenFPS.Common.EntityAcoustics.RoomsByFlood(geometry, defs, min, _roomFloods, RoomFloodThreads, measure: true);
-                lock (_metaLock)
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                lock (_floodLock)
                 {
-                    if (!ReferenceEquals(AcousticMap, live) || epoch != _mapEpoch) return;
-                    // Replaced whole, as a refresh does: readers walk the dictionary they found.
-                    var regions = new Dictionary<int, Room>(live.Regions);
-                    foreach (var id in live.Regions.Keys)
-                        if (_definitions.TryGetValue(id, out var def) && def.Region.RoomSize.X > 0f && !def.Moves)
-                            regions[id] = OpenFPS.Common.EntityAcoustics.RoomOf(def, cells);
-                    live.Regions = regions;
-                    live.RoomCells = cells;
-                    OpenFPS.Common.EntityAcoustics.ApplyFloodOpenings(live, cells);
+                    // Only the map's first flood goes near-first: a later one would put boxes back for a moment.
+                    if (near is { } at && live.RoomCells == null)
+                    {
+                        var first = new OpenFPS.Geometry.RoomFlood.Cache();
+                        var cells = OpenFPS.Common.EntityAcoustics.RoomsByFlood(geometry, NearArrival(defs, at), min, first, RoomFloodThreads, measure: true);
+                        if (!SwapRooms(live, epoch, cells)) return;
+                        Serilog.Log.Information("Rooms from the walls: {Rooms} within {Metres:F0} m of the arrival in {Ms:F0} ms.",
+                                                cells.Flooded.Count, NearRoomsMetres, clock.Elapsed.TotalMilliseconds);
+                        _roomFloods.Take(first);
+                    }
+                    var all = OpenFPS.Common.EntityAcoustics.RoomsByFlood(geometry, defs, min, _roomFloods, RoomFloodThreads, measure: true);
+                    if (!SwapRooms(live, epoch, all)) return;
+                    Serilog.Log.Information("Rooms from the walls: {Rooms} in {Ms:F0} ms ({Kept} group(s) as they were, {Flooded} flooded).",
+                                            all.Flooded.Count, clock.Elapsed.TotalMilliseconds, _roomFloods.Hits, _roomFloods.Misses);
                 }
                 RoomRefreshes++;
-                Interlocked.Increment(ref _geometryVersion);
-                Touch();
             }
             catch (Exception ex) { Serilog.Log.Error(ex, "Rooms from the walls: the flood failed; the rooms stay as they were."); }
         });
+    }
+
+    /// <summary>What the first flood round an arrival takes: every definition but the rooms further than
+    /// <see cref="NearRoomsMetres"/> from <paramref name="at"/> (from the nearest of their box, about).</summary>
+    public static List<EntityDefinition> NearArrival(IEnumerable<EntityDefinition> defs, Vector3 at)
+        => defs.Where(d => !(d.Region.IsIndoor && d.Region.RoomSize.X > 0f)
+                           || Vector3.Distance(d.Transform.Position, at) - d.Region.RoomSize.Length() / 2f < NearRoomsMetres).ToList();
+
+    /// <summary>Swaps a flood's rooms and openings into the map in use; false if the map changed since.</summary>
+    private bool SwapRooms(AcousticMap live, long epoch, OpenFPS.Geometry.RoomCells cells)
+    {
+        lock (_metaLock)
+        {
+            if (!ReferenceEquals(AcousticMap, live) || epoch != _mapEpoch) return false;
+            // Replaced whole, as a refresh does: readers walk the dictionary they found.
+            var regions = new Dictionary<int, Room>(live.Regions);
+            foreach (var id in live.Regions.Keys)
+                if (_definitions.TryGetValue(id, out var def) && def.Region.RoomSize.X > 0f && !def.Moves)
+                    regions[id] = OpenFPS.Common.EntityAcoustics.RoomOf(def, cells);
+            live.Regions = regions;
+            live.RoomCells = cells;
+            OpenFPS.Common.EntityAcoustics.ApplyFloodOpenings(live, cells);
+        }
+        Interlocked.Increment(ref _geometryVersion);
+        Touch();
+        return true;
     }
 
     private static void DropDanglingPortals(AcousticMap map)

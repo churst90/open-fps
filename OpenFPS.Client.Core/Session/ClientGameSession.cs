@@ -1143,6 +1143,7 @@ public sealed partial class ClientGameSession : IDisposable
 
                 _state.Position = spawn.SpawnTransform.Position;
                 _state.Rotation = spawn.SpawnTransform.Rotation;
+                _world.ArrivedAt(spawn.SpawnTransform.Position);
                 _state.Velocity = Vector3.Zero;
                 // A spawn is a teleport: no replay, no stride (the spawn would walk for you), no stairs
                 // you were at, no wall you were against.
@@ -1288,10 +1289,10 @@ public sealed partial class ClientGameSession : IDisposable
 
         try
         {
-            // The rooms flood once the geometry is built (ClientWorldState.GeometryPublished); if it is already, now.
+            // The boxes serve on arrival: the rooms flood from the walls once the spawn says where to start
+            // (ClientWorldState.ArrivedAt), so how big the map is never holds up the ready.
             var map = ClientWorldState.BuildAcousticMap(snapshot.Entities.Values.Select(e => e.Definition),
-                _world.CurrentMapSize, _mapMin, _voxelResolution, _occlusionFloor, streamed: _streamed, report: true,
-                geometry: _world.Triangles ? _world.Geometry.Built : null);
+                _world.CurrentMapSize, _mapMin, _voxelResolution, _occlusionFloor, streamed: _streamed, report: true);
             _world.SetAcousticMap(map);
         }
         catch (Exception ex)
