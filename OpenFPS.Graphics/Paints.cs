@@ -7,6 +7,9 @@ namespace OpenFPS.Graphics;
 /// or pearl paint's flakes reflect as a rough metal), and its share of new cars.</summary>
 public readonly record struct Paint(string Name, Vector3 Color, float Roughness, float Metallic, float Share);
 
+/// <summary>One coat of a livery: a paint and the surfaces it covers, a bit for each surface index.</summary>
+public readonly record struct Coat(Paint Paint, uint Surfaces);
+
 /// <summary>
 /// The paint a car is drawn in (docs/GRAPHICS.md 7.2, step 6): picked by the vehicle's id from the shares of new
 /// cars' colours in North America, so every client draws the same car the same colour and nothing goes on the wire.

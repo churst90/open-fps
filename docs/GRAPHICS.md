@@ -235,7 +235,11 @@ including the Windows client.
    is heard; feet placed on kerbs and stairs; a footprint where the ground is soft enough to take one, once the
    physics knows how far a foot sinks. CC0 animation sets for the rest. Each player's look goes on the wire,
    appended (memory "component-wire-format"), so the wire hash changes here. Faces last.
-8. **Things.** Items in hand, shop shelves and their stock, carts, props.
+8. **Things.** Items in hand, shop shelves and their stock, carts, props. Cody's list (2026-12-09): the small
+   things of daily life as detailed as the rest, among them red plastic party cups, lighters, dishes, door knobs,
+   bank notes and coins, and keys. They come from Poly Haven's CC0 models where one fits, else measured and built
+   as the vehicles are; textures are CC0 sets or our own. Vehicles old and new in detail, rim styles included,
+   continue stage 6's measured bodies. No maker's badge, name or logo on anything; the shapes stay.
 9. **The whole city at speed.** Detail by distance, only the tiles in view, many copies of one thing drawn at once,
    and quality settings (low, medium, high) for slower machines.
 10. **Finish.** Anti-aliasing, glare from bright lights, a film-like tone curve, particles (rain, spray, dust,
@@ -1032,9 +1036,13 @@ seat (`OccupancyService.CarDoor`), opened and shut 1.3 s later.
    standard for warning lamps, sourced at the step.
 7. **Doors.** A car door swings open on the car door event and shut 1.3 s later, from the side of the seat it came
    from: the door panels of the shell cut out and hinged at their front edge.
-8. **CC0 bodies.** Where the shape matters (the bus, the police car, the sports cars), a CC0 model scaled to the
-   vehicle's measured length, width and height, with its wheels placed on the physics' axles. Its doors and
-   lights follow the same rules as the shell's. The shell stays for every vehicle with no model.
+8. **Measured bodies.** Where the shape matters (the police car, the classic and sports cars, the bus), a body
+   built by our code from a data file of the real car's published dimensions and its outlines measured from
+   freely licensed photographs: a side profile, a plan, cross-sections, the wheel arches, the glass and the door
+   cuts. It is fitted to the vehicle's length, width and height, with its arches on the physics' axles, and its
+   faces keep the shell's kinds, so paint, doors and lights follow the same rules as the shell's. A vehicle may
+   carry a livery (stripes, panels in a second colour) in place of a popular paint. The shell stays for every
+   vehicle with no body yet.
 
 Steps 1 to 3 need no server change. Steps 2 and 5 change the server only, so the VPS needs a deploy for them to
 show but the clients do not need to change together.
@@ -1046,6 +1054,14 @@ show but the clients do not need to change together.
 2. Head lamps on by the rule from the sun and the weather, with nothing sent (recommended); or a switch the
    driver works, sent in `Signals`, for players' cars only.
 3. CC0 bodies after the shells have their wheels and lights (recommended); or now, before the rest.
+
+Answered 2026-12-09: Cody took all three, and changed step 8 ("take your recommendations"). Steps 4 to 7 run beside
+the first bodies. The bodies are not CC0 or CC-BY models: each is measured and built by our own code, the
+measured route of section 10 with a C# builder in place of a Blender script, and the stand-in packs are skipped.
+The first two are a 1969 Charger-style coupe for `charger440` and a Crown Victoria-style police saloon for
+`police_interceptor`. Badges, names and logos are left off and the shapes kept ("change only what is necessary").
+Each has its own livery: the coupe orange with two black racing stripes, the police car black with white doors.
+The light bars flash red and blue.
 
 ### Stage 6, steps 1 to 3, as built (2026-12-08)
 
@@ -1101,6 +1117,44 @@ Traffic's front wheels stay straight because `Hold` leaves every wheel's steer a
 so its swivels are zero until traffic's wheel angles are worked out. The picture test draws a stock car side on and
 checks its near wheels' hub pixels are the rim's colour and the ring just outside the rim the tyre's; it is
 `[GraphicsFact]` and could not run here, so it runs at review with the rest of the pictures.
+
+### Stage 6, step 8, the first two bodies, as built (2026-12-09)
+
+**Data.** `OpenFPS.Graphics/MeasuredBodies.json` holds each body's outline, its paints and which vehicle wears it.
+An outline is curves along the body, s metres forward of the rear axle: the top (the roof, glass and lids), the belt
+line, the sill, and the half-widths at the side, the belt and the top. The windscreen, back window and roof are
+ranges of s; the side windows and doors are polygons in (s, height). Lengths, widths, heights and wheelbases are the
+published figures; the curves were measured off one freely licensed side photograph each, scaled by the hubs and
+tyres, and nothing from the photographs is shipped.
+- The coupe (`charger440`): Wikipedia's 1968 to 1970 Charger figures, 2972 mm wheelbase, 5283 long, 1948 wide,
+  1351 high; Terrytown_Dodge_Charger_Side.JPG on Wikimedia Commons.
+- The police saloon (`police_interceptor`, `police_v8`): Ford's 2011 Police Interceptor brochure, 114.6 in
+  wheelbase, 212.0 long, 78.3 wide, 58.3 high, P235/55R17; Black_Ford_CVPI_in_Las_Vegas_Driveway.jpg.
+
+**Builder.** `MeasuredBody` lofts rings of 20 points at 4 cm steps between the bumpers. Each ring has a cambered roof,
+a tumblehome from the belt to the roof's rail, and a tuck under from the waist to the sill. Over each wheel the
+ring's lower edge rises round an arch of the tyre's radius plus the outline's clearance, and the wheel well is open
+underneath. Each face takes a slot (panel, door, glass, roof, floor, stripe) from where it lies in the outline; the
+bumpers, grille and lamps are boxes on the ends. The body is fitted to the vehicle the physics drives: its length
+and width are the preset's, its height is its own, and the outline's axles are stretched onto the preset's, so the
+arches stand over the wheels the physics turns. A dark inner skin lines the shell, so the glass shows a cabin
+rather than the street behind. Faces meeting at under 30 degrees share their normals, so the loft is drawn smooth
+and boxes stay flat.
+
+**Liveries.** A body carries coats, a paint per slot. The coupe is orange with two black stripes, 25 cm
+wide and 10 cm apart, over the bonnet, roof and boot, with a chrome bumper; the police car is gloss black with white
+doors. The client makes each
+body once per preset and hands the same mesh every frame. A preset with no measured body keeps its shell.
+
+**Checks.** `MeasuredBodyTests`: each body is its vehicle's length and width and its own height; every loft
+triangle faces out (by winding number); the arches stand over the physics' wheels; each livery is in its slots;
+each car can be parked with `/spawn vehicle`; and the loft is smooth and the boxes flat. The lab draws parked cars
+with `--picture park=PRESET@E,N,H,HEADING`. The wire hash and the door fingerprint do not change: the bodies are
+drawn only.
+
+**What is left.** The coupe's hidden lamps and the police car's light bar come from steps 4 to 7. The wheelbases
+differ from the presets' (3.2 m against 2.972 on the coupe, 3.0 against 2.911 on the police car, whose chassis is
+the later pursuit saloon's); correcting the presets would change the driving replays, so it is Cody's to decide.
 
 ## 8. What may run beside what
 

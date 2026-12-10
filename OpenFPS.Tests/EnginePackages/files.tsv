@@ -325,6 +325,7 @@ OpenFPS.Graphics/FireCorner.cs	Graphics
 OpenFPS.Graphics/FireLight.cs	Graphics	
 OpenFPS.Graphics/LampField.cs	Graphics	
 OpenFPS.Graphics/Lamps.cs	Graphics	
+OpenFPS.Graphics/MeasuredBody.cs	Graphics	
 OpenFPS.Graphics/Paints.cs	Graphics	
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Renderer.cs	Graphics	
