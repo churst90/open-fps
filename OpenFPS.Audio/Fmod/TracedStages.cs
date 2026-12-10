@@ -182,6 +182,7 @@ internal sealed class TracedStages
         Phonon.iplAudioBufferAllocate(s.WorkerContext, 1, sub, ref st.Mono);
         Phonon.iplAudioBufferAllocate(s.WorkerContext, TracedReverb.Channels, sub, ref st.Ambi);
         Phonon.iplAudioBufferAllocate(_providerContext, 2, sub, ref st.Stereo);
+        if (TailWorkers.OffMixRest(_lab)) st.StartOffload();
         return st;
     }
 
@@ -190,6 +191,7 @@ internal sealed class TracedStages
     public static void Free(TracedReverbState st)
     {
         st.Trace = null;
+        st.Drain();   // a block the worker has is finished before its parts are freed
         if (st.Effect != IntPtr.Zero) Phonon.iplReflectionEffectRelease(ref st.Effect);
         if (st.Decode != IntPtr.Zero) Phonon.iplAmbisonicsDecodeEffectRelease(ref st.Decode);
         st.Diffuse?.Release(); st.Diffuse = null;

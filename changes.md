@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- The traced echo rigs and the other rooms' traced reverb stages are convolved on the tail workers instead of
+  FMOD's mixer thread (`OPENFPS_OFFMIX_REST=0` keeps the old way). They come one block (21.3 ms) later. On the busy
+  street the mixer went from 74 to 77 % to 57 to 60 % and FMOD's thread from 0.74 to 0.57 cores; the listener's
+  room stays on the mixer. The offloaded output equals the inline output a block late to within -300 dB in the
+  tests. On the lab's city load a worker was late with 6 blocks in a run, in the first seconds, each one block of
+  an echo left out; the engines dropped far less on arrival with the mixer lighter (3 to 14 against 594 to 3,947).
+  The wire hash does not move (0179d4ba1563), nor the door fingerprint.
 - The Windows client and the Linux download are no longer compiled ahead (ReadyToRun). Measured on the lab's city
   load, it dropped more engine voices on arrival than the plain build does now (1145–5177 dropouts per run, or
   0–3581 with the tier-up change below, against 0–124 without it), and it raised the mixer's steady peak from

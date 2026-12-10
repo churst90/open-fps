@@ -4,6 +4,14 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Echoes and other rooms' reverb 21 ms later (2026-12-10, `OPENFPS_OFFMIX_REST`, on by default; `=0` is the old
+  way). Restart the client. They are the same sound a block (21 ms) behind the direct sound, which lightens the
+  mixer by about 17 points on a busy street. Stand on Main Street's east pavement at `/tp 8.0 45.0 0.2` (checked
+  with `--walk-pair ears=`), with traffic about: the echoes off the buildings should be as before, and a door or
+  voice heard from another room should sound the same. Say if the echo now trails a horn or a door slam in a way it
+  did not, and whether the crackle on arrival is rarer. A/B clips in `~/openfps-listen/offmix-rest/`:
+  `echoes_idle_50m` and `echoes_pass_50kmh` (V8 on Main Street) and `busy_street`, each `A_inline` and
+  `B_offloaded`.
 - Your sleeve brushing a wall as you slide along it (2026-12-10, `WallBrush`). Restart the server and update the
   client (the wire hash moves). In Brandt Court's lobby, `/tp -14.2 157.1 0.1`, face northeast and hold W: after about
   6 m you meet the brick east wall and slide north along it, with the sleeve brushing at your right shoulder for as

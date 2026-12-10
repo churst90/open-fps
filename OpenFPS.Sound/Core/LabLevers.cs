@@ -24,6 +24,11 @@ public sealed class LabLevers
     /// dry sound is what the bus path adds.</summary>
     public float ProbeSeconds { get; set; }
 
+    /// <summary>The other rooms' traced reverb stages and the traced echo rigs run on a worker thread, a block (21.3 ms)
+    /// behind (TailWorkers.OffMixRest): null is the environment's (OPENFPS_OFFMIX_REST=0 turns it off), true or
+    /// false for this world only, for an A/B in one process. Read when a stage or a rig is made.</summary>
+    public bool? OffMixRest { get; set; }
+
     /// <summary>The traced echoes' ambisonic order (TracedEchoes): 1 is the game's, 2 resolves each reflection's
     /// direction finer, at more than twice the convolution's cost (nine channels for four).</summary>
     public int EchoOrder { get; set; } = 1;
