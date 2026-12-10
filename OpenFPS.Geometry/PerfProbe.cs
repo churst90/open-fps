@@ -136,7 +136,28 @@ public static class PerfProbe
         sb.Append("[perf] ").Append(lines.Count).Append(" counters over the last ")
           .Append(interval.TotalSeconds.ToString("F0")).AppendLine("s:");
         foreach (var line in lines) sb.Append("[perf]   ").AppendLine(line);
+        sb.Append("[perf]   ").AppendLine(Memory());
         sink(sb.ToString().TrimEnd());
+    }
+
+    private static int _gen0, _gen1, _gen2;
+    private static TimeSpan _paused;
+
+    /// <summary>
+    /// Where the process's memory is, and what the collector did since the last call: the managed heap against
+    /// the whole resident set, so a process's size can be put down to objects or to native buffers and mapped files.
+    /// </summary>
+    public static string Memory()
+    {
+        var info = GC.GetGCMemoryInfo();
+        int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+        var paused = GC.GetTotalPauseDuration();
+        string line = $"memory: resident {System.Environment.WorkingSet / 1048576} MB, managed heap {info.HeapSizeBytes / 1048576} MB "
+                    + $"({info.TotalCommittedBytes / 1048576} MB committed, {info.FragmentedBytes / 1048576} MB of it free gaps); "
+                    + $"collections {g0 - _gen0}/{g1 - _gen1}/{g2 - _gen2} (gen0/1/2), {(paused - _paused).TotalMilliseconds:F0} ms paused; "
+                    + $"{GC.GetTotalAllocatedBytes() / 1048576} MB allocated since start";
+        _gen0 = g0; _gen1 = g1; _gen2 = g2; _paused = paused;
+        return line;
     }
 
     /// <summary>Forgets everything measured so far. For tests.</summary>

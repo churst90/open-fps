@@ -23,7 +23,7 @@ using OpenFPS.Models;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --busy-street [out=DIR] [at=x,z] [yaw=DEG] [sec=40] [warm=10] [rain=10] [every=1] [prerun=20] [rule=old] [all] [debug]: the city's street as the
+/// --busy-street [out=DIR] [at=x,z] [yaw=DEG] [sec=40] [warm=10] [rain=10] [every=1] [prerun=20] [rule=old] [all] [debug] [info]: the city's street as the
 /// server runs it (its traffic, walkers and trains, the horns its drivers sound), handed to a client's world as the
 /// broadcast sends it, heard through the whole client (ClientAudioSystem, other bodies' steps, the rain, the
 /// FmodAudioProvider and Steam Audio's binaural stages) in real time, by somebody standing where Cody stood on Main
@@ -31,7 +31,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// buses and their heads), the mixer's load, and a census of who holds a stage and who was refused one, by kind
 /// (VoiceRegistry's), with the loudest and quietest of each at the ear (dB under the loudest voice playing).
 /// rule=old: the binaural pool first come, first served, as before 2026-10-17 (LabLevers.FirstComeStages).
-/// Writes DIR/census.txt, the last census printed with the run's totals.
+/// Writes DIR/census.txt, the last census printed with the run's totals, and the CPU each thread group used after
+/// warming (ThreadCpu). info: the provider's five-second "Mixer load" and budget lines to the lab log.
 /// </summary>
 public static class BusyStreetSpike
 {
@@ -74,7 +75,15 @@ public static class BusyStreetSpike
         if (Arg(args, "at") is { } at) { var p = at.Split(','); spotXz = new Vector2(F(p[0]), F(p[1])); }
         Directory.CreateDirectory(outDir);
         AcousticRegistry.Initialize();
-        if (!args.Contains("debug")) Serilog.Log.Logger = new Serilog.LoggerConfiguration().MinimumLevel.Warning().CreateLogger();
+        // info: the provider's five-second mixer and budget lines, to the lab log (OPENFPS_LAB_LOG), not the terminal.
+        if (args.Contains("info"))
+        {
+            var info = new Serilog.LoggerConfiguration().MinimumLevel.Information();
+            Serilog.FileLoggerConfigurationExtensions.File(info.WriteTo,
+                System.Environment.GetEnvironmentVariable("OPENFPS_LAB_LOG") ?? "/tmp/openfps-lab.log", shared: true);
+            Serilog.Log.Logger = info.CreateLogger();
+        }
+        else if (!args.Contains("debug")) Serilog.Log.Logger = new Serilog.LoggerConfiguration().MinimumLevel.Warning().CreateLogger();
 
         // The server: the city with its traffic, walkers and trains, as DistantUpdatesRig runs it.
         string baseDir = AppContext.BaseDirectory;
@@ -229,6 +238,8 @@ public static class BusyStreetSpike
         int worstFree = int.MaxValue, censuses = 0;
         double loadSum = 0, loadMax = 0, refusedAudible = 0;
         long refusedAtWarm = -1;
+        Dictionary<string, double>? threadsAtWarm = null;
+        double warmedAt = 0;
         bool running = true;
         var serverThread = new Thread(() =>
         {
@@ -259,7 +270,14 @@ public static class BusyStreetSpike
 
                 if (now >= nextCensus)
                 {
-                    if (refusedAtWarm < 0) refusedAtWarm = shortAll;
+                    if (refusedAtWarm < 0)
+                    {
+                        refusedAtWarm = shortAll;
+                        // What the warm-up cost is left out of the thread table and the probes.
+                        threadsAtWarm = ThreadCpu.Read();
+                        warmedAt = now;
+                        OpenFPS.Geometry.PerfProbe.Drain();
+                    }
                     nextCensus += every;
                     censuses++;
                     var census = Census(provider, KindOf, refused, out int free, out float load, out string headline, out int audibleRefused);
@@ -289,7 +307,19 @@ public static class BusyStreetSpike
                 Thread.Sleep(2);
             }
         }
-        finally { Volatile.Write(ref running, false); serverThread.Join(); facade.Dispose(); }
+        finally
+        {
+            // Read while every thread is still alive: a joined thread's time leaves /proc with it.
+            if (threadsAtWarm != null)
+                Say(ThreadCpu.Between(threadsAtWarm, ThreadCpu.Read(), clock.Elapsed.TotalSeconds - warmedAt).TrimEnd());
+            foreach (var line in OpenFPS.Geometry.PerfProbe.Drain()) Say("[perf] " + line);
+            // What the render pool holds now: engines and machines, at which detail, how far off.
+            var ranks = provider.Ranks().Voices.Where(v => v.Detail != null).ToList();
+            int reduced = ranks.Count(v => v.Detail == OpenFPS.Sound.Core.Engine.EngineDetail.Reduced);
+            Say($"render pool: {ranks.Count} engine(s) and machine(s), {reduced} at reduced detail; "
+              + $"{ranks.Count(v => v.Distance < 50f)} within 50 m, {ranks.Count(v => v.Distance >= 150f)} past 150 m");
+            Volatile.Write(ref running, false); serverThread.Join(); facade.Dispose();
+        }
         Say($"totals: {censuses} censuses; binaural free at least {worstFree}; mixer {100 * loadSum / Math.Max(1, censuses):F0} % on average, "
           + $"{100 * loadMax:F0} % at most; {shortAll - Math.Max(0, refusedAtWarm)} refused short of a stage after warming, "
           + $"{refusedAudible} of them within 30 dB of the loudest voice playing");

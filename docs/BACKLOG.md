@@ -458,6 +458,14 @@ aluminium sheet is far too sustained and tonal. Kept in the game meanwhile.
 
 ## Next
 
+### Using fewer resources (survey 2026-12-09)
+
+docs/RESOURCES.md: where the CPU and memory go, measured on the busy street and the server alone, and ten
+savings in order. The silent ones first (the server's collector told to conserve memory, the allocations at start
+and at rest, the client's gen2 hitches, the acoustic worker, the reverb's idle buses); then those Cody must hear (a
+quarter-rate far engine detail, more borrowed voices, a level floor); a graphics frame cap for the graphics
+session. Four decisions wait on Cody in its section 6.
+
 ### Boats (Cody, 2026-12-09)
 
 A rowing boat, a canoe and a small motor boat. They float, so they wait for buoyancy on the water bodies and a

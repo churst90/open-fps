@@ -1,0 +1,206 @@
+# Resources
+
+Where the game's CPU, memory and threads go, measured on 2026-12-09, and a plan to use less of them without
+changing what the game does. Cody asked whether the engine, audio and graphics could do the same with less, or
+whether nothing can be done. Something can: most of the cost is in a few places, and two of the savings change
+nothing audible.
+
+## 1. How it was measured
+
+- **The busy street.** AudioLab `--busy-street` runs the real server and the whole client in one process in real
+  time on the city at `/tp 7 121 0.2`, in 10 mm/h of rain. Its mix goes to a WAV file, not the speakers. Release
+  build, 40 s measured after 10 s of warming, three runs. `ThreadCpu` (new, in the lab) reads each thread's CPU
+  from /proc and groups the threads by name. With `info`, the provider's five-second "Mixer load" and "Mixer
+  time" lines go to the lab log. The command is
+  `OPENFPS_PROFILE=1 dotnet OpenFPS.AudioLab.dll --busy-street out=DIR sec=40 warm=10 every=10 info`.
+- **The server alone.** The Release server on the city, with one MUD player logged in and standing still at the
+  same spot, sampled for 60 s. `PerfProbe`'s 30-second report now ends with a memory line: resident size, managed
+  heap, its free gaps, the collections and pauses since the last report, and what has been allocated since start.
+  A heap dump was taken with dotnet-gcdump.
+- **The machine.** 24 logical cores on a hybrid CPU (cores 0-3 and 12-15 fast). Synthesis on a slow core costs
+  about 1.5 times as much.
+
+## 2. What it costs now
+
+### The client on a busy street: about 10 cores, 2.5 to 2.7 GB
+
+| Thread group | Cores (three runs) | What it is |
+|---|---|---|
+| EngineRender (12 workers) | 5.98, 6.17, 6.76 | Every engine and machine voice, synthesised ahead of the mixer |
+| main and unnamed | 1.48 to 1.62 | Game loop, in-process server tick, snapshots, `audio.update` |
+| AcousticWorker | 1.21 to 1.29 | The acoustic surveys behind each voice |
+| TracedReverb, LateField, TracedEchoes | 0.65 to 0.69 | The reverb and echo work done off the mixer |
+| .NET collector and JIT | 0.2 | Background gen2 collections and tiered compilation |
+| server | 0.05 to 0.06 | The server's own thread |
+| **all** | **9.74 to 10.58** | |
+
+- **The engine render pool is two thirds of the client.** 38 engines and machines are rendered there. 28 are
+  at reduced detail, 5 are within 50 m, and 23 are past 150 m. The workers are 43 % busy, measured by time
+  spent in `Produce`. That is 5.2 of their 6.2 cores. The rest is waking and sweeping.
+- **The mixer was 65 % loaded** on average in the last run and 98 % at its worst. Our own units took about
+  half of the mixer's time: traced reverb 22 %, traced echoes 12 %, binaural 10.5 %, engines 1.8 %, the ear
+  stage 1.8 %, the rest under 1 % each. FMOD's own units took about 14 %. The mixer is one core, but its
+  headroom is what limits how many voices can play.
+- **The collector:**
+  - a gen2 collection every 2 to 3 seconds;
+  - pauses of 40 to 260 ms in each five-second window;
+  - `audio.update` averages 5.3 ms, but its worst calls are 48 to 92 ms, which is where those pauses land.
+- **Memory:** a peak of 2.5 to 2.7 GB resident for the client and its server together.
+
+### The server alone: 0.06 to 0.19 cores, but 5 GB
+
+- **CPU is small.** Broadcasting to one player takes 0.7 ms a tick. Nothing in the server's CPU is worth working
+  on yet.
+- **Memory is not small:**
+  - 4.8 to 5 GB resident, with a 3.5 GB managed heap of which 1.1 to 1.8 GB is free gaps;
+  - live objects are 1.8 GB (the heap dump);
+  - 135 threads.
+- **Biggest live objects:**
+  - one 134 MB byte array, owner not yet identified;
+  - the geometry's spans (35 MB);
+  - `ServerGeometry.Filed` dictionaries (20 MB);
+  - entity snapshots (8 MB);
+  - the rest is many small objects, which the dump does not break down.
+- **Starting is expensive.** The server allocates 35 GB and is paused by the collector for 8 to 10 s before the
+  gateway opens, 20 s after start.
+- **Standing still, it allocates 20 to 48 MB a second** with one player standing still.
+- **Workstation collector.** No project sets any collector option, so every process uses .NET's workstation
+  collector with its defaults.
+- **The collector can be told to keep memory down.** With `DOTNET_GCConserveMemory=7` set (no code change), the
+  same run measured:
+  - 3.1 GB resident, down from 4.8;
+  - a 2.5 GB heap with 634 MB of gaps;
+  - 0.06 cores, no more than before;
+  - pauses at rest of 50 to 68 ms in 30 s.
+
+### Graphics: off by default, not measured live
+
+- **Off by default.** Graphics is a settings checkbox, off unless someone turns it on, so it costs nothing in
+  Cody's own game.
+- **When it is on:**
+  - The render thread runs below normal priority and draws as fast as the swap chain allows: 150 to 165 frames a
+    second at 2560x1600 on Vulkan (GRAPHICS.md, stage 0).
+  - A frame costs 10 to 14 ms in the lab's `--picture`, counting the read-back.
+  - The sky is made again only when the sun moves (dc8bb585).
+- **Not measured here.** The GPU's share and the frame cost in the running client would need the GUI client,
+  which this survey did not run.
+
+### Disk
+
+- **Roslyn rides along.** The server's Release output is 128 MB; 22 MB of it is Roslyn (Microsoft.CodeAnalysis),
+  brought in by `Microsoft.EntityFrameworkCore.Design`. That package is used only to make migrations.
+
+## 3. What already saves
+
+These are in and on, and the plan builds on them rather than replacing them:
+
+- **Reduced engine detail** (`EngineDetail.Reduced`): half rate for a voice 15 dB under the loudest. Offline a
+  reduced voice costs 60 ms per second of sound against 141 ms at full detail. In the live pool both cost about
+  twice that.
+- **The cycle cache** for engine cycles (on unless `OPENFPS_CYCLE_CACHE=0`).
+- **The adaptive engine budget** (`AudioWorld.ChooseLiveEngines`). It allows 32 engines and keeps the mixer
+  under 70 %, with at most five starves a second.
+- **Borrowed voices.** Up to 12 distant vehicles share another vehicle's render.
+- **The binaural pool,** given out by rank.
+- **The placement thread,** so nothing heavy runs where sounds are placed.
+- **The render pool skips** what it cannot reach in time: the quietest voices starve first.
+
+## 4. The plan
+
+Ranked by what each saves, with whether it can change a sound. "Silent" means the output is the same or within
+rounding and needs no hearing. "Ear" means Cody must hear it before it stays on.
+
+### Silent, first
+
+1. **Tell the server's collector to conserve memory.**
+   - **Change:** `System.GC.ConserveMemory` = 7 in the server's project, as a `RuntimeHostConfigurationOption`.
+     No code changes; the game does not change.
+   - **Saves:** about 1.7 GB resident on the city, 35 % of the server, at no CPU cost measured. This matters on the
+     VPS, where memory is what costs money.
+   - **Checks:** a longer run with players moving, to see that the pauses stay small.
+2. **Find what the server allocates at start and at rest.**
+   - **Why:** 35 GB at start and 20 to 48 MB a second standing still are both far more than the world needs. The
+     start costs 20 s before anyone can log in and 8 to 10 s of collector pauses.
+   - **Method:** a dotnet-trace allocation profile of start and of a minute at rest, then fix the largest few.
+     The likely places are the geometry build and the snapshot gathering, but this is unmeasured.
+   - **Saves:** a faster start and fewer collections. It may also shrink the live heap, starting with the
+     134 MB array.
+   - **Checks:** wire bytes and replays must not move, and the guards cover that.
+3. **Cut the client's allocations on the game loop.**
+   - **Why:** the gen2 collections every 2 to 3 seconds are what put 48 to 92 ms into `audio.update`'s worst
+     calls. A hitch there is a hitch in where sounds are placed.
+   - **Method:**
+     - count bytes allocated per named section, with `GC.GetAllocatedBytesForCurrentThread` in PerfProbe's
+       timers;
+     - fix the top few with pooled or reused buffers;
+     - measure the gen2 rate and the worst `audio.update` before and after.
+   - **Saves:** most of the 0.1 to 0.2 cores of collector work. More valuable is the hitch.
+4. **Look at what the AcousticWorker spends its 1.25 cores on.**
+   - **Why:** this is not yet known. Steam Audio's direct simulation is only 0.03 cores of it, so the rest is our
+     own surveys (enclosure, shelter, reverb survey, reflections).
+   - **Method:** name them in PerfProbe, then cut repeated work for a listener and sources that have not moved.
+     That is a cache keyed on position, which gives the same answer and so changes no sound.
+   - **Saves:** possibly most of a core; unknown until it is named.
+5. **The mixer's traced reverb and echoes.**
+   - **Why:** at 34 % of the mixer, they set its ceiling.
+   - **Method:**
+     - see whether a reverb bus with no head still runs its tail at full cost (2 of 24 buses had one);
+     - see whether the inner loops vectorise.
+   - **Saves:** an idle bus that stops when silent and resumes on its first send changes nothing heard.
+     Vectorising changes the rounding only, so the render fingerprint is rechecked.
+   - **Pays back:** headroom for more voices before the budget starts giving them up.
+6. **Leave Roslyn out of the server's output.**
+   - **Change:** `ExcludeAssets` on the Design package, or a separate migrations project.
+   - **Saves:** 22 MB of download and disk per server deploy. Small.
+
+### Ear, after
+
+7. **A third engine detail, "Far", at a quarter rate.**
+   - **Who gets it:** voices past about 150 m or 25 dB under the loudest. That is 23 of the 38 voices on the
+     street.
+   - **Why it should not be heard:** at that distance the air has already taken most of what lies above a
+     quarter of the sample rate.
+   - **Saves:** about half of what those 23 cost now, roughly 1.5 to 2 cores of the 6.
+   - **Ear:** Cody listens to the street with it on and off (`/enginedetail` gains a setting). Approved sounds
+     are not respecified: near voices do not change.
+8. **More borrowed voices, fewer own renders, for the far field.**
+   - **Change:** a distant car that sounds like one already rendered borrows it, with its own Doppler and
+     placement, instead of being synthesised.
+   - **Saves:** today 8 are borrowed and 38 are rendered. Moving the cut nearer saves about 0.15 cores per voice
+     moved.
+   - **Ear:** a crowd of borrowed cars could sound alike, so this needs listening.
+9. **A level floor for rendering.**
+   - **Change:** stop rendering a voice that is more than about 35 dB under the loudest, and hand it to a
+     borrowed voice.
+   - **Saves:** with the mixer at 65 % the adaptive budget never fills, so today all 32 own engines are rendered
+     even when masked.
+   - **Ear:** says where the floor sits.
+10. **A frame-rate cap for graphics.**
+    - **Change:** 60 frames a second by default when the pictures are on, settable.
+    - **Saves:** about two thirds of the GPU and the render thread's time against 165. For a sighted watcher
+      nothing is lost.
+    - **Hearing:** none, but the frame cap is the graphics session's to place in its order.
+
+### Not worth doing now
+
+- **Server CPU.** At 0.06 to 0.19 cores, its CPU is not where the cost is.
+- **The server collector or more GC threads:** they trade memory for throughput the server does not need.
+- **Pinning the render pool to the fast cores.** It would cut CPU-seconds by up to a third but take those cores
+  from the mixer and the game loop. It is worth a lab measurement only after items 7 to 9.
+
+## 5. Order and what runs beside what
+
+- **Items 1, 2 and 6 go together:** server only. They change no wire byte and no sound. They can run beside
+  anything that does not touch the server's project file or startup.
+- **Items 3 and 4:** client, measurement first. They can run beside items 1 and 2.
+- **Item 5:** the mixer, after item 4. It touches `OpenFPS.Audio`, so not beside other mixer work.
+- **Items 7, 8 and 9:** one task after another, each with a listening step through LISTEN_QUEUE.md.
+- **Item 10:** goes to the graphics session.
+
+## 6. Decisions for Cody
+
+1. Item 1 on the VPS: conserve memory, at no measured CPU cost. Yes or no.
+2. The Far detail tier (item 7): build it for listening, with `/enginedetail` to switch it, or leave the far field
+   as it is.
+3. A level floor (item 9): whether masked far engines may be handed to borrowed voices.
+4. Graphics frame cap (item 10): 60 by default, or no cap.
