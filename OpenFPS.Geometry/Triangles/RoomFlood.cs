@@ -1027,6 +1027,19 @@ public static class RoomFlood
                 counts.TryGetValue(root, out var n);
                 counts[root] = n + (axis == 0 ? Vector3.UnitX : axis == 1 ? Vector3.UnitY : Vector3.UnitZ);
             }
+            // Two open sides meeting at a corner touch too, and their counts read as one plane at 45 degrees, a third
+            // short. A plane's faces lie within a cell of it along its normal; where a patch's spread further, its
+            // faces are counted each at its own axis, as an axis-aligned side's are.
+            var spread = new Dictionary<int, Vector3>();
+            for (int i = 0; i < openings.Count; i++)
+            {
+                if (openings[i].Which > 0) continue;
+                int root = Find(i), c = openings[i].Cell;
+                var where = new Vector3(c % nx, c / nx % ny, c / sz) + 0.5f * dirs[openings[i].Dir];
+                float along = Vector3.Dot(where, Vector3.Normalize(counts[root]));
+                spread.TryGetValue(root, out var sum);
+                spread[root] = sum + new Vector3(1f, along, along * along);
+            }
             for (int i = 0; i < openings.Count; i++)
             {
                 if (openings[i].Which > 0)
@@ -1037,9 +1050,12 @@ public static class RoomFlood
                 }
                 else
                 {
-                    var n = counts[Find(i)];
+                    int root = Find(i);
+                    var n = counts[root];
+                    var sums = spread[root];
+                    float mean = sums.Y / sums.X, flat = sums.Z / sums.X - mean * mean;
                     float l1 = n.X + n.Y + n.Z;
-                    weight[i] = l1 > 0f ? n.Length() / l1 : 1f;
+                    weight[i] = l1 > 0f && flat <= 1f ? n.Length() / l1 : 1f;
                 }
             }
         }

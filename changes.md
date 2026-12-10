@@ -8,7 +8,8 @@
   1.55 s. The lining now keeps its open area apart (`Room.FaceOpen`; `DecayMs` adds it, `AbsorptionArea` does not).
   Open and meets areas were also counted by the cells' staircase: a slanted opening came out up to 1.4 times too
   large (a 2.1 m2 doorway turned 45 degrees read 2.89 m2, now 2.05); they take the same normal correction the
-  surfaces have. A doorway the walls draw is framed out to its authored edges where the cells stopped a cell short
+  surfaces have, where the faces lie on one plane: two open sides meeting at a corner are not one slanted plane
+  (a room open on its south and east read 15.4 m2 open as one, 21.6 now). A doorway the walls draw is framed out to its authored edges where the cells stopped a cell short
   (carpet and lintel). The wire hash changes (the library's sources are in it); the door fingerprint does not.
   Tests: OpeningCountedOnceTests.
 

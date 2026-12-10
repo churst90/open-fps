@@ -135,4 +135,26 @@ public class OpeningCountedOnceTests
         }
         _o.WriteLine($"{shown} rooms with openings to the outdoors");
     }
+
+    /// <summary>The house with its south wall gone whole, and with <paramref name="east"/> its east wall too.</summary>
+    private static List<SolidSpec> OpenSided(bool east)
+    {
+        var s = House(0.25f, 0f, 2.1f).Where(b => !(b.Position.Z < -1.5f && b.BoxSize.X > 4f)).ToList();
+        return east ? s.Where(b => !(b.Position.X > 2f && MathF.Abs(b.BoxSize.Z - 3f) < 0.1f)).ToList() : s;
+    }
+
+    [Fact]
+    public void Two_open_sides_meeting_at_a_corner_are_not_read_as_one_slanted_plane()
+    {
+        AcousticRegistry.Initialize();
+        float side = Flood(OpenSided(false)).Room.Lining!.Open.Sum();
+        float turned = Flood(OpenSided(false), null, 20f).Room.Lining!.Open.Sum();
+        float corner = Flood(OpenSided(true)).Room.Lining!.Open.Sum();
+        _o.WriteLine($"one side {side:F2}, turned 20 degrees {turned:F2}, two sides at a corner {corner:F2} m2");
+        // The south side is 4 by 2.7 m; turned, its staircase still counts at the plane's true area.
+        Assert.InRange(side, 10.4f, 12.6f);
+        Assert.InRange(turned, side * 0.9f, side * 1.1f);
+        // The east side adds its 3 by 2.7 m: as one 45-degree plane the two read about 15.
+        Assert.True(corner >= side + 7.3f, $"corner {corner:F2} against one side {side:F2}");
+    }
 }
