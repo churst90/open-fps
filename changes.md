@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-10
+- Heard good in the game by Cody: leaves rising and falling in a gust in Elm Park, the leaves a passing bus lifts on
+  Main Street (docs/PHYSICS_BOUNDARY.md 18.27 and 18.28), and the cart, empty and loaded (docs/CONTACT_IN_TIME.md
+  section 20). The leaves' synth stays as approved; the note on its top end is in docs/BACKLOG.md, "Leaves in a gust
+  heard".
 - The Windows client and the Linux download are no longer compiled ahead (ReadyToRun). Measured on the lab's city
   load, it dropped more engine voices on arrival than the plain build does now (1145–5177 dropouts per run, or
   0–3581 with the tier-up change below, against 0–124 without it), and it raised the mixer's steady peak from
