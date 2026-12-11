@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-11
+- **Engine tables kept on disk (2026-12-11, docs/EFFICIENCY.md stage 5).** A far engine's table took 27 to 40 s of a
+  core to record, four to six minutes for the city's nine models at every start. Now each is kept beside the door
+  renders (rendercache/engine-<hash>-v1) and read back in 4 to 8 ms; the folder is named by a hash of the engine
+  synthesis's sources and each file by a hash of its model's whole profile and the recording, so a changed engine or
+  a retuned model is recorded again. Tables on disk are read before any still to be recorded. Nothing a voice plays
+  changes. Wire hash and door fingerprint do not move.
 - **Far engines read from their tables (2026-12-11, docs/EFFICIENCY.md stage 5).** A far engine whose model's table is
   built reads it instead of running at half rate: about 3.5 % of a core a car against 10 to 13 (16 to 21 in full), the
   engine itself about 1 % against 13 to 18. The tables are recorded from each model's own engine on a background
