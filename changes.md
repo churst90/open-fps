@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- Headlights are drawn for every car whose lit road is in view, up to sixteen cars, instead of four. Standing at a
+  crossroads you now see the beams of both streets, not only the street you face. The cars are ranked by their lit
+  stretch of road, from the car to 10 m ahead of it: first those with any of it inside a cone 55 degrees either side
+  of where you look (wider than the picture's 46 degrees, so a beam does not pop at its edge), nearest first, then
+  those in front but outside the cone, then those behind. Only the first two cars' beams cast shadows, as before;
+  the rest are plain spots, which cost little. Graphics only: the wire hash does not move, nor the door
+  fingerprint, and no native library is rebuilt.
 - Car headlights light the road you are looking at. Only four cars throw their beams at a time, and they were the
   four nearest you, so on a street of parked cars the ones beside and behind you took all four while the cars in view
   lit nothing. Now the four are the cars whose lit stretch of road, from the car to 10 m ahead of it, is nearest you,

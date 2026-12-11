@@ -225,27 +225,55 @@ public static class CarLights
     /// road some 3 m ahead and lights it to beyond 30 m, so this is the stretch an eye sees lit.</summary>
     public const float PoolMetres = 10f;
 
-    // Added to the rank of a beam lighting the road behind the eye, so it comes after every one in front.
-    private const float BehindMetres = 1000f;
+    // Added to the rank of a beam whose lit road is outside the view but in front of the eye, and of one wholly behind
+    // it, so every beam in view ranks before the first and the first before the second.
+    private const float OutsideViewMetres = 500f, BehindMetres = 1000f;
+
+    /// <summary>How wide the cone is in which a lit road counts as in view, degrees either side of the line of sight:
+    /// the camera's 60° vertical field on a 16:9 window is 46° either side, and this is wider so a beam is not taken
+    /// away or put on as its road crosses the edge of the picture.</summary>
+    public const float ViewHalfAngleDegrees = 55f;
+
+    private static readonly float ViewCosine = MathF.Cos(ViewHalfAngleDegrees * MathF.PI / 180f);
+
+    // A road this close to the eye is in view whatever way it points: the car the eye sits in lights the road from it.
+    private const float AtTheEyeMetres = 2f;
 
     /// <summary>
     /// Where a vehicle's beams come in the order they are drawn in (<see cref="Choose"/>): the distance from
     /// <paramref name="eye"/> to the road they light, the line from the vehicle to <see cref="PoolMetres"/> ahead of it,
-    /// so the car the eye sits in comes first; and after all of those lighting the road in front of the eye along
-    /// <paramref name="forward"/>, those lighting it behind. Ranked by the vehicle alone, the cars beside and behind
-    /// the eye took every beam and the cars in view lit nothing.
+    /// so the car the eye sits in comes first. Every one whose road has a point inside the cone of
+    /// <see cref="ViewHalfAngleDegrees"/> about <paramref name="forward"/> comes before the rest, in front or beside
+    /// the eye, and those lighting the road behind it last. A crossroads seen from its middle shows the cars of both
+    /// streets, and ranked by the vehicle alone, or by the road in front only, the cars beside and behind the eye took
+    /// every beam and the cars in view lit nothing. A zero <paramref name="forward"/> takes the whole round as in view.
     /// </summary>
     public static float BeamRank(Vector3 eye, Vector3 forward, Vector3 position, Quaternion rotation)
     {
         var ahead = Vector3.Transform(Vector3.UnitZ, rotation) * PoolMetres;
         float along = Math.Clamp(Vector3.Dot(eye - position, ahead) / (PoolMetres * PoolMetres), 0f, 1f);
-        float distance = Vector3.Distance(eye, position + ahead * along);
-        return distance + (Vector3.Dot(position + ahead - eye, forward) < 0f ? BehindMetres : 0f);
+        var nearest = position + ahead * along;
+        float distance = Vector3.Distance(eye, nearest);
+        if (forward == Vector3.Zero) return distance;
+        if (distance < AtTheEyeMetres || InView(eye, forward, nearest) || InView(eye, forward, position)
+            || InView(eye, forward, position + ahead * 0.5f) || InView(eye, forward, position + ahead))
+            return distance;
+        return distance + (Vector3.Dot(position + ahead - eye, forward) < 0f ? BehindMetres : OutsideViewMetres);
     }
 
-    /// <summary>How many vehicles' dipped beams are drawn at once: two spots each, unshadowed, beside the street lamps'
-    /// sixteen shadowed ones (<see cref="LampField.Drawn"/>), which they never take from.</summary>
-    public const int BeamsDrawn = 4;
+    // Whether a point lies within the view's cone.
+    private static bool InView(Vector3 eye, Vector3 forward, Vector3 point)
+    {
+        var to = point - eye;
+        float length = to.Length();
+        return length > 0f && Vector3.Dot(to, forward) >= ViewCosine * length * forward.Length();
+    }
+
+    /// <summary>How many vehicles' dipped beams are drawn at once: two spots each, so 32, beside the street lamps'
+    /// sixteen shadowed ones (<see cref="LampField.Drawn"/>), which they never take from. An unshadowed spot costs
+    /// little in Filament's froxel grid, whose limit is about 256 lights; the shadow maps are the cost, and only
+    /// <see cref="BeamsShadowed"/> of the cars have them. Sixteen covers the cars in view at a crossroads.</summary>
+    public const int BeamsDrawn = 16;
 
     /// <summary>How many of those vehicles' beams cast shadows, the first by <see cref="BeamRank"/>: a shadow map each, 512 texels a side,
     /// beside the street lamps' sixteen and the sun's four cascades, well inside Filament's 64. A driver's own car is
