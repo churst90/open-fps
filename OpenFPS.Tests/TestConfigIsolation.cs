@@ -28,6 +28,9 @@ internal static class TestConfigIsolation
         System.Environment.SetEnvironmentVariable("OPENFPS_RENDER_CACHE", Path.Combine(data, "renders"));
         System.Environment.SetEnvironmentVariable("OPENFPS_MESH_CACHE", Path.Combine(data, "meshes"));
         System.Environment.SetEnvironmentVariable("OPENFPS_TEXTURE_CACHE", Path.Combine(data, "textures"));
+        // No engine table is built behind a test's back: a far engine would change from its half-rate self to its table
+        // whenever the build happened to finish. The tests that want one build it and install it (EngineTables.Install).
+        System.Environment.SetEnvironmentVariable("OPENFPS_ENGINE_TABLES", "0");
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try { Directory.Delete(scratch, recursive: true); }

@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-11
+- **Far engines read from their tables (2026-12-11, docs/EFFICIENCY.md stage 5).** A far engine whose model's table is
+  built reads it instead of running at half rate: about 3.5 % of a core a car against 10 to 13 (16 to 21 in full), the
+  engine itself about 1 % against 13 to 18. The tables are recorded from each model's own engine on a background
+  thread as the model is first heard, at rpm steps of 8 %, five loads and four cycles a point, 13 to 17 MB and 27 to
+  40 s of a core each, within 256 MB (OPENFPS_ENGINE_TABLES_MB). The table carries its own crank, driven by the
+  recorded torque, with the load led by the pedal through the plate's flow law (petrol) or the rack (diesel), so the
+  driver and the gears see an engine. On the same 24 s town drive the three city cars are 0.3 to 1.2 dB under their
+  full selves, worst octave 2.6 dB. `/enginedetail on|half|off` compares tables, the half-rate engine and full;
+  OPENFPS_ENGINE_TABLES=0 keeps half rate. Near engines are not touched; a far car's render changes (it is the
+  table now, as the renders Cody approved). Wire hash and door fingerprint do not move.
 - **Sky light (2026-12-11).** The sky cube lit level ground with 19.5 klux at winter noon and the sky model, the photocells
   and the first frame's sky with 5.7 klux. The one figure is now Bird and Hulstrom's clear-sky diffuse irradiance with
   Perez's luminous efficacy (13.9 klux at this noon; the USNO's term below 3 degrees of sun); the cube is scaled to it
@@ -22,6 +32,8 @@
   OpenGL went from 24 to 44 fps to 60 with the GPU at 3 ms a frame; Vulkan 60. The ten-second `Graphics:` line now
   gives the per-stage milliseconds, the worst gap, frames over 50 ms and the garbage collections. Wire hash and door
   fingerprint unchanged. Details in docs/GRAPHICS.md, "Frame stall, as built".
+- Heard by Cody: arriving on the city is clean and free of crackle (cars appear after about a second, moving in
+  real time), and echoes and other rooms' reverb a block later cannot be told from before.
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its

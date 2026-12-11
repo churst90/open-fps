@@ -4,7 +4,16 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- Echoes and other rooms' reverb 21 ms later (2026-12-10, `OPENFPS_OFFMIX_REST`, on by default; `=0` is the old
+- Far engines read from their tables (2026-12-11, docs/EFFICIENCY.md stage 5). Restart the client. Each car model's
+  table is built in the background the first time a far car of that model is heard, about half a minute a model
+  (`/enginedetail` says which are ready); until then far cars run at half rate as before. Stand on Main Street's east
+  pavement at `/tp 8.0 45.0 0.2` (checked with `--walk-pair ears=`) with traffic about, and switch between
+  `/enginedetail on` (tables), `/enginedetail half` (the half-rate engine) and `/enginedetail off` (every engine in
+  full). Far cars should sound the same in all three; listen for a loop or sameness in a far car, a click or a jump
+  in pitch as a car comes near and is handed back to its full engine, and a far car revving where it should not. The
+  game's tables are a third of the set you heard (rpm steps of 8 % against 5, four cycles against six, five loads
+  against seven); renders at 150 m in `~/openfps-listen/wavetables-game/`, each `1_full`, `2_half_rate` and `3_table`.
+- APPROVED by Cody 2026-12-11 ("no big deal, couldn't even tell"): echoes and other rooms' reverb 21 ms later (2026-12-10, `OPENFPS_OFFMIX_REST`, on by default; `=0` is the old
   way). Restart the client. They are the same sound a block (21 ms) behind the direct sound, which lightens the
   mixer by about 17 points on a busy street. Stand on Main Street's east pavement at `/tp 8.0 45.0 0.2` (checked
   with `--walk-pair ears=`), with traffic about: the echoes off the buildings should be as before, and a door or
@@ -349,7 +358,7 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
 - APPROVED by Cody 2026-12-11 ("they sound so close that who's going to know the difference really at that
-  distance"; next: into the game behind `/enginedetail`): wavetables (2026-12-11, docs/EFFICIENCY.md stage 4): three city cars (i4_midsize, v6, step_van) on a 24 s town
+  distance"; in the game since, see the first item): wavetables (2026-12-11, docs/EFFICIENCY.md stage 4): three city cars (i4_midsize, v6, step_van) on a 24 s town
   drive at 150 m and 300 m, each as 1_full (the synthesis), 2_far_tier (the half-rate engine far cars use now) and
   3_table (the car's own engine recorded on a dyno and read back), at game level; "louder" is the same files 28 dB
   up. Listen for whether the table sounds like the same engine, and for a loop or sameness in it. It costs 3 to 5 %

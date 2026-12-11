@@ -6,7 +6,7 @@ namespace OpenFPS.Sound.Core;
 /// <summary>
 /// One mixer's live levers, which the player's console turns to judge the mix by ear: the reflections' two
 /// trims (`/tail`, `/copies`, `/reflections`), the traced echoes (`/echoes`), the cabin's response (`/cabin`),
-/// far engines at reduced detail (`/enginedetail`) and the exhaust valves' rush (`/valveflow`). Every voice of
+/// far engines at reduced detail or from their tables (`/enginedetail`) and the exhaust valves' rush (`/valveflow`). Every voice of
 /// that mixer reads this one, so a lever turned in one world never reaches another (a test beside a session,
 /// a lab comparing two settings).
 ///
@@ -56,6 +56,18 @@ public sealed class MixSettings
     }
     private int _reduced = 1;
 
+    /// <summary>Whether far engines read their model's table once it is built (EngineTable), instead of running at half
+    /// rate: OPENFPS_ENGINE_TABLES=0 and `/enginedetail half` keep the half-rate engine, for an A/B. Only where
+    /// <see cref="ReducedFarEngines"/> is on. Off unless asked for, as the game's mix does (FromEnvironment): a table is built
+    /// in the background, and a mix made for a render or a test must not change when one finishes. Read by every engine
+    /// of the mixer's world as it renders.</summary>
+    public bool FarEngineTables
+    {
+        get => Volatile.Read(ref _tables) != 0;
+        set => Volatile.Write(ref _tables, value ? 1 : 0);
+    }
+    private int _tables;
+
     /// <summary>The exhaust valves' rush (EngineSynth.BlowdownJet): `/valveflow` in game and the lab's A/B.
     /// Read by every engine of the mixer's world as it renders, on the render pool's threads.</summary>
     public bool ValveJetNoise
@@ -72,13 +84,14 @@ public sealed class MixSettings
     public float CopiesTrim => MathF.Pow(10f, CopiesDb / 20f);
 
     /// <summary>The shipped mix, unless the run's environment chose any of it: OPENFPS_ECHOES=off,
-    /// OPENFPS_TAIL_DB, OPENFPS_COPIES_DB, OPENFPS_ENGINE_DETAIL=0. What the game's mixer starts with.</summary>
+    /// OPENFPS_TAIL_DB, OPENFPS_COPIES_DB, OPENFPS_ENGINE_DETAIL=0, OPENFPS_ENGINE_TABLES=0. What the game's mixer starts with.</summary>
     public static MixSettings FromEnvironment()
     {
         var m = new MixSettings
         {
             TracedEchoesOn = !string.Equals(System.Environment.GetEnvironmentVariable("OPENFPS_ECHOES"), "off", StringComparison.OrdinalIgnoreCase),
             ReducedFarEngines = System.Environment.GetEnvironmentVariable("OPENFPS_ENGINE_DETAIL") != "0",
+            FarEngineTables = System.Environment.GetEnvironmentVariable("OPENFPS_ENGINE_TABLES") != "0",
         };
         if (EnvDb("OPENFPS_TAIL_DB") is float tail) m.TailDb = tail;
         if (EnvDb("OPENFPS_COPIES_DB") is float copies) m.CopiesDb = copies;
