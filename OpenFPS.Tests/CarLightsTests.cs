@@ -268,6 +268,50 @@ public class CarLightsTests
         Assert.True(CarLights.BeamRank(eye, north, new Vector3(0f, 0.5f, -1f), Quaternion.Identity) < 1.5f);
     }
 
+    /// <summary>
+    /// An eye at a crossroads looking north: cars on the street ahead and on the cross street, some coming at it and some
+    /// going away, all have their beams drawn before a car behind the eye, up to the cap.
+    /// </summary>
+    [Fact]
+    public void An_eye_at_a_crossroads_sees_the_lit_roads_of_both_streets_before_any_behind_it()
+    {
+        var eye = new Vector3(0f, 1.7f, 0f);
+        var north = Vector3.UnitZ;
+        var south = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI);
+        var east = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+        var west = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -MathF.PI / 2f);
+        var cars = new List<(int Id, Vector3 At, Quaternion Turn)>();
+        // North street ahead, both ways: 12 cars, and the cross street's two lanes east and west of it: 4 more, 16 in view.
+        for (int i = 0; i < 6; i++)
+        {
+            cars.Add((10 + i, new Vector3(-2f, 0f, 15f + 15f * i), Quaternion.Identity));
+            cars.Add((20 + i, new Vector3(2f, 0f, 20f + 15f * i), south));
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            cars.Add((30 + i, new Vector3(-25f - 8f * i, 0f, 20f), east));
+            cars.Add((40 + i, new Vector3(25f + 8f * i, 0f, 20f), west));
+        }
+        // Behind the eye: one close, one far, both facing away from it and one facing it.
+        cars.Add((50, new Vector3(3f, 0f, -4f), south));
+        cars.Add((51, new Vector3(-3f, 0f, -30f), south));
+        cars.Add((52, new Vector3(-3f, 0f, -30f), Quaternion.Identity));
+        var ranked = cars.Select(c => (c.Id, CarLights.BeamRank(eye, north, c.At, c.Turn))).ToList();
+        var drawn = new HashSet<int>();
+        CarLights.Choose(ranked, CarLights.BeamsDrawn, drawn);
+        Assert.Equal(CarLights.BeamsDrawn, drawn.Count);
+        foreach (int id in cars.Where(c => c.Id < 50).Select(c => c.Id)) Assert.Contains(id, drawn);
+        Assert.DoesNotContain(50, drawn);
+        Assert.DoesNotContain(51, drawn);
+        // The cap is met by the cars in view, so a car behind takes none of the 16 until fewer are in view.
+        var fewer = cars.Where(c => c.Id is >= 10 and < 14 or >= 50).Select(c => (c.Id, CarLights.BeamRank(eye, north, c.At, c.Turn))).ToList();
+        CarLights.Choose(fewer, 6, drawn = new HashSet<int>());
+        Assert.All(new[] { 10, 11, 12, 13 }, id => Assert.Contains(id, drawn));
+        Assert.Equal(2, drawn.Count(id => id >= 50));
+        // Only the first two by rank cast shadows.
+        Assert.Equal(CarLights.BeamsShadowed, CarLights.Shadowed(ranked, drawn = new HashSet<int>(cars.Select(c => c.Id))).Count);
+    }
+
     [Fact]
     public void A_patrol_car_at_night_has_its_lamps_bar_and_a_door_heard_open()
     {

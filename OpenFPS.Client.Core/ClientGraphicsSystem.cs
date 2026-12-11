@@ -1152,7 +1152,7 @@ public sealed class ClientGraphicsSystem
     /// through the paint.</para>
     ///
     /// <para>A vehicle has its lamps' faces, a light bar if it carries a siren, and any door heard opening drawn on it
-    /// (<see cref="CarLights"/>); the beams of those lighting the road nearest the eye looking along
+    /// (<see cref="CarLights"/>); the beams of the sixteen whose lit road is in view, nearest the eye first, looking along
     /// <paramref name="forward"/> (<see cref="CarLights.BeamRank"/>), and the flashes of the nearest, go into
     /// <paramref name="lights"/>.</para>
     /// </summary>
