@@ -116,8 +116,14 @@ public sealed class Scene : IDisposable
     /// <summary>A camera at an eye position looking at a point, both in game coordinates; field of view vertical,
     /// in degrees.</summary>
     public void Camera(Vector3 eye, Vector3 target, float fovDegrees = 60f, float nearMetres = NearMetres, float farMetres = 2000f)
-        => F.ofg_camera(_handle, Axes.Array(Axes.ToFilament(eye)), Axes.Array(Axes.ToFilament(target)),
+    {
+        Eye = eye;
+        F.ofg_camera(_handle, Axes.Array(Axes.ToFilament(eye)), Axes.Array(Axes.ToFilament(target)),
                         Axes.Array(Axes.ToFilament(Vector3.UnitY)), fovDegrees, nearMetres, farMetres);
+    }
+
+    /// <summary>Where the camera was last put, game coordinates: what is nearest it is drawn with the most care.</summary>
+    public Vector3 Eye { get; private set; }
 
     /// <summary>The camera's exposure as a real camera's. The default is the sunny-16 rule: f/16, 1/125 s, ISO 100.</summary>
     public void Exposure(float aperture = 16f, float shutterSeconds = 1f / 125f, float iso = 100f)
@@ -133,6 +139,39 @@ public sealed class Scene : IDisposable
     /// <summary>The sun's shadow map: texels a side, cascades (1 to 4), how far shadows are drawn, contact shadows.</summary>
     public void SunShadows(uint mapSize = 2048, uint cascades = 4, float farMetres = 80f, bool contactShadows = false)
         => F.ofg_sun_shadows(_handle, mapSize, cascades, farMetres, contactShadows ? 1 : 0);
+
+    /// <summary>
+    /// The undersides of the bodies standing clear of the ground, each nine floats in the engine's frame: its centre and
+    /// the half-edges along its two sides. They darken the sky's light on whatever lies beneath them by the share of the
+    /// sky they hide (sky.fs), at most 16 of them. False if the library is older than this call.
+    /// </summary>
+    public bool Occluders(float[] parallelograms, int count)
+    {
+        var filament = new float[count * 9];
+        for (int i = 0; i < count * 3; i++)
+        {
+            var v = Axes.ToFilament(new Vector3(parallelograms[3 * i], parallelograms[3 * i + 1], parallelograms[3 * i + 2]));
+            filament[3 * i] = v.X; filament[3 * i + 1] = v.Y; filament[3 * i + 2] = v.Z;
+        }
+        try { F.ofg_occluders(_handle, filament, (uint)count); return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    /// <summary>
+    /// The sun's shadow map's biases, near and far hints, cascade splits and its two switches, as Filament's
+    /// ShadowOptions take them (see the C face). False if the library is older than this call.
+    /// </summary>
+    public bool SunShadowTuning(float constantBias, float normalBias, float polygonOffsetConstant, float polygonOffsetSlope,
+                                float nearHint, float farHint, float split0, float split1, float split2, bool stable, bool lispsm)
+    {
+        try
+        {
+            F.ofg_sun_shadow_tuning(_handle, new[] { constantBias, normalBias, polygonOffsetConstant, polygonOffsetSlope, nearHint,
+                                                     farHint, split0, split1, split2, stable ? 1f : 0f, lispsm ? 1f : 0f });
+            return true;
+        }
+        catch (EntryPointNotFoundException) { return false; }
+    }
 
     /// <summary>Screen-space ambient occlusion: its radius in metres and quality (0 low, 1 medium, 2 high).</summary>
     public void AmbientOcclusion(bool enabled = true, float radiusMetres = 0.5f, uint quality = 1)

@@ -29,10 +29,40 @@ vec4 skyCell(highp vec3 p, vec3 n) {
     return texture(materialParams_skyMap, uv);
 }
 
+// The share of the sky left by the undersides of bodies standing clear of the ground (ofg_occluders): each a
+// parallelogram, and the share it hides from a face is its view factor from there, Lambert's formula for a polygon
+// (the sum over its edges of the angle each makes at the point times the cosine of the face's normal with the edge's
+// plane's normal, over 2 pi), exact for a face looking at one entirely in front of its horizon. A face beneath an
+// underside, with all four corners in front of it, takes it; a roof, a wall and the body's own panels do not.
+float bodiesOver(highp vec3 p, vec3 n) {
+    int count = int(texelFetch(materialParams_occluders, ivec2(0, 1), 0).x);
+    float hidden = 0.0;
+    for (int i = 0; i < 16; i++) {
+        if (i >= count) break;
+        highp vec3 c = texelFetch(materialParams_occluders, ivec2(3 * i, 0), 0).xyz;
+        highp vec3 u = texelFetch(materialParams_occluders, ivec2(3 * i + 1, 0), 0).xyz;
+        highp vec3 w = texelFetch(materialParams_occluders, ivec2(3 * i + 2, 0), 0).xyz;
+        highp vec3 down = normalize(cross(u, w));
+        if (down.y > 0.0) down = -down;
+        // Past two and a half metres of the edge a clearance of a few decimetres hides under a hundredth of the sky.
+        if (dot(down, p - c) < 0.01 || length(p.xz - c.xz) > length(u.xz) + length(w.xz) + 2.5) continue;
+        highp vec3 a = c - u - w - p, b = c + u - w - p, d = c + u + w - p, e = c - u + w - p;
+        if (min(min(dot(a, n), dot(b, n)), min(dot(d, n), dot(e, n))) <= 0.0) continue;
+        a = normalize(a); b = normalize(b); d = normalize(d); e = normalize(e);
+        float sum = acos(clamp(dot(a, b), -1.0, 1.0)) * dot(normalize(cross(a, b)), n)
+                  + acos(clamp(dot(b, d), -1.0, 1.0)) * dot(normalize(cross(b, d)), n)
+                  + acos(clamp(dot(d, e), -1.0, 1.0)) * dot(normalize(cross(d, e)), n)
+                  + acos(clamp(dot(e, a), -1.0, 1.0)) * dot(normalize(cross(e, a)), n);
+        hidden += abs(sum) * 0.15915494;
+    }
+    return 1.0 - clamp(hidden, 0.0, 1.0);
+}
+
 float skyHere(highp vec3 p, vec3 n) {
-    if (materialParams.skyFrame.z <= 0.0) return 1.0;
+    float under = bodiesOver(p, n);
+    if (materialParams.skyFrame.z <= 0.0) return under;
     vec4 seen = skyCell(p, n);
-    return skyOpen(p, n) ? seen.x : seen.y;
+    return (skyOpen(p, n) ? seen.x : seen.y) * under;
 }
 
 // The light a covered face takes from the floor under it and the cover over it, cd/m2 for an albedo of 1: each one's
