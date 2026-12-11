@@ -149,6 +149,49 @@ public class ClientGraphicsTests
     }
 
     [Fact]
+    public void Exposure_is_gentle_by_default_and_the_choice_is_saved()
+    {
+        var was = Pictures.Exposure;
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-exposure-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            // Cody, 2026-12-10: the eye's own pace brightened and darkened the picture with every turn. A file from
+            // before the setting has none.
+            Assert.Equal("Gentle", new ClientSettings().Exposure);
+            Assert.Equal("Gentle", System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.Exposure);
+            Assert.Equal(ExposureMode.Steady, Pictures.ParseExposure(" STEADY "));
+            Assert.Null(Pictures.ParseExposure("1"));
+            Assert.Equal(Pictures.Exposures.Length, Enum.GetValues<ExposureMode>().Length);
+
+            int saved = 0;
+            Assert.Equal($"Exposure {Pictures.Describe(ExposureMode.Eye)}.", ClientGameSession.ExposureCommand(new[] { "eye" }, () => saved++));
+            Assert.Equal(1, saved);
+            Assert.Equal(ExposureMode.Eye, Pictures.Exposure);
+            Assert.Equal($"Exposure {Pictures.Describe(ExposureMode.Eye)}.", ClientGameSession.ExposureCommand(Array.Empty<string>(), () => saved++));
+            Assert.Equal("Say /exposure gentle, steady, or eye.", ClientGameSession.ExposureCommand(new[] { "auto" }, () => saved++));
+            Assert.Equal(1, saved);
+
+            new ClientSettings().Save(path);
+            var loaded = ClientSettings.Load(path);
+            Assert.Equal("Eye", loaded.Exposure);
+            Pictures.Exposure = ExposureMode.Gentle;
+            loaded.ApplyNavigationAids();
+            Assert.Equal(ExposureMode.Eye, Pictures.Exposure);
+
+            // A word the game does not know falls back to the default.
+            loaded.Exposure = "auto";
+            loaded.ApplyNavigationAids();
+            Assert.Equal(ExposureMode.Gentle, Pictures.Exposure);
+        }
+        finally
+        {
+            Pictures.Exposure = was;
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
     public void The_switches_are_off_by_default_and_saved()
     {
         var (on, full) = (Pictures.On, Pictures.FullScreen);

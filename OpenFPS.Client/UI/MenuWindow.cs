@@ -357,6 +357,9 @@ public sealed class MenuWindow : Form
         // What draws them, from the next time they start (/graphics opengl or vulkan).
         var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(layout, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
+        // How the exposure follows the light (/exposure).
+        var exposures = Pictures.Exposures.Select(Pictures.Describe).ToList();
+        var exposure = Choice(layout, "Graphics exposure", exposures, Pictures.Describe(Pictures.Exposure));
         // How many of the window's pixels they draw (/graphics scale).
         layout.Controls.Add(new Label { Text = "Graphics render scale, percent", AutoSize = true });
         var scale = new NumericUpDown
@@ -401,6 +404,7 @@ public sealed class MenuWindow : Form
             if (chosen != Pictures.Backend) Pictures.BackendFromEnvironment = false;
             Pictures.Backend = chosen;
             Pictures.ScalePercent = (int)scale.Value;
+            Pictures.Exposure = Pictures.Exposures[Math.Clamp(exposure.SelectedIndex, 0, exposures.Count - 1)];
             _settings.Save();
             _services.ApplySettings();
             form.DialogResult = DialogResult.OK;

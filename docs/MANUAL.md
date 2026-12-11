@@ -556,6 +556,11 @@ A team holds up to 16 players. Your team's player beacons sound on a different i
   doors, woods and trees, fences and hedges) out to 500, 800 or 1,200 m. Tiles load and drop as you
   move.
   Medium is the default. Saved. Other maps are always loaded whole.
+- `/graphics on|off|opengl|vulkan|scale PERCENT`: the world drawn in the game window, what draws it, and how
+  many of the window's pixels it draws. Saved.
+- `/exposure gentle|steady|eye`: how the picture brightens and darkens with the light. Gentle (the default)
+  follows it slowly, and only half as far when you look out of a door; Steady is set by the time of day and the
+  place alone, never by where you look; Eye adapts quickly, as an eye does. Saved.
 - On a map you own you have the building commands: `/spawn`, `/move x y z`, `/savemap`, the
   building verbs and the sound tools (see Staff commands).
 
@@ -984,7 +989,7 @@ value.
   default), or every engine in full.
 
 `/tail`, `/copies`, `/reflections`, `/cabin`, `/echoes`, `/valveflow` and `/enginedetail` last until you quit.
-`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/edges`, `/aimassist`, `/units`, `/detail`, `/track` and `/drivecues` are saved.
+`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/edges`, `/aimassist`, `/units`, `/detail`, `/track`, `/drivecues`, `/graphics` and `/exposure` are saved.
 
 `/track KIND` chooses what comma and period step through, like Shift+comma and Shift+period.
 

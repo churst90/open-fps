@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-11
+- An exposure setting: `/exposure gentle|steady|eye`, and a drop-down in both Settings dialogs, saved. The picture
+  used to brighten and darken as fast as an eye with every turn, which Cody found could drive players mad. Gentle,
+  now the default, aims halfway in stops between the eye and a steady exposure and moves there in about 1 s to
+  brighter and 2.5 s to darker. Steady is set by the time of day, a roof and the lamps where you stand, never by
+  where you look, and drifts in 8 s. Eye is the old behaviour. Client only: the wire hash bbcafc1d93a7 and the door
+  fingerprint 2e3eb8421f15 do not move, and no library is rebuilt.
+
 ## 2026-12-10
 - Less garbage at a city login, the sound unchanged (docs/EFFICIENCY.md, stages 2 and 3): a world snapshot holds only
   what changed over its base, and the reverb buses' ranking, the timbre and hob lookups, the loudness placement, the

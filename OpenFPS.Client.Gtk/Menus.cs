@@ -356,6 +356,10 @@ internal static partial class GtkClientProgram
         var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(box, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
 
+        // How the exposure follows the light (/exposure).
+        var exposures = Pictures.Exposures.Select(Pictures.Describe).ToList();
+        var exposure = Choice(box, "Graphics exposure", exposures, Pictures.Describe(Pictures.Exposure));
+
         // How many of the window's pixels they draw (/graphics scale).
         box.Append(Label.New("Graphics render scale, percent"));
         var scale = SpinButton.NewWithRange(Pictures.LowestScalePercent, Pictures.HighestScalePercent, 5);
@@ -392,6 +396,7 @@ internal static partial class GtkClientProgram
             if (chosen != Pictures.Backend) Pictures.BackendFromEnvironment = false;
             Pictures.Backend = chosen;
             Pictures.ScalePercent = (int)scale.GetValue();
+            Pictures.Exposure = Pictures.Exposures[(int)Math.Min(exposure.GetSelected(), (uint)(exposures.Count - 1))];
             _settings.Save();
             _shell?.ApplyGraphics();
             _session.SendAimAssist();

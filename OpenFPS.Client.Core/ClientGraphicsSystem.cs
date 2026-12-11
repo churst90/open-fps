@@ -812,16 +812,18 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>
     /// The eye's exposure at this tick: the incident meter on the sun and the moon where they reach the eye, the share
-    /// of the sky the clear-sky cube last gave that the eye sees, and the lamps and fires in sight, moved towards by the eye's adaptation (cones in 0.1 s to brighten,
-    /// rods in 0.4 s to darken).
+    /// of the sky the clear-sky cube last gave that the eye sees, and the lamps and fires in sight, moved towards at
+    /// the pace the player's exposure setting gives (<see cref="Pictures.Exposure"/>; the eye's own is cones in 0.1 s
+    /// to brighten, rods in 0.4 s to darken).
     /// </summary>
     private void UpdateExposure(SkyLight light, double now)
     {
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
         double nearLux = Volatile.Read(ref _lit).EyeLux + (Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0);
-        double target = Photometer.AppliedEv100(light, skyLux, nearLux, Volatile.Read(ref _sight));
+        var mode = Pictures.Exposure;
+        double target = Photometer.TargetEv100(mode, light, skyLux, nearLux, Volatile.Read(ref _sight));
         double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
-        _exposureEv = Photometer.Adapt(_exposureEv, target, seconds);
+        _exposureEv = Photometer.Adapt(_exposureEv, target, seconds, mode);
         _exposureAt = now;
         Volatile.Write(ref _exposure, (float)_exposureEv);
     }
