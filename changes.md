@@ -15,6 +15,13 @@
   deck within 12 m of an opening, nothing deeper, nothing for a shut room or at night. The deck is lit but still reads
   as a luma of a few at the street's exposure; local adaptation is left to the exposure. No shader, native, wire or
   sound change: wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move.
+- **Frame stall (2026-12-11).** The client drew 9 to 19 frames a second at 2560x1600 on Main Street at noon. The lamps'
+  shadow maps were the cost: sixteen are always drawn, and at noon they are the rooms' lamps, a few hundred lux under a
+  hundred thousand of sun. A drawn lamp whose pool is under 1/256 of the open sky's light on the eye now has no shadow
+  map (`LampField.Lit.Faint`); under a roof and at night nothing changes. In the lab on the NVIDIA card, live walk,
+  OpenGL went from 24 to 44 fps to 60 with the GPU at 3 ms a frame; Vulkan 60. The ten-second `Graphics:` line now
+  gives the per-stage milliseconds, the worst gap, frames over 50 ms and the garbage collections. Wire hash and door
+  fingerprint unchanged. Details in docs/GRAPHICS.md, "Frame stall, as built".
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its

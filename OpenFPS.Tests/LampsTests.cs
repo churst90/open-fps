@@ -192,6 +192,20 @@ public class LampsTests
         Assert.Equal(0.0, lit.EyeLux);
     }
 
+    [Fact]
+    public void A_lamp_far_below_the_daylight_on_the_eye_is_drawn_without_a_shadow_map()
+    {
+        // A corridor's panel under open sky at noon puts a few hundred lux where the sun puts a hundred thousand: its
+        // shadow would change no pixel and costs a pass. In the dark, or under a roof, it keeps the shadow.
+        var panel = new LampField.Fixture(1, "lights_corridor", new Vector3(0f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var field = LampField.From(new[] { panel });
+        var eye = new Vector3(1f, 1.6f, 0f);
+        var noon = field.Choose(eye, 100_000, false, Slab("Concrete"));
+        Assert.Single(noon.Lamps);
+        Assert.Contains(1, noon.Faint);
+        Assert.Empty(field.Choose(eye, 20, false, Slab("Concrete")).Faint);
+    }
+
     // A slab of material under the origin, its top at the ground, owned by entity 50.
     private static TriangleWorld Slab(string material)
     {

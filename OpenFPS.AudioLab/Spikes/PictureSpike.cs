@@ -236,7 +236,8 @@ public static class PictureSpike
             double frameMs = 0, skyMs = 0;
             var picture = new WorldPicture { Runner = work => work(), Textures = args.Contains("flat") ? null : new SurfaceTextures() };
             clock.Restart();
-            var rgba = Renderer.Picture(size[0], size[1], scene =>
+            bool windowed = Arg(args, "window") != null;
+            Action<Scene> build = scene =>
             {
                 scene.RenderScale(scale);
                 float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour,
@@ -269,13 +270,13 @@ public static class PictureSpike
                 // as the client does (one record of the spots across frames), each frame saved.
                 if (walk > 0)
                 {
-                    var spots = new Dictionary<(int, Vector3, float), int>();
+                    var spots = new Dictionary<(int, Vector3, float, bool), int>();
                     var flat = Vector3.Normalize(new Vector3(pose.Forward.X, 0f, pose.Forward.Z));
                     for (int i = 0; i <= walk; i++)
                     {
                         var at = eye + flat * (i * walkStep);
                         var chosen = lamps.Choose(at, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry, !args.Contains("unlanded"));
-                        ClientGraphicsSystem.Light(scene, chosen.Lamps, spots);
+                        ClientGraphicsSystem.Light(scene, chosen.Lamps, spots, chosen.Faint);
                         ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(at, pose.Forward));
                         if (scene.Read(out _) is { } walked)
                             Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-w{i:D3}.png", walked, (int)size[0], (int)size[1]);
@@ -334,7 +335,7 @@ public static class PictureSpike
                 if (Arg(args, "cascades") is { } cascadeArg) scene.SunShadows(cascades: uint.Parse(cascadeArg));
                 if (Arg(args, "scale") is { } scaleArg) scene.RenderScale(float.Parse(scaleArg, CultureInfo.InvariantCulture));
                 int timed = (int)Num(args, "time", 0f);
-                if (timed > 0) TimeFrames(scene, timed);
+                if (timed > 0 && !windowed) TimeFrames(scene, timed);
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)
                 {
@@ -347,7 +348,39 @@ public static class PictureSpike
                     for (int i = 0; i < frames; i++) { scene.SkyCube(cube.Size, cube.Faces, cube.RadianceSh); scene.Read(out _); }
                     skyMs = frameClock.Elapsed.TotalMilliseconds / frames - frameMs;
                 }
-            }, out string error, backend);
+            };
+            string error = "";
+            if (windowed)
+            {
+                // window=SECONDS draws the view for that long into a real X window at the full size, as the game does: a
+                // swap chain on a window, presented, readable unless noreadable. Prints where the render thread's time went.
+                // live=SPEED has the client's own graphics system follow an eye walking along the heading at SPEED m/s, on a
+                // loop like the game's, instead of the one still view: lamps chosen, sky and wet maps remade on the niced
+                // threads, the picture following each new snapshot.
+                Action<Renderer>? live = null;
+                if (Arg(args, "live") is { } liveArg)
+                {
+                    float speed = float.Parse(liveArg, CultureInfo.InvariantCulture);
+                    var flat = new Vector3(MathF.Sin(heading), 0f, MathF.Cos(heading));
+                    drawing.SetRoads(MapRoadsBuilder.Build(data, Array.Empty<CrossingRails>()));
+                    live = renderer =>
+                    {
+                        drawing.Attach(renderer);
+                        var lived = Stopwatch.StartNew();
+                        while (!liveStop)
+                        {
+                            double t = lived.Elapsed.TotalSeconds;
+                            drawing.Update(new ClientGraphicsSystem.Pose(eye + flat * (float)(speed * t), pose.Forward), snap, -1,
+                                           t + 1000.0, wind, args.Contains("nofire") ? double.NaN : t + 5000.0);
+                            Thread.Sleep(8);
+                        }
+                        drawing.Detach();
+                    };
+                }
+                WindowRun(build, size[0], size[1], backend, (int)Num(args, "window", 10f), !args.Contains("noreadable"), (int)Num(args, "cap", 60), live);
+                continue;
+            }
+            var rgba = Renderer.Picture(size[0], size[1], build, out error, backend);
             if (rgba == null) { Console.WriteLine($"  no picture: {error}"); return 1; }
             string file = headings.Length == 1 ? output : Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}.png";
             Png.Save(file, rgba, (int)size[0], (int)size[1]);
@@ -359,6 +392,67 @@ public static class PictureSpike
         }
         return 0;
     }
+
+    // The game's render thread on a real window of the screen's: an override-redirect child of the root, so no window manager
+    // moves or focuses it (the compositor still draws it). Intervals are every gap between drawn frames.
+    private static volatile bool liveStop;
+
+    private static void WindowRun(Action<Scene> build, uint width, uint height, int backend, int seconds, bool readable, int cap, Action<Renderer>? live)
+    {
+        IntPtr display = XOpenDisplay(IntPtr.Zero);
+        int screen = XDefaultScreen(display);
+        ulong root = XRootWindow(display, screen);
+        ulong top = XCreateSimpleWindow(display, root, 0, 0, width, height, 0, 0, 0);
+        var attributes = new byte[128];
+        BitConverter.GetBytes(1).CopyTo(attributes, 88);
+        XChangeWindowAttributes(display, top, 1UL << 9, attributes);
+        XMapWindow(display, top);
+        // As the game's: the picture is a child window of a toplevel that something else (GTK there) owns.
+        ulong win = System.Environment.GetEnvironmentVariable("OPENFPS_LAB_TOPLEVEL") == "1" ? top : XCreateSimpleWindow(display, top, 0, 0, width, height, 0, 0, 0);
+        if (win != top) XMapWindow(display, win);
+        XFlush(display);
+        using var renderer = new Renderer { FrameCap = cap, Intervals = new List<float>() };
+        if (live == null) renderer.Post(build);
+        if (!renderer.Start(win, width, height, backend, readable)) { Console.WriteLine($"  window: {renderer.Failure}"); return; }
+        liveStop = false;
+        var liveThread = live == null ? null : new Thread(() => live(renderer)) { IsBackground = true, Name = "Live" };
+        liveThread?.Start();
+        Thread.Sleep(live == null ? 3000 : 8000);
+        renderer.TakeStats();
+        int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+        long f0 = Interlocked.Read(ref renderer.Frames);
+        renderer.Intervals = new List<float>();
+        var clock = Stopwatch.StartNew();
+        Thread.Sleep(seconds * 1000);
+        var s = renderer.TakeStats();
+        var iv = renderer.Intervals.OrderBy(x => x).ToList();
+        double secs = clock.Elapsed.TotalSeconds;
+        long frames = Interlocked.Read(ref renderer.Frames) - f0;
+        double n = Math.Max(1, s.Frames);
+        string Q(double q) => iv.Count == 0 ? "n/a" : $"{iv[Math.Min(iv.Count - 1, (int)(iv.Count * q))]:F1}";
+        Console.WriteLine($"  window {width}x{height} {renderer.Backend} readable={readable} cap={cap}: {frames / secs:F1} frames a second; interval ms median {Q(0.5)} p90 {Q(0.9)} p99 {Q(0.99)} max {Q(1.0)}; "
+                        + $"{s.Slow} over 50 ms");
+        Console.WriteLine($"    a frame, mean ms: commands {s.Commands / n:F2} hook {s.Every / n:F2} textures {s.Pump / n:F2} begin {s.Begin / n:F2} render {s.Render / n:F2} end {s.End / n:F2} sleep {s.Sleep / n:F2}; "
+                        + $"worst begin {s.MaxBegin:F0} render {s.MaxRender:F0} end {s.MaxEnd:F0} work {s.MaxWork:F0}; refused {s.Refused}; GPU {s.Gpu / Math.Max(1, s.GpuFrames):F1} mean; GC {GC.CollectionCount(0) - g0}/{GC.CollectionCount(1) - g1}/{GC.CollectionCount(2) - g2}");
+        Console.WriteLine("    first intervals: " + string.Join(' ', renderer.Intervals.Take(40).Select(x => x.ToString("F0"))));
+        liveStop = true;
+        liveThread?.Join();
+        renderer.Dispose();
+        XDestroyWindow(display, top);
+        XCloseDisplay(display);
+    }
+
+    private const string X11 = "libX11.so.6";
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern IntPtr XOpenDisplay(IntPtr name);
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern int XCloseDisplay(IntPtr display);
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern int XDefaultScreen(IntPtr display);
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern ulong XRootWindow(IntPtr display, int screen);
+    [System.Runtime.InteropServices.DllImport(X11)]
+    private static extern ulong XCreateSimpleWindow(IntPtr display, ulong parent, int x, int y, uint width, uint height, uint borderWidth, ulong border, ulong background);
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern int XChangeWindowAttributes(IntPtr display, ulong window, ulong mask, byte[] attributes);
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern int XMapWindow(IntPtr display, ulong window);
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern int XDestroyWindow(IntPtr display, ulong window);
+    [System.Runtime.InteropServices.DllImport(X11)] private static extern int XFlush(IntPtr display);
 
     // The game's loop with nothing read back: the time between frames, the CPU's part and the GPU's, median and 95th percentile.
     private static void TimeFrames(Scene scene, int count)
