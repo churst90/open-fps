@@ -69,6 +69,8 @@ internal static class TailWorkers
     {
         // A tail ringing down reaches subnormal numbers, a hundred times slower on an Intel processor.
         OpenFPS.Native.Platform.FlushToZero.ThisThread($"TailWorker{id}");
+        // Under the mixer's own priority, so a busy machine cannot hold a block past the mixer's next call.
+        OpenFPS.Native.Platform.MixerThread.ClaimWorker($"TailWorker{id}");
         while (!_stop)
         {
             bool any = false;

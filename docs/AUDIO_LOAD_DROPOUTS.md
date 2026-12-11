@@ -509,3 +509,14 @@ The client's log says what it was given. Headless providers (the tests) are left
 `OPENFPS_MIXER_THREAD=plain` leaves the thread as FMOD made it, for comparison. On the lab's city load
 the late blocks fell from 43 to 13 and the steady peak from 99 % to 73 %; docs/RESOURCES.md section 5
 has the table. Windows and macOS are untouched: FMOD raises its mixer there itself.
+
+The two tail workers (OpenFPS.Audio/SteamAudio/TailWorkers.cs) take the same claim one step lower,
+`SCHED_FIFO` 9, on any core, through `MixerThread.ClaimWorker`. Since the traced echoes and the other
+rooms' reverb moved onto them, a block they are handed is due at the mixer's next call, 21.3 ms later;
+at normal priority, with a build or the graphics on the other cores, they missed it about ten times a
+second in Cody's first three minutes on the city (1,700 late blocks, each an echo left out for one
+block). With the lab's city load and twelve busy loops on cores 12-23 beside it, late blocks in two
+runs went from 1,630 and 322 to 5 and 0; with the machine quiet, from 16 and 5 to 0 and 0. A worker
+sleeps 1 ms whenever it finds nothing to do, so the priority cannot hold a core. The engine render
+pool stays at normal priority: under the same load its starves did not change (10,295 and 19,628
+before, 10,406 and 6,845 after).
