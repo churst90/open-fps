@@ -178,6 +178,9 @@ catalogue and can run in parallel.
 
 ## 7. Decisions for Cody
 
+Cody took all four recommendations on 2026-12-10: snow by `/weather snow` first, each client packs the lanes, ploughs
+and gritters later, and wet leaves keep the wet-road grip until a figure is found.
+
 1. **Snow in the city.** The game takes the weather it is given. Should snow be tried by `/weather snow`,
    or should a winter be possible from the real weather? Recommended: the command first.
 2. **Who packs the lanes.** The server sends packed cells, or each client packs from the vehicles it sees.
