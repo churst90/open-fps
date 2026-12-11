@@ -75,9 +75,9 @@ MODELS = {
         folder="dodge_charger_srt_hellcat__high_quality",
         title="Muscle saloon",
         forward=(0, -1, 0),
-        scale=("length", 5.04, "Dodge Charger LD, 198.4 in long, published figures"),
-        # 1.99 m is the published body width; the widebody flares and door mirrors measure 2.09, so the figure is the mean.
-        figures=dict(length=5.04, width=2.04, height=1.48, wheelbase=3.05),
+        scale=("length", 5.084, "Dodge Charger LD, 200.2 in long (en.wikipedia.org/wiki/Dodge_Charger_(LD), Dodge specifications)"),
+        # Widebody: 78.3 in (1.989 m) wide without mirrors, 58.5 in (1.485 m) high, 120 in (3.048 m) between axles; the same page.
+        figures=dict(length=5.084, width=1.989, height=1.485, wheelbase=3.048),
         drop=[r"^Plate_Rear", r"^extra_1", r"plate_light", r"redeye", r"\|srt", r"srt_0", r"hellcat_15_(doortags|symbols)",
               r"key_hole", r"^gauges_", r"^speedo", r"^tahook", r"brembo", r"^suspension", r"wipers", r"dtr_",
               r"^bumper_f\.006", r"^boot_SUB1_EXT_Chrome", r"\|EXT_Red$", r"navigation|screen|tech-slide",
@@ -104,8 +104,9 @@ MODELS = {
         folder="1980s_cadillac",
         title="Luxury saloon",
         forward=(0, -1, 0),
-        scale=("wheelbase", 3.09, "121.5 in, the Fleetwood Brougham's published wheelbase"),
-        figures=dict(length=5.70, width=2.00, height=1.45, wheelbase=3.09),
+        scale=("wheelbase", 3.086, "121.5 in, the 1983-84 DeVille/Fleetwood's wheelbase (en.wikipedia.org/wiki/Cadillac_DeVille, fifth generation)"),
+        # 221.0 in long, 76.4 in wide, 56.7 in high (four doors, 1978-84): the same page. The model is 1.8 % short in length.
+        figures=dict(length=5.613, width=1.941, height=1.440, wheelbase=3.086),
         drop=[r"^(Emblem|Duck|Icosphere|PlateText|Plate_|PlateLight|Lights_Plane|Cube\.00[78]_|Plane\.017_)", r"\|(Plate|Emblem)",
               r"\|Speedometer", r"^(Text|ignitionlock|lock)"],
         # The rear plate is one chrome piece of the bumper, 0.34 m wide, at the middle.
@@ -129,8 +130,9 @@ MODELS = {
         folder="dodge_mini_ram_van_1984",
         title="Panel van",
         forward=(0, -1, 0),
-        scale=("wheelbase", 2.84, "112 in, the Mini Ram Van's published wheelbase"),
-        figures=dict(length=4.45, width=1.80, height=1.65, wheelbase=2.84),
+        scale=("wheelbase", 2.847, "112.1 in, the Mini Ram Van's wheelbase (en.wikipedia.org/wiki/Dodge_Caravan, first generation, 1984-88)"),
+        # 175.9 in long, 69.5 in wide, 64.4 in high: the same page, the short Caravan and cargo van.
+        figures=dict(length=4.468, width=1.765, height=1.636, wheelbase=2.847),
         # The chrome pieces me_003, 013, 028, 029 and 042 are all lettering and pentastars (found by their connected pieces).
         # me_023 and me_027 are the window seals: thin ribbons that collapse into black wedges when reduced.
         drop=[r"me_00[12]_Material", r"me_(003|013|028|029|042)_chrome", r"me_0(23|27)_black"],
@@ -154,8 +156,9 @@ MODELS = {
         folder="corvette_stingray",
         title="Sports coupe",
         forward=(0, -1, 0),
-        scale=("length", 4.49, "177 in, the Stingray's published length"),
-        figures=dict(length=4.49, width=1.88, height=1.24, wheelbase=2.71),
+        scale=("length", 4.493, "176.9 in, the C7's length (en.wikipedia.org/wiki/Chevrolet_Corvette_(C7))"),
+        # 73.9 in wide, 48.6 in high, 106.7 in between axles: the same page.
+        figures=dict(length=4.493, width=1.877, height=1.234, wheelbase=2.710),
         drop=[r"\|(Shadow|Logo|Plate)$", r"^Object_(134|138)\|", r"^Object_(93|108)\|"],
         mirror=[r"^Object_(104|106)\|"],
         whole=[r"^Object_(81|83|85|110)\|"],
@@ -176,8 +179,9 @@ MODELS = {
         folder="honda_civic",
         title="Compact saloon",
         forward=(-1, 0, 0),
-        scale=("wheelbase", 2.70, "106.3 in, the tenth-generation Civic saloon's published wheelbase"),
-        figures=dict(length=4.65, width=1.80, height=1.41, wheelbase=2.70),
+        scale=("wheelbase", 2.700, "106.3 in, the tenth-generation Civic's wheelbase (en.wikipedia.org/wiki/Honda_Civic_(tenth_generation))"),
+        # Saloon: 4.630-4.662 m long, 1.799 m wide, 1.416 m high: the same page.
+        figures=dict(length=4.646, width=1.799, height=1.416, wheelbase=2.700),
         drop=[r"^Plane\.031_chrom", r"^Plane\.039_chrom"],
         box=[],
         tyre=[r"^Cylinder\.0(06|13|20|27)_black_0\|"],
@@ -301,6 +305,47 @@ def inside(p, box):
     c = p.v[p.t].mean(axis=1)
     x0, x1, y0, y1, z0, z1 = box
     return (c[:, 0] >= x0) & (c[:, 0] <= x1) & (c[:, 1] >= y0) & (c[:, 1] <= y1) & (c[:, 2] >= z0) & (c[:, 2] <= z1)
+
+
+def piece_labels(n, tri):
+    """Each vertex's piece: the smallest vertex index it is joined to through triangles."""
+    label = np.arange(n)
+    for _ in range(4000):
+        m = np.minimum(np.minimum(label[tri[:, 0]], label[tri[:, 1]]), label[tri[:, 2]])
+        new = label.copy()
+        for c in range(3):
+            np.minimum.at(new, tri[:, c], m)
+        new = new[new]
+        if (new == label).all():
+            break
+        label = new
+    return label
+
+
+# A piece of trim narrower than this in both its short directions is a thread, not a surface, m: a collapse leaves such a
+# strip as a sliver a pixel wide that catches the sky alone (measured on the Cadillac: docs/GRAPHICS.md, stage 6).
+THREAD = 0.012
+# A triangle whose shortest height is under this is a speck, m.
+ALTITUDE = 0.005
+
+
+def drop_threads(v, t):
+    """Takes out every piece of a slot whose bounding box is under THREAD in its two shorter sides, or whose area is
+    under a square of that size: thin trim strips and loose slivers. Returns the triangles kept and how many pieces went."""
+    label = piece_labels(len(v), t)
+    lab = label[t[:, 0]]
+    ids, inv = np.unique(lab, return_inverse=True)
+    lo = np.full((len(ids), 3), np.inf)
+    hi = np.full((len(ids), 3), -np.inf)
+    for c in range(3):
+        for a in range(3):
+            np.minimum.at(lo[:, a], inv, v[t[:, c], a])
+            np.maximum.at(hi[:, a], inv, v[t[:, c], a])
+    side = np.sort(hi - lo, axis=1)
+    area = 0.5 * np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1)
+    total = np.bincount(inv, weights=area)
+    thread = (side[:, 1] < THREAD) | (total < THREAD * THREAD)
+    return t[~thread[inv]], int(thread.sum()), len(ids)
 
 
 def drop_small_pieces(me, target):
@@ -428,14 +473,18 @@ def lamps_of(v, t, slots, length):
                 if not sel.any():
                     continue
                 # Loose strips and stray pieces of a lamp's slot would stretch a box over the whole face, so the lit
-                # face is the 10th to 90th percentile of the triangles' centres, and no lamp is wider than 0.5 m.
+                # face is the 10th to 90th percentile of the triangles' centres, and no lamp is wider than 0.4 m or taller than 0.3 m.
                 c = centre[sel]
                 lo, hi = np.percentile(c, 10, axis=0), np.percentile(c, 90, axis=0)
+                # The face stands at the middle of the lamp's depth, not its foremost point: the box is flat and the nose
+                # it sits in is raked and curved, so a face at the extreme tip floats ahead of the body at the corners.
                 z0 = v[t[sel].ravel()][:, 2]
-                lo[2], hi[2] = z0.min(), z0.max()
+                lo[2] = hi[2] = np.percentile(z0, 85 if front else 15)
                 mid = 0.5 * (lo[0] + hi[0])
-                lo[0], hi[0] = max(lo[0], mid - 0.25), min(hi[0], mid + 0.25)
+                lo[0], hi[0] = max(lo[0], mid - 0.2), min(hi[0], mid + 0.2)
                 z = hi[2] if front else lo[2]
+                mid = 0.5 * (lo[1] + hi[1])
+                lo[1], hi[1] = max(lo[1], mid - 0.15), min(hi[1], mid + 0.15)
                 out.append((kind, side, 0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), z, hi[0] - lo[0], hi[1] - lo[1]))
     return out
 
@@ -537,6 +586,9 @@ def bake_one(key, row, root):
         offs = np.cumsum([0] + [len(p.v) for p in ps])[:-1]
         t = np.concatenate([p.t + o for p, o in zip(ps, offs)])
         target = BUDGET[slot] if BUDGET[slot] > 0 else int((MAX_TRIANGLES - spent) * 0.93 * sizes[slot] / max(paint, 1))
+        if slot in ("Bumper", "Grille"):
+            t, gone, pieces = drop_threads(v, t)
+            print(f"  {key} {slot}: {gone} of {pieces} pieces are threads; {len(t)} triangles left")
         rv, rt, rn = reduce_mesh(v, t, max(target, 50))
         if slot in ("Grille", "Bumper", "Interior"):
             # Collapsing thin trim leaves long slivers that read as black spikes; a long, thin triangle is dropped.
@@ -544,6 +596,13 @@ def bake_one(key, row, root):
             longest = np.maximum(np.maximum(e[0], e[1]), e[2])
             area = 0.5 * np.linalg.norm(np.cross(rv[rt[:, 1]] - rv[rt[:, 0]], rv[rt[:, 2]] - rv[rt[:, 0]]), axis=1)
             keep = ~((longest > 0.4) | ((longest > 0.2) & (area < 0.1 * longest * longest)))
+            # Trim a collapse thinned to under ALTITUDE across is under a pixel at any distance the game draws a car from
+            # and reflects the sky alone, a speck: it goes too (the interior's seats keep theirs).
+            alt = 2.0 * area / np.maximum(longest, 1e-9)
+            thin = (alt < ALTITUDE) & (slot != "Interior")
+            print(f"  {key} {slot}: after the collapse {len(rt)} triangles, {int((alt < 0.005).sum())} under 5 mm across, "
+                  f"{int((~keep).sum())} slivers and {int((thin & keep).sum())} specks dropped")
+            keep &= ~thin
             rt, rn = rt[keep], rn[keep]
         geo.append((slot, (rv, rt, rn)))
         if BUDGET[slot] > 0:
@@ -567,6 +626,24 @@ def bake_one(key, row, root):
         remap = np.full(len(verts), -1, dtype=np.int64)
         remap[used] = np.arange(len(used))
         verts, norms, tris = verts[used], norms[used], remap[tris]
+    # The dark lining of a wheel arch (liner, splash guard, flap) shows from outside as black patches where the baked
+    # fender is thin; the game's own wheel stands in an arch of paint, so dark trim in the ring above a tyre goes.
+    cen = verts[tris].mean(axis=1)
+    liner = np.zeros(len(tris), dtype=bool)
+    dark = np.isin(slots, [SLOT["Grille"], SLOT["Floor"]])
+    for z in (front, rear):
+        radial = np.hypot(cen[:, 1] - hub, cen[:, 2] - z)
+        liner |= dark & (radial < radius * 1.45) & (cen[:, 1] > hub - 0.1 * radius)
+        # Interior trim right at the wheel's side of the arch (its inner skin, a seat well) is the same lining.
+        side = (np.abs(cen[:, 0]) > 0.8 * track / 2.0) & (cen[:, 1] < hub + radius)
+        liner |= (slots == SLOT["Interior"]) & side & (radial < radius * 1.45) & (cen[:, 1] > hub - 0.1 * radius)
+    if liner.any():
+        print(f"  {key}: {int(liner.sum())} dark triangles lining a wheel arch taken out")
+        tris, slots = tris[~liner], slots[~liner]
+        used = np.unique(tris.ravel())
+        remap = np.full(len(verts), -1, dtype=np.int64)
+        remap[used] = np.arange(len(used))
+        verts, norms, tris = verts[used], norms[used], remap[tris]
     fn = np.cross(verts[tris[:, 1]] - verts[tris[:, 0]], verts[tris[:, 2]] - verts[tris[:, 0]])
     fn = fn / np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
     glass = (slots == SLOT["Glass"]) & (np.abs(fn[:, 0]) > 0.6)
@@ -575,6 +652,20 @@ def bake_one(key, row, root):
     cabin = (float(gv[:, 2].max()), float(gv[:, 2].min()), float(gv[:, 1].min()),
              float(max(0.15, verts[tris[body].ravel()][:, 1].min())))
     lamps = lamps_of(verts, tris, slots, figures["length"])
+    # A lamp's slot can hold more than its lit face (a housing running down the corner, a trim strip): what lies outside
+    # the box the lamp is given, with a margin, is not a lamp and stays out of the lamp slots.
+    cen = verts[tris].mean(axis=1)
+    stray = np.zeros(len(tris), dtype=bool)
+    for kind, name in ((0, "HeadLamp"), (1, "TailLamp"), (2, "Indicator")):
+        on = slots == SLOT[name]
+        for k, side, x, y, z, w, h in lamps:
+            if k != kind:
+                continue
+            near = on & (np.sign(cen[:, 0]) == side) & (np.sign(cen[:, 2]) == np.sign(z)) & (np.abs(cen[:, 2]) > 0.8 * figures["length"] / 2)
+            stray |= near & ((np.abs(cen[:, 1] - y) > h / 2 + 0.04) | (np.abs(cen[:, 0] - x) > w / 2 + 0.04))
+    if stray.any():
+        print(f"  {key}: {int(stray.sum())} lamp triangles outside their lamp's box taken out")
+        tris, slots = tris[~stray], slots[~stray]
     print(f"  {key}: {before} -> {len(tris)} triangles, {len(verts)} vertices, {figures}, scale {factor:.4f} by {what} ({source})")
     car = dict(name=key, figures=figures, axles=(float(front), float(rear), hub, radius), tyre=(section, track), cabin=cabin,
                 verts=verts, norms=norms, tris=tris, slots=slots, lamps=lamps, names=names)

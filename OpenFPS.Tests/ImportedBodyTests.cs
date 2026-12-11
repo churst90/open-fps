@@ -22,15 +22,15 @@ namespace OpenFPS.Tests;
 public class ImportedBodyTests
 {
     // Each baked car's figures as the real car is published (length, width without mirrors, height, wheelbase, m) and the
-    // presets that wear it. The figures are tools/vehicles/bake.py's own; they are the real cars' as best known, not
+    // presets that wear it. The figures are tools/vehicles/bake.py's own, each with its published source; they are the real cars' as best known, not
     // the model's, so a model that were scaled wrongly would fail here.
     private static readonly Dictionary<string, (float Length, float Width, float Height, float Wheelbase, string[] Presets)> Cars = new()
     {
-        ["hellcat"] = (5.04f, 2.04f, 1.48f, 3.05f, new[] { "v8_blown", "v8_bigcam" }),
-        ["cadillac"] = (5.70f, 2.00f, 1.45f, 3.09f, new[] { "i6", "v6" }),
-        ["ramvan"] = (4.45f, 1.80f, 1.65f, 2.84f, new[] { "step_van" }),
-        ["sports"] = (4.49f, 1.88f, 1.24f, 2.71f, new[] { "v8_sports", "v10", "v12" }),
-        ["compact"] = (4.65f, 1.80f, 1.41f, 2.70f, new[] { "i4_compact", "i4_midsize" }),
+        ["hellcat"] = (5.084f, 1.989f, 1.485f, 3.048f, new[] { "v8_blown", "v8_bigcam" }),
+        ["cadillac"] = (5.613f, 1.941f, 1.440f, 3.086f, new[] { "i6", "v6" }),
+        ["ramvan"] = (4.468f, 1.765f, 1.636f, 2.847f, new[] { "step_van" }),
+        ["sports"] = (4.493f, 1.877f, 1.234f, 2.710f, new[] { "v8_sports", "v10", "v12" }),
+        ["compact"] = (4.646f, 1.799f, 1.416f, 2.700f, new[] { "i4_compact", "i4_midsize" }),
     };
 
     public static TheoryData<string> Names => new(Cars.Keys);
@@ -56,7 +56,8 @@ public class ImportedBodyTests
         var car = ImportedBodies.Of(name)!;
         var (length, width, height, wheelbase, _) = Cars[name];
         Assert.InRange(car.Length, length * 0.95f, length * 1.05f);
-        Assert.InRange(car.Width, width * 0.95f, width * 1.05f);
+        // Wider tolerance: the widebody flares and the stalks of mirrors kept on the body are not in the published width.
+        Assert.InRange(car.Width, width * 0.95f, width * 1.07f);
         Assert.InRange(car.Height, height * 0.95f, height * 1.05f);
         Assert.InRange(car.FrontZ - car.RearZ, wheelbase * 0.95f, wheelbase * 1.05f);
     }
@@ -241,6 +242,202 @@ public class ImportedBodyTests
         {
             var tyre = Pixel(rgba!, Project(new Vector3(w.X + w.Width / 2f, w.Y - w.Radius * 0.8f, w.Z), eye, target, W, H));
             Assert.True(Luma(tyre) < 90f, $"{name} {view}: the tyre at z {w.Z} is {tyre}");
+        }
+    }
+
+    // ---- Paint and lamps across the cars ----
+
+    // Entity ids Paints.Of gives a light paint (solid white), a dark one (solid black) and a colour (red); the test
+    // below checks they still do, so a change to the table cannot leave the pictures drawn in other paints.
+    private static readonly (int Id, string Paint, string Tag)[] Paintings =
+    {
+        (3, "solid white", "light"), (1, "solid black", "dark"), (23, "red", "colour"),
+    };
+
+    [Fact]
+    public void The_ids_the_pictures_use_give_a_light_a_dark_and_a_colour_paint()
+        => Assert.All(Paintings, p => Assert.Equal(p.Paint, Paints.Of(p.Id).Name));
+
+    /// <summary>One picture of <paramref name="preset"/> as entity <paramref name="id"/> on a lot, by day or at night with
+    /// its lamps on (CarLightsTests' patrol car: light at 0 hours, exposure 4, no glare).</summary>
+    internal static byte[] Photo(string preset, int id, Vector3 eye, Vector3 target, bool night, string keep, int w = 800, int h = 500)
+    {
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = night };
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Car(id, "engine:" + preset));
+        var world = new TriangleWorldBuilder(250f).Build(new[] { Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Concrete") },
+                                                         Array.Empty<SolidSpec>());
+        IReadOnlyList<WorldPicture.Body> bodies;
+        var lights = new List<CarLights.Light>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while ((bodies = graphics.BodiesOf(snap, -1, eye, 100.0, lights))[0].Ready == null)
+        {
+            Assert.True(clock.Elapsed.TotalSeconds < 60, "the imported body was not made in a minute");
+            Thread.Sleep(20);
+            lights.Clear();
+        }
+        byte[]? rgba = Renderer.Picture((uint)w, (uint)h, scene =>
+        {
+            var picture = new WorldPicture { Runner = work => work() };
+            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(night ? 0f : 12f, 80));
+            picture.Update(scene, world, bodies, budgetMs: double.MaxValue);
+            if (night) ClientGraphicsSystem.DrawCarLights(scene, lights, new Dictionary<long, int>());
+            ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
+            if (night)
+            {
+                scene.ExposureEv100(4f);
+                scene.Glare(false);
+            }
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep(keep, rgba!, w, h);
+        return rgba!;
+    }
+
+    private static readonly Vector3 DayEye = new(4.0f, 1.5f, 5.0f), RearEye = new(4.0f, 1.5f, -5.0f), LookAt = new(0f, 0.6f, 0f);
+
+    /// <summary>Every car by day in three paints and at night from the front and the back: only pictures, kept for looking.</summary>
+    [GraphicsFact]
+    public void Every_car_is_photographed_by_day_in_three_paints_and_at_night()
+    {
+        foreach (var (name, preset) in Drawn)
+        {
+            foreach (var (id, _, tag) in Paintings) Photo(preset, id, DayEye, LookAt, false, $"imported-{name}-day-{tag}");
+            Photo(preset, 9, DayEye, LookAt, true, $"imported-{name}-night-front");
+            Photo(preset, 9, RearEye, LookAt, true, $"imported-{name}-night-rear");
+        }
+    }
+
+    // ---- Rims by era ----
+
+    // The kinds each car's rims come from: the C7 the supercar set, the modern saloons their own alloys, the 1980s
+    // saloon wire wheels, full hubcaps and a few alloys, and the van keeps steel.
+    private static readonly Dictionary<string, RimKind[]> RimKinds = new()
+    {
+        ["v8_blown"] = new[] { RimKind.Split5, RimKind.Spoke10, RimKind.Alloy },
+        ["v8_bigcam"] = new[] { RimKind.Split5, RimKind.Spoke10, RimKind.Alloy },
+        ["v8_sports"] = new[] { RimKind.Mesh, RimKind.Split5, RimKind.Spoke10 },
+        ["v10"] = new[] { RimKind.Mesh, RimKind.Split5, RimKind.Spoke10 },
+        ["v12"] = new[] { RimKind.Mesh, RimKind.Split5, RimKind.Spoke10 },
+        ["i4_compact"] = new[] { RimKind.Alloy, RimKind.Spoke10, RimKind.Split5 },
+        ["i4_midsize"] = new[] { RimKind.Alloy, RimKind.Spoke10, RimKind.Split5 },
+        ["i6"] = new[] { RimKind.Wire, RimKind.Cover, RimKind.Spoke10, RimKind.Alloy },
+        ["v6"] = new[] { RimKind.Wire, RimKind.Cover, RimKind.Spoke10, RimKind.Alloy },
+    };
+
+    [Theory, MemberData(nameof(Presets))]
+    public void A_car_wears_rims_of_its_own_era(string preset)
+    {
+        var (built, _) = Build(preset);
+        if (preset == "step_van")
+        {
+            Assert.All(built.Rims ?? Array.Empty<Rim>(), r => Assert.True(r.Kind is RimKind.Disc or RimKind.Steel, $"the van wears {r.Kind}"));
+            return;
+        }
+        Assert.NotNull(built.Rims);
+        Assert.NotEmpty(built.Rims!);
+        Assert.All(built.Rims!, r => Assert.Contains(r.Kind, RimKinds[preset]));
+        // Not one style for every car: the set offers a choice.
+        Assert.True(built.Rims!.Select(r => r.Kind).Distinct().Count() >= 2, preset);
+    }
+
+    [Fact]
+    public void The_cadillacs_rims_offer_wire_wheels_and_full_hubcaps()
+    {
+        var kinds = Build("i6").Body.Rims!.Select(r => r.Kind).ToHashSet();
+        Assert.Contains(RimKind.Wire, kinds);
+        Assert.Contains(RimKind.Cover, kinds);
+    }
+
+    // ---- Lamps at night ----
+
+    private static (int X, int Y) At(Vector3 p, Vector3 eye) => Project(p, eye, LookAt, 800, 500);
+
+    private static Vector3 Px(byte[] rgba, (int X, int Y) at, int w = 800, int h = 500)
+    {
+        int i = (Math.Clamp(at.Y, 0, h - 1) * w + Math.Clamp(at.X, 0, w - 1)) * 4;
+        return new Vector3(rgba[i], rgba[i + 1], rgba[i + 2]);
+    }
+
+    // The best pixel (by the given measure) within 12 pixels of a point, so a lamp seen a pixel off still counts.
+    private static Vector3 Brightest(byte[] rgba, (int X, int Y) at, Func<Vector3, float> by)
+    {
+        Vector3 best = Vector3.Zero; float top = float.MinValue;
+        for (int dy = -12; dy <= 12; dy++)
+            for (int dx = -12; dx <= 12; dx++)
+            {
+                var c = Px(rgba, (at.X + dx, at.Y + dy));
+                if (by(c) > top) { top = by(c); best = c; }
+            }
+        return best;
+    }
+
+    /// <summary>At night every car's near head lamp is bright, its near tail lamp is red, and the roof, which has no
+    /// lamp, is dark: nothing glows where the real car has no lamp.</summary>
+    [GraphicsFact]
+    public void At_night_head_lamps_glow_tail_lamps_are_red_and_the_roof_is_dark()
+    {
+        foreach (var (name, preset) in Drawn)
+        {
+            var (built, fit) = Build(preset);
+            var front = Photo(preset, 9, DayEye, LookAt, true, $"imported-{name}-night-front");
+            var rear = Photo(preset, 9, RearEye, LookAt, true, $"imported-{name}-night-rear");
+            var head = built.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Head).OrderBy(l => MathF.Abs(l.At.X - DayEye.X)).First();
+            var h = Brightest(front, At(head.At, DayEye), Luma);
+            Assert.True(Luma(h) > 170f, $"{name}: the near head lamp is {h}");
+            // Either tail lamp: the car's own body can hide the near one from this corner.
+            var t = built.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Tail)
+                         .Select(l => Brightest(rear, At(l.At, RearEye), c => c.X - (c.Y + c.Z) / 2f)).MaxBy(c => c.X);
+            Assert.True(t.X > 40f && t.X > 3f * (t.Y + 1f) && t.X > 3f * (t.Z + 1f), $"{name}: the tail lamps are {t}; lamps at {string.Join(" ", built.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Tail).Select(l => $"{l.At}->{At(l.At, RearEye)}"))}");
+            // The roof's middle, a lamp-free part of the body, stays dark (the picture has no glare and no moon).
+            var roof = Px(front, At(new Vector3(0f, fit.Height - 0.02f, 0f), DayEye));
+            Assert.True(Luma(roof) < 60f, $"{name}: the roof glows {roof}");
+        }
+    }
+
+    /// <summary>A lamp's face is no wider than a real lamp, and sits inside the car's width.</summary>
+    [Theory, MemberData(nameof(Presets))]
+    public void A_lamp_is_no_wider_than_a_real_one_and_inside_the_body(string preset)
+    {
+        var (built, fit) = Build(preset);
+        Assert.All(built.Fittings.Lamps, l =>
+        {
+            Assert.True(l.Width <= 0.45f, $"{preset} {l.Kind}: {l.Width} m wide");
+            Assert.True(MathF.Abs(l.At.X) + l.Width / 2f <= fit.Width / 2f + 0.02f, $"{preset} {l.Kind} sticks out at {l.At.X}");
+        });
+    }
+
+    // ---- Paint across colours ----
+
+    /// <summary>The same car by day in a light and a dark paint: its panels change a great deal and its tyres do not.</summary>
+    [GraphicsFact]
+    public void Panels_take_the_paint_and_tyres_do_not()
+    {
+        // The van's fleet-white livery is fixed, so it takes no id's paint.
+        foreach (var (name, preset) in Drawn.Where(d => d.Key != "ramvan"))
+        {
+            var (built, fit) = Build(preset);
+            var light = Photo(preset, Paintings[0].Id, DayEye, LookAt, false, $"imported-{name}-day-light");
+            var dark = Photo(preset, Paintings[1].Id, DayEye, LookAt, false, $"imported-{name}-day-dark");
+            var car = ImportedBodies.Of(name)!;
+            var change = new List<float>();
+            for (int t = 0; t < car.Slots.Length; t += 7)
+            {
+                if (car.Slots[t] != (byte)MeasuredBody.Slot.Panel) continue;
+                var m = (car.Positions[car.Indices[3 * t]] + car.Positions[car.Indices[3 * t + 1]] + car.Positions[car.Indices[3 * t + 2]]) / 3f;
+                var p = At(m, DayEye);
+                if (p.X < 4 || p.Y < 4 || p.X > 795 || p.Y > 495) continue;
+                change.Add(Luma(Px(light, p)) - Luma(Px(dark, p)));
+            }
+            Assert.True(change.Count > 20, $"{name}: {change.Count} panel samples");
+            change.Sort();
+            Assert.True(change[change.Count * 3 / 4] > 40f, $"{name}: the upper quartile of panels is only {change[change.Count * 3 / 4]} lighter in white than in black");
+            foreach (var w in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)).Where(w => w.X > 0f))
+            {
+                var spot = At(new Vector3(w.X + w.Width / 2f, w.Y - w.Radius * 0.8f, w.Z), DayEye);
+                Assert.True(Luma(Px(light, spot)) < 90f, $"{name}: the tyre at z {w.Z} is {Px(light, spot)} in the white car");
+                Assert.True(MathF.Abs(Luma(Px(light, spot)) - Luma(Px(dark, spot))) < 30f, $"{name}: the tyre takes the paint");
+            }
         }
     }
 

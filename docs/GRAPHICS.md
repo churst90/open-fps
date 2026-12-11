@@ -1680,7 +1680,25 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
   picture tests (side and three-quarter, pixel checks) with the pictures kept under `OPENFPS_GRAPHICS_OUT`.
 - **Not done.** The Civic has no modelled interior. The Hellcat's interior is busy through the glass. The Ram van
   is stretched a good deal by the physics' step van, which is 7.3 m long. The figures in the bake table are from
-  memory of the published ones and want checking.
+  memory of the published ones and want checking (checked later the same day, see the car fixes below).
+- **Car fixes (2026-12-11).** Rims by era: `modern` (Split5, Spoke10, Alloy in silver, gunmetal, black) for the
+  Hellcat, the C7 keeps `supercar`, `saloon` (Alloy, Spoke10, Split5) for the Civic, `period` (Wire, Cover,
+  Spoke10, Alloy) for the Cadillac, the van keeps steel. The Hellcat, C7 and Civic use the `popular car` livery
+  (black plastic bumpers); only the Cadillac keeps `popular car chrome`. Cause of the Cadillac's speckled chrome,
+  measured: its bumper slot is 285,657 triangles of thin mouldings (467 of 579 pieces are under 12 mm across); the
+  collapse to 3,479 left 1,547 of them (44 %) under 5 mm across, a pixel or less at game distances, each catching the
+  sky alone. The bake now drops those thread pieces before the collapse (`drop_threads`, `THREAD` 12 mm); the
+  shared chrome coat is untouched. Lamp faces stand at the 85th (front) or 15th (rear) percentile of the lamp's
+  depth, no wider than 0.4 m and no taller than 0.3 m, and lamp-slot triangles outside their lamp's box are dropped.
+  Dark trim in the ring above a tyre (liner, flap) is dropped on every car. Sizes now carry their source on the bake
+  line: Hellcat 5.084, 1.989, 1.485, 3.048 (Wikipedia, Dodge Charger LD); Cadillac 5.613, 1.941, 1.440, 3.086
+  (Wikipedia, Cadillac DeVille 1977-84); van 4.468, 1.765, 1.636, 2.847 (Wikipedia, Dodge Caravan 1984-88); C7 4.493,
+  1.877, 1.234, 2.710 (Wikipedia, Corvette C7); Civic 4.646, 1.799, 1.416, 2.700 (Wikipedia, tenth-generation
+  Civic saloon). The Cadillac's "3.2 % short" was against a remembered 5.70 m; against the published 5.613 m the
+  model (5.51 m, scaled by wheelbase) is 1.8 % short, so the overhangs are slightly short and the width 2.1 % over.
+  Left: the Civic's front lamp still reads as a tall pale shape (its lamp slot holds a housing), the Civic has no
+  modelled interior, the van's arch still shows a few dark patches. Width tolerance in the size test is 7 %
+  upward: the Hellcat's widebody flares measure 6 % over the published width.
 
 ## 9. Decisions for Cody
 
