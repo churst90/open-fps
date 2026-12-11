@@ -115,6 +115,9 @@ public sealed class ClientSettings
     public string Exposure { get; set; } = nameof(ExposureMode.Gentle);
     /// <summary>Whether bright lights wear the eye's glare (/glare). See <see cref="Pictures.Glare"/>.</summary>
     public bool Glare { get; set; } = true;
+    /// <summary>OpenGL drawing on the fast graphics card when the machine has two (/graphics gpu). See
+    /// <see cref="Pictures.FastGpu"/>.</summary>
+    public bool GraphicsFastGpu { get; set; } = true;
 
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
@@ -139,6 +142,7 @@ public sealed class ClientSettings
         Pictures.ScalePercent = GraphicsScale;
         Pictures.Exposure = Pictures.ParseExposure(Exposure) ?? ExposureMode.Gentle;
         Pictures.Glare = Glare;
+        Pictures.FastGpu = GraphicsFastGpu;
         // OPENFPS_GRAPHICS_BACKEND=vulkan or opengl chooses for this run alone, to tell a fault of one driver from
         // the scene's own.
         string? backend = Pictures.ParseBackend(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"));
@@ -252,6 +256,7 @@ public sealed class ClientSettings
         GraphicsScale = Pictures.ScalePercent;
         Exposure = Pictures.Exposure.ToString();
         Glare = Pictures.Glare;
+        GraphicsFastGpu = Pictures.FastGpu;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
         if (!OperatingSystem.IsWindows())
@@ -371,6 +376,14 @@ public static class Pictures
 
     /// <summary>Whether bright lights wear the eye's glare, a soft halo; on by default, taken at the next frame.</summary>
     public static bool Glare { get; set; } = true;
+
+    /// <summary>
+    /// Whether OpenGL draws on the fast graphics card when there are two, from the next time the pictures start. On
+    /// by default: on the RTX 5070 laptop the system's OpenGL used the Radeon 890M, a frame of Main Street took
+    /// 26 to 28 ms there and 14 to 17 on the 5070 (12-11). Only NVIDIA's offload is asked for, and only where its
+    /// driver is installed; Vulkan chooses its own device, the 5070 first.
+    /// </summary>
+    public static bool FastGpu { get; set; } = true;
 
     /// <summary>The three exposure settings in the order the Settings dialogs list them.</summary>
     public static readonly ExposureMode[] Exposures = { ExposureMode.Gentle, ExposureMode.Steady, ExposureMode.Eye };

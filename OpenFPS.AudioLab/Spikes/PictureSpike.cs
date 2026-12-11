@@ -50,6 +50,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// signal= puts their indicators on, caught lit. Cars' lamps are lit when the client would light them (at night, or
 /// while rain or snow falls), and the nearest cars' beams and bars are drawn as the client draws them, the nearest
 /// beams shadowed; unshadowed draws every beam without, to set a frame's time beside.
+/// time=N draws the settled view N frames one after another as the game's render loop does, none read back, and prints the
+/// median and 95th percentile of the time between frames, of the CPU's part of a frame (textures, beginFrame, render,
+/// endFrame) and of the GPU's own time as Filament times it: what limits the frame rate. scale= is the client's render scale,
+/// fastgpu draws OpenGL on the fast card as the game does. cascades=N sets the sun's shadow cascades, nolampshadow takes the street lamps' shadows off, unshadowed the car beams'. noglare and noao turn the bloom and the ambient occlusion off, to see what each costs.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -203,6 +207,9 @@ public static class PictureSpike
                             + $"its floor throwing up {skyMap.Bounce[cell]:F0} lux and its cover {skyMap.Returned[cell]:F0} back down; "
                             + $"eye sees {SkyView.Factor(snap.Geometry, eye):F2} of the sky");
         }
+        // fastgpu asks OpenGL for the fast card from inside the process, as the game does.
+        if (args.Contains("nolampshadow")) ClientGraphicsSystem.LampShadows = false;
+        if (args.Contains("fastgpu")) OpenFPS.Graphics.Scene.FastGpu = true;
         int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;
         foreach (float headingDeg in headings)
         {
@@ -305,6 +312,12 @@ public static class PictureSpike
                             Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-r{j:D3}.png", frame, (int)size[0], (int)size[1]);
                     Console.WriteLine($"  run: {taken.Count(t => t != null)} of {run} frames in {runClock.ElapsedMilliseconds} ms");
                 }
+                if (args.Contains("noglare")) scene.Glare(false);
+                if (args.Contains("noao")) scene.AmbientOcclusion(false);
+                if (Arg(args, "cascades") is { } cascadeArg) scene.SunShadows(cascades: uint.Parse(cascadeArg));
+                if (Arg(args, "scale") is { } scaleArg) scene.RenderScale(float.Parse(scaleArg, CultureInfo.InvariantCulture));
+                int timed = (int)Num(args, "time", 0f);
+                if (timed > 0) TimeFrames(scene, timed);
                 // frames=N draws the settled view N more times and reports the mean, read-back included.
                 if (frames > 0)
                 {
@@ -328,6 +341,42 @@ public static class PictureSpike
             foreach (string failed in picture.TextureFailures) Console.WriteLine($"  texture set failed: {failed}");
         }
         return 0;
+    }
+
+    // The game's loop with nothing read back: the time between frames, the CPU's part and the GPU's, median and 95th percentile.
+    private static void TimeFrames(Scene scene, int count)
+    {
+        // As the game's loop does: a frame Filament skips to keep pace is tried again after two milliseconds.
+        for (int i = 0; i < 40; ) if (scene.Render()) i++; else Thread.Sleep(2);
+        scene.Read(out _);
+        var wall = new List<double>(); var call = new List<double>(); var gpu = new List<double>();
+        var pump = new List<double>(); var begin = new List<double>(); var render = new List<double>(); var end = new List<double>();
+        var total = Stopwatch.StartNew();
+        double last = total.Elapsed.TotalMilliseconds;
+        for (int i = 0; i < count; )
+        {
+            double before = total.Elapsed.TotalMilliseconds;
+            if (!scene.Render()) { Thread.Sleep(2); continue; }
+            i++;
+            double now = total.Elapsed.TotalMilliseconds;
+            call.Add(now - before); wall.Add(now - last); last = now;
+            if (scene.FrameTiming() is { } t)
+            {
+                pump.Add(t.Pump); begin.Add(t.Begin); render.Add(t.Render); end.Add(t.End);
+                if (t.Gpu > 0) gpu.Add(t.Gpu);
+            }
+        }
+        scene.Read(out _);
+        double all = total.Elapsed.TotalMilliseconds;
+        static string P(List<double> v)
+        {
+            if (v.Count == 0) return "n/a";
+            var s = v.OrderBy(x => x).ToList();
+            return $"{s[s.Count / 2]:F2}/{s[(int)(s.Count * 0.95)]:F2}";
+        }
+        Console.WriteLine($"  timed {count} frames in {all:F0} ms: {all / count:F2} ms a frame ({1000.0 * count / all:F1} per second); "
+                        + $"median/p95 ms: between frames {P(wall)}, Render call {P(call)} (pump {P(pump)}, begin {P(begin)}, "
+                        + $"render {P(render)}, end {P(end)}), GPU {P(gpu)}");
     }
 
     // How long the picture's rain has been falling, s: any time will do, as each particle starts anywhere in its box.

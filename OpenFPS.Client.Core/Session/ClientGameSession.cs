@@ -1541,7 +1541,8 @@ public sealed partial class ClientGameSession : IDisposable
     /// /graphics on|off: the world drawn in the game window, switched and saved. Turning it on tries again after a
     /// failure; with no word it says whether it is on, and why not if it failed. /graphics opengl|vulkan chooses
     /// what draws them from the next time they start, saved; /graphics scale PERCENT how many of the window's pixels they
-    /// draw each way, from the next frame, saved.
+    /// draw each way, from the next frame, saved; /graphics gpu fast|system whether OpenGL uses the fast graphics card of a
+    /// machine with two, from the next start, saved.
     /// </summary>
     internal static string GraphicsCommand(string[] args, Action? save = null)
     {
@@ -1556,6 +1557,18 @@ public sealed partial class ClientGameSession : IDisposable
             return $"Graphics will draw with {backend} from the next time they start: turn them off and on, or restart.";
         }
         string a = args[0].ToLowerInvariant();
+        if (a == "gpu")
+        {
+            bool? fast = args.Length < 2 ? null : args[1].ToLowerInvariant() switch { "fast" => true, "system" => false, _ => null };
+            if (args.Length >= 2 && fast == null) return "Say /graphics gpu fast or system.";
+            if (fast != null)
+            {
+                Pictures.FastGpu = fast.Value;
+                (save ?? SaveSettings)();
+            }
+            return (Pictures.FastGpu ? "OpenGL draws on the fast graphics card" : "OpenGL draws on the graphics card the system picks")
+                 + (fast != null ? ", from the next time graphics start: turn them off and on, or restart." : ".");
+        }
         if (a == "scale")
         {
             if (args.Length < 2) return $"Graphics draw {Pictures.ScalePercent} percent of the pixels each way.";
@@ -1566,7 +1579,7 @@ public sealed partial class ClientGameSession : IDisposable
             (save ?? SaveSettings)();
             return $"Graphics draw {percent} percent of the pixels each way.";
         }
-        if (a is not ("on" or "off")) return "Say /graphics on, off, opengl, vulkan, or scale and a percent.";
+        if (a is not ("on" or "off")) return "Say /graphics on, off, opengl, vulkan, gpu fast or system, or scale and a percent.";
         Pictures.On = a == "on";
         Pictures.Failed = null;
         (save ?? SaveSettings)();

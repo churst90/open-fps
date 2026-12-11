@@ -85,6 +85,7 @@ public sealed partial class MainWindow
         renderer.Post(ClientGraphicsSystem.Build);
         var (w, h) = PixelSize(view);
         // Readable, so F9 can save what the window shows (Renderer.Capture).
+        OpenFPS.Graphics.Scene.FastGpu = Pictures.FastGpu;
         if (!renderer.Start((ulong)view.Handle.ToInt64(), w, h, Pictures.RendererBackend, readable: true))
         {
             string why = renderer.Failure ?? "Graphics could not start.";

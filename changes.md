@@ -9,7 +9,17 @@
   body: the road under the car's middle is 23 at noon, 15 at hour 15 and 20 at hour 17, against 158, 145 and 126
   beside it. `CarShadowPictureTests`; docs/GRAPHICS.md, "Car shadows, as built". The Linux library is rebuilt (a
   16-body texture and the shader); the Windows one comes from CI after a push, and until then the Windows client keeps
-  the old shadows. Graphics only: the wire hash 93dc3f17502a and the door fingerprint 2e3eb8421f15 do not move.
+  the old shadows. Graphics only: the wire hash 93dc3f17502a and the door fingerprint 86b7d2f299bb do not move.
+- Graphics frame rate on the laptop. OpenGL, the default, was drawing on the Radeon 890M, not the RTX 5070: Main
+  Street at 2560 by 1600 took 27 to 28 ms a frame (35 to 37 per second, GPU-bound) there, 14 to 18 ms on the 5070
+  under OpenGL and 11 to 14 under Vulkan. The native library now sets NVIDIA's render offload before the first
+  OpenGL context when NVIDIA's driver is installed (`ofg_prefer_fast_gpu`); a setting turns it off:
+  `/graphics gpu fast|system`, "OpenGL on the fast graphics card" in both Settings dialogs, on by default, taken at
+  the next start. The picture does not change (the same spot on either card differs by under 0.03 of a level in any
+  channel's mean). New: `ofg_frame_timing` (CPU and GPU time of a frame) and AudioLab `--picture ... time=N` with
+  `scale=`, `noglare`, `noao`, `cascades=`, `nolampshadow` and `fastgpu`; they showed the lamps' shadow maps are two
+  thirds of a frame (docs/GRAPHICS.md, "Frame rate, as built"). The wire hash and the door fingerprint do not move.
+  The native library is rebuilt.
 - Ten more rim styles, varied per car. Rally, Mag5, Slot5, DogDish, Cover (hubcap), Mesh, Spoke10, Split5, Wire
   and Lug8, built from fractions of the rim radius, some with chrome trim (a ring, a cap, nuts) drawn as a third
   mesh per wheel. A livery lists its rims or names a set, and each car's id picks one: muscle cars and coupes take
@@ -22,7 +32,7 @@
   levels of 255, and its edge from about 9 degrees to 7; far lamps still show as soft points. `/glare off`, or the
   Settings checkbox, leaves it out, saved. The Linux library is rebuilt (the glare and its switch); the Windows one
   comes from CI after a push, and until then the Windows client keeps the old glare. Graphics only: the wire hash
-  93dc3f17502a and the door fingerprint 2e3eb8421f15 do not move.
+  93dc3f17502a and the door fingerprint 86b7d2f299bb do not move.
 - An exposure setting: `/exposure gentle|steady|eye`, and a drop-down in both Settings dialogs, saved. The picture
   used to brighten and darken as fast as an eye with every turn, which Cody found could drive players mad. Gentle,
   now the default, aims halfway in stops between the eye and a steady exposure and moves there in about 1 s to

@@ -58,6 +58,7 @@ internal sealed class GraphicsHost : IDisposable
         _renderer.Post(build);
         if (shot != null) ShotLater(shot);
         // Readable, so F9 can save what the window shows (Renderer.Capture).
+        OpenFPS.Graphics.Scene.FastGpu = OpenFPS.Client.Core.Pictures.FastGpu;
         if (!_renderer.Start(_child, (uint)_width, (uint)_height, OpenFPS.Client.Core.Pictures.RendererBackend, readable: true))
         {
             why = _renderer.Failure ?? "Graphics could not start.";

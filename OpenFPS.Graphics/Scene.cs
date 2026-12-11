@@ -16,9 +16,19 @@ public sealed class Scene : IDisposable
     /// <summary>The backend Filament is using ("Vulkan", "OpenGL").</summary>
     public string Backend => F.BackendName(_handle);
 
+    /// <summary>Whether OpenGL is asked to draw on the fast graphics card (NVIDIA's offload) instead of the integrated
+    /// one, when the machine has both. Set before the first scene starts. Off here so the lab and the tests draw
+    /// where they always did; the game turns it on from its setting.</summary>
+    public static bool FastGpu { get; set; }
+
     internal static Scene? Create(int backend, out string error)
     {
+        // An older library has no such call, and then OpenGL draws where the system puts it.
+        int offload = 0;
+        if (FastGpu) try { offload = F.ofg_prefer_fast_gpu(1); } catch (EntryPointNotFoundException) { }
         IntPtr handle = F.ofg_create(backend);
+        // The fast card refused (a display its driver does not serve): draw where the system puts it instead.
+        if (handle == IntPtr.Zero && offload != 0) { F.ofg_prefer_fast_gpu(0); handle = F.ofg_create(backend); }
         error = handle == IntPtr.Zero ? $"Graphics could not start: {F.Error()}." : "";
         return handle == IntPtr.Zero ? null : new Scene(handle);
     }
@@ -64,6 +74,19 @@ public sealed class Scene : IDisposable
     {
         try { F.ofg_glare(_handle, on ? 1 : 0); return true; }
         catch (EntryPointNotFoundException) { return false; }
+    }
+
+    /// <summary>
+    /// How long the last frame <see cref="Render"/> drew took, ms: on the CPU the textures pumped, beginFrame, render and
+    /// endFrame, then the GPU's own time for the newest frame it has timed (-1 if the driver gives none). Null if the
+    /// graphics library is older than this call.
+    /// </summary>
+    public (double Pump, double Begin, double Render, double End, double Gpu)? FrameTiming()
+    {
+        var t = new double[6];
+        try { F.ofg_frame_timing(_handle, t); }
+        catch (EntryPointNotFoundException) { return null; }
+        return (t[0], t[1], t[2], t[3], t[4]);
     }
 
     /// <summary>The picture's size in pixels.</summary>
