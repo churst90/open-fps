@@ -392,6 +392,28 @@
     ],
     "police": [
       {"kind": "DogDish", "paint": "wheel silver", "trim": "chrome"}
+    ],
+    "modern": [
+      {"kind": "Split5", "paint": "wheel silver", "share": 2},
+      {"kind": "Split5", "paint": "wheel gunmetal", "share": 2},
+      {"kind": "Split5", "paint": "wheel black"},
+      {"kind": "Spoke10", "paint": "wheel silver"},
+      {"kind": "Spoke10", "paint": "wheel gunmetal", "share": 2},
+      {"kind": "Spoke10", "paint": "wheel black"},
+      {"kind": "Alloy", "paint": "wheel gunmetal"}
+    ],
+    "saloon": [
+      {"kind": "Alloy", "paint": "wheel silver", "share": 3},
+      {"kind": "Alloy", "paint": "wheel gunmetal"},
+      {"kind": "Spoke10", "paint": "wheel silver"},
+      {"kind": "Split5", "paint": "wheel silver"}
+    ],
+    "period": [
+      {"kind": "Wire", "paint": "chrome"},
+      {"kind": "Wire", "paint": "wheel silver", "trim": "chrome"},
+      {"kind": "Cover", "paint": "chrome", "share": 3},
+      {"kind": "Spoke10", "paint": "wheel silver"},
+      {"kind": "Alloy", "paint": "wheel silver"}
     ]
   },
   "liveries": {
@@ -420,11 +442,11 @@
     "police_v8": {"body": "saloon2011", "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
                    "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}, "rims": "police"}
  ,
-    "i6": {"body": "cadillac_saloon", "livery": "popular car chrome"},
-    "v6": {"body": "cadillac_saloon", "livery": "popular car chrome"},
+    "i6": {"body": "cadillac_saloon", "livery": "popular car chrome", "rims": "period"},
+    "v6": {"body": "cadillac_saloon", "livery": "popular car chrome", "rims": "period"},
     "i6_street": {"body": "sedan", "livery": "popular car"},
-    "i4_compact": {"body": "civic_hatch", "livery": "popular car chrome"},
-    "i4_midsize": {"body": "civic_hatch", "livery": "popular car chrome"},
+    "i4_compact": {"body": "civic_hatch", "livery": "popular car", "rims": "saloon"},
+    "i4_midsize": {"body": "civic_hatch", "livery": "popular car", "rims": "saloon"},
     "boxer4_street": {"body": "sedan", "livery": "popular car"},
     "i4_economy": {"body": "hatchback", "livery": "popular car"},
     "i4_sport": {"body": "hatchback", "livery": "popular car"},
@@ -435,11 +457,11 @@
     "v8_open_headers": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
     "v8_glasspack": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
     "v8_mild": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
-    "v8_bigcam": {"body": "hellcat_saloon", "livery": "popular car chrome", "rims": "muscle"},
-    "v8_blown": {"body": "hellcat_saloon", "livery": "popular car chrome", "rims": "muscle"},
-    "v8_sports": {"body": "sports_coupe", "livery": "popular car chrome", "rims": "muscle"},
-    "v10": {"body": "sports_coupe", "livery": "popular car chrome", "rims": "muscle"},
-    "v12": {"body": "sports_coupe", "livery": "popular car chrome", "rims": "muscle"},
+    "v8_bigcam": {"body": "hellcat_saloon", "livery": "popular car", "rims": "modern"},
+    "v8_blown": {"body": "hellcat_saloon", "livery": "popular car", "rims": "modern"},
+    "v8_sports": {"body": "sports_coupe", "livery": "popular car", "rims": "supercar"},
+    "v10": {"body": "sports_coupe", "livery": "popular car", "rims": "supercar"},
+    "v12": {"body": "sports_coupe", "livery": "popular car", "rims": "supercar"},
     "v8_flatplane": {"body": "supercar", "livery": "popular car", "rims": "supercar"},
     "w16": {"body": "supercar", "livery": "popular car", "rims": "supercar"},
     "diesel_i4": {"body": "pickup", "livery": "popular car", "rims": "pickup"},
