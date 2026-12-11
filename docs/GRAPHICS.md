@@ -315,6 +315,15 @@ the C face only hands Filament what C# worked out.
    spread. Street lights switch on at dusk by their photocells' figure. This step follows the city-hall and
    catalogue work, which change the same generator, and is based on them.
 
+   Fittings are drawn too (12-10), by the client alone: the server's street light is a column and nothing more, so
+   `LampFittings` gives each one an arm from the column top out by its overhang and a lantern housing whose lens
+   plate faces down along the lamp's axis, and each room's panel a frame and a diffuser under the ceiling. They are
+   `Part`s on a body of no shape, made once when the lamps are gathered, in two states (lens dark, lens glowing), so
+   a photocell's change builds nothing; the glow is set only when a lens changes, at the lamps' 2 s count. A lens
+   glows at its fitting's axis candela over its face, as a car's lamps do (`CarLights.Luminance`): 14 500 lm over a
+   0.6 x 0.3 m lens (an estimate) is 22 000 cd/m2, 3 600 lm over a 0.56 m diffuser 5 600. Street fittings are drawn
+   to 250 m, rooms' to 40 m from the room. No collider, wire or sound geometry changes.
+
 Each step ends with pictures at fixed spots (noon, low sun, civil twilight, moonlit night, indoors), checked by
 their pixels as stage 2's are. What stage 3 leaves: clouds and the weather's light (the backlog), the city's own
 glow on the night sky from its lamps, the eye's colour loss in the dark (stage 10, with the tone curve).
@@ -363,6 +372,24 @@ sky's horizontal light is 42.1 lux, 0.0615 lux and the night's 6.28 x 10^-4 lux.
 per cent through sunset. The model's absolute sky is its own and brighter than the USNO's 757 lux at the horizon;
 the tables give the fall, not the model's calibration, so there is no jump. The moon's directional light is the
 host's, on top. Stars are left.
+
+**The town's glow.** The street lamps light their own sky. Each lit photocell lamp's light lands under it, and
+Garstang's average ground reflectance of 0.15 (PASP 98, 1986: road, pavement and walls together) goes back up as a
+lambertian surface sends it. The air scatters it once toward the eye: the molecules by Rayleigh's phase function with
+Hansen and Travis's depth, the clear day's haze (turbidity 2.5) by Henyey and Greenstein's with an asymmetry of 0.7,
+each thinning with Garstang's scale height (9.6 km and 1.5 km). It is summed along lines of sight at ten heights and
+sixteen bearings and added to the night's floor, so it is brightest low over the town and bluer than the lamps. The
+light lost on the way is left out, as the clear sky's depth is under a quarter. A room's lamps do not count. The city's
+196 street lamps, 2.0 million lumens, give 0.0010 cd/m2 overhead and 0.0019 low in the north from Main Street
+(-3, -102): five to ten times a dark site, a suburb's sky (about 20 magnitudes a square arcsecond), since the town is
+small beside the haze's height. It is found with the sky map off the render thread, and the sky is made again when it
+changes by a tenth. From a lit street it still looks black, about 1/200 of the lit road; from a dark place, where the
+exposure opens, it is the sky's light.
+
+**The eye's own glare.** A bright lamp at night wears a halo. Van den Berg's straylight for a young eye, s = 10
+deg2/sr (CIE 135/1999's glare equation is s / theta^2), scatters s 2 pi (pi/180)^2 ln 90 = 8.6 per cent of the light
+beyond a degree; Filament's bloom mixes that share in (interpolated, not added, so light is moved and not made) with
+no threshold, as the eye has none.
 
 **The physical camera.** `Photometer` sums the sun's and the moon's direct normal illuminances and the sky's
 horizontal one, and gives EV100 = log2(E x 100 / 250). It moves the exposure towards that with Krawczyk,

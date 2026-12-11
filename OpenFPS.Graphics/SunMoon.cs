@@ -24,7 +24,7 @@ public static class Sunlight
 
     /// <summary>The three wavelengths, micrometres, standing for the eye's red, green and blue: near the
     /// dominant wavelengths of the sRGB primaries.</summary>
-    private static readonly double[] WavelengthsUm = { 0.600, 0.550, 0.450 };
+    internal static readonly double[] WavelengthsUm = { 0.600, 0.550, 0.450 };
 
     /// <summary>
     /// The sun's direct illuminance on a surface facing it, lux, for its apparent height in degrees: the

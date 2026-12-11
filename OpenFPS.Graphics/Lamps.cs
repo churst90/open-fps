@@ -140,7 +140,13 @@ public static class Lamps
 {
     /// <summary>A street light: its prefab, the height its fitting hangs at, how far the arm carries it out over the
     /// road from the pole, and the fitting.</summary>
-    public sealed record StreetLight(string PrefabId, float MountingMetres, float OverhangMetres, Luminaire Fitting);
+    public sealed record StreetLight(string PrefabId, float MountingMetres, float OverhangMetres, Luminaire Fitting)
+    {
+        /// <summary>The lens's size under the lantern, metres, across the arm and along it: what the picture draws
+        /// (<see cref="LampFittings"/>). ESTIMATES, a road lantern's lens by its lumens.</summary>
+        public float LensWidthMetres { get; init; } = 0.3f;
+        public float LensLengthMetres { get; init; } = 0.6f;
+    }
 
     /// <summary>
     /// A room's lighting installation: its prefab (a box that fills the room, floor to ceiling), the maintained
@@ -165,7 +171,8 @@ public static class Lamps
     /// 27 m apart along the centreline (3 times 9). 14 500 lm meets 20 lux initial, 15 in service.
     /// </summary>
     public static readonly StreetLight MainStreet = new("street_light", 9.0f, 1.0f,
-        new Luminaire(14_500, StreetKelvin, StreetInnerDegrees, StreetOuterDegrees));
+        new Luminaire(14_500, StreetKelvin, StreetInnerDegrees, StreetOuterDegrees))
+        { LensWidthMetres = 0.3f, LensLengthMetres = 0.6f };
 
     /// <summary>
     /// Residential streets, group B2: 7.5 m, the bottom of the group B heights (lower is allowed for residential roads,
@@ -173,7 +180,8 @@ public static class Lamps
     /// than the height, so the lights stand on one side, 22.5 m apart. 2 500 lm meets 5.3 lux initial, 4 in service.
     /// </summary>
     public static readonly StreetLight SideStreet = new("street_light_residential", 7.5f, 0.3f,
-        new Luminaire(2_500, StreetKelvin, StreetInnerDegrees, StreetOuterDegrees));
+        new Luminaire(2_500, StreetKelvin, StreetInnerDegrees, StreetOuterDegrees))
+        { LensWidthMetres = 0.2f, LensLengthMetres = 0.4f };
 
     /// <summary>The street lights, by prefab.</summary>
     public static readonly IReadOnlyList<StreetLight> StreetLights = new[] { MainStreet, SideStreet };

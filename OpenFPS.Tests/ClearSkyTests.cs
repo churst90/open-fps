@@ -160,6 +160,56 @@ public class ClearSkyTests
         Assert.True(clock.Elapsed.TotalMilliseconds < 1000, "a cube is not a frame's work");
     }
 
+    // A town of street lamps 30 m apart filling 600 m by 600 m north of the eye, which stands at its southern edge.
+    private static List<Lamp> Town(double lumens, bool photocell = true)
+    {
+        var lamps = new List<Lamp>();
+        for (int i = 0; i < 20; i++)
+            for (int j = 0; j < 20; j++)
+                lamps.Add(new Lamp(lamps.Count, new Vector3(-300f + 30f * i, 9f, -20f - 30f * j), -Vector3.UnitY,
+                                   new Luminaire(lumens, 4000.0, 60.0, 75.0), photocell));
+        return lamps;
+    }
+
+    [Fact]
+    public void A_lit_town_glows_in_its_sky_lowest_over_it_and_bluer_than_its_lamps()
+    {
+        var eye = new Vector3(0f, 1.7f, 0f);
+        var clock = Stopwatch.StartNew();
+        var glow = ClearSky.GlowOf(Town(14_500), eye);
+        clock.Stop();
+        var overTown = Vector3.Normalize(new Vector3(0f, 0.035f, -1f));
+        var away = Vector3.Normalize(new Vector3(0f, 0.035f, 1f));
+        float zenith = Luma(glow.Zenith), low = Luma(glow.Toward(overTown)), behind = Luma(glow.Toward(away));
+        _output.WriteLine($"400 lamps: overhead {zenith:G3} cd/m2, low over the town {low:G3}, low away {behind:G3}, "
+                          + $"colour {glow.Zenith}, {clock.Elapsed.TotalMilliseconds:F0} ms");
+
+        // Five to a hundred times a dark site's 2e-4: a suburb to a town centre (Kyba et al. 2015 measure 1 to 25 mcd/m2
+        // under cities' clear skies).
+        Assert.InRange(zenith, 1e-3f, 2e-2f);
+        Assert.True(low > zenith, $"the glow is brightest low over the town: {low} against {zenith}");
+        Assert.True(low > 1.5f * behind, $"and dimmer low on the far side: {low} against {behind}");
+        Assert.True(BlueShare(glow.Zenith) > BlueShare(ColourTemperature.Linear(4000.0)),
+                    "the air scatters the lamps' blue the most");
+        Assert.Equal(2f * zenith, Luma(ClearSky.GlowOf(Town(29_000), eye).Zenith), 2f * zenith * 1e-4f);
+        Assert.True(clock.Elapsed.TotalMilliseconds < 2000, "found on the sky's own thread, a few times a minute at most");
+    }
+
+    [Fact]
+    public void Lamps_under_a_roof_and_a_dark_town_leave_the_night_sky_a_dark_sites()
+    {
+        var eye = new Vector3(0f, 1.7f, 0f);
+        Assert.Equal(Vector3.Zero, ClearSky.GlowOf(Town(14_500, photocell: false), eye).Zenith);
+        Assert.Equal(Vector3.Zero, ClearSky.GlowOf(new List<Lamp>(), eye).Zenith);
+
+        var night = ClearSky.Make(SunAt(-30.0), 16);
+        var glow = ClearSky.GlowOf(Town(14_500), eye);
+        var lit = ClearSky.Make(SunAt(-30.0), 16, glow: glow);
+        Assert.Equal(night.HorizontalLux, ClearSky.Make(SunAt(-30.0), 16, glow: ClearSky.GlowOf(new List<Lamp>(), eye)).HorizontalLux, 12);
+        Assert.True(lit.HorizontalLux > night.HorizontalLux + Math.PI * Luma(glow.Zenith) * 0.9,
+                    $"the town's glow lights the ground: {lit.HorizontalLux} against {night.HorizontalLux}");
+    }
+
     private static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
     private static float BlueShare(Vector3 c) => c.Z / MathF.Max(1e-6f, c.X + c.Y + c.Z);
 }

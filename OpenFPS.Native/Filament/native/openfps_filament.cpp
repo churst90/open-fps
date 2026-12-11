@@ -425,6 +425,17 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->camera = engine->createCamera(g->cameraEntity);
     g->view->setScene(g->scene);
     g->view->setCamera(g->camera);
+    // The eye's own scattered light: a lamp at night wears a halo and veils what is round it. Van den Berg's straylight
+    // for a young eye, s = 10 deg^2/sr (log s = 1.0; CIE 135/1999's glare equation is s / theta^2), scatters
+    // s 2 pi (pi/180)^2 ln 90 = 8.6% of the light beyond a degree. Mixed in, not added, so the light is moved and
+    // not made; no threshold, since the eye has none.
+    BloomOptions bloom;
+    bloom.enabled = true;
+    bloom.blendMode = BloomOptions::BlendMode::INTERPOLATE;
+    bloom.strength = 0.086f;
+    bloom.threshold = false;
+    bloom.quality = QualityLevel::MEDIUM;
+    g->view->setBloomOptions(bloom);
     g->surface = Material::Builder().package(ofg_surface_material, ofg_surface_material_size).build(*engine);
     if (!g->surface) { fail("the surface material did not load"); }
     g->textured = Material::Builder().package(ofg_textured_material, ofg_textured_material_size).build(*engine);

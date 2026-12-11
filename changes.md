@@ -6,6 +6,20 @@
   tyre climbs, the train lanes and the server's drivers and minds stopped making strings, lists and closures each
   frame. The material lookup in the reflection search keeps its last answer per thread. Measured where a login's
   time goes: the engines take about nine cores across their twelve workers, and a collection stops them all.
+- The night sky over the city is no longer a dark site's. The street lamps' light that the ground throws back up is
+  scattered down by the air, as it is over any town: 0.0010 cd/m2 overhead and 0.0019 low over the town from Main
+  Street, five to ten times the natural night sky, bluer than the lamps and brightest low over the town. It comes from
+  the lamps themselves, so a town with more lamps glows more. From a lit street the sky still looks black, as it would
+  in a photograph exposed for the road; it shows from dark places. Lamps now also wear a faint halo: the eye scatters
+  about 8.6% of a light's brightness beyond a degree around it (van den Berg's figure for a young eye). The Linux
+  library is rebuilt (the halo); the Windows one comes from CI after a push. Graphics only: the wire hash and the door
+  fingerprint do not move.
+- Light fittings are drawn. A street light had a column and no lantern, so its light came out of nothing; it now has
+  an arm out over the road and a grey lantern housing with a lens that glows when its photocell switches it on (22 000
+  cd/m2 for the main street's 14 500 lm over an estimated 0.6 x 0.3 m lens), and each ceiling panel in a room, garage
+  or corridor has a frame and a glowing diffuser (5 600 cd/m2 for 3 600 lm over 0.56 m). Graphics only, drawn by the
+  client: no solid, collider or sound geometry was added, the wire hash bbcafc1d93a7 and the door fingerprint
+  2e3eb8421f15 do not move. Unlit lenses show as clear plastic by day.
 - Parking garages are no longer black inside. Three things made them so. The camera set its exposure by the light on
   the eye itself, and with a panel half a metre over the head that read 8 640 lux, a daylight exposure; it now takes
   the light on the floor under you, 371 lux there. At noon it adapted to the daylight in its openings even when they

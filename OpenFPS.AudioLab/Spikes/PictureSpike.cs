@@ -127,15 +127,24 @@ public static class PictureSpike
                         + $"in {snap.Geometry?.Instances.Length ?? 0} pieces, built in {clock.ElapsedMilliseconds} ms");
 
         var carLights = new List<CarLights.Light>();
-        var bodies = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling) }
-            .BodiesOf(snap, -1, eye, 0.0, carLights);
+        var lamps = ClientGraphicsSystem.LampsOf(snap);
+        var drawing = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling) };
+        drawing.UseLamps(lamps);
+        drawing.FittingLight(ClientGraphicsSystem.AmbientLux(sky), hour < 12f);
+        var bodies = drawing.BodiesOf(snap, -1, eye, 0.0, carLights);
         if (args.Contains("unshadowed"))
             for (int i = 0; i < carLights.Count; i++) carLights[i] = carLights[i] with { Shadows = false };
         Console.WriteLine($"  {carLights.Count} car lights, {carLights.Count(l => l.Shadows)} shadowed");
-        var lamps = ClientGraphicsSystem.LampsOf(snap);
         var lit = lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry);
         Console.WriteLine($"  {lamps.All.Count:N0} lamps in the world; {lit.Lamps.Count} drawn from here, "
                         + $"{lit.EyeLux:F1} lux on the eye from those in sight");
+        var on = lamps.On(ClientGraphicsSystem.AmbientLux(sky), hour < 12f);
+        var glowAt = ClearSky.GlowOf(on, eye);
+        Vector3 glow = glowAt.Zenith, low = glowAt.Toward(Vector3.Normalize(new Vector3(0f, 0.035f, -1f)));
+        Console.WriteLine($"  {on.Count(l => l.Photocell):N0} street lamps lit, "
+                        + $"{on.Where(l => l.Photocell).Sum(l => l.Fitting.Lumens) / 1e6:F2} Mlm; the town's glow overhead "
+                        + $"{0.2126f * glow.X + 0.7152f * glow.Y + 0.0722f * glow.Z:G3} cd/m2, "
+                        + $"{0.2126f * low.X + 0.7152f * low.Y + 0.0722f * low.Z:G3} two degrees up to the north");
         if (args.Contains("lamps"))
             foreach (var l in lit.Lamps)
                 Console.WriteLine($"    lamp {l.Id} at {l.At.X:F1},{l.At.Y:F1},{l.At.Z:F1} axis {l.Axis.X:F2},{l.Axis.Y:F2},{l.Axis.Z:F2} "
