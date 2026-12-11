@@ -240,6 +240,34 @@ public class CarLightsTests
         Assert.Equal(new[] { 1, 4 }, drawn.OrderBy(i => i));
     }
 
+    /// <summary>
+    /// Cody's night street: a car parked beside the eye throws its light behind it and a car 20 m ahead lights the
+    /// road beyond it. The one beam drawn is the car's ahead, though the other is nearer.
+    /// </summary>
+    [Fact]
+    public void The_beams_drawn_are_those_lighting_the_road_in_view()
+    {
+        var eye = new Vector3(0f, 1.7f, 0f);
+        var north = Vector3.UnitZ;
+        var away = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI);
+        var drawn = new HashSet<int>();
+        CarLights.Choose(new[]
+        {
+            (1, CarLights.BeamRank(eye, north, new Vector3(3f, 0f, 2f), away)),
+            (2, CarLights.BeamRank(eye, north, new Vector3(0f, 0f, 20f), Quaternion.Identity)),
+        }, 1, drawn);
+        Assert.Equal(new[] { 2 }, drawn);
+        // Turned round, the eye sees the parked car's light and not the far car's.
+        CarLights.Choose(new[]
+        {
+            (1, CarLights.BeamRank(eye, -north, new Vector3(3f, 0f, 2f), away)),
+            (2, CarLights.BeamRank(eye, -north, new Vector3(0f, 0f, 20f), Quaternion.Identity)),
+        }, 1, drawn = new HashSet<int>());
+        Assert.Equal(new[] { 1 }, drawn);
+        // The car the eye sits in lights the road from the eye on: nothing comes before it.
+        Assert.True(CarLights.BeamRank(eye, north, new Vector3(0f, 0.5f, -1f), Quaternion.Identity) < 1.5f);
+    }
+
     [Fact]
     public void A_patrol_car_at_night_has_its_lamps_bar_and_a_door_heard_open()
     {

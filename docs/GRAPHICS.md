@@ -1171,13 +1171,16 @@ are drawn over the shell as boxes in the body's frame. `BodyShell` itself is unc
   has its lamps on by the rule. Lamps that wait on the ignition need that sent, which is a wire change.
 
 **Sharing light with the street lamps.** The street lamps keep all sixteen of `LampField`'s shadowed spots, and
-car lights never take one. The nearest four vehicles (`CarLights.BeamsDrawn`) throw their dipped beams as two
-spots each, and the nearest two light bars (`BarsDrawn`) throw one point each. A vehicle drawn last time
-keeps its lights while it stays among the nearest twice that many, so two cars at about the same distance do not
-trade lights from frame to frame. Every vehicle's faces glow, at no cost to the budget. The nearest two of those
-vehicles' beams cast shadows (`BeamsShadowed`): four more 512-texel shadow maps beside the street lamps' sixteen and
-the sun's four cascades, well inside Filament's 64. A driver's own car is always the nearest, so its beams never
-show through what stands in front of them. The other two cars' beams and the bars' flashes stay unshadowed, and can
+car lights never take one. Four vehicles (`CarLights.BeamsDrawn`) throw their dipped beams as two spots each: those
+whose lit road, taken as the line from the vehicle to 10 m ahead of it (`CarLights.BeamRank`), is nearest the eye,
+and those lighting the road in front of the eye before any behind it. The nearest four vehicles took them before, and on a night street
+(Cody, 2026-12-10) the parked cars beside and behind the eye drew every beam while the cars in view lit nothing.
+The nearest two light bars (`BarsDrawn`) throw one point each. A vehicle drawn last time keeps its lights while it
+stays among the first twice that many, so two cars ranked about the same do not trade lights from frame to frame.
+Every vehicle's faces glow, at no cost to the budget. The first two of those vehicles' beams cast shadows
+(`BeamsShadowed`): four more 512-texel shadow maps beside the street lamps' sixteen and the sun's four cascades, well
+inside Filament's 64. A driver's own car's lit road starts at the eye, so it is always first and its beams
+never show through what stands in front of them. The other two cars' beams and the bars' flashes stay unshadowed, and can
 show through a wall between them and what they light.
 
 **Brake lights (step 5).**
@@ -1328,9 +1331,9 @@ clip both were 244.
   [CARiD tail lights](https://www.carid.com/2011-ford-crown-victoria-taillights/)). Their sizes are estimates.
   A box shell gets an indicator under the outer edge of each head lamp, no lower than R48's 0.35 m.
 
-**Shadows from the nearest beams.** The nearest two of the four cars whose beams are drawn
+**Shadows from the nearest beams.** The first two of the four cars whose beams are drawn
 (`CarLights.BeamsShadowed`) cast shadows, as written above under sharing light. A lamp keeps its spot when it moves
-in or out of the nearest two; the native side turns the spot's shadow on or off in place. On the street at night, a
+in or out of the first two; the native side turns the spot's shadow on or off in place. On the street at night, a
 lamp post in front of a parked patrol car leaves its gap in the beam on the pavement; without shadows the beam lit
 straight through it. At 1920 by 1080 with two cars, 60 frames took 18.8 and 15.2 ms each with shadows and 16.5 with
 none: the cost is lost in the noise here, under about 2 ms.
