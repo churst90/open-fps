@@ -184,14 +184,15 @@ public class MeasuredBodyTests
             // The picture paints a coat before the popular paint: none may cover what the id picks.
             Assert.DoesNotContain(car.Coats, c => (c.Surfaces & (1u << (int)slot)) != 0);
         }
-        Assert.Equal(new Rim(RimKind.Alloy, car.Rim!.Value.Paint), car.Rim);
-        Assert.Equal("wheel silver", car.Rim!.Value.Paint.Name);
+        // A saloon's rims are a list its id picks from, an alloy the commonest: the first of them is a silver alloy.
+        Assert.Equal(new Rim(RimKind.Alloy, car.Rims![0].Paint), car.Rims[0]);
+        Assert.Equal("wheel silver", car.Rims[0].Paint.Name);
 
         var (bus, _) = Build("school_bus");
         Assert.Equal(0u, bus.PopularSlots);
         Assert.Equal("school bus yellow", CoatOf(bus, MeasuredBody.Slot.Panel));
-        Assert.Equal(RimKind.Steel, bus.Rim!.Value.Kind);
-        Assert.Equal("wheel black", bus.Rim!.Value.Paint.Name);
+        Assert.Equal(RimKind.Steel, Assert.Single(bus.Rims!).Kind);
+        Assert.Equal("wheel black", bus.Rims![0].Paint.Name);
     }
 
     [Fact]

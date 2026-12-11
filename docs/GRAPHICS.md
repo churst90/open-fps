@@ -1439,6 +1439,18 @@ bed is open with its floor under the rails. `VehicleWheelsTests`: an alloy and a
 dark well. Looked at in the lab with `--picture park=`: each body from the side and three-quarters, the pickup's
 bed from above the rail. The wire hash and the door fingerprint do not change: the bodies are drawn only.
 
+**More rims (2026-12-11).** Ten more rim styles, drawn from fractions of the rim radius so every size takes them:
+Rally (slotted steel with a chrome ring), Mag5 (five tapering spokes), Slot5 (five slots in a dish), DogDish
+(a dished disc with a centre cap), Cover (a hubcap with ribs), Mesh, Spoke10, Split5 (five stems that fork into
+ten), Wire and Lug8 (a plain steel wheel with eight nuts). A rim may have a second surface, trim, drawn as a third
+mesh per wheel (chrome rings and caps). A livery lists several rims, or names a set from `rimSets`, and a vehicle's
+id picks one with its own mix, not the paint's: the coupe and muscle cars take Rally, Mag5, Slot5, DogDish and
+Alloy; saloons Alloy (about half), Spoke10, Split5 and Cover; supercars Mesh, Split5 and Spoke10; pickups Lug8 and
+Alloy; the police car DogDish. Buses, vans and fleet white are as they were. BikeSpoke, MotoCast and MotoWire have
+geometry and tests but nothing wears them: no motorcycle is drawn yet. `RimStylesTests` covers the counts, the
+triangle budget (3,000 a wheel) and the pick; `OPENFPS_WHEEL_OBJ=<dir>` writes each style as OBJ for a render.
+Picture only: the wire hash does not change.
+
 **What is left.** A taxi has no preset yet, so nothing is painted taxi yellow. The bus and van liveries are a
 fleet's white until a vehicle's own paint can be set (docs/BACKLOG.md).
 

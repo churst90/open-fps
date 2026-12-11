@@ -124,7 +124,7 @@ public sealed class WorldPicture
     }
 
     // The scene's two meshes for one wheel; 0 until its size's shape has been made.
-    private readonly record struct WheelMesh(int Tyre, int Rim);
+    private readonly record struct WheelMesh(int Tyre, int Rim, int Trim = 0);
 
     /// <summary>Fills <paramref name="waves"/> with the trains a wind raises over <paramref name="fetchMetres"/> of
     /// water <paramref name="depthMetres"/> deep: each its wavevector in the ground plane (x and z, rad/m), its
@@ -382,8 +382,8 @@ public sealed class WorldPicture
         return made;
     }
 
-    // A wheel's two scene meshes from its size's shape; zero until that shape has been made. A rim of the body's own
-    // is in its paint under a clear coat; a plain disc is in the panels' material.
+    // A wheel's scene meshes from its size's shape (a third for a style's trim); zero until that shape has been made.
+    // A rim of the body's own is in its paint under a clear coat; a plain disc is in the panels' material.
     private WheelMesh MakeWheel(Scene scene, in Wheel wheel, Held held)
     {
         var kind = held.Rim?.Kind ?? RimKind.Disc;
@@ -397,7 +397,14 @@ public sealed class WorldPicture
         if (disc == 0) { scene.Remove(tyre); return default; }
         if (held.Rim is { Paint: var paint })
             scene.Paint(disc, paint.Color, paint.Roughness, paint.Metallic, Paints.ClearCoatRoughness);
-        return new WheelMesh(tyre, disc);
+        int bright = 0;
+        if (shape.TrimIndices.Length > 0)
+        {
+            var finish = held.Rim?.TrimPaint ?? default;
+            bright = scene.Mesh(shape.TrimPositions, shape.TrimNormals, shape.TrimIndices, finish.Color, finish.Roughness, finish.Metallic);
+            if (bright != 0) scene.Paint(bright, finish.Color, finish.Roughness, finish.Metallic, Paints.ClearCoatRoughness);
+        }
+        return new WheelMesh(tyre, disc, bright);
     }
 
     private void PlaceWheels(Scene scene, in Body b, Held held)
@@ -411,6 +418,7 @@ public sealed class WorldPicture
             var at = b.Position + Vector3.Transform(wheels[i].Centre, b.Rotation);
             scene.Place(held.Wheels[i].Tyre, at, turn);
             scene.Place(held.Wheels[i].Rim, at, turn);
+            if (held.Wheels[i].Trim != 0) scene.Place(held.Wheels[i].Trim, at, turn);
         }
     }
 
@@ -482,6 +490,7 @@ public sealed class WorldPicture
         {
             if (w.Tyre != 0) scene.Remove(w.Tyre);
             if (w.Rim != 0) scene.Remove(w.Rim);
+            if (w.Trim != 0) scene.Remove(w.Trim);
         }
     }
 
