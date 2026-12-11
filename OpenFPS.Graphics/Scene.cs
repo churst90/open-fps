@@ -56,6 +56,16 @@ public sealed class Scene : IDisposable
         catch (EntryPointNotFoundException) { return false; }
     }
 
+    /// <summary>
+    /// The eye's glare round bright lights on or off (docs/GRAPHICS.md, the eye's own glare). False if the graphics
+    /// library is older than this call: the glare then stays on.
+    /// </summary>
+    public bool Glare(bool on)
+    {
+        try { F.ofg_glare(_handle, on ? 1 : 0); return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
     /// <summary>The picture's size in pixels.</summary>
     public uint Width { get; private set; }
     public uint Height { get; private set; }

@@ -1573,6 +1573,20 @@ public sealed partial class ClientGameSession : IDisposable
         return Pictures.On ? "Graphics on." : "Graphics off.";
     }
 
+    /// <summary>/glare on|off: the soft halo round bright lights, from the next frame, saved. With no word it says
+    /// which.</summary>
+    internal static string GlareCommand(string[] args, Action? save = null)
+    {
+        if (args.Length > 0)
+        {
+            bool? on = args[0].ToLowerInvariant() switch { "on" => true, "off" => false, _ => null };
+            if (on == null) return "Say /glare on or off.";
+            Pictures.Glare = on.Value;
+            (save ?? SaveSettings)();
+        }
+        return Pictures.Glare ? "Glare on: bright lights wear a soft halo." : "Glare off.";
+    }
+
     /// <summary>
     /// /exposure eye|gentle|steady: how the pictures' exposure follows the light, from their next tick, saved. With no
     /// word it says which is chosen and what it does.
@@ -2109,6 +2123,12 @@ public sealed partial class ClientGameSession : IDisposable
             {
                 Say(GraphicsCommand(parts.Skip(1).ToArray()));
                 _shell.ApplyGraphics();
+                return;
+            }
+            // So is the glare round their lights.
+            if (parts[0].Equals("glare", StringComparison.OrdinalIgnoreCase))
+            {
+                Say(GlareCommand(parts.Skip(1).ToArray()));
                 return;
             }
             // So is how their exposure follows the light.

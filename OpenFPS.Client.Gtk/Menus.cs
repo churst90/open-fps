@@ -360,6 +360,13 @@ internal static partial class GtkClientProgram
         var exposures = Pictures.Exposures.Select(Pictures.Describe).ToList();
         var exposure = Choice(box, "Graphics exposure", exposures, Pictures.Describe(Pictures.Exposure));
 
+        // The halo round bright lights (/glare).
+        var glare = CheckButton.NewWithLabel("Glare round bright lights");
+        glare.SetActive(Pictures.Glare);
+        SpeakOnFocus(glare, () => $"Glare round bright lights, {(glare.GetActive() ? "on" : "off")}");
+        glare.OnToggled += (_, _) => _speech.Speak(glare.GetActive() ? "On" : "Off", true);
+        box.Append(glare);
+
         // How many of the window's pixels they draw (/graphics scale).
         box.Append(Label.New("Graphics render scale, percent"));
         var scale = SpinButton.NewWithRange(Pictures.LowestScalePercent, Pictures.HighestScalePercent, 5);
@@ -397,6 +404,7 @@ internal static partial class GtkClientProgram
             Pictures.Backend = chosen;
             Pictures.ScalePercent = (int)scale.GetValue();
             Pictures.Exposure = Pictures.Exposures[(int)Math.Min(exposure.GetSelected(), (uint)(exposures.Count - 1))];
+            Pictures.Glare = glare.GetActive();
             _settings.Save();
             _shell?.ApplyGraphics();
             _session.SendAimAssist();
