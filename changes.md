@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-10
+- The two tail workers now run at real-time priority, one step under FMOD's mixer, on any core
+  (`OPENFPS_MIXER_THREAD=plain` leaves them at normal priority, as it does the mixer). Since the echoes moved onto
+  them, their blocks are due at the mixer's next call, and at normal priority a busy machine kept them off a core
+  past that: 1,700 late blocks in Cody's first three minutes on the city, each an echo left out for 21 ms, which is
+  part of the echoes cutting in and out. On the lab's city load with a build-sized load beside it (twelve busy
+  loops on cores 12-23), late blocks went from 1,630 and 322 in two runs to 5 and 0; with the machine quiet, from 16
+  and 5 to 0 and 0. Engine starves under load did not change (10,295 and 19,628 against 10,406 and 6,845): the
+  engine render pool is next. No sound changes, only when the blocks are ready. Client only: the wire hash does not
+  move (f08e24bd72a9), nor the door fingerprint.
 - With graphics on, the client makes less than half the garbage it did: 50 MB/s instead of 120 on the lab's busy
   street (66 with graphics off), and the collector's pauses come to 19 ms a second instead of 49 (14 with graphics
   off). Placing a mesh no longer makes an array every frame, and the bodies, their parts and wheels are filled into

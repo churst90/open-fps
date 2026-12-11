@@ -83,7 +83,7 @@ public static class MixerThread
         {
             prctl(PR_SET_NAME, Name, 0, 0, 0);
             bool pinned = _fastCores != null && sched_setaffinity(0, _fastCores.Length * sizeof(ulong), _fastCores) == 0;
-            string priority = Raise();
+            string priority = Raise(RealTimePriority);
             Log.Information("FMOD's mixer thread {Tid}: {Priority}, {Cores}.", gettid(), priority,
                             pinned ? $"kept to the fastest cores ({_fastList})" : "on any core");
         }
@@ -93,14 +93,28 @@ public static class MixerThread
         }
     }
 
-    /// <summary>Real time if the limits allow it, else the strongest nice up to <see cref="RaisedNice"/>
-    /// they allow, else nothing. Says which.</summary>
-    private static string Raise()
+    /// <summary>
+    /// Raises a worker the mixer hands blocks to, one step under the mixer, on any core. Its block is due
+    /// at the mixer's next call, and at a normal priority a busy machine kept it from a core past that:
+    /// 1,700 late blocks in Cody's first three minutes on the city, 2026-12-10, against 6 in the lab alone.
+    /// Called once, on the worker's own thread; never throws.
+    /// </summary>
+    public static void ClaimWorker(string who)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        if (string.Equals(System.Environment.GetEnvironmentVariable("OPENFPS_MIXER_THREAD")?.Trim(), "plain", StringComparison.OrdinalIgnoreCase)) return;
+        try { Log.Information("{Who} thread {Tid}: {Priority}.", who, gettid(), Raise(RealTimePriority - 1)); }
+        catch (Exception ex) { try { Log.Debug(ex, "Could not raise {Who}; it runs at the normal priority.", who); } catch { } }
+    }
+
+    /// <summary>Real time at <paramref name="priority"/> if the limits allow it, else the strongest nice up
+    /// to <see cref="RaisedNice"/> they allow, else nothing. Says which.</summary>
+    private static string Raise(int priority)
     {
         int rtLimit = getrlimit(RLIMIT_RTPRIO, out var rt) == 0 ? (int)Math.Min(rt.Current, 99) : 0;
         if (rtLimit > 0)
         {
-            var param = new SchedParam { Priority = Math.Min(RealTimePriority, rtLimit) };
+            var param = new SchedParam { Priority = Math.Min(priority, rtLimit) };
             if (sched_setscheduler(0, SCHED_FIFO | SCHED_RESET_ON_FORK, ref param) == 0)
                 return $"real time (SCHED_FIFO {param.Priority})";
         }
