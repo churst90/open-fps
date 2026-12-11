@@ -85,9 +85,12 @@ public sealed class Scene : IDisposable
         return ok ? rgba : null;
     }
 
+    /// <summary>How near the camera draws, m: anything closer is cut away.</summary>
+    public const float NearMetres = 0.05f;
+
     /// <summary>A camera at an eye position looking at a point, both in game coordinates; field of view vertical,
     /// in degrees.</summary>
-    public void Camera(Vector3 eye, Vector3 target, float fovDegrees = 60f, float nearMetres = 0.05f, float farMetres = 2000f)
+    public void Camera(Vector3 eye, Vector3 target, float fovDegrees = 60f, float nearMetres = NearMetres, float farMetres = 2000f)
         => F.ofg_camera(_handle, Axes.Array(Axes.ToFilament(eye)), Axes.Array(Axes.ToFilament(target)),
                         Axes.Array(Axes.ToFilament(Vector3.UnitY)), fovDegrees, nearMetres, farMetres);
 

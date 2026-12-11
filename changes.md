@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-10
+- After graphics are turned off and on again, the fires are drawn again. The new renderer's scene was never given room for
+  them, and the client logged "the fires were refused" every frame, 9,172 times in Cody's run. A refusal is now said
+  once until the fires are drawn again. A person the eye is inside, or within 5 cm of (the camera's near plane), is not
+  drawn, so a walker passing through the camera no longer fills the picture with skin and then black. Client only: the
+  wire hash does not move (f08e24bd72a9), nor the door fingerprint, and no native library is rebuilt.
 - The two tail workers now run at real-time priority, one step under FMOD's mixer, on any core
   (`OPENFPS_MIXER_THREAD=plain` leaves them at normal priority, as it does the mixer). Since the echoes moved onto
   them, their blocks are due at the mixer's next call, and at normal priority a busy machine kept them off a core
