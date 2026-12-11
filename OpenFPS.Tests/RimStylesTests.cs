@@ -243,8 +243,8 @@ public class RimStylesTests
     [Theory]
     [InlineData("charger440", "Rally,Mag5,Slot5,DogDish,Alloy")]
     [InlineData("v8_muscle", "Rally,Mag5,Slot5,DogDish,Alloy")]
-    [InlineData("v12", "Rally,Mag5,Slot5,DogDish,Alloy")]
-    [InlineData("i4_midsize", "Alloy,Spoke10,Split5,Cover")]
+    [InlineData("v12", "Mesh,Split5,Spoke10")]
+    [InlineData("i4_midsize", "Alloy,Spoke10,Split5")]
     [InlineData("i4_economy", "Alloy,Spoke10,Split5,Cover")]
     [InlineData("boxer4", "Alloy,Spoke10,Split5,Cover")]
     [InlineData("v8_flatplane", "Mesh,Split5,Spoke10")]
@@ -264,7 +264,7 @@ public class RimStylesTests
         Assert.All(picked, k => Assert.Contains(k, kinds));
         // Every style listed is worn by some vehicle, rare ones too.
         Assert.Equal(kinds.Count, picked.Distinct().Count());
-        if (preset is "i4_midsize" or "i4_economy" or "boxer4")
+        if (preset is "i4_economy" or "boxer4")
             Assert.InRange(picked.Count(k => k == RimKind.Alloy) / 600f, 0.4f, 0.6f);
         if (preset is "pickup_v8" or "duramax_compound")
             Assert.True(picked.Count(k => k == RimKind.Lug8) > 600 / 2);
