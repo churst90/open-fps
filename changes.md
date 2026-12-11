@@ -15,6 +15,18 @@
   and 5 to 0 and 0. Engine starves under load did not change (10,295 and 19,628 against 10,406 and 6,845): the
   engine render pool is next. No sound changes, only when the blocks are ready. Client only: the wire hash does not
   move (f08e24bd72a9), nor the door fingerprint.
+- The placement pass no longer waits on the mixer when you arrive. Out of a car, the driving aids stopped their
+  tones and rumbles every frame. Each stop asked the mixer, under its lock, whether the voice was playing, and on
+  arrival that lock is held while the first voices start. In a traced city load the aids waited 44, 39 and 29 ms
+  in the first three seconds. Now they stop once, when you get out. The beacons looked round the listener once
+  for each category every frame, copying the whole neighbourhood each time. Now they look once, at the widest reach
+  of the categories heard, and each category keeps to its own range, so the same beacons blip. Their tones are made
+  when the client starts, not on the first pass (10 ms). The census and `--city-load` now name the eleven parts of
+  "listener+map". On the lab's city load the host's part (beacons and aids) is under 5 ms in every second. The worst
+  is now a burst of one-off sounds at 14 s, 21 ms once in 20 s, which is not changed. The emitter streams are
+  stored again: one change only, every voice id after the aids four lower (the aids no longer take four ids on the
+  first frame), the same seeds, so nothing renders differently. The wire hash does not move (f08e24bd72a9), nor the
+  door fingerprint.
 - With graphics on, the client makes less than half the garbage it did: 50 MB/s instead of 120 on the lab's busy
   street (66 with graphics off), and the collector's pauses come to 19 ms a second instead of 49 (14 with graphics
   off). Placing a mesh no longer makes an array every frame, and the bodies, their parts and wheels are filled into

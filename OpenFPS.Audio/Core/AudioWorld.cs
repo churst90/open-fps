@@ -544,6 +544,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _lastUpdateAt = nowSec;
         long startTicks = System.Diagnostics.Stopwatch.GetTimestamp();
         long stageTicks = startTicks;
+        long headTicks = startTicks;
         PathsAwaitingAnswer = 0;
         try
         {
@@ -555,7 +556,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _sources = _hosted.Begin(sources, _sounding ??= _audio.IsPlaying, _now(), _audio.Clock.Now, _hostedGone);
         foreach (int id in _hostedGone) ForgetEntity(id);
         _hosted.StepHorns(_horns.ContainsKey, h => StartHorn(h.Id, h.Horn!, h.Rhythm!));
+        Head(0, ref headTicks);
         _acousticWorker.UpdateWorld(world);
+        Head(1, ref headTicks);
 
         // A position stamped after now was stamped on another clock: its age, and so where the mixer reckons
         // the thing has got to, is out by the two clocks' difference. Whoever holds the world and this gives the
@@ -584,12 +587,14 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // last frame's): made when you sat down, the street played until it was.
             if (preset == null) PrepareNearestCabin();
         }
+        Head(2, ref headTicks);
         _groundWorld = world;
 
         int listenerRegionId = _acoustics.GetRegionAt(world, visualEyePos);
         // Kept: your own feet are submitted from the game thread between updates and need the room to
         // reverberate in (SubmitFootstep).
         _listenerRegion = listenerRegionId;
+        Head(3, ref headTicks);
 
         // Not the wind: a uniform wind moves the source, the listener and the air together and shifts
         // no pitch. A share of it added here bent every pitch in the world with each gust.
@@ -610,7 +615,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _earSpeed = listenerVelocity.Length();
         var earListener = EarListener(visualEyePos, listenerVelocity, listenerRotation);
         _audio.SetEarWind(earListener);
+        Head(4, ref headTicks);
         _audio.UpdateListener(visualEyePos, listenerRotation, listenerVelocity, listenerRegionId);
+        Head(5, ref headTicks);
         _audio.UpdateShelter(Listener.Shelter);
         _oneOffs.ListenerVehicleId = Listener.RidingId;
         _oneOffs.ListenerSpeed = _earSpeed;
@@ -620,8 +627,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _oneOffs.Self ??= () => (Listener.Body, Listener.Rotation);
         // The host's: the beacons and the driving aids, placed from here.
         _host.ListenerPlaced(visualEyePos, _earSpeed);
+        Head(6, ref headTicks);
         // The rest of the world through the glass, if you sit in anything with a roof.
         var (encLow, encMid, encHigh) = CabinEnclosure();
+        Head(7, ref headTicks);
         // Now and then, forget the windows of vehicles that have gone.
         if (_frameCount % 600 == 0) _cabins.Forget(_sources.Contains);
         _audio.SetListenerEnclosure(encLow, encMid, encHigh);
@@ -650,16 +659,22 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         }
         // The host's: the rooms that moved, the place's name.
         _host.RoomsSet(visualEyePos, listenerRegionId, newRooms);
+        Head(8, ref headTicks);
         // Through the echo system: the grandstand that answers a car answers the people on it too, on the
         // same terms (obstruction-tested).
         _oneOffs.Update(world, visualEyePos, _audio.Clock.Now, _engineEchoes, sources.Outdoors);
+        Head(9, ref headTicks);
 
         // Six rays out of the head, turned by its rotation, so the answer is "concrete half a metre to my
         // left"; each becomes its own early reflection (BoundaryModel, BoundaryProximityProcessor). This is
         // what tells a corridor from a doorway from open air, and changes as you turn.
         UpdateBoundaryProbes(world, visualEyePos);
+        Head(10, ref headTicks);
 
         Stage(0, ref stageTicks);     // everything up to here: region, listener, map, probes
+        if (LabStageLastMs[0] >= _stageWorstMs[0]) Array.Copy(_headMs, _headWorstMs, HeadCount);
+        Array.Copy(_headMs, LabHeadLastMs, HeadCount);
+        Array.Clear(_headMs);
 
         // The acoustic path of every playing sound, and of every car and machine holding a live slot even
         // when the mixer is not playing it. Asking only about playing voices let an occluded-silent voice's
@@ -943,6 +958,16 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     private readonly string[] StageNames =
         { "listener+map", "paths", "budget", "emitters", "mixer" };
 
+    /// <summary>
+    /// Inside the first stage, the parts of its worst pass (<see cref="LabHeadNames"/>): it reached 144 ms
+    /// in Cody's 12-10 city run, and "listener+map" names eleven things.
+    /// </summary>
+    private const int HeadCount = 11;
+    private readonly double[] _headMs = new double[HeadCount], _headWorstMs = new double[HeadCount];
+    internal readonly double[] LabHeadLastMs = new double[HeadCount];
+    internal static readonly string[] LabHeadNames =
+        { "hosted", "worker world", "cabin", "region", "ear wind", "listener", "host", "glass", "rooms", "one-offs", "probes" };
+
     // The instrument's view of the last tick: the same figures the five-second census keeps as maxima, but
     // one tick at a time, so --city-load can report each second without resetting the game's census.
     internal int LabTickCount;
@@ -957,6 +982,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     internal double LabLastTickMs, LabLastGapMs, LabLastPartPassMs;
     internal readonly double[] LabStageLastMs = new double[5];
     internal readonly double[] LabPartLastMs = new double[PartCount];
+
+    private void Head(int part, ref long since)
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        _headMs[part] += (now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        since = now;
+    }
 
     private void Stage(int stage, ref long since)
     {
@@ -1776,6 +1808,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // car passing in front of you is heard to stop dead and carry on.
             string stages = string.Join(", ",
                 StageNames.Select((n, i) => $"{n} {_stageWorstMs[i]:F0}"))
+                + "; in listener+map's worst pass " + string.Join(", ", LabHeadNames.Select((n, i) => $"{n} {_headWorstMs[i]:F0}"))
                 + "; in the emitters' worst pass " + string.Join(", ", PartNames.Select((n, i) => $"{n} {_partWorstMs[i]:F0}"));
             if (_worstGapMs > 100)
                 Log.Warning("Audio placement stalled: every source held its position for up to {Gap:F0} ms "
@@ -1787,6 +1820,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             _worstGapMs = 0; _worstUpdateMs = 0;
             Array.Clear(_stageWorstMs);
             Array.Clear(_partWorstMs); _partWorstPass = 0;
+            Array.Clear(_headWorstMs);
 
             // What the three nearest engines are doing, to tell apart four things that sound the same: the
             // car slowing, the world reporting too low a speed, the driver not holding it, or a shift up.

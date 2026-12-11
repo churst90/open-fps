@@ -53,6 +53,9 @@ public sealed class DrivingAids
 
     private const string GuideSound = "SYNTH/drive_guide", CentreSound = "SYNTH/drive_centre", KerbSound = "SYNTH/drive_kerb";
     private bool _registered;
+    // A tone or rumble may be sounding. Out of the car the stops are asked once, not every frame: each asks
+    // the mixer under its lock, and on arrival that lock is held while the first voices start.
+    private bool _looping;
 
     /// <summary>How close to a line, metres from the side of the car, before its sensor starts.</summary>
     private const float SensorRangeMetres = 1.5f;
@@ -197,7 +200,7 @@ public sealed class DrivingAids
         if (!rider.Riding || !rider.Controls
             || !world.TryGetBody(rider.CarId, out var car))
         {
-            Silence();
+            if (_looping) { Silence(); _looping = false; }
             Readout = null;
             // Getting in is a fresh start: nothing is said until the car reaches a road.
             _wasOnRoad = false; _roadName = ""; _offRoadSince = -1;
@@ -603,6 +606,7 @@ public sealed class DrivingAids
         };
         Voices.Declare(id, VoiceRegistry.NoEntity, VoiceKind.Aid, offset);
         Voices.Sound(e);
+        _looping = true;
     }
 
     private void StopTones()
@@ -651,6 +655,7 @@ public sealed class DrivingAids
         // at the speed the strip was first touched at and the range was measured from there (S11).
         Voices.Declare(id, VoiceRegistry.NoEntity, VoiceKind.Aid, offset);
         Voices.Sustain(e);
+        _looping = true;
     }
 
     // ── The road ahead ───────────────────────────────────────────────────────────────────────
