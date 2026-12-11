@@ -1555,7 +1555,7 @@ Screen-space occlusion (radius 0.5 m) is too small for a 10 to 20 cm gap under a
 Each body that stands clear of the ground now hides the sky from what lies beneath it. `WorldPicture.Shade` takes
 every body whose shell's bottom is 2 cm or more over its origin (a tyre's tread is 8 mm deep, so a body resting on
 its feet is not counted), as a parallelogram at the shell's bottom, as wide and as long as its bounds and turned with
-the body; it keeps the 16 largest and hands them to `Scene.Occluders`, which uploads them into one 48 by 2 float
+the body; it keeps the 16 nearest the camera, from where each is drawn that frame, and hands them to `Scene.Occluders`, which uploads them into one 48 by 2 float
 texture made once and bound once to every surface and textured instance (`ofg_occluders`). `sky.fs` (`bodiesOver`)
 takes, for each one beneath which the face lies (the face is below its plane, all four corners are in front of the
 face and it is within 2.5 m of its edge), the share of the sky it hides as its view factor from the face, Lambert's
@@ -1575,7 +1575,7 @@ Costs a frame: with no body clear of the ground, one texel fetch in each fragmen
 upload of 96 floats, and per fragment up to 16 loops of about 40 operations, each skipped at once unless the
 fragment lies beneath that body's footprint (in practice one or two). `Shade` sorts the bodies in view, tens at most,
 on the render thread. The library is rebuilt; an older one without `ofg_occluders` draws as before (the wrapper
-catches the missing entry point). Graphics only: the wire hash bbcafc1d93a7 and the door fingerprint 2e3eb8421f15 do
+catches the missing entry point). Graphics only: the wire hash 93dc3f17502a and the door fingerprint 2e3eb8421f15 do
 not move.
 
 

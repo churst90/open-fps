@@ -116,8 +116,14 @@ public sealed class Scene : IDisposable
     /// <summary>A camera at an eye position looking at a point, both in game coordinates; field of view vertical,
     /// in degrees.</summary>
     public void Camera(Vector3 eye, Vector3 target, float fovDegrees = 60f, float nearMetres = NearMetres, float farMetres = 2000f)
-        => F.ofg_camera(_handle, Axes.Array(Axes.ToFilament(eye)), Axes.Array(Axes.ToFilament(target)),
+    {
+        Eye = eye;
+        F.ofg_camera(_handle, Axes.Array(Axes.ToFilament(eye)), Axes.Array(Axes.ToFilament(target)),
                         Axes.Array(Axes.ToFilament(Vector3.UnitY)), fovDegrees, nearMetres, farMetres);
+    }
+
+    /// <summary>Where the camera was last put, game coordinates: what is nearest it is drawn with the most care.</summary>
+    public Vector3 Eye { get; private set; }
 
     /// <summary>The camera's exposure as a real camera's. The default is the sunny-16 rule: f/16, 1/125 s, ISO 100.</summary>
     public void Exposure(float aperture = 16f, float shutterSeconds = 1f / 125f, float iso = 100f)

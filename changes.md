@@ -9,7 +9,7 @@
   body: the road under the car's middle is 23 at noon, 15 at hour 15 and 20 at hour 17, against 158, 145 and 126
   beside it. `CarShadowPictureTests`; docs/GRAPHICS.md, "Car shadows, as built". The Linux library is rebuilt (a
   16-body texture and the shader); the Windows one comes from CI after a push, and until then the Windows client keeps
-  the old shadows. Graphics only: the wire hash bbcafc1d93a7 and the door fingerprint 2e3eb8421f15 do not move.
+  the old shadows. Graphics only: the wire hash 93dc3f17502a and the door fingerprint 2e3eb8421f15 do not move.
 - Ten more rim styles, varied per car. Rally, Mag5, Slot5, DogDish, Cover (hubcap), Mesh, Spoke10, Split5, Wire
   and Lug8, built from fractions of the rim radius, some with chrome trim (a ring, a cap, nuts) drawn as a third
   mesh per wheel. A livery lists its rims or names a set, and each car's id picks one: muscle cars and coupes take
@@ -22,12 +22,12 @@
   levels of 255, and its edge from about 9 degrees to 7; far lamps still show as soft points. `/glare off`, or the
   Settings checkbox, leaves it out, saved. The Linux library is rebuilt (the glare and its switch); the Windows one
   comes from CI after a push, and until then the Windows client keeps the old glare. Graphics only: the wire hash
-  bbcafc1d93a7 and the door fingerprint 2e3eb8421f15 do not move.
+  93dc3f17502a and the door fingerprint 2e3eb8421f15 do not move.
 - An exposure setting: `/exposure gentle|steady|eye`, and a drop-down in both Settings dialogs, saved. The picture
   used to brighten and darken as fast as an eye with every turn, which Cody found could drive players mad. Gentle,
   now the default, aims halfway in stops between the eye and a steady exposure and moves there in about 1 s to
   brighter and 2.5 s to darker. Steady is set by the time of day, a roof and the lamps where you stand, never by
-  where you look, and drifts in 8 s. Eye is the old behaviour. Client only: the wire hash bbcafc1d93a7 and the door
+  where you look, and drifts in 8 s. Eye is the old behaviour. Client only: the wire hash 93dc3f17502a and the door
   fingerprint 2e3eb8421f15 do not move, and no library is rebuilt.
 - A lab for far engines from wavetables (docs/EFFICIENCY.md, stage 4): `--wavetable` records each model's own
   synthesis on a dyno at a grid of rpm and manifold pressure (a turbo diesel's boost), and plays a car back from it
@@ -54,7 +54,7 @@
   an arm out over the road and a grey lantern housing with a lens that glows when its photocell switches it on (22 000
   cd/m2 for the main street's 14 500 lm over an estimated 0.6 x 0.3 m lens), and each ceiling panel in a room, garage
   or corridor has a frame and a glowing diffuser (5 600 cd/m2 for 3 600 lm over 0.56 m). Graphics only, drawn by the
-  client: no solid, collider or sound geometry was added, the wire hash bbcafc1d93a7 and the door fingerprint
+  client: no solid, collider or sound geometry was added, the wire hash 93dc3f17502a and the door fingerprint
   2e3eb8421f15 do not move. Unlit lenses show as clear plastic by day.
 - Parking garages are no longer black inside. Three things made them so. The camera set its exposure by the light on
   the eye itself, and with a panel half a metre over the head that read 8 640 lux, a daylight exposure; it now takes
