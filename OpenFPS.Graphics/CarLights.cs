@@ -196,6 +196,9 @@ public static class CarLights
         }
     }
 
+    /// <summary>The vehicle a light's key names: each vehicle has four keys, its id times four and up.</summary>
+    public static int BodyOf(long key) => (int)(key >> 2);
+
     /// <summary>A vehicle's light bar flashing <paramref name="flash"/> (+1 red, -1 blue), as one point light from the
     /// middle of the bar.</summary>
     public static Light BarLight(int id, CarFittings.Fit fit, Vector3 position, Quaternion rotation, int flash)

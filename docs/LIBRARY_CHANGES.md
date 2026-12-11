@@ -6,6 +6,9 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- Pictures: `Glide` slides bodies, lights carried on them and the camera between a host's frames (`Arrive` once a
+  frame, `Progress`, `Shown`, `Carried`, `Look`). `WorldPicture.Update` takes an optional `Glide` and its progress;
+  `CarLights.BodyOf` gives the vehicle a light's key names.
 - Pictures: people's bodies (`Human`, `Population`, `Crowd`, from MakeHuman's CC0 data in `People.bin.br`, 1.28 MB
   embedded in `OpenFPS.Graphics`). `WorldPicture.Body` gains `Ready`, meshes made ahead off the render thread
   (`WorldPicture.Ready.Of`); a host drawing people calls `Crowd.Round` once a frame and `Crowd.Of` per person.

@@ -57,6 +57,9 @@ public sealed class ClientGraphicsSystem
     private readonly System.Collections.Concurrent.ConcurrentQueue<DoorHeard> _doorsHeard = new();
     private readonly Dictionary<int, List<DoorHeard>> _doorsOpen = new();
     private readonly Dictionary<long, int> _carLights = new();
+    // Between the game loop's frames the bodies, their lights and the camera slide (render thread).
+    private readonly Glide _glide = new();
+    private readonly List<CarLights.Light> _shownLights = new();
 
     /// <summary>Whether vehicles have their lamps on (<see cref="LampsWanted"/>): set each tick from the hour and the
     /// weather, and by hand for a picture.</summary>
@@ -186,7 +189,7 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>What the render thread draws: the world's triangles and the bodies in it, as one tick left them.</summary>
     public sealed record Frame(TriangleWorld? World, IReadOnlyList<WorldPicture.Body> Bodies,
-                               IReadOnlyList<CarLights.Light>? CarLights = null);
+                               IReadOnlyList<CarLights.Light>? CarLights = null, Vector3? Eye = null);
 
     /// <summary>The water on the roads as one update brought it, and how full a level surface's texture is.</summary>
     public sealed record Water(RoadWater Roads, float Fill);
@@ -266,6 +269,7 @@ public sealed class ClientGraphicsSystem
         _appliedSkyMap = null;
         _spots.Clear();
         _carLights.Clear();
+        _glide.Reset();
         // The counts start again with the picture's.
         _litApplied = _spotsMade = _spotsRemoved = 0;
         _loggedCounts = default;
@@ -314,7 +318,7 @@ public sealed class ClientGraphicsSystem
             LampsOn = LampsWanted(light, snapshot.Falling);
             var into = _filled[_filling ^= 1];
             Fill(snapshot, ownId, Current!.Eye, now, into);
-            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, into.Bodies, into.Lights));
+            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, into.Bodies, into.Lights, Current.Eye));
             if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(worldSeconds))
                 Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, Current.Eye, worldSeconds,
                                                                 Volatile.Read(ref _air)?.Wind ?? default));
@@ -789,11 +793,14 @@ public sealed class ClientGraphicsSystem
 
     private void Draw(Scene scene)
     {
+        double now = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
         var frame = Volatile.Read(ref _frame);
         if (frame != null)
         {
-            _picture.Update(scene, frame.World, frame.Bodies);
-            DrawCarLights(scene, frame.CarLights ?? Array.Empty<CarLights.Light>(), _carLights);
+            _glide.Arrive(frame, frame.Bodies, frame.Eye, now);
+            float progress = _glide.Progress(now);
+            _picture.Update(scene, frame.World, frame.Bodies, glide: _glide, progress: progress);
+            DrawCarLights(scene, Carried(frame.CarLights, progress), _carLights);
         }
         if (Volatile.Read(ref _air) is { } air && Stopwatch.GetElapsedTime(_rippledAt).TotalSeconds >= RippleSeconds)
         {
@@ -803,7 +810,11 @@ public sealed class ClientGraphicsSystem
         }
         LogTextureFailures();
         Volatile.Write(ref _drawnFrame, frame);
-        if (Volatile.Read(ref _pose) is { } pose) Look(scene, pose);
+        if (Volatile.Read(ref _pose) is { } pose)
+        {
+            var (eye, forward) = _glide.Look(pose.Eye, pose.Forward, now);
+            scene.Camera(eye, eye + forward);
+        }
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
         if (Volatile.Read(ref _light) is not { } light) return;
         Apply(scene, light);
@@ -1440,6 +1451,20 @@ public sealed class ClientGraphicsSystem
 
     // A door's parts are keyed from here, clear of the lamps'.
     private const int DoorKey = 100;
+
+    // The car lights where their cars are shown, into a list kept from frame to frame.
+    private IReadOnlyList<CarLights.Light> Carried(IReadOnlyList<CarLights.Light>? lights, float progress)
+    {
+        _shownLights.Clear();
+        if (lights != null)
+            for (int i = 0; i < lights.Count; i++)
+            {
+                var light = lights[i];
+                var (at, axis) = _glide.Carried(CarLights.BodyOf(light.Key), light.At, light.Axis, progress);
+                _shownLights.Add(light with { At = at, Axis = axis });
+            }
+        return _shownLights;
+    }
 
     /// <summary>
     /// Draws the vehicles' beams as spots, the nearest shadowed, and their flashes as points, beside the street lamps'

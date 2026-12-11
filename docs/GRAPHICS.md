@@ -1428,7 +1428,23 @@ first, and traffic is drawn with its body and wheels.
 voice is not on the wire. The bodies are bare grey skin, standing still, until steps 2 and 3. The wire does not change
 in this step. It changes when players choose their own looks.
 
-## 8. What may run beside what
+### Smooth motion between frames, as built (2026-12-10)
+
+Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,
+not jump. The game loop fills a frame 7 to 60 times a second, and the render thread draws up to 60; before this
+each drawing placed the bodies where the last frame had them, so at 10 Hz a passing van moved in steps.
+
+`Glide` (OpenFPS.Graphics) now runs on the render thread. When a new frame arrives, each body slides from where it
+is shown to where the frame has it, over the average gap between frames (a quarter of each new gap folded in,
+between 1/240 and 1/4 s). A frame that comes early starts from where the body is shown, so nothing jumps; one
+that comes late leaves the body at its mark until it does. A body that would have to move faster than 150 m/s is
+shown where it is at once, a teleport or respawn. The car lights move with their cars (`CarLights.BodyOf` reads the
+car from a light's key), and the eye slides with the bodies, from the eye each frame was filled at. The view turns
+towards the way the player faces, covering 1 - e^(-dt/0.06 s) of the turn left at each drawing: a 45-degree tap is
+within a degree of its mark in 0.23 s, and a held sweep at 180 degrees a second is followed 0.06 s behind. A half
+turn goes round the vertical. The picture runs about one game-loop frame behind; the ears do not wait for it, and
+the turns themselves still snap for the ears as before.
+
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game
   windows. The work in progress (contact delivery, doors, your own feet, the money ledger) touches sound, physics

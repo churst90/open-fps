@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-10
+- The picture moves smoothly between the game loop's frames. People, vehicles and their lights slide from where they
+  were drawn to where the newest frame has them, instead of standing still until the next frame. Your own view
+  slides the same way, and a turn on J, L, K or O eases round over about a fifth of a second instead of jumping.
+  Only the picture changes: turns still snap for the ears. The picture runs about one game-loop frame behind. A
+  move faster than 150 m/s (a teleport) is drawn at once. Client and graphics only: the wire hash does not move
+  (f08e24bd72a9), nor the door fingerprint, and no native library is rebuilt.
 - After graphics are turned off and on again, the fires are drawn again. The new renderer's scene was never given room for
   them, and the client logged "the fires were refused" every frame, 9,172 times in Cody's run. A refusal is now said
   once until the fires are drawn again. A person the eye is inside, or within 5 cm of (the camera's near plane), is not

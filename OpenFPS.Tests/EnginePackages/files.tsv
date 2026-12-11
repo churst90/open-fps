@@ -330,6 +330,7 @@ OpenFPS.Graphics/Exposure.cs	Graphics
 OpenFPS.Graphics/Figures.cs	Graphics	
 OpenFPS.Graphics/FireCorner.cs	Graphics	
 OpenFPS.Graphics/FireLight.cs	Graphics	
+OpenFPS.Graphics/Glide.cs	Graphics	
 OpenFPS.Graphics/Human.cs	Graphics	
 OpenFPS.Graphics/LampField.cs	Graphics	
 OpenFPS.Graphics/Lamps.cs	Graphics	
