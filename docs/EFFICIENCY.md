@@ -152,4 +152,5 @@ cycles and five loads a table is 30 to 33 MB, its octaves within 2.5 dB; stored 
 models would then hold about 140 MB.
 
 The renders, at 150 m and 300 m, full, far tier and table, at game level: `~/openfps-listen/wavetables` (Cody).
-Into the game only if Cody's ear agrees, behind `/enginedetail`.
+Cody heard them on 2026-12-11: "so close that who's going to know the difference really at that distance". Next:
+into the game behind `/enginedetail`, the tables built ahead off the placement thread.
