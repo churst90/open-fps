@@ -4,7 +4,7 @@ using F = OpenFPS.Native.Filament.Filament;
 namespace OpenFPS.Graphics;
 
 /// <summary>The curve from the exposed light to the screen: Filament's default (ACES legacy), Khronos PBR Neutral or AgX.</summary>
-public enum ToneMapper { Filament = 0, PbrNeutral = 1, Agx = 2 }
+public enum ToneMapper { Filament = 0, PbrNeutral = 1, Agx = 2, AgxPunchy = 3 }
 
 /// <summary>
 /// What Filament draws, in the game's axes and units: a camera, the sun, the sky and meshes. Every call must come
@@ -40,7 +40,7 @@ public sealed class Scene : IDisposable
     }
 
     /// <summary>
-    /// The curve a new scene starts with. OPENFPS_TONEMAP (filament, neutral or agx) chooses another for one run, to
+    /// The curve a new scene starts with. OPENFPS_TONEMAP (filament, neutral, agx or agx-punchy) chooses another for one run, to
     /// compare curves by their pixels.
     /// </summary>
     public static ToneMapper Tone { get; set; } = Environment.GetEnvironmentVariable("OPENFPS_TONEMAP")?.ToLowerInvariant() switch
@@ -48,6 +48,7 @@ public sealed class Scene : IDisposable
         "filament" => ToneMapper.Filament,
         "neutral" => ToneMapper.PbrNeutral,
         "agx" => ToneMapper.Agx,
+        "agx-punchy" => ToneMapper.AgxPunchy,
         _ => ToneMapper.Agx,
     };
 

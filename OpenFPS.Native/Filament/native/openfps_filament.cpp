@@ -441,7 +441,7 @@ OFG_API void ofg_glare(Graphics* g, int on) {
 }
 
 // The curve that turns the exposed light into the screen's: 0 Filament's default (ACES legacy, which crushes the
-// darks), 1 Khronos PBR Neutral, 2 AgX. The view is moved off a grading before it is destroyed. Returns 1 if set.
+// darks), 1 Khronos PBR Neutral, 2 AgX, 3 AgX with Filament's punchy look (more contrast and saturation). The view is moved off a grading before it is destroyed. Returns 1 if set.
 OFG_API int32_t ofg_tone_mapper(Graphics* g, int32_t kind) {
     ColorGrading* made = nullptr;
     if (kind == 1) {
@@ -449,6 +449,9 @@ OFG_API int32_t ofg_tone_mapper(Graphics* g, int32_t kind) {
         made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
     } else if (kind == 2) {
         AgxToneMapper tone(AgxToneMapper::AgxLook::NONE);
+        made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
+    } else if (kind == 3) {
+        AgxToneMapper tone(AgxToneMapper::AgxLook::PUNCHY);
         made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
     } else if (kind != 0) {
         g_error = "ofg_tone_mapper: unknown tone mapper";
