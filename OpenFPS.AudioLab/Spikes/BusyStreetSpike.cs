@@ -289,6 +289,9 @@ public static class BusyStreetSpike
                         // What the warm-up cost is left out of the thread table and the probes.
                         threadsAtWarm = ThreadCpu.Read();
                         warmedAt = now;
+                        // frames=N: the next N pictures saved once warm, to see what the game's own drawing shows.
+                        if (renderer != null && Arg(args, "frames") is { } frames)
+                            renderer.Capture(int.Parse(frames, CultureInfo.InvariantCulture), Path.Combine(outDir, "frames"), Console.WriteLine);
                         OpenFPS.Geometry.PerfProbe.Drain();
                     }
                     nextCensus += every;

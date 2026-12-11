@@ -320,7 +320,7 @@ public sealed class ClientGraphicsSystem
         {
             LampsOn = LampsWanted(light, snapshot.Falling);
             var into = _filled[_filling ^= 1];
-            Fill(snapshot, ownId, Current!.Eye, now, into);
+            Fill(snapshot, ownId, Current!.Eye, Current.Forward, now, into);
             Volatile.Write(ref _frame, new Frame(snapshot.Geometry, into.Bodies, into.Lights, Current.Eye));
             if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(worldSeconds))
                 Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, Current.Eye, worldSeconds,
@@ -1132,13 +1132,15 @@ public sealed class ClientGraphicsSystem
     /// through the paint.</para>
     ///
     /// <para>A vehicle has its lamps' faces, a light bar if it carries a siren, and any door heard opening drawn on it
-    /// (<see cref="CarLights"/>); the beams and flashes of the nearest go into <paramref name="lights"/>.</para>
+    /// (<see cref="CarLights"/>); the beams of those lighting the road nearest the eye looking along
+    /// <paramref name="forward"/> (<see cref="CarLights.BeamRank"/>), and the flashes of the nearest, go into
+    /// <paramref name="lights"/>.</para>
     /// </summary>
     public IReadOnlyList<WorldPicture.Body> BodiesOf(WorldSnapshot snapshot, int ownId, Vector3 eye, double nowSeconds = double.NaN,
-                                                     List<CarLights.Light>? lights = null)
+                                                     List<CarLights.Light>? lights = null, Vector3 forward = default)
     {
         var into = new Filled();
-        Fill(snapshot, ownId, eye, double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds, into);
+        Fill(snapshot, ownId, eye, forward, double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds, into);
         lights?.AddRange(into.Lights);
         return into.Bodies;
     }
@@ -1177,16 +1179,16 @@ public sealed class ClientGraphicsSystem
     private readonly HashSet<int> _seen = new();
     private readonly List<int> _unseen = new(), _ascending = new();
 
-    private void Fill(WorldSnapshot snapshot, int ownId, Vector3 eye, double now, Filled into)
+    private void Fill(WorldSnapshot snapshot, int ownId, Vector3 eye, Vector3 forward, double now, Filled into)
     {
         TakeDoorsHeard(now);
         People?.Round();
         into.Clear();
         _found.Clear(); _beams.Clear(); _bars.Clear(); _placed.Clear(); _vehicles.Clear(); _seen.Clear();
         float r2 = BodyRangeMetres * BodyRangeMetres;
-        foreach (var s in snapshot.DynamicEntities) Add(s, ownId, eye, r2, now, into);
+        foreach (var s in snapshot.DynamicEntities) Add(s, ownId, eye, forward, r2, now, into);
         foreach (int id in snapshot.UnindexedStatics)
-            if (snapshot.Entities.TryGetValue(id, out var s)) Add(s, ownId, eye, r2, now, into);
+            if (snapshot.Entities.TryGetValue(id, out var s)) Add(s, ownId, eye, forward, r2, now, into);
         foreach (var (body, kind) in _found)
         {
             if (kind != BodyKind.Box || !InsideAShell(body.Position, _vehicles)) into.Bodies.Add(body);
@@ -1223,7 +1225,7 @@ public sealed class ClientGraphicsSystem
         return _ascending;
     }
 
-    private void Add(in EntitySnapshot s, int ownId, Vector3 eye, float r2, double now, Filled into)
+    private void Add(in EntitySnapshot s, int ownId, Vector3 eye, Vector3 forward, float r2, double now, Filled into)
     {
         if (s.Id == ownId || s.Unplaced || s.Definition is not { } def) return;
         var at = s.Transform.Position;
@@ -1252,7 +1254,7 @@ public sealed class ClientGraphicsSystem
             CarLights.Faces(fit, state, 0, parts);
             AddDoors(s.Id, fit, at, s.Transform.Rotation, now, parts);
             float distance = Vector3.Distance(at, eye);
-            if (state.Lamps) _beams.Add((s.Id, distance));
+            if (state.Lamps) _beams.Add((s.Id, CarLights.BeamRank(eye, forward, at, s.Transform.Rotation)));
             if (flash is not null and not 0) _bars.Add((s.Id, distance));
             _placed[s.Id] = (fit, at, s.Transform.Rotation, flash ?? 0);
         }

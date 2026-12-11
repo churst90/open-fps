@@ -221,17 +221,39 @@ public static class CarLights
         drawn.UnionWith(keep);
     }
 
+    /// <summary>How far ahead of a vehicle the road its dipped beams light is taken to be, metres: the cone reaches the
+    /// road some 3 m ahead and lights it to beyond 30 m, so this is the stretch an eye sees lit.</summary>
+    public const float PoolMetres = 10f;
+
+    // Added to the rank of a beam lighting the road behind the eye, so it comes after every one in front.
+    private const float BehindMetres = 1000f;
+
+    /// <summary>
+    /// Where a vehicle's beams come in the order they are drawn in (<see cref="Choose"/>): the distance from
+    /// <paramref name="eye"/> to the road they light, the line from the vehicle to <see cref="PoolMetres"/> ahead of it,
+    /// so the car the eye sits in comes first; and after all of those lighting the road in front of the eye along
+    /// <paramref name="forward"/>, those lighting it behind. Ranked by the vehicle alone, the cars beside and behind
+    /// the eye took every beam and the cars in view lit nothing.
+    /// </summary>
+    public static float BeamRank(Vector3 eye, Vector3 forward, Vector3 position, Quaternion rotation)
+    {
+        var ahead = Vector3.Transform(Vector3.UnitZ, rotation) * PoolMetres;
+        float along = Math.Clamp(Vector3.Dot(eye - position, ahead) / (PoolMetres * PoolMetres), 0f, 1f);
+        float distance = Vector3.Distance(eye, position + ahead * along);
+        return distance + (Vector3.Dot(position + ahead - eye, forward) < 0f ? BehindMetres : 0f);
+    }
+
     /// <summary>How many vehicles' dipped beams are drawn at once: two spots each, unshadowed, beside the street lamps'
     /// sixteen shadowed ones (<see cref="LampField.Drawn"/>), which they never take from.</summary>
     public const int BeamsDrawn = 4;
 
-    /// <summary>How many of those vehicles' beams cast shadows, the nearest: a shadow map each, 512 texels a side,
+    /// <summary>How many of those vehicles' beams cast shadows, the first by <see cref="BeamRank"/>: a shadow map each, 512 texels a side,
     /// beside the street lamps' sixteen and the sun's four cascades, well inside Filament's 64. A driver's own car is
-    /// always the nearest.</summary>
+    /// always first.</summary>
     public const int BeamsShadowed = 2;
 
     /// <summary>Which of the vehicles whose beams are <paramref name="drawn"/> cast shadows: the
-    /// <see cref="BeamsShadowed"/> nearest, by <paramref name="candidates"/>' distances.</summary>
+    /// <see cref="BeamsShadowed"/> first, by <paramref name="candidates"/>' ranks.</summary>
     public static HashSet<int> Shadowed(IReadOnlyList<(int Id, float Distance)> candidates, IReadOnlySet<int> drawn)
         => candidates.Where(c => drawn.Contains(c.Id)).OrderBy(c => c.Distance).ThenBy(c => c.Id)
                      .Take(BeamsShadowed).Select(c => c.Id).ToHashSet();
