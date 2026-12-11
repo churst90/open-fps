@@ -112,6 +112,14 @@ The rejected options:
   not start, so the pictures are drawn with OpenGL", with the driver's own reason in the log. A fallback is not
   saved, so a driver fixed tomorrow is used again. `OPENFPS_GRAPHICS_BACKEND=opengl` or `vulkan` chooses for one
   run without touching the file, in both clients now.
+- **The render scale.** `ClientSettings.GraphicsScale`, a percent from 25 to 100, is a number box in both Settings
+  dialogs and `/graphics scale 50` in game; `/graphics scale` alone says it. The world is drawn at that share of the
+  window's pixels each way and scaled up to the window with Snapdragon Game Super Resolution
+  (`ofg_render_scale`, Filament's dynamic resolution held at one scale so the picture never softens and sharpens
+  with the load). The default is 75: at 2560 by 1600 on the RTX 5070 laptop a city frame took 41 ms at every pixel,
+  31 ms at 75 and 24 ms at 50 (the lab's `--picture frames=60 opengl`, read-back included), and 75 is hard to tell
+  from every pixel. It takes effect at the next frame. A graphics library older than the call (a Windows library
+  not yet rebuilt) draws every pixel, and the log says so once.
 - **Off costs nothing.** With graphics off, no native renderer is loaded, no thread is started and no GPU is touched.
   The client is what it is today.
 - **Its own thread.** A `Render` thread, below the mixer's priority. It reads published things only: the triangle

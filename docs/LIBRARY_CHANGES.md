@@ -6,6 +6,8 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- Pictures: `Scene.RenderScale` draws the world at a share of the window's pixels and scales it up (native
+  `ofg_render_scale`); false when the native library is older than the call.
 - Pictures: `Glide` slides bodies, lights carried on them and the camera between a host's frames (`Arrive` once a
   frame, `Progress`, `Shown`, `Carried`, `Look`). `WorldPicture.Update` takes an optional `Glide` and its progress;
   `CarLights.BodyOf` gives the vehicle a light's key names.

@@ -487,6 +487,17 @@ OFG_API void ofg_viewport(Graphics* g, uint32_t width, uint32_t height) {
     g->view->setViewport({0, 0, g->width, g->height});
 }
 
+// Draws the world at a share of the window's pixels in each direction and scales it up to the window: 1 draws every
+// pixel. A fixed share, not Filament's own chasing of a frame time, so the picture never softens and sharpens as the
+// load changes. Upscaled with Snapdragon Game Super Resolution, which keeps edges where a plain blit blurs them.
+OFG_API void ofg_render_scale(Graphics* g, float scale) {
+    DynamicResolutionOptions dr = g->view->getDynamicResolutionOptions();
+    dr.enabled = scale < 0.999f;
+    dr.minScale = dr.maxScale = {scale, scale};
+    dr.quality = QualityLevel::MEDIUM;
+    g->view->setDynamicResolutionOptions(dr);
+}
+
 // A perspective camera at eye looking at target; fov is vertical, in degrees; near and far in metres.
 OFG_API void ofg_camera(Graphics* g, const float* eye, const float* target, const float* up,
                 float fovDegrees, float nearMetres, float farMetres) {

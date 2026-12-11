@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-10
+- The pictures can draw fewer pixels than the window has and scale them up, which makes each frame cheaper. The
+  render scale is a percent from 25 to 100, in both Settings dialogs and as `/graphics scale 50` in game, and is
+  saved. The default is 75. At 2560 by 1600 a city frame took 41 ms at every pixel, 31 ms at 75 and 24 ms at 50 in
+  the lab. The native graphics library gains `ofg_render_scale` and the Linux library is rebuilt. A Windows library
+  built before it draws every pixel, as before, and says so once in the log. Client and graphics only: the wire hash
+  does not move (f08e24bd72a9), nor the door fingerprint.
 - The picture moves smoothly between the game loop's frames. People, vehicles and their lights slide from where they
   were drawn to where the newest frame has them, instead of standing still until the next frame. Your own view
   slides the same way, and a turn on J, L, K or O eases round over about a fifth of a second instead of jumping.

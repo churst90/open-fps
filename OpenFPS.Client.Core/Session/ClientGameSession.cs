@@ -1540,7 +1540,8 @@ public sealed partial class ClientGameSession : IDisposable
     /// <summary>
     /// /graphics on|off: the world drawn in the game window, switched and saved. Turning it on tries again after a
     /// failure; with no word it says whether it is on, and why not if it failed. /graphics opengl|vulkan chooses
-    /// what draws them from the next time they start, saved.
+    /// what draws them from the next time they start, saved; /graphics scale PERCENT how many of the window's pixels they
+    /// draw each way, from the next frame, saved.
     /// </summary>
     internal static string GraphicsCommand(string[] args, Action? save = null)
     {
@@ -1555,7 +1556,17 @@ public sealed partial class ClientGameSession : IDisposable
             return $"Graphics will draw with {backend} from the next time they start: turn them off and on, or restart.";
         }
         string a = args[0].ToLowerInvariant();
-        if (a is not ("on" or "off")) return "Say /graphics on, off, opengl or vulkan.";
+        if (a == "scale")
+        {
+            if (args.Length < 2) return $"Graphics draw {Pictures.ScalePercent} percent of the pixels each way.";
+            if (!int.TryParse(args[1].TrimEnd('%'), out int percent)
+                || percent < Pictures.LowestScalePercent || percent > Pictures.HighestScalePercent)
+                return $"Say /graphics scale and a percent from {Pictures.LowestScalePercent} to {Pictures.HighestScalePercent}.";
+            Pictures.ScalePercent = percent;
+            (save ?? SaveSettings)();
+            return $"Graphics draw {percent} percent of the pixels each way.";
+        }
+        if (a is not ("on" or "off")) return "Say /graphics on, off, opengl, vulkan, or scale and a percent.";
         Pictures.On = a == "on";
         Pictures.Failed = null;
         (save ?? SaveSettings)();

@@ -88,6 +88,8 @@ public sealed class ClientGraphicsSystem
     private FireDrawing _fireDrawing = new();
     // Why the fires were last refused, said once until they are drawn again: every new fire frame is refused alike.
     private string? _fireRefusal;
+    // The render scale the scene draws at; NaN until the first frame sets it.
+    private float _appliedScale = float.NaN;
     private readonly Stopwatch _fireClock = Stopwatch.StartNew();
 
     private sealed class Turning
@@ -280,6 +282,7 @@ public sealed class ClientGraphicsSystem
         _fireDrawing = new FireDrawing();
         _appliedFires = null;
         _fireRefusal = null;
+        _appliedScale = float.NaN;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -794,6 +797,12 @@ public sealed class ClientGraphicsSystem
     private void Draw(Scene scene)
     {
         double now = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+        if (Pictures.Scale != _appliedScale)
+        {
+            if (!scene.RenderScale(Pictures.Scale))
+                Serilog.Log.Warning("Graphics: the graphics library is older than the render scale, so every pixel is drawn");
+            _appliedScale = Pictures.Scale;
+        }
         var frame = Volatile.Read(ref _frame);
         if (frame != null)
         {

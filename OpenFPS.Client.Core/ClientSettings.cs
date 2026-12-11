@@ -106,6 +106,9 @@ public sealed class ClientSettings
     /// <summary>What draws the pictures, "OpenGL" or "Vulkan" (/graphics opengl or vulkan), from the next time they
     /// start. See <see cref="Pictures.Backend"/>.</summary>
     public string GraphicsBackend { get; set; } = Pictures.OpenGL;
+    /// <summary>The share of the window's pixels the pictures draw each way, in percent (/graphics scale). See
+    /// <see cref="Pictures.Scale"/>.</summary>
+    public int GraphicsScale { get; set; } = Pictures.DefaultScalePercent;
 
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
@@ -127,6 +130,7 @@ public sealed class ClientSettings
         Pictures.On = Graphics;
         Pictures.FullScreen = FullScreen;
         Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.OpenGL;
+        Pictures.ScalePercent = GraphicsScale;
         // OPENFPS_GRAPHICS_BACKEND=vulkan or opengl chooses for this run alone, to tell a fault of one driver from
         // the scene's own.
         string? backend = Pictures.ParseBackend(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"));
@@ -237,6 +241,7 @@ public sealed class ClientSettings
             FullScreen = Pictures.FullScreen;
         }
         if (!Pictures.BackendFromEnvironment) GraphicsBackend = Pictures.Backend;
+        GraphicsScale = Pictures.ScalePercent;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
         if (!OperatingSystem.IsWindows())
@@ -323,6 +328,29 @@ public static class Pictures
 
     /// <summary>The renderer's number for <see cref="Backend"/>.</summary>
     public static int RendererBackend => Backend == Vulkan ? OpenFPS.Graphics.Renderer.Vulkan : OpenFPS.Graphics.Renderer.OpenGL;
+
+    /// <summary>
+    /// The share of the window's pixels drawn each way, in percent, scaled up to fill the window. 75 by default: on
+    /// the RTX 5070 laptop at 2560 by 1600 a city frame took 41 ms at every pixel, 31 at 75 and 24 at 50 (the
+    /// lab's --picture frames=60, read-back included), and 75 is hard to tell from every pixel.
+    /// </summary>
+    public const int DefaultScalePercent = 75;
+
+    /// <summary>The fewest and most <see cref="ScalePercent"/> takes.</summary>
+    public const int LowestScalePercent = 25, HighestScalePercent = 100;
+
+    private static volatile int _scalePercent = DefaultScalePercent;
+
+    /// <summary>The render scale in percent, kept between the lowest and highest; the pictures take a change at
+    /// their next frame.</summary>
+    public static int ScalePercent
+    {
+        get => _scalePercent;
+        set => _scalePercent = Math.Clamp(value, LowestScalePercent, HighestScalePercent);
+    }
+
+    /// <summary><see cref="ScalePercent"/> as the share the renderer takes.</summary>
+    public static float Scale => ScalePercent / 100f;
 
     /// <summary>Whether a head should be drawing now.</summary>
     public static bool Wanted => On && Failed == null;

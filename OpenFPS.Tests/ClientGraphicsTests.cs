@@ -64,10 +64,44 @@ public class ClientGraphicsTests
 
             Assert.Equal("Graphics off.", ClientGameSession.GraphicsCommand(new[] { "off" }, () => saved++));
             Assert.False(Pictures.On);
-            Assert.Equal("Say /graphics on, off, opengl or vulkan.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
+            Assert.Equal("Say /graphics on, off, opengl, vulkan, or scale and a percent.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
             Assert.Equal(3, saved);
         }
         finally { (Pictures.On, Pictures.Failed) = (on, failed); }
+    }
+
+    [Fact]
+    public void The_render_scale_is_three_quarters_by_default_and_the_command_changes_and_saves_it()
+    {
+        int was = Pictures.ScalePercent;
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-scale-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            // A file from before the setting draws at the default.
+            Assert.Equal(75, new ClientSettings().GraphicsScale);
+            Assert.Equal(75, System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.GraphicsScale);
+
+            int saved = 0;
+            Assert.Equal("Graphics draw 50 percent of the pixels each way.", ClientGameSession.GraphicsCommand(new[] { "scale", "50%" }, () => saved++));
+            Assert.Equal(0.5f, Pictures.Scale);
+            Assert.Equal("Graphics draw 50 percent of the pixels each way.", ClientGameSession.GraphicsCommand(new[] { "Scale" }, () => saved++));
+            Assert.StartsWith("Say /graphics scale and a percent from 25 to 100", ClientGameSession.GraphicsCommand(new[] { "scale", "10" }, () => saved++));
+            Assert.StartsWith("Say /graphics scale", ClientGameSession.GraphicsCommand(new[] { "scale", "half" }, () => saved++));
+            Assert.Equal(50, Pictures.ScalePercent);
+            Assert.Equal(1, saved);
+
+            new ClientSettings().Save(path);
+            Assert.Equal(50, ClientSettings.Load(path).GraphicsScale);
+            // A hand-edited file's number is kept within the range.
+            Pictures.ScalePercent = 400;
+            Assert.Equal(100, Pictures.ScalePercent);
+        }
+        finally
+        {
+            Pictures.ScalePercent = was;
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
     }
 
     [Fact]
