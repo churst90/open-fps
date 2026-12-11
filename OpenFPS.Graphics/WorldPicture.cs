@@ -153,8 +153,11 @@ public sealed class WorldPicture
     /// <summary>
     /// Brings the scene up to <paramref name="world"/> and <paramref name="bodies"/>: pieces gone are removed, pieces
     /// moved are placed, and new pieces sorted off this thread, one at a time, and made meshes while the budget lasts.
+    /// With <paramref name="glide"/>, each body is placed where it is shown <paramref name="progress"/> of the way
+    /// through its slide, not where the frame has it.
     /// </summary>
-    public void Update(Scene scene, TriangleWorld? world, IReadOnlyList<Body>? bodies, double budgetMs = 4.0)
+    public void Update(Scene scene, TriangleWorld? world, IReadOnlyList<Body>? bodies, double budgetMs = 4.0,
+                       Glide? glide = null, float progress = 1f)
     {
         if (!ReferenceEquals(world, _world))
         {
@@ -164,7 +167,7 @@ public sealed class WorldPicture
         }
         Build(scene, budgetMs);
         BuildWheels(bodies ?? Array.Empty<Body>());
-        Move(scene, bodies ?? Array.Empty<Body>());
+        Move(scene, bodies ?? Array.Empty<Body>(), glide, progress);
         Arrive(scene);
     }
 
@@ -301,13 +304,13 @@ public sealed class WorldPicture
         }
     }
 
-    private void Move(Scene scene, IReadOnlyList<Body> bodies)
+    private void Move(Scene scene, IReadOnlyList<Body> bodies, Glide? glide, float progress)
     {
         _bodiesSeen.Clear();
         // Indexed, not foreach: an interface's enumerator is an object a frame, as is each body's parts'.
         for (int i = 0; i < bodies.Count; i++)
         {
-            var b = bodies[i];
+            var b = glide == null ? bodies[i] : glide.Shown(bodies[i], progress);
             _bodiesSeen.Add(b.Id);
             object shape = (object?)b.Ready ?? b.Shape;
             if (!_bodies.TryGetValue(b.Id, out var held) || !ReferenceEquals(held.Shape, shape))
