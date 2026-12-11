@@ -1,6 +1,8 @@
 # Changes
 
 ## 2026-12-11
+- Heard by Cody: arriving on the city is clean and free of crackle (cars appear after about a second, moving in
+  real time), and echoes and other rooms' reverb a block later cannot be told from before.
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its

@@ -4,7 +4,7 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- Echoes and other rooms' reverb 21 ms later (2026-12-10, `OPENFPS_OFFMIX_REST`, on by default; `=0` is the old
+- APPROVED by Cody 2026-12-11 ("no big deal, couldn't even tell"): echoes and other rooms' reverb 21 ms later (2026-12-10, `OPENFPS_OFFMIX_REST`, on by default; `=0` is the old
   way). Restart the client. They are the same sound a block (21 ms) behind the direct sound, which lightens the
   mixer by about 17 points on a busy street. Stand on Main Street's east pavement at `/tp 8.0 45.0 0.2` (checked
   with `--walk-pair ears=`), with traffic about: the echoes off the buildings should be as before, and a door or
