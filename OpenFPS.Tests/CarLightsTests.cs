@@ -441,6 +441,8 @@ public class CarLightsTests
             ClientGraphicsSystem.DrawCarLights(scene, lights, new Dictionary<long, int>());
             ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
             scene.ExposureEv100(4f);
+            // The eye's glare is the viewer's, not the car's: its halo lies over the bonnet beside a lamp this bright.
+            scene.Glare(false);
         }, out string error);
         Assert.True(rgba != null, error);
         GraphicsForTests.Keep("patrol-car-night", rgba!, W, H);
