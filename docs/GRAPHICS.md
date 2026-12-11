@@ -115,6 +115,13 @@ The rejected options:
   not start, so the pictures are drawn with OpenGL", with the driver's own reason in the log. A fallback is not
   saved, so a driver fixed tomorrow is used again. `OPENFPS_GRAPHICS_BACKEND=opengl` or `vulkan` chooses for one
   run without touching the file, in both clients now.
+- **The exposure.** `ClientSettings.Exposure`, "Gentle", "Steady" or "Eye", is a drop-down in both Settings dialogs
+  and `/exposure gentle` (or steady, eye) in game, taken at the next tick. Eye is the eye's own adaptation (section
+  3 step 4), quick and following the view: Cody found that brightening and darkening with every turn could drive
+  players mad (2026-12-10), so Gentle is the default. Steady takes the daylit share of the view as the share of the
+  sky where the eye stands, so the look never moves it while the time of day, a roof and the lamps around still do,
+  and drifts there with an 8 s time constant. Gentle aims halfway between the two in stops and moves in 1 s to
+  brighter, 2.5 s to darker. The time constants are choices. Pictures made by the lab are the eye's.
 - **The render scale.** `ClientSettings.GraphicsScale`, a percent from 25 to 100, is a number box in both Settings
   dialogs and `/graphics scale 50` in game; `/graphics scale` alone says it. The world is drawn at that share of the
   window's pixels each way and scaled up to the window with Snapdragon Game Super Resolution

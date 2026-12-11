@@ -105,4 +105,50 @@ public class ExposureTests
         double garage = Photometer.Lux(noon, sky, 200.0, new Photometer.Sight(0f, false, false, 0.03f));
         Assert.True(Photometer.Ev100(garage) - Photometer.Ev100(200.0) < 1.0);
     }
+
+    [Fact]
+    public void Steady_never_follows_the_view_and_gentle_goes_half_as_far()
+    {
+        var noon = ClientGraphicsSystem.LightAt(12f, 80);
+        double sky = ClearSky.Make(noon.SunTo, 16).HorizontalLux;
+        var inside = new Photometer.Sight(0.02f, false, false, 0f);
+        var atTheDoor = inside with { Ahead = 0.3f };
+        double eyeIn = Photometer.TargetEv100(ExposureMode.Eye, noon, sky, 0.0, inside);
+        double eyeOut = Photometer.TargetEv100(ExposureMode.Eye, noon, sky, 0.0, atTheDoor);
+        Assert.Equal(Photometer.AppliedEv100(noon, sky, 0.0, atTheDoor), eyeOut, 9);
+        Assert.True(eyeOut > eyeIn + 2.0);
+
+        // Turning to the door moves Steady not at all, Gentle half as far as the eye.
+        double steadyIn = Photometer.TargetEv100(ExposureMode.Steady, noon, sky, 0.0, inside);
+        double steadyOut = Photometer.TargetEv100(ExposureMode.Steady, noon, sky, 0.0, atTheDoor);
+        Assert.Equal(steadyIn, steadyOut, 9);
+        double gentleIn = Photometer.TargetEv100(ExposureMode.Gentle, noon, sky, 0.0, inside);
+        double gentleOut = Photometer.TargetEv100(ExposureMode.Gentle, noon, sky, 0.0, atTheDoor);
+        Assert.Equal(0.5 * (eyeOut - eyeIn), gentleOut - gentleIn, 9);
+
+        // Out in the open the view is all daylight whichever way you look, so the three agree; and a roof still
+        // darkens Steady, since the place, not the look, sets it.
+        var open = Photometer.Sight.Open;
+        foreach (var mode in Enum.GetValues<ExposureMode>())
+            Assert.Equal(Photometer.AppliedEv100(noon, sky, 0.0, open), Photometer.TargetEv100(mode, noon, sky, 0.0, open), 9);
+        Assert.True(steadyIn < Photometer.TargetEv100(ExposureMode.Steady, noon, sky, 0.0, open) - 2.0);
+    }
+
+    [Fact]
+    public void Gentle_and_steady_settle_slower_than_the_eye()
+    {
+        // After 0.4 s towards 4 stops brighter the eye is nearly there; Gentle a third of the way, Steady a twentieth.
+        double eye = Photometer.Adapt(0.0, 4.0, 0.4, ExposureMode.Eye);
+        double gentle = Photometer.Adapt(0.0, 4.0, 0.4, ExposureMode.Gentle);
+        double steady = Photometer.Adapt(0.0, 4.0, 0.4, ExposureMode.Steady);
+        Assert.Equal(Photometer.Adapt(0.0, 4.0, 0.4), eye, 12);
+        Assert.Equal(4.0 * (1.0 - Math.Exp(-0.4 / Photometer.GentleBrightenSeconds)), gentle, 9);
+        Assert.Equal(4.0 * (1.0 - Math.Exp(-0.4 / Photometer.SteadySeconds)), steady, 9);
+        Assert.True(eye > 3.9 && gentle < 1.5 && steady < 0.25);
+        // Gentle darkens slower than it brightens, as the eye does; Steady drifts the same both ways.
+        Assert.True(Photometer.Adapt(4.0, 0.0, 0.4, ExposureMode.Gentle) > 4.0 - gentle);
+        Assert.Equal(4.0 - steady, Photometer.Adapt(4.0, 0.0, 0.4, ExposureMode.Steady), 9);
+        // The first look starts adapted in every mode.
+        foreach (var mode in Enum.GetValues<ExposureMode>()) Assert.Equal(4.0, Photometer.Adapt(double.NaN, 4.0, 0.0, mode));
+    }
 }

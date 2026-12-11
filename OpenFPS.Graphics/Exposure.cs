@@ -81,10 +81,52 @@ public static class Photometer
     /// current value is the first look: it starts adapted.
     /// </summary>
     public static double Adapt(double current, double target, double seconds)
+        => Adapt(current, target, seconds, ExposureMode.Eye);
+
+    /// <summary>
+    /// <see cref="Adapt(double, double, double)"/> at the pace <paramref name="mode"/> sets: the eye's own time
+    /// constants, Gentle's slower ones, or Steady's one slow drift both ways.
+    /// </summary>
+    public static double Adapt(double current, double target, double seconds, ExposureMode mode)
     {
         if (double.IsNaN(current)) return target;
-        double tau = target > current ? ConeSeconds : RodSeconds;
+        bool brighter = target > current;
+        double tau = mode switch
+        {
+            ExposureMode.Gentle => brighter ? GentleBrightenSeconds : GentleDarkenSeconds,
+            ExposureMode.Steady => SteadySeconds,
+            _ => brighter ? ConeSeconds : RodSeconds,
+        };
         double step = 1.0 - Math.Exp(-Math.Max(0.0, seconds) / tau);
         return current + (target - current) * step;
     }
+
+    /// <summary>Gentle's time constants, seconds: brightening in 1 and darkening in 2.5, a choice, slow enough that
+    /// a step through a door is a soft change rather than a flash.</summary>
+    public const double GentleBrightenSeconds = 1.0, GentleDarkenSeconds = 2.5;
+
+    /// <summary>Steady's time constant both ways, seconds, a choice: a drift over passing lamps and doorways.</summary>
+    public const double SteadySeconds = 8.0;
+
+    /// <summary>
+    /// The exposure <paramref name="mode"/> aims at. Eye is <see cref="AppliedEv100"/>. Steady leaves out what the
+    /// eye looks at: the daylit share of the view is taken as the share of the sky where it stands, so turning the
+    /// head never changes it, while the time of day, a roof overhead and the lamps around still do. Gentle is
+    /// halfway between them in stops, so looking out of a door lifts it half as far.
+    /// </summary>
+    public static double TargetEv100(ExposureMode mode, SkyLight light, double skyLux, double lampLux = 0.0,
+                                     Sight? sight = null)
+    {
+        double eye = AppliedEv100(light, skyLux, lampLux, sight);
+        if (mode == ExposureMode.Eye || sight == null) return eye;
+        double steady = AppliedEv100(light, skyLux, lampLux, sight with { Ahead = sight.Sky });
+        return mode == ExposureMode.Steady ? steady : 0.5 * (eye + steady);
+    }
 }
+
+/// <summary>
+/// How the picture's exposure follows the light (/exposure): as the eye does, quickly and wherever it looks; gently,
+/// slower and half as far when the view changes; or steadily, by the time of day and the place alone. Gentle is the
+/// default (Cody, 2026-12-10): the eye's own pace made the picture brighten and darken with every turn.
+/// </summary>
+public enum ExposureMode { Eye, Gentle, Steady }
