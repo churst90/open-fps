@@ -85,7 +85,7 @@ public class ExposureTests
         Assert.True(Photometer.Key(5000.0) > Photometer.PhotopicKey);
     }
     [Fact]
-    public void The_meter_stands_where_the_eye_does_and_reads_the_brighter_of_its_light_and_its_view()
+    public void The_meter_stands_where_the_eye_does_and_reads_the_log_average_of_its_light_and_its_view()
     {
         var noon = ClientGraphicsSystem.LightAt(12f, 80);
         double sky = ClearSky.Make(noon.SunTo, 16).HorizontalLux;
@@ -95,9 +95,14 @@ public class ExposureTests
         Assert.Equal(5.0, sealed_, 9);
         double shaded = Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.5f, false, false, 0f));
         Assert.Equal(1.0, shaded / (sky * 0.5), 6);
-        // In a lobby looking out of its door the view's daylight outweighs the little sky the lobby sees.
+        // In a lobby looking out of its door the view's daylight darkens the exposure by its share of the logarithms.
+        double lobby = Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.02f, false, false, 0f));
+        double street = noon.SunLux + noon.MoonLux + sky;
         double doorway = Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.02f, false, false, 0.3f));
-        Assert.Equal(1.0, doorway / ((noon.SunLux + noon.MoonLux + sky) * 0.3), 6);
-        Assert.True(Photometer.Ev100(doorway) > Photometer.Ev100(Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.02f, false, false, 0f))) + 3.0);
+        Assert.Equal(0.7 * Math.Log(lobby) + 0.3 * Math.Log(street), Math.Log(doorway), 6);
+        Assert.True(Photometer.Ev100(doorway) > Photometer.Ev100(lobby) + 2.0);
+        // A garage's lamps under a thin strip of its open side: the strip moves the exposure under an EV.
+        double garage = Photometer.Lux(noon, sky, 200.0, new Photometer.Sight(0f, false, false, 0.03f));
+        Assert.True(Photometer.Ev100(garage) - Photometer.Ev100(200.0) < 1.0);
     }
 }

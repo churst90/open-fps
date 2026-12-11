@@ -2,6 +2,7 @@ using System.Numerics;
 using OpenFPS.Common;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
+using OpenFPS.Materials;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -93,11 +94,43 @@ public class SkyMapTests
         Assert.Equal(map.At(new Vector3(map.Origin.X + 0.5f, 0f, map.Origin.Y + 0.5f), covered: true),
                      map.At(new Vector3(map.Origin.X - 500f, 0f, map.Origin.Y - 500f), covered: true));
         var halves = map.Halves();
-        Assert.Equal(8 * 8 * 2, halves.Length);
+        Assert.Equal(8 * 8 * 4, halves.Length);
         for (int i = 0; i < map.Open.Length; i++)
         {
-            Assert.Equal(map.Open[i], (float)BitConverter.UInt16BitsToHalf(halves[2 * i]), 3);
-            Assert.Equal(map.Covered[i], (float)BitConverter.UInt16BitsToHalf(halves[2 * i + 1]), 3);
+            Assert.Equal(map.Open[i], (float)BitConverter.UInt16BitsToHalf(halves[4 * i]), 3);
+            Assert.Equal(map.Covered[i], (float)BitConverter.UInt16BitsToHalf(halves[4 * i + 1]), 3);
+            Assert.Equal(map.Bounce[i], (float)BitConverter.UInt16BitsToHalf(halves[4 * i + 2]), 3);
+            Assert.Equal(map.Returned[i], (float)BitConverter.UInt16BitsToHalf(halves[4 * i + 3]), 3);
         }
+    }
+
+    [Fact]
+    public void A_lit_floor_under_cover_throws_its_light_up_and_its_ceiling_sends_part_back()
+    {
+        // A panel under the room's roof and one outside its south wall (12-10: a garage's ceiling drew black between its
+        // panels). The room's floor throws up what the panel puts on it, its concrete ceiling sends half of that back
+        // down, the lamp outside lights nothing inside, and the lawn throws nothing up: only what is covered is lit so.
+        var panel = new Luminaire(3600, 4000, 60, 80);
+        var inside = new Lamp(1, new Vector3(0f, 2.95f, 0f), -Vector3.UnitY, panel, false);
+        var outside = new Lamp(2, new Vector3(0f, 2.95f, -9f), -Vector3.UnitY, panel, false);
+        var eye = new Vector3(-2f, 1.7f, 0f);
+        var world = RoomWithADoor();
+        var lit = SkyMap.Build(world, eye, size: 16, lamps: new[] { inside, outside });
+        var dark = SkyMap.Build(world, eye, size: 16);
+        var shut = SkyMap.Build(world, eye, size: 16, lamps: new[] { outside });
+        int Cell(float x, float z) => (int)((z - lit.Origin.Y) / lit.CellMetres) * lit.Size + (int)((x - lit.Origin.X) / lit.CellMetres);
+
+        int under = Cell(0.5f, 0.5f);
+        var concrete = LightCards.Of("Concrete");
+        float rho = Vector3.Dot(concrete.Color, new Vector3(0.2126f, 0.7152f, 0.0722f));
+        double most = rho * inside.Illuminance(Vector3.Zero, Vector3.UnitY) / (1.0 - rho * rho);
+        _output.WriteLine($"under the panel the floor throws up {lit.Bounce[under]:F1} lux, at most {most:F1}; "
+                          + $"its ceiling {lit.Returned[under]:F1} back down; colour {lit.BounceColour}");
+        Assert.InRange(lit.Bounce[under], 0.1 * most, most);
+        Assert.Equal(rho * lit.Bounce[under], lit.Returned[under], 2);
+        Assert.Equal(0f, lit.Bounce[Cell(-16f, 0.5f)]);
+        Assert.All(dark.Bounce, b => Assert.Equal(0f, b));
+        Assert.All(shut.Bounce, b => Assert.Equal(0f, b));
+        Assert.True(lit.BounceColour.Z < lit.BounceColour.X, "4000 K on grey concrete is warm of white");
     }
 }

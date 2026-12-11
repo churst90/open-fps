@@ -23,7 +23,8 @@ material {
         { type : float3, name : patternOffset },
         { type : sampler2d, name : wetMap, precision : high },
         { type : sampler2d, name : skyMap },
-        { type : float4, name : skyFrame }
+        { type : float4, name : skyFrame },
+        { type : float3, name : bounceColour }
     ],
     specularAmbientOcclusion : simple,
     requires : [ tangents ],
@@ -95,5 +96,7 @@ fragment {
         material.ambientOcclusion = skyHere(world, up);
         dirty(material, here);
         wetten(material, wet);
+        // The floor's light on what faces it, as bright in the world as the lamps' own (weighted by the exposure).
+        material.emissive = vec4(material.baseColor.rgb * (1.0 - material.metallic) * bounceHere(world, up), 1.0);
     }
 }

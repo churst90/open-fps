@@ -34,16 +34,22 @@ public static class Photometer
     }
 
     /// <summary>
-    /// The light on the camera, lux: the sun on a surface facing it, the moon on one, the sky, and the lamps in sight,
-    /// each on a surface facing it. With <paramref name="sight"/>, the daylight is what reaches the eye where it stands,
-    /// or the share of the view ahead that is daylit times all of it, whichever is more. Out of doors both are all of it.
+    /// The light on the camera, lux: the sun on a surface facing it, the moon on one, the sky, and the lamps' light where
+    /// the eye stands. With <paramref name="sight"/>, the light it stands in and the daylight of the view ahead are
+    /// averaged as logarithms, weighted by the share of the view that is daylit: Krawczyk, Myszkowski and Seidel adapt to
+    /// the log-average of the luminance in view (their equation 1), so a strip of street through a garage's open side
+    /// darkens the garage a little, not to black (12-10). Out of doors both are all of it.
     /// </summary>
     public static double Lux(SkyLight light, double skyLux, double lampLux = 0.0, Sight? sight = null)
     {
         double daylight = light.SunLux + light.MoonLux + skyLux;
         if (sight == null) return daylight + lampLux;
-        double standing = (sight.Sun ? light.SunLux : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky;
-        return Math.Max(standing, daylight * sight.Ahead) + lampLux;
+        double standing = (sight.Sun ? light.SunLux : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + lampLux;
+        double ahead = Math.Clamp(sight.Ahead, 0.0, 1.0);
+        if (ahead <= 0.0) return standing;
+        if (ahead >= 1.0) return daylight + lampLux;
+        return Math.Exp((1.0 - ahead) * Math.Log(Math.Max(standing, Sunlight.NightSkyLux))
+                        + ahead * Math.Log(Math.Max(daylight + lampLux, Sunlight.NightSkyLux)));
     }
 
     /// <summary>The incident meter's exposure value at ISO 100: EV100 = log2(E x 100 / 250).</summary>

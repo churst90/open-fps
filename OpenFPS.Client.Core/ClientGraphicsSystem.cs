@@ -132,6 +132,10 @@ public sealed class ClientGraphicsSystem
     private TriangleWorld? _skyMapWorld;
     private Vector3 _skyMapAt = new(float.NaN);
     private double _skyMapTime = double.NegativeInfinity;
+    // How many lamps were lit when it was built, and when that was last counted: a street's lamps coming on at dusk
+    // change what the floors under cover throw up.
+    private int _skyMapLampsOn = -1;
+    private double _skyMapLampsCounted = double.NegativeInfinity;
     private Vector3 _skyViewAt, _skyViewForward;
     private double _skyViewTime = double.NegativeInfinity;
 
@@ -213,6 +217,9 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>Seconds a changed world waits before the sky map is built again.</summary>
     public const double SkyMapWorldSeconds = 5.0;
+
+    /// <summary>Seconds between counts of the lamps lit, which builds the sky map again when it changes.</summary>
+    public const double SkyMapLampsSeconds = 2.0;
 
     /// <summary>Metres the eye goes before the wet map is built again around it: a sixteenth of its side.</summary>
     public const float WetMoveMetres = WetMap.DefaultSize * WetMap.DefaultCellMetres / 8f;
@@ -338,7 +345,7 @@ public sealed class ClientGraphicsSystem
         {
             var world = Volatile.Read(ref _frame)?.World;
             RequestSkyView(world, viewer, light, now);
-            RequestSkyMap(world, viewer.Eye, now);
+            RequestSkyMap(world, viewer.Eye, light, hour, now);
             RequestLit(world, viewer, light, hour, now);
             RequestWet(world, viewer.Eye, now);
         }
@@ -692,18 +699,31 @@ public sealed class ClientGraphicsSystem
     }
 
     /// <summary>
-    /// Builds the sky map on a niced thread when the eye has gone <see cref="SkyMapMoveMetres"/> or changed floors, or
-    /// the world changed and <see cref="SkyMapWorldSeconds"/> have passed: a door swinging makes a new world, and the
-    /// light it lets in can wait that long.
+    /// Builds the sky map on a niced thread when the eye has gone <see cref="SkyMapMoveMetres"/> or changed floors, the
+    /// lamps lit have changed, or the world changed and <see cref="SkyMapWorldSeconds"/> have passed: a door swinging
+    /// makes a new world, and the light it lets in can wait that long.
     /// </summary>
-    private void RequestSkyMap(TriangleWorld? world, Vector3 eye, double now)
+    private void RequestSkyMap(TriangleWorld? world, Vector3 eye, SkyLight light, float hour, double now)
     {
         if (world == null || _skyMapWorking) return;
+        var field = Volatile.Read(ref _lampField);
+        double ambient = AmbientLux(light);
+        bool morning = hour < 12f;
+        bool lamps = false;
+        if (field != null && now - _skyMapLampsCounted >= SkyMapLampsSeconds)
+        {
+            _skyMapLampsCounted = now;
+            int on = 0;
+            foreach (var lamp in field.All)
+                if (LampField.IsOn(lamp, ambient, morning)) on++;
+            lamps = on != _skyMapLampsOn;
+            _skyMapLampsOn = on;
+        }
         bool moved = Vector2.DistanceSquared(new Vector2(eye.X, eye.Z), new Vector2(_skyMapAt.X, _skyMapAt.Z))
                      >= SkyMapMoveMetres * SkyMapMoveMetres;
         bool floor = MathF.Abs(eye.Y - _skyMapAt.Y) >= SkyMapFloorMetres;
         bool remade = !ReferenceEquals(world, _skyMapWorld) && now - _skyMapTime >= SkyMapWorldSeconds;
-        if (Volatile.Read(ref _skyMap) != null && !moved && !floor && !remade) return;
+        if (Volatile.Read(ref _skyMap) != null && !moved && !floor && !remade && !lamps) return;
         _skyMapWorking = true;
         _skyMapWorld = world;
         _skyMapAt = eye;
@@ -712,7 +732,7 @@ public sealed class ClientGraphicsSystem
         {
             try
             {
-                var map = SkyMap.Build(world, eye);
+                var map = SkyMap.Build(world, eye, lamps: field?.On(ambient, morning));
                 Volatile.Write(ref _skyMap, new SkyCells(map, map.Halves()));
             }
             catch (Exception) { }
@@ -1546,7 +1566,7 @@ public sealed class ClientGraphicsSystem
         scene.AmbientOcclusion();
         if (world != null)
         {
-            var map = SkyMap.Build(world, eye);
+            var map = SkyMap.Build(world, eye, lamps: lamps?.On(AmbientLux(light), hour < 12f));
             scene.SkyCells(map, map.Halves());
             if (dry)
             {

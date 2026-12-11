@@ -166,9 +166,11 @@ struct Graphics {
     uint32_t wetSize = 0;
     // How much of the sky each place sees (sky.fs), for every surface and textured instance: a single open cell until
     // the client sends a map. skyFrame is cell (0, 0)'s corner east and north, its cell in metres and its cells a side.
+    // bounceColour is the colour of what the covered floors throw up.
     Texture* skyMap = nullptr;
     uint32_t skySize = 0;
     float4 skyFrame = float4(0.0f);
+    float3 bounceColour = float3(1.0f);
     // One worker transcodes the textures, one at a time, at the render thread's lowered priority: a city's sets
     // arrive in turn, and a 2K set is tens of milliseconds a map, far more than a frame.
     std::thread worker;
@@ -228,30 +230,34 @@ void makeWetMap(Graphics* g, uint32_t size) {
 void skyOf(Graphics* g, MaterialInstance* instance) {
     instance->setParameter("skyMap", g->skyMap, wetSampler());
     instance->setParameter("skyFrame", g->skyFrame);
+    instance->setParameter("bounceColour", g->bounceColour);
 }
 
-// Uploads a sky map: size * size cells, two half floats a cell (the sky seen on top, and under the cover), row by row
-// northward, lying where frame says; every instance that reads one is given it.
-void uploadSkyMap(Graphics* g, const uint16_t* cells, uint32_t size, float4 frame) {
+// Uploads a sky map: size * size cells, four half floats a cell (the sky seen on top, and under the cover, what the
+// covered floor throws up, and what its cover throws back down), row by row northward, lying where frame says, the floors' light of
+// colour bounce; every instance that reads one is given it.
+void uploadSkyMap(Graphics* g, const uint16_t* cells, uint32_t size, float4 frame, float3 bounce) {
     if (!g->skyMap || g->skySize != size) {
         Texture* old = g->skyMap;
         g->skyMap = Texture::Builder()
             .width(size).height(size).levels(1)
             .sampler(Texture::Sampler::SAMPLER_2D)
-            .format(Texture::InternalFormat::RG16F)
+            .format(Texture::InternalFormat::RGBA16F)
             .build(*g->engine);
         g->skySize = size;
         g->skyFrame = frame;
+        g->bounceColour = bounce;
         for (auto& [id, m] : g->meshes)
             if (m.sky) skyOf(g, m.instance);
         // Only once no instance holds it: Filament rebinds an instance's textures whenever it changes, and one that
         // still named the freed map stopped the driver thread (12-09).
         if (old) g->engine->destroy(old);
     }
-    size_t bytes = size_t(size) * size * 2 * sizeof(uint16_t);
+    size_t bytes = size_t(size) * size * 4 * sizeof(uint16_t);
     g->skyMap->setImage(*g->engine, 0, Texture::PixelBufferDescriptor(
-        copyOf(cells, size_t(size) * size * 2), bytes, Texture::Format::RG, Texture::Type::HALF, freeArray<uint16_t>));
+        copyOf(cells, size_t(size) * size * 4), bytes, Texture::Format::RGBA, Texture::Type::HALF, freeArray<uint16_t>));
     g->skyFrame = frame;
+    g->bounceColour = bounce;
     for (auto& [id, m] : g->meshes)
         if (m.sky) skyOf(g, m.instance);
 }
@@ -434,8 +440,8 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     const uint16_t dry[4] = {0, 0, 0, 0};
     uploadWetMap(g, dry, 1);
     // One cell open to the whole sky, which no shader reads until a frame gives the map a cell size.
-    const uint16_t open[2] = {0x3C00, 0x3C00};
-    uploadSkyMap(g, open, 1, float4(0.0f));
+    const uint16_t open[4] = {0x3C00, 0x3C00, 0, 0};
+    uploadSkyMap(g, open, 1, float4(0.0f), float3(1.0f));
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
     // linear for normals, the reader choosing by the file's own transfer function.
@@ -767,14 +773,16 @@ OFG_API int32_t ofg_wet_map(Graphics* g, const uint16_t* cells, uint32_t size) {
     )
 }
 
-// Sets how much of the sky each place sees (SkyMap): size * size cells, two half floats a cell, the share seen on the
-// column's top and the share seen under its cover, row by row northward from cell (0, 0), whose corner is east and
-// north metres out, each cell cellMetres a side. 0 if it could not be made.
-OFG_API int32_t ofg_sky_map(Graphics* g, const uint16_t* cells, uint32_t size, float east, float north, float cellMetres) {
+// Sets how much of the sky each place sees (SkyMap): size * size cells, four half floats a cell, the share seen on the
+// column's top, the share seen under its cover, the lux its covered floor throws up and its cover back down, row by row
+// northward from cell (0, 0), whose corner is east and north metres out, each cell cellMetres a side; what the floors
+// throw up is of colour red, green, blue (linear, luminance 1). 0 if it could not be made.
+OFG_API int32_t ofg_sky_map(Graphics* g, const uint16_t* cells, uint32_t size, float east, float north, float cellMetres,
+                            float red, float green, float blue) {
     g_error.clear();
     if (size == 0 || cellMetres <= 0.0f) { fail("an empty sky map"); return 0; }
     OFG_GUARD(0,
-    uploadSkyMap(g, cells, size, float4(east, north, cellMetres, float(size)));
+    uploadSkyMap(g, cells, size, float4(east, north, cellMetres, float(size)), float3(red, green, blue));
     return 1;
     )
 }

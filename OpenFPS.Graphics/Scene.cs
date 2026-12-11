@@ -284,12 +284,14 @@ public sealed class Scene : IDisposable
         => size > 0 && halves.Length == size * size * 4 && F.ofg_wet_map(_handle, halves, (uint)size) != 0;
 
     /// <summary>
-    /// Sets how much of the sky each place sees, which scales the sky's light on every surface: a map's cells as
-    /// <see cref="SkyMap.Halves"/> gives them, two halves a cell. False if refused.
+    /// Sets how much of the sky each place sees, which scales the sky's light on every surface, and what the covered
+    /// floors throw up onto what faces them: a map's cells as <see cref="SkyMap.Halves"/> gives them, four halves a cell.
+    /// False if refused.
     /// </summary>
     public bool SkyCells(SkyMap map, ushort[] halves)
-        => halves.Length == map.Size * map.Size * 2
-           && F.ofg_sky_map(_handle, halves, (uint)map.Size, map.Origin.X, map.Origin.Y, map.CellMetres) != 0;
+        => halves.Length == map.Size * map.Size * 4
+           && F.ofg_sky_map(_handle, halves, (uint)map.Size, map.Origin.X, map.Origin.Y, map.CellMetres,
+                            map.BounceColour.X, map.BounceColour.Y, map.BounceColour.Z) != 0;
 
     /// <summary>
     /// Sets what is falling in place of whatever was: <paramref name="count"/> particles, each three floats of its start

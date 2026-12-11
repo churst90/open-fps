@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-10
+- Parking garages are no longer black inside. Three things made them so. The camera set its exposure by the light on
+  the eye itself, and with a panel half a metre over the head that read 8 640 lux, a daylight exposure; it now takes
+  the light on the floor under you, 371 lux there. At noon it adapted to the daylight in its openings even when they
+  were 3% of the view; it now adapts to the log-average of the light you stand in and the daylight ahead. And nothing
+  lit the ceiling or the floor between the drawn lamps, since light did not bounce. Now the sky map carries the
+  lamps' light each covered floor throws back up and its ceiling sends back down, and the shaders light a room's
+  ceiling, walls and floor by it. One side effect: looking out of a lit lobby's door at noon, the street now shows
+  bright white instead of the lobby showing dark. The Linux library is rebuilt (the sky map texture is four channels
+  and takes the bounce colour); the Windows one comes from CI after a push and must go with this client. Graphics only:
+  the wire hash and the door fingerprint do not move.
 - Car headlights light the road you are looking at. Only four cars throw their beams at a time, and they were the
   four nearest you, so on a street of parked cars the ones beside and behind you took all four while the cars in view
   lit nothing. Now the four are the cars whose lit stretch of road, from the car to 10 m ahead of it, is nearest you,

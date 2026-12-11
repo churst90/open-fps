@@ -1,6 +1,6 @@
 // One surface of the world: a measured colour, roughness and metalness from its material's light card, dirty where the
 // rain does not wash it and worn where people walk, wet where the rain reaches it and ringed where water stands on it
-// (wet.fs), and lit by as much of the sky as it sees (sky.fs).
+// (wet.fs), and lit by as much of the sky as it sees and the light its floor throws up (sky.fs).
 material {
     name : surface,
     shadingModel : lit,
@@ -10,7 +10,8 @@ material {
         { type : float, name : metallic },
         { type : sampler2d, name : wetMap, precision : high },
         { type : sampler2d, name : skyMap },
-        { type : float4, name : skyFrame }
+        { type : float4, name : skyFrame },
+        { type : float3, name : bounceColour }
     ],
     specularAmbientOcclusion : simple,
     requires : [ tangents ]
@@ -34,5 +35,7 @@ fragment {
         material.ambientOcclusion = skyHere(p, n);
         dirty(material, here);
         wetten(material, wet);
+        // The floor's light on what faces it, as bright in the world as the lamps' own (weighted by the exposure).
+        material.emissive = vec4(material.baseColor.rgb * (1.0 - material.metallic) * bounceHere(p, n), 1.0);
     }
 }
