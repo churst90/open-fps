@@ -18,6 +18,19 @@
   those in front but outside the cone, then those behind. Only the first two cars' beams cast shadows, as before;
   the rest are plain spots, which cost little. Graphics only: the wire hash does not move, nor the door
   fingerprint, and no native library is rebuilt.
+- An empty server takes 19 % of a core instead of 140 %, and wakes 300 times a second instead of 8,300
+  (docs/EFFICIENCY.md). Each map's physics had 23 worker threads where it asked for none (the native side reads 0 as
+  cores minus one); it has one now. The hearing NPCs speak through was rebuilt back to back as NPCs swung the city's
+  doors; a new one now waits 5 s after the last. With nobody connected the server's loop sleeps until the next tick.
+- The client wakes less when quiet: engine render workers with no voice to take look every 20 ms instead of 2 ms (up
+  to 6,000 wakeups a second saved), and the acoustic worker waits for a request instead of looking every millisecond.
+  Nothing heard changes. The wire hash and the door fingerprint do not move.
+- The engines and machines no longer drop out for a moment when you arrive on the city. Each new engine's first
+  render was done in one piece, up to 290 ms, and with 37 arriving at once the voices already playing waited behind
+  them and ran dry (6 to 44 gaps a login on a quiet machine). The render workers now fill a new voice 50 ms at a
+  time, so they keep coming back to the others; a voice is still heard only once it is a full quarter-second ahead.
+  Six logins each way: 48 gaps without, none with (docs/EFFICIENCY.md). The wire hash and the door fingerprint do
+  not move.
 - Car headlights light the road you are looking at. Only four cars throw their beams at a time, and they were the
   four nearest you, so on a street of parked cars the ones beside and behind you took all four while the cars in view
   lit nothing. Now the four are the cars whose lit stretch of road, from the car to 10 m ahead of it, is nearest you,

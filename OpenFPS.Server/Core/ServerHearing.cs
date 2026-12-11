@@ -20,7 +20,13 @@ public sealed class ServerHearing
         public Sight? Sight;
         public (long Geometry, long Rooms) BuildingKey = (long.MinValue, long.MinValue);
         public Task? Build;
+        public long LandedMs = long.MinValue;
     }
+
+    /// <summary>How long a new hearing waits after the last one landed. NPCs swing the city's doors every few seconds and
+    /// each swing asked for a new one, so the regions were made again back to back (0.7 to 1.2 s each, a core held on an
+    /// empty server, 2026-12-10); the last good one answers in between, as it does while one is being made.</summary>
+    public static readonly TimeSpan Gap = TimeSpan.FromSeconds(5);
 
     private readonly MapManager _maps;
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
@@ -38,6 +44,7 @@ public sealed class ServerHearing
         lock (_lock)
         {
             if (entry.Build is { IsCompleted: false }) return entry.Hearing;
+            if (entry.Hearing != null && System.Environment.TickCount64 - entry.LandedMs < (long)Gap.TotalMilliseconds) return entry.Hearing;
             if (!_maps.TryGetMap(mapId, out var world, out _, out _, out _)
                 || !_maps.TryGetMapData(mapId, out var data)) return entry.Hearing;
             // The entities are read on the tick thread; the regions and the graph over them are made off it. Made
@@ -55,6 +62,7 @@ public sealed class ServerHearing
                     entry.Hearing = hearing;
                     entry.Sight = sight;
                     entry.Key = key;
+                    entry.LandedMs = System.Environment.TickCount64;
                 }
             });
             return entry.Hearing;

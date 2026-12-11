@@ -335,6 +335,8 @@ public sealed class TrainLane : IRenderedVoice
 
     public IReadOnlyList<int> Sources => _sources;
 
+    /// <summary>Renders as far as the train's voices need (LaneTarget). Not sliced: the lane has no lead of its
+    /// own, and its voices wait on it.</summary>
     public void Produce()
     {
         long target = _train.LaneTarget(out long floor);

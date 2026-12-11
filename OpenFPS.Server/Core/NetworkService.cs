@@ -59,6 +59,9 @@ public class NetworkService : INetEventListener
 
     public void PollEvents() => _netManager?.PollEvents();
 
+    /// <summary>Whether any client is connected over UDP.</summary>
+    public bool HasPeers => _netManager?.ConnectedPeersCount > 0;
+
     /// <summary>The port it listens on (Start(0) picks one).</summary>
     public int LocalPort => _netManager?.LocalPort ?? 0;
 

@@ -423,6 +423,10 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// </summary>
     private const float WarmupSeconds = 0.1f;
     private bool _warmed;
+    private int _warmLeft = -1;
+
+    /// <summary>What the mixer had taken at the last call, for the slice.</summary>
+    private long _takenAtCall;
 
     /// <summary>
     /// Renders ahead until the producer is one lead in front of the mixer. Worker thread. Takes no lock
@@ -430,16 +434,21 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// by a short mixer callback would freeze the mixer past FMOD's 93 ms buffer, and a deeper buffer
     /// would only make the top-up longer.
     /// </summary>
-    public void Produce()
+    public void Produce() => Produce(float.PositiveInfinity);
+
+    /// <inheritdoc/>
+    public void Produce(float sliceSeconds)
     {
         if (Interlocked.CompareExchange(ref _producing, 1, 0) != 0) return;
         try
         {
+            long budget = PhysicalVoiceState.SliceBudget(sliceSeconds, SampleRate, Volatile.Read(ref _consumedSincePrimed), ref _takenAtCall);
             if (!_warmed)
             {
+                if (_warmLeft < 0) _warmLeft = (int)(WarmupSeconds * SampleRate);
+                while (_warmLeft > 0 && budget > 0) { int n = Math.Min(512, _warmLeft); Synthesize(n); _warmLeft -= n; budget -= n; }
+                if (_warmLeft > 0) return;
                 _warmed = true;
-                int warm = (int)(WarmupSeconds * SampleRate);
-                while (warm > 0) { int n = Math.Min(512, warm); Synthesize(n); warm -= n; }
                 // Thrown away: the play position moves up to meet it.
                 Volatile.Write(ref _played, Volatile.Read(ref _written));
             }
@@ -456,10 +465,14 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
 
             int room = _ring.Length - 8;
             int want = Math.Min((int)(_leadSeconds * SampleRate), room);
-            while (Volatile.Read(ref _written) - Volatile.Read(ref _played) < want)
+            while (Volatile.Read(ref _written) - Volatile.Read(ref _played) < want && budget > 0)
+            {
                 Synthesize(Math.Min(512, want));
+                budget -= Math.Min(512, want);
+            }
 
-            if (!_primed && Volatile.Read(ref _written) - Volatile.Read(ref _played) >= want / 2) _primed = true;
+            // Not while the slice cut the fill short: a voice heard from half a lead starves at the next slow sweep.
+            if (!_primed && budget > 0 && Volatile.Read(ref _written) - Volatile.Read(ref _played) >= want / 2) _primed = true;
 
             // Give the lead back slowly while it is not needed: a deep buffer makes the throttle late.
             float lead = _leadSeconds;
