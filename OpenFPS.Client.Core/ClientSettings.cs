@@ -113,6 +113,8 @@ public sealed class ClientSettings
     /// <summary>How the pictures' exposure follows the light, "Eye", "Gentle" or "Steady" (/exposure). See
     /// <see cref="Pictures.Exposure"/>.</summary>
     public string Exposure { get; set; } = nameof(ExposureMode.Gentle);
+    /// <summary>Whether bright lights wear the eye's glare (/glare). See <see cref="Pictures.Glare"/>.</summary>
+    public bool Glare { get; set; } = true;
 
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
@@ -136,6 +138,7 @@ public sealed class ClientSettings
         Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.OpenGL;
         Pictures.ScalePercent = GraphicsScale;
         Pictures.Exposure = Pictures.ParseExposure(Exposure) ?? ExposureMode.Gentle;
+        Pictures.Glare = Glare;
         // OPENFPS_GRAPHICS_BACKEND=vulkan or opengl chooses for this run alone, to tell a fault of one driver from
         // the scene's own.
         string? backend = Pictures.ParseBackend(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"));
@@ -248,6 +251,7 @@ public sealed class ClientSettings
         if (!Pictures.BackendFromEnvironment) GraphicsBackend = Pictures.Backend;
         GraphicsScale = Pictures.ScalePercent;
         Exposure = Pictures.Exposure.ToString();
+        Glare = Pictures.Glare;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
         if (!OperatingSystem.IsWindows())
@@ -364,6 +368,9 @@ public static class Pictures
     /// <summary>How the exposure follows the light, Gentle by default; the pictures take a change at their next
     /// tick.</summary>
     public static ExposureMode Exposure { get; set; } = ExposureMode.Gentle;
+
+    /// <summary>Whether bright lights wear the eye's glare, a soft halo; on by default, taken at the next frame.</summary>
+    public static bool Glare { get; set; } = true;
 
     /// <summary>The three exposure settings in the order the Settings dialogs list them.</summary>
     public static readonly ExposureMode[] Exposures = { ExposureMode.Gentle, ExposureMode.Steady, ExposureMode.Eye };

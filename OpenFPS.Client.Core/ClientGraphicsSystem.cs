@@ -90,6 +90,8 @@ public sealed class ClientGraphicsSystem
     private string? _fireRefusal;
     // The render scale the scene draws at; NaN until the first frame sets it.
     private float _appliedScale = float.NaN;
+    // Whether the scene draws the eye's glare; null until the first frame sets it.
+    private bool? _appliedGlare;
     private readonly Stopwatch _fireClock = Stopwatch.StartNew();
 
     private sealed class Turning
@@ -296,6 +298,7 @@ public sealed class ClientGraphicsSystem
         _appliedFires = null;
         _fireRefusal = null;
         _appliedScale = float.NaN;
+        _appliedGlare = null;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -852,6 +855,12 @@ public sealed class ClientGraphicsSystem
             if (!scene.RenderScale(Pictures.Scale))
                 Serilog.Log.Warning("Graphics: the graphics library is older than the render scale, so every pixel is drawn");
             _appliedScale = Pictures.Scale;
+        }
+        if (Pictures.Glare != _appliedGlare)
+        {
+            if (!scene.Glare(Pictures.Glare))
+                Serilog.Log.Warning("Graphics: the graphics library is older than the glare switch, so the glare stays on");
+            _appliedGlare = Pictures.Glare;
         }
         var frame = Volatile.Read(ref _frame);
         if (frame != null)

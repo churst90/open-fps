@@ -561,6 +561,7 @@ A team holds up to 16 players. Your team's player beacons sound on a different i
 - `/exposure gentle|steady|eye`: how the picture brightens and darkens with the light. Gentle (the default)
   follows it slowly, and only half as far when you look out of a door; Steady is set by the time of day and the
   place alone, never by where you look; Eye adapts quickly, as an eye does. Saved.
+- `/glare on|off`: the soft halo round bright lights such as street lamps and headlights. On by default. Saved.
 - On a map you own you have the building commands: `/spawn`, `/move x y z`, `/savemap`, the
   building verbs and the sound tools (see Staff commands).
 
@@ -989,7 +990,7 @@ value.
   default), or every engine in full.
 
 `/tail`, `/copies`, `/reflections`, `/cabin`, `/echoes`, `/valveflow` and `/enginedetail` last until you quit.
-`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/edges`, `/aimassist`, `/units`, `/detail`, `/track`, `/drivecues`, `/graphics` and `/exposure` are saved.
+`/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/edges`, `/aimassist`, `/units`, `/detail`, `/track`, `/drivecues`, `/graphics`, `/exposure` and `/glare` are saved.
 
 `/track KIND` chooses what comma and period step through, like Shift+comma and Shift+period.
 

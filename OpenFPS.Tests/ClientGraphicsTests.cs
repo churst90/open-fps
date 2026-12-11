@@ -192,6 +192,40 @@ public class ClientGraphicsTests
     }
 
     [Fact]
+    public void Glare_is_on_by_default_and_the_switch_is_saved()
+    {
+        var was = Pictures.Glare;
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-glare-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            Assert.True(new ClientSettings().Glare);
+            Assert.True(System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.Glare);
+
+            int saved = 0;
+            Pictures.Glare = true;
+            Assert.Equal("Glare off.", ClientGameSession.GlareCommand(new[] { "OFF" }, () => saved++));
+            Assert.False(Pictures.Glare);
+            Assert.Equal("Glare off.", ClientGameSession.GlareCommand(Array.Empty<string>(), () => saved++));
+            Assert.Equal("Say /glare on or off.", ClientGameSession.GlareCommand(new[] { "dim" }, () => saved++));
+            Assert.Equal(1, saved);
+
+            new ClientSettings().Save(path);
+            var loaded = ClientSettings.Load(path);
+            Assert.False(loaded.Glare);
+            Pictures.Glare = true;
+            loaded.ApplyNavigationAids();
+            Assert.False(Pictures.Glare);
+            Assert.Equal("Glare on: bright lights wear a soft halo.", ClientGameSession.GlareCommand(new[] { "on" }, () => saved++));
+        }
+        finally
+        {
+            Pictures.Glare = was;
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
     public void The_switches_are_off_by_default_and_saved()
     {
         var (on, full) = (Pictures.On, Pictures.FullScreen);

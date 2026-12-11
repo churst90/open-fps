@@ -309,6 +309,37 @@ public class GraphicsPictureTests
     }
 
     /// <summary>
+    /// The glare switch reaches the picture: the lit box drawn with the eye's glare and without it differ by more than
+    /// two frames do, the glare moving a little of each bright surface's light onto what is round it.
+    /// </summary>
+    [GraphicsFact]
+    public void Turning_the_glare_off_changes_the_picture()
+    {
+        using var scene = Scene.Create(OpenFPS.Native.Filament.Filament.BackendVulkan, out string error);
+        Assert.True(scene != null, error);
+        Assert.True(scene!.AttachHeadless(W, H, out error), error);
+        Spike.LitBox(scene);
+        byte[] on = scene.Read(out error) ?? throw new Xunit.Sdk.XunitException(error);
+        byte[] again = scene.Read(out error) ?? throw new Xunit.Sdk.XunitException(error);
+        Assert.True(scene.Glare(false));
+        byte[] off = scene.Read(out error) ?? throw new Xunit.Sdk.XunitException(error);
+        GraphicsForTests.Keep("glare-on", on, W, H);
+        GraphicsForTests.Keep("glare-off", off, W, H);
+        // Two frames differ by their dither alone; the glare's 3 per cent moves more (measured: 0.35 levels a channel
+        // between frames, 1.22 with the glare off).
+        double dither = MeanDifference(on, again), glare = MeanDifference(on, off);
+        Assert.True(glare > 2.0 * dither, $"glare off moved {glare:F2} levels a channel, a frame's dither {dither:F2}");
+    }
+
+    // The mean difference of two pictures' channels, in levels.
+    private static double MeanDifference(byte[] a, byte[] b)
+    {
+        long sum = 0;
+        for (int i = 0; i < a.Length; i++) sum += Math.Abs(a[i] - b[i]);
+        return (double)sum / a.Length;
+    }
+
+    /// <summary>
     /// F9's frames: drawn one after another without waiting, each read back when the GPU has finished it, in its own
     /// slot. Every frame of a still view comes back, the size it was drawn, and as a picture read by waiting is, but
     /// for the dither.

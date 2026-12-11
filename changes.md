@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-11
+- Lamps' halos are a third as strong. The eye's glare took the full 8.6% a young eye scatters, and drew a thick fog
+  round every street lamp; it now takes 3%. A Main Street lantern's glow at 5 degrees from it falls from 96 to 44
+  levels of 255, and its edge from about 9 degrees to 7; far lamps still show as soft points. `/glare off`, or the
+  Settings checkbox, leaves it out, saved. The Linux library is rebuilt (the glare and its switch); the Windows one
+  comes from CI after a push, and until then the Windows client keeps the old glare. Graphics only: the wire hash
+  bbcafc1d93a7 and the door fingerprint 2e3eb8421f15 do not move.
 - An exposure setting: `/exposure gentle|steady|eye`, and a drop-down in both Settings dialogs, saved. The picture
   used to brighten and darken as fast as an eye with every turn, which Cody found could drive players mad. Gentle,
   now the default, aims halfway in stops between the eye and a steady exposure and moves there in about 1 s to
