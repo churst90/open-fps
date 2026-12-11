@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-10
+- The night sky over the city is no longer a dark site's. The street lamps' light that the ground throws back up is
+  scattered down by the air, as it is over any town: 0.0010 cd/m2 overhead and 0.0019 low over the town from Main
+  Street, five to ten times the natural night sky, bluer than the lamps and brightest low over the town. It comes from
+  the lamps themselves, so a town with more lamps glows more. From a lit street the sky still looks black, as it would
+  in a photograph exposed for the road; it shows from dark places. Lamps now also wear a faint halo: the eye scatters
+  about 8.6% of a light's brightness beyond a degree around it (van den Berg's figure for a young eye). The Linux
+  library is rebuilt (the halo); the Windows one comes from CI after a push. Graphics only: the wire hash and the door
+  fingerprint do not move.
 - Parking garages are no longer black inside. Three things made them so. The camera set its exposure by the light on
   the eye itself, and with a panel half a metre over the head that read 8 640 lux, a daylight exposure; it now takes
   the light on the floor under you, 371 lux there. At noon it adapted to the daylight in its openings even when they

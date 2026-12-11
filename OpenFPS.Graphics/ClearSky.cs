@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Materials;
 
 namespace OpenFPS.Graphics;
 
@@ -22,6 +23,17 @@ public static class ClearSky
     /// Elvidge, Mon. Not. R. Astron. Soc. 328, 2001). The sky never falls below it.</summary>
     public const double NightRadianceCdM2 = 2e-4;
 
+    /// <summary>How much of the lamps' light the lit town sends back up: Garstang's average ground reflectance (PASP 98,
+    /// 1986), the road, pavements and walls under the lamps together.</summary>
+    public const double GlowGroundReflectance = 0.15;
+
+    /// <summary>The scale heights of the air's molecules and its haze, metres: Garstang's 1/c and 1/a (0.104 and 0.657
+    /// per km, PASP 98, 1986).</summary>
+    public const double MoleculeScaleMetres = 1000.0 / 0.104, HazeScaleMetres = 1000.0 / 0.657;
+
+    // Continental haze scatters forward, its asymmetry about 0.7 (d'Almeida, Koepke and Shettle 1991).
+    private const double HazeAsymmetry = 0.7;
+
     /// <summary>The three twilight bands' sun heights, degrees: the civil, nautical and astronomical definitions
     /// (the U.S. Naval Observatory's and OpenFPS.Astronomy.Sun's constants). The host passes Astronomy's.</summary>
     public readonly record struct Twilight(double Civil, double Nautical, double Astronomical)
@@ -42,7 +54,7 @@ public static class ClearSky
     /// harmonics and the horizontal illuminance they integrate to. Off the render thread, where a cube costs its
     /// texels once.
     /// </summary>
-    public static Cube Make(Vector3 sunTo, int size = CubeSize, Twilight? twilight = null)
+    public static Cube Make(Vector3 sunTo, int size = CubeSize, Twilight? twilight = null, Glow? glow = null)
     {
         size = Math.Max(1, size);
         var bands = twilight ?? Twilight.Usno;
@@ -59,7 +71,7 @@ public static class ClearSky
                 {
                     float cx = 2f * (column + 0.5f) / size - 1f;
                     Vector3 to = FaceDirection(face, cx, cy);
-                    Vector3 radiance = Radiance(sunTo, to, bands);
+                    Vector3 radiance = Radiance(sunTo, to, bands) + (glow?.Toward(to) ?? Vector3.Zero);
                     int at = ((face * size + row) * size + column) * 4;
                     faces[at] = radiance.X;
                     faces[at + 1] = radiance.Y;
@@ -125,6 +137,111 @@ public static class ClearSky
     }
 
     private static Vector3 Night() => new((float)NightRadianceCdM2);
+
+    /// <summary>
+    /// The town's own light in its sky, cd/m2 in linear sRGB, at a few heights and bearings round the eye. Each lit
+    /// street lamp's light lands under it and <see cref="GlowGroundReflectance"/> of it goes back up, spread as a lambertian
+    /// surface spreads it; the air scatters it once toward the eye, the molecules by Rayleigh's phase function and the haze
+    /// by Henyey and Greenstein's, each thinning with its own scale height. Summed along each line of sight, it is brightest
+    /// low over the town and dim overhead when the town is small beside the haze's height, and bluer than the lamps since the
+    /// molecules scatter blue the most. The light lost on the way is left out: the clear sky's depth is under a quarter. Only
+    /// photocell lamps count, as a room's lamps light its floor under a roof. Without it the sky over a lit town was a dark
+    /// site's, black in the picture.
+    /// </summary>
+    public static Glow GlowOf(IReadOnlyList<Lamp> lit, Vector3 eye)
+    {
+        var lamps = new List<(float X, float Z, Vector3 Up)>();
+        foreach (var lamp in lit)
+            if (lamp.Photocell)
+                lamps.Add((lamp.At.X - eye.X, lamp.At.Z - eye.Z,
+                           ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)(lamp.Fitting.Lumens * GlowGroundReflectance)));
+        var values = new Vector3[Glow.Heights.Length * Glow.Bearings];
+        if (lamps.Count == 0) return new Glow(values);
+        double tauHaze = (Sunlight.ClearSkyTurbidity - 1.0) * Sunlight.RayleighOpticalDepth(0.550);
+        Span<double> molecules = stackalloc double[3], haze = stackalloc double[3];
+        for (int c = 0; c < 3; c++)
+        {
+            double um = Sunlight.WavelengthsUm[c];
+            molecules[c] = Sunlight.RayleighOpticalDepth(um) / MoleculeScaleMetres;
+            haze[c] = tauHaze * Math.Pow(um / 0.550, -1.3) / HazeScaleMetres;
+        }
+        double g = HazeAsymmetry;
+        for (int h = 0; h < Glow.Heights.Length; h++)
+            for (int b = 0; b < Glow.Bearings; b++)
+            {
+                Vector3 to = Glow.Direction(h, b);
+                double r = 0, gr = 0, bl = 0;
+                double previous = 0.0;
+                for (int i = 0; i <= GlowSteps; i++)
+                {
+                    double along = GlowNearMetres * Math.Pow(GlowFarMetres / GlowNearMetres, i / (double)GlowSteps);
+                    double ds = along - previous;
+                    previous = along;
+                    double px = to.X * along, py = to.Y * along, pz = to.Z * along;
+                    double m = Math.Exp(-py / MoleculeScaleMetres), a = Math.Exp(-py / HazeScaleMetres);
+                    foreach (var (x, z, up) in lamps)
+                    {
+                        double vx = px - x, vz = pz - z;
+                        double d2 = Math.Max(vx * vx + py * py + vz * vz, GlowPoolMetres * GlowPoolMetres);
+                        double d = Math.Sqrt(d2);
+                        // Lambertian: the patch's intensity toward the point is its flux / pi times the cosine.
+                        double e = py / d / (Math.PI * d2) * ds;
+                        double cos = -(vx * to.X + py * to.Y + vz * to.Z) / d;
+                        double rayleigh = 3.0 / (16.0 * Math.PI) * (1.0 + cos * cos) * m;
+                        double hg = (1.0 - g * g) / (4.0 * Math.PI * Math.Pow(1.0 + g * g - 2.0 * g * cos, 1.5)) * a;
+                        r += up.X * e * (molecules[0] * rayleigh + haze[0] * hg);
+                        gr += up.Y * e * (molecules[1] * rayleigh + haze[1] * hg);
+                        bl += up.Z * e * (molecules[2] * rayleigh + haze[2] * hg);
+                    }
+                }
+                values[h * Glow.Bearings + b] = new Vector3((float)r, (float)gr, (float)bl);
+            }
+        return new Glow(values);
+    }
+
+    // The line of sight is summed from a metre out to where the haze and the town's light are long gone, in steps
+    // growing with distance; a lamp's light leaves a pool a few metres wide, not a point.
+    private const int GlowSteps = 40;
+    private const double GlowNearMetres = 1.0, GlowFarMetres = 30_000.0, GlowPoolMetres = 5.0;
+
+    /// <summary>The town's glow at <see cref="Heights"/> by <see cref="Bearings"/> directions, read between them.</summary>
+    public sealed class Glow
+    {
+        /// <summary>The heights it is found at, degrees: closer together low down, where it changes fastest.</summary>
+        public static readonly float[] Heights = { 0.5f, 2f, 5f, 10f, 17f, 26f, 38f, 52f, 68f, 90f };
+
+        /// <summary>How many bearings round the eye it is found at.</summary>
+        public const int Bearings = 16;
+
+        private readonly Vector3[] _values;
+
+        internal Glow(Vector3[] values) => _values = values;
+
+        /// <summary>The glow straight overhead, cd/m2.</summary>
+        public Vector3 Zenith => _values[(Heights.Length - 1) * Bearings];
+
+        internal static Vector3 Direction(int height, int bearing)
+        {
+            float h = Heights[height] * MathF.PI / 180f, b = bearing * 2f * MathF.PI / Bearings;
+            return new Vector3(MathF.Cos(h) * MathF.Sin(b), MathF.Sin(h), -MathF.Cos(h) * MathF.Cos(b));
+        }
+
+        /// <summary>The glow toward a direction; below the horizon, the horizon's.</summary>
+        public Vector3 Toward(Vector3 to)
+        {
+            float h = MathF.Asin(Math.Clamp(to.Y, 0f, 1f)) * 180f / MathF.PI;
+            int i = 0;
+            while (i < Heights.Length - 2 && h > Heights[i + 1]) i++;
+            float th = Math.Clamp((h - Heights[i]) / (Heights[i + 1] - Heights[i]), 0f, 1f);
+            float b = MathF.Atan2(to.X, -to.Z) / (2f * MathF.PI) * Bearings;
+            if (b < 0f) b += Bearings;
+            int j = (int)b % Bearings, k = (j + 1) % Bearings;
+            float tb = b - MathF.Floor(b);
+            Vector3 low = Vector3.Lerp(_values[i * Bearings + j], _values[i * Bearings + k], tb);
+            Vector3 high = Vector3.Lerp(_values[(i + 1) * Bearings + j], _values[(i + 1) * Bearings + k], tb);
+            return Vector3.Lerp(low, high, th);
+        }
+    }
 
     /// <summary>
     /// The share of the horizon model's light left at a sun height below the horizon: the USNO sky illuminance at
