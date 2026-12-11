@@ -113,7 +113,7 @@ public sealed partial class EngineSynth
         /// <summary>The crossfade, long enough that two engines a decibel apart do not step.</summary>
         private const float FadeSeconds = 0.1f;
 
-        private enum Phase : byte { Outer, ToTwin, Twin, ToOuter, ToReplay, Replay, FromReplay }
+        private enum Phase : byte { Outer, ToTwin, Twin, ToOuter, ToReplay, Replay, FromReplay, ToTable, Table, FromTable }
 
         private readonly EngineSynth _o;
         private EngineSynth? _twin;
@@ -139,6 +139,8 @@ public sealed partial class EngineSynth
         private int _replayed;
         private readonly int _refresh;
         private const float RefreshSeconds = 4f;
+        /// <summary>The engine read from its model's table (EngineSynth.Table.cs), once the table is ready.</summary>
+        private TableRun? _table;
 
         public DetailRunner(EngineSynth o)
         {
@@ -177,6 +179,7 @@ public sealed partial class EngineSynth
                 case Phase.Twin:
                     if (_o.Detail == EngineDetail.Full) { BeginToOuter(); StepToOuter(); return; }
                     StepTwinRecording(out bool boundary);
+                    if (boundary && _twinRun > _settle && TableReady()) { BeginToTable(); return; }
                     if (boundary && CycleCacheOn && _twinRun > _settle && _cycles!.TrySet(_twin!)) { _phase = Phase.ToReplay; _n = 0; }
                     return;
                 case Phase.ToOuter:
@@ -191,6 +194,148 @@ public sealed partial class EngineSynth
                 case Phase.FromReplay:
                     StepFromReplay();
                     return;
+                case Phase.ToTable:
+                    StepToTable();
+                    return;
+                case Phase.Table:
+                    if (!StillTabled()) { BeginFromTable(); StepFromTable(); return; }
+                    _o.TableCrank(_table!);
+                    _o.TableRead(_table!, _o._theta);
+                    _o.Exhaust = _table!.Ex; _o.Intake = _table.In; _o.Block = _table.Bl;
+                    _o.StarterOut = 0f;
+                    _o.ExhaustShell = _o.ExhaustPipe = 0f;
+                    return;
+                case Phase.FromTable:
+                    StepFromTable();
+                    return;
+            }
+        }
+
+        /// <summary>Whether the table may take the engine now: tables on, the model's built, and the engine running inside
+        /// the speeds it was recorded at. The tables are asked for here, so a model's is built the first time one of its
+        /// engines is far.</summary>
+        private bool TableReady()
+        {
+            if (!_o.Mix.FarEngineTables || !_o.Ignition || _o.Starter || !_o.Firing) return false;
+            if (_table == null)
+            {
+                var t = EngineTables.For(_o.Profile, _o._rate, _o.Mix.ValveJetNoise);
+                if (t == null) return false;
+                _table = new TableRun(t, _o._seed);
+            }
+            float rpm = _o.Rpm;
+            return rpm >= _table.T.Rpms[0] && rpm <= _table.T.Rpms[^1];
+        }
+
+        /// <summary>Whether the table keeps the engine: still far, tables on, the key on and the crank not falling into a
+        /// stall the table never recorded.</summary>
+        private bool StillTabled() =>
+            _o.Detail != EngineDetail.Full && _o.Mix.FarEngineTables && _o.Ignition && !_o.Starter
+            && _o.Rpm >= 0.85f * _table!.T.Rpms[0];
+
+        private void BeginToTable()
+        {
+            _o.EnterTable(_table!);
+            _phase = Phase.ToTable;
+            _n = 0;
+            _sxy = _sxx = _syy = 0.0;
+        }
+
+        /// <summary>
+        /// Into the table: the twin turns the crank on through a warm-up and a crossfade, the table read beside it at the
+        /// outer's angle with its load from the twin's manifold, then the twin stops and the table's own crank goes on
+        /// from the same speed and angle.
+        /// </summary>
+        private void StepToTable()
+        {
+            var s = _table!;
+            if (_o.Detail == EngineDetail.Full || !StillTabled())
+            {
+                // Taken back before it finished: the twin never stopped.
+                _phase = Phase.Twin;
+                _cycles?.Reset();
+                StepTwinRecording(out _);
+                return;
+            }
+            StepTwin(Crank.Twin);
+            Emit(1f);
+            // On the odd samples the outer's crank is the one the twin left a sample ago.
+            double angle = _odd ? _o._theta : _o.Wrap(_o._theta + _o._omega * (180.0 / Math.PI) * _o._dt);
+            s.T.Column(_o.Rpm, out int r0, out float ru);
+            s.Load = s.T.ByMap ? s.T.LoadFromMap(r0, ru, _o.ManifoldBar) : s.T.LoadFromThrottle(r0, ru, _o._pedal);
+            _o.TableRead(s, angle);
+            TableBlend(toTable: true);
+            if (++_n >= _warm + _fade)
+            {
+                _phase = Phase.Table;
+                s.Governor = _o.Throttle < 0.04f ? MathF.Min(s.Load, 1f) : 0f;
+            }
+        }
+
+        private void BeginFromTable()
+        {
+            _twin!.SeatFromTable(_o, CrankLead);
+            _phase = Phase.FromTable;
+            _n = 0;
+            _sxy = _sxx = _syy = 0.0;
+            _ex.Clear(); _in.Clear(); _bl.Clear(); _st.Clear();
+            _odd = false;
+        }
+
+        /// <summary>Out of the table: the table's crank turns on, the twin held to it through the warm-up while its plenum
+        /// settles and its interpolators fill, then the two are crossfaded and the twin's crank is free again.</summary>
+        private void StepFromTable()
+        {
+            var s = _table!;
+            _o.TableCrank(s);
+            _o.TableRead(s, _o._theta);
+            StepTwin(Crank.Outer);
+            Emit(1f);
+            TableBlend(toTable: false);
+            if (++_n >= _warm + _fade)
+            {
+                _phase = Phase.Twin;
+                _cycles?.Reset();
+                _twinRun = 0;
+                _twinTheta = _twin!._theta;
+            }
+        }
+
+        /// <summary>The table's hand-over: what was heard alone through the warm-up, which measures how alike the two
+        /// are, then the crossfade Blend makes, between the twin (on the outer's outputs) and the table.</summary>
+        private void TableBlend(bool toTable)
+        {
+            var s = _table!;
+            float twin = _o.Exhaust + _o.Intake + _o.Block, tab = s.Ex + s.In + s.Bl;
+            float gTwin, gTab;
+            if (_n < _warm)
+            {
+                if (_n >= _warm / 2) { _sxy += (double)twin * tab; _sxx += (double)twin * twin; _syy += (double)tab * tab; }
+                gTwin = toTable ? 1f : 0f;
+            }
+            else
+            {
+                if (_n == _warm)
+                    _rho = _sxx > 1e-20 && _syy > 1e-20 ? (float)Math.Clamp(_sxy / Math.Sqrt(_sxx * _syy), 0.0, 1.0) : 0.5f;
+                float u = (_n - _warm + 1) / (float)_fade;
+                float g = 0.5f - 0.5f * MathF.Cos(MathF.PI * Math.Clamp(u, 0f, 1f));   // toward the new
+                float norm = 1f / MathF.Sqrt((1f - g) * (1f - g) + g * g + 2f * _rho * g * (1f - g));
+                gTwin = (toTable ? 1f - g : g) * norm;
+                gTab = (toTable ? g : 1f - g) * norm;
+                Mix(gTwin, gTab);
+                return;
+            }
+            gTab = 1f - gTwin;
+            Mix(gTwin, gTab);
+
+            void Mix(float a, float b)
+            {
+                _o.Exhaust = a * _o.Exhaust + b * s.Ex;
+                _o.Intake = a * _o.Intake + b * s.In;
+                _o.Block = a * _o.Block + b * s.Bl;
+                _o.StarterOut *= a;
+                _o.ExhaustShell *= a;
+                _o.ExhaustPipe *= a;
             }
         }
 

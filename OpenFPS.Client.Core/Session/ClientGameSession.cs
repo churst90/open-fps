@@ -553,22 +553,24 @@ public sealed partial class ClientGameSession : IDisposable
     }
 
     /// <summary>
-    /// /enginedetail on | off: whether engines far under the loudest machine run at reduced detail
-    /// (EngineDetail.Reduced), or every engine in full, to hear what the saving costs. Plain
-    /// /enginedetail says which.
+    /// /enginedetail on | half | off: whether engines far under the loudest are read from their model's table (on, once
+    /// it is built; half rate until then), run at half rate (half), or every engine runs in full (off), to hear what each
+    /// saving costs. Plain /enginedetail says which, and how the tables stand.
     /// </summary>
     internal static string EngineDetailCommand(OpenFPS.Sound.Core.MixSettings mix, string[] args)
     {
         if (args.Length > 0)
         {
             string a = args[0].ToLowerInvariant();
-            if (a is "on") mix.ReducedFarEngines = true;
+            if (a is "on") { mix.ReducedFarEngines = true; mix.FarEngineTables = true; }
+            else if (a is "half") { mix.ReducedFarEngines = true; mix.FarEngineTables = false; }
             else if (a is "off") mix.ReducedFarEngines = false;
-            else return "Say /enginedetail on or /enginedetail off.";
+            else return "Say /enginedetail on, /enginedetail half or /enginedetail off.";
         }
-        return mix.ReducedFarEngines
-            ? "Engine detail on: engines far under the loudest run at half rate."
-            : "Engine detail off: every engine runs in full.";
+        if (!mix.ReducedFarEngines) return "Engine detail off: every engine runs in full.";
+        if (!mix.FarEngineTables) return "Engine detail half: engines far under the loudest run at half rate.";
+        return "Engine detail on: engines far under the loudest are read from their tables, at half rate until built. "
+             + OpenFPS.Sound.Core.Engine.EngineTables.Status() + ".";
     }
 
     /// <summary>

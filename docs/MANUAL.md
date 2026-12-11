@@ -989,8 +989,9 @@ value.
   tail level.
 - `/reverb`: how the tracing is doing. The tail is traced from the geometry everywhere.
 - `/valveflow on|off`: the rush of gas through each exhaust valve as it opens, on every engine.
-- `/enginedetail on|off`: whether engines far under the loudest machine run at reduced detail (on, the
-  default), or every engine in full.
+- `/enginedetail on|half|off`: how engines far under the loudest machine run. On (the default), each reads its
+  model's table, recorded from its own engine in the background, and runs at half rate until the table is ready;
+  half keeps them at half rate; off runs every engine in full. It also says which tables are ready.
 
 `/tail`, `/copies`, `/reflections`, `/cabin`, `/echoes`, `/valveflow` and `/enginedetail` last until you quit.
 `/levels`, `/listening`, `/beacons`, `/narrate`, `/bumps`, `/edges`, `/aimassist`, `/units`, `/detail`, `/track`, `/drivecues`, `/graphics`, `/exposure` and `/glare` are saved.
@@ -1581,6 +1582,8 @@ for each of its switches that is set, so a forgotten one shows up in the log.
 | `OPENFPS_EAR_MODEL=0` | Start with the ear model off (`/ear on` turns it on) |
 | `OPENFPS_LISTENING_LEVEL=58` | Sets `/listening` for this run only (40 to 90); it is not saved |
 | `OPENFPS_ENGINE_DETAIL=0` | Start with every engine in full detail, as `/enginedetail off`; `always` puts every engine at reduced detail (listening tests only) |
+| `OPENFPS_ENGINE_TABLES=0` | Far engines run at half rate instead of reading their tables, as `/enginedetail half` |
+| `OPENFPS_ENGINE_TABLES_MB=256` | The most memory the engine tables may hold, MB; a model past it stays at half rate |
 | `OPENFPS_CYCLE_CACHE=0` | Engines at reduced detail run without the per-engine cycle cache (for comparing) |
 | `OPENFPS_CRASHDIR=folder` | `run-gtk-client.sh` only: where crash dumps go |
 

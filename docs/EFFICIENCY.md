@@ -13,6 +13,8 @@ taken in order; a sound is changed only in stage 4, and only on Cody's ear.
 3. Garbage: BuildSnapshot, the traced reverb, the server.
 4. Wavetables in the lab: far engines recorded at about 150 m and 300 m and played back against the synthesis, at game
    level, with the CPU each costs. Into the game only if Cody's ear agrees, behind `/enginedetail`.
+5. Wavetables in the game: a far engine reads its model's table, built in the background, instead of running at half
+   rate. `/enginedetail on`, `half` and `off` compare them.
 
 ## How it is measured
 
@@ -154,3 +156,52 @@ models would then hold about 140 MB.
 The renders, at 150 m and 300 m, full, far tier and table, at game level: `~/openfps-listen/wavetables` (Cody).
 Cody heard them on 2026-12-11: "so close that who's going to know the difference really at that distance". Next:
 into the game behind `/enginedetail`, the tables built ahead off the placement thread.
+
+## Stage 5: wavetables in the game
+
+A far engine (EngineDetail.Reduced) whose model has a table reads it instead of running its engine at half rate
+(EngineSynth.Table.cs). The tables are built one model at a time on a background thread of their own, as each model is
+first asked for (EngineTables), in the game's settings: rpm steps of 8 %, four cycles a point and five loads (the plate
+shut, 0.25, 0.45 and 0.7 bar and wide open for petrol; 3, 25 and 67 % of the boost for a turbo diesel), stored as 16
+bits with a scale per tap and point. That is a third of the set Cody heard. A model takes 27 to 40 s of one core to
+build and holds 13 to 17 MB; the budget is 256 MB (OPENFPS_ENGINE_TABLES_MB). Until its table is ready an engine runs
+at half rate as before.
+
+In the lab the engine's speed came from the engine itself; in the game nothing is integrated, so the table carries a
+crank of its own (TableCrank): the torque recorded at its rpm and load against what the driveline asks, through the
+engine's inertia, so the driver, the gears and the governor still see an engine. The load is a fractional index
+between the recorded loads. For petrol it is led by the pedal through the plate: each point's opening (the plate and
+the idle air, as recorded) and pressure give the draw a choked orifice needs (the nozzle flow law), and a pedal's
+opening is matched to the pressure that draws it. Interpolating the pedal straight between recorded points put the
+manifold at 0.81 bar at 4,000 rpm and half pedal, where the engine holds 0.98. The load lags the pedal as the manifold
+does (0.05 s), and a turbo diesel's lags by its turbo on the way up only: a lifted pedal cuts the fuel within a cycle,
+and at half the turbo's lag down a step van in neutral between gears flared to 4,800 rpm. A diesel's rack takes the
+larger of the pedal and the fuel its governor last held, as the synthesis does. The idle governor is a speed loop on
+the load itself, and the limiter cuts it above the redline.
+
+A hand-over to the table runs the twin on while the table warms and fades in; back to full, the twin is seated where the
+table's crank left it (angle, speed, manifold, plenum, turbo) and fades in the same way.
+
+The same 24 s town drive, one core, Release, the game's tables:
+
+| Car | Full voice | Far tier | Table | Table, all octaves | Worst octave | rpm off, largest/mean | Table size | Build |
+|---|---|---|---|---|---|---|---|---|
+| i4_midsize | 16.4 % | 10.0 % | 3.8 % | -0.3 dB | -1.9 (500 Hz) | 1,529/156 | 14.7 MB | 27 s |
+| v6 | 21.4 % | 12.8 % | 3.7 % | -1.2 dB | -2.6 (500 Hz) | 1,858/136 | 16.5 MB | 40 s |
+| step_van | 20.7 % | 12.3 % | 3.3 % | -0.9 dB | -2.0 (125 Hz) | 1,148/174 | 13.4 MB | 28 s |
+
+The engine alone costs about 1 % of a core read from its table, against 13 to 18 % synthesised. The rpm differences
+are where the table's car and the full one part ways: the driver's choices follow what each engine did, so a blip in
+neutral or a slipped clutch at walking pace puts one ahead of the other for a second; cruises and pulls agree within
+about 1 %. The renders show no clicks at the cycle joins: in every 10 ms window the sharpest sample step against the
+local level is no larger than the full engine's (1.0, 1.5 and 2.3 against 2.7, 3.6 and 2.0).
+
+A test (EngineDetailTests) hands a car to a coarse table at 2 s and back at 8 s: it plays 0.6 dB under the car never
+changed, its crank moves no more from block to block, and the hand-overs step the level by 1.1 and 1.5 dB against the
+car's own worst of 2.0.
+
+A bare MixSettings has the tables off; the game's (FromEnvironment) has them on unless OPENFPS_ENGINE_TABLES=0, and the
+tests set that, so no table is built behind a render or a test.
+
+Left: the tables are built again at every start, four to six minutes of one core for the city's nine models. A cache
+on disk, keyed by the model, would end that.

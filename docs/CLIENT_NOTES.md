@@ -656,6 +656,13 @@ steadily it replays its own last six cycles instead of integrating them (CycleCa
 taken up again at the same crank angle when an input moves, and every 4 s regardless. The engine you ride in
 is always full; /enginedetail off keeps every engine full.
 
+Once its model's table is built, a far engine reads it instead of running at half rate (EngineTable,
+EngineSynth.Table.cs; docs/EFFICIENCY.md stage 5): the engine recorded on a dyno at rpm steps of 8 % and five loads,
+four cycles a point, read at its own crank angle with a crank of its own driven by the recorded torque. It costs
+about 1 % of a core against 7 to 10 at half rate. The tables are built one model at a time on a background thread
+as each model is first heard (EngineTables), within OPENFPS_ENGINE_TABLES_MB. /enginedetail half keeps the
+half-rate engine.
+
 ## The budgets: giving voices up and taking them back
 
 The engine, machine, place and reflection budgets (ClientAudioSystem.ChooseLiveEngines) give a voice

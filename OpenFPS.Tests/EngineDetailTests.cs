@@ -15,9 +15,16 @@ public class EngineDetailTests
     private const int Rate = 48000, Block = 1024;
 
     private static (float[] Audio, float[] Rpm, string[] State) Render(string preset, float speed, double seconds, Func<double, EngineDetail> detail,
-                                                                      Func<double, float>? speedAt = null)
+                                                                      Func<double, float>? speedAt = null, EngineTable? table = null)
     {
         var v = new EngineVoiceState(MachineRegistry.VehicleFor(preset), Rate, 1001) { TargetSpeed = speed, CompensateLevel = true };
+        if (table != null)
+        {
+            // Installed for the profile this voice has: the catalogue builds a vehicle afresh once the world editor has
+            // changed any model.
+            EngineTables.Install(v.Engine.Profile, Rate, valveJet: true, table);
+            v.Mix = new OpenFPS.Sound.Core.MixSettings { FarEngineTables = true };
+        }
         v.PlaceAtSpeed(speed);
         v.SetListener(new Vector3(10f, 1.6f, 0f));
         int blocks = (int)(seconds * Rate / Block);
@@ -88,6 +95,56 @@ public class EngineDetailTests
         {
             double step = StepIn(hand.Audio, at, at + 1.0);
             Assert.True(step <= ownWorst + 1.5, $"a step of {step:F2} dB in the second after {at} s; the unchanged car's worst is {ownWorst:F2}");
+        }
+    }
+
+    /// <summary>
+    /// A far car read from its model's table (EngineTable): a coarse one, built here, so the test is quick. Handed to it at
+    /// 2 s and back at 8 s, the car plays within two decibels of the same car never changed, it reaches the table and
+    /// comes back to the full engine, its crank moves no more from block to block than the unchanged car's does, and the
+    /// hand-overs step the level by no more than the unchanged car's own worst step plus a decibel and a half.
+    /// </summary>
+    [Fact]
+    public void AFarCarReadFromItsTableKeepsTheLevelAndHandsBackCleanly()
+    {
+        var e = MachineRegistry.VehicleFor("i4_midsize").Engine;
+        var table = EngineTable.Build(e, Rate, new EngineTable.Settings(0.3f, 2, 0.2f), EngineTable.GameLevels(e), EngineTable.LoadsByMap(e));
+
+        const double seconds = 10.5;
+        var full = Render("i4_midsize", 12f, seconds, _ => EngineDetail.Full);
+        var hand = Render("i4_midsize", 12f, seconds, t => t >= 2.0 && t < 8.0 ? EngineDetail.Reduced : EngineDetail.Full, table: table);
+
+        Assert.Contains("Table", hand.State);
+        Assert.Equal("Outer", hand.State[^1]);
+
+        double tabled = Db(hand.Audio, (int)(3.5 * Rate), (int)(7.8 * Rate)) - Db(full.Audio, (int)(3.5 * Rate), (int)(7.8 * Rate));
+        Assert.True(Math.Abs(tabled) < 2.0, $"the table plays {tabled:+0.00;-0.00} dB against full");
+
+        float worstFull = 0f, worstHand = 0f;
+        for (int b = 1; b < full.Rpm.Length; b++)
+        {
+            worstFull = MathF.Max(worstFull, MathF.Abs(full.Rpm[b] - full.Rpm[b - 1]));
+            worstHand = MathF.Max(worstHand, MathF.Abs(hand.Rpm[b] - hand.Rpm[b - 1]));
+        }
+        Assert.True(worstHand <= worstFull * 1.5f + 5f, $"the crank moved {worstHand:F1} rpm in a block through the hand-overs, {worstFull:F1} unchanged");
+
+        int w = Rate / 20;
+        double StepIn(float[] x, double from, double to)
+        {
+            double worst = 0, prev = Db(x, (int)(from * Rate) - w, (int)(from * Rate));
+            for (int i = (int)(from * Rate); i + w <= (int)(to * Rate); i += w)
+            {
+                double now = Db(x, i, i + w);
+                worst = Math.Max(worst, Math.Abs(now - prev));
+                prev = now;
+            }
+            return worst;
+        }
+        double ownWorst = StepIn(full.Audio, 0.5, seconds - 0.1);
+        foreach (double at in new[] { 2.0, 8.0 })
+        {
+            double step = StepIn(hand.Audio, at, at + 1.5);
+            Assert.True(step <= ownWorst + 1.5, $"a step of {step:F2} dB in the 1.5 s after {at} s; the unchanged car's worst is {ownWorst:F2}");
         }
     }
 

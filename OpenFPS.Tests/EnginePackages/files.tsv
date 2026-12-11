@@ -616,7 +616,9 @@ OpenFPS.Sound/Core/Engine/EngineSynth.Detail.cs	Sound
 OpenFPS.Sound/Core/Engine/EngineSynth.Dyno.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.IdleControl.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.Starting.cs	Sound	
+OpenFPS.Sound/Core/Engine/EngineSynth.Table.cs	Sound	
 OpenFPS.Sound/Core/Engine/EngineSynth.cs	Sound	
+OpenFPS.Sound/Core/Engine/EngineTable.cs	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustNetwork.cs	Sound	
 OpenFPS.Sound/Core/Engine/ExhaustRadiation.cs	Sound	
 OpenFPS.Sound/Core/Engine/FrictionFromParts.cs	Sound	

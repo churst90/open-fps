@@ -76,11 +76,8 @@ public sealed class Driveline
 
         if (DynoRpm > 0f)
         {
-            float omegaTarget = DynoRpm * 2f * MathF.PI / 60f;
-            // Stiff enough to hold within a few rpm at full throttle, in both directions.
-            float k = MathF.Max(2f, v.Engine.PeakTorqueNm * 1.5f / (omegaTarget * 0.03f));
-            engine.ExternalInertia = 2f;
-            engine.LoadTorque = Math.Clamp(k * (omegaEngine - omegaTarget), -v.Engine.PeakTorqueNm * 6f, v.Engine.PeakTorqueNm * 6f);
+            engine.ExternalInertia = DynoInertia;
+            engine.LoadTorque = DynoTorque(v.Engine, omegaEngine, DynoRpm);
             engine.Step();
             Locked = false;
             Speed = 0f;
@@ -126,6 +123,18 @@ public sealed class Driveline
             Speed = MathF.Max(0f, Speed + accel * dt);
         }
         Distance += Speed * dt;
+    }
+
+    /// <summary>The dyno's inertia on the crank, kg m^2: a great deal, so the brake holds it.</summary>
+    public const float DynoInertia = 2f;
+
+    /// <summary>The dyno's brake, N m: a viscous brake about <paramref name="rpm"/>, stiff enough to hold the crank within a
+    /// few rpm at full throttle in both directions. The engine tables are recorded on it too (EngineTable).</summary>
+    public static float DynoTorque(EngineProfile e, float omega, float rpm)
+    {
+        float omegaTarget = rpm * 2f * MathF.PI / 60f;
+        float k = MathF.Max(2f, e.PeakTorqueNm * 1.5f / (omegaTarget * 0.03f));
+        return Math.Clamp(k * (omega - omegaTarget), -e.PeakTorqueNm * 6f, e.PeakTorqueNm * 6f);
     }
 
     /// <summary>Puts the car at a road speed without driving it there — for placing a scene.</summary>

@@ -121,6 +121,14 @@ internal sealed class IntakeNetwork
         UpdateGas(o._plenumK, o._airboxPressure);
     }
 
+    /// <summary>Fills the plenum to a pressure, Pa, at its own temperature: an engine taken back from its table, whose
+    /// manifold the table carried while the tract stood still.</summary>
+    public void SetPlenumPressure(float pa)
+    {
+        _plenumMass = pa * _plenumVolume / (Gas.R * _plenumK);
+        _plenumMean = pa;
+    }
+
     public float RunnerImpedance(int cyl) => _runner[cyl].Impedance;
 
     /// <summary>The mass flow through the throttle this sample, kg/s, into the plenum positive.</summary>
@@ -146,6 +154,9 @@ internal sealed class IntakeNetwork
     /// 0 to about 0.04. Real idle air is one to three per cent of the bore.</param>
     public void SetThrottle(float open, float bypass = 0f)
         => _throttleOpen = 0.0025f + Math.Clamp(bypass, 0f, 0.06f) + PlateShare(open);
+
+    /// <summary>The share of the bore open now: the plate's leak, the bypass and the plate (SetThrottle).</summary>
+    public float ThrottleOpen => _throttleOpen;
 
     /// <summary>The share of the bore the plate itself opens at this pedal, past its leak and any bypass.</summary>
     public static float PlateShare(float open) => 0.9975f * MathF.Pow(Math.Clamp(open, 0f, 1f), 1.6f);
