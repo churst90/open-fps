@@ -61,3 +61,60 @@ in, as before. The labs and tests still fill in one go.
 `--city-load warm=1 sec=8 repeat=1`, starves in the first five seconds, six runs each, alternated on a loaded machine
 (load average 13 to 19): without the slice 0, 12, 6, 10, 9 and 11; with it 0 in every run. Starves later in a run
 come from the machine being short of cores, not the arrival.
+
+## Stage 2: where a city login's time goes
+
+`--city-load warm=1 sec=20 repeat=1`, Release, traced by thread time, 2026-12-10. CPU over the 22 s run:
+
+| Thread | Cores | What inside it |
+|---|---|---|
+| Engine render workers (12) | 9.0 | The engines' synthesis, 89 %: the driveline's step 67 %, the detail runner 25 %, the exhaust 13 %, the wave lines 11 %, temperature from energy 8 %. Machines 5 %. |
+| Mixer (Steam Audio's callback) | 1.0 | Placing the voices. |
+| Acoustic worker | 0.9 | The reflection search 49 % (the material lookup 7 % of the worker), the barrier gains round openings 36 %, the routes 14 %. |
+| Audio tick | 0.8 | The provider's update 0.17 of a core, two thirds of it applying the acoustic filters. |
+| Tail and echo workers (4) | 1.3 | The traced reverb and echoes. |
+
+- The engines are most of the client, and their loops are chaotic: any change that is not exact moves every sample
+  within seconds. What would make them cheaper changes the sound, and is stage 4's question for Cody's ear.
+- Garbage costs every thread. 163 collections in 20 s paused the client 684 ms in all, and each pause stops all twelve
+  render workers and the mixer with them: 6 % of the workers' time was spent waiting at a collection. (A trace shows
+  that wait under whatever call the thread was parked at, mostly the audio clock's read; it is not the clock's cost.)
+- The material lookup in the reflection search now keeps the last name asked on each thread, which neighbouring
+  surfaces mostly share; the answer is the same.
+
+## Stage 3: the garbage
+
+Allocation sampled from 15 s to 26 s of the same run, the lab's server included: 71 MB a second. The client's part:
+
+| Where | MB a second |
+|---|---|
+| The world snapshot, rebuilt at every change of the world (`ClientWorldState.BuildSnapshot`), 138 a second | 28 |
+| The traced reverb's impulse responses and read-back | 16 |
+| Interpolation placing each entity (`ClientWorldState.Place`) | 8 |
+| The reverb buses' routing each frame | 2 |
+| Which machines are heard (`ChooseLiveMachines`, `HeardLevel`): strings | 2 |
+
+What changed, each giving the same values as before:
+
+- A snapshot holds over its shared base only the entities that differ from it, to the bit. Fewer than hoped: almost
+  every placed entity on the city moves every frame, so the overlay fell only from 219 MB to 181 in the window.
+- The reverb buses are ranked in two kept lists, not a query.
+- Machines' timbres are found by their folder as a span, not a string cut from the id.
+- A gas hob's key is parsed once per key, not once per frame.
+- The loudness law's placement for a kind with a working distance is handed the distance, not a closure over it.
+- A tyre's climb keeps its scratch on its thread.
+- A train lane's slots, the server's drivers and the walkers' minds no longer make a closure on the path that does
+  not need it: the compiler makes a closure where the variables it captures come into scope, before any early exit.
+
+Tried and left: a larger first generation (`DOTNET_GCgen0size`). At 64 MB the 20 s run collected 26 times, not 195,
+and paused 450 ms in all, not 699, but its longest pause was 64 ms (97 ms at 256 MB) against 16, and the mixer's
+worst late block went from 39 ms to 86. One long stop is worse for the sound than many short ones.
+
+Left for later, each needing a change in who may read what:
+
+- The snapshot's own copy of every moving entity (`DynamicEntities`), 11 MB a second. Readers could look them up in
+  the table instead, at a lookup each.
+- `Place` writes transforms and velocities into concurrent dictionaries, whose values too large to write in one
+  instruction take a new node per write: 8 MB a second. Writing them in place needs every reader under a lock.
+- The traced reverb's impulse responses are its product, handed to the convolver that plays them; reusing them needs
+  the convolver to hand the old one back.

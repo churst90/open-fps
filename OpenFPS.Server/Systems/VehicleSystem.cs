@@ -531,26 +531,31 @@ public sealed partial class VehicleSystem
             if (!world.Has<OccupancyComponent>(v.Entity)
                 || world.Get<OccupancyComponent>(v.Entity).Seats is not { } seats) continue;
             int seatIndex = seats.FindIndex(s => s.Controls);
-            if (seatIndex < 0) continue;
-            var t = world.Get<Transform>(v.Entity);
-            var seat = seats[seatIndex];
-            var at = OccupancyService.SeatPosition(t, seat);
-            var facing = Quaternion.CreateFromYawPitchRoll(OccupancyService.SeatYaw(t, seat), 0f, 0f);
-            var person = _maps.SpawnEntity(mapId, w => w.Create(
-                EntityType.NPC,
-                new Transform { Position = at, Rotation = facing, IsDirty = true },
-                new NameComponent { Name = "the driver of " + v.DisplayName },
-                new IdentityComponent { Name = "someone driving", Description = "the driver of " + v.DisplayName },
-                new MaterialComponent { Material = PhysicsConstants.PersonMaterial },
-                new VehicleDriver { Voice = PedestrianSpeech.NextDriverVoice(mapId) },
-                new OccupantComponent { RootEntityId = v.Entity.Id, SeatIndex = seatIndex, Controls = true, BoardedFrom = at },
-                new HealthComponent { Current = 100, Max = 100 }));
-            if (person != Entity.Null)
-            {
-                v.DriverPerson = person;
-                // Every person has a mind, the driver in the seat too; their drives act in the next half.
-                Minds.For(mapId, person.Id, world.Get<VehicleDriver>(person).Voice);
-            }
+            if (seatIndex >= 0) MakeDriver(mapId, world, v, seats[seatIndex], seatIndex);
+        }
+    }
+
+    // Its own method so that the closure below is made for a driver made, not for every vehicle every tick: the
+    // compiler makes a loop body's closure where the body starts, before any continue.
+    private void MakeDriver(string mapId, World world, DemoVehicle v, Seat seat, int seatIndex)
+    {
+        var t = world.Get<Transform>(v.Entity);
+        var at = OccupancyService.SeatPosition(t, seat);
+        var facing = Quaternion.CreateFromYawPitchRoll(OccupancyService.SeatYaw(t, seat), 0f, 0f);
+        var person = _maps!.SpawnEntity(mapId, w => w.Create(
+            EntityType.NPC,
+            new Transform { Position = at, Rotation = facing, IsDirty = true },
+            new NameComponent { Name = "the driver of " + v.DisplayName },
+            new IdentityComponent { Name = "someone driving", Description = "the driver of " + v.DisplayName },
+            new MaterialComponent { Material = PhysicsConstants.PersonMaterial },
+            new VehicleDriver { Voice = PedestrianSpeech.NextDriverVoice(mapId) },
+            new OccupantComponent { RootEntityId = v.Entity.Id, SeatIndex = seatIndex, Controls = true, BoardedFrom = at },
+            new HealthComponent { Current = 100, Max = 100 }));
+        if (person != Entity.Null)
+        {
+            v.DriverPerson = person;
+            // Every person has a mind, the driver in the seat too; their drives act in the next half.
+            Minds.For(mapId, person.Id, world.Get<VehicleDriver>(person).Voice);
         }
     }
 

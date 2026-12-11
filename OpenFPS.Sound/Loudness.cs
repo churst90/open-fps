@@ -229,7 +229,7 @@ public static class Loudness
     {
         if (timbre == null || timbre.IsReference || !earModel) return PlaceAt(sourceLevelDb, compression, workingDistance);
         if (!(workingDistance > MinReferenceDistance)) return timbre.Placed(sourceLevelDb, compression, PlaceHeard);
-        return timbre.Placed(sourceLevelDb, compression, workingDistance, (level, t, c) => PlaceHeard(level, t, c, workingDistance));
+        return timbre.Placed(sourceLevelDb, compression, workingDistance, PlaceHeard);
     }
 
     /// <summary>

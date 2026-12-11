@@ -323,15 +323,17 @@ public sealed class Timbre
         return value;
     }
 
-    /// <summary>As above, for a kind's working distance: its own answers, cached beside the others'.</summary>
+    /// <summary>As above, for a kind's working distance: its own answers, cached beside the others'. The distance is
+    /// handed to <paramref name="compute"/>, so that it need capture nothing: a closure made on every ask was garbage
+    /// for every machine ranked on every pass.</summary>
     internal (float Gain, float Reference) Placed(float levelDb, float compression, float workingDistance,
-                                                   Func<float, Timbre, float, (float, float)> compute)
+                                                   Func<float, Timbre, float, float, (float, float)> compute)
     {
-        if (Live) return compute(levelDb, this, compression);
+        if (Live) return compute(levelDb, this, compression, workingDistance);
         var cache = _placedWorking ?? System.Threading.Interlocked.CompareExchange(ref _placedWorking, new(), null) ?? _placedWorking!;
         long key = ((((long)MathF.Round(levelDb * 20f) << 20) | (long)MathF.Round(compression * 10000f)) << 16) | (long)MathF.Round(workingDistance * 10f);
         if (cache.TryGetValue(key, out var hit)) return hit;
-        var value = compute(MathF.Round(levelDb * 20f) / 20f, this, compression);
+        var value = compute(MathF.Round(levelDb * 20f) / 20f, this, compression, workingDistance);
         if (cache.Count > 8192) cache.Clear();
         cache[key] = value;
         return value;

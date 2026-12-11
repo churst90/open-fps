@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-10
+- Less garbage at a city login, the sound unchanged (docs/EFFICIENCY.md, stages 2 and 3): a world snapshot holds only
+  what changed over its base, and the reverb buses' ranking, the timbre and hob lookups, the loudness placement, the
+  tyre climbs, the train lanes and the server's drivers and minds stopped making strings, lists and closures each
+  frame. The material lookup in the reflection search keeps its last answer per thread. Measured where a login's
+  time goes: the engines take about nine cores across their twelve workers, and a collection stops them all.
 - Parking garages are no longer black inside. Three things made them so. The camera set its exposure by the light on
   the eye itself, and with a panel half a metre over the head that read 8 640 lux, a daylight exposure; it now takes
   the light on the floor under you, 371 lux there. At noon it adapted to the daylight in its openings even when they

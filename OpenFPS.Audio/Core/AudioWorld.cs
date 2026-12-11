@@ -1217,6 +1217,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     /// <summary>Running water fed only by the rain, with less than a trickle in it now (Runoff): it makes
     /// no sound and is given no voice. A creek or a fountain's overflow, with a flow of its own, never is.</summary>
+    private readonly Dictionary<int, (string Id, bool Ok, OpenFPS.Sound.HobKey Key)> _hobKeys = new();
+
     private bool Dry(string soundId, int entityId, bool running, double now)
     {
         // Still water: no wind to raise waves, no swell, no current. It makes no sound.
@@ -1229,7 +1231,11 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // flame going out, the safety valve's click), then nothing.
         if (OpenFPS.Sound.HobKey.IsKey(soundId))
         {
-            if (!OpenFPS.Sound.HobKey.TryParse(soundId, out var hob) || hob.AnyOn) return false;
+            // Parsed once per key: every hob in every flat asks every frame, and a key changes only with a burner.
+            if (!_hobKeys.TryGetValue(entityId, out var held) || !ReferenceEquals(held.Id, soundId))
+                _hobKeys[entityId] = held = (soundId, OpenFPS.Sound.HobKey.TryParse(soundId, out var parsed), parsed);
+            var hob = held.Key;
+            if (!held.Ok || hob.AnyOn) return false;
             return _audio.Clock.WorldTime - hob.At > OpenFPS.Sound.HobKey.QuietAfterSeconds;
         }
         if (!OpenFPS.Models.ModelKindTable.Is(soundId, OpenFPS.Models.ModelSynth.Flow)) return false;
