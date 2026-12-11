@@ -9,6 +9,12 @@
   about 8.6% of a light's brightness beyond a degree around it (van den Berg's figure for a young eye). The Linux
   library is rebuilt (the halo); the Windows one comes from CI after a push. Graphics only: the wire hash and the door
   fingerprint do not move.
+- Light fittings are drawn. A street light had a column and no lantern, so its light came out of nothing; it now has
+  an arm out over the road and a grey lantern housing with a lens that glows when its photocell switches it on (22 000
+  cd/m2 for the main street's 14 500 lm over an estimated 0.6 x 0.3 m lens), and each ceiling panel in a room, garage
+  or corridor has a frame and a glowing diffuser (5 600 cd/m2 for 3 600 lm over 0.56 m). Graphics only, drawn by the
+  client: no solid, collider or sound geometry was added, the wire hash bbcafc1d93a7 and the door fingerprint
+  2e3eb8421f15 do not move. Unlit lenses show as clear plastic by day.
 - Parking garages are no longer black inside. Three things made them so. The camera set its exposure by the light on
   the eye itself, and with a panel half a metre over the head that read 8 640 lux, a daylight exposure; it now takes
   the light on the floor under you, 371 lux there. At noon it adapted to the daylight in its openings even when they

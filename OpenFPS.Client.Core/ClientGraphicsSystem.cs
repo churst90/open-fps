@@ -145,6 +145,10 @@ public sealed class ClientGraphicsSystem
     // entities change, and the few drawn from where the eye is, chosen there too a few times a second. The render
     // thread keeps Filament's spot for each lamp it has drawn, so a choice that keeps a lamp moves nothing.
     private LampField? _lampField;
+    // The light the street lights' photocells read, counted every SkyMapLampsSeconds: a lantern's lens glows or goes
+    // dark at that cadence, not each frame.
+    private double _fittingLux = Sunlight.HorizontalLux(90.0), _fittingCounted = double.NegativeInfinity;
+    private bool _fittingMorning;
     private (long Version, int Count) _lampsOf = (-1, -1);
     private volatile bool _lampsWorking;
     private LampField.Lit _lit = LampField.None;
@@ -328,6 +332,11 @@ public sealed class ClientGraphicsSystem
         if (snapshot != null && ReferenceEquals(Volatile.Read(ref _drawnFrame), Volatile.Read(ref _frame)))
         {
             LampsOn = LampsWanted(light, snapshot.Falling);
+            if (now - _fittingCounted >= SkyMapLampsSeconds)
+            {
+                _fittingCounted = now;
+                FittingLight(AmbientLux(light), hour < 12f);
+            }
             var into = _filled[_filling ^= 1];
             Fill(snapshot, ownId, Current!.Eye, Current.Forward, now, into);
             Volatile.Write(ref _frame, new Frame(snapshot.Geometry, into.Bodies, into.Lights, Current.Eye));
@@ -1233,6 +1242,7 @@ public sealed class ClientGraphicsSystem
             if (kind != BodyKind.Box || !InsideAShell(body.Position, _vehicles)) into.Bodies.Add(body);
             _seen.Add(body.Id);
         }
+        AddFittings(eye, into);
         // A vehicle gone from view loses the angle its wheels were carried to; it is not drawn while it is gone.
         Forget(_turning);
         Forget(_indicating);
@@ -1245,6 +1255,38 @@ public sealed class ClientGraphicsSystem
             CarLights.Beams(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, into.Lights, shadowed.Contains(id));
         foreach (int id in Ascending(_barsDrawn))
             into.Lights.Add(CarLights.BarLight(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, _placed[id].Flash));
+    }
+
+    /// <summary>How far a street light's arm and lantern are drawn, m: a lit lens is seen down a whole street.</summary>
+    public const float StreetFittingRangeMetres = 250f;
+
+    /// <summary>How far a room's panels are drawn, m, from the room's edge: they are seen in the room and through its windows.</summary>
+    public const float RoomFittingRangeMetres = 40f;
+
+    /// <summary>Hands the picture the lamps whose fittings it draws, for a host that gathers them itself (the game's loop does).</summary>
+    public void UseLamps(LampField lamps) => Volatile.Write(ref _lampField, lamps);
+
+    /// <summary>Sets the daylight the street lights' photocells read, lux on a level surface, and whether it is morning.</summary>
+    public void FittingLight(double ambientLux, bool morning)
+    {
+        _fittingLux = ambientLux;
+        _fittingMorning = morning;
+    }
+
+    // The lamps' fittings near the eye, each as a body of parts: a lantern lit by its photocell. No allocation: the
+    // parts are made when the lamps are gathered.
+    private void AddFittings(Vector3 eye, Filled into)
+    {
+        if (Volatile.Read(ref _lampField) is not { } field) return;
+        var fittings = field.Fittings;
+        for (int i = 0; i < fittings.Count; i++)
+        {
+            var f = fittings[i];
+            float range = f.Switched ? StreetFittingRangeMetres : RoomFittingRangeMetres + 0.5f * MathF.Sqrt(f.Size.X * f.Size.X + f.Size.Z * f.Size.Z);
+            if (Vector3.DistanceSquared(f.At, eye) > range * range) continue;
+            into.Bodies.Add(new WorldPicture.Body(LampFittings.BodyId(f.Id), LampFittings.NoShape, LampFittings.NoMaterials,
+                                                  f.At, f.Turn, Parts: f.Parts(f.IsOn(_fittingLux, _fittingMorning))));
+        }
     }
 
     // Drops what is kept for ids not seen this fill.
