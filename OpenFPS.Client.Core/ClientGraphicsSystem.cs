@@ -112,6 +112,8 @@ public sealed class ClientGraphicsSystem
     private ClearSky.Cube? _appliedSky;
     private Vector3 _skySunTo;
     private volatile bool _skyWorking;
+    // The town's glow in its sky, found with the sky map from the lamps lit round the eye, and the glow the cube has.
+    private ClearSky.Glow? _skyGlow, _skyGlowMade;
     private bool _fallbackSky;
 
     // The eye's exposure, in EV100, as the incident meter reads and adaptation moves it (step 4). The game loop
@@ -647,23 +649,38 @@ public sealed class ClientGraphicsSystem
 
     private static readonly float SkyStepCos = MathF.Cos(SkyStepDegrees * MathF.PI / 180f);
 
+    /// <summary>How much the town's glow changes, as a share, before the sky is made again: a tenth is under what the
+    /// eye tells apart in a dim sky's brightness (Weber's fraction near threshold is larger still).</summary>
+    public const float SkyGlowStep = 0.1f;
+
+    private static bool GlowMoved(ClearSky.Glow? now, ClearSky.Glow? made)
+    {
+        if (ReferenceEquals(now, made)) return false;
+        Vector3 x = now?.Zenith ?? Vector3.Zero, y = made?.Zenith ?? Vector3.Zero;
+        float a = x.X + x.Y + x.Z, b = y.X + y.Y + y.Z;
+        return MathF.Abs(a - b) > SkyGlowStep * MathF.Max(a, b);
+    }
+
     /// <summary>
-    /// Starts the clear sky's cube map on a niced thread when the sun has moved <see cref="SkyStepDegrees"/>; one job
-    /// at a time, and the render thread only ever sees a finished cube.
+    /// Starts the clear sky's cube map on a niced thread when the sun has moved <see cref="SkyStepDegrees"/> or the
+    /// town's glow has changed by <see cref="SkyGlowStep"/>; one job at a time, and the render thread only ever sees a
+    /// finished cube.
     /// </summary>
     private void RequestSky(SkyLight light)
     {
         if (_skyWorking) return;
-        if (_sky != null && Vector3.Dot(_skySunTo, light.SunTo) > SkyStepCos)
+        var glow = Volatile.Read(ref _skyGlow);
+        if (_sky != null && Vector3.Dot(_skySunTo, light.SunTo) > SkyStepCos && !GlowMoved(glow, _skyGlowMade))
             return;
         _skyWorking = true;
         _skySunTo = light.SunTo;
+        _skyGlowMade = glow;
         Vector3 sun = light.SunTo;
         Runner(() =>
         {
             try
             {
-                var cube = ClearSky.Make(sun, ClearSky.CubeSize, Bands);
+                var cube = ClearSky.Make(sun, ClearSky.CubeSize, Bands, glow);
                 Volatile.Write(ref _sky, cube);
             }
             catch (Exception) { }
@@ -732,8 +749,10 @@ public sealed class ClientGraphicsSystem
         {
             try
             {
-                var map = SkyMap.Build(world, eye, lamps: field?.On(ambient, morning));
+                var lit = field?.On(ambient, morning);
+                var map = SkyMap.Build(world, eye, lamps: lit);
                 Volatile.Write(ref _skyMap, new SkyCells(map, map.Halves()));
+                Volatile.Write(ref _skyGlow, lit == null ? null : ClearSky.GlowOf(lit, eye));
             }
             catch (Exception) { }
             finally { _skyMapWorking = false; }
@@ -1549,7 +1568,8 @@ public sealed class ClientGraphicsSystem
                               Vector3 forward = default, bool dry = true)
     {
         Apply(scene, light);
-        var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands);
+        var on = lamps?.On(AmbientLux(light), hour < 12f);
+        var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands, on == null ? null : ClearSky.GlowOf(on, eye));
         var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world, land) ?? LampField.None;
         if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3, float), int>());
         if (fires != null)
@@ -1566,7 +1586,7 @@ public sealed class ClientGraphicsSystem
         scene.AmbientOcclusion();
         if (world != null)
         {
-            var map = SkyMap.Build(world, eye, lamps: lamps?.On(AmbientLux(light), hour < 12f));
+            var map = SkyMap.Build(world, eye, lamps: on);
             scene.SkyCells(map, map.Halves());
             if (dry)
             {
