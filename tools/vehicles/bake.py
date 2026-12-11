@@ -1,0 +1,720 @@
+#!/usr/bin/env python3
+"""Bakes five CC BY 4.0 Sketchfab car bodies into OpenFPS.Graphics/Vehicles.bin.br (docs/GRAPHICS.md, stage 6).
+
+    blender -b --factory-startup --python tools/vehicles/bake.py -- --models ~/.cache/openfps-build/inbox-models
+                                                                   [--only NAME] [--sheets DIR]
+
+Run it with Blender 4.5 (its bundled Python and numpy). The downloaded models are data: they are opened only by
+Blender's glTF importer, and nothing inside their folders is ever run. Only MODELS below names a model; every row
+says why it is there.
+
+Per model: import, drop the helper objects and everything that carries a maker's mark (badges, logos, lettering,
+plates), scale to metres by a measured figure, turn to the game's axes (x right, y up, z forward, the road at y 0),
+throw every texture away but keep nothing of a material except the slot it belongs to, take the wheels out of the
+body (the game draws its own from the vehicle's chassis, so only each tyre's place and size is kept), sort what is
+left into the game's slots (MeasuredBody.Slot), and reduce it to MAX_TRIANGLES with Blender's collapse decimator,
+slot by slot so a slot never takes another's faces.
+
+The file is Brotli (quality 11, a 16 MB window, through the brotli program) over this layout, little-endian:
+    "OFPV", uint32 version
+    uint32 N, then N cars, each:
+      name (uint8 length, ASCII)
+      4 x float32: length, width (without mirrors), height and wheelbase, m, as baked
+      4 x float32: the front axle's z, the rear axle's z, the hub height and the tyre's radius, m
+      2 x float32: the tyre's section width and the track, m
+      4 x float32: the cabin's front z, rear z, its waist (the sill of the side glass) and its underside, m
+      3 x float32 offset and float32 step: a position is offset + step x int16, per axis
+      uint32 V, then V x 3 int16 positions, V x 3 int8 normals (127 is 1), split where a crease is sharper than 30 degrees
+      uint32 T, then T x 3 uint16 indices wound counter-clockwise seen from outside, and T uint8 slots
+      uint8 L, then L lamps: uint8 kind (0 head, 1 tail, 2 indicator), int8 side (-1 left, 1 right), x, y, z, width,
+                 height, each float32: the lamp's lit face, on the body's front (head, indicator at z > 0) or back
+"""
+import argparse
+import math
+import os
+import struct
+import subprocess
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(REPO, "OpenFPS.Graphics", "Vehicles.bin.br")
+NAMES = os.path.join(HERE, "kept_names.tsv")
+VERSION = 1
+MAX_TRIANGLES = 40000
+# MeasuredBody.Slot, by number.
+SLOTS = ["Panel", "Door", "Glass", "Roof", "Floor", "Bumper", "Grille", "HeadLamp", "TailLamp", "Stripe", "Interior", "Indicator"]
+SLOT = {n: i for i, n in enumerate(SLOTS)}
+# Each slot's share of the triangles, at most: a car's paint and glass are seen from everywhere, its seats through a
+# window. A slot with fewer than its share keeps all it has, and the rest goes to the paint.
+BUDGET = {"Panel": 0, "Door": 0, "Roof": 0, "Glass": 3500, "Floor": 2500, "Bumper": 3500, "Grille": 3000, "HeadLamp": 700,
+          "TailLamp": 700, "Stripe": 0, "Interior": 5000, "Indicator": 300}
+# Vertices closer than this are one, m.
+WELD = 0.0005
+# A crease sharper than this is kept sharp (the game's own: WorldPicture.Flat.SmoothCosine).
+CREASE = math.radians(30.0)
+# Words a maker's mark is made of; the table must leave none in a name that survives, and the tests check the file.
+MAKER = ("dodge", "chrysler", "ram", "srt", "hellcat", "redeye", "charger", "plymouth", "cadillac", "deville", "fleetwood",
+         "chevrolet", "chevy", "corvette", "stingray", "honda", "civic", "scorpion", "logo", "badge", "emblem", "plate",
+         "decal", "sticker")
+
+# One row a model. `forward` is the way the car faces in Blender's frame after the glTF import (z up); `scale` is
+# (what, metres, source): the figure the whole model is scaled by; `figures` are what the baked car is tested against.
+# `split` regexes cut an object at the middle of the car into its front and rear halves (named "@front", "@rear"); `drop` are regexes on "object|material" removed outright (helpers, badges, lettering, plates); `box` removes faces
+# inside a box in the car's frame (x right, y up from the road, z forward; metres, after scaling) where a mark sits on
+# something that must stay; `tyre` picks the tyre objects (one a wheel), `wheel` everything else that turns with a wheel;
+# `slots` sort what is left, first match wins, on "object|material", and `other` takes the rest.
+MODELS = {
+    # The widebody Charger: a full interior and named parts, so every mark is dropped by name.
+    "hellcat": dict(
+        folder="dodge_charger_srt_hellcat__high_quality",
+        title="Muscle saloon",
+        forward=(0, -1, 0),
+        scale=("length", 5.04, "Dodge Charger LD, 198.4 in long, published figures"),
+        # 1.99 m is the published body width; the widebody flares and door mirrors measure 2.09, so the figure is the mean.
+        figures=dict(length=5.04, width=2.04, height=1.48, wheelbase=3.05),
+        drop=[r"^Plate_Rear", r"^extra_1", r"plate_light", r"redeye", r"\|srt", r"srt_0", r"hellcat_15_(doortags|symbols)",
+              r"key_hole", r"^gauges_", r"^speedo", r"^tahook", r"brembo", r"^suspension", r"wipers", r"dtr_",
+              r"^bumper_f\.006", r"^boot_SUB1_EXT_Chrome", r"\|EXT_Red$", r"navigation|screen|tech-slide",
+              # The fender badges are the chrome "hellcat" part; the honeycombs are 170,000 triangles of grille mesh.
+              r"EXT_Chrome_hellcat", r"^bumper_f\.00[12]_EXT_Plastic"],
+        box=[((0.25, 0.65, 0.55, 0.85, 2.0, 2.7), r"^bumper_f\.004_EXT_Chrome")],
+        tyre=[r"^wheel_..?_SUB0_pzero"],
+        wheel=[r"^wheel_", r"^hub_"],
+        slots=[("Glass", r"^(window|windscreen|sunroof)"),
+               ("HeadLamp", r"^(headlight|light_front|glass_light_f|lights_ind|bumper_f_glass)"),
+               ("Indicator", r"\|indi$"),
+               ("TailLamp", r"^(light_rear|brakelight|taillight|misc_a\.001|misc_c\.00[37]|misc_c_light_misc|bumper_r_glass|bumper_r_side)|\|(tailred|light1)"),
+               ("Glass", r"\|(Glass|EXT_Black_Glass)$"),
+               ("Door", r"^door_.*\|SKIN_0"),
+               ("Panel", r"\|SKIN_0"),
+               ("Bumper", r"\|(EXT|INTEXT|INT)_Chrome"),
+               ("Grille", r"\|(EXT_(Plastic|Rubber|grille)|INTEXT_Plastic)"),
+               ("Floor", r"\|(frame|undercarriage|black|diff)"),
+               ("Interior", r"")],
+    ),
+
+    # A full-size 1980s saloon, drawn about twice life size: scaled by its wheelbase. The chrome is one lump, so marks go by object.
+    "cadillac": dict(
+        folder="1980s_cadillac",
+        title="Luxury saloon",
+        forward=(0, -1, 0),
+        scale=("wheelbase", 3.09, "121.5 in, the Fleetwood Brougham's published wheelbase"),
+        figures=dict(length=5.70, width=2.00, height=1.45, wheelbase=3.09),
+        drop=[r"^(Emblem|Duck|Icosphere|PlateText|Plate_|PlateLight|Lights_Plane|Cube\.00[78]_|Plane\.017_)", r"\|(Plate|Emblem)",
+              r"\|Speedometer", r"^(Text|ignitionlock|lock)"],
+        # The rear plate is one chrome piece of the bumper, 0.34 m wide, at the middle.
+        box=[((-0.2, 0.2, 0.55, 0.78, -2.8, -2.6), r"^cadillac_Circle_3\.001\|Chrome")],
+        tyre=[r"^Wheel(\.00\d)?_Torus\.001_0\|"],
+        tyre_size=(0.24, 0.70),
+        wheel=[r"^(Wheel|TireSegment)"],
+        slots=[("Glass", r"\|Window$"),
+               ("Indicator", r"\|Blink$"),
+               ("HeadLamp", r"\|(Headlight|Headlight_light|Light)$", "front"),
+               ("TailLamp", r"\|(Brake|Backlight_light|Light)$", "rear"),
+               ("Interior", r"^(instrumentpanel|steeringwheel|InnerDoorHandle|Cube(\.\d+)?_Cube|Transmission|Circle_Circle|Cylinder)"),
+               ("Door", r"^cadillac\.00[13]_.*\|Paint"),
+               ("Panel", r"\|Paint"),
+               ("Bumper", r"\|(Chrome|Chrome\.001|Front)$"),
+               ("Grille", r"\|(Material\.001|TireBand|Black)$"),
+               ("Interior", r"")],
+    ),
+    # The front-drive panel van: metres but a stretched wheelbase, so scaled by the wheelbase of the Caravan it is built on.
+    "ramvan": dict(
+        folder="dodge_mini_ram_van_1984",
+        title="Panel van",
+        forward=(0, -1, 0),
+        scale=("wheelbase", 2.84, "112 in, the Mini Ram Van's published wheelbase"),
+        figures=dict(length=4.45, width=1.80, height=1.65, wheelbase=2.84),
+        # The chrome pieces me_003, 013, 028, 029 and 042 are all lettering and pentastars (found by their connected pieces).
+        # me_023 and me_027 are the window seals: thin ribbons that collapse into black wedges when reduced.
+        drop=[r"me_00[12]_Material", r"me_(003|013|028|029|042)_chrome", r"me_0(23|27)_black"],
+        mirror=[r"me_032_black"],
+        box=[],
+        tyre=[r"^.*me_0(43|46|49|52)_tire"],
+        wheel=[r"me_0(4[3-9]|5[0-4])_"],
+        split=[r"\|clearglass$"],
+        slots=[("HeadLamp", r"\|clearglass@front$"),
+               ("Glass", r"\|(clearglass(@rear)?|windowglass)$"),
+               ("Indicator", r"\|orangeglass$"),
+               ("TailLamp", r"\|redglass$"),
+               ("Interior", r"\|interior$"),
+               ("Panel", r"\|carpaint$"),
+               ("Bumper", r"\|(chrome|mirror)$"),
+               ("Grille", r"\|(black|mattemetal)$"),
+               ("Interior", r"")],
+    ),
+    # The 2014 sports coupe: generic object names, so marks go by material and by number.
+    "sports": dict(
+        folder="corvette_stingray",
+        title="Sports coupe",
+        forward=(0, -1, 0),
+        scale=("length", 4.49, "177 in, the Stingray's published length"),
+        figures=dict(length=4.49, width=1.88, height=1.24, wheelbase=2.71),
+        drop=[r"\|(Shadow|Logo|Plate)$", r"^Object_(134|138)\|", r"^Object_(93|108)\|"],
+        mirror=[r"^Object_(104|106)\|"],
+        whole=[r"^Object_(81|83|85|110)\|"],
+        box=[],
+        tyre=[r"^Object_(198|204|210|216)\|"],
+        wheel=[r"^Object_(19[5-8]|20[1-4]|20[7-9]|21[0346]|2[1-4]\d)\|"],
+        slots=[("HeadLamp", r"\|(Light|Glass\.001|RoughGlass)$", "front"),
+               ("Indicator", r"\|Glass_Red$", "front"),
+               ("TailLamp", r"\|(Light|Glass\.001|Glass_Red)$", "rear"),
+               ("Glass", r"\|(Glass|TintedGlass|Glass\.001)$"),
+               ("Bumper", r"\|(Mirror|RoughMirror)$"),
+               ("Grille", r"\|(Border|Rubber)$"),
+               ("Panel", r"\|material"),
+               ("Interior", r"")],
+    ),
+    # A compact saloon, drawn in odd units (scaled by wheelbase). The wheels are loose cylinders; the badge is a 27,000-triangle plane.
+    "compact": dict(
+        folder="honda_civic",
+        title="Compact saloon",
+        forward=(-1, 0, 0),
+        scale=("wheelbase", 2.70, "106.3 in, the tenth-generation Civic saloon's published wheelbase"),
+        figures=dict(length=4.65, width=1.80, height=1.41, wheelbase=2.70),
+        drop=[r"^Plane\.031_chrom", r"^Plane\.039_chrom"],
+        box=[],
+        tyre=[r"^Cylinder\.0(06|13|20|27)_black_0\|"],
+        wheel=[r"^Cylinder(\.0(0[0-6]|1[3-9]|2\d|3[0-3]))?_"],
+        mirror=[r"^Cube\.02[345]_"],
+        slots=[("Indicator", r"\|(kaca_kuning|kuning)$"),
+               ("HeadLamp", r"\|(kaca_lampu_depan|emiter)$", "front"),
+               ("TailLamp", r"\|(kaca_lampu_depan|Lampu_belakang|emiter_Back.*|emiter)$", "rear"),
+               ("Glass", r"\|kaca$"),
+               ("Panel", r"\|main_material$"),
+               ("Bumper", r"\|(chrom.*)$"),
+               ("Floor", r"^(Plane\.00[4-9]|Plane\.026|Cube(\.0[01]\d)?|Plane\.04[34]|Plane\.03[239]|Plane\.029)_black"),
+               ("Grille", r"\|(black|black_chrom|blackkkk|jaring|spion|material)$"),
+               ("Interior", r"")],
+    ),
+}
+
+
+def parse():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    p = argparse.ArgumentParser()
+    p.add_argument("--models", required=True)
+    p.add_argument("--only")
+    p.add_argument("--sheets")
+    p.add_argument("--no-write", action="store_true")
+    return p.parse_args(argv)
+
+
+def match(patterns, text):
+    return any(re.search(p, text, re.I) for p in patterns)
+
+
+class Part:
+    """One object's faces under one material, in the car's frame once `frame` has run."""
+
+    def __init__(self, obj, mat, v, t, colour):
+        self.obj, self.mat, self.v, self.t, self.colour = obj, mat, v, t, colour
+        self.key = f"{obj}|{mat}"
+
+
+def load(folder):
+    """Every mesh object of the glTF as parts: world-space vertices and triangles, one part a material."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(folder, "scene.gltf"))
+    parts = []
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH":
+            continue
+        me = o.data
+        me.calc_loop_triangles()
+        n = len(me.vertices)
+        co = np.empty(n * 3)
+        me.vertices.foreach_get("co", co)
+        m = np.array(o.matrix_world)
+        co = co.reshape(n, 3) @ m[:3, :3].T + m[:3, 3]
+        k = len(me.loop_triangles)
+        tri = np.empty(k * 3, dtype=np.int64)
+        me.loop_triangles.foreach_get("vertices", tri)
+        tri = tri.reshape(k, 3)
+        if np.linalg.det(m[:3, :3]) < 0:
+            tri = tri[:, ::-1]
+        mi = np.empty(k, dtype=np.int64)
+        me.loop_triangles.foreach_get("material_index", mi)
+        for i in np.unique(mi):
+            mat = me.materials[i] if i < len(me.materials) else None
+            colour = tuple(mat.diffuse_color) if mat else (0.5, 0.5, 0.5, 1.0)
+            parts.append(Part(o.name, mat.name if mat else "-", co, tri[mi == i], colour))
+    return parts
+
+
+def frame(parts, row):
+    """Turns the parts to x right, y up, z forward. That reflects, so each triangle's winding is turned back."""
+    f = np.array(row["forward"], dtype=float)
+    up = np.array([0.0, 0.0, 1.0])
+    basis = np.array([np.cross(f, up), up, f])
+    for p in parts:
+        p.v = p.v @ basis.T
+        p.t = p.t[:, [0, 2, 1]]
+
+
+def compact(p):
+    """Keeps only the vertices a part's triangles use, welded, with no empty or doubled triangle."""
+    used, inv = np.unique(p.t.ravel(), return_inverse=True)
+    v = p.v[used]
+    t = inv.reshape(-1, 3)
+    key = np.round(v / WELD).astype(np.int64)
+    _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    v = v[first]
+    t = back.ravel()[t]
+    ok = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])
+    t = t[ok]
+    _, keep = np.unique(np.sort(t, axis=1), axis=0, return_index=True)
+    p.v, p.t = v, t[np.sort(keep)]
+    return p
+
+
+def bounds(ps):
+    v = np.concatenate([p.v[np.unique(p.t.ravel())] for p in ps])
+    return v.min(axis=0), v.max(axis=0)
+
+
+def tyres_of(parts, row):
+    """Each tyre's centre and size: the bounding box of the parts of a tyre object, one wheel a tyre object."""
+    objs = {}
+    for p in parts:
+        if match(row["tyre"], p.key):
+            objs.setdefault(p.obj, []).append(p)
+    found = []
+    for name, ps in sorted(objs.items()):
+        lo, hi = bounds(ps)
+        found.append((0.5 * (lo + hi), hi - lo, name))
+    return found
+
+
+def cull(parts, row):
+    """Takes out what the row drops and the wheels' parts."""
+    return [p for p in parts if not match(row["drop"], p.key) and not match(row["wheel"], p.key)]
+
+
+def inside(p, box):
+    c = p.v[p.t].mean(axis=1)
+    x0, x1, y0, y1, z0, z1 = box
+    return (c[:, 0] >= x0) & (c[:, 0] <= x1) & (c[:, 1] >= y0) & (c[:, 1] <= y1) & (c[:, 2] >= z0) & (c[:, 2] <= z1)
+
+
+def drop_small_pieces(me, target):
+    """Pieces that will not collapse any further (a lamp's many loose parts) go smallest first until the slot fits."""
+    n = len(me.vertices)
+    co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    me.calc_loop_triangles()
+    nt = len(me.loop_triangles)
+    tri = np.empty(nt * 3, dtype=np.int64); me.loop_triangles.foreach_get("vertices", tri); tri = tri.reshape(-1, 3)
+    label = np.arange(n)
+    for _ in range(2000):
+        m = np.minimum(np.minimum(label[tri[:, 0]], label[tri[:, 1]]), label[tri[:, 2]])
+        new = label.copy()
+        for c in range(3):
+            np.minimum.at(new, tri[:, c], m)
+        new = new[new]
+        if (new == label).all():
+            break
+        label = new
+    lab = label[tri[:, 0]]
+    area = 0.5 * np.linalg.norm(np.cross(co[tri[:, 1]] - co[tri[:, 0]], co[tri[:, 2]] - co[tri[:, 0]]), axis=1)
+    ids, inv = np.unique(lab, return_inverse=True)
+    size = np.bincount(inv, weights=area)
+    count = np.bincount(inv)
+    keep = np.ones(len(ids), bool)
+    total = nt
+    for i in np.argsort(size):
+        if total <= target:
+            break
+        if total - count[i] < target * 0.5:
+            continue
+        keep[i] = False
+        total -= count[i]
+    t = tri[keep[inv]]
+    out = bpy.data.meshes.new("kept")
+    out.from_pydata(co.tolist(), [], t.tolist())
+    return out
+
+
+def reduce_mesh(v, t, target):
+    """Collapse-decimates one slot to about `target` triangles; returns vertices, triangles and per-corner normals."""
+    me = bpy.data.meshes.new("slot")
+    me.from_pydata(v.tolist(), [], t.tolist())
+    ob = bpy.data.objects.new("slot", me)
+    bpy.context.scene.collection.objects.link(ob)
+    if len(t) > target:
+        md = ob.modifiers.new("d", "DECIMATE")
+        md.ratio = target / len(t)
+        md.use_collapse_triangulate = True
+    bpy.context.view_layer.update()
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me2 = bpy.data.meshes.new_from_object(ev)
+    # A lattice of small pieces collapses only so far in one pass; each pass takes what the last one could not.
+    for _ in range(4):
+        if len(me2.polygons) <= target * 1.15:
+            break
+        ob.data = me2
+        ob.modifiers["d"].ratio = target / len(me2.polygons)
+        bpy.context.view_layer.update()
+        me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    if len(me2.polygons) > target * 1.3:
+        me2 = drop_small_pieces(me2, target)
+    bm = bmesh.new()
+    bm.from_mesh(me2)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=WELD)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    for fc in bm.faces:
+        fc.smooth = True
+    for e in bm.edges:
+        e.smooth = len(e.link_faces) != 2 or e.calc_face_angle(0.0) < CREASE
+    me3 = bpy.data.meshes.new("slot3")
+    bm.to_mesh(me3)
+    bm.free()
+    me3.calc_loop_triangles()
+    nv = len(me3.vertices)
+    co = np.empty(nv * 3)
+    me3.vertices.foreach_get("co", co)
+    nt = len(me3.loop_triangles)
+    tri = np.empty(nt * 3, dtype=np.int64)
+    me3.loop_triangles.foreach_get("vertices", tri)
+    loops = np.empty(nt * 3, dtype=np.int64)
+    me3.loop_triangles.foreach_get("loops", loops)
+    nrm = np.empty(len(me3.loops) * 3)
+    me3.corner_normals.foreach_get("vector", nrm)
+    nrm = nrm.reshape(-1, 3)[loops]
+    bpy.data.objects.remove(ob)
+    for d in (me, me2, me3):
+        bpy.data.meshes.remove(d)
+    return co.reshape(nv, 3), tri.reshape(nt, 3), nrm.reshape(nt, 3, 3)
+
+
+def pack(slots_geo):
+    """One vertex list from every slot: a vertex is split where its normals differ (as the file keeps them, in 1/127)."""
+    verts, norms, tris, slots = [], [], [], []
+    index = {}
+    for slot, (v, t, nr) in slots_geo:
+        q = np.clip(np.round(nr * 127.0), -127, 127).astype(np.int8)
+        for ti in range(len(t)):
+            tri = []
+            for c in range(3):
+                key = (slot, int(t[ti, c]), q[ti, c].tobytes())
+                at = index.get(key)
+                if at is None:
+                    at = index[key] = len(verts)
+                    verts.append(v[t[ti, c]])
+                    norms.append(q[ti, c])
+                tri.append(at)
+            tris.append(tri)
+            slots.append(SLOT[slot])
+    return np.array(verts), np.array(norms, dtype=np.int8), np.array(tris, dtype=np.int64), np.array(slots, dtype=np.uint8)
+
+
+def lamps_of(v, t, slots, length):
+    """Each lamp's lit face from the head, tail and indicator triangles at the car's ends."""
+    out = []
+    centre = v[t].mean(axis=1)
+    for kind, name in ((0, "HeadLamp"), (1, "TailLamp"), (2, "Indicator")):
+        on = slots == SLOT[name]
+        for front in (True, False):
+            if (kind == 0 and not front) or (kind == 1 and front):
+                continue
+            end = (centre[:, 2] > 0.8 * length / 2) if front else (centre[:, 2] < -0.8 * length / 2)
+            for side in (-1, 1):
+                sel = on & end & (centre[:, 0] * side > 0.05)
+                if not sel.any():
+                    continue
+                # Loose strips and stray pieces of a lamp's slot would stretch a box over the whole face, so the lit
+                # face is the 10th to 90th percentile of the triangles' centres, and no lamp is wider than 0.5 m.
+                c = centre[sel]
+                lo, hi = np.percentile(c, 10, axis=0), np.percentile(c, 90, axis=0)
+                z0 = v[t[sel].ravel()][:, 2]
+                lo[2], hi[2] = z0.min(), z0.max()
+                mid = 0.5 * (lo[0] + hi[0])
+                lo[0], hi[0] = max(lo[0], mid - 0.25), min(hi[0], mid + 0.25)
+                z = hi[2] if front else lo[2]
+                out.append((kind, side, 0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), z, hi[0] - lo[0], hi[1] - lo[1]))
+    return out
+
+
+def bake_one(key, row, root):
+    parts = load(os.path.join(root, row["folder"]))
+    if SHEETS:
+        render_source(key, row)
+    before = sum(len(p.t) for p in parts)
+    frame(parts, row)
+    parts = [compact(p) for p in parts]
+    tyres = tyres_of(parts, row)
+    assert len(tyres) == 4, f"{key}: {len(tyres)} tyres"
+    parts = cull(parts, row)
+    # Side mirrors stick out past the width the game's body has, and the physics body has none, so they come off.
+    parts = [p for p in parts if not match(row.get("mirror", []), p.key)]
+    what, metres, source = row["scale"]
+    lo, hi = bounds(parts)
+    if what == "length":
+        factor = metres / (hi[2] - lo[2])
+    else:
+        zs = sorted(c[2] for c, s, n in tyres)
+        factor = metres / (0.5 * (zs[2] + zs[3]) - 0.5 * (zs[0] + zs[1]))
+    for p in parts:
+        p.v = p.v * factor
+    tyres = [(c * factor, s * factor, n) for c, s, n in tyres]
+    if "tyre_size" in row:
+        # Some models split a tyre over several objects; the hub is found from the rim and the size is stated.
+        w, d = row["tyre_size"]
+        tyres = [(c, np.array([w, d, d]), n) for c, s, n in tyres]
+    lo, hi = bounds(parts)
+    # The road is the tyres' lowest point; the middle of the body is the origin along the car and across it.
+    road = min(c[1] - 0.5 * s[1] for c, s, n in tyres)
+    shift = np.array([0.5 * (lo[0] + hi[0]), road, 0.5 * (lo[2] + hi[2])])
+    for p in parts:
+        p.v = p.v - shift
+    tyres = [(c - shift, s, n) for c, s, n in tyres]
+    for box, only in row.get("box", []):
+        for p in parts:
+            if re.search(only, p.key, re.I):
+                p.t = p.t[~inside(p, box)]
+    # An object that is a lens at each end (the van's clear lenses, head lamps and reversing lamps) is cut at the middle,
+    # each half named for its end, so a slot rule can take them apart.
+    for pattern in row.get("split", []):
+        halves = []
+        for p in parts:
+            if not re.search(pattern, p.key, re.I):
+                halves.append(p)
+                continue
+            along = p.v[p.t].mean(axis=1)[:, 2]
+            for end, on in (("front", along > 0), ("rear", along <= 0)):
+                if on.any():
+                    halves.append(Part(p.obj, f"{p.mat}@{end}", p.v, p.t[on], p.colour))
+        parts = halves
+    parts = [compact(p) for p in parts if len(p.t)]
+    lo, hi = bounds(parts)
+    mlo, mhi = lo, hi
+    zf = sorted(c[2] for c, s, n in tyres)
+    front, rear = 0.5 * (zf[2] + zf[3]), 0.5 * (zf[0] + zf[1])
+    hub = float(np.mean([c[1] for c, s, n in tyres]))
+    radius = float(np.mean([0.5 * max(s[1], s[2]) for c, s, n in tyres]))
+    section = float(np.mean([s[0] for c, s, n in tyres]))
+    track = 2.0 * float(np.mean([abs(c[0]) for c, s, n in tyres]))
+    figures = dict(length=float(hi[2] - lo[2]), width=float(mhi[0] - mlo[0]), height=float(hi[1]), wheelbase=float(front - rear))
+    bins = {}
+    for p in parts:
+        end = float(p.v[np.unique(p.t.ravel())][:, 2].mean())
+        for slot, pattern, *where in row["slots"]:
+            # A rule may name the end of the car it applies to: the same lens material is a head lamp in front, a tail lamp behind.
+            if where and (end > 0) != (where[0] == "front"):
+                continue
+            if re.search(pattern, p.key, re.I):
+                bins.setdefault(slot, []).append(p)
+                break
+    # The Cadillac's objects are all prefixed with the model's own name ("cadillac.001_Circle.007"), a prefix on its
+    # chrome, paint and tyres alike and no mark; it is taken off before the names are checked and kept.
+    names = sorted({re.sub(r"^cadillac(\.\d+)?_", "", p.key) for ps in bins.values() for p in ps})
+    for n in names:
+        words = {w.lower() for w in re.findall(r"[A-Za-z]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", n))}
+        assert not words & set(MAKER), f"{key}: a maker's word survives in {n}"
+    sizes = {s: sum(len(p.t) for p in ps) for s, ps in bins.items()}
+    paint = sum(sizes[s] for s in bins if BUDGET[s] == 0)
+    geo = []
+    spent = 0
+    # The fixed slots go first: a lattice does not always reduce to its budget, and the paint takes what is left.
+    for slot in sorted(bins, key=lambda s: BUDGET[s] == 0):
+        ps = [p for p in bins[slot] if not match(row.get("whole", []), p.key)]
+        kept_whole = [p for p in bins[slot] if match(row.get("whole", []), p.key)]
+        if kept_whole:
+            # Small pieces that a collapse would turn into wedges (a hood vent's louvres) are kept as they are.
+            wv = np.concatenate([p.v for p in kept_whole])
+            wo = np.cumsum([0] + [len(p.v) for p in kept_whole])[:-1]
+            wt = np.concatenate([p.t + o for p, o in zip(kept_whole, wo)])
+            geo.append((slot, reduce_mesh(wv, wt, 10 ** 9)))
+            spent += len(wt)
+        if not ps:
+            continue
+        v = np.concatenate([p.v for p in ps])
+        offs = np.cumsum([0] + [len(p.v) for p in ps])[:-1]
+        t = np.concatenate([p.t + o for p, o in zip(ps, offs)])
+        target = BUDGET[slot] if BUDGET[slot] > 0 else int((MAX_TRIANGLES - spent) * 0.93 * sizes[slot] / max(paint, 1))
+        rv, rt, rn = reduce_mesh(v, t, max(target, 50))
+        if slot in ("Grille", "Bumper", "Interior"):
+            # Collapsing thin trim leaves long slivers that read as black spikes; a long, thin triangle is dropped.
+            e = [np.linalg.norm(rv[rt[:, a]] - rv[rt[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))]
+            longest = np.maximum(np.maximum(e[0], e[1]), e[2])
+            area = 0.5 * np.linalg.norm(np.cross(rv[rt[:, 1]] - rv[rt[:, 0]], rv[rt[:, 2]] - rv[rt[:, 0]]), axis=1)
+            keep = ~((longest > 0.4) | ((longest > 0.2) & (area < 0.1 * longest * longest)))
+            rt, rn = rt[keep], rn[keep]
+        geo.append((slot, (rv, rt, rn)))
+        if BUDGET[slot] > 0:
+            spent += len(geo[-1][1][1])
+        else:
+            paint -= sizes[slot]
+            spent += len(geo[-1][1][1])
+        print(f"  {key} {slot}: {sizes[slot]} -> {len(geo[-1][1][1])}")
+    verts, norms, tris, slots = pack(geo)
+    # The game draws its own wheel in each arch; what is left of the model's wheel well inside a tyre's cylinder goes.
+    cen = verts[tris].mean(axis=1)
+    cut = np.zeros(len(tris), dtype=bool)
+    for z in (front, rear):
+        for side in (-1.0, 1.0):
+            radial = np.hypot(cen[:, 1] - hub, cen[:, 2] - z)
+            cut |= (radial < radius * 0.97) & (np.abs(cen[:, 0] - side * track / 2.0) < section / 2.0 * 0.97)
+    if cut.any():
+        print(f"  {key}: {int(cut.sum())} triangles inside a tyre's cylinder taken out")
+        tris, slots = tris[~cut], slots[~cut]
+        used = np.unique(tris.ravel())
+        remap = np.full(len(verts), -1, dtype=np.int64)
+        remap[used] = np.arange(len(used))
+        verts, norms, tris = verts[used], norms[used], remap[tris]
+    fn = np.cross(verts[tris[:, 1]] - verts[tris[:, 0]], verts[tris[:, 2]] - verts[tris[:, 0]])
+    fn = fn / np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
+    glass = (slots == SLOT["Glass"]) & (np.abs(fn[:, 0]) > 0.6)
+    gv = verts[tris[glass].ravel()]
+    body = (slots == SLOT["Panel"]) | (slots == SLOT["Door"])
+    cabin = (float(gv[:, 2].max()), float(gv[:, 2].min()), float(gv[:, 1].min()),
+             float(max(0.15, verts[tris[body].ravel()][:, 1].min())))
+    lamps = lamps_of(verts, tris, slots, figures["length"])
+    print(f"  {key}: {before} -> {len(tris)} triangles, {len(verts)} vertices, {figures}, scale {factor:.4f} by {what} ({source})")
+    car = dict(name=key, figures=figures, axles=(float(front), float(rear), hub, radius), tyre=(section, track), cabin=cabin,
+                verts=verts, norms=norms, tris=tris, slots=slots, lamps=lamps, names=names)
+    if SHEETS:
+        render_baked(car)
+    return car
+
+
+def write(cars, path):
+    out = bytearray(b"OFPV" + struct.pack("<II", VERSION, len(cars)))
+    for c in cars:
+        nm = c["name"].encode("ascii")
+        f = c["figures"]
+        out += struct.pack("<B", len(nm)) + nm
+        out += struct.pack("<4f", f["length"], f["width"], f["height"], f["wheelbase"])
+        out += struct.pack("<4f", *c["axles"])
+        out += struct.pack("<2f", *c["tyre"])
+        out += struct.pack("<4f", *c["cabin"])
+        v = c["verts"]
+        lo, hi = v.min(axis=0), v.max(axis=0)
+        mid = 0.5 * (lo + hi)
+        step = float(max((hi - lo).max() * 0.5, 1e-6) / 32767.0)
+        out += struct.pack("<3ff", *mid, step)
+        q = np.clip(np.round((v - mid) / step), -32767, 32767).astype("<i2")
+        assert len(v) < 65536, "a car has more vertices than a uint16 holds"
+        out += struct.pack("<I", len(v)) + q.tobytes() + c["norms"].astype("i1").tobytes()
+        out += struct.pack("<I", len(c["tris"])) + c["tris"].astype("<u2").tobytes() + c["slots"].tobytes()
+        out += struct.pack("<B", len(c["lamps"]))
+        for kind, side, x, y, z, w, h in c["lamps"]:
+            out += struct.pack("<Bb5f", kind, side, x, y, z, w, h)
+    raw = path + ".raw"
+    with open(raw, "wb") as fh:
+        fh.write(out)
+    subprocess.run(["brotli", "-f", "-q", "11", "-w", "24", "-o", path, raw], check=True)
+    os.remove(raw)
+    print(f"wrote {path}: {os.path.getsize(path)} bytes ({len(out)} raw)")
+
+SHEETS = None
+COLOURS = {"Panel": (0.15, 0.35, 0.8), "Door": (0.25, 0.5, 0.9), "Glass": (0.55, 0.85, 0.95), "Roof": (0.1, 0.3, 0.7),
+           "Floor": (0.25, 0.25, 0.25), "Bumper": (0.85, 0.85, 0.85), "Grille": (0.05, 0.05, 0.05), "HeadLamp": (1.0, 0.95, 0.4),
+           "TailLamp": (0.9, 0.1, 0.1), "Stripe": (1, 1, 1), "Interior": (0.8, 0.45, 0.15), "Indicator": (1.0, 0.6, 0.0)}
+# Six views of a car, each a direction (right, up, forward) from the car and how far away, in lengths of its diagonal: the
+# side, both three-quarters, then the front and the back close enough to read what is on them.
+VIEWS = [((1.0, 0.12, 0.0), 1.25), ((0.8, 0.4, 0.8), 1.25), ((0.8, 0.4, -0.8), 1.25),
+         ((0.0, 0.25, 1.0), 0.75), ((0.0, 0.25, -1.0), 0.75), ((1.0, 0.1, 0.9), 0.75)]
+
+
+def render_sheet(path, basis):
+    """Renders the scene from four sides into one picture; `basis` rows are the car's right, up and forward in its frame."""
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.render.resolution_x, sc.render.resolution_y = 720, 450
+    sc.render.resolution_percentage = 100
+    sc.render.image_settings.file_format = "PNG"
+    sh = sc.display.shading
+    sh.light, sh.color_type, sh.show_backface_culling = "STUDIO", "MATERIAL", True
+    w = bpy.data.worlds.new("w")
+    w.color = (0.72, 0.72, 0.72)
+    sc.world = w
+    pts = np.array([o.matrix_world @ Vector(c) for o in sc.objects if o.type == "MESH" for c in o.bound_box])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    centre, size = 0.5 * (lo + hi), float(np.linalg.norm(hi - lo))
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    cam.data.lens = 50
+    cam.data.clip_end = 1000
+    tiles = []
+    for i, (d, far) in enumerate(VIEWS):
+        world = np.array(d) @ basis
+        world = world / np.linalg.norm(world)
+        cam.location = Vector(centre + world * size * far)
+        cam.rotation_euler = (Vector(centre) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        sc.render.filepath = path + f".{i}.png"
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(sc.render.filepath)
+        px = np.empty(len(img.pixels), dtype=np.float32)
+        img.pixels.foreach_get(px)
+        tiles.append(px.reshape(450, 720, 4))
+        bpy.data.images.remove(img)
+        os.remove(sc.render.filepath)
+    sheet = np.concatenate([np.concatenate(tiles[:3], axis=1), np.concatenate(tiles[3:], axis=1)], axis=0).astype(np.float32)
+    out = bpy.data.images.new("sheet", 2160, 900)
+    out.pixels.foreach_set(sheet.ravel())
+    out.filepath_raw = path
+    out.file_format = "PNG"
+    out.save()
+
+
+def render_source(key, row):
+    f = np.array(row["forward"], dtype=float)
+    up = np.array([0.0, 0.0, 1.0])
+    render_sheet(os.path.join(SHEETS, f"before_{key}.png"), np.array([np.cross(f, up), up, f]))
+
+
+def render_baked(car):
+    """The baked car in Blender's own frame (z up, facing +y), its wheels as discs where the bake put them."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    swap = lambda a: np.asarray(a)[..., [0, 2, 1]]
+    for slot in sorted(set(car["slots"].tolist())):
+        t = car["tris"][car["slots"] == slot]
+        used, inv = np.unique(t.ravel(), return_inverse=True)
+        me = bpy.data.meshes.new(SLOTS[slot])
+        me.from_pydata(swap(car["verts"][used]).tolist(), [], inv.reshape(-1, 3)[:, [0, 2, 1]].tolist())
+        mat = bpy.data.materials.new(SLOTS[slot])
+        mat.diffuse_color = (*COLOURS[SLOTS[slot]], 1.0)
+        me.materials.append(mat)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new(SLOTS[slot], me))
+        for p in me.polygons:
+            p.use_smooth = True
+    ax = car["axles"]
+    for z in (ax[0], ax[1]):
+        for side in (-1, 1):
+            bpy.ops.mesh.primitive_cylinder_add(radius=ax[3], depth=car["tyre"][0], rotation=(0, math.pi / 2, 0),
+                                                location=(side * car["tyre"][1] / 2, z, ax[2]))
+            m = bpy.data.materials.new("tyre")
+            m.diffuse_color = (0.02, 0.02, 0.02, 1.0)
+            bpy.context.object.data.materials.append(m)
+    render_sheet(os.path.join(SHEETS, f"after_{car['name']}.png"), np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 1.0, 0]]))
+
+
+def main():
+    global SHEETS
+    a = parse()
+    SHEETS = a.sheets
+    root = os.path.expanduser(a.models)
+    cars = []
+    for key, row in MODELS.items():
+        if a.only and a.only != key:
+            continue
+        cars.append(bake_one(key, row, root))
+    if not a.no_write and not a.only:
+        write(cars, OUT)
+        # What is kept of each model by name (object|material), for the tests that look for a maker's mark.
+        with open(NAMES, "w") as f:
+            for c in cars:
+                for n in c["names"]:
+                    f.write(f"{c['name']}\t{n}\n")
+
+
+import re  # noqa: E402
+
+main()

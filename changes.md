@@ -20,6 +20,11 @@
   `scale=`, `noglare`, `noao`, `cascades=`, `nolampshadow` and `fastgpu`; they showed the lamps' shadow maps are two
   thirds of a frame (docs/GRAPHICS.md, "Frame rate, as built"). The wire hash and the door fingerprint do not move.
   The native library is rebuilt.
+- Five imported car bodies. Hellcat saloon (v8_blown, v8_bigcam), sports coupe (v8_sports, v10, v12), Civic
+  (i4_compact, i4_midsize), Cadillac (i6, v6) and Ram van (step_van) are drawn from CC-BY 4.0 Sketchfab models,
+  reduced to 38,000-39,400 triangles each and baked into one 1.55 MB file; badges, plates, mirrors and textures
+  are removed, the game's own wheels, paint and lamps are fitted. Credits are in THIRD_PARTY_NOTICES.md. Picture
+  only: the wire hash (93dc3f17502a) and the door fingerprint do not move.
 - Ten more rim styles, varied per car. Rally, Mag5, Slot5, DogDish, Cover (hubcap), Mesh, Spoke10, Split5, Wire
   and Lug8, built from fractions of the rim radius, some with chrome trim (a ring, a cap, nuts) drawn as a third
   mesh per wheel. A livery lists its rims or names a set, and each car's id picks one: muscle cars and coupes take
@@ -38,7 +43,7 @@
   now the default, aims halfway in stops between the eye and a steady exposure and moves there in about 1 s to
   brighter and 2.5 s to darker. Steady is set by the time of day, a roof and the lamps where you stand, never by
   where you look, and drifts in 8 s. Eye is the old behaviour. Client only: the wire hash 93dc3f17502a and the door
-  fingerprint 2e3eb8421f15 do not move, and no library is rebuilt.
+  fingerprint 86b7d2f299bb do not move, and no library is rebuilt.
 - A lab for far engines from wavetables (docs/EFFICIENCY.md, stage 4): `--wavetable` records each model's own
   synthesis on a dyno at a grid of rpm and manifold pressure (a turbo diesel's boost), and plays a car back from it
   at its own rpm and pressure with the rest of its voice unchanged. On a town drive a car costs 3 to 5 % of a core

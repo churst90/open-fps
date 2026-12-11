@@ -46,6 +46,26 @@ The texture sets the pictures are drawn with (`OpenFPS.Graphics/SurfaceTextures.
 not carried in the downloads. They are CC0 (public domain) scans from Poly Haven (polyhaven.com) and ambientCG
 (ambientcg.com); the manifest names each set's page and authors.
 
+## Car models
+
+Five car bodies in `OpenFPS.Graphics/Vehicles.bin.br` are reduced from Sketchfab models under CC BY 4.0
+(creativecommons.org/licenses/by/4.0/). Each is changed: badges, plates and textures removed, wheels replaced,
+reduced. The game draws its own wheels, paint and lamps.
+
+- "Dodge Charger SRT Hellcat | High Quality" by takeover (sketchfab.com/takeoverteam):
+  sketchfab.com/3d-models/dodge-charger-srt-hellcat-high-quality-b222b6cb1d2c485293546b4157f48ecf
+- "1980s Cadillac" by scorpion81 (sketchfab.com/scorpion81):
+  sketchfab.com/3d-models/1980s-cadillac-e0bbaf9283b2413a8dae9b991fe121ff
+- "Dodge Mini Ram Van 1984" by Luquita (sketchfab.com/speedmodel):
+  sketchfab.com/3d-models/dodge-mini-ram-van-1984-2756928a6bf941b785f9c4143094c970
+- "Corvette Stingray" by Harri3D (sketchfab.com/harrisondorn):
+  sketchfab.com/3d-models/corvette-stingray-edabade6d6074197ba73a52809e398a4
+- "Honda civic" by Aldios (sketchfab.com/Aldios):
+  sketchfab.com/3d-models/honda-civic-ff844e296f214e709c0d0691d031c68b
+
+CC BY 4.0, changed: badges, plates and textures removed, wheels replaced, reduced. The makers named in the titles
+are not endorsed by, and have nothing to do with, this game.
+
 ## Sounds
 
 The recorded sounds in `OpenFPS.Client/ASSETS/SOUNDS` are free to use. Most of what the game plays is

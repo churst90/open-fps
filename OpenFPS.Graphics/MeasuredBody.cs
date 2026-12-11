@@ -35,7 +35,8 @@ public static class MeasuredBody
     /// lamps, light bar and doors are (<see cref="CarLights"/>); the slots, a bit each, that take the paint its
     /// vehicle's id picks (none for a fixed livery), and its rims (null for plain discs).</summary>
     public sealed record Built(MeshAsset Mesh, IReadOnlyList<string> Materials, IReadOnlyList<Coat> Coats,
-                               CarFittings.Fit Fittings, uint PopularSlots = 0, IReadOnlyList<Rim>? Rims = null);
+                               CarFittings.Fit Fittings, uint PopularSlots = 0, IReadOnlyList<Rim>? Rims = null,
+                               WorldPicture.Ready? Ready = null);
 
     /// <summary>The space kept between a tyre's inner wall and the wheel well's, m.</summary>
     public const float WellClearance = 0.03f;
@@ -66,8 +67,40 @@ public static class MeasuredBody
     /// </summary>
     public static Built? For(string preset, Fit fit, string panel)
     {
-        if (!Data.Vehicles.TryGetValue(preset, out var v) || !Data.Bodies.TryGetValue(v.Body, out var body)) return null;
+        if (!Data.Vehicles.TryGetValue(preset, out var v)) return null;
+        if (Data.Imported.TryGetValue(v.Body, out var imported))
+        {
+            var car = ImportedBodies.Of(imported.Car) ?? throw new InvalidOperationException($"{imported.Car} is not in Vehicles.bin.br");
+            var fitted = ImportedBodies.Fit(car, fit);
+            var made = Coated(v, panel);
+            return new Built(fitted.Mesh, made.Materials, made.Coats, fitted.Fittings, made.Popular, v.Livery.Rims,
+                             WorldPicture.Ready.Of(fitted.Mesh, fitted.Normals, made.Materials));
+        }
+        return Data.Bodies.TryGetValue(v.Body, out var outline) ? Outlined(v, outline, fit, panel) : null;
+    }
+
+    /// <summary>Whether <paramref name="preset"/>'s body is an imported one (<see cref="ImportedBodies"/>), whose meshes
+    /// are many and are made ahead: <see cref="For"/> on one takes a moment, so it is made off the thread that draws.</summary>
+    public static bool IsImported(string preset) => Data.Vehicles.TryGetValue(preset, out var v) && Data.Imported.ContainsKey(v.Body);
+
+    /// <summary>
+    /// What an imported body's preset is drawn as until its body is made: the outline it names as its stand-in, in the
+    /// same livery, fitted at once; null if <paramref name="preset"/> is not an imported one.
+    /// </summary>
+    public static Built? StandIn(string preset, Fit fit, string panel)
+        => Data.Vehicles.TryGetValue(preset, out var v) && Data.Imported.TryGetValue(v.Body, out var i)
+            ? Outlined(v, Data.Bodies[i.StandIn], fit, panel) : null;
+
+    private static Built Outlined(Vehicle v, Outline body, Fit fit, string panel)
+    {
         if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
+        var made = Coated(v, panel);
+        return new Built(Build(body, fit), made.Materials, made.Coats, FittingsOf(body, fit), made.Popular, v.Livery.Rims);
+    }
+
+    // Each slot's material by number, the livery's coats, and the slots that take the paint a vehicle's id picks.
+    private static (string[] Materials, List<Coat> Coats, uint Popular) Coated(Vehicle v, string panel)
+    {
         var materials = new string[Enum.GetValues<Slot>().Length];
         Array.Fill(materials, panel);
         materials[(int)Slot.Glass] = "Glass";
@@ -79,7 +112,7 @@ public static class MeasuredBody
             coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
         uint popular = 0;
         foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
-        return new Built(Build(body, fit), materials, coats, FittingsOf(body, fit), popular, v.Livery.Rims);
+        return (materials, coats, popular);
     }
 
     /// <summary>
@@ -459,8 +492,12 @@ public static class MeasuredBody
 
     private sealed record Vehicle(string Body, Livery Livery);
 
+    /// <summary>A body imported from a baked car (<see cref="ImportedBodies"/>) and the outline drawn in its place until
+    /// it is made.</summary>
+    private sealed record Imported(string Car, string StandIn);
+
     private sealed record Catalogue(IReadOnlyDictionary<string, Outline> Bodies, IReadOnlyDictionary<string, Paint> Paints,
-                                    IReadOnlyDictionary<string, Vehicle> Vehicles);
+                                    IReadOnlyDictionary<string, Vehicle> Vehicles, IReadOnlyDictionary<string, Imported> Imported);
 
     /// <summary>The presets drawn as a measured body or a stand-in.</summary>
     public static IEnumerable<string> Presets => Data.Vehicles.Keys;
@@ -524,7 +561,11 @@ public static class MeasuredBody
             if (named.ValueKind != JsonValueKind.Undefined && v.Value.TryGetProperty("rims", out var own)) livery = livery with { Rims = RimsOf(own) };
             vehicles[v.Name] = new Vehicle(v.Value.GetProperty("body").GetString()!, livery);
         }
-        return new Catalogue(bodies, paints, vehicles);
+        var imported = new Dictionary<string, Imported>(StringComparer.Ordinal);
+        if (root.TryGetProperty("imported", out var made))
+            foreach (var i in made.EnumerateObject().Where(o => o.Value.ValueKind == JsonValueKind.Object))
+                imported[i.Name] = new Imported(i.Value.GetProperty("car").GetString()!, i.Value.GetProperty("standIn").GetString()!);
+        return new Catalogue(bodies, paints, vehicles, imported);
 
         Livery LiveryOf(JsonElement e)
         {

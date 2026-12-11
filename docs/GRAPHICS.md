@@ -1651,6 +1651,37 @@ casters and the lamp's cone are unchanged (the street's walls, poles and parked 
 only when a car or a person crosses the cone; that needs Filament's shadow pass replaced by our own, and would bring a
 frame towards the 5 to 6 ms it takes without them. Vulkan as the default would gain another 3 to 5 ms; it waits on the flashing squares.
 
+### Stage 6, imported bodies, as built (2026-12-11)
+
+This changes the 2026-12-09 decision that bodies are built in code only. On 2026-12-11 Cody asked for the
+high-quality free models, as body styles only and with no branding. Five CC-BY 4.0 Sketchfab models (credited in
+`THIRD_PARTY_NOTICES.md`) are baked once by `tools/vehicles/bake.py` (Blender 4.5, deterministic) into
+`OpenFPS.Graphics/Vehicles.bin.br`, 1.55 MB, embedded in the library. The bake drops badges, plates, mirrors,
+wheels and textures, sorts each material into a paint slot (Panel, Glass, Bumper, Grille, lamps, Interior), welds
+and decimates to at most 40,000 triangles, and takes out any triangle left inside a tyre's cylinder. It also
+writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test checks for maker and badge words.
+
+- **Fit.** `ImportedBodies.Fit` warps a baked body so its hubs and axles land on the vehicle's own, with a
+  piecewise-linear map in length and height and a scale across. The game's own wheels are drawn as before. Lamps
+  come from the baked head, tail and indicator faces, as `CarFittings` lamps; a tail lamp also gets a reversing
+  lamp. A bar comes from `CarFittings.BarOn`. The doors are part of the panels.
+- **Table.** `MeasuredBodies.json` has an "imported" section (the model and the stand-in built body used while it
+  loads) and the `vehicles` rows name them: v8_blown and v8_bigcam take the Hellcat saloon; v8_sports, v10 and
+  v12 the sports coupe; i4_compact and i4_midsize the Civic; i6 and v6 the Cadillac; step_van the Ram van. Every
+  other row is unchanged. Paint, rims and liveries are the vehicle's, so a model never carries its maker's colour.
+- **Off the render thread.** The client builds an imported body in a task; until it is ready the stand-in is drawn.
+  The library is warmed when the client starts.
+- **Measured** (length, width, height, wheelbase in metres, against the published figure): Hellcat 5.04, 2.09,
+  1.48, 3.00 (width 2.04 published, with flares 2.09); Cadillac 5.52, 1.98, 1.45, 3.09 (5.70 long published,
+  3.2 % short); Ram van 4.42, 1.85, 1.65, 2.84 (4.45, 1.80); sports 4.49, 1.89, 1.26, 2.72; Civic 4.71, 1.87,
+  1.44, 2.70. Triangles: 39,379, 39,421, 38,085, 38,121, 37,892.
+- **Tests.** `ImportedBodyTests`: sizes within 5 %, game wheels inside the arches with no body triangle in their
+  cylinder, at most 40,000 triangles, a non-empty paint slot, no maker word in kept names, rows resolve, and
+  picture tests (side and three-quarter, pixel checks) with the pictures kept under `OPENFPS_GRAPHICS_OUT`.
+- **Not done.** The Civic has no modelled interior. The Hellcat's interior is busy through the glass. The Ram van
+  is stretched a good deal by the physics' step van, which is 7.3 m long. The figures in the bake table are from
+  memory of the published ones and want checking.
+
 ## 9. Decisions for Cody
 
 Answered 2026-12-07: Cody approved the recommendation on all seven ("I approve your recommendations for all
