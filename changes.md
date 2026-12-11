@@ -7,6 +7,12 @@
   brighter and 2.5 s to darker. Steady is set by the time of day, a roof and the lamps where you stand, never by
   where you look, and drifts in 8 s. Eye is the old behaviour. Client only: the wire hash bbcafc1d93a7 and the door
   fingerprint 2e3eb8421f15 do not move, and no library is rebuilt.
+- A lab for far engines from wavetables (docs/EFFICIENCY.md, stage 4): `--wavetable` records each model's own
+  synthesis on a dyno at a grid of rpm and manifold pressure (a turbo diesel's boost), and plays a car back from it
+  at its own rpm and pressure with the rest of its voice unchanged. On a town drive a car costs 3 to 5 % of a core
+  against 17 to 22 for the full voice and 10 to 13 for the far tier, within about 2 dB in every octave. Renders at
+  150 m and 300 m wait on Cody's ear. The engine voice gained a lab hook that is null in the game: the wire hash and
+  the door fingerprint do not move, and no sound changes.
 
 ## 2026-12-10
 - Less garbage at a city login, the sound unchanged (docs/EFFICIENCY.md, stages 2 and 3): a world snapshot holds only
