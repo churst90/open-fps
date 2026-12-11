@@ -85,6 +85,30 @@
     </ItemGroup>
   </Target>
 
+  <!-- ── THE ENGINE SYNTHESIS'S FINGERPRINT ────────────────────────────────────────────────────────
+       Names the folder far engines' tables are kept in (EngineTables.Name), as the door fingerprint names the door
+       renders': the engine synthesis and the files it reads its laws from, so a change to any of them records the
+       tables again. A model's own profile is in each file's key, so a retuned model needs nothing here. A file the
+       synthesis starts to use belongs in this list; EngineTables.Version is the manual lever. -->
+  <ItemGroup>
+    <EngineModelSource Include="Core\Engine\*.cs;Engines.cs;Vehicles.cs;VehicleBody.cs;VehicleCabin.cs;Core\MixSettings.cs;Core\LabLevers.cs;Core\At44k.cs;Core\Atmosphere.cs;Core\Bending.cs;Core\RenderRate.cs;Core\RollingOctaves.cs;..\OpenFPS.Materials\Air.cs;..\OpenFPS.Acoustics\Diffraction.cs;..\OpenFPS.Physics\EngineMechanics.cs;..\OpenFPS.Physics\Gearbox.cs;..\OpenFPS.Physics\RoadLoad.cs;..\OpenFPS.Physics\WheelDynamics.cs;..\OpenFPS.Physics\Brakes.cs"
+                       HashName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="GenerateEngineModelFingerprint" BeforeTargets="CoreCompile" Inputs="@(EngineModelSource);$(MSBuildProjectFullPath)"
+          Outputs="$(IntermediateOutputPath)EngineModelFingerprint.g.cs">
+    <HashSources Files="@(EngineModelSource)" Root="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="Hash" PropertyName="EngineModelHash" />
+    </HashSources>
+    <WriteLinesToFile File="$(IntermediateOutputPath)EngineModelFingerprint.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="namespace OpenFPS.Sound%3B;/// &lt;summary&gt;A hash of the sources an engine table is recorded from (OpenFPS.Sound.csproj, EngineModelSource).&lt;/summary&gt;;public static class EngineModelFingerprint { public const string Hash = &quot;$(EngineModelHash)&quot;%3B }" />
+  </Target>
+  <Target Name="IncludeEngineModelFingerprint" BeforeTargets="CoreCompile" AfterTargets="GenerateEngineModelFingerprint">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)EngineModelFingerprint.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)EngineModelFingerprint.g.cs" />
+    </ItemGroup>
+  </Target>
+
   <!-- ── THE CART MODEL'S FINGERPRINT ──────────────────────────────────────────────────────────────
        Names the client's cart render cache (CartRenderCache), as the door fingerprint names the door's: every
        source the solver's output is made from, so a change to any of them renders the carts again and no cart is

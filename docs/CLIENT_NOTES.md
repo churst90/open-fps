@@ -660,8 +660,9 @@ Once its model's table is built, a far engine reads it instead of running at hal
 EngineSynth.Table.cs; docs/EFFICIENCY.md stage 5): the engine recorded on a dyno at rpm steps of 8 % and five loads,
 four cycles a point, read at its own crank angle with a crank of its own driven by the recorded torque. It costs
 about 1 % of a core against 7 to 10 at half rate. The tables are built one model at a time on a background thread
-as each model is first heard (EngineTables), within OPENFPS_ENGINE_TABLES_MB. /enginedetail half keeps the
-half-rate engine.
+as each model is first heard (EngineTables), within OPENFPS_ENGINE_TABLES_MB, and kept on disk beside the door renders
+(rendercache/engine-<hash>-v1), so a model is recorded once; read back it is ready in a few milliseconds. /enginedetail
+half keeps the half-rate engine.
 
 ## The budgets: giving voices up and taking them back
 

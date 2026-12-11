@@ -1584,6 +1584,7 @@ for each of its switches that is set, so a forgotten one shows up in the log.
 | `OPENFPS_ENGINE_DETAIL=0` | Start with every engine in full detail, as `/enginedetail off`; `always` puts every engine at reduced detail (listening tests only) |
 | `OPENFPS_ENGINE_TABLES=0` | Far engines run at half rate instead of reading their tables, as `/enginedetail half` |
 | `OPENFPS_ENGINE_TABLES_MB=256` | The most memory the engine tables may hold, MB; a model past it stays at half rate |
+| (the render cache's folder) | Engine tables are kept in its `engine-` folder beside the door renders and recorded once; `OPENFPS_RENDER_CACHE=off` keeps none, so each run records them again |
 | `OPENFPS_CYCLE_CACHE=0` | Engines at reduced detail run without the per-engine cycle cache (for comparing) |
 | `OPENFPS_CRASHDIR=folder` | `run-gtk-client.sh` only: where crash dumps go |
 

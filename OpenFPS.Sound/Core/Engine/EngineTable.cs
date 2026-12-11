@@ -1,5 +1,10 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace OpenFPS.Sound.Core.Engine;
 
@@ -260,6 +265,72 @@ public sealed class EngineTable
     private static float Blend(float a0, float a1, float b0, float b1, float ru, float lu)
         => (1f - ru) * (a0 + lu * (a1 - a0)) + ru * (b0 + lu * (b1 - b0));
 
+    // ── On disk ───────────────────────────────────────────────────────────────────────────────
+
+    private const int FileMagic = 0x4C42544F;   // "OTBL"
+
+    /// <summary>Writes the table under <paramref name="key"/> (EngineTables.Key), which a read must match.</summary>
+    public void Write(Stream stream, string key)
+    {
+        using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        w.Write(FileMagic);
+        w.Write(key);
+        w.Write(Cycles); w.Write(ByMap); w.Write(_area != null); w.Write(Bytes);
+        WriteArray(w, Rpms);
+        w.Write(Loads);
+        for (int l = 0; l < Loads; l++)
+            for (int r = 0; r < Rpms.Length; r++)
+            {
+                var p = Points[l, r];
+                WriteArray(w, p.Ex); WriteArray(w, p.In); WriteArray(w, p.Bl);
+                w.Write(p.ExScale); w.Write(p.InScale); w.Write(p.BlScale);
+                WriteArray(w, p.Starts);
+                w.Write(p.Map); w.Write(p.Torque); w.Write(p.Throttle); w.Write(p.Open);
+            }
+    }
+
+    /// <summary>A table written under <paramref name="key"/>, or null for another key or a file that is not one.</summary>
+    public static EngineTable? Read(Stream stream, string key)
+    {
+        using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        if (r.ReadInt32() != FileMagic || r.ReadString() != key) return null;
+        int cycles = r.ReadInt32(); bool byMap = r.ReadBoolean(), plate = r.ReadBoolean(); long bytes = r.ReadInt64();
+        var rpms = ReadArray<float>(r);
+        int loads = r.ReadInt32();
+        if (rpms.Length < 2 || loads < 2) return null;
+        var points = new Point[loads, rpms.Length];
+        for (int l = 0; l < loads; l++)
+            for (int k = 0; k < rpms.Length; k++)
+            {
+                short[] ex = ReadArray<short>(r), inn = ReadArray<short>(r), bl = ReadArray<short>(r);
+                float exScale = r.ReadSingle(), inScale = r.ReadSingle(), blScale = r.ReadSingle();
+                var starts = ReadArray<int>(r);
+                if (starts.Length != cycles + 2 || inn.Length != ex.Length || bl.Length != ex.Length) return null;
+                points[l, k] = new Point
+                {
+                    Ex = ex, In = inn, Bl = bl, ExScale = exScale, InScale = inScale, BlScale = blScale, Starts = starts,
+                    Map = r.ReadSingle(), Torque = r.ReadSingle(), Throttle = r.ReadSingle(), Open = r.ReadSingle(),
+                };
+            }
+        return new EngineTable(rpms, points, cycles, byMap, plate, bytes);
+    }
+
+    private static void WriteArray<T>(BinaryWriter w, T[] a) where T : unmanaged
+    {
+        w.Write(a.Length);
+        w.Write(MemoryMarshal.AsBytes(a.AsSpan()));
+    }
+
+    private static T[] ReadArray<T>(BinaryReader r) where T : unmanaged
+    {
+        int n = r.ReadInt32();
+        // A count no table holds is a damaged file, not an allocation to try.
+        if (n < 0 || n > 1 << 24) throw new InvalidDataException("engine table: bad length");
+        var a = new T[n];
+        r.BaseStream.ReadExactly(MemoryMarshal.AsBytes(a.AsSpan()));
+        return a;
+    }
+
     // ── The dyno ──────────────────────────────────────────────────────────────────────────────
 
     /// <summary>The engine alone on the dyno's brake (Driveline.DynoTorque), started the way a driver starts it.</summary>
@@ -376,6 +447,13 @@ public sealed class EngineTable
 /// thread of their own at the lowest priority, never where sounds are placed or mixed. Until one is ready the voice
 /// runs at half rate as before. They are held to a budget (OPENFPS_ENGINE_TABLES_MB, 256 by default); a model past it
 /// keeps the half-rate engine.
+///
+/// A built table is kept on disk where the host says (<see cref="Folder"/>; the client's is beside its door renders),
+/// so a model is recorded once, not every run: 27 to 40 s of a core a model, nine models on the city. Read back it is
+/// ready in well under a second. The folder is named by <see cref="Name"/>, a hash of the engine synthesis's sources
+/// (EngineModelFingerprint) and <c>Version</c>; each file by its model's whole profile, the rate and the recording
+/// settings (<see cref="Key"/>), so a changed engine or a retuned model is recorded again and nothing is played from
+/// an old one. Tables kept on disk are queued ahead of any still to be recorded.
 /// </summary>
 public static class EngineTables
 {
@@ -387,6 +465,20 @@ public static class EngineTables
         public volatile EngineTable? Table;
         public volatile string State = "waiting";
     }
+
+    /// <summary>The manual lever for a change the fingerprint cannot see (a file the synthesis starts to use, the format).</summary>
+    private const int Version = 1;
+    private const string Prefix = "engine-";
+
+    /// <summary>The folder name for this build's engine synthesis: its sources' hash and the version.</summary>
+    public static string Name => Prefix + EngineModelFingerprint.Hash + "-v" + Version;
+
+    /// <summary>Whether a folder beside the door renders is an engine tables' folder, of whatever build.</summary>
+    public static bool IsTableFolder(string name) => name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Where built tables are kept and read back from; null (the tests', the lab's) keeps none. Set by the host
+    /// before the first table is asked for.</summary>
+    public static string? Folder { get; set; }
 
     private static Entry[] _entries = [];
     private static readonly object Gate = new();
@@ -446,24 +538,123 @@ public static class EngineTables
              + string.Join("; ", all.Select(x => $"{x.Profile.Name} {x.State}"));
     }
 
+    /// <summary>
+    /// What a game table is recorded from: the model's whole profile, the rate, the valve jet and the game's settings and
+    /// loads, hashed. A file is named by it and holds it, so a file from another model or recording is never read.
+    /// </summary>
+    public static string Key(EngineProfile e, float rate, bool valveJet)
+    {
+        var s = EngineTable.Settings.Game;
+        var inv = CultureInfo.InvariantCulture;
+        string text = string.Join("|",
+            JsonSerializer.Serialize(e, KeyJson), rate.ToString("R", inv), valveJet ? "jet" : "nojet",
+            s.Step.ToString("R", inv), s.Cycles.ToString(inv), s.SettleSeconds.ToString("R", inv),
+            string.Join(",", EngineTable.GameLevels(e).Select(x => x.ToString("R", inv))));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..20].ToLowerInvariant();
+    }
+
+    // A profile may hold an infinity (a limit that is never reached), which plain JSON refuses.
+    private static readonly JsonSerializerOptions KeyJson =
+        new() { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
+
+    /// <summary>The file a model's table is kept in: its name for a reader of the folder, then its key.</summary>
+    internal static string FileOf(string folder, EngineProfile e, string key)
+    {
+        var name = new string(e.Name.Select(c => char.IsAsciiLetterOrDigit(c) ? char.ToLowerInvariant(c) : '_').ToArray());
+        return Path.Combine(folder, $"{name}-{key}.table");
+    }
+
     private static void Work()
     {
-        foreach (var entry in Queue.GetConsumingEnumerable())
+        // Those kept on disk first: a model half a minute in the recording must not hold back one read in a moment.
+        var toRecord = new Queue<Entry>();
+        while (true)
         {
-            if (Bytes >= BudgetBytes) { entry.State = "over the budget"; continue; }
-            entry.State = "building";
-            try
-            {
-                var clock = Stopwatch.StartNew();
-                var table = EngineTable.BuildForGame(entry.Profile, entry.Rate, new MixSettings { ValveJetNoise = entry.ValveJet });
-                Interlocked.Add(ref _bytes, table.Bytes);
-                entry.State = $"ready, {table.Bytes / 1048576.0:F0} MB in {clock.Elapsed.TotalSeconds:F0} s";
-                entry.Table = table;
-            }
-            catch (Exception ex)
-            {
-                entry.State = "failed: " + ex.Message;
-            }
+            Entry entry;
+            if (Queue.TryTake(out var next)) entry = next;
+            else if (toRecord.Count > 0) { Record(toRecord.Dequeue()); continue; }
+            else entry = Queue.Take();
+            if (Bytes >= BudgetBytes) entry.State = "over the budget";
+            else if (!Load(entry)) toRecord.Enqueue(entry);
         }
+    }
+
+    /// <summary>Reads a model's kept table, if there is one. Any failure only means it is recorded again.</summary>
+    private static bool Load(Entry entry)
+    {
+        string? folder = Folder;
+        if (folder == null) return false;
+        try
+        {
+            string key = Key(entry.Profile, entry.Rate, entry.ValveJet);
+            string path = FileOf(folder, entry.Profile, key);
+            if (!File.Exists(path)) return false;
+            var clock = Stopwatch.StartNew();
+            EngineTable? table;
+            using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
+                table = EngineTable.Read(f, key);
+            if (table == null) return false;
+            Interlocked.Add(ref _bytes, table.Bytes);
+            entry.State = $"ready, {table.Bytes / 1048576.0:F0} MB read in {clock.Elapsed.TotalMilliseconds:F0} ms";
+            entry.Table = table;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException)
+        {
+            return false;
+        }
+    }
+
+    private static void Record(Entry entry)
+    {
+        if (Bytes >= BudgetBytes) { entry.State = "over the budget"; return; }
+        entry.State = "building";
+        try
+        {
+            var clock = Stopwatch.StartNew();
+            var table = EngineTable.BuildForGame(entry.Profile, entry.Rate, new MixSettings { ValveJetNoise = entry.ValveJet });
+            Interlocked.Add(ref _bytes, table.Bytes);
+            entry.State = $"ready, {table.Bytes / 1048576.0:F0} MB in {clock.Elapsed.TotalSeconds:F0} s";
+            entry.Table = table;
+            Store(entry, table);
+        }
+        catch (Exception ex)
+        {
+            entry.State = "failed: " + ex.Message;
+        }
+    }
+
+    private static int _pruned;
+
+    /// <summary>Keeps a recorded table: written to a temporary file and moved, so a reader never sees half of it. Any
+    /// failure only means it is recorded again next run.</summary>
+    private static void Store(Entry entry, EngineTable table)
+    {
+        string? folder = Folder;
+        if (folder == null) return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            PruneOtherBuilds(folder);
+            string key = Key(entry.Profile, entry.Rate, entry.ValveJet);
+            string path = FileOf(folder, entry.Profile, key), temp = path + ".part";
+            using (var f = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+                table.Write(f, key);
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    /// <summary>Tables kept for another build's engine are stale: removed, once a run. Only engine folders are touched.</summary>
+    private static void PruneOtherBuilds(string folder)
+    {
+        if (Interlocked.Exchange(ref _pruned, 1) == 1) return;
+        var parent = Directory.GetParent(folder);
+        if (parent == null) return;
+        foreach (var other in parent.GetDirectories())
+            if (IsTableFolder(other.Name) && !string.Equals(other.Name, Name, StringComparison.OrdinalIgnoreCase))
+                other.Delete(recursive: true);
     }
 }

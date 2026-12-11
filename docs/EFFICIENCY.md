@@ -203,5 +203,14 @@ car's own worst of 2.0.
 A bare MixSettings has the tables off; the game's (FromEnvironment) has them on unless OPENFPS_ENGINE_TABLES=0, and the
 tests set that, so no table is built behind a render or a test.
 
-Left: the tables are built again at every start, four to six minutes of one core for the city's nine models. A cache
-on disk, keyed by the model, would end that.
+Built tables are kept on disk (2026-12-11), so a model is recorded once, not at every start: four to six minutes of
+one core for the city's nine models before. The client keeps them beside its door renders, in rendercache/engine-<hash>-v1
+under the local application data (or OPENFPS_RENDER_CACHE; `off` keeps none), the folder named by a hash of the engine
+synthesis's sources (EngineModelFingerprint, OpenFPS.Sound.csproj) so a changed engine records them again and the
+previous build's folder is removed. Each file is named by its model and a hash of its whole profile, the rate and the
+recording settings (EngineTables.Key), and holds that key, so a retuned model is recorded again and no file is read for
+another. A game table is 13 to 15 MB on disk and reads back in 4 to 8 ms against 27 to 40 s to record (i4_midsize and
+step_van); tables on disk are read ahead of any still to be recorded. They are not shipped with the Windows client: nine
+models would add about 130 MB to the zip, and the first run's half-rate engines are what every run had before.
+EngineTableCacheTests: a table read back is the one written, a key changes with the profile, the rate and the valve
+jet, and a kept table is read, not recorded.

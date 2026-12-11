@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-11
+- **Engine tables kept on disk (2026-12-11, docs/EFFICIENCY.md stage 5).** A far engine's table took 27 to 40 s of a
+  core to record, four to six minutes for the city's nine models at every start. Now each is kept beside the door
+  renders (rendercache/engine-<hash>-v1) and read back in 4 to 8 ms; the folder is named by a hash of the engine
+  synthesis's sources and each file by a hash of its model's whole profile and the recording, so a changed engine or
+  a retuned model is recorded again. Tables on disk are read before any still to be recorded. Nothing a voice plays
+  changes. Wire hash and door fingerprint do not move.
 - **Far engines read from their tables (2026-12-11, docs/EFFICIENCY.md stage 5).** A far engine whose model's table is
   built reads it instead of running at half rate: about 3.5 % of a core a car against 10 to 13 (16 to 21 in full), the
   engine itself about 1 % against 13 to 18. The tables are recorded from each model's own engine on a background
@@ -34,6 +40,8 @@
   fingerprint unchanged. Details in docs/GRAPHICS.md, "Frame stall, as built".
 - Heard by Cody: arriving on the city is clean and free of crackle (cars appear after about a second, moving in
   real time), and echoes and other rooms' reverb a block later cannot be told from before.
+- Heard by Cody: far engines read from their tables ("sound great"), and the sleeve brushing a wall as you slide
+  along it (2026-12-10, `WallBrush`, "sounds good").
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its

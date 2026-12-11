@@ -5,6 +5,7 @@ using OpenFPS.Audio.Fmod;
 using OpenFPS.Environment;
 using OpenFPS.Acoustics;
 using OpenFPS.Sound;
+using OpenFPS.Sound.Core.Engine;
 using OpenFPS.Sound.Core;
 
 namespace OpenFPS.Audio.Core;
@@ -81,6 +82,10 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         Paths = paths ?? AudioDataPaths.Beside(AppContext.BaseDirectory);
         DoorRenders = new DoorRenderCache(Paths);
         CartRenders = new CartRenderCache(Paths);
+        // Far engines' tables are kept beside the door renders when this world keeps those (the client's; a test's
+        // world keeps none, and records none).
+        if (Paths.RenderCache != null && Directory.GetParent(Paths.RenderCache) is { } renders)
+            EngineTables.Folder = Path.Combine(renders.FullName, EngineTables.Name);
         // The loader reads where the bank does.
         if (provider is FmodAudioProvider fmod) fmod.Sounds.Folder = Paths.Sounds;
         Options = (provider as FmodAudioProvider)?.Options ?? options ?? new AudioWorldOptions();

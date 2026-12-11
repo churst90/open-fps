@@ -1,5 +1,6 @@
 using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
+using OpenFPS.Sound.Core.Engine;
 
 namespace OpenFPS.Audio.Core;
 
@@ -86,7 +87,8 @@ public sealed class DoorRenderCache
             var parent = Directory.GetParent(dir);
             if (parent == null || !string.Equals(parent.Name, "rendercache", StringComparison.OrdinalIgnoreCase)) return;
             foreach (var other in parent.GetDirectories())
-                if (!string.Equals(other.Name, Name, StringComparison.OrdinalIgnoreCase) && !CartRenderCache.IsCartFolder(other.Name))
+                if (!string.Equals(other.Name, Name, StringComparison.OrdinalIgnoreCase) && !CartRenderCache.IsCartFolder(other.Name)
+                    && !EngineTables.IsTableFolder(other.Name))
                     other.Delete(recursive: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

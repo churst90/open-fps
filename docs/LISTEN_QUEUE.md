@@ -4,32 +4,6 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- Far engines read from their tables (2026-12-11, docs/EFFICIENCY.md stage 5). Restart the client. Each car model's
-  table is built in the background the first time a far car of that model is heard, about half a minute a model
-  (`/enginedetail` says which are ready); until then far cars run at half rate as before. Stand on Main Street's east
-  pavement at `/tp 8.0 45.0 0.2` (checked with `--walk-pair ears=`) with traffic about, and switch between
-  `/enginedetail on` (tables), `/enginedetail half` (the half-rate engine) and `/enginedetail off` (every engine in
-  full). Far cars should sound the same in all three; listen for a loop or sameness in a far car, a click or a jump
-  in pitch as a car comes near and is handed back to its full engine, and a far car revving where it should not. The
-  game's tables are a third of the set you heard (rpm steps of 8 % against 5, four cycles against six, five loads
-  against seven); renders at 150 m in `~/openfps-listen/wavetables-game/`, each `1_full`, `2_half_rate` and `3_table`.
-- APPROVED by Cody 2026-12-11 ("no big deal, couldn't even tell"): echoes and other rooms' reverb 21 ms later (2026-12-10, `OPENFPS_OFFMIX_REST`, on by default; `=0` is the old
-  way). Restart the client. They are the same sound a block (21 ms) behind the direct sound, which lightens the
-  mixer by about 17 points on a busy street. Stand on Main Street's east pavement at `/tp 8.0 45.0 0.2` (checked
-  with `--walk-pair ears=`), with traffic about: the echoes off the buildings should be as before, and a door or
-  voice heard from another room should sound the same. Say if the echo now trails a horn or a door slam in a way it
-  did not, and whether the crackle on arrival is rarer. A/B clips in `~/openfps-listen/offmix-rest/`:
-  `echoes_idle_50m` and `echoes_pass_50kmh` (V8 on Main Street) and `busy_street`, each `A_inline` and
-  `B_offloaded`.
-- Your sleeve brushing a wall as you slide along it (2026-12-10, `WallBrush`). Restart the server and update the
-  client (the wire hash moves). In Brandt Court's lobby, `/tp -14.2 157.1 0.1`, face northeast and hold W: after about
-  6 m you meet the brick east wall and slide north along it, with the sleeve brushing at your right shoulder for as
-  long as you hold W. Let go and it stops. Then from the same spot face southwest: the plaster stairwell wall, slid
-  along southward, again at your right, its peaks about 6 dB softer than the brick's. Both walks checked with
-  `--walk-pair` (server and client the same to the millimetre). Say whether it sounds like cloth on a wall, whether it
-  is too loud or too quiet beside your footsteps (it is set 6 dB under them), and whether starting about a third of a
-  second late is noticeable. When you stop, a faint creak can follow for half a second as the solver settles; say if
-  it bothers you.
 - Rooms open to the outdoors ring longer (2026-12-10, open-once). An opening was counted twice, in the room's
   lining and again by the route out through it, so open rooms died away too fast. Restart the server and update the
   client (the wire hash moves). Clap or fire once and listen to the tail: the parking garage, level 0
