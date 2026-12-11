@@ -135,6 +135,23 @@ public sealed class Scene : IDisposable
         => F.ofg_sun_shadows(_handle, mapSize, cascades, farMetres, contactShadows ? 1 : 0);
 
     /// <summary>
+    /// The undersides of the bodies standing clear of the ground, each nine floats in the engine's frame: its centre and
+    /// the half-edges along its two sides. They darken the sky's light on whatever lies beneath them by the share of the
+    /// sky they hide (sky.fs), at most 16 of them. False if the library is older than this call.
+    /// </summary>
+    public bool Occluders(float[] parallelograms, int count)
+    {
+        var filament = new float[count * 9];
+        for (int i = 0; i < count * 3; i++)
+        {
+            var v = Axes.ToFilament(new Vector3(parallelograms[3 * i], parallelograms[3 * i + 1], parallelograms[3 * i + 2]));
+            filament[3 * i] = v.X; filament[3 * i + 1] = v.Y; filament[3 * i + 2] = v.Z;
+        }
+        try { F.ofg_occluders(_handle, filament, (uint)count); return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    /// <summary>
     /// The sun's shadow map's biases, near and far hints, cascade splits and its two switches, as Filament's
     /// ShadowOptions take them (see the C face). False if the library is older than this call.
     /// </summary>

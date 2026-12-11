@@ -345,7 +345,45 @@ public sealed class WorldPicture
         foreach (var (id, held) in _bodies)
             if (!_bodiesSeen.Contains(id)) { RemoveBody(scene, held); (gone ??= new()).Add(id); }
         if (gone != null) foreach (int id in gone) _bodies.Remove(id);
+        Shade(scene, bodies);
     }
+
+    private const int ShadingMax = 16;
+    private readonly float[] _undersides = new float[ShadingMax * 9];
+    private bool _shading;
+
+    /// <summary>
+    /// Tells the scene each body's underside where it stands clear of its own base (the shell's bottom, 2 cm or more over
+    /// the origin, which is where the body stands), so the sky's light is cut off the ground beneath it as the body cuts
+    /// off the sky: under a car the road is darker than beside it. Any body alike; the 16 largest are kept.
+    /// </summary>
+    private void Shade(Scene scene, IReadOnlyList<Body> bodies)
+    {
+        var shown = new List<(float Area, Vector3 Centre, Vector3 U, Vector3 W)>();
+        foreach (var b in bodies)
+        {
+            var lo = b.Shape.BoundsMin; var hi = b.Shape.BoundsMax;
+            float hx = 0.5f * (hi.X - lo.X), hz = 0.5f * (hi.Z - lo.Z);
+            if (lo.Y < Clearance || hx <= 0f || hz <= 0f) continue;
+            var centre = b.Position + Vector3.Transform(new Vector3(0.5f * (lo.X + hi.X), lo.Y, 0.5f * (lo.Z + hi.Z)), b.Rotation);
+            shown.Add((hx * hz, centre, Vector3.Transform(new Vector3(hx, 0f, 0f), b.Rotation),
+                       Vector3.Transform(new Vector3(0f, 0f, hz), b.Rotation)));
+        }
+        if (shown.Count == 0 && !_shading) return;
+        shown.Sort((a, b) => b.Area.CompareTo(a.Area));
+        int n = Math.Min(shown.Count, ShadingMax);
+        for (int i = 0; i < n; i++)
+        {
+            var (_, c, u, w) = shown[i];
+            c.CopyTo(_undersides, 9 * i); u.CopyTo(_undersides, 9 * i + 3); w.CopyTo(_undersides, 9 * i + 6);
+        }
+        scene.Occluders(_undersides, n);
+        _shading = n > 0;
+    }
+
+    /// <summary>The least height, over a body's origin, of an underside that shades the ground below it (m): under it the
+    /// ground is a surface the sky reaches round the edges. Estimate: a tyre's tread is 8 mm deep.</summary>
+    private const float Clearance = 0.02f;
 
     // Makes the tyre shape of every size a body's wheels ask for, one at a time on the niced thread; the render
     // thread only ever sees a finished shape.

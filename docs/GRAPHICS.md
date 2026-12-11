@@ -1535,6 +1535,49 @@ within a degree of its mark in 0.23 s, and a held sweep at 180 degrees a second 
 turn goes round the vertical. The picture runs about one game-loop frame behind; the ears do not wait for it, and
 the turns themselves still snap for the ears as before.
 
+### Car shadows, as built (2026-12-11)
+
+Cody, 12-11: a car's shadow looks as if it floats. `CarShadowPictureTests` draws a 1.95 by 5.1 m car on asphalt at
+sun heights of 45, 31 and 12 degrees (hours 12, 15, 17 on an equinox day), from above and three-quarter and from
+the side at 12 cm over the road, and reads the road's brightness (luma, 0 to 255) at known ground points.
+
+The cause was not the shadow's bias. The first road sample past the car's flank (x = 1.0 m, the flank is at 0.975)
+is already in shadow at hour 15 (luma 34 against 63 on the open road), whatever the bias or the cascades: constant
+bias 0.001 and normal bias 1 (Filament's), or 0.0005 and 0.3 with stable shadows and no light-space warp, and
+cascade splits at 0.125, 0.25, 0.5 or 0.04, 0.12, 0.4 of the range all start the shadow at the flank. So the
+biases and the splits stay as they are. The cause was the missing darkening under the car: the sky's light reached
+the road beneath the car as if the car were not there. Measured in the side view, the road under the car's middle
+was 146 at noon against 161 on the open road beside it (hour 15: 137 against 150; hour 17: 130 against 134), a
+tenth darker, where a real underside hides nearly the whole sky from it and leaves only light bounced from beside.
+Screen-space occlusion (radius 0.5 m) is too small for a 10 to 20 cm gap under a 5 m car, and the sky map
+(`sky.fs`) is built from the static world, in 2 m cells, with no cars in it.
+
+Each body that stands clear of the ground now hides the sky from what lies beneath it. `WorldPicture.Shade` takes
+every body whose shell's bottom is 2 cm or more over its origin (a tyre's tread is 8 mm deep, so a body resting on
+its feet is not counted), as a parallelogram at the shell's bottom, as wide and as long as its bounds and turned with
+the body; it keeps the 16 largest and hands them to `Scene.Occluders`, which uploads them into one 48 by 2 float
+texture made once and bound once to every surface and textured instance (`ofg_occluders`). `sky.fs` (`bodiesOver`)
+takes, for each one beneath which the face lies (the face is below its plane, all four corners are in front of the
+face and it is within 2.5 m of its edge), the share of the sky it hides as its view factor from the face, Lambert's
+formula for a polygon: the sum, over its four edges, of the angle the edge makes at the face times the cosine of the
+face's normal with the edge's plane's normal, over 2 pi. That share scales the sky's light as the sky map's does. It
+is the same rule for every body, by shape and height, with no car name, map or model in it, and a roof, a wall or
+the body's own panels never take it.
+
+Measured after, same views: the road under the car's middle is 23 at noon, 15 at hour 15 and 20 at hour 17, against
+158, 145 and 126 beside the car and 158, 150 and 129 on the open road. The sun's shadow is unchanged: the flank
+still starts it. `TheRoadUnderACarIsDark` asserts the underside is under 0.3 of the open road at all three hours,
+and `TheShadowStartsAtTheFlank` that the shadow has no lit gap at the flank. At hour 17 the picture shows a
+lighter stretch of road inside the long shadow, 2.25 to 5 m out; it does not move with the biases, the splits or
+the stability setting, so it is not a bias or cascade artifact.
+
+Costs a frame: with no body clear of the ground, one texel fetch in each fragment and no upload; with bodies, an
+upload of 96 floats, and per fragment up to 16 loops of about 40 operations, each skipped at once unless the
+fragment lies beneath that body's footprint (in practice one or two). `Shade` sorts the bodies in view, tens at most,
+on the render thread. The library is rebuilt; an older one without `ofg_occluders` draws as before (the wrapper
+catches the missing entry point). Graphics only: the wire hash bbcafc1d93a7 and the door fingerprint 2e3eb8421f15 do
+not move.
+
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game
   windows. The work in progress (contact delivery, doors, your own feet, the money ledger) touches sound, physics

@@ -62,6 +62,7 @@ public class CarShadowPictureTests
                 scene.SunShadowTuning(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9] != 0, v[10] != 0);
             }
             picture.Update(scene, world, bodies, double.MaxValue);
+            if (System.Environment.GetEnvironmentVariable("OPENFPS_NOUNDER") == "1") scene.Occluders(new float[9], 0);
             ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
         }, out string error);
         Assert.True(rgba != null, error);
@@ -106,23 +107,58 @@ public class CarShadowPictureTests
         if (!string.IsNullOrEmpty(folder)) File.AppendAllText(Path.Combine(folder, "carshadow-report.txt"), line + "\n");
     }
 
+    private static float Road(byte[] rgba, Vector3 eye, Vector3 target, float x, float z)
+    {
+        var (px, py) = Project(new Vector3(x, 0f, z), eye, target);
+        return Luma(rgba, px, py);
+    }
+
+    /// <summary>
+    /// The road under a parked car's middle is dark, at every sun height: the car hides the sky from it as it does from
+    /// the road beside (a tenth of the light before, ~145 against ~160 at noon), and the shadow starts at the tyre's
+    /// flank with no lit gap between (measured: the first road sample past the flank, 2.5 cm out, is in shadow).
+    /// </summary>
+    [GraphicsFact]
+    public void TheRoadUnderACarIsDark()
+    {
+        foreach (float hour in new[] { 12f, 15f, 17f })
+        {
+            var low = new Vector3(-9f, 0.12f, 0f);
+            var lowTarget = new Vector3(0f, 0.12f, 0f);
+            var (side, _) = Draw($"carshadow-h{hour}-side", hour, low, lowTarget);
+            float under = (Road(side, low, lowTarget, -0.5f, 0f) + Road(side, low, lowTarget, 0f, 0f) + Road(side, low, lowTarget, 0.5f, 0f)) / 3f;
+            float open = (Road(side, low, lowTarget, -5f, 0f) + Road(side, low, lowTarget, -4.5f, 0f) + Road(side, low, lowTarget, -4f, 0f)) / 3f;
+            Report($"hour {hour}: road under the middle {under:F0}, open road {open:F0}");
+            Assert.True(under < 0.3f * open, $"hour {hour}: under the car {under:F0}, open road {open:F0}");
+        }
+    }
+
+    [GraphicsFact]
+    public void TheShadowStartsAtTheFlank()
+    {
+        var eye = new Vector3(5f, 9f, -9f);
+        var target = new Vector3(2f, 0f, 0f);
+        var (rgba, _) = Draw("carshadow-h15-high", 15f, eye, target);
+        float atFlank = Road(rgba, eye, target, 1.0f, 0f), lit = Road(rgba, eye, target, 5.0f, 0f);
+        Report($"hour 15: road at the flank {atFlank:F0}, open road 4 m out {lit:F0}");
+        Assert.True(atFlank < 0.7f * lit, $"the road at the flank is {atFlank:F0}, open road {lit:F0}: a lit gap");
+    }
+
     [GraphicsFact]
     public void Measure()
     {
         Report("--- " + (System.Environment.GetEnvironmentVariable("OPENFPS_SHADOW") ?? "defaults"));
         foreach (float hour in new[] { 12f, 15f, 17f })
         {
-            // Sun-side gap: along x from the car's east flank outward at z = 0, the road's luma every 0.25 m.
             var eye = new Vector3(5f, 9f, -9f);
             var target = new Vector3(2f, 0f, 0f);
             var (rgba, el) = Draw($"carshadow-h{hour}-high", hour, eye, target);
             Report($"hour {hour} sun {el:F1} deg, road east of the car at z=0, x 0.5..6.5 every 0.25 m:");
             Report("  " + Profile(rgba, eye, target, new Vector3(0.5f, 0f, 0f), new Vector3(6.5f, 0f, 0f), 24));
-            // Under the car: from the end, 10 cm over the road, looking along the car, the road at x=0 from z=-6 to 6.
-            var low = new Vector3(0f, 0.1f, -9f);
-            var lowTarget = new Vector3(0f, 0.1f, 0f);
-            var (rgba2, _) = Draw($"carshadow-h{hour}-end", hour, low, lowTarget);
-            Report("  end on, road at x=0, z -6..6 every 0.5 m: " + Profile(rgba2, low, lowTarget, new Vector3(0f, 0f, -6f), new Vector3(0f, 0f, 6f), 24));
+            var low = new Vector3(-9f, 0.12f, 0f);
+            var lowTarget = new Vector3(0f, 0.12f, 0f);
+            var (rgba2, _) = Draw($"carshadow-h{hour}-side", hour, low, lowTarget);
+            Report("  side on, road at z=0, x -6..6 every 0.5 m: " + Profile(rgba2, low, lowTarget, new Vector3(-6f, 0f, 0f), new Vector3(6f, 0f, 0f), 24));
         }
     }
 }

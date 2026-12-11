@@ -11,7 +11,8 @@ material {
         { type : sampler2d, name : wetMap, precision : high },
         { type : sampler2d, name : skyMap },
         { type : float4, name : skyFrame },
-        { type : float3, name : bounceColour }
+        { type : float3, name : bounceColour },
+        { type : sampler2d, name : occluders, precision : high }
     ],
     specularAmbientOcclusion : simple,
     requires : [ tangents ]

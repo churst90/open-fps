@@ -173,6 +173,10 @@ struct Graphics {
     uint32_t skySize = 0;
     float4 skyFrame = float4(0.0f);
     float3 bounceColour = float3(1.0f);
+    // The undersides of the nearest bodies that stand clear of the ground (sky.fs): OccluderMax parallelograms of three
+    // texels each, the centre and the two half-edges, then in the second row the count. One texture made once and bound
+    // once, only its texels change a frame.
+    Texture* occluders = nullptr;
     // One worker transcodes the textures, one at a time, at the render thread's lowered priority: a city's sets
     // arrive in turn, and a 2K set is tens of milliseconds a map, far more than a frame.
     std::thread worker;
@@ -228,8 +232,12 @@ void makeWetMap(Graphics* g, uint32_t size) {
     if (old) g->engine->destroy(old);
 }
 
+// How many undersides sky.fs reads (its OccluderMax), and the texels each takes.
+constexpr uint32_t OccluderMax = 16;
+
 // Gives an instance the sky map and where it lies.
 void skyOf(Graphics* g, MaterialInstance* instance) {
+    instance->setParameter("occluders", g->occluders, TextureSampler(TextureSampler::MinFilter::NEAREST, TextureSampler::MagFilter::NEAREST));
     instance->setParameter("skyMap", g->skyMap, wetSampler());
     instance->setParameter("skyFrame", g->skyFrame);
     instance->setParameter("bounceColour", g->bounceColour);
@@ -469,6 +477,16 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     // One dry cell, which no shader reads until the globals give the map a cell size.
     const uint16_t dry[4] = {0, 0, 0, 0};
     uploadWetMap(g, dry, 1);
+    g->occluders = Texture::Builder()
+        .width(OccluderMax * 3).height(2).levels(1)
+        .sampler(Texture::Sampler::SAMPLER_2D)
+        .format(Texture::InternalFormat::RGBA32F)
+        .build(*engine);
+    {
+        float none[OccluderMax * 3 * 2 * 4] = {};
+        g->occluders->setImage(*engine, 0, Texture::PixelBufferDescriptor(
+            copyOf(none, OccluderMax * 3 * 2 * 4), sizeof(none), Texture::Format::RGBA, Texture::Type::FLOAT, freeArray<float>));
+    }
     // One cell open to the whole sky, which no shader reads until a frame gives the map a cell size.
     const uint16_t open[4] = {0x3C00, 0x3C00, 0, 0};
     uploadSkyMap(g, open, 1, float4(0.0f), float3(1.0f));
@@ -823,6 +841,21 @@ OFG_API int32_t ofg_wet_map(Graphics* g, const uint16_t* cells, uint32_t size) {
     uploadWetMap(g, cells, size);
     return 1;
     )
+}
+
+// The undersides of bodies standing clear of the ground, nearest first, as parallelograms in Filament's frame: nine
+// floats each, the centre, the half-edge along one side and the half-edge along the other. Each darkens the sky's light
+// on the surfaces beneath it by the share of the sky it hides (sky.fs). At most OccluderMax are kept; 0 clears them.
+OFG_API void ofg_occluders(Graphics* g, const float* parallelograms, uint32_t count) {
+    if (count > OccluderMax) count = OccluderMax;
+    const uint32_t texels = OccluderMax * 3;
+    float* data = new float[texels * 2 * 4]();
+    for (uint32_t i = 0; i < count; i++)
+        for (uint32_t k = 0; k < 9; k++)
+            data[(i * 3 + k / 3) * 4 + k % 3] = parallelograms[i * 9 + k];
+    data[texels * 4] = float(count);
+    g->occluders->setImage(*g->engine, 0, Texture::PixelBufferDescriptor(
+        data, size_t(texels) * 2 * 4 * sizeof(float), Texture::Format::RGBA, Texture::Type::FLOAT, freeArray<float>));
 }
 
 // Sets how much of the sky each place sees (SkyMap): size * size cells, four half floats a cell, the share seen on the
@@ -1502,6 +1535,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     g->textures.clear();
     if (g->wetMap) g->engine->destroy(g->wetMap);
     if (g->skyMap) g->engine->destroy(g->skyMap);
+    if (g->occluders) g->engine->destroy(g->occluders);
     delete g->ktx;
     if (g->textured) g->engine->destroy(g->textured);
     if (g->clear) g->engine->destroy(g->clear);

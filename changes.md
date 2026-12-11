@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-11
+- A parked car's shadow no longer floats. Measured first: the sun's shadow already starts at the car's flank (the
+  road at the flank is 34 against 63 open at hour 15), whatever the bias or the cascades, so they stay as they are;
+  the fault was the road under the car, only a tenth darker than the open road (146 against 161 at noon) because the
+  sky's light reached it as if the car were not there. Each body standing clear of the ground now hides the sky from
+  what lies beneath it by its view factor (Lambert's formula for a polygon, in `sky.fs`), the same rule for every
+  body: the road under the car's middle is 23 at noon, 15 at hour 15 and 20 at hour 17, against 158, 145 and 126
+  beside it. `CarShadowPictureTests`; docs/GRAPHICS.md, "Car shadows, as built". The Linux library is rebuilt (a
+  16-body texture and the shader); the Windows one comes from CI after a push, and until then the Windows client keeps
+  the old shadows. Graphics only: the wire hash bbcafc1d93a7 and the door fingerprint 2e3eb8421f15 do not move.
 - Ten more rim styles, varied per car. Rally, Mag5, Slot5, DogDish, Cover (hubcap), Mesh, Spoke10, Split5, Wire
   and Lug8, built from fractions of the rim radius, some with chrome trim (a ring, a cap, nuts) drawn as a third
   mesh per wheel. A livery lists its rims or names a set, and each car's id picks one: muscle cars and coupes take
