@@ -186,9 +186,12 @@ public static class PictureSpike
         {
             // The sky map, timed as the client's niced thread builds it (the picture builds its own in Build).
             var built = System.Diagnostics.Stopwatch.StartNew();
-            var skyMap = SkyMap.Build(snap.Geometry, eye);
+            var skyMap = SkyMap.Build(snap.Geometry, eye, lamps: lamps.On(ClientGraphicsSystem.AmbientLux(sky), hour < 12f));
+            int cell = Math.Clamp((int)MathF.Floor((eye.X - skyMap.Origin.X) / skyMap.CellMetres), 0, skyMap.Size - 1)
+                       + skyMap.Size * Math.Clamp((int)MathF.Floor((eye.Z - skyMap.Origin.Y) / skyMap.CellMetres), 0, skyMap.Size - 1);
             Console.WriteLine($"  sky map {skyMap.Size}x{skyMap.Size} of {skyMap.CellMetres} m built in {built.Elapsed.TotalMilliseconds:F0} ms; "
-                            + $"here {skyMap.At(eye, covered: false):F2} on top, {skyMap.At(eye, covered: true):F2} under cover; "
+                            + $"here {skyMap.At(eye, covered: false):F2} on top, {skyMap.At(eye, covered: true):F2} under cover, "
+                            + $"its floor throwing up {skyMap.Bounce[cell]:F0} lux and its cover {skyMap.Returned[cell]:F0} back down; "
                             + $"eye sees {SkyView.Factor(snap.Geometry, eye):F2} of the sky");
         }
         int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;

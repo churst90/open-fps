@@ -169,7 +169,8 @@ public class LampsTests
 
         var lit = field.Choose(eye, 50_000, false, world);
         Assert.Equal(new[] { 2, 1 }, lit.Lamps.Select(l => l.Id));
-        Assert.Equal(field.All[1].IlluminanceFacing(eye), lit.EyeLux, 6);
+        // No floor under the eye here, so its light is taken at the eye, on a level face as the daylight's is.
+        Assert.Equal(field.All[1].Illuminance(eye, Vector3.UnitY), lit.EyeLux, 6);
         // With no world both are in sight, the brighter first.
         Assert.Equal(new[] { 1, 2 }, field.Choose(eye, 50_000, false, null).Lamps.Select(l => l.Id));
     }

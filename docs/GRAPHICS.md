@@ -388,13 +388,28 @@ on a niced thread when the eye has moved 8 m, or 1.5 m up or down, or 5 s after 
 0.56 s of a core on the city. It replaced one factor measured at the eye and applied to the whole scene, which left
 the street seen from a lobby black.
 
+The map also carries the lamps' light thrown back up by each covered floor (2026-12-10). For each covered cell the
+lit lamps within 16 m are ranked by the light each puts on that floor, and the 16 brightest are cast for sight of it;
+their sum times the floor's albedo, summed with what its ceiling sends back as between two planes without end
+(rho E / (1 - rho_floor rho_ceiling)), is what the floor throws up, and the ceiling's albedo times that is what comes
+back down. Both are spread over the nine cells round each, as a face sees a plane a storey away. The shaders light a
+covered face by them as matt emission weighted by the exposure: the floor's share by (1 - n.y) / 2, the ceiling's by
+(1 + n.y) / 2, over pi and times the face's albedo, in one colour for the map, the lamps' colours on their floors'.
+Without it a garage drew its pools on a black ceiling; with it, at `/tp -66.75 62 0.3` at 22:00, the floor under a
+panel throws up 69 lux, its ceiling 35 back down, and the ceiling, the walls and the floor between the drawn pools show.
+Only one bounce of each: walls send nothing on. The map with lamps takes 0.54 to 0.68 s on the city, and is built again
+when the number of lamps lit changes, counted every 2 s.
+
 The meter stands where the eye does (`Photometer.Sight`): the sky it sees, whether the sun and the moon reach it,
 and the daylit share of the view ahead, 64 cosine-weighted rays about the way it looks, a ray being daylit if it
-meets nothing within 100 m or meets a surface a ray straight up from which escapes. The eye adapts to the light
-it stands in or to the daylight it looks at, whichever is more. Out of doors both are all of it and the exposure is
-as before. In the Marlow Tower lobby (`/tp -11.6 -102.0 0.1`) at the equinox noon, looking out of the glass door,
-the building across the road went from black (mean luma 0.1 of 255) to 99 and the road from 52 to 190, none of it
-clipped; turned away from the door, the lobby went from black (0.4) to 69, its floor 178, by its lamps. The sight
+meets nothing within 100 m or meets a surface a ray straight up from which escapes. The eye adapts to the
+log-average of the light it stands in and the daylight, weighted by the daylit share ahead (Krawczyk, Myszkowski and
+Seidel 2005 adapt to the log-average luminance of the view). Out of doors both are all of it and the exposure is as
+before. Until 2026-12-10 it took whichever was more, the light stood in or the daylight times the share ahead; in a
+garage at noon, with its openings 3% of the view, that was 3 000 lux against its lamps' 371 and the garage drew black.
+The log-average there is within an EV of the lamps'. In the Marlow Tower lobby (`/tp -11.6 -102.0 0.1`) at the
+equinox noon the lobby's mean luma is 105 to 200 of 255 by heading; looking east through its glass door the street
+now clips white, where the old rule kept it at 99 to 190 and the lobby round the door dark. The sight
 is measured on a niced thread when the eye moves a metre or turns 10 degrees, and every half second. A room with
 no lamp is still dark away from its door: there is no light from one wall to another yet.
 
@@ -483,8 +498,9 @@ thread, whenever the eye has moved half a metre or a quarter of a second has pas
 ranked by the pool of light each makes where its axis lands, as a white matt floor there seen from the eye would
 show it (lumens over pi times the square of the distance to the pool); the 64 brightest are asked by a ray whether the
 eye sees their pools; 16 are drawn, those whose pools are in sight first, then those behind something, which still
-light a floor round a corner. The light on the eye itself, from the fittings in sight, joins the sky's in the camera's
-incident meter. Until 12-09 the rank was that light on the eye, so a downlight whose cone never reached the eye
+light a floor round a corner. The light the eye stands in, from the fittings in sight of the floor under it on that
+level floor, joins the sky's in the camera's incident meter. Until 2026-12-10 it was the light on the eye itself, each
+fitting's toward it; under a garage's 2.5 m ceiling that was 8 640 lux, a daylight exposure, and the garage drew black. Until 12-09 the rank was that light on the eye, so a downlight whose cone never reached the eye
 scored nothing: from City Hall's lobby the 7 m ceiling's lamps took all 16, and the corridor through the lobby's
 south opening drew black. Now 14 lobby lamps and the corridor's two nearest are drawn, and its floor, walls and door
 show. Only the 128 roughest-ranked lamps cast for their landing each time; the landing is kept per world. Spots that leave are removed

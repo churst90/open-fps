@@ -23,7 +23,8 @@ public sealed class LampField
     /// <summary>One entity that may carry lamps, as the client's snapshot has it.</summary>
     public readonly record struct Fixture(int Id, string PrefabId, Vector3 At, Quaternion Turn, Vector3 Size);
 
-    /// <summary>The lamps drawn from one place, and the light the ones in sight put on the eye, lux.</summary>
+    /// <summary>The lamps drawn from one place, and the light the ones in sight put where the eye stands, lux: on a level
+    /// floor, as the daylight's is measured.</summary>
     public sealed record Lit(IReadOnlyList<Lamp> Lamps, double EyeLux);
 
     /// <summary>No lamps on, nothing on the eye.</summary>
@@ -157,13 +158,40 @@ public sealed class LampField
     public static bool IsOn(in Lamp lamp, double ambientLux, bool morning)
         => !lamp.Photocell || Photocell.IsOn(lamp.Id, ambientLux, morning);
 
+    /// <summary>The lamps lit in <paramref name="ambientLux"/>, as <see cref="IsOn"/> decides each.</summary>
+    public List<Lamp> On(double ambientLux, bool morning)
+    {
+        var on = new List<Lamp>();
+        foreach (var lamp in All)
+            if (IsOn(lamp, ambientLux, morning)) on.Add(lamp);
+        return on;
+    }
+
+    /// <summary>How far above the floor the rays to the fittings start, metres: clear of the floor's own face.</summary>
+    private const float StandingRayMetres = 0.05f;
+
     /// <summary>
-    /// The lamps to draw at <paramref name="eye"/> and the light the visible ones put on it. With no world every lamp
-    /// counts as seen. <paramref name="land"/> false draws every lamp to its fitting's inverse-square cut, as before
+    /// Where the eye stands: the floor under it, or the eye itself with no world or no floor. The eye adapts to the
+    /// light it stands in, which is what the floor round it shows; a panel just over the head lights the eye far more
+    /// than anything it looks at (12-10: under a garage's 2.5 m ceiling the light on the eye was 8 640 lux and the
+    /// garage drew black).
+    /// </summary>
+    private static Vector3 Ground(Vector3 eye, TriangleWorld? world, ref AcceptAll accept)
+    {
+        if (world == null) return eye;
+        float floor = world.FloorAt(eye.X, eye.Z, eye.Y, GeometryLayers.Physical, ref accept, out _);
+        return floor > -999f ? new Vector3(eye.X, floor, eye.Z) : eye;
+    }
+
+    /// <summary>
+    /// The lamps to draw at <paramref name="eye"/> and the light the ones in sight put on the floor under it. With no
+    /// world every lamp counts as seen and the light is taken at the eye. <paramref name="land"/> false draws every lamp to its fitting's inverse-square cut, as before
     /// the cones were landed: for the instruments that compare the two.
     /// </summary>
     public Lit Choose(Vector3 eye, double ambientLux, bool morning, TriangleWorld? world, bool land = true)
     {
+        var accept = new AcceptAll();
+        var ground = Ground(eye, world, ref accept);
         var facing = new List<(int Index, double Lux)>();
         var near = new List<(int Index, double Lux)>();
         for (int i = 0; i < All.Count; i++)
@@ -172,9 +200,9 @@ public sealed class LampField
             // Ranked first by the fitting, uncast: casting every lamp's landing in a city is the cost.
             double rough = All[i].PoolFacing(eye);
             if (rough > Lamp.FadeLux) near.Add((i, rough));
-            if (Vector3.DistanceSquared(All[i].At, eye) > All[i].Fitting.FalloffMetres * All[i].Fitting.FalloffMetres) continue;
+            if (Vector3.DistanceSquared(All[i].At, ground) > All[i].Fitting.FalloffMetres * All[i].Fitting.FalloffMetres) continue;
             var lamp = land ? Landed(i, world) : All[i];
-            double lux = lamp.IlluminanceFacing(eye);
+            double lux = lamp.Illuminance(ground, Vector3.UnitY);
             if (lux > Lamp.FadeLux) facing.Add((i, lux));
         }
         if (near.Count == 0 && facing.Count == 0) return None;
@@ -189,16 +217,17 @@ public sealed class LampField
         }
         pools.Sort((a, b) => b.Lux.CompareTo(a.Lux));
 
-        // The light on the eye is the fittings' it can see: what its exposure is set by.
-        var accept = new AcceptAll();
+        // The light the eye stands in is what the fittings in sight of the floor under it put there: what its exposure
+        // is set by, as the daylight's is.
         double eyeLux = 0.0;
+        var from = ground + Vector3.UnitY * StandingRayMetres;
         for (int k = 0; k < facing.Count && k < Sighted; k++)
         {
             var at = All[facing[k].Index].At;
-            Vector3 to = at - eye;
+            Vector3 to = at - from;
             float d = to.Length();
             // Stopped short of the fitting itself, which sits on the ceiling's or the arm's own face.
-            if (world == null || d < 0.1f || !world.Any(eye, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref accept))
+            if (world == null || d < 0.1f || !world.Any(from, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref accept))
                 eyeLux += facing[k].Lux;
         }
 
