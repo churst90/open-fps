@@ -127,12 +127,14 @@ public static class PictureSpike
                         + $"in {snap.Geometry?.Instances.Length ?? 0} pieces, built in {clock.ElapsedMilliseconds} ms");
 
         var carLights = new List<CarLights.Light>();
-        var bodies = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling) }
-            .BodiesOf(snap, -1, eye, 0.0, carLights);
+        var lamps = ClientGraphicsSystem.LampsOf(snap);
+        var drawing = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling) };
+        drawing.UseLamps(lamps);
+        drawing.FittingLight(ClientGraphicsSystem.AmbientLux(sky), hour < 12f);
+        var bodies = drawing.BodiesOf(snap, -1, eye, 0.0, carLights);
         if (args.Contains("unshadowed"))
             for (int i = 0; i < carLights.Count; i++) carLights[i] = carLights[i] with { Shadows = false };
         Console.WriteLine($"  {carLights.Count} car lights, {carLights.Count(l => l.Shadows)} shadowed");
-        var lamps = ClientGraphicsSystem.LampsOf(snap);
         var lit = lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry);
         Console.WriteLine($"  {lamps.All.Count:N0} lamps in the world; {lit.Lamps.Count} drawn from here, "
                         + $"{lit.EyeLux:F1} lux on the eye from those in sight");

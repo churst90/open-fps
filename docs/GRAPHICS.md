@@ -315,6 +315,15 @@ the C face only hands Filament what C# worked out.
    spread. Street lights switch on at dusk by their photocells' figure. This step follows the city-hall and
    catalogue work, which change the same generator, and is based on them.
 
+   Fittings are drawn too (12-10), by the client alone: the server's street light is a column and nothing more, so
+   `LampFittings` gives each one an arm from the column top out by its overhang and a lantern housing whose lens
+   plate faces down along the lamp's axis, and each room's panel a frame and a diffuser under the ceiling. They are
+   `Part`s on a body of no shape, made once when the lamps are gathered, in two states (lens dark, lens glowing), so
+   a photocell's change builds nothing; the glow is set only when a lens changes, at the lamps' 2 s count. A lens
+   glows at its fitting's axis candela over its face, as a car's lamps do (`CarLights.Luminance`): 14 500 lm over a
+   0.6 x 0.3 m lens (an estimate) is 22 000 cd/m2, 3 600 lm over a 0.56 m diffuser 5 600. Street fittings are drawn
+   to 250 m, rooms' to 40 m from the room. No collider, wire or sound geometry changes.
+
 Each step ends with pictures at fixed spots (noon, low sun, civil twilight, moonlit night, indoors), checked by
 their pixels as stage 2's are. What stage 3 leaves: clouds and the weather's light (the backlog), the city's own
 glow on the night sky from its lamps, the eye's colour loss in the dark (stage 10, with the tone curve).

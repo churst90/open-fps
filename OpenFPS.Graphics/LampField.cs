@@ -38,9 +38,13 @@ public sealed class LampField
     private double[] _landing, _axis;
     private TriangleWorld? _landingWorld;
 
-    private LampField(List<Lamp> all)
+    /// <summary>The fittings the lamps hang in, one for each entity that carries lamps, as <see cref="LampFittings"/> draws them.</summary>
+    public IReadOnlyList<LampFittings.Fitting> Fittings { get; }
+
+    private LampField(List<Lamp> all, List<LampFittings.Fitting> fittings)
     {
         All = all;
+        Fittings = fittings;
         _landing = Fresh(all.Count);
         _axis = Fresh(all.Count);
     }
@@ -147,8 +151,13 @@ public sealed class LampField
     public static LampField From(IEnumerable<Fixture> fixtures)
     {
         var all = new List<Lamp>();
-        foreach (var f in fixtures) Lamps.Of(f.Id, f.PrefabId, f.At, f.Turn, f.Size, all);
-        return new LampField(all);
+        var fittings = new List<LampFittings.Fitting>();
+        foreach (var f in fixtures)
+        {
+            Lamps.Of(f.Id, f.PrefabId, f.At, f.Turn, f.Size, all);
+            if (LampFittings.Of(f.Id, f.PrefabId, f.At, f.Turn, f.Size) is { } fitting) fittings.Add(fitting);
+        }
+        return new LampField(all, fittings);
     }
 
     /// <summary>
