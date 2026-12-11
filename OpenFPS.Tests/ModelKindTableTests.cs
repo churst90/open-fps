@@ -287,7 +287,9 @@ public class ModelKindTableTests
         var def = new OpenFPS.Common.Networking.EntityDefinition { SoundEmitter = new SoundEmitterComponent { IsSynth = true, SoundId = ModelKindTable.IdOf(ModelSynth.Engine, id) } };
         Assert.Equal(System.Numerics.Vector3.Zero, EntityEmission.LocalOffset(def));
         Assert.True(ModelKindTable.Failures.ContainsKey(def.SoundEmitter.SoundId));
-        MachineRegistry.Add(new MachineDefinition { Id = id, Name = "S26", Base = "v8_muscle", Parts = Array.Empty<MachinePart>() });
+        // A heavy vehicle: the registry is shared and keeps it, and a light one would be a car with no body to
+        // MeasuredBodyTests, which walk every vehicle the registry knows.
+        MachineRegistry.Add(new MachineDefinition { Id = id, Name = "S26", Base = "transit_bus", Parts = Array.Empty<MachinePart>() });
         var offset = EntityEmission.LocalOffset(def);
         Assert.NotEqual(System.Numerics.Vector3.Zero, offset);
         Assert.Equal(MachineRegistry.VehicleFor(id).ExhaustOffset, offset);
