@@ -15,7 +15,7 @@ namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
-/// [flat] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
+/// [flat] [scale=S] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
 /// [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
@@ -28,6 +28,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// the exposure is the eye's where it stands and looks (Photometer.Sight), and the lamps the
 /// client would draw from there are lit. Surfaces are drawn with their texture sets from the cache or
 /// OPENFPS_TEXTURES (stage 4), waited for before the picture is taken; flat draws every surface in its card's colour.
+/// scale= draws at that share of the pixels each way and scales up, as /graphics scale does (default 1).
 /// frames=N draws the settled view N more times and prints the mean time a frame, read-back included, and the time a
 /// new sky and its reflections add to a frame, as the client's quarter-second sky does. wind= is the
 /// ten-metre wind that ripples the water, m/s and the bearing it blows from (default the client's before the server
@@ -77,6 +78,7 @@ public static class PictureSpike
         var headings = (Arg(args, "heading") ?? "0").Split(',').Select(h => float.Parse(h, CultureInfo.InvariantCulture)).ToArray();
         var size = (Arg(args, "size") ?? "1280x720").Split('x').Select(uint.Parse).ToArray();
         float hour = Num(args, "hour", 12f);
+        float scale = Num(args, "scale", 1f);
         int frames = (int)Num(args, "frames", 0f);
         int sweep = (int)Num(args, "sweep", 0f);
         int walk = (int)Num(args, "walk", 0f);
@@ -201,6 +203,7 @@ public static class PictureSpike
             clock.Restart();
             var rgba = Renderer.Picture(size[0], size[1], scene =>
             {
+                scene.RenderScale(scale);
                 float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour,
                                                       land: !args.Contains("unlanded"), forward: pose.Forward, dry: false);
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);

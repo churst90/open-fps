@@ -29,6 +29,7 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_attach_window(IntPtr g, ulong window, uint width, uint height, int readable);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_attach_headless(IntPtr g, uint width, uint height);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_viewport(IntPtr g, uint width, uint height);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_render_scale(IntPtr g, float scale);
 
     [DllImport(Lib, CallingConvention = CC)]
     public static extern void ofg_camera(IntPtr g, float[] eye, float[] target, float[] up, float fovDegrees, float nearMetres, float farMetres);

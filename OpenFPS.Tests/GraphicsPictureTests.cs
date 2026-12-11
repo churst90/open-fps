@@ -62,9 +62,9 @@ public class GraphicsPictureTests
 {
     private const int W = 320, H = 240;
 
-    private static byte[] DrawBox(int backend)
+    private static byte[] DrawBox(int backend, float scale = 1f)
     {
-        var picture = Renderer.Picture(W, H, Spike.LitBox, out string error, backend);
+        var picture = Renderer.Picture(W, H, scene => { Assert.True(scene.RenderScale(scale)); Spike.LitBox(scene); }, out string error, backend);
         Assert.True(picture != null, error);
         return picture!;
     }
@@ -81,9 +81,14 @@ public class GraphicsPictureTests
     [GraphicsFact]
     public void A_lit_box_under_a_blue_sky_in_OpenGL() => LitBox(OpenFPS.Native.Filament.Filament.BackendOpenGL, "opengl");
 
-    private static void LitBox(int backend, string name)
+    /// <summary>Drawn at half the pixels each way and scaled up (/graphics scale 50), the same box fills the same
+    /// picture: the scale changes the detail, not the framing.</summary>
+    [GraphicsFact]
+    public void A_lit_box_drawn_at_half_scale_fills_the_same_picture() => LitBox(OpenFPS.Native.Filament.Filament.BackendOpenGL, "opengl-half", 0.5f);
+
+    private static void LitBox(int backend, string name, float scale = 1f)
     {
-        byte[] rgba = DrawBox(backend);
+        byte[] rgba = DrawBox(backend, scale);
         GraphicsForTests.Keep("lit-box-" + name, rgba, W, H);
 
         Vector3 sky = At(rgba, W / 2, 4);

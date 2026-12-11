@@ -357,6 +357,16 @@ public sealed class MenuWindow : Form
         // What draws them, from the next time they start (/graphics opengl or vulkan).
         var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(layout, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
+        // How many of the window's pixels they draw (/graphics scale).
+        layout.Controls.Add(new Label { Text = "Graphics render scale, percent", AutoSize = true });
+        var scale = new NumericUpDown
+        {
+            Minimum = Pictures.LowestScalePercent, Maximum = Pictures.HighestScalePercent, Increment = 5, Width = 120,
+            Value = Pictures.ScalePercent,
+            AccessibleName = "Graphics render scale, percent",
+        };
+        scale.Enter += (_, _) => Cue(UiCue.MenuMove);
+        layout.Controls.Add(scale);
 
         layout.Controls.Add(new Label { Text = "Interface sound volume, percent", AutoSize = true });
         var volume = new NumericUpDown
@@ -390,6 +400,7 @@ public sealed class MenuWindow : Form
             string chosen = backends[Math.Clamp(backend.SelectedIndex, 0, backends.Count - 1)];
             if (chosen != Pictures.Backend) Pictures.BackendFromEnvironment = false;
             Pictures.Backend = chosen;
+            Pictures.ScalePercent = (int)scale.Value;
             _settings.Save();
             _services.ApplySettings();
             form.DialogResult = DialogResult.OK;

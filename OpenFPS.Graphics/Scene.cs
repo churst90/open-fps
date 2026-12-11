@@ -41,6 +41,21 @@ public sealed class Scene : IDisposable
 
     internal void Viewport(uint width, uint height) { Width = width; Height = height; F.ofg_viewport(_handle, width, height); }
 
+    /// <summary>The smallest share of the window's pixels <see cref="RenderScale"/> draws: below a quarter each way a
+    /// lamp post is a pixel wide.</summary>
+    public const float LowestRenderScale = 0.25f;
+
+    /// <summary>
+    /// Draws the world at <paramref name="scale"/> of the window's pixels each way, from <see cref="LowestRenderScale"/>
+    /// to 1, and scales it up to fill the window. False if the graphics library is older than this call (a Windows
+    /// library not yet rebuilt): the picture is then drawn at every pixel, as before.
+    /// </summary>
+    public bool RenderScale(float scale)
+    {
+        try { F.ofg_render_scale(_handle, Math.Clamp(scale, LowestRenderScale, 1f)); return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
     /// <summary>The picture's size in pixels.</summary>
     public uint Width { get; private set; }
     public uint Height { get; private set; }

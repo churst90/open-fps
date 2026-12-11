@@ -356,6 +356,13 @@ internal static partial class GtkClientProgram
         var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(box, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
 
+        // How many of the window's pixels they draw (/graphics scale).
+        box.Append(Label.New("Graphics render scale, percent"));
+        var scale = SpinButton.NewWithRange(Pictures.LowestScalePercent, Pictures.HighestScalePercent, 5);
+        scale.SetValue(Pictures.ScalePercent);
+        SpeakOnFocus(scale, () => $"Graphics render scale, {scale.GetValue():F0} percent");
+        box.Append(scale);
+
         box.Append(Label.New("Interface sound volume, percent"));
         var volume = SpinButton.NewWithRange(0, 100, 10);
         volume.SetValue(Math.Round(_settings.UiVolume * 100));
@@ -384,6 +391,7 @@ internal static partial class GtkClientProgram
             string chosen = backends[(int)Math.Min(backend.GetSelected(), (uint)(backends.Count - 1))];
             if (chosen != Pictures.Backend) Pictures.BackendFromEnvironment = false;
             Pictures.Backend = chosen;
+            Pictures.ScalePercent = (int)scale.GetValue();
             _settings.Save();
             _shell?.ApplyGraphics();
             _session.SendAimAssist();
