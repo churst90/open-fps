@@ -1746,6 +1746,40 @@ casters and the lamp's cone are unchanged (the street's walls, poles and parked 
 only when a car or a person crosses the cone; that needs Filament's shadow pass replaced by our own, and would bring a
 frame towards the 5 to 6 ms it takes without them. Vulkan as the default would gain another 3 to 5 ms; it waits on the flashing squares.
 
+### Frame stall, as built (2026-12-11)
+
+Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to
+20 ms frame with an 80 to 140 ms one, Vulkan steady at 60 to 130 ms. The cause was the GPU, not the render thread's
+code: a frame's CPU work (begin, render, end) is 0.3 to 7 ms. The lamps' shadow maps are the cost (see "Frame rate"
+above), and at noon they were drawn for lamps that cannot show.
+
+- **Reproduced.** `AudioLab --picture ... window=SECONDS live=SPEED [opengl|vulkan] [fastgpu]` runs the real client
+  render thread in a real X window on the NVIDIA card with a walker's pose updated every 8 ms, as the game does.
+  At `at=-7.3,118.9,0 heading=90 hour=13` at 2560x1600 and 75 percent scale it drew 24 to 44 frames a second under
+  OpenGL, intervals alternating 6 to 10 ms and 40 to 75 ms, 1800 to 2400 frames refused by Filament, GPU 21 to 37 ms a
+  frame. Facing 270 or 0 from the same spot it drew 60. With `nolampshadow` it drew 60, GPU 3.2 ms. The fire's light
+  and the garbage collector made no difference. The alternation is Filament refusing a frame while the GPU is still
+  behind (`refused` in the log line), so the render thread sleeps 2 ms and the frame lands late.
+- **What was wrong.** Sixteen lamps are always drawn, each with a shadow map. At noon street lamps are off, so the
+  sixteen are the nearest rooms' lights, a few hundred lux in a hundred thousand of sun, and no pixel of their
+  shadows can differ.
+- **The rule.** `LampField.Choose` finds the daylight on the eye (the sky's light times `SkyView.Factor`, the open
+  share of the sky) and marks every drawn lamp whose pool is under `ShadowDaylightShare`, one 8-bit step (1/256) of
+  it, as `Lit.Faint`. `ClientGraphicsSystem.Light` makes those spots without a shadow map; the spot's key carries
+  whether it has one, so a lamp changes over as the day changes. Under a roof the sky factor is near 0, the cut is
+  under the lamps' own light and every lamp keeps its shadow, as in a garage. At night the cut is under the fade
+  light and nothing changes. The lamp is drawn as before; only the pass for its shadow goes.
+- **Measured** (same spot, live walk, 2560x1600): OpenGL 24 to 44 fps to 60.0, 0 frames over 50 ms, GPU 3.2 ms a
+  frame, refused 0; Vulkan 60.1, GPU 1.7 ms.
+- **The log line.** Every ten seconds `Graphics:` now reads the frames a second, then a frame's mean ms in commands,
+  hook, textures, begin, render, end and sleep, the worst gap, begin, end and commands plus hook, how many frames
+  were over 50 ms, and the garbage collections of each generation. `Renderer.TakeStats` holds the numbers
+  (`Refused` and the GPU mean too); the lab prints them for a run. If a stall comes back, a large `sleep` with a low
+  fps is the GPU, a large `hook` or `commands` is the picture's update, a large `begin` is Filament waiting.
+- **Not reproduced.** Cody's 80 to 140 ms frames are worse than the 40 to 75 ms the lab reached, with the audio
+  mixer, a server and other builds on the same machine; they may include more than this. The next capture's line
+  says.
+
 ### Stage 6, imported bodies, as built (2026-12-11)
 
 This changes the 2026-12-09 decision that bodies are built in code only. On 2026-12-11 Cody asked for the

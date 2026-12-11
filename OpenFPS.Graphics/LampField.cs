@@ -25,7 +25,18 @@ public sealed class LampField
 
     /// <summary>The lamps drawn from one place, and the light the ones in sight put where the eye stands, lux: on a level
     /// floor, as the daylight's is measured.</summary>
-    public sealed record Lit(IReadOnlyList<Lamp> Lamps, double EyeLux);
+    public sealed record Lit(IReadOnlyList<Lamp> Lamps, double EyeLux)
+    {
+        /// <summary>The ids of drawn lamps too faint beside the daylight at the eye to show a shadow: drawn without a shadow map.</summary>
+        public IReadOnlySet<int> Faint { get; init; } = new HashSet<int>();
+    }
+
+    /// <summary>
+    /// The share of the daylight on the eye below which a lamp's pool shows no shadow: one step of an 8-bit display, so
+    /// its shadow map would change no pixel. Each shadowed lamp is another pass over what is near it, and at noon the
+    /// sixteen nearest rooms' lamps were two thirds of the frame (2026-12-11, 15 to 37 ms on the GPU at 2560x1600).
+    /// </summary>
+    public const double ShadowDaylightShare = 1.0 / 256.0;
 
     /// <summary>No lamps on, nothing on the eye.</summary>
     public static readonly Lit None = new(Array.Empty<Lamp>(), 0.0);
@@ -256,6 +267,14 @@ public sealed class LampField
             else if (hidden.Count < Drawn) hidden.Add(lamp);
         }
         for (int k = 0; seen.Count < Drawn && k < hidden.Count; k++) seen.Add(hidden[k]);
-        return new Lit(seen, eyeLux);
+        // What the sky puts on the eye: its open share of the daylight. Under a roof it is little, and every lamp keeps
+        // its shadow, as a garage's do at noon.
+        var faint = new HashSet<int>();
+        double daylight = ambientLux * (world == null ? 1.0 : SkyView.Factor(world, eye));
+        double floor = daylight * ShadowDaylightShare;
+        if (floor > Lamp.FadeLux)
+            foreach (var lamp in seen)
+                if (lamp.PoolFacing(eye) < floor) faint.Add(lamp.Id);
+        return new Lit(seen, eyeLux) { Faint = faint };
     }
 }

@@ -113,9 +113,15 @@ public sealed class Scene : IDisposable
     public (double Pump, double Begin, double Render, double End, double Gpu)? FrameTiming()
     {
         var t = new double[6];
-        try { F.ofg_frame_timing(_handle, t); }
-        catch (EntryPointNotFoundException) { return null; }
-        return (t[0], t[1], t[2], t[3], t[4]);
+        return FrameTiming(t) ? (t[0], t[1], t[2], t[3], t[4]) : null;
+    }
+
+    /// <summary>As <see cref="FrameTiming()"/>, into a six-number array the caller keeps, so a frame makes no garbage.</summary>
+    public bool FrameTiming(double[] into)
+    {
+        try { F.ofg_frame_timing(_handle, into); }
+        catch (EntryPointNotFoundException) { return false; }
+        return true;
     }
 
     /// <summary>The picture's size in pixels.</summary>

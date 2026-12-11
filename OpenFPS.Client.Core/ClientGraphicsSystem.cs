@@ -172,7 +172,7 @@ public sealed class ClientGraphicsSystem
     private Vector3 _litAt;
     private double _litTime = double.NegativeInfinity;
     private LampField.Lit? _appliedLit;
-    private readonly Dictionary<(int Id, Vector3 At, float Reach), int> _spots = new();
+    private readonly Dictionary<(int Id, Vector3 At, float Reach, bool Shadow), int> _spots = new();
     // Lamp sets applied, spots made and spots taken away since the start, and what the last log line had of them and
     // of the picture's own counts: what changed in the scene between two lines.
     private long _litApplied, _spotsMade, _spotsRemoved;
@@ -915,7 +915,7 @@ public sealed class ClientGraphicsSystem
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))
         {
-            var (made, removed) = Light(scene, lit.Lamps, _spots);
+            var (made, removed) = Light(scene, lit.Lamps, _spots, lit.Faint);
             _appliedLit = lit;
             Interlocked.Increment(ref _litApplied);
             Interlocked.Add(ref _spotsMade, made);
@@ -1132,13 +1132,14 @@ public sealed class ClientGraphicsSystem
     /// before, and a lamp no longer chosen has its spot taken away. <paramref name="spots"/> is the scene's own record.
     /// Returns how many spots were made and taken away.
     /// </summary>
-    public static (int Made, int Removed) Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At, float Reach), int> spots)
+    public static (int Made, int Removed) Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At, float Reach, bool Shadow), int> spots,
+                                               IReadOnlySet<int>? faint = null)
     {
         int made = 0, removed = 0;
         // The ones leaving go first, so their shadow maps are free for the ones coming. A lamp is known by its reach
         // too, which changes when its landing is cast in another world.
-        var keep = new HashSet<(int, Vector3, float)>();
-        foreach (var lamp in lamps) keep.Add((lamp.Id, lamp.At, (float)lamp.FalloffMetres));
+        var keep = new HashSet<(int, Vector3, float, bool)>();
+        foreach (var lamp in lamps) keep.Add((lamp.Id, lamp.At, (float)lamp.FalloffMetres, ShadowOf(lamp, faint)));
         foreach (var gone in spots.Keys.Where(k => !keep.Contains(k)).ToList())
         {
             scene.RemoveSpot(spots[gone]);
@@ -1147,16 +1148,18 @@ public sealed class ClientGraphicsSystem
         }
         foreach (var lamp in lamps)
         {
-            var key = (lamp.Id, lamp.At, (float)lamp.FalloffMetres);
+            var key = (lamp.Id, lamp.At, (float)lamp.FalloffMetres, ShadowOf(lamp, faint));
             if (spots.ContainsKey(key)) continue;
             var f = lamp.Fitting;
             int spot = scene.Spot(0, lamp.At, lamp.Axis, (float)f.Candela, (float)(f.InnerDegrees * Math.PI / 180.0),
                                   (float)(f.OuterDegrees * Math.PI / 180.0), (float)lamp.FalloffMetres,
-                                  ColourTemperature.Linear(f.Kelvin), LampShadows);
+                                  ColourTemperature.Linear(f.Kelvin), key.Item4);
             if (spot != 0) { spots[key] = spot; made++; }
         }
         return (made, removed);
     }
+
+    private static bool ShadowOf(in Lamp lamp, IReadOnlySet<int>? faint) => LampShadows && (faint == null || !faint.Contains(lamp.Id));
 
     /// <summary>The lamps the render thread last heard of. Diagnostic and test access.</summary>
     internal LampField.Lit CurrentLit => Volatile.Read(ref _lit);
@@ -1668,7 +1671,7 @@ public sealed class ClientGraphicsSystem
         var on = lamps?.On(AmbientLux(light), hour < 12f);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands, on == null ? null : ClearSky.GlowOf(on, eye));
         var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world, land) ?? LampField.None;
-        if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3, float), int>());
+        if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3, float, bool), int>(), lit.Faint);
         if (fires != null)
         {
             if (!DrawFires(scene, fires, new FireDrawing(), out string why))

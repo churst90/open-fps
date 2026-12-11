@@ -55,6 +55,42 @@ public sealed class Renderer : IDisposable
     public long Frames;
 
     /// <summary>
+    /// Where the render thread's time went since the last call, for the log's ten-second line, then starts counting again:
+    /// one line, no per-frame logging. Sums are milliseconds over <see cref="FrameStats.Frames"/>; the maxima are the worst
+    /// single frame. Called from another thread than the render thread's; what it reads is taken under a lock the render
+    /// thread holds for a few additions a frame.
+    /// </summary>
+    public FrameStats TakeStats()
+    {
+        lock (_statsLock) { var s = _stats; _stats = default; return s; }
+    }
+
+    /// <summary>Where the lab collects every interval between frames, ms, to find their median and tail. Null in the game.</summary>
+    public List<float>? Intervals { get; set; }
+
+    private readonly double[] _timing = new double[6];
+    private readonly object _statsLock = new();
+    private FrameStats _stats;
+
+    private void Count(double commands, double every, double pump, double begin, double render, double end, double sleep, double wall, double gpu)
+    {
+        lock (_statsLock)
+        {
+            _stats.Frames++;
+            _stats.Commands += commands; _stats.Every += every; _stats.Pump += pump; _stats.Begin += begin;
+            _stats.Render += render; _stats.End += end; _stats.Sleep += sleep;
+            Intervals?.Add((float)wall);
+            if (wall > _stats.MaxWall) _stats.MaxWall = wall;
+            if (wall > 50) _stats.Slow++;
+            if (end > _stats.MaxEnd) _stats.MaxEnd = end;
+            if (render > _stats.MaxRender) _stats.MaxRender = render;
+            if (gpu > 0) { _stats.Gpu += gpu; _stats.GpuFrames++; }
+            if (begin > _stats.MaxBegin) _stats.MaxBegin = begin;
+            if (commands + every > _stats.MaxWork) _stats.MaxWork = commands + every;
+        }
+    }
+
+    /// <summary>
     /// The most frames a second it draws, or 0 for as many as the display takes (docs/RESOURCES.md, item 10): 60
     /// unless OPENFPS_GRAPHICS_FPS says otherwise. Uncapped it drew 150 to 165 a second, nearly three times the GPU and
     /// render thread's work for nothing a watcher sees.
@@ -217,26 +253,33 @@ public sealed class Renderer : IDisposable
             Running = true;
             _started.Set();
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            double due = 0;
+            double due = 0, lastDrawn = 0;
             while (!_stop)
             {
+                double started = clock.Elapsed.TotalMilliseconds;
                 // Only what was waiting when the frame began: a command that posts itself again runs next frame.
                 for (int n = _commands.Count; n > 0 && _commands.TryDequeue(out var command); n--) command(scene);
                 if (_paused) { Thread.Sleep(20); continue; }
+                double commandsDone = clock.Elapsed.TotalMilliseconds;
                 EveryFrame?.Invoke(scene);
+                double everyDone = clock.Elapsed.TotalMilliseconds;
                 // Filament paces to the display: a frame it skips is not drawn, and the thread waits a little.
                 if (_burst?.Draw(scene) ?? scene.Render())
                 {
                     Interlocked.Increment(ref Frames);
+                    var split = scene.FrameTiming(_timing);
+                    double drawn = clock.Elapsed.TotalMilliseconds, slept = 0;
                     // The next frame is due a period after this one was due, or now if it has fallen behind.
                     if (FrameCap > 0)
                     {
-                        double now = clock.Elapsed.TotalMilliseconds;
-                        due = Math.Max(due + 1000.0 / FrameCap, now);
-                        if (due - now >= 1) Thread.Sleep((int)(due - now));
+                        due = Math.Max(due + 1000.0 / FrameCap, drawn);
+                        if (due - drawn >= 1) { Thread.Sleep((int)(due - drawn)); slept = clock.Elapsed.TotalMilliseconds - drawn; }
                     }
+                    Count(commandsDone - started, everyDone - commandsDone, split ? _timing[0] : 0, split ? _timing[1] : 0,
+                          split ? _timing[2] : 0, split ? _timing[3] : 0, slept, drawn - lastDrawn, split ? _timing[4] : 0);
+                    lastDrawn = drawn;
                 }
-                else Thread.Sleep(2);
+                else { lock (_statsLock) _stats.Refused++; Thread.Sleep(2); }
                 if (_burst != null && _burst.Collect(scene)) _burst = null;
             }
         }
@@ -291,4 +334,19 @@ public sealed class Renderer : IDisposable
         build(scene);
         return scene.Read(width, height, out error);
     }
+}
+
+/// <summary>The render thread's time over some frames (<see cref="Renderer.TakeStats"/>), milliseconds.</summary>
+public struct FrameStats
+{
+    /// <summary>Frames drawn, and how many of them came more than 50 ms after the one before.</summary>
+    public long Frames, Slow;
+    /// <summary>Summed: the posted commands, the per-frame hook, textures pumped, beginFrame, render, endFrame, and the pacing sleep.</summary>
+    public double Commands, Every, Pump, Begin, Render, End, Sleep;
+    /// <summary>The longest gap between two frames, the longest beginFrame and endFrame, and the longest commands plus hook.</summary>
+    public double MaxWall, MaxBegin, MaxEnd, MaxWork, MaxRender;
+    /// <summary>Times Filament refused a frame to keep pace with the display, and the GPU's own time for the frames timed, summed.</summary>
+    public long Refused;
+    public double Gpu;
+    public long GpuFrames;
 }
