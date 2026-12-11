@@ -1549,6 +1549,65 @@ the turns themselves still snap for the ears as before.
 - Stage 7 changes the wire once players choose their looks, so the server and the Windows client deploy together then.
   Its first step, NPC bodies, does not.
 
+### Frame rate, as built (2026-12-11)
+
+Cody, 12-11: Main Street ran at 22 to 30 frames a second at 2560 by 1600 on a laptop with a GeForce RTX 5070 and a
+Radeon 890M, and 60 was wanted on the 5070. The instrument is AudioLab `--picture ... time=200`: it draws 200 frames
+as the game loop does, and prints the median and 95th percentile of the time between frames, of the CPU's part of
+a frame (`ofg_frame_timing`: textures, beginFrame, render, endFrame) and of the GPU's part as Filament times it
+(`Renderer::getFrameInfoHistory`). `scale=` is the client's render scale, `noglare`, `noao`, `cascades=`,
+`unshadowed` (car beams) and `nolampshadow` take one feature out, and `fastgpu` asks OpenGL for the fast card as the
+game does. Medians of three runs of 200 frames at `at=2,132,0 heading=0` (Main Street), 2560 by 1600, every pixel,
+the machine at a load of 5 to 9 from other work:
+
+| hour | backend and card         | frame ms (per second) | CPU ms | GPU ms |
+|------|--------------------------|-----------------------|--------|--------|
+| 12   | OpenGL, system's choice  | 28.2 (35)             | 8.3    | 25.9   |
+| 12   | OpenGL, NVIDIA offload   | 17.9 (56)             | 4.5    | 16.9   |
+| 12   | Vulkan, NVIDIA           | 13.9 (72)             | 4.5    | 7.5    |
+| 12   | Vulkan, Radeon           | 30.7 (33)             | 8.1    | 23.4   |
+| 23   | OpenGL, system's choice  | 26.8 (37)             | 7.6    | 25.6   |
+| 23   | OpenGL, NVIDIA offload   | 13.6 (74)             | 3.9    | 13.7   |
+| 23   | Vulkan, NVIDIA           | 11.2 (89)             | 3.7    | 6.3    |
+| 23   | Vulkan, Radeon           | 34.8 (29)             | 7.8    | 22.8   |
+
+What limited it. The game was waiting for the GPU, not the CPU: the render thread's own work is 4 to 8 ms of a frame.
+And OpenGL, which is the default, was not drawing on the 5070 at all. With a Radeon and an NVIDIA card, the system's
+OpenGL uses the integrated Radeon unless the process asks for NVIDIA's render offload (`__NV_PRIME_RENDER_OFFLOAD=1`
+and `__GLX_VENDOR_LIBRARY_NAME=nvidia`); the log's "Graphics: N frames a second" line is that Radeon at 2560 by 1600.
+Vulkan picks the NVIDIA card first by itself ("Selected physical device 'NVIDIA GeForce RTX 5070 Laptop GPU' from 2
+physical devices"), which is why it had been twice as fast.
+
+The fix. `Scene.FastGpu` (the setting `ClientSettings.GraphicsFastGpu`, `/graphics gpu fast|system`, a checkbox in both
+Settings dialogs, on by default) makes the native library set the two offload variables before the first OpenGL
+context is made (`ofg_prefer_fast_gpu`), when `/proc/driver/nvidia/version` says NVIDIA's driver is there; nothing else
+is changed, and it does nothing under Vulkan or on Windows. The picture is the same: a fixed spot at noon and at night
+drawn on the Radeon and on the 5070 under OpenGL differs by at most 0.02 of a level in any channel's mean (the dither
+is about 0.35); the mean absolute difference is 0.25 to 0.37 level, which is the dither itself.
+
+What each part of the frame costs (Main Street, the 5070 under OpenGL, 75 percent render scale, the client's default;
+medians of three):
+
+| taken out        | noon frame ms | night frame ms |
+|------------------|---------------|----------------|
+| nothing          | 16.9          | 15.4           |
+| the beams' shadows | none drawn    | 13.7           |
+| the lamps' shadows | 5.8           | 5.1            |
+| sun cascades 4 to 1 | 17.6         | 17.0           |
+
+The street and room lamps' shadow maps are about two thirds of a frame: sixteen lamps are drawn, each a shadowed spot
+light, and each is another pass over what is near it. A room's lights are always on, so at noon the sixteen nearest
+rooms' lamps cast shadows even when no street lamp is lit. At noon no car has its beams on. The sun's cascades, the beams' shadows, the bloom (3 to
+4 ms at night under OpenGL) and the ambient occlusion (1 to 2 ms) are small beside them. Under Vulkan the same passes
+cost a quarter as much on the GPU, 3 ms against 12 (the OpenGL driver's cost per draw is what is slow on NVIDIA), which is the rest of
+the gap between 56 and 72 at noon. On the Radeon, 75 percent of the pixels gave 48 to 51 per second, 50 percent 54 to 62.
+
+What is left. Taking the lamps' shadow maps out gains 10 ms on every card and changes the picture, so it is a setting's
+job, not this one's. A change that keeps the picture: keep each lamp's shadow map while the lamp, the eye's nearest
+casters and the lamp's cone are unchanged (the street's walls, poles and parked cars do not move), drawing it again
+only when a car or a person crosses the cone; that needs Filament's shadow pass replaced by our own, and would bring a
+frame towards the 5 to 6 ms it takes without them. Vulkan as the default would gain another 3 to 5 ms; it waits on the flashing squares.
+
 ## 9. Decisions for Cody
 
 Answered 2026-12-07: Cody approved the recommendation on all seven ("I approve your recommendations for all

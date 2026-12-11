@@ -64,7 +64,7 @@ public class ClientGraphicsTests
 
             Assert.Equal("Graphics off.", ClientGameSession.GraphicsCommand(new[] { "off" }, () => saved++));
             Assert.False(Pictures.On);
-            Assert.Equal("Say /graphics on, off, opengl, vulkan, or scale and a percent.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
+            Assert.Equal("Say /graphics on, off, opengl, vulkan, gpu fast or system, or scale and a percent.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
             Assert.Equal(3, saved);
         }
         finally { (Pictures.On, Pictures.Failed) = (on, failed); }
@@ -221,6 +221,41 @@ public class ClientGraphicsTests
         finally
         {
             Pictures.Glare = was;
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void The_fast_graphics_card_is_asked_for_by_default_and_the_choice_is_saved()
+    {
+        var was = Pictures.FastGpu;
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-gpu-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            Assert.True(new ClientSettings().GraphicsFastGpu);
+            Assert.True(System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.GraphicsFastGpu);
+
+            int saved = 0;
+            Pictures.FastGpu = true;
+            Assert.StartsWith("OpenGL draws on the graphics card the system picks", ClientGameSession.GraphicsCommand(new[] { "gpu", "SYSTEM" }, () => saved++));
+            Assert.False(Pictures.FastGpu);
+            Assert.Equal("Say /graphics gpu fast or system.", ClientGameSession.GraphicsCommand(new[] { "gpu", "both" }, () => saved++));
+            Assert.Equal("OpenGL draws on the graphics card the system picks.", ClientGameSession.GraphicsCommand(new[] { "gpu" }, () => saved++));
+            Assert.Equal(1, saved);
+
+            new ClientSettings().Save(path);
+            var loaded = ClientSettings.Load(path);
+            Assert.False(loaded.GraphicsFastGpu);
+            Pictures.FastGpu = true;
+            loaded.ApplyNavigationAids();
+            Assert.False(Pictures.FastGpu);
+            Assert.StartsWith("OpenGL draws on the fast graphics card", ClientGameSession.GraphicsCommand(new[] { "gpu", "fast" }, () => saved++));
+            Assert.True(Pictures.FastGpu);
+        }
+        finally
+        {
+            Pictures.FastGpu = was;
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
     }

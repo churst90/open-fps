@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-11
+- Graphics frame rate on the laptop. OpenGL, the default, was drawing on the Radeon 890M, not the RTX 5070: Main
+  Street at 2560 by 1600 took 27 to 28 ms a frame (35 to 37 per second, GPU-bound) there, 14 to 18 ms on the 5070
+  under OpenGL and 11 to 14 under Vulkan. The native library now sets NVIDIA's render offload before the first
+  OpenGL context when NVIDIA's driver is installed (`ofg_prefer_fast_gpu`); a setting turns it off:
+  `/graphics gpu fast|system`, "OpenGL on the fast graphics card" in both Settings dialogs, on by default, taken at
+  the next start. The picture does not change (the same spot on either card differs by under 0.03 of a level in any
+  channel's mean). New: `ofg_frame_timing` (CPU and GPU time of a frame) and AudioLab `--picture ... time=N` with
+  `scale=`, `noglare`, `noao`, `cascades=`, `nolampshadow` and `fastgpu`; they showed the lamps' shadow maps are two
+  thirds of a frame (docs/GRAPHICS.md, "Frame rate, as built"). The wire hash and the door fingerprint do not move.
+  The native library is rebuilt.
 - Ten more rim styles, varied per car. Rally, Mag5, Slot5, DogDish, Cover (hubcap), Mesh, Spoke10, Split5, Wire
   and Lug8, built from fractions of the rim radius, some with chrome trim (a ring, a cap, nuts) drawn as a third
   mesh per wheel. A livery lists its rims or names a set, and each car's id picks one: muscle cars and coupes take

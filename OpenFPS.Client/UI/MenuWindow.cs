@@ -357,6 +357,8 @@ public sealed class MenuWindow : Form
         // What draws them, from the next time they start (/graphics opengl or vulkan).
         var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(layout, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
+        // OpenGL on the fast card of a machine with two (/graphics gpu fast or system).
+        var fastGpu = Check(layout, "OpenGL on the fast graphics card, from the next time they start", Pictures.FastGpu);
         // How the exposure follows the light (/exposure).
         var exposures = Pictures.Exposures.Select(Pictures.Describe).ToList();
         var exposure = Choice(layout, "Graphics exposure", exposures, Pictures.Describe(Pictures.Exposure));
@@ -407,6 +409,7 @@ public sealed class MenuWindow : Form
             Pictures.ScalePercent = (int)scale.Value;
             Pictures.Exposure = Pictures.Exposures[Math.Clamp(exposure.SelectedIndex, 0, exposures.Count - 1)];
             Pictures.Glare = glare.Checked;
+            Pictures.FastGpu = fastGpu.Checked;
             _settings.Save();
             _services.ApplySettings();
             form.DialogResult = DialogResult.OK;

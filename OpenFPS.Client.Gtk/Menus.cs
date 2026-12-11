@@ -356,6 +356,13 @@ internal static partial class GtkClientProgram
         var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(box, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
 
+        // OpenGL on the fast card of a machine with two (/graphics gpu fast or system).
+        var fastGpu = CheckButton.NewWithLabel("OpenGL on the fast graphics card, from the next time they start");
+        fastGpu.SetActive(Pictures.FastGpu);
+        SpeakOnFocus(fastGpu, () => $"OpenGL on the fast graphics card, from the next time they start, {(fastGpu.GetActive() ? "on" : "off")}");
+        fastGpu.OnToggled += (_, _) => _speech.Speak(fastGpu.GetActive() ? "On" : "Off", true);
+        box.Append(fastGpu);
+
         // How the exposure follows the light (/exposure).
         var exposures = Pictures.Exposures.Select(Pictures.Describe).ToList();
         var exposure = Choice(box, "Graphics exposure", exposures, Pictures.Describe(Pictures.Exposure));
@@ -405,6 +412,7 @@ internal static partial class GtkClientProgram
             Pictures.ScalePercent = (int)scale.GetValue();
             Pictures.Exposure = Pictures.Exposures[(int)Math.Min(exposure.GetSelected(), (uint)(exposures.Count - 1))];
             Pictures.Glare = glare.GetActive();
+            Pictures.FastGpu = fastGpu.GetActive();
             _settings.Save();
             _shell?.ApplyGraphics();
             _session.SendAimAssist();
