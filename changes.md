@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-11
+- **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
+  open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
+  view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its
+  walls get. Winter noon in the open goes from EV 15.18 to 14.14, the shaded street to 13.06, summer noon 15.71 to
+  15.60, night and a room not at all (numbers in docs/GRAPHICS.md, "Daytime exposure, as built"). The tone curve is
+  AgX (`ofg_tone_mapper`, native library rebuilt; a Windows library from before it keeps Filament's curve), chosen
+  by measurement over PBR Neutral. Pins that moved with the curve: the doorway wall's blown-out bound 250 to 254
+  (251 now), the pool breeze's 2 to 0.8 (1.2), the rain rings' 3% to 1.5% (2.7%), the walk's redness gap 0.3 to 0.15
+  (0.24), a tail lamp's red 3 times the others to 2 (cadillac 212/82/64). Wire hash 93dc3f17502a and door fingerprint
+  86b7d2f299bb do not move.
 - OpenGL on the NVIDIA card showed a black window in the game (Linux, X11). The picture is drawn into a child X window
   of the game's, and that child took the parent's visual: GTK 4 gives its window a 32-bit visual with alpha under a
   compositor, which Mesa draws into but NVIDIA's GLX refuses (GLXBadDrawable). A small GLX test shows it: a child of

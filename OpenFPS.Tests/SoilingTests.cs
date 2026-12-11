@@ -308,6 +308,7 @@ public class SoilingTests
         _output.WriteLine($"red over green on the walk (row {middle}) {onWalk:F2}, on the lawn {lawn:F2}; "
                           + $"walk {Mean(soiled, W / 4, middle, W * 3 / 4, middle + 1)}, lawn {Mean(soiled, W / 4, H / 8, W * 3 / 4, H / 8 + 1)}");
         Assert.InRange(middle, H / 2 - 6, H / 2 + 6);
-        Assert.True(onWalk > lawn + 0.3f, $"the walk is browner: {onWalk:F2} against {lawn:F2}");
+        // AgX desaturates: the walk is 1.05 red over green against the lawn's 0.81 (a 0.24 gap), over 0.3 on Filament's curve (12-11).
+        Assert.True(onWalk > lawn + 0.15f, $"the walk is browner: {onWalk:F2} against {lawn:F2}");
     }
 }

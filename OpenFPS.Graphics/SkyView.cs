@@ -50,11 +50,12 @@ public static class SkyView
     /// factor, a ray to each body above the horizon that meets nothing physical but glass, and the daylit share of the view
     /// along <paramref name="forward"/> (none without one).
     /// </summary>
-    public static Photometer.Sight SightOf(TriangleWorld? world, Vector3 eye, SkyLight light, Vector3 forward = default)
+    public static Photometer.Sight SightOf(TriangleWorld? world, Vector3 eye, SkyLight light, Vector3 forward = default, double skyLux = -1.0)
     {
         if (world == null) return Photometer.Sight.Open;
+        var (share, gain) = Seen(world, eye, forward, light, skyLux: skyLux);
         return new Photometer.Sight(Factor(world, eye), Reaches(world, eye, light.SunTo), Reaches(world, eye, light.MoonTo),
-                                    Daylit(world, eye, forward));
+                                    share, gain);
     }
 
     /// <summary>
@@ -64,13 +65,36 @@ public static class SkyView
     /// 0 with no direction.
     /// </summary>
     public static float Daylit(TriangleWorld world, Vector3 eye, Vector3 forward, int rays = Rays)
+        => Seen(world, eye, forward, null, rays).Share;
+
+    /// <summary>
+    /// The daylit share of the view along <paramref name="forward"/> (see <see cref="Daylit"/>) and, with
+    /// <paramref name="light"/>, the geometric mean over the daylit rays of the light each surface gets against the open
+    /// ground's, the log-average of Krawczyk, Myszkowski and Seidel's equation 1 taken over the light on what the view
+    /// meets. A daylit surface gets the sky's light (a choice: the whole of it, wall or floor, as the share always
+    /// counted) and the sun's only if a ray from it to the sun is clear, times the cosine of its normal to the sun; a
+    /// ray that meets nothing sees the sky and the distance, which count as the open ground. The sky's horizontal lux
+    /// here is the one the meter was given (the sky cube's, the light the picture is lit by), or the sky model's for the sun's height without one. 1 without a light.
+    /// </summary>
+    public static (float Share, float Gain) Seen(TriangleWorld world, Vector3 eye, Vector3 forward, SkyLight? light, int rays = Rays, double skyLux = -1.0)
     {
-        if (forward.LengthSquared() < 1e-6f) return 0f;
+        if (forward.LengthSquared() < 1e-6f) return (0f, 1f);
         var w = Vector3.Normalize(forward);
         var u = Vector3.Normalize(Vector3.Cross(MathF.Abs(w.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX, w));
         var v = Vector3.Cross(w, u);
         var accept = new ThroughGlass();
+        double sky = 0.0, sunLux = 0.0, moon = 0.0, open = 1.0;
+        var sunTo = Vector3.Zero;
+        if (light != null)
+        {
+            double elevation = Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
+            sky = skyLux >= 0.0 ? skyLux : Sunlight.SkyHorizontalLux(elevation);
+            moon = light.MoonLux;
+            if (light.SunTo.Y > 0f) { sunLux = light.SunLux; sunTo = Vector3.Normalize(light.SunTo); }
+            open = Photometer.GroundLux(light, sky);
+        }
         int lit = 0;
+        double logs = 0.0;
         for (int i = 0; i < rays; i++)
         {
             double radial = Math.Sqrt((i + 0.5) / rays);
@@ -80,9 +104,16 @@ public static class SkyView
             if (!world.Closest(eye, to, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept, out var hit)) { lit++; continue; }
             var n = Vector3.Dot(hit.Normal, to) > 0f ? -hit.Normal : hit.Normal;
             var at = eye + to * hit.T + n * 0.05f;
-            if (!world.Any(at, Vector3.UnitY, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept)) lit++;
+            if (world.Any(at, Vector3.UnitY, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept)) continue;
+            lit++;
+            if (light == null) continue;
+            double cos = sunLux > 0.0 ? Math.Max(0.0, Vector3.Dot(n, sunTo)) : 0.0;
+            if (cos > 0.0 && world.Any(at, sunTo, ShadeRangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept)) cos = 0.0;
+            logs += Math.Log((sky + moon + sunLux * cos) / open);
         }
-        return lit / (float)rays;
+        // The rays that met nothing are the open ground, a ratio of 1 and no logarithm to add, but they count in the mean.
+        float gain = light == null || lit == 0 ? 1f : (float)Math.Exp(logs / lit);
+        return (lit / (float)rays, gain);
     }
 
     private static bool Reaches(TriangleWorld world, Vector3 eye, Vector3 to)

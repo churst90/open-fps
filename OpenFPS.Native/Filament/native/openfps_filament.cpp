@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include <filament/Camera.h>
+#include <filament/ColorGrading.h>
 #include <filament/Engine.h>
 #include <filament/IndexBuffer.h>
 #include <filament/IndirectLight.h>
@@ -20,6 +21,7 @@
 #include <filament/Renderer.h>
 #include <filament/Scene.h>
 #include <filament/Skybox.h>
+#include <filament/ToneMapper.h>
 #include <filament/SwapChain.h>
 #include <filament/Texture.h>
 #include <filament/TextureSampler.h>
@@ -191,6 +193,8 @@ struct Graphics {
     std::deque<int32_t> toTranscode;
     int32_t transcoding = 0;
     bool stopping = false;
+    // The picture's tone curve (ofg_tone_mapper): null is Filament's own default, ACES legacy.
+    ColorGrading* grading = nullptr;
     // Frames being read back as they are drawn (ofg_render_capture), by number: each filled by Filament when the GPU
     // has drawn it, frames later, and taken by ofg_capture_take.
     struct Capture {
@@ -434,6 +438,26 @@ static void setGlare(Graphics* g) {
 OFG_API void ofg_glare(Graphics* g, int on) {
     g->glare = on != 0;
     setGlare(g);
+}
+
+// The curve that turns the exposed light into the screen's: 0 Filament's default (ACES legacy, which crushes the
+// darks), 1 Khronos PBR Neutral, 2 AgX. The view is moved off a grading before it is destroyed. Returns 1 if set.
+OFG_API int32_t ofg_tone_mapper(Graphics* g, int32_t kind) {
+    ColorGrading* made = nullptr;
+    if (kind == 1) {
+        PBRNeutralToneMapper tone;
+        made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
+    } else if (kind == 2) {
+        AgxToneMapper tone(AgxToneMapper::AgxLook::NONE);
+        made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
+    } else if (kind != 0) {
+        g_error = "ofg_tone_mapper: unknown tone mapper";
+        return 0;
+    }
+    g->view->setColorGrading(made);
+    if (g->grading) g->engine->destroy(g->grading);
+    g->grading = made;
+    return 1;
 }
 
 // Asks the system's OpenGL to draw on the fast graphics card (NVIDIA's PRIME render offload) when there is one:
@@ -1705,6 +1729,8 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->swapChain) g->engine->destroy(g->swapChain);
     g->engine->destroyCameraComponent(g->cameraEntity);
     EntityManager::get().destroy(g->cameraEntity);
+    g->view->setColorGrading(nullptr);
+    if (g->grading) g->engine->destroy(g->grading);
     g->engine->destroy(g->view);
     g->engine->destroy(g->scene);
     g->engine->destroy(g->renderer);
