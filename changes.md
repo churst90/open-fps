@@ -8,6 +8,13 @@
   at 122/142/176 (was 139/157/189), dusk and civil twilight sky 490 and 2.6 lux (were about 5 000 and 30 to 60).
   The shade's blue is Preetham's colour, not its level, and is left. ExposureTests pins moved (old and new numbers
   are in the asserts). Wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move; no sound changes.
+- **Covered spaces by day (2026-12-11).** A parking garage seen from a sunny street drew black: its decks saw no sky
+  (the openings face the buildings across the road) and took only the lamps' 70 lux against the street's 32,000.
+  `CoveredDaylight` now adds the daylight the openings see reflected off outdoor surfaces to the sky map's Bounce and
+  Returned cells, then thrown between floor and cover (docs/GRAPHICS.md, "Covered spaces by day"): 40 to 1500 lux on a
+  deck within 12 m of an opening, nothing deeper, nothing for a shut room or at night. The deck is lit but still reads
+  as a luma of a few at the street's exposure; local adaptation is left to the exposure. No shader, native, wire or
+  sound change: wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move.
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its
