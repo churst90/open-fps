@@ -3,6 +3,9 @@ using F = OpenFPS.Native.Filament.Filament;
 
 namespace OpenFPS.Graphics;
 
+/// <summary>The curve from the exposed light to the screen: Filament's default (ACES legacy), Khronos PBR Neutral or AgX.</summary>
+public enum ToneMapper { Filament = 0, PbrNeutral = 1, Agx = 2, AgxPunchy = 3 }
+
 /// <summary>
 /// What Filament draws, in the game's axes and units: a camera, the sun, the sky and meshes. Every call must come
 /// from the thread that created it (the render thread, or the caller of <see cref="Renderer.Picture"/>).
@@ -30,7 +33,33 @@ public sealed class Scene : IDisposable
         // The fast card refused (a display its driver does not serve): draw where the system puts it instead.
         if (handle == IntPtr.Zero && offload != 0) { F.ofg_prefer_fast_gpu(0); handle = F.ofg_create(backend); }
         error = handle == IntPtr.Zero ? $"Graphics could not start: {F.Error()}." : "";
-        return handle == IntPtr.Zero ? null : new Scene(handle);
+        if (handle == IntPtr.Zero) return null;
+        var scene = new Scene(handle);
+        scene.ToneMap(Tone);
+        return scene;
+    }
+
+    /// <summary>
+    /// The curve a new scene starts with. OPENFPS_TONEMAP (filament, neutral, agx or agx-punchy) chooses another for one run, to
+    /// compare curves by their pixels.
+    /// </summary>
+    public static ToneMapper Tone { get; set; } = Environment.GetEnvironmentVariable("OPENFPS_TONEMAP")?.ToLowerInvariant() switch
+    {
+        "filament" => ToneMapper.Filament,
+        "neutral" => ToneMapper.PbrNeutral,
+        "agx" => ToneMapper.Agx,
+        "agx-punchy" => ToneMapper.AgxPunchy,
+        _ => ToneMapper.Filament,
+    };
+
+    /// <summary>
+    /// Turns the exposed light into the screen's with <paramref name="kind"/>'s curve. False if the graphics library is
+    /// older than this call (a Windows library not yet rebuilt): Filament's own curve then stays.
+    /// </summary>
+    public bool ToneMap(ToneMapper kind)
+    {
+        try { return F.ofg_tone_mapper(_handle, (int)kind) != 0; }
+        catch (EntryPointNotFoundException) { return false; }
     }
 
     internal bool AttachWindow(ulong window, uint width, uint height, bool readable, out string error)

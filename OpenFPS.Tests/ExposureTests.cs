@@ -1,6 +1,8 @@
 using System.Numerics;
 using OpenFPS.Client.Core;
 using OpenFPS.Graphics;
+using OpenFPS.Common;
+using OpenFPS.Geometry;
 using Xunit;
 
 namespace OpenFPS.Tests;
@@ -97,7 +99,7 @@ public class ExposureTests
         Assert.Equal(1.0, shaded / (sky * 0.5), 6);
         // In a lobby looking out of its door the view's daylight darkens the exposure by its share of the logarithms.
         double lobby = Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.02f, false, false, 0f));
-        double street = noon.SunLux + noon.MoonLux + sky;
+        double street = Photometer.GroundLux(noon, sky);
         double doorway = Photometer.Lux(noon, sky, 0.0, new Photometer.Sight(0.02f, false, false, 0.3f));
         Assert.Equal(0.7 * Math.Log(lobby) + 0.3 * Math.Log(street), Math.Log(doorway), 6);
         Assert.True(Photometer.Ev100(doorway) > Photometer.Ev100(lobby) + 2.0);
@@ -150,5 +152,99 @@ public class ExposureTests
         Assert.Equal(4.0 - steady, Photometer.Adapt(4.0, 0.0, 0.4, ExposureMode.Steady), 9);
         // The first look starts adapted in every mode.
         foreach (var mode in Enum.GetValues<ExposureMode>()) Assert.Equal(4.0, Photometer.Adapt(double.NaN, 4.0, 0.0, mode));
+    }
+
+    private static TriangleWorld Canyon()
+    {
+        SolidSpec Box(int owner, Vector3 at, Vector3 size) => new(owner, at, Quaternion.Identity, size,
+            EntityGeometry.SurfaceOf("Concrete", size, 0, 0, false, 0, 0, emitter: false, moves: false, doorLeaf: false));
+        // A street along east-west, 16 m between two 30 m fronts, so the winter sun (22 degrees up) never reaches the road.
+        return new TriangleWorldBuilder(250f).Build(new[]
+        {
+            Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(400f, 0.1f, 400f)),
+            Box(2, new Vector3(0f, 15f, 8f), new Vector3(400f, 30f, 2f)),
+            Box(3, new Vector3(0f, 15f, -8f), new Vector3(400f, 30f, 2f)),
+        }, Array.Empty<SolidSpec>());
+    }
+
+    private static (SkyLight Light, double Sky) Day(float hour, int day)
+    {
+        var light = ClientGraphicsSystem.LightAt(hour, day);
+        return (light, ClearSky.Make(light.SunTo, 16).HorizontalLux);
+    }
+
+    [Fact]
+    public void The_open_reference_is_the_ground_the_sun_falls_on_not_a_card_turned_to_it()
+    {
+        // 11 December 13:00 at 45 N: the sun 20 degrees up, 73 klux on a card facing it, 25 klux on the ground. The
+        // old meter read the normal figure and exposed the open street 15.18 stops, a stop too dark; now 14.14.
+        var (winter, sky) = Day(13f, 345);
+        double elevation = Math.Asin(winter.SunTo.Y) * 180.0 / Math.PI;
+        Assert.InRange(elevation, 19.0, 22.0);
+        Assert.Equal(winter.SunLux * winter.SunTo.Y, Photometer.SunOnGround(winter), 6);
+        Assert.Equal(Photometer.SunOnGround(winter) + sky, Photometer.GroundLux(winter, sky), 2);
+        foreach (var mode in Enum.GetValues<ExposureMode>())
+            Assert.InRange(Photometer.TargetEv100(mode, winter, sky, 0.0, Photometer.Sight.Open), 13.9, 14.4);
+
+        // Summer noon (21 June, sun 65 degrees up) hardly moves: the normal and the ground differ by 9 %. 15.71 before.
+        var (summer, summerSky) = Day(13f, 172);
+        double summerEv = Photometer.TargetEv100(ExposureMode.Eye, summer, summerSky, 0.0, Photometer.Sight.Open);
+        Assert.InRange(summerEv, 15.4, 15.8);
+        Assert.True(Math.Abs(summerEv - Photometer.Ev100(summer.SunLux + summer.MoonLux + summerSky)) < 0.25);
+    }
+
+    [Fact]
+    public void A_winter_street_in_the_shade_looking_along_it_is_exposed_up_by_what_its_walls_receive()
+    {
+        var (winter, sky) = Day(13f, 345);
+        var world = Canyon();
+        var eye = new Vector3(0f, 1.7f, 0f);
+        var (share, gain) = SkyView.Seen(world, eye, Vector3.UnitX, winter, skyLux: sky);
+        Assert.Equal(1f, share);
+        // The walls get the sky alone, 19.5 klux of the open ground's 45: about a stop under it, which is the light
+        // the picture's shade is lit by (the sky cube), not a figure of the meter's own.
+        Assert.InRange(gain, 0.35f, 0.6f);
+        var seen = SkyView.SightOf(world, eye, winter, Vector3.UnitX, sky);
+        Assert.Equal(gain, seen.AheadGain);
+
+        double open = Photometer.TargetEv100(ExposureMode.Eye, winter, sky, 0.0, Photometer.Sight.Open);
+        double eyeEv = Photometer.TargetEv100(ExposureMode.Eye, winter, sky, 0.0, seen);
+        Assert.InRange(open - eyeEv, 0.9, 1.4);
+        // 15.18 before: the street drew 2.1 stops darker than it now does, of which 1.0 is the ground's own figure.
+        Assert.InRange(eyeEv, 12.7, 13.4);
+
+        // Steady stands where it is and ignores the view; Gentle is halfway; neither reads the gain.
+        double steady = Photometer.TargetEv100(ExposureMode.Steady, winter, sky, 0.0, seen);
+        Assert.Equal(steady, Photometer.TargetEv100(ExposureMode.Steady, winter, sky, 0.0, seen with { AheadGain = 1f }), 9);
+        Assert.Equal(0.5 * (eyeEv + steady), Photometer.TargetEv100(ExposureMode.Gentle, winter, sky, 0.0, seen), 9);
+    }
+
+    [Fact]
+    public void The_summer_street_in_the_shade_gains_less_than_a_stop_over_the_ground_it_would_have_seen()
+    {
+        var (summer, sky) = Day(13f, 172);
+        var (_, gain) = SkyView.Seen(Canyon(), new Vector3(0f, 1.7f, 0f), Vector3.UnitX, summer, skyLux: sky);
+        Assert.InRange(gain, 0.2f, 0.45f);
+    }
+
+    [Fact]
+    public void Night_and_a_room_are_exposed_as_they_were()
+    {
+        // No sun above the horizon: the ground term is the moon's direct figure and the sky, as before.
+        var moon = Light(-30.0, 0.0, Moonlight.DirectNormalLux(40.0, 1.0, Moonlight.MeanDistanceKm));
+        Assert.Equal(0.0, Photometer.SunOnGround(moon));
+        Assert.Equal(moon.MoonLux + Sunlight.NightSkyLux, Photometer.Lux(moon, Sunlight.NightSkyLux), 12);
+        Assert.Equal(moon.MoonLux + Sunlight.NightSkyLux, Photometer.Lux(moon, Sunlight.NightSkyLux, 0.0, Photometer.Sight.Open), 12);
+        // Dusk with the sun on the horizon: the 13 lux of its disc at -0.4 degrees falls out, 0.003 of a stop.
+        var (dusk, duskSky) = Day(16.3f, 345);
+        Assert.True(Photometer.SunOnGround(dusk) == 0.0 || dusk.SunTo.Y > 0f);
+        Assert.InRange(Photometer.TargetEv100(ExposureMode.Eye, dusk, duskSky, 0.0, Photometer.Sight.Open), 11.4, 11.7);
+
+        // A room: lamps alone, whatever the day. 300 lux is EV 6.91 in every mode.
+        var (noon, sky) = Day(13f, 345);
+        var room = new Photometer.Sight(0f, false, false, 0f);
+        Assert.Equal(300.0, Photometer.Lux(noon, sky, 300.0, room), 9);
+        foreach (var mode in Enum.GetValues<ExposureMode>())
+            Assert.Equal(Photometer.Ev100(300.0), Photometer.TargetEv100(mode, noon, sky, 300.0, room), 9);
     }
 }

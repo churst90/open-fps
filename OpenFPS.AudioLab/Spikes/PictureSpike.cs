@@ -225,6 +225,7 @@ public static class PictureSpike
                 scene.RenderScale(scale);
                 float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour,
                                                       land: !args.Contains("unlanded"), forward: pose.Forward, dry: false);
+                Console.WriteLine($"  heading {headingDeg:F0}: exposure EV100 {ev:F2}");
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 ClientGraphicsSystem.DrawCarLights(scene, carLights, new Dictionary<long, int>());
                 picture.Settle(scene);

@@ -728,9 +728,10 @@ public sealed class ClientGraphicsSystem
         _skyViewAt = eye;
         _skyViewForward = forward;
         _skyViewTime = now;
+        double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
         Runner(() =>
         {
-            try { Volatile.Write(ref _sight, SkyView.SightOf(world, eye, light, forward)); }
+            try { Volatile.Write(ref _sight, SkyView.SightOf(world, eye, light, forward, skyLux)); }
             catch (Exception) { }
             finally { _skyViewWorking = false; }
         });
@@ -1675,7 +1676,7 @@ public sealed class ClientGraphicsSystem
             scene.FiresLook(0f, FireLight.Colour);
         }
         float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
-                                                  world == null ? null : SkyView.SightOf(world, eye, light, forward));
+                                                  world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux));
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
         scene.SunShadows();

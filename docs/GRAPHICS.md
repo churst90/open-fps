@@ -476,6 +476,67 @@ sky's colour to be checked against measured skies.
 city's lamps' glow on the night sky, and the eye's colour loss in the dark (stage 10). No light card is thought
 wrong; none was changed.
 
+### Daytime exposure, as built (2026-12-11)
+
+Cody's F9 captures of the city at 13:00 on 11 December (32 300 lux on open ground) had sunlit pavement at 232 of 255
+and the shade at 30 to 45, a dull grey-blue sky and frame means of 42 to 115. Two causes, both fixed; a uniform lift
+would have clipped the pavement.
+
+**The meter.** The open reference was the sun's direct normal illuminance plus the sky, a card turned to the sun. At
+45 N the winter sun is 20 degrees up, so the card read 73 klux and the ground gets 25: the street was exposed a stop
+dark. The reference is now `Photometer.GroundLux`: the sun times the sine of its height (`SunOnGround`), the moon's direct
+figure (kept, so night is as it was) and the sky's horizontal lux. The view ahead is the log-average of Krawczyk,
+Myszkowski and Seidel's equation 1 over the light on what the view's rays meet (`SkyView.Seen`, on the same niced
+thread as before, nothing new on the render or placement thread): a daylit hit gets the sky's light plus the sun's
+if a ray to the sun is clear, times max(0, n dot sun); a ray that meets nothing counts as the open ground. The sky's
+light is the cube's horizontal lux (the light the picture is lit by, 19.5 klux at this noon against the sky model's
+5.7 klux, a gap this work did not close), passed to `SightOf`. That ratio, `Sight.AheadGain`, multiplies the daylight
+in `Photometer.Lux`; Steady ignores it, as it ignores the view.
+
+Eye mode EV100 before and after (a lower EV is a brighter picture):
+
+| case | before | after |
+|---|---|---|
+| winter noon in the open (11 Dec 13:00) | 15.18 | 14.14 |
+| winter noon, a street in its walls' shade looking along it | 15.18 | 13.06 (Gentle 12.45, Steady 11.85) |
+| summer noon in the open (21 Jun 13:00) | 15.71 | 15.60 |
+| summer noon, the same street | 15.71 | 13.93 |
+| dusk, 16:20 on 11 Dec, open | 11.58 | 11.57 |
+| night | unchanged | unchanged (the sun's term is 0, the moon's is direct) |
+| a room under 300 lux of lamps, any day | 6.91 | 6.91 |
+
+The street's gain is 0.47 of the open ground's light (about a stop) in winter and 0.32 in summer, which with the ground
+reference's own stop is the 2 stops the shaded street gains. Steady in the open moves by the same ground figure.
+A wall turned to the sun sits up to half a stop high against the exposure: a normal-incidence card against a
+ground reading; a white sunlit wall reaches 251.
+
+**The curve.** Filament's default tone mapper (ACES legacy) crushes the shade. `ofg_tone_mapper(g, kind)` builds a
+`ColorGrading` (0 Filament's own, 1 PBR Neutral, 2 AgX with no look, 3 AgX with Filament's punchy look) and sets it on the view; the old entry points and
+structs are unchanged, the C# face catches `EntryPointNotFoundException` so an older Windows library keeps Filament's
+curve, and the grading is freed in `ofg_destroy`. `OPENFPS_TONEMAP=filament|neutral|agx|agx-punchy` chooses one for a run. The
+first three were drawn on Main Street at (7, 121, 0) looking east, the new meter in all, red/green/blue of 0 to 255:
+
+| | brick in shade | asphalt in shade | sky | frame p99 of the lower half |
+|---|---|---|---|---|
+| Filament | 108/58/46 | 88/85/85 | 192/200/211 | 167 |
+| PBR Neutral | 98/42/22 | 69/66/66 | 164/184/219 | 140 |
+| AgX | 121/76/63 | 100/98/98 | 167/177/191 | 152 |
+
+Looking north into the sun (p99 of the lower half) Filament reads 217, Neutral 217 with 1.4% of pixels clipped, AgX
+190 with none. A street lamp at night peaks 249 on Filament, 255 on Neutral (a white disc) and 238 on AgX with its halo
+at 54 against 40, so it reads as a lamp on all three.
+
+A second set, at the same spot with the punchy look added, measured colour as (max - min) / max (sky; brick in shade;
+brick in sun) and the shaded asphalt: Filament 0.09, 0.56, 0.47, 60/65/76; Neutral 0.25, 0.77, 0.56, 41/47/58; AgX
+0.13, 0.47, 0.40, 78/83/91; punchy 0.24, 0.86, 0.51, 35/42/53, with its sky down to 129/147/170 and the sunlit
+ground's p99 to 157. AgX lifts the shade most but washes the whole street grey and pales the sky, the opposite of
+what Cody's captures asked for; punchy restores the colour but darkens everything. PBR Neutral has the bluest sky and
+truest brick at this spot, but it keeps the darks linear where Filament's curve lifts them: in `WinterNoonPictureTests`
+its shaded asphalt reads luma 32, the captures' own figure, against 48 on Filament's. Filament's curve stays the
+default (`Scene.Tone`), so the meter alone lifts the shade and no picture test's limits move; there the test reads
+brick 88, asphalt 48 and sunlit pavement 171. The pale sky is left open: the sky cube's horizontal light is about 3.4
+times the sky model's at winter noon (19.5 against 5.7 klx), which is the likelier cause than the curve.
+
 ### Stage 3, step 6, lamps, as built (2026-12-08)
 
 Lamps are map objects the city's generator places, found by the client from the prefab id every entity already

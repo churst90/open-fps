@@ -23,18 +23,32 @@ public static class Photometer
 
     /// <summary>
     /// What reaches the eye where it stands: the share of the sky it sees (<see cref="SkyView"/>), whether the sun and
-    /// the moon reach it, and the share of the view ahead that is daylit, the sky or a surface out of doors. The eye
-    /// adapts to the light it stands in or to the daylight it looks at, whichever is brighter: in a room it sees the
-    /// room, and turning to the door it adapts to the street, which shows through it instead of a white glare.
+    /// the moon reach it, and the share of the view ahead that is daylit, the sky or a surface out of doors, with the
+    /// geometric mean of the daylight on those surfaces against the open ground's (<paramref name="AheadGain"/>: a street
+    /// in the shade of its buildings is a fraction of 1, a wall facing the low sun more, and a view of the open ground or sky 1). The eye adapts to
+    /// the light it stands in or to the daylight it looks at, whichever is brighter: in a room it sees the room, and
+    /// turning to the door it adapts to the street, which shows through it instead of a white glare.
     /// </summary>
-    public sealed record Sight(float Sky, bool Sun, bool Moon, float Ahead)
+    public sealed record Sight(float Sky, bool Sun, bool Moon, float Ahead, float AheadGain = 1f)
     {
         /// <summary>Out in the open: the whole sky, the sun and the moon, and daylight ahead.</summary>
         public static readonly Sight Open = new(1f, true, true, 1f);
     }
 
     /// <summary>
-    /// The light on the camera, lux: the sun on a surface facing it, the moon on one, the sky, and the lamps' light where
+    /// The sun's light on the open ground, lux: its direct normal illuminance times the sine of its height. A camera
+    /// averaging the view sees what a level surface gets, not what a card turned to the sun does (12-11: with the
+    /// winter sun 22 degrees up the normal figure was 2.7 times the ground's and the street drew dim). Zero when the
+    /// sun is not above the horizon.
+    /// </summary>
+    public static double SunOnGround(SkyLight light) => light.SunLux * Math.Max(0.0, light.SunTo.Y);
+
+    /// <summary>The light on the open ground, lux: the sun on it, the moon (its direct figure, which the night's
+    /// exposure was set by and is kept as it was) and the sky's horizontal illuminance.</summary>
+    public static double GroundLux(SkyLight light, double skyLux) => SunOnGround(light) + light.MoonLux + skyLux;
+
+    /// <summary>
+    /// The light on the camera, lux: the sun on the ground, the moon, the sky, and the lamps' light where
     /// the eye stands. With <paramref name="sight"/>, the light it stands in and the daylight of the view ahead are
     /// averaged as logarithms, weighted by the share of the view that is daylit: Krawczyk, Myszkowski and Seidel adapt to
     /// the log-average of the luminance in view (their equation 1), so a strip of street through a garage's open side
@@ -42,14 +56,15 @@ public static class Photometer
     /// </summary>
     public static double Lux(SkyLight light, double skyLux, double lampLux = 0.0, Sight? sight = null)
     {
-        double daylight = light.SunLux + light.MoonLux + skyLux;
+        double daylight = GroundLux(light, skyLux);
         if (sight == null) return daylight + lampLux;
-        double standing = (sight.Sun ? light.SunLux : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + lampLux;
+        double standing = (sight.Sun ? SunOnGround(light) : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + lampLux;
         double ahead = Math.Clamp(sight.Ahead, 0.0, 1.0);
         if (ahead <= 0.0) return standing;
-        if (ahead >= 1.0) return daylight + lampLux;
+        double seen = daylight * Math.Clamp(sight.AheadGain, 0.0, 8.0) + lampLux;
+        if (ahead >= 1.0) return seen;
         return Math.Exp((1.0 - ahead) * Math.Log(Math.Max(standing, Sunlight.NightSkyLux))
-                        + ahead * Math.Log(Math.Max(daylight + lampLux, Sunlight.NightSkyLux)));
+                        + ahead * Math.Log(Math.Max(seen, Sunlight.NightSkyLux)));
     }
 
     /// <summary>The incident meter's exposure value at ISO 100: EV100 = log2(E x 100 / 250).</summary>
@@ -119,7 +134,7 @@ public static class Photometer
     {
         double eye = AppliedEv100(light, skyLux, lampLux, sight);
         if (mode == ExposureMode.Eye || sight == null) return eye;
-        double steady = AppliedEv100(light, skyLux, lampLux, sight with { Ahead = sight.Sky });
+        double steady = AppliedEv100(light, skyLux, lampLux, sight with { Ahead = sight.Sky, AheadGain = 1f });
         return mode == ExposureMode.Steady ? steady : 0.5 * (eye + steady);
     }
 }
