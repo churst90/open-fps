@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-10
+- After graphics are turned off and on again, the fires are drawn again. The new renderer's scene was never given room for
+  them, and the client logged "the fires were refused" every frame, 9,172 times in Cody's run. A refusal is now said
+  once until the fires are drawn again. A person the eye is inside, or within 5 cm of (the camera's near plane), is not
+  drawn, so a walker passing through the camera no longer fills the picture with skin and then black. Client only: the
+  wire hash does not move (f08e24bd72a9), nor the door fingerprint, and no native library is rebuilt.
 - With graphics on, the client makes less than half the garbage it did: 50 MB/s instead of 120 on the lab's busy
   street (66 with graphics off), and the collector's pauses come to 19 ms a second instead of 49 (14 with graphics
   off). Placing a mesh no longer makes an array every frame, and the bodies, their parts and wheels are filled into

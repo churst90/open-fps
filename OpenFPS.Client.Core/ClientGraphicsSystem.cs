@@ -82,7 +82,9 @@ public sealed class ClientGraphicsSystem
     private volatile bool _firesWorking;
     private FireFlames.Frame? _fireFrame;
     private FireFlames.Frame? _appliedFires;
-    private readonly FireDrawing _fireDrawing = new();
+    private FireDrawing _fireDrawing = new();
+    // Why the fires were last refused, said once until they are drawn again: every new fire frame is refused alike.
+    private string? _fireRefusal;
     private readonly Stopwatch _fireClock = Stopwatch.StartNew();
 
     private sealed class Turning
@@ -271,6 +273,9 @@ public sealed class ClientGraphicsSystem
         _appliedGlobals = null;
         _appliedFall = null;
         _marksMade = -1;
+        _fireDrawing = new FireDrawing();
+        _appliedFires = null;
+        _fireRefusal = null;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -839,8 +844,12 @@ public sealed class ClientGraphicsSystem
         var frame = Volatile.Read(ref _fireFrame);
         if (!ReferenceEquals(frame, _appliedFires))
         {
-            if (!DrawFires(scene, frame, _fireDrawing, out string why))
+            if (DrawFires(scene, frame, _fireDrawing, out string why)) _fireRefusal = null;
+            else if (why != _fireRefusal)
+            {
                 Serilog.Log.Warning("Graphics: the fires were refused: {Why}", why);
+                _fireRefusal = why;
+            }
             _appliedFires = frame;
         }
         // The flames' clock wraps every hour, well inside a float's whole seconds.
@@ -1229,7 +1238,12 @@ public sealed class ClientGraphicsSystem
         }
         // A person is their own body once it is made, a stand-in until then. Players too, by their id, until a
         // player's body is theirs to choose.
-        if (shape.Kind == BodyKind.Person && People?.Of(s.Id, Vector3.Distance(at, eye)) is { } person)
+        // A person the eye is inside, or within the camera's near plane of, is not drawn: a walker passing through
+        // the listener filled the picture with skin, then black.
+        var personMade = shape.Kind == BodyKind.Person ? People?.Of(s.Id, Vector3.Distance(at, eye)) : null;
+        if (shape.Kind == BodyKind.Person && Within(personMade?.Shape ?? shape.Mesh, at, s.Transform.Rotation, eye, Scene.NearMetres))
+            return;
+        if (personMade is { } person)
         {
             _found.Add((new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready),
                         BodyKind.Person));
@@ -1286,14 +1300,17 @@ public sealed class ClientGraphicsSystem
     private static bool InsideAShell(Vector3 at, List<WorldPicture.Body> vehicles)
     {
         foreach (var v in vehicles)
-        {
-            var local = Vector3.Transform(at - v.Position, Quaternion.Conjugate(v.Rotation));
-            var lo = v.Shape.BoundsMin - new Vector3(ShellMarginMetres);
-            var hi = v.Shape.BoundsMax + new Vector3(ShellMarginMetres);
-            if (local.X >= lo.X && local.X <= hi.X && local.Y >= lo.Y && local.Y <= hi.Y && local.Z >= lo.Z && local.Z <= hi.Z)
-                return true;
-        }
+            if (Within(v.Shape, v.Position, v.Rotation, at, ShellMarginMetres)) return true;
         return false;
+    }
+
+    // Whether a point is inside a shape's bounds, widened by a margin, where a body places it.
+    private static bool Within(MeshAsset shape, Vector3 position, Quaternion rotation, Vector3 point, float margin)
+    {
+        var local = Vector3.Transform(point - position, Quaternion.Conjugate(rotation));
+        var lo = shape.BoundsMin - new Vector3(margin);
+        var hi = shape.BoundsMax + new Vector3(margin);
+        return local.X >= lo.X && local.X <= hi.X && local.Y >= lo.Y && local.Y <= hi.Y && local.Z >= lo.Z && local.Z <= hi.Z;
     }
 
     private enum BodyKind { Person, Vehicle, Box }

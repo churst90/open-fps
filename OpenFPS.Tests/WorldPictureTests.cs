@@ -175,6 +175,22 @@ public class WorldPictureTests
         Assert.Same(bodies[0].Shape, graphics.BodiesOf(snap, 1, new Vector3(0, 1.7f, 0))[0].Shape);
     }
 
+    /// <summary>A walker passing through the listener is not drawn while the eye is in them: it filled the picture
+    /// with skin, then black (Cody's 12-10 run, frames 26-29).</summary>
+    [Fact]
+    public void A_person_the_eye_is_inside_is_not_drawn()
+    {
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Entity(3, EntityType.NPC, new(0, 0, 0.1f), new(0.5f, 1.8f, 0.35f), solid: false));
+        snap.DynamicEntities.Add(Entity(4, EntityType.NPC, new(0, 0, 0.4f), new(0.5f, 1.8f, 0.35f), solid: false));
+        snap.DynamicEntities.Add(Entity(5, EntityType.StaticObject, new(0, 0, 0f), new(1f, 2f, 1f), "Wood"));
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { People = new Crowd { Runner = _ => { } } };
+        // The eye is 10 cm into the first; the second's back is 22 cm off, past the camera's near plane; the crate the
+        // eye is in is a thing, not a person, and stays.
+        var bodies = graphics.BodiesOf(snap, ownId: 1, eye: new Vector3(0, 1.5f, 0f));
+        Assert.Equal(new[] { 4, 5 }, bodies.Select(b => b.Id));
+    }
+
     [Fact]
     public void A_person_is_a_stand_in_until_their_body_is_made_and_then_it()
     {
