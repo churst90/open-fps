@@ -326,6 +326,7 @@ OpenFPS.Graphics/Axes.cs	Graphics
 OpenFPS.Graphics/CarFittings.cs	Graphics	
 OpenFPS.Graphics/CarLights.cs	Graphics	
 OpenFPS.Graphics/ClearSky.cs	Graphics	
+OpenFPS.Graphics/CoveredDaylight.cs	Graphics	
 OpenFPS.Graphics/Crowd.cs	Graphics	
 OpenFPS.Graphics/Exposure.cs	Graphics	
 OpenFPS.Graphics/Figures.cs	Graphics	

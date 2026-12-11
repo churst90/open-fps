@@ -143,6 +143,7 @@ public sealed class ClientGraphicsSystem
     private volatile bool _skyMapWorking;
     private TriangleWorld? _skyMapWorld;
     private Vector3 _skyMapAt = new(float.NaN);
+    private Vector3 _skyMapSun = Vector3.UnitY;
     private double _skyMapTime = double.NegativeInfinity;
     // How many lamps were lit when it was built, and when that was last counted: a street's lamps coming on at dusk
     // change what the floors under cover throw up.
@@ -233,6 +234,9 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>Seconds a changed world waits before the sky map is built again.</summary>
     public const double SkyMapWorldSeconds = 5.0;
+
+    /// <summary>Degrees the sun moves before the sky map is built again: the light the openings let in follows it.</summary>
+    public const float SkyMapSunDegrees = 3f;
 
     /// <summary>Seconds between counts of the lamps lit, which builds the sky map again when it changes.</summary>
     public const double SkyMapLampsSeconds = 2.0;
@@ -762,17 +766,21 @@ public sealed class ClientGraphicsSystem
                      >= SkyMapMoveMetres * SkyMapMoveMetres;
         bool floor = MathF.Abs(eye.Y - _skyMapAt.Y) >= SkyMapFloorMetres;
         bool remade = !ReferenceEquals(world, _skyMapWorld) && now - _skyMapTime >= SkyMapWorldSeconds;
-        if (Volatile.Read(ref _skyMap) != null && !moved && !floor && !remade && !lamps) return;
+        bool sunMoved = Vector3.Dot(light.SunTo, _skyMapSun) < MathF.Cos(SkyMapSunDegrees * MathF.PI / 180f);
+        if (Volatile.Read(ref _skyMap) != null && !moved && !floor && !remade && !lamps && !sunMoved) return;
+        _skyMapSun = light.SunTo;
         _skyMapWorking = true;
         _skyMapWorld = world;
         _skyMapAt = eye;
         _skyMapTime = now;
+        var day = DaylightOf(light, Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light));
         Runner(() =>
         {
             try
             {
                 var lit = field?.On(ambient, morning);
                 var map = SkyMap.Build(world, eye, lamps: lit);
+                CoveredDaylight.Add(map, world, eye, day);
                 Volatile.Write(ref _skyMap, new SkyCells(map, map.Halves()));
                 Volatile.Write(ref _skyGlow, lit == null ? null : ClearSky.GlowOf(lit, eye));
             }
@@ -850,6 +858,11 @@ public sealed class ClientGraphicsSystem
         for (; _textureFailuresLogged < failures.Count; _textureFailuresLogged++)
             Serilog.Log.Warning("Graphics: texture set drawn flat: {Why}", failures[_textureFailuresLogged]);
     }
+
+    /// <summary>The daylight outdoors the openings of a covered space let in (<see cref="CoveredDaylight"/>): the sun's
+    /// light square on and the sky's on a level surface, none at night.</summary>
+    public static CoveredDaylight.Figures DaylightOf(SkyLight light, double skyHorizontalLux)
+        => light.MoonIsTheLight ? CoveredDaylight.Figures.None : new(light.SunTo, light.SunLux, skyHorizontalLux);
 
     private static double SkyFallbackLux(SkyLight light)
     {
@@ -1684,6 +1697,7 @@ public sealed class ClientGraphicsSystem
         if (world != null)
         {
             var map = SkyMap.Build(world, eye, lamps: on);
+            CoveredDaylight.Add(map, world, eye, DaylightOf(light, sky.HorizontalLux));
             scene.SkyCells(map, map.Halves());
             if (dry)
             {

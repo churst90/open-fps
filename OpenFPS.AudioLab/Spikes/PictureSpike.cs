@@ -16,7 +16,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
 /// [flat] [scale=S] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
-/// [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] out=FILE.png
+/// [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] [probe=E,N[,E,N...]] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -202,6 +202,22 @@ public static class PictureSpike
             var skyMap = SkyMap.Build(snap.Geometry, eye, lamps: lamps.On(ClientGraphicsSystem.AmbientLux(sky), hour < 12f));
             int cell = Math.Clamp((int)MathF.Floor((eye.X - skyMap.Origin.X) / skyMap.CellMetres), 0, skyMap.Size - 1)
                        + skyMap.Size * Math.Clamp((int)MathF.Floor((eye.Z - skyMap.Origin.Y) / skyMap.CellMetres), 0, skyMap.Size - 1);
+            if (Arg(args, "probe") is { } probeArg)
+            {
+                // probe=E1,N1,E2,N2...: the light thrown up and sent back down at those spots, without and with what the openings let in.
+                var p = probeArg.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+                var withDay = SkyMap.Build(snap.Geometry, eye, lamps: lamps.On(ClientGraphicsSystem.AmbientLux(sky), hour < 12f));
+                var cube = ClearSky.Make(sky.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
+                CoveredDaylight.Add(withDay, snap.Geometry, eye, ClientGraphicsSystem.DaylightOf(sky, cube.HorizontalLux));
+                for (int k = 0; k + 1 < p.Length; k += 2)
+                {
+                    int c = Math.Clamp((int)MathF.Floor((p[k] - skyMap.Origin.X) / skyMap.CellMetres), 0, skyMap.Size - 1);
+                    int r = Math.Clamp((int)MathF.Floor((p[k + 1] - skyMap.Origin.Y) / skyMap.CellMetres), 0, skyMap.Size - 1);
+                    int i = r * skyMap.Size + c;
+                    Console.WriteLine($"  probe {p[k]:F1},{p[k + 1]:F1}: sky share {skyMap.Covered[i]:F2}; up {skyMap.Bounce[i]:F1} -> {withDay.Bounce[i]:F1} lux, "
+                                    + $"down {skyMap.Returned[i]:F1} -> {withDay.Returned[i]:F1} lux");
+                }
+            }
             Console.WriteLine($"  sky map {skyMap.Size}x{skyMap.Size} of {skyMap.CellMetres} m built in {built.Elapsed.TotalMilliseconds:F0} ms; "
                             + $"here {skyMap.At(eye, covered: false):F2} on top, {skyMap.At(eye, covered: true):F2} under cover, "
                             + $"its floor throwing up {skyMap.Bounce[cell]:F0} lux and its cover {skyMap.Returned[cell]:F0} back down; "

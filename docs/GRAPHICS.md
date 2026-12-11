@@ -537,6 +537,55 @@ default (`Scene.Tone`), so the meter alone lifts the shade and no picture test's
 brick 88, asphalt 48 and sunlit pavement 171. The pale sky is left open: the sky cube's horizontal light is about 3.4
 times the sky model's at winter noon (19.5 against 5.7 klx), which is the likelier cause than the curve.
 
+### Covered spaces by day, as built (2026-12-11)
+
+**Why the garage drew black.** Cody's capture: the city's parking garage seen from the street at 13:00, its decks
+black with only the ceiling lamps drawn. Measured with `--picture map=city at=9.2,72.4,0.1 heading=270 hour=13`: the
+street's exposure is EV100 15.13 (the ground takes 32,293 lux). In the deck the covered sky share is 0.00, because the
+openings look at the buildings across the road, not at sky, and the only light the sky map carried there was the
+lamps' (about 70 lux up, 35 down). That is 1/460 of the street, four stops under the exposure's black. What was missing
+is physical: the sun and the sky light the buildings and the road, and what they reflect goes in through the openings
+onto the deck. A covered face took none of it.
+
+**The law.** `CoveredDaylight.Add` runs after `SkyMap.Build` on the same niced thread. For each covered column it casts
+24 cosine-weighted rays up from 1.2 m over the floor (what an upward face sees: the facing buildings) and 24 down from
+under the cover (what the cover sees: the sunlit road beyond the edge). A ray that ends on a surface which is itself
+out of doors (an up-ray from it escapes) brings that surface's albedo (the light card's colour, less its metallic
+share) times the daylight on it: the sun's normal illuminance times the cosine, if the sun reaches it, plus the sky's
+horizontal illuminance times the sky share the map gives there and the facing's view of the sky, (1 + n.y) / 2. The
+mean over the rays is the lux the floor takes (Df) and the cover takes (Dc). The two planes then throw it between each
+other as the lamps' light is thrown, `rho E / (1 - rho_f rho_c)`, and the sums are added to the map's Bounce (lights
+ceilings) and Returned (lights floors), spread 3 by 3 over covered cells. No shader, native or wire change: the shaders
+already light a covered face from those two cells. The sun and sky figures are the client's own (`DaylightOf`: none
+when the moon is the light); the map is rebuilt when the sun moves 3 degrees. Nothing names a garage: a lobby behind
+its glass door, a bus shelter, an arcade and a porch are lit the same way, a shut door or a roofed neighbour lets none
+in, and night adds nothing.
+
+**Numbers.** Added lux at hour 13 on the city (`--picture ... probe=E,N,...`), on the garage's decks beside the street:
+floor 3 m in 40 to 550 lux, ceiling 80 to 670; 8 m in 35 to 820 and 70 to 1500; 12 m in 34 to 55 and 68 to 106; deeper
+nothing, the lamps' 35 and 70 lux alone. A fall to the lamps' level 12 m from the openings matches the guides: the DOE
+parking-structure lighting guide (citing IES RP-20-98) asks 1 fc (10.8 lux) at the minimum by day, 2 fc on ramps, and
+50 fc (540 lux) in the first 65 ft of an entrance, and says daylight dimming is not reliable beyond 20 ft of the
+perimeter. These are cross-checks; no measured open-deck illuminance was found. Pictures at the same exposure: from
+the street (9.2, 72.4) the deck ceilings go from luma 1 to 4, and 3 m from the facade (-3, 72.4) the deck floors
+read 2.6 to 5.4 against the street slab's 187. The street, the sky and the pillars (63) differ by at most one grey level (dither),
+and inside a deck (`after-inside-deck.png`, exposure EV 5.3) the lit bays and the lamps read as before.
+
+**What it does not do, and why.** A ratio of 1/60 to the street is what the light is, and at the street's exposure it
+is a luma of a few. The deck now has its light and the shaders put it there; it does not read at the eye's adapted
+exposure of the street. The step that would make a dim space seen from bright light readable is the eye's local
+adaptation (or a lifted toe in the tone curve), which belongs to the exposure and is not touched here. The reach into
+the deck is one bounce: light going on down the deck by floor and cover reflections beyond the first bay is not
+carried.
+
+**Depends on the sky figure.** The sky term is the facing buildings' sky light times their albedo; the sun term is
+independent of it. With a third of the sky figure the door-side floor in the room test falls to between 0.4 and 1
+times its value (`Less_sky_lights_it_less`); on a facade in shade the deck would take about a third of what is given
+here.
+
+**Test.** `CoveredDaylightTests`: an open door lets the lawn in and less the deeper, a shut door and night add
+nothing, the open lawn is unchanged, a third of the sky lights it less but the sun stays.
+
 ### Stage 3, step 6, lamps, as built (2026-12-08)
 
 Lamps are map objects the city's generator places, found by the client from the prefab id every entity already
