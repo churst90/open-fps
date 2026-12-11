@@ -593,6 +593,28 @@ OFG_API void ofg_sun_shadows(Graphics* g, uint32_t mapSize, uint32_t cascades, f
     lm.setShadowOptions(li, options);
 }
 
+// The sun's shadow map as Filament's ShadowOptions take it, one value after another: constantBias (m), normalBias,
+// polygonOffsetConstant, polygonOffsetSlope, shadowNearHint (m), shadowFarHint (m), the three cascade split
+// positions, stable (0 or 1), lispsm (0 or 1). Added beside ofg_sun_shadows so an older library still loads.
+OFG_API void ofg_sun_shadow_tuning(Graphics* g, const float* v) {
+    if (!g->hasSun) return;
+    auto& lm = g->engine->getLightManager();
+    auto li = lm.getInstance(g->sun);
+    LightManager::ShadowOptions options = lm.getShadowOptions(li);
+    options.constantBias = v[0];
+    options.normalBias = v[1];
+    options.polygonOffsetConstant = v[2];
+    options.polygonOffsetSlope = v[3];
+    options.shadowNearHint = v[4];
+    options.shadowFarHint = v[5];
+    options.cascadeSplitPositions[0] = v[6];
+    options.cascadeSplitPositions[1] = v[7];
+    options.cascadeSplitPositions[2] = v[8];
+    options.stable = v[9] != 0.0f;
+    options.lispsm = v[10] != 0.0f;
+    lm.setShadowOptions(li, options);
+}
+
 // A lamp as a spot light: where it is, the way its axis points, its intensity along the axis in candela, its cone
 // (half-angles from the axis, radians), the distance its light is cut off at, its colour (linear), and whether it
 // casts shadows. SPOT, not FOCUSED_SPOT, so the candela the caller worked out from the fitting's lumens is the

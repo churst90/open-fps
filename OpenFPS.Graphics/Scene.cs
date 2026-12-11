@@ -134,6 +134,22 @@ public sealed class Scene : IDisposable
     public void SunShadows(uint mapSize = 2048, uint cascades = 4, float farMetres = 80f, bool contactShadows = false)
         => F.ofg_sun_shadows(_handle, mapSize, cascades, farMetres, contactShadows ? 1 : 0);
 
+    /// <summary>
+    /// The sun's shadow map's biases, near and far hints, cascade splits and its two switches, as Filament's
+    /// ShadowOptions take them (see the C face). False if the library is older than this call.
+    /// </summary>
+    public bool SunShadowTuning(float constantBias, float normalBias, float polygonOffsetConstant, float polygonOffsetSlope,
+                                float nearHint, float farHint, float split0, float split1, float split2, bool stable, bool lispsm)
+    {
+        try
+        {
+            F.ofg_sun_shadow_tuning(_handle, new[] { constantBias, normalBias, polygonOffsetConstant, polygonOffsetSlope, nearHint,
+                                                     farHint, split0, split1, split2, stable ? 1f : 0f, lispsm ? 1f : 0f });
+            return true;
+        }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
     /// <summary>Screen-space ambient occlusion: its radius in metres and quality (0 low, 1 medium, 2 high).</summary>
     public void AmbientOcclusion(bool enabled = true, float radiusMetres = 0.5f, uint quality = 1)
         => F.ofg_ambient_occlusion(_handle, enabled ? 1 : 0, radiusMetres, quality);
