@@ -396,12 +396,17 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     // The city outgrows Filament's default arenas: on 12-09 the handle arena filled two minutes in (it then falls back
     // to the heap), and the per-frame arena, which holds the light grid and the frame's commands, is undefined behaviour
     // when it overflows in a release build. Each is several times its default; together about 100 MB.
+    // The light grid and the frame's transforms are written into the command buffer itself (allocatePod) and uploaded
+    // by a later command. A draw pass hands the buffer to the driver once it is half full, and since 1.81.1 (Filament
+    // #10751) a released stretch is reused from its start, so a hand-over between the grid and its upload can let new
+    // commands overwrite the grid before it is sent: tiles lit at random. A night frame of the city with parked cars
+    // measured 1 to 2 MB, so the hand-over point sits at 8 MB, several frames' worth; untouched pages cost nothing.
     Engine::Config config;
     config.perRenderPassArenaSizeMB = 32;
     config.perFrameCommandsSizeMB = 16;
     config.driverHandleArenaSizeMB = 64;
-    config.minCommandBufferSizeMB = 4;
-    config.commandBufferSizeMB = 12;
+    config.minCommandBufferSizeMB = 16;
+    config.commandBufferSizeMB = 48;
     Engine* engine = Engine::Builder().backend(b).config(&config).build();
     if (!engine) { fail("the graphics engine could not start on this backend"); return nullptr; }
 

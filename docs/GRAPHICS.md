@@ -106,7 +106,10 @@ The rejected options:
   checkboxes that speak their state. Turning graphics on or off takes effect without a restart.
 - **The backend.** `ClientSettings.GraphicsBackend`, "OpenGL" or "Vulkan", is a drop-down in both Settings dialogs
   and `/graphics opengl` or `/graphics vulkan` in game. OpenGL is the default: under Vulkan squares flashed in the
-  picture, under OpenGL they did not (Cody, 2026-12-10). The choice takes effect the next time the pictures start
+  picture, under OpenGL they did not (Cody, 2026-12-10). A night capture under OpenGL later showed the same squares
+  for one frame. They fit a Filament 1.81.1 hazard (the light grid lives in the command buffer and can be overwritten
+  before its upload), which the native library now keeps out of reach with an 8 MB hand-over point; whether Vulkan is
+  clean with it has not been looked at yet. The choice takes effect the next time the pictures start
   (graphics off and on, or a restart), so a running renderer is never torn down under the player. Whichever is
   chosen, if it cannot start the other is tried (`Renderer.FellBack`), and the client says so once: "Vulkan could
   not start, so the pictures are drawn with OpenGL", with the driver's own reason in the log. A fallback is not

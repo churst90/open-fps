@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- Squares of the picture flashing black or over-lit for one frame, seen at night in the rain, should be gone. Filament
+  writes the light grid into its command buffer and uploads it with a later command; since 1.81.1 a stretch of that
+  buffer the driver has finished with is reused from its start, so when the buffer was handed to the driver between
+  the two, new commands could overwrite the grid first. The buffer is now handed over at 8 MB instead of 2, and a
+  night city frame with parked cars measured 1 to 2 MB. The lab never showed the squares, before or after, so this is
+  for Cody's next night run with F9. The Linux library is rebuilt; the Windows one comes from CI after a push. The
+  wire hash does not move (f08e24bd72a9), nor the door fingerprint.
 - The pictures can draw fewer pixels than the window has and scale them up, which makes each frame cheaper. The
   render scale is a percent from 25 to 100, in both Settings dialogs and as `/graphics scale 50` in game, and is
   saved. The default is 75. At 2560 by 1600 a city frame took 41 ms at every pixel, 31 ms at 75 and 24 ms at 50 in
