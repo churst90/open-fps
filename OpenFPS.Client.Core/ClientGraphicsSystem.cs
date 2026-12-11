@@ -43,6 +43,7 @@ public sealed class ClientGraphicsSystem
     // Whether each vehicle preset is painted in the popular colours.
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
     private readonly Dictionary<string, MeasuredBody.Built?> _measured = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Task<MeasuredBody.Built?>> _importing = new(StringComparer.Ordinal);
     // Each vehicle kind's wheels, and the angle each drawn wheel has been carried through between states.
     private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, Turning> _turning = new();
@@ -244,6 +245,7 @@ public sealed class ClientGraphicsSystem
     public ClientGraphicsSystem(LocalPlayerState state)
     {
         _state = state;
+        ImportedBodies.Warm();
         _raise = (fetch, depth, trains) => Ripples(_rippleWind, fetch, depth, trains);
     }
 
@@ -1365,9 +1367,9 @@ public sealed class ClientGraphicsSystem
         }
         var body = shape.Painted != 0
             ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
-                                    shape.Painted, wheels, shape.Coats, parts, Wheels.RimOf(shape.Rims, s.Id))
+                                    shape.Painted, wheels, shape.Coats, parts, Wheels.RimOf(shape.Rims, s.Id), shape.Ready)
             : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels,
-                                    Coats: shape.Coats, Parts: parts, Rim: Wheels.RimOf(shape.Rims, s.Id));
+                                    Coats: shape.Coats, Parts: parts, Rim: Wheels.RimOf(shape.Rims, s.Id), Ready: shape.Ready);
         _found.Add((body, shape.Kind));
         if (shape.Kind == BodyKind.Vehicle) _vehicles.Add(body);
     }
@@ -1432,7 +1434,7 @@ public sealed class ClientGraphicsSystem
     // A body to draw: its shape and materials, the surfaces, a bit each, painted in the colour its id picks, and its
     // livery, lamps and rims if it has them.
     private (MeshAsset Mesh, IReadOnlyList<string> Materials, uint Painted, BodyKind Kind, IReadOnlyList<Coat>? Coats,
-             CarFittings.Fit? Fit, IReadOnlyList<Rim>? Rims)? BodyOf(
+             CarFittings.Fit? Fit, IReadOnlyList<Rim>? Rims, WorldPicture.Ready? Ready)? BodyOf(
         OpenFPS.Common.Networking.EntityDefinition def, out VehicleProfile? vehicle)
     {
         vehicle = null;
@@ -1444,7 +1446,7 @@ public sealed class ClientGraphicsSystem
             var size = def.Collider.Size;
             if (!(size.Y > 0f)) size = Figures.PersonSize;
             if (!_people.TryGetValue(size, out var person)) _people[size] = person = Figures.Person(size);
-            return (person, Figures.PersonMaterials, 0u, BodyKind.Person, null, null, null);
+            return (person, Figures.PersonMaterials, 0u, BodyKind.Person, null, null, null, null);
         }
         if (preset != null)
         {
@@ -1454,11 +1456,11 @@ public sealed class ClientGraphicsSystem
                 vehicle = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
                 if (MeasuredOf(preset, vehicle, shell) is { } measured)
                     return (measured.Mesh, measured.Materials, measured.PopularSlots, BodyKind.Vehicle, measured.Coats,
-                            measured.Fittings, measured.Rims);
+                            measured.Fittings, measured.Rims, measured.Ready);
                 if (!_painted.TryGetValue(preset, out bool painted))
                     _painted[preset] = painted = TakesPopularPaint(vehicle);
                 if (!_fittings.TryGetValue(preset, out var fit)) _fittings[preset] = fit = CarFittings.Of(shell.Shell.Spec);
-                return (shell.Shell.Mesh, shell.Materials, painted ? Paints.BodyFaces : 0u, BodyKind.Vehicle, null, fit, null);
+                return (shell.Shell.Mesh, shell.Materials, painted ? Paints.BodyFaces : 0u, BodyKind.Vehicle, null, fit, null, null);
             }
             catch (Exception) { vehicle = null; }
         }
@@ -1466,7 +1468,7 @@ public sealed class ClientGraphicsSystem
         if (!(box.X > 0f && box.Y > 0f && box.Z > 0f) || (!def.Collider.IsSolid && def.Type == EntityType.StaticObject)) return null;
         string material = def.Material.Material ?? "";
         if (!_boxes.TryGetValue((box, material), out var mesh)) _boxes[(box, material)] = mesh = Figures.Box(box);
-        return (mesh, new[] { material }, 0u, BodyKind.Box, null, null, null);
+        return (mesh, new[] { material }, 0u, BodyKind.Box, null, null, null, null);
     }
 
     /// <summary>
@@ -1478,7 +1480,20 @@ public sealed class ClientGraphicsSystem
     {
         if (_measured.TryGetValue(preset, out var built)) return built;
         if (MeasuredBody.Has(preset) && VehicleWheels.BodyFitOf(vehicle, FitsOf(vehicle)) is { } fit)
-            built = MeasuredBody.For(preset, fit, shell.MaterialOf(BodyFace.Panel));
+        {
+            string panel = shell.MaterialOf(BodyFace.Panel);
+            if (MeasuredBody.IsImported(preset))
+            {
+                // An imported body is forty thousand triangles: made off this thread, and its stand-in drawn until it is.
+                if (!_importing.TryGetValue(preset, out var task))
+                    _importing[preset] = task = Task.Run(() => MeasuredBody.For(preset, fit, panel));
+                if (!task.IsCompleted) return MeasuredBody.StandIn(preset, fit, panel);
+                if (task.IsFaulted) Serilog.Log.Warning(task.Exception, "Graphics: the imported body of {Preset} could not be made", preset);
+                built = task.IsCompletedSuccessfully ? task.Result : MeasuredBody.StandIn(preset, fit, panel);
+            }
+            else
+                built = MeasuredBody.For(preset, fit, panel);
+        }
         _measured[preset] = built;
         return built;
     }

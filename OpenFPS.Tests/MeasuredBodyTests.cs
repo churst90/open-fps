@@ -15,7 +15,7 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class MeasuredBodyTests
 {
-    public static TheoryData<string> Presets => new(MeasuredBody.Presets);
+    public static TheoryData<string> Presets => new(MeasuredBody.Presets.Where(p => !MeasuredBody.IsImported(p)));
 
     private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset)
     {

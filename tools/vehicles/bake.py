@@ -44,6 +44,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "OpenFPS.Graphics", "Vehicles.bin.br")
+NAMES = os.path.join(HERE, "kept_names.tsv")
 VERSION = 1
 MAX_TRIANGLES = 40000
 # MeasuredBody.Slot, by number.
@@ -64,7 +65,7 @@ MAKER = ("dodge", "chrysler", "ram", "srt", "hellcat", "redeye", "charger", "ply
 
 # One row a model. `forward` is the way the car faces in Blender's frame after the glTF import (z up); `scale` is
 # (what, metres, source): the figure the whole model is scaled by; `figures` are what the baked car is tested against.
-# `drop` are regexes on "object|material" removed outright (helpers, badges, lettering, plates); `box` removes faces
+# `split` regexes cut an object at the middle of the car into its front and rear halves (named "@front", "@rear"); `drop` are regexes on "object|material" removed outright (helpers, badges, lettering, plates); `box` removes faces
 # inside a box in the car's frame (x right, y up from the road, z forward; metres, after scaling) where a mark sits on
 # something that must stay; `tyre` picks the tyre objects (one a wheel), `wheel` everything else that turns with a wheel;
 # `slots` sort what is left, first match wins, on "object|material", and `other` takes the rest.
@@ -137,7 +138,9 @@ MODELS = {
         box=[],
         tyre=[r"^.*me_0(43|46|49|52)_tire"],
         wheel=[r"me_0(4[3-9]|5[0-4])_"],
-        slots=[("Glass", r"\|(clearglass|windowglass)$"),
+        split=[r"\|clearglass$"],
+        slots=[("HeadLamp", r"\|clearglass@front$"),
+               ("Glass", r"\|(clearglass(@rear)?|windowglass)$"),
                ("Indicator", r"\|orangeglass$"),
                ("TailLamp", r"\|redglass$"),
                ("Interior", r"\|interior$"),
@@ -424,8 +427,14 @@ def lamps_of(v, t, slots, length):
                 sel = on & end & (centre[:, 0] * side > 0.05)
                 if not sel.any():
                     continue
-                pts = v[t[sel].ravel()]
-                lo, hi = pts.min(axis=0), pts.max(axis=0)
+                # Loose strips and stray pieces of a lamp's slot would stretch a box over the whole face, so the lit
+                # face is the 10th to 90th percentile of the triangles' centres, and no lamp is wider than 0.5 m.
+                c = centre[sel]
+                lo, hi = np.percentile(c, 10, axis=0), np.percentile(c, 90, axis=0)
+                z0 = v[t[sel].ravel()][:, 2]
+                lo[2], hi[2] = z0.min(), z0.max()
+                mid = 0.5 * (lo[0] + hi[0])
+                lo[0], hi[0] = max(lo[0], mid - 0.25), min(hi[0], mid + 0.25)
                 z = hi[2] if front else lo[2]
                 out.append((kind, side, 0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), z, hi[0] - lo[0], hi[1] - lo[1]))
     return out
@@ -468,6 +477,19 @@ def bake_one(key, row, root):
         for p in parts:
             if re.search(only, p.key, re.I):
                 p.t = p.t[~inside(p, box)]
+    # An object that is a lens at each end (the van's clear lenses, head lamps and reversing lamps) is cut at the middle,
+    # each half named for its end, so a slot rule can take them apart.
+    for pattern in row.get("split", []):
+        halves = []
+        for p in parts:
+            if not re.search(pattern, p.key, re.I):
+                halves.append(p)
+                continue
+            along = p.v[p.t].mean(axis=1)[:, 2]
+            for end, on in (("front", along > 0), ("rear", along <= 0)):
+                if on.any():
+                    halves.append(Part(p.obj, f"{p.mat}@{end}", p.v, p.t[on], p.colour))
+        parts = halves
     parts = [compact(p) for p in parts if len(p.t)]
     lo, hi = bounds(parts)
     mlo, mhi = lo, hi
@@ -488,6 +510,12 @@ def bake_one(key, row, root):
             if re.search(pattern, p.key, re.I):
                 bins.setdefault(slot, []).append(p)
                 break
+    # The Cadillac's objects are all prefixed with the model's own name ("cadillac.001_Circle.007"), a prefix on its
+    # chrome, paint and tyres alike and no mark; it is taken off before the names are checked and kept.
+    names = sorted({re.sub(r"^cadillac(\.\d+)?_", "", p.key) for ps in bins.values() for p in ps})
+    for n in names:
+        words = {w.lower() for w in re.findall(r"[A-Za-z]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", n))}
+        assert not words & set(MAKER), f"{key}: a maker's word survives in {n}"
     sizes = {s: sum(len(p.t) for p in ps) for s, ps in bins.items()}
     paint = sum(sizes[s] for s in bins if BUDGET[s] == 0)
     geo = []
@@ -525,6 +553,20 @@ def bake_one(key, row, root):
             spent += len(geo[-1][1][1])
         print(f"  {key} {slot}: {sizes[slot]} -> {len(geo[-1][1][1])}")
     verts, norms, tris, slots = pack(geo)
+    # The game draws its own wheel in each arch; what is left of the model's wheel well inside a tyre's cylinder goes.
+    cen = verts[tris].mean(axis=1)
+    cut = np.zeros(len(tris), dtype=bool)
+    for z in (front, rear):
+        for side in (-1.0, 1.0):
+            radial = np.hypot(cen[:, 1] - hub, cen[:, 2] - z)
+            cut |= (radial < radius * 0.97) & (np.abs(cen[:, 0] - side * track / 2.0) < section / 2.0 * 0.97)
+    if cut.any():
+        print(f"  {key}: {int(cut.sum())} triangles inside a tyre's cylinder taken out")
+        tris, slots = tris[~cut], slots[~cut]
+        used = np.unique(tris.ravel())
+        remap = np.full(len(verts), -1, dtype=np.int64)
+        remap[used] = np.arange(len(used))
+        verts, norms, tris = verts[used], norms[used], remap[tris]
     fn = np.cross(verts[tris[:, 1]] - verts[tris[:, 0]], verts[tris[:, 2]] - verts[tris[:, 0]])
     fn = fn / np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
     glass = (slots == SLOT["Glass"]) & (np.abs(fn[:, 0]) > 0.6)
@@ -535,7 +577,7 @@ def bake_one(key, row, root):
     lamps = lamps_of(verts, tris, slots, figures["length"])
     print(f"  {key}: {before} -> {len(tris)} triangles, {len(verts)} vertices, {figures}, scale {factor:.4f} by {what} ({source})")
     car = dict(name=key, figures=figures, axles=(float(front), float(rear), hub, radius), tyre=(section, track), cabin=cabin,
-                verts=verts, norms=norms, tris=tris, slots=slots, lamps=lamps)
+                verts=verts, norms=norms, tris=tris, slots=slots, lamps=lamps, names=names)
     if SHEETS:
         render_baked(car)
     return car
@@ -666,6 +708,11 @@ def main():
         cars.append(bake_one(key, row, root))
     if not a.no_write and not a.only:
         write(cars, OUT)
+        # What is kept of each model by name (object|material), for the tests that look for a maker's mark.
+        with open(NAMES, "w") as f:
+            for c in cars:
+                for n in c["names"]:
+                    f.write(f"{c['name']}\t{n}\n")
 
 
 import re  # noqa: E402

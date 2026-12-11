@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-11
+- Five imported car bodies. Hellcat saloon (v8_blown, v8_bigcam), sports coupe (v8_sports, v10, v12), Civic
+  (i4_compact, i4_midsize), Cadillac (i6, v6) and Ram van (step_van) are drawn from CC-BY 4.0 Sketchfab models,
+  reduced to 38,000-39,400 triangles each and baked into one 1.55 MB file; badges, plates, mirrors and textures
+  are removed, the game's own wheels, paint and lamps are fitted. Credits are in THIRD_PARTY_NOTICES.md. Picture
+  only: the wire hash (93dc3f17502a) and the door fingerprint do not move.
 - Ten more rim styles, varied per car. Rally, Mag5, Slot5, DogDish, Cover (hubcap), Mesh, Spoke10, Split5, Wire
   and Lug8, built from fractions of the rim radius, some with chrome trim (a ring, a cap, nuts) drawn as a third
   mesh per wheel. A livery lists its rims or names a set, and each car's id picks one: muscle cars and coupes take

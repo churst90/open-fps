@@ -338,6 +338,14 @@
       ]
     }
   },
+  "imported": {
+    "about": "Bodies baked from CC BY 4.0 models by tools/vehicles/bake.py into Vehicles.bin.br (docs/GRAPHICS.md, stage 6, imported bodies; credits in THIRD_PARTY_NOTICES.md). A vehicle names one as its body; car is the baked car, standIn the outline drawn while it is made.",
+    "hellcat_saloon": {"car": "hellcat", "standIn": "coupe"},
+    "cadillac_saloon": {"car": "cadillac", "standIn": "sedan"},
+    "ram_van": {"car": "ramvan", "standIn": "van"},
+    "sports_coupe": {"car": "sports", "standIn": "coupe"},
+    "civic_hatch": {"car": "compact", "standIn": "sedan"}
+  },
   "paints": {
     "orange":        {"color": [0.77, 0.10, 0.011], "roughness": 0.40, "metallic": 0.0, "about": "a high-impact orange, sRGB about #E35A1B"},
     "gloss black":   {"color": [0.015, 0.015, 0.015], "roughness": 0.40, "metallic": 0.0},
@@ -394,6 +402,13 @@
       {"kind": "Spoke10", "paint": "wheel gunmetal"},
       {"kind": "Split5", "paint": "wheel silver"},
       {"kind": "Cover", "paint": "chrome"}]},
+    "popular car chrome": {"popular": ["Panel", "Door", "Roof", "Stripe"], "coats": {"Floor": "underbody", "Bumper": "chrome", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}, "rims": [
+      {"kind": "Alloy", "paint": "wheel silver", "share": 3},
+      {"kind": "Alloy", "paint": "wheel gunmetal"},
+      {"kind": "Spoke10", "paint": "wheel silver"},
+      {"kind": "Spoke10", "paint": "wheel gunmetal"},
+      {"kind": "Split5", "paint": "wheel silver"},
+      {"kind": "Cover", "paint": "chrome"}]},
     "school bus": {"coats": {"Panel": "school bus yellow", "Door": "school bus yellow", "Roof": "school bus yellow", "Stripe": "school bus yellow", "Floor": "underbody", "Bumper": "gloss black", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}, "rim": {"kind": "Steel", "paint": "wheel black"}},
     "fleet white": {"coats": {"Panel": "fleet white", "Door": "fleet white", "Roof": "fleet white", "Stripe": "fleet white", "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}, "rim": {"kind": "Steel", "paint": "wheel silver"}}
   },
@@ -405,11 +420,11 @@
     "police_v8": {"body": "saloon2011", "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
                    "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody"}, "rims": "police"}
  ,
-    "i6": {"body": "sedan", "livery": "popular car"},
-    "v6": {"body": "sedan", "livery": "popular car"},
+    "i6": {"body": "cadillac_saloon", "livery": "popular car chrome"},
+    "v6": {"body": "cadillac_saloon", "livery": "popular car chrome"},
     "i6_street": {"body": "sedan", "livery": "popular car"},
-    "i4_compact": {"body": "sedan", "livery": "popular car"},
-    "i4_midsize": {"body": "sedan", "livery": "popular car"},
+    "i4_compact": {"body": "civic_hatch", "livery": "popular car chrome"},
+    "i4_midsize": {"body": "civic_hatch", "livery": "popular car chrome"},
     "boxer4_street": {"body": "sedan", "livery": "popular car"},
     "i4_economy": {"body": "hatchback", "livery": "popular car"},
     "i4_sport": {"body": "hatchback", "livery": "popular car"},
@@ -420,11 +435,11 @@
     "v8_open_headers": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
     "v8_glasspack": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
     "v8_mild": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
-    "v8_bigcam": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
-    "v8_blown": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
-    "v8_sports": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
-    "v10": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
-    "v12": {"body": "coupe", "livery": "popular car", "rims": "muscle"},
+    "v8_bigcam": {"body": "hellcat_saloon", "livery": "popular car chrome", "rims": "muscle"},
+    "v8_blown": {"body": "hellcat_saloon", "livery": "popular car chrome", "rims": "muscle"},
+    "v8_sports": {"body": "sports_coupe", "livery": "popular car chrome", "rims": "muscle"},
+    "v10": {"body": "sports_coupe", "livery": "popular car chrome", "rims": "muscle"},
+    "v12": {"body": "sports_coupe", "livery": "popular car chrome", "rims": "muscle"},
     "v8_flatplane": {"body": "supercar", "livery": "popular car", "rims": "supercar"},
     "w16": {"body": "supercar", "livery": "popular car", "rims": "supercar"},
     "diesel_i4": {"body": "pickup", "livery": "popular car", "rims": "pickup"},
@@ -436,7 +451,7 @@
     "powerstroke73": {"body": "pickup", "livery": "popular car", "rims": "pickup"},
     "duramax_compound": {"body": "pickup", "livery": "popular car", "rims": "pickup"},
     "mail_truck": {"body": "van", "livery": "fleet white"},
-    "step_van": {"body": "van", "livery": "fleet white"},
+    "step_van": {"body": "ram_van", "livery": "fleet white"},
     "school_bus": {"body": "schoolbus", "livery": "school bus"},
     "school_bus_na": {"body": "schoolbus", "livery": "school bus"},
     "transit_bus": {"body": "transitbus", "livery": "fleet white"}
