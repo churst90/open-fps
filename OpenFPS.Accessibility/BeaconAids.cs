@@ -74,6 +74,25 @@ public sealed class BeaconAids
         Voices = new VoiceRegistry { Mixer = audio };
         _prefs = prefs ?? BeaconPreferences.Load();
         _acoustics = acoustics;
+        // Made now, off the thread that places sounds: on its first pass it cost that pass about 10 ms.
+        _tones = System.Threading.Tasks.Task.Run(MakeTones);
+    }
+
+    private readonly System.Threading.Tasks.Task<List<(string Sound, float[] Pcm)>> _tones;
+
+    /// <summary>Every beacon's notes, one buffer per sound.</summary>
+    private static List<(string Sound, float[] Pcm)> MakeTones()
+    {
+        int rate = TransientSynth.SampleRate;
+        var tones = new List<(string, float[])>();
+        var made = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (category, kind) in Kinds)
+        {
+            // Nature shares the item's ring: the boundary says no new sound is the catalogue's to make.
+            if (made.Add(kind.Sound)) tones.Add((kind.Sound, Tone(category, rate)));
+        }
+        tones.Add((TeammateSound, TeammateTone(rate)));
+        return tones;
     }
 
     /// <summary>
@@ -103,6 +122,15 @@ public sealed class BeaconAids
         EnsureSounds();
         if (!_registered) return;
         string myTeam = TeamOf(world, selfId);
+        // One look round for every category, at the widest reach of those heard: one per category copied
+        // the whole neighbourhood several times a frame.
+        float reach = 0f;
+        foreach (var (category, kind) in Kinds) if (IsOn(category)) reach = MathF.Max(reach, kind.Range);
+        if (reach <= 0f) return;
+        _near.Clear();
+        world.Near(listener, reach, staticOnly: false, _near);
+        _markers.Clear();
+        world.Markers(_markers);
         foreach (var (category, kind) in Kinds)
         {
             if (!IsOn(category)) continue;
@@ -407,11 +435,16 @@ public sealed class BeaconAids
         => myTeam.Length > 0 && string.Equals(TeamOf(world, id), myTeam, StringComparison.OrdinalIgnoreCase)
             ? TeammateSound : Kinds[Beacons.Player].Sound;
 
-    /// <summary>The nearest things of a category within reach, and where to blip them from.</summary>
-    private static List<(int Id, Vector3 At)> Nearest(IAcousticWorld world, Vector3 listener, string category, float range, int count,
-                                                      int skip = -1)
+    // What Update found round the listener this frame, and Nearest's working list, kept between frames.
+    private readonly List<AcousticBody> _near = new(), _markers = new();
+    private readonly List<(int Id, Vector3 At, float D)> _found = new();
+
+    /// <summary>The nearest things of a category within reach of what Update found, and where to blip them from.</summary>
+    private List<(int Id, Vector3 At)> Nearest(IAcousticWorld world, Vector3 listener, string category, float range, int count,
+                                               int skip = -1)
     {
-        var found = new List<(int Id, Vector3 At, float D)>();
+        var found = _found;
+        found.Clear();
         var floorBeacons = category == Beacons.Stairs ? StairCues.FloorBeacons(world) : null;
         void Consider(AcousticBody e)
         {
@@ -428,14 +461,9 @@ public sealed class BeaconAids
             found.Add((e.Id, at, d));
         }
         // The static grid round the listener, and everything that moves: a door leaf that swings, a
-        // car that has been driven.
-        var near = new List<AcousticBody>();
-        world.Near(listener, range, staticOnly: false, near);
-        foreach (var e in near) Consider(e);
-        // Nor is a marker nothing can bump into, such as the end of a flight of stairs.
-        var markers = new List<AcousticBody>();
-        world.Markers(markers);
-        foreach (var e in markers) Consider(e);
+        // car that has been driven. Nor is a marker nothing can bump into, such as the end of a flight of stairs.
+        foreach (var e in _near) Consider(e);
+        foreach (var e in _markers) Consider(e);
         found.Sort(static (a, b) => (a.D, a.Id).CompareTo((b.D, b.Id)));
         var result = new List<(int, Vector3)>();
         var seen = new HashSet<int>();
@@ -453,15 +481,8 @@ public sealed class BeaconAids
         if (_registered) return;
         int rate = TransientSynth.SampleRate;
         bool ok = true;
-        var made = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (category, kind) in Kinds)
-        {
-            // Nature shares the item's ring: the boundary says no new sound is the catalogue's to make.
-            if (!made.Add(kind.Sound)) continue;
-            float[] pcm = Tone(category, rate);
-            ok &= _audio.RegisterSynthesisedSoundFloat(kind.Sound, pcm, rate);
-        }
-        ok &= _audio.RegisterSynthesisedSoundFloat(TeammateSound, TeammateTone(rate), rate);
+        foreach (var (sound, pcm) in _tones.Result)
+            ok &= _audio.RegisterSynthesisedSoundFloat(sound, pcm, rate);
         _registered = ok;
     }
 

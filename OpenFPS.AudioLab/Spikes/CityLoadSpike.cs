@@ -72,6 +72,8 @@ public static class CityLoadSpike
         public int TickCount;
         public readonly double[] PassStages;
         public readonly double[] PassParts;
+        public double WorstHeadMs;
+        public readonly double[] HeadParts = new double[AudioWorld.LabHeadNames.Length];
         public double WorstLoopMs;
         public readonly double[] WorstLoopParts;
         public readonly double[] WorstLoopOtherParts;
@@ -598,6 +600,11 @@ public static class CityLoadSpike
                             Array.Copy(audio.World.LabStageLastMs, row.PassStages, row.PassStages.Length);
                             Array.Copy(audio.World.LabPartLastMs, row.PassParts, row.PassParts.Length);
                         }
+                        if (audio.World.LabStageLastMs[0] > row.WorstHeadMs)
+                        {
+                            row.WorstHeadMs = audio.World.LabStageLastMs[0];
+                            Array.Copy(audio.World.LabHeadLastMs, row.HeadParts, row.HeadParts.Length);
+                        }
                     }
 
                     float mixer = provider.MixerLoad;
@@ -782,6 +789,15 @@ public static class CityLoadSpike
             if (worst != null && worst.WorstPassMs > 0)
             {
                 sb.AppendLine($"  worst placement pass ({worst.Second} s, {worst.WorstPassMs:F0} ms): " + Parts(worst.PassStages, worst.PassParts, worst.WorstEmittersMs, worst.WorstPassMs));
+            }
+            var worstHead = load.Seconds.OrderByDescending(s => s.WorstHeadMs).FirstOrDefault();
+            if (worstHead != null && worstHead.WorstHeadMs > 0)
+            {
+                sb.AppendLine($"  worst listener+map ({worstHead.Second} s, {worstHead.WorstHeadMs:F1} ms): "
+                            + string.Join(", ", AudioWorld.LabHeadNames.Select((n, i) => $"{n} {worstHead.HeadParts[i]:F1}")));
+                // Each second's worst, so a first-time cost tells itself from a steady one.
+                sb.AppendLine("  listener+map by second: " + string.Join("; ", load.Seconds.Where(s => s.WorstHeadMs > 5).Select(s =>
+                    $"{s.Second} s {s.WorstHeadMs:F0} ms ({AudioWorld.LabHeadNames[Array.IndexOf(s.HeadParts, s.HeadParts.Max())]} {s.HeadParts.Max():F0})")));
             }
             var worstLoop = load.Seconds.OrderByDescending(s => s.WorstLoopMs).FirstOrDefault();
             if (worstLoop != null && worstLoop.WorstLoopMs > 0)
