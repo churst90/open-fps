@@ -348,7 +348,8 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
-- wavetables (2026-12-11, docs/EFFICIENCY.md stage 4): three city cars (i4_midsize, v6, step_van) on a 24 s town
+- APPROVED by Cody 2026-12-11 ("they sound so close that who's going to know the difference really at that
+  distance"; next: into the game behind `/enginedetail`): wavetables (2026-12-11, docs/EFFICIENCY.md stage 4): three city cars (i4_midsize, v6, step_van) on a 24 s town
   drive at 150 m and 300 m, each as 1_full (the synthesis), 2_far_tier (the half-rate engine far cars use now) and
   3_table (the car's own engine recorded on a dyno and read back), at game level; "louder" is the same files 28 dB
   up. Listen for whether the table sounds like the same engine, and for a loop or sameness in it. It costs 3 to 5 %
