@@ -113,8 +113,10 @@ public sealed class EngineRenderPool : IDisposable
             // The sweep is done: the next starts from the top. Two workers may both start it; a voice
             // already being rendered is passed over (Produce's own guard).
             if (Volatile.Read(ref _next) >= voices.Length) Interlocked.Exchange(ref _next, 0);
-            // Short enough to stay well ahead of the lead, long enough not to spin a core.
-            Thread.Sleep(2);
+            // Short enough to stay well ahead of the lead, long enough not to spin a core. A worker beyond the list's
+            // length has nothing to take and looks again when the next list is due, so twelve workers do not wake
+            // 6,000 times a second with no engine in earshot.
+            Thread.Sleep(id < voices.Length ? 2 : 20);
         }
     }
 

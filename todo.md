@@ -25,6 +25,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
 ## Next, in order
 
 The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
+- Efficiency (docs/EFFICIENCY.md, Cody 2026-12-10): stage 0 measured and stage 1's wakeups in (an empty server 140 %
+  of a core to 19 %). Next: the engines that starve on arrival, then stage 2, profiling. Library 0.9.0 waits for it
+  and for Cody to hear the three unheard sounds in docs/LISTEN_QUEUE.md.
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
   Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): all six

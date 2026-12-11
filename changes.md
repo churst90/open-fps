@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-10
+- An empty server takes 19 % of a core instead of 140 %, and wakes 300 times a second instead of 8,300
+  (docs/EFFICIENCY.md). Each map's physics had 23 worker threads where it asked for none (the native side reads 0 as
+  cores minus one); it has one now. The hearing NPCs speak through was rebuilt back to back as NPCs swung the city's
+  doors; a new one now waits 5 s after the last. With nobody connected the server's loop sleeps until the next tick.
+- The client wakes less when quiet: engine render workers with no voice to take look every 20 ms instead of 2 ms (up
+  to 6,000 wakeups a second saved), and the acoustic worker waits for a request instead of looking every millisecond.
+  Nothing heard changes. The wire hash and the door fingerprint do not move.
 - Car headlights light the road you are looking at. Only four cars throw their beams at a time, and they were the
   four nearest you, so on a street of parked cars the ones beside and behind you took all four while the cars in view
   lit nothing. Now the four are the cars whose lit stretch of road, from the car to 10 m ahead of it, is nearest you,

@@ -163,7 +163,11 @@ public class AsyncAcousticWorker : IDisposable
         _requestQueue.Enqueue(req);
         // Counted after it is queued: a run that reads the count finds every request it counts.
         Interlocked.Increment(ref _asked);
+        if (!_requested.IsSet) _requested.Set();
     }
+
+    /// <summary>Set when a request is queued; the idle worker waits on it rather than looking every millisecond.</summary>
+    private readonly ManualResetEventSlim _requested = new(false);
 
     /// <summary>Requests queued, and of those the ones a finished run has taken: a test ticking without real
     /// time waits on them (<see cref="WaitForAnswers"/>).</summary>
@@ -378,9 +382,11 @@ public class AsyncAcousticWorker : IDisposable
             bool any = false;
             AcousticRequest newest = default;
             long asked = Interlocked.Read(ref _asked);
+            // Cleared before the queue is read: a request queued after this sets it again.
+            _requested.Reset();
             while (_requestQueue.TryDequeue(out var req)) { _pending[req.EntityId] = req; newest = req; any = true; }
             // Nothing waiting: whatever was counted was taken by an earlier run, even one counted after it was taken.
-            if (!any && _pending.Count == 0) { Interlocked.Exchange(ref _answered, asked); if (once) return; Thread.Sleep(1); continue; }
+            if (!any && _pending.Count == 0) { Interlocked.Exchange(ref _answered, asked); if (once) return; _requested.Wait(50); continue; }
             // One ear a tick, the newest: the simulator runs against one listener, and an answer is stamped
             // with the ear it was traced for. Taken from whichever request came first, a tick that drained
             // requests from both sides of a teleport traced them all from the old place. A carried request
@@ -1598,6 +1604,7 @@ public class AsyncAcousticWorker : IDisposable
         if (_stopped) return _stoppedClean;
         _stopped = true;
         _cts.Cancel();
+        _requested.Set();
         bool ok = OpenFPS.Audio.Core.Shutdown.Join(_workerThread, "AcousticWorkerThread", waitMs == int.MaxValue ? Timeout.Infinite : waitMs);
         // Both touch scenes: the scene build and the rebuild handed to the tracers.
         ok &= OpenFPS.Audio.Core.Shutdown.Wait(_doorBuild, "Scene build", waitMs == int.MaxValue ? Timeout.Infinite : waitMs);
