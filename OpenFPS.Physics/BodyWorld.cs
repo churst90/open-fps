@@ -132,8 +132,10 @@ public sealed partial class BodyWorld : IDisposable
             MaxBodies = maxBodies, MaxBodyPairs = Math.Max(1024, maxBodies * 8), MaxContactConstraints = Math.Max(1024, maxBodies * 8),
             ObjectLayerPairFilter = _pairs, BroadPhaseLayerInterface = _broad, ObjectVsBroadPhaseLayerFilter = _objectVsBroad,
         });
-        // No worker threads: the caller's thread runs every job, in the same order each time.
-        _jobs = new JobSystemThreadPool(new JobSystemThreadPoolConfig { maxJobs = 2048, maxBarriers = 8, numThreads = 0 });
+        // One worker beside the stepping thread, which runs jobs too while it waits. Zero is not "none": the native side
+        // reads any count below one as cores minus one, which gave each map 23 threads that all woke every step
+        // (6,800 wakeups a second on an empty server, 2026-12-10). Jolt's results do not depend on the thread count.
+        _jobs = new JobSystemThreadPool(new JobSystemThreadPoolConfig { maxJobs = 2048, maxBarriers = 8, numThreads = 1 });
         Gravity = gravity;
         _onAdded = OnContactAdded;
         _onPersisted = OnContactPersisted;

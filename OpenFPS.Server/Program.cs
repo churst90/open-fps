@@ -971,7 +971,9 @@ public class GameServer
 
             // Costs nothing unless OPENFPS_PROFILE=1; see PerfProbe.
             PerfProbe.ReportIfDue(TimeSpan.FromSeconds(30), line => Log.Information("{Perf}", line));
-            Thread.Sleep(1);
+            // A connected client's voice is relayed as it is polled, so the loop looks every millisecond. With nobody
+            // connected it sleeps until the next tick: an empty server woke a thousand times a second for nothing.
+            Thread.Sleep(_network.HasPeers ? 1 : Math.Max(1, (int)(TickTimeMs - accumulator - stopwatch.Elapsed.TotalMilliseconds)));
         }
     }
 
