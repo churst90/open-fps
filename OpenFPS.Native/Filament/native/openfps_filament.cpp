@@ -13,6 +13,10 @@
 #include <filament/MaterialInstance.h>
 #include <filament/Options.h>
 #include <filament/RenderableManager.h>
+#include <chrono>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include <filament/Renderer.h>
 #include <filament/Scene.h>
 #include <filament/Skybox.h>
@@ -173,6 +177,8 @@ struct Graphics {
     uint32_t skySize = 0;
     float4 skyFrame = float4(0.0f);
     float3 bounceColour = float3(1.0f);
+    // The last frame's time on the CPU side, ms: textures pumped, beginFrame, render, endFrame (ofg_frame_timing).
+    double frameMs[4] = {0, 0, 0, 0};
     // One worker transcodes the textures, one at a time, at the render thread's lowered priority: a city's sets
     // arrive in turn, and a 2K set is tens of milliseconds a map, far more than a frame.
     std::thread worker;
@@ -420,6 +426,21 @@ static void setGlare(Graphics* g) {
 OFG_API void ofg_glare(Graphics* g, int on) {
     g->glare = on != 0;
     setGlare(g);
+}
+
+// Asks the system's OpenGL to draw on the fast graphics card (NVIDIA's PRIME render offload) when there is one:
+// on a laptop the default is the integrated chip, a quarter of the speed. Called before the engine starts, since the
+// driver reads these when the first context is made. Returns 1 if the offload was asked for. Vulkan chooses its own
+// device and is not touched.
+OFG_API int32_t ofg_prefer_fast_gpu(int32_t on) {
+#ifdef _WIN32
+    (void)on; return 0;
+#else
+    if (!on || access("/proc/driver/nvidia/version", R_OK) != 0) return 0;
+    setenv("__NV_PRIME_RENDER_OFFLOAD", "1", 0);
+    setenv("__GLX_VENDOR_LIBRARY_NAME", "nvidia", 0);
+    return 1;
+#endif
 }
 
 OFG_API Graphics* ofg_create(int32_t backend) {
@@ -1377,12 +1398,34 @@ OFG_API int32_t ofg_render(Graphics* g) {
     g_error.clear();
     if (!g->swapChain) return 0;
     OFG_GUARD(-1,
+    using Clock = std::chrono::steady_clock;
+    auto ms = [](Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+    auto t0 = Clock::now();
     pumpTextures(g);
+    auto t1 = Clock::now();
     if (!g->renderer->beginFrame(g->swapChain)) return 0;
+    auto t2 = Clock::now();
     g->renderer->render(g->view);
+    auto t3 = Clock::now();
     g->renderer->endFrame();
+    auto t4 = Clock::now();
+    g->frameMs[0] = ms(t0, t1); g->frameMs[1] = ms(t1, t2); g->frameMs[2] = ms(t2, t3); g->frameMs[3] = ms(t3, t4);
     return 1;
     )
+}
+
+// How long the last frame ofg_render drew took, to find what limits the frame rate: out[0..3] are the CPU milliseconds
+// of pumping textures, beginFrame, render and endFrame; out[4] is the GPU's own time for the newest frame it has timed
+// (Filament's FrameInfo history), -1 if the driver gives none; out[5] is that frame's number. The CPU part is calls on
+// the render thread only: the GPU and Filament's backend thread work on after endFrame returns.
+OFG_API void ofg_frame_timing(Graphics* g, double* out) {
+    for (int i = 0; i < 4; i++) out[i] = g->frameMs[i];
+    out[4] = -1; out[5] = 0;
+    if (!g->renderer) return;
+    auto history = g->renderer->getFrameInfoHistory(g->renderer->getMaxFrameHistorySize());
+    for (auto const& f : history) {
+        if (f.gpuFrameDuration > 0 && f.frameId >= out[5]) { out[4] = double(f.gpuFrameDuration) / 1.0e6; out[5] = f.frameId; }
+    }
 }
 
 // Draws one frame off screen and reads it into rgba (width * height * 4 bytes, the top row first). 0 on failure.

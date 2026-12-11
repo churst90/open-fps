@@ -1113,6 +1113,10 @@ public sealed class ClientGraphicsSystem
         _appliedGlobals = globals;
     }
 
+    /// <summary>Whether the street lamps cast shadows. Always on in the game; the camera instrument turns it off to
+    /// see what the lamps' shadow maps cost (AudioLab --picture nolampshadow).</summary>
+    public static bool LampShadows { get; set; } = true;
+
     /// <summary>
     /// Draws <paramref name="lamps"/> as Filament's shadowed spot lights: each keeps the spot it had if it was drawn
     /// before, and a lamp no longer chosen has its spot taken away. <paramref name="spots"/> is the scene's own record.
@@ -1138,7 +1142,7 @@ public sealed class ClientGraphicsSystem
             var f = lamp.Fitting;
             int spot = scene.Spot(0, lamp.At, lamp.Axis, (float)f.Candela, (float)(f.InnerDegrees * Math.PI / 180.0),
                                   (float)(f.OuterDegrees * Math.PI / 180.0), (float)lamp.FalloffMetres,
-                                  ColourTemperature.Linear(f.Kelvin));
+                                  ColourTemperature.Linear(f.Kelvin), LampShadows);
             if (spot != 0) { spots[key] = spot; made++; }
         }
         return (made, removed);

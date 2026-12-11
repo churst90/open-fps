@@ -23,6 +23,7 @@ internal static class Filament
     public static string Error() => Marshal.PtrToStringUTF8(ofg_error()) ?? "";
 
     [DllImport(Lib, CallingConvention = CC)] public static extern IntPtr ofg_create(int backend);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_prefer_fast_gpu(int on);
     [DllImport(Lib, CallingConvention = CC)] private static extern IntPtr ofg_backend_name(IntPtr g);
     public static string BackendName(IntPtr g) => Marshal.PtrToStringUTF8(ofg_backend_name(g)) ?? "";
 
@@ -31,6 +32,7 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_viewport(IntPtr g, uint width, uint height);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_render_scale(IntPtr g, float scale);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_glare(IntPtr g, int on);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_frame_timing(IntPtr g, double[] out6);
 
     [DllImport(Lib, CallingConvention = CC)]
     public static extern void ofg_camera(IntPtr g, float[] eye, float[] target, float[] up, float fovDegrees, float nearMetres, float farMetres);
