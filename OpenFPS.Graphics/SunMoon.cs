@@ -50,8 +50,26 @@ public static class Sunlight
         return TopOfAtmosphereLux * Math.Max(0.0, AtmosphericFactor(elevationDegrees) - direct);
     }
 
-    /// <summary>The sky's light on a level surface, lux: the twilight's own plus the natural night sky.</summary>
-    public static double SkyHorizontalLux(double elevationDegrees) => TwilightLux(elevationDegrees) + NightSkyLux;
+    /// <summary>
+    /// The sky's light on a level surface, lux, the one figure for it (docs/GRAPHICS.md, "Sky light, as built"): the
+    /// clear sky's diffuse illuminance (<see cref="ClearSkyDiffuse"/>, Bird and Hulstrom with Perez's efficacy) from
+    /// <see cref="ClearSkyDiffuse.FloorDegrees"/> up, and below that the USNO's own fall (<see cref="TwilightLux"/>)
+    /// scaled to meet it, plus the natural night sky. The sky cube, the exposure meter, the photocells and the
+    /// first frame's sky all read this and nothing else.
+    /// </summary>
+    public static double SkyHorizontalLux(double elevationDegrees)
+    {
+        double floor = ClearSkyDiffuse.FloorDegrees;
+        double day = elevationDegrees >= floor
+            ? ClearSkyDiffuse.HorizontalLux(elevationDegrees)
+            : ClearSkyDiffuse.HorizontalLux(floor) * TwilightLux(elevationDegrees) / TwilightLux(floor);
+        return day + NightSkyLux;
+    }
+
+    /// <summary>The light on the open ground, lux: the sun's direct normal illuminance times the sine of its height,
+    /// plus <see cref="SkyHorizontalLux"/>. What a street light's photocell reads.</summary>
+    public static double GroundLux(double elevationDegrees)
+        => DirectNormalLux(elevationDegrees) * Math.Max(0.0, Math.Sin(elevationDegrees * Rad)) + SkyHorizontalLux(elevationDegrees);
 
     /// <summary>The night sky's horizontal illuminance with the moon down, lux: a dark site's 22 magnitudes a
     /// square arcsecond (2e-4 cd/m2, Cinzano, Falchi and Elvidge, Mon. Not. R. Astron. Soc. 328, 2001) over the

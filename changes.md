@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-11
+- **Sky light (2026-12-11).** The sky cube lit level ground with 19.5 klux at winter noon and the sky model, the photocells
+  and the first frame's sky with 5.7 klux. The one figure is now Bird and Hulstrom's clear-sky diffuse irradiance with
+  Perez's luminous efficacy (13.9 klux at this noon; the USNO's term below 3 degrees of sun); the cube is scaled to it
+  and the meter and the photocells read it. Open EV 14.14 to 13.94, the shaded street 13.06 to 12.60, the sky high up
+  at 122/142/176 (was 139/157/189), dusk and civil twilight sky 490 and 2.6 lux (were about 5 000 and 30 to 60).
+  The shade's blue is Preetham's colour, not its level, and is left. ExposureTests pins moved (old and new numbers
+  are in the asserts). Wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move; no sound changes.
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its

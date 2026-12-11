@@ -157,7 +157,7 @@ public sealed class ClientGraphicsSystem
     private LampField? _lampField;
     // The light the street lights' photocells read, counted every SkyMapLampsSeconds: a lantern's lens glows or goes
     // dark at that cadence, not each frame.
-    private double _fittingLux = Sunlight.HorizontalLux(90.0), _fittingCounted = double.NegativeInfinity;
+    private double _fittingLux = Sunlight.GroundLux(90.0), _fittingCounted = double.NegativeInfinity;
     private bool _fittingMorning;
     private (long Version, int Count) _lampsOf = (-1, -1);
     private volatile bool _lampsWorking;
@@ -618,7 +618,7 @@ public sealed class ClientGraphicsSystem
     public static double AmbientLux(SkyLight light)
     {
         double elevation = Math.Asin(Math.Clamp(light.SunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
-        return Sunlight.HorizontalLux(elevation) + Sunlight.NightSkyLux;
+        return Sunlight.GroundLux(elevation);
     }
 
     /// <summary>

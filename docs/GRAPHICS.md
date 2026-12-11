@@ -489,8 +489,8 @@ figure (kept, so night is as it was) and the sky's horizontal lux. The view ahea
 Myszkowski and Seidel's equation 1 over the light on what the view's rays meet (`SkyView.Seen`, on the same niced
 thread as before, nothing new on the render or placement thread): a daylit hit gets the sky's light plus the sun's
 if a ray to the sun is clear, times max(0, n dot sun); a ray that meets nothing counts as the open ground. The sky's
-light is the cube's horizontal lux (the light the picture is lit by, 19.5 klux at this noon against the sky model's
-5.7 klux, a gap this work did not close), passed to `SightOf`. That ratio, `Sight.AheadGain`, multiplies the daylight
+light is the cube's horizontal lux (the light the picture is lit by; it was 19.5 klux at this noon against the sky
+model's 5.7 klux, the gap "Sky light, as built" below closed), passed to `SightOf`. That ratio, `Sight.AheadGain`, multiplies the daylight
 in `Photometer.Lux`; Steady ignores it, as it ignores the view.
 
 Eye mode EV100 before and after (a lower EV is a brighter picture):
@@ -534,8 +534,54 @@ what Cody's captures asked for; punchy restores the colour but darkens everythin
 truest brick at this spot, but it keeps the darks linear where Filament's curve lifts them: in `WinterNoonPictureTests`
 its shaded asphalt reads luma 32, the captures' own figure, against 48 on Filament's. Filament's curve stays the
 default (`Scene.Tone`), so the meter alone lifts the shade and no picture test's limits move; there the test reads
-brick 88, asphalt 48 and sunlit pavement 171. The pale sky is left open: the sky cube's horizontal light is about 3.4
-times the sky model's at winter noon (19.5 against 5.7 klx), which is the likelier cause than the curve.
+brick 88, asphalt 48 and sunlit pavement 171. The pale sky was left open here: the sky cube's horizontal light was
+about 3.4 times the sky model's at winter noon (19.5 against 5.7 klx), the likelier cause than the curve; it was.
+
+### Sky light, as built (2026-12-11)
+
+Cody's captures of Main Street at 13:00 had the sky high up at 163/177/197 (pale) and a shaded concrete sidewalk at
+91/103/128 (too blue). Two figures for the sky's light on level ground disagreed at winter noon (sun 20.3 degrees):
+the sky cube's, 19 495 lux (Preetham, Shirley and Smits 1999 radiance in cd/m2, integrated by cosine), and
+`Sunlight.SkyHorizontalLux`, 5 722 lux (the USNO's Circular 171 diffuse term, `TwilightLux`), which the first-frame
+sky, the street lights' photocells and (through `AmbientLux`) the lamp fittings read. The meter read the cube.
+
+**Which is right.** Neither alone. The USNO's diffuse term is a fit made to join the sun's direct light and drops to the
+twilight; it is low in daylight. The independent figure is Bird and Hulstrom's 1981 clear-sky diffuse irradiance
+(Rayleigh, ozone 0.3 cm, mixed gases, water 1.5 cm, aerosol from the same turbidity 2.5, forward scatter 0.85) times
+Perez et al.'s 1990 diffuse luminous efficacy (by clearness and brightness bin). At 20.3 degrees it gives
+13 884 lux, 13.8 klux at 20 degrees and 14.4 klux at 22, so the cube was 40 % high and the USNO term 60 % low. The
+`ClearSkyDiffuse` class holds it; the sources are free (Bird and Hulstrom, SERI/TR-642-761, 1981; Perez, Ineichen,
+Seals, Michalsky and Stewart, Solar Energy 44, 1990, through the Radiance `gendaylit` port).
+
+**One law.** `Sunlight.SkyHorizontalLux(elevation)` is now that figure from 3 degrees up, and below 3 degrees the USNO's
+own fall scaled to meet it, plus the natural night sky. `Sunlight.GroundLux` is the sun's direct normal times the sine of
+its height plus it. The sky cube takes Preetham's shape and colour and is scaled so its integral is that figure
+(`ClearSky.LevelScale`, the model's own integral tabled every 5 degrees of sun height, built once on the first sky
+made off the render thread), so the cube, the meter's `sky.HorizontalLux`, the first frame's `FallbackSky` and the
+photocells (`ClientGraphicsSystem.AmbientLux` and the lamp fitting's start value) all read one number.
+
+Winter noon (11 Dec 13:00, Main Street), before and after:
+
+| | before | after |
+|---|---|---|
+| sky's light on level ground, cube / the figure | 19 495 / 5 722 | 13 888 / 13 884 |
+| open ground EV100 (Eye) | 14.14 | 13.94 |
+| street in its walls' shade, EV100 | 13.06 | 12.60 |
+| canyon gain (walls' share of the open ground) | 0.47 | 0.39 |
+| summer noon, open | 15.60 | 15.47 |
+| sky high up, rgb / saturation | 139/157/189, 0.265 | 122/142/176, 0.307 |
+| shaded concrete, rgb / saturation | 139/155/180, 0.228 | 139/155/180, 0.228 |
+| sunlit brick / asphalt / pavement (WinterNoonPictureTests) | 137,77,57 / 37,49,69 / 172,171,168 | 137,77,57 / 37,49,69 / 174,172,164 |
+| photocell light at winter noon | 5 722 + night sky | 13 919 + sun on the ground |
+| dusk sky (sun at the horizon) | about 5 000 lux | 490 |
+| civil twilight sky (sun at -6 degrees) | 30 to 60 | 2.6 |
+
+The cube is 29 % dimmer, so the exposure rises a fifth of a stop: the sky is a little darker as drawn and the street a
+little brighter. Dusk and civil twilight fall to the real figures (a clear sunset is a few hundred lux, civil twilight
+about 3.4). The sky's own pale blue is Preetham's chromaticity, not the level: its blue to red is about 2.0 in linear
+light at this sun, which the shade inherits (a shaded floor is lit by the sky alone). That is a colour question, not this law's; the
+level fix leaves the shade's colour as it was, and a colour change would need a sourced model of its own (Perez's
+all-weather distribution or measured clear-sky chromaticity) to be fixed by the same method.
 
 ### Stage 3, step 6, lamps, as built (2026-12-08)
 

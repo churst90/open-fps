@@ -4,6 +4,7 @@ using OpenFPS.Graphics;
 using OpenFPS.Common;
 using OpenFPS.Geometry;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
 
@@ -14,6 +15,9 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class ExposureTests
 {
+    private readonly ITestOutputHelper _out;
+    public ExposureTests(ITestOutputHelper output) => _out = output;
+
     private static Vector3 SunAt(double elevationDegrees)
     {
         double e = elevationDegrees * Math.PI / 180.0;
@@ -38,8 +42,11 @@ public class ExposureTests
         double twilightLux = Photometer.Lux(twilight, twilightSky);
         Assert.Equal(Math.Log2(twilightLux * 100.0 / 250.0), Photometer.Ev100(twilightLux), 9);
         // The drawn sky at civil twilight is the sky model's own horizon brightness fallen by the USNO ratio.
-        Assert.InRange(twilightSky, 30.0, 60.0);
-        Assert.InRange(Photometer.Ev100(twilightLux), 3.5, 5.0);
+        // 12-11: was 30..60, the Preetham cube's own fall; the one sky figure (USNO diffuse, Bird and Hulstrom + Perez) gives
+        // 2.6 lux, and civil twilight on a clear night is about 3.4 lux (the usual figure), so the new number is the true one.
+        Assert.InRange(twilightSky, 1.5, 6.0);
+        // Was 3.5..5.0 with the 30..60 lux sky; the meter is the formula of the new lux.
+        Assert.InRange(Photometer.Ev100(twilightLux), -0.5, 0.8);
 
         var moon = Light(-30.0, 0.0, Moonlight.DirectNormalLux(40.0, 1.0, Moonlight.MeanDistanceKm));
         double moonLux = Photometer.Lux(moon, Sunlight.NightSkyLux);
@@ -189,6 +196,7 @@ public class ExposureTests
         // Summer noon (21 June, sun 65 degrees up) hardly moves: the normal and the ground differ by 9 %. 15.71 before.
         var (summer, summerSky) = Day(13f, 172);
         double summerEv = Photometer.TargetEv100(ExposureMode.Eye, summer, summerSky, 0.0, Photometer.Sight.Open);
+        _out.WriteLine($"winter open EV {Photometer.TargetEv100(ExposureMode.Eye, winter, sky, 0.0, Photometer.Sight.Open):F2}, summer open EV {summerEv:F2}, winter sky {sky:F0} lux");
         Assert.InRange(summerEv, 15.4, 15.8);
         Assert.True(Math.Abs(summerEv - Photometer.Ev100(summer.SunLux + summer.MoonLux + summerSky)) < 0.25);
     }
@@ -201,8 +209,9 @@ public class ExposureTests
         var eye = new Vector3(0f, 1.7f, 0f);
         var (share, gain) = SkyView.Seen(world, eye, Vector3.UnitX, winter, skyLux: sky);
         Assert.Equal(1f, share);
-        // The walls get the sky alone, 19.5 klux of the open ground's 45: about a stop under it, which is the light
+        // The walls get the sky alone, 13.9 klux of the open ground's 39: about a stop under it, which is the light
         // the picture's shade is lit by (the sky cube), not a figure of the meter's own.
+        _out.WriteLine($"winter canyon gain {gain:F3}");
         Assert.InRange(gain, 0.35f, 0.6f);
         var seen = SkyView.SightOf(world, eye, winter, Vector3.UnitX, sky);
         Assert.Equal(gain, seen.AheadGain);
@@ -211,10 +220,12 @@ public class ExposureTests
         double eyeEv = Photometer.TargetEv100(ExposureMode.Eye, winter, sky, 0.0, seen);
         Assert.InRange(open - eyeEv, 0.9, 1.4);
         // 15.18 before: the street drew 2.1 stops darker than it now does, of which 1.0 is the ground's own figure.
-        Assert.InRange(eyeEv, 12.7, 13.4);
+        // 12-11: was 12.7..13.4 on the cube's 19.5 klux; the walls now get the one 13.9 klux sky figure, EV 12.60.
+        Assert.InRange(eyeEv, 12.3, 13.0);
 
         // Steady stands where it is and ignores the view; Gentle is halfway; neither reads the gain.
         double steady = Photometer.TargetEv100(ExposureMode.Steady, winter, sky, 0.0, seen);
+        _out.WriteLine($"winter street: open EV {open:F2}, street EV {eyeEv:F2} (Gentle {0.5 * (eyeEv + steady):F2}, Steady {steady:F2}), gain {gain:F3}");
         Assert.Equal(steady, Photometer.TargetEv100(ExposureMode.Steady, winter, sky, 0.0, seen with { AheadGain = 1f }), 9);
         Assert.Equal(0.5 * (eyeEv + steady), Photometer.TargetEv100(ExposureMode.Gentle, winter, sky, 0.0, seen), 9);
     }
@@ -224,6 +235,7 @@ public class ExposureTests
     {
         var (summer, sky) = Day(13f, 172);
         var (_, gain) = SkyView.Seen(Canyon(), new Vector3(0f, 1.7f, 0f), Vector3.UnitX, summer, skyLux: sky);
+        _out.WriteLine($"summer canyon gain {gain:F3}");
         Assert.InRange(gain, 0.2f, 0.45f);
     }
 
@@ -238,7 +250,10 @@ public class ExposureTests
         // Dusk with the sun on the horizon: the 13 lux of its disc at -0.4 degrees falls out, 0.003 of a stop.
         var (dusk, duskSky) = Day(16.3f, 345);
         Assert.True(Photometer.SunOnGround(dusk) == 0.0 || dusk.SunTo.Y > 0f);
-        Assert.InRange(Photometer.TargetEv100(ExposureMode.Eye, dusk, duskSky, 0.0, Photometer.Sight.Open), 11.4, 11.7);
+        _out.WriteLine($"dusk EV {Photometer.TargetEv100(ExposureMode.Eye, dusk, duskSky, 0.0, Photometer.Sight.Open):F2}, dusk sky {duskSky:F1} lux");
+        // 12-11: was 11.4..11.7, a dusk sky of ~5 klux off the Preetham horizon; the one figure gives 490 lux at the
+        // horizon sun (a clear sunset is a few hundred lux), EV 7.61.
+        Assert.InRange(Photometer.TargetEv100(ExposureMode.Eye, dusk, duskSky, 0.0, Photometer.Sight.Open), 7.3, 7.9);
 
         // A room: lamps alone, whatever the day. 300 lux is EV 6.91 in every mode.
         var (noon, sky) = Day(13f, 345);

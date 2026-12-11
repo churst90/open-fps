@@ -103,6 +103,9 @@ public static class ClearSky
     /// up; the twilight of step 3 scales and floors it below the horizon.
     /// </summary>
     public static Vector3 Radiance(Vector3 sunTo, Vector3 to, Twilight? twilight = null)
+        => Radiance(sunTo, to, twilight, leveled: true);
+
+    private static Vector3 Radiance(Vector3 sunTo, Vector3 to, Twilight? twilight, bool leveled)
     {
         if (to.Y < 0f) to = Vector3.Normalize(new Vector3(to.X, 0f, to.Z));
         if (to.LengthSquared() < 1e-12f) to = Vector3.UnitX;
@@ -127,6 +130,9 @@ public static class ClearSky
             (float)Math.Max(0.0, 3.2406 * bigX - 1.5372 * bigY - 0.4986 * bigZ),
             (float)Math.Max(0.0, -0.9689 * bigX + 1.8758 * bigY + 0.0415 * bigZ),
             (float)Math.Max(0.0, 0.0557 * bigX - 0.2040 * bigY + 1.0570 * bigZ));
+        // Preetham's absolute level is not the figure the rest of the picture uses: the whole sky is scaled so its
+        // light on a level surface is Sunlight.SkyHorizontalLux, the one figure (docs/GRAPHICS.md, "Sky light").
+        if (leveled) colour *= (float)LevelScale(Math.Max(0.0, sunElevation) * 180.0 / Math.PI);
         if (sunElevation >= 0) return colour;
 
         // Below the horizon the model's sunset shape is kept but falls with the USNO twilight tables' relative
@@ -134,6 +140,49 @@ public static class ClearSky
         // natural night sky (step 3).
         float fall = (float)TwilightFactor(sunElevation * 180.0 / Math.PI, twilight ?? Twilight.Usno);
         return Vector3.Max(colour * fall, Night());
+    }
+
+    private const double LevelStepDegrees = 5.0;
+    private static readonly Lazy<double[]> RawLevels = new(BuildRawLevels);
+
+    /// <summary>The model's own light on a level surface, lux, for sun heights every <see cref="LevelStepDegrees"/>
+    /// from 0 to 90: 24 rings by 48 azimuths over the sky. Built once, on the first sky made (off the render thread).</summary>
+    private static double[] BuildRawLevels()
+    {
+        var raw = new double[(int)(90.0 / LevelStepDegrees) + 1];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            double e = i * LevelStepDegrees * Math.PI / 180.0;
+            var sun = new Vector3((float)Math.Cos(e), (float)Math.Sin(e), 0f);
+            const int rings = 24, azimuths = 48;
+            double lux = 0.0;
+            for (int r = 0; r < rings; r++)
+            {
+                double theta = (r + 0.5) / rings * Math.PI / 2.0;
+                for (int a = 0; a < azimuths; a++)
+                {
+                    double az = (a + 0.5) / azimuths * 2.0 * Math.PI;
+                    var to = new Vector3((float)(Math.Sin(theta) * Math.Cos(az)), (float)Math.Cos(theta), (float)(Math.Sin(theta) * Math.Sin(az)));
+                    Vector3 c = Radiance(sun, to, null, leveled: false);
+                    double luminance = 0.2126 * c.X + 0.7152 * c.Y + 0.0722 * c.Z;
+                    lux += luminance * Math.Cos(theta) * Math.Sin(theta) * (Math.PI / 2.0 / rings) * (2.0 * Math.PI / azimuths);
+                }
+            }
+            raw[i] = lux;
+        }
+        return raw;
+    }
+
+    /// <summary>The factor that brings Preetham's own sky to <see cref="Sunlight.SkyHorizontalLux"/> (without the night
+    /// sky) for a sun height in degrees: the one figure over the model's integral, interpolated between its table.</summary>
+    internal static double LevelScale(double sunElevationDegrees)
+    {
+        double e = Math.Clamp(sunElevationDegrees, 0.0, 90.0);
+        var raw = RawLevels.Value;
+        double at = e / LevelStepDegrees;
+        int i = Math.Min((int)at, raw.Length - 2);
+        double modelLux = raw[i] + (raw[i + 1] - raw[i]) * (at - i);
+        return (Sunlight.SkyHorizontalLux(e) - Sunlight.NightSkyLux) / modelLux;
     }
 
     private static Vector3 Night() => new((float)NightRadianceCdM2);
