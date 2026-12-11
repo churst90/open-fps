@@ -90,6 +90,8 @@ public sealed class ClientGraphicsSystem
     private string? _fireRefusal;
     // The render scale the scene draws at; NaN until the first frame sets it.
     private float _appliedScale = float.NaN;
+    // Whether the scene draws the eye's glare; null until the first frame sets it.
+    private bool? _appliedGlare;
     private readonly Stopwatch _fireClock = Stopwatch.StartNew();
 
     private sealed class Turning
@@ -296,6 +298,7 @@ public sealed class ClientGraphicsSystem
         _appliedFires = null;
         _fireRefusal = null;
         _appliedScale = float.NaN;
+        _appliedGlare = null;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -812,16 +815,18 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>
     /// The eye's exposure at this tick: the incident meter on the sun and the moon where they reach the eye, the share
-    /// of the sky the clear-sky cube last gave that the eye sees, and the lamps and fires in sight, moved towards by the eye's adaptation (cones in 0.1 s to brighten,
-    /// rods in 0.4 s to darken).
+    /// of the sky the clear-sky cube last gave that the eye sees, and the lamps and fires in sight, moved towards at
+    /// the pace the player's exposure setting gives (<see cref="Pictures.Exposure"/>; the eye's own is cones in 0.1 s
+    /// to brighten, rods in 0.4 s to darken).
     /// </summary>
     private void UpdateExposure(SkyLight light, double now)
     {
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
         double nearLux = Volatile.Read(ref _lit).EyeLux + (Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0);
-        double target = Photometer.AppliedEv100(light, skyLux, nearLux, Volatile.Read(ref _sight));
+        var mode = Pictures.Exposure;
+        double target = Photometer.TargetEv100(mode, light, skyLux, nearLux, Volatile.Read(ref _sight));
         double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
-        _exposureEv = Photometer.Adapt(_exposureEv, target, seconds);
+        _exposureEv = Photometer.Adapt(_exposureEv, target, seconds, mode);
         _exposureAt = now;
         Volatile.Write(ref _exposure, (float)_exposureEv);
     }
@@ -850,6 +855,12 @@ public sealed class ClientGraphicsSystem
             if (!scene.RenderScale(Pictures.Scale))
                 Serilog.Log.Warning("Graphics: the graphics library is older than the render scale, so every pixel is drawn");
             _appliedScale = Pictures.Scale;
+        }
+        if (Pictures.Glare != _appliedGlare)
+        {
+            if (!scene.Glare(Pictures.Glare))
+                Serilog.Log.Warning("Graphics: the graphics library is older than the glare switch, so the glare stays on");
+            _appliedGlare = Pictures.Glare;
         }
         var frame = Volatile.Read(ref _frame);
         if (frame != null)

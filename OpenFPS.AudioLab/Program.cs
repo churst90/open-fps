@@ -53,6 +53,7 @@ string[] usage =
     "  --engine-alias [preset] [rpm=] [rates=]       whether a breakdown at the redline is the engine's or the sample rate's",
     "  --engine-solver                               the intake valve solver on one dumped state",
     "  --engine-cost [preset ...] [kmh=] [sec=] [body=off] [rate=]",
+    "  --wavetable [preset ...] [out=DIR] [step=0.05] [cycles=6] [loads=0,0.1,0.3,1] [lag=0.05] [at=150,300]",
     "  --pool-cost cpu|offline|machines|render DIR [wide]|diff A B [voices=N] [sec=S] [ptracer]",
     "                                                what one live voice costs a core",
     "  --engine-jumps [preset ...] [kmh=] [sec=] [blame]",
@@ -573,6 +574,12 @@ if (args.Contains("--pool-cost"))
     int pcode = OpenFPS.AudioLab.Spikes.PoolCostSpike.Run(args);
     Log.CloseAndFlush();
     Environment.Exit(pcode);
+}
+if (args.Contains("--wavetable"))
+{
+    int wcode = OpenFPS.AudioLab.Spikes.WavetableSpike.Run(args);
+    Log.CloseAndFlush();
+    Environment.Exit(wcode);
 }
 if (args.Contains("--engine-cost"))
 {

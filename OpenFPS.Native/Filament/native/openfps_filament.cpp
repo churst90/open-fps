@@ -143,6 +143,8 @@ struct Graphics {
     Material* water = nullptr;
     Material* paint = nullptr;
     Material* lamp = nullptr;
+    // The eye's glare (setGlare): on unless the player turned it off.
+    bool glare = true;
     // What is falling (rain.mat): one mesh at a time, among the meshes so it reads the wet map, 0 when none.
     Material* rain = nullptr;
     int32_t rainMesh = 0;
@@ -393,6 +395,33 @@ extern "C" {
 OFG_API const char* ofg_error() { return g_error.c_str(); }
 
 // backend: 0 Filament's choice, 1 OpenGL, 2 Vulkan. Null on failure, with ofg_error saying why.
+// The eye's own scattered light: a lamp at night wears a halo and veils what is round it. Van den Berg's straylight
+// for a young eye, s = 10 deg^2/sr (log s = 1.0; CIE 135/1999's glare equation is s / theta^2), scatters
+// s 2 pi (pi/180)^2 ln 90 = 8.6% of the light beyond a degree. Filament's bloom sums six blur levels equally, an
+// octave wider each, which is that law's equal light per octave of angle; at its 384 lines they run from a third of
+// a degree to ten. The full 8.6% drew a thick fog round every lamp in the pictures, so the glare mixes in
+// GlareShare, a third of it, a choice (2026-12-11): a lantern 17 m off on Main Street glows to about 7 degrees
+// instead of 9. Mixed in, not added, so the light is moved and not made. No threshold: Filament's thresholded
+// downsample drops a far lantern's lens, a pixel high, with the rest of its fireflies, and the street's far lamps
+// went out. Spreading it to the law's full reach (the bloom a degree to a pixel) blocked the far lamps into squares
+// and laid a brown veil over the whole sky.
+static constexpr float GlareShare = 0.03f;
+static void setGlare(Graphics* g) {
+    BloomOptions bloom;
+    bloom.enabled = g->glare;
+    bloom.blendMode = BloomOptions::BlendMode::INTERPOLATE;
+    bloom.strength = GlareShare;
+    bloom.threshold = false;
+    bloom.quality = QualityLevel::MEDIUM;
+    g->view->setBloomOptions(bloom);
+}
+
+// The eye's glare on or off (the player's /glare).
+OFG_API void ofg_glare(Graphics* g, int on) {
+    g->glare = on != 0;
+    setGlare(g);
+}
+
 OFG_API Graphics* ofg_create(int32_t backend) {
     g_error.clear();
     OFG_GUARD(nullptr,
@@ -425,17 +454,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->camera = engine->createCamera(g->cameraEntity);
     g->view->setScene(g->scene);
     g->view->setCamera(g->camera);
-    // The eye's own scattered light: a lamp at night wears a halo and veils what is round it. Van den Berg's straylight
-    // for a young eye, s = 10 deg^2/sr (log s = 1.0; CIE 135/1999's glare equation is s / theta^2), scatters
-    // s 2 pi (pi/180)^2 ln 90 = 8.6% of the light beyond a degree. Mixed in, not added, so the light is moved and
-    // not made; no threshold, since the eye has none.
-    BloomOptions bloom;
-    bloom.enabled = true;
-    bloom.blendMode = BloomOptions::BlendMode::INTERPOLATE;
-    bloom.strength = 0.086f;
-    bloom.threshold = false;
-    bloom.quality = QualityLevel::MEDIUM;
-    g->view->setBloomOptions(bloom);
+    setGlare(g);
     g->surface = Material::Builder().package(ofg_surface_material, ofg_surface_material_size).build(*engine);
     if (!g->surface) { fail("the surface material did not load"); }
     g->textured = Material::Builder().package(ofg_textured_material, ofg_textured_material_size).build(*engine);

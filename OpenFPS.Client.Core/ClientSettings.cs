@@ -1,5 +1,6 @@
 using System.Text.Json;
 using OpenFPS.Common;
+using OpenFPS.Graphics;
 
 namespace OpenFPS.Client.Core;
 
@@ -109,6 +110,11 @@ public sealed class ClientSettings
     /// <summary>The share of the window's pixels the pictures draw each way, in percent (/graphics scale). See
     /// <see cref="Pictures.Scale"/>.</summary>
     public int GraphicsScale { get; set; } = Pictures.DefaultScalePercent;
+    /// <summary>How the pictures' exposure follows the light, "Eye", "Gentle" or "Steady" (/exposure). See
+    /// <see cref="Pictures.Exposure"/>.</summary>
+    public string Exposure { get; set; } = nameof(ExposureMode.Gentle);
+    /// <summary>Whether bright lights wear the eye's glare (/glare). See <see cref="Pictures.Glare"/>.</summary>
+    public bool Glare { get; set; } = true;
 
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
@@ -131,6 +137,8 @@ public sealed class ClientSettings
         Pictures.FullScreen = FullScreen;
         Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.OpenGL;
         Pictures.ScalePercent = GraphicsScale;
+        Pictures.Exposure = Pictures.ParseExposure(Exposure) ?? ExposureMode.Gentle;
+        Pictures.Glare = Glare;
         // OPENFPS_GRAPHICS_BACKEND=vulkan or opengl chooses for this run alone, to tell a fault of one driver from
         // the scene's own.
         string? backend = Pictures.ParseBackend(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"));
@@ -242,6 +250,8 @@ public sealed class ClientSettings
         }
         if (!Pictures.BackendFromEnvironment) GraphicsBackend = Pictures.Backend;
         GraphicsScale = Pictures.ScalePercent;
+        Exposure = Pictures.Exposure.ToString();
+        Glare = Pictures.Glare;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
         if (!OperatingSystem.IsWindows())
@@ -354,6 +364,34 @@ public static class Pictures
 
     /// <summary>Whether a head should be drawing now.</summary>
     public static bool Wanted => On && Failed == null;
+
+    /// <summary>How the exposure follows the light, Gentle by default; the pictures take a change at their next
+    /// tick.</summary>
+    public static ExposureMode Exposure { get; set; } = ExposureMode.Gentle;
+
+    /// <summary>Whether bright lights wear the eye's glare, a soft halo; on by default, taken at the next frame.</summary>
+    public static bool Glare { get; set; } = true;
+
+    /// <summary>The three exposure settings in the order the Settings dialogs list them.</summary>
+    public static readonly ExposureMode[] Exposures = { ExposureMode.Gentle, ExposureMode.Steady, ExposureMode.Eye };
+
+    /// <summary>"eye", "gentle" or "steady" in any case, or null.</summary>
+    public static ExposureMode? ParseExposure(string? word)
+        => word?.Trim().ToLowerInvariant() switch
+        {
+            "eye" => ExposureMode.Eye,
+            "gentle" => ExposureMode.Gentle,
+            "steady" => ExposureMode.Steady,
+            _ => null,
+        };
+
+    /// <summary>What each exposure setting does, as said and shown.</summary>
+    public static string Describe(ExposureMode mode) => mode switch
+    {
+        ExposureMode.Eye => "Eye: brightens and darkens quickly with where you look, as an eye does",
+        ExposureMode.Steady => "Steady: set by the time of day and the place, never by where you look",
+        _ => "Gentle: follows the light slowly, and half as far when you look out of a door",
+    };
 }
 
 /// <summary>"host:port" as typed into a connect form or saved, with the defaults filled in.</summary>

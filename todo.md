@@ -27,7 +27,8 @@ Keep this file short: an item that is done leaves it, with its record in changes
 The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then the things in it, then the roles.
 - Efficiency (docs/EFFICIENCY.md, Cody 2026-12-10): stages 0 to 3 done (an empty server 140 % of a
   core to 19 %; no starves on arriving at the city; where a login's time and garbage go, and the garbage
-  that could go without changing who reads what). Next: stage 4, the wavetable lab. Library 0.9.0 waits for
+  that could go without changing who reads what). Stage 4's lab is done: far cars from wavetables at 3 to 5 %
+  of a core against 10 to 13, renders waiting on Cody's ear (docs/LISTEN_QUEUE.md). Library 0.9.0 waits for
   Cody to hear the arrival in the game and the three unheard sounds in docs/LISTEN_QUEUE.md.
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.

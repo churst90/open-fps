@@ -115,6 +115,15 @@ The rejected options:
   not start, so the pictures are drawn with OpenGL", with the driver's own reason in the log. A fallback is not
   saved, so a driver fixed tomorrow is used again. `OPENFPS_GRAPHICS_BACKEND=opengl` or `vulkan` chooses for one
   run without touching the file, in both clients now.
+- **The exposure.** `ClientSettings.Exposure`, "Gentle", "Steady" or "Eye", is a drop-down in both Settings dialogs
+  and `/exposure gentle` (or steady, eye) in game, taken at the next tick. Eye is the eye's own adaptation (section
+  3 step 4), quick and following the view: Cody found that brightening and darkening with every turn could drive
+  players mad (2026-12-10), so Gentle is the default. Steady takes the daylit share of the view as the share of the
+  sky where the eye stands, so the look never moves it while the time of day, a roof and the lamps around still do,
+  and drifts there with an 8 s time constant. Gentle aims halfway between the two in stops and moves in 1 s to
+  brighter, 2.5 s to darker. The time constants are choices. Pictures made by the lab are the eye's.
+- **The glare.** `ClientSettings.Glare`, on by default, a checkbox in both Settings dialogs and `/glare on|off` in
+  game, taken at the next frame: the soft halo round bright lights (section 3, the eye's own glare).
 - **The render scale.** `ClientSettings.GraphicsScale`, a percent from 25 to 100, is a number box in both Settings
   dialogs and `/graphics scale 50` in game; `/graphics scale` alone says it. The world is drawn at that share of the
   window's pixels each way and scaled up to the window with Snapdragon Game Super Resolution
@@ -388,8 +397,16 @@ exposure opens, it is the sky's light.
 
 **The eye's own glare.** A bright lamp at night wears a halo. Van den Berg's straylight for a young eye, s = 10
 deg2/sr (CIE 135/1999's glare equation is s / theta^2), scatters s 2 pi (pi/180)^2 ln 90 = 8.6 per cent of the light
-beyond a degree; Filament's bloom mixes that share in (interpolated, not added, so light is moved and not made) with
-no threshold, as the eye has none.
+beyond a degree. Filament's bloom sums six blur levels equally, each an octave wider, which is that law's equal light
+per octave of angle, from a third of a degree to ten at its 384 lines. It is mixed in, not added, so light is moved
+and not made. The full 8.6 per cent drew a thick fog round every lamp, so the picture takes a third of it, 3 per
+cent, a choice (2026-12-11). Measured on lab pictures of a Main Street lantern 17 m off at 23:00 (`--picture
+map=city at=2,132,0 hour=23 heading=331 pitch=25`), in 8-bit levels: 96 at 5 degrees from it before and 44 after,
+17 and 6 at 10 degrees, and the glow's edge (20 levels) from about 9 degrees to 7. Two other ways were tried and
+dropped. A threshold, so that only things brighter than white glow, put the far lamps out: their lenses are a pixel
+high, and Filament's thresholded downsample removes them with the fireflies. Spreading the glare to the law's whole
+reach, a degree to a bloom pixel, drew the far lamps as squares and laid a brown veil over the night sky.
+`/glare off` (or the Settings checkbox) leaves it out; saved, on by default.
 
 **The physical camera.** `Photometer` sums the sun's and the moon's direct normal illuminances and the sky's
 horizontal one, and gives EV100 = log2(E x 100 / 250). It moves the exposure towards that with Krawczyk,
