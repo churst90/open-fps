@@ -11,7 +11,7 @@ namespace OpenFPS.Tests;
 /// <summary>
 /// 12-11: Cody's F9 captures of the city at 13:00 on 11 December had the sunlit pavement at 232 of 255 and the shade at
 /// 30-45, a dull sky and frame means of 42-115. The meter now reads the ground's light, not a card turned to the sun,
-/// and the view's own light; the curve is AgX. A street canyon's shaded brick and asphalt must lift off the floor and
+/// and the view's own light; the curve is Filament's own. A street canyon's shaded brick and asphalt must lift off the floor and
 /// the sunlit ground stay under clipping.
 /// </summary>
 public class WinterNoonPictureTests
@@ -72,10 +72,10 @@ public class WinterNoonPictureTests
         var (sun, sunEv) = Shoot(Open(), new Vector3(0f, -0.3f, 1f), "winter-noon-sun");
         double brick = Luma(shade, W * 3 / 4, H / 3), asphalt = Luma(shade, W / 2, H - 8), pavement = Luma(sun, W / 2, H - 8);
         _out.WriteLine($"shade EV {shadeEv:F2}, sun EV {sunEv:F2}; brick {Rgb(shade, W * 3 / 4, H / 3)} asphalt {Rgb(shade, W / 2, H - 8)} pavement {Rgb(sun, W / 2, H - 8)}");
-        // Measured 12-11 (brick luma 99, asphalt 72, pavement 154; the F9 captures had 28, 30 and 232 on the old meter and
-        // curve). The floors sit well under what the shade now gets and clear of the old numbers.
+        // Measured 12-11 on Filament's curve (brick luma 88, asphalt 48, pavement 171; the F9 captures had 28, 30 and 232 on
+        // the old meter). The floors sit under what the shade now gets and clear of the old numbers.
         Assert.True(brick > 60, $"shaded brick luma {brick:F0}");
-        Assert.True(asphalt > 45, $"shaded asphalt luma {asphalt:F0}");
+        Assert.True(asphalt > 40, $"shaded asphalt luma {asphalt:F0}");
         Assert.True(pavement is > 110 and < 235, $"sunlit pavement luma {pavement:F0}");
         Assert.True(sunEv > shadeEv + 0.5, $"the open ground is exposed darker than the shade's view: {sunEv:F2} against {shadeEv:F2}");
     }

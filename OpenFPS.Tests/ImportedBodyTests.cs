@@ -385,11 +385,10 @@ public class ImportedBodyTests
             var head = built.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Head).OrderBy(l => MathF.Abs(l.At.X - DayEye.X)).First();
             var h = Brightest(front, At(head.At, DayEye), Luma);
             Assert.True(Luma(h) > 170f, $"{name}: the near head lamp is {h}");
-            // AgX rolls a bright red off towards white (cadillac 212/82/64): red over twice the others, not three times (12-11).
             // Either tail lamp: the car's own body can hide the near one from this corner.
             var t = built.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Tail)
                          .Select(l => Brightest(rear, At(l.At, RearEye), c => c.X - (c.Y + c.Z) / 2f)).MaxBy(c => c.X);
-            Assert.True(t.X > 40f && t.X > 2f * (t.Y + 1f) && t.X > 2f * (t.Z + 1f), $"{name}: the tail lamps are {t}; lamps at {string.Join(" ", built.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Tail).Select(l => $"{l.At}->{At(l.At, RearEye)}"))}");
+            Assert.True(t.X > 40f && t.X > 3f * (t.Y + 1f) && t.X > 3f * (t.Z + 1f), $"{name}: the tail lamps are {t}; lamps at {string.Join(" ", built.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Tail).Select(l => $"{l.At}->{At(l.At, RearEye)}"))}");
             // The roof's middle, a lamp-free part of the body, stays dark (the picture has no glare and no moon).
             var roof = Px(front, At(new Vector3(0f, fit.Height - 0.02f, 0f), DayEye));
             Assert.True(Luma(roof) < 60f, $"{name}: the roof glows {roof}");

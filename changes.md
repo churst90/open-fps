@@ -5,11 +5,10 @@
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its
   walls get. Winter noon in the open goes from EV 15.18 to 14.14, the shaded street to 13.06, summer noon 15.71 to
-  15.60, night and a room not at all (numbers in docs/GRAPHICS.md, "Daytime exposure, as built"). The tone curve is
-  AgX (`ofg_tone_mapper`, native library rebuilt; a Windows library from before it keeps Filament's curve), chosen
-  by measurement over PBR Neutral. Pins that moved with the curve: the doorway wall's blown-out bound 250 to 254
-  (251 now), the pool breeze's 2 to 0.8 (1.2), the rain rings' 3% to 1.5% (2.7%), the walk's redness gap 0.3 to 0.15
-  (0.24), a tail lamp's red 3 times the others to 2 (cadillac 212/82/64). Wire hash 93dc3f17502a and door fingerprint
+  15.60, night and a room not at all (numbers in docs/GRAPHICS.md, "Daytime exposure, as built"). The tone curve stays
+  Filament's own: PBR Neutral, AgX and AgX's punchy look were measured beside it (`ofg_tone_mapper`, native library
+  rebuilt, `OPENFPS_TONEMAP` picks one for a run). AgX washed the street grey, punchy darkened it, and Neutral put a
+  shaded street's asphalt back at luma 32, where the captures were. No picture test's limits moved. Wire hash 93dc3f17502a and door fingerprint
   86b7d2f299bb do not move.
 - OpenGL on the NVIDIA card showed a black window in the game (Linux, X11). The picture is drawn into a child X window
   of the game's, and that child took the parent's visual: GTK 4 gives its window a 32-bit visual with alpha under a

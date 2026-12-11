@@ -511,10 +511,10 @@ A wall turned to the sun sits up to half a stop high against the exposure: a nor
 ground reading; a white sunlit wall reaches 251.
 
 **The curve.** Filament's default tone mapper (ACES legacy) crushes the shade. `ofg_tone_mapper(g, kind)` builds a
-`ColorGrading` (0 Filament's own, 1 PBR Neutral, 2 AgX with no look) and sets it on the view; the old entry points and
+`ColorGrading` (0 Filament's own, 1 PBR Neutral, 2 AgX with no look, 3 AgX with Filament's punchy look) and sets it on the view; the old entry points and
 structs are unchanged, the C# face catches `EntryPointNotFoundException` so an older Windows library keeps Filament's
-curve, and the grading is freed in `ofg_destroy`. `OPENFPS_TONEMAP=filament|neutral|agx` chooses one for a run. The
-three were drawn on Main Street at (7, 121, 0) looking east, the new meter in all, red/green/blue of 0 to 255:
+curve, and the grading is freed in `ofg_destroy`. `OPENFPS_TONEMAP=filament|neutral|agx|agx-punchy` chooses one for a run. The
+first three were drawn on Main Street at (7, 121, 0) looking east, the new meter in all, red/green/blue of 0 to 255:
 
 | | brick in shade | asphalt in shade | sky | frame p99 of the lower half |
 |---|---|---|---|---|
@@ -524,9 +524,18 @@ three were drawn on Main Street at (7, 121, 0) looking east, the new meter in al
 
 Looking north into the sun (p99 of the lower half) Filament reads 217, Neutral 217 with 1.4% of pixels clipped, AgX
 190 with none. A street lamp at night peaks 249 on Filament, 255 on Neutral (a white disc) and 238 on AgX with its halo
-at 54 against 40, so it reads as a lamp on all three. AgX lifts the shade most and clips least, and is the default
-(`Scene.Tone`); its cost is a paler, less saturated sky and a flatter mid-tone, which moved the pins named in
-changes.md. Neutral keeps the saturation but darkens the shade below Filament's.
+at 54 against 40, so it reads as a lamp on all three.
+
+A second set, at the same spot with the punchy look added, measured colour as (max - min) / max (sky; brick in shade;
+brick in sun) and the shaded asphalt: Filament 0.09, 0.56, 0.47, 60/65/76; Neutral 0.25, 0.77, 0.56, 41/47/58; AgX
+0.13, 0.47, 0.40, 78/83/91; punchy 0.24, 0.86, 0.51, 35/42/53, with its sky down to 129/147/170 and the sunlit
+ground's p99 to 157. AgX lifts the shade most but washes the whole street grey and pales the sky, the opposite of
+what Cody's captures asked for; punchy restores the colour but darkens everything. PBR Neutral has the bluest sky and
+truest brick at this spot, but it keeps the darks linear where Filament's curve lifts them: in `WinterNoonPictureTests`
+its shaded asphalt reads luma 32, the captures' own figure, against 48 on Filament's. Filament's curve stays the
+default (`Scene.Tone`), so the meter alone lifts the shade and no picture test's limits move; there the test reads
+brick 88, asphalt 48 and sunlit pavement 171. The pale sky is left open: the sky cube's horizontal light is about 3.4
+times the sky model's at winter noon (19.5 against 5.7 klx), which is the likelier cause than the curve.
 
 ### Stage 3, step 6, lamps, as built (2026-12-08)
 

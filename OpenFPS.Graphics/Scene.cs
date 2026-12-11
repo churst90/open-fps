@@ -49,7 +49,7 @@ public sealed class Scene : IDisposable
         "neutral" => ToneMapper.PbrNeutral,
         "agx" => ToneMapper.Agx,
         "agx-punchy" => ToneMapper.AgxPunchy,
-        _ => ToneMapper.Agx,
+        _ => ToneMapper.Filament,
     };
 
     /// <summary>

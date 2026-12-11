@@ -281,7 +281,6 @@ public class WetnessTests
         float rings = Changed(still, ringed), noise = Changed(still, stillAgain);
         _output.WriteLine($"water changed by the rain: {rings:P1}; between two still pictures: {noise:P1}");
         Assert.True(noise < 0.005f, $"still water draws the same each time: {noise:P1} changed");
-        // 2.7 per cent on AgX (12-11), over 3 on Filament's curve, whose steeper mid-tones show the sky's bent gradient more.
-        Assert.True(rings > 0.015f, $"the rain rings the water: {rings:P1} changed");
+        Assert.True(rings > 0.03f, $"the rain rings the water: {rings:P1} changed");
     }
 }

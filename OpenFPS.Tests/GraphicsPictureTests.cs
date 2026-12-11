@@ -187,9 +187,7 @@ public class GraphicsPictureTests
         GraphicsForTests.Keep("sky-map-looking-in", inward, W, H);
         Vector3 across = At(outward, W / 2, H / 2 - 10), floor = At(inward, W / 2, H - 10);
         Assert.True(Luma(across) > 40f, $"the wall across the lawn is lit: {across}");
-        // Not all white: 254/248/239 (luma 249) on Filament's curve with the old meter, 251 grey on AgX with the ground's
-        // sun, which exposes a wall turned to the equinox sun half a stop higher. 250 was the old curve's edge.
-        Assert.True(Luma(across) < 254f, $"and not blown out: {across}");
+        Assert.True(Luma(across) < 250f, $"and not blown out: {across}");
         Assert.True(Luma(floor) > 5f, $"the floor by the door is seen by the door's light: {floor}");
     }
 

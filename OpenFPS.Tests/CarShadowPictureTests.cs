@@ -70,6 +70,13 @@ public class CarShadowPictureTests
         return (rgba!, MathF.Asin(light.SunTo.Y) * 180f / MathF.PI);
     }
 
+    /// <summary>A screen value of 0 to 255 back to the light it encodes, by the sRGB transfer curve.</summary>
+    private static float Linear(float screen)
+    {
+        float c = screen / 255f;
+        return c <= 0.04045f ? c / 12.92f : MathF.Pow((c + 0.055f) / 1.055f, 2.4f);
+    }
+
     private static float Luma(byte[] p, int x, int y)
     {
         int i = (y * W + x) * 4;
@@ -129,7 +136,12 @@ public class CarShadowPictureTests
             float under = (Road(side, low, lowTarget, -0.5f, 0f) + Road(side, low, lowTarget, 0f, 0f) + Road(side, low, lowTarget, 0.5f, 0f)) / 3f;
             float open = (Road(side, low, lowTarget, -5f, 0f) + Road(side, low, lowTarget, -4.5f, 0f) + Road(side, low, lowTarget, -4f, 0f)) / 3f;
             Report($"hour {hour}: road under the middle {under:F0}, open road {open:F0}");
-            Assert.True(under < 0.3f * open, $"hour {hour}: under the car {under:F0}, open road {open:F0}");
+            // Compared as display light (sRGB undone, the tone curve not), not as screen values: the ground-reading meter
+            // (12-11) exposes 17:00 brighter, which lifts the shade out of the curve's toe, 20 to 80 on screen while the open
+            // road went 126 to 186, with the scene unchanged. Measured ratios: noon 0.025, 15:00 0.016, 17:00 0.033 before
+            // and 0.16 after. A road the car did not hide from the sky drew ~145 against ~160 (0.8).
+            float ratio = Linear(under) / Linear(open);
+            Assert.True(ratio < 0.25f, $"hour {hour}: under the car {under:F0}, open road {open:F0}, {ratio:F3} of its light");
         }
     }
 
