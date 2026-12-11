@@ -7,6 +7,12 @@
   with any lighting the road in front of you before those lighting it behind; the car you drive is always first.
   Graphics only: the wire hash does not move (f08e24bd72a9), nor the door fingerprint, and no native library is
   rebuilt.
+- The login warm-up plays its sources out loud again (into its silent file). A definition built on the client started
+  its emitter as a zeroed struct, cone 0, 0, 0 and engine not running, so all 45 of the warm-up's voices were cut to
+  silence ("a cone of 0, 0, 0, which lets no sound out") and the mixing code they were there to warm stayed cold. A new
+  definition now starts with the emitter's own defaults. Sources from the server were never affected: the server
+  always sends a whole emitter. The stored emitter streams change only in those four fields on the hand-built test
+  cars' Play lines. The wire hash moves to bbcafc1d93a7 (it hashes Common's sources); the door fingerprint does not.
 - Squares of the picture flashing black or over-lit for one frame, seen at night in the rain, should be gone. Filament
   writes the light grid into its command buffer and uploads it with a later command; since 1.81.1 a stretch of that
   buffer the driver has finished with is reused from its start, so when the buffer was handed to the driver between
