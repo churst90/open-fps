@@ -520,7 +520,9 @@ public partial class EntityDefinition : IMessage
         Identity.Description = "";
         Material.Material = "Generic";
         Material.Variant = "0";
-        SoundEmitter.SoundId = "";
+        // The emitter's own defaults, not a zeroed struct: a zero cone lets no sound out, which silenced every
+        // source the login warm-up built and left the code it should have warmed cold.
+        SoundEmitter = new SoundEmitterComponent();
         Region.FriendlyName = "";
     }
 }

@@ -47,7 +47,8 @@ public class WorldWireBytesTests
     {
         var types = Enum.GetValues<EntityType>().Select(t => Convert.ToHexString(MemoryPackSerializer.Serialize(t)));
         Assert.Equal("00000000,01000000,02000000,03000000,04000000,05000000,06000000,07000000", string.Join(",", types));
-        Assert.Equal(Expected.Definition, Sha(MemoryPackSerializer.Serialize<IMessage>(Definition())));
+        string sha = Sha(MemoryPackSerializer.Serialize<IMessage>(Definition()));
+        Assert.True(sha == Expected.Definition, $"a definition's bytes are now {sha}");
     }
 
     [Fact]
@@ -83,7 +84,9 @@ public class WorldWireBytesTests
         // 2026-12-05: EntityDefinition.LoadKg appended (a cart's contents, docs/OPEN_WORLD.md 4.7): one float
         // more, zero here. 2026-12-08: RoadMapData.Walks appended (the paths the map's people keep to, worn into its
         // grass: docs/GRAPHICS.md 7.3, stage 5 step 6): the city's roads message carries its 352 walkers' walks.
-        public const string Definition = "584aca302a34dd9d277c1a79f82e2691931e77e5329e9803bac9fe33851dfc77";
+        // 2026-12-10: a new definition starts with the emitter's own defaults (cone 360, 360, 1; engine running)
+        // instead of zeros; the format is the same, the sample's values are not.
+        public const string Definition = "6fca3b09e3dc5b01ff49a00bdf51da81348528037971db631dd2519228563e0f";
         public const string TileStream = "e40761c663bb9337d817ce3814e979f91896f28cf198bc06672be7f637419f69";
         public const string CityRoads = "f91a9c148ded8c4c0496fbd25c5070799b45aff83d4f0edb85f388a5c9c53e41";
     }
