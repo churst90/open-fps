@@ -40,6 +40,13 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>People's bodies, made from their ids (stage 7); null draws everyone as a stand-in figure.</summary>
     public Crowd? People { get; init; } = new();
+
+    /// <summary>
+    /// Where each person is in its stride, from the same <see cref="StrideAccumulator"/> that times their heard
+    /// footsteps (docs/GRAPHICS.md, stage 7 step 2); null draws everyone standing. The game loop sets it to
+    /// <see cref="OtherBodies.WalkOf"/>; a test may give its own.
+    /// </summary>
+    public Func<int, OtherBodies.Walk?>? Walks { get; set; }
     // Whether each vehicle preset is painted in the popular colours.
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
     private readonly Dictionary<string, MeasuredBody.Built?> _measured = new(StringComparer.Ordinal);
@@ -1217,6 +1224,9 @@ public sealed class ClientGraphicsSystem
         public readonly List<WorldPicture.Body> Bodies = new();
         public readonly List<CarLights.Light> Lights = new();
         public readonly Dictionary<int, Wheel[]> Wheels = new();
+        // Each walking body's eleven part matrices, kept to be filled again. The two Filled sets alternate, and the
+        // render thread has drawn a set before it is filled again, so a frame's matrices are never rewritten under it.
+        public readonly Dictionary<int, Matrix4x4[]> Walks = new();
         private readonly List<List<Part>> _parts = new();
         private int _partsUsed;
 
@@ -1225,6 +1235,12 @@ public sealed class ClientGraphicsSystem
             Bodies.Clear();
             Lights.Clear();
             _partsUsed = 0;
+        }
+
+        public Matrix4x4[] WalkArray(int id)
+        {
+            if (!Walks.TryGetValue(id, out var parts)) Walks[id] = parts = new Matrix4x4[BodyPlan.Count];
+            return parts;
         }
 
         public List<Part> Parts()
@@ -1365,8 +1381,16 @@ public sealed class ClientGraphicsSystem
             return;
         if (personMade is { } person)
         {
-            _found.Add((new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready),
-                        BodyKind.Person));
+            var madeBody = new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready);
+            if (person.Joints != null && Walks?.Invoke(s.Id) is { } walk)
+            {
+                var pose = HumanWalk.Pose(walk.Phase, walk.StepMetres, person.Joints, walk.Blend);
+                madeBody = madeBody with
+                {
+                    Walk = new WorldPicture.Walk(HumanWalk.Parts(pose, person.Joints!, into.WalkArray(s.Id))),
+                };
+            }
+            _found.Add((madeBody, BodyKind.Person));
             return;
         }
         var body = shape.Painted != 0

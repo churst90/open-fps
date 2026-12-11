@@ -1,3 +1,4 @@
+using System.Numerics;
 using OpenFPS.Geometry;
 
 namespace OpenFPS.Graphics;
@@ -13,7 +14,7 @@ namespace OpenFPS.Graphics;
 public sealed class Crowd
 {
     /// <summary>A body made: its shape, to place and measure it by, and its meshes.</summary>
-    public sealed record Body(MeshAsset Shape, WorldPicture.Ready Ready, Population.Person Person);
+    public sealed record Body(MeshAsset Shape, WorldPicture.Ready Ready, Population.Person Person, Vector3[]? Joints = null);
 
     /// <summary>How many bodies are kept at once.</summary>
     public int Kept { get; init; } = 48;
@@ -90,13 +91,16 @@ public sealed class Crowd
         Runner(job.Run);
     }
 
-    /// <summary>Makes <paramref name="id"/>'s body where it is called: fitted, stood, and its meshes.</summary>
+    /// <summary>Makes <paramref name="id"/>'s body where it is called: fitted, stood, and its meshes, with the skeleton
+    /// its walk rides.</summary>
     public static Body Make(int id)
     {
         var person = Population.Of(id);
         var (_, human) = Human.Fit(person);
-        var (shape, normals) = Human.Drawn(human.Standing());
-        return new Body(shape, WorldPicture.Ready.Of(shape, normals, Human.Materials), person);
+        var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(human.Standing());
+        var ready = WorldPicture.Ready.OfSkinned(shape, normals, Human.Materials, boneIndices, boneWeights,
+                                                 Human.BoneCount, Human.BoneParts.ToArray());
+        return new Body(shape, ready, person, human.PartJoints());
     }
 
     private sealed class Job(int id)

@@ -195,6 +195,7 @@ OpenFPS.Client.Core/DiagnosticSwitches.cs	host
 OpenFPS.Client.Core/EdgeWarnings.cs	host		
 OpenFPS.Client.Core/FireFlames.cs	host		
 OpenFPS.Client.Core/GroundAhead.cs	host		
+OpenFPS.Client.Core/HumanWalk.cs	host		
 OpenFPS.Client.Core/Input/InputCommandMapper.cs	host		
 OpenFPS.Client.Core/Input/InputStateBuffer.cs	host		
 OpenFPS.Client.Core/LocalPlayerController.cs	host		

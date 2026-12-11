@@ -267,6 +267,55 @@ public sealed class Scene : IDisposable
 
     private static Vector3 Get(float[] xyz, int i) => new(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
 
+    /// <summary>Set once a call the graphics library does not have is met: an older library keeps standing bodies.</summary>
+    internal bool SkinningMissing { get; private set; }
+
+    /// <summary>
+    /// A mesh skinned on the GPU (stage 7, step 2): the same positions, normals and indices as <see cref="Mesh"/>, with
+    /// four bone indices and weights at each vertex and <paramref name="boneCount"/> bones, in the skeleton's order.
+    /// Returns 0 if Filament refused it, or if the graphics library is older than the call; the caller then draws the
+    /// standing mesh. <see cref="Bones"/> moves the bones each frame.
+    /// </summary>
+    public int SkinnedMesh(Vector3[] positions, Vector3[] normals, int[] boneIndices, float[] boneWeights,
+                           int[] indices, int boneCount, Vector3 baseColor, float roughness, float metallic)
+    {
+        var p = new float[positions.Length * 3];
+        var n = new float[normals.Length * 3];
+        for (int i = 0; i < positions.Length; i++)
+        {
+            Vector3 a = Axes.ToFilament(positions[i]), b = Axes.ToFilament(normals[i]);
+            p[i * 3] = a.X; p[i * 3 + 1] = a.Y; p[i * 3 + 2] = a.Z;
+            n[i * 3] = b.X; n[i * 3 + 1] = b.Y; n[i * 3 + 2] = b.Z;
+        }
+        var idx = new uint[indices.Length];
+        for (int i = 0; i + 2 < indices.Length; i += 3)
+        {
+            int a = indices[i], b = indices[i + 1], c = indices[i + 2];
+            Vector3 face = Vector3.Cross(Get(p, b) - Get(p, a), Get(p, c) - Get(p, a));
+            bool outward = Vector3.Dot(face, Get(n, a) + Get(n, b) + Get(n, c)) >= 0;
+            idx[i] = (uint)a; idx[i + 1] = (uint)(outward ? b : c); idx[i + 2] = (uint)(outward ? c : b);
+        }
+        var bones = new ushort[boneIndices.Length];
+        for (int i = 0; i < bones.Length; i++) bones[i] = (ushort)boneIndices[i];
+        try
+        {
+            return F.ofg_skinned_mesh_add(_handle, p, n, bones, boneWeights, (uint)positions.Length, idx, (uint)idx.Length,
+                                          (uint)boneCount, Axes.Array(baseColor), roughness, metallic);
+        }
+        catch (EntryPointNotFoundException) { SkinningMissing = true; return 0; }
+    }
+
+    /// <summary>
+    /// Moves a skinned mesh's bones: one matrix a bone, in the skeleton's order, each taking the bind skin to the pose
+    /// in the body's own frame. The matrices are copied during the call. False if the graphics library lacks skinning.
+    /// </summary>
+    public bool Bones(int mesh, ref Matrix4x4 bones, int count)
+    {
+        if (SkinningMissing) return false;
+        try { F.ofg_skinned_mesh_bones(_handle, mesh, ref bones, (uint)count); return true; }
+        catch (EntryPointNotFoundException) { SkinningMissing = true; return false; }
+    }
+
     /// <summary>Moves a mesh to a position (game coordinates), turned by a rotation in the game's frame.</summary>
     public void Place(int mesh, Vector3 position, Quaternion rotation)
     {

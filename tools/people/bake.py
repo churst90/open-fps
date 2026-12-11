@@ -5,8 +5,10 @@
 
 Fetches the files below from MPFB2 at a pinned commit into DIR (default ~/.cache/openfps-build/mpfb-<commit>), then
 writes the base mesh's skin and eyes, the joint cubes the skeleton is placed by, the targets adults are shaped by, and
-the game-engine skeleton and its weights. Everything MPFB2 calls an asset (the base mesh, targets, rigs, weights) is
-CC0 (its LICENSE.md, section C); none of its program code is used. Everything downloaded is data: read, never run.
+the game-engine skeleton and its weights, the four heaviest at each vertex renormalised to one (the most a GPU
+skin can take and what Filament's BONE_INDICES and BONE_WEIGHTS hold). Everything MPFB2 calls an asset (the base mesh,
+targets, rigs, weights) is CC0 (its LICENSE.md, section C); none of its program code is used. Everything downloaded is
+data: read, never run.
 
 The file is Brotli (quality 11, a 16 MB window, through the brotli program) over this layout, little-endian:
     "OFPP", uint32 version
@@ -170,6 +172,20 @@ def main():
         sys.exit(f"a target moves a vertex {largest / 10000:.3f} m, past int16")
 
     index = {b: i for i, b in enumerate(bones)}
+    # A vertex keeps its four heaviest bones, renormalised: MPFB's game-engine rig leaves up to six, and the skin a
+    # GPU draws takes four. It was 608 vertices of 14,076 on the 12-11 bake; heavier weights barely move.
+    by_vertex = {}
+    for bone, pairs in weights.items():
+        for v, w in pairs:
+            if v in new and w > 0:
+                by_vertex.setdefault(v, []).append((bone, w))
+    pruned = {b: [] for b in bones}
+    for v, pairs in by_vertex.items():
+        keep = sorted(pairs, key=lambda p: (-p[1], p[0]))[:4]
+        total = sum(w for _, w in keep)
+        for bone, w in keep:
+            pruned[bone].append((v, w / total))
+    weights = {b: sorted(ws) for b, ws in pruned.items()}
     out += struct.pack("<I", len(bones))
     for b in bones:
         out += struct.pack("<B", len(b)) + b.encode("ascii")

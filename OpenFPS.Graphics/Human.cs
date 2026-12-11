@@ -432,6 +432,51 @@ public sealed class Human
     public Vector3[] Standing()
     {
         var d = Data.Value;
+        var pose = StandingPose();
+        var skinned = new Vector3[Positions.Length];
+        var weightSum = new float[Positions.Length];
+        for (int b = 0; b < d.Bones.Length; b++)
+            foreach (var (v, w) in d.Bones[b].Weights)
+            {
+                skinned[v] += Vector3.Transform(Positions[v], pose[b]) * w;
+                weightSum[v] += w;
+            }
+        for (int v = 0; v < skinned.Length; v++)
+            skinned[v] = weightSum[v] > 0f ? skinned[v] / weightSum[v] : Positions[v];
+        return skinned;
+    }
+
+    /// <summary>
+    /// The joint each BodyPose part turns about, in <c>PartId</c> order (hips, trunk, head, upper arms, forearms, thighs,
+    /// shanks; left before right), as this body stands: the head of the part's first bone in the skeleton, which moves
+    /// with the body's targets and, for the arms, with the stand. The walk turns each part about its own joint, not the
+    /// ragdoll plan's, so the skin bends where the skin's hip and knee are.
+    /// </summary>
+    public Vector3[] PartJoints()
+    {
+        var d = Data.Value;
+        var pose = StandingPose();
+        var joints = new Vector3[PartJointBones.Length];
+        for (int i = 0; i < joints.Length; i++)
+        {
+            int b = d.Named(PartJointBones[i]);
+            joints[i] = Vector3.Transform(Heads[b], pose[b]);
+        }
+        return joints;
+    }
+
+    // The bone whose head is each part's joint, in PartId order: Hips, Trunk, Head, UpperArmL, UpperArmR, ForearmL,
+    // ForearmR, ThighL, ThighR, ShankL, ShankR.
+    private static readonly string[] PartJointBones =
+    {
+        "pelvis", "spine_01", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r",
+        "thigh_l", "thigh_r", "calf_l", "calf_r",
+    };
+
+    // Each bone's turn from MakeHuman's A to the natural stand: the arms only, the rest stays put.
+    private Matrix4x4[] StandingPose()
+    {
+        var d = Data.Value;
         var pose = new Matrix4x4[d.Bones.Length];
         for (int b = 0; b < pose.Length; b++) pose[b] = Matrix4x4.Identity;
         foreach (int side in new[] { 1, -1 })
@@ -454,17 +499,7 @@ public sealed class Human
             foreach (int b in d.Below(upper)) pose[b] = lowerUpper;
             foreach (int b in d.Below(lower)) pose[b] = lowerUpper * bend;
         }
-        var skinned = new Vector3[Positions.Length];
-        var weightSum = new float[Positions.Length];
-        for (int b = 0; b < d.Bones.Length; b++)
-            foreach (var (v, w) in d.Bones[b].Weights)
-            {
-                skinned[v] += Vector3.Transform(Positions[v], pose[b]) * w;
-                weightSum[v] += w;
-            }
-        for (int v = 0; v < skinned.Length; v++)
-            skinned[v] = weightSum[v] > 0f ? skinned[v] / weightSum[v] : Positions[v];
-        return skinned;
+        return pose;
     }
 
     // A rotation about a point.
@@ -503,16 +538,29 @@ public sealed class Human
     /// <summary>
     /// <paramref name="positions"/> as a shape to draw: the skin's and eyes' quads as triangles, each its surface by the
     /// bone that carries most of it, and a normal at each vertex from the faces around it, smooth across the whole
-    /// skin as skin is.
+    /// skin as skin is. With the same vertices' four bone indices and weights, one letter a bone and a weight, in the
+    /// skeleton's bone order, for the GPU to skin with.
     /// </summary>
-    public static (MeshAsset Shape, Vector3[] Normals) Drawn(Vector3[] positions)
+    public static (MeshAsset Shape, Vector3[] Normals, int[] BoneIndices, float[] BoneWeights) DrawnSkinned(Vector3[] positions)
     {
         var d = Data.Value;
         // Only the vertices the faces use, renumbered.
         var at = new int[positions.Length];
         Array.Fill(at, -1);
         var kept = new List<Vector3>(d.Drawn.Length);
-        foreach (int v in d.Drawn) { at[v] = kept.Count; kept.Add(positions[v]); }
+        var skinIndex = new List<int>(d.Drawn.Length * 4);
+        var skinWeight = new List<float>(d.Drawn.Length * 4);
+        foreach (int v in d.Drawn)
+        {
+            at[v] = kept.Count;
+            kept.Add(positions[v]);
+            var weights = d.VertexWeights[v];
+            for (int k = 0; k < 4; k++)
+            {
+                skinIndex.Add(k < weights.Length ? weights[k].Bone : 0);
+                skinWeight.Add(k < weights.Length ? weights[k].Weight : 0f);
+            }
+        }
         var indices = new int[d.Quads.Length * 6];
         var surfaces = new byte[d.Quads.Length * 2];
         var normals = new Vector3[kept.Count];
@@ -530,11 +578,85 @@ public sealed class Human
         }
         for (int i = 0; i < normals.Length; i++)
             normals[i] = normals[i].LengthSquared() > 0f ? Vector3.Normalize(normals[i]) : Vector3.UnitY;
-        return (new MeshAsset(kept.ToArray(), indices, surfaces, closed: true, convex: false), normals);
+        return (new MeshAsset(kept.ToArray(), indices, surfaces, closed: true, convex: false), normals,
+                skinIndex.ToArray(), skinWeight.ToArray());
+    }
+
+    /// <summary>Its triangles as a shape to draw, without the skin data: for a still picture of a shape.</summary>
+    public static (MeshAsset Shape, Vector3[] Normals) Drawn(Vector3[] positions)
+    {
+        var (shape, normals, _, _) = DrawnSkinned(positions);
+        return (shape, normals);
     }
 
     /// <summary>How many vertices and triangles a body is drawn with.</summary>
     public static (int Vertices, int Triangles) Size => (Data.Value.Drawn.Length, Data.Value.Quads.Length * 2);
+
+    /// <summary>
+    /// Which BodyPlan part each skeleton bone's skin rides, in BodyPose's <c>PartId</c> order: Hips 0, Trunk 1,
+    /// Head 2, UpperArmL 3, UpperArmR 4, ForearmL 5, ForearmR 6, ThighL 7, ThighR 8, ShankL 9, ShankR 10. The
+    /// plan folds the hands into the forearms, the feet into the shanks and the neck and collarbones into the trunk,
+    /// so their bones ride those parts. Every bone is listed once, so a bone a later bake adds fails the read rather
+    /// than standing still.
+    /// </summary>
+    private static readonly (string Bone, int Part)[] BonePartTable =
+    {
+        ("Root", 0),       // the file's root, which carries no skin
+        ("pelvis", 0),     // hips
+        ("spine_01", 1),   // trunk
+        ("spine_02", 1),   // trunk
+        ("spine_03", 1),   // trunk
+        ("neck_01", 1),    // the plan folds the neck into the trunk
+        ("clavicle_l", 1), // collarbones stay with the trunk
+        ("clavicle_r", 1),
+        ("head", 2),       // head
+        ("upperarm_l", 3), // upper arm left
+        ("lowerarm_l", 5), // forearm left
+        ("hand_l", 5),     // the plan folds the hand into the forearm
+        ("upperarm_r", 4), // upper arm right
+        ("lowerarm_r", 6), // forearm right
+        ("hand_r", 6),
+        ("thigh_l", 7),    // thigh left
+        ("thigh_r", 8),    // thigh right
+        ("calf_l", 9),     // shank left
+        ("foot_l", 9),     // the plan folds the foot into the shank
+        ("ball_l", 9),
+        ("calf_r", 10),    // shank right
+        ("foot_r", 10),
+        ("ball_r", 10),
+        ("index_01_l", 5), ("index_02_l", 5), ("index_03_l", 5),   // fingers ride their forearm
+        ("middle_01_l", 5), ("middle_02_l", 5), ("middle_03_l", 5),
+        ("pinky_01_l", 5), ("pinky_02_l", 5), ("pinky_03_l", 5),
+        ("ring_01_l", 5), ("ring_02_l", 5), ("ring_03_l", 5),
+        ("thumb_01_l", 5), ("thumb_02_l", 5), ("thumb_03_l", 5),
+        ("index_01_r", 6), ("index_02_r", 6), ("index_03_r", 6),
+        ("middle_01_r", 6), ("middle_02_r", 6), ("middle_03_r", 6),
+        ("pinky_01_r", 6), ("pinky_02_r", 6), ("pinky_03_r", 6),
+        ("ring_01_r", 6), ("ring_02_r", 6), ("ring_03_r", 6),
+        ("thumb_01_r", 6), ("thumb_02_r", 6), ("thumb_03_r", 6),
+    };
+
+    /// <summary>The skeleton's bone count, and which BodyPose part (body plan order) each bone's skin rides.</summary>
+    public static int BoneCount => Data.Value.Bones.Length;
+    public static IReadOnlyList<int> BoneParts => Data.Value.BonePart;
+
+    /// <summary>
+    /// The body's skin as <paramref name="bones"/> move it, from the bind positions <paramref name="bind"/>: each
+    /// vertex the weighted sum of its bones' transforms (linear blend skinning). A bone's matrix takes the bind
+    /// position to where the pose puts it; one bone's worth of weights is that bone's rigid turn.
+    /// </summary>
+    public Vector3[] Skinned(Vector3[] bind, IReadOnlyList<Matrix4x4> bones)
+    {
+        var d = Data.Value;
+        var moved = new Vector3[bind.Length];
+        for (int v = 0; v < bind.Length; v++)
+        {
+            var sum = Vector3.Zero;
+            foreach (var (b, w) in d.VertexWeights[v]) sum += Vector3.Transform(bind[v], bones[b]) * w;
+            moved[v] = sum;
+        }
+        return moved;
+    }
 
     internal readonly record struct Quad(int A, int B, int C, int D);
     internal sealed record Target(int[] Vertices, Vector3[] Offsets);
@@ -550,6 +672,10 @@ public sealed class Human
         public required int[] Trunk;
         /// <summary>Each vertex's heaviest bone.</summary>
         public required int[] Heaviest;
+        /// <summary>Each vertex's bones and weights, the four heaviest, summing to one.</summary>
+        public required (int Bone, float Weight)[][] VertexWeights;
+        /// <summary>Which BodyPose part each skeleton bone rides, in bone order.</summary>
+        public required int[] BonePart;
         public required Dictionary<string, Target> Targets;
         public required Bone[] Bones;
 
@@ -617,13 +743,40 @@ public sealed class Human
 
         var drawn = new SortedSet<int>();
         foreach (var q in quads) { drawn.Add(q.A); drawn.Add(q.B); drawn.Add(q.C); drawn.Add(q.D); }
-        // Each vertex's heaviest bone, which decides the surface it is drawn in and whether it is the trunk's.
+        // Each vertex's bones, the four heaviest, summing to one (the bake writes no more; a file of another bake is
+        // held to the same rule here), and its heaviest bone, which decides the surface it is drawn in and whether it
+        // is the trunk's.
         var heaviest = new int[vertices.Length];
         var most = new float[vertices.Length];
+        var skin = new List<(int Bone, float Weight)>[vertices.Length];
         Array.Fill(heaviest, -1);
         for (int b = 0; b < bones.Length; b++)
             foreach (var (v, w) in bones[b].Weights)
+            {
+                (skin[v] ??= new()).Add((b, w));
                 if (w > most[v]) { most[v] = w; heaviest[v] = b; }
+            }
+        var vertexWeights = new (int Bone, float Weight)[vertices.Length][];
+        for (int v = 0; v < vertices.Length; v++)
+        {
+            var weights = skin[v];
+            if (weights == null) { vertexWeights[v] = Array.Empty<(int, float)>(); continue; }
+            var kept = weights.OrderByDescending(w => w.Weight).Take(4).ToArray();
+            float total = kept.Sum(w => w.Weight);
+            for (int i = 0; i < kept.Length; i++) kept[i].Weight /= total;
+            vertexWeights[v] = kept;
+        }
+        // Every skeleton bone rides one of BodyPlan's eleven parts; the table in this file is the one place it is said.
+        var bonePart = new int[bones.Length];
+        Array.Fill(bonePart, -1);
+        foreach (var (name, part) in BonePartTable)
+        {
+            int b = Array.FindIndex(bones, x => x.Name == name);
+            if (b < 0) throw new InvalidDataException($"People.bin.br has no bone {name}");
+            bonePart[b] = part;
+        }
+        for (int b = 0; b < bones.Length; b++)
+            if (bonePart[b] < 0) throw new InvalidDataException($"People.bin.br's bone {bones[b].Name} rides no part");
         var surfaceOf = bones.Select(b => SurfaceOf(b.Name)).ToArray();
         var quadSurface = new Surface[quads.Length];
         for (int i = 0; i < quads.Length; i++)
@@ -642,7 +795,7 @@ public sealed class Human
         return new Baked
         {
             Base = vertices, Quads = quads, QuadSurface = quadSurface, Drawn = drawn.ToArray(), Trunk = trunk, Heaviest = heaviest,
-            Targets = targets, Bones = bones,
+            VertexWeights = vertexWeights, BonePart = bonePart, Targets = targets, Bones = bones,
         };
     }
 
