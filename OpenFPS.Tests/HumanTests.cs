@@ -126,6 +126,150 @@ public class HumanTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Every_drawn_vertex_is_carried_by_at_most_four_bones_that_sum_to_one()
+    {
+        var d = Human.Data.Value;
+        foreach (int v in d.Drawn)
+        {
+            var weights = d.VertexWeights[v];
+            Assert.InRange(weights.Length, 1, 4);
+            float sum = weights.Sum(w => w.Weight);
+            Assert.InRange(sum, 1f - 1e-4f, 1f + 1e-4f);
+            Assert.All(weights, w => Assert.True(w.Weight > 0f));
+        }
+    }
+
+    [Fact]
+    public void A_fitted_bodys_knee_and_hip_joints_lie_inside_its_skin()
+    {
+        var d = Human.Data.Value;
+        var people = new[]
+        {
+            new Population.Person(true, 30f, 1.75f, 70f, 0.85f, 0.32f),
+            new Population.Person(false, 45f, 1.62f, 95f, 1.02f, 0.36f),
+            new Population.Person(true, 60f, 1.90f, 110f, 1.05f, 0.34f),
+        };
+        foreach (var person in people)
+        {
+            var (_, body) = Human.Fit(person);
+            foreach (string joint in new[] { "calf_l", "calf_r", "thigh_l", "thigh_r", "pelvis" })
+            {
+                Vector3 at = body.Heads[d.Named(joint)];
+                float nearest = NearestSkin(body, at, out int bone);
+                Assert.True(InsideSkin(body, at), $"{joint} at {at} is inside the skin of {person.Metres} m");
+                Assert.InRange(nearest, 0f, 0.15f);
+                string carried = d.Bones[bone].Name;
+                Assert.True(carried is "thigh_l" or "thigh_r" or "calf_l" or "calf_r" or "pelvis",
+                            $"{joint}'s nearest skin is carried by {carried}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Joint_heights_are_the_published_fractions_of_height_at_any_height()
+    {
+        // The fractions the ragdoll's body plan is built on (Drillis and Contini 1966 in Winter 2009, figure 4.1): hip
+        // 0.530, knee 0.285, ankle 0.039. A fitted skeleton's joints follow the targets, so the legs' must stay within
+        // two per cent of height of these, at a small and a tall body alike. (The shoulder is left out: the skeleton's
+        // arm bone starts at the joint inside the shoulder, 2.8 per cent of height under Winter's shoulder height.) (Comparing two bodies' joint
+        // heights to each other is no test: MakeHuman's height target changes the proportions as a real range of
+        // people's differ, so a knee's ratio between 1.6 and 1.9 m is 1.12 against the body's 1.19.)
+        var d = Human.Data.Value;
+        var people = new[]
+        {
+            new Population.Person(true, 30f, 1.60f, 58f, 0.80f, 0.30f),
+            new Population.Person(true, 30f, 1.90f, 82f, 0.95f, 0.36f),
+            new Population.Person(false, 40f, 1.55f, 60f, 0.82f, 0.28f),
+        };
+        foreach (var person in people)
+        {
+            var body = Human.Fit(person).Body;
+            foreach (var (joint, fraction) in new[] { ("thigh_l", 0.530f), ("calf_l", 0.285f), ("foot_l", 0.039f) })
+            {
+                float at = body.Heads[d.Named(joint)].Y / body.Height;
+                output.WriteLine($"{body.Height:F3} m: {joint} at {at:F4} of height, the plan's {fraction:F3}");
+                Assert.InRange(at, fraction - 0.02f, fraction + 0.02f);
+            }
+        }
+    }
+
+    // Whether a point is inside the closed skin, by the parity of a ray along +x through it.
+    private static bool InsideSkin(Human body, Vector3 at)
+    {
+        var d = Human.Data.Value;
+        int crossings = 0;
+        foreach (var q in d.Quads)
+        {
+            if (Hits(at, body.Positions[q.A], body.Positions[q.B], body.Positions[q.C])) crossings++;
+            if (Hits(at, body.Positions[q.A], body.Positions[q.C], body.Positions[q.D])) crossings++;
+        }
+        return (crossings & 1) == 1;
+
+        // Möller-Trumbore, ray +x.
+        static bool Hits(Vector3 origin, Vector3 a, Vector3 b, Vector3 c)
+        {
+            var e1 = b - a; var e2 = c - a;
+            var p = Vector3.Cross(Vector3.UnitX, e2);
+            float det = Vector3.Dot(e1, p);
+            if (MathF.Abs(det) < 1e-12f) return false;
+            float inv = 1f / det;
+            var s = origin - a;
+            float u = Vector3.Dot(s, p) * inv;
+            if (u < 0f || u > 1f) return false;
+            var q = Vector3.Cross(s, e1);
+            float v = Vector3.Dot(Vector3.UnitX, q) * inv;
+            if (v < 0f || u + v > 1f) return false;
+            return Vector3.Dot(e2, q) * inv > 1e-6f;
+        }
+    }
+
+    // How far the nearest skin face is, and the bone most of its corners are carried by.
+    private static float NearestSkin(Human body, Vector3 at, out int bone)
+    {
+        var d = Human.Data.Value;
+        float best = float.MaxValue;
+        bone = 0;
+        foreach (var q in d.Quads)
+        {
+            foreach (var (a, b, c) in new[] { (q.A, q.B, q.C), (q.A, q.C, q.D) })
+            {
+                float distance = DistanceToTriangle(at, body.Positions[a], body.Positions[b], body.Positions[c]);
+                if (distance >= best) continue;
+                best = distance;
+                var votes = new Dictionary<int, int>();
+                foreach (int v in new[] { a, b, c })
+                {
+                    votes[d.Heaviest[v]] = votes.GetValueOrDefault(d.Heaviest[v]) + 1;
+                }
+                bone = votes.MaxBy(p => p.Value).Key;
+            }
+        }
+        return best;
+    }
+
+    private static float DistanceToTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        // Closest point on a triangle (Ericson, Real-Time Collision Detection, 5.1.5), then its distance.
+        var ab = b - a; var ac = c - a; var ap = p - a;
+        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+        if (d1 <= 0f && d2 <= 0f) return Vector3.Distance(p, a);
+        var bp = p - b;
+        float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+        if (d3 >= 0f && d4 <= d3) return Vector3.Distance(p, b);
+        float vc = d1 * d4 - d3 * d2;
+        if (vc <= 0f && d1 >= 0f && d3 <= 0f) return Vector3.Distance(p, a + ab * (d1 / (d1 - d3)));
+        var cp = p - c;
+        float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+        if (d6 >= 0f && d5 <= d6) return Vector3.Distance(p, c);
+        float vb = d5 * d2 - d1 * d6;
+        if (vb <= 0f && d2 >= 0f && d6 <= 0f) return Vector3.Distance(p, a + ac * (d2 / (d2 - d6)));
+        float va = d3 * d6 - d5 * d4;
+        if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f) return Vector3.Distance(p, b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))));
+        var closest = a + ab * (vb / (va + vb + vc)) + ac * (vc / (va + vb + vc));
+        return Vector3.Distance(p, closest);
+    }
+
+    [Fact]
     public void A_drawn_body_has_its_surfaces_and_smooth_normals()
     {
         var body = Human.Of(new Human.Build(0f, 0.5f, 0.5f, 0.5f, 0.5f));

@@ -62,6 +62,20 @@ public sealed class StrideAccumulator
     public const double MinSecondsBetweenLandings = 0.5;
 
     /// <summary>
+    /// Where in its stride the body is now, 0 to 1 (one stride is two steps): a heel strike at 0.25 and 0.75, and
+    /// 0.75 just after the first footfall, the right foot forward. The same count that times the heard footsteps times
+    /// it, so the picture's heel comes down on the update its step is heard. A body not walking keeps the phase it
+    /// stopped at, for the picture to ease from.
+    /// </summary>
+    public float StridePhase { get; private set; } = 0.75f;
+
+    /// <summary>The length of the body's step now, metres (<see cref="StepLength"/>), for the picture's stride.</summary>
+    public float StepMetres { get; private set; } = MinStepLength;
+
+    /// <summary>Whether the body is walking under its own feet: what starts a stride and what eases it to standing.</summary>
+    public bool Walking => _feetMoving;
+
+    /// <summary>
     /// How fast a body must be falling for arriving to be a landing, m/s: a drop of about 7 cm. Without
     /// it a blip in the ground (a map still streaming, a probe straddling two surfaces, a correction
     /// across a lip) banged as a landing, five in two seconds at the city spawn. Speed, not time in the
@@ -167,6 +181,8 @@ public sealed class StrideAccumulator
         _wasInAir = false;
         _feetMoving = false;
         _fastestFall = 0f;
+        StridePhase = 0.75f;
+        StepMetres = MinStepLength;
     }
 
     /// <summary>Advances one update. <paramref name="velocity"/> is the body's own, which separates
@@ -319,6 +335,14 @@ public sealed class StrideAccumulator
 
         // A landing is a foot going down as well, and the next step's rise counts from it.
         if (landed && !stepped) _lastStepY = position.Y;
+        StepMetres = StepLength(ownSpeed);
+        // The first footfall is the right foot's (the accumulator's lateral step is -x, the right), so 0.75; each
+        // footfall turns the phase over by half a stride, and between two it runs with the distance walked.
+        if (isGrounded && walking)
+        {
+            float walkPhase = (_stepCount % 2 == 1 ? 0.75f : 0.25f) + 0.5f * (_accumulatedDistance / StepMetres);
+            StridePhase = walkPhase - MathF.Floor(walkPhase);
+        }
         return new Footfall(stepped, stepPosition, landed, slope);
     }
 }

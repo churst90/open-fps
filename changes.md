@@ -25,6 +25,13 @@
   Left: the Civic's front lamp still reads as a tall pale shape (its lamp slot holds a housing), the Civic has no
   modelled interior, the van's arch still shows a few dark patches. Width tolerance in the size test is 7 %
   upward: the Hellcat's widebody flares measure 6 % over the published width.
+- People walk. Each drawn person is skinned on MakeHuman's game-engine skeleton and takes `BodyPose.Walking`, the
+  ragdoll's own walk, by the stride phase of the footfalls the sound uses, so a heel comes down on the update its step
+  is heard (21 of 21 over ten seconds at 1.4 m/s). A stopped walk eases to standing over half a second. The Linux
+  library gains two `ofg_` functions (GPU skinning), appended; an older library keeps standing bodies. The baked
+  weights are pruned to four a vertex. `HumanWalkTests`, `HumanPictureTests`; docs/GRAPHICS.md, "Stage 7, step 2,
+  walking, as built". Graphics and client only: the wire hash 93dc3f17502a and the door fingerprint 86b7d2f299bb do not
+  move.
 - A parked car's shadow no longer floats. Measured first: the sun's shadow already starts at the car's flank (the
   road at the flank is 34 against 63 open at hour 15), whatever the bias or the cascades, so they stay as they are;
   the fault was the road under the car, only a tenth darker than the open road (146 against 161 at noon) because the

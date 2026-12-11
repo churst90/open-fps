@@ -981,6 +981,103 @@ OFG_API void ofg_mesh_transform(Graphics* g, int32_t id, const float* matrix) {
     if (it->second.patterned) placePattern(it->second);
 }
 
+// A triangle mesh skinned on the GPU (docs/GRAPHICS.md, stage 7 step 2): positions, normals and indices as
+// ofg_mesh_add, four bone indices (unsigned, the skeleton's order) and four weights at each vertex, and boneCount
+// bones. The bounding box is the standing skin's widened by the step a walk swings a limb through: culling reads it
+// before the bones move the skin. ofg_skinned_mesh_bones sets the bones each frame. The mesh's handle, or 0.
+OFG_API int32_t ofg_skinned_mesh_add(Graphics* g, const float* positions, const float* normals,
+        const uint16_t* boneIndices, const float* boneWeights, uint32_t vertexCount,
+        const uint32_t* indices, uint32_t indexCount, uint32_t boneCount,
+        const float* baseColor, float roughness, float metallic) {
+    g_error.clear();
+    if (!g->surface) { fail("no surface material"); return 0; }
+    if (vertexCount == 0 || indexCount == 0 || indexCount % 3 != 0) { fail("an empty or broken mesh"); return 0; }
+    if (boneCount == 0 || boneCount > 255) { fail("a skinned mesh takes 1 to 255 bones"); return 0; }
+
+    OFG_GUARD(0,
+    auto* orientation = geometry::SurfaceOrientation::Builder()
+        .vertexCount(vertexCount)
+        .normals(reinterpret_cast<const float3*>(normals))
+        .build();
+    auto* quats = new short4[vertexCount];
+    orientation->getQuats(quats, vertexCount);
+    delete orientation;
+
+    float3 lo(1e30f), hi(-1e30f);
+    auto* pos = reinterpret_cast<const float3*>(positions);
+    for (uint32_t i = 0; i < vertexCount; i++) { lo = min(lo, pos[i]); hi = max(hi, pos[i]); }
+    // Half a long step each way, and a little up and down: the feet and hands leave the standing skin.
+    const float3 swing(0.75f, 0.2f, 0.75f);
+    lo -= swing; hi += swing;
+
+    Mesh m;
+    m.vertices = VertexBuffer::Builder()
+        .vertexCount(vertexCount)
+        .bufferCount(4)
+        .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
+        .attribute(VertexAttribute::TANGENTS, 1, VertexBuffer::AttributeType::SHORT4)
+        .normalized(VertexAttribute::TANGENTS)
+        .attribute(VertexAttribute::BONE_INDICES, 2, VertexBuffer::AttributeType::USHORT4)
+        .attribute(VertexAttribute::BONE_WEIGHTS, 3, VertexBuffer::AttributeType::FLOAT4)
+        .build(*g->engine);
+    m.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        copyOf(positions, size_t(vertexCount) * 3), size_t(vertexCount) * 12, freeArray<float>));
+    m.vertices->setBufferAt(*g->engine, 1, VertexBuffer::BufferDescriptor(
+        quats, size_t(vertexCount) * sizeof(short4), freeArray<short4>));
+    m.vertices->setBufferAt(*g->engine, 2, VertexBuffer::BufferDescriptor(
+        copyOf(boneIndices, size_t(vertexCount) * 4), size_t(vertexCount) * 8, freeArray<uint16_t>));
+    m.vertices->setBufferAt(*g->engine, 3, VertexBuffer::BufferDescriptor(
+        copyOf(boneWeights, size_t(vertexCount) * 4), size_t(vertexCount) * sizeof(float4), freeArray<float>));
+
+    m.indices = IndexBuffer::Builder()
+        .indexCount(indexCount)
+        .bufferType(IndexBuffer::IndexType::UINT)
+        .build(*g->engine);
+    m.indices->setBuffer(*g->engine, IndexBuffer::BufferDescriptor(
+        copyOf(indices, indexCount), size_t(indexCount) * 4, freeArray<uint32_t>));
+
+    m.instance = g->surface->createInstance();
+    m.instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
+    m.instance->setParameter("roughness", roughness);
+    m.instance->setParameter("metallic", metallic);
+    m.instance->setParameter("wetMap", g->wetMap, wetSampler());
+    m.sky = true;
+    skyOf(g, m.instance);
+
+    // The bind pose until a frame sets one.
+    std::vector<mat4f> bind(size_t(boneCount), mat4f(1.0f));
+    m.entity = EntityManager::get().create();
+    RenderableManager::Builder(1)
+        .boundingBox({(lo + hi) * 0.5f, (hi - lo) * 0.5f})
+        .material(0, m.instance)
+        .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, m.vertices, m.indices)
+        .skinning(boneCount, bind.data())
+        .castShadows(true)
+        .receiveShadows(true)
+        .build(*g->engine, m.entity);
+    g->scene->addEntity(m.entity);
+
+    int32_t id = g->nextMesh++;
+    g->meshes.emplace(id, m);
+    return id;
+    )
+}
+
+// Moves a skinned mesh's bones: boneCount 4x4 matrices, each taking the bind skin to the pose in the body's own frame.
+// The matrices are copied during the call, so the caller may reuse its array.
+OFG_API void ofg_skinned_mesh_bones(Graphics* g, int32_t id, const float* matrices, uint32_t boneCount) {
+    g_error.clear();
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || boneCount == 0) return;
+    if (boneCount > 255) { fail("a skin takes no more than 255 bones"); return; }
+    OFG_GUARD((void)0,
+    mat4f bones[255];
+    std::memcpy(bones, matrices, sizeof(float) * 16 * boneCount);
+    auto& rm = g->engine->getRenderableManager();
+    rm.setBones(rm.getInstance(it->second.entity), bones, boneCount, 0);
+    )
+}
+
 // Starts loading a KTX2 texture (srgb for colour, else linear, as the file says): the bytes are copied, and the
 // texture is transcoded off this thread and uploaded by a later frame. Its handle, or 0 if it cannot be read.
 OFG_API int32_t ofg_texture_add(Graphics* g, const uint8_t* data, uint64_t size, int32_t srgb) {

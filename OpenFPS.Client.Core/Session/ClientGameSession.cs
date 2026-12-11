@@ -175,7 +175,7 @@ public sealed partial class ClientGameSession : IDisposable
             ? new ClientAudioSystem(_audioEngine, _sounds, _state, prewarm: enableAudio)
             : new ClientAudioSystem(_audioEngine, _sounds, _state, replayClock, manualAcoustics: true, seed: ReplaySeed,
                                     prewarm: false, beacons: BeaconPreferences.InMemory());
-        Graphics = new ClientGraphicsSystem(_state);
+        Graphics = new ClientGraphicsSystem(_state) { Walks = _others.WalkOf };
         _chat = new ChatManager(_speech);
         Ui = new UiSounds(audioEngine);
         _menus = new MenuStack(_speech, Ui);

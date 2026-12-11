@@ -1518,6 +1518,40 @@ first, and traffic is drawn with its body and wheels.
 voice is not on the wire. The bodies are bare grey skin, standing still, until steps 2 and 3. The wire does not change
 in this step. It changes when players choose their own looks.
 
+### Stage 7, step 2, walking, as built (2026-12-11)
+
+**One walk.** `BodyPose.Walking` is the walk the ragdoll already takes, and the picture takes no other. `HumanWalk`
+turns its eleven parts into one matrix each, by turning each part about its own joint in the body's fitted skeleton
+(`Human.PartJoints`, the heads of pelvis, spine_01, head, upper arms, forearms, thighs and calves), through the same
+parent chain `BodyPose.Place` walks, with the hips lifted as the pose says. Each skeleton bone rides one part
+(`Human.BonePartTable`), and the vertex weights blend at the joints. The skin is drawn by Filament's GPU skinning
+(`ofg_skinned_mesh_add`, `ofg_skinned_mesh_bones`): the bind skin is uploaded once with four bone indices and weights a
+vertex, and a frame sends only the bone matrices. `People.bin.br` keeps the four heaviest weights a vertex, renormalised
+(608 vertices had more), so the Filament limit of four holds; the standing skin moves by under 0.001 mm.
+
+**Tied to the heard step.** `StrideAccumulator.StridePhase` is the phase of the footfalls the sound uses: 0.25 or 0.75
+at each one, the first (the right foot, -x) at 0.75. `OtherBodies` keeps one accumulator per body and gives the picture
+`Walk(Phase, StepMetres, Blend)`. The step is `Gait.StepLength` of the body's speed. A body that stops eases to
+standing over half a second; one never seen walking stands at once. Over ten seconds at 1.4 m/s, 21 footfalls were
+heard and the pose was at a heel strike (the foot heard on that side forward) within one update on all 21.
+
+**The law is sized by the legs the body has.** `BodyPose.Walking` makes legs from a height alone. A fitted body's hips
+are at a slightly different height than the plan's, so `HumanWalk.LawHeight` gives the law the height its hip joint
+implies. The ragdoll's own ankles, at 1.6 m, are 0.633 m apart at heel strike, 0.925 of the 0.684 m step, because the
+law bends each stance knee 5 degrees; the picture's are 0.626 m (1.6 m) and 0.630 m (1.9 m).
+
+**What is not done.** Distant bodies update their pose each frame like the nearest: the cost is a few matrices a
+body and was not measured separately. Hands and feet are rigid, and arms hang as step 1 left them, swinging with the
+law's upper-arm angle. Older libraries without the skinning functions keep standing bodies (`Scene.SkinningMissing`).
+
+**Checks.**
+- `HumanWalkTests`: every bone rides a part; the standing pose leaves the skin where step 1 put it; at a quarter phase
+  the feet are the ragdoll's within 5 per cent and 0.85 to 1.10 of a step apart; a heel strike is on the update its
+  step is heard; a stopped walk eases to standing.
+- `HumanTests`: the weights are four a vertex and sum to one; the leg joints stand at the published fractions of height.
+- `HumanPictureTests`: a walker seen side-on has its two feet's ground patches 0.54 m apart (the front heel and the
+  rear toes, so nearer than the ankles) with ground between them, and the standing skinned body matches step 1's.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,

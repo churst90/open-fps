@@ -62,7 +62,23 @@ public sealed class OtherBodies
         public readonly StrideAccumulator Stride = new();
         public readonly Breathing Lungs = new();
         public double LastSeenAt = -1;
+        // 1 while walking, easing to 0 over <see cref="StandSeconds"/> once stopped, so the picture's legs come
+        // together over about a step rather than snapping.
+        public float PoseBlend;
     }
+
+    /// <summary>
+    /// Where a body is in its stride, for the picture (docs/GRAPHICS.md, stage 7 step 2): the accumulator's phase and
+    /// step, and how far the walk has eased towards standing. A body never seen walking has blend 0.
+    /// </summary>
+    public readonly record struct Walk(float Phase, float StepMetres, float Blend);
+
+    /// <summary>Seconds a stopped body's walk eases to standing: one step at the 1.4 m/s walk, about 0.5 s.</summary>
+    public const float StandSeconds = 0.5f;
+
+    /// <summary>Where <paramref name="id"/> is in its stride, or null if this client is not listening to its feet.</summary>
+    public Walk? WalkOf(int id)
+        => _bodies.TryGetValue(id, out var state) ? new Walk(state.Stride.StridePhase, state.Stride.StepMetres, state.PoseBlend) : null;
 
     private readonly Dictionary<int, Body> _bodies = new();
     private readonly List<int> _departed = new();
@@ -161,6 +177,10 @@ public sealed class OtherBodies
             bool grounded = Grounded(body);
             var fall = state.Stride.Update(body.Transform.Position, body.Velocity, grounded, body.Transform.Rotation);
             _partMs[LabStride] += Ms(partAt);
+            // The picture eases a stopped walk to standing over about a step; a walk that starts is at once at its
+            // first footfall, because that footfall is heard at once.
+            if (state.Stride.Walking) state.PoseBlend = 1f;
+            else if (dt > 0f && dt < 1f) state.PoseBlend = MathF.Max(0f, state.PoseBlend - dt / StandSeconds);
             if (!fall.Anything) continue;
 
             // The floor is asked only when a foot meets it: twice a second at a walk, not every frame.
