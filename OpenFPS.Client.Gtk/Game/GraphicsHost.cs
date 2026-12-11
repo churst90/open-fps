@@ -15,6 +15,7 @@ internal sealed class GraphicsHost : IDisposable
     private readonly Renderer _renderer = new();
     private IntPtr _display;
     private ulong _child;
+    private ulong _colormap;
     private int _width, _height;
     private uint _poll;
     private long _framesAtLog;
@@ -51,7 +52,7 @@ internal sealed class GraphicsHost : IDisposable
         if (_display == IntPtr.Zero) { why = "Graphics could not open the X display."; return false; }
 
         (_width, _height) = PixelSize(window);
-        _child = XCreateSimpleWindow(_display, parent, 0, 0, (uint)_width, (uint)_height, 0, 0, 0);
+        _child = CreateChild(parent);
         XMapWindow(_display, _child);
         XFlush(_display);
 
@@ -140,10 +141,26 @@ internal sealed class GraphicsHost : IDisposable
         catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException) { return false; }
     }
 
+    /// <summary>
+    /// The child the picture is drawn into, in the screen's default visual rather than the parent's. GTK 4 gives its
+    /// window a 32-bit visual with alpha under a compositor; Mesa draws into a child of that depth, but NVIDIA's GLX,
+    /// on its own or offloaded from another card, refuses it (GLXBadDrawable) and the window stays black (12-11).
+    /// </summary>
+    private ulong CreateChild(ulong parent)
+    {
+        int screen = XDefaultScreen(_display);
+        IntPtr visual = XDefaultVisual(_display, screen);
+        _colormap = XCreateColormap(_display, XRootWindow(_display, screen), visual, 0);
+        var attributes = new XSetWindowAttributes { colormap = _colormap };
+        return XCreateWindow(_display, parent, 0, 0, (uint)_width, (uint)_height, 0, XDefaultDepth(_display, screen),
+                             InputOutput, visual, CWBackPixel | CWBorderPixel | CWColormap, ref attributes);
+    }
+
     private void Close()
     {
         if (_poll != 0) { GLib.Functions.SourceRemove(_poll); _poll = 0; }
         if (_child != 0) { XDestroyWindow(_display, _child); _child = 0; }
+        if (_colormap != 0) { XFreeColormap(_display, _colormap); _colormap = 0; }
         if (_display != IntPtr.Zero) { XCloseDisplay(_display); _display = IntPtr.Zero; }
     }
 
@@ -166,10 +183,33 @@ internal sealed class GraphicsHost : IDisposable
     [DllImport(X11)] private static extern IntPtr XOpenDisplay(IntPtr name);
     [DllImport(X11)] private static extern int XCloseDisplay(IntPtr display);
     [DllImport(X11)]
-    private static extern ulong XCreateSimpleWindow(IntPtr display, ulong parent, int x, int y, uint width, uint height,
-                                                    uint borderWidth, ulong border, ulong background);
+    private static extern ulong XCreateWindow(IntPtr display, ulong parent, int x, int y, uint width, uint height,
+                                              uint borderWidth, int depth, uint windowClass, IntPtr visual,
+                                              ulong valueMask, ref XSetWindowAttributes attributes);
+    [DllImport(X11)] private static extern int XDefaultScreen(IntPtr display);
+    [DllImport(X11)] private static extern IntPtr XDefaultVisual(IntPtr display, int screen);
+    [DllImport(X11)] private static extern int XDefaultDepth(IntPtr display, int screen);
+    [DllImport(X11)] private static extern ulong XRootWindow(IntPtr display, int screen);
+    [DllImport(X11)] private static extern ulong XCreateColormap(IntPtr display, ulong window, IntPtr visual, int alloc);
+    [DllImport(X11)] private static extern int XFreeColormap(IntPtr display, ulong colormap);
     [DllImport(X11)] private static extern int XMapWindow(IntPtr display, ulong window);
     [DllImport(X11)] private static extern int XResizeWindow(IntPtr display, ulong window, uint width, uint height);
     [DllImport(X11)] private static extern int XDestroyWindow(IntPtr display, ulong window);
     [DllImport(X11)] private static extern int XFlush(IntPtr display);
+
+    private const uint InputOutput = 1;
+    private const ulong CWBackPixel = 1 << 1, CWBorderPixel = 1 << 3, CWColormap = 1 << 13;
+
+    /// <summary>Xlib's XSetWindowAttributes on 64-bit Linux, field for field; only the colormap is set.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct XSetWindowAttributes
+    {
+        public ulong background_pixmap, background_pixel, border_pixmap, border_pixel;
+        public int bit_gravity, win_gravity, backing_store;
+        public ulong backing_planes, backing_pixel;
+        public int save_under;
+        public long event_mask, do_not_propagate_mask;
+        public int override_redirect;
+        public ulong colormap, cursor;
+    }
 }

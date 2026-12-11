@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-11
+- OpenGL on the NVIDIA card showed a black window in the game (Linux, X11). The picture is drawn into a child X window
+  of the game's, and that child took the parent's visual: GTK 4 gives its window a 32-bit visual with alpha under a
+  compositor, which Mesa draws into but NVIDIA's GLX refuses (GLXBadDrawable). A small GLX test shows it: a child of
+  a 32-bit parent fails on the RTX 5070 and draws red on the Radeon; a 24-bit child of the same parent draws red on
+  both. The child now has the screen's default visual and its own colormap (`GraphicsHost.CreateChild`). GTK client
+  only: the wire hash 93dc3f17502a and the door fingerprint 86b7d2f299bb do not move.
 - A parked car's shadow no longer floats. Measured first: the sun's shadow already starts at the car's flank (the
   road at the flank is 34 against 63 open at hour 15), whatever the bias or the cascades, so they stay as they are;
   the fault was the road under the car, only a tenth darker than the open road (146 against 161 at noon) because the
