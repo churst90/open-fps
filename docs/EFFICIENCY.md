@@ -118,3 +118,38 @@ Left for later, each needing a change in who may read what:
   instruction take a new node per write: 8 MB a second. Writing them in place needs every reader under a lock.
 - The traced reverb's impulse responses are its product, handed to the convolver that plays them; reusing them needs
   the convolver to hand the old one back.
+
+## Stage 4: wavetables in the lab
+
+`OpenFPS.AudioLab --wavetable [preset ...]` (WavetableSpike). Each model plays its own synthesis once on a dyno: at
+rpm steps of 5 % from just under idle to the redline, and at seven loads, it keeps six whole crank cycles and one
+more for the join. A car then reads its own model's table at its own rpm and load. One crank phase drives the four
+neighbouring points, so their firings line up; at each cycle's end it picks another kept cycle at random, never the
+same twice running, and crossfades over a quarter cycle from the last one's continuation. Only the engine's three
+outputs (exhaust, intake, block) are replaced, through a lab hook on the engine voice (`TapsOverride`, null in the
+game); the engine still runs for its speed, so both drives have the same rpm to the sample, and everything after
+the engine (radiation, body, bay, ground, place, Doppler, air) is the same.
+
+The load is the manifold pressure, not the throttle. With the throttle as the load, cruising cars were 4 to 10 dB
+off in their exhaust: at 1,900 rpm a throttle of 0.08 was 0.20 bar in the car, and 0.1 was 0.40 on the dyno, and
+the manifold lags the plate. The dyno steers its throttle to each target pressure (closed, 0.2, 0.3, 0.45, 0.6 and
+0.8 bar, and open), and the car is read between the two points whose pressures bracket its own. A turbo diesel's
+load is its boost: with the pedal as the load the step van was 1.8 dB loud overall and 7 dB loud at 300 m, because
+a spooled turbo on the dyno and an unspooled one pulling away sound apart at the same pedal.
+
+A 24 s town drive (cruise, pull away, slow nearly to a walk, pull again), on one core of the desk machine, Release:
+
+| Car | Full voice | Far tier | Table | Table, all octaves | Worst octave | Table size |
+|---|---|---|---|---|---|---|
+| i4_midsize | 17.8 % | 10.2 % | 4.8 % | 0.0 dB | -1.2 (500 Hz) | 89 MB |
+| v6 | 21.0 % | 12.7 % | 3.2 % | -0.2 dB | +2.1 (63 Hz) | 101 MB |
+| step_van | 22.1 % | 12.5 % | 4.2 % | -0.5 dB | -1.8 (8 kHz) | 82 MB |
+
+The table's cost is the voice less its engine, plus the read (0.35 to 0.5 % of a core). Its errors are left in
+transients: the intake on a closed throttle is 5 to 19 dB short (the overrun's intake depends on more than rpm and
+pressure), and a turbo diesel pulling away at low boost is several dB off in its exhaust. At 8 % steps, four
+cycles and five loads a table is 30 to 33 MB, its octaves within 2.5 dB; stored as half floats, 15. The nine city
+models would then hold about 140 MB.
+
+The renders, at 150 m and 300 m, full, far tier and table, at game level: `~/openfps-listen/wavetables` (Cody).
+Into the game only if Cody's ear agrees, behind `/enginedetail`.

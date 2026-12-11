@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-11
+- A lab for far engines from wavetables (docs/EFFICIENCY.md, stage 4): `--wavetable` records each model's own
+  synthesis on a dyno at a grid of rpm and manifold pressure (a turbo diesel's boost), and plays a car back from it
+  at its own rpm and pressure with the rest of its voice unchanged. On a town drive a car costs 3 to 5 % of a core
+  against 17 to 22 for the full voice and 10 to 13 for the far tier, within about 2 dB in every octave. Renders at
+  150 m and 300 m wait on Cody's ear. The engine voice gained a lab hook that is null in the game: the wire hash and
+  the door fingerprint do not move, and no sound changes.
+
 ## 2026-12-10
 - Less garbage at a city login, the sound unchanged (docs/EFFICIENCY.md, stages 2 and 3): a world snapshot holds only
   what changed over its base, and the reverb buses' ranking, the timbre and hob lookups, the loudness placement, the

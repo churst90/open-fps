@@ -348,6 +348,11 @@ keys (`/editorkeys on`) stay off until tried with Orca, then NVDA (docs/WORLD_ED
 
 ## Lab renders
 Rendered files in ~/openfps-listen, each folder with a README.txt saying what to listen for. Not in the game yet.
+- wavetables (2026-12-11, docs/EFFICIENCY.md stage 4): three city cars (i4_midsize, v6, step_van) on a 24 s town
+  drive at 150 m and 300 m, each as 1_full (the synthesis), 2_far_tier (the half-rate engine far cars use now) and
+  3_table (the car's own engine recorded on a dyno and read back), at game level; "louder" is the same files 28 dB
+  up. Listen for whether the table sounds like the same engine, and for a loop or sameness in it. It costs 3 to 5 %
+  of a core a car against 10 to 13 for the far tier.
 - carts (2026-12-04, docs/CONTACT_IN_TIME.md sections 12 and 13): a shopping cart pushed at a walk for 4 s over a
   shop floor, a car park, tiles, paving flags and a lab slab, empty and with a tin and a wine bottle in the basket, at
   the game's level. Cody heard 1_before as too deep and too smooth. 2_wire is the cart as wire: no bass, the gate,

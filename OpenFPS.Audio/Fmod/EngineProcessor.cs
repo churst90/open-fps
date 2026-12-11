@@ -1145,6 +1145,11 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// the speed: --car-fronts cruise throttle=X uses it to hear a departure, not a cruise.</summary>
     internal float ThrottleOverride = float.NaN;
 
+    /// <summary>The lab's stand-in for the engine's three sounds (exhaust, intake, block), written into the
+    /// array it is handed after each step; the engine still runs for its speed and torque. Null in the game.</summary>
+    internal Action<OpenFPS.Sound.Core.Engine.EngineSynth, float[]>? TapsOverride;
+    private readonly float[] _taps = new float[3];
+
     /// <summary>The car's own resonances. Built once: the modes are a property of the vehicle, not
     /// of what it is doing.</summary>
     private readonly BodyResonator _body;
@@ -1472,9 +1477,11 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             Driver.Apply(dt);
             if (!float.IsNaN(ThrottleOverride)) Engine.Throttle = Math.Clamp(ThrottleOverride, 0f, 1f);
             Driveline.Step(Engine, dt);
-            _blockSlow += blockSlowA * (Engine.Block - _blockSlow);
+            float engEx = Engine.Exhaust, engIn = Engine.Intake, engBl = Engine.Block;
+            if (TapsOverride is { } taps) { taps(Engine, _taps); engEx = _taps[0]; engIn = _taps[1]; engBl = _taps[2]; }
+            _blockSlow += blockSlowA * (engBl - _blockSlow);
             _restMix = Math.Clamp(_restMix + (Running ? -restStep : restStep), 0f, 1f);
-            float block = (Engine.Block - _restMix * _blockSlow) * BlockMix;
+            float block = (engBl - _restMix * _blockSlow) * BlockMix;
             // The shift chirp, which only this voice can see: a big ratio step with the throttle open
             // puts the driven wheels briefly out of step with the road.
             if (Driveline.Gear != _tyreGear && _tyreGear >= 1 && Driveline.Gear >= 1)
@@ -1575,7 +1582,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 if (!_engineAtRear) front += fanOut;
             }
             // The pipe's radiation, thrown the way the pipe points and shaded by the body.
-            float exhaustIn = Engine.Exhaust * ExhaustMix;
+            float exhaustIn = engEx * ExhaustMix;
             float exhaustOut = _radiation.Process(exhaustIn);
             float pa = exhaustOut + rearTyre;
             // An engine in the back (VehicleProfile.EngineAtRear) cools and leaks out beside the pipe.
@@ -1594,8 +1601,8 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             float bayLevel = 0f;
             if (_bayLeak > 0f)
                 bayLevel = enclosed
-                    ? _compartment!.Process(block - Engine.StarterOut + FrontMix * Engine.Intake * IntakeMix)
-                    : (block - Engine.StarterOut + FrontMix * _bayIntake.Process(Engine.Intake * IntakeMix)) * _bayLeak;
+                    ? _compartment!.Process(block - Engine.StarterOut + FrontMix * engIn * IntakeMix)
+                    : (block - Engine.StarterOut + FrontMix * _bayIntake.Process(engIn * IntakeMix)) * _bayLeak;
             float bay = _bayRadiation.Process(bayLevel);
             // The starter hangs under the car on the bellhousing, in no enclosure: through the bay
             // leak it was 16 dB down and a big V8's start could not be heard from the kerb.
@@ -1658,7 +1665,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
                 var lay = _cabinLayout!;
                 Array.Clear(_pathNow);
                 // The bulkhead: the block and the intake through the firewall and the dash.
-                float bulkSrc = block + Engine.Intake * IntakeMix;
+                float bulkSrc = block + engIn * IntakeMix;
                 _pathLp[0] += (bulkSrc - _pathLp[0]) * panelA;
                 _pathNow[0] = _pathLp[0] + _sealLeak * bulkSrc;
                 // The exhaust along the floor.
@@ -1768,7 +1775,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             {
                     // At the outside of the cabin: the bay ahead of the firewall, the exhaust along the
                     // floor, and all four tyres at the power the single signal had.
-                    float atPanels = block + Engine.Intake * IntakeMix + 0.5f * exhaustIn + (tyreRear + tyreFront) * 0.6f * 0.70710678f * TyreMix;
+                    float atPanels = block + engIn * IntakeMix + 0.5f * exhaustIn + (tyreRear + tyreFront) * 0.6f * 0.70710678f * TyreMix;
                     _panelLp += (atPanels - _panelLp) * panelA;
                     float inCabin = _panelLp + _sealLeak * atPanels;
                     // The starter through the mounts and the floor (VehicleBody.StarterPathLossDb): two
