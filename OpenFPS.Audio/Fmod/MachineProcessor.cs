@@ -13,8 +13,15 @@ namespace OpenFPS.Audio.Fmod;
 /// <summary>Anything the render pool can keep ahead of the mixer.</summary>
 public interface IRenderedVoice
 {
-    /// <summary>Renders ahead until this voice is one lead in front of the mixer. Worker thread.</summary>
+    /// <summary>Renders ahead until this voice is one lead in front of the mixer, in one go. The labs and tests,
+    /// which render a block and play it in turn.</summary>
     void Produce();
+
+    /// <summary>Renders what the mixer has played since the last call, and at most
+    /// <paramref name="sliceSeconds"/> more toward the lead, so a voice still filling (a new one, or one whose
+    /// lead is growing) is filled over several calls and its worker gets back to the others. Worker thread. A voice
+    /// with no lead of its own renders whole.</summary>
+    void Produce(float sliceSeconds) => Produce();
 }
 
 /// <summary>
@@ -155,25 +162,34 @@ public abstract class PhysicalVoiceState : IRenderedVoice, IGuardedUnit
         _listenerKnown = true;
     }
 
-    /// <summary>See <see cref="EngineVoiceState.Produce"/> — same contract, same reasons. Takes no
+    /// <summary>See <see cref="EngineVoiceState.Produce()"/> — same contract, same reasons. Takes no
     /// lock and holds nothing the mixer could ever want.</summary>
-    public void Produce()
+    public void Produce() => Produce(float.PositiveInfinity);
+
+    /// <summary>What the mixer had taken at the last call, for the slice.</summary>
+    private long _takenAtCall;
+
+    /// <inheritdoc/>
+    public void Produce(float sliceSeconds)
     {
         if (Interlocked.CompareExchange(ref _producing, 1, 0) != 0) return;
         try
         {
+            long budget = SliceBudget(sliceSeconds, SampleRate, Volatile.Read(ref _consumedSincePrimed), ref _takenAtCall);
             if (!_warmed)
             {
                 // A model that renders from something else (a train's voice reading its lanes) may not
                 // have all of it yet: the warm-up finishes on a later pass.
                 if (_warmLeft < 0) _warmLeft = (int)(WarmupSeconds * SampleRate);
-                while (_warmLeft > 0)
+                while (_warmLeft > 0 && budget > 0)
                 {
                     int n = Ready(Math.Min(512, _warmLeft));
                     if (n <= 0) return;
                     Synthesize(n);
                     _warmLeft -= n;
+                    budget -= n;
                 }
+                if (_warmLeft > 0) return;
                 _warmed = true;
                 Volatile.Write(ref _played, Volatile.Read(ref _written));
             }
@@ -190,14 +206,16 @@ public abstract class PhysicalVoiceState : IRenderedVoice, IGuardedUnit
 
             int room = _ring.Length - 8;
             int want = Math.Min((int)(_leadSeconds * SampleRate), room);
-            while (Volatile.Read(ref _written) - Volatile.Read(ref _played) < want)
+            while (Volatile.Read(ref _written) - Volatile.Read(ref _played) < want && budget > 0)
             {
                 int n = Ready(Math.Min(512, want));
                 if (n <= 0) break;
                 Synthesize(n);
+                budget -= n;
             }
 
-            if (!_primed && Volatile.Read(ref _written) - Volatile.Read(ref _played) >= want / 2) _primed = true;
+            // Not while the slice cut the fill short: a voice heard from half a lead starves at the next slow sweep.
+            if (!_primed && budget > 0 && Volatile.Read(ref _written) - Volatile.Read(ref _played) >= want / 2) _primed = true;
 
             float lead = _leadSeconds;
             if (lead > MinLeadSeconds) _leadSeconds = MathF.Max(MinLeadSeconds, lead - 0.0005f);
@@ -239,6 +257,17 @@ public abstract class PhysicalVoiceState : IRenderedVoice, IGuardedUnit
         float lead = _leadSeconds;
         if (_consumedSincePrimed > lead * SampleRate)
             _leadSeconds = MathF.Min(MaxLeadSeconds, lead * 1.35f);
+    }
+
+    /// <summary>
+    /// Samples a call may render: everything the mixer took since the last call, so a voice keeping up never
+    /// falls behind however long the sweep, plus one slice toward the lead. Unbounded for an infinite slice.
+    /// </summary>
+    internal static long SliceBudget(float sliceSeconds, float sampleRate, long taken, ref long takenAtCall)
+    {
+        long since = taken - takenAtCall;
+        takenAtCall = taken;
+        return float.IsPositiveInfinity(sliceSeconds) ? long.MaxValue : (long)(sliceSeconds * sampleRate) + Math.Max(0, since);
     }
 
     /// <summary>Every such voice's starves since the client started, for the mixer load line.</summary>

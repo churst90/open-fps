@@ -77,6 +77,14 @@ public sealed class EngineRenderPool : IDisposable
         }
     }
 
+    /// <summary>
+    /// The most lead one visit builds, seconds, beyond what the mixer played since the last. A new engine's first
+    /// fill (warm-up and a quarter-second lead) took 80-290 ms in one go at a city login, 2026-12-10; with 37
+    /// arriving at once every worker was inside one, and voices already playing went unvisited for up to 450 ms
+    /// and starved. A slice is 4-40 ms of work, so the sweep comes back round well inside a lead.
+    /// </summary>
+    public const float SliceSeconds = 0.05f;
+
     /// <summary>The next voice of the current sweep a worker may take.</summary>
     private int _next;
     /// <summary>Stopwatch ticks the workers spent rendering, for <see cref="TakeBusy"/>.</summary>
@@ -102,7 +110,7 @@ public sealed class EngineRenderPool : IDisposable
                 for (int i = Interlocked.Increment(ref _next) - 1; i < voices.Length; i = Interlocked.Increment(ref _next) - 1)
                 {
                     long start = System.Diagnostics.Stopwatch.GetTimestamp();
-                    voices[i].Produce();
+                    voices[i].Produce(SliceSeconds);
                     Interlocked.Add(ref _busyTicks, System.Diagnostics.Stopwatch.GetTimestamp() - start);
                 }
             }

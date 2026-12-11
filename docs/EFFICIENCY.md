@@ -47,3 +47,17 @@ The 18 % left is the tick itself on four maps: the vehicles, people and doors st
   in earshot. A worker beyond the number of voices now looks every 20 ms, when the next list is due.
 - The acoustic worker looked for requests every millisecond. It waits for one now, with a 50 ms timeout.
 - The tail workers are left at 1 ms: the other rooms' reverb runs a block (21 ms) behind on them, and there are two.
+
+## Stage 1: the engines that starved on arrival
+
+At a city login 37 engines and 26 machines start within a second. Each new voice's first visit from the render pool
+used to render its whole first fill in one go: a tenth of a second of warm-up and a quarter-second lead, 80 to 290 ms
+of work on cold code. Every worker was inside one of those, and voices that had already started went unvisited for
+130 to 450 ms and ran dry, though each of their own top-ups took under 15 ms (a probe at each starve, 2026-12-10). A
+visit now renders what the mixer played since the last one and at most 50 ms more (`EngineRenderPool.SliceSeconds`),
+so a new voice fills over several visits and the sweep keeps coming round. It is heard only once its whole lead is
+in, as before. The labs and tests still fill in one go.
+
+`--city-load warm=1 sec=8 repeat=1`, starves in the first five seconds, six runs each, alternated on a loaded machine
+(load average 13 to 19): without the slice 0, 12, 6, 10, 9 and 11; with it 0 in every run. Starves later in a run
+come from the machine being short of cores, not the arrival.

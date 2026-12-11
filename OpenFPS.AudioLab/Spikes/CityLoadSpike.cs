@@ -65,6 +65,7 @@ public static class CityLoadSpike
         public double MixerMax, MixerSum;
         public int MixerSamples, MixerOverSamples;
         public long LateBlocks;
+        public int Starves;
         public double WorstBlockGapMs;
         public long FrameGap;
         public double WorstPassMs, WorstGapMs, WorstEmittersMs, WorstPartPassMs;
@@ -109,6 +110,7 @@ public static class CityLoadSpike
         public int MaxNoHrtf;
         public int RefusedAtEnd;
         public long LateBlocks;
+        public int Starves;
         public long FrameGap;
         public double WorstBlockGapMs;
         public double MixerMax;
@@ -525,6 +527,7 @@ public static class CityLoadSpike
                 lastLateBlocks = cadence.LateBlocks;
                 lastFrames = cadence.Frames;
             }
+            _lastStarves = AllStarves();
             try
             {
                 while (clock.Elapsed.TotalSeconds < end)
@@ -654,6 +657,7 @@ public static class CityLoadSpike
                 report.MaxNoHrtf = Math.Max(report.MaxNoHrtf, s.NoHrtf);
                 report.RefusedAtEnd = Math.Max(report.RefusedAtEnd, s.Refused);
                 report.LateBlocks += s.LateBlocks;
+                report.Starves += s.Starves;
                 report.FrameGap += s.FrameGap;
                 report.WorstBlockGapMs = Math.Max(report.WorstBlockGapMs, s.WorstBlockGapMs);
                 report.GcCount += s.GcCount;
@@ -678,6 +682,11 @@ public static class CityLoadSpike
         return 0;
     }
 
+    /// <summary>Blocks an engine or machine voice ramped to silence because its producer had not filled them.</summary>
+    private static int AllStarves() => EngineVoiceState.GlobalStarves + PhysicalVoiceState.GlobalStarves;
+
+    private static int _lastStarves;
+
     private static void CloseRow(SecondRow row, double now, FmodAudioProvider provider, MasterTap? tap, double captureRate,
                                  ref long lastStarted, long startedTotal, Dictionary<string, int> startedKinds,
                                  Dictionary<string, int> lastKinds, ref int lastGc, ref int lastGen2,
@@ -686,6 +695,9 @@ public static class CityLoadSpike
     {
         row.Started = (int)(startedTotal - lastStarted);
         lastStarted = startedTotal;
+        int starves = AllStarves();
+        row.Starves = starves - _lastStarves;
+        _lastStarves = starves;
         var parts = new List<string>();
         foreach (var (kind, count) in startedKinds)
         {
@@ -767,17 +779,17 @@ public static class CityLoadSpike
             sb.AppendLine($"load {load.Load}: {load.Definitions} definitions, registration {load.RegistrationMs:F0} ms, "
                         + $"acoustic bake {load.BakeMs:F0} ms, spawn {load.SpawnAt:F2} s after the manifest arrived");
             sb.AppendLine($"  voices started {load.StartedTotal}: {Kinds(load.StartedKinds)}");
-            sb.AppendLine($"  mixer at most {100 * load.MixerMax:F0} %, {load.LateBlocks} block(s) late (worst gap {load.WorstBlockGapMs:F0} ms), "
+            sb.AppendLine($"  mixer at most {100 * load.MixerMax:F0} %, {load.LateBlocks} block(s) late (worst gap {load.WorstBlockGapMs:F0} ms), {load.Starves} starve(s), "
                         + $"capture {load.FrameGap} frame(s) short; position held up to {load.Seconds.Max(s => s.WorstGapMs):F0} ms; "
                         + $"binaural free at least {load.MinBinauralFree}, direct without HRTF at most {load.MaxNoHrtf}, refused {load.RefusedAtEnd}");
             sb.AppendLine($"  gc {load.GcCount} collection(s) ({load.GcGen2} gen2), paused {load.GcPauseMs:F0} ms, longest {load.GcLongestMs:F0} ms; "
                           + $"{load.Snapshots} snapshot(s) built over {load.SnapshotBases} copies of the definitions");
             sb.AppendLine();
-            sb.AppendLine("  sec | mixer max | blocks late | worst pass | emitters | held | worst loop | voices | gc pauses | reverbs running/made, echoes");
+            sb.AppendLine("  sec | mixer max | blocks late | starves | worst pass | emitters | held | worst loop | voices | gc pauses | reverbs running/made, echoes");
             foreach (var s in load.Seconds)
             {
                 if (s.Second >= 10 && s.Second % 5 != 0 && s.Second != load.Seconds.Count - 1) continue;
-                sb.AppendLine($"  {s.Second,3} | {100 * s.MixerMax,8:F0} % | {s.LateBlocks,11} | {s.WorstPassMs,9:F0} ms | {s.WorstEmittersMs,7:F0} ms | {s.WorstGapMs,6:F0} ms | {s.WorstLoopMs,9:F0} ms | {s.Started,6} | {s.GcCount} / {s.GcPauseMs:F0} ms | {s.StagesRunningMax}/{s.StagesMax}, {s.EchoRigsMax}");
+                sb.AppendLine($"  {s.Second,3} | {100 * s.MixerMax,8:F0} % | {s.LateBlocks,11} | {s.Starves,7} | {s.WorstPassMs,9:F0} ms | {s.WorstEmittersMs,7:F0} ms | {s.WorstGapMs,6:F0} ms | {s.WorstLoopMs,9:F0} ms | {s.Started,6} | {s.GcCount} / {s.GcPauseMs:F0} ms | {s.StagesRunningMax}/{s.StagesMax}, {s.EchoRigsMax}");
             }
             var steady = load.Seconds.Where(s => s.Second >= 10).ToList();
             if (steady.Count > 0)
