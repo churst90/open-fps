@@ -5008,25 +5008,27 @@ public partial class FmodAudioProvider : IAudioProvider
     /// <summary>How fast a room's bus comes up as you enter it or its doorway opens to you.</summary>
     private const float ReverbRiseSeconds = 0.1f;
 
+    private readonly List<(int Priority, float Dist, int Id)> _busRanking = new();
+    private readonly HashSet<int> _busCandidates = new();
+
     private void UpdateReverbBuses(Vector3 lPosVec, int listenerRegionId)
     {
         if (_acousticMap == null) return;
         TakeFields();
 
-        // The listener's room first, then the nearest; every other bus fades out.
-        var candidates = _activeRegionIds
-            .Select(id => new { 
-                Id = id, 
-                Dist = (id == _acousticMap.GlobalEnvironmentId) ? 0 : Vector3.Distance(lPosVec, _acousticMap.RegionPositions.GetValueOrDefault(id, Vector3.Zero)),
-                Priority = (id == listenerRegionId) ? 0 : 1
-            })
-            .OrderBy(c => c.Priority)
-            .ThenBy(c => c.Dist)
-            .ThenBy(c => c.Id)
-            .Take(MaxActiveReverbBuses)
-            .ToList();
-
-        HashSet<int> candidateIds = candidates.Select(c => c.Id).ToHashSet();
+        // The listener's room first, then the nearest; every other bus fades out. Kept lists, not a query: this
+        // runs every pass, and the query's garbage was 2 MB a second at a city login (docs/EFFICIENCY.md, stage 3).
+        var ranked = _busRanking;
+        ranked.Clear();
+        foreach (int id in _activeRegionIds)
+            ranked.Add((id == listenerRegionId ? 0 : 1,
+                        id == _acousticMap.GlobalEnvironmentId ? 0 : Vector3.Distance(lPosVec, _acousticMap.RegionPositions.GetValueOrDefault(id, Vector3.Zero)),
+                        id));
+        ranked.Sort(static (a, b) => a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority)
+                                     : a.Dist.CompareTo(b.Dist) is var d && d != 0 ? d : a.Id.CompareTo(b.Id));
+        var candidateIds = _busCandidates;
+        candidateIds.Clear();
+        for (int i = 0; i < ranked.Count && i < MaxActiveReverbBuses; i++) candidateIds.Add(ranked[i].Id);
 
         foreach (var kvp in _reverbBuses)
         {

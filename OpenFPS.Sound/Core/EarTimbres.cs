@@ -20,8 +20,9 @@ public static class EarTimbres
     {
         if (string.IsNullOrEmpty(soundId)) return null;
         if (_bySound.TryGetValue(soundId, out var t)) return t;
-        string folder = Folder(soundId);
-        if (folder.Length > 0 && _byFolder.TryGetValue(folder, out var f)) return f;
+        // The folder looked up as a span: a string cut from the id was made for every machine on every pass.
+        int slash = Math.Max(soundId.LastIndexOf('/'), soundId.LastIndexOf('\\'));
+        if (slash > 0 && _byFolder.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(soundId.AsSpan(0, slash), out var f)) return f;
         // An id that is itself a folder of measured sounds: a model's prefab key ("shore:sea_sand"),
         // whose stretches on a map play under keys that carry their geometry ("shore:sea_sand/300/90/20").
         return _byFolder.TryGetValue(soundId, out var own) ? own : null;

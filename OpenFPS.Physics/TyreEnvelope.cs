@@ -158,11 +158,11 @@ public sealed class TyreEnvelope
         int margin = _halfSpacing + _reach;
         int m = n + 2 * margin;
         float start = from - reach - margin * Step;
-        var ground = new float[Tracks][];
+        var ground = _ground ??= new float[Tracks][];
         float low = float.PositiveInfinity, high = float.NegativeInfinity;
         for (int k = 0; k < Tracks; k++)
         {
-            var g = ground[k] = new float[m];
+            var g = ground[k] = ground[k] is { } had && had.Length >= m ? had : new float[m];
             for (int j = 0; j < m; j++)
             {
                 g[j] = road.Height(start + j * Step, _track[k]);
@@ -172,7 +172,7 @@ public sealed class TyreEnvelope
         // Only the part of the contour within the road's whole range of height of the cam's bottom can rest on it.
         int span = 0;
         while (span < _reach && CamHeight - _depth[_reach + span + 1] <= high - low) span++;
-        var w = new float[n];
+        var w = _w = _w is { } had2 && had2.Length >= n ? had2 : new float[n];
         for (int i = 0; i < n; i++)
         {
             float sum = 0f;
@@ -210,4 +210,9 @@ public sealed class TyreEnvelope
 
     /// <summary>How finely the cams' contour is laid out and <see cref="Climb"/> steps, metres.</summary>
     private const float Step = 0.001f;
+
+    // Climb's scratch, kept by the thread: each climb fills what it reads, and fresh arrays were 4 MB a second of
+    // garbage at a city login, 2026-12-10.
+    [ThreadStatic] private static float[][]? _ground;
+    [ThreadStatic] private static float[]? _w;
 }

@@ -198,7 +198,7 @@ public sealed class Mind
         bool serious = severity >= Serious;
         double forget = serious ? double.PositiveInfinity : when + 120.0 + (MemorySeconds - 120.0) * (1f - severity);
         _memory.Add(new MindMemory(e, forget, serious));
-        if (_memory.Count > 64) _memory.RemoveAll(m => now > m.ForgetAt && !m.Serious);
+        if (_memory.Count > 64) Forget(now);
 
         switch (e.Kind)
         {
@@ -265,7 +265,7 @@ public sealed class Mind
             if (Fatigue < 0f) Fatigue = 0f;
         }
 
-        _memory.RemoveAll(m => now > m.ForgetAt && !m.Serious);
+        Forget(now);
 
         float threat = ThreatNear(now, situation.At, ThreatMetres, ThreatSeconds);
         bool serious = RemembersSerious(now);
@@ -334,5 +334,19 @@ public sealed class Mind
 
     /// <summary>Whether a serious thing happened within the time a call is still worth making.</summary>
     public bool RemembersSerious(double now)
-        => _memory.Any(m => m.Serious && now - m.Event.When <= CallSeconds);
+    {
+        foreach (var m in _memory)
+            if (m.Serious && now - m.Event.When <= CallSeconds) return true;
+        return false;
+    }
+
+    /// <summary>Lets go of what is past forgetting, in order. A loop, not RemoveAll: its closure over the time was made
+    /// for every walker on every tick, and with it the closure of everything else Tick holds.</summary>
+    private void Forget(double now)
+    {
+        int kept = 0;
+        for (int i = 0; i < _memory.Count; i++)
+            if (!(now > _memory[i].ForgetAt && !_memory[i].Serious)) _memory[kept++] = _memory[i];
+        _memory.RemoveRange(kept, _memory.Count - kept);
+    }
 }

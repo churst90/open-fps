@@ -1088,11 +1088,27 @@ public static class AcousticRegistry
         // Without it a call before initialisation threw KeyNotFoundException on "Generic".
         EnsureInitialized();
         if (string.IsNullOrEmpty(type)) return _registry["Generic"];
-        if (_registry.TryGetValue(type, out var props)) return props;
-        if (Aliases.TryGetValue(type, out var real) && _registry.TryGetValue(real, out props)) return props;
-        WarnOnce(type, $"material '{type}' is not in the table; it sounds as 'Generic', a plastic");
-        return _registry["Generic"];
+        var registry = _registry;
+        if (ReferenceEquals(registry, _lastRegistry) && string.Equals(type, _lastName, System.StringComparison.Ordinal))
+            return _lastProperties;
+        if (!registry.TryGetValue(type, out var props))
+        {
+            if (!(Aliases.TryGetValue(type, out var real) && registry.TryGetValue(real, out props)))
+            {
+                WarnOnce(type, $"material '{type}' is not in the table; it sounds as 'Generic', a plastic");
+                return registry["Generic"];
+            }
+        }
+        (_lastRegistry, _lastName, _lastProperties) = (registry, type, props);
+        return props;
     }
+
+    // The last name asked on this thread. The reflection search asks once per surface near a path, a case-blind
+    // hash each time, and neighbouring surfaces are mostly one material: 1.4 s of the acoustic worker's 20 at a
+    // city login, 2026-12-10. Kept against the table it came from, since Initialize replaces the table whole.
+    [System.ThreadStatic] private static Dictionary<string, MaterialProperties>? _lastRegistry;
+    [System.ThreadStatic] private static string? _lastName;
+    [System.ThreadStatic] private static MaterialProperties _lastProperties;
 
     public static MaterialProperties GetPropertiesByResonanceIndex(int index)
     {

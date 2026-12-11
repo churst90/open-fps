@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-10
+- Less garbage at a city login, the sound unchanged (docs/EFFICIENCY.md, stages 2 and 3): a world snapshot holds only
+  what changed over its base, and the reverb buses' ranking, the timbre and hob lookups, the loudness placement, the
+  tyre climbs, the train lanes and the server's drivers and minds stopped making strings, lists and closures each
+  frame. The material lookup in the reflection search keeps its last answer per thread. Measured where a login's
+  time goes: the engines take about nine cores across their twelve workers, and a collection stops them all.
 - The night sky over the city is no longer a dark site's. The street lamps' light that the ground throws back up is
   scattered down by the air, as it is over any town: 0.0010 cd/m2 overhead and 0.0019 low over the town from Main
   Street, five to ten times the natural night sky, bluer than the lamps and brightest low over the town. It comes from

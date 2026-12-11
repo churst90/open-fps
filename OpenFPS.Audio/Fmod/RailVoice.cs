@@ -195,7 +195,12 @@ public sealed class TrainVoiceState
         double now = Clock.Now;
         bool stale = false;
         foreach (var s in slots) if (now - s.LastRendered > 2.0) { stale = true; break; }
-        if (!stale) return slots;
+        return stale ? DropStale(now) : slots;
+    }
+
+    // Apart from LiveSlots, whose every call made this closure (it captures now) before it knew it would need it.
+    private TrainSlotState[] DropStale(double now)
+    {
         lock (_slotGate)
         {
             _slots = _slots.Where(s => now - s.LastRendered <= 2.0).ToArray();

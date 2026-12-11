@@ -967,7 +967,7 @@ public class ClientWorldState
         }
 
         var shared = BaseOf();
-        var snap = new WorldSnapshot(new EntityTable(shared.Entities, _serverVelocities.Count))
+        var snap = new WorldSnapshot(new EntityTable(shared.Entities, _lastChanged))
         {
             StaticGrid = gridCopy,
             AcousticMap = AcousticMap,
@@ -992,10 +992,14 @@ public class ClientWorldState
         }
 
         // Every state sets a velocity and wheels come only with one, so what the base holds is right for the rest.
+        // Only what differs from the base is held over it: a copy of every placed entity was 28 MB a second of
+        // garbage at a city login (docs/EFFICIENCY.md, stage 3), and most of them stand still.
+        int changed = 0;
         foreach (var (id, _) in _serverVelocities)
-            if (shared.Entities.TryGetValue(id, out var was)) snap.Entities[id] = EntityOf(id, was.Definition);
+            if (shared.Entities.TryGetValue(id, out var was)) changed += Over(snap, id, was);
         foreach (var (id, _) in _serverWheels)
-            if (!_serverVelocities.ContainsKey(id) && shared.Entities.TryGetValue(id, out var was)) snap.Entities[id] = EntityOf(id, was.Definition);
+            if (!_serverVelocities.ContainsKey(id) && shared.Entities.TryGetValue(id, out var was)) changed += Over(snap, id, was);
+        _lastChanged = changed;
         snap.DynamicEntities.EnsureCapacity(shared.DynamicIds.Count);
         foreach (int id in shared.DynamicIds) snap.DynamicEntities.Add(snap.Entities[id]);
 
@@ -1037,6 +1041,32 @@ public class ClientWorldState
         return _base = new SnapshotBase(version, entities, dynamic, new List<int>(_audioEntityIds.Keys),
                                         new List<int>(_regionEntityIds.Keys), new List<int>(_markerEntityIds.Keys));
     }
+
+    /// <summary>Puts the entity as the server last said it over the base's copy <paramref name="was"/>, unless the two
+    /// are the same to the bit; 1 if it did.</summary>
+    private int Over(WorldSnapshot snap, int id, in EntitySnapshot was)
+    {
+        var now = EntityOf(id, was.Definition);
+        if (SameBits(now, was)) return 0;
+        snap.Entities[id] = now;
+        return 1;
+    }
+
+    // Bitwise, not ==: 0 and -0 are equal and are not the same value to whatever reads them.
+    private static bool SameBits(in EntitySnapshot a, in EntitySnapshot b)
+        => a.Id == b.Id && ReferenceEquals(a.Definition, b.Definition) && ReferenceEquals(a.Wheels, b.Wheels)
+           && ReferenceEquals(a.Slide, b.Slide) && a.Signals == b.Signals && a.Grounding == b.Grounding
+           && a.Unplaced == b.Unplaced && a.Transform.IsDirty == b.Transform.IsDirty
+           && SameBits(a.Transform.Position, b.Transform.Position) && SameBits(a.Transform.Scale, b.Transform.Scale)
+           && SameBits(a.Transform.Rotation, b.Transform.Rotation) && SameBits(a.Velocity, b.Velocity)
+           && SameBits(a.SlideOffset, b.SlideOffset) && SameBits(a.TyreDemand, b.TyreDemand) && SameBits(a.Lever, b.Lever);
+
+    private static bool SameBits(float a, float b) => BitConverter.SingleToInt32Bits(a) == BitConverter.SingleToInt32Bits(b);
+    private static bool SameBits(Vector3 a, Vector3 b) => SameBits(a.X, b.X) && SameBits(a.Y, b.Y) && SameBits(a.Z, b.Z);
+    private static bool SameBits(Quaternion a, Quaternion b) => SameBits(a.X, b.X) && SameBits(a.Y, b.Y) && SameBits(a.Z, b.Z) && SameBits(a.W, b.W);
+
+    /// <summary>How many entities the last snapshot held over its base: the next one's starting size.</summary>
+    private int _lastChanged;
 
     /// <summary>One entity as the server last said it, or as its definition puts it if the server has not.</summary>
     private EntitySnapshot EntityOf(int id, EntityDefinition def)
