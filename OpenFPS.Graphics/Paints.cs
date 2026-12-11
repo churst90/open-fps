@@ -53,7 +53,7 @@ public static class Paints
     /// run, the paints taken in their shares over many ids.</summary>
     public static Paint Of(int id)
     {
-        float at = Fraction(id) * Total;
+        float at = Unit(id) * Total;
         foreach (var p in All)
         {
             if (at < p.Share) return p;
@@ -62,8 +62,8 @@ public static class Paints
         return All[^1];
     }
 
-    // An id spread over [0, 1) by a fixed mix (SplitMix64's finaliser): string.GetHashCode differs between runs.
-    private static float Fraction(int id)
+    /// <summary>An id spread over [0, 1) by a fixed mix (SplitMix64's finaliser): string.GetHashCode differs between runs.</summary>
+    internal static float Unit(int id)
     {
         ulong z = (ulong)(uint)id + 0x9E3779B97F4A7C15UL;
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;

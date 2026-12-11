@@ -1365,9 +1365,9 @@ public sealed class ClientGraphicsSystem
         }
         var body = shape.Painted != 0
             ? new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Paints.Of(s.Id),
-                                    shape.Painted, wheels, shape.Coats, parts, shape.Rim)
+                                    shape.Painted, wheels, shape.Coats, parts, Wheels.RimOf(shape.Rims, s.Id))
             : new WorldPicture.Body(s.Id, shape.Mesh, shape.Materials, at, s.Transform.Rotation, Wheels: wheels,
-                                    Coats: shape.Coats, Parts: parts, Rim: shape.Rim);
+                                    Coats: shape.Coats, Parts: parts, Rim: Wheels.RimOf(shape.Rims, s.Id));
         _found.Add((body, shape.Kind));
         if (shape.Kind == BodyKind.Vehicle) _vehicles.Add(body);
     }
@@ -1432,7 +1432,7 @@ public sealed class ClientGraphicsSystem
     // A body to draw: its shape and materials, the surfaces, a bit each, painted in the colour its id picks, and its
     // livery, lamps and rims if it has them.
     private (MeshAsset Mesh, IReadOnlyList<string> Materials, uint Painted, BodyKind Kind, IReadOnlyList<Coat>? Coats,
-             CarFittings.Fit? Fit, Rim? Rim)? BodyOf(
+             CarFittings.Fit? Fit, IReadOnlyList<Rim>? Rims)? BodyOf(
         OpenFPS.Common.Networking.EntityDefinition def, out VehicleProfile? vehicle)
     {
         vehicle = null;
@@ -1454,7 +1454,7 @@ public sealed class ClientGraphicsSystem
                 vehicle = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
                 if (MeasuredOf(preset, vehicle, shell) is { } measured)
                     return (measured.Mesh, measured.Materials, measured.PopularSlots, BodyKind.Vehicle, measured.Coats,
-                            measured.Fittings, measured.Rim);
+                            measured.Fittings, measured.Rims);
                 if (!_painted.TryGetValue(preset, out bool painted))
                     _painted[preset] = painted = TakesPopularPaint(vehicle);
                 if (!_fittings.TryGetValue(preset, out var fit)) _fittings[preset] = fit = CarFittings.Of(shell.Shell.Spec);

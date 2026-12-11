@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-11
+- Ten more rim styles, varied per car. Rally, Mag5, Slot5, DogDish, Cover (hubcap), Mesh, Spoke10, Split5, Wire
+  and Lug8, built from fractions of the rim radius, some with chrome trim (a ring, a cap, nuts) drawn as a third
+  mesh per wheel. A livery lists its rims or names a set, and each car's id picks one: muscle cars and coupes take
+  Rally, Mag5, Slot5, DogDish or Alloy; saloons mostly Alloy, some Spoke10, Split5 or Cover; supercars Mesh, Split5
+  or Spoke10; pickups mostly Lug8; police cars DogDish. Buses and vans keep their steel wheels. Bicycle and
+  motorcycle wheels (BikeSpoke, MotoCast, MotoWire) are built and tested but nothing wears them yet. Every wheel is
+  at most 1,488 triangles. Picture only: the wire hash and the door fingerprint do not move.
 - Lamps' halos are a third as strong. The eye's glare took the full 8.6% a young eye scatters, and drew a thick fog
   round every street lamp; it now takes 3%. A Main Street lantern's glow at 5 degrees from it falls from 96 to 44
   levels of 255, and its edge from about 9 degrees to 7; far lamps still show as soft points. `/glare off`, or the

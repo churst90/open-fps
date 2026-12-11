@@ -15,19 +15,40 @@ namespace OpenFPS.Graphics;
 /// <param name="Steer">Radians turned to the left of straight ahead, as the wire's SwivelRad gives it.</param>
 public readonly record struct Wheel(Vector3 Centre, float Radius, float Width, float RimRadius, float Spin, float Steer);
 
-/// <summary>A rim's face: a plain disc, a cast wheel's five spokes, or a pressed steel wheel's ring of hand holes.</summary>
-public enum RimKind { Disc, Alloy, Steel }
+/// <summary>
+/// A rim's face: a plain disc, a cast wheel's five spokes, or a pressed steel wheel's ring of hand holes; then the
+/// styles of each era (docs/GRAPHICS.md 7.4): the 1960s-70s Rally, Mag5, Slot5 and DogDish, a Cover (hubcap) of the
+/// 1950s-80s, a Mesh, the modern Spoke10 and Split5, a Wire wheel and a pickup's Lug8; and the cycle and motorcycle
+/// wheels BikeSpoke, MotoCast and MotoWire, which nothing wears yet.
+/// </summary>
+public enum RimKind
+{
+    Disc, Alloy, Steel,
+    Rally, Mag5, Slot5, DogDish, Cover, Mesh, Spoke10, Split5, Wire, Lug8,
+    BikeSpoke, MotoCast, MotoWire,
+}
 
-/// <summary>A body's rims: their face and their paint.</summary>
-public readonly record struct Rim(RimKind Kind, Paint Paint);
+/// <summary>A body's rims: their face and its paint, and the paint of the bright trim (a lip, a cap, nuts) of a style
+/// that has one, the face's own where it has none given.</summary>
+public readonly record struct Rim(RimKind Kind, Paint Paint, Paint? Trim = null)
+{
+    public Paint TrimPaint => Trim ?? Paint;
+}
 
 /// <summary>
 /// The laws of the wheels the picture draws (docs/GRAPHICS.md 7.4, steps 1 to 3), in the engine's frame. A wheel
 /// rolls forward about the body's +x, so a point on its top moves forward; a positive steer turns it to the left,
 /// which is a turn about -y.
 /// </summary>
-public static class Wheels
+public static partial class Wheels
 {
+    /// <summary>
+    /// The rim the vehicle with entity id <paramref name="id"/> wears from <paramref name="rims"/>: the same on every
+    /// client and every run, picked by the id's own mix, not the paint's, so a colour does not go with a style.
+    /// </summary>
+    public static Rim? RimOf(IReadOnlyList<Rim>? rims, int id)
+        => rims is { Count: > 0 } ? rims[Math.Min(rims.Count - 1, (int)(Paints.Unit(unchecked(id * 0x2545F491 + 0x1B873593)) * rims.Count))] : null;
+
     /// <summary>The wheel's turn in its body's frame: the spin about its axle, then the steer about the vertical.</summary>
     public static Quaternion Rotation(in Wheel wheel)
         => Quaternion.CreateFromAxisAngle(Vector3.UnitY, -wheel.Steer)
@@ -36,11 +57,12 @@ public static class Wheels
     /// <summary>
     /// A tyre and a rim from a tyre's size, built for one size and reused by every wheel of it: a tyre as a tube
     /// of the unloaded radius and section width with its two sidewalls, and a rim inside it, its radius the rim's
-    /// own: a solid disc, or a face of spokes over a dark well (<see cref="RimKind"/>). Built off the render thread;
-    /// the scene makes a mesh of each wheel from it.
+    /// own: a solid disc, or a face of spokes over a dark well (<see cref="RimKind"/>), and for a style with a second
+    /// finish a trim mesh besides. Built off the render thread; the scene makes a mesh of each wheel from it.
     /// </summary>
-    internal sealed record Geometry(Vector3[] TyrePositions, Vector3[] TyreNormals, int[] TyreIndices,
-                                    Vector3[] RimPositions, Vector3[] RimNormals, int[] RimIndices)
+    internal sealed partial record Geometry(Vector3[] TyrePositions, Vector3[] TyreNormals, int[] TyreIndices,
+                                            Vector3[] RimPositions, Vector3[] RimNormals, int[] RimIndices,
+                                            Vector3[] TrimPositions, Vector3[] TrimNormals, int[] TrimIndices)
     {
         /// <summary>Sides a tyre and rim are drawn with, a choice: 24 holds a 0.35 m wheel's edge to a pixel at 5 m.</summary>
         public const int Sides = 24;
@@ -63,6 +85,7 @@ public static class Wheels
 
             var tyre = new Builder();
             var metal = new Builder();
+            var trim = new Builder();
             for (int i = 0; i < Sides; i++)
             {
                 float a0 = 2f * MathF.PI * i / Sides, a1 = 2f * MathF.PI * (i + 1) / Sides;
@@ -90,11 +113,15 @@ public static class Wheels
                 metal.Triangle(new(-rimHalf, 0f, 0f), new(-rimHalf, rimOuter * c1, rimOuter * s1),
                                new(-rimHalf, rimOuter * c0, rimOuter * s0), -Vector3.UnitX);
             }
-            if (kind != RimKind.Disc)
+            if (kind is RimKind.Alloy or RimKind.Steel)
                 foreach (float side in new[] { -1f, 1f })
                     Spoked(tyre, metal, kind == RimKind.Alloy ? AlloyFace : SteelFace, side, rimHalf, rimOuter);
+            else if (kind != RimKind.Disc)
+                foreach (float side in new[] { -1f, 1f })
+                    new Styled(tyre, metal, trim, side, rimHalf, rimOuter).Draw(kind);
             return new Geometry(tyre.Positions.ToArray(), tyre.Normals.ToArray(), tyre.Indices.ToArray(),
-                                metal.Positions.ToArray(), metal.Normals.ToArray(), metal.Indices.ToArray());
+                                metal.Positions.ToArray(), metal.Normals.ToArray(), metal.Indices.ToArray(),
+                                trim.Positions.ToArray(), trim.Normals.ToArray(), trim.Indices.ToArray());
         }
 
         // One face of a spoked rim, at the side of the axle side gives: the lip and the hub flush with the rim's end,

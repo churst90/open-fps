@@ -35,7 +35,7 @@ public static class MeasuredBody
     /// lamps, light bar and doors are (<see cref="CarLights"/>); the slots, a bit each, that take the paint its
     /// vehicle's id picks (none for a fixed livery), and its rims (null for plain discs).</summary>
     public sealed record Built(MeshAsset Mesh, IReadOnlyList<string> Materials, IReadOnlyList<Coat> Coats,
-                               CarFittings.Fit Fittings, uint PopularSlots = 0, Rim? Rim = null);
+                               CarFittings.Fit Fittings, uint PopularSlots = 0, IReadOnlyList<Rim>? Rims = null);
 
     /// <summary>The space kept between a tyre's inner wall and the wheel well's, m.</summary>
     public const float WellClearance = 0.03f;
@@ -79,7 +79,7 @@ public static class MeasuredBody
             coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
         uint popular = 0;
         foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
-        return new Built(Build(body, fit), materials, coats, FittingsOf(body, fit), popular, v.Livery.Rim);
+        return new Built(Build(body, fit), materials, coats, FittingsOf(body, fit), popular, v.Livery.Rims);
     }
 
     /// <summary>
@@ -455,7 +455,7 @@ public static class MeasuredBody
                                    bool Hidden = false);
 
     /// <summary>A livery: the paint on each slot, the slots that take the paint the vehicle's id picks, and its rims.</summary>
-    private sealed record Livery(IReadOnlyList<(Slot Slot, string Paint)> Coats, IReadOnlyList<Slot> Popular, Rim? Rim);
+    private sealed record Livery(IReadOnlyList<(Slot Slot, string Paint)> Coats, IReadOnlyList<Slot> Popular, IReadOnlyList<Rim> Rims);
 
     private sealed record Vehicle(string Body, Livery Livery);
 
@@ -510,6 +510,10 @@ public static class MeasuredBody
             paints[p.Name] = new Paint(p.Name, new Vector3(c[0], c[1], c[2]), p.Value.GetProperty("roughness").GetSingle(),
                                        p.Value.GetProperty("metallic").GetSingle(), 0f);
         }
+        // Named sets of rims a livery or a vehicle may list by name; a rim's share is how many times it is listed.
+        var rimSets = new Dictionary<string, IReadOnlyList<Rim>>(StringComparer.Ordinal);
+        if (root.TryGetProperty("rimSets", out var sets))
+            foreach (var set in sets.EnumerateObject()) rimSets[set.Name] = RimsOf(set.Value);
         var liveries = new Dictionary<string, Livery>(StringComparer.Ordinal);
         foreach (var l in root.GetProperty("liveries").EnumerateObject()) liveries[l.Name] = LiveryOf(l.Value);
         var vehicles = new Dictionary<string, Vehicle>(StringComparer.Ordinal);
@@ -517,6 +521,7 @@ public static class MeasuredBody
         {
             // A vehicle names a livery, or gives its own.
             var livery = v.Value.TryGetProperty("livery", out var named) ? liveries[named.GetString()!] : LiveryOf(v.Value);
+            if (named.ValueKind != JsonValueKind.Undefined && v.Value.TryGetProperty("rims", out var own)) livery = livery with { Rims = RimsOf(own) };
             vehicles[v.Name] = new Vehicle(v.Value.GetProperty("body").GetString()!, livery);
         }
         return new Catalogue(bodies, paints, vehicles);
@@ -528,10 +533,24 @@ public static class MeasuredBody
             var popular = e.TryGetProperty("popular", out var p)
                 ? p.EnumerateArray().Select(x => Enum.Parse<Slot>(x.GetString()!)).ToList()
                 : new List<Slot>();
-            Rim? rim = e.TryGetProperty("rim", out var r)
-                ? new Rim(Enum.Parse<RimKind>(r.GetProperty("kind").GetString()!), paints[r.GetProperty("paint").GetString()!])
-                : null;
-            return new Livery(coats, popular, rim);
+            IReadOnlyList<Rim> rims = e.TryGetProperty("rims", out var list) ? RimsOf(list)
+                : e.TryGetProperty("rim", out var one) ? RimsOf(one) : Array.Empty<Rim>();
+            return new Livery(coats, popular, rims);
+        }
+
+        // A rim, a list of them, or the name of a set; a rim listed with a share is listed that many times, so a
+        // style can be made the commonest without another rule.
+        IReadOnlyList<Rim> RimsOf(JsonElement e)
+        {
+            if (e.ValueKind == JsonValueKind.String) return rimSets[e.GetString()!];
+            var made = new List<Rim>();
+            foreach (var r in e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().ToArray() : new[] { e })
+            {
+                var rim = new Rim(Enum.Parse<RimKind>(r.GetProperty("kind").GetString()!), paints[r.GetProperty("paint").GetString()!],
+                                  r.TryGetProperty("trim", out var t) ? paints[t.GetString()!] : null);
+                for (int i = r.TryGetProperty("share", out var share) ? share.GetInt32() : 1; i > 0; i--) made.Add(rim);
+            }
+            return made;
         }
 
         static Vector2 Pair(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle());

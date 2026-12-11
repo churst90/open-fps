@@ -350,6 +350,7 @@ OpenFPS.Graphics/SunMoon.cs	Graphics
 OpenFPS.Graphics/SurfaceTextures.cs	Graphics	
 OpenFPS.Graphics/WetMap.cs	Graphics	
 OpenFPS.Graphics/Wetness.cs	Graphics	
+OpenFPS.Graphics/RimFaces.cs	Graphics	
 OpenFPS.Graphics/Wheels.cs	Graphics	
 OpenFPS.Graphics/WorldPicture.cs	Graphics	
 OpenFPS.Materials/AcousticRegistry.cs	Materials	
