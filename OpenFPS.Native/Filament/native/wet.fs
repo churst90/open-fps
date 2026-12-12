@@ -77,7 +77,9 @@ vec2 wetHere(highp vec3 p, vec3 n) { return wetOf(openHere(p, n), n); }
 // glossy while it sits in the texture's voids, a mirror once a millimetre stands over the peaks.
 void wetten(inout MaterialInputs material, vec2 wet) {
     float fill = max(wet.x, wet.y > 0.01 ? 1.0 : 0.0);
-    if (fill <= 0.0) return;
+    // Dry, no coat: Filament starts every material with a perfect clear coat (clearCoat 1, roughness 0), which would
+    // throw each light's mirror image as a bright speck off concrete and plaster.
+    if (fill <= 0.0) { material.clearCoat = 0.0; return; }
     float r = getMaterialGlobal2().y;
     vec3 a = material.baseColor.rgb;
     vec3 soaked = a * (1.0 - r) / (1.0 - a * r);

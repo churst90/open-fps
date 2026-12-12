@@ -1032,6 +1032,18 @@ texture reads a pixel. AudioLab `--picture` gains `rain=MM_PER_HOUR`.
 
 Not done: a vehicle's paint and the clear sheets are not wetted; every surface takes asphalt's texture depth.
 
+Dry surfaces carry no coat (2026-12-12). Filament starts every material with a perfect clear coat (`clearCoat` 1,
+`clearCoatRoughness` 0), and `wetten` returned early where nothing was wet, so each dry road, pavement and wall kept a
+mirror over its own rough surface. A lamp seen at its mirror angle then drew a small bright speck, the same on road
+and pavement whatever the surface's roughness, colour or reflectance: Cody's captures at night showed one under a lamp
+31 m off, and the morning's plaster walls and tiled floor showed dots where the sun and the ceiling lights mirrored.
+Isolated on the city at hour 21 (`--picture map=city at=-134.3,-119.5,0.1 heading=220 hour=21 day=345`): the speck
+followed one lamp's spot light (its intensity at a hundredth took it away), survived a black surface, no reflectance,
+roughness 1 and the glare and shadows off, and went when `clearCoat` was set to 0. `wetten` now sets it to 0 when dry.
+A wet surface is as before. The road's pale sheen of sky toward the horizon in the morning went with it. The fitting
+is not a cause: with every lamp fitting removed the speck stayed. `A_dry_floor_shows_no_speck_of_a_lamp` is the guard
+(248 at the mirror point against 98 around it before; 158 against 147 after).
+
 ### Stage 5, step 2, rain rings, as built (2026-12-08)
 
 The puddles were already drawn by step 1: the wet map carries each puddle's standing water and the surface under it
