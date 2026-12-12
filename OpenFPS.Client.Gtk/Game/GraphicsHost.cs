@@ -100,14 +100,15 @@ internal sealed class GraphicsHost : IDisposable
         int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2);
         double n = Math.Max(1, s.Frames);
         // Where a frame's time goes, mean ms: the posted commands and the per-frame hook, textures, beginFrame, render
-        // and endFrame (the swap), the pacing sleep; and the worst gap, beginFrame, endFrame and commands.
+        // and endFrame (the swap), the pacing sleep; and the worst gap, beginFrame, endFrame and commands. The frames
+        // Filament refused while the GPU was still behind, and the GPU's own mean time, say when the card is the limit.
         Serilog.Log.Information(
             "Graphics: {Fps:F1} frames a second at {W}x{H} ({Backend}); a frame in ms: commands {Cmd:F1}, hook {Hook:F1}, textures {Pump:F1}, begin {Begin:F1}, "
             + "render {Render:F1}, end {End:F1}, sleep {Sleep:F1}; worst gap {Gap:F0}, begin {MaxBegin:F0}, end {MaxEnd:F0}, commands and hook {MaxWork:F0}; "
-            + "{Slow} frames over 50 ms; GC {G0}/{G1}/{G2}.",
+            + "{Slow} frames over 50 ms; {Refused} refused; GPU {Gpu:F1} mean; GC {G0}/{G1}/{G2}.",
             (frames - _framesAtLog) / seconds, _width, _height, _renderer.Backend, s.Commands / n, s.Every / n, s.Pump / n, s.Begin / n,
             s.Render / n, s.End / n, s.Sleep / n, s.MaxWall, s.MaxBegin, s.MaxEnd, s.MaxWork, s.Slow,
-            gen0 - _gc0, gen1 - _gc1, gen2 - _gc2);
+            s.Refused, s.Gpu / Math.Max(1, s.GpuFrames), gen0 - _gc0, gen1 - _gc1, gen2 - _gc2);
         _gc0 = gen0; _gc1 = gen1; _gc2 = gen2;
         _framesAtLog = frames;
         _lastLog = DateTime.UtcNow;
