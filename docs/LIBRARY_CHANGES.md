@@ -6,23 +6,133 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+Sound: far engines played from recorded tables, the mixer and its tail workers kept on the fast cores, the echo rigs
+and other rooms' reverb taken off the mixer, quieter idle threads and less garbage. Pictures: people that walk, five
+imported car bodies, lamp fittings, lit garages and shade, glare, exposure and tone settings, and a frame-cost report.
+The counts and the commit are given when this is tagged.
+
+What a host must act on:
+
+- The wire hash moves from c226079ee126 to 728751ba4533, so a server and its clients update together. Nothing on the
+  wire changes form: the hash takes the library's sources, and the material lookup (Materials) and the two-edge
+  diffraction route (Acoustics) changed inside. `EntityDefinition`'s constructor now starts `SoundEmitter` from the
+  emitter's defaults instead of a zeroed struct; a host that filled a definition field by field had a zero cone,
+  which lets no sound out.
+- The door fingerprint moves from 2e3eb8421f15 to 86b7d2f299bb and the cart fingerprint from 99df133c59ef to
+  65bbeb01e294 (`AcousticRegistry.cs` is among both models' sources), so a host keeping door or cart renders makes
+  them again. Nothing they play changes.
+- Far engines can play from a recorded table instead of running at half rate (below). `MixSettings.FarEngineTables`
+  turns it on; the game's `MixSettings.FromEnvironment` has it on unless `OPENFPS_ENGINE_TABLES=0`, and a bare
+  `MixSettings` has it off, so a render or a test never changes when a table finishes. Where it is on, far engines
+  sound like their tables: 0.3 to 1.2 dB under the full engine on a town drive, approved by ear.
+- With a render cache (`AudioDataPaths.RenderCache`), `AudioEngineFacade` keeps the tables in an
+  `engine-<EngineModelFingerprint>-v1` folder beside the door renders (`EngineTables.Folder`, `EngineTables.Name`).
+  A table is about 13 MB; the 23 models heard from the city's spawn take 301 MB, each recorded once in 5 to 58 s of
+  one background core. `OPENFPS_RENDER_CACHE=off` keeps none, and the door renders' prune leaves these folders alone.
+- On Linux, FMOD's mixer thread is claimed on its first block (`MixerThread.Claim`): kept to the cores with the
+  highest top clock and given SCHED_FIFO 10 within `RLIMIT_RTPRIO`, else nice -10 within `RLIMIT_NICE`. The tail
+  workers get SCHED_FIFO 9 (`MixerThread.ClaimWorker`). It logs what it was given; `OPENFPS_MIXER_THREAD=plain`
+  leaves both alone. Headless providers, Windows and macOS are untouched.
+- The traced echo rigs and other rooms' reverb stages are convolved on the tail workers and play one block (21.3 ms)
+  later; an answer that comes late plays as silence and is counted. `OPENFPS_OFFMIX_REST=0` keeps them on the mixer.
+- Jolt is asked for one worker thread a map (`BodyWorld`); `numThreads = 0` had meant cores minus one, 23 threads a
+  map on a 24-core machine.
+- The native graphics library changed, so a host that draws builds it again (`tools/build-filament.sh`; the Windows
+  DLL comes from GitHub Actions). `tools/check-filament.sh` says whether a library is current. New calls:
+  `ofg_prefer_fast_gpu`, `ofg_render_scale`, `ofg_glare`, `ofg_hidden_light`, `ofg_tone_mapper`, `ofg_tone_curve`,
+  `ofg_frame_timing`, `ofg_occluders`, `ofg_sun_shadow_tuning`, `ofg_skinned_mesh_add` and `ofg_skinned_mesh_bones`.
+  None is removed. `Scene` wraps each and returns false, or does nothing, when the library is older than the call.
+- `ofg_sky_map` takes three more floats, the bounce colour, and the sky map is RGBA16F (open, covered, thrown up,
+  sent back). A native library built before this does not match this managed code; callers through `Scene.SkyMap`
+  are unchanged. `ofg_mesh_transform` takes the matrix as `in Matrix4x4` instead of a float array (the same sixteen
+  floats; the native side is unchanged).
+- The native command buffer is larger (`minCommandBufferSizeMB` 4 to 16, `commandBufferSizeMB` 12 to 48), so the
+  light grid is no longer overwritten mid-frame. Pages not touched cost nothing.
+- Daytime pictures change. The meter reads the ground's light and the view's, the sky's light on the ground is one
+  figure (`ClearSkyDiffuse`), the sky cube's lower half is lit ground (`ClearSky.GroundReflectance` 0.15), and the
+  darks are lifted before the tone curve (`Scene.ToeGamma` 0.75, `Scene.ToeMidPoint` 0.18). Picture tests that pin
+  screen values move with it.
+- The client's picture settings, new in `ClientSettings` with their defaults: `GraphicsBackend` "OpenGL"
+  (`Renderer.Start` itself still defaults to Vulkan; `OPENFPS_GRAPHICS_BACKEND` chooses for one run),
+  `GraphicsScale` 75 (25 to 100), `Exposure` "Gentle", `Glare` on, `GraphicsFastGpu` on. Slash commands
+  `/graphics opengl|vulkan`, `/graphics scale PERCENT`, `/graphics gpu fast|system`, `/exposure` and `/glare on|off`,
+  and a control for each in both Settings dialogs.
+- `OpenFPS.Graphics` embeds `Vehicles.bin.br` (1.50 MB): five car bodies reduced from Sketchfab models under CC BY
+  4.0. A host that ships it credits them; `THIRD_PARTY_NOTICES.md`, "Car models", has the list. `People.bin.br`
+  (1.28 MB, MakeHuman, CC0) is embedded too. `MeasuredBodies.json` needs a `"liveries"` object, which now also holds
+  rim lists.
+- Additions with defaults, which change nothing for a caller that leaves them out: `ClearSky.Cube` gains
+  `HiddenLight`, `ClearSky.Make` a `Glow`, `CoveredDaylight.Figures` a `Colour`, `Photometer.Sight` an `AheadGain`;
+  `Photometer.Adapt` gains an overload taking an `ExposureMode`. `CarLights.BeamsDrawn` goes from 4 to 16, and
+  `BeamRank` takes the eye's forward.
+
+What is new, and changes nothing for a host that does not use it:
+
+- Far engines from tables: `EngineTable` records a model's own synthesis on a dyno (rpm steps of 8 %, five loads,
+  four cycles a point, 16 bits with a scale per tap), and `EngineSynth` plays a far engine (`EngineDetail.Reduced`)
+  from it with a crank of its own driven by the recorded torque, so the driver and the gears still see an engine.
+  About 3.5 % of a core a car against 10 to 13 at half rate. `EngineTables` builds one model at a time on a
+  background thread within `OPENFPS_ENGINE_TABLES_MB` (256); equal models share one table, and `Status()` says which
+  are ready. Until a table is ready the engine runs at half rate as before. The game's `/enginedetail on|half|off`.
+- `EngineRenderPool` fills a new voice in slices (`SliceSeconds`, 50 ms past what the mixer has played), so voices
+  already playing are not starved when dozens start at once; the parameterless `Produce()` is still a full fill.
+- Quieter threads: render workers with no voice look every 20 ms instead of 2, the acoustic worker waits on a signal
+  instead of sleeping 1 ms in a loop, the driving aids stop their voices once on leaving a car, and the beacons look
+  round once a frame at the widest reach.
+- Less garbage at a city login, 71 to 61 MB a second: a world snapshot holds only what changed, the room flood's maps
+  are pooled, the material lookup keeps its last answer per thread, and the reverb buses, timbre lookups and tyre
+  climbs stopped making strings and lists each frame.
+- The engines' reflection search gathers nearby faces through a bitset instead of sorting them, and `Diffraction`'s
+  two-edge route works out the far edge's part once per pair instead of 49 times, the same to the bit. A lab city
+  login costs 9.8 cores with the tables against 12.3 at half rate (docs/EFFICIENCY.md, stage 6).
+- `WallBrush` (OpenFPS.Accessibility): a sleeve heard brushing a wall as you slide along it, a loose contact solved
+  in time with the arm as the thing and the wall's panel as the floor.
+- `LabLevers.EchoOrder` sets the traced echoes' ambisonic order for the labs; the game keeps order 1.
 - Pictures: `Scene.RenderScale` draws the world at a share of the window's pixels and scales it up (native
-  `ofg_render_scale`); false when the native library is older than the call.
+  `ofg_render_scale`).
 - Pictures: `Glide` slides bodies, lights carried on them and the camera between a host's frames (`Arrive` once a
   frame, `Progress`, `Shown`, `Carried`, `Look`). `WorldPicture.Update` takes an optional `Glide` and its progress;
   `CarLights.BodyOf` gives the vehicle a light's key names.
-- Pictures: people's bodies (`Human`, `Population`, `Crowd`, from MakeHuman's CC0 data in `People.bin.br`, 1.28 MB
-  embedded in `OpenFPS.Graphics`). `WorldPicture.Body` gains `Ready`, meshes made ahead off the render thread
-  (`WorldPicture.Ready.Of`); a host drawing people calls `Crowd.Round` once a frame and `Crowd.Of` per person.
-- Pictures: nine stand-in bodies (`MeasuredBodies.json`, marked `fitHeight`) for vehicles without a measured body,
-  shared liveries (a `"liveries"` object, now required, and `"livery"` on a vehicle), darker popular paints, and
-  spoked rims (`RimKind.Alloy` and `RimKind.Steel`). `MeasuredBody.Built` gains `PopularSlots` and `Rim`;
-  `WorldPicture.Body` gains `Rim`.
-- `Renderer.Start` with window 0 draws off screen, for measuring what pictures cost. `Filament.ofg_mesh_transform`
-  takes the matrix as `in Matrix4x4` instead of a float array (the same sixteen floats; the native library is
-  unchanged).
-- `Renderer.Start` now falls back either way, OpenGL to Vulkan as well as Vulkan to OpenGL, and says so in
+- Pictures: people (`Human`, `Population`, `Crowd`, from `People.bin.br`). `WorldPicture.Body` gains `Ready`, meshes
+  made ahead off the render thread (`WorldPicture.Ready.Of`); a host drawing people calls `Crowd.Round` once a frame
+  and `Crowd.Of` per person. They walk: `HumanWalk` turns `BodyPose.Walking` into bone matrices, and
+  `Human.DrawnSkinned` with `Scene.SkinnedMesh` and `Scene.Bones` draws a body skinned on its skeleton. The stride
+  comes from `StrideAccumulator.StridePhase` through `OtherBodies.WalkOf`, so a heel lands on the update its step is
+  heard. An older native library keeps them standing.
+- Pictures: vehicle bodies. Nine stand-ins (`MeasuredBodies.json`, marked `fitHeight`) for vehicles without a
+  measured body, shared liveries (`"livery"` on a vehicle), darker popular paints; `MeasuredBody.Built` gains
+  `PopularSlots` and `Rim`, and `WorldPicture.Body` gains `Rim`. Five imported bodies (`ImportedBodies.Of`, `Fit`,
+  `Warm`) have their hubs and axles warped onto the vehicle's own and wear the game's wheels, paint and lamps; built
+  off the render thread, with the stand-in shown until one is ready. Twelve rim kinds (`RimKind.Alloy`, `Steel`,
+  `Rally`, `Mag5`, `Slot5`, `DogDish`, `Cover`, `Mesh`, `Spoke10`, `Split5`, `Wire`, `Lug8`) and a trim surface
+  (`Rim.Trim`), chosen per vehicle by era from rim lists; gunmetal and gold wheel paints.
+- Pictures: light fittings (`LampFittings`, from `LampField.Fittings`): street-light arms and lanterns within 250 m and
+  ceiling panels within 40 m, each lens lit by the lamps' own luminance law.
+- Pictures: garages and covered rooms lit by day and night. `SkyMap` carries what a floor throws up and a ceiling
+  sends back from the 16 brightest lamps in sight within 16 m, and `CoveredDaylight.Add` lets in the daylight the
+  openings see.
+- Pictures: outdoor shade. Below the horizon the sky cube is lit ground (`ClearSky.TownLight`), and an open face adds
+  the light of the sky the buildings hide (`Scene.HiddenLight`, `ClientGraphicsSystem.HiddenLightOf`).
+- Pictures: headlight beams for the 16 cars whose lit road is in view, the driver's own first (`BeamRank`);
+  `BeamsShadowed` stays 2.
+- Pictures: glare. A lit lamp wears the eye's halo, 3 % scattered light by van den Berg's law (`Scene.Glare`), and
+  the town's lamps glow in its night sky (`ClearSky.GlowOf`, from Garstang's scattering).
+- Pictures: exposure and tone. `Photometer` reads the ground's light and the view's log-average; `ExposureMode`
+  (`Gentle`, `Steady`, `Eye`) sets how it adapts. `Scene.ToneMap(ToneMapper)` chooses Filament's curve (the default),
+  PBR Neutral, AgX or AgX punchy (`OPENFPS_TONEMAP` for one run), and `OPENFPS_TOE=gamma,mid` sets the lift.
+- Pictures: cars hide the sky from the road under them, so a parked car's shadow no longer floats (`Scene.Occluders`,
+  `Scene.SunShadowTuning`).
+- Pictures: frame cost. `Renderer.TakeStats()` returns `FrameStats` (frames, slow frames, milliseconds per stage,
+  worst gaps, `Refused`, GPU time), and the client logs it every 10 s. A lamp too faint beside the daylight drops its
+  shadow map (`LampField.ShadowDaylightShare`), which took a noon city frame from 24 to 44 fps to 60. `Renderer.Start`
+  with window 0 draws off screen. The lab's `--picture` gains `time=`, `scale=`, `noglare`, `noao`, `cascades=`,
+  `nolampshadow`, `fastgpu`, `window=` and `live=`.
+- Pictures: on a laptop with two graphics cards, OpenGL draws on the fast one where NVIDIA's driver is installed
+  (`Scene.FastGpu`); a 2560x1600 frame went from 27 ms to 14 to 18.
+- Pictures: `Renderer.Start` falls back either way, OpenGL to Vulkan as well as Vulkan to OpenGL, and says so in
   `Renderer.FellBack` (a sentence to speak) and `Renderer.FellBackBecause` (the driver's reason).
+- Pictures: less garbage, no array per mesh placed and no lists per frame for the crowd; fires come back after a
+  graphics restart, and a person the eye is inside is not drawn.
 
 ## library/v0.8.0 (2026-12-10)
 
