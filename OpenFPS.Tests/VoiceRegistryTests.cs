@@ -330,6 +330,31 @@ public class VoiceRegistryTests
                      reg.IdFor(VoiceKind.Footstep, VoiceRegistry.NoEntity, VoiceRegistry.Landing));
     }
 
+    /// <summary>
+    /// A one-off whose recording is still decoding holds its id (Cody's login of 2026-12-11): the warm-up's first
+    /// step waited past its 30 frames, its id went to the next step's echoes, and when its decode finished it
+    /// started under theirs, 24 voices replaced. Held while it waits, and let go by a stop as a playing one is.
+    /// </summary>
+    [Fact]
+    public void A_one_off_waiting_on_its_decode_holds_its_id()
+    {
+        var (reg, facade, mixer) = OnAMixer();
+        reg.Frame = 1;
+        int step = reg.IdFor(VoiceKind.OwnStep, VoiceRegistry.NoEntity, 0);
+        reg.DeclareEvent(step, VoiceRegistry.NoEntity, VoiceKind.OwnStep, Vector3.Zero, 55f);
+        mixer.Waiting.Add(step);
+
+        for (int f = 2; f <= VoiceRegistry.EventStartFrames + 10; f++) { reg.Frame = f; reg.Sweep(f, facade.Holds); }
+        Assert.False(facade.IsPlaying(step));
+        Assert.True(reg.IsRegistered(step));
+        Assert.NotEqual(step, reg.IdFor(VoiceKind.OwnStep, VoiceRegistry.NoEntity, 1));
+
+        mixer.StopSound(step);
+        Assert.False(facade.Holds(step));
+        reg.Sweep(VoiceRegistry.EventStartFrames + 11, facade.Holds);
+        Assert.False(reg.IsRegistered(step));
+    }
+
     /// <summary>A registry on a facade over a mixer that records, pumped by hand.</summary>
     private static (VoiceRegistry Reg, AudioEngineFacade Facade, RecordingMixer Mixer) OnAMixer(int fadeCalls = 0)
     {
