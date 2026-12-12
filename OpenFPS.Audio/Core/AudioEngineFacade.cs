@@ -657,6 +657,9 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
 
     public bool IsPlaying(int entityId) => _isInitialized && _provider.IsPlaying(entityId);
 
+    /// <summary>Whether a voice plays or waits to start under an id (IAudioProvider.Holds).</summary>
+    public bool Holds(int entityId) => _isInitialized && _provider.Holds(entityId);
+
     /// <summary>Submissions the budget is holding: a number that climbs and stays is one-shots kept
     /// after their moment (VoiceManager.Process).</summary>
     public int PendingSubmissions => _voiceManager?.SubmissionCount ?? 0;

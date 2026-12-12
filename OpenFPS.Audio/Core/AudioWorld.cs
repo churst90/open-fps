@@ -553,7 +553,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _voices.Frame = _frameCount;
         _lastWorld = world;
         // The sounds a host played at places join its own sources, placed by the same pass (AudioWorld.Hosted.cs).
-        _sources = _hosted.Begin(sources, _sounding ??= _audio.IsPlaying, _now(), _audio.Clock.Now, _hostedGone);
+        _sources = _hosted.Begin(sources, _sounding ??= _audio.Holds, _now(), _audio.Clock.Now, _hostedGone);
         foreach (int id in _hostedGone) ForgetEntity(id);
         _hosted.StepHorns(_horns.ContainsKey, h => StartHorn(h.Id, h.Horn!, h.Rhythm!));
         Head(0, ref headTicks);
@@ -907,7 +907,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // this frame is no longer an entry, nor a one-off that has stopped, nor a fade that has ended.
         partAt = System.Diagnostics.Stopwatch.GetTimestamp();
         _voices.Fades();
-        _voices.Sweep(_frameCount, _sounding ??= _audio.IsPlaying);
+        _voices.Sweep(_frameCount, _sounding ??= _audio.Holds);
         _partMs[PartSweep] += Ms(partAt);
 
         {
@@ -933,6 +933,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     }
 
     private double _lastUpdateAt, _worstGapMs, _worstUpdateMs;
+    // Whether an id still has a voice, started or waiting on its decode (AudioEngineFacade.Holds).
     private Func<int, bool>? _sounding;
 
     /// <summary>

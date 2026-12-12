@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-11
+- **A start waiting on its decode keeps its id (2026-12-11).** A one-off whose recording is still decoding waits in
+  the mixer for up to 3 s, but the mixer answered "not playing" for it, so 30 frames on its id went to the next
+  voice; when the decode finished it started under that voice's id and replaced it. The login warm-up, which runs
+  faster than real time, showed it on Cody's 20:14 login: its first step and that step's copies were still waiting
+  when the second step was given the same 24 ids. The mixer now holds an id while a start waits for it
+  (`IAudioProvider.Holds`), and a stop takes a waiting start away as it does a playing one. Wire hash 728751ba4533
+  and door fingerprint 86b7d2f299bb do not move.
 - **A city login measured with the tables, and two exact cuts (2026-12-11, docs/EFFICIENCY.md stage 6).** The lab's
   city login costs 9.8 cores with the tables against 12.3 at half rate. The engines' reflection search no longer sorts
   the faces near a path (a bitset gives them in the same order): it was more than half the search. The two-edge

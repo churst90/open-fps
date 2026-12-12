@@ -5673,8 +5673,11 @@ public partial class FmodAudioProvider : IAudioProvider
     /// world at its floor, two blocks on, under it (<see cref="StopUnderFloor"/>).
     /// </summary>
     public void StopSound(int entityId) {
-        // A model still being made for it is let go.
+        // A model still being made for it is let go, and so is a start still waiting on its decode.
         _builds?.Cancel(entityId);
+        lock (_deferredLock)
+            for (int i = _deferredPlays.Count - 1; i >= 0; i--)
+                if (_deferredPlays[i].Emitter.EntityId == entityId) _deferredPlays.RemoveAt(i);
         lock (_lock) {
             if (!_activeById.TryGetValue(entityId, out var voices)) return;
             double now = Clock.Now;
@@ -5760,6 +5763,15 @@ public partial class FmodAudioProvider : IAudioProvider
     }
     
     public bool IsPlaying(int entityId) { lock (_lock) return _activeById.ContainsKey(entityId); }
+
+    public bool Holds(int entityId)
+    {
+        if (IsPlaying(entityId)) return true;
+        lock (_deferredLock)
+            foreach (var d in _deferredPlays)
+                if (d.Emitter.EntityId == entityId) return true;
+        return false;
+    }
     public IEnumerable<int> GetActiveSpatialSoundIds() { lock(_lock) return new List<int>(_activeById.Keys); }
     public Vector3 GetSoundPosition(int entityId) { lock(_lock) return FindActive(entityId)?.Position ?? Vector3.Zero; }
 

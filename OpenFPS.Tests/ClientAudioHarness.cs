@@ -233,8 +233,11 @@ internal sealed class RecordingMixer : IAudioProvider
         if (!Paths.TryGetValue(id, out var list)) Paths[id] = list = new List<AcousticPathData>();
         list.Add(p);
     }
-    public void StopSound(int id) { Stopped.Add(id); Live.Remove(id); _fading.Remove(id); }
+    public void StopSound(int id) { Stopped.Add(id); Live.Remove(id); _fading.Remove(id); Waiting.Remove(id); }
     public bool IsPlaying(int id) => Live.Contains(id);
+    /// <summary>Starts waiting on their recording's decode (FmodAudioProvider's deferred plays): held, not playing.</summary>
+    public readonly HashSet<int> Waiting = new();
+    public bool Holds(int id) => Live.Contains(id) || Waiting.Contains(id);
     public IEnumerable<int> GetActiveSpatialSoundIds() => new List<int>(Live);
 
     public bool Initialize() => true;

@@ -116,6 +116,9 @@ public interface IAudioProvider : IDisposable
     /// before its channel stops, never cut off mid-signal (FmodAudioProvider.StopSound).</summary>
     void StopSound(int entityId);
     bool IsPlaying(int entityId);
+    /// <summary>Whether anything is under an id: a voice playing, or a start waiting on its recording's decode. The
+    /// id is not free while a start waits for it, or the start plays later under a voice given the id since.</summary>
+    bool Holds(int entityId) => IsPlaying(entityId);
     Vector3 GetSoundPosition(int entityId);
     IEnumerable<int> GetActiveSpatialSoundIds();
     void Preload(string soundId);

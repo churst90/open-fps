@@ -35,6 +35,9 @@ What a host must act on:
   leaves both alone. Headless providers, Windows and macOS are untouched.
 - The traced echo rigs and other rooms' reverb stages are convolved on the tail workers and play one block (21.3 ms)
   later; an answer that comes late plays as silence and is counted. `OPENFPS_OFFMIX_REST=0` keeps them on the mixer.
+- `IAudioProvider.Holds` says whether a voice plays or waits under an id (a start waiting on its recording's
+  decode), and `AudioWorld` frees an id only once nothing holds it. It defaults to `IsPlaying`; a host's own provider
+  that waits on decodes answers for those too. `FmodAudioProvider.StopSound` now also drops a waiting start.
 - Jolt is asked for one worker thread a map (`BodyWorld`); `numThreads = 0` had meant cores minus one, 23 threads a
   map on a 24-core machine.
 - The native graphics library changed, so a host that draws builds it again (`tools/build-filament.sh`; the Windows
