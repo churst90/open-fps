@@ -4,12 +4,13 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
-## Unreleased
+## library/v0.9.0 (2026-12-12)
 
 Sound: far engines played from recorded tables, the mixer and its tail workers kept on the fast cores, the echo rigs
 and other rooms' reverb taken off the mixer, quieter idle threads and less garbage. Pictures: people that walk, five
 imported car bodies, lamp fittings, lit garages and shade, glare, exposure and tone settings, and a frame-cost report.
-The counts and the commit are given when this is tagged.
+52 commits touched the library's projects since v0.8.0 (71 files, 6,868 lines in, 400 out). The wire hash is
+728751ba4533, the door fingerprint 86b7d2f299bb and the cart fingerprint 65bbeb01e294.
 
 What a host must act on:
 
@@ -136,6 +137,8 @@ What is new, and changes nothing for a host that does not use it:
   `Renderer.FellBack` (a sentence to speak) and `Renderer.FellBackBecause` (the driver's reason).
 - Pictures: less garbage, no array per mesh placed and no lists per frame for the crowd; fires come back after a
   graphics restart, and a person the eye is inside is not drawn.
+- `ThreadCensus` (OpenFPS.Native.Platform): each group of a process's threads' time on a core and time waiting for
+  one between two readings, from Linux's schedstat. The client logs the graphics threads every 10 s.
 
 ## library/v0.8.0 (2026-12-10)
 

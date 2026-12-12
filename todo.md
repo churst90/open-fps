@@ -9,11 +9,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Released 2026-12-10: 0.8.0, the server and clients (Linux and Windows each) and library/v0.8.0, on one commit at
-  build c226079ee126 (the wire hash). Door fingerprint 2e3eb8421f15, cart fingerprint 99df133c59ef. Push, tag and
+- Released 2026-12-12: 0.9.0, the server and clients (Linux and Windows each) and library/v0.9.0, on one commit at
+  build 728751ba4533 (the wire hash). Door fingerprint 86b7d2f299bb, cart fingerprint 65bbeb01e294. Push, tag and
   deploy only when Cody says so, each time; the server and the Windows client deploy together.
-- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.8 (0.8
-  on 2026-12-10, pictures of the street and the cars, drops in time, openings counted once); engine packages (docs/ENGINE_PACKAGES.md) all
+- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.9 (0.9
+  on 2026-12-12, far engines from tables, the mixer on the fast cores, people walking, imported car bodies); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
   0 to 3 and stage 4's steps 1 to 7 and step 8 in the lab; geometry (docs/GEOMETRY.md) stages 1 to 4 and the first
   half of 6, stage 5 held; a source heard from the whole of itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound

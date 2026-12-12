@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-12-12
+- Release 0.9.0: the server, both clients and library/v0.9.0 on one commit (`Directory.Build.props`).
+  docs/LIBRARY_CHANGES.md has the version's notes: in sound, far engines played from recorded tables, the mixer and
+  its tail workers on the fast cores, echoes and other rooms' reverb off the mixer, the wall brush, quieter threads
+  and less garbage; in pictures, people walking, five imported car bodies, lamp fittings, lit garages and shade,
+  glare, exposure and tone, and the frame-cost report. Wire hash 728751ba4533, door fingerprint 86b7d2f299bb and
+  cart fingerprint 65bbeb01e294. The 12-11 graphics entries that give the wire hash as 93dc3f17502a read it on
+  branches begun before the measure-tables merge; they leave the hash alone, and main's has been 728751ba4533 since.
+
 ## 2026-12-11
 - **A start waiting on its decode keeps its id (2026-12-11).** A one-off whose recording is still decoding waits in
   the mixer for up to 3 s, but the mixer answered "not playing" for it, so 30 frames on its id went to the next

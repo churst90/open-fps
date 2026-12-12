@@ -2,6 +2,6 @@
   <!-- One version for the whole repository: the library, the server and the clients are released together
        from one commit (docs/LIBRARY_CHANGES.md), and the wire hash already ties a client to its server. -->
   <PropertyGroup>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
   </PropertyGroup>
 </Project>
