@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-12
+- **The day's colour (2026-12-12).** Cody's morning captures were pale beige-grey. Measured at a spot the lab matches to the
+  capture: exposure, sky colour (saturation 0.56 in linear light), haze and the toe are right; Filament's ACES curve took the
+  sky's saturation to 0.10 on screen, because a low-sun sky sits high on its per-channel shoulder. The picture now uses
+  PBR Neutral (`OPENFPS_TONEMAP=aces` for the old curve) with the toe at gamma 0.6 from 0.25, which keeps the shaded street
+  and the parking deck where they were approved (deck p25 14 against 13, noon median 75 against 77). Sky high up at 08:24
+  goes from 175/188/196 to 144/166/184, horizon band saturation 0.15 to 0.25. Sunlit surfaces and lamp glows read lower
+  (pavement 172 against 193). Five picture pins moved, each explained in its test. No native library change; wire hash
+  93dc3f17502a and door fingerprint 86b7d2f299bb do not move. Numbers in docs/GRAPHICS.md, "The day's colour".
+- **No specks of light on dry surfaces (2026-12-12).** Filament starts every material with a perfect clear coat, and
+  the dry path in wet.fs left it on, so each lamp (and the sun) threw a tight mirror speck off roads, pavements and
+  plaster. Dry surfaces now carry no coat; wet ones are as before, and car paint sets its own. The native library is
+  rebuilt; wire hash and door fingerprint do not move.
 - **Near engines: the tables get built, and a starving engine holds instead of dropping out (2026-12-12).** By the
   garage with the game drawing, the engine render pool took 7 cores and engines starved up to 415 times a second, heard
   as cars cutting in and out.

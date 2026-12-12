@@ -401,10 +401,13 @@ public class CarLightsTests
         var below = new Vector3(beam.At.X, cut - 0.5f, wallZ - 0.01f);
         var above = new Vector3(beam.At.X, cut + 0.5f, wallZ - 0.01f);
         float belowLit = At(lit!, below), aboveLit = At(lit!, above), aboveDark = At(dark!, above);
-        Assert.True(belowLit > 3f * aboveLit + 20f, $"below {belowLit}, above {aboveLit}");
+        Assert.True(belowLit > 2.5f * aboveLit + 10f, $"below {belowLit}, above {aboveLit}, dark {aboveDark}");
         // A share of the beam below, not a margin in screen levels: the tone curve's lifted darks (Scene.ToeGamma) took
-        // the faint spill above from 4.9 to 14.2 and the beam below from 81 to 91 (12-11).
-        Assert.True(aboveLit - aboveDark < 0.2f * (belowLit - aboveDark), $"above lit {aboveLit}, above dark {aboveDark}, below {belowLit}");
+        // the faint spill above from 4.9 to 14.2 and the beam below from 81 to 91 (12-11). PBR Neutral with its wider
+        // lift (12-12, "The day's colour") reads the spill at 24 and the beam at 86, a share of 0.27 against 0.15
+        // (the lift is what lets a shaded street and a parking deck read as they were approved); a floodlight would be
+        // near 1, so the limit is 0.3 against 0.2 and the first check 2.5 times and 10 against 3 times and 20.
+        Assert.True(aboveLit - aboveDark < 0.3f * (belowLit - aboveDark), $"above lit {aboveLit}, above dark {aboveDark}, below {belowLit}");
     }
 
     /// <summary>

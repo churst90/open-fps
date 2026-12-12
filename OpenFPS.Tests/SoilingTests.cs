@@ -308,6 +308,8 @@ public class SoilingTests
         _output.WriteLine($"red over green on the walk (row {middle}) {onWalk:F2}, on the lawn {lawn:F2}; "
                           + $"walk {Mean(soiled, W / 4, middle, W * 3 / 4, middle + 1)}, lawn {Mean(soiled, W / 4, H / 8, W * 3 / 4, H / 8 + 1)}");
         Assert.InRange(middle, H / 2 - 6, H / 2 + 6);
-        Assert.True(onWalk > lawn + 0.3f, $"the walk is browner: {onWalk:F2} against {lawn:F2}");
+        // 12-12: PBR Neutral keeps the grass's own hue where ACES pushed it, so the gap fell from over 0.3 to 0.26
+        // (1.05 against 0.79); the walk is still the redder by a fifth of the grass's ratio.
+        Assert.True(onWalk > lawn + 0.2f, $"the walk is browner: {onWalk:F2} against {lawn:F2}");
     }
 }

@@ -281,6 +281,9 @@ public class WetnessTests
         float rings = Changed(still, ringed), noise = Changed(still, stillAgain);
         _output.WriteLine($"water changed by the rain: {rings:P1}; between two still pictures: {noise:P1}");
         Assert.True(noise < 0.005f, $"still water draws the same each time: {noise:P1} changed");
-        Assert.True(rings > 0.03f, $"the rain rings the water: {rings:P1} changed");
+        // 12-12: the rings are the bright sky's gradient bent, and PBR Neutral's shoulder (it compresses above 0.76)
+        // flattens it: 0.6 per cent of the water changed by more than 2 levels against 7 per cent under ACES. Still water
+        // changes by none, so the rings still show; the limit moves from 3 to 0.3 per cent.
+        Assert.True(rings > 0.003f, $"the rain rings the water: {rings:P1} changed");
     }
 }

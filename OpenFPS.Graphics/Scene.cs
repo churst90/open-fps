@@ -40,8 +40,10 @@ public sealed class Scene : IDisposable
     }
 
     /// <summary>
-    /// The curve a new scene starts with. OPENFPS_TONEMAP (filament, neutral, agx or agx-punchy) chooses another for one run, to
-    /// compare curves by their pixels.
+    /// The curve a new scene starts with: Khronos PBR Neutral, which keeps a surface's hue and saturation where Filament's
+    /// ACES legacy per-channel shoulder took a clear sky's 0.56 (max - min over max, linear) to 0.09 on screen (12-12,
+    /// docs/GRAPHICS.md, "The day's colour"). OPENFPS_TONEMAP (filament, neutral, agx or agx-punchy) chooses another for
+    /// one run, to compare curves by their pixels.
     /// </summary>
     public static ToneMapper Tone { get; set; } = Environment.GetEnvironmentVariable("OPENFPS_TONEMAP")?.ToLowerInvariant() switch
     {
@@ -49,7 +51,8 @@ public sealed class Scene : IDisposable
         "neutral" => ToneMapper.PbrNeutral,
         "agx" => ToneMapper.Agx,
         "agx-punchy" => ToneMapper.AgxPunchy,
-        _ => ToneMapper.Filament,
+        "aces" => ToneMapper.Filament,
+        _ => ToneMapper.PbrNeutral,
     };
 
     /// <summary>
@@ -67,15 +70,17 @@ public sealed class Scene : IDisposable
     /// <summary>
     /// The power the exposed light below <see cref="ToeMidPoint"/> is raised to before the curve: under 1 it lifts the
     /// darks, as the eye sees into a doorway off a sunlit street that a camera shows black. OPENFPS_TOE ("gamma,mid")
-    /// sets both for one run, to bracket them by their pixels. 0.75 was chosen from pictures, not a source: against 1
-    /// and 0.85 it gave the darkest quarter of a parking deck seen from a winter-noon street luma 11 against 4, a
-    /// shaded street's median 94 against 84, and a lamp-lit street at 22:00 its median 11 against 4 with its lamps
-    /// unchanged (docs/GRAPHICS.md, "The toe").
+    /// sets both for one run, to bracket them by their pixels. The figures were chosen from pictures, not a source: they
+    /// are the lift under which PBR Neutral, whose darks are linear, draws the picture's darks where Filament's ACES
+    /// curve with a gamma of 0.75 at 0.18 drew them (12-11, approved): a parking deck seen from a winter-noon street,
+    /// darkest quarter luma 14 against 13, a shaded street's median 91 against 97, a lamp-lit street at 22:00 its
+    /// darkest quarter 1 against 1 (docs/GRAPHICS.md, "The toe" and "The day's colour").
     /// </summary>
-    public static float ToeGamma { get; set; } = Toe(0, 0.75f);
+    public static float ToeGamma { get; set; } = Toe(0, 0.6f);
 
-    /// <summary>The exposed light where the lifted darks rejoin the curve: mid-grey, the meter's reference.</summary>
-    public static float ToeMidPoint { get; set; } = Toe(1, 0.18f);
+    /// <summary>The exposed light where the lifted darks rejoin the curve, a quarter: a little above the meter's
+    /// mid-grey of 0.18, because Neutral's straight darks need a wider lift than ACES's own toe.</summary>
+    public static float ToeMidPoint { get; set; } = Toe(1, 0.25f);
 
     private static float Toe(int part, float otherwise)
     {

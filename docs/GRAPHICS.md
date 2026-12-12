@@ -697,6 +697,71 @@ three times brighter but still dark. Lifting more would flatten the whole pictur
 deck from the street. The dipped-beam test now measures the spill above the cut-off as a share of the light below it,
 not as a margin in screen levels. The toe took the spill from 4.9 to 14.2 and the light below from 81 to 91.
 
+### The day's colour, as built (2026-12-12)
+
+Cody's morning captures (city, winter day 345, about 08:24) were pale beige-grey: a whitish sky, little contrast, muted
+colour. The lab reproduces them: the capture's spot read as a pale sky over an open street, and the lab at (12, -125)
+looking 170 degrees gives the same figures (luma P5/P50/P95 74/187/212 against the capture's 91/194/216, mean saturation
+0.105 against 0.085, sky high up 175/188/195 against 179/193/202). Each candidate was measured at that spot.
+
+| candidate | measured | verdict |
+|---|---|---|
+| exposure | EV100 11.87 at the morning's ground light (about 9.4 klux, which puts the sun about 9 degrees up; the elevation is inferred from the light, not read); a white card then draws 0.66 of full scale, the ISO 2720 incident meter's own figure | right: the meter is the standard one |
+| haze, fog | no fog object in the scene; the pale horizon band is Preetham's horizon brightening (Perez distribution) at turbidity 2.5 | right as a sky model |
+| sky colour | Preetham's zenith chromaticity at sun 9 degrees, turbidity 2.5: x 0.262, y 0.277, linear sRGB 0.70/1.03/1.61, saturation (max - min over max) 0.56 | right: a clear sky is that blue |
+| low sun | the sun's warmth and the horizon's colour reach the cube; the ground is in shade because the sun is 9 degrees up | right |
+| the toe | toe 1 against 0.75: P5 64 against 78, sky unchanged (175/188/195 both) | not the cause of the pale sky |
+| tone mapper | ACES legacy turned that 0.56 into 0.10 on screen: the sky high up was 175/188/195, the horizon band 214/204/182 (saturation 0.15) | the cause |
+
+**Why.** A clear low-sun sky is about three quarters of a white card in the ground's light (zenith 2.6 kcd/m2 against a
+card at 9.4 klux, 3.0 kcd/m2), so the sky is drawn at 0.4 to 0.8 of full scale, which is the upper part of ACES
+legacy's per-channel shoulder. That shoulder compresses the channel that is highest, the blue, most, and pulls all three
+together: blue loses, orange horizon loses, everything tends to beige-grey. The 12-11 trials already saw it (sky
+saturation 0.09 on Filament's curve, 0.25 on PBR Neutral) and left it, because Neutral's straight darks drew the shaded
+asphalt at luma 32; the toe has since lifted the darks, so that objection is gone.
+
+**What changed.** `Scene.Tone` starts as Khronos PBR Neutral (`OPENFPS_TONEMAP=aces` is the old curve for a run).
+Neutral keeps a surface's colour up to 0.76 of full scale and compresses only above it. Its darks are linear, so the toe
+moved from gamma 0.75 at 0.18 to gamma 0.6 at 0.25: the figures that give Neutral the darks Cody approved on the old curve.
+Both are choices made from pictures, not from a source; the figures to check them against are the published ones above
+(Preetham, Shirley and Smits 1999 for the sky's chromaticity; ISO 2720 for the meter). No native change: both curves
+were already in the library (`ofg_tone_curve`).
+
+The table is measured with the dry-surface clear-coat fix (lamp-speck, 039407b9) in the library, which was the right
+baseline once it landed: it alone darkens the road (the pale sheen of mirrored sky is gone, morning street 73 to 66 in
+the lower left, morning median 191 to 185) but leaves the sky exactly as it was (175/188/196), so it does not cure the pale
+look; the tone mapper does.
+
+| | ACES + toe 0.75 at 0.18 | Neutral + toe 0.6 at 0.25 |
+|---|---|---|
+| morning (12, -125) h170 08:24: P5/P50/P95 | 61/185/211 | 61/161/206 |
+| morning mean saturation | 0.090 | 0.133 |
+| morning sky high up | 175/188/196 | 144/166/184 |
+| morning horizon band | 213/203/182 | 210/194/158 |
+| noon street (7.4, 31.8) h180 13:00: P5/P50/P95 | 39/77/193 | 40/75/172 |
+| noon mean saturation | 0.275 | 0.307 |
+| noon sky high up | 134/140/148 | 112/122/141 |
+| garage from the street (9.2, 72.4) h270: P5/P50/P95 | 5/60/196 | 11/60/176 |
+| deck from (-2, 38) h270 13:00: p25 | 12 | 14 |
+| lamp-lit street (7, 121) h0 22:00: p25, p95 | 1, 166 | 2, 140 |
+
+What it costs: the brightest 5 % are lower (a sunlit pavement reads 172 where it read 193, a lamp's glow 140 against 166)
+because Neutral compresses from 0.76 where ACES drew them up. Bright sky reflections in a puddle flatten, so the rain
+rings test's limit moved (below). The garage seen from the street is still dark; that is local adaptation's job, not
+the curve's.
+
+**Pins moved.** Each states why in its test. `Rain_rings_the_standing_water`: 0.6 % of the water changed by more than
+2 levels where ACES gave 7 %, so the limit is 0.3 %. `A_dipped_beam_lights_a_wall_below_its_cut_off_and_not_above`: the
+spill above the cut-off is 0.27 of the beam below where it was 0.15, so the limit is 0.3 and the first check 2.5 times and
+10. `A_walk_across_a_lawn_shows_the_soil`: the walk's red over green exceeds the lawn's by 0.26 where it did by over 0.3
+(Neutral keeps the grass's own hue), limit 0.2. `A_brick_floor_is_seen_through_a_pool_and_the_wind_ripples_it`: the
+breeze moves red by 1.7 a pixel, limit 1.5 where it was 2. `The_outdoors_seen_from_a_doorway_is_lit_by_its_own_sky`:
+the unmetered sunlit card was luma 249.5 under ACES, half a level under the limit, and is 255 under Neutral; the
+upper check is dropped because the colour of that card was never what the test measured.
+`Rain_streaks_the_open_air_and_not_under_a_roof`: the coat fix alone cut the streaks' share from 0.57 % to 0.14 % over
+two levels (a streak is at most 3 levels over what lies behind) and Neutral to 0.06 %, so the test counts from one level
+up (0.25 % of the open picture, 0.00 % for the dry pair and under a roof) and the limit is 0.1 %.
+
 ### Stage 3, step 6, lamps, as built (2026-12-08)
 
 Lamps are map objects the city's generator places, found by the client from the prefab id every entity already

@@ -446,7 +446,9 @@ public class WorldPictureTests
         // The breeze moves the floor about under the water: the picture changes, and not by a uniform shade.
         double changed = 0;
         for (int i = 0; i < calm.Length; i += 4) changed += Math.Abs(calm[i] - breeze[i]);
-        Assert.True(changed / (calm.Length / 4) > 2, $"the breeze changed red by {changed / (calm.Length / 4):F1} a pixel");
+        // 12-12: PBR Neutral's shoulder starts lower than ACES's slope on the bright floor, so the breeze moves red by
+        // 1.7 a pixel where it did by more than 2; a uniform shade would move it by none.
+        Assert.True(changed / (calm.Length / 4) > 1.5, $"the breeze changed red by {changed / (calm.Length / 4):F1} a pixel");
     }
 
     [GraphicsFact]
