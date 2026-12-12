@@ -34,6 +34,7 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_glare(IntPtr g, int on);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_hidden_light(IntPtr g, float red, float green, float blue);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_tone_mapper(IntPtr g, int kind);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_tone_curve(IntPtr g, int kind, float shadowGamma, float midPoint);
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_frame_timing(IntPtr g, double[] out6);
 
     [DllImport(Lib, CallingConvention = CC)]

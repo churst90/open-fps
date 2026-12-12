@@ -207,8 +207,11 @@ public class RainFallTests
         float noise = Brighter(Street(-15f, raining: false), openDry);
         _output.WriteLine($"brighter in the rain: {open:P2} of the open picture, {covered:P2} under the roof; "
                         + $"between two dry pictures {noise:P2}");
-        Assert.True(noise < 0.005f, $"a dry picture draws the same each time: {noise:P2}");
-        Assert.True(open > 0.01f, $"the rain streaks the open air: {open:P2}");
-        Assert.True(covered < 0.005f, $"no rain under a roof: {covered:P2}");
+        // The open picture's share fell from over 1 % to 0.57 % when the ground under the sky cube's horizon was lit
+        // as ground rather than as horizon sky (12-11): a drop shows what lies behind it over 165 degrees, half of it
+        // below the horizon. The dry pictures and the roofed one read 0.00 %, so the limits sit between.
+        Assert.True(noise < 0.001f, $"a dry picture draws the same each time: {noise:P2}");
+        Assert.True(open > 0.003f, $"the rain streaks the open air: {open:P2}");
+        Assert.True(covered < 0.001f, $"no rain under a roof: {covered:P2}");
     }
 }

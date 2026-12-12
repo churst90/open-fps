@@ -444,26 +444,41 @@ OFG_API void ofg_glare(Graphics* g, int on) {
 }
 
 // The curve that turns the exposed light into the screen's: 0 Filament's default (ACES legacy, which crushes the
-// darks), 1 Khronos PBR Neutral, 2 AgX, 3 AgX with Filament's punchy look (more contrast and saturation). The view is moved off a grading before it is destroyed. Returns 1 if set.
-OFG_API int32_t ofg_tone_mapper(Graphics* g, int32_t kind) {
-    ColorGrading* made = nullptr;
-    if (kind == 1) {
-        PBRNeutralToneMapper tone;
-        made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
-    } else if (kind == 2) {
-        AgxToneMapper tone(AgxToneMapper::AgxLook::NONE);
-        made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
-    } else if (kind == 3) {
-        AgxToneMapper tone(AgxToneMapper::AgxLook::PUNCHY);
-        made = ColorGrading::Builder().toneMapper(&tone).build(*g->engine);
-    } else if (kind != 0) {
+// darks), 1 Khronos PBR Neutral, 2 AgX, 3 AgX with Filament's punchy look (more contrast and saturation). Below
+// midPoint the exposed light is first raised to shadowGamma (Filament's curves, continuous at midPoint), which lifts
+// the darks the eye still sees into; a gamma of 1 leaves the curve as it was. The view is moved off a grading before
+// it is destroyed. Returns 1 if set.
+static int32_t toneCurve(Graphics* g, int32_t kind, float shadowGamma, float midPoint) {
+    if (kind < 0 || kind > 3) {
         g_error = "ofg_tone_mapper: unknown tone mapper";
         return 0;
+    }
+    ColorGrading* made = nullptr;
+    bool toe = shadowGamma != 1.0f;
+    if (kind != 0 || toe) {
+        ACESLegacyToneMapper aces;
+        PBRNeutralToneMapper neutral;
+        AgxToneMapper agx(AgxToneMapper::AgxLook::NONE);
+        AgxToneMapper punchy(AgxToneMapper::AgxLook::PUNCHY);
+        ToneMapper const* tones[] = { &aces, &neutral, &agx, &punchy };
+        ColorGrading::Builder b;
+        b.toneMapper(tones[kind]);
+        if (toe) b.curves(float3(shadowGamma), float3(midPoint), float3(1.0f));
+        made = b.build(*g->engine);
     }
     g->view->setColorGrading(made);
     if (g->grading) g->engine->destroy(g->grading);
     g->grading = made;
     return 1;
+}
+
+OFG_API int32_t ofg_tone_mapper(Graphics* g, int32_t kind) {
+    return toneCurve(g, kind, 1.0f, 1.0f);
+}
+
+// The tone curve kind with its darks lifted (toneCurve).
+OFG_API int32_t ofg_tone_curve(Graphics* g, int32_t kind, float shadowGamma, float midPoint) {
+    return toneCurve(g, kind, shadowGamma, midPoint);
 }
 
 // Asks the system's OpenGL to draw on the fast graphics card (NVIDIA's PRIME render offload) when there is one:
