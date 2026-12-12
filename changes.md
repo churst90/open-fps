@@ -6,7 +6,8 @@
   the faces near a path (a bitset gives them in the same order): it was more than half the search. The two-edge
   diffraction route works out the far edge's part once per pair instead of at each of its 49 steps, the same to the
   bit. Together about 0.3 of a core. Equal engine models share one table: six mowers recorded the same one six times.
-  Nothing a voice plays changes. Wire hash and door fingerprint do not move.
+  Nothing a voice plays changes. The wire hash moves to 728751ba4533: `Diffraction.cs` is in OpenFPS.Acoustics, whose
+  sources the hash takes (the commit said otherwise). The door fingerprint does not move.
 - **Outdoor shade lit by the ground and the town (2026-12-11).** Below the horizon, the sky light was the horizon sky's
   blue. It is now sunlit ground at Garstang's average reflectance, 0.15. The part of an open place's sky that
   buildings hide now gives that place the town's reflected daylight, where before it gave nothing. By day the covered
@@ -156,6 +157,10 @@
   tyre climbs, the train lanes and the server's drivers and minds stopped making strings, lists and closures each
   frame. The material lookup in the reflection search keeps its last answer per thread. Measured where a login's
   time goes: the engines take about nine cores across their twelve workers, and a collection stops them all.
+  Corrected at release prep (2026-12-11): the commit (ba8901a6) said the wire hash and the door fingerprint did not
+  move, but `AcousticRegistry.cs` is among the wire hash's, the door model's and the cart model's sources. All three
+  moved, the door fingerprint from 2e3eb8421f15 to 86b7d2f299bb and the cart's from 99df133c59ef to 65bbeb01e294.
+  The renders were remade from the same code, so nothing heard changed.
 - The night sky over the city is no longer a dark site's. The street lamps' light that the ground throws back up is
   scattered down by the air, as it is over any town: 0.0010 cd/m2 overhead and 0.0019 low over the town from Main
   Street, five to ten times the natural night sky, bluer than the lamps and brightest low over the town. It comes from
