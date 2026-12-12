@@ -397,6 +397,49 @@ public class GraphicsPictureTests
     }
 
     /// <summary>
+    /// What Cody's captures showed (12-12): a small bright speck on dry pavement, road and plaster where a lamp's mirror
+    /// image fell. Filament starts every material with a perfect clear coat (clearCoat 1, roughness 0), and the shaders
+    /// only laid one where water lay, so a dry surface kept a mirror over its own rough one. A dry floor under a lamp seen
+    /// at the mirror angle has nothing in it brighter than the light on its neighbours.
+    /// </summary>
+    [GraphicsFact]
+    public void A_dry_floor_shows_no_speck_of_a_lamp()
+    {
+        const int w = 1280, h = 800;
+        var floor = (At: new Vector3(0f, -0.05f, 20f), Size: new Vector3(80f, 0.1f, 80f));
+        var world = new TriangleWorldBuilder(250f).Build(new[] { new SolidSpec(1, floor.At, Quaternion.Identity, floor.Size,
+            EntityGeometry.SurfaceOf("Concrete", floor.Size, 0, 0, false, 0, 0, false, false, false)) }, Array.Empty<SolidSpec>());
+        Vector3 eye = new(0f, 1.8f, 0f);
+        Vector3 lamp = new(0f, 9f, 31f);
+        // The mirror point: the floor point where the eye and the lamp are the same angle from it.
+        Vector3 mirror = new(0f, 0f, lamp.Z * eye.Y / (eye.Y + lamp.Y));
+        using var scene = Scene.Create(OpenFPS.Native.Filament.Filament.BackendVulkan, out string error);
+        Assert.True(scene != null, error);
+        Assert.True(scene!.AttachHeadless(w, h, out error), error);
+        ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(23f, 80), world, eye);
+        var (p, n, i) = GShapes.Box(floor.Size);
+        scene.Place(scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.8f, metallic: 0f), floor.At, Quaternion.Identity);
+        scene.ExposureEv100(0f);                                          // a night street's, where a lamp is the light
+        scene.Spot(0, lamp, mirror - lamp, 2000f, 0.5f, 1.0f, 46f, Vector3.One);
+        scene.Camera(eye, mirror);
+        scene.Read(out _);
+        var rgba = scene.Read(out error) ?? throw new Xunit.Sdk.XunitException(error);
+        // The brightest pixel in a window round the mirror point, against the brightest a few pixels off it.
+        static int Peak(byte[] px, int x0, int y0, int x1, int y1)
+        {
+            int best = 0;
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                    best = Math.Max(best, px[(y * w + x) * 4 + 1]);
+            return best;
+        }
+        int centre = Peak(rgba, w / 2 - 12, h / 2 - 60, w / 2 + 12, h / 2 + 60);
+        int round = Peak(rgba, w / 2 - 200, h / 2 - 60, w / 2 - 100, h / 2 + 60);
+        GraphicsForTests.Keep("dry-floor-lamp", rgba, w, h);
+        Assert.True(centre <= round + 30, $"a speck {centre} where its neighbours reach {round}");
+    }
+
+    /// <summary>
     /// What Cody's F9 frames (12-09) showed: at night, lamps on a wall and a fire's light that moves and changes its reach
     /// each frame. Every frame drawn without waiting comes back as the same frame drawn by waiting does, but for the
     /// dither: no tile of the screen lit by another frame's lights.
