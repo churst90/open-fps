@@ -42,6 +42,8 @@
   real time), and echoes and other rooms' reverb a block later cannot be told from before.
 - Heard by Cody: far engines read from their tables ("sound great"), and the sleeve brushing a wall as you slide
   along it (2026-12-10, `WallBrush`, "sounds good").
+- Heard by Cody: rooms open to the outdoors ringing on as long as their openings let them, counted once (2026-12-10,
+  open-once): the parking garage, the hangar and the tunnel's north portal (2026-12-11, "they sound good").
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its
