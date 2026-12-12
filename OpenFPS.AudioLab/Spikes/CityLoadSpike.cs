@@ -32,7 +32,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// the mixer's load and overrun blocks, capture gaps, the worst placement pass and client loop iteration
 /// with their named parts, voices started by kind, and garbage collection pauses. repeat=2 loads the city
 /// again in the same process: the difference between the two is first-time cost. warm=1 runs AudioWarmUp,
-/// as the login screen does, before the first load.
+/// as the login screen does, before the first load. tables=DIR keeps far engines' tables in DIR, as the client keeps
+/// them beside its door renders: a first run records them, a later one reads them back.
 /// </summary>
 public static class CityLoadSpike
 {
@@ -146,6 +147,7 @@ public static class CityLoadSpike
         System.Environment.SetEnvironmentVariable("OPENFPS_DITHER", "0");
 
         AcousticRegistry.Initialize();
+        if (Arg(args, "tables") is { } tables) OpenFPS.Sound.Core.Engine.EngineTables.Folder = tables;
 
         // The login screen's warm-up, before the real mixer: every kind of voice rendered once and thrown
         // away, so load 1 is measured against load 2 rather than against the JIT.
@@ -670,6 +672,7 @@ public static class CityLoadSpike
             report.StartedTotal = (int)startedThisRun;
             foreach (var (kind, count) in startedKindsThisRun) report.StartedKinds[kind] = count;
             if (report.MinBinauralFree == double.MaxValue) report.MinBinauralFree = 0;
+            Console.WriteLine($"  load {load}: {OpenFPS.Sound.Core.Engine.EngineTables.Status()}");
         }
 
         WriteCsv(outDir, reports);

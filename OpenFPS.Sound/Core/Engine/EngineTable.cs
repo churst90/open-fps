@@ -449,7 +449,7 @@ public sealed class EngineTable
 /// keeps the half-rate engine.
 ///
 /// A built table is kept on disk where the host says (<see cref="Folder"/>; the client's is beside its door renders),
-/// so a model is recorded once, not every run: 27 to 40 s of a core a model, nine models on the city. Read back it is
+/// so a model is recorded once, not every run: 9 to 58 s of a core a model, 23 models at the city's spawn. Read back it is
 /// ready in well under a second. The folder is named by <see cref="Name"/>, a hash of the engine synthesis's sources
 /// (EngineModelFingerprint) and <c>Version</c>; each file by its model's whole profile, the rate and the recording
 /// settings (<see cref="Key"/>), so a changed engine or a retuned model is recorded again and nothing is played from
@@ -464,6 +464,12 @@ public static class EngineTables
         public required bool ValveJet;
         public volatile EngineTable? Table;
         public volatile string State = "waiting";
+        /// <summary>What it is recorded from (<see cref="Key"/>), worked out on the tables' thread; null if it could not be.</summary>
+        public string? Key;
+        /// <summary>The entry of an equal model asked for first, whose table this one plays: a machine makes its profile
+        /// anew, so six mowers are six profiles and one model.</summary>
+        public volatile Entry? Same;
+        public EngineTable? Played => (Same ?? this).Table;
     }
 
     /// <summary>The manual lever for a change the fingerprint cannot see (a file the synthesis starts to use, the format).</summary>
@@ -500,11 +506,11 @@ public static class EngineTables
     public static EngineTable? For(EngineProfile e, float rate, bool valveJet)
     {
         foreach (var x in Volatile.Read(ref _entries))
-            if (ReferenceEquals(x.Profile, e) && x.Rate == rate && x.ValveJet == valveJet) return x.Table;
+            if (ReferenceEquals(x.Profile, e) && x.Rate == rate && x.ValveJet == valveJet) return x.Played;
         lock (Gate)
         {
             foreach (var x in _entries)
-                if (ReferenceEquals(x.Profile, e) && x.Rate == rate && x.ValveJet == valveJet) return x.Table;
+                if (ReferenceEquals(x.Profile, e) && x.Rate == rate && x.ValveJet == valveJet) return x.Played;
             var entry = new Entry { Profile = e, Rate = rate, ValveJet = valveJet };
             Volatile.Write(ref _entries, [.. _entries, entry]);
             Queue.Add(entry);
@@ -523,6 +529,7 @@ public static class EngineTables
         lock (Gate)
         {
             var entry = new Entry { Profile = e, Rate = rate, ValveJet = valveJet, Table = table, State = "ready, installed" };
+            entry.Key = KeyOrNull(entry);
             Volatile.Write(ref _entries, [.. _entries.Where(x => !(ReferenceEquals(x.Profile, e) && x.Rate == rate && x.ValveJet == valveJet)), entry]);
             Interlocked.Add(ref _bytes, table.Bytes);
         }
@@ -533,9 +540,11 @@ public static class EngineTables
     {
         var all = Volatile.Read(ref _entries);
         if (all.Length == 0) return "no engine tables asked for yet";
-        int ready = all.Count(x => x.Table != null);
-        return $"{ready} of {all.Length} engine tables ready, {Bytes / 1048576.0:F0} MB: "
-             + string.Join("; ", all.Select(x => $"{x.Profile.Name} {x.State}"));
+        var own = all.Where(x => x.Same == null).ToArray();
+        int ready = own.Count(x => x.Table != null), shared = all.Length - own.Length;
+        return $"{ready} of {own.Length} engine tables ready, {Bytes / 1048576.0:F0} MB"
+             + (shared > 0 ? $", {shared} more voices' models the same as one of these" : "") + ": "
+             + string.Join("; ", own.Select(x => $"{x.Profile.Name} {x.State}"));
     }
 
     /// <summary>
@@ -574,19 +583,32 @@ public static class EngineTables
             if (Queue.TryTake(out var next)) entry = next;
             else if (toRecord.Count > 0) { Record(toRecord.Dequeue()); continue; }
             else entry = Queue.Take();
+            entry.Key = KeyOrNull(entry);
+            // An equal model asked for under another profile plays that one's table: recorded once, held once.
+            if (entry.Key != null
+                && Volatile.Read(ref _entries).FirstOrDefault(x => x != entry && x.Same == null && x.Key == entry.Key) is { } same)
+            {
+                entry.Same = same;
+                continue;
+            }
             if (Bytes >= BudgetBytes) entry.State = "over the budget";
             else if (!Load(entry)) toRecord.Enqueue(entry);
         }
+    }
+
+    private static string? KeyOrNull(Entry entry)
+    {
+        try { return Key(entry.Profile, entry.Rate, entry.ValveJet); }
+        catch (Exception) { return null; }   // recorded all the same, only not kept or shared
     }
 
     /// <summary>Reads a model's kept table, if there is one. Any failure only means it is recorded again.</summary>
     private static bool Load(Entry entry)
     {
         string? folder = Folder;
-        if (folder == null) return false;
+        if (folder == null || entry.Key is not { } key) return false;
         try
         {
-            string key = Key(entry.Profile, entry.Rate, entry.ValveJet);
             string path = FileOf(folder, entry.Profile, key);
             if (!File.Exists(path)) return false;
             var clock = Stopwatch.StartNew();
@@ -631,12 +653,11 @@ public static class EngineTables
     private static void Store(Entry entry, EngineTable table)
     {
         string? folder = Folder;
-        if (folder == null) return;
+        if (folder == null || entry.Key is not { } key) return;
         try
         {
             Directory.CreateDirectory(folder);
             PruneOtherBuilds(folder);
-            string key = Key(entry.Profile, entry.Rate, entry.ValveJet);
             string path = FileOf(folder, entry.Profile, key), temp = path + ".part";
             using (var f = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
                 table.Write(f, key);

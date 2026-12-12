@@ -203,14 +203,47 @@ car's own worst of 2.0.
 A bare MixSettings has the tables off; the game's (FromEnvironment) has them on unless OPENFPS_ENGINE_TABLES=0, and the
 tests set that, so no table is built behind a render or a test.
 
-Built tables are kept on disk (2026-12-11), so a model is recorded once, not at every start: four to six minutes of
-one core for the city's nine models before. The client keeps them beside its door renders, in rendercache/engine-<hash>-v1
+Built tables are kept on disk (2026-12-11), so a model is recorded once, not at every start: about eleven minutes of
+one core for the 23 models heard from the city's spawn before (5 to 58 s each). The client keeps them beside its door renders, in rendercache/engine-<hash>-v1
 under the local application data (or OPENFPS_RENDER_CACHE; `off` keeps none), the folder named by a hash of the engine
 synthesis's sources (EngineModelFingerprint, OpenFPS.Sound.csproj) so a changed engine records them again and the
 previous build's folder is removed. Each file is named by its model and a hash of its whole profile, the rate and the
 recording settings (EngineTables.Key), and holds that key, so a retuned model is recorded again and no file is read for
-another. A game table is 13 to 15 MB on disk and reads back in 4 to 8 ms against 27 to 40 s to record (i4_midsize and
-step_van); tables on disk are read ahead of any still to be recorded. They are not shipped with the Windows client: nine
-models would add about 130 MB to the zip, and the first run's half-rate engines are what every run had before.
+another. A game table is 13 to 15 MB on disk and reads back in 6 to 50 ms against 5 to 58 s to record; tables on disk are
+read ahead of any still to be recorded. Equal models share one table: a mower's profile is made afresh for each mower,
+and six mowers recorded the same table six times. They are not shipped with the Windows client: the city's 23 would add
+about 300 MB to the zip, and the first run's half-rate engines are what every run had before. The 23 hold 301 MB, so
+the 256 MB budget keeps about 19 and the rest stay at half rate.
 EngineTableCacheTests: a table read back is the one written, a key changes with the profile, the rate and the valve
 jet, and a kept table is read, not recorded.
+
+## Stage 6: a city login with the tables
+
+The lab's city login (AudioLab `--city-load sec=40 repeat=1 warm=1 tables=DIR`, the server in the same process),
+threads sampled from /proc between 12 and 37 s after the first voice, with every table already on disk:
+
+| | Total | Engine render | Acoustic worker | Thread pool | Main thread | FMOD mixer | Traced reverb | Tail workers |
+|---|---|---|---|---|---|---|---|---|
+| Half rate (tables off) | 12.3 cores | 7.4 | | | | | | |
+| Tables, 256 MB | 9.8 | 5.2 | 1.8 | 1.1 | 0.6 | 0.4 | 0.4 | 0.3 |
+| Tables, faster reflection search | 9.8 | 5.4 | 1.7 | 1.0 | 0.6 | 0.4 | 0.4 | 0.3 |
+
+The acoustic worker's figure includes Steam Audio's four native threads (0.16 to 0.19 cores each), which carry its name.
+The machine was not idle for the last row (load 9), and the engine render threads moved 0.2 cores between runs that
+changed nothing they do.
+
+Where the engine render threads go (dotnet-trace, 20 s): about half is the near engines in full, 19 of them at the spawn
+(the exhaust network 11 %, the wave lines 9 %, the gas temperature 6 %, the valves 4 %); the tyres 15 %; machines and
+blade rows 6 %; the tables 4 % and the twins 3 %. About 9 % of the samples are threads waiting on a collection.
+
+The acoustic worker spends half its time on barrier gains (the two-edge route round a box, Diffraction.MinimiseOnPair,
+was 30 % on its own), a third on the room's early reflections, and 15 % asking for routes. On the thread pool, the
+engines' reflection search was 61 %, and most of that was sorting the thousands of faces within 260 m of the path.
+
+Two exact cuts (2026-12-11): the faces are gathered through a bitset and read back in order, with no sort (the search
+went from 61 to 42 % of the pool), and the two-edge minimiser works out the far edge's half of each step once instead
+of 49 times (MinimiseOnPair 30 to 20 % of the acoustic worker). The minimiser's answers were checked against the old
+code to the bit over 200,000 random edge pairs, degenerate edges included. Together they save about 0.3 of a core.
+
+What leads now is the near engines in full, about 2.6 cores. Cutting them changes what is heard: fewer full engines,
+tables nearer the listener, or a cheaper exhaust network.

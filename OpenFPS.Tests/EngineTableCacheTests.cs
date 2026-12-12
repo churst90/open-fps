@@ -76,8 +76,9 @@ public class EngineTableCacheTests
         var dir = Directory.CreateTempSubdirectory("openfps-tables-");
         try
         {
-            // A profile object of its own, so no other test's entry answers for it.
-            var e = MachineRegistry.VehicleFor("i4_midsize").Engine with { };
+            // A model of its own, so no other test's entry answers for it (equal models share one).
+            var i4 = MachineRegistry.VehicleFor("i4_midsize").Engine;
+            var e = i4 with { BoreMm = i4.BoreMm + 0.03f };
             using (var f = File.Create(EngineTables.FileOf(dir.FullName, e, EngineTables.Key(e, Rate, true))))
                 Coarse(e).Write(f, EngineTables.Key(e, Rate, true));
             EngineTables.Folder = dir.FullName;
@@ -93,5 +94,22 @@ public class EngineTableCacheTests
             EngineTables.Folder = null;
             dir.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public void EqualModelsShareOneTable()
+    {
+        // Each mower makes its engine's profile anew: six mowers were six recordings and six tables held.
+        var i4 = MachineRegistry.VehicleFor("i4_midsize").Engine;
+        var first = i4 with { BoreMm = i4.BoreMm + 0.05f };
+        var again = first with { };
+        Assert.NotSame(first, again);
+        var table = Coarse(first);
+        EngineTables.Install(first, Rate, true, table);
+        Assert.Null(EngineTables.For(again, Rate, true));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        EngineTable? t = null;
+        while (t == null && clock.Elapsed.TotalSeconds < 10) { Thread.Sleep(20); t = EngineTables.For(again, Rate, true); }
+        Assert.Same(table, t);
     }
 }

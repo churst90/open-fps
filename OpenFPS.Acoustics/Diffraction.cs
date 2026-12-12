@@ -198,22 +198,50 @@ public static class Diffraction
     private static void MinimiseOnPair(Vector3 a1, Vector3 b1, Vector3 a2, Vector3 b2, Vector3 from, Vector3 to,
                                        out float t, out float u)
     {
+        // The far end's half of the second edge's unfolding is the same at every step: worked out once, the same sums
+        // in the same order as MinimiseOnEdge, so the answer is unchanged to the bit.
+        var far = new FarEnd(a2, b2, to);
         float lo = 0f, hi = 1f;
         for (int i = 0; i < 24; i++)
         {
             float m1 = lo + (hi - lo) / 3f, m2 = hi - (hi - lo) / 3f;
-            if (BestVia(a1, b1, a2, b2, m1, from, to, out _) <= BestVia(a1, b1, a2, b2, m2, from, to, out _)) hi = m2;
+            if (BestVia(a1, b1, in far, m1, from, out _) <= BestVia(a1, b1, in far, m2, from, out _)) hi = m2;
             else lo = m1;
         }
         t = (lo + hi) * 0.5f;
-        BestVia(a1, b1, a2, b2, t, from, to, out u);
+        BestVia(a1, b1, in far, t, from, out u);
     }
 
-    private static float BestVia(Vector3 a1, Vector3 b1, Vector3 a2, Vector3 b2, float t, Vector3 from, Vector3 to, out float u)
+    /// <summary>What <see cref="MinimiseOnEdge"/> works out from the edge and its far point alone.</summary>
+    private readonly struct FarEnd
+    {
+        public readonly Vector3 A, B, To, Ab;
+        public readonly float Len2, ST, RT;
+
+        public FarEnd(Vector3 a, Vector3 b, Vector3 to)
+        {
+            A = a; B = b; To = to;
+            Ab = b - a;
+            Len2 = Ab.LengthSquared();
+            ST = Vector3.Dot(to - a, Ab) / Len2;
+            RT = Vector3.Distance(to, a + Ab * ST);
+        }
+
+        public float Minimise(Vector3 from)
+        {
+            if (Len2 < 1e-12f) return 0.5f;
+            float sF = Vector3.Dot(from - A, Ab) / Len2;
+            float rF = Vector3.Distance(from, A + Ab * sF);
+            float s = rF + RT > 1e-9f ? sF + (ST - sF) * rF / (rF + RT) : 0.5f * (sF + ST);
+            return Math.Clamp(s, 0f, 1f);
+        }
+    }
+
+    private static float BestVia(Vector3 a1, Vector3 b1, in FarEnd far, float t, Vector3 from, out float u)
     {
         Vector3 p = Vector3.Lerp(a1, b1, t);
-        u = MinimiseOnEdge(a2, b2, p, to);
-        return Vector3.Distance(from, p) + Detour(a2, b2, u, p, to);
+        u = far.Minimise(p);
+        return Vector3.Distance(from, p) + Detour(far.A, far.B, u, p, far.To);
     }
 
     private static float Detour(Vector3 a, Vector3 b, float t, Vector3 from, Vector3 to)

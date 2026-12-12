@@ -263,11 +263,15 @@ public sealed class EngineReflections
         nodes = OpenFPS.Geometry.BvhBuilder.Build(lo, hi, surfaces.Count, 4, out order);
     }
 
-    /// <summary>In the order the list holds them.</summary>
+    /// <summary>In the order the list holds them: marked in a bitset and read back in order. Sorting the thousands of
+    /// faces within reach of a street was more than half the engines' reflection search.</summary>
     private static void FacesNear(OpenFPS.Geometry.BvhNode[]? nodes, int[] order, Vector3 at, float radius, List<int> into)
     {
         into.Clear();
         if (nodes == null) return;
+        var bits = _faceBits;
+        if (bits == null || bits.Length < (order.Length + 63) >> 6) _faceBits = bits = new ulong[(order.Length + 63) >> 6];
+        int first = int.MaxValue, last = -1;
         var min = at - new Vector3(radius); var max = at + new Vector3(radius);
         Span<int> stack = stackalloc int[OpenFPS.Geometry.BvhBuilder.MaxDepth + 2];
         int sp = 0;
@@ -278,13 +282,28 @@ public sealed class EngineReflections
             if (n.Max.X < min.X || n.Min.X > max.X || n.Max.Y < min.Y || n.Min.Y > max.Y || n.Max.Z < min.Z || n.Min.Z > max.Z) continue;
             if (n.Count > 0)
             {
-                for (int i = n.LeftFirst; i < n.LeftFirst + n.Count; i++) into.Add(order[i]);
+                for (int i = n.LeftFirst; i < n.LeftFirst + n.Count; i++)
+                {
+                    int f = order[i], w = f >> 6;
+                    bits[w] |= 1UL << (f & 63);
+                    if (w < first) first = w;
+                    if (w > last) last = w;
+                }
                 continue;
             }
             stack[sp++] = n.LeftFirst + 1; stack[sp++] = n.LeftFirst;
         }
-        into.Sort();
+        for (int w = first; w <= last; w++)
+        {
+            ulong b = bits[w];
+            if (b == 0) continue;
+            bits[w] = 0;
+            for (; b != 0; b &= b - 1) into.Add((w << 6) + System.Numerics.BitOperations.TrailingZeroCount(b));
+        }
     }
+
+    // Left all zero by each search; one a thread, as the one-off sounds' search runs beside the engines'.
+    [ThreadStatic] private static ulong[]? _faceBits;
 
     /// <summary>
     /// A stable id for the infinite plane a face lies in: its normal and its distance from the
