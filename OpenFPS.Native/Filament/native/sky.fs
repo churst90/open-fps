@@ -73,3 +73,11 @@ vec3 bounceHere(highp vec3 p, vec3 n) {
     vec4 cell = skyCell(p, n);
     return materialParams.bounceColour * ((cell.z * (1.0 - n.y) + cell.w * (1.0 + n.y)) * 0.5 * 0.31830989);
 }
+
+// The light an open face takes from the part of its sky the town hides: the town's lit facades and pavement, of the
+// radiance hiddenLight (cd/m2 for an albedo of 1, the daylight's reflection off a lambertian town), by the share the
+// sky map says is hidden. Not the undersides of bodies (bodiesOver): the belly of a car is dark, not lit town.
+vec3 hiddenHere(highp vec3 p, vec3 n) {
+    if (materialParams.skyFrame.z <= 0.0 || !skyOpen(p, n)) return vec3(0.0);
+    return materialParams.hiddenLight * (1.0 - skyCell(p, n).x);
+}

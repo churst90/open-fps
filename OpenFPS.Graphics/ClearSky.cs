@@ -23,9 +23,10 @@ public static class ClearSky
     /// Elvidge, Mon. Not. R. Astron. Soc. 328, 2001). The sky never falls below it.</summary>
     public const double NightRadianceCdM2 = 2e-4;
 
-    /// <summary>How much of the lamps' light the lit town sends back up: Garstang's average ground reflectance (PASP 98,
-    /// 1986), the road, pavements and walls under the lamps together.</summary>
-    public const double GlowGroundReflectance = 0.15;
+    /// <summary>How much light the town sends back up, lamps' or the day's: Garstang's average ground reflectance (PASP 98,
+    /// 1986), the road, pavements and walls together. The lit ground under the cube's horizon and the town that hides an
+    /// open face's sky (<see cref="TownLight"/>) are both lit by it.</summary>
+    public const double GroundReflectance = 0.15;
 
     /// <summary>The scale heights of the air's molecules and its haze, metres: Garstang's 1/c and 1/a (0.104 and 0.657
     /// per km, PASP 98, 1986).</summary>
@@ -47,7 +48,20 @@ public static class ClearSky
     /// top of the face, in absolute radiance (cd/m2).</param>
     /// <param name="RadianceSh">Nine RGB radiance coefficients in Filament's basis (index l(l+1)+m).</param>
     /// <param name="HorizontalLux">The level surface's illuminance from the sky, lux, the model's own integral.</param>
-    public sealed record Cube(int Size, float[] Faces, float[] RadianceSh, double HorizontalLux);
+    /// <param name="HiddenLight">The radiance of the lit ground below the horizon, linear cd/m2 (<see cref="TownLight"/>
+    /// at this sun): what an open face takes from the sky the town hides, for an albedo of 1. It has only the sun's and the sky's
+    /// light: the host zeroes it when the moon is the light.</param>
+    /// <param name="HorizontalColour">The sky's colour on a level surface, linear, luminance 1 (zero in a cube made by hand).</param>
+    public sealed record Cube(int Size, float[] Faces, float[] RadianceSh, double HorizontalLux, Vector3 HiddenLight = default,
+                              Vector3 HorizontalColour = default);
+
+    /// <summary>
+    /// The radiance of a lambertian town lit by the day, linear cd/m2: <see cref="GroundReflectance"/> times the sun's
+    /// illuminance on a level surface in its colour plus the sky's horizontal illuminance in its colour, over pi (a matt
+    /// surface sends E rho / pi into every direction). Both colours have luminance 1.
+    /// </summary>
+    public static Vector3 TownLight(double sunLevelLux, Vector3 sunColour, double skyHorizontalLux, Vector3 skyColour)
+        => (float)(GroundReflectance / Math.PI) * ((float)sunLevelLux * sunColour + (float)skyHorizontalLux * skyColour);
 
     /// <summary>
     /// The clear sky's cube map for a sun direction (towards the sun, unit, game axes), with the sky's radiance
@@ -63,6 +77,8 @@ public static class ClearSky
         Span<double> basis = stackalloc double[9];
         double horizontal = 0.0;
         double texel = 4.0 / (size * (double)size);
+        // The sky first, to know its colour on a level surface; the lit ground under the horizon takes it.
+        var level = Vector3.Zero;
         for (int face = 0; face < 6; face++)
             for (int row = 0; row < size; row++)
             {
@@ -71,8 +87,34 @@ public static class ClearSky
                 {
                     float cx = 2f * (column + 0.5f) / size - 1f;
                     Vector3 to = FaceDirection(face, cx, cy);
-                    Vector3 radiance = Radiance(sunTo, to, bands) + (glow?.Toward(to) ?? Vector3.Zero);
+                    if (to.Y < 0f) continue;
+                    Vector3 radiance = Radiance(sunTo, to, bands);
                     int at = ((face * size + row) * size + column) * 4;
+                    faces[at] = radiance.X;
+                    faces[at + 1] = radiance.Y;
+                    faces[at + 2] = radiance.Z;
+                    level += radiance * (float)(to.Y * texel / Math.Pow(1.0 + cx * cx + (double)cy * cy, 1.5));
+                }
+            }
+        double elevation = Math.Asin(Math.Clamp(sunTo.Y, -1f, 1f)) * 180.0 / Math.PI;
+        float skyLuma = Vector3.Dot(level, new Vector3(0.2126f, 0.7152f, 0.0722f));
+        Vector3 skyColour = skyLuma > 1e-9f ? level / skyLuma : Vector3.One;
+        double sunLevel = Sunlight.DirectNormalLux(elevation) * Math.Max(0.0, Math.Sin(elevation * Math.PI / 180.0));
+        // The sun's light is only there with the sun up; the sky's horizontal figure carries the twilight's fall by itself.
+        Vector3 town = TownLight(elevation > 0.0 ? sunLevel : 0.0, Sunlight.Color(Math.Max(0.0, elevation)),
+                                 Sunlight.SkyHorizontalLux(elevation), skyColour);
+        Vector3 ground = Vector3.Max(town, Night());
+        for (int face = 0; face < 6; face++)
+            for (int row = 0; row < size; row++)
+            {
+                float cy = 1f - 2f * (row + 0.5f) / size;
+                for (int column = 0; column < size; column++)
+                {
+                    float cx = 2f * (column + 0.5f) / size - 1f;
+                    Vector3 to = FaceDirection(face, cx, cy);
+                    int at = ((face * size + row) * size + column) * 4;
+                    Vector3 radiance = to.Y < 0f ? ground : new Vector3(faces[at], faces[at + 1], faces[at + 2]);
+                    radiance += glow?.Toward(to) ?? Vector3.Zero;
                     faces[at] = radiance.X;
                     faces[at + 1] = radiance.Y;
                     faces[at + 2] = radiance.Z;
@@ -94,7 +136,7 @@ public static class ClearSky
             }
         var radianceSh = new float[27];
         for (int i = 0; i < 27; i++) radianceSh[i] = (float)sh[i];
-        return new Cube(size, faces, radianceSh, horizontal);
+        return new Cube(size, faces, radianceSh, horizontal, town, skyColour);
     }
 
     /// <summary>
@@ -189,7 +231,7 @@ public static class ClearSky
 
     /// <summary>
     /// The town's own light in its sky, cd/m2 in linear sRGB, at a few heights and bearings round the eye. Each lit
-    /// street lamp's light lands under it and <see cref="GlowGroundReflectance"/> of it goes back up, spread as a lambertian
+    /// street lamp's light lands under it and <see cref="GroundReflectance"/> of it goes back up, spread as a lambertian
     /// surface spreads it; the air scatters it once toward the eye, the molecules by Rayleigh's phase function and the haze
     /// by Henyey and Greenstein's, each thinning with its own scale height. Summed along each line of sight, it is brightest
     /// low over the town and dim overhead when the town is small beside the haze's height, and bluer than the lamps since the
@@ -203,7 +245,7 @@ public static class ClearSky
         foreach (var lamp in lit)
             if (lamp.Photocell)
                 lamps.Add((lamp.At.X - eye.X, lamp.At.Z - eye.Z,
-                           ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)(lamp.Fitting.Lumens * GlowGroundReflectance)));
+                           ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)(lamp.Fitting.Lumens * GroundReflectance)));
         var values = new Vector3[Glow.Heights.Length * Glow.Bearings];
         if (lamps.Count == 0) return new Glow(values);
         double tauHaze = (Sunlight.ClearSkyTurbidity - 1.0) * Sunlight.RayleighOpticalDepth(0.550);

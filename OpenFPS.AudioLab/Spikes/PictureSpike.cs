@@ -208,7 +208,7 @@ public static class PictureSpike
                 var p = probeArg.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
                 var withDay = SkyMap.Build(snap.Geometry, eye, lamps: lamps.On(ClientGraphicsSystem.AmbientLux(sky), hour < 12f));
                 var cube = ClearSky.Make(sky.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
-                CoveredDaylight.Add(withDay, snap.Geometry, eye, ClientGraphicsSystem.DaylightOf(sky, cube.HorizontalLux));
+                CoveredDaylight.Add(withDay, snap.Geometry, eye, ClientGraphicsSystem.DaylightOf(sky, cube.HorizontalLux, cube.HorizontalColour));
                 for (int k = 0; k + 1 < p.Length; k += 2)
                 {
                     int c = Math.Clamp((int)MathF.Floor((p[k] - skyMap.Origin.X) / skyMap.CellMetres), 0, skyMap.Size - 1);

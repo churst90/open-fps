@@ -120,6 +120,7 @@ public sealed class ClientGraphicsSystem
     // handed over finished (docs/GRAPHICS.md 7.1, stage 3 step 2).
     private ClearSky.Cube? _sky;
     private ClearSky.Cube? _appliedSky;
+    private Vector3 _appliedHidden;
     private Vector3 _skySunTo;
     private volatile bool _skyWorking;
     // The town's glow in its sky, found with the sky map from the lamps lit round the eye, and the glow the cube has.
@@ -773,7 +774,8 @@ public sealed class ClientGraphicsSystem
         _skyMapWorld = world;
         _skyMapAt = eye;
         _skyMapTime = now;
-        var day = DaylightOf(light, Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light));
+        var daySky = Volatile.Read(ref _sky);
+        var day = DaylightOf(light, daySky?.HorizontalLux ?? SkyFallbackLux(light), daySky?.HorizontalColour ?? default);
         Runner(() =>
         {
             try
@@ -861,8 +863,20 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>The daylight outdoors the openings of a covered space let in (<see cref="CoveredDaylight"/>): the sun's
     /// light square on and the sky's on a level surface, none at night.</summary>
-    public static CoveredDaylight.Figures DaylightOf(SkyLight light, double skyHorizontalLux)
-        => light.MoonIsTheLight ? CoveredDaylight.Figures.None : new(light.SunTo, light.SunLux, skyHorizontalLux);
+    public static CoveredDaylight.Figures DaylightOf(SkyLight light, double skyHorizontalLux, Vector3 skyColour = default)
+    {
+        if (light.MoonIsTheLight) return CoveredDaylight.Figures.None;
+        // The colour is the sun's on a level surface and the sky's, weighted by the lux each lays there.
+        double sun = light.SunLux * Math.Max(0.0, light.SunTo.Y);
+        var mixed = light.SunColor * (float)sun + (skyColour == default ? Vector3.One : skyColour) * (float)skyHorizontalLux;
+        float luma = Vector3.Dot(mixed, new Vector3(0.2126f, 0.7152f, 0.0722f));
+        return new(light.SunTo, light.SunLux, skyHorizontalLux, luma > 1e-9f ? mixed / luma : default);
+    }
+
+    /// <summary>The radiance of the town the sky cube's horizon hides, cd/m2 for an albedo of 1 (<see cref="ClearSky.TownLight"/>),
+    /// and none when the moon is the light.</summary>
+    public static Vector3 HiddenLightOf(SkyLight light, ClearSky.Cube cube)
+        => light.MoonIsTheLight ? Vector3.Zero : cube.HiddenLight;
 
     private static double SkyFallbackLux(SkyLight light)
     {
@@ -916,6 +930,9 @@ public sealed class ClientGraphicsSystem
                 scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
                 _appliedSky = sky;
             }
+            // The hidden sky is the day's, so the moon taking over zeroes it though the cube stays: a few multiplies a frame.
+            var hidden = HiddenLightOf(light, sky);
+            if (hidden != _appliedHidden && scene.HiddenLight(hidden)) _appliedHidden = hidden;
         }
         else if (!_fallbackSky)
         {
@@ -1695,12 +1712,13 @@ public sealed class ClientGraphicsSystem
                                                   world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux));
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
+        scene.HiddenLight(HiddenLightOf(light, sky));
         scene.SunShadows();
         scene.AmbientOcclusion();
         if (world != null)
         {
             var map = SkyMap.Build(world, eye, lamps: on);
-            CoveredDaylight.Add(map, world, eye, DaylightOf(light, sky.HorizontalLux));
+            CoveredDaylight.Add(map, world, eye, DaylightOf(light, sky.HorizontalLux, sky.HorizontalColour));
             scene.SkyCells(map, map.Halves());
             if (dry)
             {
