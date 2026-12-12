@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-11
+- **Outdoor shade lit by the ground and the town (2026-12-11).** Below the horizon, the sky light was the horizon sky's
+  blue. It is now sunlit ground at Garstang's average reflectance, 0.15. The part of an open place's sky that
+  buildings hide now gives that place the town's reflected daylight, where before it gave nothing. By day the covered
+  spaces' bounce light is no longer drawn in the lamps' colour. At winter noon a shaded sidewalk goes from 95/113/141
+  to 117/132/154; brick in shade is darker, sunlit ground and the sky do not change, and night is unchanged. The
+  native library gains `ofg_hidden_light`. Numbers are in docs/GRAPHICS.md, "Outdoor shade, as built".
+- **Darks lifted in the tone curve (2026-12-11).** Exposed light below mid-grey is raised to 0.75 before the curve, so
+  a garage deck seen from a sunny street, deep shade and the dark at night keep some detail; it costs nothing a frame.
+  From the street the decks go from luma 2 to 7, still dark: only local adaptation would make them read. The native
+  library gains `ofg_tone_curve`. Numbers are in docs/GRAPHICS.md, "The toe, as built".
 - **Engine tables kept on disk (2026-12-11, docs/EFFICIENCY.md stage 5).** A far engine's table took 27 to 40 s of a
   core to record, four to six minutes for the city's nine models at every start. Now each is kept beside the door
   renders (rendercache/engine-<hash>-v1) and read back in 4 to 8 ms; the folder is named by a hash of the engine

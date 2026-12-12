@@ -58,8 +58,30 @@ public sealed class Scene : IDisposable
     /// </summary>
     public bool ToneMap(ToneMapper kind)
     {
+        try { return F.ofg_tone_curve(_handle, (int)kind, ToeGamma, ToeMidPoint) != 0; }
+        catch (EntryPointNotFoundException) { }
         try { return F.ofg_tone_mapper(_handle, (int)kind) != 0; }
         catch (EntryPointNotFoundException) { return false; }
+    }
+
+    /// <summary>
+    /// The power the exposed light below <see cref="ToeMidPoint"/> is raised to before the curve: under 1 it lifts the
+    /// darks, as the eye sees into a doorway off a sunlit street that a camera shows black. OPENFPS_TOE ("gamma,mid")
+    /// sets both for one run, to bracket them by their pixels. 0.75 was chosen from pictures, not a source: against 1
+    /// and 0.85 it gave the darkest quarter of a parking deck seen from a winter-noon street luma 11 against 4, a
+    /// shaded street's median 94 against 84, and a lamp-lit street at 22:00 its median 11 against 4 with its lamps
+    /// unchanged (docs/GRAPHICS.md, "The toe").
+    /// </summary>
+    public static float ToeGamma { get; set; } = Toe(0, 0.75f);
+
+    /// <summary>The exposed light where the lifted darks rejoin the curve: mid-grey, the meter's reference.</summary>
+    public static float ToeMidPoint { get; set; } = Toe(1, 0.18f);
+
+    private static float Toe(int part, float otherwise)
+    {
+        var parts = Environment.GetEnvironmentVariable("OPENFPS_TOE")?.Split(',');
+        return parts is { Length: 2 } && float.TryParse(parts[part], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : otherwise;
     }
 
     internal bool AttachWindow(ulong window, uint width, uint height, bool readable, out string error)

@@ -632,6 +632,71 @@ here.
 **Test.** `CoveredDaylightTests`: an open door lets the lawn in and less the deeper, a shut door and night add
 nothing, the open lawn is unchanged, a third of the sky lights it less but the sun stays.
 
+### Outdoor shade, as built (2026-12-11)
+
+Cody's captures at noon had the shade too blue and dark. At (7.4, 31.8) looking south at 13:00 on day 345 a shaded
+concrete sidewalk read 95/113/141 against sunlit pavement at 175/169/168. Two lights were missing, and one colour was
+wrong.
+
+**The ground under the horizon.** `ClearSky.Make` gave every direction below the horizon the horizon sky's radiance,
+so the cube's lower half was bright blue sky. It feeds Filament's ambient light and its reflections, so every face
+looking partly down was lit from below by blue sky. Below the horizon is now a lambertian ground,
+`GroundReflectance (0.15, Garstang's average, PASP 98, 1986) x (sun on a level surface x sun colour + sky horizontal
+lux x sky colour) / pi` (`ClearSky.TownLight`). Under the horizon the sun term is 0 and the sky term is
+`Sunlight.SkyHorizontalLux`, which carries the twilight's fall, so the cube does not jump at sunrise.
+`HorizontalLux` is still the upper half's integral.
+
+**The town that hides the sky.** The shaders scale the sky light by the share of sky a place sees. For a face in
+the open, the share the buildings hide got nothing, though it is the town's lit facades and pavement. A new material
+parameter `hiddenLight` (the same `TownLight` figure, set by `ofg_hidden_light`, zero when the moon is the light) adds
+`albedo x (1 - open share) x hiddenLight` to an open face's emissive, beside the covered faces' bounce. Vehicles over a
+place (`bodiesOver`) are not counted: under a car is dark, not lit town.
+
+**The bounce colour.** `SkyMap.BounceColour` was the lamps' mean colour, and lamps with no photocell burn all day,
+so the covered daylight `CoveredDaylight.Add` puts in the same cells was drawn in lamp colour by day. The map's one
+colour is now the lux-weighted mix of the lamps' light and the daylight's.
+
+**Numbers** (red/green/blue, 0 to 255, at the spot above):
+
+| | 13:00 before | 13:00 after | 08:00 before | 08:00 after |
+|---|---|---|---|---|
+| shaded sidewalk | 95/113/141 | 117/132/154 | 137/146/149 | 147/154/156 |
+| near road | 48/62/80 | 52/65/82 | 86/94/90 | 86/95/92 |
+| sunlit far walk | 175/169/168 | 173/168/167 | 217/206/175 | 215/204/173 |
+| brick in shade | 81/51/44 | 66/46/41 | 94/63/42 | 68/52/38 |
+
+The sky is unchanged and 21:00 is byte-identical. Brick in shade is darker because a wall's lower half now sees
+ground at 0.15 rather than bright horizon sky. The sidewalk is still bluish: shade under a clear sky is, and no white
+balance was added.
+
+Rain streaks are fainter: a drop shows what lies behind it over 165 degrees, half of it below the horizon. In
+`Rain_streaks_the_open_air_and_not_under_a_roof` the streaked share of the open picture fell from over 1 % to
+0.57 %. The roofed and dry pictures read 0.00 %, and its limits now sit between.
+
+### The toe, as built (2026-12-11)
+
+The garage seen from the street drew black: its decks are about 1/60 of the street's light even with covered
+daylight, a few greys at the street's exposure. The eye sees into such a doorway by adapting locally, which Filament
+does not do. A local adaptation pass would cost an estimated 0.5 to 1 ms a frame and risks halos at bright edges, so
+the cheaper step was taken: the tone curve's darks are lifted. Before the curve, exposed light below mid-grey (0.18) is
+raised to a power of 0.75 (Filament's `curves`, continuous at mid-grey). The curve is a table Filament already reads,
+so it costs nothing a frame. `ofg_tone_curve(g, kind, gamma, mid)` is new; `ofg_tone_mapper` is unchanged and an
+older library keeps the old curve. `OPENFPS_TOE=gamma,mid` sets both for one run.
+
+0.75 was chosen from pictures, not from a source. Against 1 and 0.85, luma at each spot:
+
+| | toe 1 | toe 0.85 | toe 0.75 |
+|---|---|---|---|
+| deck from (-2, 38) heading 270, 13:00, darkest quarter (p25) | 4 | 7 | 11 |
+| shaded street (7.4, 31.8) heading 180, 13:00, median | 84 | 90 | 94 |
+| lamp-lit street (7, 121) heading 0, 22:00, median | 4 | 7 | 11 |
+| the same three, brightest 5 % | 172, 191, 120 | 172, 191, 122 | 172, 191, 123 |
+
+From Cody's spot, (9.2, 72.4) heading 270 at 13:00, deck ceilings go from 2.1 to 7.0 and 1.5 to 4.9. That is about
+three times brighter but still dark. Lifting more would flatten the whole picture; only local adaptation would read the
+deck from the street. The dipped-beam test now measures the spill above the cut-off as a share of the light below it,
+not as a margin in screen levels. The toe took the spill from 4.9 to 14.2 and the light below from 81 to 91.
+
 ### Stage 3, step 6, lamps, as built (2026-12-08)
 
 Lamps are map objects the city's generator places, found by the client from the prefab id every entity already

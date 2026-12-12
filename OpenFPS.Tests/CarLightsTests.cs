@@ -402,7 +402,9 @@ public class CarLightsTests
         var above = new Vector3(beam.At.X, cut + 0.5f, wallZ - 0.01f);
         float belowLit = At(lit!, below), aboveLit = At(lit!, above), aboveDark = At(dark!, above);
         Assert.True(belowLit > 3f * aboveLit + 20f, $"below {belowLit}, above {aboveLit}");
-        Assert.True(aboveLit < aboveDark + 12f, $"above lit {aboveLit}, above dark {aboveDark}");
+        // A share of the beam below, not a margin in screen levels: the tone curve's lifted darks (Scene.ToeGamma) took
+        // the faint spill above from 4.9 to 14.2 and the beam below from 81 to 91 (12-11).
+        Assert.True(aboveLit - aboveDark < 0.2f * (belowLit - aboveDark), $"above lit {aboveLit}, above dark {aboveDark}, below {belowLit}");
     }
 
     /// <summary>
