@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Near engines (2026-12-12, changes.md). Renders in ~/openfps-listen/starve-hold/: clean, drop (as it was) and hold
+  for two cars. In the game, `/tp 13.5 -98.5 0` by the garage with the graphics on: engines that cut in and out
+  should now hold through short stalls. Let the client run a few minutes first so the tables are built; `/enginedetail`
+  says how many are ready.
 - A thrown thing sliding on the floor (2026-12-09, docs/PHYSICS_BOUNDARY.md 18.25). Restart the server and update the
   client (the wire hash moves). `/give cardboard_box`, `/give first_aid_kit`, `/give water_bottle` and `/give basket`,
   and Shift+Q each to throw it. In the hangar's middle (`/tp 254.0 190.0 0.1`, 260 mm of concrete under a steel roof,

@@ -164,7 +164,7 @@ A far engine (EngineDetail.Reduced) whose model has a table reads it instead of 
 first asked for (EngineTables), in the game's settings: rpm steps of 8 %, four cycles a point and five loads (the plate
 shut, 0.25, 0.45 and 0.7 bar and wide open for petrol; 3, 25 and 67 % of the boost for a turbo diesel), stored as 16
 bits with a scale per tap and point. That is a third of the set Cody heard. A model takes 27 to 40 s of one core to
-build and holds 13 to 17 MB; the budget is 256 MB (OPENFPS_ENGINE_TABLES_MB). Until its table is ready an engine runs
+build and holds 13 to 17 MB; the budget is 512 MB (OPENFPS_ENGINE_TABLES_MB; 256 until 2026-12-12, under the city fleet's 330), and up to three builders run at once (one until 2026-12-12). Until its table is ready an engine runs
 at half rate as before.
 
 In the lab the engine's speed came from the engine itself; in the game nothing is integrated, so the table carries a

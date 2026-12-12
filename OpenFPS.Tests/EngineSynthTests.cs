@@ -462,10 +462,56 @@ public class EngineSynthTests
 
         Assert.Equal(rpmBefore, voice.Engine.Rpm);
         Assert.True(voice.Starves > starvesBefore, "a starved block was not reported");
-        // Ramped out of the last sample, silent by the end of the block.
-        Assert.Equal(0f, buf[^1], 6);
-        // And it did not fall behind: a starved block is a gap.
+        // It did not fall behind: a starved block is a gap (held, AStarvedVoiceHoldsItsLastCycleThenGoesQuiet).
         Assert.Equal(playedBefore + buf.Length, voice.Played);
+    }
+
+    /// <summary>
+    /// A starved voice repeats its engine's last cycle instead of dropping out: no step in, about its own level, quiet
+    /// once the producer has been gone a third of a second, and no step back out when it returns. A starve was a 1.3 ms
+    /// ramp to silence and a step back, 150 to 350 a second near the garage with the game drawing (2026-12-12).
+    /// </summary>
+    [Fact]
+    public void AStarvedVoiceHoldsItsLastCycleThenGoesQuiet()
+    {
+        var v = VehicleProfile.StockCar;
+        float speed = 120f / 3.6f;
+        var voice = new EngineVoiceState(v, 48000f, 5) { TargetSpeed = speed };
+        voice.PlaceAtSpeed(speed);
+        voice.Produce();
+        var buf = new float[512];
+        float last = 0f, live = 0f, liveStep = 0f;
+        while (voice.Lead >= buf.Length)
+        {
+            voice.Consume(buf);
+            live = Rms(buf);
+            liveStep = MathF.Max(liveStep, MaxStep(buf, buf[0]));
+            last = buf[^1];
+        }
+
+        // Short of a block: held at about its own level, joined without a step.
+        voice.Consume(buf);
+        Assert.InRange(Rms(buf), live * 0.5f, live * 2f);
+        Assert.True(MaxStep(buf, last) <= liveStep * 1.5f, $"a step into the hold: {MaxStep(buf, last):F4} against {liveStep:F4} live");
+
+        // A third of a second on, quiet: a lost producer is not a loop.
+        for (int i = 0; i < 32; i++) voice.Consume(buf);
+        Assert.Equal(0f, Rms(buf), 6);
+
+        // Back, and out of the hold without a step.
+        last = buf[^1];
+        voice.Produce();
+        voice.Consume(buf);
+        Assert.True(Rms(buf) > 1e-4f, "the voice did not come back");
+        Assert.True(MaxStep(buf, last) <= liveStep * 1.5f, $"a step out of the hold: {MaxStep(buf, last):F4} against {liveStep:F4} live");
+    }
+
+    /// <summary>The largest sample-to-sample step in a block, counting from the sample before it.</summary>
+    private static float MaxStep(float[] b, float before)
+    {
+        float m = MathF.Abs(b[0] - before);
+        for (int i = 1; i < b.Length; i++) m = MathF.Max(m, MathF.Abs(b[i] - b[i - 1]));
+        return m;
     }
 
     /// <summary>

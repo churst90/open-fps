@@ -1,6 +1,22 @@
 # Changes
 
 ## 2026-12-12
+- **Near engines: the tables get built, and a starving engine holds instead of dropping out (2026-12-12).** By the
+  garage with the game drawing, the engine render pool took 7 cores and engines starved up to 415 times a second, heard
+  as cars cutting in and out.
+  - Few far engines had their tables. Cody's machine had 6 of the city's 23 after two sessions: one builder thread,
+    whose lowest priority does nothing on Linux, and a 256 MB budget under the fleet's 330 MB. With the tables built,
+    the same scene's pool takes about 3 cores. There are now up to three builders (an eighth of the cores), niced to 19
+    on Linux so they take only idle time, and the budget is 512 MB. From an empty folder the city bench built 15 of the
+    23 in four minutes. The tables are the approved ones; only more engines read theirs sooner.
+  - A starved block was a 1.3 ms ramp to silence and a step back. Now the voice repeats its engine's last cycle,
+    taken from what it has just played, and eases each join over 64 samples. After 150 ms the hold fades out over
+    150 ms more, and the live voice comes back in a 10 ms crossfade. A starve is still a gap, never a delay: the play
+    position keeps wall clock. In `--starve-hold`, one engine starved every second for 20 to 300 ms: the drop left
+    940 ms of holes and 4 to 10 clicks in 12 s, and the hold leaves 20 ms (only at the end of the 300 ms stalls) and
+    no clicks. Nothing changes while a voice is fed, so no approved render moves.
+  - `--city-load engines=1` prints the pool's cores each second and each engine's cost by state, for the next step
+    (quiet near engines to a table, ranked by level), which waits on Cody.
 - **Sean's following driver is back, and the sport four holds its idle (2026-12-12).** Sean's patch 0001 (ec34d88d)
   returns with 700c8190's lift-off test: the city's drivers read a change in their target speed as it is, the throttle
   leads by 0.21 of it and the brake answers it in full. It was taken out of 0.8.0 because the i4_sport_street stalled

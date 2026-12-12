@@ -443,9 +443,9 @@ public sealed class EngineTable
 }
 
 /// <summary>
-/// The engine tables a process has, by model: asked for by a far voice that has none yet, built one at a time on a
-/// thread of their own at the lowest priority, never where sounds are placed or mixed. Until one is ready the voice
-/// runs at half rate as before. They are held to a budget (OPENFPS_ENGINE_TABLES_MB, 256 by default); a model past it
+/// The engine tables a process has, by model: asked for by a far voice that has none yet, built a few at a time on
+/// threads of their own at the lowest priority, never where sounds are placed or mixed. Until one is ready the voice
+/// runs at half rate as before. They are held to a budget (OPENFPS_ENGINE_TABLES_MB, 512 by default); a model past it
 /// keeps the half-rate engine.
 ///
 /// A built table is kept on disk where the host says (<see cref="Folder"/>; the client's is beside its door renders),
@@ -489,12 +489,27 @@ public static class EngineTables
     private static Entry[] _entries = [];
     private static readonly object Gate = new();
     private static readonly BlockingCollection<Entry> Queue = new();
-    private static Thread? _worker;
+    /// <summary>Models with no table kept on disk, to record once every kept one has been read.</summary>
+    private static readonly ConcurrentQueue<Entry> ToRecord = new();
+    private static bool _started;
     private static long _bytes;
 
-    /// <summary>The most the tables may hold, bytes.</summary>
+    /// <summary>
+    /// Tables built at once. One builder took half a minute a model on an idle machine, and on Cody's with the game
+    /// drawing it had built 6 of the city's 23 after two sessions (2026-12-12): the rest ran at half rate, 0.1 to 0.25 of
+    /// a core each against a table's 0.05, and the render pool needed 7 cores where 3 do. The builders run below
+    /// everything else (<see cref="LowerThread"/>), so they take only the cores nothing else wants.
+    /// </summary>
+    private static readonly int Builders = Math.Clamp(System.Environment.ProcessorCount / 8, 1, 3);
+
+    /// <summary>Puts the calling builder below the mixer, the engine producers and the draw threads. The host sets it:
+    /// <see cref="Thread.Priority"/> does nothing on Linux, and the platform's call is not this library's.</summary>
+    public static Action<string>? LowerThread { get; set; }
+
+    /// <summary>The most the tables may hold, bytes. The city's 23 models hold 330 MB (2026-12-12); at 256 four of them
+    /// stayed at half rate for good.</summary>
     public static long BudgetBytes { get; set; } =
-        (long.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_ENGINE_TABLES_MB"), out long mb) ? mb : 256L) * 1024 * 1024;
+        (long.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_ENGINE_TABLES_MB"), out long mb) ? mb : 512L) * 1024 * 1024;
 
     /// <summary>What the tables built so far hold, bytes.</summary>
     public static long Bytes => Interlocked.Read(ref _bytes);
@@ -514,10 +529,11 @@ public static class EngineTables
             var entry = new Entry { Profile = e, Rate = rate, ValveJet = valveJet };
             Volatile.Write(ref _entries, [.. _entries, entry]);
             Queue.Add(entry);
-            if (_worker == null)
+            if (!_started)
             {
-                _worker = new Thread(Work) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "engine tables" };
-                _worker.Start();
+                _started = true;
+                for (int i = 0; i < Builders; i++)
+                    new Thread(Work) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "engine tables" }.Start();
             }
         }
         return null;
@@ -575,24 +591,30 @@ public static class EngineTables
 
     private static void Work()
     {
+        LowerThread?.Invoke("engine tables");
         // Those kept on disk first: a model half a minute in the recording must not hold back one read in a moment.
-        var toRecord = new Queue<Entry>();
         while (true)
         {
-            Entry entry;
+            Entry? entry;
             if (Queue.TryTake(out var next)) entry = next;
-            else if (toRecord.Count > 0) { Record(toRecord.Dequeue()); continue; }
-            else entry = Queue.Take();
-            entry.Key = KeyOrNull(entry);
-            // An equal model asked for under another profile plays that one's table: recorded once, held once.
-            if (entry.Key != null
-                && Volatile.Read(ref _entries).FirstOrDefault(x => x != entry && x.Same == null && x.Key == entry.Key) is { } same)
+            else if (ToRecord.TryDequeue(out var record)) { Record(record); continue; }
+            // A while, not for ever: another builder may queue a recording meanwhile.
+            else if (!Queue.TryTake(out entry, 500)) continue;
+            string? key = KeyOrNull(entry);
+            // An equal model asked for under another profile plays that one's table: recorded once, held once. Under the
+            // lock, so two builders keying two equal models at once do not each take the other for the one recorded.
+            lock (Gate)
             {
-                entry.Same = same;
-                continue;
+                entry.Key = key;
+                if (key != null
+                    && Volatile.Read(ref _entries).FirstOrDefault(x => x != entry && x.Same == null && x.Key == key) is { } same)
+                {
+                    entry.Same = same;
+                    continue;
+                }
             }
             if (Bytes >= BudgetBytes) entry.State = "over the budget";
-            else if (!Load(entry)) toRecord.Enqueue(entry);
+            else if (!Load(entry)) ToRecord.Enqueue(entry);
         }
     }
 

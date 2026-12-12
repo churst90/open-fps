@@ -111,7 +111,9 @@ public sealed class EngineRenderPool : IDisposable
                 {
                     long start = System.Diagnostics.Stopwatch.GetTimestamp();
                     voices[i].Produce(SliceSeconds);
-                    Interlocked.Add(ref _busyTicks, System.Diagnostics.Stopwatch.GetTimestamp() - start);
+                    long spent = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+                    Interlocked.Add(ref _busyTicks, spent);
+                    LabCost?.Invoke(voices[i], spent);
                 }
             }
             catch (Exception ex)
@@ -127,6 +129,10 @@ public sealed class EngineRenderPool : IDisposable
             Thread.Sleep(id < voices.Length ? 2 : 20);
         }
     }
+
+    /// <summary>Each visit's cost, stopwatch ticks, by voice: the lab's census of where the pool's time goes
+    /// (--city-load engines=1). Null in the game.</summary>
+    internal static Action<IRenderedVoice, long>? LabCost;
 
     /// <summary>The share of the workers' time spent rendering since the last call, 0 to 1, smoothed over
     /// a few calls: a long render is counted when it ends, all in one interval. For the log.</summary>

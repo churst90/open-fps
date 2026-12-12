@@ -636,6 +636,11 @@ had time: a fifty-wagon freight's 160 taps all took one train's lock, and each w
 one waited, so every car on that worker starved too (up to 3,224 starved blocks a second). A train
 renders without a lock now (docs/TRAINS.md, "Voicing a train"), and a slow voice holds up only itself.
 
+A starved block holds the engine's last cycle (2026-12-12): repeated from what the mixer has just played, each join
+eased over 64 samples, faded out after 150 ms over 150 ms more, and crossfaded back into the live voice over 10 ms.
+It was a 1.3 ms ramp to silence and a step back, heard as cars cutting in and out by the garage with the game drawing.
+The play position still keeps wall clock. `--starve-hold` renders one engine clean, dropped and held.
+
 A voice let go fades on its envelope, and is released only once the mixer has played the fade. The
 fade is rendered with the rest of the ring, up to 0.7 s ahead; released when it was rendered, as it was
 until 2026-10-07, the voice was stopped at full level and the fade never heard. That was the fountain
@@ -659,8 +664,9 @@ is always full; /enginedetail off keeps every engine full.
 Once its model's table is built, a far engine reads it instead of running at half rate (EngineTable,
 EngineSynth.Table.cs; docs/EFFICIENCY.md stage 5): the engine recorded on a dyno at rpm steps of 8 % and five loads,
 four cycles a point, read at its own crank angle with a crank of its own driven by the recorded torque. It costs
-about 1 % of a core against 7 to 10 at half rate. The tables are built one model at a time on a background thread
-as each model is first heard (EngineTables), within OPENFPS_ENGINE_TABLES_MB, and kept on disk beside the door renders
+about 1 % of a core against 7 to 10 at half rate. The tables are built on up to three background threads (an eighth of
+the cores), niced to 19 on Linux, as each model is first heard (EngineTables), within OPENFPS_ENGINE_TABLES_MB (512),
+and kept on disk beside the door renders
 (rendercache/engine-<hash>-v1), so a model is recorded once; read back it is ready in a few milliseconds. /enginedetail
 half keeps the half-rate engine.
 
