@@ -28,6 +28,9 @@ namespace OpenFPS.Tests;
 /// keeps the clatter's top in (the transit bus 5.8 dB down in the middle and 8.6 at the top, the sport four, the
 /// straight-six and the boxer 4.5 to 5.9 in the middle), the slip-on V-twin's packed cans take 9 to 10 dB off its
 /// cruise, the diesel truck falls 1.5 to 4.4, and the mild V8's open can rises 6.1 dB in the low band.
+/// Changed on purpose 2026-12-12 when Sean's following driver came back, by Cody's ear ("sound the same"): the turbo
+/// four rose 0.3 to 0.6 dB, all of it in the lift after the pull at the start of the window; its steady cruise is
+/// the same within 0.1 dB.
 /// </summary>
 public class CityFleetVoiceTests
 {
@@ -49,7 +52,7 @@ public class CityFleetVoiceTests
         ["i4_economy"] = (79.1f, 84.8f, 82.8f, 2540f),
         ["i4_midsize"] = (77.1f, 84.2f, 82.7f, 3196f),
         ["i4_sport_street"] = (94.5f, 95.3f, 85.3f, 3923f),
-        ["i4_turbo"] = (95.1f, 97.3f, 86.2f, 2994f),
+        ["i4_turbo"] = (95.5f, 97.9f, 86.5f, 2995f),
         ["i6_street"] = (76.8f, 84.5f, 83.0f, 2941f),
         ["mail_truck"] = (78.3f, 83.5f, 82.8f, 2345f),
         ["pickup_v8_flowmaster"] = (113.1f, 109.8f, 97.0f, 2756f),

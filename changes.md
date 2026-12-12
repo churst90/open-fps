@@ -1,6 +1,24 @@
 # Changes
 
 ## 2026-12-12
+- **Sean's following driver is back, and the sport four holds its idle (2026-12-12).** Sean's patch 0001 (ec34d88d)
+  returns with 700c8190's lift-off test: the city's drivers read a change in their target speed as it is, the throttle
+  leads by 0.21 of it and the brake answers it in full. It was taken out of 0.8.0 because the i4_sport_street stalled
+  at a stop. Two things made that stall, and both are fixed as rules.
+  - A foot on the brake no longer pulls away. Braking into a stop under its target with the clutch out, the car took
+    the launch branch, which opened the throttle to a third against the brake. The freed engine flared to 2,190 rpm,
+    its governor shut the air, and it died.
+  - The sport four's idle no longer hunts. In neutral with wall heat it swung 605 to 1,163 rpm about its 850, with
+    nothing driving it; with wall heat off it swung 694 to 976. Its long-overlap cam on four light cylinders makes more
+    torque as it speeds up near idle, so the engine takes away its own damping. A profile can now ask the idle
+    governor's rate term to work harder near idle (`EngineProfile.IdleRateDamping`, 0 by default, which leaves the
+    governor as it was). The 2.0 sport four takes 3, and the street car's four inherits it: 707 to 987 rpm with wall
+    heat, 742 to 948 without, in line with the V8 pickup's 705 to 870. Through the city's stops it now holds 734 to
+    950 rpm at a light, lowest 656, where with the driver alone it fell to 0 at 94.1 s.
+  No other engine's idle changes: every other profile leaves the damping at 0, and it is left out of a stored profile
+  at 0, so only the two sport fours' engine tables are recorded again. Cody heard the turbo four and the sport four
+  before and after the new driver as the same (2026-12-12), and the turbo four's approved cruise moved 0.3 to
+  0.6 dB, all of it in the lift after the pull.
 - Release 0.9.0: the server, both clients and library/v0.9.0 on one commit (`Directory.Build.props`).
   docs/LIBRARY_CHANGES.md has the version's notes: in sound, far engines played from recorded tables, the mixer and
   its tail workers on the fast cores, echoes and other rooms' reverb off the mixer, the wall brush, quieter threads

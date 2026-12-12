@@ -1982,6 +1982,8 @@ public sealed partial class EngineSynth
                 // it reached the trough at nothing and had to climb back from there, each dip deeper than the last, until
                 // wall heat's idle stalled after a stop on the city's streets (2026-12-02).
                 if (steady && MathF.Abs(err) > 0.1f) kd = 2.8f * unit;
+                // An engine that takes its own damping away near idle has it put back there, and no less away from it.
+                if (e.IdleRateDamping > 0f) kd = MathF.Max(kd, 1.4f * unit * e.IdleRateDamping);
                 float wants = _idleIntegral + e.IdleGovernorGain * (err * kp - rising * kd);
                 bool pinned = (wants <= 0f && err < 0f) || (wants >= idleCap && err > 0f);
                 if (!_fuelCut && _dashpotLeft <= 0f && !pinned) _idleIntegral = Math.Clamp(_idleIntegral + err * e.IdleGovernorGain * ki * dtSlow, 0f, idleCap);
