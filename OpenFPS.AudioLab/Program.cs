@@ -209,7 +209,7 @@ string[] usage =
     "                                                the city's traffic, walkers and rain through the whole client; who holds the binaural pool",
     "  --picture [map=city] at=E,N,H [heading=] [pitch=] [size=WxH] [full] [opengl] out=FILE.png",
     "                                                what a player standing there sees, drawn as the client draws it (LD_LIBRARY_PATH=lib)",
-    "  --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20]",
+    "  --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20] [tables=DIR]",
     "                                                the city arriving at a login, second by second: the burst named",
     "  --never-started [n=3000] [rate=150] [kinds=0,1..] [out=DIR]",
     "                                                footsteps started across the clock's edge: how many never left their first sample",

@@ -1,9 +1,15 @@
 # Changes
 
 ## 2026-12-11
+- **A city login measured with the tables, and two exact cuts (2026-12-11, docs/EFFICIENCY.md stage 6).** The lab's
+  city login costs 9.8 cores with the tables against 12.3 at half rate. The engines' reflection search no longer sorts
+  the faces near a path (a bitset gives them in the same order): it was more than half the search. The two-edge
+  diffraction route works out the far edge's part once per pair instead of at each of its 49 steps, the same to the
+  bit. Together about 0.3 of a core. Equal engine models share one table: six mowers recorded the same one six times.
+  Nothing a voice plays changes. Wire hash and door fingerprint do not move.
 - **Engine tables kept on disk (2026-12-11, docs/EFFICIENCY.md stage 5).** A far engine's table took 27 to 40 s of a
-  core to record, four to six minutes for the city's nine models at every start. Now each is kept beside the door
-  renders (rendercache/engine-<hash>-v1) and read back in 4 to 8 ms; the folder is named by a hash of the engine
+  core to record, about eleven minutes for the 23 models heard from the city's spawn at every start. Now each is kept
+  beside the door renders (rendercache/engine-<hash>-v1) and read back in 6 to 50 ms; the folder is named by a hash of the engine
   synthesis's sources and each file by a hash of its model's whole profile and the recording, so a changed engine or
   a retuned model is recorded again. Tables on disk are read before any still to be recorded. Nothing a voice plays
   changes. Wire hash and door fingerprint do not move.
@@ -42,6 +48,8 @@
   real time), and echoes and other rooms' reverb a block later cannot be told from before.
 - Heard by Cody: far engines read from their tables ("sound great"), and the sleeve brushing a wall as you slide
   along it (2026-12-10, `WallBrush`, "sounds good").
+- Heard by Cody: rooms open to the outdoors ringing on as long as their openings let them, counted once (2026-12-10,
+  open-once): the parking garage, the hangar and the tunnel's north portal (2026-12-11, "they sound good").
 - **Daytime exposure (2026-12-11).** The day looked too dim: sunlit pavement at 232, the shade at 30 to 45. The meter's
   open reference is now the ground's light (the sun times the sine of its height, not its normal illuminance), and the
   view ahead is the log-average of the light on what its rays meet, so a street in shade reads brighter by what its
