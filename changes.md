@@ -16,7 +16,9 @@
     heat, 742 to 948 without, in line with the V8 pickup's 705 to 870. Through the city's stops it now holds 734 to
     950 rpm at a light, lowest 656, where with the driver alone it fell to 0 at 94.1 s.
   No other engine's idle changes: every other profile leaves the damping at 0, and it is left out of a stored profile
-  at 0, so only the two sport fours' engine tables are recorded again.
+  at 0, so only the two sport fours' engine tables are recorded again. Cody heard the turbo four and the sport four
+  before and after the new driver as the same (2026-12-12), and the turbo four's approved cruise moved 0.3 to
+  0.6 dB, all of it in the lift after the pull.
 - Release 0.9.0: the server, both clients and library/v0.9.0 on one commit (`Directory.Build.props`).
   docs/LIBRARY_CHANGES.md has the version's notes: in sound, far engines played from recorded tables, the mixer and
   its tail workers on the fast cores, echoes and other rooms' reverb off the mixer, the wall brush, quieter threads
