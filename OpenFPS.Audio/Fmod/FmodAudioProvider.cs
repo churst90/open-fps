@@ -970,6 +970,34 @@ public partial class FmodAudioProvider : IAudioProvider
         return new ProviderRanks(voices, _renderAheadIds);
     }
 
+    /// <summary>For the lab (--city-load engines=1): every rendered voice now, with how far it is, how far under the loudest
+    /// machine it is heard (dB), how its engine runs (EngineSynth.DetailState, or "machine") and its starves so far.</summary>
+    internal List<EngineCensusRow> EngineCensus()
+    {
+        var rows = new List<EngineCensusRow>();
+        lock (_lock)
+        {
+            float loudest = 1e-9f;
+            foreach (var a in _activeSounds)
+                if ((a.EngineState != null || a.MachineState != null) && !a.IsReflection && a.FadeTarget > 0f)
+                    loudest = MathF.Max(loudest, a.Heard);
+            foreach (var a in _activeSounds)
+            {
+                if (a.IsReflection) continue;
+                IRenderedVoice? voice = a.EngineState != null ? a.EngineState : a.MachineState;
+                if (voice == null) continue;
+                string state = a.EngineState is { } e ? e.Engine.DetailState : "machine";
+                int starves = a.EngineState?.Starves ?? 0;
+                rows.Add(new EngineCensusRow(voice, a.EntityId, a.SoundId, Vector3.Distance(_listenerPos, a.Position),
+                                             20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)), state, starves, a.FadeTarget));
+            }
+        }
+        return rows;
+    }
+
+    internal sealed record EngineCensusRow(IRenderedVoice Voice, int Id, string Sound, float Distance, float UnderDb,
+                                           string State, int Starves, float Fade);
+
     internal sealed record RankedVoice(int Id, string Sound, float Distance, OpenFPS.Sound.Core.Engine.EngineDetail? Detail,
                                        bool LateField, bool Echoes);
     internal sealed record ProviderRanks(IReadOnlyList<RankedVoice> Voices, int[] RenderAhead);

@@ -81,6 +81,7 @@ string[] usage =
     "  --chain-torque [preset ...] [rpm=a,b] [thrs=a,b] [sec=]  the torque that rocks the engine: crank net torque and piston inertia torque, rms and how far they cancel (section 24)",
     "  --chain-law [preset ...]                       the inertia chain's laws: mounts, plate mobility and radiation per newton, car sheet against block wall (section 23; LAB_CHAIN=1|gas|inertia turns the lever on elsewhere)",
     "  --idle-rear [preset ...] [sec=] [swap] [flat] [free]   idle front, rear and side by octave with pipe, block and valves split out (docs/EXHAUST_CARDS.md section 27)",
+    "  --starve-hold out=DIR [vehicle=] [kmh=] [sec=] [every=]   one engine starved on purpose: clean, drop (as it was) and hold, with clicks counted",
     "  --idle-card [preset ...] [sec=]                each car at warm idle at the J2889-1 microphones by octave, dB(A), beside the Volpe fleet (docs/EXHAUST_CARDS.md section 17)",
     "  --idle-lab [preset ...] ledger|watch [sec=] [win=] [step=]   a free idle's energy split per cycle, or its speed, air and burn at fine steps",
     "  --idle-control [preset ...] [sec=] [win=] [step=] [ac=Nm] [fan=Nm] [ext=Nm] [gear] [watch]   a free idle's steady band or its dip and recovery from a load step",
@@ -209,7 +210,7 @@ string[] usage =
     "                                                the city's traffic, walkers and rain through the whole client; who holds the binaural pool",
     "  --picture [map=city] at=E,N,H [heading=] [pitch=] [size=WxH] [full] [opengl] out=FILE.png",
     "                                                what a player standing there sees, drawn as the client draws it (LD_LIBRARY_PATH=lib)",
-    "  --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20] [tables=DIR]",
+    "  --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20] [tables=DIR] [engines=1]",
     "                                                the city arriving at a login, second by second: the burst named",
     "  --never-started [n=3000] [rate=150] [kinds=0,1..] [out=DIR]",
     "                                                footsteps started across the clock's edge: how many never left their first sample",
@@ -933,6 +934,11 @@ if (args.Contains("--chain-torque"))
 if (args.Contains("--chain-law"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.ChainLawSpike.Run(args));
+}
+
+if (args.Contains("--starve-hold"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.StarveHoldSpike.Run(args));
 }
 
 if (args.Contains("--idle-rear"))

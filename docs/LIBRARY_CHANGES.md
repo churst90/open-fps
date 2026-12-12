@@ -12,6 +12,9 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 - `EngineProfile.IdleRateDamping`: how much harder the idle governor's rate term works near idle, 0 by default (the
   governor as it was). The 2.0 sport four takes 3. It is left out of a profile's JSON at 0, so only the engine tables
   of a model that sets it are recorded again. The wire hash and the door fingerprint do not move.
+- `EngineTables` builds on up to three threads (an eighth of the cores) and its budget is 512 MB. A host may set
+  `EngineTables.LowerThread` to lower each builder's scheduling where the managed priority does nothing (Linux);
+  the audio facade does. A starved engine voice now holds its last cycle instead of ramping to silence.
 
 ## library/v0.9.0 (2026-12-12)
 

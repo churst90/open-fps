@@ -33,7 +33,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// with their named parts, voices started by kind, and garbage collection pauses. repeat=2 loads the city
 /// again in the same process: the difference between the two is first-time cost. warm=1 runs AudioWarmUp,
 /// as the login screen does, before the first load. tables=DIR keeps far engines' tables in DIR, as the client keeps
-/// them beside its door renders: a first run records them, a later one reads them back.
+/// them beside its door renders: a first run records them, a later one reads them back. engines=1 prints the render
+/// pool's cores and how its engines run each second, and every engine's cost at the end of each load.
 /// </summary>
 public static class CityLoadSpike
 {
@@ -290,6 +291,38 @@ public static class CityLoadSpike
                         + $"repeat {repeat}; /tp {StandingSpots.Typed(feet)}");
         Console.WriteLine($"  spot: {spotNote}");
 
+        // engines=1: where the render pool's time goes, voice by voice, and how each engine is run.
+        bool engines = args.Contains("engines=1");
+        var costs = new System.Collections.Concurrent.ConcurrentDictionary<IRenderedVoice, long>();
+        var costsAtLoad = new Dictionary<IRenderedVoice, long>();
+        long poolTicksSeen = 0;
+        if (engines) EngineRenderPool.LabCost = (v, t) => costs.AddOrUpdate(v, t, (_, had) => had + t);
+        void EngineSecond(int second, double span)
+        {
+            long all = 0;
+            foreach (var c in costs.Values) all += c;
+            double cores = (all - poolTicksSeen) / (double)Stopwatch.Frequency / Math.Max(0.05, span);
+            poolTicksSeen = all;
+            var census = provider.EngineCensus();
+            var byState = census.GroupBy(r => r.State).OrderBy(g => g.Key)
+                                .Select(g => $"{g.Key} {g.Count()}");
+            int near = census.Count(r => r.UnderDb < 15f);
+            Console.WriteLine($"    s{second,3}: pool {cores:F2} cores; {census.Count} voices ({string.Join(", ", byState)}); "
+                            + $"{near} within 15 dB of the loudest");
+        }
+        void EngineTable(int load, double span)
+        {
+            var census = provider.EngineCensus();
+            Console.WriteLine($"  load {load}: engines by cost over {span:F0} s (cores), loudest first within ties");
+            foreach (var r in census.OrderByDescending(r => costs.GetValueOrDefault(r.Voice) - costsAtLoad.GetValueOrDefault(r.Voice)))
+            {
+                double c = (costs.GetValueOrDefault(r.Voice) - costsAtLoad.GetValueOrDefault(r.Voice)) / (double)Stopwatch.Frequency / span;
+                Console.WriteLine($"    {c,5:F3}  {r.Sound,-34} #{r.Id,-6} {r.Distance,6:F1} m  {r.UnderDb,5:F1} dB under  {r.State,-8} "
+                                + $"fade {r.Fade:F1}  starves {r.Starves}");
+            }
+            costsAtLoad = new Dictionary<IRenderedVoice, long>(costs);
+        }
+
         for (int load = 1; load <= repeat; load++)
         {
             if (load > 1)
@@ -541,6 +574,7 @@ public static class CityLoadSpike
                                  startedKindsThisRun, lastKinds, ref lastGc, ref lastGen2, ref lastPause,
                                  ref lastLateBlocks, ref lastFrames, ref rowLongestGc);
                         report.Seconds.Add(row);
+                        if (engines) EngineSecond(row.Second, clock.Elapsed.TotalSeconds - row.StartedAt);
                         row = new SecondRow(row.Second + 1, rowBoundary, stages.Length, parts.Length);
                         rowBoundary += 1;
                     }
@@ -646,6 +680,7 @@ public static class CityLoadSpike
                          startedKindsThisRun, lastKinds, ref lastGc, ref lastGen2, ref lastPause,
                          ref lastLateBlocks, ref lastFrames, ref rowLongestGc);
                 report.Seconds.Add(row);
+                if (engines) EngineTable(load, Math.Max(1, clock.Elapsed.TotalSeconds - t0));
                 provider.VoiceStartedForLab = null;
                 while (inbox.TryDequeue(out _)) { }
                 audio.LeaveWorld(world.GetSnapshot().Entities.Keys.ToList());

@@ -346,7 +346,85 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     internal static int GlobalStarves;
 
     private long _consumedSincePrimed;
-    private float _lastOut;
+
+    // ── The hold ──────────────────────────────────────────────────────────────────────────────────
+    //
+    // A starved block was a gap: the voice ramped to silence in 1.3 ms and came back with a step, and on Cody's
+    // machine with the game drawing that was 150 to 350 a second across the field near the garage (2026-12-12). An
+    // engine's last cycle is the best guess at its next, the one CycleCache replays when it is steady, so a starve
+    // repeats it from the ring instead: at full level for a while, then fading, so a voice whose producer never comes
+    // back goes quiet rather than looping. Mixer side only; nothing is written to the ring.
+
+    /// <summary>One engine cycle in samples as last rendered: the producer's figure, 0 when there is none to repeat.</summary>
+    private int _cycleSamples;
+    /// <summary>The longest cycle held: the cabin's rings must still have it when the producer has run on a lead past
+    /// it (a four-stroke at 480 rpm).</summary>
+    private const float LongestHeldCycleSeconds = 0.25f;
+    /// <summary>A hold plays this long at full level, then fades out over the same again.</summary>
+    private const float HoldSeconds = 0.15f;
+    /// <summary>The step from the last sample into the hold, eased out over this many samples.</summary>
+    private const int HoldEaseSamples = 64;
+    /// <summary>The crossfade from the hold back into the live voice, samples (about 10 ms).</summary>
+    private int ResumeSamples => (int)(0.01f * SampleRate);
+
+    /// <summary>The starve as it was before the hold: 64 samples down to silence and a step back (--starve-hold's
+    /// before). False in the game.</summary>
+    internal static bool LabDrop;
+
+    /// <summary>Starved or crossfading back out of it.</summary>
+    private bool _starveHold;
+    private long _holdBase;
+    private int _holdPeriod, _holdAt, _easeAt, _resumed;
+    private float _holdStep, _lastRaw, _lastHeld;
+    /// <summary>Where the ring last began to hold live audio again: behind it are positions a starve skipped, never
+    /// written, so a cycle is held only from after it.</summary>
+    private long _liveFrom;
+
+    /// <summary>Starts a hold at <paramref name="end"/>, the first position not rendered: the cycle before it, if the
+    /// engine is turning and the ring holds a whole cycle of live audio there.</summary>
+    private void BeginHold(long end, float[][]? cabin)
+    {
+        _starveHold = true;
+        _holdAt = _easeAt = _resumed = 0;
+        int p = Volatile.Read(ref _cycleSamples);
+        _holdPeriod = !LabDrop && _primed && p > 0 && end - p >= _liveFrom ? p : 0;
+        _holdBase = end - _holdPeriod;
+        _holdStep = _lastRaw - HoldPeek(cabin);
+    }
+
+    /// <summary>The hold's next sample before the ground: the held cycle at the hold's gain, plus what is left of the
+    /// step out of the last sample. Silence once it has faded, or with no cycle to hold.</summary>
+    private float HoldNext(float[][]? cabin)
+    {
+        float y = HoldPeek(cabin);
+        // Round to the cycle's start again: a cycle from rpm is not the waveform's exact period, and the noise in it never
+        // repeats, so the join is eased like the first.
+        if (_holdPeriod > 0 && _holdAt > 0 && _holdAt % _holdPeriod == 0) { _holdStep = _lastHeld - y; _easeAt = 0; }
+        if (_holdAt < int.MaxValue) _holdAt++;
+        if (_easeAt < HoldEaseSamples) y += _holdStep * (1f - ++_easeAt / (float)HoldEaseSamples);
+        return _lastHeld = y;
+    }
+
+    /// <summary>The held cycle's next sample at the hold's gain, without the ease or moving on.</summary>
+    private float HoldPeek(float[][]? cabin)
+    {
+        int n = _holdAt, full = (int)(HoldSeconds * SampleRate);
+        if (_holdPeriod == 0 || n >= 2 * full) return 0f;
+        float g = n < full ? 1f : 1f - (n - full) / (float)full;
+        return g * HoldRaw(_holdBase + n % _holdPeriod, cabin);
+    }
+
+    /// <summary>What the mixer took at a past position, before the ground: the taps as they are shared now.</summary>
+    private float HoldRaw(long pos, float[][]? cabin = null)
+    {
+        if (_holdPeriod == 0) return 0f;
+        int j = (int)(pos & (_ring.Length - 1));
+        float y = _ring[j] + _front[j] * _frontShare;
+        if (cabin != null)
+            for (int p = 1; p < _cabinShare.Length && p - 1 < cabin.Length; p++)
+                if (_cabinShare[p] > 0f) y += cabin[p - 1][(int)(pos & (cabin[p - 1].Length - 1))] * _cabinShare[p];
+        return y;
+    }
 
     /// <summary>
     /// How far ahead of the mixer this voice's producer tries to stay, seconds. Per voice: a global
@@ -484,7 +562,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// <summary>
     /// The mixer's block, out of what the producer has rendered. Mixer thread: nothing here may block or
     /// synthesize; a callback that waits on a producer, or integrates an engine itself, is a hole in
-    /// every voice. A short ring gives what is there, ramps the rest to silence and counts a starve.
+    /// every voice. A short ring gives what is there, holds the rest (<see cref="HoldNext"/>) and counts a starve.
     ///
     /// A starved block is a gap, never a delay: the play position advances by the whole block and the
     /// producer resumes from there. Keeping your place plays the voice slow (900 of 1024 samples is 88 %
@@ -504,34 +582,42 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         float shareStep = 1f / (0.06f * SampleRate);
         // The cabin's paths whose taps are not playing (yet, or at all) are carried here.
         var cabin = Volatile.Read(ref _cabinRings);
+        // Where live audio begins again: back from a starve, or the first block after the warm-up thrown away.
+        if (take > 0 && (_starveHold ? _resumed == 0 : _consumedSincePrimed == 0)) _liveFrom = at;
         for (int i = 0; i < take; i++)
         {
             int j = (int)((at + i) & mask);
             _frontShare += Math.Clamp(shareTarget - _frontShare, -shareStep, shareStep);
             float carried = cabin != null ? CarriedCabin(cabin, at + i, shareStep) : 0f;
+            float raw = _ring[j] + _front[j] * _frontShare + carried;
+            // Back from a starve: out of the hold in a crossfade, never a step.
+            if (_starveHold)
+            {
+                float u = ++_resumed / (float)ResumeSamples;
+                raw = u * raw + (1f - u) * HoldNext(cabin);
+                if (_resumed >= ResumeSamples) _starveHold = false;
+            }
+            _lastRaw = raw;
             // The ground after the ceiling: with the road's up-to-6 dB bass lift inside it, every pulse
             // of a loud V8 hit the knee ("really bad over sampling ... the v8 muscle car"). The mixer
             // is floating point; the lift has room there.
-            mono[i] = Ground.Process(Soft(_ring[j] + _front[j] * _frontShare + carried));
+            mono[i] = Ground.Process(Soft(raw));
         }
-        if (take > 0)
-        {
-            _lastOut = mono[take - 1];
-            if (_primed) _consumedSincePrimed += take;
-        }
+        if (take > 0 && _primed) _consumedSincePrimed += take;
         // Wall clock, always: the whole block is gone whether or not it had audio in it.
         Volatile.Write(ref _played, at + mono.Length);
         long silent = Volatile.Read(ref _silentFrom);
         if (silent >= 0 && at + mono.Length >= silent) FadedOut = true;
         if (take == mono.Length) return;
 
-        // Short: ramp out of the last sample; a step is a click.
-        int ramp = Math.Min(mono.Length - take, 64);
-        for (int i = 0; i < ramp; i++) mono[take + i] = _lastOut * (1f - (i + 1) / (float)ramp);
-        mono[(take + ramp)..].Clear();
-        _lastOut = 0f;
-
-        if (!_primed) return;
+        // Not yet primed is silence, as it always was: a voice's start is its own fade-in.
+        if (!_primed) { mono[take..].Clear(); return; }
+        // Short: the engine's last cycle held where there is one, eased out of the last sample either way. Starved
+        // again in the middle of coming back, the hold goes on, eased in from where the crossfade had got to.
+        if (!_starveHold) BeginHold(at + take, cabin);
+        else if (_resumed > 0) { _resumed = 0; _holdStep = _lastRaw - HoldPeek(cabin); _easeAt = 0; }
+        for (int i = take; i < mono.Length; i++) mono[i] = Ground.Process(Soft(_lastRaw = HoldNext(cabin)));
+        if (LabDrop) _starveHold = false;
         _starves++;
         Interlocked.Increment(ref GlobalStarves);
         // Grow the lead, but not for a voice younger than one lead: its producer is still catching up.
@@ -1872,6 +1958,9 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
             }
             w++;
         }
+        // One cycle at the speed now, for the hold; none while it is barely turning.
+        float cycle = SampleRate * 60f / MathF.Max(1f, Engine.Rpm) * (Vehicle.Engine.CycleDegrees / 360f);
+        Volatile.Write(ref _cycleSamples, Engine.Rpm > 100f && cycle <= LongestHeldCycleSeconds * SampleRate ? (int)cycle : 0);
         Volatile.Write(ref _written, w);
         _levelGain = liftTarget;
         if (count > 0) Volatile.Write(ref _lastOutputDb, 10f * MathF.Log10((float)(outSum / count) + 1e-12f));

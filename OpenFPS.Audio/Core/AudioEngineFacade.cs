@@ -86,6 +86,9 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         // world keeps none, and records none).
         if (Paths.RenderCache != null && Directory.GetParent(Paths.RenderCache) is { } renders)
             EngineTables.Folder = Path.Combine(renders.FullName, EngineTables.Name);
+        // Niced as far as it goes on Linux, where the builders' managed priority does nothing; on Windows it is real.
+        if (OperatingSystem.IsLinux())
+            EngineTables.LowerThread = name => OpenFPS.Native.Platform.BackgroundPriority.LowerThisThread(name, nice: 19);
         // The loader reads where the bank does.
         if (provider is FmodAudioProvider fmod) fmod.Sounds.Folder = Paths.Sounds;
         Options = (provider as FmodAudioProvider)?.Options ?? options ?? new AudioWorldOptions();
