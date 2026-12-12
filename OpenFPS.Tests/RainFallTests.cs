@@ -186,11 +186,11 @@ public class RainFallTests
     }
 
     /// <summary>The share of a picture's pixels brighter in one picture than another by more than two levels.</summary>
-    private static float Brighter(byte[] lit, byte[] plain)
+    private static float Brighter(byte[] lit, byte[] plain, float levels = 2f)
     {
         int brighter = 0;
         for (int i = 0; i < PW * PH * 4; i += 4)
-            if (Luma(lit, i) - Luma(plain, i) > 2f) brighter++;
+            if (Luma(lit, i) - Luma(plain, i) > levels) brighter++;
         return (float)brighter / (PW * PH);
     }
 
@@ -203,15 +203,19 @@ public class RainFallTests
         GraphicsForTests.Keep("stage5-fall-open-dry", openDry, PW, PH);
         GraphicsForTests.Keep("stage5-fall-open-rain", openRain, PW, PH);
         GraphicsForTests.Keep("stage5-fall-covered-rain", coveredRain, PW, PH);
-        float open = Brighter(openRain, openDry), covered = Brighter(coveredRain, coveredDry);
-        float noise = Brighter(Street(-15f, raining: false), openDry);
+        float open = Brighter(openRain, openDry, 1f), covered = Brighter(coveredRain, coveredDry, 1f);
+        float noise = Brighter(Street(-15f, raining: false), openDry, 1f);
         _output.WriteLine($"brighter in the rain: {open:P2} of the open picture, {covered:P2} under the roof; "
                         + $"between two dry pictures {noise:P2}");
         // The open picture's share fell from over 1 % to 0.57 % when the ground under the sky cube's horizon was lit
         // as ground rather than as horizon sky (12-11): a drop shows what lies behind it over 165 degrees, half of it
         // below the horizon. The dry pictures and the roofed one read 0.00 %, so the limits sit between.
+        // 12-12: dry surfaces lost their mirror clear coat (lamp-speck) and the picture took PBR Neutral ("The day's
+        // colour"): the streaks are now at most 2 to 3 levels over what lies behind, so they are counted from one level
+        // up, not two: 0.25 % of the open picture where ACES with the coat read 0.6 % over one level and 0.06 % over two.
+        // The dry pair and the roofed picture still read 0.00 %.
         Assert.True(noise < 0.001f, $"a dry picture draws the same each time: {noise:P2}");
-        Assert.True(open > 0.003f, $"the rain streaks the open air: {open:P2}");
+        Assert.True(open > 0.001f, $"the rain streaks the open air: {open:P2}");
         Assert.True(covered < 0.001f, $"no rain under a roof: {covered:P2}");
     }
 }

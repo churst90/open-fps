@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-12
+- **The day's colour (2026-12-12).** Cody's morning captures were pale beige-grey. Measured at a spot the lab matches to the
+  capture: exposure, sky colour (saturation 0.56 in linear light), haze and the toe are right; Filament's ACES curve took the
+  sky's saturation to 0.10 on screen, because a low-sun sky sits high on its per-channel shoulder. The picture now uses
+  PBR Neutral (`OPENFPS_TONEMAP=aces` for the old curve) with the toe at gamma 0.6 from 0.25, which keeps the shaded street
+  and the parking deck where they were approved (deck p25 14 against 13, noon median 75 against 77). Sky high up at 08:24
+  goes from 175/188/196 to 144/166/184, horizon band saturation 0.15 to 0.25. Sunlit surfaces and lamp glows read lower
+  (pavement 172 against 193). Five picture pins moved, each explained in its test. No native library change; wire hash
+  93dc3f17502a and door fingerprint 86b7d2f299bb do not move. Numbers in docs/GRAPHICS.md, "The day's colour".
 - **Sean's following driver is back, and the sport four holds its idle (2026-12-12).** Sean's patch 0001 (ec34d88d)
   returns with 700c8190's lift-off test: the city's drivers read a change in their target speed as it is, the throttle
   leads by 0.21 of it and the brake answers it in full. It was taken out of 0.8.0 because the i4_sport_street stalled
