@@ -4,6 +4,15 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
+## Unreleased
+
+- Sean's following driver (patch 0001, ec34d88d) is back: `VirtualDriver` reads a change in its target speed as it
+  is, leads the throttle by `ThrottleLead` (0.21) of it, and brakes for all of it. A driver with a foot on the brake
+  no longer takes the launch branch. Nothing for a host to change; a city car told to slow brakes sooner.
+- `EngineProfile.IdleRateDamping`: how much harder the idle governor's rate term works near idle, 0 by default (the
+  governor as it was). The 2.0 sport four takes 3. It is left out of a profile's JSON at 0, so only the engine tables
+  of a model that sets it are recorded again. The wire hash and the door fingerprint do not move.
+
 ## library/v0.9.0 (2026-12-12)
 
 Sound: far engines played from recorded tables, the mixer and its tail workers kept on the fast cores, the echo rigs

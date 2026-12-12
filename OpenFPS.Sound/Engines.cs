@@ -601,6 +601,13 @@ public sealed record EngineProfile
     public StartingSpec Starting { get; init; } = new();
     /// <summary>The carburettor of an engine without injection (LabLevers.Carburettor).</summary>
     public CarburettorSpec Carburettor { get; init; } = new();
+    /// <summary>How much harder the idle governor's rate term works near idle, over the 1.4 the idle cards were matched
+    /// to; 0 is that. A long-overlap cam on four light cylinders makes more torque as it speeds up near idle, so the
+    /// engine takes away its own damping: the sport four hunted 605 to 1,163 rpm in neutral with wall heat, its air
+    /// valve swinging shut to open, until three times the rate held it to 707 to 987 (2026-12-12). Left out of the
+    /// stored profile at 0, so the engine tables of every other model keep their keys.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float IdleRateDamping { get; init; }
 
     // ── Derived ─────────────────────────────────────────────────────────────────────────────────
 
@@ -1160,7 +1167,7 @@ public sealed record EngineProfile
         ExhaustValve = new ValveSpec { Count = 2, DiameterMm = 29f, DischargeCoefficient = 0.68f },
         IntakeValve = new ValveSpec { Count = 2, DiameterMm = 34f, DischargeCoefficient = 0.68f },
         EvoTemperatureK = 1150f, IdleMapBar = 0.34f,
-        IdleRoughness = 0.15f, IdleGovernorGain = 3.5f,
+        IdleRoughness = 0.15f, IdleGovernorGain = 3.5f, IdleRateDamping = 3f,
         IdleRpm = 850f, RedlineRpm = 8200f,
         InertiaKgM2 = 0.09f, FrictionNm = 15.2f, FrictionNmPerKrpm = 5.6f,
         ElectricalLoadW = 200f,

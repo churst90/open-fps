@@ -29,7 +29,7 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   core to 19 %; no starves on arriving at the city; where a login's time and garbage go, and the garbage
   that could go without changing who reads what). Stage 4's lab renders approved by Cody; stage 5 put them in the
   game: far cars read their model's table at about 3.5 % of a core against 10 to 13 at half rate (heard by Cody,
-  "sound great"), and the built tables are kept on disk, recorded once instead of at every start. Library 0.9.0 waits for the graphics session's stopping point and Cody's word.
+  "sound great"), and the built tables are kept on disk, recorded once instead of at every start. Released in 0.9.0.
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
   Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): all six
@@ -38,8 +38,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   wait for the VPS's domain to be hosted. Stage 6, vehicles (7.4): steps 1 to 3 are in (wheels, steering, the body
   on its springs), and stand-in bodies, paints and rims for every car, van and bus (2026-12-10). The OpenGL or
   Vulkan setting is in, OpenGL by default (2026-12-10). Stage 7, people (Cody, 2026-12-10: MakeHuman, NPCs first,
-  no one's likeness): step 1 is in (standing bodies sized to the population, the nearest 48 drawn). Next: step 2,
-  walking from the sound's gait, then clothes and skin, then stages 8 to 10. Stage 5, wear and weather (7.3): all six steps are in (wet surfaces, rain rings, rain falling,
+  no one's likeness): steps 1 and 2 are in (standing bodies sized to the population, the nearest 48 drawn, walking
+  from the sound's gait; 0.9.0). Next: clothes and skin, then stages 8 to 10. Stage 5, wear and weather (7.3): all six steps are in (wet surfaces, rain rings, rain falling,
   tyre marks, fire and smoke, dirt and worn paths). Graphics is pushed when its stages are done or before the next
   library release (Cody, 2026-12-08). The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
   dropout count with the pictures on is still to measure.
@@ -47,7 +47,12 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   thread runs at 81 to 103 % on the city. Three steps before Cody chooses between the two options again: the
   quiet measurement (done), the traced reverb and echoes convolved off the mixer with a head and tail split, and
   the client's garbage cut. Then the investigation (2026-12-10): the mixer's thread kept to the fast cores at
-  real-time priority (in); tiered JIT off measured as the next silent step. Then a 0.8 release is discussed, once graphics has the vehicles' head and tail lights.
+  real-time priority (in); tiered JIT off measured as the next silent step.
+- Near engines and the draw threads (graphics session, 2026-12-12): near the garage (graphics x 13.5, z -98) the
+  engine render pool took 6.9 to 7.7 cores and the frame rate fell to 10 to 14; engines starved up to 415 times a
+  second, heard as cars cutting in and out. To do: measure the starving on a quiet machine, make a starving engine
+  hold or fade instead of dropping out, and (Cody, to confirm) move masked or quiet near engines to a table or half
+  rate, ranked by rendered level.
 - Sean's report of 2026-12-10: four points taken that day; the rest are in docs/BACKLOG.md, "Sean's report of
   2026-12-10, the rest".
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
