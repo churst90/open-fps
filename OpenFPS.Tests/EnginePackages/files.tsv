@@ -382,6 +382,7 @@ OpenFPS.Native/Platform/BackgroundPriority.cs	Native
 OpenFPS.Native/Platform/FlushToZero.cs	Native	
 OpenFPS.Native/Platform/MixerThread.cs	Native	
 OpenFPS.Native/Platform/NativeAudioLibraries.cs	Native	
+OpenFPS.Native/Platform/ThreadCensus.cs	Native	
 OpenFPS.Native/SteamAudio/Phonon.cs	Native	
 OpenFPS.Native/SteamAudio/PhononAmbisonics.cs	Native	
 OpenFPS.Native/SteamAudio/PhononSim.cs	Native	

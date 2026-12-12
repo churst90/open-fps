@@ -422,6 +422,8 @@ public static class PictureSpike
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         long f0 = Interlocked.Read(ref renderer.Frames);
         renderer.Intervals = new List<float>();
+        var census = new OpenFPS.Native.Platform.ThreadCensus();
+        census.Since(8);
         var clock = Stopwatch.StartNew();
         Thread.Sleep(seconds * 1000);
         var s = renderer.TakeStats();
@@ -434,6 +436,7 @@ public static class PictureSpike
                         + $"{s.Slow} over 50 ms");
         Console.WriteLine($"    a frame, mean ms: commands {s.Commands / n:F2} hook {s.Every / n:F2} textures {s.Pump / n:F2} begin {s.Begin / n:F2} render {s.Render / n:F2} end {s.End / n:F2} sleep {s.Sleep / n:F2}; "
                         + $"worst begin {s.MaxBegin:F0} render {s.MaxRender:F0} end {s.MaxEnd:F0} work {s.MaxWork:F0}; refused {s.Refused}; GPU {s.Gpu / Math.Max(1, s.GpuFrames):F1} mean; GC {GC.CollectionCount(0) - g0}/{GC.CollectionCount(1) - g1}/{GC.CollectionCount(2) - g2}");
+        Console.WriteLine($"    threads, in cores: {census.Since(8, "Render", "FEngine::loop", "JobSystem::loop")}");
         Console.WriteLine("    first intervals: " + string.Join(' ', renderer.Intervals.Take(40).Select(x => x.ToString("F0"))));
         liveStop = true;
         liveThread?.Join();
