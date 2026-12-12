@@ -204,6 +204,8 @@ struct Graphics {
         std::atomic<bool> ready{false};
     };
     std::unordered_map<int32_t, Capture*> captures;
+    // The radiance of the town's hidden sky, cd/m2 for an albedo of 1, linear (sky.fs hiddenHere): zero until the client sets it (ofg_hidden_light).
+    float3 hiddenLight = float3(0.0f);
 };
 
 void fail(const char* what) { g_error = what; }
@@ -251,6 +253,7 @@ void skyOf(Graphics* g, MaterialInstance* instance) {
     instance->setParameter("skyMap", g->skyMap, wetSampler());
     instance->setParameter("skyFrame", g->skyFrame);
     instance->setParameter("bounceColour", g->bounceColour);
+    instance->setParameter("hiddenLight", g->hiddenLight);
 }
 
 // Uploads a sky map: size * size cells, four half floats a cell (the sky seen on top, and under the cover, what the
@@ -927,6 +930,14 @@ OFG_API int32_t ofg_sky_map(Graphics* g, const uint16_t* cells, uint32_t size, f
     uploadSkyMap(g, cells, size, float4(east, north, cellMetres, float(size)), float3(red, green, blue));
     return 1;
     )
+}
+
+// Sets the radiance of the sky the town hides, linear cd/m2 for an albedo of 1 (sky.fs hiddenHere): the lit facades and
+// pavement an open face sees where buildings cover its sky. Every instance that reads the sky is given it.
+OFG_API void ofg_hidden_light(Graphics* g, float red, float green, float blue) {
+    g->hiddenLight = float3(red, green, blue);
+    for (auto& [id, m] : g->meshes)
+        if (m.sky) skyOf(g, m.instance);
 }
 
 // A triangle mesh with one surface: positions and normals (three floats a vertex), indices (three a triangle),

@@ -98,6 +98,24 @@ public class ClearSkyTests
         return new Vector3(0f, (float)Math.Sin(e), (float)Math.Cos(e));
     }
 
+    [Theory]
+    [InlineData(20.0)]
+    [InlineData(60.0)]
+    public void The_ground_under_the_horizon_is_a_lambertian_one_lit_by_the_sun_and_the_sky(double elevation)
+    {
+        // Straight down is the -y face's middle: its radiance is the reflectance times the light on a level surface over pi.
+        var cube = ClearSky.Make(SunAt(elevation), 32);
+        int mid = cube.Size / 2;
+        int at = ((3 * cube.Size + mid) * cube.Size + mid) * 4;
+        double luma = cube.Faces[at] * 0.2126 + cube.Faces[at + 1] * 0.7152 + cube.Faces[at + 2] * 0.0722;
+        double level = Sunlight.DirectNormalLux(elevation) * Math.Sin(elevation * Math.PI / 180.0) + Sunlight.SkyHorizontalLux(elevation);
+        double expected = ClearSky.GroundReflectance * level / Math.PI;
+        _output.WriteLine($"down {luma:F1} cd/m2, expected {expected:F1} from {level:F0} lux");
+        Assert.InRange(luma / expected, 0.99, 1.01);
+        double hidden = cube.HiddenLight.X * 0.2126 + cube.HiddenLight.Y * 0.7152 + cube.HiddenLight.Z * 0.0722;
+        Assert.InRange(hidden / expected, 0.99, 1.01);
+    }
+
     [Fact]
     public void The_skys_light_is_continuous_through_sunset()
     {

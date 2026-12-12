@@ -82,7 +82,7 @@ public sealed class SkyMap
     /// The colour of what the floors throw up, linear sRGB with its luminance at 1: each lamp's colour times its floor's,
     /// weighted by what it sends up. White with no lamps.
     /// </summary>
-    public Vector3 BounceColour { get; private set; } = Vector3.One;
+    public Vector3 BounceColour { get; internal set; } = Vector3.One;
 
     private SkyMap(int size, float cell, Vector2 origin)
     {

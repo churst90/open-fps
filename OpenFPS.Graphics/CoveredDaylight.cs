@@ -21,7 +21,9 @@ namespace OpenFPS.Graphics;
 public static class CoveredDaylight
 {
     /// <summary>The daylight outdoors: where the sun is, what it sends square on, what the sky sends a level surface, lux.</summary>
-    public readonly record struct Figures(Vector3 SunTo, double SunNormalLux, double SkyHorizontalLux)
+    /// <param name="Colour">The daylight's colour on a level surface, linear, luminance 1: the sun's and the sky's mixed by their lux
+    /// (zero reads as white).</param>
+    public readonly record struct Figures(Vector3 SunTo, double SunNormalLux, double SkyHorizontalLux, Vector3 Colour = default)
     {
         /// <summary>No daylight: night, or no light known.</summary>
         public static readonly Figures None = new(Vector3.UnitY, 0.0, 0.0);
@@ -86,12 +88,21 @@ public static class CoveredDaylight
         }
         Spread(up, covered, size);
         Spread(back, covered, size);
+        // The map has one bounce colour, the lamps' when only they throw light up. The daylight adds its own: the colour is
+        // the two mixed by the lux each sends (a garage's lamps burn by day and would otherwise tint the daylight too).
+        double lamps = 0.0, daylight = 0.0;
         for (int i = 0; i < up.Length; i++)
         {
             if (!covered[i]) continue;
+            lamps += map.Bounce[i] + map.Returned[i];
+            daylight += up[i] + back[i];
             map.Bounce[i] += up[i];
             map.Returned[i] += back[i];
         }
+        var dayColour = day.Colour == default ? Vector3.One : day.Colour;
+        var mixed = map.BounceColour * (float)lamps + dayColour * (float)daylight;
+        float luma = Vector3.Dot(mixed, new Vector3(0.2126f, 0.7152f, 0.0722f));
+        if (luma > 1e-9f) map.BounceColour = mixed / luma;
     }
 
     /// <summary>

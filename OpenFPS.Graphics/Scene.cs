@@ -106,6 +106,17 @@ public sealed class Scene : IDisposable
     }
 
     /// <summary>
+    /// The radiance of the sky the town hides, linear cd/m2 for an albedo of 1 (<see cref="ClearSky.TownLight"/>): what an
+    /// open face takes where buildings cover its sky. False if the graphics library is older than this call: the hidden
+    /// sky is then dark, as it was.
+    /// </summary>
+    public bool HiddenLight(Vector3 radiance)
+    {
+        try { F.ofg_hidden_light(_handle, radiance.X, radiance.Y, radiance.Z); return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    /// <summary>
     /// How long the last frame <see cref="Render"/> drew took, ms: on the CPU the textures pumped, beginFrame, render and
     /// endFrame, then the GPU's own time for the newest frame it has timed (-1 if the driver gives none). Null if the
     /// graphics library is older than this call.
