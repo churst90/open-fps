@@ -20,6 +20,8 @@ internal sealed class GraphicsHost : IDisposable
     private uint _poll;
     private long _framesAtLog;
     private int _gc0, _gc1, _gc2;
+    // The threads' time on the cores and waiting for them, beside each frame-rate line.
+    private readonly OpenFPS.Native.Platform.ThreadCensus _census = new();
     private DateTime _lastLog = DateTime.UtcNow;
 
     /// <summary>Said if the pictures cannot start or stop on a fault.</summary>
@@ -109,6 +111,13 @@ internal sealed class GraphicsHost : IDisposable
             (frames - _framesAtLog) / seconds, _width, _height, _renderer.Backend, s.Commands / n, s.Every / n, s.Pump / n, s.Begin / n,
             s.Render / n, s.End / n, s.Sleep / n, s.MaxWall, s.MaxBegin, s.MaxEnd, s.MaxWork, s.Slow,
             s.Refused, s.Gpu / Math.Max(1, s.GpuFrames), gen0 - _gc0, gen1 - _gc1, gen2 - _gc2);
+        // Whether the render thread and Filament's are slow in themselves or kept off the cores: off this thread, as
+        // reading every thread's files takes milliseconds.
+        Task.Run(() =>
+        {
+            string census = _census.Since(8, "Render", "FEngine::loop", "JobSystem::loop");
+            if (census.Length > 0) Serilog.Log.Information("Graphics threads, in cores: {Census}", census);
+        });
         _gc0 = gen0; _gc1 = gen1; _gc2 = gen2;
         _framesAtLog = frames;
         _lastLog = DateTime.UtcNow;
