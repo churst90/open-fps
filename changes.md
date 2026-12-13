@@ -18,6 +18,12 @@
   log-average. Level views move by under a stop (Gentle), looking up 40 degrees from the street the sky goes from 5 to
   about 45 of 255; no lamps, no change (noon, dusk before the lamps, dark spots are the same numbers). Stars are still
   not drawn. No native library change; wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move.
+- **Six more car bodies from a CC BY pack (2026-12-12).** Comrade1280's "Generic passenger car pack" gives the Saloon,
+  Hatchback, Wagon, Pickup, Coupe and Sport their real bodies, baked by `tools/vehicles/bake.py` (trim sorted from
+  paint by the texture's colours; scales from the Corolla E170, Golf Mk7 and its Variant, Tacoma, Mustang S197 and
+  Koenigsegg CCX). 19 vehicles that drew a stand-in now draw one; `Vehicles.bin.br` goes from 1,500,176 to 1,716,107
+  bytes. `--picture` now waits for imported bodies. Wire hash and door fingerprint do not move. Details in
+  docs/GRAPHICS.md, stage 6.
 - **The day's colour (2026-12-12).** Cody's morning captures were pale beige-grey. Measured at a spot the lab matches to the
   capture: exposure, sky colour (saturation 0.56 in linear light), haze and the toe are right; Filament's ACES curve took the
   sky's saturation to 0.10 on screen, because a low-sun sky sits high on its per-channel shoulder. The picture now uses

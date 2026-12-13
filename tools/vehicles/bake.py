@@ -200,10 +200,66 @@ MODELS = {
 }
 
 
+# The second batch: Comrade1280's "Generic passenger car pack" (CC BY 4.0), ten low-poly cars on one turntable, each a Body, a Glass
+# and an Optics object over three materials, with the wheels apart. A row takes one car's objects and the four wheels standing
+# in its footprint; the cars lie at all angles, so `forward` is found from the pack (the wheels' line, and the red tail lamps
+# behind). The materials do not name the slots, so the Body and Optics triangles are sorted by the colour of the texture under
+# them (`texture`): saturated texels are paint, dark and grey ones are trim (bumpers, grille, sills, window frames, and a
+# panel's black edges), and a lens is red (tail), amber (indicator) or clear (head, or reversing). Trim at the two ends of the
+# car (`ends`) is bumper, the rest grille.
+PACK = dict(
+    batch=2,
+    # About four thousand triangles a car, not collapsed: no long thin triangle is a sliver of a collapse here, so none is dropped.
+    low_poly=True,
+    load_floor=(r"\|Body[^|]*@trim@mid$", 0.72),
+    mirror_trim=(r"\|Body[^|]*@paint$", r"\|Body[^|]*@trim$"),
+    folder="generic_passenger_car_pack",
+    wheels=r"^Wheel_",
+    texture={r"^Body": "body", r"^Optics": "lamp"},
+    ends=[(r"\|Body[^|]*@trim$", 0.12)],
+    split=[r"\|Optics[^|]*@(red|amber|clear)$"],
+    tyre=[r"^Wheel_"],
+    wheel=[r"^Wheel_"],
+    drop=[],
+    slots=[("Glass", r"\|Glass"),
+           ("Indicator", r"\|Optics[^|]*@amber@front$"),
+           ("TailLamp", r"\|Optics[^|]*@red"),
+           ("HeadLamp", r"\|Optics[^|]*@(clear|amber)@front$"),
+           ("TailLamp", r"\|Optics[^|]*@(clear|amber)@rear$"),
+           ("Grille", r"\|Optics[^|]*@dark"),
+           ("Floor", r"@mid@load$"),
+           ("Panel", r"\|Body[^|]*@paint"),
+           ("Bumper", r"\|Body[^|]*@trim@end$"),
+           ("Grille", r"\|Body[^|]*@trim"),
+           ("Interior", r"")],
+)
+MODELS.update({
+    "pack_sedan": dict(PACK, objects=r"^Sedan Body", title="Saloon", forward=(0.001, 1, 0),
+                       scale=("wheelbase", 2.70, "Toyota Corolla (E170) saloon, 2013 on: wheelbase 2,700 mm, length 4,540, width 1,760, height 1,465 (Wikipedia, Toyota Corolla (E170))"),
+                       figures=dict(length=4.54, width=1.76, height=1.465, wheelbase=2.70)),
+    "pack_hatchback": dict(PACK, objects=r"^Hatchback Body", title="Hatchback", forward=(0.574, -0.819, 0),
+                       scale=("wheelbase", 2.637, "Volkswagen Golf Mk7 3-door: wheelbase 2,637 mm, length 4,255, width 1,799, height 1,452 (Wikipedia, Volkswagen Golf Mk7)"),
+                       figures=dict(length=4.255, width=1.799, height=1.452, wheelbase=2.637)),
+    "pack_wagon": dict(PACK, objects=r"^Wagon Body", title="Estate", forward=(-0.579, 0.816, 0),
+                       scale=("wheelbase", 2.635, "Volkswagen Golf Mk7 Variant: wheelbase 2,635 mm, length 4,562, width 1,799, height 1,481 (Wikipedia, Volkswagen Golf Mk7)"),
+                       figures=dict(length=4.562, width=1.799, height=1.481, wheelbase=2.635)),
+    "pack_pickup": dict(PACK, objects=r"^Pickup Body", title="Double-cab pickup", forward=(0, -1, 0),
+                       scale=("wheelbase", 3.236, "Toyota Tacoma (N300) double cab, short bed: wheelbase 127.4 in, length 5,392 mm, width 1,910, height 1,775 (Wikipedia, Toyota Tacoma)"),
+                       figures=dict(length=5.392, width=1.91, height=1.775, wheelbase=3.236)),
+    "pack_coupe": dict(PACK, objects=r"^Coupe Body", title="Coupe", forward=(0.953, 0.304, 0),
+                       scale=("wheelbase", 2.720, "Ford Mustang (S197) coupe: wheelbase 107.1 in = 2,720 mm, length 4,766, width 1,875, height 1,395 (Wikipedia, Ford Mustang (fifth generation))"),
+                       figures=dict(length=4.766, width=1.875, height=1.395, wheelbase=2.72)),
+    "pack_sport": dict(PACK, objects=r"^Sport body", title="Sports car", forward=(-0.585, -0.811, 0),
+                       scale=("wheelbase", 2.660, "Koenigsegg CCX: wheelbase 2,660 mm, length 4,293, width 1,996, height 1,120 (Wikipedia, Koenigsegg CCX)"),
+                       figures=dict(length=4.293, width=1.996, height=1.120, wheelbase=2.66)),
+})
+
+
 def parse():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser()
     p.add_argument("--models", required=True)
+    p.add_argument("--models2", help="the folder of the second batch of models (rows with batch=2)")
     p.add_argument("--only")
     p.add_argument("--sheets")
     p.add_argument("--no-write", action="store_true")
@@ -222,8 +278,48 @@ class Part:
         self.key = f"{obj}|{mat}"
 
 
-def load(folder):
-    """Every mesh object of the glTF as parts: world-space vertices and triangles, one part a material."""
+def texture_of(mat):
+    """The base-colour image of a material, as a (height, width, 4) array of Blender's pixel values, or None."""
+    if mat is None or not mat.use_nodes:
+        return None
+    for n in mat.node_tree.nodes:
+        if n.type == "TEX_IMAGE" and n.image is not None:
+            img = n.image
+            if img.name not in TEXTURES:
+                a = np.empty(len(img.pixels), dtype=np.float32)
+                img.pixels.foreach_get(a)
+                TEXTURES[img.name] = a.reshape(img.size[1], img.size[0], 4)
+            return TEXTURES[img.name]
+    return None
+
+
+TEXTURES = {}
+
+
+def texel_class(rgb, kind):
+    """What a texel is, by its colour. Paint is saturated and trim is dark or grey ("body": paint or trim); a lamp's lens is
+    red (a tail lamp), amber (an indicator), clear (a head or reversing lamp) or black (its housing)."""
+    v = float(rgb.max())
+    sat = (v - float(rgb.min())) / max(v, 1e-6)
+    if kind == "body":
+        return "trim" if (sat < TRIM_SATURATION or v < TRIM_VALUE) else "paint"
+    if v < 0.12:
+        return "dark"
+    if sat < 0.3:
+        return "clear"
+    return "red" if rgb[1] < 0.55 * rgb[0] and rgb[2] < 0.55 * rgb[0] and rgb[1] < 0.3 * rgb[0] + 0.1 else "amber"
+
+
+# Paint is saturated; a texel under this saturation, or this dark, is trim (the packs paint bumpers, grilles, sills and
+# window frames black or grey in the same texture as the paint).
+TRIM_SATURATION = 0.35
+TRIM_VALUE = 0.1
+
+
+def load(folder, row=None):
+    """Every mesh object of the glTF as parts: world-space vertices and triangles, one part a material. A row with `texture`
+    (material regex -> "body" or "lamp") has those materials' triangles split by the colour of the base-colour texture at
+    their UVs, each class its own part with "@class" added to the material's name."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(folder, "scene.gltf"))
     parts = []
@@ -248,13 +344,52 @@ def load(folder):
         for i in np.unique(mi):
             mat = me.materials[i] if i < len(me.materials) else None
             colour = tuple(mat.diffuse_color) if mat else (0.5, 0.5, 0.5, 1.0)
-            parts.append(Part(o.name, mat.name if mat else "-", co, tri[mi == i], colour))
+            kind = next((kd for pat, kd in (row or {}).get("texture", {}).items() if mat and re.search(pat, mat.name)), None)
+            img = texture_of(mat) if kind else None
+            if img is None or not me.uv_layers:
+                parts.append(Part(o.name, mat.name if mat else "-", co, tri[mi == i], colour))
+                continue
+            sel = np.nonzero(mi == i)[0]
+            loops = np.empty(k * 3, dtype=np.int64)
+            me.loop_triangles.foreach_get("loops", loops)
+            loops = loops.reshape(k, 3)
+            uvs = np.empty(len(me.loops) * 2)
+            me.uv_layers.active.data.foreach_get("uv", uvs)
+            uvs = uvs.reshape(-1, 2)[loops[sel]]
+            # The texel at the middle and at a third of the way to each corner, averaged: one island edge does not decide a face.
+            h, w = img.shape[:2]
+            spots = [uvs.mean(axis=1)] + [(2 * uvs.mean(axis=1) + uvs[:, c]) / 3 for c in range(3)]
+            rgb = np.mean([img[np.clip((u[:, 1] % 1.0 * h).astype(int), 0, h - 1), np.clip((u[:, 0] % 1.0 * w).astype(int), 0, w - 1), :3]
+                           for u in spots], axis=0)
+            cls = np.array([texel_class(c, kind) for c in rgb])
+            for name in sorted(set(cls)):
+                parts.append(Part(o.name, f"{mat.name}@{name}", co, tri[sel[cls == name]], colour))
     return parts
+
+
+def select(parts, row):
+    """A pack's one car: the objects `objects` names, and the wheels (`wheels` names every wheel in the pack) whose middle
+    stands within the footprint of that car's objects. Turntables, other cars and other cars' wheels go."""
+    if "objects" not in row:
+        return parts
+    body = [p for p in parts if re.search(row["objects"], p.obj)]
+    pts = np.concatenate([p.v[np.unique(p.t.ravel())] for p in body])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    out = list(body)
+    taken = set()
+    for p in parts:
+        if p in body or not re.search(row["wheels"], p.obj) or p.obj in taken:
+            continue
+        c = p.v[np.unique(p.t.ravel())].mean(axis=0)
+        if lo[0] - 0.1 <= c[0] <= hi[0] + 0.1 and lo[1] - 0.1 <= c[1] <= hi[1] + 0.1:
+            out.append(p)
+    return out
 
 
 def frame(parts, row):
     """Turns the parts to x right, y up, z forward. That reflects, so each triangle's winding is turned back."""
     f = np.array(row["forward"], dtype=float)
+    f = f / np.linalg.norm(f)
     up = np.array([0.0, 0.0, 1.0])
     basis = np.array([np.cross(f, up), up, f])
     for p in parts:
@@ -489,8 +624,8 @@ def lamps_of(v, t, slots, length):
     return out
 
 
-def bake_one(key, row, root):
-    parts = load(os.path.join(root, row["folder"]))
+def bake_one(key, row, root, root2=None):
+    parts = select(load(os.path.join(root2 if row.get("batch") == 2 else root, row["folder"]), row), row)
     if SHEETS:
         render_source(key, row)
     before = sum(len(p.t) for p in parts)
@@ -522,6 +657,14 @@ def bake_one(key, row, root):
     for p in parts:
         p.v = p.v - shift
     tyres = [(c - shift, s, n) for c, s, n in tyres]
+    if row.get("mirror_trim"):
+        # In a pack the mirrors are trim triangles standing out past the paint's width.
+        paint = [p for p in parts if re.search(row["mirror_trim"][0], p.key)]
+        reach = max(float(np.abs(p.v[np.unique(p.t.ravel())][:, 0]).max()) for p in paint)
+        for p in parts:
+            if re.search(row["mirror_trim"][1], p.key):
+                p.t = p.t[np.abs(p.v[p.t].mean(axis=1)[:, 0]) <= reach]
+        parts = [compact(p) for p in parts if len(p.t)]
     for box, only in row.get("box", []):
         for p in parts:
             if re.search(only, p.key, re.I):
@@ -538,6 +681,34 @@ def bake_one(key, row, root):
             for end, on in (("front", along > 0), ("rear", along <= 0)):
                 if on.any():
                     halves.append(Part(p.obj, f"{p.mat}@{end}", p.v, p.t[on], p.colour))
+        parts = halves
+    # A slot that depends on where on the car a face is: trim at the two ends of the car is bumper, the rest grille.
+    lo, hi = bounds(parts)
+    for pattern, share in row.get("ends", []):
+        halves = []
+        for p in parts:
+            if not re.search(pattern, p.key, re.I):
+                halves.append(p)
+                continue
+            along = np.abs(p.v[p.t].mean(axis=1)[:, 2] - 0.5 * (lo[2] + hi[2])) / (0.5 * (hi[2] - lo[2]))
+            for name, on in (("end", along > 1.0 - share), ("mid", along <= 1.0 - share)):
+                if on.any():
+                    halves.append(Part(p.obj, f"{p.mat}@{name}", p.v, p.t[on], p.colour))
+        parts = halves
+    # Dark trim that faces up and lies low is a load floor or a bed's liner, not a grille: it is the Floor.
+    if row.get("load_floor"):
+        pattern, height = row["load_floor"]
+        halves = []
+        for p in parts:
+            if not re.search(pattern, p.key, re.I):
+                halves.append(p)
+                continue
+            a, b, c = (p.v[p.t[:, i]] for i in range(3))
+            n = np.cross(b - a, c - a)
+            up = (n[:, 1] > 0.7 * np.linalg.norm(n, axis=1)) & (p.v[p.t].mean(axis=1)[:, 1] < height * hi[1])
+            for name, on in (("load", up), ("rest", ~up)):
+                if on.any():
+                    halves.append(Part(p.obj, f"{p.mat}@{name}", p.v, p.t[on], p.colour))
         parts = halves
     parts = [compact(p) for p in parts if len(p.t)]
     lo, hi = bounds(parts)
@@ -590,7 +761,7 @@ def bake_one(key, row, root):
             t, gone, pieces = drop_threads(v, t)
             print(f"  {key} {slot}: {gone} of {pieces} pieces are threads; {len(t)} triangles left")
         rv, rt, rn = reduce_mesh(v, t, max(target, 50))
-        if slot in ("Grille", "Bumper", "Interior"):
+        if slot in ("Grille", "Bumper", "Interior") and not row.get("low_poly"):
             # Collapsing thin trim leaves long slivers that read as black spikes; a long, thin triangle is dropped.
             e = [np.linalg.norm(rv[rt[:, a]] - rv[rt[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))]
             longest = np.maximum(np.maximum(e[0], e[1]), e[2])
@@ -631,6 +802,9 @@ def bake_one(key, row, root):
     cen = verts[tris].mean(axis=1)
     liner = np.zeros(len(tris), dtype=bool)
     dark = np.isin(slots, [SLOT["Grille"], SLOT["Floor"]])
+    if row.get("low_poly"):
+        # A low-poly car's arch is one dark skin and nothing behind it: taking it out leaves a hole to the road.
+        dark[:] = False
     for z in (front, rear):
         radial = np.hypot(cen[:, 1] - hub, cen[:, 2] - z)
         liner |= dark & (radial < radius * 1.45) & (cen[:, 1] > hub - 0.1 * radius)
@@ -757,6 +931,7 @@ def render_sheet(path, basis):
 
 def render_source(key, row):
     f = np.array(row["forward"], dtype=float)
+    f = f / np.linalg.norm(f)
     up = np.array([0.0, 0.0, 1.0])
     render_sheet(os.path.join(SHEETS, f"before_{key}.png"), np.array([np.cross(f, up), up, f]))
 
@@ -796,7 +971,7 @@ def main():
     for key, row in MODELS.items():
         if a.only and a.only != key:
             continue
-        cars.append(bake_one(key, row, root))
+        cars.append(bake_one(key, row, root, os.path.expanduser(a.models2) if a.models2 else None))
     if not a.no_write and not a.only:
         write(cars, OUT)
         # What is kept of each model by name (object|material), for the tests that look for a maker's mark.

@@ -136,6 +136,13 @@ public static class PictureSpike
         drawing.UseLamps(lamps);
         drawing.FittingLight(ClientGraphicsSystem.AmbientLux(sky), hour < 12f);
         var bodies = drawing.BodiesOf(snap, -1, eye, 0.0, carLights);
+        // An imported body is made on another thread and drawn as its stand-in until it is: wait for them, as the pictures do.
+        var madeBy = Stopwatch.StartNew();
+        while (bodies.Any(b => b.Ready == null) && madeBy.Elapsed.TotalSeconds < 60)
+        {
+            Thread.Sleep(20);
+            bodies = drawing.BodiesOf(snap, -1, eye, 0.0, carLights);
+        }
         if (args.Contains("unshadowed"))
             for (int i = 0; i < carLights.Count; i++) carLights[i] = carLights[i] with { Shadows = false };
         Console.WriteLine($"  {carLights.Count} car lights, {carLights.Count(l => l.Shadows)} shadowed");

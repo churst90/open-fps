@@ -62,8 +62,12 @@ reduced. The game draws its own wheels, paint and lamps.
   sketchfab.com/3d-models/corvette-stingray-edabade6d6074197ba73a52809e398a4
 - "Honda civic" by Aldios (sketchfab.com/Aldios):
   sketchfab.com/3d-models/honda-civic-ff844e296f214e709c0d0691d031c68b
+- "Generic passenger car pack" by Comrade1280 (sketchfab.com/comrade1280): the Saloon, Hatchback, Wagon, Pickup,
+  Coupe and Sport cars of the pack are used.
+  sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5
 
-CC BY 4.0, changed: badges, plates and textures removed, wheels replaced, reduced. The makers named in the titles
+CC BY 4.0, changed: badges, plates and textures removed (the pack's cars are split into their own bodies and their
+texture's colours read to sort trim from paint), wheels replaced, reduced. The makers named in the titles
 are not endorsed by, and have nothing to do with, this game.
 
 ## Sounds

@@ -2141,6 +2141,31 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
   Left: the Civic's front lamp still reads as a tall pale shape (its lamp slot holds a housing), the Civic has no
   modelled interior, the van's arch still shows a few dark patches. Width tolerance in the size test is 7 %
   upward: the Hellcat's widebody flares measure 6 % over the published width.
+- **The generic passenger car pack (2026-12-12).** Comrade1280's pack (CC BY 4.0) holds ten low-poly cars on one
+  turntable, each a Body, a Glass and an Optics object over three materials, with the wheels apart. The bake takes
+  six: a row names one car's objects and the four wheels standing in its footprint (`select`), and finds the heading
+  from the pack. The materials do not name slots, so Body and Optics triangles are sorted by the colour of the
+  base-colour texture under them (`texel_class`, read with Blender's image API at the face's middle and at a third of
+  the way to each corner): saturated texels are paint; dark or grey ones are trim, which is bumper at the two ends
+  of the car and grille elsewhere, except that dark trim facing up and low is Floor (a pickup bed's liner); a lens
+  is red (tail), amber (indicator) or clear (head, or reversing, by the end of the car). Mirrors are the trim that
+  stands out past the paint's width and are dropped. Low-poly cars are not collapsed (`low_poly`), and the dark
+  skin lining an arch stays, since nothing lies behind it. Each is about 4,000 triangles; the bank grows from
+  1,500,176 to 1,716,107 bytes.
+  - Scale is by wheelbase to a published car: Saloon the Toyota Corolla (E170) 2,700 mm; Hatchback the Volkswagen
+    Golf Mk7 2,637; Wagon the Golf Mk7 Variant 2,635; Pickup the Toyota Tacoma double cab short bed 3,236; Coupe the
+    Ford Mustang (S197) 2,720; Sport the Koenigsegg CCX 2,660. The Saloon and Wagon stand 5 and 7 % under their
+    cars' heights, so the size test allows 8 % under in height.
+  - Vehicles: i6_street and boxer4_street take the Saloon; i4_economy, i4_sport, i4_turbo and i4_sport_street the
+    Hatchback; boxer4 the Wagon; v8_muscle, v8_open_headers, v8_glasspack and v8_mild the Coupe; v8_flatplane and w16
+    the Sport; diesel_i4, diesel_cummins, cummins_compound, diesel_cummins_na, pickup_v8 and pickup_v8_flowmaster the
+    Pickup (wheelbase 3.20 to 3.60 against 3.24, the longest warp being 11 %). powerstroke73 and duramax_compound
+    (3.90) keep the drawn pickup, and mail_truck is left alone. Rim sets are as they were. The test of the measured
+    pickup's bed now reads powerstroke73, which still draws it.
+  - Not used: the SUV, Offroad, Compact and minivan. The Compact and the Offroad would suit smaller or taller
+    vehicles than the game has; the SUV and the minivan would suit a vehicle that does not exist yet.
+  - Seen: the Pickup's side sill is a dark sawtooth where the pack's texture stripe crosses large triangles; the
+    head lamps' housings stand a little wide at the corners.
 
 ## 9. Decisions for Cody
 

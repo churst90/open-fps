@@ -201,7 +201,7 @@ public class MeasuredBodyTests
         // Straight down into the bed, half a metre off the centre line and clear of the stripes, the first face met is
         // its floor, under the rails and over the
         // wheels' tops; ahead of it, the cab's roof.
-        var (body, fit) = Build("pickup_v8");
+        var (body, fit) = Build("powerstroke73");
         var m = body.Mesh;
         const float Across = 0.5f;
         float Down(float z, out byte slot)
