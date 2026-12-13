@@ -32,13 +32,13 @@ public class ImportedBodyTests
         ["sports"] = (4.493f, 1.877f, 1.234f, 2.710f, new[] { "v8_sports", "v10", "v12" }),
         ["compact"] = (4.646f, 1.799f, 1.416f, 2.700f, new[] { "i4_compact", "i4_midsize" }),
         // The second batch (Comrade1280's pack): the published car each is scaled to, as tools/vehicles/bake.py names it.
-        ["pack_sedan"] = (4.540f, 1.760f, 1.465f, 2.700f, new[] { "i6_street", "boxer4_street" }),
+        ["pack_sedan"] = (4.620f, 1.775f, 1.460f, 2.700f, new[] { "i6_street", "boxer4_street" }),
         ["pack_hatchback"] = (4.255f, 1.799f, 1.452f, 2.637f, new[] { "i4_economy", "i4_turbo" }),
         // The Trueno (Raain86, CC BY 4.0): the 4A-GE hatchback for the two sport fours.
         ["ae86"] = (4.215f, 1.625f, 1.335f, 2.400f, new[] { "i4_sport", "i4_sport_street" }),
         ["pack_wagon"] = (4.562f, 1.799f, 1.481f, 2.635f, new[] { "boxer4" }),
-        ["pack_pickup"] = (5.392f, 1.910f, 1.775f, 3.236f, new[] { "diesel_i4", "diesel_cummins", "cummins_compound", "diesel_cummins_na", "pickup_v8", "pickup_v8_flowmaster" }),
-        ["pack_coupe"] = (4.766f, 1.875f, 1.395f, 2.720f, new[] { "v8_muscle", "v8_open_headers", "v8_glasspack", "v8_mild" }),
+        ["pack_pickup"] = (5.392f, 1.910f, 1.793f, 3.236f, new[] { "diesel_i4", "diesel_cummins", "cummins_compound", "diesel_cummins_na", "pickup_v8", "pickup_v8_flowmaster" }),
+        ["pack_coupe"] = (4.780f, 1.880f, 1.410f, 2.720f, new[] { "v8_muscle", "v8_open_headers", "v8_glasspack", "v8_mild" }),
         ["pack_sport"] = (4.293f, 1.996f, 1.120f, 2.660f, new[] { "v8_flatplane", "w16" }),
     };
 

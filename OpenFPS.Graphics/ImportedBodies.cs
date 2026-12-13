@@ -122,15 +122,18 @@ public static class ImportedBodies
             bool front = l.Z > 0f;
             // The face as CarFittings puts one: a centimetre into the surface and the rest proud of it.
             float at = z.At(l.Z) + (front ? 1f : -1f) * (CarFittings.FaceDepth / 2f - 0.01f);
+            // The model has its own lens and housing in the mesh, which a flat white or red box in front of it only hides,
+            // and at a raked or curved corner the box stands out past the body: so the lit face is drawn only while it
+            // is lit, like a pop-up lamp's, and by day the model's own lamp shows.
             var centre = new Vector3(l.X * across, y.At(l.Y), at);
             float width = l.Width * across, height2 = l.Height * y.Slope(l.Y);
             var kind = l.Kind switch { 0 => CarFittings.LampKind.Head, 1 => CarFittings.LampKind.Tail, _ => CarFittings.LampKind.Indicator };
-            lamps.Add(new CarFittings.Lamp(kind, l.Side, centre, width, height2));
+            lamps.Add(new CarFittings.Lamp(kind, l.Side, centre, width, height2, Hidden: true));
             if (kind != CarFittings.LampKind.Tail) continue;
             float inner = MathF.Max(MathF.Abs(centre.X) - width / 2f - 0.02f - CarFittings.ReverseWidth / 2f,
                                     CarFittings.ReverseWidth / 2f + 0.005f);
             lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Reverse, l.Side, new Vector3(l.Side * inner, centre.Y, at),
-                                           CarFittings.ReverseWidth, CarFittings.ReverseHeight));
+                                           CarFittings.ReverseWidth, CarFittings.ReverseHeight, Hidden: true));
         }
         float cabinFront = z.At(car.CabinFront), cabinRear = z.At(car.CabinRear);
         var bar = CarFittings.BarOn(height, (cabinFront + cabinRear) / 2f, fit.Width, cabinFront - cabinRear);

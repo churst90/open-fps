@@ -235,22 +235,22 @@ PACK = dict(
 )
 MODELS.update({
     "pack_sedan": dict(PACK, objects=r"^Sedan Body", title="Saloon", forward=(0.001, 1, 0),
-                       scale=("wheelbase", 2.70, "Toyota Corolla (E170) saloon, 2013 on: wheelbase 2,700 mm, length 4,540, width 1,760, height 1,465 (Wikipedia, Toyota Corolla (E170))"),
-                       figures=dict(length=4.54, width=1.76, height=1.465, wheelbase=2.70)),
+                       scale=("wheelbase", 2.70, "Toyota Corolla (E170) saloon, 2013 on: wheelbase 2,700 mm, length 4,620, width 1,775, height 1,455-1,460 (en.wikipedia.org/wiki/Toyota_Corolla_(E170), fetched 2026-12-12)"),
+                       figures=dict(length=4.62, width=1.775, height=1.46, wheelbase=2.70)),
     "pack_hatchback": dict(PACK, objects=r"^Hatchback Body", title="Hatchback", forward=(0.574, -0.819, 0),
-                       scale=("wheelbase", 2.637, "Volkswagen Golf Mk7 3-door: wheelbase 2,637 mm, length 4,255, width 1,799, height 1,452 (Wikipedia, Volkswagen Golf Mk7)"),
+                       scale=("wheelbase", 2.637, "Volkswagen Golf Mk7 3-door: wheelbase 2,637 mm, length 4,255, width 1,799, height 1,452 (en.wikipedia.org/wiki/Volkswagen_Golf_Mk7, fetched 2026-12-12: hatchback length 4,255-4,280, wheelbase 2,631-2,637, width 1,791-1,799, height 1,435-1,514)"),
                        figures=dict(length=4.255, width=1.799, height=1.452, wheelbase=2.637)),
     "pack_wagon": dict(PACK, objects=r"^Wagon Body", title="Estate", forward=(-0.579, 0.816, 0),
-                       scale=("wheelbase", 2.635, "Volkswagen Golf Mk7 Variant: wheelbase 2,635 mm, length 4,562, width 1,799, height 1,481 (Wikipedia, Volkswagen Golf Mk7)"),
+                       scale=("wheelbase", 2.635, "Volkswagen Golf Mk7 Variant: wheelbase 2,635 mm, length 4,562, width 1,799, height 1,481 (en.wikipedia.org/wiki/Volkswagen_Golf_Mk7, fetched 2026-12-12: estate length 4,562-4,679)"),
                        figures=dict(length=4.562, width=1.799, height=1.481, wheelbase=2.635)),
     "pack_pickup": dict(PACK, objects=r"^Pickup Body", title="Double-cab pickup", forward=(0, -1, 0),
-                       scale=("wheelbase", 3.236, "Toyota Tacoma (N300) double cab, short bed: wheelbase 127.4 in, length 5,392 mm, width 1,910, height 1,775 (Wikipedia, Toyota Tacoma)"),
-                       figures=dict(length=5.392, width=1.91, height=1.775, wheelbase=3.236)),
+                       scale=("wheelbase", 3.236, "Toyota Tacoma (N300) double cab, short bed: wheelbase 127.4 in, length 5,392 mm, width 1,910, height 1,793 (en.wikipedia.org/wiki/Toyota_Tacoma, fetched 2026-12-12: wheelbase 127.4 in, length 212.3 in, width 1,890-1,910, height 70.6 in)"),
+                       figures=dict(length=5.392, width=1.91, height=1.793, wheelbase=3.236)),
     "pack_coupe": dict(PACK, objects=r"^Coupe Body", title="Coupe", forward=(0.953, 0.304, 0),
-                       scale=("wheelbase", 2.720, "Ford Mustang (S197) coupe: wheelbase 107.1 in = 2,720 mm, length 4,766, width 1,875, height 1,395 (Wikipedia, Ford Mustang (fifth generation))"),
-                       figures=dict(length=4.766, width=1.875, height=1.395, wheelbase=2.72)),
+                       scale=("wheelbase", 2.720, "Ford Mustang (S197) coupe 2010-14: wheelbase 107.1 in = 2,720 mm, length 4,780, width 1,880, height 1,410 (en.wikipedia.org/wiki/Ford_Mustang_(fifth_generation), fetched 2026-12-12)"),
+                       figures=dict(length=4.78, width=1.88, height=1.41, wheelbase=2.72)),
     "pack_sport": dict(PACK, objects=r"^Sport body", title="Sports car", forward=(-0.585, -0.811, 0),
-                       scale=("wheelbase", 2.660, "Koenigsegg CCX: wheelbase 2,660 mm, length 4,293, width 1,996, height 1,120 (Wikipedia, Koenigsegg CCX)"),
+                       scale=("wheelbase", 2.660, "Koenigsegg CCX: wheelbase 2,660 mm, length 4,293, width 1,996, height 1,120 (en.wikipedia.org/wiki/Koenigsegg_CCX, fetched 2026-12-12)"),
                        figures=dict(length=4.293, width=1.996, height=1.120, wheelbase=2.66)),
 })
 
@@ -261,12 +261,14 @@ MODELS["ae86"] = dict(
     folder="toyota_gt_apex_trueno_ae86_stock_jdm",
     title="Sports hatchback",
     forward=(0, 1, 0),
-    scale=("wheelbase", 2.400, "Toyota Sprinter Trueno / Corolla Levin (AE86): wheelbase 2,400 mm, length 4,215, width 1,625, height 1,335 (Wikipedia, Toyota AE86)"),
+    scale=("wheelbase", 2.400, "Toyota Sprinter Trueno / Corolla Levin (AE86): wheelbase 2,400 mm, length 4,215, width 1,625, height 1,335 (en.wikipedia.org/wiki/Toyota_AE86, fetched 2026-12-12: Trueno 1985-87 length 4,215)"),
     figures=dict(length=4.215, width=1.625, height=1.335, wheelbase=2.40),
     rename=[(r"^levin_carbody2", "body_kit"), (r"^trueno_trunkb", "tail_panel")],
     low_poly=True,
     box=[((-0.32, 0.32, 0.2, 1.0, -2.4, -1.5), r"\|(lights__env_50_spec|vehiclelights_R|vehiclelights)$"),
          ((-0.32, 0.32, 0.2, 1.0, 1.5, 2.4), r"\|(lights_lod0__env_(25_spec|50_trans)|vehiclelights|misc__env_19_spec)$"),
+         # The maker's name in letters, rear (a cluster of small faces on the lid) and the emblem on the nose.
+         ((-0.12, 0.12, 0.72, 0.92, -2.05, -1.9), r"\|body__env_50_spec$"), ((-0.12, 0.12, 0.4, 0.52, 2.05, 2.15), r"\|kuzov_remap__env_13_spec$"),
          ((0.74, 1.2, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$"), ((-1.2, -0.74, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$")],
     quarters=r"\|wheels_tyre$",
     tyre=[r"^Object_42@q"],
@@ -346,6 +348,60 @@ TRIM_SATURATION = 0.35
 TRIM_VALUE = 0.1
 
 
+def split_by_texel(co, tri, uvs, img, kind, depth=3):
+    """Each face's class by the texture under it. A face whose sample texels disagree (the middle and a third of the way to
+    each corner) is cut in four by its edges' middles and each piece sampled again, to `depth` cuts, so that a stripe or a
+    trim band follows the texture's own edge at the size of the texture's detail, not at the size of the model's large faces,
+    which gave a sawtooth. What still disagrees at the last cut takes the colour averaged over its samples.
+    Returns the vertices (the cut faces' own appended), the faces and a class a face."""
+    h, w = img.shape[:2]
+
+    def at(u):
+        return img[np.clip((u[:, 1] % 1.0 * h).astype(int), 0, h - 1), np.clip((u[:, 0] % 1.0 * w).astype(int), 0, w - 1), :3]
+
+    def samples(uv):
+        c = uv.mean(axis=1)
+        return [c] + [(2 * c + uv[:, j]) / 3 for j in range(3)]
+
+    keep_i, keep_c = [], []
+    cut_p, cut_c = [], []
+    pos, uv, idx = co[tri], uvs, np.arange(len(tri))
+    for level in range(depth + 1):
+        if not len(pos):
+            break
+        rgb = np.stack([at(u) for u in samples(uv)])
+        each = np.array([[texel_class(c, kind) for c in r] for r in rgb])
+        agree = (each == each[0]).all(axis=0)
+        mean = np.array([texel_class(c, kind) for c in rgb.mean(axis=0)])
+        done = agree | (level == depth)
+        cls = np.where(agree, each[0], mean)
+        if level == 0:
+            keep_i.append(idx[done]); keep_c.append(cls[done])
+        else:
+            cut_p.append(pos[done]); cut_c.append(cls[done])
+        pos, uv, idx = pos[~done], uv[~done], idx[~done]
+        if not len(pos):
+            break
+        m = lambda x: 0.5 * (x[:, [0, 1, 2]] + x[:, [1, 2, 0]])
+        mp, mu = m(pos), m(uv)
+        a, b, c = pos[:, 0], pos[:, 1], pos[:, 2]
+        d, e, f = mp[:, 0], mp[:, 1], mp[:, 2]
+        ua, ub, uc = uv[:, 0], uv[:, 1], uv[:, 2]
+        ud, ue, uf = mu[:, 0], mu[:, 1], mu[:, 2]
+        pos = np.concatenate([np.stack(x, axis=1) for x in ((a, d, f), (d, b, e), (f, e, c), (d, e, f))])
+        uv = np.concatenate([np.stack(x, axis=1) for x in ((ua, ud, uf), (ud, ub, ue), (uf, ue, uc), (ud, ue, uf))])
+        idx = np.tile(idx, 4)
+    base = tri[np.concatenate(keep_i)] if keep_i else np.zeros((0, 3), dtype=np.int64)
+    cls_all = list(np.concatenate(keep_c)) if keep_c else []
+    if cut_p:
+        cp = np.concatenate(cut_p)
+        n = len(co)
+        co = np.concatenate([co, cp.reshape(-1, 3)])
+        base = np.concatenate([base, n + np.arange(len(cp) * 3).reshape(-1, 3)])
+        cls_all += list(np.concatenate(cut_c))
+    return co, base, np.array(cls_all)
+
+
 def load(folder, row=None):
     """Every mesh object of the glTF as parts: world-space vertices and triangles, one part a material. A row with `texture`
     (material regex -> "body" or "lamp") has those materials' triangles split by the colour of the base-colour texture at
@@ -386,14 +442,9 @@ def load(folder, row=None):
             uvs = np.empty(len(me.loops) * 2)
             me.uv_layers.active.data.foreach_get("uv", uvs)
             uvs = uvs.reshape(-1, 2)[loops[sel]]
-            # The texel at the middle and at a third of the way to each corner, averaged: one island edge does not decide a face.
-            h, w = img.shape[:2]
-            spots = [uvs.mean(axis=1)] + [(2 * uvs.mean(axis=1) + uvs[:, c]) / 3 for c in range(3)]
-            rgb = np.mean([img[np.clip((u[:, 1] % 1.0 * h).astype(int), 0, h - 1), np.clip((u[:, 0] % 1.0 * w).astype(int), 0, w - 1), :3]
-                           for u in spots], axis=0)
-            cls = np.array([texel_class(c, kind) for c in rgb])
+            co, tri_new, cls = split_by_texel(co, tri[sel], uvs, img, kind)
             for name in sorted(set(cls)):
-                parts.append(Part(o.name, f"{mat.name}@{name}", co, tri[sel[cls == name]], colour))
+                parts.append(Part(o.name, f"{mat.name}@{name}", co, tri_new[cls == name], colour))
     return parts
 
 

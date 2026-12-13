@@ -2164,8 +2164,8 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
     pickup's bed now reads powerstroke73, which still draws it.
   - Not used: the SUV, Offroad, Compact and minivan. The Compact and the Offroad would suit smaller or taller
     vehicles than the game has; the SUV and the minivan would suit a vehicle that does not exist yet.
-  - Seen: the Pickup's side sill is a dark sawtooth where the pack's texture stripe crosses large triangles; the
-    head lamps' housings stand a little wide at the corners.
+  - Large faces whose texels disagree are cut in four (up to three levels) before they are sorted, so a stripe in the
+    texture no longer saw-tooths along a sill. Lamps of an imported body are `Hidden` fittings, drawn only while lit.
   - The AE86 (Raain86, CC BY 4.0) is a whole car with its engine, springs and cabin, one object for all four wheels
     and a wide body kit. Its row drops those by material, cuts the wheels object in quarters (`quarters`), renames
     the two materials that carry the model's name (`rename`), removes the mirrors with a box, and scales by the

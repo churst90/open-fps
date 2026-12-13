@@ -537,8 +537,10 @@ pack_pickup	Pickup Body_Body_0|Body_4@trim@mid@load
 pack_pickup	Pickup Body_Body_0|Body_4@trim@mid@rest
 pack_pickup	Pickup Body_Glass_0|Glass_4
 pack_pickup	Pickup Body_Optics_0|Optics_4@amber@front
+pack_pickup	Pickup Body_Optics_0|Optics_4@amber@rear
 pack_pickup	Pickup Body_Optics_0|Optics_4@clear@front
 pack_pickup	Pickup Body_Optics_0|Optics_4@clear@rear
+pack_pickup	Pickup Body_Optics_0|Optics_4@dark
 pack_pickup	Pickup Body_Optics_0|Optics_4@red@front
 pack_pickup	Pickup Body_Optics_0|Optics_4@red@rear
 pack_coupe	Coupe Body_Body_0|Body_0@paint
@@ -550,6 +552,7 @@ pack_coupe	Coupe Body_Optics_0|Optics_0@amber@front
 pack_coupe	Coupe Body_Optics_0|Optics_0@amber@rear
 pack_coupe	Coupe Body_Optics_0|Optics_0@clear@front
 pack_coupe	Coupe Body_Optics_0|Optics_0@clear@rear
+pack_coupe	Coupe Body_Optics_0|Optics_0@dark
 pack_coupe	Coupe Body_Optics_0|Optics_0@red@front
 pack_coupe	Coupe Body_Optics_0|Optics_0@red@rear
 pack_sport	Sport body_Body_0|Body_6@paint
@@ -561,12 +564,12 @@ pack_sport	Sport body_Optics_0|Optics_6@amber@front
 pack_sport	Sport body_Optics_0|Optics_6@amber@rear
 pack_sport	Sport body_Optics_0|Optics_6@clear@front
 pack_sport	Sport body_Optics_0|Optics_6@clear@rear
+pack_sport	Sport body_Optics_0|Optics_6@dark
 pack_sport	Sport body_Optics_0|Optics_6@red@front
 pack_sport	Sport body_Optics_0|Optics_6@red@rear
 ae86	Object_10|body__env_50_spec
 ae86	Object_11|body__spec
 ae86	Object_12|body_black
-ae86	Object_19|kuzov_remap__env_13_spec
 ae86	Object_20|body_kit__spec
 ae86	Object_21|lights__env_50_spec
 ae86	Object_22|lights_lod0__env_25_spec
