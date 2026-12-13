@@ -2141,6 +2141,38 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
   Left: the Civic's front lamp still reads as a tall pale shape (its lamp slot holds a housing), the Civic has no
   modelled interior, the van's arch still shows a few dark patches. Width tolerance in the size test is 7 %
   upward: the Hellcat's widebody flares measure 6 % over the published width.
+- **The generic passenger car pack (2026-12-12).** Comrade1280's pack (CC BY 4.0) holds ten low-poly cars on one
+  turntable, each a Body, a Glass and an Optics object over three materials, with the wheels apart. The bake takes
+  six: a row names one car's objects and the four wheels standing in its footprint (`select`), and finds the heading
+  from the pack. The materials do not name slots, so Body and Optics triangles are sorted by the colour of the
+  base-colour texture under them (`texel_class`, read with Blender's image API at the face's middle and at a third of
+  the way to each corner): saturated texels are paint; dark or grey ones are trim, which is bumper at the two ends
+  of the car and grille elsewhere, except that dark trim facing up and low is Floor (a pickup bed's liner); a lens
+  is red (tail), amber (indicator) or clear (head, or reversing, by the end of the car). Mirrors are the trim that
+  stands out past the paint's width and are dropped. Low-poly cars are not collapsed (`low_poly`), and the dark
+  skin lining an arch stays, since nothing lies behind it. Each is about 4,000 triangles; the bank grows from
+  1,500,176 to 1,716,107 bytes.
+  - Scale is by wheelbase to a published car: Saloon the Toyota Corolla (E170) 2,700 mm; Hatchback the Volkswagen
+    Golf Mk7 2,637; Wagon the Golf Mk7 Variant 2,635; Pickup the Toyota Tacoma double cab short bed 3,236; Coupe the
+    Ford Mustang (S197) 2,720; Sport the Koenigsegg CCX 2,660. The Saloon and Wagon stand 5 and 7 % under their
+    cars' heights, so the size test allows 8 % under in height.
+  - Vehicles: i6_street and boxer4_street take the Saloon; i4_economy and i4_turbo the
+    Hatchback; boxer4 the Wagon; v8_muscle, v8_open_headers, v8_glasspack and v8_mild the Coupe; v8_flatplane and w16
+    the Sport; diesel_i4, diesel_cummins, cummins_compound, diesel_cummins_na, pickup_v8 and pickup_v8_flowmaster the
+    Pickup (wheelbase 3.20 to 3.60 against 3.24, the longest warp being 11 %). powerstroke73 and duramax_compound
+    (3.90) keep the drawn pickup, and mail_truck is left alone. Rim sets are as they were. The test of the measured
+    pickup's bed now reads powerstroke73, which still draws it.
+  - Not used: the SUV, Offroad, Compact and minivan. The Compact and the Offroad would suit smaller or taller
+    vehicles than the game has; the SUV and the minivan would suit a vehicle that does not exist yet.
+  - Large faces whose texels disagree are cut in four (up to three levels) before they are sorted, so a stripe in the
+    texture no longer saw-tooths along a sill. Lamps of an imported body are `Hidden` fittings, drawn only while lit.
+  - The AE86 (Raain86, CC BY 4.0) is a whole car with its engine, springs and cabin, one object for all four wheels
+    and a wide body kit. Its row drops those by material, cuts the wheels object in quarters (`quarters`), renames
+    the two materials that carry the model's name (`rename`), removes the mirrors with a box, and scales by the
+    AE86's 2,400 mm wheelbase (0.915); it bakes to about 15,700 triangles (the first batch's cars are 37,000 to
+    39,000), width 1.64 against 1.625. i4_sport and i4_sport_street take it, a warp of 8 % against their 2.6 m.
+    Right-hand drive does not show, since no cabin is kept. Seen: the white rear and nose panels still carry a small
+    TOYOTA lettering that no box on the lamp, trim or paint materials reached, and the pop-up lamps stand open.
 
 ## 9. Decisions for Cody
 

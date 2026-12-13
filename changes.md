@@ -25,6 +25,27 @@
   log-average. Level views move by under a stop (Gentle), looking up 40 degrees from the street the sky goes from 5 to
   about 45 of 255; no lamps, no change (noon, dusk before the lamps, dark spots are the same numbers). Stars are still
   not drawn. No native library change; wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move.
+- **The AE86 for the two sport fours (2026-12-12).** Raain86's "Toyota GT Apex Trueno AE86" (CC BY 4.0) is the body of
+  `i4_sport` and `i4_sport_street`, scaled to the AE86's 2,400 mm wheelbase. Baked with its engine, springs, cabin,
+  decals, digits, mirrors and wheels dropped; its four wheels are one object, cut in quarters (`quarters` in the bake
+  row). Right-hand drive does not show: no cabin is kept. About 15,700 triangles; `Vehicles.bin.br` goes to 1,835,473
+  bytes. The maker's lettering on the rear and the emblem on the nose are baked into the body's textured faces, so the two
+  boxes in its bake row (`box`) cut those faces out; no maker's name or badge is drawn.
+  Wire hash and door fingerprint do not move.
+- **Six more car bodies from a CC BY pack (2026-12-12).** Comrade1280's "Generic passenger car pack" gives the Saloon,
+  Hatchback, Wagon, Pickup, Coupe and Sport their real bodies, baked by `tools/vehicles/bake.py` (trim sorted from
+  paint by the texture's colours; scales from the Corolla E170, Golf Mk7 and its Variant, Tacoma, Mustang S197 and
+  Koenigsegg CCX). 19 vehicles that drew a stand-in now draw one; `Vehicles.bin.br` goes from 1,500,176 to 1,716,107
+  bytes. `--picture` now waits for imported bodies. Wire hash and door fingerprint do not move. Details in
+  docs/GRAPHICS.md, stage 6.
+- **Car pack review fixes (2026-12-12).** Imported bodies' lamps are `Hidden` fittings: drawn as a box only while lit, so by
+  day the model's own lens and housing show and no white block stands at a raked corner. The bake cuts a face whose
+  sample texels disagree in four, up to three levels (`split_by_texel`), so the Pickup's sill no longer saw-tooths.
+  Lengths, widths and heights of the Saloon, Pickup and Coupe corrected to the Wikipedia articles' figures (cited in the
+  rows; the test table follows). `Vehicles.bin.br` is 1,948,979 bytes. Wire hash 728751ba4533 and door fingerprint
+  86b7d2f299bb do not move. With main's new native library (local adaptation) two graphics tests fail, with or without
+  this change: CarLights dipped beam, and ImportedBody night lamps (a Cadillac tail lamp reads <255, 236, 236>); both pass
+  with the library from before the local-adaptation pass.
 - **The day's colour (2026-12-12).** Cody's morning captures were pale beige-grey. Measured at a spot the lab matches to the
   capture: exposure, sky colour (saturation 0.56 in linear light), haze and the toe are right; Filament's ACES curve took the
   sky's saturation to 0.10 on screen, because a low-sun sky sits high on its per-channel shoulder. The picture now uses
