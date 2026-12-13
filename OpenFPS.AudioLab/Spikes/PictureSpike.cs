@@ -135,6 +135,27 @@ public static class PictureSpike
         var drawing = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling) };
         drawing.UseLamps(lamps);
         drawing.FittingLight(ClientGraphicsSystem.AmbientLux(sky), hour < 12f);
+        if (Arg(args, "meter") is { } meterArg)
+        {
+            // meter=E,N,HEADING[,PITCH];...: what the client's exposure is made from at each spot, as numbers and no picture
+            // (engine x east, z north; the eye is the standing height above the floor at 0.1).
+            foreach (var spot in meterArg.Split(';'))
+            {
+                var q = spot.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+                var at = PlayerCoordinates.ToWorld(q[0], q[1], 0.1f) + new Vector3(0f, LocalPlayerState.StandingEyeHeight, 0f);
+                float hd = q[2] * MathF.PI / 180f, pt = (q.Length > 3 ? q[3] : 0f) * MathF.PI / 180f;
+                var fwd = new Vector3(MathF.Sin(hd) * MathF.Cos(pt), MathF.Sin(pt), MathF.Cos(hd) * MathF.Cos(pt));
+                var chosen = lamps.Choose(at, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry, true);
+                var cube = ClearSky.Make(sky.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
+                var sight = SkyView.SightOf(snap.Geometry, at, sky, fwd, cube.HorizontalLux);
+                double evEye = Photometer.TargetEv100(ExposureMode.Eye, sky, cube.HorizontalLux, chosen.EyeLux, sight);
+                double evGentle = Photometer.TargetEv100(ExposureMode.Gentle, sky, cube.HorizontalLux, chosen.EyeLux, sight);
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                    $"  meter {q[0]:F1},{q[1]:F1} heading {q[2]:F0}: {chosen.Lamps.Count} lamps, lamp lux at the eye {chosen.EyeLux:G3}, sight sky {sight.Sky:F2} ahead {sight.Ahead:F2} "
+                    + $"gain {sight.AheadGain:F2} open {sight.OpenShare:F2}; EV100 eye {evEye:F2}, gentle {evGentle:F2}"));
+            }
+            return 0;
+        }
         var bodies = drawing.BodiesOf(snap, -1, eye, 0.0, carLights);
         // An imported body is made on another thread and drawn as its stand-in until it is: wait for them, as the pictures do.
         var madeBy = Stopwatch.StartNew();
