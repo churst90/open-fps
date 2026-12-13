@@ -6,6 +6,13 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- A snapshot holds what the server moved as its motion over a shared `EntityFrame` (`EntityTable.Move`, sealed by
+  `EntityTable.Seal` once the builder is done): where it is, its rotation and velocity, over the scale, switches,
+  wheels and the rest the server has not changed, which every snapshot shares until it does. A whole entry set through
+  the indexer still wins, and a reader sees the same values field for field. A host that fills a snapshot's table by
+  hand needs no change; one that added a table's own entries through the dictionary's API keeps working as it did.
+  The busy street's snapshot garbage fell 45 KB to 19 KB a build (docs/EFFICIENCY.md, stage 14). The source hash the
+  server checks logins against moved with `OpenFPS.Common/EntityTable.cs`; the wire format did not.
 - The traced reverb's impulse responses are recycled once the mixer has provably moved past them: the response, its
   per-direction parts, the late field and the read-back are rebuilt in the same arrays, and one a convolver still
   holds is never handed out. The sound is the same to the bit; nothing for a host to change. On the busy street with
