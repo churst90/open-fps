@@ -29,7 +29,10 @@ public static class Photometer
     /// the light it stands in or to the daylight it looks at, whichever is brighter: in a room it sees the room, and
     /// turning to the door it adapts to the street, which shows through it instead of a white glare.
     /// </summary>
-    public sealed record Sight(float Sky, bool Sun, bool Moon, float Ahead, float AheadGain = 1f)
+    /// <param name="OpenShare">The share of the view that meets nothing within a hundred metres, the sky and the far
+    /// distance. Lamps near the eye light the surfaces in view and not these, so the lamp light counts in the log-average
+    /// for the rest of the view only (<see cref="Lux"/>); 0 where the view is not known.</param>
+    public sealed record Sight(float Sky, bool Sun, bool Moon, float Ahead, float AheadGain = 1f, float OpenShare = 0f)
     {
         /// <summary>Out in the open: the whole sky, the sun and the moon, and daylight ahead.</summary>
         public static readonly Sight Open = new(1f, true, true, 1f);
@@ -61,7 +64,15 @@ public static class Photometer
         double standing = (sight.Sun ? SunOnGround(light) : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + lampLux;
         double ahead = Math.Clamp(sight.Ahead, 0.0, 1.0);
         if (ahead <= 0.0) return standing;
-        double seen = daylight * Math.Clamp(sight.AheadGain, 0.0, 8.0) + lampLux;
+        double lit = daylight * Math.Clamp(sight.AheadGain, 0.0, 8.0);
+        double seen = lit + lampLux;
+        // Krawczyk, Myszkowski and Seidel's equation 1 again: the eye adapts to the log-average of the view's luminance. A
+        // lamp lights the street and the walls, not the sky behind them, so a view that is mostly sky is adapted to the
+        // sky: looking up from a lit street the eye opens, as it does on a dark site, and the sky is seen (12-12). Without
+        // lamps this is the same number, so no daylit picture moves.
+        double open = Math.Clamp(sight.OpenShare, 0.0, 1.0);
+        if (lampLux > 0.0 && open > 0.0)
+            seen = Math.Exp(open * Math.Log(Math.Max(lit, Sunlight.NightSkyLux)) + (1.0 - open) * Math.Log(seen));
         if (ahead >= 1.0) return seen;
         return Math.Exp((1.0 - ahead) * Math.Log(Math.Max(standing, Sunlight.NightSkyLux))
                         + ahead * Math.Log(Math.Max(seen, Sunlight.NightSkyLux)));
@@ -134,7 +145,7 @@ public static class Photometer
     {
         double eye = AppliedEv100(light, skyLux, lampLux, sight);
         if (mode == ExposureMode.Eye || sight == null) return eye;
-        double steady = AppliedEv100(light, skyLux, lampLux, sight with { Ahead = sight.Sky, AheadGain = 1f });
+        double steady = AppliedEv100(light, skyLux, lampLux, sight with { Ahead = sight.Sky, AheadGain = 1f, OpenShare = 0f });
         return mode == ExposureMode.Steady ? steady : 0.5 * (eye + steady);
     }
 }

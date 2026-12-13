@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-12
+- **Looking up from a lit street, the eye opens (2026-12-12).** Cody's night captures show a black sky over lit streets.
+  Measured: the sky is 0.0012 cd/m2 over the city (20 magnitudes a square arcsecond, a suburb's, from Falchi et al.
+  2016's scale), the exposure is set by the lamps' 40 lux at the eye, EV100 4.0, and the sky comes out at 5 of 255.
+  The same sky from a dark spot is 36 of 255 at EV100 -13.4. The meter added the lamps' light to every ray of the view,
+  including the rays that see only sky, which no lamp near the eye lights. Now the lamp light counts only for the share of
+  the view that is not sky (rays above 45 degrees that meet nothing in 100 m), in Krawczyk, Myszkowski and Seidel's
+  log-average. Level views move by under a stop (Gentle), looking up 40 degrees from the street the sky goes from 5 to
+  about 45 of 255; no lamps, no change (noon, dusk before the lamps, dark spots are the same numbers). Stars are still
+  not drawn. No native library change; wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move.
 - **The day's colour (2026-12-12).** Cody's morning captures were pale beige-grey. Measured at a spot the lab matches to the
   capture: exposure, sky colour (saturation 0.56 in linear light), haze and the toe are right; Filament's ACES curve took the
   sky's saturation to 0.10 on screen, because a low-sun sky sits high on its per-channel shoulder. The picture now uses

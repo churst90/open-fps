@@ -697,6 +697,41 @@ three times brighter but still dark. Lifting more would flatten the whole pictur
 deck from the street. The dipped-beam test now measures the spill above the cut-off as a share of the light below it,
 not as a margin in screen levels. The toe took the spill from 4.9 to 14.2 and the light below from 81 to 91.
 
+### Night sky from a lit street (2026-12-12)
+
+Cody's night captures show a black sky over lit streets (city, hour 21, day 345, `/tp -134.3 -119.5 0.1`). Measured with
+the lab: the sky there is 0.00116 cd/m2 overhead, 20 magnitudes a square arcsecond (L = 1.08e5 x 10^(-0.4 m) cd/m2, so
+22 mag is 1.7e-4 and 18 mag 6.8e-3). That is a suburb's (Bortle 5), the right figure for 196 lamps in a square kilometre
+and a half: Falchi et al. (Science Advances 2, 2016) put towns at 1 to 3 times the natural sky and cities at 10 and more,
+and Walker's law (the sky's excess over natural is about 0.01 P r^-2.5 for P people at r km) gives a town of 50 000 ten
+kilometres off an excess of 1.6 natural, 3e-4 cd/m2 low in its direction, a quarter of what the lamps give. So the sky's
+luminance is not undercounted by much; the map's own lamps are most of a town's, and the beyond-the-map light adds under
+a third. The sky was black because of the exposure: the meter added the lamps' 40 lux at the eye (EV100 4.0) to the view
+whatever the view held, so a sky of 1/400 of a lit road drew at 5 of 255, where the same sky from a dark spot (EV100 -13.4)
+draws at 36.
+
+The rule that was wrong: Krawczyk, Myszkowski and Seidel's equation 1 adapts the eye to the log-average luminance of
+the view, and a lamp lights the street and the walls, not the sky behind them. `SkyView.Look` now also gives the share of
+the view's rays that rise past 45 degrees (`SkyElevationSine`, a choice: a 15 m house 15 m off stands at 45 degrees) and
+meet nothing within 100 m, and `Photometer.Lux` takes the lamp light only for the rest of the view, in the logarithm.
+Without lamps it is the same number, so daylight pictures and dark sites do not move. From the street at hour 21, in the
+game's Gentle mode: looking 40 degrees up the sky goes from 5 to about 45 of 255 (EV100 4.0 to 1.8), at 10 degrees
+the road's foreground goes from 148 to 188 and the sky from 8 to 11, and at the level 3.3 EV100 against 4.0. Main Street
+at 23 h, pitch 25: EV100 3.5 to 2.0. Dusk and noon are the numbers they were.
+
+What this does not do: a level view from a lit street still draws the sky near black. A lit road is 1000 times the sky, and
+an 8-bit picture of both at one exposure keeps the sky at 4 or 5 of 255. The eye sees both because it adapts locally;
+that is a local tone operator (Reinhard and Devlin 2005's photoreceptor model, or Ward Larson's histogram adjustment),
+a change to the native renderer's post stage, not tried here. The eye's colour loss in the dark (CIE 191 mesopic
+photometry) would favour the sky's blue over the lamps' orange by a factor of about two, left for stage 10. Veiling
+glare (Van den Berg, 8.6 per cent, the picture takes 3) also washes the sky near lamps, as it does a real eye's.
+
+Stars and the moon. Stars are not drawn: the Yale Bright Star Catalogue is 9 110 stars (about 300 KB), but the cube map
+is 32 texels a side and a star is a point under a minute of arc, so they need their own point layer in the native renderer
+with magnitude-to-radiance and the sky's brightness limiting them (a lit street's limit is about magnitude 3). The moon
+is a directional light the host hands Filament; no disc is drawn by the sky cube. A picture at hour 0, day 358 (full moon),
+facing south at 30 degrees up shows no disc, and the exposure there is the lamps' (EV100 4.0).
+
 ### The day's colour, as built (2026-12-12)
 
 Cody's morning captures (city, winter day 345, about 08:24) were pale beige-grey: a whitish sky, little contrast, muted
