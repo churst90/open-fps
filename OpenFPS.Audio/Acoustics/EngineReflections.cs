@@ -71,22 +71,39 @@ public sealed class EngineReflections
         if (_finding is { IsCompleted: true } done)
         {
             _finding = null;
-            if (done.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _found = done.Result;
+            if (done.Status == System.Threading.Tasks.TaskStatus.RanToCompletion)
+            {
+                // The last answer has been read until now: the search may keep its dictionary and arrays.
+                _foundSpare = _found;
+                _found = done.Result;
+            }
         }
         if (_finding != null || _wanted.Count == 0) return;
         // The image-source search for every engine is 30 ms on the city's thirty-odd live cars. Done
         // here, on the frame's own thread, it held every source still: built ahead instead, and used
         // by the next frame's voices (a reflection a frame late is a metre of a car's motion).
-        var wants = new Dictionary<int, Want>(_wanted);
+        var wants = _wantSnapshot;
+        wants.Clear();
+        foreach (var kv in _wanted) wants[kv.Key] = kv.Value;
         _wanted.Clear();
+        var found = _foundSpare ?? new Dictionary<int, Reflection[]>(wants.Count);
+        _foundSpare = null;
         var surfaces = _surfaces; var nodes = _faceNodes; var order = _faceOrder; var boxes = _boxes; var world = _world;
-        var near = _findNear; var hits = _findHits;
-        _finding = BackgroundWork.Run(Work, "EngineReflections find", () => FindAll(wants, surfaces, nodes, order, boxes, world, near, hits));
+        var near = _findNear; var hits = _findHits; var scratch = _echoScratch;
+        _finding = BackgroundWork.Run(Work, "EngineReflections find", () => FindAll(wants, found, scratch, surfaces, nodes, order, boxes, world, near, hits));
     }
 
     /// <summary>The first-order reflections found off the placement thread, by engine. Read and written
-    /// only on the thread that calls <see cref="Update"/> and <see cref="EndFrame"/>.</summary>
+    /// only on the thread that calls <see cref="Update"/> and <see cref="EndFrame"/>; the answer a search
+    /// replaced is handed back for its arrays (<see cref="_foundSpare"/>).</summary>
     private Dictionary<int, Reflection[]> _found = new();
+    /// <summary>The search's dictionary and arrays from two searches ago: handed back on the audio thread
+    /// when an answer is replaced, then the search thread's own (one search runs at a time).</summary>
+    private Dictionary<int, Reflection[]>? _foundSpare;
+    private readonly Dictionary<int, Want> _wantSnapshot = new();
+    private readonly Reflection[] _echoScratch = new Reflection[MaxEchoesPerEngine];
+    /// <summary>Reflection arrays by exact length, kept by the search thread for its next search.</summary>
+    private readonly List<Reflection[]>[] _freeEchoes = { new(), new(), new() };
 
     private readonly record struct Want(Vector3 Source, Vector3 Listener, float SpeedOfSound, int Count);
 
@@ -102,21 +119,30 @@ public sealed class EngineReflections
     /// the replay builds it in place, where every frame must come out the same.</summary>
     internal bool PrecomputeInBackground { get; set; }
 
-    private static Dictionary<int, Reflection[]> FindAll(Dictionary<int, Want> wants,
-                                                          List<ReflectingSurface> surfaces,
-                                                          OpenFPS.Geometry.BvhNode[]? nodes, int[] order,
-                                                          List<AcousticBox> boxes,
-                                                          OpenFPS.Geometry.TriangleWorld? world,
-                                                          List<ReflectingSurface> near, List<int> hits)
+    /// <summary>The search thread's own: it reuses the handed-back dictionary's arrays by exact length,
+    /// so a search allocates nothing once it has seen every shape.</summary>
+    private Dictionary<int, Reflection[]> FindAll(Dictionary<int, Want> wants, Dictionary<int, Reflection[]> found,
+                                                  Reflection[] scratch,
+                                                  List<ReflectingSurface> surfaces,
+                                                  OpenFPS.Geometry.BvhNode[]? nodes, int[] order,
+                                                  List<AcousticBox> boxes,
+                                                  OpenFPS.Geometry.TriangleWorld? world,
+                                                  List<ReflectingSurface> near, List<int> hits)
     {
         OpenFPS.Audio.Core.PlacementThread.Heavy("The engines' reflections");
-        var found = new Dictionary<int, Reflection[]>(wants.Count);
+        // The arrays this dictionary carried are no longer read: keep them by length for this search.
+        foreach (var old in found.Values)
+            if (old.Length > 0 && old.Length < _freeEchoes.Length) _freeEchoes[old.Length].Add(old);
+        found.Clear();
         foreach (var (id, want) in wants)
         {
-            var into = new Reflection[MaxEchoesPerEngine];
             int n = FirstOrderNear(near, hits, surfaces, nodes, order, boxes, world,
-                                   want.Source, want.Listener, want.SpeedOfSound, into);
-            found[id] = n == 0 ? Array.Empty<Reflection>() : into[..n];
+                                   want.Source, want.Listener, want.SpeedOfSound, scratch);
+            if (n == 0) { found[id] = Array.Empty<Reflection>(); continue; }
+            var into = _freeEchoes[n].Count > 0 ? _freeEchoes[n][^1] : new Reflection[n];
+            if (_freeEchoes[n].Count > 0) _freeEchoes[n].RemoveAt(_freeEchoes[n].Count - 1);
+            Array.Copy(scratch, into, n);
+            found[id] = into;
         }
         return found;
     }

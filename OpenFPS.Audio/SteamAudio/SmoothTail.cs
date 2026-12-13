@@ -97,9 +97,11 @@ internal sealed class SmoothTail
     private readonly float[][] _omniCarrier;       // [b][i], i < Length
     private readonly float[][] _dirCarrier;        // [d * Bands + b][i], i < _dirLength
 
-    // Scratch for one trace's measurement.
+    // Scratch for one trace's measurement, kept from trace to trace: the tracer is its only thread.
     private readonly int[] _doa;
     private readonly double[] _mOmni, _mShare;
+    private Splitter? _splitter;
+    private double[]? _smoothed;
 
     /// <param name="sampleRate">The trace's rate.</param>
     /// <param name="length">Samples per trace (TracedReverb.IrSize).</param>
@@ -151,6 +153,10 @@ internal sealed class SmoothTail
             _x2 = _x1; _x1 = x; _y2 = _y1; _y1 = y;
             return y;
         }
+        /// <summary>Back to no input and no output: a filter reused for the next trace must start as a
+        /// new one does.</summary>
+        public void Reset() { _x1 = _x2 = _y1 = _y2 = 0; }
+
         /// <summary>|H|^2 at <paramref name="w"/> radians per sample.</summary>
         public double Power(double w)
         {
@@ -187,6 +193,12 @@ internal sealed class SmoothTail
                 _hi[2 * e] = Biquad.Make(true, EdgesHz[e], Q1, rate); _hi[2 * e + 1] = Biquad.Make(true, EdgesHz[e], Q2, rate);
             }
         }
+        /// <summary>As a new splitter: no state carried from the trace it last measured.</summary>
+        public void Reset()
+        {
+            for (int i = 0; i < _lo.Length; i++) { _lo[i].Reset(); _hi[i].Reset(); }
+        }
+
         /// <summary>One sample into <paramref name="bands"/>[b].</summary>
         public void Run(double x, Span<double> bands)
         {
@@ -364,7 +376,8 @@ internal sealed class SmoothTail
 
         // Each band's energy per frame; and in the directional window, each band group's energy per
         // time cell, to the direction its sample came from.
-        var split = new Splitter(SampleRate);
+        var split = _splitter ??= new Splitter(SampleRate);
+        split.Reset();
         Span<double> band = stackalloc double[nb];
         for (int i = 0; i < n; i++)
         {
@@ -440,7 +453,10 @@ internal sealed class SmoothTail
     /// scaled so the block carries the band's energy exactly. Cut where what remains is 70 dB under
     /// the whole.
     /// </summary>
-    public DiffuseLateIr BuildDiffuseLate(DiffuseLateNoise noise)
+    public DiffuseLateIr BuildDiffuseLate(DiffuseLateNoise noise) => BuildDiffuseLate(noise, null);
+
+    /// <summary>As above, rebuilt in a pooled response when one is free. Tracer thread.</summary>
+    internal DiffuseLateIr BuildDiffuseLate(DiffuseLateNoise noise, ResponsePool? pool)
     {
         int nb = Bands, B = DiffuseLateNoise.Block, start = noise.Start;
         int maxP = Math.Min(noise.Partitions, Math.Max(1, (Length - start + B - 1) / B));
@@ -448,8 +464,12 @@ internal sealed class SmoothTail
         double g00 = 0, g01 = 0, g11 = 0;
         for (int t = 0; t < B; t++) { double u = (t + 0.5) / B; g00 += (1 - u) * (1 - u); g01 += (1 - u) * u; g11 += u * u; }
         double det = g00 * g11 - g01 * g01;
-        var c0 = new float[nb * maxP]; var c1 = new float[nb * maxP];
-        var energy = new double[maxP];
+        int count = nb * maxP;
+        if (_diffuseC0 == null || _diffuseC0.Length < count)
+        { _diffuseC0 = new float[count]; _diffuseC1 = new float[count]; _diffuseEnergy = new double[maxP]; }
+        var c0 = _diffuseC0; var c1 = _diffuseC1!;
+        var energy = _diffuseEnergy!;
+        Array.Clear(energy, 0, maxP);
         for (int b = 0; b < nb; b++)
         {
             var e = Smoothed(_omni, b * Frames, Frames, b);
@@ -474,17 +494,16 @@ internal sealed class SmoothTail
                 energy[p] += tot;
             }
         }
-        double total = 0; foreach (var v in energy) total += v;
+        double total = 0; for (int p = 0; p < maxP; p++) total += energy[p];
         int used = 1; double rest = 0;
         for (int p = maxP - 1; p >= 0 && total > 0; p--) { rest += energy[p]; if (rest > total * 1e-7) { used = p + 1; break; } }
-        if (used < maxP)
-        {
-            var d0 = new float[nb * used]; var d1 = new float[nb * used];
-            for (int b = 0; b < nb; b++) { Array.Copy(c0, b * maxP, d0, b * used, used); Array.Copy(c1, b * maxP, d1, b * used, used); }
-            c0 = d0; c1 = d1;
-        }
-        return new DiffuseLateIr(noise, used, c0, c1, total);
+        var ir = pool?.TakeDiffuse(noise) ?? DiffuseLateIr.New(noise);
+        ir.Pooled = pool != null;
+        ir.Fill(used, maxP, c0, c1, total);
+        return ir;
     }
+    private float[]? _diffuseC0, _diffuseC1;
+    private double[]? _diffuseEnergy;
 
     /// <summary>One band's amplitude per sample at sample <paramref name="i"/>, as <see cref="Shape"/>
     /// lays it: sqrt(energy per sample) at frame centres, straight lines between.</summary>
@@ -502,6 +521,10 @@ internal sealed class SmoothTail
     /// <summary>The late tail to convolve, in partitions; see <see cref="LateWindowed"/>.</summary>
     public LateTailIr BuildLate(int block, int maxPartitions, bool afterDirectional)
         => LateTailIr.FromWindowed(LateWindowed(afterDirectional, _lateScratch ??= new float[Length]), block, maxPartitions);
+
+    /// <summary>As above, rebuilt in a pooled response when one is free. Tracer thread.</summary>
+    internal LateTailIr BuildLate(int block, int maxPartitions, bool afterDirectional, ResponsePool pool)
+        => LateTailIr.FromWindowed(LateWindowed(afterDirectional, _lateScratch ??= new float[Length]), block, maxPartitions, 0, pool);
     // FromWindowed only reads it: the build thread's one array, not a new one per trace.
     private float[]? _lateScratch;
     private float[][]? _dirScratch;
@@ -523,8 +546,14 @@ internal sealed class SmoothTail
         int s0 = early.From, f0 = _start / Frame;
         int e0 = (int)(SdmTailIr.EndFadeStart * SampleRate), e1 = (int)(SdmTailIr.EndFadeEnd * SampleRate);
         // Each frame's place between the time cells' middles: the cell before it and how far on.
-        var cell = new int[DirFrames]; var along = new double[DirFrames];
-        var mid = new double[Segments];
+        if (_dirCell == null)
+        {
+            _dirCell = new int[DirFrames]; _dirAlong = new double[DirFrames]; _dirMid = new double[Segments];
+            _dirOmni = new double[nb][];
+            for (int b = 0; b < nb; b++) _dirOmni[b] = new double[DirFrames];
+            _dirShares = new double[Groups * Segments * DirCount]; _dirEnv = new double[DirFrames];
+        }
+        var cell = _dirCell!; var along = _dirAlong!; var mid = _dirMid!;
         for (int s = 0; s < Segments; s++) mid[s] = (SegmentEdges[s] + SegmentEdges[s + 1]) / 2 * SampleRate / Frame - 0.5;
         for (int f = 0; f < DirFrames; f++)
         {
@@ -532,18 +561,18 @@ internal sealed class SmoothTail
             cell[f] = s;
             along[f] = Math.Clamp((f - mid[s]) / (mid[s + 1] - mid[s]), 0.0, 1.0);
         }
-        var omni = new double[nb][];
+        var omni = _dirOmni!;
         for (int b = 0; b < nb; b++)
         {
             var full = Smoothed(_omni, b * Frames, Frames, b);
-            omni[b] = new double[DirFrames];
+            Array.Clear(omni[b]);
             Array.Copy(full, omni[b], Math.Min(DirFrames, full.Length));
         }
-        var shares = new double[Groups * Segments * DirCount];
+        var shares = _dirShares!;
         for (int g = 0; g < Groups; g++)
             for (int s = 0; s < Segments; s++)
                 for (int d = 0; d < DirCount; d++) shares[(g * Segments + s) * DirCount + d] = Share(g, s, d);
-        var env = new double[DirFrames];
+        var env = _dirEnv!;
         var parts = into ?? new float[DirCount][];
         for (int d = 0; d < DirCount; d++)
         {
@@ -574,7 +603,10 @@ internal sealed class SmoothTail
     }
 
     /// <summary>The directional part to convolve (SdmTailIr), from the averaged energies.</summary>
-    public SdmTailIr BuildDirectional(int block)
+    public SdmTailIr BuildDirectional(int block) => BuildDirectional(block, null);
+
+    /// <summary>As above, rebuilt in a pooled set when one is free. Tracer thread.</summary>
+    internal SdmTailIr BuildDirectional(int block, ResponsePool? pool)
     {
         int maxP = SdmTailIr.PartitionsFor(SampleRate, block);
         int n = Math.Min(maxP * block, _dirLength);
@@ -586,8 +618,11 @@ internal sealed class SmoothTail
             _dirScratch = scratch;
         }
         // FromParts only reads them: kept for the next trace.
-        return SdmTailIr.FromParts(DirectionalWindowed(maxP * block, scratch), block, maxP);
+        return SdmTailIr.FromParts(DirectionalWindowed(maxP * block, scratch), block, maxP, SdmTailIr.LongBlock, pool);
     }
+    private int[]? _dirCell;
+    private double[]? _dirMid, _dirAlong, _dirShares, _dirEnv;
+    private double[][]? _dirOmni;
 
     /// <summary>One band's frame energies, smoothed over <see cref="SmoothFrames"/> (a centred box,
     /// so the total is kept; at the ends, the mean of what there is). Nothing before the first
@@ -597,7 +632,8 @@ internal sealed class SmoothTail
     {
         int k = SmoothFrames(band, SampleRate) / 2;
         int first = Math.Min(frames - 1, _start / Frame);
-        var y = new double[frames];
+        var y = _smoothed ??= new double[Math.Max(Frames, DirFrames)];
+        Array.Clear(y, 0, frames);
         for (int f = first; f < frames; f++)
         {
             double s = 0; int c = 0;
