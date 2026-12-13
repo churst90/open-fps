@@ -16,7 +16,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
 /// [flat] [scale=S] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
-/// [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] [probe=E,N[,E,N...]] out=FILE.png
+/// [shot=DIR] [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] [probe=E,N[,E,N...]] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -397,6 +397,8 @@ public static class PictureSpike
                     live = renderer =>
                     {
                         drawing.Attach(renderer);
+                        // The client's clock starts at noon: without the world's time the live view was always day.
+                        drawing.SetWorldTime(hour, day, 1000.0);
                         var lived = Stopwatch.StartNew();
                         int lastReport = -1;
                         bool jumped = false;
@@ -416,7 +418,7 @@ public static class PictureSpike
                         drawing.Detach();
                     };
                 }
-                WindowRun(build, size[0], size[1], backend, (int)Num(args, "window", 10f), !args.Contains("noreadable"), (int)Num(args, "cap", 60), live);
+                WindowRun(build, size[0], size[1], backend, (int)Num(args, "window", 10f), !args.Contains("noreadable"), (int)Num(args, "cap", 60), live, Arg(args, "shot"));
                 continue;
             }
             var rgba = Renderer.Picture(size[0], size[1], build, out error, backend);
@@ -436,7 +438,7 @@ public static class PictureSpike
     // moves or focuses it (the compositor still draws it). Intervals are every gap between drawn frames.
     private static volatile bool liveStop;
 
-    private static void WindowRun(Action<Scene> build, uint width, uint height, int backend, int seconds, bool readable, int cap, Action<Renderer>? live)
+    private static void WindowRun(Action<Scene> build, uint width, uint height, int backend, int seconds, bool readable, int cap, Action<Renderer>? live, string? shot)
     {
         IntPtr display = XOpenDisplay(IntPtr.Zero);
         int screen = XDefaultScreen(display);
@@ -509,6 +511,13 @@ public static class PictureSpike
                         + $"worst begin {s.MaxBegin:F0} render {s.MaxRender:F0} end {s.MaxEnd:F0} work {s.MaxWork:F0}; refused {s.Refused}; GPU {s.Gpu / Math.Max(1, s.GpuFrames):F1} mean; GC {GC.CollectionCount(0) - g0}/{GC.CollectionCount(1) - g1}/{GC.CollectionCount(2) - g2}");
         Console.WriteLine($"    threads, in cores: {census.Since(8, "Render", "FEngine::loop", "JobSystem::loop")}");
         Console.WriteLine("    first intervals: " + string.Join(' ', renderer.Intervals.Take(40).Select(x => x.ToString("F0"))));
+        if (shot != null)
+        {
+            // shot=DIR saves one frame as the window shows it, to see what the measured frames drew.
+            using var saved = new ManualResetEventSlim();
+            renderer.Capture(1, shot, said => { Console.WriteLine("    " + said); saved.Set(); });
+            saved.Wait(10000);
+        }
         liveStop = true;
         liveThread?.Join();
         renderer.Dispose();

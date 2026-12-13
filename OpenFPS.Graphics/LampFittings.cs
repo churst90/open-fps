@@ -126,7 +126,7 @@ public static class LampFittings
         glow.Add((parts.Count, Luminance(street.Fitting, LensArea(street))));
         parts.Add(new Part(2, PartKind.Lamp, new Vector3(street.LensWidthMetres, LensThicknessMetres, street.LensLengthMetres),
                            new Vector3(0f, top + Clear + LensThicknessMetres / 2f, reach), Quaternion.Identity,
-                           LensDark, LensRoughness));
+                           LensDark, LensRoughness, CastsShadow: false));
     }
 
     // A panel whose light leaves at <at>, its underside: the frame above it, the diffuser a hair lower.
@@ -135,9 +135,9 @@ public static class LampFittings
         float side = Lamps.PanelMetres, diffuser = DiffuserMetres, thickness = LensThicknessMetres * 0.4f;
         float frame = PanelThicknessMetres - 2f * Clear;
         parts.Add(new Part(key, PartKind.Flat, new Vector3(side, frame, side),
-                           at + new Vector3(0f, 2f * Clear + frame / 2f, 0f), Quaternion.Identity, HousingColour, HousingRoughness));
+                           at + new Vector3(0f, 2f * Clear + frame / 2f, 0f), Quaternion.Identity, HousingColour, HousingRoughness, CastsShadow: false));
         glow.Add((parts.Count, Luminance(Lamps.Panel, diffuser * diffuser)));
         parts.Add(new Part(key + 1, PartKind.Lamp, new Vector3(diffuser, thickness, diffuser),
-                           at + new Vector3(0f, Clear + thickness / 2f, 0f), Quaternion.Identity, LensDark, LensRoughness));
+                           at + new Vector3(0f, Clear + thickness / 2f, 0f), Quaternion.Identity, LensDark, LensRoughness, CastsShadow: false));
     }
 }

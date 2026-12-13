@@ -61,7 +61,8 @@ internal static class Filament
 
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_mesh_add(IntPtr g, float[] positions, float[] normals, uint vertexCount,
-                                          uint[] indices, uint indexCount, float[] baseColor, float roughness, float metallic);
+                                          uint[] indices, uint indexCount, float[] baseColor, float roughness, float metallic,
+                                          int castShadows);
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_skinned_mesh_add(IntPtr g, float[] positions, float[] normals, ushort[] boneIndices,
                                                   float[] boneWeights, uint vertexCount, uint[] indices, uint indexCount,
