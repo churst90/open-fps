@@ -411,13 +411,17 @@ internal sealed class SmoothTail
     /// copies' energy already out of it. With one, it takes over across SdmTailIr's end fade in energy:
     /// the two are independent noise, so their windows' squares add to one.
     /// </summary>
-    public float[] LateWindowed(bool afterDirectional)
+    public float[] LateWindowed(bool afterDirectional) => LateWindowed(afterDirectional, new float[Length]);
+
+    /// <summary>As above into <paramref name="x"/> (Length long, cleared here), so a build that only
+    /// transforms the result can keep one array.</summary>
+    private float[] LateWindowed(bool afterDirectional, float[] x)
     {
         bool late = afterDirectional && DirCount > 0;
         var early = EarlyWindow();
         int i0 = late ? (int)(SdmTailIr.EndFadeStart * SampleRate) : early.From;
         int i1 = late ? (int)(SdmTailIr.EndFadeEnd * SampleRate) : early.In;
-        var x = new float[Length];
+        Array.Clear(x);
         int f0 = _start / Frame;
         for (int b = 0; b < Bands; b++) Shape(_omniCarrier[b], Smoothed(_omni, b * Frames, Frames, b), x, i0, f0);
         for (int i = i0; i < i1 && i < Length; i++)
@@ -497,7 +501,10 @@ internal sealed class SmoothTail
 
     /// <summary>The late tail to convolve, in partitions; see <see cref="LateWindowed"/>.</summary>
     public LateTailIr BuildLate(int block, int maxPartitions, bool afterDirectional)
-        => LateTailIr.FromWindowed(LateWindowed(afterDirectional), block, maxPartitions);
+        => LateTailIr.FromWindowed(LateWindowed(afterDirectional, _lateScratch ??= new float[Length]), block, maxPartitions);
+    // FromWindowed only reads it: the build thread's one array, not a new one per trace.
+    private float[]? _lateScratch;
+    private float[][]? _dirScratch;
 
     /// <summary>
     /// The directional part's windowed responses, one per direction, each on its own noise: per band,
@@ -505,7 +512,11 @@ internal sealed class SmoothTail
     /// time cells' middles); below <see cref="DirFromBand"/> an even share. From the first reflection
     /// (<see cref="Start"/>), out over SdmTailIr's end fade.
     /// </summary>
-    public float[][] DirectionalWindowed(int length)
+    public float[][] DirectionalWindowed(int length) => DirectionalWindowed(length, null);
+
+    /// <summary>As above, into <paramref name="into"/> when given (DirCount arrays of exactly the
+    /// length, cleared here).</summary>
+    private float[][] DirectionalWindowed(int length, float[][]? into)
     {
         int nb = Bands, n = Math.Min(length, _dirLength);
         var early = EarlyWindow();
@@ -533,10 +544,11 @@ internal sealed class SmoothTail
             for (int s = 0; s < Segments; s++)
                 for (int d = 0; d < DirCount; d++) shares[(g * Segments + s) * DirCount + d] = Share(g, s, d);
         var env = new double[DirFrames];
-        var parts = new float[DirCount][];
+        var parts = into ?? new float[DirCount][];
         for (int d = 0; d < DirCount; d++)
         {
-            var x = new float[n];
+            var x = into != null ? into[d] : new float[n];
+            if (into != null) Array.Clear(x);
             for (int b = 0; b < nb; b++)
             {
                 int o = GroupOf(b) * Segments * DirCount + d;
@@ -565,7 +577,16 @@ internal sealed class SmoothTail
     public SdmTailIr BuildDirectional(int block)
     {
         int maxP = SdmTailIr.PartitionsFor(SampleRate, block);
-        return SdmTailIr.FromParts(DirectionalWindowed(maxP * block), block, maxP);
+        int n = Math.Min(maxP * block, _dirLength);
+        var scratch = _dirScratch;
+        if (scratch == null || scratch[0].Length != n)
+        {
+            scratch = new float[DirCount][];
+            for (int d = 0; d < DirCount; d++) scratch[d] = new float[n];
+            _dirScratch = scratch;
+        }
+        // FromParts only reads them: kept for the next trace.
+        return SdmTailIr.FromParts(DirectionalWindowed(maxP * block, scratch), block, maxP);
     }
 
     /// <summary>One band's frame energies, smoothed over <see cref="SmoothFrames"/> (a centred box,

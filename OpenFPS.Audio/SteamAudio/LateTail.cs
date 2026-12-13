@@ -113,18 +113,23 @@ internal sealed class LateTailIr
     /// nothing at or past <paramref name="length"/>, each zero-padded to twice its size and transformed.</summary>
     private static void Transform(float[] x, int from, int length, int block, int count, float[] outRe, float[] outIm)
     {
-        int bins = block + 1;
-        var fft = new Fft(2 * block);
-        var re = new float[2 * block]; var im = new float[2 * block];
+        int bins = block + 1, n = 2 * block;
+        var fft = Fft.Shared(n);
+        // Scratch kept per thread: the trace thread builds one set of responses after another.
+        if (_scratchRe == null || _scratchRe.Length < n) { _scratchRe = new float[n]; _scratchIm = new float[n]; }
+        var re = _scratchRe!; var im = _scratchIm!;
         for (int p = 0; p < count; p++)
         {
-            Array.Clear(re); Array.Clear(im);
+            Array.Clear(re, 0, n); Array.Clear(im, 0, n);
             for (int k = 0; k < block; k++) { int i = from + p * block + k; if (i < length) re[k] = x[i]; }
             fft.Forward(re, im);
             Array.Copy(re, 0, outRe, p * bins, bins);
             Array.Copy(im, 0, outIm, p * bins, bins);
         }
     }
+
+    // ThreadStatic initialisers run on the first thread only: null is "none yet".
+    [ThreadStatic] private static float[]? _scratchRe, _scratchIm;
 }
 
 /// <summary>
@@ -247,6 +252,19 @@ internal sealed class Fft
     private readonly int[] _rev;
     // Stage s (butterflies 2^(s+1) wide, half = 2^s) has its twiddles at [half - 1, 2 * half - 1).
     private readonly float[] _twRe, _twIm;
+
+    private static readonly Dictionary<int, Fft> Cache = new();
+
+    /// <summary>The transform of size <paramref name="n"/>, made once and shared: its tables are never written
+    /// after construction, so any thread may run it on its own arrays.</summary>
+    public static Fft Shared(int n)
+    {
+        lock (Cache)
+        {
+            if (!Cache.TryGetValue(n, out var f)) Cache[n] = f = new Fft(n);
+            return f;
+        }
+    }
 
     public Fft(int n)
     {

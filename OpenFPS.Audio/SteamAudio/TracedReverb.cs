@@ -472,7 +472,8 @@ internal sealed class TracedReverb : IDisposable
         }
         Phonon.iplReflectionEffectReset(_extractEffect);
         var w = new float[frames * frame];
-        _c1 = new float[w.Length]; _c2 = new float[w.Length]; _c3 = new float[w.Length];
+        // The first-order channels are the tracer's own and every sample is written below: kept.
+        if (_c1.Length != w.Length) { _c1 = new float[w.Length]; _c2 = new float[w.Length]; _c3 = new float[w.Length]; }
         Array.Clear(_lateCov);
         int lateFrom = (int)(SdmTailIr.EndFadeStart * SampleRate);
         for (int b = -4; b < frames; b++)

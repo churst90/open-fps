@@ -260,4 +260,62 @@ public class SmoothTailTests
         Assert.InRange(gain, 1.09, 1.11);
         Assert.True(err / (gain * gain * den) < 1e-6, $"the response changed shape: {err / (gain * gain * den):E2}");
     }
+
+    private static SmoothTail Directional(int seed, float gain)
+    {
+        var s = Make(DiffuseBranch.Count);
+        var w = Tail(seed, gain);
+        var u = Vector3.Normalize(new Vector3(1f, 0.2f, 0f));
+        var y = w.Select(v => v * u.Y).ToArray(); var z = w.Select(v => v * u.Z).ToArray(); var xx = w.Select(v => v * u.X).ToArray();
+        s.Add(w, y, z, xx, Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, Dirs(), null, Vector3.Zero, 1, false);
+        return s;
+    }
+
+    private static void SameBits(LateTailIr a, LateTailIr b)
+    {
+        Assert.Equal(a.Partitions, b.Partitions); Assert.Equal(a.LongPartitions, b.LongPartitions);
+        Assert.Equal(a.Re, b.Re); Assert.Equal(a.Im, b.Im);
+        Assert.Equal(a.LongRe, b.LongRe); Assert.Equal(a.LongIm, b.LongIm);
+    }
+
+    [Fact]
+    public void ResponsesBuiltFromKeptBuffersAreTheFreshOnesToTheBit()
+    {
+        // The tracer thread keeps its buffers from trace to trace; each response must be what a fresh
+        // build makes, also after the buffers held a different response (a longer, then a shorter one).
+        var kept = Directional(50, 1f);
+        for (int round = 0; round < 3; round++)
+        {
+            if (round > 0) { var w = Tail(50 + round, 0.3f * round); kept.Add(w, w, w, w, Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, Dirs(), null, Vector3.Zero, 1, false); }
+            var fresh = Directional(50, 1f);
+            for (int r = 1; r <= round; r++) { var w = Tail(50 + r, 0.3f * r); fresh.Add(w, w, w, w, Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, Dirs(), null, Vector3.Zero, 1, false); }
+
+            var got = kept.BuildDirectional(Block);
+            int maxP = SdmTailIr.PartitionsFor(Rate, Block);
+            var want = SdmTailIr.FromParts(fresh.DirectionalWindowed(maxP * Block), Block, maxP);
+            Assert.Equal(want.Share, got.Share);
+            for (int d = 0; d < want.PerDirection.Length; d++)
+            {
+                Assert.Equal(want.PerDirection[d] == null, got.PerDirection[d] == null);
+                if (want.PerDirection[d] != null) SameBits(want.PerDirection[d]!, got.PerDirection[d]!);
+            }
+            foreach (bool after in new[] { true, false })
+                SameBits(LateTailIr.FromWindowed(fresh.LateWindowed(after), Block, 64), kept.BuildLate(Block, 64, after));
+        }
+    }
+
+    [Fact]
+    public void TheTransformScratchGivesTheSameBitsAfterOtherSizes()
+    {
+        var x = Tail(60);
+        // A thread of its own has scratch that was never used, the reference for this thread's.
+        LateTailIr? fresh = null, freshLong = null;
+        var t = new Thread(() => { fresh = LateTailIr.FromWindowed(x, 256, 64); freshLong = LateTailIr.FromWindowed(x, 128, 400, 1024); });
+        t.Start(); t.Join();
+        LateTailIr.FromWindowed(Tail(61).Take(900).ToArray(), 1024, 4);       // scratch grown, then used for less
+        SameBits(fresh!, LateTailIr.FromWindowed(x, 256, 64));
+        SameBits(freshLong!, LateTailIr.FromWindowed(x, 128, 400, 1024));
+        LateTailIr.FromWindowed(x, 64, 400);
+        SameBits(fresh!, LateTailIr.FromWindowed(x, 256, 64));
+    }
 }
