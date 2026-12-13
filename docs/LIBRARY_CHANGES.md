@@ -6,6 +6,11 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- A light's own fitting stays out of the lamps' shadow passes: `Scene.Mesh` takes `castsShadow` (true by default) and
+  `Part` a trailing `CastsShadow` (true by default), false for a panel's frame and diffuser and a street lantern's lens.
+  The native call `ofg_mesh_add` gains the flag, so a host that draws builds the graphics library again
+  (`tools/build-filament.sh`; the Windows DLL from GitHub Actions). At night on the city: 55.7 to 60 frames a second
+  under Vulkan, 45 to 60 under OpenGL, every picture the same to the byte (docs/GRAPHICS.md, "Frame rate at night").
 - An engine whose 10 and 12.5 kHz bands reach the ear under the threshold of hearing runs at reduced detail
   (from its table) however quiet everything else is, unless it is within 6 dB of the loudest engine. The lever is
   `AudioEngineFacade.EngineDetail.QuietReduced` (`EngineDetailLevers`, on unless OPENFPS_ENGINE_QUIET=0); a host's
