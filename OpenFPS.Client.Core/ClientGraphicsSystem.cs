@@ -628,6 +628,58 @@ public sealed class ClientGraphicsSystem
             + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
     }
 
+    // What the shaders take for cover at the eye, so a street lit as if roofed can be told: the wet map's top over the
+    // eye's column, the sky map's cell there, its bounce light and colour, and the pieces whose bounds reach over the eye.
+    private string CoverReport()
+    {
+        var eye = _skyMapAt;
+        var inv = CultureInfo.InvariantCulture;
+        var text = new System.Text.StringBuilder();
+        text.Append(string.Create(inv, $"cover at engine {eye.X:F1}, {eye.Y:F1}, {eye.Z:F1}: "));
+        if (Volatile.Read(ref _wet) is { } wet)
+        {
+            var m = wet.Map;
+            int c = (int)MathF.Floor((eye.X - m.Origin.X) / m.CellMetres), r = (int)MathF.Floor((eye.Z - m.Origin.Y) / m.CellMetres);
+            int roofed = 0;
+            foreach (float f in m.Floor) if (!float.IsNaN(f)) roofed++;
+            if (c >= 0 && r >= 0 && c < m.Size && r < m.Size)
+                text.Append(string.Create(inv, $"wet map applied {ReferenceEquals(wet, _appliedWet)}, top {m.BaseY + m.Top[r * m.Size + c]:F2}, "
+                    + $"floor {m.BaseY + m.Floor[r * m.Size + c]:F2}, base {m.BaseY:F2}, {roofed * 100.0 / m.Floor.Length:F0} % of columns roofed; "));
+            else text.Append("eye off the wet map; ");
+        }
+        else text.Append("no wet map; ");
+        if (Volatile.Read(ref _skyMap) is { } cells)
+        {
+            var m = cells.Map;
+            int c = (int)MathF.Floor((eye.X - m.Origin.X) / m.CellMetres), r = (int)MathF.Floor((eye.Z - m.Origin.Y) / m.CellMetres);
+            double sum = 0.0, top = 0.0;
+            foreach (float b in m.Bounce) { sum += b; top = Math.Max(top, b); }
+            if (c >= 0 && r >= 0 && c < m.Size && r < m.Size)
+            {
+                int i = r * m.Size + c;
+                text.Append(string.Create(inv, $"sky map applied {ReferenceEquals(cells, _appliedSkyMap)}, open {m.Open[i]:F2}, covered {m.Covered[i]:F2}, "
+                    + $"bounce {m.Bounce[i]:G3} lux, returned {m.Returned[i]:G3}, mean {sum / m.Bounce.Length:G3}, most {top:G3}, colour {m.BounceColour}; "));
+            }
+            else text.Append("eye off the sky map; ");
+        }
+        else text.Append("no sky map; ");
+        if (_skyMapWorld is { } world)
+        {
+            int over = 0;
+            string widest = "none";
+            float area = 0f;
+            foreach (ref readonly var inst in world.Instances)
+            {
+                if (inst.Min.Y <= eye.Y || eye.X < inst.Min.X || eye.X > inst.Max.X || eye.Z < inst.Min.Z || eye.Z > inst.Max.Z) continue;
+                over++;
+                float a = (inst.Max.X - inst.Min.X) * (inst.Max.Z - inst.Min.Z);
+                if (a > area) { area = a; widest = string.Create(inv, $"owner {inst.Owner} from {inst.Min} to {inst.Max}"); }
+            }
+            text.Append(string.Create(inv, $"{over} piece(s) of {world.InstanceCount} over the eye, the widest {widest}"));
+        }
+        return text.ToString();
+    }
+
     /// <summary>
     /// Saves the next <paramref name="frames"/> frames drawn into a new folder under openfps-frames in the home folder,
     /// named by the time, and writes where the eye is to the log at once: the picture on screen measured frame by
@@ -639,6 +691,7 @@ public sealed class ClientGraphicsSystem
         string folder = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "openfps-frames",
                                      DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
         Serilog.Log.Information("Graphics: saving the next {Frames} frames to {Folder}.", frames, folder);
+        Serilog.Log.Information("Graphics: {Report}", CoverReport());
         // The next choice of lamps writes the graphics line, a quarter second from now at most.
         _litLogged = double.NegativeInfinity;
         renderer.Capture(frames, folder, done);
