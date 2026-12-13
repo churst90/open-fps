@@ -4292,7 +4292,7 @@ public partial class FmodAudioProvider : IAudioProvider
         // The worst any one voice went unplaced, apart from the audio system's figure on purpose: that
         // says the placement pass ran, this that it reached every voice ("some of the cars stop").
         double nowSec = Clock.Now;
-        double worstStale = 0; int worstId = 0;
+        double worstStale = 0; int worstId = 0; string worstSound = "";
         lock (_lock)
         {
             foreach (var a in _activeSounds)
@@ -4301,11 +4301,15 @@ public partial class FmodAudioProvider : IAudioProvider
                 // A voice pinned to the listener waits for no update; counted, every footstep buried the
                 // one voice really left behind.
                 if (a.FollowsListener) { a.WorstPositionAge = 0; continue; }
+                // A one-shot stays where it happened (a step, a call), and a train's voice held empty plays
+                // nothing: neither is a sound left behind, and the train's 4 s hold named "rail" every time.
+                if (a.OneShot || a.MachineState is TrainSlotState { } held && held.Shared.PlanFor(held.Slot) is { Sources.Length: 0 })
+                { a.WorstPositionAge = 0; continue; }
                 // The worst during the interval, or now: a voice abandoned since the last report has no
                 // placement to have recorded it.
                 double stale = Math.Max(a.WorstPositionAge, nowSec - a.LastAttributeAt);
                 a.WorstPositionAge = 0;
-                if (stale > worstStale) { worstStale = stale; worstId = a.EntityId; }
+                if (stale > worstStale) { worstStale = stale; worstId = a.EntityId; worstSound = a.SoundId; }
             }
         }
 
@@ -4353,9 +4357,9 @@ public partial class FmodAudioProvider : IAudioProvider
         // One simulation step and a margin: older than that, something is holding a source still.
         const double AcceptablePositionAgeSeconds = 0.06;
         if (worstStale > AcceptablePositionAgeSeconds)
-            Log.Warning("Voice {Id} was placed at a position {Stale:F0} ms old (worst this interval) — its sound "
+            Log.Warning("Voice {Id} ({Sound}) was placed at a position {Stale:F0} ms old (worst this interval) — its sound "
                       + "is sitting still while the thing making it moves on. {Voices} engine/echo voice(s) live.",
-                        worstId, worstStale * 1000.0, voices);
+                        worstId, worstSound, worstStale * 1000.0, voices);
 
 
 
