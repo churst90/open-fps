@@ -556,7 +556,7 @@ public static class BusyStreetSpike
 
     // without=a,b,c names what window mode leaves out (docs/GRAPHICS.md stage 9); each name is one feature of the picture.
     private static readonly string[] Switches =
-        { "people", "bones", "cars", "carlights", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
+        { "people", "bones", "hiding", "cars", "carlights", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
 
     private static bool Omitted(string[] args, string name)
         => (Arg(args, "without") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.OrdinalIgnoreCase);
@@ -570,6 +570,7 @@ public static class BusyStreetSpike
             switch (name.ToLowerInvariant())
             {
                 case "people": omit |= ClientGraphicsSystem.LabOmit.People; break;
+                case "hiding": ClientGraphicsSystem.NoHiding = true; break;
                 case "bones": omit |= ClientGraphicsSystem.LabOmit.Bones; break;
                 case "cars": omit |= ClientGraphicsSystem.LabOmit.Vehicles; break;
                 case "carlights": parts |= LightParts.Cars; break;
@@ -609,9 +610,9 @@ public static class BusyStreetSpike
         if (census == null) return;
         var eye = player.VisualPosition + new Vector3(0f, player.EyeHeight, 0f);
         var (kinds, passes, spots) = census.Count(eye, Vector3.Transform(Vector3.UnitZ, player.Rotation));
-        var sb = new StringBuilder("census (meshes, in the view's cone, casting shadows, triangles):");
+        var sb = new StringBuilder("census (meshes, in the view's cone, casting shadows, triangles, parked):");
         long inView = 0;
-        foreach (var (kind, c) in kinds) { sb.Append($" {kind} {c.Meshes}/{c.InView}/{c.Casting}/{c.Triangles};"); inView += c.InView; }
+        foreach (var (kind, c) in kinds) { sb.Append($" {kind} {c.Meshes}/{c.InView}/{c.Casting}/{c.Triangles}/{c.Parked};"); inView += c.InView; }
         say(sb.ToString());
         say($"draws a frame: {inView} meshes in the view's cone by kind (above, in view), plus {passes.Sum(p => p.Casters)} shadow-caster draws in {passes.Count} shadowed spots' passes of {spots} spots");
         foreach (var group in passes.GroupBy(p => p.Kind))

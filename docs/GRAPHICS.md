@@ -2284,11 +2284,34 @@ theirs set another half second. Nobody seen or whose shadow is seen has a stale 
 left alone. The loop moved 0.50 to 0.47 (0.43 to 0.53 in five runs, so inside the spread), and it saves the game thread
 the walk's arithmetic. It does not pay in Filament; keep it for the game thread's sake or drop it.
 
-Not built: a cheaper body at range changes triangles, which the measurement says are not the cost; and merging a far
-person's three meshes into one is a change in WorldPicture. What would pay (needs `WorldPicture.cs`): people outside every
-reach (what `BoneReach.Needs` answers, with nothing drawn from the shadow side) should skip `scene.Place` for their meshes
-or be hidden from the view's culling, which takes the 0.12 cores of per-renderable work for those people; a hide flag on
-`WorldPicture.Body`, set by the same test.
+Built after it (2026-12-13), in `WorldPicture.Body.Hidden` and `Scene.Park`: a person `BoneReach` does not need, past
+the half second, is handed to the picture hidden. Its meshes are placed at a point 100 km out (the one existing call,
+`ofg_mesh_transform`; the graphics library has no call to take a mesh out of the scene and back, and removing one means
+making its 26 000 triangles again), so no view or shadow pass reaches it; nothing else is done for it, no placing and no
+bones. The first frame it is not hidden places it where it now is and sets the walk that fill worked out, so it comes
+back at its current pose, not the one it left in. Tested in HumanPictureTests: hidden is the picture of the ground alone,
+shown again is byte for byte the picture of a person never hidden, and the census counts every one of its meshes parked.
+
+Measured the same way (busy street, night, 2,132 north, 60 fps cap, two runs each, alternated under the test locks;
+57 of the 144 person meshes parked in the census, 43 000 of 92 000 person-frames hidden):
+
+| | FEngine::loop cores | GPU ms | caster draws |
+|---|---|---|---|
+| OpenGL, main | 0.39, 0.38 | 10.7, 8.8 | 257, 256 |
+| OpenGL, hiding | 0.38, 0.36 | 9.9, 9.7 | 258, 256 |
+| OpenGL, hiding off (bones only) | 0.40 | 8.9 | 258 |
+| OpenGL, no people at all | 0.28 | 8.0 | |
+| Vulkan, main | 0.37, 0.34 | 7.6, 7.4 | 256, 256 |
+| Vulkan, hiding | 0.35, 0.35 | 6.0, 6.0 | 257, 257 |
+| Vulkan, no people at all | 0.26 | 4.1 | |
+
+The loop gain is about 0.02 cores, inside the spread: of the 0.10 to 0.12 cores people cost, parking takes almost none,
+so Filament's driver thread pays for a renderable that is in the scene whether or not it is culled. What does move is
+Vulkan's GPU time, 7.5 to 6.0 ms (four runs, no overlap), which is the hidden skinned meshes no longer reaching the
+passes. Getting the loop's 0.1 cores needs a call that takes a mesh's entity out of Filament's scene and back
+(`Scene::remove` and `addEntity` on the same renderable), which is a new native call and a rebuilt library.
+
+Lab: `without=hiding` keeps hidden people in place; the census line ends each kind with its parked count.
 
 Lab switches added: `without=bones`, `kept=N` and a "people poses" line in the busy-street report.
 

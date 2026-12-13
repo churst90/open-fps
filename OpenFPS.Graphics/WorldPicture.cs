@@ -38,10 +38,13 @@ public sealed partial class WorldPicture
     /// <paramref name="Shape"/>'s; null to make them from it.</param>
     /// <param name="Walk">Where its parts are in its stride (stage 7, step 2): one matrix a BodyPlan part, in
     /// <c>PartId</c> order, taking the bind skin to the pose; null for a body standing still.</param>
+    /// <param name="Hidden">True for a body nothing shows this frame (stage 9): its meshes are parked out of every view
+    /// and shadow pass and nothing else is done for it, and the first frame it is not hidden places it, and sets the walk
+    /// it is given, as any body.</param>
     public readonly record struct Body(int Id, MeshAsset Shape, IReadOnlyList<string> Materials, Vector3 Position, Quaternion Rotation,
                                        Paint? Paint = null, uint PaintedSurfaces = 0, IReadOnlyList<Wheel>? Wheels = null,
                                        IReadOnlyList<Coat>? Coats = null, IReadOnlyList<Part>? Parts = null, Rim? Rim = null,
-                                       Ready? Ready = null, Walk? Walk = null);
+                                       Ready? Ready = null, Walk? Walk = null, bool Hidden = false);
 
     /// <summary>Where a walking body's parts are: one matrix a BodyPlan part, in BodyPose's part order.</summary>
     public readonly record struct Walk(Matrix4x4[] Parts);
@@ -141,6 +144,8 @@ public sealed partial class WorldPicture
         // Skinned: which body part each of its shape's bones rides, and how many bones.
         public int[] BonePart = Array.Empty<int>();
         public int BoneCount;
+        // Its meshes sit where Scene.Park puts them, until a frame shows it.
+        public bool Parked;
     }
 
     // One body's bones, reused a frame at a time on the render thread: no list a frame.
@@ -577,6 +582,7 @@ public sealed partial class WorldPicture
     private void Move(Scene scene, IReadOnlyList<Body> bodies, Glide? glide, float progress)
     {
         _bodiesSeen.Clear();
+        _parked = 0;
         // Indexed, not foreach: an interface's enumerator is an object a frame, as is each body's parts'.
         for (int i = 0; i < bodies.Count; i++)
         {
@@ -597,6 +603,13 @@ public sealed partial class WorldPicture
                     Meshes = meshes,
                 };
             }
+            if (b.Hidden)
+            {
+                if (!held.Parked) { Park(scene, held); held.Parked = true; }
+                _parked++;
+                continue;
+            }
+            held.Parked = false;
             foreach (int m in held.Meshes) scene.Place(m, b.Position, b.Rotation);
             if (held.BoneCount > 0 && b.Walk is { } walk) SetBones(scene, held, walk);
             if (b.Wheels is { Count: > 0 } wheels)
@@ -621,6 +634,26 @@ public sealed partial class WorldPicture
             if (!_bodiesSeen.Contains(id)) { RemoveBody(scene, held); (gone ??= new()).Add(id); }
         if (gone != null) foreach (int id in gone) _bodies.Remove(id);
         Shade(scene);
+    }
+
+    private int _parked;
+
+    /// <summary>Bodies the last frame left parked (<see cref="Body.Hidden"/>).</summary>
+    public int BodiesParked => _parked;
+
+    // Takes every mesh of a body out of the views and the shadow passes: Filament culls what is far outside the frustum
+    // before any per-frame work, and the graphics library has no call to take a mesh out of the scene and back that does
+    // not make its buffers again.
+    private static void Park(Scene scene, Held held)
+    {
+        foreach (int m in held.Meshes) scene.Park(m);
+        foreach (var w in held.Wheels)
+        {
+            if (w.Tyre != 0) scene.Park(w.Tyre);
+            if (w.Rim != 0) scene.Park(w.Rim);
+            if (w.Trim != 0) scene.Park(w.Trim);
+        }
+        foreach (var part in held.Parts.Values) scene.Park(part.Mesh);
     }
 
     private const int ShadingMax = 16;

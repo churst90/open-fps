@@ -1596,6 +1596,9 @@ public sealed class ClientGraphicsSystem
     // The picture's width over height, written by the render thread when it sets the camera.
     private float _viewAspect = 1.6f;
 
+    /// <summary>The lab's switch: people nothing shows keep their place in the pictures (<c>without=hiding</c>).</summary>
+    public static bool NoHiding { get; set; }
+
     /// <summary>How long a person who could be seen keeps their pose set after they cannot, seconds.</summary>
     public const double PoseKeepSeconds = 0.5;
 
@@ -1629,7 +1632,13 @@ public sealed class ClientGraphicsSystem
             var b = into.Bodies[i];
             if (!_joints.TryGetValue(b.Id, out var joints)) continue;
             if (_reach.Needs(b.Position)) _poseUntil[b.Id] = now + PoseKeepSeconds;
-            else if (!_poseUntil.TryGetValue(b.Id, out double until) || until < now) { _posesSkipped++; continue; }
+            else if (!_poseUntil.TryGetValue(b.Id, out double until) || until < now)
+            {
+                // Nothing shows them, nor their shadow: no pose, and no renderable for Filament's driver thread either.
+                _posesSkipped++;
+                into.Bodies[i] = b with { Hidden = !NoHiding };
+                continue;
+            }
             _posesSet++;
             if (Walks?.Invoke(b.Id) is not { } walk) continue;
             var pose = HumanWalk.Pose(walk.Phase, walk.StepMetres, joints, walk.Blend);

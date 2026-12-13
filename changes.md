@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-13
+- **People nothing shows are parked (stage 9).** A person `BoneReach` does not need is handed to the picture
+  `Hidden`: their meshes are placed 100 km out, so no view or shadow pass reaches them, and a frame that needs them again
+  places them and sets their current walk. Measured on the night street: the loop moved 0.385 to 0.37 cores (inside the
+  spread; people cost 0.10 in all, and Filament still pays for a parked renderable), Vulkan's GPU time fell from 7.5 to
+  6.0 ms. A call that takes a mesh out of the scene is the next lever. Lab: `without=hiding`. Wire hash and door
+  fingerprint do not move.
 - **People drawn cheaper, measured (stage 9).** A person's bones are set only when they can be seen or their shadow
   can fall where something is seen (`BoneReach`, in the view widened for a turn, a shadowed lamp's or beam's cone, or on
   the sun's or moon's shadow line); nothing seen changes. Measured on the night street: people cost 0.18 cores of
