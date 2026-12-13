@@ -336,6 +336,15 @@ public static class BusyStreetSpike
         (int, int, int) gcAtWarm = default;
         long framesAtWarm = 0;
         System.Diagnostics.Stopwatch? measuring = null;
+        // What the process allocated, collected and paused from the end of warming, and what the snapshots cost.
+        long allocAtWarm = 0, buildsAtWarm = 0, entriesAtWarm = 0;
+        int gen0AtWarm = 0, gen1AtWarm = 0, gen2AtWarm = 0;
+        TimeSpan pausedAtWarm = default;
+        // The slowest loop iterations after warming, with how much of each a collection paused the process and which
+        // part took the time: a stall with no pause in it is the machine's, not the loop's own work.
+        var slow = new List<(double Ms, double Paused, string Parts)>();
+        var partMs = new double[7];
+        long Part(ref long at) { long now = System.Diagnostics.Stopwatch.GetTimestamp(); double ms = (now - at) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; at = now; return (long)ms; }
         bool running = true;
         var serverThread = new Thread(() =>
         {
@@ -381,32 +390,43 @@ public static class BusyStreetSpike
             while (clock.Elapsed.TotalSeconds < end)
             {
                 var work = OpenFPS.Geometry.PerfProbe.Measure("loop.work");
+                long iterAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                long pausedAt = GC.GetTotalPauseDuration().Ticks;
+                bool censused = false;
                 double now = clock.Elapsed.TotalSeconds;
                 if (route.Length > 0) player.Position = RouteAt(now - start);
+                long partAt = iterAt;
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.messages"))
                     while (inbox.TryDequeue(out var message)) Receive(message);
+                partMs[0] = Part(ref partAt);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.interpolate"))
                 {
                     world.UpdateInterpolation((float)(now - lastInterpolation), self);
                     lastInterpolation = now;
                 }
+                partMs[1] = Part(ref partAt);
                 WorldSnapshot snapshot;
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.snapshot"))
                     snapshot = world.GetSnapshot();
+                partMs[2] = Part(ref partAt);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.others"))
                 {
                     // Quiet, the audio update never runs, so it cannot keep them.
                     if (!audio.OwnsOtherBodies || quiet) others.Update(snapshot, self);
                 }
+                partMs[3] = Part(ref partAt);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.audio"))
                     if (!quiet) audio.Update(snapshot);
                 // The loop's half of the split, as the session does it.
                 if (!quiet) audio.PublishPlaceTo(player);
+                partMs[4] = Part(ref partAt);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.pictures"))
                     graphics?.Update(null, snapshot, self, facade.Clock.Now, world.Wind.At(world.Clock.WorldTime), world.Clock.WorldTime);
+                partMs[5] = Part(ref partAt);
                 if (audioThread == null && !quiet)
                     using (OpenFPS.Geometry.PerfProbe.Measure("loop.pump"))
                         facade.StepByHand();
+                partMs[6] = Part(ref partAt);
 
                 if (now >= nextCensus)
                 {
@@ -416,8 +436,14 @@ public static class BusyStreetSpike
                         // What the warm-up cost is left out of the thread table and the probes.
                         threadsAtWarm = ThreadCpu.Read();
                         warmedAt = now;
+                        allocAtWarm = GC.GetTotalAllocatedBytes(precise: false);
+                        gen0AtWarm = GC.CollectionCount(0); gen1AtWarm = GC.CollectionCount(1); gen2AtWarm = GC.CollectionCount(2);
+                        pausedAtWarm = GC.GetTotalPauseDuration();
+                        buildsAtWarm = world.SnapshotBuilds;
+                        entriesAtWarm = world.SnapshotOwnEntries;
                         // The warm-up's own probes are not the street's: the loop's numbers start now.
                         OpenFPS.Geometry.PerfProbe.Reset();
+                        slow.Clear();
                         // frames=N: the next N pictures saved once warm, to see what the game's own drawing shows.
                         if (renderer != null && Arg(args, "frames") is { } frames)
                             renderer.Capture(int.Parse(frames, CultureInfo.InvariantCulture), Path.Combine(outDir, "frames"), Console.WriteLine);
@@ -434,6 +460,7 @@ public static class BusyStreetSpike
                     }
                     nextCensus += every;
                     censuses++;
+                    censused = true;
                     var census = Census(provider, KindOf, refused, out int free, out float load, out string headline, out int audibleRefused);
                     worstFree = Math.Min(worstFree, free);
                     loadSum += load; loadMax = Math.Max(loadMax, load);
@@ -459,6 +486,20 @@ public static class BusyStreetSpike
                     refused.Clear();
                 }
                 work.Dispose();
+                // The census writes and reads more threads: not the loop's own iterations (and once a second).
+                if (!censused && refusedAtWarm >= 0)
+                {
+                    double iterMs = (System.Diagnostics.Stopwatch.GetTimestamp() - iterAt) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    double pausedMs = (GC.GetTotalPauseDuration().Ticks - pausedAt) / (double)TimeSpan.TicksPerMillisecond;
+                    if (slow.Count < 8 || iterMs > slow[^1].Ms)
+                    {
+                        string parts = $"messages {partMs[0]}, interpolate {partMs[1]}, snapshot {partMs[2]}, others {partMs[3]}, "
+                                     + $"audio {partMs[4]}, pictures {partMs[5]}, pump {partMs[6]}";
+                        slow.Add((iterMs, pausedMs, parts));
+                        slow.Sort(static (a, b) => b.Ms.CompareTo(a.Ms));
+                        if (slow.Count > 8) slow.RemoveAt(8);
+                    }
+                }
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.wait"))
                 {
                     if (pacer != null) pacer.Wait();
@@ -471,6 +512,20 @@ public static class BusyStreetSpike
             // Read while every thread is still alive: a joined thread's time leaves /proc with it.
             if (threadsAtWarm != null)
                 Say(ThreadCpu.Between(threadsAtWarm, ThreadCpu.Read(), clock.Elapsed.TotalSeconds - warmedAt).TrimEnd());
+            if (threadsAtWarm != null && warmedAt > 0)
+            {
+                double window = Math.Max(1e-9, clock.Elapsed.TotalSeconds - warmedAt);
+                long alloc = GC.GetTotalAllocatedBytes(precise: false) - allocAtWarm;
+                long builds = world.SnapshotBuilds - buildsAtWarm;
+                long entries = world.SnapshotOwnEntries - entriesAtWarm;
+                Say($"garbage: {alloc / 1048576.0 / window:F1} MB/s allocated over {window:F0} s ({alloc / 1048576.0:F0} MB); "
+                  + $"collections {(GC.CollectionCount(0) - gen0AtWarm) / window:F2}/{(GC.CollectionCount(1) - gen1AtWarm) / window:F2}/{(GC.CollectionCount(2) - gen2AtWarm) / window:F2} "
+                  + $"a second (gen0/1/2); paused {(GC.GetTotalPauseDuration() - pausedAtWarm).TotalMilliseconds / window:F1} ms a second");
+                Say($"snapshots: {builds / window:F1} built a second ({builds} in {window:F0} s), "
+                  + $"{entries / (double)Math.Max(1, builds):F1} entries over the base each on average, {world.SnapshotOwnEntriesMax} at most");
+                if (slow.Count > 0)
+                    Say("slowest iterations: " + string.Join("; ", slow.Select(static w => $"{w.Ms:F1} ms ({w.Paused:F1} paused; {w.Parts})")));
+            }
             foreach (var line in OpenFPS.Geometry.PerfProbe.Drain()) Say("[perf] " + line);
             // What the render pool holds now: engines and machines, at which detail, how far off.
             var ranks = provider.Ranks().Voices.Where(v => v.Detail != null).ToList();

@@ -170,6 +170,11 @@ public class ClientWorldState
     // Moved after every change to the definitions or the id lists read from them.
     private long _definitionsVersion;
 
+    /// <summary>The frame each moving thing's snapshot entry shares with the snapshots built before it while the
+    /// server says the same of it (scale, switches, wheels): made again only when one of those changes, on the
+    /// snapshot build under its lock. A map or a thing leaving takes its own away (Clear, RemoveEntities).</summary>
+    private readonly ConcurrentDictionary<int, EntityFrame> _frames = new();
+
     /// <summary>Each moving thing's latest state at or before the snapshot playback is reading from, that
     /// snapshot's tick, and how it was changing as the server sent it (DistantMotion.Rates): what it is
     /// doing while the server is not mentioning it. See HoldThrough. Guarded by the snapshot buffer's lock.</summary>
@@ -243,6 +248,17 @@ public class ClientWorldState
 
     /// <summary>How many times the snapshots' shared base was copied from the definitions. Diagnostic.</summary>
     public long SnapshotBases { get; private set; }
+
+    /// <summary>Entries the snapshots built so far held over their base, in all. Diagnostic: with
+    /// <see cref="SnapshotBuilds"/> it gives the mean, and <see cref="SnapshotOwnEntriesMax"/> the most.</summary>
+    public long SnapshotOwnEntries { get; private set; }
+
+    /// <summary>The most entries one snapshot held over its base. Diagnostic.</summary>
+    public int SnapshotOwnEntriesMax { get; private set; }
+
+    /// <summary>Which thread asked for a snapshot, cached so the profiled path allocates nothing. Only read
+    /// when <see cref="OpenFPS.Geometry.PerfProbe.Enabled"/>.</summary>
+    [ThreadStatic] private static string? _askName;
 
     /// <summary>The current world version. Changes on every mutation; a snapshot is valid for exactly one.</summary>
     public long Version => Interlocked.Read(ref _version);
@@ -331,6 +347,7 @@ public class ClientWorldState
         _serverGrounding.Clear();
         _serverWheels.Clear();
         _audioEntityIds.Clear();
+        _frames.Clear();
         lock (_slides) { _slides.Clear(); _brush = null; }
         _regionEntityIds.Clear();
         _markerEntityIds.Clear();
@@ -571,6 +588,7 @@ public class ClientWorldState
             _serverLevers.TryRemove(id, out _);
             _serverGrounding.TryRemove(id, out _);
             _serverWheels.TryRemove(id, out _);
+            _frames.TryRemove(id, out _);
             _audioEntityIds.TryRemove(id, out _);
             _regionEntityIds.TryRemove(id, out _);
             _markerEntityIds.TryRemove(id, out _);
@@ -978,12 +996,18 @@ public class ClientWorldState
             cached = _cached;
             if (cached != null && cached.Version == version) return cached.Snapshot;
 
+            long allocFrom = PerfProbe.Enabled ? GC.GetAllocatedBytesForCurrentThread() : 0;
             var built = BuildSnapshot();
             // Stamped with the version read before the build: a mutation mid-build leaves _version ahead,
             // so stale data is never labelled fresh.
             _cached = new CachedSnapshot(version, built);
             Interlocked.Increment(ref _snapshotBuilds);
-            PerfProbe.Count("client.snapshot.build");
+            if (PerfProbe.Enabled)
+            {
+                PerfProbe.Count("client.snapshot.build");
+                PerfProbe.Count("client.snapshot.bytes", GC.GetAllocatedBytesForCurrentThread() - allocFrom);
+                PerfProbe.Count(_askName ??= "client.snapshot.build." + (Thread.CurrentThread.Name ?? "unnamed"));
+            }
             return built;
         }
     }
@@ -1034,6 +1058,10 @@ public class ClientWorldState
         foreach (var (id, _) in _serverWheels)
             if (!(_placed.TryGetValue(id, out var cell) && cell.HasVelocity) && shared.Entities.TryGetValue(id, out var was)) changed += Over(snap, id, was);
         _lastChanged = changed;
+        SnapshotOwnEntries += changed;
+        if (changed > SnapshotOwnEntriesMax) SnapshotOwnEntriesMax = changed;
+        // One search for every reader, after the building is done.
+        snap.Entities.Seal();
         // The moving things read from the table, not copied: a slide put on one below is not in this list, as it
         // never was, so a slide that writes first freezes the list as it stands.
         snap.DynamicEntities.Over(snap.Entities, shared.DynamicIds);
@@ -1077,24 +1105,46 @@ public class ClientWorldState
     }
 
     /// <summary>Puts the entity as the server last said it over the base's copy <paramref name="was"/>, unless the two
-    /// are the same to the bit; 1 if it did.</summary>
+    /// are the same to the bit; 1 if it did. What did not change is the frame the snapshots before it share.</summary>
     private int Over(WorldSnapshot snap, int id, in EntitySnapshot was)
     {
-        var now = EntityOf(id, was.Definition);
-        if (SameBits(now, was)) return 0;
-        snap.Entities[id] = now;
+        Transform transform = was.Definition.Transform;
+        Vector3 velocity = default;
+        bool placed = false;
+        if (_placed.TryGetValue(id, out var cell)) transform = cell.Read(out velocity, out placed);
+        var frame = FrameOf(id, transform, placed);
+        if (SameAsBase(was, transform, velocity, frame)) return 0;
+        snap.Entities.Move(id, transform.Position, transform.Rotation, velocity, frame);
         return 1;
     }
 
-    // Bitwise, not ==: 0 and -0 are equal and are not the same value to whatever reads them.
-    private static bool SameBits(in EntitySnapshot a, in EntitySnapshot b)
-        => a.Id == b.Id && ReferenceEquals(a.Definition, b.Definition) && ReferenceEquals(a.Wheels, b.Wheels)
-           && ReferenceEquals(a.Slide, b.Slide) && a.Signals == b.Signals && a.Grounding == b.Grounding
-           && a.Unplaced == b.Unplaced && a.Transform.IsDirty == b.Transform.IsDirty
-           && SameBits(a.Transform.Position, b.Transform.Position) && SameBits(a.Transform.Scale, b.Transform.Scale)
-           && SameBits(a.Transform.Rotation, b.Transform.Rotation) && SameBits(a.Velocity, b.Velocity)
-           && SameBits(a.SlideOffset, b.SlideOffset) && SameBits(a.TyreDemand, b.TyreDemand) && SameBits(a.Lever, b.Lever);
+    /// <summary>The frame of everything but the motion, shared with the snapshots before it while the server says
+    /// the same (scale, switches, wheels). Under the snapshot lock; cleared by Clear and RemoveEntities.</summary>
+    private EntityFrame FrameOf(int id, in Transform transform, bool placed)
+    {
+        float tyre = _serverTyreDemand.GetValueOrDefault(id, 0f);
+        ushort signals = _serverSignals.GetValueOrDefault(id);
+        float lever = _serverLevers.GetValueOrDefault(id);
+        Grounding grounding = _serverGrounding.GetValueOrDefault(id);
+        WheelState[]? wheels = _serverWheels.GetValueOrDefault(id);
+        if (_frames.TryGetValue(id, out var held) && held.Matches(transform, !placed, tyre, signals, lever, grounding, wheels))
+            return held;
+        var made = new EntityFrame(transform, !placed, tyre, signals, lever, grounding, wheels);
+        _frames[id] = made;
+        return made;
+    }
 
+    /// <summary>Whether the server's word for a thing is the base's copy to the bit, as Over always compared it.</summary>
+    private static bool SameAsBase(in EntitySnapshot was, in Transform transform, in Vector3 velocity, EntityFrame frame)
+        => transform.IsDirty == was.Transform.IsDirty
+           && SameBits(transform.Position, was.Transform.Position) && SameBits(transform.Scale, was.Transform.Scale)
+           && SameBits(transform.Rotation, was.Transform.Rotation) && SameBits(velocity, was.Velocity)
+           && frame.Unplaced == was.Unplaced && frame.Signals == was.Signals && frame.Grounding == was.Grounding
+           && SameBits(frame.TyreDemand, was.TyreDemand) && SameBits(frame.Lever, was.Lever)
+           && ReferenceEquals(frame.Wheels, was.Wheels)
+           && was.Slide == null && SameBits(was.SlideOffset, Vector3.Zero);
+
+    // Bitwise, not ==: 0 and -0 are equal and are not the same value to whatever reads them.
     private static bool SameBits(float a, float b) => BitConverter.SingleToInt32Bits(a) == BitConverter.SingleToInt32Bits(b);
     private static bool SameBits(Vector3 a, Vector3 b) => SameBits(a.X, b.X) && SameBits(a.Y, b.Y) && SameBits(a.Z, b.Z);
     private static bool SameBits(Quaternion a, Quaternion b) => SameBits(a.X, b.X) && SameBits(a.Y, b.Y) && SameBits(a.Z, b.Z) && SameBits(a.W, b.W);

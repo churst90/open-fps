@@ -560,3 +560,51 @@ second for five seconds) came on both sides alike while another agent's lab ran 
 What is left on the street: the snapshot's own entries, about 9.4 MB/s, now the largest; the engine tables' recording
 in the lab; the network's state arrays. At a login, the room flood's scratch arrays (`OpenFPS.Geometry/Triangles/
 RoomFlood.cs`): about 25 MB/s in the shared pool's rents and the flood's own grids.
+
+## Stage 14: the snapshot's entries hold only the motion (2026-12-13)
+
+Stage 13 left the largest garbage in the client as the snapshot's own entries: 9.4 MB/s sampled on the busy street,
+almost all of it the `Entry<int, EntitySnapshot>[]` a `Dictionary` keeps behind each snapshot (`ClientWorldState.
+BuildSnapshot`, `EntityTable`), and `WorldSnapshot` itself about 0.9. Exactly measured on the building thread, one
+street snapshot cost 45.0, 45.0 and 45.0 KB for 286 entries: the whole of every placed thing, its transform scale,
+wheels and switches included, copied again every frame, and the dictionary's node round it.
+
+What the server moved is now held as its motion alone: id, position, rotation and velocity, over an `EntityFrame` the
+snapshots share until the server says something different about it (the transform's scale, whether it is placed yet,
+tyre demand, switches, lever, grounding and wheels). The entries are kept sorted by id once the builder seals the
+table, and found by a binary search; an entry set whole, by a slide or a test, still wins. The base, the moving list
+and the three id lists are as stage 8 left them. The frame is made on the snapshot build, under its lock, and is
+immutable after; a map clearing or a thing leaving drops its own. `SnapshotDeltaTests` build a run of 48 snapshots with
+states, wheels, slides, definitions arriving and a thing removed, twice: once the new way, and once with the base
+rebuilt from every definition each step, which is the full copy the old build stored. Every entity's every field, the
+moving list, the audible, region and marker lists and the slides compare equal; `SnapshotSharingTests`,
+`HotPathTests`, `AudioHandoffTests`, `PictureHandoffTests` and `PlacementThreadTests` pass unchanged, and so do the
+three sound replays.
+
+Busy street (Release, `sec=40 warm=60`, twelve cores, three alternated pairs of builds, read by a counter around
+`BuildSnapshot` and by the collector's own figures): the snapshot's allocation 45.0, 45.0, 45.0 KB a build to 18.8,
+18.8, 19.2 (42 %), 12.1 to 12.6 MB/s to 4.4 to 5.1. The whole process: garbage 19.6 to 20.7 MB/s to 11.4 to 13.2,
+gen0 collections 2.35 to 2.45 a second to 1.35 to 1.57, gen1 0.30 to 0.20 to 0.25, paused 5.4 to 5.6 ms a second to
+3.7 to 4.7. The lab's loop builds 270 to 286 snapshots a second here; the game builds one per 30 Hz fixed step,
+because only `SimStep` advances the interpolation (`UpdateInterpolation`) and `ContinuousUpdate` reads the same one
+(the build is stamped by the world version). The count per build is therefore the game's comparison.
+
+With the pictures' CPU side, day and night, three runs a side (a run more than a quarter off its pair was thrown out and
+run again): the loop's own work a mean 0.49 to 0.58 ms an iteration before and 0.47 to 0.51 after, the snapshot's part
+0.21 to 0.26 ms before and 0.19 to 0.22 after, interpolation 0.21 to 0.23 either way, the network decode 0.004 to 0.010
+before and 0.004 to 0.006 after. The target of a worst iteration under 8 ms is not reached, and
+not by the snapshot: the lab now records the slowest iterations with how much of each the collector paused the
+process. Iterations of 9 to 29 ms took the time in one part with 0 ms of collection pause in them (a snapshot build of
+28 ms against its 0.23 ms mean, an interpolation of 15 ms, a picture handoff of 14 ms), and iterations of 7.7 to 20 ms
+had 2.0 to 15.5 ms of collection in them. The parts' own means are the same as before; the stalls are the thread not
+running on this shared machine, and collections landing in a part. A run with a 256 MB gen0 budget (0.2 collections a
+second, against 2.4) still showed 25 to 27 ms snapshot builds, so its own work is not the worst part.
+
+City login (`--city-load warm=1 sec=20 repeat=1`, engine tables off, three alternated pairs): late blocks 5, 4 and 5
+to 2, 3 and 2; the worst gap 45, 37 and 38 ms to 33, 45 and 38; the collections in a load 25, 25 and 26 to 13, 13 and
+13.
+
+What is left on the street, by rate: the sound's arrays (3.5 MB/s, the traced reverb's `Single[]`), the network's
+decoded state arrays (0.9), and the snapshot's motion arrays (4.9 sampled). The wire hash moved from 30225ed3b373 to
+629f28ae60b3, because it hashes every source of `OpenFPS.Common` and `EntityTable.cs` is one; the wire format is not
+changed, and the door fingerprint stays 86b7d2f299bb.
