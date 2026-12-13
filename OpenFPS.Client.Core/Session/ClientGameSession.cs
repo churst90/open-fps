@@ -555,22 +555,28 @@ public sealed partial class ClientGameSession : IDisposable
     /// <summary>
     /// /enginedetail on | half | off: whether engines far under the loudest are read from their model's table (on, once
     /// it is built; half rate until then), run at half rate (half), or every engine runs in full (off), to hear what each
-    /// saving costs. Plain /enginedetail says which, and how the tables stand.
+    /// saving costs. /enginedetail quiet on | off: whether an engine whose treble arrives under the threshold of hearing
+    /// is reduced too, however quiet the street. Plain /enginedetail says which, and how the tables stand.
     /// </summary>
-    internal static string EngineDetailCommand(OpenFPS.Sound.Core.MixSettings mix, string[] args)
+    internal static string EngineDetailCommand(OpenFPS.Sound.Core.MixSettings mix, OpenFPS.Audio.Core.EngineDetailLevers levers, string[] args)
     {
         if (args.Length > 0)
         {
             string a = args[0].ToLowerInvariant();
+            string b = args.Length > 1 ? args[1].ToLowerInvariant() : "";
             if (a is "on") { mix.ReducedFarEngines = true; mix.FarEngineTables = true; }
             else if (a is "half") { mix.ReducedFarEngines = true; mix.FarEngineTables = false; }
             else if (a is "off") mix.ReducedFarEngines = false;
-            else return "Say /enginedetail on, /enginedetail half or /enginedetail off.";
+            else if (a is "quiet" && b is "on" or "off") levers.QuietReduced = b is "on";
+            else return "Say /enginedetail on, /enginedetail half, /enginedetail off, or /enginedetail quiet on or off.";
         }
+        string quiet = levers.QuietReduced
+            ? " Quiet engines too: an engine whose treble reaches you under the threshold of hearing is reduced however quiet the street."
+            : " Quiet engines off: only the engines far under the loudest are reduced.";
         if (!mix.ReducedFarEngines) return "Engine detail off: every engine runs in full.";
-        if (!mix.FarEngineTables) return "Engine detail half: engines far under the loudest run at half rate.";
+        if (!mix.FarEngineTables) return "Engine detail half: engines far under the loudest run at half rate." + quiet;
         return "Engine detail on: engines far under the loudest are read from their tables, at half rate until built. "
-             + OpenFPS.Sound.Core.Engine.EngineTables.Status() + ".";
+             + OpenFPS.Sound.Core.Engine.EngineTables.Status() + "." + quiet;
     }
 
     /// <summary>
@@ -2112,7 +2118,7 @@ public sealed partial class ClientGameSession : IDisposable
             }
             if (parts[0].Equals("enginedetail", StringComparison.OrdinalIgnoreCase))
             {
-                Say(EngineDetailCommand(_audioEngine.Mix, parts.Skip(1).ToArray()));
+                Say(EngineDetailCommand(_audioEngine.Mix, _audioEngine.EngineDetail, parts.Skip(1).ToArray()));
                 return;
             }
             // The scope is yours: what it sees is worked out here, from the world this client holds.

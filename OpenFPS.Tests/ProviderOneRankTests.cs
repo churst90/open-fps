@@ -143,6 +143,46 @@ public class ProviderOneRankTests
     }
 
     /// <summary>
+    /// A far car on a quiet street, 10 dB under the loudest engine heard, is kept in full by the rank against the loudest.
+    /// Its treble arrives under the threshold of hearing (10 kHz at 13.9 dB SPL, 12.5 kHz at 12.3), so the quiet engines'
+    /// rule reduces it; a little over, it stays full; reduced, it comes back only 3 dB over. A model never heard in full,
+    /// a voice not yet sounded, and the loudest engine itself are left to the rank.
+    /// </summary>
+    [Fact]
+    public void A_far_car_whose_treble_is_unheard_runs_reduced()
+    {
+        static EngineVoiceState Engine() => new(MachineRegistry.VehicleFor("i4_midsize"), Rate, 1001);
+        var near = Voice(21, At(30f), 0.08f, engine: Engine());
+        var car = Voice(20, At(95f), 0.08f, engine: Engine());
+        var listed = new List<ActiveSound> { near, car };
+        FmodAudioProvider.RankVoices(Law, listed, Ear);
+        Assert.InRange(20f * MathF.Log10(near.Heard / car.Heard), 7f, 14f);
+        // Its treble 30 and 32 dB under its overall level.
+        var trebles = new Dictionary<string, FmodAudioProvider.EngineTreble> { [car.EngineState!.Vehicle.Name] = new(-30f, -32f) };
+        EngineDetail Chosen(EngineDetail was, float openDb, Dictionary<string, FmodAudioProvider.EngineTreble>? known, bool reduceFar = true)
+        {
+            car.EngineState!.Detail = was;
+            car.Ear = new FmodAudioProvider.EarVoice { OpenDb = openDb };
+            FmodAudioProvider.ChooseEngineDetail(listed, Ear, reduceFar, known);
+            return car.EngineState.Detail;
+        }
+        Assert.Equal(EngineDetail.Reduced, Chosen(EngineDetail.Full, 40f, trebles));
+        Assert.Equal(EngineDetail.Full, Chosen(EngineDetail.Full, 40f, null));
+        Assert.Equal(EngineDetail.Full, Chosen(EngineDetail.Full, 40f, trebles, reduceFar: false));
+        Assert.Equal(EngineDetail.Full, Chosen(EngineDetail.Full, 45f, trebles));
+        Assert.Equal(EngineDetail.Reduced, Chosen(EngineDetail.Reduced, 45f, trebles));
+        Assert.Equal(EngineDetail.Full, Chosen(EngineDetail.Reduced, 48f, trebles));
+        Assert.Equal(EngineDetail.Full, Chosen(EngineDetail.Full, 40f, new()));
+        Assert.Equal(EngineDetail.Full, Chosen(EngineDetail.Full, float.NaN, trebles));
+        // The air's loss at 8 kHz is the treble's.
+        car.AirHighDb = 6f;
+        Assert.Equal(EngineDetail.Reduced, Chosen(EngineDetail.Full, 45f, trebles));
+        // The loudest engine stays in full.
+        listed.Remove(near);
+        Assert.Equal(EngineDetail.Full, Chosen(EngineDetail.Full, 40f, trebles));
+    }
+
+    /// <summary>
     /// The late field traces the sixteen loudest sources of the listener's place: eight cars before sixteen rain
     /// patches round the ear that are each quieter than any of them. On the played gain the patches took fifteen of
     /// the sixteen slots.

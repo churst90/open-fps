@@ -247,3 +247,33 @@ code to the bit over 200,000 random edge pairs, degenerate edges included. Toget
 
 What leads now is the near engines in full, about 2.6 cores. Cutting them changes what is heard: fewer full engines,
 tables nearer the listener, or a cheaper exhaust network.
+
+## Stage 7: quiet engines go to their tables (2026-12-12, waiting on Cody's ear)
+
+Per second at the garage (`--city-load engines=1`), the cost was not the settled street, where 1 to 3 engines run in
+full once the tables are in. It was the arrival, 26 to 30 engines in full and 8 to 11 cores in the first 4 s, and the
+quiet moments: once the near car had gone, the loudest engine left was a car 130 m off, and 23 engines within 15 dB
+of it ran in full. Moving the 15 dB line closer would save about 0.3 of a core and hit the near cars first.
+
+A second rule now goes beside the rank (FmodAudioProvider.TrebleUnheard): an engine runs reduced, and so reads its
+table, when what reduced detail takes away, its 10 and 12.5 kHz bands, reaches the ear under the threshold of hearing
+(ISO 226:2023: 13.9 and 12.3 dB SPL), whatever else is playing. The treble is each model's loudest top-band share heard
+while it ran in full, on the level the voice plays at the ear with the air's loss at 8 kHz (less than these bands
+lose) and the ear's high shelf, occlusion left out as the rank leaves it out. It comes back to full 3 dB over the
+threshold. The engines within 6 dB of the loudest are left to the rank: the ear follows them, and there a table's own
+octave differences (up to 2.6 dB) could be heard where the treble is not. Without that the loudest car, 31 m off,
+went to its table.
+
+The garage (/tp 13.5 -98.5 0.1), one Release build, the same tables, two passes of 30 s:
+
+| | Arrival, s 1 to 4 | After | Most in full after arrival |
+|---|---|---|---|
+| Rank only, first pass | 10.9 cores, 28 in full | 5.6 cores | 23 |
+| Both rules, first pass | 6.5 cores, 8 in full | 3.0 cores | 8 |
+| Rank only, second pass | 9.0 cores | 4.1 cores | 5 |
+| Both rules, second pass | 4.7 cores | 2.6 cores | 5 |
+
+The nearest engine the new rule reduced was 61 m off. A fresh model has no treble until it has run in full for about a
+second, so the first second of an arrival is unchanged. `OPENFPS_ENGINE_QUIET=0` and `/enginedetail quiet off` leave
+the rank alone, for the A/B. The lever is outside MixSettings (EngineDetailLevers): that file is one of the engine
+tables' sources, and a lever must not record the tables again.

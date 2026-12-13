@@ -109,6 +109,7 @@ OpenFPS.Audio/Core/CartLoad.cs	lib	Audio
 OpenFPS.Audio/Core/CartRenderCache.cs	lib	Audio	
 OpenFPS.Audio/Core/CartVoices.cs	lib	Audio	
 OpenFPS.Audio/Core/DoorRenderCache.cs	lib	Audio	
+OpenFPS.Audio/Core/EngineDetailLevers.cs	lib	Audio	
 OpenFPS.Audio/Core/LoudspeakerVoices.cs	lib	Audio	
 OpenFPS.Audio/Core/MovingLitter.cs	lib	Audio	
 OpenFPS.Audio/Core/OneOffSounds.cs	lib	Audio	

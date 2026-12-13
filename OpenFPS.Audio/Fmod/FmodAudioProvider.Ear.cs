@@ -51,6 +51,9 @@ public partial class FmodAudioProvider
         public bool Started;
         public double NextAt, PublishAt;
         public float RealDb, PlayedDb, RealPhon, PlayedPhon, LowDb, HighDb;
+        /// <summary>The level it plays at the ear without what the path takes, dB SPL, for a band whose own loss is
+        /// put back (FmodAudioProvider.TrebleUnheard); NaN until it has sounded.</summary>
+        public float OpenDb = float.NaN;
     }
 
     /// <summary>Puts an ear stage first in a new voice's chain. Inside the provider's lock, before the
@@ -184,6 +187,7 @@ public partial class FmodAudioProvider
         var (low, high) = on ? LoudnessCompensation.Shelves(realPhon, playedPhon) : (0f, 0f);
 
         ear.RealDb = real; ear.PlayedDb = played; ear.RealPhon = realPhon; ear.PlayedPhon = playedPhon;
+        ear.OpenDb = played - pathDb;
         Settle(ear, correction, low, high);
     }
 
