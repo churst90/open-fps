@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-13
+- **Vulkan draws the pictures by default (Cody, 2026-12-13).** A new settings file, or one whose backend word is
+  unknown, now starts the pictures with Vulkan; OpenGL is still `/graphics opengl` and the Settings drop-down, and
+  either falls back to the other if it cannot start. A `client.json` that already names OpenGL keeps it, since a
+  saved file cannot tell a choice from the old default: `/graphics vulkan` changes it. In stage 9's lab at night
+  Vulkan drew 49.7 frames a second against OpenGL's 32.9. Wire hash 044f3dc2b7d4 and door fingerprint 86b7d2f299bb
+  do not move.
 - **Picture quality and a frame rate limit (2026-12-13).** The settings part of graphics stage 9, no graphics card
   needed. `/graphics fps 30|60|120|144|165|off` (and the Settings dialogs' "Frame rate limit") caps the pictures,
   60 by default and taken at the next frame; `OPENFPS_GRAPHICS_FPS`, when set, still wins for the run and is not
