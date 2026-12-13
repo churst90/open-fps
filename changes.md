@@ -6,12 +6,12 @@
   the sky at wide sizes, a ghost car on a wall, the dipped-beam cut-off and the red tail lamps washed out (two picture
   tests failed). Only the scene is flipped now. New test: the open sky at 2160x900 and 777x501 is no brighter with the pass
   than without. The wire hash and the door fingerprint do not move; the library must be swapped at merge.
-- **Quiet engines read their tables (2026-12-12, for Cody's ear).** An engine whose treble, the 10 and 12.5 kHz bands
+- **Quiet engines read their tables (2026-12-12, approved by Cody).** An engine whose treble, the 10 and 12.5 kHz bands
   that reduced detail takes away, reaches the ear under the threshold of hearing now runs reduced, and so from its table,
   however quiet the street; the engines within 6 dB of the loudest stay in full. Before, only engines 15 dB under the
   loudest were reduced, so on arrival and once the near car had gone, 23 to 28 far cars ran in full. At the garage the
   engines' cost on arrival goes from 10.9 cores to 6.5, and after it from 5.6 to 3.0; the nearest car reduced was 61 m
-  off. `/enginedetail quiet off` (OPENFPS_ENGINE_QUIET=0) compares. Far cars' sound can change: listen by the garage.
+  off. `/enginedetail quiet off` (OPENFPS_ENGINE_QUIET=0) compares; Cody played the city with it on and approved it.
   Wire hash 728751ba4533, door fingerprint 86b7d2f299bb and the engine tables do not move.
 - **A car's tyres are ready sooner (2026-12-12).** Taken from Sean's Resonance work. Making a car's tyre strikes (a tyre
   over a rail, a slab joint or a sewer cover) took 30 to 40 ms, nearly all of it finding each strike's peaks. Those peaks

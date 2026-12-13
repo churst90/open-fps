@@ -248,7 +248,7 @@ code to the bit over 200,000 random edge pairs, degenerate edges included. Toget
 What leads now is the near engines in full, about 2.6 cores. Cutting them changes what is heard: fewer full engines,
 tables nearer the listener, or a cheaper exhaust network.
 
-## Stage 7: quiet engines go to their tables (2026-12-12, waiting on Cody's ear)
+## Stage 7: quiet engines go to their tables (2026-12-12, approved by Cody the same day)
 
 Per second at the garage (`--city-load engines=1`), the cost was not the settled street, where 1 to 3 engines run in
 full once the tables are in. It was the arrival, 26 to 30 engines in full and 8 to 11 cores in the first 4 s, and the
@@ -275,5 +275,6 @@ The garage (/tp 13.5 -98.5 0.1), one Release build, the same tables, two passes 
 
 The nearest engine the new rule reduced was 61 m off. A fresh model has no treble until it has run in full for about a
 second, so the first second of an arrival is unchanged. `OPENFPS_ENGINE_QUIET=0` and `/enginedetail quiet off` leave
-the rank alone, for the A/B. The lever is outside MixSettings (EngineDetailLevers): that file is one of the engine
+the rank alone, for the A/B. Cody played the city with it on while the tables were recorded again from none and
+approved it (2026-12-12: "everything honestly sounds great"); the client logged no starve in 8 minutes. The lever is outside MixSettings (EngineDetailLevers): that file is one of the engine
 tables' sources, and a lever must not record the tables again.
