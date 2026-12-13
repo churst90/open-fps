@@ -1615,12 +1615,12 @@ public sealed partial class ClientGameSession : IDisposable
     }
 
     /// <summary>
-    /// /lights off|on adapt|sky|cover|lamps|moon|all ...: takes light terms out of the pictures or puts them back, from the
+    /// /lights off|on adapt|sky|cover|lamps|moon|fires|cars|all ...: takes light terms out of the pictures or puts them back, from the
     /// next frame and never saved, so an F9 capture shows which term draws a fault. With no word it says which are out.
     /// </summary>
     internal static string LightsCommand(string[] args)
     {
-        const string Usage = "Say /lights off or on, then adapt, sky, cover, lamps, moon or all.";
+        const string Usage = "Say /lights off or on, then adapt, sky, cover, lamps, moon, fires, cars or all.";
         if (args.Length > 0)
         {
             bool? on = args[0].ToLowerInvariant() switch { "on" => true, "off" => false, _ => null };

@@ -442,5 +442,9 @@ public enum LightParts
     Lamps = 8,
     /// <summary>The sun or the moon, whichever is the light.</summary>
     Moon = 16,
-    All = Adapt | Sky | Cover | Lamps | Moon,
+    /// <summary>The fires' glow, and their flames and smoke with it.</summary>
+    Fires = 32,
+    /// <summary>The vehicles' beams and flashes.</summary>
+    Cars = 64,
+    All = Adapt | Sky | Cover | Lamps | Moon | Fires | Cars,
 }
