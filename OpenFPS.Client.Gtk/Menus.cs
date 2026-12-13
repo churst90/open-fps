@@ -374,6 +374,16 @@ internal static partial class GtkClientProgram
         glare.OnToggled += (_, _) => _speech.Speak(glare.GetActive() ? "On" : "Off", true);
         box.Append(glare);
 
+        // How much of the picture is drawn (/graphics quality).
+        var qualities = Pictures.Qualities.Select(q => q.ToString()).ToList();
+        var quality = Choice(box, "Picture quality", qualities, Pictures.Quality.ToString());
+
+        // The most frames a second they draw (/graphics fps).
+        string RateName(int fps) => fps == 0 ? "No limit" : fps.ToString();
+        var rates = new List<int>(Pictures.FrameRates);
+        if (!rates.Contains(Pictures.Fps)) rates.Add(Pictures.Fps);
+        var fps = Choice(box, "Frame rate limit", rates.Select(RateName).ToList(), RateName(Pictures.Fps));
+
         // How many of the window's pixels they draw (/graphics scale).
         box.Append(Label.New("Graphics render scale, percent"));
         var scale = SpinButton.NewWithRange(Pictures.LowestScalePercent, Pictures.HighestScalePercent, 5);
@@ -413,6 +423,10 @@ internal static partial class GtkClientProgram
             Pictures.Exposure = Pictures.Exposures[(int)Math.Min(exposure.GetSelected(), (uint)(exposures.Count - 1))];
             Pictures.Glare = glare.GetActive();
             Pictures.FastGpu = fastGpu.GetActive();
+            Pictures.Quality = Pictures.ParseQuality(qualities[(int)Math.Min(quality.GetSelected(), (uint)(qualities.Count - 1))])
+                               ?? PictureQuality.High;
+            if (!Pictures.FpsFromEnvironment)
+                Pictures.Fps = rates[(int)Math.Min(fps.GetSelected(), (uint)(rates.Count - 1))];
             _settings.Save();
             _shell?.ApplyGraphics();
             _session.SendAimAssist();

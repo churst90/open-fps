@@ -84,9 +84,12 @@ What a host must act on:
   screen values move with it.
 - The client's picture settings, new in `ClientSettings` with their defaults: `GraphicsBackend` "OpenGL"
   (`Renderer.Start` itself still defaults to Vulkan; `OPENFPS_GRAPHICS_BACKEND` chooses for one run),
-  `GraphicsScale` 75 (25 to 100), `Exposure` "Gentle", `Glare` on, `GraphicsFastGpu` on. Slash commands
-  `/graphics opengl|vulkan`, `/graphics scale PERCENT`, `/graphics gpu fast|system`, `/exposure` and `/glare on|off`,
-  and a control for each in both Settings dialogs.
+  `GraphicsScale` 75 (25 to 100), `Exposure` "Gentle", `Glare` on, `GraphicsFastGpu` on, `GraphicsFps` 60 (30, 60,
+  120, 144, 165 or 0 for no cap; `OPENFPS_GRAPHICS_FPS` chooses for one run) and `GraphicsQuality` "High" ("Low",
+  "Medium" or "High"). Slash commands `/graphics opengl|vulkan`, `/graphics scale PERCENT`,
+  `/graphics gpu fast|system`, `/graphics fps RATE|off`, `/graphics quality low|medium|high`, `/exposure` and
+  `/glare on|off`, and a control for each in both Settings dialogs. `Renderer.FrameCap` is read at each frame and
+  `Renderer.FrameCapOf` lets the client's live cap be read there too.
 - `OpenFPS.Graphics` embeds `Vehicles.bin.br` (1.50 MB): five car bodies reduced from Sketchfab models under CC BY
   4.0. A host that ships it credits them; `THIRD_PARTY_NOTICES.md`, "Car models", has the list. `People.bin.br`
   (1.28 MB, MakeHuman, CC0) is embedded too. `MeasuredBodies.json` needs a `"liveries"` object, which now also holds

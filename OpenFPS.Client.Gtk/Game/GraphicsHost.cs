@@ -12,7 +12,7 @@ namespace OpenFPS.Client.Gtk.Game;
 /// </summary>
 internal sealed class GraphicsHost : IDisposable
 {
-    private readonly Renderer _renderer = new();
+    private readonly Renderer _renderer = new() { FrameCapOf = () => OpenFPS.Client.Core.Pictures.Fps };
     private IntPtr _display;
     private ulong _child;
     private ulong _colormap;

@@ -113,6 +113,8 @@ public sealed class ClientGraphicsSystem
     private float _appliedScale = float.NaN;
     // Whether the scene draws the eye's glare; null until the first frame sets it.
     private bool? _appliedGlare;
+    // The quality whose sun shadows and ambient occlusion the scene has; null until the first frame sets them.
+    private PictureQuality? _appliedQuality;
     // The light terms the scene was last drawn without (/lights), and whether the sky was taken out for it.
     private LightParts _appliedWithout;
     private bool _skyTakenOut, _firesStale;
@@ -354,6 +356,7 @@ public sealed class ClientGraphicsSystem
         _fireRefusal = null;
         _appliedScale = float.NaN;
         _appliedGlare = null;
+        _appliedQuality = null;
         // Until a renderer says how high its picture is, no rain field is built.
         _pictureHeight = 0;
         _appliedWithout = LightParts.None;
@@ -1084,6 +1087,16 @@ public sealed class ClientGraphicsSystem
                 Serilog.Log.Warning("Graphics: the graphics library is older than the glare switch, so the glare stays on");
             _appliedGlare = Pictures.Glare;
         }
+        // A quality taken at the next frame: its sun and occlusion are set on the scene as they change, and its lamp
+        // count makes the spots again, since each spot's key carries whether it has a shadow map.
+        var quality = Pictures.Quality;
+        var knobs = Pictures.Knobs(quality);
+        if (quality != _appliedQuality)
+        {
+            ApplyQuality(scene, knobs);
+            _appliedQuality = quality;
+            _appliedLit = null;
+        }
         var frame = Volatile.Read(ref _frame);
         if (frame != null)
         {
@@ -1091,7 +1104,7 @@ public sealed class ClientGraphicsSystem
             float progress = _glide.Progress(now);
             _picture.Update(scene, frame.World, frame.Bodies, glide: _glide, progress: progress);
             DrawCarLights(scene, (Pictures.Without & LightParts.Cars) != 0 ? Array.Empty<CarLights.Light>() : Carried(frame.CarLights, progress),
-                          _carLights);
+                          _carLights, knobs.CarBeamShadows);
         }
         if (Volatile.Read(ref _air) is { } air && Stopwatch.GetElapsedTime(_rippledAt).TotalSeconds >= RippleSeconds)
         {
@@ -1151,7 +1164,8 @@ public sealed class ClientGraphicsSystem
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))
         {
-            var (made, removed) = Light(scene, (without & LightParts.Lamps) != 0 ? Array.Empty<Lamp>() : lit.Lamps, _spots, lit.Faint);
+            var (made, removed) = Light(scene, (without & LightParts.Lamps) != 0 ? Array.Empty<Lamp>() : lit.Lamps, _spots, lit.Faint,
+                                        knobs.ShadowedLamps);
             _appliedLit = lit;
             Interlocked.Increment(ref _litApplied);
             Interlocked.Add(ref _spotsMade, made);
@@ -1367,16 +1381,20 @@ public sealed class ClientGraphicsSystem
     /// <summary>
     /// Draws <paramref name="lamps"/> as Filament's shadowed spot lights: each keeps the spot it had if it was drawn
     /// before, and a lamp no longer chosen has its spot taken away. <paramref name="spots"/> is the scene's own record.
-    /// Returns how many spots were made and taken away.
+    /// Only <paramref name="shadowedLamps"/> of them keep a shadow map: <see cref="LampField.Choose"/> returns the drawn
+    /// lamps in the order that matters, the ones whose pool sends the eye the most light first, then the ones behind
+    /// something in the same order, so the first few are the right ones. Returns how many spots were made and taken
+    /// away.
     /// </summary>
     public static (int Made, int Removed) Light(Scene scene, IReadOnlyList<Lamp> lamps, Dictionary<(int Id, Vector3 At, float Reach, bool Shadow), int> spots,
-                                               IReadOnlySet<int>? faint = null)
+                                               IReadOnlySet<int>? faint = null, int shadowedLamps = LampField.Drawn)
     {
         int made = 0, removed = 0;
+        var shadowed = ShadowedLamps(lamps, faint, shadowedLamps);
         // The ones leaving go first, so their shadow maps are free for the ones coming. A lamp is known by its reach
         // too, which changes when its landing is cast in another world.
         var keep = new HashSet<(int, Vector3, float, bool)>();
-        foreach (var lamp in lamps) keep.Add((lamp.Id, lamp.At, (float)lamp.FalloffMetres, ShadowOf(lamp, faint)));
+        foreach (var lamp in lamps) keep.Add((lamp.Id, lamp.At, (float)lamp.FalloffMetres, shadowed.Contains(lamp.Id)));
         foreach (var gone in spots.Keys.Where(k => !keep.Contains(k)).ToList())
         {
             scene.RemoveSpot(spots[gone]);
@@ -1385,7 +1403,7 @@ public sealed class ClientGraphicsSystem
         }
         foreach (var lamp in lamps)
         {
-            var key = (lamp.Id, lamp.At, (float)lamp.FalloffMetres, ShadowOf(lamp, faint));
+            var key = (lamp.Id, lamp.At, (float)lamp.FalloffMetres, shadowed.Contains(lamp.Id));
             if (spots.ContainsKey(key)) continue;
             var f = lamp.Fitting;
             int spot = scene.Spot(0, lamp.At, lamp.Axis, (float)f.Candela, (float)(f.InnerDegrees * Math.PI / 180.0),
@@ -1394,6 +1412,25 @@ public sealed class ClientGraphicsSystem
             if (spot != 0) { spots[key] = spot; made++; }
         }
         return (made, removed);
+    }
+
+    /// <summary>
+    /// The ids of the first <paramref name="most"/> lamps of <paramref name="lamps"/> that cast a shadow, in that order.
+    /// <see cref="LampField.Choose"/> puts the lamps whose pool sends the eye the most light first, then those hidden
+    /// behind something, so the first are the ones that light the eye's surroundings most. A lamp marked faint beside
+    /// the daylight is left out and takes no place, since its shadow map could change no pixel.
+    /// </summary>
+    internal static HashSet<int> ShadowedLamps(IReadOnlyList<Lamp> lamps, IReadOnlySet<int>? faint, int most)
+    {
+        var shadowed = new HashSet<int>();
+        if (most <= 0) return shadowed;
+        foreach (var lamp in lamps)
+        {
+            if (!ShadowOf(lamp, faint)) continue;
+            shadowed.Add(lamp.Id);
+            if (shadowed.Count >= most) break;
+        }
+        return shadowed;
     }
 
     private static bool ShadowOf(in Lamp lamp, IReadOnlySet<int>? faint) => LampShadows && (faint == null || !faint.Contains(lamp.Id));
@@ -1859,9 +1896,11 @@ public sealed class ClientGraphicsSystem
     /// <summary>
     /// Draws the vehicles' beams as spots, the nearest shadowed, and their flashes as points, beside the street lamps'
     /// shadowed spots: each keeps its light while it is drawn, and a light no longer wanted is taken away.
-    /// <paramref name="drawn"/> is the scene's own record.
+    /// <paramref name="drawn"/> is the scene's own record. <paramref name="beamShadows"/> false draws every beam
+    /// unshadowed, as a lower picture quality does.
     /// </summary>
-    public static void DrawCarLights(Scene scene, IReadOnlyList<CarLights.Light> lights, Dictionary<long, int> drawn)
+    public static void DrawCarLights(Scene scene, IReadOnlyList<CarLights.Light> lights, Dictionary<long, int> drawn,
+                                     bool beamShadows = true)
     {
         foreach (var (key, id) in drawn)
         {
@@ -1877,7 +1916,7 @@ public sealed class ClientGraphicsSystem
             drawn.TryGetValue(light.Key, out int id);
             int made = light.IsSpot
                 ? scene.Spot(id, light.At, light.Axis, light.Candela, light.InnerRadians, light.OuterRadians,
-                             light.FalloffMetres, light.Colour, light.Shadows)
+                             light.FalloffMetres, light.Colour, light.Shadows && beamShadows)
                 : scene.Point(id, light.At, light.Candela, light.FalloffMetres, light.Colour);
             if (made != 0) drawn[light.Key] = made;
         }
@@ -1885,6 +1924,14 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>Points the camera: a vertical field of view of 60 degrees, as a first-person game's.</summary>
     public static void Look(Scene scene, Pose pose) => scene.Camera(pose.Eye, pose.Eye + pose.Forward);
+
+    /// <summary>The sun's shadow map and the ambient occlusion a quality sets, at a scene's start and again at the next
+    /// frame after the setting changes (docs/GRAPHICS.md, stage 9).</summary>
+    private static void ApplyQuality(Scene scene, Pictures.QualityKnobs knobs)
+    {
+        scene.SunShadows(knobs.SunShadowMap, knobs.SunCascades, knobs.SunFarMetres);
+        scene.AmbientOcclusion(knobs.AmbientOcclusion);
+    }
 
     /// <summary>
     /// The default light for a scene made without a world's hour: noon at the equinox, when the sun is at its
@@ -1911,7 +1958,9 @@ public sealed class ClientGraphicsSystem
         var on = lamps?.On(AmbientLux(light), hour < 12f);
         var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, Bands, on == null ? null : ClearSky.GlowOf(on, eye));
         var lit = lamps?.Choose(eye, AmbientLux(light), hour < 12f, world, land) ?? LampField.None;
-        if (lit.Lamps.Count > 0) Light(scene, lit.Lamps, new Dictionary<(int, Vector3, float, bool), int>(), lit.Faint);
+        if (lit.Lamps.Count > 0)
+            Light(scene, lit.Lamps, new Dictionary<(int, Vector3, float, bool), int>(), lit.Faint,
+                  Pictures.Knobs(Pictures.Quality).ShadowedLamps);
         if (fires != null)
         {
             if (!DrawFires(scene, fires, new FireDrawing(), out string why))
@@ -1923,8 +1972,7 @@ public sealed class ClientGraphicsSystem
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
         scene.HiddenLight(HiddenLightOf(light, sky));
-        scene.SunShadows();
-        scene.AmbientOcclusion();
+        ApplyQuality(scene, Pictures.Knobs(Pictures.Quality));
         if (world != null)
         {
             var map = SkyMap.Build(world, eye, lamps: on);

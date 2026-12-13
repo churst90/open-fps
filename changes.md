@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-13
+- **Picture quality and a frame rate limit (2026-12-13).** The settings part of graphics stage 9, no graphics card
+  needed. `/graphics fps 30|60|120|144|165|off` (and the Settings dialogs' "Frame rate limit") caps the pictures,
+  60 by default and taken at the next frame; `OPENFPS_GRAPHICS_FPS`, when set, still wins for the run and is not
+  saved over the player's choice. `/graphics quality low|medium|high` (and "Picture quality") chooses how many of the
+  drawn lamps keep a shadow map (16, 6 or 0, given to the lamps that light the eye's surroundings most), the sun's
+  cascades and reach, ambient occlusion, and the car beams' shadows; High is today's picture value for value, from
+  one table (`Pictures.QualityTable`), and Medium and Low are first guesses not yet measured on a card. The settings
+  are in `client.json`; unknown words fall back to High. Wire hash 30225ed3b373 and door fingerprint 86b7d2f299bb
+  do not move (docs/GRAPHICS.md, "Stage 9, quality and frame rate settings, as built").
 - **The meter sees the lit pools (2026-12-13).** From Cody's night recordings in the city: with no lamp lighting the floor
   under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view, and a walled-in spot
   facing a lamp-lit wall (engine -9.2, 85.4, east) aimed at -12.8 and drew 48 % white. The eye adapts to what it sees as

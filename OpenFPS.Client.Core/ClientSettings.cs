@@ -118,6 +118,12 @@ public sealed class ClientSettings
     /// <summary>OpenGL drawing on the fast graphics card when the machine has two (/graphics gpu). See
     /// <see cref="Pictures.FastGpu"/>.</summary>
     public bool GraphicsFastGpu { get; set; } = true;
+    /// <summary>The most frames a second the pictures draw: 30, 60, 120, 144, 165, or 0 for no cap (/graphics fps).
+    /// See <see cref="Pictures.Fps"/>.</summary>
+    public int GraphicsFps { get; set; } = Pictures.DefaultFps;
+    /// <summary>How much of the picture is drawn, "Low", "Medium" or "High" (/graphics quality). See
+    /// <see cref="Pictures.Quality"/>.</summary>
+    public string GraphicsQuality { get; set; } = nameof(PictureQuality.High);
 
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
@@ -143,6 +149,16 @@ public sealed class ClientSettings
         Pictures.Exposure = Pictures.ParseExposure(Exposure) ?? ExposureMode.Gentle;
         Pictures.Glare = Glare;
         Pictures.FastGpu = GraphicsFastGpu;
+        Pictures.Quality = Pictures.ParseQuality(GraphicsQuality) ?? PictureQuality.High;
+        Pictures.Fps = Pictures.IsFrameRate(GraphicsFps) ? GraphicsFps : Pictures.DefaultFps;
+        Pictures.FpsFromEnvironment = false;
+        // OPENFPS_GRAPHICS_FPS, when set, makes the cap for this run alone; a number outside the setting's list is
+        // taken too, since the variable is the instruments' and may be any rate at all.
+        if (int.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_FPS"), out int fps) && fps >= 0)
+        {
+            Pictures.Fps = fps;
+            Pictures.FpsFromEnvironment = true;
+        }
         // OPENFPS_GRAPHICS_BACKEND=vulkan or opengl chooses for this run alone, to tell a fault of one driver from
         // the scene's own.
         string? backend = Pictures.ParseBackend(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"));
@@ -257,6 +273,9 @@ public sealed class ClientSettings
         Exposure = Pictures.Exposure.ToString();
         Glare = Pictures.Glare;
         GraphicsFastGpu = Pictures.FastGpu;
+        GraphicsQuality = Pictures.Quality.ToString();
+        // The run's cap is not the player's choice when the environment chose it.
+        if (!Pictures.FpsFromEnvironment) GraphicsFps = Pictures.Fps;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
         if (!OperatingSystem.IsWindows())
@@ -300,6 +319,9 @@ public static class WorldDetail
 
     public static OpenFPS.Common.StreamRadii Radii => OpenFPS.Common.StreamRadii.Named(Level) ?? OpenFPS.Common.StreamRadii.Default;
 }
+
+/// <summary>The picture qualities the setting takes, cheapest first, as the Settings dialogs list them.</summary>
+public enum PictureQuality { Low, Medium, High }
 
 /// <summary>
 /// The live switches for the pictures (docs/GRAPHICS.md section 4), which the settings, F11 and /graphics turn.
@@ -388,6 +410,90 @@ public static class Pictures
     /// driver is installed; Vulkan chooses its own device, the 5070 first.
     /// </summary>
     public static bool FastGpu { get; set; } = true;
+
+    /// <summary>The frame caps the setting takes, no limit last, as the Settings dialogs list them.</summary>
+    public static readonly int[] FrameRates = { 30, 60, 120, 144, 165, 0 };
+
+    /// <summary>The default cap: the pictures drew at most 60 a second before the setting existed.</summary>
+    public const int DefaultFps = 60;
+
+    /// <summary>Whether a number is one the setting takes; 0 is no cap.</summary>
+    public static bool IsFrameRate(int fps) => fps == 0 || Array.IndexOf(FrameRates, fps) >= 0;
+
+    private static volatile int _fps = DefaultFps;
+
+    /// <summary>The most frames a second the pictures draw, 0 for as many as the display takes, taken at their next
+    /// frame. A command or a Settings dialog writes it on another thread and the render thread reads it whole.</summary>
+    public static int Fps { get => _fps; set => _fps = value >= 0 ? value : DefaultFps; }
+
+    /// <summary>Whether OPENFPS_GRAPHICS_FPS chose <see cref="Fps"/> for this run, so the file keeps the player's
+    /// number and the setting says the variable's figure when asked.</summary>
+    public static bool FpsFromEnvironment { get; set; }
+
+    /// <summary>The three picture qualities in the order the Settings dialogs list them.</summary>
+    public static readonly PictureQuality[] Qualities = { PictureQuality.Low, PictureQuality.Medium, PictureQuality.High };
+
+    private static volatile PictureQuality _quality = PictureQuality.High;
+
+    /// <summary>How much of the picture is drawn, taken at the next frame. A command or a Settings dialog writes it on
+    /// another thread and the render thread reads it whole.</summary>
+    public static PictureQuality Quality { get => _quality; set => _quality = value; }
+
+    /// <summary>"low", "medium" or "high" in any case, or null.</summary>
+    public static PictureQuality? ParseQuality(string? word) => word?.Trim().ToLowerInvariant() switch
+    {
+        "low" => PictureQuality.Low,
+        "medium" => PictureQuality.Medium,
+        "high" => PictureQuality.High,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The knobs one quality sets: how many of the drawn lamps (<see cref="LampField.Drawn"/>) keep a shadow map, the
+    /// sun's shadow map size and cascades and how far they reach, screen-space ambient occlusion at today's 0.5 m and
+    /// quality 1, and whether the car beams cast shadows.
+    /// </summary>
+    public readonly record struct QualityKnobs(int ShadowedLamps, uint SunShadowMap, uint SunCascades, float SunFarMetres,
+                                               bool AmbientOcclusion, bool CarBeamShadows);
+
+    /// <summary>
+    /// What each quality sets, in one table, and why. High is the picture drawn before the setting existed, value for
+    /// value. Medium and Low are first guesses for a card short of 60, not yet measured on one.
+    /// </summary>
+    public static readonly (PictureQuality Quality, QualityKnobs Knobs, string Why)[] QualityTable =
+    {
+        // Every drawn lamp keeps its map, the sun's defaults (Scene.SunShadows' 2048 over 4 cascades to 80 m), ambient
+        // occlusion at its defaults and the beams' shadows on: today's picture by construction.
+        (PictureQuality.High, new(LampField.Drawn, 2048, 4, 80f, true, true),
+         "today's picture, value for value"),
+        // Six lamps: the lamps' maps were measured at about two thirds of a night frame, and the rest still light.
+        // A smaller sun: 2 cascades to 60 m; ambient occlusion and the beams' shadows stay as High.
+        (PictureQuality.Medium, new(6, 2048, 2, 60f, true, false),
+         "six shadowed lamps and no beam shadows, a shorter sun"),
+        // None: the lamps still light, only the shadow pass goes. One small sun cascade, and no ambient occlusion
+        // (1 to 2 ms) or beam shadows.
+        (PictureQuality.Low, new(0, 1024, 1, 40f, false, false),
+         "no lamp or beam shadows, one small sun cascade, no ambient occlusion"),
+    };
+
+    /// <summary>The knobs <paramref name="quality"/> sets, from <see cref="QualityTable"/>.</summary>
+    public static QualityKnobs Knobs(PictureQuality quality)
+    {
+        foreach (var row in QualityTable)
+            if (row.Quality == quality) return row.Knobs;
+        return QualityTable[^1].Knobs;
+    }
+
+    /// <summary>What <paramref name="quality"/> draws, as the command says it.</summary>
+    public static string Describe(PictureQuality quality)
+    {
+        var k = Knobs(quality);
+        string lamps = k.ShadowedLamps == 0 ? "no shadowed lamps" : $"{k.ShadowedLamps} shadowed lamps";
+        string cascades = k.SunCascades == 1 ? "1 cascade" : $"{k.SunCascades} cascades";
+        string ao = k.AmbientOcclusion ? "ambient occlusion" : "no ambient occlusion";
+        string beams = k.CarBeamShadows ? "the car beams' shadows" : "no car beam shadows";
+        return $"{quality}: {lamps}, the sun's {cascades} to {k.SunFarMetres:0} m at {k.SunShadowMap} texels, {ao}, {beams}";
+    }
 
     /// <summary>The three exposure settings in the order the Settings dialogs list them.</summary>
     public static readonly ExposureMode[] Exposures = { ExposureMode.Gentle, ExposureMode.Steady, ExposureMode.Eye };

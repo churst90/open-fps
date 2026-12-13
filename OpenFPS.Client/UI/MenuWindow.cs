@@ -363,6 +363,14 @@ public sealed class MenuWindow : Form
         var exposures = Pictures.Exposures.Select(Pictures.Describe).ToList();
         var exposure = Choice(layout, "Graphics exposure", exposures, Pictures.Describe(Pictures.Exposure));
         var glare = Check(layout, "Glare round bright lights", Pictures.Glare);
+        // How much of the picture is drawn (/graphics quality).
+        var qualities = Pictures.Qualities.Select(q => q.ToString()).ToList();
+        var quality = Choice(layout, "Picture quality", qualities, Pictures.Quality.ToString());
+        // The most frames a second they draw (/graphics fps).
+        string RateName(int fps) => fps == 0 ? "No limit" : fps.ToString();
+        var rates = new List<int>(Pictures.FrameRates);
+        if (!rates.Contains(Pictures.Fps)) rates.Add(Pictures.Fps);
+        var fps = Choice(layout, "Frame rate limit", rates.Select(RateName).ToList(), RateName(Pictures.Fps));
         // How many of the window's pixels they draw (/graphics scale).
         layout.Controls.Add(new Label { Text = "Graphics render scale, percent", AutoSize = true });
         var scale = new NumericUpDown
@@ -410,6 +418,10 @@ public sealed class MenuWindow : Form
             Pictures.Exposure = Pictures.Exposures[Math.Clamp(exposure.SelectedIndex, 0, exposures.Count - 1)];
             Pictures.Glare = glare.Checked;
             Pictures.FastGpu = fastGpu.Checked;
+            Pictures.Quality = Pictures.ParseQuality(qualities[Math.Clamp(quality.SelectedIndex, 0, qualities.Count - 1)])
+                               ?? PictureQuality.High;
+            if (!Pictures.FpsFromEnvironment)
+                Pictures.Fps = rates[Math.Clamp(fps.SelectedIndex, 0, rates.Count - 1)];
             _settings.Save();
             _services.ApplySettings();
             form.DialogResult = DialogResult.OK;

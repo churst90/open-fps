@@ -2233,6 +2233,45 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
     Right-hand drive does not show, since no cabin is kept. Seen: the white rear and nose panels still carry a small
     TOYOTA lettering that no box on the lamp, trim or paint materials reached, and the pop-up lamps stand open.
 
+### Stage 9, quality and frame rate settings, as built (2026-12-13)
+
+The stage's setting work that needs no graphics card: the frame rate limit and the picture quality a player trades
+frames for. High is the picture drawn before the setting existed, value for value, so the default changes nothing;
+Medium and Low are first guesses for a card short of 60 and were not measured here.
+
+**Frame rate limit.** `ClientSettings.GraphicsFps` and `Pictures.Fps`: the most frames a second the pictures draw,
+30, 60, 120, 144, 165 or 0 for no cap, 60 by default. The render thread reads `Renderer.FrameCap` at each frame and
+it is volatile, so `/graphics fps` and the Settings dialog change it from another thread and the next frame takes
+it. The two heads give their renderer `FrameCapOf`, which reads the setting each frame; the lab keeps its own
+`cap=`. `OPENFPS_GRAPHICS_FPS`, when set, still wins for the run: `Pictures.FpsFromEnvironment` says so, `/graphics
+fps` reports the variable's figure, and a change is refused until it is unset; `Save` keeps the player's number
+rather than writing the run's. `/graphics fps RATE` and `/graphics fps off` set and save it; `/graphics fps` alone
+says the current cap.
+
+**Picture quality.** `ClientSettings.GraphicsQuality` and `Pictures.Quality`, "Low", "Medium" or "High", High by
+default. The knobs and their values are one table, `Pictures.QualityTable`, each row with its why:
+
+| knob | High | Medium | Low |
+|---|---|---|---|
+| shadowed lamps (of the 16 drawn) | 16, every drawn lamp | 6 | 0: the lamps still light, only the shadow pass goes |
+| the sun's shadow map | 2048 texels, 4 cascades to 80 m | 2048, 2 to 60 m | 1024, 1 to 40 m |
+| ambient occlusion | on, today's 0.5 m and quality 1 | on, as today | off |
+| the car beams' shadows | on | off | off |
+
+High is today's picture by construction: 16 is `LampField.Drawn`, and 2048, 4 and 80 m, and the occlusion's 0.5 m
+and quality 1, are the defaults of `Scene.SunShadows` and `Scene.AmbientOcclusion`. Medium and Low are the first
+guesses, not yet measured on a card; Claude may change them after measuring. The sun and the occlusion are set when
+the scene starts (`ClientGraphicsSystem.Build`) and again at the next frame a quality change is seen
+(`ApplyQuality`). A spot's key already carries whether it has a shadow map, so a change in the lamp count makes the
+spots again; `ClientGraphicsSystem.Light` gives the maps to the first lamps in `LampField.Choose`'s order. That
+order is the one that matters: the lamps whose pool sends the eye the most light first, then those behind something
+that still light the floor round a corner, each group brightest first; a lamp `Choose` marks faint beside the
+daylight is left out and takes no place. The car beams are drawn through `DrawCarLights` with the quality's flag, so
+the beams that `CarLights.Shadowed` would shadow are drawn without when the quality is off. `/graphics quality
+low|medium|high` sets and saves it; `/graphics quality` alone says the quality and what it changes. The Settings
+dialogs carry "Picture quality" and "Frame rate limit" beside the other graphics controls, each reading its value
+when focused, and save on OK.
+
 ## 9. Decisions for Cody
 
 Answered 2026-12-07: Cody approved the recommendation on all seven ("I approve your recommendations for all

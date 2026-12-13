@@ -90,13 +90,23 @@ public sealed class Renderer : IDisposable
         }
     }
 
+    private volatile int _frameCap =
+        int.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_FPS"), out int fps) && fps >= 0 ? fps : 60;
+
     /// <summary>
     /// The most frames a second it draws, or 0 for as many as the display takes (docs/RESOURCES.md, item 10): 60
     /// unless OPENFPS_GRAPHICS_FPS says otherwise. Uncapped it drew 150 to 165 a second, nearly three times the GPU and
-    /// render thread's work for nothing a watcher sees.
+    /// render thread's work for nothing a watcher sees. A game command or Settings dialog sets it on another thread and
+    /// the render thread reads it whole at its next frame.
     /// </summary>
-    public int FrameCap { get; set; } =
-        int.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_FPS"), out int fps) && fps >= 0 ? fps : 60;
+    public int FrameCap { get => _frameCap; set => _frameCap = value; }
+
+    /// <summary>
+    /// Where <see cref="FrameCap"/> comes from instead when set: the client's live setting, read on the render thread
+    /// at each frame so a change from a command or a dialog is taken without the head doing anything. Null keeps
+    /// <see cref="FrameCap"/>, as the lab's own runs do.
+    /// </summary>
+    public Func<int>? FrameCapOf { get; set; }
 
     /// <summary>
     /// Starts drawing into a native window (an X11 Window id, or an HWND) of the given size in pixels, or off screen
@@ -270,9 +280,10 @@ public sealed class Renderer : IDisposable
                     var split = scene.FrameTiming(_timing);
                     double drawn = clock.Elapsed.TotalMilliseconds, slept = 0;
                     // The next frame is due a period after this one was due, or now if it has fallen behind.
-                    if (FrameCap > 0)
+                    int cap = FrameCapOf?.Invoke() ?? FrameCap;
+                    if (cap > 0)
                     {
-                        due = Math.Max(due + 1000.0 / FrameCap, drawn);
+                        due = Math.Max(due + 1000.0 / cap, drawn);
                         if (due - drawn >= 1) { Thread.Sleep((int)(due - drawn)); slept = clock.Elapsed.TotalMilliseconds - drawn; }
                     }
                     Count(commandsDone - started, everyDone - commandsDone, split ? _timing[0] : 0, split ? _timing[1] : 0,

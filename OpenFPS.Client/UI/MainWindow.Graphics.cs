@@ -80,7 +80,7 @@ public sealed partial class MainWindow
         var view = new View();
         Controls.Add(view);
         view.BringToFront();
-        var renderer = new Renderer();
+        var renderer = new Renderer { FrameCapOf = () => Pictures.Fps };
         renderer.Failed += why => BeginInvoke(new Action(() => { if (_renderer == renderer) GraphicsFailed(why); }));
         renderer.Post(ClientGraphicsSystem.Build);
         var (w, h) = PixelSize(view);

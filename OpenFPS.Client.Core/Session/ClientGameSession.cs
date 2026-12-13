@@ -1556,7 +1556,9 @@ public sealed partial class ClientGameSession : IDisposable
     /// failure; with no word it says whether it is on, and why not if it failed. /graphics opengl|vulkan chooses
     /// what draws them from the next time they start, saved; /graphics scale PERCENT how many of the window's pixels they
     /// draw each way, from the next frame, saved; /graphics gpu fast|system whether OpenGL uses the fast graphics card of a
-    /// machine with two, from the next start, saved.
+    /// machine with two, from the next start, saved; /graphics fps RATE the most frames a second they draw, from the next
+    /// frame, saved, and 0 or off for no cap (OPENFPS_GRAPHICS_FPS, when set, wins for the run); /graphics quality
+    /// low|medium|high how much of the picture is drawn, from the next frame, saved.
     /// </summary>
     internal static string GraphicsCommand(string[] args, Action? save = null)
     {
@@ -1593,11 +1595,44 @@ public sealed partial class ClientGameSession : IDisposable
             (save ?? SaveSettings)();
             return $"Graphics draw {percent} percent of the pixels each way.";
         }
-        if (a is not ("on" or "off")) return "Say /graphics on, off, opengl, vulkan, gpu fast or system, or scale and a percent.";
+        if (a == "fps")
+        {
+            if (args.Length < 2) return FrameRateText();
+            string word = args[1].Trim();
+            int fps = word.Equals("off", StringComparison.OrdinalIgnoreCase) ? 0
+                : int.TryParse(word, out int number) ? number : -1;
+            if (!Pictures.IsFrameRate(fps)) return "Say /graphics fps and 30, 60, 120, 144, 165, or off.";
+            if (Pictures.FpsFromEnvironment)
+                return "OPENFPS_GRAPHICS_FPS sets the frame cap for this run, so it cannot be changed now.";
+            Pictures.Fps = fps;
+            (save ?? SaveSettings)();
+            return FrameRateText();
+        }
+        if (a == "quality")
+        {
+            if (args.Length >= 2 && Pictures.ParseQuality(args[1]) is { } quality)
+            {
+                Pictures.Quality = quality;
+                (save ?? SaveSettings)();
+            }
+            else if (args.Length >= 2) return "Say /graphics quality low, medium or high.";
+            return $"Graphics quality {Pictures.Describe(Pictures.Quality)}.";
+        }
+        if (a is not ("on" or "off"))
+            return "Say /graphics on, off, opengl, vulkan, gpu fast or system, scale and a percent, fps and a rate, or quality low, medium or high.";
         Pictures.On = a == "on";
         Pictures.Failed = null;
         (save ?? SaveSettings)();
         return Pictures.On ? "Graphics on." : "Graphics off.";
+    }
+
+    /// <summary>The frame cap as the command says it, and whether OPENFPS_GRAPHICS_FPS chose it for this run.</summary>
+    private static string FrameRateText()
+    {
+        if (Pictures.Fps == 0)
+            return "Graphics have no frame cap" + (Pictures.FpsFromEnvironment ? ": OPENFPS_GRAPHICS_FPS sets it for this run." : ".");
+        return $"Graphics draw at most {Pictures.Fps} frames a second"
+             + (Pictures.FpsFromEnvironment ? ": OPENFPS_GRAPHICS_FPS sets it for this run." : ".");
     }
 
     /// <summary>/glare on|off: the soft halo round bright lights, from the next frame, saved. With no word it says

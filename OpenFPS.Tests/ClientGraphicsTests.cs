@@ -89,7 +89,7 @@ public class ClientGraphicsTests
 
             Assert.Equal("Graphics off.", ClientGameSession.GraphicsCommand(new[] { "off" }, () => saved++));
             Assert.False(Pictures.On);
-            Assert.Equal("Say /graphics on, off, opengl, vulkan, gpu fast or system, or scale and a percent.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
+            Assert.Equal("Say /graphics on, off, opengl, vulkan, gpu fast or system, scale and a percent, fps and a rate, or quality low, medium or high.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
             Assert.Equal(3, saved);
         }
         finally { (Pictures.On, Pictures.Failed) = (on, failed); }
@@ -308,6 +308,151 @@ public class ClientGraphicsTests
             Pictures.FastGpu = was;
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
+    }
+
+    [Fact]
+    public void The_frame_rate_setting_is_saved_and_the_environment_wins()
+    {
+        var (wasFps, wasFromEnvironment) = (Pictures.Fps, Pictures.FpsFromEnvironment);
+        string? wasVariable = System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_FPS");
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-fps-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_FPS", null);
+            // A file from before the setting is capped at 60, as the game was.
+            Assert.Equal(60, new ClientSettings().GraphicsFps);
+            Assert.Equal(60, System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.GraphicsFps);
+            Assert.True(Pictures.IsFrameRate(30) && Pictures.IsFrameRate(144) && Pictures.IsFrameRate(165) && Pictures.IsFrameRate(0));
+            Assert.False(Pictures.IsFrameRate(45));
+
+            int saved = 0;
+            Pictures.FpsFromEnvironment = false;
+            Pictures.Fps = 60;
+            Assert.Equal("Graphics draw at most 120 frames a second.",
+                         ClientGameSession.GraphicsCommand(new[] { "fps", "120" }, () => saved++));
+            Assert.Equal(120, Pictures.Fps);
+            Assert.Equal("Graphics draw at most 120 frames a second.", ClientGameSession.GraphicsCommand(new[] { "FPS" }, () => saved++));
+            Assert.Equal("Graphics have no frame cap.", ClientGameSession.GraphicsCommand(new[] { "fps", "off" }, () => saved++));
+            Assert.Equal(0, Pictures.Fps);
+            Assert.Equal("Say /graphics fps and 30, 60, 120, 144, 165, or off.",
+                         ClientGameSession.GraphicsCommand(new[] { "fps", "45" }, () => saved++));
+            Assert.Equal(2, saved);
+
+            new ClientSettings().Save(path);
+            Assert.Equal(0, ClientSettings.Load(path).GraphicsFps);
+            var loaded = ClientSettings.Load(path);
+            loaded.GraphicsFps = 45;   // a hand-edited number the setting does not take
+            loaded.ApplyNavigationAids();
+            Assert.Equal(60, Pictures.Fps);
+
+            // OPENFPS_GRAPHICS_FPS still wins for the run, and the setting says so.
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_FPS", "144");
+            loaded.GraphicsFps = 30;
+            loaded.ApplyNavigationAids();
+            Assert.Equal(144, Pictures.Fps);
+            Assert.True(Pictures.FpsFromEnvironment);
+            Assert.Equal(144, new Renderer().FrameCap);
+            Assert.Equal("Graphics draw at most 144 frames a second: OPENFPS_GRAPHICS_FPS sets it for this run.",
+                         ClientGameSession.GraphicsCommand(new[] { "fps" }, () => saved++));
+            Assert.Equal("OPENFPS_GRAPHICS_FPS sets the frame cap for this run, so it cannot be changed now.",
+                         ClientGameSession.GraphicsCommand(new[] { "fps", "60" }, () => saved++));
+            Assert.Equal(144, Pictures.Fps);
+            Assert.Equal(2, saved);
+            // The environment's figure is not written over the player's choice.
+            loaded.Save(path);
+            Assert.Equal(30, ClientSettings.Load(path).GraphicsFps);
+        }
+        finally
+        {
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_FPS", wasVariable);
+            (Pictures.Fps, Pictures.FpsFromEnvironment) = (wasFps, wasFromEnvironment);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void Picture_quality_is_high_by_default_and_the_command_says_what_it_changes()
+    {
+        var was = Pictures.Quality;
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-quality-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "client.json");
+        try
+        {
+            // A file from before the setting draws today's picture.
+            Assert.Equal("High", new ClientSettings().GraphicsQuality);
+            Assert.Equal("High", System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.GraphicsQuality);
+            Assert.Equal(PictureQuality.Medium, Pictures.ParseQuality(" MEDIUM "));
+            Assert.Null(Pictures.ParseQuality("ultra"));
+
+            int saved = 0;
+            Pictures.Quality = PictureQuality.High;
+            Assert.Equal($"Graphics quality {Pictures.Describe(PictureQuality.Low)}.",
+                         ClientGameSession.GraphicsCommand(new[] { "quality", "LOW" }, () => saved++));
+            Assert.Equal(PictureQuality.Low, Pictures.Quality);
+            Assert.Equal($"Graphics quality {Pictures.Describe(PictureQuality.Low)}.",
+                         ClientGameSession.GraphicsCommand(new[] { "quality" }, () => saved++));
+            Assert.Equal("Say /graphics quality low, medium or high.",
+                         ClientGameSession.GraphicsCommand(new[] { "quality", "ultra" }, () => saved++));
+            Assert.Equal(1, saved);
+
+            new ClientSettings().Save(path);
+            Assert.Equal("Low", ClientSettings.Load(path).GraphicsQuality);
+            var loaded = ClientSettings.Load(path);
+            loaded.GraphicsQuality = "ultra";   // an unknown word falls back to High
+            loaded.ApplyNavigationAids();
+            Assert.Equal(PictureQuality.High, Pictures.Quality);
+        }
+        finally
+        {
+            Pictures.Quality = was;
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void High_quality_is_todays_picture_knob_for_knob()
+    {
+        var high = Pictures.Knobs(PictureQuality.High);
+        Assert.Equal(LampField.Drawn, high.ShadowedLamps);
+        Assert.Equal(2048u, high.SunShadowMap);
+        Assert.Equal(4u, high.SunCascades);
+        Assert.Equal(80f, high.SunFarMetres);
+        Assert.True(high.AmbientOcclusion);
+        Assert.True(high.CarBeamShadows);
+
+        var medium = Pictures.Knobs(PictureQuality.Medium);
+        Assert.Equal(6, medium.ShadowedLamps);
+        Assert.Equal(2048u, medium.SunShadowMap);
+        Assert.Equal(2u, medium.SunCascades);
+        Assert.Equal(60f, medium.SunFarMetres);
+        Assert.True(medium.AmbientOcclusion);
+        Assert.False(medium.CarBeamShadows);
+
+        var low = Pictures.Knobs(PictureQuality.Low);
+        Assert.Equal(0, low.ShadowedLamps);
+        Assert.Equal(1024u, low.SunShadowMap);
+        Assert.Equal(1u, low.SunCascades);
+        Assert.Equal(40f, low.SunFarMetres);
+        Assert.False(low.AmbientOcclusion);
+        Assert.False(low.CarBeamShadows);
+    }
+
+    [Fact]
+    public void Shadows_keep_the_lamps_that_light_the_eye_most()
+    {
+        // LampField.Choose draws the lamp whose pool sends the eye most light first, so the first few are the ones
+        // that light the eye's surroundings most.
+        var near = new LampField.Fixture(1, "lights_corridor", new Vector3(1f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var far = new LampField.Fixture(2, "lights_corridor", new Vector3(8f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var field = LampField.From(new[] { near, far });
+        var lit = field.Choose(new Vector3(0.5f, 1.6f, 0f), 20, false, null);
+        Assert.Equal(new[] { 1, 2 }, lit.Lamps.Select(l => l.Id));
+        Assert.Equal(new[] { 1 }, ClientGraphicsSystem.ShadowedLamps(lit.Lamps, lit.Faint, 1));
+        Assert.True(ClientGraphicsSystem.ShadowedLamps(lit.Lamps, lit.Faint, 6).SetEquals(new[] { 1, 2 }));
+        Assert.Empty(ClientGraphicsSystem.ShadowedLamps(lit.Lamps, lit.Faint, 0));
+        // A faint lamp keeps no map and does not take a place from the next one.
+        Assert.Equal(new[] { 2 }, ClientGraphicsSystem.ShadowedLamps(lit.Lamps, new HashSet<int> { 1 }, 1));
     }
 
     [Fact]
