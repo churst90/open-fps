@@ -719,7 +719,7 @@ public sealed class ClientGraphicsSystem
         var mode = Pictures.Exposure;
         double target = Photometer.TargetEv100(mode, light, skyLux, lit.EyeLux + fireLux, sight);
         return string.Create(CultureInfo.InvariantCulture,
-            $"exposure {mode}, world day {_baseDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
+            $"exposure {mode}, world day {Volatile.Read(ref _timeBase)?.Day ?? AirLayers.EquinoxDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
             + $"lamps {lit.EyeLux:G3} lux at the eye, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
             + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
     }
