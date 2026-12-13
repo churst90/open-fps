@@ -210,6 +210,7 @@ OpenFPS.Client.Core/LocalPlayerState.cs	game
 OpenFPS.Client.Core/MeshAssetFetcher.cs	game	
 OpenFPS.Client.Core/OtherBodies.cs	game	
 OpenFPS.Client.Core/PickUp.cs	game	
+OpenFPS.Client.Core/PlacedThing.cs	game	
 OpenFPS.Client.Core/Platform/FmodMicrophoneCapture.cs	game	
 OpenFPS.Client.Core/Platform/IClientShell.cs	game	
 OpenFPS.Client.Core/Platform/IMicrophoneCapture.cs	game	
@@ -247,6 +248,7 @@ OpenFPS.Common/EntityGeometry.cs	Common	entity adapter: geometry
 OpenFPS.Common/EntityTable.cs	Common	a snapshot's entities over a shared base
 OpenFPS.Common/HandReach.cs	game	whether a hand reaches a thing: the client and the server ask the same walls
 OpenFPS.Common/Messages.cs	Common	wire
+OpenFPS.Common/MovingEntities.cs	Common	a snapshot's moving things, read from its table
 OpenFPS.Common/PhysicsConstants.cs	Common	the game's reach and bounds, the tick, the input limits (the body: BodyConstants)
 OpenFPS.Common/PhysicsUtils.cs	Common	entity adapter: the ground probes of a world and of a snapshot (the question: Footing)
 OpenFPS.Common/PhysicsViews.cs	Common	entity adapter: a world and a snapshot as the physics sees them (IPhysicsWorld)

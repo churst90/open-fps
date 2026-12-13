@@ -126,6 +126,7 @@ FILE_RULES = [
     ('OpenFPS.Common/StatePacking.cs', 'Common', 'wire'),
     ('OpenFPS.Common/UpdateThrottle.cs', 'Common', 'a fixed-rate gate'),
     ('OpenFPS.Common/EntityTable.cs', 'Common', 'a snapshot\'s entities over a shared base'),
+    ('OpenFPS.Common/MovingEntities.cs', 'Common', 'a snapshot\'s moving things, read from its table'),
     ('OpenFPS.Common/WorldSnapshot.cs', 'Common', 'the client\'s world for one frame'),
 
     # ── Sound: what things are ──
