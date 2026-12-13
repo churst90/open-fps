@@ -525,6 +525,29 @@ public static class PictureSpike
         XCloseDisplay(display);
     }
 
+    /// <summary>A real X window as <see cref="WindowRun"/> makes it, for the busy street's window mode (docs/GRAPHICS.md stage 9).</summary>
+    internal static (IntPtr Display, ulong Top, ulong Win) OpenWindow(uint width, uint height)
+    {
+        IntPtr display = XOpenDisplay(IntPtr.Zero);
+        int screen = XDefaultScreen(display);
+        ulong root = XRootWindow(display, screen);
+        ulong top = XCreateSimpleWindow(display, root, 0, 0, width, height, 0, 0, 0);
+        var attributes = new byte[128];
+        BitConverter.GetBytes(1).CopyTo(attributes, 88);
+        XChangeWindowAttributes(display, top, 1UL << 9, attributes);
+        XMapWindow(display, top);
+        ulong win = XCreateSimpleWindow(display, top, 0, 0, width, height, 0, 0, 0);
+        XMapWindow(display, win);
+        XFlush(display);
+        return (display, top, win);
+    }
+
+    internal static void CloseWindow(IntPtr display, ulong top)
+    {
+        XDestroyWindow(display, top);
+        XCloseDisplay(display);
+    }
+
     private const string X11 = "libX11.so.6";
     [System.Runtime.InteropServices.DllImport(X11)] private static extern IntPtr XOpenDisplay(IntPtr name);
     [System.Runtime.InteropServices.DllImport(X11)] private static extern int XCloseDisplay(IntPtr display);

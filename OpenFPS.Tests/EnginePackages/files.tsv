@@ -344,6 +344,7 @@ OpenFPS.Graphics/LampField.cs	Graphics
 OpenFPS.Graphics/LampFittings.cs	Graphics	
 OpenFPS.Graphics/Lamps.cs	Graphics	
 OpenFPS.Graphics/MeasuredBody.cs	Graphics	
+OpenFPS.Graphics/MeshCensus.cs	Graphics	
 OpenFPS.Graphics/Paints.cs	Graphics	
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Population.cs	Graphics	

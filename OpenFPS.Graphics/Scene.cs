@@ -303,11 +303,21 @@ public sealed class Scene : IDisposable
     /// </summary>
     public int Spot(int id, Vector3 at, Vector3 axis, float candela, float innerRadians, float outerRadians,
                     float falloffMetres, Vector3 color, bool shadows = true)
-        => F.ofg_spot(_handle, id, Axes.Array(Axes.ToFilament(at)), Axes.Array(Axes.ToFilament(Vector3.Normalize(axis))),
-                      candela, innerRadians, outerRadians, falloffMetres, Axes.Array(color), shadows ? 1 : 0);
+    {
+        int made = F.ofg_spot(_handle, id, Axes.Array(Axes.ToFilament(at)), Axes.Array(Axes.ToFilament(Vector3.Normalize(axis))),
+                              candela, innerRadians, outerRadians, falloffMetres, Axes.Array(color), shadows ? 1 : 0);
+        if (made != 0) Census?.Spotted(made, at, axis, outerRadians, falloffMetres, shadows, CensusKind);
+        return made;
+    }
+
+    /// <summary>What the lab counts the scene by (docs/GRAPHICS.md stage 9): null in the game.</summary>
+    public MeshCensus? Census { get; set; }
+
+    /// <summary>The kind the next meshes and spots are counted as, set on the render thread; only read when <see cref="Census"/> is set.</summary>
+    public string? CensusKind { get; set; }
 
     /// <summary>Takes a spot light out of the scene.</summary>
-    public void RemoveSpot(int id) => F.ofg_spot_remove(_handle, id);
+    public void RemoveSpot(int id) { F.ofg_spot_remove(_handle, id); Census?.SpotRemoved(id); }
 
     /// <summary>
     /// A light shining the same every way, as a fire's, made with <paramref name="id"/> 0 or changed in place: where it
@@ -347,8 +357,10 @@ public sealed class Scene : IDisposable
             bool outward = Vector3.Dot(face, Get(n, a) + Get(n, b) + Get(n, c)) >= 0;
             idx[i] = (uint)a; idx[i + 1] = (uint)(outward ? b : c); idx[i + 2] = (uint)(outward ? c : b);
         }
-        return F.ofg_mesh_add(_handle, p, n, (uint)positions.Length, idx, (uint)idx.Length,
-                              Axes.Array(baseColor), roughness, metallic, castsShadow ? 1 : 0);
+        int made = F.ofg_mesh_add(_handle, p, n, (uint)positions.Length, idx, (uint)idx.Length,
+                                  Axes.Array(baseColor), roughness, metallic, castsShadow ? 1 : 0);
+        if (made != 0) Census?.Added(made, positions, indices.Length, castsShadow, false, CensusKind);
+        return made;
     }
 
     private static Vector3 Get(float[] xyz, int i) => new(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
@@ -385,8 +397,10 @@ public sealed class Scene : IDisposable
         for (int i = 0; i < bones.Length; i++) bones[i] = (ushort)boneIndices[i];
         try
         {
-            return F.ofg_skinned_mesh_add(_handle, p, n, bones, boneWeights, (uint)positions.Length, idx, (uint)idx.Length,
-                                          (uint)boneCount, Axes.Array(baseColor), roughness, metallic);
+            int made = F.ofg_skinned_mesh_add(_handle, p, n, bones, boneWeights, (uint)positions.Length, idx, (uint)idx.Length,
+                                              (uint)boneCount, Axes.Array(baseColor), roughness, metallic);
+            if (made != 0) Census?.Added(made, positions, indices.Length, true, true, CensusKind);
+            return made;
         }
         catch (EntryPointNotFoundException) { SkinningMissing = true; return 0; }
     }
@@ -412,9 +426,10 @@ public sealed class Scene : IDisposable
         m.M41 = t.X; m.M42 = t.Y; m.M43 = t.Z;
         // System.Numerics is row-vector, so its rows are Filament's columns: the floats go across as they lie.
         F.ofg_mesh_transform(_handle, mesh, in m);
+        Census?.Placed(mesh, position, rotation);
     }
 
-    public void Remove(int mesh) => F.ofg_mesh_remove(_handle, mesh);
+    public void Remove(int mesh) { F.ofg_mesh_remove(_handle, mesh); Census?.Removed(mesh); }
 
     /// <summary>
     /// Starts loading a KTX2 texture, sRGB colour or linear (normals) as the file says: it is transcoded off this

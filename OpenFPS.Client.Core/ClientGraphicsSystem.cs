@@ -1378,6 +1378,13 @@ public sealed class ClientGraphicsSystem
     /// see what the lamps' shadow maps cost (AudioLab --picture nolampshadow).</summary>
     public static bool LampShadows { get; set; } = true;
 
+    /// <summary>What the lab leaves out of the picture one at a time to cost it (docs/GRAPHICS.md stage 9); none in the game.</summary>
+    [Flags]
+    public enum LabOmit { None = 0, People = 1, Vehicles = 2, BeamShadows = 4 }
+
+    /// <summary>What <see cref="LabOmit"/> leaves out; set only by AudioLab.</summary>
+    public static LabOmit Omit { get; set; }
+
     /// <summary>
     /// Draws <paramref name="lamps"/> as Filament's shadowed spot lights: each keeps the spot it had if it was drawn
     /// before, and a lamp no longer chosen has its spot taken away. <paramref name="spots"/> is the scene's own record.
@@ -1401,6 +1408,7 @@ public sealed class ClientGraphicsSystem
             spots.Remove(gone);
             removed++;
         }
+        scene.CensusKind = "lamp";
         foreach (var lamp in lamps)
         {
             var key = (lamp.Id, lamp.At, (float)lamp.FalloffMetres, shadowed.Contains(lamp.Id));
@@ -1566,7 +1574,7 @@ public sealed class ClientGraphicsSystem
         CarLights.Choose(_bars, CarLights.BarsDrawn, _barsDrawn);
         var shadowed = CarLights.Shadowed(_beams, _beamsDrawn);
         foreach (int id in Ascending(_beamsDrawn))
-            CarLights.Beams(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, into.Lights, shadowed.Contains(id));
+            CarLights.Beams(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, into.Lights, shadowed.Contains(id) && (Omit & LabOmit.BeamShadows) == 0);
         foreach (int id in Ascending(_barsDrawn))
             into.Lights.Add(CarLights.BarLight(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, _placed[id].Flash));
     }
@@ -1626,6 +1634,7 @@ public sealed class ClientGraphicsSystem
         var at = s.Transform.Position;
         if (Vector3.DistanceSquared(at, eye) > r2) return;
         if (BodyOf(def, out var vehicle) is not { } shape) return;
+        if (Omit != LabOmit.None && ((Omit & LabOmit.People) != 0 && shape.Kind == BodyKind.Person || (Omit & LabOmit.Vehicles) != 0 && vehicle != null)) return;
         var wheels = vehicle is { } profile ? WheelsOf(s, profile, now, into.Wheels) : null;
         if (vehicle != null && s.Wheels != null)
             _marks.Lay(s.Id, at, s.Transform.Rotation, vehicle.Mechanics.Tyres, FitsOf(vehicle), s.Wheels, now);
@@ -1910,6 +1919,7 @@ public sealed class ClientGraphicsSystem
             scene.RemoveSpot(id);
             drawn.Remove(key);
         }
+        scene.CensusKind = "beam";
         for (int i = 0; i < lights.Count; i++)
         {
             var light = lights[i];
