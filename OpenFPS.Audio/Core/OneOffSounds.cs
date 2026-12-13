@@ -57,6 +57,9 @@ public sealed class OneOffSounds
         /// was when it was found.</summary>
         public CopyKey Key { get; init; }
         public Vector3 SourceAt { get; init; }
+        /// <summary>For a copy a worker found (<see cref="QueueHigherOrderEchoes"/>): the clock of the update that played its
+        /// source. It is started that much early, so it is heard when the search done in line would have had it heard.</summary>
+        public double? FoundFor { get; init; }
     }
 
     /// <summary>
@@ -171,6 +174,13 @@ public sealed class OneOffSounds
     private readonly System.Collections.Concurrent.ConcurrentQueue<(LightningStrike Strike, double ReceivedAt, Vector3 Listener, List<Thunder.Part> Parts, long Ms, int Map)> _thunder = new();
     /// <summary>Raised by <see cref="Clear"/>: thunder rendered before it is not played.</summary>
     private int _mapGeneration;
+
+    /// <summary>Copies of copies a worker has found, for the next update to queue: the sound they are of, what was found, the
+    /// map and the clock it began on, and the direct path and reference distance they are placed against.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(Pending Source, List<EarlyReflections.Arrival> Found, int Map, double At, float Direct, float Reference)> _higherFound = new();
+
+    /// <summary>Copies found on a worker that were too late to play (their own travel time had passed), for the lab and the log.</summary>
+    internal int HigherOrderLate;
     /// <summary>One-off buffers to let go of once they have played: each strike's thunder is rendered
     /// for one listener at one moment and never asked for again.</summary>
     private readonly List<(string Id, double At)> _releases = new();
@@ -625,6 +635,9 @@ public sealed class OneOffSounds
         }
         while (_thunder.TryDequeue(out var t))
             if (t.Map == _mapGeneration) QueueThunder(t.Strike, t.ReceivedAt, t.Listener, t.Parts, t.Ms, now);
+        // Copies of copies found since: queued now, so they play in this update, started early by how long they took.
+        while (_higherFound.TryDequeue(out var h))
+            if (h.Map == _mapGeneration) PlaceHigherOrder(h.Source, h.Found, h.Direct, h.Reference, h.At);
         for (int i = _releases.Count - 1; i >= 0; i--)
         {
             if (now < _releases[i].At) continue;
@@ -661,6 +674,20 @@ public sealed class OneOffSounds
             if (now < item.DueAt) continue;
             playedAny = true;
             _pending.RemoveAt(i);
+            // A copy a worker found plays as if it began with its source: its travel time covers how late it is, or it
+            // is dropped rather than heard late.
+            float startedEarlyMs = 0f;
+            if (item.FoundFor is { } foundFor)
+            {
+                startedEarlyMs = MathF.Max(0f, (float)((now - foundFor) * 1000.0));
+                float travelMs = Vector3.Distance(listenerPosition, item.Sound.Position) / _audio.Atmosphere.SpeedOfSound * 1000f;
+                if (startedEarlyMs > travelMs)
+                {
+                    HigherOrderLate++;
+                    Serilog.Log.Information("[ECHO] dropped a copy of {Id} found {Late:F0} ms late, its flight is {Flight:F0} ms", item.SoundId, startedEarlyMs, travelMs);
+                    continue;
+                }
+            }
             // A door model plays at its own render's peak; a copy keeps the level its source gave it.
             if (!item.IsReflection) item = item with { Sound = AtOwnLevel(item.Sound, _fullScaleDb) };
             // A part of the thunder is out in its direction from wherever the listener is now.
@@ -722,7 +749,7 @@ public sealed class OneOffSounds
             {
                 QueueEarlyEchoes(item, world, listenerPosition);
                 QueueReflections(item, reflections, listenerPosition, now);
-                QueueHigherOrderEchoes(item, world, listenerPosition);
+                QueueHigherOrderEchoes(item, world, listenerPosition, now);
             }
 
             var path = _acoustics.CalculateAcousticPath(world, item.SourceEntityId,
@@ -808,6 +835,8 @@ public sealed class OneOffSounds
                 // Gain and reference distance come together from Loudness.Place: a quiet source wants a
                 // short reference, a gunshot a long one.
                 Volume = placed.Gain,
+                // The facade adds the flight time to this, so a copy found late starts as early as it is late.
+                DelayMs = -startedEarlyMs,
                 Range = MathF.Min(MaxRange, _audio.Hearing.AudibleRange(item.Sound.LevelDb, WorkingFor(item.SourceEntityId))),
                 MinDistance = placed.ReferenceDistance,
                 Pitch = 1.0f,
@@ -1539,19 +1568,51 @@ public sealed class OneOffSounds
     /// facades, a street's width later each time. An event, which a voice of its own can render; a
     /// sustained sound's copies are not, and in a room the copies of copies are the reverb's tail.
     /// </summary>
-    private void QueueHigherOrderEchoes(in Pending item, IAcousticWorld world, Vector3 listenerPosition)
+    private void QueueHigherOrderEchoes(in Pending item, IAcousticWorld world, Vector3 listenerPosition, double now = 0)
     {
         if (ListenerEnclosed(world, listenerPosition)) return;
 
-        _acoustics.FindReflections(world, item.Sound.Position, listenerPosition, _higher, _audio.Atmosphere.SpeedOfSound,
-                              maxOrder: EarlyReflections.MaxOrder, separateFirst: true,
-                              // The roll down a street is for an impulse: two dozen copies of a horn
-                              // are a cloud, not a flutter.
-                              flutter: IsImpulse(item.Sound));
         float direct = Vector3.Distance(item.Sound.Position, listenerPosition);
         float reference = _audio.Hearing.PlaceWorking(item.Sound.LevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId)).ReferenceDistance;
+        // The roll down a street is for an impulse: two dozen copies of a horn are a cloud, not a flutter.
+        bool flutter = IsImpulse(item.Sound);
+        float speed = _audio.Atmosphere.SpeedOfSound;
+        // The search takes 30-50 ms outdoors, so it runs on a worker when the triangle world is there to read from (the
+        // box list's caches are the placement thread's), and not for a moving sound's search again, which stays in line.
+        var geo = _work != null && !_refinding && _acoustics.Levers.FlutterTrace == null ? _acoustics.ReflectionWorldFor(world) : null;
+        if (geo != null)
+        {
+            var source = item;
+            var at = item.Sound.Position;
+            int map = _mapGeneration;
+            var found = new List<EarlyReflections.Arrival>();
+            BackgroundWork.Run(_work, "One-off echo search", () =>
+            {
+                try
+                {
+                    EarlyReflections.Find(at, listenerPosition, geo, found, speed, maxOrder: EarlyReflections.MaxOrder,
+                                          separateFirst: true, flutter: flutter);
+                    _higherFound.Enqueue((source, found, map, now, direct, reference));
+                }
+                catch (Exception ex)
+                {
+                    Serilog.Log.Warning(ex, "[ECHO] could not search the copies of {Id}", source.SoundId);
+                }
+            });
+            return;
+        }
+
+        _acoustics.FindReflections(world, item.Sound.Position, listenerPosition, _higher, speed,
+                              maxOrder: EarlyReflections.MaxOrder, separateFirst: true, flutter: flutter);
+        PlaceHigherOrder(item, _higher, direct, reference, null);
+    }
+
+    /// <summary>Queues the copies of copies found for a one-off, each started early by how late a worker found it
+    /// (<paramref name="foundFor"/> is the clock its source played on).</summary>
+    private void PlaceHigherOrder(in Pending item, List<EarlyReflections.Arrival> arrivals, float direct, float reference, double? foundFor)
+    {
         int added = 0;
-        foreach (var a in _higher)
+        foreach (var a in arrivals)
         {
             if (a.Order < 2 || !EarlyReflections.IsSeparateEvent(a)) continue;
             if (a.ExtraDelaySeconds <= RoomEchoes.WindowSeconds) continue;   // placed by QueueEarlyEchoes
@@ -1580,6 +1641,7 @@ public sealed class OneOffSounds
                 Seed = item.Seed,
                 Bounce = a.HitPoint,
                 Group = item.Group, Key = new CopyKey(CopyFinder.Flutter, a.SurfaceId, a.Order, 0), SourceAt = item.Sound.Position,
+                FoundFor = foundFor,
             });
             if (++added >= MaxHigherOrderEchoes) break;
         }
