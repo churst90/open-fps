@@ -87,6 +87,11 @@ public static class RollingOctaves
     /// <summary>Builds the bank's coefficients at <paramref name="rate"/>.</summary>
     public static void Prepare(float rate) => Coefficients.At(rate);
 
+    /// <summary>Starts building the coefficients at <paramref name="rate"/> on the thread pool, so the first vehicle
+    /// heard does not wait for them; one made meanwhile waits for this build rather than starting its own (found in
+    /// Resonance, 2026-12-10).</summary>
+    public static Task PrepareSoon(float rate) => Task.Run(() => Coefficients.At(rate));
+
     /// <summary>
     /// One tyre's octave bands: each a sixth-order Butterworth high-pass at the band's lower edge and low-pass at its
     /// upper, scaled to unit RMS for the noise it is fed. The card falls 10 to 12 dB an octave above 1 kHz, and gentler
@@ -217,9 +222,10 @@ public static class RollingOctaves
         // Each band's share of its power falling in each octave, row the octave, column the band.
         public readonly double[] Share = new double[Bands * Bands];
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<float, Coefficients> _byRate = new();
-        public static Coefficients At(float rate) => _byRate.GetOrAdd(rate, static r => new Coefficients(r));
-        public static bool Built(float rate) => _byRate.ContainsKey(rate);
+        // Lazy, so voices built at once on several threads wait for one build instead of each making its own.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<float, Lazy<Coefficients>> _byRate = new();
+        public static Coefficients At(float rate) => _byRate.GetOrAdd(rate, static r => new Lazy<Coefficients>(() => new Coefficients(r))).Value;
+        public static bool Built(float rate) => _byRate.TryGetValue(rate, out var c) && c.IsValueCreated;
 
         private Coefficients(float rate)
         {

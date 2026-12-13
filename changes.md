@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-12
+- **A car's tyres are ready sooner (2026-12-12).** Taken from Sean's Resonance work. Making a car's tyre strikes (a tyre
+  over a rail, a slab joint or a sewer cover) took 30 to 40 ms, nearly all of it finding each strike's peaks. Those peaks
+  depend only on the tyre's size and the rate, so they are now worked out once per size and shared, and a car's tyres
+  are made in about 2 ms. The tyres' octave bands (about 0.7 s once per rate) are started on the thread pool as the
+  audio starts, and voices made meanwhile wait for that one build instead of each making its own. Every strike is
+  unchanged to the sample (a SHA-256 of three tyre sizes at two rates taken before and after, `WheelStrikePeaksTests`).
+  Wire hash and door fingerprint do not move.
 - **The eye adapts locally: a level view from a lit street shows the sky (2026-12-12).** A lit road is 1000 times the sky,
   so one exposure kept the sky at 4 or 5 of 255 at level views. The native renderer now draws the scene in linear light, makes
   a quarter-size log-luminance image, and a post pass lifts or lowers each pixel by 0.7 of how far its surround (log-mean,

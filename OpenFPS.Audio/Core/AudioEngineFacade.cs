@@ -183,6 +183,9 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         if (_provider.Initialize())
         {
             _bank.Initialize(Paths.Sounds);
+            // The tyres' octave bands take up to most of a second to build at a rate; begun now, the first car
+            // heard does not wait for them.
+            _ = OpenFPS.Sound.Core.RollingOctaves.PrepareSoon(MixerRate);
             _isInitialized = true;
             _voiceManager = new VoiceManager(this, _bank, 256) { Hearing = Hearing };
             Serilog.Log.Information("AudioEngine: Initialized with {MaxVoices} voices.", 256);

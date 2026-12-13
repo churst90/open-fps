@@ -114,16 +114,33 @@ public sealed class WheelStrikes
         _thumpPeaks = new float[n][];
         for (int i = 0; i < n; i++)
         {
-            _peaks[i] = new float[PeakSteps];
-            _thumpPeaks[i] = new float[PeakSteps];
-            for (int k = 0; k < PeakSteps; k++)
-            {
-                float onset = 0.002f * MathF.Pow(2f, k * 0.5f) / 3f;
-                _thumpPeaks[i][k] = ThumpPeak(_f1[i], onset, sampleRate);
-                _peaks[i][k] = StrikePeak(i, onset, _thumpPeaks[i][k], sampleRate);
-            }
+            int wheel = i;
+            (_peaks[i], _thumpPeaks[i]) = Peaks.GetOrAdd((MathF.Max(0.15f, radius[i]), sampleRate),
+                _ => new Lazy<(float[], float[])>(() => PeaksOf(wheel, sampleRate))).Value;
         }
     }
+
+    /// <summary>Each tyre size's peaks at each rate, worked out once and only read after: stepping every strike
+    /// through took a vehicle's sound 30 to 40 ms to make (found in Resonance, 2026-12-10), and they depend on the
+    /// radius and the rate alone.</summary>
+    private static readonly ConcurrentDictionary<(float Radius, float Rate), Lazy<(float[] Strike, float[] Thump)>> Peaks = new();
+
+    /// <summary>One wheel's strike and thump peaks, for contact times from 2 ms up by half-octaves.</summary>
+    private (float[] Strike, float[] Thump) PeaksOf(int wheel, float sampleRate)
+    {
+        var peaks = new float[PeakSteps];
+        var thumpPeaks = new float[PeakSteps];
+        for (int k = 0; k < PeakSteps; k++)
+        {
+            float onset = 0.002f * MathF.Pow(2f, k * 0.5f) / 3f;
+            thumpPeaks[k] = ThumpPeak(_f1[wheel], onset, sampleRate);
+            peaks[k] = StrikePeak(wheel, onset, thumpPeaks[k], sampleRate);
+        }
+        return (peaks, thumpPeaks);
+    }
+
+    /// <summary>A wheel's strike peaks, for tests: one table for every wheel of its size at its rate.</summary>
+    internal float[] StrikePeaksOf(int wheel) => _peaks[wheel];
 
     private readonly float[][] _thumpPeaks;
     /// <summary>Each wheel's thump peak for the strike ringing now.</summary>
