@@ -208,10 +208,15 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
 
     private void AudioLoop()
     {
+        // 250 Hz, faster than a display frame on purpose. Doppler is a channel pitch and FMOD does
+        // not ramp rate, so this period is every pass-by's resolution: a car at 280 km/h passing
+        // 11 m away steps 2.7 % at 60 Hz (a staircase on a V10's note), 0.65 % at 250 Hz, under the
+        // threshold where a pitch change is heard as a step.
+        const int PeriodMs = 4;
+        long period = System.Diagnostics.Stopwatch.Frequency * PeriodMs / 1000;
+        long due = System.Diagnostics.Stopwatch.GetTimestamp();
         while (_isRunning)
         {
-            long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            
             try
             {
                 Tick();
@@ -221,14 +226,15 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
                 Serilog.Log.Error(ex, "AudioEngine: Error in audio loop.");
             }
 
-            // 250 Hz, faster than a display frame on purpose. Doppler is a channel pitch and FMOD does
-            // not ramp rate, so this period is every pass-by's resolution: a car at 280 km/h passing
-            // 11 m away steps 2.7 % at 60 Hz (a staircase on a V10's note), 0.65 % at 250 Hz, under the
-            // threshold where a pitch change is heard as a step.
-            const int PeriodMs = 4;
-            int elapsed = (int)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            int sleep = Math.Max(1, PeriodMs - elapsed);
-            Thread.Sleep(sleep);
+            // Slept to a deadline a period on from the last, not a period less the tick's whole milliseconds: a
+            // 0.5 ms tick counted as none slept the full 4 ms after it, and with the sleep's own lateness the
+            // thread ran at 205 Hz with nothing else to do (Cody's city run, 12-12). A tick late by more than a
+            // period starts the count again rather than run the missed ones back to back.
+            due += period;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (now - due > period) due = now;
+            int sleep = (int)((due - now) * 1000 / System.Diagnostics.Stopwatch.Frequency);
+            Thread.Sleep(Math.Max(1, sleep));
             ReportTickRate();
         }
     }
