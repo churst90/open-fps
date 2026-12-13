@@ -115,7 +115,7 @@ public sealed class ClientGraphicsSystem
     private bool? _appliedGlare;
     // The light terms the scene was last drawn without (/lights), and whether the sky was taken out for it.
     private LightParts _appliedWithout;
-    private bool _skyTakenOut;
+    private bool _skyTakenOut, _firesStale;
     private readonly Stopwatch _fireClock = Stopwatch.StartNew();
 
     private sealed class Turning
@@ -355,6 +355,7 @@ public sealed class ClientGraphicsSystem
         _pictureHeight = 0;
         _appliedWithout = LightParts.None;
         _skyTakenOut = false;
+        _firesStale = false;
     }
 
     /// <summary>Stops publishing; the head disposes the renderer.</summary>
@@ -1085,7 +1086,8 @@ public sealed class ClientGraphicsSystem
             _glide.Arrive(frame, frame.Bodies, frame.Eye, now);
             float progress = _glide.Progress(now);
             _picture.Update(scene, frame.World, frame.Bodies, glide: _glide, progress: progress);
-            DrawCarLights(scene, Carried(frame.CarLights, progress), _carLights);
+            DrawCarLights(scene, (Pictures.Without & LightParts.Cars) != 0 ? Array.Empty<CarLights.Light>() : Carried(frame.CarLights, progress),
+                          _carLights);
         }
         if (Volatile.Read(ref _air) is { } air && Stopwatch.GetElapsedTime(_rippledAt).TotalSeconds >= RippleSeconds)
         {
@@ -1111,6 +1113,7 @@ public sealed class ClientGraphicsSystem
             _fallbackSky = false;
             _appliedSkyMap = null;
             _appliedLit = null;
+            _firesStale = true;
             _appliedWithout = without;
         }
         if ((without & LightParts.Moon) != 0) scene.Sun(travel: -light.To, lux: 0f, color: light.Color);
@@ -1159,9 +1162,10 @@ public sealed class ClientGraphicsSystem
     /// <summary>Draws the fires the game loop last burnt, when they are new, and moves their flames and smoke.</summary>
     private void Burn(Scene scene)
     {
-        var frame = Volatile.Read(ref _fireFrame);
-        if (!ReferenceEquals(frame, _appliedFires))
+        var frame = (Pictures.Without & LightParts.Fires) != 0 ? null : Volatile.Read(ref _fireFrame);
+        if (!ReferenceEquals(frame, _appliedFires) || _firesStale)
         {
+            _firesStale = false;
             if (DrawFires(scene, frame, _fireDrawing, out string why)) _fireRefusal = null;
             else if (why != _fireRefusal)
             {

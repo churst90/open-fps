@@ -216,9 +216,11 @@ public class ClientGraphicsTests
             Assert.Equal("Drawn without: adapt, cover.", ClientGameSession.LightsCommand(new[] { "off", "Adapt", "cover" }));
             Assert.Equal(LightParts.Adapt | LightParts.Cover, Pictures.Without);
             Assert.Equal("Drawn without: cover.", ClientGameSession.LightsCommand(new[] { "on", "adapt" }));
+            Assert.Equal("Drawn without: cover, fires, cars.", ClientGameSession.LightsCommand(new[] { "off", "fires", "cars" }));
+            Assert.Equal("Drawn without: cover.", ClientGameSession.LightsCommand(new[] { "on", "fires", "cars" }));
             Assert.Equal("Drawn without: all.", ClientGameSession.LightsCommand(new[] { "off", "all" }));
             Assert.Equal("Every light is drawn.", ClientGameSession.LightsCommand(new[] { "on", "all" }));
-            string usage = "Say /lights off or on, then adapt, sky, cover, lamps, moon or all.";
+            string usage = "Say /lights off or on, then adapt, sky, cover, lamps, moon, fires, cars or all.";
             Assert.Equal(usage, ClientGameSession.LightsCommand(new[] { "off" }));
             Assert.Equal(usage, ClientGameSession.LightsCommand(new[] { "off", "fog" }));
             Assert.Equal(usage, ClientGameSession.LightsCommand(new[] { "off", "4" }));
