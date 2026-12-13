@@ -35,10 +35,10 @@ public sealed class MeshCensus
     internal void Removed(int handle) { lock (_lock) _meshes.Remove(handle); }
 
     // A body's shadow alone is its own kind, and never in the view.
-    internal void CastsNone(int handle)
+    internal void Casts(int handle, bool casts)
     {
         lock (_lock)
-            if (_meshes.TryGetValue(handle, out var m)) m.Casts = false;
+            if (_meshes.TryGetValue(handle, out var m)) m.Casts = casts;
     }
 
     internal void ShadowOnly(int handle)
