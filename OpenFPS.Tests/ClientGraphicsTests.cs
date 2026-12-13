@@ -206,6 +206,29 @@ public class ClientGraphicsTests
     }
 
     [Fact]
+    public void Lights_take_terms_out_and_put_them_back_and_refuse_what_is_not_a_term()
+    {
+        var was = Pictures.Without;
+        try
+        {
+            Pictures.Without = LightParts.None;
+            Assert.Equal("Every light is drawn.", ClientGameSession.LightsCommand(Array.Empty<string>()));
+            Assert.Equal("Drawn without: adapt, cover.", ClientGameSession.LightsCommand(new[] { "off", "Adapt", "cover" }));
+            Assert.Equal(LightParts.Adapt | LightParts.Cover, Pictures.Without);
+            Assert.Equal("Drawn without: cover.", ClientGameSession.LightsCommand(new[] { "on", "adapt" }));
+            Assert.Equal("Drawn without: all.", ClientGameSession.LightsCommand(new[] { "off", "all" }));
+            Assert.Equal("Every light is drawn.", ClientGameSession.LightsCommand(new[] { "on", "all" }));
+            string usage = "Say /lights off or on, then adapt, sky, cover, lamps, moon or all.";
+            Assert.Equal(usage, ClientGameSession.LightsCommand(new[] { "off" }));
+            Assert.Equal(usage, ClientGameSession.LightsCommand(new[] { "off", "fog" }));
+            Assert.Equal(usage, ClientGameSession.LightsCommand(new[] { "off", "4" }));
+            Assert.Equal(usage, ClientGameSession.LightsCommand(new[] { "dim", "sky" }));
+            Assert.Equal(LightParts.None, Pictures.Without);
+        }
+        finally { Pictures.Without = was; }
+    }
+
+    [Fact]
     public void Glare_is_on_by_default_and_the_switch_is_saved()
     {
         var was = Pictures.Glare;
