@@ -15,6 +15,9 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 - `EngineTables` builds on up to three threads (an eighth of the cores) and its budget is 512 MB. A host may set
   `EngineTables.LowerThread` to lower each builder's scheduling where the managed priority does nothing (Linux);
   the audio facade does. A starved engine voice now holds its last cycle instead of ramping to silence.
+- `WheelStrikes` keeps each tyre size's strike peaks once per rate and shares them, so a vehicle's sound is made in
+  about 2 ms where it took 30 to 40 (from Resonance, d59f523d). `RollingOctaves.PrepareSoon(rate)` builds the tyres'
+  octave bands on the thread pool; the facade starts it at `Initialize`. Every sound is the same to the sample.
 
 ## library/v0.9.0 (2026-12-12)
 
