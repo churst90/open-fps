@@ -604,6 +604,42 @@ public class WorldPictureTests
             Assert.True(t.Spread > f.Spread + 0.05f, $"the {name} has no pattern: spread {t.Spread:F3} against {f.Spread:F3}");
         }
     }
+
+    [Fact]
+    public void A_persons_surfaces_drawn_alike_are_one_mesh_each_look_with_every_triangle_and_bone_kept()
+    {
+        var parts = Crowd.Make(7).Ready.Parts;
+        var joined = WorldPicture.Alike(parts, null, 0, null);
+        // Skin, two cloths and two leathers: three looks.
+        Assert.Equal(5, parts.Count);
+        Assert.Equal(3, joined.Count);
+        Assert.Equal(parts.Sum(p => p.Triangles), joined.Sum(p => p.Triangles));
+        Assert.Equal(parts.Sum(p => p.Positions.Length), joined.Sum(p => p.Positions.Length));
+        foreach (var j in joined)
+        {
+            Assert.True(j.Skinned);
+            Assert.Equal(4 * j.Positions.Length, j.BoneWeights.Length);
+            Assert.All(j.Indices, i => Assert.InRange(i, 0, j.Positions.Length - 1));
+        }
+        // Each joined mesh holds its surfaces' triangles, corner for corner.
+        var cloth = parts.Where(p => p.Material == "Fabric").ToList();
+        var corners = cloth.SelectMany(c => c.Indices.Select(i => c.Positions[i]));
+        var one = joined.Single(p => p.Material == "Fabric");
+        Assert.Equal(corners, one.Indices.Select(i => one.Positions[i]));
+    }
+
+    [Fact]
+    public void Surfaces_of_one_material_under_different_paint_stay_apart()
+    {
+        // Two triangles of steel, surfaces 0 and 1.
+        var shape = new MeshAsset(new[] { Vector3.Zero, Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY, Vector3.UnitX + Vector3.UnitY, Vector3.UnitZ + Vector3.UnitY },
+                                  new[] { 0, 2, 1, 3, 5, 4 }, new byte[] { 0, 1 }, closed: false, convex: false);
+        var parts = WorldPicture.Flat.Of(shape, new[] { "Metal", "Metal" });
+        Assert.Equal(2, parts.Count);
+        Assert.Single(WorldPicture.Alike(parts, null, 0, null));
+        Assert.Single(WorldPicture.Alike(parts, Paints.Of(3), 0b11, null));
+        Assert.Equal(2, WorldPicture.Alike(parts, Paints.Of(3), 0b01, null).Count);
+    }
 }
 
 /// <summary>A picture drawn with the texture sets: needs Filament and the packed files (OPENFPS_TEXTURES).</summary>

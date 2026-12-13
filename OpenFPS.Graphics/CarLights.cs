@@ -147,8 +147,9 @@ public static class CarLights
                 CarFittings.LampKind.Indicator => (AmberLens, Amber),
                 _ => (ClearLens, HeadColour),
             };
+            // A light's own lens casts no shadow, as a street lamp's does not: it lies on the shell, whose shadow it is.
             into.Add(new Part(key + i, PartKind.Lamp, size, lamp.At, Quaternion.Identity, lens, LensRoughness, glow,
-                              Luminance(candela, lamp.Width * lamp.Height)));
+                              Luminance(candela, lamp.Width * lamp.Height), CastsShadow: false));
         }
         if (state.Flash is not { } flash) return;
         var bar = fit.Roof;

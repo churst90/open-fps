@@ -647,6 +647,7 @@ public sealed class WorldPicture
     private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null, Paint? paint = null, uint painted = 0,
                       IReadOnlyList<Coat>? coats = null)
     {
+        parts = Alike(parts, paint, painted, coats);
         var meshes = new List<int>(parts.Count);
         foreach (var p in parts)
         {
@@ -681,6 +682,27 @@ public sealed class WorldPicture
             }
         }
         return meshes.ToArray();
+    }
+
+    // A shape's surfaces that are drawn alike, joined into one mesh: the same material under the same coat, skinned to
+    // the same skeleton, look the same, and each mesh is a draw in the view and again in every lamp's shadow pass. A
+    // person's two cloths and two leathers are three meshes, not five. Each body of water keeps its own depth.
+    internal static List<Flat> Alike(List<Flat> parts, Paint? paint, uint painted, IReadOnlyList<Coat>? coats)
+    {
+        if (parts.Count < 2) return parts;
+        var groups = new List<List<Flat>>(parts.Count);
+        var by = new Dictionary<(string, Paint?, int), List<Flat>>();
+        foreach (var p in parts)
+        {
+            if (p.Surface < 0 || Clearness(p.Material, p.Card) == Seen.Body) { groups.Add(new() { p }); continue; }
+            var key = (p.Material, CoatOf(p.Surface, paint, painted, coats), p.Skinned ? p.BoneCount : -1);
+            if (!by.TryGetValue(key, out var same)) { by[key] = same = new(); groups.Add(same); }
+            same.Add(p);
+        }
+        if (groups.Count == parts.Count) return parts;
+        var joined = new List<Flat>(groups.Count);
+        foreach (var g in groups) joined.Add(Flat.Joined(g));
+        return joined;
     }
 
     // The paint a body's surface is drawn in, if any: its livery's first coat over it, else the body's paint.
@@ -772,6 +794,27 @@ public sealed class WorldPicture
         public int Triangles => _indices != null ? _indices.Length / 3 : _p.Count / 3;
 
         private Flat(LightCard card, string material, int surface = -1) { Card = card; Material = material; Surface = surface; }
+
+        /// <summary>Surfaces of one look as one: each keeps its own vertices, indexed after those before it. The first
+        /// surface's index stands for them all, which is how their coat is found.</summary>
+        public static Flat Joined(IReadOnlyList<Flat> same)
+        {
+            if (same.Count == 1) return same[0];
+            var first = same[0];
+            var joined = new Flat(first.Card, first.Material, first.Surface) { BoneCount = first.BoneCount };
+            if (first.Skinned) { joined._boneIndices = new(); joined._boneWeights = new(); }
+            var indices = new List<int>();
+            foreach (var f in same)
+            {
+                int at = joined._p.Count;
+                joined._p.AddRange(f._p);
+                joined._n.AddRange(f._n);
+                foreach (int i in f.Indices) indices.Add(at + i);
+                if (joined.Skinned) { joined._boneIndices!.AddRange(f._boneIndices!); joined._boneWeights!.AddRange(f._boneWeights!); }
+            }
+            joined._indices = indices.ToArray();
+            return joined;
+        }
 
         private void Add(Vector3 a, Vector3 b, Vector3 c)
         {
