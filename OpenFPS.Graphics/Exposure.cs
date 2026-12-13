@@ -63,13 +63,14 @@ public static class Photometer
     {
         double daylight = GroundLux(light, skyLux);
         if (sight == null) return daylight + lampLux;
-        double standing = (sight.Sun ? SunOnGround(light) : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + lampLux;
+        // The lamp light is what lights the floor under the eye or what the pools in sight send to it, whichever is more: an
+        // incident meter facing the view, so a dark gap between lit pools meters near the pools (12-13: -6.8 beside lit
+        // pavement), and so does a walled-in spot with lit walls in sight, where the starlight it stood in left them white.
+        double viewLamps = Math.Max(lampLux, sight.PoolLux);
+        double standing = (sight.Sun ? SunOnGround(light) : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + viewLamps;
         double ahead = Math.Clamp(sight.Ahead, 0.0, 1.0);
         if (ahead <= 0.0) return standing;
         double lit = daylight * Math.Clamp(sight.AheadGain, 0.0, 8.0);
-        // The view's lamp light is what lights the floor under the eye or what the pools in sight send to it, whichever is more:
-        // an incident meter facing the view, so a dark gap between lit pools meters near the pools (12-13: -6.8 beside lit pavement).
-        double viewLamps = Math.Max(lampLux, sight.PoolLux);
         double seen = lit + viewLamps;
         // Krawczyk, Myszkowski and Seidel's equation 1 again: the eye adapts to the log-average of the view's luminance. A
         // lamp lights the street and the walls, not the sky behind them, so a view that is mostly sky is adapted to the
@@ -151,7 +152,7 @@ public static class Photometer
     {
         double eye = AppliedEv100(light, skyLux, lampLux, sight);
         if (mode == ExposureMode.Eye || sight == null) return eye;
-        double steady = AppliedEv100(light, skyLux, lampLux, sight with { Ahead = sight.Sky, AheadGain = 1f, OpenShare = 0f, PoolLux = 0.0 });
+        double steady = AppliedEv100(light, skyLux, lampLux, sight with { Ahead = sight.Sky, AheadGain = 1f, OpenShare = 0f });
         return mode == ExposureMode.Steady ? steady : 0.5 * (eye + steady);
     }
 }

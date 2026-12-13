@@ -98,6 +98,8 @@ public readonly record struct Lamp(int Id, Vector3 At, Vector3 Axis, Luminaire F
     /// rho under all the lamp's lumens sends rho times lumens times the cosine at the pool over pi d squared, the cosine
     /// being how squarely the pool faces the eye (a floor 5 to 15 m off, seen from 1.8 m up, is at a grazing angle). The
     /// eye's own cosine is left out: the meter faces the view. <see cref="PoolFacing"/>, white and head-on, ranks lamps.
+    /// A pool close by fills the view and sends no more than its own exitance, rho times the light at its middle, however
+    /// near: a lit wall a metre off is not a point (12-13: a walled-in eye beside a lit wall).
     /// </summary>
     public double PoolToEye(Vector3 eye)
     {
@@ -107,7 +109,9 @@ public readonly record struct Lamp(int Id, Vector3 At, Vector3 Axis, Luminaire F
         var normal = PoolNormal.LengthSquared() > 0f ? PoolNormal : Vector3.UnitY;
         double cos = Math.Max(0.0, Vector3.Dot(normal, to) / Math.Sqrt(d2));
         double rho = PoolAlbedo > 0.0 ? PoolAlbedo : StreetAlbedo;
-        return rho * Fitting.Lumens * cos / (Math.PI * d2);
+        double far = rho * Fitting.Lumens * cos / (Math.PI * d2);
+        // Uncast, the pool is taken at the fitting, where there is no surface to light.
+        return AxisMetres > 0.0 ? Math.Min(far, rho * Illuminance(pool, normal)) : far;
     }
 
     /// <summary>The middle of the pool of light the lamp throws: where its axis lands, or the fitting before it is cast.</summary>
