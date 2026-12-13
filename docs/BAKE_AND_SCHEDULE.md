@@ -104,10 +104,15 @@ each change, and Sean hears of it before the first release that has it (decision
 ## Decisions for Cody
 
 1. Where this goes in the order: answered 2026-12-12, right after the efficiency runs of 2026-12-12.
-2. Where the bake is made: with the map generator, shipped with the client and the server (the city is fixed), or
-   on a client's first visit on a low-priority worker and kept on disk (the engine tables' way), answering live
-   until it is done.
-3. How close a baked answer must be to the live one before it may replace it: a number per band, or by ear only.
+2. Where the bake is made: answered 2026-12-13, with the map generator, shipped with the client and the server.
+   It is stored per cell of the map, each cell keyed by the hash of the geometry and materials within its reach, so
+   a change to the map makes only the cells near it stale. A stale or missing cell answers live, and a
+   low-priority worker bakes it again later; nothing is baked while a client loads.
+3. How close a baked answer must be: answered 2026-12-13, measured, then heard. First the spread between two live
+   traces at the same point, since the tracer's rays are random. Then the baked answer is held, per octave band,
+   within the smallest differences a listener notices (ISO 3382-1: about 5 % of the decay time, 1 dB of level and
+   of clarity), at points between the grid's and at hard ones: doorways, under overhangs, against walls. Then
+   Cody hears baked and live side by side at `/tp` spots, and once approved the numbers become a stored guard.
 4. Sean: answered 2026-12-12, told when the first library version with the pool is tagged.
 5. Near engines on a crowded street: answered 2026-12-13, the middle ones read their tables when a street is over
    budget; the loudest (within 6 dB) and the player's own car never do. Cody hears it in game before it stays.
