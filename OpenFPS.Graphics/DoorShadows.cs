@@ -18,11 +18,11 @@ internal static class DoorShadows
     /// <summary>The most bones one skinned mesh takes (ofg_skinned_mesh_add): a cell with more leaves is split.</summary>
     internal const int MaxBones = 255;
 
-    /// <summary>A moving piece to group: who it belongs to, and where it stood when it arrived.</summary>
-    internal readonly record struct Mover(int Owner, Vector3 At);
+    /// <summary>A moving piece to group: its own number, and where it stood when it arrived.</summary>
+    internal readonly record struct Mover(int Id, Vector3 At);
 
-    /// <summary>Leaves that share a proxy: the cell, which split of it, and their owners in bone order.</summary>
-    internal readonly record struct Chunk(int X, int Z, int Part, int[] Owners);
+    /// <summary>Leaves that share a proxy: the cell, which split of it, and their ids in bone order.</summary>
+    internal readonly record struct Chunk(int X, int Z, int Part, int[] Ids);
 
     /// <summary>The cell a position is in. Negative coordinates floor down, so no cell straddles zero.</summary>
     internal static (int X, int Z) Cell(Vector3 at)
@@ -48,12 +48,12 @@ internal static class DoorShadows
         foreach (var cell in cells)
         {
             var list = by[cell];
-            list.Sort(static (a, b) => a.Owner.CompareTo(b.Owner));
+            list.Sort(static (a, b) => a.Id.CompareTo(b.Id));
             for (int start = 0; start < list.Count; start += maxBones)
             {
                 int count = Math.Min(maxBones, list.Count - start);
                 var owners = new int[count];
-                for (int i = 0; i < count; i++) owners[i] = list[start + i].Owner;
+                for (int i = 0; i < count; i++) owners[i] = list[start + i].Id;
                 chunks.Add(new Chunk(cell.Item1, cell.Item2, start / maxBones, owners));
             }
         }
@@ -97,9 +97,11 @@ internal static class DoorShadows
             boneOf[i] = bone;
             bindInverse[i] = Matrix4x4.CreateTranslation(-leaf.Position)
                            * Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(leaf.Rotation));
-            // The leaf's width is its own x: a hinge swings the leaf up to a width about an end, and a slider
-            // slides it a width, so a box one and a half widths round the bind centre holds every pose it can take.
-            float width = leaf.Piece.BoundsMax.X - leaf.Piece.BoundsMin.X;
+            // The leaf's width is the longer of its own x and z: every point of a leaf lies within a width of its hinge,
+            // which is half a width from its centre, and a slider slides it a width, so a box one and a half widths
+            // round the bind centre holds every pose it can take, from whatever pose it was bound at.
+            var size = leaf.Piece.BoundsMax - leaf.Piece.BoundsMin;
+            float width = MathF.Max(size.X, size.Z);
             var bind = Matrix4x4.CreateFromQuaternion(leaf.Rotation) * Matrix4x4.CreateTranslation(leaf.Position);
             parts.Add((WorldPicture.Flat.Joined(opaque), bind, leaf.Position, width));
         }

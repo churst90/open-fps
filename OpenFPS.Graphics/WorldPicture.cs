@@ -153,6 +153,8 @@ public sealed partial class WorldPicture
     {
         public required (GeometryPiece Piece, int Copy) Key;
         public int Owner;
+        // Its own number while it is in the world, which the grouping sorts and finds it by.
+        public int Id;
         // Where it first stood, which keeps its group while it swings.
         public Vector3 Anchor;
         public LeafGroup? Group;
@@ -166,8 +168,8 @@ public sealed partial class WorldPicture
         public int X, Z, Part;
         public int Generation;
         public List<LeafMover> Members = new();
-        // The members' owners, which is what says whether the group still holds the same leaves.
-        public int[] Owners = Array.Empty<int>();
+        // The members' ids, which is what says whether the group still holds the same leaves.
+        public int[] Ids = Array.Empty<int>();
         public int Mesh;
         public int Bones;
         public int Triangles;
@@ -175,7 +177,8 @@ public sealed partial class WorldPicture
     }
 
     private readonly Dictionary<(GeometryPiece Piece, int Copy), LeafMover> _leafMovers = new();
-    private readonly Dictionary<int, (GeometryPiece Piece, int Copy)> _leafByOwner = new();
+    private readonly Dictionary<int, LeafMover> _leafById = new();
+    private int _leafIds;
     private readonly Dictionary<(int X, int Z, int Part), LeafGroup> _leafGroups = new();
     private readonly Queue<LeafGroup> _leafWanted = new();
     private readonly HashSet<LeafGroup> _leafDirty = new();
@@ -234,6 +237,9 @@ public sealed partial class WorldPicture
     /// <summary>Since it was made: worlds followed, pieces removed because a world lacked them, pieces new to a
     /// world, and pieces made meshes. Diagnostic: a piece removed and built again is a gap in the picture meanwhile.</summary>
     public long Worlds, PiecesGone, PiecesNew, PiecesBuilt;
+
+    /// <summary>The moving pieces as the leaves' grouping holds them: whose each is, and where it arrived.</summary>
+    internal IEnumerable<(int Owner, Vector3 Anchor)> Leaves => _leafMovers.Values.Select(l => (l.Owner, l.Anchor));
 
     /// <summary>Sets in the scene, and why any could not be drawn with.</summary>
     public int SetsDrawn => _sets.Count;
@@ -311,7 +317,7 @@ public sealed partial class WorldPicture
         _waters.Clear();
         // The sets stay in the scene for whatever is drawn next; the meshes waiting for them are gone.
         _pieces.Clear(); _waiting.Clear(); _bodies.Clear(); _flatUntil.Clear();
-        _leafMovers.Clear(); _leafByOwner.Clear(); _leafGroups.Clear(); _leafWanted.Clear(); _leafDirty.Clear();
+        _leafMovers.Clear(); _leafById.Clear(); _leafGroups.Clear(); _leafWanted.Clear(); _leafDirty.Clear();
         _leafJob = null; _leafSetChanged = false;
         _job = null;
         _world = null;
@@ -321,12 +327,19 @@ public sealed partial class WorldPicture
     {
         foreach (var d in _pieces.Values) d.Seen = false;
         var copies = new Dictionary<GeometryPiece, int>(ReferenceEqualityComparer.Instance);
+        var moverKeys = new HashSet<(GeometryPiece, int)>();
         foreach (ref readonly var inst in world.Instances)
         {
             if (inst.Piece.IsEmpty) continue;
-            copies.TryGetValue(inst.Piece, out int copy);
-            copies[inst.Piece] = copy + 1;
-            var key = (inst.Piece, copy);
+            // Alike doors share a piece, and the world streams them in and out as the eye moves, so a mover is known
+            // by its owner: a count of copies would hand one door's leaf, and its shadow's bone, to another door.
+            (GeometryPiece Piece, int Copy) key = (inst.Piece, -1 - inst.Owner);
+            if (inst.Owner < 0 || !moverKeys.Add(key))
+            {
+                copies.TryGetValue(inst.Piece, out int copy);
+                copies[inst.Piece] = copy + 1;
+                key = (inst.Piece, copy);
+            }
             if (!_pieces.TryGetValue(key, out var d))
             {
                 _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation,
@@ -359,15 +372,16 @@ public sealed partial class WorldPicture
     // A moving piece joins the leaves' grouping: its anchor keeps it in one group while it swings.
     private void AddLeaf((GeometryPiece Piece, int Copy) key, int owner, Vector3 at)
     {
-        _leafMovers[key] = new LeafMover { Key = key, Owner = owner, Anchor = at };
-        _leafByOwner[owner] = key;
+        var leaf = new LeafMover { Key = key, Owner = owner, Anchor = at, Id = ++_leafIds };
+        _leafMovers[key] = leaf;
+        _leafById[leaf.Id] = leaf;
         _leafSetChanged = true;
     }
 
     private void RemoveLeaf((GeometryPiece Piece, int Copy) key)
     {
         if (!_leafMovers.Remove(key, out var leaf)) return;
-        _leafByOwner.Remove(leaf.Owner);
+        _leafById.Remove(leaf.Id);
         _leafSetChanged = true;
     }
 
@@ -377,7 +391,7 @@ public sealed partial class WorldPicture
     {
         _leafSetChanged = false;
         var movers = new List<DoorShadows.Mover>(_leafMovers.Count);
-        foreach (var leaf in _leafMovers.Values) movers.Add(new DoorShadows.Mover(leaf.Owner, leaf.Anchor));
+        foreach (var leaf in _leafMovers.Values) movers.Add(new DoorShadows.Mover(leaf.Id, leaf.Anchor));
         var chunks = DoorShadows.Groups(movers);
         var wanted = new HashSet<(int, int, int)>(chunks.Count);
         foreach (var chunk in chunks)
@@ -386,12 +400,12 @@ public sealed partial class WorldPicture
             wanted.Add(at);
             if (_leafGroups.TryGetValue(at, out var kept) && Holds(kept, chunk)) continue;
             if (kept != null) Dismantle(scene, kept);
-            var group = new LeafGroup { X = chunk.X, Z = chunk.Z, Part = chunk.Part, Owners = chunk.Owners,
+            var group = new LeafGroup { X = chunk.X, Z = chunk.Z, Part = chunk.Part, Ids = chunk.Ids,
                                         Generation = ++_leafGeneration };
             _leafGroups[at] = group;
-            foreach (int owner in chunk.Owners)
+            foreach (int id in chunk.Ids)
             {
-                var leaf = _leafMovers[_leafByOwner[owner]];
+                var leaf = _leafById[id];
                 leaf.Group = group;
                 group.Members.Add(leaf);
             }
@@ -403,15 +417,8 @@ public sealed partial class WorldPicture
         if (gone != null) foreach (var at in gone) Dismantle(scene, _leafGroups[at]);
     }
 
-    // Whether a group still holds the same leaves: the same owners, each the same instance. A world rebuilt with
-    // its movers in another order gives an owner a new key, and the group must be made again for its new pieces.
-    private bool Holds(LeafGroup group, DoorShadows.Chunk chunk)
-    {
-        if (!group.Owners.AsSpan().SequenceEqual(chunk.Owners)) return false;
-        for (int i = 0; i < chunk.Owners.Length; i++)
-            if (!ReferenceEquals(_leafMovers[_leafByOwner[chunk.Owners[i]]], group.Members[i])) return false;
-        return true;
-    }
+    // Whether a group still holds the same leaves: an id is never given twice, so the same ids are the same leaves.
+    private static bool Holds(LeafGroup group, DoorShadows.Chunk chunk) => group.Ids.AsSpan().SequenceEqual(chunk.Ids);
 
     // Removes a group's proxy and gives each leaf its own shadow back: the picture until its next proxy is ready.
     private void Dismantle(Scene scene, LeafGroup group)

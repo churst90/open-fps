@@ -2250,7 +2250,8 @@ wholly to that leaf's bone, and the bone the transform from the pose the proxy w
 in now, so a shut, swinging, open or sliding leaf casts exactly where it did before. Glass and water stay out; a leaf
 with no opaque surface is left alone. The leaves' own meshes stay in the view and stop casting once their group's
 proxy is in the scene; a leaf arriving or leaving makes its group again, and until the new proxy is ready the leaves
-cast on their own. The joining runs on the picture's Runner thread and is installed on a later render frame; a
+cast on their own. A leaf is known by its door, not by which copy of a shared piece it is: alike doors share one
+piece and stream in and out as the eye moves, and a copy count handed one door's bone to another. The joining runs on the picture's Runner thread and is installed on a later render frame; a
 group's bones are set again once when a leaf of it has moved. The culling box `ofg_skinned_mesh_add` fixes is the
 bind skin's widened by 0.75 m, less than a leaf's swing, so each leaf's proxy carries four unindexed corner
 vertices one and a half leaf widths around its bind centre: the C face sizes the box from every vertex, so the box
@@ -2258,7 +2259,9 @@ holds every pose a swing about an end or a slide of a width can reach. No C-face
 without skinning keeps every leaf casting. The city's world has 532 moving pieces, all door leaves (457 opaque, 75
 glass); they group into 48 groups of at most 48 leaves, 37 of them make a proxy (the other 11 hold fewer than two
 opaque leaves and keep casting one by one), and the proxies hold 5,364 triangles, every opaque leaf triangle once.
-The draws and frame rate on a card are still to measure.
+Measured on the RTX 5070 (busy street at 2,132, 23:00, window, alternated runs): shadow caster draws a frame fell
+from 418-420 to 257-258. At the 60 fps cap the frame time (p95 18.0-18.7 ms), GPU time (Vulkan 7.0-7.5 ms, OpenGL
+11.0-12.6 ms) and OpenGL's driver loop (0.39-0.50 cores) stayed within run-to-run noise, both before and after.
 
 ### Frame stall, as built (2026-12-11)
 

@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Acoustics;
+using OpenFPS.Client.Core;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Geometry;
@@ -62,16 +63,16 @@ public class DoorShadowTests
         var groups = DoorShadows.Groups(movers);
         // One cell's 600 leaves are two full chunks and a remainder; the other is a cell of its own.
         Assert.Equal(4, groups.Count);
-        Assert.Equal(new[] { 255, 255, 90, 1 }, groups.Select(g => g.Owners.Length).ToArray());
-        Assert.All(groups, g => Assert.InRange(g.Owners.Length, 1, DoorShadows.MaxBones));
-        Assert.Equal(movers.Count, groups.Sum(g => g.Owners.Length));
-        Assert.Equal(movers.Select(m => m.Owner).OrderBy(o => o), groups.SelectMany(g => g.Owners).OrderBy(o => o));
+        Assert.Equal(new[] { 255, 255, 90, 1 }, groups.Select(g => g.Ids.Length).ToArray());
+        Assert.All(groups, g => Assert.InRange(g.Ids.Length, 1, DoorShadows.MaxBones));
+        Assert.Equal(movers.Count, groups.Sum(g => g.Ids.Length));
+        Assert.Equal(movers.Select(m => m.Id).OrderBy(o => o), groups.SelectMany(g => g.Ids).OrderBy(o => o));
 
         // The same leaves in another order, each at the same place it arrived: the same chunks.
-        var shuffled = movers.OrderByDescending(m => m.Owner * 7919 % 101).ToList();
+        var shuffled = movers.OrderByDescending(m => m.Id * 7919 % 101).ToList();
         var again = DoorShadows.Groups(shuffled);
-        Assert.Equal(groups.Select(g => (g.X, g.Z, g.Part, string.Join(",", g.Owners))),
-                     again.Select(g => (g.X, g.Z, g.Part, string.Join(",", g.Owners))));
+        Assert.Equal(groups.Select(g => (g.X, g.Z, g.Part, string.Join(",", g.Ids))),
+                     again.Select(g => (g.X, g.Z, g.Part, string.Join(",", g.Ids))));
     }
 
     [Fact]
@@ -117,6 +118,32 @@ public class DoorShadowTests
         // A leaf with no opaque surface alone makes no proxy: its own clear meshes cast nothing.
         Assert.Null(DoorShadows.Build(new[] { leaves[2] }));
         Assert.Null(DoorShadows.Build(new[] { leaves[0] }));
+    }
+
+    [GraphicsFact]
+    public void Alike_doors_streaming_in_and_out_keep_each_leaf_its_own_door()
+    {
+        // Three doors alike share one piece; the world streams the first out, then back in. Each leaf the grouping
+        // holds must stay its own door's, at that door's place: numbered by copy, the second door took the first's.
+        SolidSpec Door(int owner, float x) => Box(owner, new Vector3(x, 1.05f, 0f), new Vector3(1.1f, 2.1f, 0.06f), "Wood");
+        var all = Movers(Door(10, 0f), Door(11, 3f), Door(12, 6f));
+        var fewer = Movers(Door(11, 3f), Door(12, 6f));
+        var back = Movers(Door(12, 6f), Door(10, 0f), Door(11, 3f));
+        var picture = new WorldPicture { Runner = work => work() };
+        var rgba = Renderer.Picture(64, 48, scene =>
+        {
+            ClientGraphicsSystem.Build(scene);
+            foreach (var world in new[] { all, fewer, back, fewer, all })
+            {
+                picture.Update(scene, world, null, budgetMs: double.MaxValue);
+                var doors = world.Instances.ToArray().Where(i => i.Owner >= 0).ToDictionary(i => i.Owner, i => i.Position);
+                var held = picture.Leaves.ToList();
+                Assert.Equal(doors.Keys.OrderBy(o => o), held.Select(l => l.Owner).OrderBy(o => o));
+                Assert.All(held, l => Near(doors[l.Owner], l.Anchor, $"door {l.Owner}'s leaf"));
+            }
+        }, out string error);
+        Assert.True(rgba != null, error);
+        Assert.Equal(0, picture.PiecesWaiting);
     }
 
     [Fact]
@@ -227,7 +254,7 @@ public class DoorShadowTests
         int aloneOpaque = 0;
         foreach (var chunk in chunks)
         {
-            var mine = chunk.Owners.Select(o => byOwner[o]).ToList();
+            var mine = chunk.Ids.Select(o => byOwner[o]).ToList();
             largestMembers = Math.Max(largestMembers, mine.Count);
             var proxy = DoorShadows.Build(mine);
             if (proxy == null)
@@ -244,8 +271,8 @@ public class DoorShadowTests
             Assert.InRange(proxy.Bones, 1, DoorShadows.MaxBones);
         }
         // Every moving piece is in exactly one chunk, and every opaque leaf rides exactly one bone.
-        Assert.Equal(leaves.Count, chunks.Sum(c => c.Owners.Length));
-        Assert.Equal(leaves.Count, chunks.SelectMany(c => c.Owners).Distinct().Count());
+        Assert.Equal(leaves.Count, chunks.Sum(c => c.Ids.Length));
+        Assert.Equal(leaves.Count, chunks.SelectMany(c => c.Ids).Distinct().Count());
         int opaqueLeaves = leaves.Count(l => WorldPicture.Flat.Of(l.Piece)
                                      .Any(p => p.Triangles > 0 && WorldPicture.Clearness(p.Material, p.Card) == WorldPicture.Seen.Opaque));
         Assert.Equal(opaqueLeaves, opaque + aloneOpaque);
