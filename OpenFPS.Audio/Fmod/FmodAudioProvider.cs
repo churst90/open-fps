@@ -1773,6 +1773,12 @@ public partial class FmodAudioProvider : IAudioProvider
     private readonly List<TracedEchoRig> _echoRigs = new();
     private bool _echoRigsTried;
     private readonly List<(ActiveSound A, float Score)> _echoCandidates = new();
+    // Reused every pass (250 a second): the keep set, the ids, the leaving voices and the count per
+    // train were all made new each time, 0.2 MB a second on the busy street.
+    private readonly HashSet<ActiveSound> _echoKeep = new();
+    private readonly List<int> _echoIds = new();
+    private readonly List<ActiveSound> _echoGone = new();
+    private readonly Dictionary<string, int> _echoPerTrain = new(StringComparer.Ordinal);
     /// <summary>A candidate must render within this much of the loudest voice: under it, its echoes are
     /// under everything else's.</summary>
     private const float EchoWithinDb = 30f;
@@ -2264,8 +2270,9 @@ public partial class FmodAudioProvider : IAudioProvider
         if (_echoRigs.Count == 0) return;
         echoes.SetListener(_listenerPos);
 
-        var keep = new HashSet<ActiveSound>();
-        ChooseEchoSources(_activeSounds, _listenerPos, _echoRigs.Count, _echoCandidates, keep);
+        var keep = _echoKeep;
+        keep.Clear();
+        ChooseEchoSources(_activeSounds, _listenerPos, _echoRigs.Count, _echoCandidates, keep, _echoPerTrain);
         double nowS = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
         foreach (var a in _activeSounds)
         {
@@ -2291,15 +2298,17 @@ public partial class FmodAudioProvider : IAudioProvider
         float dt = _echoTickAt == 0 ? 0f : Math.Clamp((tick - _echoTickAt) / (float)System.Diagnostics.Stopwatch.Frequency, 0f, 0.25f);
         _echoTickAt = tick;
         var orient = Phonon.ListenerFrame(_listenerRot);
-        var ids = new List<int>();
-        List<ActiveSound>? gone = null;
+        var ids = _echoIds;
+        ids.Clear();
+        var gone = _echoGone;
+        gone.Clear();
         foreach (var a in _activeSounds)
         {
             var rig = a.EchoRig;
             if (rig == null) continue;
             float step = dt / EchoFadeSeconds;
             a.EchoWeight = Math.Clamp(a.EchoWeight + (a.EchoLeaving ? -step : step), 0f, 1f);
-            if (a.EchoLeaving && a.EchoWeight <= 0f) { (gone ??= new()).Add(a); continue; }
+            if (a.EchoLeaving && a.EchoWeight <= 0f) { gone.Add(a); continue; }
             float d = MathF.Max(1f, Vector3.Distance(_listenerPos, a.CurrentApparentPosition));
             float law = Loudness.RenderedGain(1.0f, a.MinDistance, a.Range, d) * d;   // the law over 1/d
             // A loudspeaker feeds the walls with what it radiates all round, not its on-axis level.
@@ -2309,7 +2318,7 @@ public partial class FmodAudioProvider : IAudioProvider
             // The mirror images give way once the trace carries most of it, and come back first.
             if (a.EchoWeight >= 0.5f && !a.EchoLeaving) ids.Add(a.EntityId);
         }
-        if (gone != null) foreach (var a in gone) DetachEchoRig(a);
+        foreach (var a in gone) DetachEchoRig(a);
         _tracedEchoIds = ids.ToArray();
 
         double now = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
@@ -2334,7 +2343,8 @@ public partial class FmodAudioProvider : IAudioProvider
     /// the 29 dB that only give its quiet render its headroom back.
     /// </summary>
     internal static void ChooseEchoSources(List<ActiveSound> sounds, Vector3 listener, int allowed,
-                                           List<(ActiveSound A, float Score)> candidates, HashSet<ActiveSound> keep)
+                                           List<(ActiveSound A, float Score)> candidates, HashSet<ActiveSound> keep,
+                                           Dictionary<string, int>? perTrain = null)
     {
         candidates.Clear();
         float loudest = 0f;
@@ -2353,7 +2363,8 @@ public partial class FmodAudioProvider : IAudioProvider
         float floor = loudest * MathF.Pow(10f, -EchoWithinDb / 20f);
         // A train is a line of sources on one synth; its two loudest carry its echoes, so one train
         // cannot take every rig from the cars and the siren.
-        var perTrain = new Dictionary<string, int>();
+        perTrain ??= new Dictionary<string, int>();
+        perTrain.Clear();
         foreach (var (a, score) in candidates)
         {
             if (keep.Count >= allowed || score < floor) break;
@@ -2396,13 +2407,26 @@ public partial class FmodAudioProvider : IAudioProvider
     private float TakeGain(in SpatialEmitter emitter)
     {
         if (emitter.IsSynth || emitter.IsGranular || string.IsNullOrEmpty(emitter.SoundId) || Sounds.Has(emitter.SoundId)) return 1f;
+        // The answer depends on the id and the folder alone: kept, so a voice's every attribute pass (250 a
+        // second) does not build its path and ask the disk again. Cleared when the folder changes.
+        if (!ReferenceEquals(_takeGainsFolder, Sounds.Folder)) { _takeGains.Clear(); _takeGainsFolder = Sounds.Folder; }
+        if (_takeGains.TryGetValue(emitter.SoundId, out float known)) return known;
         string path = Sounds.PathOf(emitter.SoundId);
-        if (path.Length == 0) return 1f;
-        if (!File.Exists(path))
-            foreach (var ext in new[] { ".wav", ".ogg", ".mp3" })
-                if (File.Exists(path + ext)) { path += ext; break; }
-        return TakeLevels.GainFor(path);
+        float gain = path.Length == 0 ? 1f : TakeLevels.GainFor(ExistingPath(path));
+        _takeGains[emitter.SoundId] = gain;
+        return gain;
     }
+    private readonly Dictionary<string, float> _takeGains = new(StringComparer.Ordinal);
+    private string? _takeGainsFolder;
+
+    private static string ExistingPath(string path)
+    {
+        if (File.Exists(path)) return path;
+        foreach (var ext in TakeExtensions)
+            if (File.Exists(path + ext)) return path + ext;
+        return path;
+    }
+    private static readonly string[] TakeExtensions = { ".wav", ".ogg", ".mp3" };
 
     /// <summary>For the /reverb readout: how the tracing is doing and the two trims.</summary>
     public string TracedReverbStatus()
@@ -5163,18 +5187,28 @@ public partial class FmodAudioProvider : IAudioProvider
                 {
                     // Leakage through portals, for a map with no openings yet and for two outdoor places,
                     // which share the one unbounded node.
-                    var portals = _acousticMap.Portals.Where(kv => kv.Value.Portal is var p && (
-                        (p.RegionAId == regionId && p.RegionBId == listenerRegionId) ||
-                        (p.RegionAId == listenerRegionId && p.RegionBId == regionId) ||
-                        (!IsEnclosure(listenerRegionId) && (p.RegionAId == regionId || p.RegionBId == regionId)))
-                    );
-
-                    // Ties by id: the map's portals are listed in the order the world's dictionary gave them.
-                    var nearest = portals.OrderBy(kv => Vector3.Distance(lPosVec, kv.Value.Position)).ThenBy(kv => kv.Key)
-                                         .Select(kv => kv.Value).FirstOrDefault();
+                    float bestDistance = float.MaxValue;
+                    int bestKey = int.MaxValue;
+                    var nearest = default((Opening Portal, Vector3 Position));
+                    foreach (var kv in _acousticMap.Portals)
+                    {
+                        var p = kv.Value.Portal;
+                        bool touches = p.RegionAId == regionId && p.RegionBId == listenerRegionId
+                                    || p.RegionAId == listenerRegionId && p.RegionBId == regionId
+                                    || (!IsEnclosure(listenerRegionId) && (p.RegionAId == regionId || p.RegionBId == regionId));
+                        if (!touches) continue;
+                        // Ties by id: the map's portals are listed in the order the world's dictionary gave them.
+                        float distance = Vector3.Distance(lPosVec, kv.Value.Position);
+                        if (distance < bestDistance || (distance == bestDistance && kv.Key < bestKey))
+                        {
+                            bestDistance = distance;
+                            bestKey = kv.Key;
+                            nearest = kv.Value;
+                        }
+                    }
                     if (nearest.Portal.ApertureSize > 0)
                     {
-                        float dist = Vector3.Distance(lPosVec, nearest.Position);
+                        float dist = bestDistance;
                         targetVol = Math.Clamp((nearest.Portal.ApertureSize / 2.0f) / Math.Max(1.0f, dist), 0.0f, 1.0f);
                         SetReverbDirection(regionId, bus, nearest.Position, outside: true, lPosVec);
                     }

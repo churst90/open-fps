@@ -13,6 +13,16 @@
   a pass before the change and 9 to 11 after, 43 to 254 ms at worst, so the 8 ms target is not reached until that pass
   moves too (docs/EFFICIENCY.md, stage 9). Nothing heard or seen changes; the wire hash 30225ed3b373 and the door
   fingerprint 86b7d2f299bb do not move.
+- **The client's middle-sized garbage collections (2026-12-13).** On the busy street (no pictures here; three Release
+  runs) the gen1 collections fell from 1.33, 1.57 and 1.57 a second to 0.03, 0 and 0, the pause from 6.2, 7.7 and
+  5.9 ms a second to 3.0, 3.4 and 1.5, and what survives out of gen0 from 6.8, 7.1 and 6.7 MB/s to 1.7, 1.3 and 1.2,
+  with server GC in both client project files. The code is exact: a state packet merges its states without a predicate
+  and closure per state, the reverb buses' portal leakage is a loop not a query, the traced echoes keep their lists,
+  the voice budget's candidates are values, and a recorded take's correction is looked up once per sound, not 250 times
+  a second. At a city login the load's collections fell from 153 to 15 and its pause from 592 to 190 ms. The garbage
+  rate itself is not halved: most of what is left is the traced reverb's responses, the engine tables' recording and
+  the acoustic worker, ranked in docs/EFFICIENCY.md stage 10 for `sound-cpu`. Wire hash 30225ed3b373 (unchanged from
+  the branch's base) and the door fingerprint 86b7d2f299bb do not move. In the library, `ScoredCandidate` is a value now (docs/LIBRARY_CHANGES.md).
 
 ## 2026-12-12
 - **Night frames at 60 again (2026-12-12).** Each of the 16 shadowed lamps drew every caster in its cone again, and
