@@ -458,6 +458,13 @@ aluminium sheet is far too sustained and tonal. Kept in the game meanwhile.
 
 ## Next
 
+### Worked out ahead, run on one pool (plan 2026-12-12)
+
+docs/BAKE_AND_SCHEDULE.md: bake what the map's fixed geometry decides (the tail, routes, late energy, barriers, lamp
+shadows), run the rest on one pool of workers with a budget per system and a significance per thing, and spend the
+headroom on more reflections. Stage 0 measures after the four efficiency runs of 2026-12-12 merge; five decisions
+wait on Cody.
+
 ### Using fewer resources (survey 2026-12-09)
 
 docs/RESOURCES.md: where the CPU and memory go, measured on the busy street and the server alone, and ten
