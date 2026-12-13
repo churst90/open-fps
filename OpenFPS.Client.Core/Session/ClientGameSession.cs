@@ -1162,10 +1162,10 @@ public sealed partial class ClientGameSession : IDisposable
                 foreach (int gone in _world.RefreshWoods()) _audioSystem.ForgetEntity(gone);
                 Serilog.Log.Information("MapLoadComplete: {Count} entity definitions received.", _world.EntityCount);
                 LoadProgress("Geometry ready. Finalizing acoustics...", 80);
-                // Niced and off the shared pool: the bake is seconds of CPU while thirty engine voices
+                // A Build job, which runs niced and last: the bake is seconds of CPU while thirty engine voices
                 // are primed, and at equal priority it takes their cores (see BackgroundPriority).
                 _audioSystem.NoteSceneLoading();
-                BackgroundPriority.RunLowered("AcousticBake", GenerateAcoustics);
+                BackgroundPriority.RunOnPool("AcousticBake", GenerateAcoustics);
                 break;
 
             case PlayerSpawned spawn:

@@ -10,21 +10,25 @@ internal sealed class BackgroundWork
     private readonly object _gate = new();
     private readonly List<(string Name, Task? Task, Thread? Thread)> _items = new();
 
-    /// <summary>Starts <paramref name="work"/> on the thread pool, kept by <paramref name="on"/> if there is one.</summary>
+    /// <summary>Starts <paramref name="work"/> on the work pool as a Build job (the .NET thread pool is not used: docs/BAKE_AND_SCHEDULE.md,
+    /// stage 1), kept by <paramref name="on"/> if there is one.</summary>
     public static Task<T> Run<T>(BackgroundWork? on, string name, Func<T> work)
     {
-        var task = Task.Run(work);
+        var task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, work, name: name);
         on?.Track(name, task);
         return task;
     }
 
-    /// <summary>Starts <paramref name="work"/> on the thread pool, kept by <paramref name="on"/> if there is one.</summary>
+    /// <summary>Starts <paramref name="work"/> on the work pool as a Build job, kept by <paramref name="on"/> if there is one.</summary>
     public static Task Run(BackgroundWork? on, string name, Action work)
     {
-        var task = Task.Run(work);
+        var task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => { work(); return true; }, name: name);
         on?.Track(name, task);
         return task;
     }
+
+    /// <summary>Starts <paramref name="work"/> as a Build job with nothing to keep or wait for (a measure that may be lost).</summary>
+    public static void Build(Action work) => OpenFPS.Native.Platform.WorkPool.Current.Submit(OpenFPS.Native.Platform.JobClass.Build, work, name: "Build");
 
     /// <summary>Keeps a task started elsewhere (a scheduler of its own) for the dispose to wait on.</summary>
     public void Track(string name, Task task)

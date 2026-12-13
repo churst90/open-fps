@@ -95,7 +95,7 @@ internal sealed class LoudspeakerVoices
             _rendering.Remove(done.Key);
             if (done.Render is not { } r) { _failed.Add(done.Key); continue; }
             if (!_audio.RegisterSynthesisedSoundFloat(r.Key, r.Pcm, r.Rate)) continue;   // the engine is not up: asked again
-            EarTimbres.MeasureAsync(r.Key, r.Pcm, r.Rate);
+            EarTimbres.MeasureAsync(r.Key, r.Pcm, r.Rate, BackgroundWork.Build);
             _ready[r.Key] = r;
         }
     }

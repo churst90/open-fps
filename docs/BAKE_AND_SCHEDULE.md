@@ -105,6 +105,20 @@ between a baked and a live answer is a number this plan measures and a guard hol
   cycle are as they were. The tables' niceness 19 becomes the pool's: Build runs only off the floor, at nice 10. Measured on the busy street (Release, 12 cores, 40 s, empty cache): tables 0.93 cores before and 0.93
   after (0.92 with OPENFPS_POOL_CORES=2), one table ready in each run (the first takes 30 to 45 s), worst loop
   iteration 12.5 ms before, 10.5 ms after (17.3 ms with two pool cores, one-off), 0 refused short of a stage in all.
+  *Stage 1, steps 2, 3 and 5 as built.* The build and load work goes onto the pool as Build jobs, and the hosts start
+  it: the GTK and Windows clients call `WorkPool.Start(WorkPool.DefaultCores())` before the audio engine and
+  `Stop(drain: false)` after the session has stopped the mixer (nothing queued is worth waiting for at exit); the
+  lab's busy-street and city-load spikes start it the same way. `BackgroundWork.Run` (bird, rain, spatial,
+  reflection and one-off builds), `FlushToZero.Ahead` (voice builds, loudspeaker, cart and one-off renders), the
+  three climb tables, the cabin trims, the source fields, the tyre octave bands, the ear-timbre measure, the litter
+  seed and step, the air feed and the imported bodies are Build: the placement pass only polls them. The
+  `BeaconAids` tones stay on the .NET pool: the Accessibility layer may not reference Native (EnginePackages). The loaders that were
+  `BackgroundPriority.RunLowered` threads (geometry, tile acoustics, sky, people, pictures, the acoustic bake) are
+  `BackgroundPriority.RunOnPool` Build jobs. The door prewarm was a thread per door list; it is now a stepped job (one
+  door a step, back of the Build queue), with at most `cores - floor - 1` lists at once so one off-floor worker is
+  always free for the bake. No Build job waits on another, so a pool of two cores cannot deadlock on them. Not moved
+  (later steps): the traced reverb and late field, engine render pool, tail workers and acoustic worker (the
+  engine tables went in step 4). Outputs are equal to the bit: wire hash and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,

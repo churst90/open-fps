@@ -39,12 +39,13 @@ public static class EarTimbres
         if (folder.Length > 0) _byFolder[folder] = timbre;
     }
 
-    /// <summary>Measures a sound's samples on the thread pool, once per id.</summary>
-    public static void MeasureAsync(string soundId, float[] mono, int sampleRate)
+    /// <summary>Measures a sound's samples off the calling thread, once per id: on <paramref name="run"/> if given (the
+    /// audio's work pool; this project does not reach it), else the .NET thread pool.</summary>
+    public static void MeasureAsync(string soundId, float[] mono, int sampleRate, Action<Action>? run = null)
     {
         if (string.IsNullOrEmpty(soundId) || mono.Length == 0 || Has(soundId)) return;
         if (!_pending.TryAdd(soundId, 0)) return;
-        Task.Run(() =>
+        Action measure = () =>
         {
             try
             {
@@ -55,7 +56,8 @@ public static class EarTimbres
             {
                 Serilog.Log.Warning("Ear model: could not measure {Sound}: {Message}", soundId, ex.Message);
             }
-        });
+        };
+        if (run != null) run(measure); else Task.Run(measure);
     }
 
     /// <summary>Whether a measurement was asked for (finished or not).</summary>

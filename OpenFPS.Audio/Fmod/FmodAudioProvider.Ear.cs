@@ -254,7 +254,7 @@ public partial class FmodAudioProvider
                 }
             }
             finally { sound.unlock(p1, p2, l1, l2); }
-            EarTimbres.MeasureAsync(soundId, mono, rate);
+            EarTimbres.MeasureAsync(soundId, mono, rate, OpenFPS.Audio.Core.BackgroundWork.Build);
         }
         catch (Exception ex)
         {

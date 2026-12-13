@@ -231,6 +231,8 @@ public static class CityLoadSpike
         // work, and the lab keeps no render cache to make the doors cheap.
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new LabLevers() };
         string sounds = LabPaths.Sounds();
+        // The pool the game starts first, so the census and the jobs see the same workers.
+        OpenFPS.Native.Platform.WorkPool.Start(OpenFPS.Native.Platform.WorkPool.DefaultCores());
         var facade = new AudioEngineFacade(provider, paths: new AudioDataPaths(sounds, null, null));
         facade.InitializeSteppedByHand(sounds);
         if (!facade.IsInitialized) { Console.WriteLine("FAIL: provider init failed"); return 1; }
@@ -397,7 +399,7 @@ public static class CityLoadSpike
                         mapLoaded = true;
                         audio.NoteSceneLoading();
                         var bakeClock = Stopwatch.StartNew();
-                        BackgroundPriority.RunLowered("AcousticBake", () =>
+                        BackgroundPriority.RunOnPool("AcousticBake", () =>
                         {
                             try
                             {

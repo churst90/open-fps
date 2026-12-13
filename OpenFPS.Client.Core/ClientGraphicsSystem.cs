@@ -52,7 +52,7 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
 
     /// <summary>People's bodies, made from their ids (stage 7); null draws everyone as a stand-in figure.</summary>
-    public Crowd? People { get; init; } = new();
+    public Crowd? People { get; init; } = new() { Runner = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("People", work) };
 
     /// <summary>
     /// Where each person is in its stride, from the same <see cref="StrideAccumulator"/> that times their heard
@@ -269,7 +269,7 @@ public sealed class ClientGraphicsSystem
     public const double WetWaterSeconds = 5.0;
 
     /// <summary>Runs heavy work off the render thread: a niced thread in the game, in place in a test.</summary>
-    public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Sky", work);
+    public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("Sky", work);
 
     /// <summary>The twilight bands' sun heights, from Astronomy's own constants: civil, nautical, astronomical.</summary>
     public static readonly ClearSky.Twilight Bands = new(Sun.CivilAltitude, Sun.NauticalAltitude, Sun.AstronomicalAltitude);
@@ -332,7 +332,7 @@ public sealed class ClientGraphicsSystem
     // A new renderer has a new scene: nothing drawn in an old one is in it.
     private void ResetPictureState()
     {
-        _picture = new WorldPicture { Textures = new SurfaceTextures() };
+        _picture = new WorldPicture { Textures = new SurfaceTextures(), Runner = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("Pictures", work) };
         _textureFailuresLogged = 0;
         _appliedSky = null;
         // Nothing about the new scene's hidden light is taken on trust: one started a midnight join with the town lit
@@ -1870,7 +1870,7 @@ public sealed class ClientGraphicsSystem
             {
                 // An imported body is forty thousand triangles: made off this thread, and its stand-in drawn until it is.
                 if (!_importing.TryGetValue(preset, out var task))
-                    _importing[preset] = task = Task.Run(() => MeasuredBody.For(preset, fit, panel));
+                    _importing[preset] = task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MeasuredBody.For(preset, fit, panel), name: "Imported body");
                 if (!task.IsCompleted) return MeasuredBody.StandIn(preset, fit, panel);
                 if (task.IsFaulted) Serilog.Log.Warning(task.Exception, "Graphics: the imported body of {Preset} could not be made", preset);
                 built = task.IsCompletedSuccessfully ? task.Result : MeasuredBody.StandIn(preset, fit, panel);

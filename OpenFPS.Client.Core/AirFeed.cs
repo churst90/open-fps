@@ -61,7 +61,7 @@ internal sealed class AirFeed
         _builtAt = seconds;
         _builtAtEar = ear;
         var snapshot = world;
-        _building = Task.Run(() =>
+        _building = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () =>
         {
             var field = Build(snapshot, ear);
             var shelter = _shelter.At(snapshot.Geometry, ear, upwind, seconds);

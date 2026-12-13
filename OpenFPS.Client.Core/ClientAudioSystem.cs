@@ -430,7 +430,7 @@ public sealed class ClientAudioSystem : IAudioHost, IDisposable
             if (_litterSeed == null)
             {
                 var snapshot = world;
-                _litterSeed = Task.Run(() => SeedLitter(snapshot));
+                _litterSeed = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => SeedLitter(snapshot), name: "Litter seed");
             }
             else if (_litterSeed.IsCompletedSuccessfully)
             {
@@ -449,7 +449,7 @@ public sealed class ClientAudioSystem : IAudioHost, IDisposable
         var wind = _audio.Weather.Wind;
         float rain = _audio.Weather.Runoff.RainMmPerHour;
         var movers = _audio.Weather.Air?.Field.Movers.ToArray();
-        _litterStep = Task.Run(() => field.Step(wind, air: null, now, dt, rain, movers));
+        _litterStep = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => { field.Step(wind, air: null, now, dt, rain, movers); return true; }, name: "Litter step");
     }
 
     internal static LitterField SeedLitter(WorldSnapshot world)

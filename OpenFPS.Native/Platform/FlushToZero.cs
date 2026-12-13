@@ -70,11 +70,14 @@ public static class FlushToZero
     /// <inheritdoc cref="Run{T}(string, Func{T})"/>
     public static void Run(string what, Action work) => Run<bool>(what, () => { work(); return true; });
 
-    /// <summary>A render made ahead on the thread pool, flushed while it runs (<see cref="Run{T}"/>).</summary>
-    public static Task<T> Ahead<T>(string what, Func<T> work) => Task.Run(() => Run(what, work));
+    /// <summary>
+    /// A render made ahead as a Build job on the work pool, flushed while it runs (<see cref="Run{T}"/>; a pool worker
+    /// is flushed already, so this gives it back as found). Nothing that places sounds waits for it: the callers poll.
+    /// </summary>
+    public static Task<T> Ahead<T>(string what, Func<T> work) => WorkPool.Current.Run(JobClass.Build, () => Run(what, work), name: what);
 
     /// <inheritdoc cref="Ahead{T}(string, Func{T})"/>
-    public static Task Ahead(string what, Action work) => Task.Run(() => Run(what, work));
+    public static Task Ahead(string what, Action work) => WorkPool.Current.Run(JobClass.Build, () => Run<bool>(what, () => { work(); return true; }), name: what);
 
     private static uint Flushed(uint state) => WayHere() switch
     {

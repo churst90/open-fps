@@ -53,6 +53,8 @@ public static class Program
         }
 
         ApplicationConfiguration.Initialize();
+        // The work pool first, before anything asks it for a job; ClientRunner stops it after the session has stopped the mixer.
+        OpenFPS.Native.Platform.WorkPool.Start(OpenFPS.Native.Platform.WorkPool.DefaultCores());
         new ClientRunner(new AudioEngineFacade(OpenFPS.Client.Core.ClientAudioPaths.ForPlayer())).Run();
         Log.Information("Client shut down cleanly after {Sec:F0} s.", (DateTime.UtcNow - StartedUtc).TotalSeconds);
         Log.CloseAndFlush();

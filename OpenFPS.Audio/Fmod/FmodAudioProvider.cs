@@ -5272,7 +5272,7 @@ public partial class FmodAudioProvider : IAudioProvider
         if (_cabinTrims.TryGetValue(key, out eq)) return true;
         if (_trimsPending.TryAdd(key, 0)) _trimsAsked.Enqueue((key, dir));
         // Asked again every update until made, so one asked as the thread finished is not left waiting.
-        if (_trimsMaking.IsCompleted && !_trimsAsked.IsEmpty) _trimsMaking = System.Threading.Tasks.Task.Run(MakeCabinTrims);
+        if (_trimsMaking.IsCompleted && !_trimsAsked.IsEmpty) _trimsMaking = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => { MakeCabinTrims(); return true; }, name: "Cabin trims");
         return false;
     }
 
@@ -5392,7 +5392,7 @@ public partial class FmodAudioProvider : IAudioProvider
     private void AskField(OpenFPS.Acoustics.OpeningRoutes routes, int regionId, Vector3 listener, int listenerRegion, double now)
     {
         if (_fieldsPending.Add(regionId)) _fieldsAsked.Enqueue((routes, regionId, listener, listenerRegion, now));
-        if (_fieldsMaking.IsCompleted && !_fieldsAsked.IsEmpty) _fieldsMaking = System.Threading.Tasks.Task.Run(MakeFields);
+        if (_fieldsMaking.IsCompleted && !_fieldsAsked.IsEmpty) _fieldsMaking = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => { MakeFields(); return true; }, name: "Source fields");
     }
 
     /// <summary>Works out every field asked for. Thread pool; one at a time.</summary>

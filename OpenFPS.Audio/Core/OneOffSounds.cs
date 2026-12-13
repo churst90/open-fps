@@ -276,14 +276,18 @@ public sealed class OneOffSounds
         // The cars' windows after the first map's doors: every car has them, whatever the map.
         foreach (string key in keys.Concat(CarWindowKeys()))
             if (IsDoorModelKey(key) && _rendering.Add($"synth:{key}")) _toPrewarm.Enqueue(key);
-        // Threads of their own, never the pool: a pool thread that finished a render took the next from
-        // its own queue first, so every other Task.Run (rain survey, route build, a first-heard sound)
-        // waited for the doors. 71 s on twelve cores; a CI login past a 30-minute timeout (2026-10-07).
+        // Build jobs cut into steps of one door each, never a loop that holds a worker for the whole list: a pool
+        // thread that finished a render took the next from its own queue first, so every other Task.Run (rain
+        // survey, route build, a first-heard sound) waited for the doors (71 s on twelve cores; a CI login past a
+        // 30-minute timeout, 2026-10-07). A step that has more to do goes to the back of the Build queue, so
+        // whatever else was asked meanwhile runs between two doors.
         while (!_toPrewarm.IsEmpty && TryClaimPrewarmer())
         {
-            var thread = new System.Threading.Thread(Prewarmer) { IsBackground = true, Name = "Door prewarm" };
-            _work?.Track("Door prewarm", thread);
-            thread.Start(); Shutdown.Started(thread);
+            var done = new System.Threading.Tasks.TaskCompletionSource();
+            _work?.Track("Door prewarm", done.Task);
+            bool queued = OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(OpenFPS.Native.Platform.JobClass.Build,
+                () => PrewarmStep(done), name: "Door prewarm");
+            if (!queued) { System.Threading.Interlocked.Decrement(ref _prewarmers); done.TrySetResult(); return; }
         }
     }
 
@@ -301,26 +305,31 @@ public sealed class OneOffSounds
         }
     }
 
-    private void Prewarmer()
+    /// <summary>One door of the list, rendered; true while there is more, so the pool queues the next behind what waits.</summary>
+    private bool PrewarmStep(System.Threading.Tasks.TaskCompletionSource done)
     {
-        OpenFPS.Native.Platform.FlushToZero.ThisThread("Door prewarm");
-        do
+        if (!_closing && _toPrewarm.TryDequeue(out var key))
         {
-            while (!_closing && _toPrewarm.TryDequeue(out var key))
+            string id = $"synth:{key}";
+            try
             {
-                string id = $"synth:{key}";
-                try { _rendered.Enqueue(AtMixerRate(id, RenderDoorKey(key, _fullScaleDb, _audio.DoorRenders))); }
-                // An exception here would end the process; a door that will not render is silent.
-                catch (Exception ex) { Serilog.Log.Warning(ex, "[DOOR] prewarm of {Key} failed", key); }
+                // The worker is flushed already; Run gives it back as found.
+                OpenFPS.Native.Platform.FlushToZero.Run("Door prewarm", () =>
+                    _rendered.Enqueue(AtMixerRate(id, RenderDoorKey(key, _fullScaleDb, _audio.DoorRenders))));
             }
-            System.Threading.Interlocked.Decrement(ref _prewarmers);
+            // An exception here would end the process; a door that will not render is silent.
+            catch (Exception ex) { Serilog.Log.Warning(ex, "[DOOR] prewarm of {Key} failed", key); }
+            if (!_closing) return true;
         }
+        System.Threading.Interlocked.Decrement(ref _prewarmers);
         // A key queued between the last look and leaving would wait for the next map.
-        while (!_closing && !_toPrewarm.IsEmpty && TryClaimPrewarmer());
+        if (!_closing && !_toPrewarm.IsEmpty && TryClaimPrewarmer()) return true;
+        done.TrySetResult();
+        return false;
     }
 
-    /// <summary>Door renders made at once while prewarming.</summary>
-    private const int PrewarmThreads = 4;
+    /// <summary>Door renders made at once while prewarming: four, but one worker off the floor is always left to the rest of the Build queue (a door step is seconds and cannot be cut).</summary>
+    private static int PrewarmThreads => Math.Max(1, Math.Min(4, OpenFPS.Native.Platform.WorkPool.Current.Cores - OpenFPS.Native.Platform.WorkPool.Current.Floor - 1));
 
     /// <summary>Sounds asked for and not yet handed to the mixer: the prewarm, until the first update.</summary>
     internal int RendersOutstanding => _rendering.Count;

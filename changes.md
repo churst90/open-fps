@@ -20,6 +20,12 @@
   block is the faithful one (the IR is blocked at the simulator's own frame, so a convolution at 4096 reads it wrong),
   and the silence after 0.6 s at some points is the scene's, not the convolution's. Wire hash and door fingerprint do
   not move.
+- **Build and load work moves onto the work pool (2026-12-13, docs/BAKE_AND_SCHEDULE.md stage 1, steps 2, 3, 5).**
+  The one-off Task.Run and niced-thread builds (voice and one-off renders, climb tables, cabin trims, source fields,
+  tyre bands, ear timbres, litter, air feed, imported bodies) and the loaders (geometry, tile acoustics, sky, people,
+  pictures, the acoustic bake) are Build jobs on `WorkPool`. The door prewarm is cut into one-door steps instead of holding a thread per list. The clients and the
+  lab start the pool before the audio engine. Nothing placed or rendered changes: wire hash and door fingerprint
+  do not move.
 - **Thunder and glass no longer cut their work by the machine's cores (2026-12-13).** Thunder dealt its pieces to
   clamp(cores/2, 1, 4) buffers and a tempered pane dealt its dice and fragments to clamp(cores/2, 1, 6) workers, each
   worker with its own random stream, so the float sums and which dice fell when depended on the machine. They are now

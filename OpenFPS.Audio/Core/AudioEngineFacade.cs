@@ -191,7 +191,7 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
             _bank.Initialize(Paths.Sounds);
             // The tyres' octave bands take up to most of a second to build at a rate; begun now, the first car
             // heard does not wait for them.
-            _ = OpenFPS.Sound.Core.RollingOctaves.PrepareSoon(MixerRate);
+            _ = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => { OpenFPS.Sound.Core.RollingOctaves.Prepare(MixerRate); return true; }, name: "Tyre octave bands");
             _isInitialized = true;
             _voiceManager = new VoiceManager(this, _bank, 256) { Hearing = Hearing };
             Serilog.Log.Information("AudioEngine: Initialized with {MaxVoices} voices.", 256);

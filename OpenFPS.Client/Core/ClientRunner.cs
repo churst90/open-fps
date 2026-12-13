@@ -115,6 +115,7 @@ public class ClientRunner
                                 (DateTime.UtcNow - Program.StartedUtc).TotalSeconds);
         _isRunning = false;
         _session.Dispose();
+        OpenFPS.Native.Platform.WorkPool.Current.Stop(drain: false);
         _microphone.Dispose();
         _speech.Dispose();
     }

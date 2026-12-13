@@ -125,6 +125,8 @@ internal static partial class GtkClientProgram
 
         // Built before login so the session handles the login response itself; audio starts on a
         // background thread in BeginAudioInit.
+        // The work pool first, before anything asks it for a job; stopped after the session has stopped the mixer.
+        OpenFPS.Native.Platform.WorkPool.Start(OpenFPS.Native.Platform.WorkPool.DefaultCores());
         var audioEngine = new AudioEngineFacade(OpenFPS.Client.Core.ClientAudioPaths.ForPlayer());
         _shell = new GtkClientShell(_speech, onQuit: QuitApp, onCue: cue => _session?.Ui.Play(cue));
         _session = new ClientGameSession(_network, _speech, _shell, audioEngine,
@@ -184,6 +186,7 @@ internal static partial class GtkClientProgram
         // Already stopped by QuitApp; this catches a main loop that ended some other way.
         _shell.StopGraphics();
         _session.Dispose();
+        OpenFPS.Native.Platform.WorkPool.Current.Stop(drain: false);
         _speech.Dispose();
         Serilog.Log.Information("Client shut down cleanly.");
         Serilog.Log.CloseAndFlush();

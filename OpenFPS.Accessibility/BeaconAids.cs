@@ -75,6 +75,7 @@ public sealed class BeaconAids
         _prefs = prefs ?? BeaconPreferences.Load();
         _acoustics = acoustics;
         // Made now, off the thread that places sounds: on its first pass it cost that pass about 10 ms.
+        // Left on the .NET pool: this package may not reach the work pool (its layer), and the wait is on the first update.
         _tones = System.Threading.Tasks.Task.Run(MakeTones);
     }
 

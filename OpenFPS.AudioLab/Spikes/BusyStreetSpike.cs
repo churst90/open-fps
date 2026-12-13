@@ -149,6 +149,8 @@ public static class BusyStreetSpike
         // rule=old: the pool first come, first served, as before 2026-10-17.
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new LabLevers { FirstComeStages = Arg(args, "rule") == "old" } };
         string sounds = LabPaths.Sounds();
+        // The pool the game starts first, so the census and the jobs see the same workers.
+        OpenFPS.Native.Platform.WorkPool.Start(OpenFPS.Native.Platform.WorkPool.DefaultCores());
         var facade = new AudioEngineFacade(provider, paths: new AudioDataPaths(sounds, null, null));
         facade.InitializeSteppedByHand(sounds);
         if (!facade.IsInitialized) { Console.WriteLine("FAIL: provider init failed"); return 1; }
@@ -701,6 +703,8 @@ public static class BusyStreetSpike
         // Its comparison is a voice stopped outright, which StopSound no longer does (LabLevers.HardStops).
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new LabLevers { HardStops = true } };
         string sounds = LabPaths.Sounds();
+        // The pool the game starts first, so the census and the jobs see the same workers.
+        OpenFPS.Native.Platform.WorkPool.Start(OpenFPS.Native.Platform.WorkPool.DefaultCores());
         var facade = new AudioEngineFacade(provider, paths: new AudioDataPaths(sounds, null, null));
         var clock = System.Diagnostics.Stopwatch.StartNew();
         facade.InitializeSteppedByHand(sounds);

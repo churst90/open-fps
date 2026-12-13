@@ -2900,7 +2900,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     /// <summary>A tyre's climb over a rail met this many buckets off square: made, or asked for and null.</summary>
     private EnvelopeClimb? RailClimb(TyreEnvelopeKey tyre, int angle)
     {
-        var task = _climbs.GetOrAdd((tyre, angle), k => Task.Run(() => MakeRailClimb(k.Tyre, k.Angle)));
+        var task = _climbs.GetOrAdd((tyre, angle), k => OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MakeRailClimb(k.Tyre, k.Angle), name: "Rail climb"));
         return task.IsCompletedSuccessfully ? task.Result : null;
     }
 
@@ -3024,7 +3024,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     private EnvelopeClimb? CoverClimb(TyreEnvelopeKey tyre, int radiusCm, int sunkMm, int offset)
     {
-        var task = _coverClimbs.GetOrAdd((tyre, radiusCm, sunkMm, offset), k => Task.Run(() => MakeCoverClimb(k.Tyre, k.RadiusCm, k.SunkMm, k.Offset)));
+        var task = _coverClimbs.GetOrAdd((tyre, radiusCm, sunkMm, offset), k => OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MakeCoverClimb(k.Tyre, k.RadiusCm, k.SunkMm, k.Offset), name: "Cover climb"));
         return task.IsCompletedSuccessfully ? task.Result : null;
     }
 
@@ -3120,7 +3120,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     private EnvelopeClimb? JointClimb(TyreEnvelopeKey tyre, int rise, int slotMm, int recessMm)
     {
-        var task = _jointClimbs.GetOrAdd((tyre, rise, slotMm, recessMm), k => Task.Run(() => MakeJointClimb(k.Tyre, k.Rise, k.SlotMm, k.RecessMm)));
+        var task = _jointClimbs.GetOrAdd((tyre, rise, slotMm, recessMm), k => OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MakeJointClimb(k.Tyre, k.Rise, k.SlotMm, k.RecessMm), name: "Joint climb"));
         return task.IsCompletedSuccessfully ? task.Result : null;
     }
 
