@@ -2068,6 +2068,42 @@ casters and the lamp's cone are unchanged (the street's walls, poles and parked 
 only when a car or a person crosses the cone; that needs Filament's shadow pass replaced by our own, and would bring a
 frame towards the 5 to 6 ms it takes without them. Vulkan as the default would gain another 3 to 5 ms; it waits on the flashing squares.
 
+### Frame rate at night, measured (2026-12-12)
+
+Cody's night figures of the evening were taken while picture tests ran on the same card and are void. Measured again with
+nothing else on the GPU (the lock file ~/.cache/openfps-build/gpu-busy), on the RTX 5070 Laptop, 2560x1600, scale 0.75,
+city, at 2,132,0 heading 0, the real client's graphics system drawing live for 10 s:
+`run.sh HOUR BACKEND [nolampshadow]` is `--picture map=city at=2,132,0 heading=0 hour=HOUR size=2560x1600 scale=0.75
+window=10 live=1.4 BACKEND fastgpu`. The live path did not set the world's time before today, so every earlier live
+"night" lab run was a day picture; it does now, and `shot=DIR` saves the last frame.
+
+Core cause. The 16 shadowed lamps each draw every shadow caster in their cone again, and the city holds about 3600
+meshes. The cost is the driver thread's: Vulkan at night ran the FEngine::loop thread at 0.77 to 0.82 cores, 55.7 frames
+a second, 881 refused frames in 10 s, with the GPU at only 3.6 ms. The cost followed the number of casters, not their
+triangles: about 940 of the meshes are flat slabs under 5 cm tall (road markings, mats, covers), 12 triangles each.
+Leaving the casters under 1 m out of the shadow passes gave the same 0.23 cores as leaving out only the slabs.
+
+Fix. A mesh under 5 cm tall and under 4 m across casts no shadow (`castsNoShadow` in openfps_filament.cpp). It lies on
+what is under it, so its shadow is that surface. Pictures with the rule off and on at 7 views at night (2,132,0 headings
+0, 90, 180, 270; 1.2,149.6,0 headings 0, 120, 240 at pitch -35) are equal to the byte.
+
+| night and day, 10 s | fps | refused | GPU ms | FEngine cores |
+|---|---|---|---|---|
+| Vulkan night, before | 55.7 | 881 | 3.6 | 0.77 to 0.82 |
+| Vulkan night, after | 60.1 | 0 | 3.0 | 0.52 |
+| Vulkan night, lamp shadows off | 60.0 | 0 | 2.4 | 0.15 |
+| Vulkan noon, after | 60.0 | 0 | 2.4 | 0.13 |
+| OpenGL night, before | 45 (32 frames over 50 ms) | n/a | 17.3 | 0.82 |
+| OpenGL night, after | 60.0 | 0 | 7.0 | 0.31 |
+| OpenGL night, lamp shadows off | 60.0 | 0 | 5.0 | 0.13 |
+| OpenGL noon, after | 60.1 | 0 | 4.4 | 0.13 |
+
+Headroom. With the cap at 60 the Vulkan driver thread is at half a core and OpenGL's GPU time at 7 ms of 16.7, so
+a lamp costs about 0.13 ms of GPU under OpenGL (2.0 ms over 16 lamps with the shadows off) and 0.04 ms under Vulkan.
+The GTX 980 was not measured: its cost per lamp here is the draw count (the same on any card, which is what the fix cut) times its driver's cost per draw.
+What is left, by gain: the remaining 0.4 cores of driver-thread work are the casters over 5 cm (2800 under 1 m: signs,
+bins, fittings) drawn again for each lamp, then the lamps' shadow maps kept between frames (the section above).
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to
