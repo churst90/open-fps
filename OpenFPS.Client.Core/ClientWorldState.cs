@@ -29,23 +29,53 @@ public class ClientWorldState
     public OpenFPS.Sound.Hearing.HearingSettings Hearing { get; set; } = new();
 
     private readonly ConcurrentDictionary<int, EntityDefinition> _definitions = new();
-    private readonly ConcurrentDictionary<int, Transform> _serverTransforms = new();
+    /// <summary>Each thing's interpolated transform, and the velocity the audio is given with it, written in place
+    /// (PlacedThing).</summary>
+    private readonly ConcurrentDictionary<int, PlacedThing> _placed = new();
+
+    private void Put(int id, in Transform transform)
+    {
+        if (_placed.TryGetValue(id, out var cell)) cell.Put(transform);
+        else _placed[id] = new PlacedThing(transform);
+    }
+
+    private void Put(int id, in Transform transform, in Vector3 velocity)
+    {
+        if (_placed.TryGetValue(id, out var cell)) cell.Put(transform, velocity);
+        else
+        {
+            var made = new PlacedThing(transform);
+            made.Put(transform, velocity);
+            _placed[id] = made;
+        }
+    }
+
+    private bool TryPlaced(int id, out Transform transform)
+    {
+        if (_placed.TryGetValue(id, out var cell)) { transform = cell.Transform; return true; }
+        transform = default;
+        return false;
+    }
+
+    /// <summary>The server's word of a thing: its transform, or <paramref name="otherwise"/> if it has none.</summary>
+    private Transform PlacedOr(int id, in Transform otherwise) => _placed.TryGetValue(id, out var cell) ? cell.Transform : otherwise;
 
     /// <summary>The interpolated transform of one entity, whether or not its definition has arrived.
     /// Diagnostic and test access.</summary>
     public bool TryGetInterpolatedTransform(int entityId, out Transform transform)
-        => _serverTransforms.TryGetValue(entityId, out transform);
+        => TryPlaced(entityId, out transform);
 
     /// <summary>...with its velocity as the audio is given it. Diagnostic and test access.</summary>
     public bool TryGetInterpolatedMotion(int entityId, out Transform transform, out Vector3 velocity)
     {
-        velocity = _serverVelocities.GetValueOrDefault(entityId);
-        return _serverTransforms.TryGetValue(entityId, out transform);
+        velocity = default;
+        if (!_placed.TryGetValue(entityId, out var cell)) { transform = default; return false; }
+        transform = cell.Read(out velocity, out _);
+        return true;
     }
 
     /// <summary>Every entity that has an interpolated transform. Diagnostic and test access.</summary>
-    public ICollection<int> InterpolatedIds() => _serverTransforms.Keys;
-    private readonly ConcurrentDictionary<int, Vector3> _serverVelocities = new();
+    public ICollection<int> InterpolatedIds() => _placed.Keys;
     private readonly ConcurrentDictionary<int, float> _serverTyreDemand = new();
     /// <summary>Each vehicle's horn, siren, lamp and indicator switches as last sent (EntityState.Signals).</summary>
     private readonly ConcurrentDictionary<int, ushort> _serverSignals = new();
@@ -294,8 +324,7 @@ public class ClientWorldState
     public void Clear(Vector3 size)
     {
         _definitions.Clear();
-        _serverTransforms.Clear();
-        _serverVelocities.Clear();
+        _placed.Clear();
         _serverTyreDemand.Clear();
         _serverSignals.Clear();
         _serverLevers.Clear();
@@ -362,7 +391,7 @@ public class ClientWorldState
     {
         _definitions.TryGetValue(def.EntityId, out var before);
         _definitions[def.EntityId] = def;
-        _serverTransforms[def.EntityId] = def.Transform;
+        Put(def.EntityId, def.Transform);
         if (def.Collider.Form is { Kind: OpenFPS.Geometry.ShapeKind.Mesh } meshForm) Meshes.Want(meshForm.Mesh, def.EntityId);
         Geometry.Note(before, def);
 
@@ -536,8 +565,7 @@ public class ClientWorldState
         {
             bool known = _definitions.TryRemove(id, out var gone);
             if (gone != null) Geometry.Note(gone, null);
-            known |= _serverTransforms.TryRemove(id, out _);
-            _serverVelocities.TryRemove(id, out _);
+            known |= _placed.TryRemove(id, out _);
             _serverTyreDemand.TryRemove(id, out _);
             _serverSignals.TryRemove(id, out _);
             _serverLevers.TryRemove(id, out _);
@@ -856,9 +884,8 @@ public class ClientWorldState
     /// tyres and horn.</summary>
     private void Place(int id, Transform transform, Vector3 velocity, in EntityState said)
     {
-        _serverTransforms[id] = transform;
+        Put(id, transform, velocity);
         Geometry.NoteMoved(id);
-        _serverVelocities[id] = velocity;
         _serverTyreDemand[id] = said.TyreDemandFraction;
         _serverSignals[id] = said.Signals;
         _serverLevers[id] = said.LeverFraction;
@@ -881,7 +908,7 @@ public class ClientWorldState
                     _slides[id] = _slides[id] with { SaidAt = Math.Min(_slides[id].SaidAt, now - ContactSlides.HeldSeconds) };
             var nearest = said.Slides
                 .Where(s => _definitions.ContainsKey(s.EntityId) && !string.IsNullOrEmpty(s.Key))
-                .OrderBy(s => Vector3.DistanceSquared(_serverTransforms.TryGetValue(s.EntityId, out var t) ? t.Position
+                .OrderBy(s => Vector3.DistanceSquared(TryPlaced(s.EntityId, out var t) ? t.Position
                                                       : _definitions[s.EntityId].Transform.Position, listener))
                 .ThenBy(s => s.EntityId)
                 .Take(LooseContacts.VoicesAtOnce);
@@ -916,9 +943,8 @@ public class ClientWorldState
     {
         foreach (var s in states)
         {
-            _serverTransforms[s.EntityId] = s.Transform.ToTransform();
+            Put(s.EntityId, s.Transform.ToTransform(), s.LinearVelocity);
             Geometry.NoteMoved(s.EntityId);
-            _serverVelocities[s.EntityId] = s.LinearVelocity;
             _serverTyreDemand[s.EntityId] = s.TyreDemandFraction;
             _serverSignals[s.EntityId] = s.Signals;
             _serverLevers[s.EntityId] = s.LeverFraction;
@@ -995,18 +1021,21 @@ public class ClientWorldState
         // Only what differs from the base is held over it: a copy of every placed entity was 28 MB a second of
         // garbage at a city login (docs/EFFICIENCY.md, stage 3), and most of them stand still.
         int changed = 0;
-        foreach (var (id, _) in _serverVelocities)
-            if (shared.Entities.TryGetValue(id, out var was)) changed += Over(snap, id, was);
+        foreach (var (id, cell) in _placed)
+        {
+            cell.Read(out _, out bool said);
+            if (said && shared.Entities.TryGetValue(id, out var was)) changed += Over(snap, id, was);
+        }
         foreach (var (id, _) in _serverWheels)
-            if (!_serverVelocities.ContainsKey(id) && shared.Entities.TryGetValue(id, out var was)) changed += Over(snap, id, was);
+            if (!(_placed.TryGetValue(id, out var cell) && cell.HasVelocity) && shared.Entities.TryGetValue(id, out var was)) changed += Over(snap, id, was);
         _lastChanged = changed;
-        snap.DynamicEntities.EnsureCapacity(shared.DynamicIds.Count);
-        foreach (int id in shared.DynamicIds) snap.DynamicEntities.Add(snap.Entities[id]);
-
-        snap.AudioEntityIds.AddRange(shared.AudioIds);
-        AddSlides(snap);
-        snap.RegionEntityIds.AddRange(shared.RegionIds);
-        snap.MarkerEntityIds.AddRange(shared.MarkerIds);
+        // The moving things read from the table, not copied: a slide put on one below is not in this list, as it
+        // never was, so a slide that writes first freezes the list as it stands.
+        snap.DynamicEntities.Over(snap.Entities, shared.DynamicIds);
+        snap.AudioEntityIds = shared.AudioIds;
+        snap.RegionEntityIds = shared.RegionIds;
+        snap.MarkerEntityIds = shared.MarkerIds;
+        AddSlides(snap, shared);
 
         // The static solids as triangles, as far as the last build has them (ClientGeometry).
         if (Triangles)
@@ -1015,7 +1044,7 @@ public class ClientWorldState
             var (world, stale, unindexed) = Geometry.ForSnapshot(
                 CollectForGeometry,
                 id => _definitions.ContainsKey(id),
-                id => _serverTransforms.TryGetValue(id, out var t) ? (true, t.Position, t.Rotation) : (false, default, default));
+                id => TryPlaced(id, out var t) ? (true, t.Position, t.Rotation) : (false, default, default));
             snap.Geometry = world;
             snap.GeometryStale = stale;
             snap.UnindexedStatics = unindexed;
@@ -1072,12 +1101,15 @@ public class ClientWorldState
     private EntitySnapshot EntityOf(int id, EntityDefinition def)
     {
         // Only a state sets a velocity: a definition alone puts the transform it came with.
-        bool placed = _serverVelocities.TryGetValue(id, out var velocity);
+        Transform transform = def.Transform;
+        Vector3 velocity = default;
+        bool placed = false;
+        if (_placed.TryGetValue(id, out var cell)) transform = cell.Read(out velocity, out placed);
         return new EntitySnapshot
         {
             Id = id,
             Definition = def,
-            Transform = _serverTransforms.GetValueOrDefault(id, def.Transform),
+            Transform = transform,
             Unplaced = !placed,
             Velocity = velocity,
             TyreDemand = _serverTyreDemand.GetValueOrDefault(id, 0f),
@@ -1090,7 +1122,7 @@ public class ClientWorldState
 
     /// <summary>The slides heard now, on their things: a key and a slip each, and among the things heard; your sleeve
     /// brushing a wall on the wall, where it touches.</summary>
-    private void AddSlides(WorldSnapshot snap)
+    private void AddSlides(WorldSnapshot snap, SnapshotBase shared)
     {
         double now = Clock.Now;
         lock (_slides)
@@ -1106,8 +1138,9 @@ public class ClientWorldState
                 }
                 thing.Slide = slide.Key;
                 thing.Lever = quiet >= ContactSlides.HeldSeconds ? 0f : slide.Slip;
+                snap.DynamicEntities.Freeze();
                 snap.Entities[id] = thing;
-                if (!_audioEntityIds.ContainsKey(id)) snap.AudioEntityIds.Add(id);
+                if (!_audioEntityIds.ContainsKey(id)) AddAudible(snap, shared, id);
             }
             foreach (int id in _slidesGone) _slides.Remove(id);
 
@@ -1122,18 +1155,27 @@ public class ClientWorldState
                     wall.Slide = b.Key;
                     wall.Lever = quiet >= WallBrush.HeldSeconds ? 0f : b.Slip;
                     wall.SlideOffset = Vector3.Transform(b.Where - wall.Transform.Position, Quaternion.Inverse(wall.Transform.Rotation));
+                    snap.DynamicEntities.Freeze();
                     snap.Entities[b.Id] = wall;
-                    if (!_audioEntityIds.ContainsKey(b.Id)) snap.AudioEntityIds.Add(b.Id);
+                    if (!_audioEntityIds.ContainsKey(b.Id)) AddAudible(snap, shared, b.Id);
                 }
             }
         }
+    }
+
+    /// <summary>Hears <paramref name="id"/> in the snapshot, which then has an audible list of its own: the shared one
+    /// is every snapshot's.</summary>
+    private static void AddAudible(WorldSnapshot snap, SnapshotBase shared, int id)
+    {
+        if (ReferenceEquals(snap.AudioEntityIds, shared.AudioIds)) snap.AudioEntityIds = new List<int>(shared.AudioIds);
+        snap.AudioEntityIds.Add(id);
     }
 
     /// <summary>Every definition with the transform a snapshot would give it: what a geometry build reads.</summary>
     private IEnumerable<(EntityDefinition, Transform)> CollectForGeometry()
     {
         foreach (var kv in _definitions)
-            yield return (kv.Value, _serverTransforms.GetValueOrDefault(kv.Key, kv.Value.Transform));
+            yield return (kv.Value, PlacedOr(kv.Key, kv.Value.Transform));
     }
 
     /// <summary>A fixed thing nothing can bump into (so in neither the static grid nor the moving things)
@@ -1539,7 +1581,7 @@ public class ClientWorldState
         {
             if (!_definitions.TryGetValue(id, out var def)) continue;
             var sid = def.SoundEmitter.SoundId!;
-            crowns.Add(new WoodChorus.Crown(id, _serverTransforms.TryGetValue(id, out var t) ? t.Position : def.Transform.Position, sid[8..]));
+            crowns.Add(new WoodChorus.Crown(id, TryPlaced(id, out var t) ? t.Position : def.Transform.Position, sid[8..]));
             sample ??= def;
         }
         // By id: the dictionary lists the crowns in an order that follows the processor count, and the woods
@@ -1596,7 +1638,7 @@ public class ClientWorldState
         foreach (var kvp in _definitions)
         {
             if (kvp.Value.Type == EntityType.Player || IsWood(kvp.Key)) continue;
-            var transform = _serverTransforms.GetValueOrDefault(kvp.Key);
+            TryPlaced(kvp.Key, out var transform);
             float d = Vector3.Distance(pos, transform.Position);
             if (d < bestDist || (d == bestDist && kvp.Key < bestId)) { bestDist = d; bestId = kvp.Key; }
         }

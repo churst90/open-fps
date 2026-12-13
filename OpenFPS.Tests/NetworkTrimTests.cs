@@ -284,10 +284,8 @@ public class NetworkTrimTests
 
     private static Vector3 Velocity(ClientWorldState world, int id)
     {
-        var field = typeof(ClientWorldState).GetField("_serverVelocities",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        var d = (System.Collections.Concurrent.ConcurrentDictionary<int, Vector3>)field.GetValue(world)!;
-        return d.GetValueOrDefault(id);
+        world.TryGetInterpolatedMotion(id, out _, out var velocity);
+        return velocity;
     }
 
     /// <summary>The old stream: everything every tick, as MemoryPack wrote the list.</summary>

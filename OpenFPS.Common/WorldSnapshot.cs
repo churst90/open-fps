@@ -14,21 +14,24 @@ namespace OpenFPS.Common;
 public class WorldSnapshot : IAcousticWorld
 {
     public readonly EntityTable Entities;
-    public readonly List<EntitySnapshot> DynamicEntities = new();
-    public readonly List<int> AudioEntityIds = new();
+    public readonly MovingEntities DynamicEntities = new();
+
+    /// <summary>Set once as a snapshot is built, to a list the snapshots built from the same definitions share:
+    /// nothing changes one after that.</summary>
+    public List<int> AudioEntityIds { get; set; } = new();
 
     /// <summary>
     /// Every entity that declares an acoustic region, so the per-frame check for a moved region (a lift,
     /// a vehicle's interior) does not walk the map: on a city of six thousand entities that was eleven
     /// times the work of the block.
     /// </summary>
-    public readonly List<int> RegionEntityIds = new();
+    public List<int> RegionEntityIds { get; set; } = new();
 
     /// <summary>
     /// Every fixed thing that is a beacon without being solid (the ends of stair flights): in neither the
     /// static grid nor <see cref="DynamicEntities"/>, so a list of its own rather than a walk of the map.
     /// </summary>
-    public readonly List<int> MarkerEntityIds = new();
+    public List<int> MarkerEntityIds { get; set; } = new();
 
     public WorldSnapshot() : this(new EntityTable()) { }
 

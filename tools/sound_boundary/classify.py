@@ -116,6 +116,7 @@ FILE_RULES = [
     (CO + 'HandReach.cs', 'b', '', 'whether a hand reaches a thing: client and server rule'),
     (CO + 'Components.cs', 'b', '', 'entity model'),
     (CO + 'EntityTable.cs', 'b', '', 'snapshots'),
+    (CO + 'MovingEntities.cs', 'b', '', 'snapshots'),
     (CO + 'WorldSnapshot.cs', 'b', '', 'snapshots'),
     (CO + 'AudioEvents.cs', 'b', '', 'network: the message carrying TransientSounds'),
     (CO + 'TransientSound.cs', 'c', 'Sound', 'a short sound by its physics; on the wire in WorldAudioEvent'),
