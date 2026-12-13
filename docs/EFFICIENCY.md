@@ -589,9 +589,10 @@ gen0 collections 2.35 to 2.45 a second to 1.35 to 1.57, gen1 0.30 to 0.20 to 0.2
 because only `SimStep` advances the interpolation (`UpdateInterpolation`) and `ContinuousUpdate` reads the same one
 (the build is stamped by the world version). The count per build is therefore the game's comparison.
 
-With the pictures' CPU side, day and night, three runs a side: the loop's own work a mean 0.49 to 0.51 ms an iteration
-either way (0.48 to 0.51 after), the snapshot's part 0.21 to 0.26 ms before and 0.20 to 0.29 after, interpolation 0.21
-to 0.23 either way, the network decode 0.004 to 0.014. The target of a worst iteration under 8 ms is not reached, and
+With the pictures' CPU side, day and night, three runs a side (a run more than a quarter off its pair was thrown out and
+run again): the loop's own work a mean 0.49 to 0.58 ms an iteration before and 0.47 to 0.51 after, the snapshot's part
+0.21 to 0.26 ms before and 0.19 to 0.22 after, interpolation 0.21 to 0.23 either way, the network decode 0.004 to 0.010
+before and 0.004 to 0.006 after. The target of a worst iteration under 8 ms is not reached, and
 not by the snapshot: the lab now records the slowest iterations with how much of each the collector paused the
 process. Iterations of 9 to 29 ms took the time in one part with 0 ms of collection pause in them (a snapshot build of
 28 ms against its 0.23 ms mean, an interpolation of 15 ms, a picture handoff of 14 ms), and iterations of 7.7 to 20 ms
