@@ -93,6 +93,118 @@ between a baked and a live answer is a number this plan measures and a guard hol
 Stage 0 runs beside nothing that measures. Stages 1 and 3 touch different files and may run side by side; stage 2
 follows stage 1.
 
+## Stage 0, measured 2026-12-13
+
+On the city, local main 4910b427, the lab on cores 12-23 with both test locks held. Two instruments:
+`--bake-tail` (the tail) and `--bake-pairs` (routes, barriers, the late field), in OpenFPS.AudioLab/Spikes. The
+tail's lab hooks in TracedReverb (a manual trace at a chosen point, its rays and threads) leave the game's path as it
+was. Spots are /tp x east, y north, z height.
+
+### Where the time goes
+
+Cores (CPU seconds a second) over 40 s after 15 s of warming, by thread group:
+
+| group | street, pictures' CPU side only | street, day pictures | street, night pictures |
+|---|---|---|---|
+| engines (EngineRender) | 3.67 | 4.09 | 4.57 |
+| acoustic worker | 0.97 | 1.02 | 0.97 |
+| engine tables | 0.89 | 0.90 | 0.88 |
+| thread pool | 0.35 | 0.54 | 0.48 |
+| FMOD mixer | 0.38 | 0.46 | 0.55 |
+| TracedReverb | 0.33 | 0.41 | 0.46 |
+| AudioUpdate (placement) | 0.32 | 0.38 | 0.42 |
+| audio engine thread | 0.23 | 0.28 | 0.33 |
+| TailWorker | 0.21 | 0.29 | 0.37 |
+| LateField | 0.13 | 0.16 | 0.18 |
+| TracedEchoes | 0.06 | 0.07 | 0.08 |
+| pictures (render, driver, Filament) | 0.08 | 0.89 | 1.56 |
+| all | 7.76 | 9.66 | 11.08 |
+
+The game loop's work averages 0.45 / 0.62 / 0.85 ms (worst 11 / 22 / 34 ms). Sampled, the street's traced run says:
+TracedReverb spends 58 % of its thread reading its answer back (an impulse through a private convolution), not
+tracing; LateField 73 %. The acoustic worker's time is early reflections 53 %, the Steam Audio run 37 %, barriers
+20 %; the thread pool's is the snapshot's unindexed bodies 18 %, occlusion rays 12 %, engine echo faces 10 %.
+
+A city login: the scene's acoustic bake takes 429 ms, the mixer peaks at 32-34 %, the worst placement pass is 50 ms
+in the first second (29 ms of it starting emitters) and 16-21 ms from 10 s on. The traced login had 14 starved
+blocks, the clean one none.
+
+What depends only on fixed geometry: the tail (TracedReverb, 0.33-0.46 cores) and the late field (0.13-0.18), less
+the doors; the routes' graph; and of the worker's barriers and direct path, the clear lines, which are its cheap
+part. That is about half a core of the street's eight to eleven, and two thirds of that half is the read-back.
+The engines are four cores and the pictures up to one and a half. So the bake saves little time by itself; what it
+buys is a steadier tail and late field at a fixed cost, and the cores it frees are small beside the read-back fix
+and decision 5's engine tables.
+
+### The ground to bake
+
+Standable floor, from the geometry (a ray down every metre): 1.07 km2, of which 107,497 m2 (10 %) is in the 504
+rooms and the rest out of doors; 237 of the 741 regions are open-air places. The tail's standing spots, by the
+game's own StandingSpots: 265,424 at 2 m, 66,809 at 4 m, 16,634 at 8 m, about 9 % of them indoors. Floors reach 11
+in the tallest tower.
+
+### The tail
+
+- Two live traces at one point agree on level and clarity (C80, C50) to the JND everywhere. They do not agree on
+  decay time or late direction: indoors T20 is within 5 % for 70 % of trace pairs, late direction within 20 degrees
+  for 48-60 %. SmoothTail's average is no steadier (T20 53 %). No bake can beat that floor, so for decay and late
+  direction the bar is the live-live spread, not the standard's JND (Cody, 2026-12-13: no worse than live).
+- Baked against live, 348 off-grid points, inside the JND at 1 kHz, blended only between grid points in the same
+  place (the floor within 2 m and a clear line between them; without that test indoor level falls from 83 % to 70 %):
+
+  | group | live-live (level / EDT / T20 / C80) | 2 m | 4 m | 8 m |
+  |---|---|---|---|---|
+  | indoor (120) | 100 / 84 / 70 / 99 % | 87 / 60 / 51 / 86 % | 83 / 40 / 46 / 73 % | 78 / 37 / 47 / 67 % |
+  | upper floors (60) | 100 / 100 / 83 / 97 % | 93 / 90 / 73 / 75 % | 88 / 82 / 60 / 62 % | 90 / 82 / 55 / 53 % |
+  | hard (48) | 100 / 75 / 69 / 98 % | 67 / 25 / 42 / 73 % | 58 / 10 / 38 / 54 % | 64 / 16 / 38 / 49 % |
+
+  The indoor median error at 4 m is 0.3 dB in level, 0.5 dB in C80 and about 7 % in decay. The worst points are
+  against hard walls where the decay is 0.08-0.10 s, so 5 % is 5 ms: /tp -264.9 -12.9 0.1, /tp -264.9 -108.1 0.1,
+  and indoors /tp 200.6 82.1 6.9 (C80 20 dB off at 4 kHz) and /tp -35.6 44.4 5.6 (EDT 1.16 s against 0.66 s).
+- Out of doors, 111 of 120 points have the 1 kHz tail 45 dB or more below the impulse: nothing to bake there but a
+  level, and a threshold can stop tracing it too (stage 2).
+- What a point holds, float16 and Brotli: the 9-channel response 245 KB (65 GB for the city at 2 m: out), the energy
+  field per band and 10 ms bin 4.7 KB, the figures per band 0.3 KB. 10 ms bins break EDT on short decays (90 % in
+  JND to 3 %), so the field needs fine bins in its first 100 ms.
+- Time: 24-29 traces a second on 12 cores; the city at 2 / 4 / 8 m in 3.1 h / 46 min / 12 min. Four times the
+  rays costs three times as long and gains nothing: the bake's error is the place, not the tracer's noise.
+- Reach: level settles with the geometry within 25 m of the point, decay time within 100 m; late direction never
+  settles. A cell's hash covers the geometry within 100 m (11 points measured; the shape is the finding).
+
+### Routes, barriers and the late field
+
+- Routes: the opening graph builds in 43 ms for the whole city (12 ms tile by tile with nothing changed), is 105 KB,
+  repeats bit for bit, and a route query takes 28 us. Nothing to gain by baking it per pair. A door is a switch of 52
+  bytes per door opening; the rooms' absorption is recomputed from the switches. A route's reach is its length, up to
+  17 times the straight distance (p90 4.4).
+- Barriers and the direct answer repeat bit for bit. A clear line costs 0.8 us live; the cost is in the minority
+  under cover or near walls (0.3-1.3 ms). A baked grid holds the clear lines (98-100 % within 1 dB at 4-8 m) and not
+  the hard ones (under cover 33-78 %, against walls 11-33 %, doorways 0 %). The bake would save time only where it
+  is right, which is where the live answer is already cheap.
+- Early reflections, 363 us median a pair (p90 1.3 ms), are a third of the worker; they repeat bit for bit but were
+  not tried baked.
+- The late field costs about 10 ms a source, ten times everything else for a pair. Two live traces in a room agree
+  to 0.08 dB median (0.46 dB at most). Baked per room with a 4 m listener grid and an 8 m source grid, 201 pairs:
+  80 % within 1 dB, median 0.49 dB, worst 3.3 dB (8 m listener grid 77 %, worst 4.3 dB). The blended direction is
+  about 40 degrees off: bake the ratio, keep the direction live. Corridors and stairwells get no 8 m source point and
+  stay live. In the open the field's reference gathers nothing, so it gives no answer and the game plays the
+  enclosure stand-in; out there there is nothing to bake. Rooms only: 6,700 listeners, 15 MB within 100 m, about an
+  hour on 10 cores, and fewer than that since the field answers only for sources in the listener's own place.
+
+### What stage 3 builds
+
+1. The tail: 2 m in rooms and at hard places, 8 m out of doors where the tail is not quiet, about 41,000 traces,
+   half an hour on 12 cores, 13 MB as figures with early bins or about 190 MB as the energy field. Cells of 64 m
+   keyed by the geometry within 100 m. The same-place blend. The game's 8192 rays.
+2. The late field's ratio per room: 4 m listener grid, 8 m source grid, never a zero blended with a non-zero,
+   direction live; corridors, stairwells and unbaked cells live.
+3. Not built: the routes (live is already cheap), barriers and the direct answer (the bake is right only where live
+   is cheap), early reflections (they stay live, paced by significance in stage 2).
+
+Found on the way, not part of the bake: TracedReverb and LateField spend more time reading their answer out of
+Steam Audio than tracing it (58 % and 73 % of their threads; 63-120 ms a read against 11-68 ms a trace). The game
+does that four times a second; reading back only what is used is a stage 1 job.
+
 ## The library and Sean
 
 The pool, the significance and the bake's reader and writer belong in the library: the pools they replace are in
@@ -113,6 +225,15 @@ each change, and Sean hears of it before the first release that has it (decision
    within the smallest differences a listener notices (ISO 3382-1: about 5 % of the decay time, 1 dB of level and
    of clarity), at points between the grid's and at hard ones: doorways, under overhangs, against walls. Then
    Cody hears baked and live side by side at `/tp` spots, and once approved the numbers become a stored guard.
+   Answered further 2026-12-13, after stage 0: the live tracer misses the standard's 5 % against itself for decay
+   time and late direction, so for those two the bar is no worse than live against live; level and clarity keep
+   the standard's 1 dB.
 4. Sean: answered 2026-12-12, told when the first library version with the pool is tagged.
 5. Near engines on a crowded street: answered 2026-12-13, the middle ones read their tables when a street is over
    budget; the loudest (within 6 dB) and the player's own car never do. Cody hears it in game before it stays.
+6. The pool's shape (stage 1's design): answered 2026-12-13, as recommended. Seven cores stay out of the pool for
+   the threads with their own deadlines (the mixer, the audio thread, AudioUpdate, the game loop, the render
+   thread and two for Filament), about 16 workers on 24, and `OPENFPS_POOL_CORES` overrides it. Steam Audio's
+   simulators run one thread each on a pool worker instead of their own hidden threads, measured and then heard
+   on the busy street. The tail workers keep their real-time lane for now, looked at again after the acoustic
+   worker moves. Half the pool serves only engines and placement, raised if the starve count says so.
