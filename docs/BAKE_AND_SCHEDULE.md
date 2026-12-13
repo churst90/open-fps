@@ -231,3 +231,9 @@ each change, and Sean hears of it before the first release that has it (decision
 4. Sean: answered 2026-12-12, told when the first library version with the pool is tagged.
 5. Near engines on a crowded street: answered 2026-12-13, the middle ones read their tables when a street is over
    budget; the loudest (within 6 dB) and the player's own car never do. Cody hears it in game before it stays.
+6. The pool's shape (stage 1's design): answered 2026-12-13, as recommended. Seven cores stay out of the pool for
+   the threads with their own deadlines (the mixer, the audio thread, AudioUpdate, the game loop, the render
+   thread and two for Filament), about 16 workers on 24, and `OPENFPS_POOL_CORES` overrides it. Steam Audio's
+   simulators run one thread each on a pool worker instead of their own hidden threads, measured and then heard
+   on the busy street. The tail workers keep their real-time lane for now, looked at again after the acoustic
+   worker moves. Half the pool serves only engines and placement, raised if the starve count says so.
