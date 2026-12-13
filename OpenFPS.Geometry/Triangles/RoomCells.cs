@@ -68,62 +68,73 @@ public sealed class RoomCells
     /// met framed (<paramref name="barriers"/>, the ones they were flooded with).</summary>
     public static RoomCells From(IReadOnlyDictionary<int, RoomFlood.Room> rooms, IReadOnlyList<RoomFlood.Barrier>? barriers = null)
     {
-        // Each list made its size at once: grown by doubling, a city's were hundreds of megabytes a flood.
-        int airCount = 0, edgeCount = 0;
-        foreach (var room in rooms.Values) { airCount += room.AirRuns.Count; edgeCount += room.EdgeRuns.Count; }
-        var spans = new List<Span>(airCount);
-        var flooded = new HashSet<int>();
-        var linings = new Dictionary<int, RoomFlood.Lining>();
-        Vector3 origin = Vector3.Zero;
-        var edges = new List<Span>(edgeCount);
-        var air = new Dictionary<int, (Vector3, Vector3, float)>();
-        foreach (var (id, room) in rooms)
+        // Each list made its size at once: grown by doubling, a city's were hundreds of megabytes a flood. The lists'
+        // rooms are the worker's scratch, kept from one flood to the next; only the spans handed out are new.
+        Vector3 floodOrigin = rooms.Count > 0 ? rooms.Values.First().Origin : Vector3.Zero;
+        var scratch = ScratchPool.Rent(floodOrigin);
+        try
         {
-            if (room.Unseeded || room.AirCount == 0) continue;
-            flooded.Add(id);
-            var lo = new Vector3(float.MaxValue); var hi = new Vector3(float.MinValue);
-            foreach (var r in room.AirRuns)
+            int airCount = 0, edgeCount = 0;
+            foreach (var room in rooms.Values) { airCount += room.AirRuns.Count; edgeCount += room.EdgeRuns.Count; }
+            var spans = scratch.Air;
+            spans.Clear();
+            if (spans.Capacity < airCount) spans.Capacity = airCount;
+            var flooded = new HashSet<int>();
+            var linings = new Dictionary<int, RoomFlood.Lining>();
+            Vector3 origin = Vector3.Zero;
+            var edges = scratch.Edges;
+            edges.Clear();
+            if (edges.Capacity < edgeCount) edges.Capacity = edgeCount;
+            var air = new Dictionary<int, (Vector3, Vector3, float)>();
+            foreach (var (id, room) in rooms)
             {
-                lo = Vector3.Min(lo, RoomFlood.CentreOf(r.X, r.Y, r.Z, room.Origin));
-                hi = Vector3.Max(hi, RoomFlood.CentreOf(r.X + r.Length - 1, r.Y, r.Z, room.Origin));
+                if (room.Unseeded || room.AirCount == 0) continue;
+                flooded.Add(id);
+                var lo = new Vector3(float.MaxValue); var hi = new Vector3(float.MinValue);
+                foreach (var r in room.AirRuns)
+                {
+                    lo = Vector3.Min(lo, RoomFlood.CentreOf(r.X, r.Y, r.Z, room.Origin));
+                    hi = Vector3.Max(hi, RoomFlood.CentreOf(r.X + r.Length - 1, r.Y, r.Z, room.Origin));
+                }
+                air[id] = (lo, hi, room.Volume);
+                if (room.Lining != null) linings[id] = room.Lining;
+                origin = room.Origin;
+                foreach (var r in room.AirRuns) spans.Add(new Span(RowOf(r.Y, r.Z), r.X, r.X + r.Length - 1, id));
+                foreach (var r in room.EdgeRuns) edges.Add(new Span(RowOf(r.Y, r.Z), r.X, r.X + r.Length - 1, id, true));
             }
-            air[id] = (lo, hi, room.Volume);
-            if (room.Lining != null) linings[id] = room.Lining;
-            origin = room.Origin;
-            foreach (var r in room.AirRuns) spans.Add(new Span(RowOf(r.Y, r.Z), r.X, r.X + r.Length - 1, id));
-            foreach (var r in room.EdgeRuns) edges.Add(new Span(RowOf(r.Y, r.Z), r.X, r.X + r.Length - 1, id, true));
+            // Rooms flooded apart can both hold a wall's or an opening's cells between them: the air's first, then the
+            // lower id, so whoever floods with whatever else, a cell is one room's.
+            var seedOf = new Dictionary<int, Vector3>();
+            foreach (var (id, room) in rooms) seedOf[id] = room.Seed;
+            Disjoint(spans, edges, seedOf, origin, scratch.Result, scratch.Cuts, scratch.Over);
+            // A room's air side by side in a row is one span, and so are its wall cells: merged in place.
+            var all = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(scratch.Result);
+            int kept = 0;
+            foreach (var s in all)
+            {
+                if (kept > 0 && all[kept - 1] is var last && last.Row == s.Row && last.Room == s.Room && last.Wall == s.Wall && last.X1 + 1 == s.X0)
+                    all[kept - 1] = last with { X1 = s.X1 };
+                else all[kept++] = s;
+            }
+            return new RoomCells(all[..kept].ToArray(), flooded, linings, origin, FloodOpenings.From(rooms, barriers ?? Array.Empty<RoomFlood.Barrier>()), air);
         }
-        // Rooms flooded apart can both hold a wall's or an opening's cells between them: the air's first, then the
-        // lower id, so whoever floods with whatever else, a cell is one room's.
-        var seedOf = new Dictionary<int, Vector3>();
-        foreach (var (id, room) in rooms) seedOf[id] = room.Seed;
-        spans = Disjoint(spans, edges, seedOf, origin);
-        // A room's air side by side in a row is one span, and so are its wall cells: merged in place.
-        var all = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(spans);
-        int kept = 0;
-        foreach (var s in all)
-        {
-            if (kept > 0 && all[kept - 1] is var last && last.Row == s.Row && last.Room == s.Room && last.Wall == s.Wall && last.X1 + 1 == s.X0)
-                all[kept - 1] = last with { X1 = s.X1 };
-            else all[kept++] = s;
-        }
-        return new RoomCells(all[..kept].ToArray(), flooded, linings, origin, FloodOpenings.From(rooms, barriers ?? Array.Empty<RoomFlood.Barrier>()), air);
+        finally { ScratchPool.Return(scratch); }
     }
 
     /// <summary>The air spans as they are (no two rooms' air is the same cell), and the wall spans cut to what the air
     /// does not hold, a cell two rooms' walls both hold going to the room whose seed is nearer (then the lower id), as
     /// a flood of the two together would give it to the first to reach it. Sorted by row and x.</summary>
-    private static List<Span> Disjoint(List<Span> air, List<Span> edges, IReadOnlyDictionary<int, Vector3> seedOf, Vector3 origin)
+    private static void Disjoint(List<Span> air, List<Span> edges, IReadOnlyDictionary<int, Vector3> seedOf, Vector3 origin,
+                                 List<Span> result, List<int> cuts, List<int> over)
     {
         static int Order(Span a, Span b) => a.Row != b.Row ? a.Row.CompareTo(b.Row) : a.X0 != b.X0 ? a.X0.CompareTo(b.X0) : a.Room.CompareTo(b.Room);
         air.Sort(Order);
         edges.Sort(Order);
-        var result = new List<Span>(air.Count + edges.Count);
+        result.Clear();
+        if (result.Capacity < air.Count + edges.Count) result.Capacity = air.Count + edges.Count;
         result.AddRange(air);
         // One row at a time, both lists sorted: the row cut at every span's ends, each piece held by the spans over it.
         // A piece lies between two cuts, so a span over its first cell is over all of it.
-        var cuts = new List<int>();
-        var over = new List<int>();
         int ai = 0;
         for (int e0 = 0, e1; e0 < edges.Count; e0 = e1)
         {
@@ -164,7 +175,6 @@ public sealed class RoomCells
             }
         }
         result.Sort(Order);
-        return result;
     }
 
     /// <summary>Whether one of the sorted spans from..to of a row holds cell x.</summary>
@@ -173,6 +183,52 @@ public sealed class RoomCells
         for (int i = from; i < to && spans[i].X0 <= x; i++)
             if (spans[i].X1 >= x) return true;
         return false;
+    }
+
+    /// <summary>The lists a flood's cells are built through, kept for the next flood: the air's and walls' spans, the
+    /// cut and result rows. Only the spans handed out are new; the scratch is one caller's at a time.</summary>
+    private sealed class Scratch
+    {
+        public Vector3 Origin;
+        public readonly List<Span> Air = new(), Edges = new(), Result = new();
+        public readonly List<int> Cuts = new(), Over = new();
+        public void Clear() { Air.Clear(); Edges.Clear(); Result.Clear(); Cuts.Clear(); Over.Clear(); }
+        public long Bytes => 24L * (Air.Capacity + Edges.Capacity + Result.Capacity) + 4L * (Cuts.Capacity + Over.Capacity);
+    }
+
+    /// <summary>The cells' kept scratch, one per caller between floods, dropped when the origin (another map's grid)
+    /// changes: a city's spans are worth keeping for its own next flood, not for every map a server holds.</summary>
+    private static class ScratchPool
+    {
+        private const int MaxIdle = 6;
+        private const long KeepBytes = 1024L << 20;
+        private static readonly object Lock = new();
+        private static readonly Stack<Scratch> Idle = new();
+        private static long _bytes;
+        private static Vector3 _origin;
+        private static bool _originSet;
+
+        public static Scratch Rent(Vector3 origin)
+        {
+            lock (Lock)
+            {
+                if (!_originSet || origin != _origin) { Idle.Clear(); _bytes = 0; _origin = origin; _originSet = true; }
+                if (Idle.Count > 0) { var s = Idle.Pop(); _bytes -= s.Bytes; s.Clear(); return s; }
+            }
+            return new Scratch { Origin = origin };
+        }
+
+        public static void Return(Scratch scratch)
+        {
+            lock (Lock)
+            {
+                if (!_originSet || scratch.Origin != _origin) return;
+                long bytes = scratch.Bytes;
+                if (Idle.Count >= MaxIdle || _bytes + bytes > KeepBytes) return;
+                Idle.Push(scratch);
+                _bytes += bytes;
+            }
+        }
     }
 
     /// <summary>Every span: its room, its row's y and z, and its first and last x, in cells from the origin.</summary>
