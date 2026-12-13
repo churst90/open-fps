@@ -78,10 +78,20 @@ public sealed class OtherBodies
 
     /// <summary>Where <paramref name="id"/> is in its stride, or null if this client is not listening to its feet.</summary>
     public Walk? WalkOf(int id)
-        => _bodies.TryGetValue(id, out var state) ? new Walk(state.Stride.StridePhase, state.Stride.StepMetres, state.PoseBlend) : null;
+    {
+        // The pictures' thread fills frames while this thread updates strides: the walks are published whole.
+        lock (_walkLock) return _walks.TryGetValue(id, out var walk) ? walk : null;
+    }
 
     private readonly Dictionary<int, Body> _bodies = new();
     private readonly List<int> _departed = new();
+
+    // Each walking body's stride as last published, for the pictures' thread (WalkOf). The updates write into a
+    // reused list and are applied under the lock once an update, so a walk read is always a whole one.
+    private readonly Dictionary<int, Walk> _walks = new();
+    private readonly object _walkLock = new();
+    private readonly List<(int Id, Walk Walk)> _walkNow = new();
+    private readonly List<int> _walkGone = new();
 
     /// <summary>A body put a foot down: where, on what, the variant, up or down, and whose body (the step
     /// is heard from inside that body's own collider, which must not occlude it; see
@@ -96,7 +106,11 @@ public sealed class OtherBodies
     /// <summary>Bodies being listened to. Diagnostic.</summary>
     public int Count => _bodies.Count;
 
-    public void Clear() => _bodies.Clear();
+    public void Clear()
+    {
+        _bodies.Clear();
+        lock (_walkLock) _walks.Clear();
+    }
 
     /// <summary>How far through a step a body first heard walking is, from its id: the same on every
     /// machine and every run, and spread, so a crowd heard at once does not march in step.</summary>
@@ -108,6 +122,8 @@ public sealed class OtherBodies
         double now = Clock.Now;
         LabLandCount = LabStepCount = 0;
         LabWorstLandMs = LabWorstStepMs = 0;
+        _walkNow.Clear();
+        _walkGone.Clear();
 
         foreach (var body in snapshot.DynamicEntities)
         {
@@ -143,6 +159,7 @@ public sealed class OtherBodies
             if (body.Definition.RidingEntityId >= 0)
             {
                 _bodies.Remove(body.Id);
+                _walkGone.Add(body.Id);
                 _partMs[LabClassify] += Ms(partAt);
                 continue;
             }
@@ -181,6 +198,7 @@ public sealed class OtherBodies
             // first footfall, because that footfall is heard at once.
             if (state.Stride.Walking) state.PoseBlend = 1f;
             else if (dt > 0f && dt < 1f) state.PoseBlend = MathF.Max(0f, state.PoseBlend - dt / StandSeconds);
+            _walkNow.Add((body.Id, new Walk(state.Stride.StridePhase, state.Stride.StepMetres, state.PoseBlend)));
             if (!fall.Anything) continue;
 
             // The floor is asked only when a foot meets it: twice a second at a walk, not every frame.
@@ -220,6 +238,7 @@ public sealed class OtherBodies
             LabLastMs = Ms(updateAt);
             Array.Clear(_partMs);
             Array.Clear(LabPartLastMs);
+            lock (_walkLock) _walks.Clear();
             return;
         }
         long departAt = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -227,6 +246,12 @@ public sealed class OtherBodies
         foreach (var id in _bodies.Keys)
             if (!snapshot.Entities.ContainsKey(id)) _departed.Add(id);
         foreach (var id in _departed) _bodies.Remove(id);
+        lock (_walkLock)
+        {
+            foreach (int id in _walkGone) _walks.Remove(id);
+            foreach (int id in _departed) _walks.Remove(id);
+            foreach (var (id, walk) in _walkNow) _walks[id] = walk;
+        }
         _partMs[LabDepart] += Ms(departAt);
 
         LabLastMs = Ms(updateAt);

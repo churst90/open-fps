@@ -372,12 +372,12 @@ public static class BusyStreetSpike
                     if (clock.Elapsed.TotalSeconds + every >= end || args.Contains("all")) { report.AppendLine($"at {now - warm:F0} s: {headline}"); report.Append(census); if (args.Contains("all") || clock.Elapsed.TotalSeconds + every >= end) Console.Write(census); }
                     refused.Clear();
                 }
+                work.Dispose();
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.wait"))
                 {
                     if (pacer != null) pacer.Wait();
                     else Thread.Sleep(2);
                 }
-                work.Dispose();
             }
         }
         finally

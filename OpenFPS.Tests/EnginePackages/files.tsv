@@ -232,6 +232,7 @@ OpenFPS.Client.Core/Session/ClientGameSession.Scope.cs	game
 OpenFPS.Client.Core/Session/ClientGameSession.Tracker.cs	game	
 OpenFPS.Client.Core/Session/ClientGameSession.cs	game	
 OpenFPS.Client.Core/Session/ConnectRetry.cs	game	
+OpenFPS.Client.Core/Session/GameLoopPacer.cs	game	
 OpenFPS.Client.Core/SnapshotSources.cs	game	
 OpenFPS.Client.Core/SpatialService.cs	game	
 OpenFPS.Client.Core/StrideAccumulator.cs	game	
@@ -346,6 +347,7 @@ OpenFPS.Graphics/Paints.cs	Graphics
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Population.cs	Graphics	
 OpenFPS.Graphics/Renderer.cs	Graphics	
+OpenFPS.Graphics/RimFaces.cs	Graphics	
 OpenFPS.Graphics/Scene.cs	Graphics	
 OpenFPS.Graphics/Shapes.cs	Graphics	
 OpenFPS.Graphics/SkyDiffuse.cs	Graphics	
@@ -357,7 +359,6 @@ OpenFPS.Graphics/SunMoon.cs	Graphics
 OpenFPS.Graphics/SurfaceTextures.cs	Graphics	
 OpenFPS.Graphics/WetMap.cs	Graphics	
 OpenFPS.Graphics/Wetness.cs	Graphics	
-OpenFPS.Graphics/RimFaces.cs	Graphics	
 OpenFPS.Graphics/Wheels.cs	Graphics	
 OpenFPS.Graphics/WorldPicture.cs	Graphics	
 OpenFPS.Materials/AcousticRegistry.cs	Materials	
