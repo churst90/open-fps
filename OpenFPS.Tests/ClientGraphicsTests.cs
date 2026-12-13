@@ -45,15 +45,26 @@ public class ClientGraphicsTests
     [Fact]
     public void A_new_scene_is_sent_the_hidden_light_again()
     {
-        // The native scene starts with no hidden light; what was sent to the one before it is not in the new one, so the
-        // town's light on faces that see the sky would be lost after /graphics off and on until the sky next changed.
+        // What was sent to the scene before is not in the new one, so the town's light on faces that see the sky would
+        // be lost after /graphics off and on until the sky next changed.
         var pictures = new ClientGraphicsSystem(new LocalPlayerState());
         using var first = new Renderer();
         pictures.Attach(first);
         pictures.AppliedHidden = new Vector3(0.5f, 0.5f, 0.5f);
         using var second = new Renderer();
         pictures.Attach(second);
-        Assert.Equal(Vector3.Zero, pictures.AppliedHidden);
+        Assert.True(float.IsNaN(pictures.AppliedHidden.X));
+    }
+
+    [Fact]
+    public void A_scene_is_sent_the_hidden_light_on_its_first_frame_even_at_night()
+    {
+        // The night's hidden light is zero, and was never sent while the client took the scene's to be zero too: a join
+        // at midnight drew every open face white (12-13). Unknown is unequal to any light, zero included.
+        var pictures = new ClientGraphicsSystem(new LocalPlayerState());
+        using var renderer = new Renderer();
+        pictures.Attach(renderer);
+        Assert.True(Vector3.Zero != pictures.AppliedHidden);
     }
 
     [Fact]

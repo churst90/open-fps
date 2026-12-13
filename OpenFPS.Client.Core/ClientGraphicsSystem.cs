@@ -136,7 +136,9 @@ public sealed class ClientGraphicsSystem
     // handed over finished (docs/GRAPHICS.md 7.1, stage 3 step 2).
     private ClearSky.Cube? _sky;
     private ClearSky.Cube? _appliedSky;
-    internal Vector3 AppliedHidden;   // internal for the test that a new scene is sent it again
+    // Unknown (NaN) until sent, so a scene's first frame always sends it: internal for the tests that it is.
+    internal Vector3 AppliedHidden = Unknown;
+    private static readonly Vector3 Unknown = new(float.NaN);
     private Vector3 _skySunTo;
     private volatile bool _skyWorking;
     // The town's glow in its sky, found with the sky map from the lamps lit round the eye, and the glow the cube has.
@@ -331,8 +333,9 @@ public sealed class ClientGraphicsSystem
         _picture = new WorldPicture { Textures = new SurfaceTextures() };
         _textureFailuresLogged = 0;
         _appliedSky = null;
-        // The new scene's hidden light is the native default, zero: what was sent to the old one is not in it.
-        AppliedHidden = default;
+        // Nothing about the new scene's hidden light is taken on trust: one started a midnight join with the town lit
+        // as by day, every open face white, though the client had sent it nothing (12-13). The first frame sends it.
+        AppliedHidden = Unknown;
         _fallbackSky = false;
         _appliedLit = null;
         _appliedSkyMap = null;
