@@ -1,6 +1,7 @@
 # Changes
 
 ## 2026-12-13
+- **Stage 9 measured: where a night frame goes (2026-12-13).** `--busy-street window quiet` draws the real simulated city at night in a real window, with a walking eye, switches to leave each feature out and a mesh census; the lamps' shadow passes cost 0.6 of the driver thread's 0.85 cores, people 0.23 to 0.33, cars 0.08 to 0.23, everything else under 0.06 (docs/GRAPHICS.md). Lab only, nothing in the game changes, nothing audible.
 - **The meter sees the lit pools (2026-12-13).** From Cody's night recordings in the city: with no lamp lighting the floor
   under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view, and a walled-in spot
   facing a lamp-lit wall (engine -9.2, 85.4, east) aimed at -12.8 and drew 48 % white. The eye adapts to what it sees as

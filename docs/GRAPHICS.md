@@ -2118,6 +2118,108 @@ The GTX 980 was not measured: its cost per lamp here is the draw count (the same
 What is left, by gain: the remaining driver-thread work is the casters (2800 under 1 m: signs,
 bins, fittings) drawn again for each lamp, then the lamps' shadow maps kept between frames (the section above).
 
+### Stage 9, where a night frame goes, measured (2026-12-13)
+
+The instrument is `--busy-street` in AudioLab with `window`: it already runs the real server simulation (people on their
+routes, traffic, lamps) and the client's world, so the picture is the game's own. `PictureSpike window= live=` draws a
+still scene without the simulation. `window` opens a real X window, hour 23, the eye walking a straight route at
+1.4 m/s from the fixed spot, 2560x1600 at scale 75, for a fixed time after a warm-up. `quiet` leaves the audio engine
+out: with it on, the same machine fell to 13 fps because the engine renderer took 6.5 cores, which says nothing about the picture.
+
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 [without=lamps]
+    (vulkan in place of fastgpu for Vulkan; rain=10 puts rain back; without= takes people, cars, carlights, beamshadows,
+    lampshadows, lamps, fire, sunshadows, ao, glare, sky, moon, still (eye stands still), adapt, cover)
+
+It prints the "Graphics:" line, the median, p95, p99 and max frame interval, the cores each thread used, the mesh
+census and the shadow-caster counts per pass. Each row below is the mean of three 20 s runs, taken one at a time with
+the GPU lock held; nvidia-smi utilisation is sampled each second beside each run. Where a row has n=2, a Vulkan run
+was voided: the monitor went to power-off in the middle of round 3 and the compositor held presents to 1 a second.
+
+Against Cody's live night client (36 to 47 fps, GPU 18 to 24 ms, 26 to 83 frames over 50 ms per 10 s): the lab's
+OpenGL base ran 32.9 fps (GPU ms 20.4, 29.8, 35.5 in the three runs, so it varies with the machine's load), GPU 28.6 ms, 175 frames over 50 ms per 20 s, FEngine::loop 0.85
+cores, GPU 27 % busy. That is inside 20 % on the frame rate and the driver thread's load. It runs high on slow
+frames and refusals because the machine carried a load average of 13 to 30 from other work. The lab leaves out the
+live game's audio, its fire and other players; the frame time has the same shape without them.
+
+OpenGL, 2560x1600 at 75 %, hour 23, ranked by GPU ms saved (FEngine::loop cores saved beside it):
+
+| left out | fps | GPU ms | frames >50 ms | median ms | p95 ms | FEngine::loop | GPU busy % | GPU ms saved | loop saved |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 32.9 | 28.6 | 175 | 22.1 | 81.8 | 0.85 | 27 | 0 | 0 |
+| lamps (all spots) | 60.0 | 5.8 | 0 | 16.7 | 18.1 | 0.26 | 24 | 22.8 | 0.60 |
+| lamp shadows | 60.0 | 6.4 | 0 | 16.7 | 18.4 | 0.28 | 25 | 22.2 | 0.57 |
+| people and cars | 59.9 | 7.5 | 0 | 16.7 | 17.8 | 0.26 | 25 | 21.1 | 0.59 |
+| people | 55.0 | 13.4 | 20 | 16.8 | 35.3 | 0.62 | 29 | 15.2 | 0.23 |
+| eye still | 52.7 | 16.8 | 20 | 16.8 | 43.3 | 0.79 | 36 | 11.8 | 0.06 |
+| cars | 44.5 | 19.0 | 100 | 18.8 | 52.9 | 0.77 | 28 | 9.6 | 0.08 |
+| moon | 44.6 | 19.6 | 93 | 16.7 | 59.6 | 0.84 | 34 | 9.0 | 0.02 |
+| sun shadows (1 cascade, 1 m) | 44.1 | 20.5 | 87 | 20.3 | 59.2 | 0.82 | 31 | 8.0 | 0.03 |
+| rain on (10) | 42.7 | 23.5 | 85 | 22.4 | 58.9 | 0.83 | 39 | 5.1 | 0.03 |
+| glare | 37.4 | 23.8 | 142 | 20.3 | 72.3 | 0.84 | 28 | 4.8 | 0.01 |
+| ambient occlusion | 37.0 | 24.9 | 130 | 17.6 | 75.0 | 0.84 | 29 | 3.7 | 0.01 |
+| sky | 35.0 | 25.0 | 165 | 16.6 | 75.9 | 0.84 | 28 | 3.6 | 0.01 |
+| fire | 33.8 | 26.8 | 151 | 23.8 | 78.9 | 0.86 | 29 | 1.8 | 0 |
+| car lights | 34.0 | 26.8 | 155 | 19.0 | 81.5 | 0.85 | 28 | 1.8 | 0.01 |
+| beam shadows | 32.9 | 28.5 | 163 | 29.7 | 79.2 | 0.85 | 26 | 0 | 0 |
+
+(The "rain on" row adds rain to the base; its saving is the cost of rain left off.)
+
+Vulkan, same runs:
+
+| left out | fps | GPU ms | frames >50 ms | median ms | p95 ms | FEngine::loop | GPU busy % | GPU ms saved | loop saved |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 49.7 | 7.7 | 14 | 17.9 | 37.9 | 0.89 | 34 | 0 | 0 |
+| lamps (all spots) | 60.0 | 2.4 | 0 | 16.6 | 18.4 | 0.30 | 20 | 5.3 | 0.58 |
+| people and cars (n=2) | 60.0 | 3.0 | 0 | 16.7 | 18.1 | 0.32 | 23 | 4.7 | 0.57 |
+| lamp shadows | 60.0 | 3.2 | 0 | 16.7 | 18.6 | 0.31 | 23 | 4.5 | 0.58 |
+| people | 58.8 | 5.0 | 0 | 16.7 | 21.0 | 0.56 | 31 | 2.7 | 0.33 |
+| cars | 54.2 | 5.9 | 0 | 16.9 | 29.3 | 0.66 | 32 | 1.8 | 0.23 |
+| sun shadows | 47.0 | 7.3 | 35 | 24.1 | 35.7 | 0.87 | 33 | 0.4 | 0.01 |
+| sky (n=2) | 53.8 | 7.5 | 10 | 16.9 | 29.6 | 0.85 | 36 | 0.3 | 0.04 |
+| ambient occlusion | 45.1 | 7.6 | 24 | 20.7 | 40.6 | 0.88 | 33 | 0.1 | 0 |
+| moon, beam shadows, car lights, glare, fire | 45 to 50 | 7.8 to 8.1 | 8 to 33 | 20 to 24 | 31 to 39 | 0.83 to 0.88 | 31 to 38 | about 0 | 0.01 to 0.06 |
+| eye still (n=2) | 33.6 | 8.1 | 16 | 29.8 | 46.0 | 0.94 | 27 | 0 | -0.06 |
+| rain on (n=2) | 30.8 | 9.7 | 38 | 32.1 | 51.5 | 0.95 | 28 | -1.9 | -0.07 |
+
+Under OpenGL the "GPU ms" is latency (the driver thread falling behind), not work: the GPU is 24 to 39 % busy in every row,
+including the 60 fps ones. The honest cost is the FEngine::loop column, the driver thread's cores, and it moves with
+exactly three things: the lamps' shadow passes (0.57 to 0.60 cores, the whole gap to 60 fps), the people (0.23 to
+0.33) and the cars (0.08 to 0.23). Everything else is within 0.06 and inside the run-to-run spread (base GPU ms
+ran 20.4, 29.8, 35.5 in the three runs, so rows under 5 ms of GPU saving under OpenGL are noise). "Eye still"
+saves GPU latency under OpenGL but no loop time, and nothing under Vulkan: a walking eye is not the extra cost.
+
+What is drawn a frame (census at the base spot, a view of 60 degrees across, 1.6 aspect):
+
+| kind | meshes | in view | casting | triangles |
+|---|---|---|---|---|
+| world pieces | 627 | 78 | 627 | 86 400 |
+| people | 240 | 25 | 240 | 1 297 728 (about 5 400 each) |
+| car bodies | 872 | 69 | 872 | 642 619 |
+| car parts | 1 030 | 206 | 362 | 12 360 |
+| wheels | 304 | 28 | 304 | 125 712 |
+
+That is 406 meshes in the view's cone. The shadowed spots add 878 caster draws a frame in 20 passes (48 spots exist):
+16 lamp passes, median 42 casters (26 to 107), 764 meshes and 1.37 million triangles in all; 4 beam passes, median 38
+casters (18 to 40), 114 meshes and 162 000 triangles. The lamp and beam passes together draw about twice what the
+eye's own view does, which is what the driver thread pays for.
+
+Conclusions, ranked by saving:
+
+1. Lamp shadow passes. 0.57 to 0.60 cores of the driver thread, 22 ms of GPU latency under OpenGL, the whole distance
+   from 33 to 60 fps and from 175 slow frames to none; the same under Vulkan (0.58 cores, 49.7 to 60 fps). Cutting the
+   draw count in them is the lever: keep each lamp's shadow map between frames (nothing under a lamp moves most of the time),
+   and draw only meshes that can reach the lamp's cone (the casters per pass are 42 median, up to 107).
+2. People. 0.23 to 0.33 cores; 240 meshes at about 5 400 triangles each, 1.3 million triangles, drawn again in the lamp
+   passes. A cheaper body for people outside the view and outside a lamp's cone, and fewer triangles at range, would take
+   this; the sound does not depend on it.
+3. Cars. 0.08 to 0.23 cores; 872 bodies and 1 030 parts in the world. Merge the parts of a body into one mesh and draw
+   far cars as their body only.
+4. Nothing else is worth a switch: sun shadows, AO, glare, sky, moon, fire, car lights and beam shadows are each below 0.06
+   cores. Rain costs a little under Vulkan (1.9 ms, 0.07 cores) and is not the live night's problem.
+
+Where the lab stops: no audio, no fire, no other players. The 13 fps it fell to with the audio engine was the machine's
+cores, not the picture, so a later run with the audio on needs its renderer pinned off the picture's cores to compare.
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to

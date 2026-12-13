@@ -73,7 +73,8 @@ public static class BusyStreetSpike
         double seconds = double.Parse(Arg(args, "sec") ?? "40", CultureInfo.InvariantCulture);
         double warm = double.Parse(Arg(args, "warm") ?? "10", CultureInfo.InvariantCulture);
         double every = double.Parse(Arg(args, "every") ?? "1", CultureInfo.InvariantCulture);
-        float rain = F(Arg(args, "rain") ?? "10");
+        bool windowed = args.Contains("window"), quiet = args.Contains("quiet");
+        float rain = F(Arg(args, "rain") ?? (windowed ? "0" : "10"));
         float yawDeg = F(Arg(args, "yaw") ?? "0");
         var spotXz = new Vector2(7f, 121f);
         if (Arg(args, "at") is { } at) { var p = at.Split(','); spotXz = new Vector2(F(p[0]), F(p[1])); }
@@ -170,12 +171,42 @@ public static class BusyStreetSpike
         ClientGraphicsSystem? graphics = null;
         OpenFPS.Graphics.Renderer? renderer = null;
         bool cpuGraphics = string.Equals(Arg(args, "graphics"), "cpu", StringComparison.OrdinalIgnoreCase);
-        if (args.Contains("graphics") || cpuGraphics)
+        OpenFPS.Graphics.MeshCensus? meshCensus = null;
+        IntPtr display = IntPtr.Zero; ulong topWindow = 0;
+        uint pictureWidth = 2560, pictureHeight = 1600;
+        if (args.Contains("graphics") || cpuGraphics || windowed)
         {
+            if (windowed) ApplyWithout(args);
             graphics = new ClientGraphicsSystem(player);
             graphics.SetRoads(MapRoadsBuilder.Build(data, Array.Empty<CrossingRails>()));
-            graphics.SetWorldTime(F(Arg(args, "hour") ?? "12"), 172, facade.Clock.Now);
+            graphics.SetWorldTime(F(Arg(args, "hour") ?? (windowed ? "23" : "12")), 172, facade.Clock.Now);
             if (cpuGraphics) graphics.AttachCpu();
+            else if (windowed)
+            {
+                // window: the game's own picture in a real X window, as PictureSpike's window mode draws it, with the
+                // world the server runs (docs/GRAPHICS.md stage 9).
+                if (Arg(args, "size") is { } sz && sz.Split('x') is [var sw, var sh]) { pictureWidth = uint.Parse(sw); pictureHeight = uint.Parse(sh); }
+                OpenFPS.Graphics.Scene.FastGpu = args.Contains("fastgpu");
+                Pictures.ScalePercent = int.Parse(Arg(args, "scale") ?? "75", CultureInfo.InvariantCulture);
+                (display, topWindow, ulong win) = PictureSpike.OpenWindow(pictureWidth, pictureHeight);
+                renderer = new OpenFPS.Graphics.Renderer { FrameCap = int.Parse(Arg(args, "cap") ?? "60", CultureInfo.InvariantCulture), Intervals = new List<float>() };
+                meshCensus = new OpenFPS.Graphics.MeshCensus();
+                var counted = meshCensus;
+                var cascades = Arg(args, "cascades");
+                bool noSunShadows = Omitted(args, "sunshadows"), noAo = Omitted(args, "ao");
+                renderer.Post(scene =>
+                {
+                    scene.Census = counted;
+                    ClientGraphicsSystem.Build(scene);
+                    if (cascades != null) scene.SunShadows(cascades: uint.Parse(cascades, CultureInfo.InvariantCulture));
+                    // The sun's shadow map cannot be switched off from here: one 64-texel cascade a metre deep stands for off.
+                    if (noSunShadows) scene.SunShadows(64, 1, 1f);
+                    if (noAo) scene.AmbientOcclusion(false);
+                });
+                int backend = args.Contains("vulkan") ? OpenFPS.Native.Filament.Filament.BackendVulkan : OpenFPS.Native.Filament.Filament.BackendOpenGL;
+                if (!renderer.Start(win, pictureWidth, pictureHeight, backend, readable: false)) { Console.WriteLine($"FAIL: {renderer.Failure}"); return 1; }
+                graphics.Attach(renderer);
+            }
             else
             {
                 renderer = new OpenFPS.Graphics.Renderer();
@@ -240,9 +271,34 @@ public static class BusyStreetSpike
         float dt = PhysicsConstants.FixedDeltaTime;
         long tick = 0;
         var occupancy = new OccupancySystem();
+        // window: the eye walks a straight route at walking pace from the spot along the heading (the body on the server
+        // is put along it, so the server streams what the walker sees).
+        double routeStart = double.NaN;
+        float pace = Omitted(args, "still") ? 0f : F(Arg(args, "walk") ?? (windowed ? "1.4" : "0"));
+        Vector3[] route = Array.Empty<Vector3>();
+        if (pace > 0f)
+        {
+            var heading = new Vector3(MathF.Sin(yawDeg * MathF.PI / 180f), 0f, MathF.Cos(yawDeg * MathF.PI / 180f));
+            route = new Vector3[(int)(pace * (warm + seconds + 60.0)) + 2];
+            var floor = feet;
+            for (int i = 0; i < route.Length; i++)
+            {
+                var step = feet + heading * i;
+                floor = StandingSpots.In(ecs, grid, new Vector3(step.X, floor.Y + 1.4f, step.Z), Quaternion.Identity, new Vector3(1.2f, 3f, 1.2f)) ?? new Vector3(step.X, floor.Y, step.Z);
+                route[i] = floor;
+            }
+        }
+        Vector3 RouteAt(double t)
+        {
+            double along = Math.Clamp(t * pace, 0.0, route.Length - 1.001);
+            int i = (int)along;
+            return Vector3.Lerp(route[i], route[i + 1], (float)(along - i));
+        }
         void ServerTick()
         {
             tick++;
+            if (route.Length > 0 && !double.IsNaN(Volatile.Read(ref routeStart)))
+                ecs.Get<Transform>(body).Position = RouteAt(clock.Elapsed.TotalSeconds - routeStart);
             MovementSystem.Update(ecs, data.WalkMin, data.WalkMax, grid, lookup, sessions, maps, dt);
             server.Vehicles.Update("city", ecs, dt);
             server.Rail.Update("city", ecs, dt);
@@ -258,6 +314,7 @@ public static class BusyStreetSpike
         // The first updates build the scenes and the worker's world (seconds): the street starts after them.
         for (int i = 0; i < 3; i++) { audio.Update(world.GetSnapshot()); facade.StepByHand(); }
         double start = clock.Elapsed.TotalSeconds;
+        Volatile.Write(ref routeStart, start);
         double nextCensus = start + warm, end = start + warm + seconds;
         warm += start;
         int worstFree = int.MaxValue, censuses = 0;
@@ -265,6 +322,10 @@ public static class BusyStreetSpike
         long refusedAtWarm = -1;
         Dictionary<string, double>? threadsAtWarm = null;
         double warmedAt = 0;
+        var graphicsCensus = new OpenFPS.Native.Platform.ThreadCensus();
+        (int, int, int) gcAtWarm = default;
+        long framesAtWarm = 0;
+        System.Diagnostics.Stopwatch? measuring = null;
         bool running = true;
         var serverThread = new Thread(() =>
         {
@@ -283,7 +344,7 @@ public static class BusyStreetSpike
         // steps it; the loop measured here is the game's, so with the pictures the audio frame gets its own thread
         // and the loop keeps only what the game's loop does.
         Thread? audioThread = null;
-        if (graphics != null)
+        if (graphics != null && !quiet)
         {
             audioThread = new Thread(() =>
             {
@@ -311,6 +372,7 @@ public static class BusyStreetSpike
             {
                 var work = OpenFPS.Geometry.PerfProbe.Measure("loop.work");
                 double now = clock.Elapsed.TotalSeconds;
+                if (route.Length > 0) player.Position = RouteAt(now - start);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.messages"))
                     while (inbox.TryDequeue(out var message)) Receive(message);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.interpolate"))
@@ -324,10 +386,10 @@ public static class BusyStreetSpike
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.others"))
                     others.Update(snapshot, self);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.audio"))
-                    audio.Update(snapshot);
+                    if (!quiet) audio.Update(snapshot);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.pictures"))
                     graphics?.Update(null, snapshot, self, facade.Clock.Now, world.Wind.At(world.Clock.WorldTime), world.Clock.WorldTime);
-                if (audioThread == null)
+                if (audioThread == null && !quiet)
                     using (OpenFPS.Geometry.PerfProbe.Measure("loop.pump"))
                         facade.StepByHand();
 
@@ -345,6 +407,15 @@ public static class BusyStreetSpike
                         if (renderer != null && Arg(args, "frames") is { } frames)
                             renderer.Capture(int.Parse(frames, CultureInfo.InvariantCulture), Path.Combine(outDir, "frames"), Console.WriteLine);
                         OpenFPS.Geometry.PerfProbe.Drain();
+                        if (windowed && renderer != null)
+                        {
+                            renderer.TakeStats();
+                            renderer.Intervals = new List<float>();
+                            gcAtWarm = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+                            framesAtWarm = Interlocked.Read(ref renderer.Frames);
+                            graphicsCensus.Since(8);
+                            measuring = System.Diagnostics.Stopwatch.StartNew();
+                        }
                     }
                     nextCensus += every;
                     censuses++;
@@ -391,9 +462,12 @@ public static class BusyStreetSpike
             int reduced = ranks.Count(v => v.Detail == OpenFPS.Sound.Core.Engine.EngineDetail.Reduced);
             Say($"render pool: {ranks.Count} engine(s) and machine(s), {reduced} at reduced detail; "
               + $"{ranks.Count(v => v.Distance < 50f)} within 50 m, {ranks.Count(v => v.Distance >= 150f)} past 150 m");
+            if (windowed && renderer != null && measuring != null) ReportWindow(Say, renderer, meshCensus, measuring.Elapsed.TotalSeconds, Interlocked.Read(ref renderer.Frames) - framesAtWarm,
+                gcAtWarm, graphicsCensus, player, pictureWidth, pictureHeight);
             if (renderer != null) Say($"pictures: {Interlocked.Read(ref renderer.Frames)} frames drawn");
             else if (cpuGraphics) Say("pictures: CPU side only, every published frame taken as drawn");
             graphics?.Detach(); renderer?.Dispose();
+            if (display != IntPtr.Zero) PictureSpike.CloseWindow(display, topWindow);
             Volatile.Write(ref running, false); serverThread.Join(); audioThread?.Join(); facade.Dispose();
         }
         Say($"totals: {censuses} censuses; binaural free at least {worstFree}; mixer {100 * loadSum / Math.Max(1, censuses):F0} % on average, "
@@ -403,6 +477,70 @@ public static class BusyStreetSpike
         Say($"recordings: {starts.Watched} started, {starts.Checked} judged by their play position, {starts.NeverStarted} never started");
         File.WriteAllText(Path.Combine(outDir, "census.txt"), report.ToString());
         return 0;
+    }
+
+    // without=a,b,c names what window mode leaves out (docs/GRAPHICS.md stage 9); each name is one feature of the picture.
+    private static readonly string[] Switches =
+        { "people", "cars", "carlights", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
+
+    private static bool Omitted(string[] args, string name)
+        => (Arg(args, "without") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static void ApplyWithout(string[] args)
+    {
+        var parts = LightParts.None;
+        var omit = ClientGraphicsSystem.LabOmit.None;
+        foreach (var name in (Arg(args, "without") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            switch (name.ToLowerInvariant())
+            {
+                case "people": omit |= ClientGraphicsSystem.LabOmit.People; break;
+                case "cars": omit |= ClientGraphicsSystem.LabOmit.Vehicles; break;
+                case "carlights": parts |= LightParts.Cars; break;
+                case "beamshadows": omit |= ClientGraphicsSystem.LabOmit.BeamShadows; break;
+                case "lampshadows": ClientGraphicsSystem.LampShadows = false; break;
+                case "lamps": parts |= LightParts.Lamps; break;
+                case "fire": parts |= LightParts.Fires; break;
+                case "glare": Pictures.Glare = false; break;
+                case "sky": parts |= LightParts.Sky; break;
+                case "moon": parts |= LightParts.Moon; break;
+                case "adapt": parts |= LightParts.Adapt; break;
+                case "cover": parts |= LightParts.Cover; break;
+                case "sunshadows": case "ao": case "still": break; // done where they act
+                default: throw new ArgumentException($"without={name}: not one of {string.Join(", ", Switches)}");
+            }
+        }
+        Pictures.Without = parts;
+        ClientGraphicsSystem.Omit = omit;
+    }
+
+    /// <summary>The window run's figures: what the game logs ("Graphics:"), the intervals' median and 95th percentile, and the census.</summary>
+    private static void ReportWindow(Action<string> say, OpenFPS.Graphics.Renderer renderer, OpenFPS.Graphics.MeshCensus? census, double secs, long frames,
+                                     (int, int, int) gc0, OpenFPS.Native.Platform.ThreadCensus threads, LocalPlayerState player, uint width, uint height)
+    {
+        var s = renderer.TakeStats();
+        var iv = (renderer.Intervals ?? new List<float>()).OrderBy(x => x).ToList();
+        double n = Math.Max(1, s.Frames);
+        string Q(double q) => iv.Count == 0 ? "n/a" : $"{iv[Math.Min(iv.Count - 1, (int)(iv.Count * q))]:F1}";
+        say($"Graphics: {frames / secs:F1} frames a second at {width}x{height} ({renderer.Backend}); a frame in ms: commands {s.Commands / n:F1}, hook {s.Every / n:F1}, "
+          + $"textures {s.Pump / n:F1}, begin {s.Begin / n:F1}, render {s.Render / n:F1}, end {s.End / n:F1}, sleep {s.Sleep / n:F1}; "
+          + $"{s.Slow} frames over 50 ms; {s.Refused} refused; GPU {s.Gpu / Math.Max(1, s.GpuFrames):F1} mean; "
+          + $"GC {GC.CollectionCount(0) - gc0.Item1}/{GC.CollectionCount(1) - gc0.Item2}/{GC.CollectionCount(2) - gc0.Item3}.");
+        say($"interval ms: median {Q(0.5)} p95 {Q(0.95)} p99 {Q(0.99)} max {Q(1.0)} over {iv.Count} frames in {secs:F1} s");
+        say($"threads, in cores: {threads.Since(8, "Render", "FEngine::loop", "JobSystem::loop")}");
+        if (census == null) return;
+        var eye = player.VisualPosition + new Vector3(0f, player.EyeHeight, 0f);
+        var (kinds, passes, spots) = census.Count(eye, Vector3.Transform(Vector3.UnitZ, player.Rotation));
+        var sb = new StringBuilder("census (meshes, in the view's cone, casting shadows, triangles):");
+        long inView = 0;
+        foreach (var (kind, c) in kinds) { sb.Append($" {kind} {c.Meshes}/{c.InView}/{c.Casting}/{c.Triangles};"); inView += c.InView; }
+        say(sb.ToString());
+        say($"draws a frame: {inView} meshes in the view's cone by kind (above, in view), plus {passes.Sum(p => p.Casters)} shadow-caster draws in {passes.Count} shadowed spots' passes of {spots} spots");
+        foreach (var group in passes.GroupBy(p => p.Kind))
+        {
+            var c = group.Select(p => p.Casters).OrderBy(x => x).ToList();
+            say($"  {group.Key} shadow passes: {c.Count}, casters per pass min {c[0]} median {c[c.Count / 2]} max {c[^1]}, total {c.Sum()} meshes, {group.Sum(p => p.Triangles)} triangles");
+        }
     }
 
     /// <summary>

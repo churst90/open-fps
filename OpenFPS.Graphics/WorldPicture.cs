@@ -478,6 +478,7 @@ public sealed class WorldPicture
         var kind = held.Rim?.Kind ?? RimKind.Disc;
         if (!_wheelShapes.TryGetValue((wheel.Radius, wheel.Width, wheel.RimRadius, kind), out var shape)) return default;
         var rubber = LightCards.Of("Rubber");
+        scene.CensusKind = "wheel";
         int tyre = scene.Mesh(shape.TyrePositions, shape.TyreNormals, shape.TyreIndices,
                               rubber.Color, rubber.Roughness, rubber.Metallic);
         if (tyre == 0) return default;
@@ -564,6 +565,7 @@ public sealed class WorldPicture
     private static int MakePart(Scene scene, in Body b, Part part)
     {
         var (positions, normals, indices) = Shapes.Box(part.Size);
+        scene.CensusKind = "part";
         if (part.Kind != PartKind.Door)
             return scene.Mesh(positions, normals, indices, part.Colour, part.Roughness, 0f, part.CastsShadow);
         string material = b.Materials.Count > (int)BodyFace.Door ? b.Materials[(int)BodyFace.Door] ?? "Metal" : "Metal";
@@ -653,6 +655,7 @@ public sealed class WorldPicture
             var (color, rough, metal) = Look(p.Card);
             // A body's skin is skinned on the GPU where the library has the call; an older library keeps the standing
             // mesh, so its people stand rather than vanish.
+            scene.CensusKind = owner != null ? "world" : p.Skinned ? "person" : "body";
             int m = p.Skinned
                 ? scene.SkinnedMesh(p.Positions, p.Normals, p.BoneIndices, p.BoneWeights, p.Indices, p.BoneCount, color, rough, metal)
                 : 0;
