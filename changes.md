@@ -14,6 +14,18 @@
   steps that ask to be queued again, a Manual mode for replays, and a pressure reading. Nothing uses it yet, so no
   stream, render or hash moves; wire hash 044f3dc2b7d4 and door fingerprint 86b7d2f299bb stay. Eighteen tests in
   WorkPoolTests.
+- **People nothing shows are parked (stage 9).** A person `BoneReach` does not need is handed to the picture
+  `Hidden`: their meshes are placed 100 km out, so no view or shadow pass reaches them, and a frame that needs them again
+  places them and sets their current walk. Measured on the night street: the loop moved 0.385 to 0.37 cores (inside the
+  spread; people cost 0.10 in all, and Filament still pays for a parked renderable), Vulkan's GPU time fell from 7.5 to
+  6.0 ms. A call that takes a mesh out of the scene is the next lever. Lab: `without=hiding`. Wire hash and door
+  fingerprint do not move.
+- **People drawn cheaper, measured (stage 9).** A person's bones are set only when they can be seen or their shadow
+  can fall where something is seen (`BoneReach`, in the view widened for a turn, a shadowed lamp's or beam's cone, or on
+  the sun's or moon's shadow line); nothing seen changes. Measured on the night street: people cost 0.18 cores of
+  FEngine::loop, of which bones and triangles are almost nothing and the rest is each person as a renderable, so the
+  bone lever moved the loop 0.50 to 0.47 (inside the spread). The part that pays needs WorldPicture (docs/GRAPHICS.md,
+  "Stage 9, people drawn cheaper"). Lab: `without=bones`, `kept=N`. Wire hash and door fingerprint do not move.
 - **Bake stage 0 measured (2026-12-13).** Two lab instruments, `--bake-tail` and `--bake-pairs`, measure on the city
   what a bake of the fixed-geometry acoustics would hold, cost and miss; docs/BAKE_AND_SCHEDULE.md, "Stage 0,
   measured", has the numbers. The tail and the late field's ratio in rooms are worth baking; the routes (43 ms to

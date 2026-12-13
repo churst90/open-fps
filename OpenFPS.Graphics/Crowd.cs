@@ -17,7 +17,11 @@ public sealed class Crowd
     public sealed record Body(MeshAsset Shape, WorldPicture.Ready Ready, Population.Person Person, Vector3[]? Joints = null);
 
     /// <summary>How many bodies are kept at once.</summary>
-    public int Kept { get; init; } = 48;
+    public int Kept { get => LabKept ?? _kept; init => _kept = value; }
+    private readonly int _kept = 48;
+
+    /// <summary>Set only by AudioLab to cost the count (docs/GRAPHICS.md, stage 9).</summary>
+    public static int? LabKept { get; set; }
 
     /// <summary>Runs a body's making: a niced thread in the game, in place in a test.</summary>
     public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunLowered("People", work);

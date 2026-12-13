@@ -9,7 +9,7 @@ namespace OpenFPS.Graphics;
 /// </summary>
 public sealed class MeshCensus
 {
-    private sealed class Mesh { public Vector3 Local, At; public float Radius; public int Triangles; public bool Casts, Skinned, Unseen; public string Kind = ""; }
+    private sealed class Mesh { public Vector3 Local, At; public float Radius; public int Triangles; public bool Casts, Skinned, Unseen, Parked; public string Kind = ""; }
     private sealed record Spot(Vector3 At, Vector3 Axis, float OuterRadians, float Reach, bool Shadows, string Kind);
 
     private readonly object _lock = new();
@@ -29,7 +29,7 @@ public sealed class MeshCensus
     internal void Placed(int handle, Vector3 position, Quaternion rotation)
     {
         lock (_lock)
-            if (_meshes.TryGetValue(handle, out var m)) m.At = position + Vector3.Transform(m.Local, rotation);
+            if (_meshes.TryGetValue(handle, out var m)) { m.At = position + Vector3.Transform(m.Local, rotation); m.Parked = position == Scene.ParkedAt; }
     }
 
     internal void Removed(int handle) { lock (_lock) _meshes.Remove(handle); }
@@ -54,8 +54,8 @@ public sealed class MeshCensus
 
     internal void SpotRemoved(int id) { lock (_lock) _spots.Remove(id); }
 
-    /// <summary>A kind's meshes: all, those in view, those casting shadows, and the triangles of all.</summary>
-    public readonly record struct KindCount(int Meshes, int InView, int Casting, long Triangles);
+    /// <summary>A kind's meshes: all, those in view, those casting shadows, the triangles of all, and those parked out of every pass.</summary>
+    public readonly record struct KindCount(int Meshes, int InView, int Casting, long Triangles, int Parked = 0);
 
     /// <summary>One shadowed spot's pass: how many shadow casters its cone holds, and their triangles.</summary>
     public readonly record struct Pass(string Kind, int Casters, int Triangles, IReadOnlyDictionary<string, int> ByKind);
@@ -77,7 +77,7 @@ public sealed class MeshCensus
             {
                 kinds.TryGetValue(m.Kind, out var k);
                 bool seen = !m.Unseen && InCone(m, eye, forward, half, 2000f);
-                kinds[m.Kind] = new KindCount(k.Meshes + 1, k.InView + (seen ? 1 : 0), k.Casting + (m.Casts ? 1 : 0), k.Triangles + m.Triangles);
+                kinds[m.Kind] = new KindCount(k.Meshes + 1, k.InView + (seen ? 1 : 0), k.Casting + (m.Casts && !m.Parked ? 1 : 0), k.Triangles + m.Triangles, k.Parked + (m.Parked ? 1 : 0));
             }
             foreach (var s in _spots.Values)
             {

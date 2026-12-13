@@ -182,6 +182,7 @@ OpenFPS.Audio/SteamAudio/TracedReverbDsp.cs	lib	Audio
 OpenFPS.Client.Core/AirFeed.cs	host		
 OpenFPS.Client.Core/AudioDiagnostics.cs	host		
 OpenFPS.Client.Core/AudioWarmUp.cs	host		
+OpenFPS.Client.Core/BoneReach.cs	host		
 OpenFPS.Client.Core/CameraController.cs	host		
 OpenFPS.Client.Core/CameraGuard.cs	host		
 OpenFPS.Client.Core/ChatCues.cs	host		

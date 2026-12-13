@@ -464,6 +464,12 @@ public sealed class Scene : IDisposable
         Census?.Placed(mesh, position, rotation);
     }
 
+    /// <summary>Where a parked mesh sits, m: past Filament's far plane from anything, so no view or shadow pass reaches it.</summary>
+    public static readonly Vector3 ParkedAt = new(1e5f, 1e5f, 1e5f);
+
+    /// <summary>Takes <paramref name="mesh"/> out of every view and shadow pass without freeing it; <see cref="Place"/> brings it back.</summary>
+    public void Park(int mesh) => Place(mesh, ParkedAt, Quaternion.Identity);
+
     public void Remove(int mesh) { F.ofg_mesh_remove(_handle, mesh); Census?.Removed(mesh); }
 
     /// <summary>

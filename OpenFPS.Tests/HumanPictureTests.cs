@@ -164,4 +164,71 @@ public class HumanPictureTests(ITestOutputHelper output)
         Assert.InRange(mean, 0.0, 1.0);
         Assert.InRange(moved, 0, W * H / 1000);
     }
+
+    // A person drawn after the updates named: each true is a frame with the body hidden, standing in the stride that is
+    // not the last one's; the last frame shows it walking at a quarter of its stride. The census sees the last frame's meshes.
+    private static byte[] DrawAfter(bool[] hiddenFrames, bool lastHidden, out MeshCensus.KindCount people, out string error)
+    {
+        var person = Population.Of(7);
+        var (_, human) = Human.Fit(person);
+        var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(human.Standing());
+        var ready = WorldPicture.Ready.OfSkinned(shape, normals, Human.Materials, boneIndices, boneWeights,
+                                                 Human.BoneCount, Human.BoneParts.ToArray());
+        WorldPicture.Walk Stride(float phase)
+            => new(HumanWalk.Parts(BodyPose.Walking(phase, Gait.StepLength(1.4f), HumanWalk.LawHeight(human.PartJoints())), human.PartJoints()));
+        var picture = new WorldPicture { Runner = work => work() };
+        var census = new MeshCensus();
+        Vector3 eye = new(3.2f, 0.9f, 0f), target = new(0f, 0.82f, 0f);
+        MeshCensus.KindCount found = default;
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            scene.Census = census;
+            scene.CensusKind = "person";
+            var light = ClientGraphicsSystem.LightAt(12f, 80);
+            ClientGraphicsSystem.Apply(scene, light);
+            scene.Sky(new Vector3(0.25f, 0.45f, 0.9f), 4000f);
+            scene.ExposureEv100(15f);
+            float phase = 0.7f;
+            foreach (bool hidden in hiddenFrames)
+            {
+                var stale = new[] { new WorldPicture.Body(1, shape, Human.Materials, new Vector3(0f, 0f, 2f), Quaternion.Identity,
+                                                         Ready: ready, Walk: Stride(phase), Hidden: hidden) };
+                picture.Update(scene, Lawn(), stale, double.MaxValue);
+                phase += 0.1f;
+            }
+            var last = new[] { new WorldPicture.Body(1, shape, Human.Materials, Vector3.Zero, Quaternion.Identity,
+                                                    Ready: ready, Walk: Stride(0.25f), Hidden: lastHidden) };
+            picture.Update(scene, Lawn(), last, double.MaxValue);
+            scene.Camera(eye, target);
+            census.Count(eye, Vector3.UnitX).Kinds.TryGetValue("person", out found);
+        }, out error);
+        people = found;
+        return rgba ?? Array.Empty<byte>();
+    }
+
+    [GraphicsFact]
+    public void A_hidden_person_is_parked_and_comes_back_at_the_pose_of_the_frame_that_shows_them()
+    {
+        byte[] direct = DrawAfter(Array.Empty<bool>(), false, out var shown, out string error);
+        Assert.True(direct.Length > 0, error);
+        byte[] returned = DrawAfter(new[] { false, true, true }, false, out var back, out error);
+        Assert.True(returned.Length > 0, error);
+        byte[] hidden = DrawAfter(new[] { false, true }, true, out var parked, out error);
+        Assert.True(hidden.Length > 0, error);
+        byte[] ground = Draw(walk: true, skinned: true, withBody: false, out error);
+        Assert.True(ground.Length > 0, error);
+        GraphicsForTests.Keep("stage9-person-hidden", hidden, W, H);
+        GraphicsForTests.Keep("stage9-person-returned", returned, W, H);
+
+        Assert.True(shown.Meshes > 0);
+        Assert.Equal(0, shown.Parked);
+        Assert.Equal(0, back.Parked);
+        Assert.Equal(shown.Meshes, parked.Parked);
+        Assert.Equal(0, parked.Casting);
+
+        // Hidden is the ground alone; shown again it is the picture of a person who was never hidden, in the new pose.
+        Assert.Equal(ground, hidden);
+        Assert.Equal(direct, returned);
+        Assert.NotEqual(ground, returned);
+    }
 }
