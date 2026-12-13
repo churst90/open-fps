@@ -105,8 +105,10 @@ The rejected options:
   `ClientSettings.FullScreen` is a second checkbox, and F11 toggles it while playing. Both are real, labelled
   checkboxes that speak their state. Turning graphics on or off takes effect without a restart.
 - **The backend.** `ClientSettings.GraphicsBackend`, "OpenGL" or "Vulkan", is a drop-down in both Settings dialogs
-  and `/graphics opengl` or `/graphics vulkan` in game. OpenGL is the default: under Vulkan squares flashed in the
-  picture, under OpenGL they did not (Cody, 2026-12-10). A night capture under OpenGL later showed the same squares
+  and `/graphics opengl` or `/graphics vulkan` in game. Vulkan is the default since 2026-12-13 (Cody): at night on
+  the city its driver thread kept up where OpenGL's fell behind (stage 9's lab, 49.7 frames a second against 32.9),
+  and five night captures under it showed no flashing squares. From 2026-12-10 to then OpenGL was the default: under
+  Vulkan squares flashed in the picture, under OpenGL they did not (Cody, 2026-12-10). A night capture under OpenGL later showed the same squares
   for one frame. They fit a Filament 1.81.1 hazard (the light grid lives in the command buffer and can be overwritten
   before its upload), which the native library now keeps out of reach with an 8 MB hand-over point; whether Vulkan is
   clean with it has not been looked at yet. The choice takes effect the next time the pictures start
@@ -231,7 +233,8 @@ including the Windows client.
    2026-12-07: an X11 child window of the game window, 150 to 165 frames a second at 2560x1600 on Vulkan, Orca
    unaffected (Cody). The Windows build is a GitHub Actions job (section 3), first run on the push that carries it;
    the dropout count is still to do. Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
-   Since 2026-12-10 OpenGL is the default and Vulkan a choice (section 4, "The backend").
+   From 2026-12-10 OpenGL was the default and Vulkan a choice; since 2026-12-13 Vulkan is the default again (section 4,
+   "The backend").
 1. **The checkbox.** The two settings, F11, the spoken failure, `ClientGraphicsSystem`, the `OpenFPS.Graphics`
    project, its place in the surveys and the ratchet. A first-person camera at the player's eyes following their
    facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour. Done on Linux 2026-12-07 and

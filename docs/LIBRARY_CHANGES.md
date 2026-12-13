@@ -6,6 +6,9 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- `ClientSettings.GraphicsBackend` and `Pictures.Backend` default to "Vulkan" (Cody, 2026-12-13; "OpenGL" from
+  2026-12-10). A settings file that names "OpenGL" keeps it; an unknown word now falls back to Vulkan. Either backend
+  still falls back to the other if it cannot start.
 - A snapshot holds what the server moved as its motion over a shared `EntityFrame` (`EntityTable.Move`, sealed by
   `EntityTable.Seal` once the builder is done): where it is, its rotation and velocity, over the scale, switches,
   wheels and the rest the server has not changed, which every snapshot shares until it does. A whole entry set through
