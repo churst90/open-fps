@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-13
+- **Thunder and glass no longer cut their work by the machine's cores (2026-12-13).** Thunder dealt its pieces to
+  clamp(cores/2, 1, 4) buffers and a tempered pane dealt its dice and fragments to clamp(cores/2, 1, 6) workers, each
+  worker with its own random stream, so the float sums and which dice fell when depended on the machine. They are now
+  `Thunder.Buffers` = 4 and `GlassFracture.Workers` = 6, the figures a 24-core machine picked, so nothing changes on
+  Cody's machine and the 12-core test runs; machines with fewer than 8 (thunder) or 12 (glass) cores now make the same
+  sound. Cores still cap how many run at once. `Thunder.Options.Threads` still overrides. Wire hash and door
+  fingerprint do not move.
 - **Bake stage 0 measured (2026-12-13).** Two lab instruments, `--bake-tail` and `--bake-pairs`, measure on the city
   what a bake of the fixed-geometry acoustics would hold, cost and miss; docs/BAKE_AND_SCHEDULE.md, "Stage 0,
   measured", has the numbers. The tail and the late field's ratio in rooms are worth baking; the routes (43 ms to

@@ -274,6 +274,18 @@ public class LightningTests
     }
 
     [Fact]
+    public void TheDefaultSplitIsTheFixedOneNotTheMachines()
+    {
+        // The default deals the pieces to Thunder.Buffers buffers whatever the core count, so every machine sums alike.
+        var air = new OutdoorAir(12f, 0.9f, 1013.25f, new Vector3(8f, 0f, 3f), 0.3f);
+        var s = Ground(1500f, 31, strokes: 3);
+        var a = Thunder.Render(s, new Vector3(5f, 1.7f, 5f), air, new Thunder.Options());
+        var b = Thunder.Render(s, new Vector3(5f, 1.7f, 5f), air, new Thunder.Options { Threads = Thunder.Buffers });
+        Assert.Equal(a.Count, b.Count);
+        for (int i = 0; i < a.Count; i++) Assert.Equal(a[i].Pressure, b[i].Pressure);
+    }
+
+    [Fact]
     public void APartIsPlacedAtItsPeakAtTheEar()
     {
         // Placed 40 m out, declared at its peak carried out there: the law gives back that peak at the ear.
