@@ -350,7 +350,8 @@
     "golf_estate": {"car": "pack_wagon", "standIn": "wagon"},
     "tacoma_pickup": {"car": "pack_pickup", "standIn": "pickup"},
     "mustang_coupe": {"car": "pack_coupe", "standIn": "coupe"},
-    "r8_supercar": {"car": "pack_sport", "standIn": "supercar"}
+    "r8_supercar": {"car": "pack_sport", "standIn": "supercar"},
+    "ae86_hatch": {"car": "ae86", "standIn": "hatchback"}
   },
   "paints": {
     "orange":        {"color": [0.77, 0.10, 0.011], "roughness": 0.40, "metallic": 0.0, "about": "a high-impact orange, sRGB about #E35A1B"},
@@ -455,9 +456,9 @@
     "i4_midsize": {"body": "civic_hatch", "livery": "popular car", "rims": "saloon"},
     "boxer4_street": {"body": "corolla_saloon", "livery": "popular car"},
     "i4_economy": {"body": "golf_hatch", "livery": "popular car"},
-    "i4_sport": {"body": "golf_hatch", "livery": "popular car"},
+    "i4_sport": {"body": "ae86_hatch", "livery": "popular car"},
     "i4_turbo": {"body": "golf_hatch", "livery": "popular car"},
-    "i4_sport_street": {"body": "golf_hatch", "livery": "popular car"},
+    "i4_sport_street": {"body": "ae86_hatch", "livery": "popular car"},
     "boxer4": {"body": "golf_estate", "livery": "popular car"},
     "v8_muscle": {"body": "mustang_coupe", "livery": "popular car", "rims": "muscle"},
     "v8_open_headers": {"body": "mustang_coupe", "livery": "popular car", "rims": "muscle"},

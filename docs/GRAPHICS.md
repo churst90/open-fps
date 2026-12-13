@@ -2156,7 +2156,7 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
     Golf Mk7 2,637; Wagon the Golf Mk7 Variant 2,635; Pickup the Toyota Tacoma double cab short bed 3,236; Coupe the
     Ford Mustang (S197) 2,720; Sport the Koenigsegg CCX 2,660. The Saloon and Wagon stand 5 and 7 % under their
     cars' heights, so the size test allows 8 % under in height.
-  - Vehicles: i6_street and boxer4_street take the Saloon; i4_economy, i4_sport, i4_turbo and i4_sport_street the
+  - Vehicles: i6_street and boxer4_street take the Saloon; i4_economy and i4_turbo the
     Hatchback; boxer4 the Wagon; v8_muscle, v8_open_headers, v8_glasspack and v8_mild the Coupe; v8_flatplane and w16
     the Sport; diesel_i4, diesel_cummins, cummins_compound, diesel_cummins_na, pickup_v8 and pickup_v8_flowmaster the
     Pickup (wheelbase 3.20 to 3.60 against 3.24, the longest warp being 11 %). powerstroke73 and duramax_compound
@@ -2166,6 +2166,13 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
     vehicles than the game has; the SUV and the minivan would suit a vehicle that does not exist yet.
   - Seen: the Pickup's side sill is a dark sawtooth where the pack's texture stripe crosses large triangles; the
     head lamps' housings stand a little wide at the corners.
+  - The AE86 (Raain86, CC BY 4.0) is a whole car with its engine, springs and cabin, one object for all four wheels
+    and a wide body kit. Its row drops those by material, cuts the wheels object in quarters (`quarters`), renames
+    the two materials that carry the model's name (`rename`), removes the mirrors with a box, and scales by the
+    AE86's 2,400 mm wheelbase (0.915); it bakes to about 15,700 triangles (the first batch's cars are 37,000 to
+    39,000), width 1.64 against 1.625. i4_sport and i4_sport_street take it, a warp of 8 % against their 2.6 m.
+    Right-hand drive does not show, since no cabin is kept. Seen: the white rear and nose panels still carry a small
+    TOYOTA lettering that no box on the lamp, trim or paint materials reached, and the pop-up lamps stand open.
 
 ## 9. Decisions for Cody
 

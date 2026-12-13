@@ -563,3 +563,18 @@ pack_sport	Sport body_Optics_0|Optics_6@clear@front
 pack_sport	Sport body_Optics_0|Optics_6@clear@rear
 pack_sport	Sport body_Optics_0|Optics_6@red@front
 pack_sport	Sport body_Optics_0|Optics_6@red@rear
+ae86	Object_10|body__env_50_spec
+ae86	Object_11|body__spec
+ae86	Object_12|body_black
+ae86	Object_19|kuzov_remap__env_13_spec
+ae86	Object_20|body_kit__spec
+ae86	Object_21|lights__env_50_spec
+ae86	Object_22|lights_lod0__env_25_spec
+ae86	Object_23|lights_lod0__env_50_trans
+ae86	Object_24|misc__env_19_spec
+ae86	Object_27|remap
+ae86	Object_32|tint
+ae86	Object_37|vehiclelights
+ae86	Object_38|vehiclelights128__FL
+ae86	Object_39|vehiclelights128__FR
+ae86	Object_40|vehiclelights_R

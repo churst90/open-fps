@@ -61,7 +61,7 @@ CREASE = math.radians(30.0)
 # Words a maker's mark is made of; the table must leave none in a name that survives, and the tests check the file.
 MAKER = ("dodge", "chrysler", "ram", "srt", "hellcat", "redeye", "charger", "plymouth", "cadillac", "deville", "fleetwood",
          "chevrolet", "chevy", "corvette", "stingray", "honda", "civic", "scorpion", "logo", "badge", "emblem", "plate",
-         "decal", "sticker")
+         "decal", "sticker", "toyota", "trueno", "levin", "ae86", "nissan")
 
 # One row a model. `forward` is the way the car faces in Blender's frame after the glTF import (z up); `scale` is
 # (what, metres, source): the figure the whole model is scaled by; `figures` are what the baked car is tested against.
@@ -253,6 +253,36 @@ MODELS.update({
                        scale=("wheelbase", 2.660, "Koenigsegg CCX: wheelbase 2,660 mm, length 4,293, width 1,996, height 1,120 (Wikipedia, Koenigsegg CCX)"),
                        figures=dict(length=4.293, width=1.996, height=1.120, wheelbase=2.66)),
 })
+
+# The AE86 (modelled with a wide body kit, so scaled by its wheelbase): the glTF is a whole car with its engine, springs
+# and cabin, so those go by material; the four wheels are one object, cut in quarters for their places.
+MODELS["ae86"] = dict(
+    batch=2,
+    folder="toyota_gt_apex_trueno_ae86_stock_jdm",
+    title="Sports hatchback",
+    forward=(0, 1, 0),
+    scale=("wheelbase", 2.400, "Toyota Sprinter Trueno / Corolla Levin (AE86): wheelbase 2,400 mm, length 4,215, width 1,625, height 1,335 (Wikipedia, Toyota AE86)"),
+    figures=dict(length=4.215, width=1.625, height=1.335, wheelbase=2.40),
+    rename=[(r"^levin_carbody2", "body_kit"), (r"^trueno_trunkb", "tail_panel")],
+    low_poly=True,
+    box=[((-0.32, 0.32, 0.2, 1.0, -2.4, -1.5), r"\|(lights__env_50_spec|vehiclelights_R|vehiclelights)$"),
+         ((-0.32, 0.32, 0.2, 1.0, 1.5, 2.4), r"\|(lights_lod0__env_(25_spec|50_trans)|vehiclelights|misc__env_19_spec)$"),
+         ((0.74, 1.2, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$"), ((-1.2, -0.74, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$")],
+    quarters=r"\|wheels_tyre$",
+    tyre=[r"^Object_42@q"],
+    wheel=[r"^Object_(42|41|29)", r"\|rim__spec$"],
+    drop=[r"\|decal_toyota", r"\|digits", r"\|engine__spec", r"\|jzs161", r"\|ae86_(spring|susp)", r"\|Matte__",
+          r"\|(carpet|salon|seat|plastic|under2?|remapnissan200sx|zad_xod|black|black__env_50)(__spec)?$", r"\|trunc__spec", r"\|tail_panel",
+          r"\|grey__env_14_spec"],
+    slots=[("Glass", r"\|tint$"),
+           ("Indicator", r"\|misc__env_19_spec$"),
+           ("HeadLamp", r"\|(lights_lod0__env_(25_spec|50_trans)|vehiclelights(128__F[LR])?)$", "front"),
+           ("TailLamp", r"\|(lights__env_50_spec|vehiclelights_R|vehiclelights)$", "rear"),
+           ("Panel", r"\|(remap|body__env_50_spec|kuzov_remap__env_13_spec)$"),
+           ("Bumper", r"\|body_kit__spec"),
+           ("Grille", r"\|(body_black|body__spec|tail_panel__spec)"),
+           ("Interior", r"")],
+)
 
 
 def parse():
@@ -628,9 +658,29 @@ def bake_one(key, row, root, root2=None):
     parts = select(load(os.path.join(root2 if row.get("batch") == 2 else root, row["folder"]), row), row)
     if SHEETS:
         render_source(key, row)
+    # A material named for the model's own badge ("levin_carbody2") is kept under a plain name.
+    for p in parts:
+        for pattern, plain in row.get("rename", []):
+            if re.search(pattern, p.mat):
+                p.mat = re.sub(pattern, plain, p.mat)
+                p.key = f"{p.obj}|{p.mat}"
     before = sum(len(p.t) for p in parts)
     frame(parts, row)
     parts = [compact(p) for p in parts]
+    # One object holding all four wheels is cut into its four quarters, each a tyre object of its own.
+    if row.get("quarters"):
+        cut = []
+        for p in parts:
+            if not re.search(row["quarters"], p.key, re.I):
+                cut.append(p)
+                continue
+            c = p.v[p.t].mean(axis=1)
+            mid = 0.5 * (p.v[p.t.ravel()].min(axis=0) + p.v[p.t.ravel()].max(axis=0))
+            for i, on in enumerate([(c[:, 0] < mid[0]) & (c[:, 2] < mid[2]), (c[:, 0] >= mid[0]) & (c[:, 2] < mid[2]),
+                                    (c[:, 0] < mid[0]) & (c[:, 2] >= mid[2]), (c[:, 0] >= mid[0]) & (c[:, 2] >= mid[2])]):
+                if on.any():
+                    cut.append(Part(f"{p.obj}@q{i}", p.mat, p.v, p.t[on], p.colour))
+        parts = [compact(p) for p in cut]
     tyres = tyres_of(parts, row)
     assert len(tyres) == 4, f"{key}: {len(tyres)} tyres"
     parts = cull(parts, row)

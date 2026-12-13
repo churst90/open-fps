@@ -18,6 +18,12 @@
   log-average. Level views move by under a stop (Gentle), looking up 40 degrees from the street the sky goes from 5 to
   about 45 of 255; no lamps, no change (noon, dusk before the lamps, dark spots are the same numbers). Stars are still
   not drawn. No native library change; wire hash 93dc3f17502a and door fingerprint 86b7d2f299bb do not move.
+- **The AE86 for the two sport fours (2026-12-12).** Raain86's "Toyota GT Apex Trueno AE86" (CC BY 4.0) is the body of
+  `i4_sport` and `i4_sport_street`, scaled to the AE86's 2,400 mm wheelbase. Baked with its engine, springs, cabin,
+  decals, digits, mirrors and wheels dropped; its four wheels are one object, cut in quarters (`quarters` in the bake
+  row). Right-hand drive does not show: no cabin is kept. About 15,700 triangles; `Vehicles.bin.br` goes to 1,835,473
+  bytes. A small "TOYOTA" lettering on the white rear and nose panels was not found in the geometry and remains.
+  Wire hash and door fingerprint do not move.
 - **Six more car bodies from a CC BY pack (2026-12-12).** Comrade1280's "Generic passenger car pack" gives the Saloon,
   Hatchback, Wagon, Pickup, Coupe and Sport their real bodies, baked by `tools/vehicles/bake.py` (trim sorted from
   paint by the texture's colours; scales from the Corolla E170, Golf Mk7 and its Variant, Tacoma, Mustang S197 and
