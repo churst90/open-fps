@@ -231,6 +231,8 @@ internal sealed class DiffuseLateConvolver : ITailJob
     private long _period = -1;                       // the block whose answer is being worked out
     private int _step, _units, _done;
     private bool _fading;
+    /// <summary>The field playing and the one taken over to, each with its own hold: a fade reads the
+    /// latched one for a whole block, across several mixer pieces, after Set may have moved on. Mixer thread.</summary>
     private DiffuseLateIr? _cur, _latched;
     private volatile DiffuseLateIr? _next;
     private readonly float[] _re, _im, _aRe, _aIm, _bRe, _bIm;
@@ -334,6 +336,25 @@ internal sealed class DiffuseLateConvolver : ITailJob
         if (dt > WorstTicks) WorstTicks = dt;
     }
 
+    /// <summary>Takes the newest field for the block about to be planned, holding it until the next.</summary>
+    private void Latch()
+    {
+        var next = _next;
+        if (ReferenceEquals(next, _latched)) return;
+        next?.Acquire();
+        _latched?.Release();
+        _latched = next;
+    }
+
+    /// <summary>Drops every hold, for a stage being freed: no DSP plays it and its worker is drained, so
+    /// the tracer may pool what it played. Not the mixer thread.</summary>
+    public void LetGo()
+    {
+        _next?.Release(); _next = null;
+        _latched?.Release(); _latched = null;
+        _cur?.Release(); _cur = null;
+    }
+
     /// <summary>A block of input is complete: transform it, and plan its answer.</summary>
     private void Begin()
     {
@@ -346,7 +367,7 @@ internal sealed class DiffuseLateConvolver : ITailJob
         Array.Copy(_frame, _block, _frame, 0, _block);
         _period = _now / _block - 1;
         _step = 0; _done = 0;
-        _latched = _next;
+        Latch();
         // The first field starts as it is: nothing was playing to fade from.
         _fading = !ReferenceEquals(_latched, _cur) && _cur != null;
         if (!_fading && !ReferenceEquals(_cur, _latched)) { _latched?.Acquire(); _cur = _latched; }
@@ -406,7 +427,7 @@ internal sealed class DiffuseLateConvolver : ITailJob
     private void Submit()
     {
         _period = _now / _block - 1;
-        _latched = _next;
+        Latch();
         _fading = !ReferenceEquals(_latched, _cur) && _cur != null;
         if (!_fading && !ReferenceEquals(_cur, _latched)) { _latched?.Acquire(); _cur = _latched; }
         _units = _cur == null && _latched == null ? 0 : _pairs * (_fading ? 2 : 1);

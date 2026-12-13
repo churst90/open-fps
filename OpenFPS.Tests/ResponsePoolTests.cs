@@ -208,4 +208,39 @@ public class ResponsePoolTests
         pool.Retire(a, TracedReverbDsp.Started);
         WaitFor(pool, () => pool.FreeDiffuseCount > 0);
     }
+
+    /// <summary>A fade reads the field it takes over to for a whole block, across several mixer pieces;
+    /// a newer field set meanwhile must not let the pool have it back before the fade is done.</summary>
+    [Fact]
+    public void AFieldBeingFadedToIsHeldWhenANewerOneArrives()
+    {
+        var noise = DiffuseLateNoise.Shared(Rate, 2 * Rate, DiffuseBranch.Count);
+        var pool = new ResponsePool();
+        var s = new SmoothTail(Rate, (int)(1.2 * Rate), DiffuseBranch.Count);
+        var w = Tail(41, 0.5, (int)(1.2 * Rate));
+        var r = new Random(42);
+        var c = Enumerable.Range(0, 3).Select(_ => w.Select(v => v * (float)(r.NextDouble() * 2 - 1) * 0.3f).ToArray()).ToArray();
+        var dirs = Enumerable.Range(0, DiffuseBranch.Count).Select(DiffuseTail.Direction).ToArray();
+        s.Add(w, c[0], c[1], c[2], Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, dirs, null, Vector3.Zero, 1, false);
+        var a = s.BuildDiffuseLate(noise, pool);
+        var b = s.BuildDiffuseLate(noise, pool);
+        var third = s.BuildDiffuseLate(noise, pool);
+        var conv = new DiffuseLateConvolver(Block, noise.Partitions, DiffuseBranch.Count, noise.Start);
+        var outs = Enumerable.Range(0, DiffuseBranch.Count).Select(_ => new float[Block]).ToArray();
+        var x = Noise(Block, 43);
+        int pieces = DiffuseLateNoise.Block / Block;
+        conv.Set(a);
+        for (int i = 0; i < pieces; i++) conv.Process(x, outs);       // a plays
+        conv.Set(b);
+        for (int i = 0; i < pieces; i++) conv.Process(x, outs);       // the block fading a to b is planned
+        conv.Process(x, outs);
+        conv.Set(third);                                               // mid-fade: b is still read
+        Assert.True(b.Holds > 0);
+        Assert.True(a.Holds > 0);
+        for (int i = 1; i < 2 * pieces; i++) conv.Process(x, outs);
+        Assert.Equal(0, a.Holds);
+        conv.LetGo();
+        Assert.Equal(0, b.Holds);
+        Assert.Equal(0, third.Holds);
+    }
 }

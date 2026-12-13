@@ -216,6 +216,14 @@ internal sealed class LateTailConvolver
         old?.Release();
     }
 
+    /// <summary>Drops both holds, for a stage being freed: no DSP plays it, so the tracer may pool what
+    /// it played. Not the mixer thread.</summary>
+    public void LetGo()
+    {
+        _next?.Release(); _next = null;
+        _ir?.Release(); _ir = null;
+    }
+
     /// <summary>Convolves one block of <paramref name="input"/> into <paramref name="output"/>.</summary>
     public void Process(ReadOnlySpan<float> input, Span<float> output)
     {
@@ -602,6 +610,14 @@ internal sealed class SharedInputConvolver
         var old = _next;
         _next = ir;
         old?.Release();
+    }
+
+    /// <summary>Drops both holds, for a stage being freed: no DSP plays it, so the tracer may pool what
+    /// it played. Not the mixer thread.</summary>
+    public void LetGo()
+    {
+        _next?.Release(); _next = null;
+        _cur?.Release(); _cur = null;
     }
 
     /// <summary>One block of input into <paramref name="outputs"/>[d] for every direction d.</summary>
