@@ -6,6 +6,8 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- `ScoredCandidate` (the voice budget's candidate, `OpenFPS.Audio.Core`) is a struct, not a class: a pass over a
+  hundred submissions makes no objects. A host that kept one and changed it in place holds a copy now.
 - A light's own fitting stays out of the lamps' shadow passes: `Scene.Mesh` takes `castsShadow` (true by default) and
   `Part` a trailing `CastsShadow` (true by default), false for a panel's frame and diffuser and a street lantern's lens.
   The native call `ofg_mesh_add` gains the flag, so a host that draws builds the graphics library again
