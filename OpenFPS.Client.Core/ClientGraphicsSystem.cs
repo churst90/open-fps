@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Numerics;
 using OpenFPS.Astronomy;
@@ -120,7 +121,7 @@ public sealed class ClientGraphicsSystem
     // handed over finished (docs/GRAPHICS.md 7.1, stage 3 step 2).
     private ClearSky.Cube? _sky;
     private ClearSky.Cube? _appliedSky;
-    private Vector3 _appliedHidden;
+    internal Vector3 AppliedHidden;   // internal for the test that a new scene is sent it again
     private Vector3 _skySunTo;
     private volatile bool _skyWorking;
     // The town's glow in its sky, found with the sky map from the lamps lit round the eye, and the glow the cube has.
@@ -295,6 +296,8 @@ public sealed class ClientGraphicsSystem
         _picture = new WorldPicture { Textures = new SurfaceTextures() };
         _textureFailuresLogged = 0;
         _appliedSky = null;
+        // The new scene's hidden light is the native default, zero: what was sent to the old one is not in it.
+        AppliedHidden = default;
         _fallbackSky = false;
         _appliedLit = null;
         _appliedSkyMap = null;
@@ -600,6 +603,29 @@ public sealed class ClientGraphicsSystem
             e.X, e.Y, e.Z, heading, pitch, hour, ambient, lit.Lamps.Count, reach, glows.Length, fireReach,
             counts.Item1 - was.Lit, counts.Item2 - was.Made, counts.Item3 - was.Removed,
             counts.Item4 - was.Worlds, counts.Item5 - was.Gone, counts.Item6 - was.New, counts.Item7 - was.Built);
+        LogExposure(lit);
+    }
+
+    // What the exposure was made from, so a picture blown white or gone black can be told apart: the sky and the moon, the
+    // lamps' and fires' light at the eye, what the eye sees, and the exposure aimed at and applied.
+    private void LogExposure(LampField.Lit lit) => Serilog.Log.Information("Graphics: {Report}", ExposureReport(lit));
+
+    /// <summary>The numbers the exposure is made from, in a sentence (the lab prints it too).</summary>
+    public string ExposureReport() => ExposureReport(null);
+
+    private string ExposureReport(LampField.Lit? litNow)
+    {
+        var lit = litNow ?? Volatile.Read(ref _lit);
+        if (Volatile.Read(ref _light) is not { } light) return "exposure: no light yet";
+        double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
+        double fireLux = Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0;
+        var sight = Volatile.Read(ref _sight);
+        var mode = Pictures.Exposure;
+        double target = Photometer.TargetEv100(mode, light, skyLux, lit.EyeLux + fireLux, sight);
+        return string.Create(CultureInfo.InvariantCulture,
+            $"exposure {mode}, world day {_baseDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
+            + $"lamps {lit.EyeLux:G3} lux at the eye, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
+            + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
     }
 
     /// <summary>
@@ -932,7 +958,7 @@ public sealed class ClientGraphicsSystem
             }
             // The hidden sky is the day's, so the moon taking over zeroes it though the cube stays: a few multiplies a frame.
             var hidden = HiddenLightOf(light, sky);
-            if (hidden != _appliedHidden && scene.HiddenLight(hidden)) _appliedHidden = hidden;
+            if (hidden != AppliedHidden && scene.HiddenLight(hidden)) AppliedHidden = hidden;
         }
         else if (!_fallbackSky)
         {
@@ -1695,7 +1721,7 @@ public sealed class ClientGraphicsSystem
     /// </summary>
     public static float Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
                               LampField? lamps = null, float hour = 12f, FireFlames.Frame? fires = null, bool land = true,
-                              Vector3 forward = default, bool dry = true)
+                              Vector3 forward = default, bool dry = true, ExposureMode mode = ExposureMode.Eye)
     {
         Apply(scene, light);
         var on = lamps?.On(AmbientLux(light), hour < 12f);
@@ -1708,7 +1734,7 @@ public sealed class ClientGraphicsSystem
                 Serilog.Log.Warning("Graphics: the fires were refused: {Why}", why);
             scene.FiresLook(0f, FireLight.Colour);
         }
-        float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
+        float ev = (float)Photometer.TargetEv100(mode, light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
                                                   world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux));
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);

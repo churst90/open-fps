@@ -10,6 +10,14 @@
   audio thread slept the full 4 ms after each tick and ran near 205 Hz; it sleeps to a deadline now. The stale-position
   warning names its sound and no longer counts one-shots or a train's voice held after it has gone. Nothing heard
   changes; the wire hash and door fingerprint do not move (docs/EFFICIENCY.md, stage 8).
+- **The meter has a night floor; a restarted scene keeps its hidden light (2026-12-12).** The open-view branch of Photometer.Lux returned the
+  bare sum of light, which with the moon down and no lamp at the eye floored at 1e-9 lux (EV -31); it now holds at the night
+  sky's light (2e-4 cd/m2, Cinzano et al. 2001). The log line "Graphics: exposure ..." gives the meter's inputs (day, sky, sun, moon, lamps,
+  sight, aimed and applied EV). ClientGraphicsSystem.Attach now forgets the hidden light sent to the old scene (the new one starts at zero and was never resent). C# only: no library change, wire hash 93dc3f17502a and door fingerprint unchanged.
+- **A lifted red lamp stays red (2026-12-12).** The local adaptation scaled a colour by its luminance gain, so a saturated
+  lamp whose red was already at white clipped in red while green and blue rose and it went pink (the pack_sport tail lamps
+  read <255, 160, 162>). A lift now stops where the largest channel reaches white. New test: a red lamp in the dark is no
+  paler with the pass than without. Wire hash and door fingerprint do not move; the library must be swapped at merge.
 - **Local adaptation read its field upside down under Vulkan (2026-12-12).** The pass added earlier today flipped the
   field texture as well as the scene on Vulkan, so each pixel took the adaptation of the mirrored row: white blotches in
   the sky at wide sizes, a ghost car on a wall, the dipped-beam cut-off and the red tail lamps washed out (two picture

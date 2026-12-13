@@ -135,6 +135,27 @@ public static class PictureSpike
         var drawing = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling) };
         drawing.UseLamps(lamps);
         drawing.FittingLight(ClientGraphicsSystem.AmbientLux(sky), hour < 12f);
+        if (Arg(args, "meter") is { } meterArg)
+        {
+            // meter=E,N,HEADING[,PITCH];...: what the client's exposure is made from at each spot, as numbers and no picture
+            // (engine x east, z north; the eye is the standing height above the floor at 0.1).
+            foreach (var spot in meterArg.Split(';'))
+            {
+                var q = spot.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+                var at = PlayerCoordinates.ToWorld(q[0], q[1], 0.1f) + new Vector3(0f, LocalPlayerState.StandingEyeHeight, 0f);
+                float hd = q[2] * MathF.PI / 180f, pt = (q.Length > 3 ? q[3] : 0f) * MathF.PI / 180f;
+                var fwd = new Vector3(MathF.Sin(hd) * MathF.Cos(pt), MathF.Sin(pt), MathF.Cos(hd) * MathF.Cos(pt));
+                var chosen = lamps.Choose(at, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry, true);
+                var cube = ClearSky.Make(sky.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
+                var sight = SkyView.SightOf(snap.Geometry, at, sky, fwd, cube.HorizontalLux);
+                double evEye = Photometer.TargetEv100(ExposureMode.Eye, sky, cube.HorizontalLux, chosen.EyeLux, sight);
+                double evGentle = Photometer.TargetEv100(ExposureMode.Gentle, sky, cube.HorizontalLux, chosen.EyeLux, sight);
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                    $"  meter {q[0]:F1},{q[1]:F1} heading {q[2]:F0}: {chosen.Lamps.Count} lamps, lamp lux at the eye {chosen.EyeLux:G3}, sight sky {sight.Sky:F2} ahead {sight.Ahead:F2} "
+                    + $"gain {sight.AheadGain:F2} open {sight.OpenShare:F2}; EV100 eye {evEye:F2}, gentle {evGentle:F2}"));
+            }
+            return 0;
+        }
         var bodies = drawing.BodiesOf(snap, -1, eye, 0.0, carLights);
         // An imported body is made on another thread and drawn as its stand-in until it is: wait for them, as the pictures do.
         var madeBy = Stopwatch.StartNew();
@@ -248,7 +269,9 @@ public static class PictureSpike
             {
                 scene.RenderScale(scale);
                 float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour,
-                                                      land: !args.Contains("unlanded"), forward: pose.Forward, dry: false);
+                                                      land: !args.Contains("unlanded"), forward: pose.Forward, dry: false,
+                                                      mode: Arg(args, "exposure") switch { "steady" => ExposureMode.Steady, "gentle" => ExposureMode.Gentle, _ => ExposureMode.Eye });
+                if (Arg(args, "ev") is { } evArg) { ev = float.Parse(evArg, CultureInfo.InvariantCulture); scene.ExposureEv100(ev); }
                 Console.WriteLine($"  heading {headingDeg:F0}: exposure EV100 {ev:F2}");
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 ClientGraphicsSystem.DrawCarLights(scene, carLights, new Dictionary<long, int>());
@@ -375,11 +398,19 @@ public static class PictureSpike
                     {
                         drawing.Attach(renderer);
                         var lived = Stopwatch.StartNew();
+                        int lastReport = -1;
+                        bool jumped = false;
+                        drawing.SetWorldTime(hour, day, 1000.0);
                         while (!liveStop)
                         {
                             double t = lived.Elapsed.TotalSeconds;
                             drawing.Update(new ClientGraphicsSystem.Pose(eye + flat * (float)(speed * t), pose.Forward), snap, -1,
                                            t + 1000.0, wind, args.Contains("nofire") ? double.NaN : t + 5000.0);
+                            // OPENFPS_LAB_HOURJUMP=SECONDS,HOUR: the world's clock jumps (a server's /time, or an evening run on).
+                            if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_HOURJUMP") is { Length: > 0 } jump && jump.Split(',') is [var at, var to]
+                                && t >= double.Parse(at, CultureInfo.InvariantCulture) && !jumped)
+                            { jumped = true; drawing.SetWorldTime(float.Parse(to, CultureInfo.InvariantCulture), day, t + 1000.0); }
+                            if ((int)t != lastReport) { lastReport = (int)t; Console.WriteLine($"  t={t:F0}s {drawing.ExposureReport()}"); }
                             Thread.Sleep(8);
                         }
                         drawing.Detach();
@@ -419,13 +450,39 @@ public static class PictureSpike
         ulong win = System.Environment.GetEnvironmentVariable("OPENFPS_LAB_TOPLEVEL") == "1" ? top : XCreateSimpleWindow(display, top, 0, 0, width, height, 0, 0, 0);
         if (win != top) XMapWindow(display, win);
         XFlush(display);
-        using var renderer = new Renderer { FrameCap = cap, Intervals = new List<float>() };
+        var renderer = new Renderer { FrameCap = cap, Intervals = new List<float>() };
         if (live == null) renderer.Post(build);
         if (!renderer.Start(win, width, height, backend, readable)) { Console.WriteLine($"  window: {renderer.Failure}"); return; }
         liveStop = false;
         var liveThread = live == null ? null : new Thread(() => live(renderer)) { IsBackground = true, Name = "Live" };
         liveThread?.Start();
         Thread.Sleep(live == null ? 3000 : 8000);
+        // OPENFPS_LAB_RESTART=1: what /graphics off then on does: the same graphics system on a new renderer, so a new scene.
+        if (live != null && System.Environment.GetEnvironmentVariable("OPENFPS_LAB_RESTART") == "1")
+        {
+            if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_FRAMES") is { Length: > 0 } before)
+            {
+                using var first = new ManualResetEventSlim();
+                renderer.Capture(1, Path.Combine(before, "before"), _ => first.Set());
+                first.Wait(20000);
+            }
+            liveStop = true;
+            liveThread!.Join();
+            renderer.Dispose();
+            renderer = new Renderer { FrameCap = cap, Intervals = new List<float>() };
+            if (!renderer.Start(win, width, height, backend, readable)) { Console.WriteLine($"  window: {renderer.Failure}"); return; }
+            liveStop = false;
+            var again = renderer;
+            liveThread = new Thread(() => live(again)) { IsBackground = true, Name = "Live" };
+            liveThread.Start();
+            Thread.Sleep(8000);
+        }
+        if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_FRAMES") is { Length: > 0 } frameDir)
+        {
+            using var saved = new ManualResetEventSlim();
+            renderer.Capture(3, frameDir, _ => saved.Set());
+            saved.Wait(20000);
+        }
         renderer.TakeStats();
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         long f0 = Interlocked.Read(ref renderer.Frames);
@@ -434,6 +491,12 @@ public static class PictureSpike
         census.Since(8);
         var clock = Stopwatch.StartNew();
         Thread.Sleep(seconds * 1000);
+        if (live != null && System.Environment.GetEnvironmentVariable("OPENFPS_LAB_FRAMES") is { Length: > 0 } lateDir)
+        {
+            using var late = new ManualResetEventSlim();
+            renderer.Capture(1, Path.Combine(lateDir, "late"), _ => late.Set());
+            late.Wait(20000);
+        }
         var s = renderer.TakeStats();
         var iv = renderer.Intervals.OrderBy(x => x).ToList();
         double secs = clock.Elapsed.TotalSeconds;

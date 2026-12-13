@@ -43,6 +43,20 @@ public class ClientGraphicsTests
     }
 
     [Fact]
+    public void A_new_scene_is_sent_the_hidden_light_again()
+    {
+        // The native scene starts with no hidden light; what was sent to the one before it is not in the new one, so the
+        // town's light on faces that see the sky would be lost after /graphics off and on until the sky next changed.
+        var pictures = new ClientGraphicsSystem(new LocalPlayerState());
+        using var first = new Renderer();
+        pictures.Attach(first);
+        pictures.AppliedHidden = new Vector3(0.5f, 0.5f, 0.5f);
+        using var second = new Renderer();
+        pictures.Attach(second);
+        Assert.Equal(Vector3.Zero, pictures.AppliedHidden);
+    }
+
+    [Fact]
     public void The_command_switches_saves_and_tries_again_after_a_failure()
     {
         var (on, failed) = (Pictures.On, Pictures.Failed);

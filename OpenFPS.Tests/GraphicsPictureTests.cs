@@ -204,6 +204,90 @@ public class GraphicsPictureTests
     }
 
     /// <summary>
+    /// At the size and render scale the game runs at (2560x1600, three quarters drawn), a night view with the exposure
+    /// set bright, a wall close to the eye, comes out with no more pixels at 245 or above with the local adaptation
+    /// than without it. Cody's live client once showed such views blown to white; the lab never did, so this holds the
+    /// pass to not adding white, whatever the exposure.
+    /// </summary>
+    [GraphicsTheory]
+    [InlineData(2f)]
+    [InlineData(9f)]
+    public void A_night_wall_at_the_games_size_gains_no_white_from_local_adaptation(float ev100)
+    {
+        const int w = 2560, h = 1600;
+        double White(bool local)
+        {
+            byte[]? rgba = Renderer.Picture(w, h, scene =>
+            {
+                ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(21f, 80));
+                scene.RenderScale(0.75f);
+                scene.ExposureEv100(ev100);
+                scene.LocalAdaptation(local);
+                var (cp, cn, ci) = GShapes.Box(new Vector3(30f, 6f, 0.2f));
+                int wall = scene.Mesh(cp, cn, ci, baseColor: new Vector3(0.45f, 0.15f, 0.1f), roughness: 0.9f, metallic: 0f);
+                scene.Place(wall, new Vector3(0f, 3f, 6f), Quaternion.Identity);
+                var (gp, gn, gi) = GShapes.Box(new Vector3(400f, 0.05f, 400f));
+                int ground = scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.1f, 0.1f, 0.1f), roughness: 0.9f, metallic: 0f);
+                scene.Place(ground, new Vector3(0f, -0.05f, 0f), Quaternion.Identity);
+                scene.Camera(new Vector3(0f, 1.7f, 0f), new Vector3(0f, 1.7f, 6f));
+            }, out string error);
+            Assert.True(rgba != null, error);
+            GraphicsForTests.Keep($"local-white-{ev100}-{(local ? "on" : "off")}", rgba!, w, h);
+            int n = 0;
+            for (int i = 0; i < w * h; i++)
+                if (Math.Max(rgba![i * 4], Math.Max(rgba[i * 4 + 1], rgba[i * 4 + 2])) >= 245) n++;
+            return 100.0 * n / (w * h);
+        }
+        double on = White(true), off = White(false);
+        Assert.True(on <= off + 2.0, $"{on:F1} % of the pixels at 245 or above with local adaptation, {off:F1} % without, at EV100 {ev100}");
+    }
+
+    /// <summary>
+    /// A saturated lamp in a dark surround keeps its hue under the local adaptation: the lift may not push the largest
+    /// channel past white, or the red would clip while green and blue kept rising and the lamp went pink. Lamps that
+    /// have reached the top are tested; a dimmer one is lifted whole in linear light and then paled by the tone curve's
+    /// own approach to white, which is not the pass's doing.
+    /// </summary>
+    [GraphicsTheory]
+    [InlineData(300f)]
+    [InlineData(1000f)]
+    [InlineData(3000f)]
+    [InlineData(30000f)]
+    public void A_red_lamp_in_the_dark_stays_red(float luminance)
+    {
+        Vector3 Lamp(bool local)
+        {
+            byte[]? rgba = Renderer.Picture(W, H, scene =>
+            {
+                ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(0f, 80));
+                scene.LocalAdaptation(local);
+                var (gp, gn, gi) = GShapes.Box(new Vector3(400f, 0.05f, 400f));
+                int ground = scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.02f, 0.02f, 0.02f), roughness: 0.9f, metallic: 0f);
+                scene.Place(ground, new Vector3(0f, -0.05f, 0f), Quaternion.Identity);
+                var (lp, ln, li) = GShapes.Box(new Vector3(0.3f, 0.12f, 0.02f));
+                int lamp = scene.Mesh(lp, ln, li, baseColor: new Vector3(0.5f, 0.02f, 0.02f), roughness: 0.3f, metallic: 0f);
+                scene.Lamp(lamp, new Vector3(0.5f, 0.02f, 0.02f), 0.3f, new Vector3(1f, 0.12f, 0.12f), luminance);
+                scene.Place(lamp, new Vector3(0f, 0.8f, 6f), Quaternion.Identity);
+                scene.Camera(new Vector3(0f, 0.8f, 0f), new Vector3(0f, 0.8f, 6f));
+            }, out string error);
+            Assert.True(rgba != null, error);
+            GraphicsForTests.Keep($"red-lamp-{luminance:0}-{(local ? "on" : "off")}", rgba!, W, H);
+            Vector3 best = default;
+            for (int y = H / 2 - 20; y < H / 2 + 20; y++)
+                for (int x = W / 2 - 20; x < W / 2 + 20; x++)
+                {
+                    Vector3 c = At(rgba!, x, y);
+                    if (c.X - (c.Y + c.Z) / 2f > best.X - (best.Y + best.Z) / 2f) best = c;
+                }
+            return best;
+        }
+        Vector3 on = Lamp(true), off = Lamp(false);
+        float whiteOn = (on.Y + on.Z) / (2f * on.X), whiteOff = (off.Y + off.Z) / (2f * off.X);
+        Assert.True(whiteOn < whiteOff + 0.03f,
+            $"the red lamp at {luminance} cd/m2 reads {on} with local adaptation and {off} without: it has gone pink");
+    }
+
+    /// <summary>
     /// Stage 3 step 5: the same room with and without its roof. With the roof on the sun's shadow and the zero sky
     /// view factor leave the inside darker than the open-topped room, where the sky and the sun reach it.
     /// </summary>

@@ -283,4 +283,14 @@ public class ExposureTests
         foreach (var mode in Enum.GetValues<ExposureMode>())
             Assert.Equal(Photometer.Ev100(300.0), Photometer.TargetEv100(mode, noon, sky, 300.0, room), 9);
     }
+
+    [Fact]
+    public void The_eye_never_adapts_below_the_night_skys_light_with_the_view_open()
+    {
+        // The moon down, no lamp, nothing daylit: the open-view branch used to return the bare sum, which could be 0
+        // and so floored at 1e-9 lux (EV -31), far below starlight and airglow (2e-4 cd/m2, Cinzano et al. 2001).
+        var dark = ClientGraphicsSystem.LightAt(0f, 345);
+        double lux = Photometer.Lux(dark, 0.0, 0.0, new Photometer.Sight(1f, false, false, 1f, 0f, 0f));
+        Assert.True(lux >= Sunlight.NightSkyLux * 0.999, $"{lux} lux");
+    }
 }
