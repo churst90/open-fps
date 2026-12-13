@@ -733,6 +733,15 @@ facing south at 30 degrees up shows no disc, and the exposure there is the lamps
 
 ### Local adaptation, as built (2026-12-12)
 
+Orientation under Vulkan (fixed 2026-12-12, branch night-sky-2). Vulkan's textures start at the top and the viewport
+coordinate at the bottom, so adapt.mat reads the scene at 1 - y there. The field pass writes each texel from the scene at
+that same viewport coordinate, so the field already holds the scene's rows upside down; adapt.mat reads it at the plain
+coordinate. The first build flipped both, which gave every pixel the adaptation of the mirrored row: a dark street's
+lift landed in the sky (white blotches, worst at wide sizes) and bright lamps' lack of lift in the street (ghost images,
+and tail lamps pushed toward white). OpenGL, which the earlier checks used, has no flip, so it never showed. The tests
+`The_open_sky_is_not_brightened_by_local_adaptation_at_any_size` (2160x900 and 777x501, a dark ground under a noon sky)
+fail with the faulty library by 30 levels and pass with this one.
+
 What it is. The native renderer draws the scene in three passes now: the scene into a half-float target in linear light,
 exposed but not tone-mapped; a quarter-size log2-luminance image of it, whose mip chain is the log-mean luminance of
 every square of the picture; and the post pass, which lifts or lowers each pixel by a share of how far its surround lies

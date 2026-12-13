@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-12
+- **Local adaptation read its field upside down under Vulkan (2026-12-12).** The pass added earlier today flipped the
+  field texture as well as the scene on Vulkan, so each pixel took the adaptation of the mirrored row: white blotches in
+  the sky at wide sizes, a ghost car on a wall, the dipped-beam cut-off and the red tail lamps washed out (two picture
+  tests failed). Only the scene is flipped now. New test: the open sky at 2160x900 and 777x501 is no brighter with the pass
+  than without. The wire hash and the door fingerprint do not move; the library must be swapped at merge.
 - **Quiet engines read their tables (2026-12-12, for Cody's ear).** An engine whose treble, the 10 and 12.5 kHz bands
   that reduced detail takes away, reaches the ear under the threshold of hearing now runs reduced, and so from its table,
   however quiet the street; the engines within 6 dB of the loudest stay in full. Before, only engines 15 dB under the
