@@ -130,7 +130,7 @@ internal static partial class GtkClientProgram
         _session = new ClientGameSession(_network, _speech, _shell, audioEngine,
             // FMOD's own recording, on the microphone chosen in Settings (Windows uses NAudio).
             microphone: new FmodMicrophoneCapture(audioEngine, () => _settings.InputDevice),
-            enableAudio: audioEnabled);
+            enableAudio: audioEnabled, audioThread: true);
         // The shell clears held keys around modal dialogs with the session's input buffer, which only
         // exists once the session (which needs the shell) is built.
         _shell.SetInput(_session.Input);

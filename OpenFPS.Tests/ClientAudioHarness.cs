@@ -31,14 +31,20 @@ internal sealed class ClientAudioHarness
     /// <summary>The system's clock, seconds. Advanced one audio frame per <see cref="Tick()"/>.</summary>
     public double Now { get; private set; } = 1.0;
 
+    private readonly bool _threaded;
+
     /// <param name="soundsPath">A sound bank to resolve recorded sounds from, such as footsteps. None by
     /// default: the synthesised voices need no files.</param>
     /// <param name="options">The world's options; none: the shipped world.</param>
     /// <param name="worldTimeAt">The world time (IWorldClock.WorldTime) at <see cref="Now"/> zero, for a test of
     /// what is timed on the world's clock (a shared program): the facade's clock is then this harness's, turned
     /// with it. None: the facade keeps a clock of its own and the calendar's world time.</param>
-    public ClientAudioHarness(string? soundsPath = null, AudioWorldOptions? options = null, double? worldTimeAt = null)
+    /// <param name="threaded">Run the audio pass on the audio update thread, as the game does; each
+    /// <see cref="Tick()"/> then waits for it.</param>
+    public ClientAudioHarness(string? soundsPath = null, AudioWorldOptions? options = null, double? worldTimeAt = null,
+                              bool threaded = false)
     {
+        _threaded = threaded;
         World.Clear(new Vector3(4000, 400, 4000));
         Facade = new AudioEngineFacade(Mixer, worldTimeAt is { } at ? new TurnedClock(() => Now, at) : null, options: options);
         Facade.InitializeSteppedByHand(soundsPath);
@@ -52,7 +58,7 @@ internal sealed class ClientAudioHarness
         if (soundsPath != null) sounds.Initialize(soundsPath);
         // No door prewarm: with the render cache empty (TestConfigIsolation) every harness rendered the
         // whole city's doors and starved the tests' own threads.
-        Audio = new ClientAudioSystem(Facade, sounds, Player, () => Now, prewarm: false);
+        Audio = new ClientAudioSystem(Facade, sounds, Player, () => Now, prewarm: false, threaded: threaded);
         Mixer.KindOf = id => Audio.World.Voices.TryGet(id, out var e) ? e.Kind : null;
     }
 
@@ -125,6 +131,8 @@ internal sealed class ClientAudioHarness
     {
         Now += 1.0 / ClientAudioSystem.UpdateHz;
         Audio.Update(snapshot);
+        if (_threaded && !Audio.WaitAudioForTest())
+            throw new TimeoutException("The audio update thread did not do the frame's pass.");
         // Twice: a submitted voice is queued as a direct play, which the next pump hands to the mixer.
         Facade.StepByHand();
         Facade.StepByHand();

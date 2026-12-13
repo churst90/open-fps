@@ -89,7 +89,7 @@ public class ClientRunner
         var shell = new WinFormsClientShell(_navigation, _speech,
                                             quit: () => _navigation.EnqueueUIAction(Application.Exit));
 
-        _session = new ClientGameSession(_network, _speech, shell, _audio, _microphone);
+        _session = new ClientGameSession(_network, _speech, shell, _audio, _microphone, audioThread: true);
         _session.GameJoined += () => Serilog.Log.Information("Entered the world as entity {Id}.", _session.OwnEntityId);
         // The session speaks the outcome; the menu only moves the connect form out of the way, or puts
         // focus back where the player can correct the mistake.

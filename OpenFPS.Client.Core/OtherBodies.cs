@@ -103,12 +103,15 @@ public sealed class OtherBodies
     /// rejected by ear (see ClientGameSession).</summary>
     public event Action<int, Vector3, Breath>? OnBreath;
 
-    /// <summary>Bodies being listened to. Diagnostic.</summary>
-    public int Count => _bodies.Count;
+    /// <summary>Bodies being listened to. Diagnostic. The audio update thread runs the updates and publishes the
+    /// count, so a lab's loop reads a whole one without touching the table.</summary>
+    public int Count => Volatile.Read(ref _count);
+    private int _count;
 
     public void Clear()
     {
         _bodies.Clear();
+        Volatile.Write(ref _count, 0);
         lock (_walkLock) _walks.Clear();
     }
 
@@ -238,6 +241,7 @@ public sealed class OtherBodies
             LabLastMs = Ms(updateAt);
             Array.Clear(_partMs);
             Array.Clear(LabPartLastMs);
+            Volatile.Write(ref _count, 0);
             lock (_walkLock) _walks.Clear();
             return;
         }
@@ -254,6 +258,7 @@ public sealed class OtherBodies
         }
         _partMs[LabDepart] += Ms(departAt);
 
+        Volatile.Write(ref _count, _bodies.Count);
         LabLastMs = Ms(updateAt);
         Array.Copy(_partMs, LabPartLastMs, _partMs.Length);
         Array.Clear(_partMs);
