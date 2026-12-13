@@ -100,10 +100,10 @@ each change, and Sean hears of it before the first release that has it (decision
 
 ## Decisions for Cody
 
-1. Where this goes in the order: after the efficiency runs of 2026-12-12 and before more graphics, or later.
+1. Where this goes in the order: answered 2026-12-12, right after the efficiency runs of 2026-12-12.
 2. Where the bake is made: with the map generator, shipped with the client and the server (the city is fixed), or
    on a client's first visit on a low-priority worker and kept on disk (the engine tables' way), answering live
    until it is done.
 3. How close a baked answer must be to the live one before it may replace it: a number per band, or by ear only.
-4. Sean: told now, before stage 1, or when the first library version with the pool is tagged.
+4. Sean: answered 2026-12-12, told when the first library version with the pool is tagged.
 5. Whether near engines may go to tables when a street is crowded (stage 2's shedding), or stay synthesised always.

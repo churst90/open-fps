@@ -30,6 +30,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   that could go without changing who reads what). Stage 4's lab renders approved by Cody; stage 5 put them in the
   game: far cars read their model's table at about 3.5 % of a core against 10 to 13 at half rate (heard by Cody,
   "sound great"), and the built tables are kept on disk, recorded once instead of at every start. Released in 0.9.0.
+- Worked out ahead, run on one pool (docs/BAKE_AND_SCHEDULE.md, Cody 2026-12-12: right after the efficiency runs of
+  2026-12-12): stage 0 measures once those four runs are merged. Decisions 2, 3 and 5 are being discussed.
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
   Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): all six
