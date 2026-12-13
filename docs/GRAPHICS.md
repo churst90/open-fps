@@ -2074,6 +2074,50 @@ casters and the lamp's cone are unchanged (the street's walls, poles and parked 
 only when a car or a person crosses the cone; that needs Filament's shadow pass replaced by our own, and would bring a
 frame towards the 5 to 6 ms it takes without them. Vulkan as the default would gain another 3 to 5 ms; it waits on the flashing squares.
 
+### Frame rate at night, measured (2026-12-12)
+
+Cody's night figures of the evening were taken while picture tests ran on the same card and are void. Measured again with
+nothing else on the GPU (the lock file ~/.cache/openfps-build/gpu-busy), on the RTX 5070 Laptop, 2560x1600, scale 0.75,
+city, at 2,132,0 heading 0, the real client's graphics system drawing live for 10 s:
+`run.sh HOUR BACKEND [nolampshadow]` is `--picture map=city at=2,132,0 heading=0 hour=HOUR size=2560x1600 scale=0.75
+window=10 live=1.4 BACKEND fastgpu`. The live path did not set the world's time before today, so every earlier live
+"night" lab run was a day picture; it does now, and `shot=DIR` saves the last frame.
+
+Core cause. The 16 shadowed lamps each draw every shadow caster in their cone again, and the city holds about 3600
+meshes. The cost is the driver thread's: Vulkan at night ran the FEngine::loop thread at 0.77 to 0.82 cores, 55.7 frames
+a second, 881 refused frames in 10 s, with the GPU at only 3.6 ms. The cost followed the number of casters, not their
+triangles: the city's ceiling panels and street lanterns are 12-triangle boxes, some 2900 parts in the first second
+of a run, and each of the 16 passes drew every one in its cone. Leaving out the casters under 1 m gave 0.23 cores; so
+did leaving out only the thin boxes. An audit of what the first size rule (a mesh under 5 cm tall and 4 m across)
+caught showed no road marking, mat or cover: the city's 627 pieces had none. It caught only the lamps' own fittings,
+and it would have dropped the shadow of any thin table top, sill or shelf a map holds.
+
+Fix. A light's own fitting (a panel's frame and its diffuser, a street lantern's lens) is not drawn into the lamps'
+shadow passes: `Scene.Mesh(..., castsShadow: false)` and the shim's `castShadows` argument of `ofg_mesh_add`, set by
+`LampFittings` through `Part.CastsShadow`. The diffuser and lens are the light's emitting face and the frame hangs just
+above it, so they shade nothing the light reaches. Nothing else is changed, so any other thin thing still casts.
+Pictures equal to the byte to the size rule's and to the rule-off ones at 7 night views (2,132,0 headings 0, 90, 180,
+270; 1.2,149.6,0 headings 0, 120, 240 at pitch -35), under the garage ceiling at -2,38,0.1 heading 270 pitch 50, and
+at 9.2,72.4,0.1 facing the brick wall (single-heading runs; in a four-heading run one view differs from run to run by
+about a thousand pixels by at most 31 levels, a different view each run, and is not the rule).
+
+| night and day, 10 s | fps | refused | GPU ms | FEngine cores |
+|---|---|---|---|---|
+| Vulkan night, before | 55.7 | 881 | 3.6 | 0.77 to 0.82 |
+| Vulkan night, after | 60.0 | 0 | 3.3 | 0.28 |
+| Vulkan night, lamp shadows off | 60.0 | 0 | 2.4 | 0.15 |
+| Vulkan noon, after | 60.0 | 0 | 2.4 | 0.13 |
+| OpenGL night, before | 45 (32 frames over 50 ms) | n/a | 17.3 | 0.82 |
+| OpenGL night, after | 60.0 | 0 | 6.6 | 0.27 |
+| OpenGL night, lamp shadows off | 60.0 | 0 | 5.0 | 0.13 |
+| OpenGL noon, after | 60.1 | 0 | 4.4 | 0.13 |
+
+Headroom. With the cap at 60 the Vulkan driver thread is at 0.28 cores and OpenGL's GPU time at 7 ms of 16.7, so
+a lamp costs about 0.13 ms of GPU under OpenGL (2.0 ms over 16 lamps with the shadows off) and 0.04 ms under Vulkan.
+The GTX 980 was not measured: its cost per lamp here is the draw count (the same on any card, which is what the fix cut) times its driver's cost per draw.
+What is left, by gain: the remaining driver-thread work is the casters (2800 under 1 m: signs,
+bins, fittings) drawn again for each lamp, then the lamps' shadow maps kept between frames (the section above).
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to
