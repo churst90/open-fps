@@ -63,6 +63,11 @@ fragment {
         float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
         float white = materialParams.law.w;
         float moved = y + (gain - 1.0) * min(y, white);
-        material.baseColor = vec4(y > 1e-9 ? c * (moved / y) : c, 1.0);
+        // A lift keeps the colour inside the gamut: the largest channel may not pass white, or a saturated red lamp (its
+        // red already at the top, its luminance low) would clip in red while green and blue kept rising, and go pink.
+        float scale = y > 1e-9 ? moved / y : 1.0;
+        float top = max(c.r, max(c.g, c.b));
+        if (scale > 1.0 && top > 1e-9) scale = min(scale, max(1.0, white / top));
+        material.baseColor = vec4(c * scale, 1.0);
     }
 }

@@ -248,7 +248,9 @@ public static class PictureSpike
             {
                 scene.RenderScale(scale);
                 float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour,
-                                                      land: !args.Contains("unlanded"), forward: pose.Forward, dry: false);
+                                                      land: !args.Contains("unlanded"), forward: pose.Forward, dry: false,
+                                                      mode: Arg(args, "exposure") switch { "steady" => ExposureMode.Steady, "gentle" => ExposureMode.Gentle, _ => ExposureMode.Eye });
+                if (Arg(args, "ev") is { } evArg) { ev = float.Parse(evArg, CultureInfo.InvariantCulture); scene.ExposureEv100(ev); }
                 Console.WriteLine($"  heading {headingDeg:F0}: exposure EV100 {ev:F2}");
                 picture.Update(scene, snap.Geometry, bodies, budgetMs: double.MaxValue);
                 ClientGraphicsSystem.DrawCarLights(scene, carLights, new Dictionary<long, int>());
@@ -426,6 +428,12 @@ public static class PictureSpike
         var liveThread = live == null ? null : new Thread(() => live(renderer)) { IsBackground = true, Name = "Live" };
         liveThread?.Start();
         Thread.Sleep(live == null ? 3000 : 8000);
+        if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_FRAMES") is { Length: > 0 } frameDir)
+        {
+            using var saved = new ManualResetEventSlim();
+            renderer.Capture(3, frameDir, _ => saved.Set());
+            saved.Wait(20000);
+        }
         renderer.TakeStats();
         int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         long f0 = Interlocked.Read(ref renderer.Frames);

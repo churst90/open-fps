@@ -742,6 +742,11 @@ and tail lamps pushed toward white). OpenGL, which the earlier checks used, has 
 `The_open_sky_is_not_brightened_by_local_adaptation_at_any_size` (2160x900 and 777x501, a dark ground under a noon sky)
 fail with the faulty library by 30 levels and pass with this one.
 
+Gamut headroom (2026-12-12, branch night-sky-3). The lift scales the colour by moved/y, set by luminance. A saturated red
+lamp has low luminance with its red channel already near the top, so the scale pushed red past white; red clipped while
+green and blue kept rising and the lamp went pink (a car-pack tail lamp read <255, 160, 162>). A lift is now limited so
+the largest channel does not pass white: scale = min(scale, max(1, white / max(r, g, b))). Darkening is untouched.
+
 What it is. The native renderer draws the scene in three passes now: the scene into a half-float target in linear light,
 exposed but not tone-mapped; a quarter-size log2-luminance image of it, whose mip chain is the log-mean luminance of
 every square of the picture; and the post pass, which lifts or lowers each pixel by a share of how far its surround lies

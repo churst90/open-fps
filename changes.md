@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-12
+- **A lifted red lamp stays red (2026-12-12).** The local adaptation scaled a colour by its luminance gain, so a saturated
+  lamp whose red was already at white clipped in red while green and blue rose and it went pink (the pack_sport tail lamps
+  read <255, 160, 162>). A lift now stops where the largest channel reaches white. New test: a red lamp in the dark is no
+  paler with the pass than without. Wire hash and door fingerprint do not move; the library must be swapped at merge.
 - **Local adaptation read its field upside down under Vulkan (2026-12-12).** The pass added earlier today flipped the
   field texture as well as the scene on Vulkan, so each pixel took the adaptation of the mirrored row: white blotches in
   the sky at wide sizes, a ghost car on a wall, the dipped-beam cut-off and the red tail lamps washed out (two picture

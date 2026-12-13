@@ -1695,7 +1695,7 @@ public sealed class ClientGraphicsSystem
     /// </summary>
     public static float Build(Scene scene, SkyLight light, TriangleWorld? world = null, Vector3 eye = default,
                               LampField? lamps = null, float hour = 12f, FireFlames.Frame? fires = null, bool land = true,
-                              Vector3 forward = default, bool dry = true)
+                              Vector3 forward = default, bool dry = true, ExposureMode mode = ExposureMode.Eye)
     {
         Apply(scene, light);
         var on = lamps?.On(AmbientLux(light), hour < 12f);
@@ -1708,7 +1708,7 @@ public sealed class ClientGraphicsSystem
                 Serilog.Log.Warning("Graphics: the fires were refused: {Why}", why);
             scene.FiresLook(0f, FireLight.Colour);
         }
-        float ev = (float)Photometer.AppliedEv100(light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
+        float ev = (float)Photometer.TargetEv100(mode, light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
                                                   world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux));
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
