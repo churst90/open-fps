@@ -33,8 +33,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - Worked out ahead, run on one pool (docs/BAKE_AND_SCHEDULE.md, Cody 2026-12-12: right after the efficiency runs of
   2026-12-12): all five decisions answered; stage 0 measured 2026-12-13 (BAKE_AND_SCHEDULE.md, "Stage 0,
   measured"): stage 3 bakes the tail and the late field's ratio in rooms, not the routes or barriers. Next: stage 1
-  (one pool), with the read-back that costs TracedReverb and LateField more than their traces; Cody to say whether
-  the bar for decay time and late direction is the live tracer's own spread.
+  (one pool), with the read-back that costs TracedReverb and LateField more than their traces. Decay time and late
+  direction are held to no worse than live against live (Cody, 2026-12-13).
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
   Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): all six

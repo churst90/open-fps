@@ -148,7 +148,7 @@ in the tallest tower.
 - Two live traces at one point agree on level and clarity (C80, C50) to the JND everywhere. They do not agree on
   decay time or late direction: indoors T20 is within 5 % for 70 % of trace pairs, late direction within 20 degrees
   for 48-60 %. SmoothTail's average is no steadier (T20 53 %). No bake can beat that floor, so for decay and late
-  direction the bar is the live-live spread, not the standard's JND.
+  direction the bar is the live-live spread, not the standard's JND (Cody, 2026-12-13: no worse than live).
 - Baked against live, 348 off-grid points, inside the JND at 1 kHz, blended only between grid points in the same
   place (the floor within 2 m and a clear line between them; without that test indoor level falls from 83 % to 70 %):
 
@@ -225,6 +225,9 @@ each change, and Sean hears of it before the first release that has it (decision
    within the smallest differences a listener notices (ISO 3382-1: about 5 % of the decay time, 1 dB of level and
    of clarity), at points between the grid's and at hard ones: doorways, under overhangs, against walls. Then
    Cody hears baked and live side by side at `/tp` spots, and once approved the numbers become a stored guard.
+   Answered further 2026-12-13, after stage 0: the live tracer misses the standard's 5 % against itself for decay
+   time and late direction, so for those two the bar is no worse than live against live; level and clarity keep
+   the standard's 1 dB.
 4. Sean: answered 2026-12-12, told when the first library version with the pool is tagged.
 5. Near engines on a crowded street: answered 2026-12-13, the middle ones read their tables when a street is over
    budget; the loudest (within 6 dB) and the player's own car never do. Cody hears it in game before it stays.
