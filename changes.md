@@ -8,6 +8,12 @@
   Cody's machine and the 12-core test runs; machines with fewer than 8 (thunder) or 12 (glass) cores now make the same
   sound. Cores still cap how many run at once. `Thunder.Options.Threads` still overrides. Wire hash and door
   fingerprint do not move.
+- **The work pool, step 1 (2026-12-13, docs/BAKE_AND_SCHEDULE.md stage 1).** `WorkPool` in OpenFPS.Native/Platform:
+  one set of workers with five job classes (Mix, Placement, Query, Trace, Build), a floor of workers for Mix and
+  Placement, trace leases, promotion of a Trace job after 2 s and a Build job after 10 s, late counts per class,
+  steps that ask to be queued again, a Manual mode for replays, and a pressure reading. Nothing uses it yet, so no
+  stream, render or hash moves; wire hash 044f3dc2b7d4 and door fingerprint 86b7d2f299bb stay. Eighteen tests in
+  WorkPoolTests.
 - **Bake stage 0 measured (2026-12-13).** Two lab instruments, `--bake-tail` and `--bake-pairs`, measure on the city
   what a bake of the fixed-geometry acoustics would hold, cost and miss; docs/BAKE_AND_SCHEDULE.md, "Stage 0,
   measured", has the numbers. The tail and the late field's ratio in rooms are worth baking; the routes (43 ms to
