@@ -5,7 +5,9 @@ using OpenFPS.Audio.Data;
 
 namespace OpenFPS.Audio.Core;
 
-public class ScoredCandidate
+/// <summary>One candidate for the voice budget: a value, so a pass over a hundred submissions makes no
+/// objects (a class was 0.13 MB a second on the busy street).</summary>
+public struct ScoredCandidate
 {
     public int EntityId;
     public float Score;
