@@ -214,8 +214,15 @@ public class LampsTests
         var under = field.Choose(new Vector3(-15f, 1.6f, 0f), 0.1, false, world);
         Assert.True(under.EyeLux > 0.0);
         double inPool = Photometer.TargetEv100(ExposureMode.Eye, night, sky, under.EyeLux, level with { PoolLux = under.PoolLux });
-        Assert.True(seen - moon > 3.0, $"the pools in view moved the meter {seen - moon:F2} stops from the moon's {moon:F2}");
-        Assert.True(Math.Abs(inPool - seen) < 6.0, $"in the gap {seen:F2}, in a pool {inPool:F2}, the moon alone {moon:F2}");
+        // Two matt pools of the slab's own reflectance (its material's card) under the panel's lumens, each 15 m off and seen from 1.6 m up (cosine 1.6 over d).
+        double d = Math.Sqrt(15.0 * 15.0 + 1.6 * 1.6);
+        var card = OpenFPS.Materials.LightCards.Of("Concrete");
+        double rho = System.Numerics.Vector3.Dot(card.Color * (1f - card.Metallic), new Vector3(0.2126f, 0.7152f, 0.0722f));
+        double each = rho * field.All[0].Fitting.Lumens * (1.6 / d) / (Math.PI * d * d);
+        Assert.InRange(gap.PoolLux, 0.9 * 2 * each, 1.1 * 2 * each);
+        // Seen at a grazing angle they are dim beside a pool underfoot, but they lift the meter well above the moon's figure.
+        Assert.True(seen - moon > 2.0, $"the pools in view moved the meter {seen - moon:F2} stops from the moon's {moon:F2}");
+        Assert.True(seen < inPool, $"in the gap {seen:F2}, in a pool {inPool:F2}, the moon alone {moon:F2}");
         // No pools in sight, nothing changes: the moonlit dark is the number it was.
         Assert.Equal(moon, Photometer.TargetEv100(ExposureMode.Eye, night, sky, 0.0, level with { PoolLux = 0.0 }), 9);
     }

@@ -2,12 +2,13 @@
 
 ## 2026-12-13
 - **The meter sees the lit pools (2026-12-13).** From Cody's night recordings in the city: with no lamp lighting the floor
-  under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view, and every pool came out
-  ten stops over and white. The eye adapts to what it sees as well as to the floor under it, so the light the lamp pools in
-  sight send to the eye now counts in the view's lamp light, the larger of that and the floor's. In the lab at the two
-  dark spots the meter reads 0.7 and 1.5 instead of -6.9; where a lamp already lit the floor it reads about two stops
-  higher (6.1 and 5.7 instead of 4.2 and 3.6). The exposure log line gives the pools' lux. Steady mode leaves them out, as
-  it leaves out what the eye looks at. Nothing is heard; the wire hash and door fingerprint do not move.
+  under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view. The eye adapts to what
+  it sees as well as to the floor under it, so the light the lamp pools in sight send to the eye now counts in the view's
+  lamp light, the larger of that and the floor's. A pool sends reflectance (its landed surface's material) times the lamp's
+  lumens times the cosine at the pool, over pi d squared: a floor seen from 1.8 m up at 5 to 15 m is at a grazing angle, so
+  the figure is small. In the lab the two spots that were at -6.9 now read -6.4 and -6.1 (the pools there send 0.03 and
+  0.07 lux), and the lit spots move by less than half a stop. The exposure log line gives the pools' lux. Steady mode
+  leaves them out. Nothing is heard; the wire hash and door fingerprint do not move.
 
 ## 2026-12-12
 - **Night frames at 60 again (2026-12-12).** Each of the 16 shadowed lamps drew every caster in its cone again, and

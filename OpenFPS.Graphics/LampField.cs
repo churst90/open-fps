@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Geometry;
+using OpenFPS.Materials;
 
 namespace OpenFPS.Graphics;
 
@@ -30,7 +31,7 @@ public sealed class LampField
         /// <summary>The ids of drawn lamps too faint beside the daylight at the eye to show a shadow: drawn without a shadow map.</summary>
         public IReadOnlySet<int> Faint { get; init; } = new HashSet<int>();
 
-        /// <summary>What the pools in sight send to the eye, lux: an incident meter at the eye facing the view (0 when none is in sight).</summary>
+        /// <summary>What the pools in sight send to the eye, lux (<see cref="Lamp.PoolToEye"/>: matt, by the landed surface's reflectance, at the angle the eye sees them): an incident meter at the eye facing the view; 0 when none is in sight.</summary>
         public double PoolLux { get; init; }
     }
 
@@ -49,7 +50,8 @@ public sealed class LampField
 
     // Each lamp's landing as found against the world it was cast in, NaN until it is needed. Lamps do not move and the
     // rays see only what does not, so one cast serves until the world is another.
-    private double[] _landing, _axis;
+    private double[] _landing, _axis, _albedo;
+    private Vector3[] _normal;
     private TriangleWorld? _landingWorld;
 
     /// <summary>The fittings the lamps hang in, one for each entity that carries lamps, as <see cref="LampFittings"/> draws them.</summary>
@@ -61,6 +63,8 @@ public sealed class LampField
         Fittings = fittings;
         _landing = Fresh(all.Count);
         _axis = Fresh(all.Count);
+        _albedo = new double[all.Count];
+        _normal = new Vector3[all.Count];
     }
 
     private static double[] Fresh(int count)
@@ -125,13 +129,23 @@ public sealed class LampField
     /// rays are; 0 when it meets nothing within the fitting's inverse-square cut or there is no world, and the pool is
     /// taken at the fitting.
     /// </summary>
-    public static double AxisLanding(in Lamp lamp, TriangleWorld? world)
+    public static double AxisLanding(in Lamp lamp, TriangleWorld? world) => AxisLanding(lamp, world, out _, out _);
+
+    /// <summary>The landing as above, with the face's normal and the reflectance its material gives (zero when nothing is hit).</summary>
+    public static double AxisLanding(in Lamp lamp, TriangleWorld? world, out Vector3 normal, out double albedo)
     {
+        normal = Vector3.Zero;
+        albedo = 0.0;
         if (world == null) return 0.0;
         var through = new Opaque(lamp.Id);
-        return world.Closest(lamp.At, Vector3.Normalize(lamp.Axis), (float)lamp.Fitting.FalloffMetres, GeometryLayers.Acoustics,
-                             RayFaces.Front, ref through, out var hit)
-            ? Math.Max(hit.T, 1e-3) : 0.0;
+        if (!world.Closest(lamp.At, Vector3.Normalize(lamp.Axis), (float)lamp.Fitting.FalloffMetres, GeometryLayers.Acoustics,
+                           RayFaces.Front, ref through, out var hit))
+            return 0.0;
+        normal = hit.Normal;
+        // As SkyMap and CoveredDaylight take it: the card's colour's luma, less what a metal does not scatter.
+        var card = LightCards.Of(world.SurfaceOf(hit).Material);
+        albedo = Vector3.Dot(card.Color * (1f - card.Metallic), new Vector3(0.2126f, 0.7152f, 0.0722f));
+        return Math.Max(hit.T, 1e-3);
     }
 
     // What a lamp's light stops at: anything but glass, leaves and the lamp's own pole or room.
@@ -152,13 +166,15 @@ public sealed class LampField
         {
             _landing = Fresh(All.Count);
             _axis = Fresh(All.Count);
+            _albedo = new double[All.Count];
+            _normal = new Vector3[All.Count];
             _landingWorld = world;
         }
         var landing = _landing;
         var axis = _axis;
         if (double.IsNaN(landing[index])) landing[index] = Reach(lamp, world);
-        if (double.IsNaN(axis[index])) axis[index] = AxisLanding(lamp, world);
-        return lamp with { LandingMetres = landing[index], AxisMetres = axis[index] };
+        if (double.IsNaN(axis[index])) axis[index] = AxisLanding(lamp, world, out _normal[index], out _albedo[index]);
+        return lamp with { LandingMetres = landing[index], AxisMetres = axis[index], PoolNormal = _normal[index], PoolAlbedo = _albedo[index] };
     }
 
     /// <summary>The lamps the fixtures carry; anything not a lamp is passed over.</summary>
@@ -267,7 +283,7 @@ public sealed class LampField
             // Stopped short of the pool, which lies on the face the light landed on.
             bool sight = world == null || d < 0.1f
                          || !world.Any(eye, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref glass);
-            if (sight) { seen.Add(lamp); poolLux += pools[k].Lux; }
+            if (sight) { seen.Add(lamp); poolLux += lamp.PoolToEye(eye); }
             else if (hidden.Count < Drawn) hidden.Add(lamp);
         }
         for (int k = 0; seen.Count < Drawn && k < hidden.Count; k++) seen.Add(hidden[k]);
