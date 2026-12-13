@@ -2263,6 +2263,58 @@ Measured on the RTX 5070 (busy street at 2,132, 23:00, window, alternated runs):
 from 418-420 to 257-258. At the 60 fps cap the frame time (p95 18.0-18.7 ms), GPU time (Vulkan 7.0-7.5 ms, OpenGL
 11.0-12.6 ms) and OpenGL's driver loop (0.39-0.50 cores) stayed within run-to-run noise, both before and after.
 
+### Stage 9, people drawn cheaper, as built (2026-12-13)
+
+Measured first, OpenGL, the same busy-street night run as above (2,132 facing north, hour 23, alternated, four rounds
+under the test locks; the machine was quiet, so every run held the 60 fps cap and the cores are the number):
+FEngine::loop 0.50 cores with people (0.44 to 0.58), 0.32 with none (0.29 to 0.47), caster draws 419 against 392. So
+people cost 0.18 cores, 27 caster draws and about 4 ms of GPU latency now, after the proxies. Of that:
+
+- Bones: nothing measurable. Leaving every pose unset (`without=bones`) moved the loop by under 0.03 in the loaded runs.
+- Triangles: little. Bodies at 48, 24 and none made (every person a stand-in) read 0.50, 0.46 and 0.445 cores, so the
+  27 000 triangles of a made person are about 0.05 cores in all.
+- What is left, about 0.12 cores, is every drawn person as a renderable (their mesh, its transform each frame), made or
+  stand-in, which `WorldPicture.Move` pays whether the person is in view or in any lamp's cone.
+
+Built, in ClientGraphicsSystem and `BoneReach`: a person's pose is worked out and uploaded only if they are in the view
+(widened 30 degrees each side for a turn between a fill and its frame, always within 4 m), or in the cone of a shadowed
+lamp or a shadowed car beam whose light reaches the view, or on the line the sun's or moon's shadow of them takes into it
+(down to a few metres under the foot, at most as far as the sun's map reaches); a person who stopped needing it keeps
+theirs set another half second. Nobody seen or whose shadow is seen has a stale pose. Over a 35 s run 53 % of the people-frames were
+left alone. The loop moved 0.50 to 0.47 (0.43 to 0.53 in five runs, so inside the spread), and it saves the game thread
+the walk's arithmetic. It does not pay in Filament; keep it for the game thread's sake or drop it.
+
+Built after it (2026-12-13), in `WorldPicture.Body.Hidden` and `Scene.Park`: a person `BoneReach` does not need, past
+the half second, is handed to the picture hidden. Its meshes are placed at a point 100 km out (the one existing call,
+`ofg_mesh_transform`; the graphics library has no call to take a mesh out of the scene and back, and removing one means
+making its 26 000 triangles again), so no view or shadow pass reaches it; nothing else is done for it, no placing and no
+bones. The first frame it is not hidden places it where it now is and sets the walk that fill worked out, so it comes
+back at its current pose, not the one it left in. Tested in HumanPictureTests: hidden is the picture of the ground alone,
+shown again is byte for byte the picture of a person never hidden, and the census counts every one of its meshes parked.
+
+Measured the same way (busy street, night, 2,132 north, 60 fps cap, two runs each, alternated under the test locks;
+57 of the 144 person meshes parked in the census, 43 000 of 92 000 person-frames hidden):
+
+| | FEngine::loop cores | GPU ms | caster draws |
+|---|---|---|---|
+| OpenGL, main | 0.39, 0.38 | 10.7, 8.8 | 257, 256 |
+| OpenGL, hiding | 0.38, 0.36 | 9.9, 9.7 | 258, 256 |
+| OpenGL, hiding off (bones only) | 0.40 | 8.9 | 258 |
+| OpenGL, no people at all | 0.28 | 8.0 | |
+| Vulkan, main | 0.37, 0.34 | 7.6, 7.4 | 256, 256 |
+| Vulkan, hiding | 0.35, 0.35 | 6.0, 6.0 | 257, 257 |
+| Vulkan, no people at all | 0.26 | 4.1 | |
+
+The loop gain is about 0.02 cores, inside the spread: of the 0.10 to 0.12 cores people cost, parking takes almost none,
+so Filament's driver thread pays for a renderable that is in the scene whether or not it is culled. What does move is
+Vulkan's GPU time, 7.5 to 6.0 ms (four runs, no overlap), which is the hidden skinned meshes no longer reaching the
+passes. Getting the loop's 0.1 cores needs a call that takes a mesh's entity out of Filament's scene and back
+(`Scene::remove` and `addEntity` on the same renderable), which is a new native call and a rebuilt library.
+
+Lab: `without=hiding` keeps hidden people in place; the census line ends each kind with its parked count.
+
+Lab switches added: `without=bones`, `kept=N` and a "people poses" line in the busy-street report.
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to

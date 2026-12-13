@@ -188,6 +188,7 @@ OpenFPS.Audio/SteamAudio/TracedReverbDsp.cs	Audio
 OpenFPS.Client.Core/AirFeed.cs	game	
 OpenFPS.Client.Core/AudioDiagnostics.cs	game	
 OpenFPS.Client.Core/AudioWarmUp.cs	game	
+OpenFPS.Client.Core/BoneReach.cs	game	
 OpenFPS.Client.Core/CameraController.cs	game	
 OpenFPS.Client.Core/CameraGuard.cs	game	
 OpenFPS.Client.Core/ChatCues.cs	game	
