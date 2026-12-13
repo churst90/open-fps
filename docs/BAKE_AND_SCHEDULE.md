@@ -35,8 +35,8 @@ between a baked and a live answer is a number this plan measures and a guard hol
 ## What this plan does not change
 
 - The engines' synthesis is not baked by place; it is already baked by state where Cody approved it (far and
-  quiet engines read their model's table, docs/EFFICIENCY.md stages 4 to 7). Near engines stay synthesised. Whether
-  more of them may go to tables is Cody's ear's to say (decision 5), not this plan's.
+  quiet engines read their model's table, docs/EFFICIENCY.md stages 4 to 7). Loud engines and the player's own car stay
+  synthesised always; the middle ones go to their tables only when a street is over its budget (decision 5).
 - Nothing is baked while a client loads. The Steam Audio pathing bake (2026-09) cost about 100 s of a core at
   load on the speedway, stuttered every source and was removed on 2026-11-18 (docs/AUDIO_GHOSTS_AND_STUTTERS.md,
   docs/BACKLOG.md). A bake here is made ahead (decision 2), and a client without it answers live, as now.
@@ -80,7 +80,10 @@ between a baked and a live answer is a number this plan measures and a guard hol
   the bit after each. Done when the census shows one worker per spare core, no starved placement pass on the
   busy street, and nothing slower.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
-  tracing quiet sources less often, logged.
+  tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
+  synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,
+  and come back when the street is under budget again. It is behind a lab switch and a game command so Cody can
+  hear it in game against synthesis always.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by
@@ -101,9 +104,15 @@ each change, and Sean hears of it before the first release that has it (decision
 ## Decisions for Cody
 
 1. Where this goes in the order: answered 2026-12-12, right after the efficiency runs of 2026-12-12.
-2. Where the bake is made: with the map generator, shipped with the client and the server (the city is fixed), or
-   on a client's first visit on a low-priority worker and kept on disk (the engine tables' way), answering live
-   until it is done.
-3. How close a baked answer must be to the live one before it may replace it: a number per band, or by ear only.
+2. Where the bake is made: answered 2026-12-13, with the map generator, shipped with the client and the server.
+   It is stored per cell of the map, each cell keyed by the hash of the geometry and materials within its reach, so
+   a change to the map makes only the cells near it stale. A stale or missing cell answers live, and a
+   low-priority worker bakes it again later; nothing is baked while a client loads.
+3. How close a baked answer must be: answered 2026-12-13, measured, then heard. First the spread between two live
+   traces at the same point, since the tracer's rays are random. Then the baked answer is held, per octave band,
+   within the smallest differences a listener notices (ISO 3382-1: about 5 % of the decay time, 1 dB of level and
+   of clarity), at points between the grid's and at hard ones: doorways, under overhangs, against walls. Then
+   Cody hears baked and live side by side at `/tp` spots, and once approved the numbers become a stored guard.
 4. Sean: answered 2026-12-12, told when the first library version with the pool is tagged.
-5. Whether near engines may go to tables when a street is crowded (stage 2's shedding), or stay synthesised always.
+5. Near engines on a crowded street: answered 2026-12-13, the middle ones read their tables when a street is over
+   budget; the loudest (within 6 dB) and the player's own car never do. Cody hears it in game before it stays.

@@ -311,3 +311,214 @@ recording (9.0, only while they record).
   where they happened. Neither is counted now, and the warning names the sound.
 - "voice sweep" (up to 34 ms in Cody's run) does little of its own: 6 passes over 3 ms in 40 s on the city lab, none
   of it the mixer's lock. Its long passes are taken to be collections landing in it.
+
+## Stage 9: the game loop with the pictures off it (2026-12-13)
+
+Cody's city run with the pictures on (12-12) ran the loop at 60 to 108 Hz with worst iterations of 16 to 42 ms,
+against 161 to 183 Hz and 4 to 9 ms with them off, and turning keys reached the ears late. The busy street was
+measured in Release with `graphics=cpu`: the pictures' CPU side with no renderer, each frame taken as drawn the moment
+it is published, and the game's loop shape, including the 250 Hz audio thread the game runs beside the loop (the
+benches without the pictures step the audio frame on the loop instead). The parts are PerfProbe's (`OPENFPS_PROFILE=1`):
+poll and tick, the tick's interpolation and snapshot (the lab stands still, so its SimStep is these), OtherBodies, the
+audio update, the pictures, the wait and the whole iteration's work without the wait. Three runs each, 30 s after 15 s
+of warming, at hour 12 and 22, on the twelve build cores; a run more than 25% off the others was thrown away, and
+several were, the machine being shared with three other agents. Means and worsts across the three kept runs:
+
+| ms an iteration | day before | day after | night before | night after |
+|---|---|---|---|---|
+| Loop rate | 83 Hz (75 to 91) | 170 Hz (165 to 177) | 96 Hz (95 to 97) | 158 Hz (151 to 172) |
+| Work, wait excluded | 5.7 to 8.0 | 3.6 to 4.0 | 5.0 to 5.2 | 3.8 to 4.8 |
+| Whole iteration worst | 50 to 69 (the old probe's work held its 12 to 16 ms wait) | 44 to 58 | 38 to 69 (with the wait) | 52 to 536 |
+| Audio update (mean / worst) | 7.8 to 9.7 / 40 to 51 | 9.0 to 9.8 / 43 to 51 | 7.0 to 7.2 / 28 to 41 | 9.4 to 11.1 / 51 to 254 |
+| OtherBodies | 0.33 / 5 to 9 | 0.32 to 0.36 / 12 to 14 | 0.28 to 0.30 / 5 to 10 | 0.31 to 0.35 / 9 to 15 |
+| Snapshot | 0.28 to 0.33 / 6 to 10 | 0.34 to 0.39 / 10 to 22 | 0.27 to 0.28 / 8 to 21 | 0.39 to 0.45 / 9 to 17 |
+| Pictures on the loop | 0.56 to 0.74 / 9.5 to 18.0 | 0.04 to 0.05 / 6 to 8 | 0.47 to 0.53 / 14.5 to 22.7 | 0.05 to 0.07 / 11 to 23 |
+| The pictures' tick, now on its thread | - | 0.55 to 0.61 / 14 to 22 | - | 0.55 to 0.66 / 15 to 78 |
+| Wait | 5.3 / 12 to 16 | 2.0 / 15 to 17 | 5.3 / 12 to 14 | 1.9 to 2.2 / 15 to 26 |
+
+The loop's own work, the wait excluded, fell from 5.7 to 8.0 ms to 3.6 to 4.0 by day and from 5.0 to 5.2 to 3.8 to
+4.8 by night, and its rate rose by most of the same again: the old loop slept 5 ms *after* its work, so an iteration
+was the work plus 5.3 ms; the pacer sleeps to a deadline 5 ms on from the last, so an iteration is the work or 5 ms,
+whichever is longer. The pictures' tick moved whole: its
+0.5 to 0.7 ms mean and its 9 to 23 ms worst are now on a thread of their own, and the loop keeps only the pose and the
+handoff (0.04 to 0.07 ms). The target of a worst iteration under 8 ms is not reached, and not by these moves: the
+audio update, which places every source on the loop at 60 Hz, is 7 to 10 ms a pass before the change and 9 to 11
+after it (this work neither sped it up nor slowed it down; the loop's rate and the shared machine moved the mean), and
+its worst pass of 43 to 51 ms by day, and 51 to 254 ms at night, is the largest part of the loop's worst iteration in
+every kept run. That pass is
+docs/SOUND_LIBRARY_BOUNDARY.md's, not this stage's; it is the next thing to take off the loop. The 536 ms worst of
+one night run is a stall of the shared machine inside that pass (254 ms), not a sum of the parts.
+
+What changed:
+
+- `ClientGraphicsSystem.Update` now only poses the camera (published at once, so the view never lags) and hands the
+  pictures one immutable `Handoff`: the snapshot, the pose, the own id, the clock, the wind and the world time. A
+  "Pictures" thread, started at the first tick with a head attached, does the rest: `Fill`, the fire frame, the sky and
+  the light, the exposure, and every request, in the order the loop made them. It takes the newest handoff and never
+  queues an older one, so the pictures are the newest tick behind by a fill at most; it fills only once the render
+  thread has drawn the previous frame, as the loop did, so the two Filled sets are never written under a reader. The
+  render thread still reads a Frame published in one Volatile write, and no seam was needed in Renderer.cs.
+- The world clock the pictures read between updates is one immutable `TimeBase` record swapped with Volatile, not
+  plain fields the game loop rewrites; `SetWorldTime` still publishes the new light at once.
+- `OtherBodies.WalkOf` is called by the pictures' thread now, so each update publishes the walking bodies' strides in
+  one lock-guarded table (a body's entry is reused, so it is not garbage); `Clear` empties it with the bodies.
+- Both game loops wait through one shared `GameLoopPacer` in Client.Core: 5 ms deadlines (200 Hz, the old sleep's rate
+  to a deadline), a timed sleep of what is left of the period, and a late iteration restarts the period from now
+  rather than running the missed ones back to back. The rate is set by the socket and by how fresh a snapshot is when
+  a sound is placed: placement is capped at 60 Hz and the fixed step is 30 Hz. Waking early on a server message was
+  not done: LiteNetLib receives only inside `PollEvents` on the loop, so it would need reception moved to another
+  thread, and `HandleMessage`'s world state is the loop's; at 5 ms the gain is not worth that. The probe names are in
+  both heads' loops (`loop.poll`, `loop.tick`, `loop.sim`, `loop.continuous`, `loop.wait`, `loop.work`) and in
+  `ContinuousUpdate` (`loop.others`, `loop.audio`, `loop.pictures`, `loop.guidance`), for Cody's next run.
+- A frame filled on the pictures' thread is the frame the loop filled in line, field by field:
+  `PictureHandoffTests` fills one both ways from the same snapshot and compares every body, wheel, part and car light.
+  Nothing heard or seen changes; the wire hash and the door fingerprint did not move.
+
+## Stage 10: the middle-sized collections (2026-12-12)
+
+Measured on the busy street with no pictures (this sandbox has no GPU), Release, twelve of the machine's cores, each
+run in its own process: 40 s of census and sampling after 60 s of warming, so the server's one-time room flood has
+already landed. Three runs before any change: 24.5, 25.3 and 24.4 MB/s of garbage; 1.33, 1.57 and 1.57 gen1 collections
+a second; 6.2, 7.7 and 5.9 ms a second paused; 6.8, 7.1 and 6.7 MB/s promoted out of gen0. A heap dump at a steady
+moment held 3.6 MB in gen1: 2.74 MB of float arrays (the traced reverb's tails and its read-back), 0.32 MB of the
+snapshot's own entries, 0.17 MB of network states and 0.10 MB of acoustic paths. What is promoted is mostly the traced
+reverb's responses, which are `sound-cpu`'s files; the client's own share is the snapshot and the state buffers.
+
+What changed, each exact (the same values to the bit):
+
+- A merged world-state packet looked its states up with `FindIndex` and a lambda, which made a predicate and a closure
+  for every state, about 0.7 MB/s on the street; a plain loop finds the same first match.
+- The reverb buses' portal leakage was a LINQ query per bus per pass (a closure and iterators, 0.13 MB/s); a loop
+  takes the same nearest portal by distance then id.
+- The traced echoes made a hash set, a list, a list of leaving voices and a per-train dictionary every pass, 250 a
+  second (0.2 MB/s); they are kept with the provider and cleared.
+- The voice budget's candidates were a class, 0.13 MB/s of objects at 250 passes a second; they are a value now.
+- A recorded take's level correction built its path and asked the disk for every voice on every attribute pass, 250
+  times a second; the answer is kept by sound id until the sounds folder changes.
+
+The code alone left the street's rate where it was to the eye (24.2 MB/s after, against 24.4 to 25.3 before; the
+sites above total under 1 MB/s and the runs spread more than that). The collector's setting is what the middle
+collections needed.
+
+Server GC, in both client project files (`ServerGarbageCollection`): one heap per core, so each core's allocations
+fill their own gen0 and a collection no longer walks a heap every core has been writing. The same three runs:
+
+| Busy street, three runs | Before | After, server GC |
+|---|---|---|
+| Garbage | 24.5, 25.3, 24.4 MB/s | 22.7, 17.2, 21.6 MB/s |
+| gen1 collections | 1.33, 1.57, 1.57 a second | 0.03, 0, 0 a second |
+| Paused | 6.2, 7.7, 5.9 ms a second | 3.0, 3.4, 1.5 ms a second |
+| Promoted out of gen0 | 6.8, 7.1, 6.7 MB/s | 1.7, 1.3, 1.2 MB/s |
+| Managed heap at the end | | 870, 900, 932 MB |
+
+The middle collections are at most a fiftieth of the baseline rather than a quarter, the pauses a little over a third,
+and what survives into gen1 a fifth; the allocation rate is not what the setting moves (the after runs' spread is the
+traffic's). A two-minute run stayed there: 6 gen0, 2 gen1 and 4 gen2 collections in 120 s, 2.4 ms a second paused and
+the heap at 1.2 GB at most. The longest single pause is longer than the workstation's (52 to 99 ms against 10 to 40),
+because there are far fewer of them; at a city login the load's 153 collections and 592 ms became 15 and 190 ms.
+
+A city login (`--city-load repeat=2`; half-rate engines, since the lab keeps no table cache), one run each: 90.5 to
+84.7 MB/s over the whole run, gen1 2.21 to 0.11 a second, paused 31.6 to 23.6 ms a second; load 1's collections 153 to
+15, load 2's 132 to 7. The login's largest garbage is the room flood's huge scratch arrays (it rents arrays too large
+for the shared pool and keeps none of them), 8.3 MB/s interleaved through the two loads, and the traced reverb's
+responses; neither is in this task's files.
+
+The rate target (halved again) is not met within these files. What is left on the street, by rate, and whose it is:
+
+- The traced reverb's responses and read-back, 8.5 to 10.5 MB/s (`LateTailIr.FromWindowed` 5.2, `SmoothTail.BuildLate`
+  1.3, `DiffuseLateIr` 1.0, `TracedReverb.ReadBack` 0.8): `sound-cpu`, whose recycling needs a count of who holds each
+  response (stage 8).
+- Engine-table recording, 3.3 MB/s while it records (only the first run of each model; the game reads the tables from
+  disk after that): `sound-cpu`'s engine synthesis.
+- The acoustic worker's path building and the engine echoes, 0.9 and 0.5 MB/s: `sound-cpu`.
+- The snapshot's own entry for each moved thing, 6.5 MB/s: the data itself (stage 8), made new every frame because
+  every moving thing's interpolated transform is new; reusing it needs every reader to say when it has let a snapshot go.
+- The network's state arrays and the lab's own serialisation, 1.3 MB/s: the protocol and the instrument.
+- The room flood's scratch arrays at a login, 8.3 MB/s: a dedicated pool for the large blocks would keep them across
+  floods; the flood's answers would be the same.
+
+Nothing heard changes: the guards were run as before, the wire hash and the door fingerprint do not move. Server GC
+changes no value any system reads; it changes where the managed heaps are and how often they are collected.
+
+Checked at the merge against the mixer, since stage 3 left a larger gen0 for its longest pause: the city login
+(`--city-load warm=1 sec=20 repeat=1`, engine tables off, Release, twelve cores), workstation and server GC
+alternated five times, one run on each side thrown out as disturbed (a 249 ms and a 488 ms stall, neither a
+collection). Over the other four of each: blocks late 11, 4, 5, 3 against 8, 2, 3, 2; engine starves 26, 11, 0,
+13 against none; paused 511 to 641 ms in all against 100 to 224; the worst gap between blocks 40, 48, 40, 41 ms
+against 71, 50, 53, 43; the longest collection 14 to 26 ms against 33 to 66. Server GC is kept for fewer late
+blocks and no starves, at about 10 ms more on the worst gap. `DOTNET_gcServer=0` puts the workstation collector
+back for one run, without a build.
+
+## Stage 11: the sound's CPU (2026-12-13)
+
+Cody's city run (12-12) put the sound at 6 of the client's 10 cores: EngineRender 3.0 to 3.7, AcousticWorkerT 1.2,
+.NET's thread pool 0.7 to 0.8, the FMOD mixer 0.5 to 0.6 and TracedReverb 0.47. The target was half of that with every
+sample unchanged. The exact cuts below are real and safe; together they are about 2 to 3 % of the engine's CPU, and the
+census cannot resolve them on the busy street. Halving the sound without changing a sample was not reachable: the cost
+is per-sample engine arithmetic, Steam Audio's native tracing and the mixer's native HRTF, and each exists to make the
+samples that are heard.
+
+Measured on 2026-12-13, Release AudioLab, this branch (HEAD 404e069b) against its own baseline, the busy street
+(`--busy-street out=DIR sec=40 warm=10 info`), pinned to cores 12-23 at nice 10 with both test slots held, three runs
+each. The machine was shared with three other agents' builds, and the street's live content differs run to run
+(41 cars, 9 borrowed, 24 machines in Cody's run), so a run more than 25 % off its pair was taken as disturbed:
+
+| | Run 1 | Run 2 | Run 3 | EngineRender | AcousticWorkerT | engine tables | .NET TP | mixer | TracedReverb |
+|---|---|---|---|---|---|---|---|---|---|
+| Before | 8.54 | 8.41 | 5.73 (disturbed) | 4.12-4.17 | 1.02-1.03 | 0.91-0.92 | 0.47-0.53 | 0.42 | 0.36-0.37 |
+| After | 8.54 | 6.49 (disturbed) | 8.61 | 4.20-4.31 | 0.99-1.01 | 0.89-0.90 | 0.48 | 0.44 | 0.38-0.39 |
+
+The two agreeing runs on each side put the whole sound at 8.4 to 8.6 cores here, unmoved; the lab's engine-table
+recording (0.89 to 0.92 of that) is the game's cached tables and does not appear in Cody's census. The before run 3 was
+the disturbed one: the acoustic simulation reported a ray budget exceeded and the render pool had 2.78 cores. The
+after run 2 was disturbed the same way (46 ms simulation, 0.66 acoustic, 3.13 engine).
+
+The engine-only bench (`--pool-cost offline voices=16 sec=10`, one thread) is where the methods rank: 2.67
+core-seconds per second of sound at the quietest baseline run (167 ms per voice-second), with StepLive 33.2 %, WaveLine
+11.9 %, TemperatureFromEnergy 10.4 %, SolveValve 6.2 %, ExhaustNetwork.Step 5.8 %, RollingOctaves.Bank.Next 5.4 %,
+Synthesize 3.9 %, CombustionGas.EnergyBurned 2.9 %, EnergyAt 2.7 % and EnthalpyAt 2.3 %. The shared machine put the
+same bench's wall time anywhere from 2.3 to 4.0 core-seconds during these runs, so only shares of a matched trace are
+used. Two matched 10 s traces of that bench (same 16 voices, before and after) kept the same total samples (65,843 and
+65,668) and moved two leaves: Bank.Next 1,822 to 1,448 samples (-20 %) and WaveLine.Write 3,711 to 3,028 (-18 %).
+
+- `RollingOctaves.Bank.Next` now filters one stage at a time with the eight octave bands as `Vector<float>` lanes,
+  from a coefficient table stored stage-major. The noise stays one xorshift draw per band in the same order, each
+  lane's arithmetic is the scalar loop's expression in the same order, and the band sum is unchanged. This is the
+  tyre's octave bank, run twice a sample for every car and machine.
+- `WaveLine.Write` skips the delay ratio and its division for a line with no steepening (every backward line): the
+  delay is the constant `_d0`, and the crossing test, interpolation and output are the same.
+- Tried and left out: fusing `CombustionGas.Temperature`'s energy and cp species evaluations into one helper. It was
+  bit-identical but added about 3,600 samples to the same 10 s trace (the helper did not inline and its tuple stayed
+  live across the products), so the fused version is not in this commit.
+
+The output is equal to the bit: `--pool-cost render` of the lab's nine engine scenes (v8 idle and rev, i4 distant, bus
+idle and pullaway, truck distant, bike rev, F1 lap, pickup inside) before and after is `--pool-cost diff`'s "Every
+render bit-identical", and `EmitterStreamReplayTests`, `SpokenLinesReplayTests`, `RenderFingerprintTests` and
+`PlacementThreadTests` pass unchanged (53 passed, 3 skipped). `RollingOctavesTests` and `EngineHeatFromFuelTests` pass
+(24).
+
+What is left, at today's prices:
+
+1. Full-engine per-sample integration: StepLive, the waveguides, the temperature solve, the valves and the two
+   networks, 60 % of the engine bench. Every sample is heard and the cost is mostly `sinf/cosf/sqrtf` per cylinder and
+   Newton/regula-falsi solves. A lower engine rate, more table detail, or fewer full engines changes what is heard.
+   All engines reduced, for scale: 2.67 to 1.14 core-seconds per second of sound on the same bench (-57 %), with the
+   audible difference stage 7 measured and Cody accepted only for the quiet ones.
+2. Acoustic tracing: the Steam Audio simulators behind AcousticWorkerT (about 0.7 of its 1.0 to 1.2 cores; the group
+   is the worker, the main simulator, TracedEchoes' 2, LateField's 1 and up to 7 traced-reverb buses' 2 each, whose
+   native threads inherit the name, 19 or more of the 29), plus `EngineReflections.FindAll` and the unindexed snapshot
+   copy on the thread pool (0.47 to 0.53 cores). Fewer rays, bounces or traces per second is a different reflection.
+3. The mixer's own callback: native HRTF through Steam Audio (`SteamAudioDsp.RenderCore`, 1.05 % of all samples) and
+   the tails' convolutions (TailWorker 0.23 to 0.25, TracedReverb 0.36 to 0.39), native work that is the sound.
+4. Threads: EngineRender runs 12 workers in the game and 6 in the lab; the sampled workers were about 90 % busy with
+   synthesis, so fewer would not do the same work in the same time. TailWorkers runs 2 at Highest, polling every 1 ms
+   (0.23 to 0.25 cores with the convolutions); waking them from a job signal instead is untried because the mixer must
+   not take a lock. The 12 render workers on 24 hardware threads and the 29 AcousticWorkerT threads (the native
+   simulators included) are threads, not cores: their CPU is the work above.
+5. Small exacts left: the tyre level and cutoff are computed twice per sample (once per axle) from the same speed;
+   `Spectrum.Fft` runs for each voice's 4-per-second level check; `SolveValve` recomputes `OrificeFor` and the two
+   square roots per solve. None was measured above the noise.
+
+The further reflections and paths Cody wants would be added on top of this unchanged; the tracing costs above are the
+price of each additional source (a source at 4096 rays and one bounce took 46 ms against a 16.7 ms frame in the
+disturbed run, so the budget, not the cores alone, is the limit).

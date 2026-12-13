@@ -25,6 +25,18 @@ public sealed class ClientGraphicsSystem
 
     private readonly LocalPlayerState _state;
     private Renderer? _renderer;
+    // The lab's stand-in for a renderer: there is no scene, and a published frame counts as drawn at once.
+    private volatile bool _cpuDrawing;
+    // The pictures' tick runs on a thread of its own: the game loop publishes the newest handoff and goes on. The
+    // handoff is swapped whole with Volatile and the worker always takes the newest, so work never queues and the
+    // pictures are a game-loop tick behind at most; the render thread still reads a frame published in one write.
+    private sealed record Handoff(WorldSnapshot? Snapshot, Pose View, int OwnId, double Now, WindAir? Wind, double WorldSeconds);
+    private Handoff? _handoff;
+    private long _handoffVersion;
+    private long _handoffDone;
+    private readonly AutoResetEvent _picturesWake = new(false);
+    private readonly object _picturesStart = new();
+    private Thread? _pictures;
     private WorldPicture _picture = new();
     private int _textureFailuresLogged;
     private Pose? _pose;
@@ -101,6 +113,9 @@ public sealed class ClientGraphicsSystem
     private float _appliedScale = float.NaN;
     // Whether the scene draws the eye's glare; null until the first frame sets it.
     private bool? _appliedGlare;
+    // The light terms the scene was last drawn without (/lights), and whether the sky was taken out for it.
+    private LightParts _appliedWithout;
+    private bool _skyTakenOut, _firesStale;
     private readonly Stopwatch _fireClock = Stopwatch.StartNew();
 
     private sealed class Turning
@@ -111,17 +126,19 @@ public sealed class ClientGraphicsSystem
 
     // The world's clock as the server last sent it, and the rate the last two samples show. The hour is local solar
     // time, and at the default a game minute passes a real second, so between updates the sun is carried forward at
-    // that rate instead of stepping a few times a second (docs/GRAPHICS.md 7.1, stage 3).
+    // that rate instead of stepping a few times a second (docs/GRAPHICS.md 7.1, stage 3). One immutable record,
+    // written by the game loop and read by the pictures' thread.
+    private sealed record TimeBase(float Hour, int Day, double At, double Rate);
     private SkyLight? _light;
-    private double _baseHour = 12.0, _baseAt, _hourRate, _lastRawHour;
-    private bool _haveHour;
-    private int _baseDay = AirLayers.EquinoxDay;
+    private TimeBase? _timeBase;
 
     // The clear sky's cube map and harmonics are made off the render thread, a few times a second at most, and
     // handed over finished (docs/GRAPHICS.md 7.1, stage 3 step 2).
     private ClearSky.Cube? _sky;
     private ClearSky.Cube? _appliedSky;
-    internal Vector3 AppliedHidden;   // internal for the test that a new scene is sent it again
+    // Unknown (NaN) until sent, so a scene's first frame always sends it: internal for the tests that it is.
+    internal Vector3 AppliedHidden = Unknown;
+    private static readonly Vector3 Unknown = new(float.NaN);
     private Vector3 _skySunTo;
     private volatile bool _skyWorking;
     // The town's glow in its sky, found with the sky map from the lamps lit round the eye, and the glow the cube has.
@@ -285,19 +302,40 @@ public sealed class ClientGraphicsSystem
         => picture.Ripple(scene, new Vector2(wind.East, wind.North),
                           (fetch, depth, trains) => Ripples(wind, fetch, depth, trains));
 
-    /// <summary>Whether a renderer is drawing for this session.</summary>
-    public bool Attached => _renderer != null;
+    /// <summary>Whether a renderer (or the lab's CPU stand-in) is drawing for this session.</summary>
+    public bool Attached => _renderer != null || _cpuDrawing;
 
     /// <summary>Starts following the player in a head's renderer. On the head's thread.</summary>
     public void Attach(Renderer renderer)
     {
         Publish();
-        // A new renderer has a new scene: nothing drawn in an old one is in it.
+        ResetPictureState();
+        renderer.EveryFrame = Draw;
+        _renderer = renderer;
+    }
+
+    /// <summary>
+    /// The pictures without a renderer: every frame is taken as drawn the moment it is published, so the per-tick CPU
+    /// work a drawing renderer makes the client do is done (the busy street's graphics=cpu). The height is the picture
+    /// a 720-high window would have had, for the rain field.
+    /// </summary>
+    public void AttachCpu(int pictureHeight = 720)
+    {
+        Publish();
+        ResetPictureState();
+        _pictureHeight = pictureHeight;
+        _cpuDrawing = true;
+    }
+
+    // A new renderer has a new scene: nothing drawn in an old one is in it.
+    private void ResetPictureState()
+    {
         _picture = new WorldPicture { Textures = new SurfaceTextures() };
         _textureFailuresLogged = 0;
         _appliedSky = null;
-        // The new scene's hidden light is the native default, zero: what was sent to the old one is not in it.
-        AppliedHidden = default;
+        // Nothing about the new scene's hidden light is taken on trust: one started a midnight join with the town lit
+        // as by day, every open face white, though the client had sent it nothing (12-13). The first frame sends it.
+        AppliedHidden = Unknown;
         _fallbackSky = false;
         _appliedLit = null;
         _appliedSkyMap = null;
@@ -316,8 +354,11 @@ public sealed class ClientGraphicsSystem
         _fireRefusal = null;
         _appliedScale = float.NaN;
         _appliedGlare = null;
-        renderer.EveryFrame = Draw;
-        _renderer = renderer;
+        // Until a renderer says how high its picture is, no rain field is built.
+        _pictureHeight = 0;
+        _appliedWithout = LightParts.None;
+        _skyTakenOut = false;
+        _firesStale = false;
     }
 
     /// <summary>Stops publishing; the head disposes the renderer.</summary>
@@ -325,6 +366,7 @@ public sealed class ClientGraphicsSystem
     {
         if (_renderer != null) _renderer.EveryFrame = null;
         _renderer = null;
+        _cpuDrawing = false;
     }
 
     /// <summary>
@@ -333,22 +375,84 @@ public sealed class ClientGraphicsSystem
     /// everyone in it but <paramref name="ownId"/>, once for each frame drawn. With <paramref name="wind"/>, the water
     /// is rippled by it and the fires lean and smoke in it. With <paramref name="worldSeconds"/> (the shared clock's,
     /// <see cref="WindField.Now"/>), each fire burns at the point of its life the sound does.
+    ///
+    /// <para>The loop only poses the camera and hands the tick over: the fill, the fire frame, the light, the
+    /// exposure and the requests run on the pictures' thread (<see cref="DoWork"/>), so no frame of them is time
+    /// the loop's sounds and input wait for.</para>
     /// </summary>
     public void Update(Pose? audioCamera = null, WorldSnapshot? snapshot = null, int ownId = -1,
                        double nowSeconds = double.NaN, WindAir? wind = null, double worldSeconds = double.NaN)
     {
-        if (_renderer == null) return;
-        if (wind is { } air) Volatile.Write(ref _air, new Air(air));
+        if (!Attached) return;
+        EnsurePictures();
         double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
+        // The camera is the player's head: publishing it here keeps the view from lagging a handoff behind.
+        Publish(audioCamera);
+        Volatile.Write(ref _handoff, new Handoff(snapshot, Current!, ownId, now, wind, worldSeconds));
+        Interlocked.Increment(ref _handoffVersion);
+        _picturesWake.Set();
+    }
+
+    /// <summary>Starts the pictures' thread on the first tick with a head attached; a system used only for BodiesOf starts none.</summary>
+    private void EnsurePictures()
+    {
+        if (_pictures != null) return;
+        lock (_picturesStart)
+        {
+            if (_pictures != null) return;
+            _pictures = new Thread(PicturesLoop) { IsBackground = true, Name = "Pictures" };
+            _pictures.Start();
+        }
+    }
+
+    private void PicturesLoop()
+    {
+        while (true)
+        {
+            _picturesWake.WaitOne();
+            // The newest handoff is the one to do: a tick that arrived while the last was being done supersedes it.
+            while (true)
+            {
+                long version = Volatile.Read(ref _handoffVersion);
+                if (Interlocked.Read(ref _handoffDone) >= version) break;
+                if (Volatile.Read(ref _handoff) is not { } handoff) break;
+                try { DoWork(handoff); }
+                catch (Exception ex) { Serilog.Log.Error(ex, "Pictures: a tick failed."); }
+                Interlocked.Exchange(ref _handoffDone, version);
+            }
+        }
+    }
+
+    /// <summary>Whether the pictures have done the latest published tick; waits for them in tests and the lab.</summary>
+    internal bool PicturesIdleForTest(int timeoutMs = 5000)
+    {
+        var spin = new SpinWait();
+        long until = System.Environment.TickCount64 + timeoutMs;
+        while (System.Environment.TickCount64 < until)
+        {
+            if (Interlocked.Read(ref _handoffDone) >= Interlocked.Read(ref _handoffVersion)) return true;
+            spin.SpinOnce();
+        }
+        return Interlocked.Read(ref _handoffDone) >= Interlocked.Read(ref _handoffVersion);
+    }
+
+    /// <summary>The pictures' side of a tick: light, exposure, the fill and the fire frame, and the requests.</summary>
+    private void DoWork(in Handoff h)
+    {
+        if (!Attached) return;
+        using var probe = PerfProbe.Measure("pictures.work");
+        if (h.Wind is { } air) Volatile.Write(ref _air, new Air(air));
+        double now = h.Now;
         var (hour, day) = EffectiveHour(now);
         var light = LightAt(hour, day);
         Volatile.Write(ref _light, light);
         if (double.IsFinite(_woreAt) && now > _woreAt)
-            _marks.Advance((now - _woreAt) * _hourRate / 24.0, Volatile.Read(ref _water)?.Roads.RainMmPerHour ?? 0f);
+            _marks.Advance((now - _woreAt) * (Volatile.Read(ref _timeBase)?.Rate ?? 0.0) / 24.0,
+                           Volatile.Read(ref _water)?.Roads.RainMmPerHour ?? 0f);
         _woreAt = now;
         RequestSky(light);
         UpdateExposure(light, now);
-        Publish(audioCamera);
+        var snapshot = h.Snapshot;
         if (snapshot != null && ReferenceEquals(Volatile.Read(ref _drawnFrame), Volatile.Read(ref _frame)))
         {
             LampsOn = LampsWanted(light, snapshot.Falling);
@@ -358,10 +462,13 @@ public sealed class ClientGraphicsSystem
                 FittingLight(AmbientLux(light), hour < 12f);
             }
             var into = _filled[_filling ^= 1];
-            Fill(snapshot, ownId, Current!.Eye, Current.Forward, now, into);
-            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, into.Bodies, into.Lights, Current.Eye));
-            if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(worldSeconds))
-                Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, Current.Eye, worldSeconds,
+            Fill(snapshot, h.OwnId, h.View.Eye, h.View.Forward, now, into);
+            var made = new Frame(snapshot.Geometry, into.Bodies, into.Lights, h.View.Eye);
+            Volatile.Write(ref _frame, made);
+            // Without a renderer nothing draws the frame: the lab's CPU stand-in takes it as drawn now.
+            if (_cpuDrawing) Volatile.Write(ref _drawnFrame, made);
+            if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(h.WorldSeconds))
+                Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, h.View.Eye, h.WorldSeconds,
                                                                 Volatile.Read(ref _air)?.Wind ?? default));
             else if (Volatile.Read(ref _fireFrame) != null)
                 Volatile.Write(ref _fireFrame, null);
@@ -372,14 +479,12 @@ public sealed class ClientGraphicsSystem
             RequestFires(snapshot);
             RequestFall(snapshot.Falling);
         }
-        if (Current is { } viewer)
-        {
-            var world = Volatile.Read(ref _frame)?.World;
-            RequestSkyView(world, viewer, light, now);
-            RequestSkyMap(world, viewer.Eye, light, hour, now);
-            RequestLit(world, viewer, light, hour, now);
-            RequestWet(world, viewer.Eye, now);
-        }
+        var viewer = h.View;
+        var world = Volatile.Read(ref _frame)?.World;
+        RequestSkyView(world, viewer, light, now);
+        RequestSkyMap(world, viewer.Eye, light, hour, now);
+        RequestLit(world, viewer, light, hour, now);
+        RequestWet(world, viewer.Eye, now);
     }
 
     /// <summary>
@@ -623,7 +728,7 @@ public sealed class ClientGraphicsSystem
         var mode = Pictures.Exposure;
         double target = Photometer.TargetEv100(mode, light, skyLux, lit.EyeLux + fireLux, sight);
         return string.Create(CultureInfo.InvariantCulture,
-            $"exposure {mode}, world day {_baseDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
+            $"exposure {mode}, world day {Volatile.Read(ref _timeBase)?.Day ?? AirLayers.EquinoxDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
             + $"lamps {lit.EyeLux:G3} lux at the eye, pools in sight {lit.PoolLux:G3} lux, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
             + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
     }
@@ -677,6 +782,7 @@ public sealed class ClientGraphicsSystem
             }
             text.Append(string.Create(inv, $"{over} piece(s) of {world.InstanceCount} over the eye, the widest {widest}"));
         }
+        if (Pictures.Without != LightParts.None) text.Append(string.Create(inv, $"; drawn without {Pictures.Without}"));
         return text.ToString();
     }
 
@@ -715,29 +821,28 @@ public sealed class ClientGraphicsSystem
     {
         double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
         if (dayOfYear <= 0) dayOfYear = AirLayers.EquinoxDay;
-        if (_haveHour && now > _baseAt + 1e-4)
+        var was = Volatile.Read(ref _timeBase);
+        double rate = was?.Rate ?? 0.0;
+        if (was is { } previous && now > previous.At + 1e-4)
         {
             // Midnight is a wrap of the hour, not the sun travelling backwards: the shortest signed step is the
             // rate, and a jump of the server's clock is held to no backwards travel at all.
-            double delta = hour - _lastRawHour;
+            double delta = hour - previous.Hour;
             if (delta < -12.0) delta += 24.0;
             else if (delta > 12.0) delta -= 24.0;
-            double rate = delta / (now - _baseAt);
-            _hourRate = double.IsFinite(rate) ? Math.Clamp(rate, 0.0, 1.0) : 0.0;
+            rate = delta / (now - previous.At);
+            if (!double.IsFinite(rate)) rate = 0.0;
+            else rate = Math.Clamp(rate, 0.0, 1.0);
         }
-        _baseHour = hour;
-        _baseDay = dayOfYear;
-        _baseAt = now;
-        _lastRawHour = hour;
-        _haveHour = true;
+        Volatile.Write(ref _timeBase, new TimeBase(hour, dayOfYear, now, rate));
         Volatile.Write(ref _light, LightAt(hour, dayOfYear));
     }
 
     internal (float Hour, int Day) EffectiveHour(double now)
     {
-        if (!_haveHour) return (12f, AirLayers.EquinoxDay);
-        double h = _baseHour + _hourRate * (now - _baseAt);
-        int day = _baseDay;
+        if (Volatile.Read(ref _timeBase) is not { } baseTime) return (12f, AirLayers.EquinoxDay);
+        double h = baseTime.Hour + baseTime.Rate * (now - baseTime.At);
+        int day = baseTime.Day;
         while (h >= 24.0) { h -= 24.0; day++; }
         while (h < 0.0) { h += 24.0; day--; }
         return ((float)h, day);
@@ -985,7 +1090,8 @@ public sealed class ClientGraphicsSystem
             _glide.Arrive(frame, frame.Bodies, frame.Eye, now);
             float progress = _glide.Progress(now);
             _picture.Update(scene, frame.World, frame.Bodies, glide: _glide, progress: progress);
-            DrawCarLights(scene, Carried(frame.CarLights, progress), _carLights);
+            DrawCarLights(scene, (Pictures.Without & LightParts.Cars) != 0 ? Array.Empty<CarLights.Light>() : Carried(frame.CarLights, progress),
+                          _carLights);
         }
         if (Volatile.Read(ref _air) is { } air && Stopwatch.GetElapsedTime(_rippledAt).TotalSeconds >= RippleSeconds)
         {
@@ -1002,30 +1108,50 @@ public sealed class ClientGraphicsSystem
         }
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
         if (Volatile.Read(ref _light) is not { } light) return;
-        Apply(scene, light);
+        // A term taken out or put back has what it draws sent again.
+        var without = Pictures.Without;
+        if (without != _appliedWithout)
+        {
+            if (((without ^ _appliedWithout) & LightParts.Adapt) != 0) scene.LocalAdaptation((without & LightParts.Adapt) == 0);
+            _appliedSky = null;
+            _fallbackSky = false;
+            _appliedSkyMap = null;
+            _appliedLit = null;
+            _firesStale = true;
+            _appliedWithout = without;
+        }
+        if ((without & LightParts.Moon) != 0) scene.Sun(travel: -light.To, lux: 0f, color: light.Color);
+        else Apply(scene, light);
+        if ((without & LightParts.Sky) != 0)
+        {
+            if (!_skyTakenOut) scene.Sky(Vector3.Zero, 0f);
+            _skyTakenOut = true;
+        }
+        else _skyTakenOut = false;
         if (Volatile.Read(ref _sky) is { } sky)
         {
-            if (!ReferenceEquals(sky, _appliedSky))
+            if (!ReferenceEquals(sky, _appliedSky) && !_skyTakenOut)
             {
                 scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
                 _appliedSky = sky;
             }
             // The hidden sky is the day's, so the moon taking over zeroes it though the cube stays: a few multiplies a frame.
-            var hidden = HiddenLightOf(light, sky);
+            var hidden = (without & LightParts.Cover) != 0 ? Vector3.Zero : HiddenLightOf(light, sky);
             if (hidden != AppliedHidden && scene.HiddenLight(hidden)) AppliedHidden = hidden;
         }
-        else if (!_fallbackSky)
+        else if (!_fallbackSky && !_skyTakenOut)
         {
             FallbackSky(scene, light);
             _fallbackSky = true;
         }
         var skyMap = Volatile.Read(ref _skyMap);
-        if (skyMap != null && !ReferenceEquals(skyMap, _appliedSkyMap) && scene.SkyCells(skyMap.Map, skyMap.Halves))
+        if (skyMap != null && !ReferenceEquals(skyMap, _appliedSkyMap)
+            && scene.SkyCells(skyMap.Map, skyMap.Halves, (without & LightParts.Cover) != 0 ? Vector3.Zero : skyMap.Map.BounceColour))
             _appliedSkyMap = skyMap;
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))
         {
-            var (made, removed) = Light(scene, lit.Lamps, _spots, lit.Faint);
+            var (made, removed) = Light(scene, (without & LightParts.Lamps) != 0 ? Array.Empty<Lamp>() : lit.Lamps, _spots, lit.Faint);
             _appliedLit = lit;
             Interlocked.Increment(ref _litApplied);
             Interlocked.Add(ref _spotsMade, made);
@@ -1040,9 +1166,10 @@ public sealed class ClientGraphicsSystem
     /// <summary>Draws the fires the game loop last burnt, when they are new, and moves their flames and smoke.</summary>
     private void Burn(Scene scene)
     {
-        var frame = Volatile.Read(ref _fireFrame);
-        if (!ReferenceEquals(frame, _appliedFires))
+        var frame = (Pictures.Without & LightParts.Fires) != 0 ? null : Volatile.Read(ref _fireFrame);
+        if (!ReferenceEquals(frame, _appliedFires) || _firesStale)
         {
+            _firesStale = false;
             if (DrawFires(scene, frame, _fireDrawing, out string why)) _fireRefusal = null;
             else if (why != _fireRefusal)
             {
@@ -1270,6 +1397,9 @@ public sealed class ClientGraphicsSystem
     }
 
     private static bool ShadowOf(in Lamp lamp, IReadOnlySet<int>? faint) => LampShadows && (faint == null || !faint.Contains(lamp.Id));
+
+    /// <summary>The fires the pictures last built, or null when none. Diagnostic and test access.</summary>
+    internal FireFlames.Frame? CurrentFireFrame => Volatile.Read(ref _fireFrame);
 
     /// <summary>The lamps the render thread last heard of. Diagnostic and test access.</summary>
     internal LampField.Lit CurrentLit => Volatile.Read(ref _lit);

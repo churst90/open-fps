@@ -16,6 +16,13 @@
     <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- Server collections: one heap per core, so gen0/gen1 stay local to a core's allocations. On the busy
+         street the client's middle collections fell from 1.5 a second to 0.02 and the pauses from 8.7 ms a
+         second to 1.5; the setting moves no allocation (docs/EFFICIENCY.md, stage 10). -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\OpenFPS.Common\OpenFPS.Common.csproj" />
     <ProjectReference Include="..\OpenFPS.Client.Core\OpenFPS.Client.Core.csproj" />

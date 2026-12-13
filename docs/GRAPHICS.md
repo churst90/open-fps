@@ -449,7 +449,7 @@ and the daylit share of the view ahead, 64 cosine-weighted rays about the way it
 meets nothing within 100 m or meets a surface a ray straight up from which escapes. The eye adapts to the
 log-average of the light it stands in and the daylight, weighted by the daylit share ahead (Krawczyk, Myszkowski and
 Seidel 2005 adapt to the log-average luminance of the view). Out of doors both are all of it and the exposure is as
-The lamp light in that view is the larger of what lights the floor under the eye and what the lamp pools in sight send to it (`Lit.PoolLux`: reflectance times lumens times the cosine at the pool over pi d squared, an incident meter facing the view), so a dark gap between lit pools is metered near the pools and not near the moon (2026-12-13).
+The lamp light in that view is the larger of what lights the floor under the eye and what the lamp pools in sight send to it (`Lit.PoolLux`: reflectance times lumens times the cosine at the pool over pi d squared, an incident meter facing the view, capped at reflectance times the light at the pool's middle, since a near pool fills the view), both in the view and where the eye stands, and in Steady too, since the pools in sight do not depend on the heading. So a dark gap between lit pools is metered near the pools and not near the moon, and a walled-in eye facing a lit wall near the wall and not near the stars (2026-12-13).
 before. Until 2026-12-10 it took whichever was more, the light stood in or the daylight times the share ahead; in a
 garage at noon, with its openings 3% of the view, that was 3 000 lux against its lamps' 371 and the garage drew black.
 The log-average there is within an EV of the lamps'. In the Marlow Tower lobby (`/tp -11.6 -102.0 0.1`) at the

@@ -610,9 +610,14 @@ public class ClientWorldState
 
             if (existing != null)
             {
-                foreach (var st in update.States)
+                // A plain loop: FindIndex with a lambda made a predicate and a closure for every state (0.7 MB
+                // a second on the busy street), and found the same first match.
+                for (int i = 0; i < update.States.Count; i++)
                 {
-                    int at = existing.States.FindIndex(e => e.EntityId == st.EntityId);
+                    var st = update.States[i];
+                    int at = -1;
+                    for (int j = 0; j < existing.States.Count; j++)
+                        if (existing.States[j].EntityId == st.EntityId) { at = j; break; }
                     if (at >= 0) existing.States[at] = st;
                     else existing.States.Add(st);
                 }

@@ -2,13 +2,48 @@
 
 ## 2026-12-13
 - **The meter sees the lit pools (2026-12-13).** From Cody's night recordings in the city: with no lamp lighting the floor
-  under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view. The eye adapts to what
-  it sees as well as to the floor under it, so the light the lamp pools in sight send to the eye now counts in the view's
-  lamp light, the larger of that and the floor's. A pool sends reflectance (its landed surface's material) times the lamp's
-  lumens times the cosine at the pool, over pi d squared: a floor seen from 1.8 m up at 5 to 15 m is at a grazing angle, so
-  the figure is small. In the lab the two spots that were at -6.9 now read -6.4 and -6.1 (the pools there send 0.03 and
-  0.07 lux), and the lit spots move by less than half a stop. The exposure log line gives the pools' lux. Steady mode
-  leaves them out. Nothing is heard; the wire hash and door fingerprint do not move.
+  under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view, and a walled-in spot
+  facing a lamp-lit wall (engine -9.2, 85.4, east) aimed at -12.8 and drew 48 % white. The eye adapts to what it sees as
+  well as to the floor under it, so the light the lamp pools in sight send to the eye now counts, the larger of that and
+  the floor's, both where the eye stands and in the view. A pool sends reflectance (its landed surface's material) times
+  the lamp's lumens times the cosine at the pool, over pi d squared, and never more than reflectance times the light at
+  its middle, since a pool close by fills the view and is not a point. The pools in sight do not depend on the heading, so
+  Steady keeps them. The walled-in spot now aims at EV100 2.53 and the lab picture there is 0 % white; the spots of Cody's
+  walk with a lamp lighting the floor meter as before. The exposure log line gives the pools' lux. Nothing is heard.
+- **A scene's first frame always sends the hidden light (2026-12-13).** A client joining at night drew every open matt
+  face white: the client took a new scene's hidden light to be zero, the night's is zero, so it never sent one, while the
+  native scene held a non-zero one (what wrote it is not found). Until it has sent one it is now unknown, and the first
+  frame sends it. The bottom quarter's mean grey at a midnight start went from 253 to 175.
+- **The game loop carries the pictures only as a handoff (2026-12-13).** The loop used to fill every frame's bodies,
+  fire, sky, light and requests itself; it now poses the camera and hands one immutable handoff (snapshot, pose, own
+  id, clock, wind, world time) to a "Pictures" thread, which does the rest in the same order and publishes frames as
+  before, taking the newest tick and filling only once the render thread has drawn the last one. The frames are the
+  same field by field (PictureHandoffTests). Both heads' loops now wait to a 5 ms deadline (200 Hz) instead of
+  sleeping 5 ms after their work, which is where most of the rate came from. On the busy street (Release,
+  graphics=cpu, three runs each, day and night): the loop's work fell from 5.7 to 8.0 ms an iteration to 3.6 to 4.8,
+  and its rate rose from 83 and 96 Hz to 170 and 158; the pictures' 0.5 to 0.7 ms mean and 9 to 23 ms worst left the
+  loop for its own thread. Its worst iteration is still the audio update placing every source on the loop: 7 to 10 ms
+  a pass before the change and 9 to 11 after, 43 to 254 ms at worst, so the 8 ms target is not reached until that pass
+  moves too (docs/EFFICIENCY.md, stage 9). Nothing heard or seen changes; the wire hash 30225ed3b373 and the door
+  fingerprint 86b7d2f299bb do not move.
+- **The client's middle-sized garbage collections (2026-12-13).** On the busy street (no pictures here; three Release
+  runs) the gen1 collections fell from 1.33, 1.57 and 1.57 a second to 0.03, 0 and 0, the pause from 6.2, 7.7 and
+  5.9 ms a second to 3.0, 3.4 and 1.5, and what survives out of gen0 from 6.8, 7.1 and 6.7 MB/s to 1.7, 1.3 and 1.2,
+  with server GC in both client project files. The code is exact: a state packet merges its states without a predicate
+  and closure per state, the reverb buses' portal leakage is a loop not a query, the traced echoes keep their lists,
+  the voice budget's candidates are values, and a recorded take's correction is looked up once per sound, not 250 times
+  a second. At a city login the load's collections fell from 153 to 15 and its pause from 592 to 190 ms. The garbage
+  rate itself is not halved: most of what is left is the traced reverb's responses, the engine tables' recording and
+  the acoustic worker, ranked in docs/EFFICIENCY.md stage 10 for `sound-cpu`. Wire hash 30225ed3b373 (unchanged from
+  the branch's base) and the door fingerprint 86b7d2f299bb do not move. In the library, `ScoredCandidate` is a value now (docs/LIBRARY_CHANGES.md).
+- **The sound's CPU, measured; two exact cuts (2026-12-13).** Stage 11. On the busy street the sound's threads total
+  8.4 to 8.6 cores here (EngineRender 4.1 to 4.3, AcousticWorkerT 1.0, engine-table recording 0.9, .NET pool 0.5,
+  mixer 0.44, TracedReverb 0.38); the game's cached tables take the 0.9 away. The tyre octave bank now filters its
+  eight bands as vector lanes (Bank.Next, 20 % fewer samples in a matched engine-bench trace) and a backward waveguide
+  with no steepening skips its delay division (WaveLine.Write, 18 % fewer), both bit-identical: the lab's nine engine
+  renders pass `--pool-cost diff` unchanged and the three replays plus PlacementThread pass (53 passed, 3 skipped).
+  The fused CombustionGas temperature solve was tried and left out (bit-identical but slower). Halving without changing
+  a sample was not reachable and is the question this run stops on (docs/EFFICIENCY.md, stage 11).
 
 ## 2026-12-12
 - **Night frames at 60 again (2026-12-12).** Each of the 16 shadowed lamps drew every caster in its cone again, and
