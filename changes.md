@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-13
+- **Door leaves cast their shadow as one mesh a neighbourhood (2026-12-13).** A moving piece (always a door leaf:
+  532 on the city, 457 opaque and 75 glass) now belongs to a group, one cell of a 48 m grid split at a skinned
+  mesh's 255 bones, and the group's opaque leaves cast through one skinned shadow proxy whose bones are the
+  leaves' poses; each leaf's own mesh stays in the view and stops casting once its group's proxy is in the scene,
+  and cast on its own again until a proxy remade after an arrival or departure is ready. Glass and water stay out;
+  a leaf with no opaque surface is left alone. The join is made on the picture's Runner thread. The city's 532
+  moving pieces make 48 groups, largest 48 leaves, 37 proxies, 5,364 triangles. No C-face call changed: four
+  unindexed corner vertices a leaf size the culling box for its whole swing. Wire hash 044f3dc2b7d4 and the door
+  fingerprint do not move (docs/GRAPHICS.md, "Stage 9, fewer draws in the shadow passes").
 - **Picture quality and a frame rate limit (2026-12-13).** The settings part of graphics stage 9, no graphics card
   needed. `/graphics fps 30|60|120|144|165|off` (and the Settings dialogs' "Frame rate limit") caps the pictures,
   60 by default and taken at the next frame; `OPENFPS_GRAPHICS_FPS`, when set, still wins for the run and is not
