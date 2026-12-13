@@ -53,9 +53,9 @@ public static class SkyView
     public static Photometer.Sight SightOf(TriangleWorld? world, Vector3 eye, SkyLight light, Vector3 forward = default, double skyLux = -1.0)
     {
         if (world == null) return Photometer.Sight.Open;
-        var (share, gain) = Seen(world, eye, forward, light, skyLux: skyLux);
+        var (share, gain, open) = Look(world, eye, forward, light, Rays, skyLux);
         return new Photometer.Sight(Factor(world, eye), Reaches(world, eye, light.SunTo), Reaches(world, eye, light.MoonTo),
-                                    share, gain);
+                                    share, gain, open);
     }
 
     /// <summary>
@@ -78,7 +78,17 @@ public static class SkyView
     /// </summary>
     public static (float Share, float Gain) Seen(TriangleWorld world, Vector3 eye, Vector3 forward, SkyLight? light, int rays = Rays, double skyLux = -1.0)
     {
-        if (forward.LengthSquared() < 1e-6f) return (0f, 1f);
+        var (share, gain, _) = Look(world, eye, forward, light, rays, skyLux);
+        return (share, gain);
+    }
+
+    /// <summary>
+    /// <see cref="Seen"/> and, third, the share of the view that rises and meets nothing within <see cref="RangeMetres"/>: the sky, which no lamp near the eye lights (<see cref="Photometer.Sight.OpenShare"/>).
+    /// </summary>
+    public static (float Share, float Gain, float Open) Look(TriangleWorld world, Vector3 eye, Vector3 forward, SkyLight? light,
+                                                              int rays = Rays, double skyLux = -1.0)
+    {
+        if (forward.LengthSquared() < 1e-6f) return (0f, 1f, 0f);
         var w = Vector3.Normalize(forward);
         var u = Vector3.Normalize(Vector3.Cross(MathF.Abs(w.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX, w));
         var v = Vector3.Cross(w, u);
@@ -93,7 +103,7 @@ public static class SkyView
             if (light.SunTo.Y > 0f) { sunLux = light.SunLux; sunTo = Vector3.Normalize(light.SunTo); }
             open = Photometer.GroundLux(light, sky);
         }
-        int lit = 0;
+        int lit = 0, empty = 0;
         double logs = 0.0;
         for (int i = 0; i < rays; i++)
         {
@@ -101,7 +111,7 @@ public static class SkyView
             double turn = 2.0 * Math.PI * RadicalInverse(i);
             var to = Vector3.Normalize(u * (float)(radial * Math.Cos(turn)) + v * (float)(radial * Math.Sin(turn))
                                        + w * (float)Math.Sqrt(1.0 - (i + 0.5) / rays));
-            if (!world.Closest(eye, to, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept, out var hit)) { lit++; continue; }
+            if (!world.Closest(eye, to, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept, out var hit)) { lit++; if (to.Y > SkyElevationSine) empty++; continue; }
             var n = Vector3.Dot(hit.Normal, to) > 0f ? -hit.Normal : hit.Normal;
             var at = eye + to * hit.T + n * 0.05f;
             if (world.Any(at, Vector3.UnitY, RangeMetres, GeometryLayers.Physical, RayFaces.Both, ref accept)) continue;
@@ -113,8 +123,13 @@ public static class SkyView
         }
         // The rays that met nothing are the open ground, a ratio of 1 and no logarithm to add, but they count in the mean.
         float gain = light == null || lit == 0 ? 1f : (float)Math.Exp(logs / lit);
-        return (lit / (float)rays, gain);
+        return (lit / (float)rays, gain, empty / (float)rays);
     }
+
+    /// <summary>The sine of the lowest elevation counted as sky for the eye's adaptation: 30 degrees, a choice. A town's
+    /// roofs and lamp-lit walls stand up to about that angle from a street (a 15 m house 30 m off is 27 degrees), so what
+    /// rises past it, with nothing within <see cref="RangeMetres"/>, is the sky and not the lit town.</summary>
+    public const float SkyElevationSine = 0.70710678f;
 
     private static bool Reaches(TriangleWorld world, Vector3 eye, Vector3 to)
     {

@@ -94,6 +94,27 @@ public class ExposureTests
         Assert.True(Photometer.Key(5000.0) > Photometer.PhotopicKey);
     }
     [Fact]
+    public void A_lit_street_does_not_light_the_sky_the_eye_looks_up_at()
+    {
+        // Hour 21 on day 345 in the city: 40 lux of lamps at the eye, the sky's horizontal light with the town's glow 0.005 lux.
+        var night = ClientGraphicsSystem.LightAt(21f, 345);
+        double sky = 0.005, lamps = 40.0;
+        var level = new Photometer.Sight(1f, false, false, 1f);
+        double blind = Photometer.Lux(night, sky, lamps, level);
+        Assert.Equal(blind, Photometer.Lux(night, sky, lamps, level with { OpenShare = 0f }), 9);
+        // A view that is a quarter sky takes a quarter of the logarithm from the sky's light: a lit street seen with sky above it
+        // is adapted a stop or two lower, a view of nothing but sky to the dark site's own light.
+        double third = Photometer.Lux(night, sky, lamps, level with { OpenShare = 0.25f });
+        Assert.Equal(0.25 * Math.Log(Photometer.GroundLux(night, sky)) + 0.75 * Math.Log(Photometer.GroundLux(night, sky) + lamps), Math.Log(third), 6);
+        double allSky = Photometer.Lux(night, sky, lamps, level with { OpenShare = 1f });
+        Assert.Equal(Photometer.GroundLux(night, sky), allSky, 9);
+        Assert.True(Photometer.Ev100(blind) - Photometer.Ev100(allSky) > 10.0);
+        // No lamps, no change: the day and the dark site are the numbers they were.
+        var noon = ClientGraphicsSystem.LightAt(12f, 80);
+        Assert.Equal(Photometer.Lux(noon, 20000.0, 0.0, level), Photometer.Lux(noon, 20000.0, 0.0, level with { OpenShare = 0.6f }), 9);
+    }
+
+    [Fact]
     public void The_meter_stands_where_the_eye_does_and_reads_the_log_average_of_its_light_and_its_view()
     {
         var noon = ClientGraphicsSystem.LightAt(12f, 80);

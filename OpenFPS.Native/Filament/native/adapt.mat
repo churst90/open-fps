@@ -1,0 +1,65 @@
+// The eye's local adaptation, second pass (docs/GRAPHICS.md, "Local adaptation"): each pixel's light is lifted or
+// lowered by how far its field lies outside the range the screen can show, by a share of that distance. The field is the
+// base layer of Durand and Dorsey's bilateral filter (2002): the log-luminance round the pixel out to about 10 degrees,
+// each sample weighted by its distance and by how near its log-luminance is to the pixel's own, so a dark sky is not
+// averaged with the lit road beside it and neither is made a halo of the other. Inside the range nothing changes. Only
+// the part of a pixel's light up to white moves, so a lamp keeps the energy its glare is made from.
+material {
+    name : adapt,
+    shadingModel : unlit,
+    vertexDomain : device,
+    culling : none,
+    depthCulling : false,
+    depthWrite : false,
+    blending : opaque,
+    parameters : [
+        { type : sampler2d, name : scene, precision : high },
+        { type : sampler2d, name : field, precision : high },
+        // The three rings of samples: their radii in pixels, and the field mip each reads.
+        { type : float4, name : rings },
+        { type : float4, name : lods },
+        // The ring weights by distance, one pixel in uv, the lowest and highest log2 the screen shows (x, y of law), the
+        // share of the excess taken and the light that is white (z, w of law), and the range sigma in stops.
+        { type : float4, name : weights },
+        { type : float4, name : texel },
+        { type : float, name : flip },
+        { type : float4, name : law }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        // Vulkan's framebuffer starts at the top, so the texture the scene was drawn into is read upside down.
+        vec2 uv = getNormalizedViewportCoord().xy;
+        uv.y = materialParams.flip > 0.5 ? 1.0 - uv.y : uv.y;
+        vec3 c = textureLod(materialParams_scene, uv, 0.0).rgb;
+        float own = textureLod(materialParams_field, uv, 0.0).r * 64.0 - 32.0;
+        float sigma = materialParams.weights.w;
+        float sum = own;
+        float total = 1.0;
+        for (int ring = 0; ring < 3; ring++) {
+            float radius = materialParams.rings[ring];
+            float lod = materialParams.lods[ring];
+            float spatial = materialParams.weights[ring];
+            for (int k = 0; k < 8; k++) {
+                float angle = float(k) * 0.78539816 + 0.39269908 * float(ring);
+                vec2 offset = vec2(cos(angle), sin(angle)) * radius * materialParams.texel.xy;
+                float tap = textureLod(materialParams_field, uv + offset, lod).r * 64.0 - 32.0;
+                float d = (tap - own) / sigma;
+                float w = spatial * exp(-0.5 * d * d);
+                sum += w * tap;
+                total += w;
+            }
+        }
+        float logField = sum / total;
+        float low = materialParams.law.x;
+        float high = materialParams.law.y;
+        float excess = logField < low ? logField - low : (logField > high ? logField - high : 0.0);
+        float gain = exp2(-materialParams.law.z * excess);
+        float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        float white = materialParams.law.w;
+        float moved = y + (gain - 1.0) * min(y, white);
+        material.baseColor = vec4(y > 1e-9 ? c * (moved / y) : c, 1.0);
+    }
+}

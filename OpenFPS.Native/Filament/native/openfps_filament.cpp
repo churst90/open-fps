@@ -19,6 +19,7 @@
 #include <unistd.h>
 #endif
 #include <filament/Renderer.h>
+#include <filament/RenderTarget.h>
 #include <filament/Scene.h>
 #include <filament/Skybox.h>
 #include <filament/ToneMapper.h>
@@ -78,6 +79,10 @@ extern "C" const unsigned char ofg_flame_material[];
 extern "C" const unsigned long long ofg_flame_material_size;
 extern "C" const unsigned char ofg_lamp_material[];
 extern "C" const unsigned long long ofg_lamp_material_size;
+extern "C" const unsigned char ofg_field_material[];
+extern "C" const unsigned long long ofg_field_material_size;
+extern "C" const unsigned char ofg_adapt_material[];
+extern "C" const unsigned long long ofg_adapt_material_size;
 extern "C" const unsigned char ofg_smoke_material[];
 extern "C" const unsigned long long ofg_smoke_material_size;
 
@@ -195,6 +200,35 @@ struct Graphics {
     bool stopping = false;
     // The picture's tone curve (ofg_tone_mapper): null is Filament's own default, ACES legacy.
     ColorGrading* grading = nullptr;
+    // The picture is made in three views (see makeAdaptation): view draws the world's light into targetA with no
+    // post-processing; fieldView reads it into targetL, the field the eye adapts to; post draws one triangle that lifts
+    // or lowers each pixel by its field and then does everything a view's post-processing does (glare, tone curve,
+    // anti-aliasing, scaling) into the window. Bloom, the tone curve and the render scale belong to post.
+    View* post = nullptr;
+    Scene* postScene = nullptr;
+    Camera* postCamera = nullptr;
+    Entity postCameraEntity;
+    View* fieldView = nullptr;
+    Scene* fieldScene = nullptr;
+    Camera* fieldCamera = nullptr;
+    Entity fieldCameraEntity;
+    Material* fieldMaterial = nullptr;
+    Material* adaptMaterial = nullptr;
+    MaterialInstance* fieldInstance = nullptr;
+    MaterialInstance* adaptInstance = nullptr;
+    VertexBuffer* triangleVertices = nullptr;
+    IndexBuffer* triangleIndices = nullptr;
+    Entity fieldTriangle, postTriangle;
+    Texture* colourA = nullptr;
+    Texture* depthA = nullptr;
+    RenderTarget* targetA = nullptr;
+    Texture* colourL = nullptr;
+    RenderTarget* targetL = nullptr;
+    uint32_t sizeA[2] = {0, 0}, sizeL[2] = {0, 0};
+    float scale = 1.0f;
+    float fov = 60.0f;
+    bool adapting = true;
+    uint8_t fieldLevels = 1;
     // Frames being read back as they are drawn (ofg_render_capture), by number: each filled by Filament when the GPU
     // has drawn it, frames later, and taken by ofg_capture_take.
     struct Capture {
@@ -407,6 +441,158 @@ void pumpTextures(Graphics* g) {
 
 } // namespace
 
+// The eye's local adaptation (docs/GRAPHICS.md, "Local adaptation"). The picture is drawn in three steps. The world
+// is drawn into targetA, half floats, exposed but not yet toned. fieldView turns it into a quarter-size field of the
+// mean logarithm of its luminance, and Filament builds that field's mips, each the log-mean over twice the angle.
+// post draws one triangle that reads both: it raises a pixel where the field round it (about 2 to 10 degrees, where the
+// eye's own adaptation reaches) is darker than the screen can show beside white, and lowers it where it is brighter,
+// by a share of the distance outside the range, then Filament's post-processing glares, tones, anti-aliases and scales
+// it as before.
+//
+// The range is seven stops below white. A screen shows about 1:100 between white and black in a lit room (the sRGB
+// standard's 80 cd/m2 white over its 0.2 cd/m2 black is 1:400, 8.6 stops; a room's reflections take the dark end up
+// to about 1:100), and the tone curve's toe lifts the lowest codes a little; seven stops, a choice between them. A
+// field inside the range is not touched, so a day's shade and sun, which sit within it, leave the picture as it was; a
+// street lamp's road beside a starry sky, ten stops apart, is.
+// AdaptShare is the share of the excess taken. The threshold-versus-intensity curve of a dark-adapted eye rises with
+// slope 0.5 (de Vries and Rose) before it reaches Weber's 1, and the cone's own response to its field is a power law
+// of exponent 0.7 (Valeton and van Norren 1983); half the excess is the dim end's slope, which is where the field being
+// lifted lies. Only the part of a pixel up to white moves (AdaptWhite), so a lamp keeps the energy its glare is made
+// from. The mean is of the logarithm, as Reinhard and Devlin (2005) take the field, so a lamp does not swamp the sky
+// beside it, and the field is read at three sizes, 2, 4.5 and 10 degrees, the range of the eye's local adaptation.
+static constexpr float AdaptLowStops = -5.0f, AdaptHighStops = 0.0f, AdaptShare = 0.7f, AdaptWhite = 1.0f;
+static constexpr float AdaptDegrees[3] = {2.0f, 5.0f, 10.0f};
+// Durand and Dorsey (2002) filter the log-luminance with a range sigma of 0.4 in log10 (1.33 stops), so a sample
+// counts for the pixel only if it lies within a stop or two of it; and weigh by distance with a Gaussian, here 5
+// degrees, a quarter-way into the field's 2 to 10.
+static constexpr float AdaptRangeStops = 0.4f * 3.3219281f, AdaptSpatialDegrees = 5.0f;
+// The field's texel is this many pixels a side.
+static constexpr uint32_t FieldPixels = 4;
+
+// One triangle in clip space that covers the view, for a material of the device domain.
+static void makeAdaptation(Graphics* g) {
+    static const float corners[12] = {-1.0f, -1.0f, 0.5f, 1.0f, 3.0f, -1.0f, 0.5f, 1.0f, -1.0f, 3.0f, 0.5f, 1.0f};
+    static const uint16_t order[3] = {0, 1, 2};
+    g->triangleVertices = VertexBuffer::Builder()
+        .vertexCount(3).bufferCount(1)
+        .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT4)
+        .build(*g->engine);
+    g->triangleVertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        copyOf(corners, 12), sizeof(corners), freeArray<float>));
+    g->triangleIndices = IndexBuffer::Builder().indexCount(3).bufferType(IndexBuffer::IndexType::USHORT).build(*g->engine);
+    g->triangleIndices->setBuffer(*g->engine, IndexBuffer::BufferDescriptor(
+        copyOf(order, 3), sizeof(order), freeArray<uint16_t>));
+    g->fieldInstance = g->fieldMaterial->createInstance();
+    g->adaptInstance = g->adaptMaterial->createInstance();
+    auto place = [&](Entity& e, Scene* scene, MaterialInstance* instance) {
+        e = EntityManager::get().create();
+        RenderableManager::Builder(1)
+            .boundingBox({{0, 0, 0}, {1, 1, 1}})
+            .material(0, instance)
+            .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, g->triangleVertices, g->triangleIndices)
+            .culling(false).castShadows(false).receiveShadows(false)
+            .build(*g->engine, e);
+        scene->addEntity(e);
+    };
+    place(g->fieldTriangle, g->fieldScene, g->fieldInstance);
+    place(g->postTriangle, g->postScene, g->adaptInstance);
+}
+
+static void dropTargets(Graphics* g) {
+    if (g->targetA) g->engine->destroy(g->targetA);
+    if (g->targetL) g->engine->destroy(g->targetL);
+    if (g->colourA) g->engine->destroy(g->colourA);
+    if (g->depthA) g->engine->destroy(g->depthA);
+    if (g->colourL) g->engine->destroy(g->colourL);
+    g->targetA = g->targetL = nullptr;
+    g->colourA = g->depthA = g->colourL = nullptr;
+    g->sizeA[0] = g->sizeA[1] = g->sizeL[0] = g->sizeL[1] = 0;
+}
+
+// The law's numbers into the second pass; off, nothing lies outside the range.
+static void setAdaptationLaw(Graphics* g) {
+    float low = g->adapting ? AdaptLowStops : -1000.0f, high = g->adapting ? AdaptHighStops : 1000.0f;
+    g->adaptInstance->setParameter("law", float4(low, high, AdaptShare, AdaptWhite));
+}
+
+// The targets at the size the world is drawn at: the window's, times the render scale.
+static void ensureTargets(Graphics* g) {
+    uint32_t w = std::max(1u, uint32_t(std::lround(g->width * g->scale)));
+    uint32_t h = std::max(1u, uint32_t(std::lround(g->height * g->scale)));
+    if (g->targetA && g->sizeA[0] == w && g->sizeA[1] == h) return;
+    dropTargets(g);
+    g->sizeA[0] = w; g->sizeA[1] = h;
+    g->colourA = Texture::Builder().width(w).height(h).levels(1).sampler(Texture::Sampler::SAMPLER_2D)
+        .format(Texture::InternalFormat::RGBA16F)
+        .usage(Texture::Usage::COLOR_ATTACHMENT | Texture::Usage::SAMPLEABLE).build(*g->engine);
+    g->depthA = Texture::Builder().width(w).height(h).levels(1).sampler(Texture::Sampler::SAMPLER_2D)
+        .format(Texture::InternalFormat::DEPTH32F).usage(Texture::Usage::DEPTH_ATTACHMENT).build(*g->engine);
+    g->targetA = RenderTarget::Builder()
+        .texture(RenderTarget::AttachmentPoint::COLOR, g->colourA)
+        .texture(RenderTarget::AttachmentPoint::DEPTH, g->depthA).build(*g->engine);
+    uint32_t lw = (w + FieldPixels - 1) / FieldPixels, lh = (h + FieldPixels - 1) / FieldPixels;
+    g->sizeL[0] = lw; g->sizeL[1] = lh;
+    uint8_t levels = 1;
+    for (uint32_t m = std::max(lw, lh); m > 1; m >>= 1) levels++;
+    g->colourL = Texture::Builder().width(lw).height(lh).levels(levels).sampler(Texture::Sampler::SAMPLER_2D)
+        .format(Texture::InternalFormat::RGBA16F)
+        .usage(Texture::Usage::COLOR_ATTACHMENT | Texture::Usage::SAMPLEABLE | Texture::Usage::BLIT_SRC |
+               Texture::Usage::BLIT_DST | Texture::Usage::GEN_MIPMAPPABLE).build(*g->engine);
+    g->targetL = RenderTarget::Builder().texture(RenderTarget::AttachmentPoint::COLOR, g->colourL).build(*g->engine);
+    g->view->setRenderTarget(g->targetA);
+    g->view->setViewport({0, 0, w, h});
+    g->fieldView->setRenderTarget(g->targetL);
+    g->fieldView->setViewport({0, 0, lw, lh});
+    TextureSampler smooth(TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR);
+    TextureSampler chain(TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, TextureSampler::MagFilter::LINEAR);
+    smooth.setWrapModeS(TextureSampler::WrapMode::CLAMP_TO_EDGE);
+    smooth.setWrapModeT(TextureSampler::WrapMode::CLAMP_TO_EDGE);
+    chain.setWrapModeS(TextureSampler::WrapMode::CLAMP_TO_EDGE);
+    chain.setWrapModeT(TextureSampler::WrapMode::CLAMP_TO_EDGE);
+    g->fieldInstance->setParameter("scene", g->colourA, smooth);
+    float flip = g->engine->getBackend() == Engine::Backend::VULKAN ? 1.0f : 0.0f;
+    g->adaptInstance->setParameter("flip", flip);
+    g->fieldInstance->setParameter("texel", float4(1.0f / float(w), 1.0f / float(h), 0.0f, 0.0f));
+    g->adaptInstance->setParameter("scene", g->colourA, smooth);
+    g->adaptInstance->setParameter("field", g->colourL, chain);
+    g->fieldLevels = levels;
+    setAdaptationLaw(g);
+}
+
+// Which mips of the field are about 2, 4.5 and 10 degrees across, at the field of view the camera has now.
+static void setFieldLods(Graphics* g) {
+    float pixelDegrees = g->fov / float(g->sizeA[1]);
+    float top = float(g->fieldLevels - 1);
+    float4 rings(0.0f), lods(0.0f), weights(0.0f);
+    for (int i = 0; i < 3; i++) {
+        rings[i] = AdaptDegrees[i] / pixelDegrees;
+        // The mip whose texel is half the ring's radius, so the eight samples of a ring overlap.
+        lods[i] = std::min(top, std::max(0.0f, std::log2(rings[i] / float(FieldPixels)) - 1.0f));
+        float d = AdaptDegrees[i] / AdaptSpatialDegrees;
+        weights[i] = std::exp(-0.5f * d * d);
+    }
+    weights[3] = AdaptRangeStops;
+    g->adaptInstance->setParameter("rings", rings);
+    g->adaptInstance->setParameter("lods", lods);
+    g->adaptInstance->setParameter("weights", weights);
+    g->adaptInstance->setParameter("texel", float4(1.0f / float(g->sizeA[0]), 1.0f / float(g->sizeA[1]), 0.0f, 0.0f));
+}
+
+// Everything the three views need set, which has to be done before Filament's frame begins: it commits a material
+// instance's changes then, and a texture bound after is lost to the pass that first uses it.
+static void prepareViews(Graphics* g) {
+    ensureTargets(g);
+    setFieldLods(g);
+}
+
+// Draws the three views: the world, its field, then the window's picture.
+static void drawViews(Graphics* g) {
+    g->renderer->render(g->view);
+    g->renderer->render(g->fieldView);
+    g->colourL->generateMipmaps(*g->engine);
+    g->renderer->render(g->post);
+}
+
 extern "C" {
 #ifndef OFG_API
 #define OFG_API
@@ -434,13 +620,20 @@ static void setGlare(Graphics* g) {
     bloom.strength = GlareShare;
     bloom.threshold = false;
     bloom.quality = QualityLevel::MEDIUM;
-    g->view->setBloomOptions(bloom);
+    g->post->setBloomOptions(bloom);
 }
 
 // The eye's glare on or off (the player's /glare).
 OFG_API void ofg_glare(Graphics* g, int on) {
     g->glare = on != 0;
     setGlare(g);
+}
+
+// The eye's local adaptation on or off (the picture is drawn through the same three views either way; off, the law
+// takes nothing, so a picture can be compared with itself).
+OFG_API void ofg_local_adaptation(Graphics* g, int on) {
+    g->adapting = on != 0;
+    if (g->adaptInstance) setAdaptationLaw(g);
 }
 
 // The curve that turns the exposed light into the screen's: 0 Filament's default (ACES legacy, which crushes the
@@ -466,7 +659,7 @@ static int32_t toneCurve(Graphics* g, int32_t kind, float shadowGamma, float mid
         if (toe) b.curves(float3(shadowGamma), float3(midPoint), float3(1.0f));
         made = b.build(*g->engine);
     }
-    g->view->setColorGrading(made);
+    g->post->setColorGrading(made);
     if (g->grading) g->engine->destroy(g->grading);
     g->grading = made;
     return 1;
@@ -537,6 +730,20 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->camera = engine->createCamera(g->cameraEntity);
     g->view->setScene(g->scene);
     g->view->setCamera(g->camera);
+    g->view->setPostProcessingEnabled(false);
+    g->postScene = engine->createScene();
+    g->post = engine->createView();
+    g->postCameraEntity = EntityManager::get().create();
+    g->postCamera = engine->createCamera(g->postCameraEntity);
+    g->post->setScene(g->postScene);
+    g->post->setCamera(g->postCamera);
+    g->fieldScene = engine->createScene();
+    g->fieldView = engine->createView();
+    g->fieldCameraEntity = EntityManager::get().create();
+    g->fieldCamera = engine->createCamera(g->fieldCameraEntity);
+    g->fieldView->setScene(g->fieldScene);
+    g->fieldView->setCamera(g->fieldCamera);
+    g->fieldView->setPostProcessingEnabled(false);
     setGlare(g);
     g->surface = Material::Builder().package(ofg_surface_material, ofg_surface_material_size).build(*engine);
     if (!g->surface) { fail("the surface material did not load"); }
@@ -545,6 +752,9 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
     g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
     g->lamp = Material::Builder().package(ofg_lamp_material, ofg_lamp_material_size).build(*engine);
+    g->fieldMaterial = Material::Builder().package(ofg_field_material, ofg_field_material_size).build(*engine);
+    g->adaptMaterial = Material::Builder().package(ofg_adapt_material, ofg_adapt_material_size).build(*engine);
+    makeAdaptation(g);
     g->rain = Material::Builder().package(ofg_rain_material, ofg_rain_material_size).build(*engine);
     g->marks = Material::Builder().package(ofg_marks_material, ofg_marks_material_size).build(*engine);
     g->flame = Material::Builder().package(ofg_flame_material, ofg_flame_material_size).build(*engine);
@@ -598,7 +808,7 @@ OFG_API int32_t ofg_attach_window(Graphics* g, uint64_t window, uint32_t width, 
                                               readable ? SwapChain::CONFIG_READABLE : 0);
     if (!g->swapChain) { fail("no swap chain for the window"); return 0; }
     g->width = width; g->height = height;
-    g->view->setViewport({0, 0, width, height});
+    g->post->setViewport({0, 0, width, height});
     return 1;
     )
 }
@@ -611,31 +821,33 @@ OFG_API int32_t ofg_attach_headless(Graphics* g, uint32_t width, uint32_t height
     g->swapChain = g->engine->createSwapChain(width, height, SwapChain::CONFIG_READABLE);
     if (!g->swapChain) { fail("no headless swap chain"); return 0; }
     g->width = width; g->height = height;
-    g->view->setViewport({0, 0, width, height});
+    g->post->setViewport({0, 0, width, height});
     return 1;
     )
 }
 
 OFG_API void ofg_viewport(Graphics* g, uint32_t width, uint32_t height) {
     g->width = width ? width : 1; g->height = height ? height : 1;
-    g->view->setViewport({0, 0, g->width, g->height});
+    g->post->setViewport({0, 0, g->width, g->height});
 }
 
 // Draws the world at a share of the window's pixels in each direction and scales it up to the window: 1 draws every
 // pixel. A fixed share, not Filament's own chasing of a frame time, so the picture never softens and sharpens as the
 // load changes. Upscaled with Snapdragon Game Super Resolution, which keeps edges where a plain blit blurs them.
 OFG_API void ofg_render_scale(Graphics* g, float scale) {
-    DynamicResolutionOptions dr = g->view->getDynamicResolutionOptions();
+    g->scale = scale;
+    DynamicResolutionOptions dr = g->post->getDynamicResolutionOptions();
     dr.enabled = scale < 0.999f;
     dr.minScale = dr.maxScale = {scale, scale};
     dr.quality = QualityLevel::MEDIUM;
-    g->view->setDynamicResolutionOptions(dr);
+    g->post->setDynamicResolutionOptions(dr);
 }
 
 // A perspective camera at eye looking at target; fov is vertical, in degrees; near and far in metres.
 OFG_API void ofg_camera(Graphics* g, const float* eye, const float* target, const float* up,
                 float fovDegrees, float nearMetres, float farMetres) {
     double aspect = double(g->width) / double(g->height);
+    g->fov = fovDegrees;
     g->camera->setProjection(fovDegrees, aspect, nearMetres, farMetres, Camera::Fov::VERTICAL);
     g->camera->lookAt(double3(eye[0], eye[1], eye[2]), double3(target[0], target[1], target[2]),
                       double3(up[0], up[1], up[2]));
@@ -1616,10 +1828,11 @@ OFG_API int32_t ofg_render(Graphics* g) {
     auto ms = [](Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     auto t0 = Clock::now();
     pumpTextures(g);
+    prepareViews(g);
     auto t1 = Clock::now();
     if (!g->renderer->beginFrame(g->swapChain)) return 0;
     auto t2 = Clock::now();
-    g->renderer->render(g->view);
+    drawViews(g);
     auto t3 = Clock::now();
     g->renderer->endFrame();
     auto t4 = Clock::now();
@@ -1649,11 +1862,12 @@ OFG_API int32_t ofg_read(Graphics* g, uint8_t* rgba, uint32_t width, uint32_t he
     size_t size = size_t(width) * height * 4;
     OFG_GUARD(0,
     pumpTextures(g);
+    prepareViews(g);
     auto* buffer = new uint8_t[size];
     bool drawn = false;
     for (int tries = 0; tries < 100 && !drawn; tries++) {
         if (!g->renderer->beginFrame(g->swapChain)) { g->engine->flushAndWait(); continue; }
-        g->renderer->render(g->view);
+        drawViews(g);
         g->renderer->readPixels(0, 0, width, height,
             backend::PixelBufferDescriptor(buffer, size, backend::PixelDataFormat::RGBA,
                                            backend::PixelDataType::UBYTE));
@@ -1677,8 +1891,9 @@ OFG_API int32_t ofg_render_capture(Graphics* g, int32_t slot) {
     if (g->captures.count(slot)) { fail("that capture slot is in use"); return -1; }
     OFG_GUARD(-1,
     pumpTextures(g);
+    prepareViews(g);
     if (!g->renderer->beginFrame(g->swapChain)) return 0;
-    g->renderer->render(g->view);
+    drawViews(g);
     auto* c = new Graphics::Capture;
     c->width = g->width; c->height = g->height;
     c->size = size_t(c->width) * c->height * 4;
@@ -1758,8 +1973,28 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->swapChain) g->engine->destroy(g->swapChain);
     g->engine->destroyCameraComponent(g->cameraEntity);
     EntityManager::get().destroy(g->cameraEntity);
-    g->view->setColorGrading(nullptr);
+    g->post->setColorGrading(nullptr);
     if (g->grading) g->engine->destroy(g->grading);
+    for (Entity e : {g->fieldTriangle, g->postTriangle}) {
+        (e == g->fieldTriangle ? g->fieldScene : g->postScene)->remove(e);
+        g->engine->destroy(e);
+        EntityManager::get().destroy(e);
+    }
+    g->engine->destroy(g->fieldInstance);
+    g->engine->destroy(g->adaptInstance);
+    g->engine->destroy(g->fieldMaterial);
+    g->engine->destroy(g->adaptMaterial);
+    g->engine->destroy(g->triangleVertices);
+    g->engine->destroy(g->triangleIndices);
+    dropTargets(g);
+    g->engine->destroy(g->post);
+    g->engine->destroy(g->fieldView);
+    g->engine->destroy(g->postScene);
+    g->engine->destroy(g->fieldScene);
+    g->engine->destroyCameraComponent(g->postCameraEntity);
+    g->engine->destroyCameraComponent(g->fieldCameraEntity);
+    EntityManager::get().destroy(g->postCameraEntity);
+    EntityManager::get().destroy(g->fieldCameraEntity);
     g->engine->destroy(g->view);
     g->engine->destroy(g->scene);
     g->engine->destroy(g->renderer);

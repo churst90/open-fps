@@ -1,0 +1,35 @@
+// The eye's local adaptation, first pass (docs/GRAPHICS.md, "Local adaptation"): the picture's light seen through the
+// eye's own coarse sampling. One texel of the field is four pixels of the picture a side, and holds the mean of the
+// logarithm of their luminance (the geometric mean, which a lamp in a dark sky does not swamp as an arithmetic mean
+// would), stored as (log2 + 32) / 64 so it is positive and the mip chain Filament builds from it averages the logarithm
+// through every size of field.
+material {
+    name : field,
+    shadingModel : unlit,
+    vertexDomain : device,
+    culling : none,
+    depthCulling : false,
+    depthWrite : false,
+    blending : opaque,
+    parameters : [
+        { type : sampler2d, name : scene, precision : high },
+        { type : float4, name : texel }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec2 uv = getNormalizedViewportCoord().xy;
+        // Four bilinear taps between the four pixels' centres each average a two by two block: sixteen pixels in all.
+        vec2 d = materialParams.texel.xy;
+        float sum = 0.0;
+        for (int i = 0; i < 4; i++) {
+            vec2 o = vec2((i & 1) == 0 ? -1.0 : 1.0, (i & 2) == 0 ? -1.0 : 1.0) * d;
+            vec3 c = textureLod(materialParams_scene, uv + o, 0.0).rgb;
+            float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+            sum += log2(max(y, 1e-7));
+        }
+        material.baseColor = vec4(vec3((sum * 0.25 + 32.0) / 64.0), 1.0);
+    }
+}
