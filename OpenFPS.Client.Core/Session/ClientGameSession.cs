@@ -1609,6 +1609,30 @@ public sealed partial class ClientGameSession : IDisposable
     }
 
     /// <summary>
+    /// /lights off|on adapt|sky|cover|lamps|moon|all ...: takes light terms out of the pictures or puts them back, from the
+    /// next frame and never saved, so an F9 capture shows which term draws a fault. With no word it says which are out.
+    /// </summary>
+    internal static string LightsCommand(string[] args)
+    {
+        const string Usage = "Say /lights off or on, then adapt, sky, cover, lamps, moon or all.";
+        if (args.Length > 0)
+        {
+            bool? on = args[0].ToLowerInvariant() switch { "on" => true, "off" => false, _ => null };
+            if (on == null || args.Length < 2) return Usage;
+            var named = LightParts.None;
+            foreach (string word in args.Skip(1))
+            {
+                if (!Enum.TryParse(word, ignoreCase: true, out LightParts part) || part == LightParts.None || int.TryParse(word, out _))
+                    return Usage;
+                named |= part;
+            }
+            Pictures.Without = on.Value ? Pictures.Without & ~named : Pictures.Without | named;
+        }
+        return Pictures.Without == LightParts.None ? "Every light is drawn."
+            : $"Drawn without: {Pictures.Without.ToString().ToLowerInvariant()}.";
+    }
+
+    /// <summary>
     /// /exposure eye|gentle|steady: how the pictures' exposure follows the light, from their next tick, saved. With no
     /// word it says which is chosen and what it does.
     /// </summary>
@@ -2150,6 +2174,12 @@ public sealed partial class ClientGameSession : IDisposable
             if (parts[0].Equals("glare", StringComparison.OrdinalIgnoreCase))
             {
                 Say(GlareCommand(parts.Skip(1).ToArray()));
+                return;
+            }
+            // So are the light terms they are drawn with, taken out one by one to find a fault.
+            if (parts[0].Equals("lights", StringComparison.OrdinalIgnoreCase))
+            {
+                Say(LightsCommand(parts.Skip(1).ToArray()));
                 return;
             }
             // So is how their exposure follows the light.

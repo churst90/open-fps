@@ -101,6 +101,9 @@ public sealed class ClientGraphicsSystem
     private float _appliedScale = float.NaN;
     // Whether the scene draws the eye's glare; null until the first frame sets it.
     private bool? _appliedGlare;
+    // The light terms the scene was last drawn without (/lights), and whether the sky was taken out for it.
+    private LightParts _appliedWithout;
+    private bool _skyTakenOut;
     private readonly Stopwatch _fireClock = Stopwatch.StartNew();
 
     private sealed class Turning
@@ -316,6 +319,8 @@ public sealed class ClientGraphicsSystem
         _fireRefusal = null;
         _appliedScale = float.NaN;
         _appliedGlare = null;
+        _appliedWithout = LightParts.None;
+        _skyTakenOut = false;
         renderer.EveryFrame = Draw;
         _renderer = renderer;
     }
@@ -677,6 +682,7 @@ public sealed class ClientGraphicsSystem
             }
             text.Append(string.Create(inv, $"{over} piece(s) of {world.InstanceCount} over the eye, the widest {widest}"));
         }
+        if (Pictures.Without != LightParts.None) text.Append(string.Create(inv, $"; drawn without {Pictures.Without}"));
         return text.ToString();
     }
 
@@ -1001,30 +1007,49 @@ public sealed class ClientGraphicsSystem
         }
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
         if (Volatile.Read(ref _light) is not { } light) return;
-        Apply(scene, light);
+        // A term taken out or put back has what it draws sent again.
+        var without = Pictures.Without;
+        if (without != _appliedWithout)
+        {
+            if (((without ^ _appliedWithout) & LightParts.Adapt) != 0) scene.LocalAdaptation((without & LightParts.Adapt) == 0);
+            _appliedSky = null;
+            _fallbackSky = false;
+            _appliedSkyMap = null;
+            _appliedLit = null;
+            _appliedWithout = without;
+        }
+        if ((without & LightParts.Moon) != 0) scene.Sun(travel: -light.To, lux: 0f, color: light.Color);
+        else Apply(scene, light);
+        if ((without & LightParts.Sky) != 0)
+        {
+            if (!_skyTakenOut) scene.Sky(Vector3.Zero, 0f);
+            _skyTakenOut = true;
+        }
+        else _skyTakenOut = false;
         if (Volatile.Read(ref _sky) is { } sky)
         {
-            if (!ReferenceEquals(sky, _appliedSky))
+            if (!ReferenceEquals(sky, _appliedSky) && !_skyTakenOut)
             {
                 scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
                 _appliedSky = sky;
             }
             // The hidden sky is the day's, so the moon taking over zeroes it though the cube stays: a few multiplies a frame.
-            var hidden = HiddenLightOf(light, sky);
+            var hidden = (without & LightParts.Cover) != 0 ? Vector3.Zero : HiddenLightOf(light, sky);
             if (hidden != AppliedHidden && scene.HiddenLight(hidden)) AppliedHidden = hidden;
         }
-        else if (!_fallbackSky)
+        else if (!_fallbackSky && !_skyTakenOut)
         {
             FallbackSky(scene, light);
             _fallbackSky = true;
         }
         var skyMap = Volatile.Read(ref _skyMap);
-        if (skyMap != null && !ReferenceEquals(skyMap, _appliedSkyMap) && scene.SkyCells(skyMap.Map, skyMap.Halves))
+        if (skyMap != null && !ReferenceEquals(skyMap, _appliedSkyMap)
+            && scene.SkyCells(skyMap.Map, skyMap.Halves, (without & LightParts.Cover) != 0 ? Vector3.Zero : skyMap.Map.BounceColour))
             _appliedSkyMap = skyMap;
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))
         {
-            var (made, removed) = Light(scene, lit.Lamps, _spots, lit.Faint);
+            var (made, removed) = Light(scene, (without & LightParts.Lamps) != 0 ? Array.Empty<Lamp>() : lit.Lamps, _spots, lit.Faint);
             _appliedLit = lit;
             Interlocked.Increment(ref _litApplied);
             Interlocked.Add(ref _spotsMade, made);

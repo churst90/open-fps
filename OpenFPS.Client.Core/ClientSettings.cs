@@ -377,6 +377,10 @@ public static class Pictures
     /// <summary>Whether bright lights wear the eye's glare, a soft halo; on by default, taken at the next frame.</summary>
     public static bool Glare { get; set; } = true;
 
+    /// <summary>The light terms taken out of the pictures (/lights), to see which one draws what; taken at the next frame,
+    /// never saved.</summary>
+    public static LightParts Without { get; set; }
+
     /// <summary>
     /// Whether OpenGL draws on the fast graphics card when there are two, from the next time the pictures start. On
     /// by default: on the RTX 5070 laptop the system's OpenGL used the Radeon 890M, a frame of Main Street took
@@ -420,4 +424,23 @@ public static class ServerAddress
         if (parts.Length >= 1 && parts[0].Length > 0) host = parts[0];
         if (parts.Length >= 2 && int.TryParse(parts[1], out int p)) port = p;
     }
+}
+
+/// <summary>The terms the pictures' light is made of, each of which /lights can take out to find what a picture's
+/// fault comes from.</summary>
+[Flags]
+public enum LightParts
+{
+    None = 0,
+    /// <summary>The eye's local adaptation, which lifts a dark field and lowers a bright one.</summary>
+    Adapt = 1,
+    /// <summary>The sky's light: its cube, the ambient light and reflections every face takes by its open share.</summary>
+    Sky = 2,
+    /// <summary>The light under cover and beside it: the floors' bounce and the town's hidden sky.</summary>
+    Cover = 4,
+    /// <summary>The street and room lamps.</summary>
+    Lamps = 8,
+    /// <summary>The sun or the moon, whichever is the light.</summary>
+    Moon = 16,
+    All = Adapt | Sky | Cover | Lamps | Moon,
 }

@@ -495,10 +495,14 @@ public sealed class Scene : IDisposable
     /// floors throw up onto what faces them: a map's cells as <see cref="SkyMap.Halves"/> gives them, four halves a cell.
     /// False if refused.
     /// </summary>
-    public bool SkyCells(SkyMap map, ushort[] halves)
+    public bool SkyCells(SkyMap map, ushort[] halves) => SkyCells(map, halves, map.BounceColour);
+
+    /// <summary>As <see cref="SkyCells(SkyMap, ushort[])"/>, the floors' light of <paramref name="bounceColour"/>
+    /// (zero takes the bounce out, as the client's /lights does).</summary>
+    public bool SkyCells(SkyMap map, ushort[] halves, Vector3 bounceColour)
         => halves.Length == map.Size * map.Size * 4
            && F.ofg_sky_map(_handle, halves, (uint)map.Size, map.Origin.X, map.Origin.Y, map.CellMetres,
-                            map.BounceColour.X, map.BounceColour.Y, map.BounceColour.Z) != 0;
+                            bounceColour.X, bounceColour.Y, bounceColour.Z) != 0;
 
     /// <summary>
     /// Sets what is falling in place of whatever was: <paramref name="count"/> particles, each three floats of its start
