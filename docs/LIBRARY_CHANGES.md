@@ -6,6 +6,11 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- The traced reverb's impulse responses are recycled once the mixer has provably moved past them: the response, its
+  per-direction parts, the late field and the read-back are rebuilt in the same arrays, and one a convolver still
+  holds is never handed out. The sound is the same to the bit; nothing for a host to change. On the busy street with
+  the pictures off, in matched content, the client's garbage fell from 19.9–23.0 to 14.5–15.5 MB/s; the recycled
+  sites were 6.1–7.1 MB/s of it.
 - `ScoredCandidate` (the voice budget's candidate, `OpenFPS.Audio.Core`) is a struct, not a class: a pass over a
   hundred submissions makes no objects. A host that kept one and changed it in place holds a copy now.
 - A light's own fitting stays out of the lamps' shadow passes: `Scene.Mesh` takes `castsShadow` (true by default) and
