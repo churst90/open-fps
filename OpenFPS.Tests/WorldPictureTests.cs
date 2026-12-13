@@ -640,6 +640,33 @@ public class WorldPictureTests
         Assert.Single(WorldPicture.Alike(parts, Paints.Of(3), 0b11, null));
         Assert.Equal(2, WorldPicture.Alike(parts, Paints.Of(3), 0b01, null).Count);
     }
+
+    [Fact]
+    public void A_bodys_shadow_joins_its_opaque_surfaces_and_leaves_out_glass_and_water()
+    {
+        // Four triangles: metal, glass, water and brick.
+        var corners = Enumerable.Range(0, 4).SelectMany(k => new[] { new Vector3(k, 0, 0), new Vector3(k + 1, 0, 0), new Vector3(k, 0, 1) }).ToArray();
+        var shape = new MeshAsset(corners, new[] { 0, 2, 1, 3, 5, 4, 6, 8, 7, 9, 11, 10 }, new byte[] { 0, 1, 2, 3 }, closed: false, convex: false);
+        var parts = WorldPicture.Flat.Of(shape, new[] { "Metal", "Glass", "Water", "Brick" });
+        Assert.Equal(4, parts.Count);
+        var shadow = WorldPicture.Shadow(parts);
+        Assert.NotNull(shadow);
+        // Glass and water cast no shadow of their own, so the proxy holds the metal and the brick alone.
+        var opaque = parts.Where(p => WorldPicture.InShadow(p, shadow!)).ToList();
+        Assert.Equal(new[] { "Metal", "Brick" }, opaque.Select(p => p.Material));
+        Assert.Equal(opaque.SelectMany(p => p.Indices.Select(i => p.Positions[i])), shadow!.Indices.Select(i => shadow.Positions[i]));
+        // One opaque surface is its own shadow already; a person's surfaces are skinned and cast their own.
+        Assert.Null(WorldPicture.Shadow(parts.Where(p => p.Material != "Brick").ToList()));
+
+        // A person's skinned surfaces join into one that bends with the same bones.
+        var person = Crowd.Make(7).Ready.Parts;
+        var bent = WorldPicture.Shadow(person);
+        Assert.NotNull(bent);
+        Assert.True(bent!.Skinned);
+        Assert.Equal(person[0].BoneCount, bent.BoneCount);
+        Assert.Equal(person.Sum(p => p.Indices.Length), bent.Indices.Length);
+        Assert.Equal(person.SelectMany(p => p.BoneIndices), bent.BoneIndices);
+    }
 }
 
 /// <summary>A picture drawn with the texture sets: needs Filament and the packed files (OPENFPS_TEXTURES).</summary>

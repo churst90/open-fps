@@ -365,6 +365,38 @@ public sealed class Scene : IDisposable
 
     private static Vector3 Get(float[] xyz, int i) => new(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
 
+    /// <summary>
+    /// Whether the library can make a mesh a shadow alone (<see cref="ShadowOnly"/>), asked once: an older library has
+    /// each surface cast its own shadow.
+    /// </summary>
+    internal bool ShadowsApart
+    {
+        get
+        {
+            if (_shadowsApart is { } known) return known;
+            try { F.ofg_mesh_shadow_only(_handle, 0); F.ofg_mesh_casts(_handle, 0, 1); _shadowsApart = true; }
+            catch (EntryPointNotFoundException) { _shadowsApart = false; }
+            return _shadowsApart.Value;
+        }
+    }
+    private bool? _shadowsApart;
+
+    /// <summary>Makes <paramref name="mesh"/> a body's shadow alone: unseen, and cast as it was.</summary>
+    public void ShadowOnly(int mesh)
+    {
+        if (!ShadowsApart) return;
+        F.ofg_mesh_shadow_only(_handle, mesh);
+        Census?.ShadowOnly(mesh);
+    }
+
+    /// <summary>Takes <paramref name="mesh"/> out of the shadow passes: its body's joined shadow casts for it.</summary>
+    public void CastsNone(int mesh)
+    {
+        if (!ShadowsApart) return;
+        F.ofg_mesh_casts(_handle, mesh, 0);
+        Census?.CastsNone(mesh);
+    }
+
     /// <summary>Set once a call the graphics library does not have is met: an older library keeps standing bodies.</summary>
     internal bool SkinningMissing { get; private set; }
 

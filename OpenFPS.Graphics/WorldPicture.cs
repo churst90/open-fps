@@ -91,6 +91,8 @@ public sealed class WorldPicture
         public Vector3 Position;
         public Quaternion Rotation;
         public bool Seen;
+        // Something that moves (a door leaf), not a tile's still geometry.
+        public bool Moves;
     }
 
     private readonly Dictionary<(GeometryPiece Piece, int Copy), Drawn> _pieces = new();
@@ -261,7 +263,7 @@ public sealed class WorldPicture
             var key = (inst.Piece, copy);
             if (!_pieces.TryGetValue(key, out var d))
             {
-                _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation };
+                _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation, Moves = inst.Owner >= 0 };
                 _waiting.Enqueue(key);
                 Interlocked.Increment(ref PiecesNew);
             }
@@ -650,17 +652,20 @@ public sealed class WorldPicture
                       IReadOnlyList<Coat>? coats = null)
     {
         parts = Alike(parts, paint, painted, coats);
-        var meshes = new List<int>(parts.Count);
+        var meshes = new List<int>(parts.Count + 1);
+        var shadow = scene.ShadowsApart ? Shadow(parts) : null;
         foreach (var p in parts)
         {
             var (color, rough, metal) = Look(p.Card);
             // A body's skin is skinned on the GPU where the library has the call; an older library keeps the standing
             // mesh, so its people stand rather than vanish.
-            scene.CensusKind = owner != null ? "world" : p.Skinned ? "person" : "body";
+            scene.CensusKind = owner != null ? owner.Moves ? "mover" : "world" : p.Skinned ? "person" : "body";
+            bool casts = shadow == null || !InShadow(p, shadow);
             int m = p.Skinned
                 ? scene.SkinnedMesh(p.Positions, p.Normals, p.BoneIndices, p.BoneWeights, p.Indices, p.BoneCount, color, rough, metal)
                 : 0;
-            if (m == 0) m = scene.Mesh(p.Positions, p.Normals, p.Indices, color, rough, metal);
+            if (m != 0 && !casts) scene.CastsNone(m);
+            if (m == 0) m = scene.Mesh(p.Positions, p.Normals, p.Indices, color, rough, metal, casts);
             if (m == 0) continue;
             meshes.Add(m);
             switch (Clearness(p.Material, p.Card))
@@ -684,8 +689,34 @@ public sealed class WorldPicture
                 waiting.Add((m, p.Card, set));
             }
         }
+        if (shadow != null)
+        {
+            scene.CensusKind = "shadow";
+            int cast = shadow.Skinned
+                ? scene.SkinnedMesh(shadow.Positions, shadow.Normals, shadow.BoneIndices, shadow.BoneWeights, shadow.Indices,
+                                    shadow.BoneCount, Vector3.One, 1f, 0f)
+                : 0;
+            if (cast == 0) cast = scene.Mesh(shadow.Positions, shadow.Normals, shadow.Indices, Vector3.One, 1f, 0f);
+            if (cast != 0) { scene.ShadowOnly(cast); meshes.Add(cast); }
+        }
         return meshes.ToArray();
     }
+
+    // Surfaces placed together (a body's, a door leaf's, a tile's) cast their shadow as one: their opaque surfaces joined,
+    // a draw in each lamp's shadow pass in place of one a surface. A person's skinned surfaces join apart from anything
+    // that does not bend, and ride the same bones. Null when fewer than two would join.
+    internal static Flat? Shadow(List<Flat> parts)
+    {
+        List<Flat>? still = null, bent = null;
+        foreach (var p in parts)
+            if (Clearness(p.Material, p.Card) == Seen.Opaque) (p.Skinned ? bent ??= new() : still ??= new()).Add(p);
+        var joined = still is { Count: >= 2 } ? still : bent is { Count: >= 2 } ? bent : null;
+        return joined == null ? null : Flat.Joined(joined);
+    }
+
+    // Glass and water cast no shadow (ofg_mesh_clear, ofg_mesh_water), so they stay out of the joined one.
+    internal static bool InShadow(Flat p, Flat shadow) =>
+        p.Skinned == shadow.Skinned && Clearness(p.Material, p.Card) == Seen.Opaque;
 
     // A shape's surfaces that are drawn alike, joined into one mesh: the same material under the same coat, skinned to
     // the same skeleton, look the same, and each mesh is a draw in the view and again in every lamp's shadow pass. A

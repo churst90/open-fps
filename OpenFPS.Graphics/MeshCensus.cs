@@ -9,7 +9,7 @@ namespace OpenFPS.Graphics;
 /// </summary>
 public sealed class MeshCensus
 {
-    private sealed class Mesh { public Vector3 Local, At; public float Radius; public int Triangles; public bool Casts, Skinned; public string Kind = ""; }
+    private sealed class Mesh { public Vector3 Local, At; public float Radius; public int Triangles; public bool Casts, Skinned, Unseen; public string Kind = ""; }
     private sealed record Spot(Vector3 At, Vector3 Axis, float OuterRadians, float Reach, bool Shadows, string Kind);
 
     private readonly object _lock = new();
@@ -34,6 +34,19 @@ public sealed class MeshCensus
 
     internal void Removed(int handle) { lock (_lock) _meshes.Remove(handle); }
 
+    // A body's shadow alone is its own kind, and never in the view.
+    internal void CastsNone(int handle)
+    {
+        lock (_lock)
+            if (_meshes.TryGetValue(handle, out var m)) m.Casts = false;
+    }
+
+    internal void ShadowOnly(int handle)
+    {
+        lock (_lock)
+            if (_meshes.TryGetValue(handle, out var m)) { m.Kind = "shadow"; m.Unseen = true; }
+    }
+
     internal void Spotted(int id, Vector3 at, Vector3 axis, float outerRadians, float reach, bool shadows, string? kind)
     {
         lock (_lock) _spots[id] = new Spot(at, Vector3.Normalize(axis), outerRadians, reach, shadows, kind ?? "other");
@@ -45,7 +58,7 @@ public sealed class MeshCensus
     public readonly record struct KindCount(int Meshes, int InView, int Casting, long Triangles);
 
     /// <summary>One shadowed spot's pass: how many shadow casters its cone holds, and their triangles.</summary>
-    public readonly record struct Pass(string Kind, int Casters, int Triangles);
+    public readonly record struct Pass(string Kind, int Casters, int Triangles, IReadOnlyDictionary<string, int> ByKind);
 
     /// <summary>
     /// Counts from an eye looking along <paramref name="forward"/>: each kind's meshes (a mesh whose sphere is in the view's
@@ -63,16 +76,21 @@ public sealed class MeshCensus
             foreach (var m in _meshes.Values)
             {
                 kinds.TryGetValue(m.Kind, out var k);
-                bool seen = InCone(m, eye, forward, half, 2000f);
+                bool seen = !m.Unseen && InCone(m, eye, forward, half, 2000f);
                 kinds[m.Kind] = new KindCount(k.Meshes + 1, k.InView + (seen ? 1 : 0), k.Casting + (m.Casts ? 1 : 0), k.Triangles + m.Triangles);
             }
             foreach (var s in _spots.Values)
             {
                 if (!s.Shadows) continue;
                 int n = 0, tris = 0;
+                var byKind = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (var m in _meshes.Values)
-                    if (m.Casts && InCone(m, s.At, s.Axis, s.OuterRadians, s.Reach)) { n++; tris += m.Triangles; }
-                passes.Add(new Pass(s.Kind, n, tris));
+                    if (m.Casts && InCone(m, s.At, s.Axis, s.OuterRadians, s.Reach))
+                    {
+                        n++; tris += m.Triangles;
+                        byKind[m.Kind] = byKind.GetValueOrDefault(m.Kind) + 1;
+                    }
+                passes.Add(new Pass(s.Kind, n, tris, byKind));
             }
             return (kinds, passes, _spots.Count);
         }

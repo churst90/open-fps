@@ -1423,6 +1423,27 @@ OFG_API void ofg_mesh_paint(Graphics* g, int32_t id, const float* baseColor, flo
     m.patternWanted = false;
 }
 
+// Makes a mesh a body's shadow alone: culled on both faces in the view and drawn as before into the shadow passes, so
+// a body of many surfaces, each made with castShadows false, casts in one draw a pass. 1 when done, 0 for no such mesh.
+OFG_API int32_t ofg_mesh_shadow_only(Graphics* g, int32_t id) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end()) return 0;
+    Mesh& m = it->second;
+    m.instance->setCullingMode(MaterialInstance::CullingMode::FRONT_AND_BACK, MaterialInstance::CullingMode::BACK);
+    auto& rm = g->engine->getRenderableManager();
+    rm.setReceiveShadows(rm.getInstance(m.entity), false);
+    return 1;
+}
+
+// Whether a mesh is drawn into the shadow passes: a skinned surface, made casting, stops when its body's joined shadow
+// casts for it.
+OFG_API void ofg_mesh_casts(Graphics* g, int32_t id, int32_t casts) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end()) return;
+    auto& rm = g->engine->getRenderableManager();
+    rm.setCastShadows(rm.getInstance(it->second.entity), casts != 0);
+}
+
 // Draws a mesh as a lamp's face (lamp.mat): a lens of lens (linear) and roughness, glowing in colour (linear) at
 // luminance, cd/m². The first call gives the mesh its lamp; later calls change only its glow, as a lamp is switched.
 OFG_API void ofg_mesh_lamp(Graphics* g, int32_t id, const float* lens, float roughness, const float* colour,

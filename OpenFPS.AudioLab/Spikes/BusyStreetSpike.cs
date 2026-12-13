@@ -560,6 +560,8 @@ public static class BusyStreetSpike
         {
             var c = group.Select(p => p.Casters).OrderBy(x => x).ToList();
             say($"  {group.Key} shadow passes: {c.Count}, casters per pass min {c[0]} median {c[c.Count / 2]} max {c[^1]}, total {c.Sum()} meshes, {group.Sum(p => p.Triangles)} triangles");
+            var byKind = group.SelectMany(p => p.ByKind).GroupBy(k => k.Key).OrderByDescending(k => k.Sum(x => x.Value));
+            say($"    by kind: {string.Join(", ", byKind.Select(k => $"{k.Key} {k.Sum(x => x.Value)}"))}");
         }
     }
 
