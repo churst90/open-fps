@@ -22,7 +22,7 @@ using OpenFPS.Sound;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --bake-pairs [map=city] [part=a,b1,b2,b3,b4] [seed=1] [n=...]: stage 0 of docs/BAKE_AND_SCHEDULE.md, the routes
+/// --bake-pairs [map=city] [part=a,b1,b2,b3,b4,b5] [seed=1] [n=...]: stage 0 of docs/BAKE_AND_SCHEDULE.md, the routes
 /// and the per-pair parts of the acoustic worker, measured on a real map before anything is baked.
 ///
 ///   a   the routes through openings (OpeningGraph / OpeningRoutes / TileCache): build time whole and per tile, graph
@@ -31,6 +31,7 @@ namespace OpenFPS.AudioLab.Spikes;
 ///       Steam Audio direct trace, the barrier search, the routes, the early reflections, the late field).
 ///   b2  the pair space on the map at 2, 4 and 8 m spacing within a stated reach, and the bake's size and time.
 ///   b3  the late field's spread between two live traces of the same pair (ISO 3382-1: 1 dB), and its direction.
+///   b5  the late field indoors only: baked on a 4 m or 8 m listener grid and an 8 m source grid against two live traces.
 ///   b4  a baked answer (the nearest grid pairs blended) against the live one, off the grid and at hard points.
 ///
 /// Read only: nothing here changes what the game, the server or the library does. Game coordinates in the code
@@ -118,7 +119,7 @@ public static class BakePairsSpike
                         + $"loaded in {city.LoadMs:F0} ms (acoustic map {city.AcousticMapMs:F0} ms); {System.Environment.ProcessorCount} processors, "
                         + $"threads of this run: 1 unless stated");
         if (parts.Contains("a")) PartA(city, args, seed);
-        if (parts.Contains("b1") || parts.Contains("b2") || parts.Contains("b3") || parts.Contains("b4"))
+        if (parts.Contains("b1") || parts.Contains("b2") || parts.Contains("b3") || parts.Contains("b4") || parts.Contains("b5"))
             PartB(city, args, parts, seed);
         return 0;
     }
@@ -446,12 +447,13 @@ public static class BakePairsSpike
 
         if (parts.Contains("b1")) CostPerPair(c, routes, scene, boxes, full, ctx, pairs);
         if (parts.Contains("b2")) PairSpace(c, routes, rng, args);
-        if (parts.Contains("b3") || parts.Contains("b4"))
+        if (parts.Contains("b3") || parts.Contains("b4") || parts.Contains("b5"))
         {
             using var late = new LateField(ctx);
             late.SetScene(listenerScene);
             if (parts.Contains("b3")) LateSpread(c, routes, late, rng, args);
             if (parts.Contains("b4")) { BakedVsLive(c, routes, rng, args, late); }
+            if (parts.Contains("b5")) BakedLateIndoors(c, routes, late, rng, args);
         }
     }
 
@@ -571,22 +573,108 @@ public static class BakePairsSpike
 
     // ── b2: the pair space ────────────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Floor area from the geometry, not by sampling a point and asking whether it stands: a vertical ray down every
+    /// <paramref name="cell"/>-metre column of the play area, every crossing along it (movement layer), and a crossing counts as
+    /// floor when it is the top face of a solid the ray enters from outside any other solid (not inside a solid), its normal is
+    /// within the walkable slope (45 degrees), and nothing counted lies within 1.8 m above it (headroom). Each floor is
+    /// worth cell x cell metres of plan area. A floor is "in a room" when the region at standing height is not open air by
+    /// the opening graph's own test.
+    /// </summary>
+    private sealed record Floors(double Cell, double OutdoorGround, double RoomGround, double OutdoorUpper, double RoomUpper,
+                                 Dictionary<int, double> RoomArea, Dictionary<int, double> RoomFloorY, Dictionary<int, double> AnyArea, long Columns, double Ms,
+                                 double[] StoreyOutdoor, double[] StoreyRoom);
+
+    private const float StoreyHeight = 3.2f;
+
+    private static Floors FloorArea(City c, OpeningRoutes routes, double cell)
+    {
+        var clock = Stopwatch.StartNew();
+        var lo = c.Data.WalkMin; var hi = c.Data.WalkMax;
+        int nx = (int)Math.Ceiling((hi.X - lo.X) / cell), nz = (int)Math.Ceiling((hi.Z - lo.Z) / cell);
+        float top = Math.Max(hi.Y, 60f) + 5f;
+        var found = new List<Vector3>[nz];
+        Parallel.For(0, nz, new ParallelOptions { MaxDegreeOfParallelism = System.Environment.ProcessorCount }, () => new List<GeometryCrossing>(), (iz, _, hits) =>
+        {
+            var row = new List<Vector3>();
+            float z = lo.Z + (float)((iz + 0.5) * cell);
+            for (int ix = 0; ix < nx; ix++)
+            {
+                float x = lo.X + (float)((ix + 0.5) * cell);
+                var filter = new AcceptAll();
+                c.Geo.All(new Vector3(x, top, z), new Vector3(0, -1, 0), top + 50f, GeometryLayers.Movement, ref filter, hits);
+                int depth = 0;
+                float lastY = float.PositiveInfinity;   // the nearest counted face above
+                for (int k = 0; k < hits.Count; k++)
+                {
+                    var h = hits[k];
+                    float y = top - h.T;
+                    if (h.Front)
+                    {
+                        var n = c.Geo.NormalOf(h.Solid, h.Triangle);
+                        if (depth == 0 && n.Y >= 0.7071f && lastY - y >= 1.8f) row.Add(new Vector3(x, y, z));
+                        depth++; lastY = y;
+                    }
+                    else { depth = Math.Max(0, depth - 1); lastY = y; }
+                }
+            }
+            found[iz] = row;
+            return hits;
+        }, _ => { });
+        double cellArea = cell * cell;
+        double og = 0, rg = 0, ou = 0, ru = 0; long columns = (long)nx * nz;
+        var roomArea = new Dictionary<int, double>(); var roomY = new Dictionary<int, double>(); var anyArea = new Dictionary<int, double>();
+        var so = new double[6]; var sr = new double[6];
+        foreach (var row in found)
+            foreach (var f in row)
+            {
+                int region = c.Acoustics.GetRegionAt(c.World, f + new Vector3(0, 1.2f, 0));
+                int node = routes.NodeOf(region);
+                bool room = !routes.IsOpenAir(node);
+                anyArea[region] = anyArea.GetValueOrDefault(region) + cellArea;
+                int storey = Math.Clamp((int)MathF.Floor((f.Y + 0.5f) / StoreyHeight), 0, 5);
+                bool ground = f.Y < 2.5f;
+                if (room)
+                {
+                    if (ground) rg += cellArea; else ru += cellArea;
+                    sr[storey] += cellArea;
+                    roomArea[region] = roomArea.GetValueOrDefault(region) + cellArea;
+                    roomY[region] = f.Y;
+                }
+                else
+                {
+                    if (ground) og += cellArea; else ou += cellArea;
+                    so[storey] += cellArea;
+                }
+            }
+        return new Floors(cell, og, rg, ou, ru, roomArea, roomY, anyArea, columns, clock.Elapsed.TotalMilliseconds, so, sr);
+    }
+
+    /// <summary>The kind of room a region entity is, by its size: the late field's behaviour differs by it.</summary>
+    private static string RoomClass(City c, int region)
+    {
+        if (!c.World.Entities.TryGetValue(region, out var e)) return "none";
+        var s = e.Definition.Region.RoomSize;
+        if (s.X <= 0) return "none";
+        float lo = Math.Min(s.X, s.Z), hi = Math.Max(s.X, s.Z), foot = s.X * s.Z;
+        if (s.Y > 5f && foot < 60f) return "stairwell";
+        if (lo < 3.5f && hi > 3f * lo) return "corridor";
+        if (foot >= 150f) return "hall";
+        return "small";
+    }
+
     private static void PairSpace(City c, OpeningRoutes routes, Random rng, string[] args)
     {
         Console.WriteLine("\n--- b2. the pair space ---");
         var lo = c.Data.WalkMin; var hi = c.Data.WalkMax;
-        float area = (hi.X - lo.X) * (hi.Z - lo.Z);
-        // The standable share of the play area at ground level, by sampling, and what is on upper floors.
-        int total = int.Parse(Arg(args, "samples", "3000")), ok = 0, indoors = 0;
-        for (int i = 0; i < total; i++)
-        {
-            var s = SpotAt(c, routes, lo.X + (float)rng.NextDouble() * (hi.X - lo.X), lo.Z + (float)rng.NextDouble() * (hi.Z - lo.Z), 0f, 0.2f);
-            if (s == null) continue;
-            ok++; if (s.Value.Indoors) indoors++;
-        }
-        double f = ok / (double)total;
-        // Upper floors: the room entities whose floor is above the ground floor, their floor area.
-        double upper = 0, ground = 0; int rooms = 0;
+        double area = (double)(hi.X - lo.X) * (hi.Z - lo.Z);
+        var fl = FloorArea(c, routes, double.Parse(Arg(args, "cell", "1"), CultureInfo.InvariantCulture));
+        double outdoor = fl.OutdoorGround + fl.OutdoorUpper, room = fl.RoomGround + fl.RoomUpper, standable = outdoor + room;
+        Console.WriteLine($"  floor area from the geometry ({fl.Cell:F1} m columns, {fl.Columns:N0} rays, {fl.Ms / 1000:F1} s, walkable slope 45 degrees, 1.8 m headroom, not inside a solid), play area {hi.X - lo.X:F0} x {hi.Z - lo.Z:F0} m = {area / 1e6:F2} km2:");
+        Console.WriteLine($"    ground floor (below 2.5 m): out of doors {fl.OutdoorGround:N0} m2, in a room {fl.RoomGround:N0} m2; above it: out of doors {fl.OutdoorUpper:N0} m2, in a room {fl.RoomUpper:N0} m2; total standable {standable:N0} m2 = {standable / 1e6:F2} km2");
+        Console.WriteLine("    per storey (3.2 m each), out of doors / in a room m2: " + string.Join("; ", Enumerable.Range(0, 6).Where(i => fl.StoreyOutdoor[i] + fl.StoreyRoom[i] > 0).Select(i => $"storey {i}: {fl.StoreyOutdoor[i]:N0} / {fl.StoreyRoom[i]:N0}")));
+        double entGround = 0, entUpper = 0; int rooms = 0;
+        var entByClass = new Dictionary<string, (int N, double Area)>();
         foreach (int id in c.World.RegionEntityIds)
         {
             var e = c.World.Entities[id];
@@ -594,37 +682,52 @@ public static class BakePairsSpike
             if (size.X <= 0) continue;
             rooms++;
             double a = size.X * size.Z;
-            if (e.Transform.Position.Y - size.Y * 0.5f > 2.5f) upper += a; else ground += a;
+            if (e.Transform.Position.Y - size.Y * 0.5f > 2.5f) entUpper += a; else entGround += a;
+            string k = RoomClass(c, id);
+            var cur = entByClass.GetValueOrDefault(k);
+            entByClass[k] = (cur.N + 1, cur.Area + a);
         }
-        Console.WriteLine($"  play area {hi.X - lo.X:F0} x {hi.Z - lo.Z:F0} m = {area / 1e6:F2} km2; ground-level standable share {f * 100:F1} % ({ok} of {total} sampled points; {indoors} of them in a room);"
-                        + $" {rooms} rooms, floor area above the ground floor {upper:F0} m2, on it {ground:F0} m2");
-        double standable = f * area + upper;
-        Console.WriteLine($"  standable area estimate: {standable / 1e6:F2} km2 (ground-level share of the play area plus upper-storey room floors)");
+        // Which of the entities are rooms by the opening graph's test, and which are open-air places (a street, a park, a yard).
+        double entRoomG = 0, entRoomU = 0, entOpenG = 0, entOpenU = 0, foundRoomG = 0, foundRoomU = 0, foundOpenAny = 0; int nRoom = 0, nOpen = 0, roomNoFloor = 0;
+        foreach (int id in c.World.RegionEntityIds)
+        {
+            var e = c.World.Entities[id]; var size = e.Definition.Region.RoomSize;
+            if (size.X <= 0) continue;
+            double a = size.X * size.Z; bool upper = e.Transform.Position.Y - size.Y * 0.5f > 2.5f;
+            bool open = routes.IsOpenAir(routes.NodeOf(id));
+            double found = fl.AnyArea.GetValueOrDefault(id);
+            if (open) { nOpen++; if (upper) entOpenU += a; else entOpenG += a; foundOpenAny += found; }
+            else { nRoom++; if (upper) { entRoomU += a; foundRoomU += found; } else { entRoomG += a; foundRoomG += found; } if (found <= 0) roomNoFloor++; }
+        }
+        Console.WriteLine($"    cross-check against the {rooms} region entities' own plan areas (size.X x size.Z; they overlap, and some are open-air places): all of them ground floor {entGround:N0} m2, above {entUpper:N0} m2.");
+        Console.WriteLine($"      by the opening graph's test {nRoom} are rooms ({entRoomG:N0} m2 on the ground floor, {entRoomU:N0} m2 above) and {nOpen} are open air ({entOpenG:N0} m2, {entOpenU:N0} m2 above);"
+                        + $" the floor found in the rooms is {foundRoomG:N0} m2 on the ground floor ({foundRoomG / Math.Max(1, entRoomG) * 100:F0} % of theirs) and {foundRoomU:N0} m2 above ({foundRoomU / Math.Max(1, entRoomU) * 100:F0} %); {roomNoFloor} rooms have no floor found under the 1 m columns; floor found in the open-air regions {foundOpenAny:N0} m2");
+        Console.WriteLine("    room classes (entities, own area / floor found in any region of the class): " + string.Join("; ", entByClass.OrderBy(k => k.Key).Select(k =>
+            $"{k.Key} {k.Value.N} entities {k.Value.Area:N0} m2 / {fl.AnyArea.Where(r => RoomClass(c, r.Key) == k.Key).Sum(r => r.Value):N0} m2 (of it in rooms {fl.RoomArea.Where(r => RoomClass(c, r.Key) == k.Key).Sum(r => r.Value):N0})")));
+        double f = standable / area;       // standable plan area per m2 of play area, all storeys
+        double indoorShare = room / Math.Max(1, standable);
         Console.WriteLine("  Hearing reach by source class (Loudness.AudibleRange, shipped compression 0.45, capped 3000 m):");
         var reaches = new List<(string Name, float Db)> { ("footstep / voice, 60 dB at 1 m", 60), ("car / shout, 85 dB", 85), ("horn / engine at full tilt, 105 dB", 105), ("gunshot / siren, 125 dB", 125) };
         foreach (var (name, db) in reaches)
             Console.WriteLine($"    {name}: audible to {Loudness.AudibleRange(db, Loudness.ShippedCompression):F0} m");
-        Console.WriteLine("  Pairs (listener points x source points within reach), edges of the play area ignored; bytes per pair: barrier 5 (3 band gains of a byte at 0.5 dB, bearing 2),"
-                        + " route 7 (gains 3, bearing 2, length 2), late 4 (ratio 1, direction 2, directivity 1): 16 plain, one byte a band is enough at 1 dB JND.");
+        Console.WriteLine("  Pairs (listener points x source points within reach, source density the map-wide standable density, edges ignored); bytes per pair: barrier 5, route 7, late 4 (16 all three).");
         Console.WriteLine("  spacing  reach     listener pts   sources/listener   pairs           per 100 m cell    bake 16 B/pair    time at 1 ms/pair on 10 cores");
         foreach (float s in new[] { 2f, 4f, 8f })
         foreach (float reach in new[] { 30f, 100f, 300f })
         {
             double pts = standable / (s * s);
-            double perListener = f * Math.PI * reach * reach / (s * s) + upper / area * Math.PI * reach * reach / (s * s);
+            double perListener = f * Math.PI * reach * reach / (s * s);
             double pairs = pts * perListener;
-            double cell = 100.0 * 100.0 * (standable / area) / (s * s) * perListener;
-            double bytes = pairs * 16;
-            double hours = pairs * 1e-3 / 10 / 3600;
-            Console.WriteLine($"  {s,3:F0} m  {reach,5:F0} m  {pts,13:N0}   {perListener,15:N0}   {pairs,13:E2}   {cell,14:E2}   {bytes / 1e9,9:F2} GB     {hours,10:N1} h");
+            double cell = 100.0 * 100.0 * f / (s * s) * perListener;
+            Console.WriteLine($"  {s,3:F0} m  {reach,5:F0} m  {pts,13:N0}   {perListener,15:N0}   {pairs,13:E2}   {cell,14:E2}   {pairs * 16 / 1e9,9:F2} GB     {pairs * 1e-3 / 10 / 3600,10:N1} h");
         }
-        Console.WriteLine("  A smaller bake: only indoor places, a coarse field per listener; the late field alone (4 B a pair) and one source grid of 8 m for a listener grid of 4 m:");
-        double indoorShare = ok > 0 ? indoors / (double)ok : 0;
+        Console.WriteLine($"  An indoor-only bake: listeners in a room only ({room:N0} m2, {indoorShare * 100:F1} % of standable), the late field alone (4 B a pair), listener grid 4 m, sources on an 8 m grid within the reach (sources in the room's own place only are far fewer; this counts every standable source point):");
         foreach (float reach in new[] { 30f, 100f })
         {
-            double listeners4 = standable * indoorShare / 16.0;
-            double sources8 = (f * Math.PI * reach * reach / 64.0);
-            Console.WriteLine($"    indoors only ({indoorShare * 100:F1} % of standable ground), listener grid 4 m, sources on an 8 m grid within {reach:F0} m: {listeners4:N0} listeners x {sources8:N0} sources = {listeners4 * sources8:E2} pairs, {listeners4 * sources8 * 4 / 1e9:F2} GB at 4 B");
+            double listeners4 = room / 16.0, listeners8 = room / 64.0;
+            double sources8 = f * Math.PI * reach * reach / 64.0;
+            Console.WriteLine($"    reach {reach:F0} m: listener grid 4 m {listeners4:N0} listeners x {sources8:N0} sources = {listeners4 * sources8:E2} pairs, {listeners4 * sources8 * 4 / 1e6:F0} MB at 4 B, late-field time at 10 ms a pair {listeners4 * sources8 * 0.010 / 3600:N0} core-hours ({listeners4 * sources8 * 0.010 / 3600 / 10:N1} h on 10 cores); "
+                            + $"listener grid 8 m {listeners8:N0} listeners = {listeners8 * sources8:E2} pairs, {listeners8 * sources8 * 4 / 1e6:F0} MB, {listeners8 * sources8 * 0.010 / 3600 / 10:N1} h on 10 cores");
         }
     }
 
@@ -931,5 +1034,160 @@ public static class BakePairsSpike
             foreach (var r in rows.OrderByDescending(x => x.Db).Take(2))
                 Console.WriteLine($"      worst: {r.Db:F1} dB, listener /tp {r.Where}, source /tp {r.Src}");
         }
+    }
+
+    // ── b5: the late field indoors, baked against live ────────────────────────────────────────
+
+    /// <summary>
+    /// Listeners in rooms only, off the grid, sources in the listener's own place (the late field answers for the sources of the
+    /// place the listener stands in), a listener grid of <c>lspacing</c> m and a source grid of 8 m. The baked value is the
+    /// bilinear blend over the four listener corners and the four source corners, each corner a live trace from the grid
+    /// listener to the grid source, in dB. A corner with no late energy is never blended with one that has some: a pair whose
+    /// corners disagree is counted on its own and not scored, and a pair whose corners all have none is the flag "no late energy".
+    /// </summary>
+    private static void BakedLateIndoors(City c, OpeningRoutes routes, LateField late, Random rng, string[] args)
+    {
+        Console.WriteLine("\n--- b5. the late field indoors, baked against live ---");
+        float ls = float.Parse(Arg(args, "lspacing", "4"), CultureInfo.InvariantCulture);
+        const float ss = 8f;
+        int wanted = int.Parse(Arg(args, "pairs", "200")), perListener = int.Parse(Arg(args, "tests", "8"));
+        int maxListeners = int.Parse(Arg(args, "maxlisteners", "120"));
+        var roomsByClass = c.World.RegionEntityIds.Where(id => c.Lookup.ContainsKey(id) && !routes.IsOpenAir(routes.NodeOf(id))).OrderBy(id => id)
+                            .GroupBy(id => RoomClass(c, id)).Where(g => g.Key != "none").ToDictionary(g => g.Key, g => g.ToList());
+        Console.WriteLine($"  listener grid {ls:F0} m, source grid {ss:F0} m, up to {perListener} sources a listener, rooms by class: "
+                        + string.Join(", ", roomsByClass.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value.Count}")));
+        var classes = roomsByClass.Keys.OrderBy(k => k).ToList();
+        var rows = new List<(string Class, string Kind, double Db, double Deg, double LiveNoise, double Nearest, string L, string S, float Dist)>();
+        int listenersDone = 0, silentListeners = 0, scored = 0, tried = 0;
+        var perClass = classes.ToDictionary(k => k, _ => 0);
+        var noCornersBy = classes.ToDictionary(k => k, _ => 0);
+        var silentBy = classes.ToDictionary(k => k, _ => 0);
+        var t0 = Stopwatch.StartNew();
+        int rr = 0;
+        double budgetMs = double.Parse(Arg(args, "minutes", "12"), CultureInfo.InvariantCulture) * 60000;
+        while (rows.Count(r => r.Kind != "none") < wanted && listenersDone < maxListeners && t0.Elapsed.TotalMilliseconds < budgetMs)
+        {
+            string cls = classes[rr++ % classes.Count];
+            var list = roomsByClass[cls];
+            var room = c.Lookup[list[rng.Next(list.Count)]];
+            if (StandingSpots.InRoom(c.Ecs, c.Grid, room) is not { } feet) continue;
+            int region = c.Acoustics.GetRegionAt(c.World, feet + new Vector3(0, 1.2f, 0));
+            int node = routes.NodeOf(region);
+            if (routes.IsOpenAir(node)) continue;
+            var p = new Spot(feet, region, node, true);
+            listenersDone++;
+            // The sources: standable spots in the same region, at the same floor.
+            var tests = new List<Spot>();
+            for (int k = 0; k < perListener * 6 && tests.Count < perListener; k++)
+                if (SpotAround(c, routes, p, 1.5f + (float)rng.NextDouble() * 25f, rng) is { } t && t.Region == region && MathF.Abs(t.Feet.Y - p.Feet.Y) < 0.5f) tests.Add(t);
+            if (tests.Count == 0) { noCornersBy[cls]++; continue; }
+            // Listener corners.
+            float gx = p.Feet.X / ls, gz = p.Feet.Z / ls; int ix = (int)MathF.Floor(gx), iz = (int)MathF.Floor(gz); float fx = gx - ix, fz = gz - iz;
+            var lc = new List<(Spot S, float W)>();
+            foreach (var (dx, dz) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
+            {
+                float w = (dx == 0 ? 1 - fx : fx) * (dz == 0 ? 1 - fz : fz);
+                if (w > 1e-4f && SpotAt(c, routes, (ix + dx) * ls, (iz + dz) * ls, p.Feet.Y, 0.05f) is { } s && s.Region == region && MathF.Abs(s.Feet.Y - p.Feet.Y) < 0.5f) lc.Add((s, w));
+            }
+            // Source corners per test, and the distinct ones to trace.
+            var corners = new Dictionary<(int, int), Spot>(); var testCorners = new List<List<((int, int) Key, float W)>>();
+            foreach (var t in tests)
+            {
+                float sx = t.Feet.X / ss, sz = t.Feet.Z / ss; int jx = (int)MathF.Floor(sx), jz = (int)MathF.Floor(sz); float ex = sx - jx, ez = sz - jz;
+                var mine = new List<((int, int), float)>();
+                foreach (var (dx, dz) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
+                {
+                    float w = (dx == 0 ? 1 - ex : ex) * (dz == 0 ? 1 - ez : ez);
+                    var key = (jx + dx, jz + dz);
+                    if (w <= 1e-4f) continue;
+                    if (!corners.ContainsKey(key))
+                    {
+                        if (SpotAt(c, routes, key.Item1 * ss, key.Item2 * ss, t.Feet.Y, 0.05f) is { } s && s.Region == region && MathF.Abs(s.Feet.Y - p.Feet.Y) < 0.5f) corners[key] = s; else continue;
+                    }
+                    mine.Add((key, w));
+                }
+                testCorners.Add(mine);
+            }
+            if (lc.Count == 0 || corners.Count == 0 || testCorners.All(m => m.Sum(x => x.Item2) < 0.5f)) { noCornersBy[cls]++; continue; }
+            var liveA = Trace(late, p, region, tests.Select(t => t.Src).ToArray(), out _);
+            var liveB = liveA == null ? null : Trace(late, p, region, tests.Select(t => t.Src).ToArray(), out _);
+            if (liveA == null || liveB == null) { silentListeners++; silentBy[cls]++; continue; }
+            // Each listener corner against each distinct source corner, 16 sources a run.
+            var keys = corners.Keys.ToList();
+            var value = new Dictionary<((int, int) L, (int, int) S), LateField.Answer>();
+            bool failed = false;
+            foreach (var (cs, _) in lc)
+            {
+                var lkey = ((int)MathF.Round(cs.Feet.X / ls), (int)MathF.Round(cs.Feet.Z / ls));
+                for (int off = 0; off < keys.Count && !failed; off += 16)
+                {
+                    var chunk = keys.Skip(off).Take(16).ToList();
+                    var ans = Trace(late, cs, region, chunk.Select(k => corners[k].Src).ToArray(), out _);
+                    if (ans == null) { failed = true; break; }
+                    for (int i = 0; i < chunk.Count; i++) value[(lkey, chunk[i])] = ans[i];
+                }
+                if (failed) break;
+            }
+            if (failed) { silentListeners++; silentBy[cls]++; continue; }
+            for (int ti = 0; ti < tests.Count; ti++)
+            {
+                tried++;
+                double wsum = 0, dbsum = 0; var dir = Vector3.Zero; int zeros = 0, some = 0; double nearestDb = double.NaN, nearestW = -1; bool nearestZero = false;
+                foreach (var (cs, wl) in lc)
+                {
+                    var lkey = ((int)MathF.Round(cs.Feet.X / ls), (int)MathF.Round(cs.Feet.Z / ls));
+                    foreach (var (key, wsw) in testCorners[ti])
+                    {
+                        if (!value.TryGetValue((lkey, key), out var a)) continue;
+                        double w = wl * wsw;
+                        bool none = a.Ratio <= 1e-9f;
+                        if (none) zeros++; else some++;
+                        if (w > nearestW) { nearestW = w; nearestZero = none; nearestDb = none ? double.NaN : 10 * Math.Log10(a.Ratio); }
+                        if (!none) { wsum += w; dbsum += w * 10 * Math.Log10(a.Ratio); dir += (float)w * a.Direction; }
+                    }
+                }
+                double cover = lc.Sum(x => x.W) * testCorners[ti].Sum(x => x.W);
+                if (zeros + some == 0 || cover < 0.5) { noCornersBy[cls]++; continue; }
+                bool liveNone = liveA[ti].Ratio <= 1e-9f, liveBNone = liveB[ti].Ratio <= 1e-9f;
+                string kind; double db = double.NaN, deg = double.NaN, noise = double.NaN;
+                if (some == 0) kind = liveNone ? "none/none" : "baked none, live some";
+                else if (zeros > 0) kind = "corners disagree";
+                else kind = liveNone ? "baked some, live none" : "scored";
+                if (kind == "scored")
+                {
+                    double bdb = dbsum / wsum, adb = 10 * Math.Log10(liveA[ti].Ratio);
+                    db = Math.Abs(bdb - adb); deg = Angle(dir, liveA[ti].Direction);
+                    noise = liveBNone ? double.NaN : Math.Abs(10 * Math.Log10(liveB[ti].Ratio) - adb);
+                    scored++;
+                }
+                else if (kind == "corners disagree" && !liveNone && !nearestZero) db = Math.Abs(nearestDb - 10 * Math.Log10(liveA[ti].Ratio));
+                double nearestErr = nearestZero || liveNone ? double.NaN : Math.Abs(nearestDb - 10 * Math.Log10(liveA[ti].Ratio));
+                rows.Add((cls, kind, db, deg, noise, nearestErr, Tp(p.Feet), Tp(tests[ti].Feet), Vector3.Distance(p.Feet, tests[ti].Feet)));
+                perClass[cls]++;
+            }
+        }
+        Console.WriteLine($"  {listenersDone} listeners tried in {t0.Elapsed.TotalSeconds:F0} s ({silentListeners} listeners gathered no late energy at the reference and gave no answer; listeners with no usable corner: {noCornersBy.Values.Sum()}), {rows.Count} pairs, {scored} scored;"
+                        + $" pairs by class {string.Join(", ", perClass.Select(k => $"{k.Key} {k.Value}"))}; silent listeners by class {string.Join(", ", silentBy.Select(k => $"{k.Key} {k.Value}"))}; no-corner by class {string.Join(", ", noCornersBy.Select(k => $"{k.Key} {k.Value}"))}");
+        void Summarise(string name, IEnumerable<(string Class, string Kind, double Db, double Deg, double LiveNoise, double Nearest, string L, string S, float Dist)> set)
+        {
+            var l = set.ToList();
+            if (l.Count == 0) { Console.WriteLine($"    {name}: no pairs"); return; }
+            var sc = l.Where(r => r.Kind == "scored").ToList();
+            Console.WriteLine($"    {name}: {l.Count} pairs; flags: " + string.Join(", ", l.GroupBy(r => r.Kind).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}")));
+            if (sc.Count > 0)
+                Console.WriteLine($"      scored {sc.Count}: baked vs live within 1 dB {sc.Count(r => r.Db <= 1) * 100.0 / sc.Count:F0} % ({Dist(sc.Select(r => r.Db), " dB")}), direction {Dist(sc.Select(r => r.Deg), " deg")};"
+                                + $" live vs live within 1 dB {sc.Where(r => !double.IsNaN(r.LiveNoise)).Count(r => r.LiveNoise <= 1) * 100.0 / Math.Max(1, sc.Count(r => !double.IsNaN(r.LiveNoise))):F0} % ({Dist(sc.Select(r => r.LiveNoise), " dB")})");
+            var dis = l.Where(r => r.Kind == "corners disagree" && !double.IsNaN(r.Nearest)).ToList();
+            if (dis.Count > 0) Console.WriteLine($"      corners disagree, nearest corner alone against live: {Dist(dis.Select(r => r.Nearest), " dB")}");
+        }
+        Console.WriteLine($"  listener grid {ls:F0} m, all classes:");
+        Summarise("all", rows);
+        foreach (var cls in classes) Summarise(cls, rows.Where(r => r.Class == cls));
+        Console.WriteLine("  worst five scored (baked vs live ratio, dB):");
+        foreach (var r in rows.Where(x => x.Kind == "scored").OrderByDescending(x => x.Db).Take(5))
+            Console.WriteLine($"      {r.Db:F1} dB, {r.Class}, listener /tp {r.L}, source /tp {r.S}, {r.Dist:F1} m apart");
+        Console.WriteLine("  worst five where the flag is wrong (baked none, live some / baked some, live none):");
+        foreach (var r in rows.Where(x => x.Kind == "baked none, live some" || x.Kind == "baked some, live none").Take(5))
+            Console.WriteLine($"      {r.Kind}, {r.Class}, listener /tp {r.L}, source /tp {r.S}, {r.Dist:F1} m apart");
     }
 }
