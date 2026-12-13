@@ -333,8 +333,13 @@ internal sealed class Replay
     public double Now { get; private set; } = 1.0;
     public int Frame { get; private set; }
 
-    private Replay()
+    /// <summary>Whether the audio system runs its pass on the audio update thread, as the game does; each tick
+    /// then waits for that pass, so frames stay the loop's.</summary>
+    public bool Threaded { get; }
+
+    private Replay(bool threaded = false)
     {
+        Threaded = threaded;
         World.Geometry.Runner = work => work();
         World.RefreshRunner = work => work();
         World.Clear(new Vector3(4000, 400, 4000));
@@ -346,7 +351,8 @@ internal sealed class Replay
         // world's own, so it starts empty.
         Facade.Weather.Wind = WindWeather.Steady(0f, 0f, 0f);
         Facade.InitializeSteppedByHand();
-        Audio = new ClientAudioSystem(Facade, new SoundMappingService(Player), Player, () => Now, manualAcoustics: true, seed: Seed);
+        Audio = new ClientAudioSystem(Facade, new SoundMappingService(Player), Player, () => Now, manualAcoustics: true,
+                                      seed: Seed, threaded: threaded);
     }
 
     /// <summary>Every scenario: a name and the script that sets the world up and moves it each frame.</summary>
@@ -430,8 +436,9 @@ internal sealed class Replay
     }
 
     /// <summary>A script of a test's own, run with everything pinned as the stored scenarios are; the
-    /// replay is handed back so the test can read what the mixer was told.</summary>
-    internal static Replay RunScript(Action<Replay> script)
+    /// replay is handed back so the test can read what the mixer was told. With <paramref name="threaded"/>
+    /// the pass runs on the audio update thread, and every tick waits for it.</summary>
+    internal static Replay RunScript(Action<Replay> script, bool threaded = false)
     {
         AcousticRegistry.Initialize();
         // The statics the audio system still reads, at the game's defaults whatever ran before, and put back after
@@ -450,7 +457,7 @@ internal sealed class Replay
         Concentus.OpusCodecFactory.AttemptToUseNativeLibrary = false;
         try
         {
-            var r = new Replay();
+            var r = new Replay(threaded: threaded);
             script(r);
             return r;
         }
@@ -470,6 +477,10 @@ internal sealed class Replay
         Now += Dt;
         Mixer.Frame = Frame;
         Audio.Update(World.GetSnapshot());
+        // The game's loop does not wait; the replay does, so every frame's pass is in before the next frame's
+        // calls and the whole stream is the same frame for frame as the inline path's.
+        if (Threaded && !Audio.WaitAudioForTest())
+            throw new InvalidOperationException("the audio update thread did not do the frame's pass");
         Audio.World.AcousticWorker.StepForTest();
         Facade.StepByHand();
         Facade.StepByHand();
@@ -580,7 +591,7 @@ internal sealed class Replay
     }
 
     /// <summary>A sound that stands where it is: a tree, a fountain's tap, a machine, a loudspeaker.</summary>
-    private void Fixture(int id, string soundId, bool synth, Vector3 at, float range, float minDistance)
+    internal void Fixture(int id, string soundId, bool synth, Vector3 at, float range, float minDistance)
     {
         var def = new EntityDefinition
         {
@@ -596,7 +607,7 @@ internal sealed class Replay
     }
 
     /// <summary>Somebody else on the server, standing or walking.</summary>
-    private void Person(int id, Vector3 feet)
+    internal void Person(int id, Vector3 feet)
     {
         World.RegisterDefinition(new EntityDefinition
         {

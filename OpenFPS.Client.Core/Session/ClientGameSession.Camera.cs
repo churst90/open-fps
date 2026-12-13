@@ -90,7 +90,7 @@ public sealed partial class ClientGameSession
     private void TickBody(WorldSnapshot snapshot)
     {
         if (!_camera.Up || _ownEntityId < 0) return;
-        _audioSystem.Beacons.PingSelf(snapshot, _ownEntityId, _state.Position, _camera.Position);
+        _audioSystem.PingOwnBody(snapshot, _ownEntityId, _state.Position, _camera.Position);
     }
 
     /// <summary>

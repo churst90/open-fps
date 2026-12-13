@@ -170,7 +170,7 @@ public partial class ClientGameSession
     /// <summary>A map's settings changed while we are on it: its beacon rules and its edges, at once.</summary>
     internal void ApplyMapSettings(MapSettingsUpdate update)
     {
-        _audioSystem.Beacons.SetMapPolicy(update.BeaconPolicy);
+        _audioSystem.SetBeaconPolicy(update.BeaconPolicy);
         if (update.HasPlayArea)
         {
             // The prediction's edges must be the server's, or a step past the old edge is pulled back.

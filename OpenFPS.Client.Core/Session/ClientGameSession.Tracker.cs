@@ -49,10 +49,13 @@ public sealed partial class ClientGameSession
         if (_tracker.Selected is { } picked)
         {
             Serilog.Log.Information("[TRACK] {Category} '{Line}' e{Id} at {Pos}", _tracker.Category, line, picked.Id, picked.At);
-            // Its blip is not heard through a wall; said, so silence is not taken for nothing there.
-            if (!_audioSystem.Beacons.Ping(snapshot, picked.Id, _tracker.Category,
-                    ListenFeet + new Vector3(0f, _state.EyeHeight, 0f), _ownEntityId))
-                line = BehindAWall(line);
+            // Its blip is not heard through a wall; said, so silence is not taken for nothing there. The blip is
+            // placed where the beacons are (the audio update thread), and the line follows its answer.
+            string said = line;
+            _audioSystem.PingBeacon(snapshot, picked.Id, _tracker.Category,
+                                    ListenFeet + new Vector3(0f, _state.EyeHeight, 0f), _ownEntityId,
+                                    heard => Say(heard ? said : BehindAWall(said)));
+            return;
         }
         Say(line);
     }

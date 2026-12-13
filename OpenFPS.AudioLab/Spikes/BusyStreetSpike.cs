@@ -161,7 +161,10 @@ public static class BusyStreetSpike
             foreach (var category in Beacons.Categories) beacons.Set(category, false);
         world.Clock = facade.Clock; world.Hearing = facade.Hearing;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var audio = new ClientAudioSystem(facade, mapping, player, () => clock.Elapsed.TotalSeconds, beacons: beacons);
+        // The game's shape: the audio update and everybody else's steps on the audio update thread, the loop
+        // publishing the newest handoff as the heads do.
+        var audio = new ClientAudioSystem(facade, mapping, player, () => clock.Elapsed.TotalSeconds, beacons: beacons,
+                                          threaded: true);
         audio.WorldAudio.Sounds.SelfId = self;
         audio.WorldAudio.Sounds.Self = () => (player.Position, player.Rotation);
         // graphics: the pictures drawn as the game draws them, off screen, so their cost is measured with the rest.
@@ -184,9 +187,10 @@ public static class BusyStreetSpike
             }
         }
         var others = new OtherBodies { Clock = facade.Clock };
+        audio.Bodies = others;
         others.OnStepTriggered += audio.OnPlayerFootstep;
         long steps = 0;
-        others.OnStepTriggered += (_, _, _, _, _) => steps++;
+        others.OnStepTriggered += (_, _, _, _, _) => Interlocked.Increment(ref steps);
         others.OnLandTriggered += audio.OnPlayerLand;
 
         // What the broadcast sends this one player, handed over at once.
@@ -208,7 +212,7 @@ public static class BusyStreetSpike
                 case ServerStateUpdate update: world.SyncState(update); break;
                 case EntityDefinition def: world.RegisterDefinition(def); break;
                 case EntityRemoved gone: world.RemoveEntities(gone.EntityIds); break;
-                case WorldAudioEvent heard: audio.WorldAudio.Receive(heard, facade.Clock.Now); break;
+                case WorldAudioEvent heard: audio.ReceiveWorldAudio(heard); break;
             }
         }
         server.Broadcasted = Deliver;
@@ -256,7 +260,13 @@ public static class BusyStreetSpike
         for (int i = 0; i < prerun / dt; i++) ServerTick();
         while (inbox.TryDequeue(out var early)) Receive(early);
         // The first updates build the scenes and the worker's world (seconds): the street starts after them.
-        for (int i = 0; i < 3; i++) { audio.Update(world.GetSnapshot()); facade.StepByHand(); }
+        // On the audio update thread they are waited for, so the street begins on a world already built.
+        for (int i = 0; i < 3; i++)
+        {
+            audio.Update(world.GetSnapshot());
+            audio.WaitAudioForTest();
+            facade.StepByHand();
+        }
         double start = clock.Elapsed.TotalSeconds;
         double nextCensus = start + warm, end = start + warm + seconds;
         warm += start;
@@ -322,9 +332,13 @@ public static class BusyStreetSpike
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.snapshot"))
                     snapshot = world.GetSnapshot();
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.others"))
-                    others.Update(snapshot, self);
+                {
+                    if (!audio.OwnsOtherBodies) others.Update(snapshot, self);
+                }
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.audio"))
                     audio.Update(snapshot);
+                // The loop's half of the split, as the session does it.
+                audio.PublishPlaceTo(player);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.pictures"))
                     graphics?.Update(null, snapshot, self, facade.Clock.Now, world.Wind.At(world.Clock.WorldTime), world.Clock.WorldTime);
                 if (audioThread == null)
@@ -394,7 +408,12 @@ public static class BusyStreetSpike
             if (renderer != null) Say($"pictures: {Interlocked.Read(ref renderer.Frames)} frames drawn");
             else if (cpuGraphics) Say("pictures: CPU side only, every published frame taken as drawn");
             graphics?.Detach(); renderer?.Dispose();
-            Volatile.Write(ref running, false); serverThread.Join(); audioThread?.Join(); facade.Dispose();
+            Volatile.Write(ref running, false); serverThread.Join(); audioThread?.Join();
+            Say($"audio update: {audio.LabCommandsRun} command(s), waited {audio.LabCommandWaitMeanMs:F2} ms each "
+              + $"({audio.LabCommandWaitLastMs:F2} ms last, {audio.LabCommandWaitWorstMs:F1} ms at most) between the "
+              + "loop's call and the pass that applied it");
+            audio.Dispose();
+            facade.Dispose();
         }
         Say($"totals: {censuses} censuses; binaural free at least {worstFree}; mixer {100 * loadSum / Math.Max(1, censuses):F0} % on average, "
           + $"{100 * loadMax:F0} % at most; {shortAll - Math.Max(0, refusedAtWarm)} refused short of a stage after warming, "
