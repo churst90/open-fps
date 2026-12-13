@@ -557,14 +557,15 @@ public sealed class WorldPicture
     }
 
     private static bool SameMake(Part a, Part b)
-        => a.Kind == b.Kind && a.Size == b.Size && a.Colour == b.Colour && a.Roughness == b.Roughness;
+        => a.Kind == b.Kind && a.Size == b.Size && a.Colour == b.Colour && a.Roughness == b.Roughness
+           && a.CastsShadow == b.CastsShadow;
 
     // A part's box: a door in the body's door face's look, a lamp as its lens until its glow is set, anything else flat.
     private static int MakePart(Scene scene, in Body b, Part part)
     {
         var (positions, normals, indices) = Shapes.Box(part.Size);
         if (part.Kind != PartKind.Door)
-            return scene.Mesh(positions, normals, indices, part.Colour, part.Roughness, 0f);
+            return scene.Mesh(positions, normals, indices, part.Colour, part.Roughness, 0f, part.CastsShadow);
         string material = b.Materials.Count > (int)BodyFace.Door ? b.Materials[(int)BodyFace.Door] ?? "Metal" : "Metal";
         var card = LightCards.Of(material);
         int mesh = scene.Mesh(positions, normals, indices, card.Color, card.Roughness, card.Metallic);

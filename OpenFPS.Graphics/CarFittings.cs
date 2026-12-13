@@ -11,10 +11,12 @@ namespace OpenFPS.Graphics;
 /// <param name="Key">The body's own name for it, which keeps its mesh from frame to frame.</param>
 /// <param name="Size">Its full size along its own x, y and z.</param>
 /// <param name="Colour">A flat part's colour, or a lamp's lens (linear); a door takes the body's door face instead.</param>
+/// <param name="CastsShadow">False for a light's own fitting (diffuser, lens, frame): not drawn into the lamps' shadow passes.</param>
 /// <param name="Glow">A lamp's colour, its luminance 1 (linear).</param>
 /// <param name="Luminance">A lamp's luminance, cd/m²; nought is a lamp switched off, which is only its lens.</param>
 public readonly record struct Part(int Key, PartKind Kind, Vector3 Size, Vector3 At, Quaternion Turn, Vector3 Colour,
-                                   float Roughness, Vector3 Glow = default, float Luminance = 0f);
+                                   float Roughness, Vector3 Glow = default, float Luminance = 0f,
+                                   bool CastsShadow = true);
 
 /// <summary>How a <see cref="Part"/> is drawn.</summary>
 public enum PartKind

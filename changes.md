@@ -2,9 +2,10 @@
 
 ## 2026-12-12
 - **Night frames at 60 again (2026-12-12).** Each of the 16 shadowed lamps drew every caster in its cone again, and
-  the driver thread was the limit: Vulkan at night 55.7 frames a second with 881 refused, OpenGL 45. A flat slab under
-  5 cm tall and 4 m across (road markings, mats) no longer casts a shadow; it lies on the surface its shadow would fall
-  on, and seven night views are equal to the byte. Vulkan 60 with no refused frames, OpenGL 60 (GPU 17 to 7 ms). The
+  the driver thread was the limit: Vulkan at night 55.7 frames a second with 881 refused, OpenGL 45. A light's own
+  fitting (a ceiling panel's frame and diffuser, a street lantern's lens) is no longer drawn into the lamps' shadow
+  passes; the diffuser and lens are the light's face and the frame hangs just above it, and the pictures are equal to
+  the byte at nine night views. Vulkan 60 with no refused frames, OpenGL 60 (GPU 17 to 7 ms). The
   graphics library must be built again (docs/GRAPHICS.md, "Frame rate at night"). The lab's live picture now sets the
   world's time. Wire hash and door fingerprint do not move.
 - **Fewer stalls with the pictures on (2026-12-12).** From Cody's city run: 18 collections a second, placement passes of

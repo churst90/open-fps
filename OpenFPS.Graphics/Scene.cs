@@ -323,9 +323,11 @@ public sealed class Scene : IDisposable
     /// <summary>
     /// A mesh in game coordinates: positions, normals pointing out of the surface, three indices a triangle, and one
     /// surface. Each triangle is wound for Filament from its normals, so a mesh wound either way draws its outside.
-    /// Returns its handle, or 0 if Filament refused it.
+    /// A light's own fitting (its diffuser, lens and frame) passes <paramref name="castsShadow"/> false: it is not drawn
+    /// into the lamps' shadow passes, which would each draw it again. Returns its handle, or 0 if Filament refused it.
     /// </summary>
-    public int Mesh(Vector3[] positions, Vector3[] normals, int[] indices, Vector3 baseColor, float roughness, float metallic)
+    public int Mesh(Vector3[] positions, Vector3[] normals, int[] indices, Vector3 baseColor, float roughness, float metallic,
+                    bool castsShadow = true)
     {
         var p = new float[positions.Length * 3];
         var n = new float[normals.Length * 3];
@@ -346,7 +348,7 @@ public sealed class Scene : IDisposable
             idx[i] = (uint)a; idx[i + 1] = (uint)(outward ? b : c); idx[i + 2] = (uint)(outward ? c : b);
         }
         return F.ofg_mesh_add(_handle, p, n, (uint)positions.Length, idx, (uint)idx.Length,
-                              Axes.Array(baseColor), roughness, metallic);
+                              Axes.Array(baseColor), roughness, metallic, castsShadow ? 1 : 0);
     }
 
     private static Vector3 Get(float[] xyz, int i) => new(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
