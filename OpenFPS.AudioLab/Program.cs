@@ -260,6 +260,8 @@ string[] usage =
     "                                                the tail per octave, its ears' coherence, each source's late energy",
     "  --tail-steady [room=stair|flat|corridor] [seconds= jitter= skip= late=velvet earvelvet=1 early=old]",
     "                                                does the tail hold still: pulsing, steps, decay, ring, raw vs smooth",
+    "  --bake-tail mode=grid|cost|live|baked|reach [map=city out=DIR n= ...]",
+    "                                                stage 0 of the bake: would a grid of traced tails stand for the live trace",
     "  --tail-cost [t60=2] [seconds=20] [ears=two] [others=1]",
     "                                                the late tail's cost per mixer piece (DOTNET_TieredCompilation=0)",
     "  --early-tail [room=flat|stair|corridor] [hrtf]",
@@ -270,6 +272,8 @@ string[] usage =
     "                                                a wood from 300-800 m: the sum of its trees against the wood heard as one; the walk up to it",
     "  --tile-scenes [map=magnolia_tx] [detail=medium] [sources=48]",
     "                                                Steam Audio scene per tile on Embree against one mesh: cost and answers",
+    "  --bake-pairs [map=city] [part=a,b1,b2,b3,b4] [seed=1]",
+    "                                                stage 0 of the bake: routes through openings, and the per-pair parts (cost, pair space, late spread, baked against live)",
     "  --stream-walk [map=magnolia_tx] [speed=15] [seconds=60] [detail=medium] [heading=] [churn=N] [keep=old] [stops=M]",
     "                                                a streamed map walked: tile costs, worker gaps",
     "  --map-travel [from=city] [to=speedway] [voices=40]",
@@ -1206,6 +1210,10 @@ if (args.Contains("--tile-scenes"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.TileScenesSpike.Run(args));
 }
+if (args.Contains("--bake-pairs"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.BakePairsSpike.Run(args));
+}
 if (args.Contains("--stream-walk"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.StreamWalkSpike.Run(args));
@@ -1233,6 +1241,10 @@ if (args.Contains("--tail-bands"))
 if (args.Contains("--tail-steady"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.TailSteadySpike.Run(args));
+}
+if (args.Contains("--bake-tail"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.BakeTailSpike.Run(args));
 }
 if (args.Contains("--tail-cost"))
 {

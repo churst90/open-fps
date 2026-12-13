@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-13
+- **Bake stage 0 measured (2026-12-13).** Two lab instruments, `--bake-tail` and `--bake-pairs`, measure on the city
+  what a bake of the fixed-geometry acoustics would hold, cost and miss; docs/BAKE_AND_SCHEDULE.md, "Stage 0,
+  measured", has the numbers. The tail and the late field's ratio in rooms are worth baking; the routes (43 ms to
+  build the whole graph) and the barriers (cheap where a bake is right, wrong where they are dear) stay live. Two
+  live traces disagree on decay time indoors 30 % of the time, so no bake can meet the standard's 5 % there. The
+  tail's lab hooks in TracedReverb leave the game as it was. Lab only, nothing audible; wire hash 044f3dc2b7d4 and
+  door fingerprint 86b7d2f299bb do not move.
 - **Vulkan draws the pictures by default (Cody, 2026-12-13).** A new settings file, or one whose backend word is
   unknown, now starts the pictures with Vulkan; OpenGL is still `/graphics opengl` and the Settings drop-down, and
   either falls back to the other if it cannot start. A `client.json` that already names OpenGL keeps it, since a

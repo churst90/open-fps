@@ -34,11 +34,13 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>Rays and bounces per trace. Sixty-four bounces, not sixteen: in a twelve-metre room
     /// sixteen bounces is a quarter of a second of travel, and the tail stopped dead at half a second
     /// (--traced-reverb) where a hard room rings on.</summary>
-    private const int Rays = 8192, Bounces = 64;
+    internal const int Rays = 8192, Bounces = 64;
     /// <summary>How often the trace is refreshed. Walking is a metre and a half a second; a quarter
     /// second is a third of a metre, and the IR crossfades inside the effect.</summary>
     private const int DefaultRefreshMs = 250;
     private readonly int _refreshMs;
+    /// <summary>Rays per trace: <see cref="Rays"/> in the game, more or fewer in the lab (--bake-tail).</summary>
+    private readonly int _rays;
 
     public IntPtr Context { get; }
     public int SampleRate { get; }
@@ -249,9 +251,10 @@ internal sealed class TracedReverb : IDisposable
     /// who walks; a second for a room traced from its middle, which does not move.</param>
     /// <param name="lab">The lab's levers on it; null is the game.</param>
     public TracedReverb(IntPtr context, int sampleRate = 0, int frameSize = TracedFrame, int refreshMs = DefaultRefreshMs,
-                        OpenFPS.Sound.Core.LabLevers? lab = null)
+                        OpenFPS.Sound.Core.LabLevers? lab = null, int numThreads = 2, int rays = Rays)
     {
         Lab = lab ?? new OpenFPS.Sound.Core.LabLevers();
+        _rays = rays;
         if (sampleRate <= 0) sampleRate = OpenFPS.Audio.Fmod.MixerQuality.DefaultRate;
         _refreshMs = refreshMs;
         Context = context; SampleRate = sampleRate; FrameSize = frameSize;
@@ -260,8 +263,8 @@ internal sealed class TracedReverb : IDisposable
             flags = Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS,
             sceneType = SteamAudioScene.TypeFor(context),
             reflectionType = Lab.TracedSimulation ?? Phonon.IPL_REFLECTIONEFFECTTYPE_HYBRID,
-            maxNumOcclusionSamples = 16, maxNumRays = Rays, numDiffuseSamples = 32,
-            maxDuration = DurationSeconds, maxOrder = Order, maxNumSources = MaxReaders, numThreads = 2,
+            maxNumOcclusionSamples = 16, maxNumRays = rays, numDiffuseSamples = 32,
+            maxDuration = DurationSeconds, maxOrder = Order, maxNumSources = MaxReaders, numThreads = numThreads,
             rayBatchSize = 16, numVisSamples = 4, samplingRate = sampleRate, frameSize = frameSize,
         };
         if (Phonon.iplSimulatorCreate(context, ref s, out _simulator) != Phonon.IPL_STATUS_SUCCESS)
@@ -269,6 +272,63 @@ internal sealed class TracedReverb : IDisposable
     }
 
     public bool IsValid => _simulator != IntPtr.Zero;
+
+    /// <summary>Lab only (--bake-tail): no tracer thread; <see cref="TraceAt"/> runs one trace on the caller's
+    /// thread, as the thread's loop does, so the lab times and reads exactly the game's trace.</summary>
+    public bool Manual { get; init; }
+    /// <summary>Lab only: when set (nine arrays of <see cref="IrSize"/>), each read-back also keeps every
+    /// ambisonic channel, not only the omni channel and the first-order three the tail uses.</summary>
+    public float[][]? CaptureChannels;
+
+    /// <summary>Lab only, <see cref="Manual"/>: one trace from <paramref name="at"/> and its read-back (the omni
+    /// channel, returned, and <see cref="CaptureChannels"/>). The simulation's milliseconds are in
+    /// <see cref="LastRunMs"/>. Null when nothing could be traced.</summary>
+    internal float[]? TraceAt(Vector3 at)
+    {
+        lock (_gate)
+        {
+            if (!_haveScene) return null;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            var coord = Coord(at);
+            var shared = new Phonon.IPLSimulationSharedInputs
+            {
+                listener = coord, numRays = _rays, numBounces = Bounces,
+                duration = DurationSeconds, order = Order, irradianceMinDistance = 1.0f,
+            };
+            var inputs = new Phonon.IPLSimulationInputs
+            {
+                flags = Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS,
+                source = coord,
+                reverbScale0 = 1f, reverbScale1 = 1f, reverbScale2 = 1f,
+                hybridReverbTransitionTime = DurationSeconds, hybridReverbOverlapPercent = 0.25f,
+            };
+            foreach (var r in _readers)
+                if (r != IntPtr.Zero) Phonon.iplSourceSetInputs(r, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref inputs);
+            Phonon.iplSimulatorSetSharedInputs(_simulator, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref shared);
+            Phonon.iplSimulatorRunReflections(_simulator);
+            LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            Runs++;
+            var w = ReadBack();
+            if (w != null && SmoothInLab)
+            {
+                // The game's averaging of the energy, as the loop adds each trace (none of the playable builds).
+                System.Numerics.Vector3[]? dirs = null;
+                if (_axesKnown)
+                {
+                    _directions ??= Enumerable.Range(0, DiffuseBranch.Count).Select(DiffuseTail.Direction).ToArray();
+                    dirs = _directions;
+                }
+                _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
+                var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
+                _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, _place, false, copies);
+            }
+            return w;
+        }
+    }
+    /// <summary>Lab only, with <see cref="TraceAt"/>: also add each trace to the smoothed tail (<see cref="Smooth"/>).</summary>
+    public bool SmoothInLab;
+    /// <summary>Lab only: the first-order channels' axes in the game's world, as the tail reads them.</summary>
+    internal (System.Numerics.Vector3 C1, System.Numerics.Vector3 C2, System.Numerics.Vector3 C3) LabAxes => (_ax1, _ax2, _ax3);
 
     /// <summary>The source whose outputs the effect reads. Mixer thread reads it.</summary>
     public IntPtr Source => _source;
@@ -306,7 +366,7 @@ internal sealed class TracedReverb : IDisposable
                 }
             }
         }
-        if (_haveScene && _thread == null)
+        if (_haveScene && _thread == null && !Manual)
         {
             _running = true;
             _thread = new Thread(Loop) { IsBackground = true, Name = "TracedReverb", Priority = ThreadPriority.BelowNormal };
@@ -384,7 +444,7 @@ internal sealed class TracedReverb : IDisposable
                     var coord = Coord(at);
                     var shared = new Phonon.IPLSimulationSharedInputs
                     {
-                        listener = coord, numRays = Rays, numBounces = Bounces,
+                        listener = coord, numRays = _rays, numBounces = Bounces,
                         duration = DurationSeconds, order = Order, irradianceMinDistance = 1.0f,
                     };
                     var inputs = new Phonon.IPLSimulationInputs
@@ -546,6 +606,7 @@ internal sealed class TracedReverb : IDisposable
                 int i = b * frame + k, o = k * ch;
                 w[i] = _extractInter[o];
                 _c1[i] = _extractInter[o + 1]; _c2[i] = _extractInter[o + 2]; _c3[i] = _extractInter[o + 3];
+                if (CaptureChannels != null) for (int c = 0; c < ch; c++) CaptureChannels[c][i] = _extractInter[o + c];
                 if (i >= lateFrom)
                     for (int c = 0; c < ch; c++) _lateCov[c] += _extractInter[o] * (double)_extractInter[o + c];
             }
