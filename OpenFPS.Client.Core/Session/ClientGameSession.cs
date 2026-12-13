@@ -125,8 +125,9 @@ public sealed partial class ClientGameSession : IDisposable
         IClientShell shell,
         AudioEngineFacade audioEngine,
         IMicrophoneCapture? microphone = null,
-        bool enableAudio = true)
-        : this(network, speech, shell, audioEngine, microphone, enableAudio, replayClock: null) { }
+        bool enableAudio = true,
+        bool audioThread = false)
+        : this(network, speech, shell, audioEngine, microphone, enableAudio, replayClock: null, audioThread: audioThread) { }
 
     /// <summary>
     /// For the spoken-lines replay, which must come out the same on every run: with
@@ -134,6 +135,8 @@ public sealed partial class ClientGameSession : IDisposable
     /// wall clock (the arrival line, a zone holding, a stair cue speaking for its landing) wait on it instead,
     /// and the audio system is on it too, its acoustic worker stepped by hand, what it leaves to chance
     /// seeded, the beacon choices its own and no door rendered in the background. Null is the game.
+    /// With <paramref name="audioThread"/> the audio pass and everybody else's steps run on the audio update
+    /// thread, as both game heads run them; a replay and a test keep them on the loop.
     /// </summary>
     internal ClientGameSession(
         ClientNetworkService network,
@@ -142,7 +145,8 @@ public sealed partial class ClientGameSession : IDisposable
         AudioEngineFacade audioEngine,
         IMicrophoneCapture? microphone,
         bool enableAudio,
-        Func<double>? replayClock)
+        Func<double>? replayClock,
+        bool audioThread = false)
     {
         if (replayClock != null) _wallSeconds = replayClock;
         _network = network;
@@ -172,9 +176,12 @@ public sealed partial class ClientGameSession : IDisposable
         // Without sound (the tests) no doors are rendered: each session's renders took minutes of every
         // core, and the next test's login waited behind them.
         _audioSystem = replayClock == null
-            ? new ClientAudioSystem(_audioEngine, _sounds, _state, prewarm: enableAudio)
+            ? new ClientAudioSystem(_audioEngine, _sounds, _state, prewarm: enableAudio, threaded: audioThread)
             : new ClientAudioSystem(_audioEngine, _sounds, _state, replayClock, manualAcoustics: true, seed: ReplaySeed,
                                     prewarm: false, beacons: BeaconPreferences.InMemory());
+        // The game heads run everybody else's steps beside the audio pass on its thread; the loop would carry
+        // their worst pass (9 to 15 ms) otherwise.
+        if (audioThread) _audioSystem.Bodies = _others;
         Graphics = new ClientGraphicsSystem(_state) { Walks = _others.WalkOf };
         _chat = new ChatManager(_speech);
         Ui = new UiSounds(audioEngine);
@@ -302,7 +309,7 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(InputContext.Gameplay, GameKey.H, KeyModifiers.Shift, () => Say(HealthReadout(_state)));
         // Driving, Z is the road: which one, which way, which lane, how fast. On foot it is the area.
         _bindings.Bind(InputContext.Gameplay, GameKey.Z, () =>
-            Say(_state.RidingControls && _audioSystem.Driving.Readout is { } road ? road : _state.CurrentRegion));
+            Say(_state.RidingControls && _audioSystem.DrivingReadout is { } road ? road : _state.CurrentRegion));
         _bindings.Bind(InputContext.Gameplay, GameKey.B, () => Say(ExertionReadout()));
         // N: the narration as you turn, on or off, and saved.
         _bindings.Bind(InputContext.Gameplay, GameKey.N, ToggleTurnNarration);
@@ -337,8 +344,8 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(InputContext.Gameplay, GameKey.K, () =>
         {
             if (!_state.RidingControls) return;
-            _audioSystem.Driving.AssistEnabled = !_audioSystem.Driving.AssistEnabled;
-            Say(_audioSystem.Driving.AssistEnabled ? "Lane assist on." : "Lane assist off.");
+            // Applied where the aids run; its answer is spoken from there (speech is safe from any thread).
+            _audioSystem.ToggleDrivingAssist(Say);
         });
         _bindings.Bind(InputContext.Gameplay, GameKey.T, KeyModifiers.Shift,
             () => _network.Send(new TextCommand { Command = "ignition", Args = new[] { "off" } }));
@@ -352,8 +359,8 @@ public sealed partial class ClientGameSession : IDisposable
         });
         // J and L: the indicators in the driver's seat (on foot they turn you, read as held keys). The
         // guide and the brake cue plan the junction ahead by them.
-        _bindings.Bind(InputContext.Gameplay, GameKey.J, () => { if (_state.RidingControls) Say(_audioSystem.Driving.ToggleIndicator(-1)); });
-        _bindings.Bind(InputContext.Gameplay, GameKey.L, () => { if (_state.RidingControls) Say(_audioSystem.Driving.ToggleIndicator(+1)); });
+        _bindings.Bind(InputContext.Gameplay, GameKey.J, () => { if (_state.RidingControls) _audioSystem.ToggleIndicator(-1, Say); });
+        _bindings.Bind(InputContext.Gameplay, GameKey.L, () => { if (_state.RidingControls) _audioSystem.ToggleIndicator(+1, Say); });
         // U: the siren on or off, on a vehicle that has one; Shift+U its next tone (wail, yelp,
         // phaser). The server holds the switch and says what it did. On foot, U uses what is in your
         // hands: eats it, drinks it, puts the bandage on.
@@ -761,13 +768,20 @@ public sealed partial class ClientGameSession : IDisposable
         var snapshot = _world.GetSnapshot();
         FollowRide(snapshot);
 
-        // Everybody else, off the same snapshot; a seated body makes no steps there either (OtherBodies).
+        // Everybody else, off the same snapshot; a seated body makes no steps there either (OtherBodies). With
+        // the audio update thread they run there, beside the pass whose steps they feed.
         using (OpenFPS.Geometry.PerfProbe.Measure("loop.others"))
-            _others.Update(snapshot, _ownEntityId);
+        {
+            if (!_audioSystem.OwnsOtherBodies) _others.Update(snapshot, _ownEntityId);
+        }
 
-        // Capped to 60 Hz inside (ClientAudioSystem.UpdateHz); this loop spins faster for the socket.
+        // Capped to 60 Hz inside (ClientAudioSystem.UpdateHz); this loop spins faster for the socket. With the
+        // audio update thread this only publishes the newest handoff.
         using (OpenFPS.Geometry.PerfProbe.Measure("loop.audio"))
             _audioSystem.Update(snapshot);
+        // The place the last pass worked out, read whole: the announcements below see one pass's region, room,
+        // indoors and name together.
+        _audioSystem.PublishPlaceTo(_state);
         using (OpenFPS.Geometry.PerfProbe.Measure("loop.pictures"))
             Graphics.Update(_camera.Up ? new ClientGraphicsSystem.Pose(_camera.Position, _camera.Look) : null, snapshot, _ownEntityId,
                             _audioEngine.Clock.Now, _world.Wind.At(_world.Clock.WorldTime), _world.Clock.WorldTime);
@@ -932,7 +946,7 @@ public sealed partial class ClientGameSession : IDisposable
         if (Pressed(GameKey.A) || Pressed(GameKey.Left)) move.X -= 1;
         if (Pressed(GameKey.D) || Pressed(GameKey.Right)) move.X += 1;
         // Lane assist holds the middle of the lane until you steer: your A or D always wins.
-        if (_state.RidingControls && move.X == 0f && _audioSystem.Driving.AssistSteer is { } assist)
+        if (_state.RidingControls && move.X == 0f && _audioSystem.AssistSteer is { } assist)
             move.X = assist;
         // Normalised on foot so a diagonal is not faster. Not driving: the axes are throttle and
         // steering, and lane assist leaning on the wheel would halve the throttle.
@@ -945,7 +959,7 @@ public sealed partial class ClientGameSession : IDisposable
         // The horn while H is down in the driver's seat; the server lets go a few ticks after.
         input.Horn = _state.RidingControls && !fine && Pressed(GameKey.H);
         // The stalk as J and L left it, or as it threw itself off after the turn.
-        input.Indicator = _state.RidingControls ? (sbyte)_audioSystem.Driving.Indicator : (sbyte)0;
+        input.Indicator = _state.RidingControls ? (sbyte)_audioSystem.Indicator : (sbyte)0;
 
         // A claim about a key, not a speed: the server applies it, and prediction reads the same flag.
         input.Sprint = fine && move != Vector3.Zero;
@@ -1008,7 +1022,7 @@ public sealed partial class ClientGameSession : IDisposable
                     FadeWorld(0f, FadeOutSeconds, null);
                     foreach (int id in _world.GetSnapshot().Entities.Keys.ToList()) _audioSystem.ForgetEntity(id);
                     // The one-offs still queued, rendering or followed (thunder, a line) belong to the old map.
-                    _audioSystem.WorldAudio.Clear();
+                    _audioSystem.ClearWorldAudio();
                     LowerCamera(null);
                     _ownEntityId = -1;
                     _physics.OwnEntityId = -1;
@@ -1027,15 +1041,18 @@ public sealed partial class ClientGameSession : IDisposable
                 // nowhere. Arriving somewhere is not crossing into it.
                 _lastAnnouncedRegionId = int.MinValue;
                 _zoneSettle.Reset();
+                // The audio update thread stops with the map, after the forgets queued above: it restarts at the
+                // spawn with this map's first handoff, and the bodies it walks can then be cleared under it.
+                _audioSystem.StopAudioThread();
                 _others.Clear();
                 // At once: the world-state broadcast is once a second, and until then the acoustics
                 // would use the previous map's air.
                 _world.ApplyManifestAtmosphere(manifest);
-                _audioSystem.Beacons.SetMapPolicy(manifest.BeaconPolicy);
+                _audioSystem.SetBeaconPolicy(manifest.BeaconPolicy);
                 // The map's doors, rendered while it loads: a first swing cannot wait for a render.
-                _audioSystem.WorldAudio.PrewarmDoors(manifest.DoorRenderKeys ?? Array.Empty<string>());
+                _audioSystem.PrewarmDoors(manifest.DoorRenderKeys ?? Array.Empty<string>());
                 // A new map's roads come with its data; until then there are none.
-                _audioSystem.Driving.SetRoads(null);
+                _audioSystem.SetDrivingRoads(null);
                 Graphics.SetRoads(null);
                 _audioSystem.SetCrossings(null);
                 _audioSystem.SetCovers(null);
@@ -1123,7 +1140,7 @@ public sealed partial class ClientGameSession : IDisposable
                 // tyres strike.
                 {
                     var data = OpenFPS.Common.RoadMapData.FromJson(roads.Json);
-                    _audioSystem.Driving.SetRoads(data);
+                    _audioSystem.SetDrivingRoads(data);
                     Graphics.SetRoads(data);
                     _audioSystem.SetCrossings(data?.Crossings);
                     _audioSystem.SetCovers(data?.Covers);
@@ -1208,7 +1225,7 @@ public sealed partial class ClientGameSession : IDisposable
             case WorldAudioEvent audioEvent:
                 // Rendered on arrival, each part queued for its own moment: a latch precedes its impact,
                 // and a pane's glass lands a second and a half after it broke.
-                _audioSystem.WorldAudio.Receive(audioEvent, _audioEngine.Clock.Now);
+                _audioSystem.ReceiveWorldAudio(audioEvent);
                 // A car door is seen to swing as it is heard.
                 Graphics.Heard(audioEvent);
                 break;
@@ -1445,14 +1462,14 @@ public sealed partial class ClientGameSession : IDisposable
             name, hit.EntityId, struck.Material, where, hit.Intent, sounds.Count,
             sounds.Count > 0 ? sounds[0].LevelDb : 0f);
         if (sounds.Count > 0)
-            _audioSystem.WorldAudio.Receive(new WorldAudioEvent
+            _audioSystem.ReceiveWorldAudio(new WorldAudioEvent
             {
                 // The thing struck, so the knock is not heard through it.
                 SourceEntityId = hit.EntityId,
                 Label = "bump",
                 Seed = unchecked(++_bumpSeed),
                 Sounds = sounds,
-            }, _audioEngine.Clock.Now);
+            });
         _speech.Speak(name, interrupt: true);
     }
 
@@ -2123,7 +2140,7 @@ public sealed partial class ClientGameSession : IDisposable
             if (parts[0].Equals("beacons", StringComparison.OrdinalIgnoreCase)
                 || parts[0].Equals("beacon", StringComparison.OrdinalIgnoreCase))
             {
-                Say(_audioSystem.Beacons.Command(parts.Skip(1).ToArray()));
+                _audioSystem.BeaconCommand(parts.Skip(1).ToArray(), Say);
                 return;
             }
             // How the traced tail is doing.
@@ -2399,6 +2416,8 @@ public sealed partial class ClientGameSession : IDisposable
         _microphone.SamplesCaptured -= _audioEngine.OwnVoice.Write;
         _microphone.Dispose();
         StopAudioWarmUp();
+        // The audio update thread stops before the engine it places through is disposed: nothing is placed after.
+        _audioSystem.Dispose();
         // The warm-up's own mixer first, then ours (whose dispose waits for an init or preload still running), then
         // the init thread, which has nothing left to do by then.
         _warmUpGate?.Join(2000);

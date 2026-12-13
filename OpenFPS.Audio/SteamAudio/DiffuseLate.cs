@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Threading;
 
 namespace OpenFPS.Audio.SteamAudio;
 
@@ -114,25 +115,54 @@ internal sealed class DiffuseLateIr
 {
     public readonly DiffuseLateNoise Noise;
     /// <summary>Blocks in use: the response is cut where what remains is 70 dB under the whole.</summary>
-    public readonly int Partitions;
+    public int Partitions { get; private set; }
     /// <summary>[p * Bins + k].</summary>
-    public readonly float[] A0, A1;
+    public float[] A0, A1;
     /// <summary>Per band b and block p, the amplitude per sample at the block's start and end:
     /// [b * Partitions + p]. A unit-variance noise in that band times these is what is played.</summary>
-    public readonly float[] C0, C1;
+    public float[] C0, C1;
     /// <summary>Each direction's energy (every direction carries the same).</summary>
-    public readonly double Energy;
+    public double Energy { get; private set; }
+
+    /// <summary>Readers holding it: see <see cref="LateTailIr.Holds"/>. Mixer and tail workers write it,
+    /// the tracer reads it before pooling.</summary>
+    internal int Holds;
+    /// <summary>Given out by a ResponsePool: only such a response is pooled again.</summary>
+    internal bool Pooled;
 
     public int Start => Noise.Start;
     public int Bins => Noise.Bins;
 
-    public DiffuseLateIr(DiffuseLateNoise noise, int partitions, float[] c0, float[] c1, double energy)
+    internal static DiffuseLateIr New(DiffuseLateNoise noise) => new(noise);
+
+    private DiffuseLateIr(DiffuseLateNoise noise)
     {
-        Noise = noise; Partitions = Math.Clamp(partitions, 1, noise.Partitions); Energy = energy;
-        C0 = c0; C1 = c1;
-        int bins = noise.Bins, nb = SmoothTail.Bands;
-        A0 = new float[Partitions * bins]; A1 = new float[Partitions * bins];
-        var shape = noise.BandShape;
+        Noise = noise;
+        A0 = A1 = C0 = C1 = Array.Empty<float>();
+    }
+
+    /// <summary>A convolver takes it for reading; mixer or tail-worker thread.</summary>
+    internal void Acquire() => Interlocked.Increment(ref Holds);
+    /// <summary>As above, once it has moved on to another response.</summary>
+    internal void Release() => Interlocked.Decrement(ref Holds);
+
+    /// <summary>Rewrites the response from per-band amplitudes <paramref name="c0"/> and
+    /// <paramref name="c1"/> of <paramref name="partitions"/> blocks, laid band after band with
+    /// <paramref name="stride"/> blocks each. Tracer thread.</summary>
+    internal void Fill(int partitions, int stride, float[] c0, float[] c1, double energy)
+    {
+        int bins = Noise.Bins, nb = SmoothTail.Bands;
+        Partitions = Math.Clamp(partitions, 1, Noise.Partitions); Energy = energy;
+        int need = Partitions * bins;
+        if (A0.Length < need) { A0 = new float[need]; A1 = new float[need]; }
+        int needC = nb * Partitions;
+        if (C0.Length < needC) { C0 = new float[needC]; C1 = new float[needC]; }
+        for (int b = 0; b < nb; b++)
+        {
+            Array.Copy(c0, b * stride, C0, b * Partitions, Partitions);
+            Array.Copy(c1, b * stride, C1, b * Partitions, Partitions);
+        }
+        var shape = Noise.BandShape;
         for (int p = 0; p < Partitions; p++)
             for (int k = 0; k < bins; k++)
             {
@@ -140,7 +170,7 @@ internal sealed class DiffuseLateIr
                 for (int b = 0; b < nb; b++)
                 {
                     double sh = shape[b * bins + k];
-                    double x0 = c0[b * Partitions + p], x1 = c1[b * Partitions + p];
+                    double x0 = C0[b * Partitions + p], x1 = C1[b * Partitions + p];
                     s0 += x0 * x0 * sh; s1 += x1 * x1 * sh;
                 }
                 A0[p * bins + k] = (float)Math.Sqrt(s0); A1[p * bins + k] = (float)Math.Sqrt(s1);
@@ -201,6 +231,8 @@ internal sealed class DiffuseLateConvolver : ITailJob
     private long _period = -1;                       // the block whose answer is being worked out
     private int _step, _units, _done;
     private bool _fading;
+    /// <summary>The field playing and the one taken over to, each with its own hold: a fade reads the
+    /// latched one for a whole block, across several mixer pieces, after Set may have moved on. Mixer thread.</summary>
     private DiffuseLateIr? _cur, _latched;
     private volatile DiffuseLateIr? _next;
     private readonly float[] _re, _im, _aRe, _aIm, _bRe, _bIm;
@@ -248,11 +280,16 @@ internal sealed class DiffuseLateConvolver : ITailJob
         TailWorkers.Register(this);
     }
 
-    /// <summary>The field to play from the next block on; null fades it out. Any thread.</summary>
+    /// <summary>The field to play from the next block on; null fades it out. Mixer thread (or the lab's
+    /// one thread): it holds the response until the worker has answered the last block that references it.</summary>
     public void Set(DiffuseLateIr? ir)
     {
         if (ir != null && (ir.Start != _start || ir.Partitions > _maxP || ir.Noise.Directions < _dirs)) return;
+        if (ReferenceEquals(ir, _next)) return;
+        ir?.Acquire();
+        var old = _next;
         _next = ir;
+        old?.Release();
     }
 
     /// <summary>One piece of <paramref name="input"/> in; one piece per direction out, into
@@ -285,13 +322,37 @@ internal sealed class DiffuseLateConvolver : ITailJob
             if (_period >= 0)
             {
                 if (!_offload) while (_done < _units) Unit(_done++, _cur, _latched, _fading, _period * _block + _start, _out, null);
-                if (_fading) _cur = _latched;
+                if (_fading)
+                {
+                    var old = _cur;
+                    _cur = _latched;
+                    if (!ReferenceEquals(old, _cur)) { _cur?.Acquire(); old?.Release(); }
+                }
             }
             if (_offload) Submit(); else Begin();
             _fill = 0;
         }
         long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0;
         if (dt > WorstTicks) WorstTicks = dt;
+    }
+
+    /// <summary>Takes the newest field for the block about to be planned, holding it until the next.</summary>
+    private void Latch()
+    {
+        var next = _next;
+        if (ReferenceEquals(next, _latched)) return;
+        next?.Acquire();
+        _latched?.Release();
+        _latched = next;
+    }
+
+    /// <summary>Drops every hold, for a stage being freed: no DSP plays it and its worker is drained, so
+    /// the tracer may pool what it played. Not the mixer thread.</summary>
+    public void LetGo()
+    {
+        _next?.Release(); _next = null;
+        _latched?.Release(); _latched = null;
+        _cur?.Release(); _cur = null;
     }
 
     /// <summary>A block of input is complete: transform it, and plan its answer.</summary>
@@ -306,10 +367,10 @@ internal sealed class DiffuseLateConvolver : ITailJob
         Array.Copy(_frame, _block, _frame, 0, _block);
         _period = _now / _block - 1;
         _step = 0; _done = 0;
-        _latched = _next;
+        Latch();
         // The first field starts as it is: nothing was playing to fade from.
         _fading = !ReferenceEquals(_latched, _cur) && _cur != null;
-        if (!_fading) _cur = _latched;
+        if (!_fading && !ReferenceEquals(_cur, _latched)) { _latched?.Acquire(); _cur = _latched; }
         _units = _cur == null && _latched == null ? 0 : _pairs * (_fading ? 2 : 1);
     }
 
@@ -366,9 +427,9 @@ internal sealed class DiffuseLateConvolver : ITailJob
     private void Submit()
     {
         _period = _now / _block - 1;
-        _latched = _next;
+        Latch();
         _fading = !ReferenceEquals(_latched, _cur) && _cur != null;
-        if (!_fading) _cur = _latched;
+        if (!_fading && !ReferenceEquals(_cur, _latched)) { _latched?.Acquire(); _cur = _latched; }
         _units = _cur == null && _latched == null ? 0 : _pairs * (_fading ? 2 : 1);
         if (_nSubmitted - Volatile.Read(ref _completedV) >= Slots)
         {
@@ -381,6 +442,7 @@ internal sealed class DiffuseLateConvolver : ITailJob
             int s = _nSubmitted % Slots;
             Array.Copy(_frame, _jIn![s], 2 * _block);
             _jCur![s] = _cur; _jLat![s] = _latched; _jFading![s] = _fading; _jUnits![s] = _units;
+            _jCur[s]?.Acquire(); _jLat[s]?.Acquire();   // the worker holds them until the job is done
             _jGap![s] = _skipped; _skipped = 0; _jEpoch![s] = _epoch; _jLateCounted![s] = false;
             _jT0![s] = _now - _block + _start;
             _nSubmitted++;
@@ -447,6 +509,7 @@ internal sealed class DiffuseLateConvolver : ITailJob
         Array.Copy(_im, 0, _fdlIm, _head * _bins, _bins);
         Array.Clear(_res![s]);
         for (int u = 0; u < _jUnits![s]; u++) Unit(u, _jCur![s], _jLat![s], _jFading![s], 0, null, _res[s]);
+        _jCur![s]?.Release(); _jLat![s]?.Release();
         _jCur![s] = null; _jLat![s] = null;
         Volatile.Write(ref _completedV, done + 1);
         return true;

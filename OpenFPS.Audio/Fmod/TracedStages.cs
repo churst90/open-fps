@@ -192,6 +192,8 @@ internal sealed class TracedStages
     {
         st.Trace = null;
         st.Drain();   // a block the worker has is finished before its parts are freed
+        // Its responses go back to their tracer's pool once nothing plays them.
+        st.LateConv?.LetGo(); st.SdmConv?.LetGo(); st.DiffuseLateConv?.LetGo();
         if (st.Effect != IntPtr.Zero) Phonon.iplReflectionEffectRelease(ref st.Effect);
         if (st.Decode != IntPtr.Zero) Phonon.iplAmbisonicsDecodeEffectRelease(ref st.Decode);
         st.Diffuse?.Release(); st.Diffuse = null;

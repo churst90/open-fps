@@ -244,6 +244,8 @@ public class AsyncAcousticWorker : IDisposable
     /// Every source in the pool is traced every run, staged or not, from the inputs it was last given.</summary>
     private readonly HashSet<int> _staged = new();
     private readonly List<int> _earScratch = new();
+    /// <summary>The simulator's answers for one tick, kept: the worker's own thread, cleared each tick.</summary>
+    private readonly Dictionary<int, SaResult> _simResults = new();
     /// <summary>Whose source each source was lent this tick, for the provenance trace.</summary>
     private readonly Dictionary<int, int> _lentFrom = new();
     /// <summary>Simulator ticks run (lab instrument).</summary>
@@ -692,7 +694,9 @@ public class AsyncAcousticWorker : IDisposable
             _saSim.SetListener(listener);
             _saSim.Run();
 
-            var results = new Dictionary<int, SaResult>(_pending.Count);
+            // The worker's one dictionary, cleared: its answers are copied out before the next tick.
+            var results = _simResults;
+            results.Clear();
             var routes = _routes;
             _routeTicksThisTick = 0;
             int listenerRegion = routes != null ? hereRegion : AcousticConstants.GlobalRegionId;

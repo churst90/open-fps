@@ -988,8 +988,14 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     {
         long now = System.Diagnostics.Stopwatch.GetTimestamp();
         _headMs[part] += (now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (PerfProbe.Enabled) PerfProbe.Record(HeadProbeNames[part], now - since);
         since = now;
     }
+
+    private static readonly string[] HeadProbeNames =
+        Enumerable.Range(0, HeadCount).Select(i => $"audio.head.{i}").ToArray();
+    private static readonly string[] StageProbeNames =
+        Enumerable.Range(0, 5).Select(i => $"audio.stage.{i}").ToArray();
 
     private void Stage(int stage, ref long since)
     {
@@ -997,6 +1003,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         double ms = (now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (ms > _stageWorstMs[stage]) _stageWorstMs[stage] = ms;
         LabStageLastMs[stage] = ms;
+        if (PerfProbe.Enabled) PerfProbe.Record(StageProbeNames[stage], now - since);
         since = now;
     }
 

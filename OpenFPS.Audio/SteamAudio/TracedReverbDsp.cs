@@ -271,18 +271,30 @@ internal sealed class DiffuseTail
     /// <summary>
     /// Where the trace's own remainder arrives from, direction by direction (SdmTailIr.LateShare):
     /// the diffuse part is weighted by it before the sources' lean, so a corridor's late sound runs
-    /// along it and a room's stays even. Null: even. Read once a block.
+    /// along it and a room's stays even. Null: even. Copied when set (mixer thread), so the response it
+    /// came from may be pooled as soon as its convolver has let go; read once a block.
     /// </summary>
-    public volatile float[]? LateShares;
+    public float[]? LateShares
+    {
+        set
+        {
+            _haveLateShares = value != null;
+            if (value == null) return;
+            int n = Math.Min(value.Length, _lateShares.Length);
+            Array.Copy(value, _lateShares, n);
+            for (int i = n; i < _lateShares.Length; i++) _lateShares[i] = 1f;
+        }
+    }
+    private readonly float[] _lateShares = System.Linq.Enumerable.Repeat(1f, DiffuseBranch.Count).ToArray();
+    private bool _haveLateShares;
 
     private void UpdateBranchGains()
     {
         var bias = new System.Numerics.Vector3(Volatile.Read(ref _biasX), Volatile.Read(ref _biasY), Volatile.Read(ref _biasZ));
-        var shares = LateShares;
         float sum = 0f;
         for (int b = 0; b < DiffuseBranch.Count; b++)
         {
-            float place = shares != null && shares.Length == DiffuseBranch.Count ? shares[b] * DiffuseBranch.Count : 1f;
+            float place = _haveLateShares ? _lateShares[b] * DiffuseBranch.Count : 1f;
             float w = place * MathF.Max(0f, 1f + 3f * System.Numerics.Vector3.Dot(bias, Direction(b)));
             _branchTarget[b] = w; sum += w;
         }
@@ -677,6 +689,17 @@ internal static class TracedReverbDsp
 {
     private static readonly FMOD.DSP_READ_CALLBACK _read = Read;
 
+    /// <summary>Mixer callbacks that have started and that have finished, ever. A response published
+    /// after a volatile write is stamped with the started count read then: every callback that could
+    /// have read the old one had started by then, so once the finished count reaches the stamp, all of
+    /// them are done with it. The mixer writes both (Interlocked), the tracer reads them; no one waits.</summary>
+    private static int _started, _finished;
+    public static int Started => System.Threading.Volatile.Read(ref _started);
+    public static int Finished => System.Threading.Volatile.Read(ref _finished);
+
+    /// <summary>Whether every callback that had started by <paramref name="started"/> has finished.</summary>
+    public static bool BlocksPassed(int started, int finished) => finished - started >= 0;
+
     // ── Lining the room up with the voices ─────────────────────────────────────────────────────
     //
     // Steam Audio's binaural effect delays by its frame: an impulse ahead comes out 289 samples late at
@@ -750,6 +773,7 @@ internal static class TracedReverbDsp
 
     private static RESULT Read(ref DSP_STATE dsp_state, IntPtr inbuffer, IntPtr outbuffer, uint length, int inchannels, ref int outchannels)
     {
+        System.Threading.Interlocked.Increment(ref _started);
         long profiled = MixerProfile.Start();
         try
         {
@@ -770,7 +794,11 @@ internal static class TracedReverbDsp
                 return RESULT.OK;
             }
         }
-        finally { MixerProfile.Stop(MixerProfile.Kind.TracedReverb, profiled); }
+        finally
+        {
+            MixerProfile.Stop(MixerProfile.Kind.TracedReverb, profiled);
+            System.Threading.Interlocked.Increment(ref _finished);
+        }
     }
 
     /// <summary>

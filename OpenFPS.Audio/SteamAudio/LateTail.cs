@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Threading;
 
 namespace OpenFPS.Audio.SteamAudio;
 
@@ -17,27 +18,60 @@ internal sealed class LateTailIr
     /// (WorldAudioPlayer's 80 ms window), so the two meet with no step.</summary>
     public const float FadeInStartSeconds = 0.05f, FadeInEndSeconds = 0.10f;
 
-    public readonly int Block, Bins, Partitions;
+    public readonly int Block, Bins;
+    /// <summary>Partitions in use, at most the pooled arrays' capacity (only the first are read).</summary>
+    public int Partitions { get; private set; }
     /// <summary>Partition p, bin k at [p * Bins + k].</summary>
-    public readonly float[] Re, Im;
+    public float[] Re, Im;
     /// <summary>Energy of the windowed late part, for diagnostics.</summary>
-    public readonly double Energy;
+    public double Energy { get; private set; }
 
     /// <summary>
     /// A two-level response (SharedInputConvolver): <see cref="Partitions"/> of <see cref="Block"/>
     /// cover the first <see cref="LongBlock"/> samples, and <see cref="LongPartitions"/> of
     /// <see cref="LongBlock"/> the rest. Zero: one level, all in <see cref="Re"/>.
     /// </summary>
-    public readonly int LongBlock, LongBins, LongPartitions;
+    public int LongBlock { get; private set; }
+    public int LongBins { get; private set; }
+    public int LongPartitions { get; private set; }
     /// <summary>Long partition q (samples from (q + 1) * LongBlock), bin k at [q * LongBins + k].</summary>
-    public readonly float[] LongRe, LongIm;
+    public float[] LongRe, LongIm;
 
-    private LateTailIr(int block, int partitions, double energy, int longBlock = 0, int longPartitions = 0)
+    /// <summary>
+    /// Readers holding it for a block: the convolvers add one when they take it and drop one when they
+    /// have moved on. The mixer and the tail workers write it (Interlocked); the tracer reads it before
+    /// pooling the response, so its arrays are never rebuilt under a reader.
+    /// </summary>
+    internal int Holds;
+    /// <summary>Given out by a ResponsePool: only such a response is pooled again.</summary>
+    internal bool Pooled;
+
+    /// <summary>An empty response of this block's size, for a pool or a fresh build. Tracer thread.</summary>
+    internal static LateTailIr New(int block) => new(block);
+
+    private LateTailIr(int block)
     {
-        Block = block; Bins = block + 1; Partitions = partitions; Energy = energy;
-        Re = new float[partitions * Bins]; Im = new float[partitions * Bins];
-        LongBlock = longPartitions > 0 ? longBlock : 0; LongBins = LongBlock > 0 ? LongBlock + 1 : 0; LongPartitions = longPartitions;
-        LongRe = new float[longPartitions * LongBins]; LongIm = new float[longPartitions * LongBins];
+        Block = block; Bins = block + 1;
+        Re = Im = Array.Empty<float>();
+        LongRe = LongIm = Array.Empty<float>();
+    }
+
+    /// <summary>A convolver takes it for reading; mixer or tail-worker thread.</summary>
+    internal void Acquire() => Interlocked.Increment(ref Holds);
+    /// <summary>As above, once it has moved on to another response.</summary>
+    internal void Release() => Interlocked.Decrement(ref Holds);
+
+    /// <summary>Sizes it for a build: the old values beyond the used partitions are never read. Tracer thread.</summary>
+    private void Lay(int partitions, int longBlock, int longPartitions)
+    {
+        Partitions = partitions;
+        LongBlock = longPartitions > 0 ? longBlock : 0;
+        LongBins = LongBlock > 0 ? LongBlock + 1 : 0;
+        LongPartitions = longPartitions;
+        int need = partitions * Bins;
+        if (Re.Length < need) { Re = new float[need]; Im = new float[need]; }
+        int needLong = longPartitions * LongBins;
+        if (LongRe.Length < needLong) { LongRe = new float[needLong]; LongIm = new float[needLong]; }
     }
 
     /// <summary>
@@ -59,6 +93,13 @@ internal sealed class LateTailIr
     /// <summary>An IR already windowed as it is to be played, cut 70 dB down, into partitions; past
     /// <paramref name="longBlock"/> samples (a multiple of the block; 0: never) into partitions of that.</summary>
     public static LateTailIr FromWindowed(float[] x, int block, int maxPartitions, int longBlock = 0)
+        => Cut(x, block, maxPartitions, longBlock, null);
+
+    /// <summary>As above, rebuilt in a pooled response when one is free. Tracer thread.</summary>
+    internal static LateTailIr FromWindowed(float[] x, int block, int maxPartitions, int longBlock, ResponsePool pool)
+        => Cut(x, block, maxPartitions, longBlock, pool);
+
+    private static LateTailIr Cut(float[] x, int block, int maxPartitions, int longBlock, ResponsePool? pool)
     {
         int n = x.Length;
         double total = 0;
@@ -80,7 +121,10 @@ internal sealed class LateTailIr
             head = longBlock / block;
             longs = (length - longBlock + longBlock - 1) / longBlock;
         }
-        var ir = new LateTailIr(block, head, total, longBlock, longs);
+        var ir = pool?.TakeLate(block) ?? New(block);
+        ir.Pooled = pool != null;
+        ir.Energy = total;
+        ir.Lay(head, longBlock, longs);
         Transform(x, 0, length, block, head, ir.Re, ir.Im);
         if (longs > 0) Transform(x, longBlock, length, longBlock, longs, ir.LongRe, ir.LongIm);
         return ir;
@@ -160,11 +204,24 @@ internal sealed class LateTailConvolver
         _out = new float[block]; _outNew = new float[block];
     }
 
-    /// <summary>The IR to play from the next block on. Any thread.</summary>
+    /// <summary>The IR to play from the next block on. Mixer thread (or the lab's one thread): it holds
+    /// the response until the block that swapped it has finished.</summary>
     public void SetIr(LateTailIr? ir)
     {
         if (ir != null && (ir.Block != _block || ir.Partitions > _maxPartitions)) return;
+        if (ReferenceEquals(ir, _next)) return;
+        ir?.Acquire();
+        var old = _next;
         _next = ir;
+        old?.Release();
+    }
+
+    /// <summary>Drops both holds, for a stage being freed: no DSP plays it, so the tracer may pool what
+    /// it played. Not the mixer thread.</summary>
+    public void LetGo()
+    {
+        _next?.Release(); _next = null;
+        _ir?.Release(); _ir = null;
     }
 
     /// <summary>Convolves one block of <paramref name="input"/> into <paramref name="output"/>.</summary>
@@ -186,6 +243,7 @@ internal sealed class LateTailConvolver
         if (ir != null) Convolve(ir, _out); else Array.Clear(_out);
         if (swap)
         {
+            next?.Acquire();       // the current hold, beside the one SetIr took for _next
             if (next != null) Convolve(next, _outNew); else Array.Clear(_outNew);
             for (int k = 0; k < _block; k++)
             {
@@ -194,6 +252,7 @@ internal sealed class LateTailConvolver
                 _out[k] = _out[k] * (1f - up) + _outNew[k] * up;
             }
             _ir = next;
+            ir?.Release();         // the old one is done with after this block
         }
         _out.AsSpan(0, _block).CopyTo(output);
     }
@@ -381,10 +440,23 @@ internal sealed class SdmTailIr
     /// </summary>
     public readonly float[] LateShare;
 
+    /// <summary>Readers holding the set: see <see cref="LateTailIr.Holds"/>; its per-direction responses
+    /// are read only through it. Mixer and tail workers write it, the tracer reads it before pooling.</summary>
+    internal int Holds;
+    /// <summary>Given out by a ResponsePool: only such a set is pooled again.</summary>
+    internal bool Pooled;
+
+    internal static SdmTailIr New(int k, int block, int maxPartitions) => new(k, block, maxPartitions);
+
     private SdmTailIr(int k, int block, int maxPartitions)
     {
         PerDirection = new LateTailIr?[k]; Share = new float[k]; LateShare = new float[k]; Block = block; MaxPartitions = maxPartitions;
     }
+
+    /// <summary>A convolver takes it for reading; mixer or tail-worker thread.</summary>
+    internal void Acquire() => Interlocked.Increment(ref Holds);
+    /// <summary>As above, once it has moved on to another set.</summary>
+    internal void Release() => Interlocked.Decrement(ref Holds);
 
     public static int PartitionsFor(int sampleRate, int block) => (int)(EndFadeEnd * sampleRate) / block + 2;
 
@@ -431,11 +503,21 @@ internal sealed class SdmTailIr
     /// <paramref name="longBlock"/> samples, partitions of that; 0: one level); each direction's
     /// share of their energy. A direction with next to nothing is left out.</summary>
     public static SdmTailIr FromParts(float[][] parts, int block, int maxPartitions, int longBlock = LongBlock)
+        => FromParts(parts, block, maxPartitions, longBlock, null);
+
+    /// <summary>As above, rebuilt in a pooled set when one is free; its last use's parts go back to the
+    /// pool. Tracer thread.</summary>
+    internal static SdmTailIr FromParts(float[][] parts, int block, int maxPartitions, int longBlock, ResponsePool? pool)
     {
         int k = parts.Length;
-        var sdm = new SdmTailIr(k, block, maxPartitions);
+        var sdm = pool?.TakeSdm(block, k, maxPartitions) ?? new SdmTailIr(k, block, maxPartitions);
+        sdm.Pooled = pool != null;
+        // This shell is free: whatever its last use held is free too.
+        foreach (var old in sdm.PerDirection)
+            if (old != null) pool?.GivePart(old);
+        Array.Clear(sdm.PerDirection);
         double total = 0;
-        var energy = new double[k];
+        Span<double> energy = k <= 64 ? stackalloc double[k] : new double[k];
         for (int d = 0; d < k; d++)
         {
             double e = 0; var x = parts[d];
@@ -445,7 +527,10 @@ internal sealed class SdmTailIr
         for (int d = 0; d < k; d++)
         {
             sdm.Share[d] = total > 0 ? (float)(energy[d] / total) : 0f;
-            if (energy[d] > total * 1e-6) sdm.PerDirection[d] = LateTailIr.FromWindowed(parts[d], block, maxPartitions, longBlock);
+            if (energy[d] > total * 1e-6)
+                sdm.PerDirection[d] = pool != null
+                    ? LateTailIr.FromWindowed(parts[d], block, maxPartitions, longBlock, pool)
+                    : LateTailIr.FromWindowed(parts[d], block, maxPartitions, longBlock);
         }
         return sdm;
     }
@@ -512,13 +597,27 @@ internal sealed class SharedInputConvolver
         _aRe = new float[widest]; _aIm = new float[widest]; _bRe = new float[widest]; _bIm = new float[widest];
     }
 
+    /// <summary>The set to play from the next block on. Mixer thread (or the lab's one thread): it holds
+    /// the set, and through it its per-direction responses, until the block that swapped it has finished.</summary>
     public void Set(SdmTailIr? ir)
     {
         if (ir != null && (ir.Block != _block || ir.MaxPartitions > _maxPartitions || ir.PerDirection.Length != _k)) return;
         if (ir != null)
             foreach (var d in ir.PerDirection)
                 if (d != null && (d.Partitions > _ring || (d.LongPartitions > 0 && (d.LongBlock != _long || d.LongPartitions > _maxLong)))) return;
+        if (ReferenceEquals(ir, _next)) return;
+        ir?.Acquire();
+        var old = _next;
         _next = ir;
+        old?.Release();
+    }
+
+    /// <summary>Drops both holds, for a stage being freed: no DSP plays it, so the tracer may pool what
+    /// it played. Not the mixer thread.</summary>
+    public void LetGo()
+    {
+        _next?.Release(); _next = null;
+        _cur?.Release(); _cur = null;
     }
 
     /// <summary>One block of input into <paramref name="outputs"/>[d] for every direction d.</summary>
@@ -534,6 +633,7 @@ internal sealed class SharedInputConvolver
         var cur = _cur; var next = _next;
         bool swap = !ReferenceEquals(cur, next);
         int at = _fill;                              // where this block falls in the long block
+        if (swap) next?.Acquire();                   // the current hold, beside the one Set took for _next
         // The new set's long-level answer for the long block now playing: its input is all in.
         if (swap && _long > 0) LongAnswer(next, _tailNew);
         for (int da = 0; da < _k; da += 2)
@@ -554,6 +654,7 @@ internal sealed class SharedInputConvolver
         {
             _cur = next;
             (_tail, _tailNew) = (_tailNew, _tail);
+            cur?.Release();              // the old set is done with after this block
         }
         if (_long == 0) return;
 

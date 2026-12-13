@@ -75,8 +75,16 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>The late part to play, time zero at the direct sound, from the traces' averaged energy
     /// (SmoothTail). Null until the first trace.</summary>
     public volatile LateTailIr? Late;
-    /// <summary>The last trace's omnidirectional channel as read back, whole and unwindowed: for the lab.</summary>
+    /// <summary>The last trace's omnidirectional channel as read back, whole and unwindowed: for the lab.
+    /// The tracer's one buffer, rewritten by the next trace (a lab that reads it reads the last trace).</summary>
     public volatile float[]? LastReadBack;
+    private float[]? _readBack;
+
+    /// <summary>The responses of this trace's places, made new only while a reader still holds the last
+    /// (ResponsePool). Tracer thread owns it; the convolvers only write the holds.</summary>
+    private readonly ResponsePool _pool = new();
+    /// <summary>The tail's directions in the game's world, made once: every trace builds the same twenty.</summary>
+    private System.Numerics.Vector3[]? _directions;
     /// <summary>The tail's directional part (SdmTailIr), from the first reflection to 0.25-0.35 s;
     /// <see cref="Late"/> is then only the remainder after it. Until the axes are known, Late is all of
     /// it.</summary>
@@ -107,9 +115,42 @@ internal sealed class TracedReverb : IDisposable
         var parts = new float[k][];
         for (int d = 0; d < k; d++) parts[d] = new float[maxP * FrameSize];
         if (at < parts[0].Length) parts[0][at] = 1f;
-        LateSdm = SdmTailIr.FromParts(parts, FrameSize, maxP);
-        Late = LateTailIr.FromWindowed(new float[FrameSize], FrameSize, MaxLatePartitions);
-        DiffuseLate = null;
+        PublishLateSdm(SdmTailIr.FromParts(parts, FrameSize, maxP));
+        PublishLate(LateTailIr.FromWindowed(new float[FrameSize], FrameSize, MaxLatePartitions));
+        PublishDiffuseLate(null);
+    }
+
+    /// <summary>Publishes a response and hands the one it replaces to the pool, stamped with the mixer
+    /// blocks so far: it is rebuilt only after a later callback has finished. Tracer thread; a reader
+    /// sees either response whole.</summary>
+    private void PublishLate(LateTailIr? ir)
+    {
+        var old = Late;
+        Late = ir;
+        // Read after the write: a callback that saw the old one had started before this, so its
+        // finished count (or the one of the callback that ran it) must pass the stamp before pooling.
+        int stamp = TracedReverbDsp.Started;
+        if (old != null && !ReferenceEquals(old, ir)) _pool.Retire(old, stamp);
+    }
+
+    private void PublishLateSdm(SdmTailIr? ir)
+    {
+        var old = LateSdm;
+        LateSdm = ir;
+        // Read after the write: a callback that saw the old one had started before this, so its
+        // finished count (or the one of the callback that ran it) must pass the stamp before pooling.
+        int stamp = TracedReverbDsp.Started;
+        if (old != null && !ReferenceEquals(old, ir)) _pool.Retire(old, stamp);
+    }
+
+    private void PublishDiffuseLate(DiffuseLateIr? ir)
+    {
+        var old = DiffuseLate;
+        DiffuseLate = ir;
+        // Read after the write: a callback that saw the old one had started before this, so its
+        // finished count (or the one of the callback that ran it) must pass the stamp before pooling.
+        int stamp = TracedReverbDsp.Started;
+        if (old != null && !ReferenceEquals(old, ir)) _pool.Retire(old, stamp);
     }
     /// <summary>The lab: also publish each trace's raw parts (<see cref="RawLate"/>, <see cref="RawLateSdm"/>).</summary>
     public bool KeepRaw;
@@ -368,20 +409,25 @@ internal sealed class TracedReverb : IDisposable
                 if (ExtractLate)
                 {
                     long x0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    _pool.Reclaim();
                     if (ReadBack() is { } w)
                     {
                         LastReadBack = w;
                         System.Numerics.Vector3[]? dirs = null;
                         if (_axesKnown)
                         {
-                            dirs = new System.Numerics.Vector3[DiffuseBranch.Count];
-                            for (int d = 0; d < dirs.Length; d++) dirs[d] = DiffuseTail.Direction(d);
+                            if (_directions == null)
+                            {
+                                _directions = new System.Numerics.Vector3[DiffuseBranch.Count];
+                                for (int d = 0; d < _directions.Length; d++) _directions[d] = DiffuseTail.Direction(d);
+                            }
+                            dirs = _directions;
                         }
                         bool sceneChanged = _sceneChanged;
                         _sceneChanged = false;
                         if (Lab.RawTail || KeepRaw)
                         {
-                            // Each trace's own samples (the lab's raw tail).
+                            // Each trace's own samples (the lab's raw tail), fresh: the lab keeps them.
                             SdmTailIr? rawSdm = null;
                             LateTailIr rawLate;
                             if (dirs != null)
@@ -393,7 +439,7 @@ internal sealed class TracedReverb : IDisposable
                             }
                             else rawLate = LateTailIr.Build(w, SampleRate, FrameSize, MaxLatePartitions);
                             RawLateSdm = rawSdm; RawLate = rawLate;
-                            if (Lab.RawTail) { LateSdm = rawSdm; Late = rawLate; DiffuseLate = null; }
+                            if (Lab.RawTail) { PublishLateSdm(rawSdm); PublishLate(rawLate); PublishDiffuseLate(null); }
                         }
                         if (!Lab.RawTail)
                         {
@@ -406,13 +452,22 @@ internal sealed class TracedReverb : IDisposable
                             _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, place, sceneChanged, copies);
                             if (dirs != null)
                             {
-                                var sdm = _smooth.BuildDirectional(FrameSize);
+                                var sdm = _smooth.BuildDirectional(FrameSize, _pool);
                                 FillLateShares(_smooth.Cov, sdm.LateShare);
-                                DiffuseLate = Lab.OneChannelLate ? null : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, IrSize, DiffuseBranch.Count));
-                                LateSdm = sdm;
-                                Late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: true);
+                                var field = Lab.OneChannelLate ? null
+                                    : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, IrSize, DiffuseBranch.Count), _pool);
+                                var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: true, _pool);
+                                PublishLateSdm(sdm);
+                                PublishDiffuseLate(field);
+                                PublishLate(late);
                             }
-                            else { Late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: false); DiffuseLate = null; }
+                            else
+                            {
+                                var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: false, _pool);
+                                PublishLateSdm(null);
+                                PublishDiffuseLate(null);
+                                PublishLate(late);
+                            }
                             LastSmoothMs = (System.Diagnostics.Stopwatch.GetTimestamp() - s0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                         }
                         if (Lab.ProbeSeconds > 0f) PublishProbe(Lab.ProbeSeconds);
@@ -471,7 +526,9 @@ internal sealed class TracedReverb : IDisposable
             _axesKnown = _ax1 != System.Numerics.Vector3.Zero || _ax2 != System.Numerics.Vector3.Zero || _ax3 != System.Numerics.Vector3.Zero;
         }
         Phonon.iplReflectionEffectReset(_extractEffect);
-        var w = new float[frames * frame];
+        int need = frames * frame;
+        if (_readBack == null || _readBack.Length != need) _readBack = new float[need];
+        var w = _readBack;
         // The first-order channels are the tracer's own and every sample is written below: kept.
         if (_c1.Length != w.Length) { _c1 = new float[w.Length]; _c2 = new float[w.Length]; _c3 = new float[w.Length]; }
         Array.Clear(_lateCov);
