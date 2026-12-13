@@ -53,6 +53,15 @@ public sealed class GraphicsFactAttribute : FactAttribute
     }
 }
 
+public sealed class GraphicsTheoryAttribute : TheoryAttribute
+{
+    public GraphicsTheoryAttribute()
+    {
+        if (!GraphicsForTests.Available)
+            Skip = "Needs Filament: run on its own with OPENFPS_GRAPHICS_TESTS=1 (see GraphicsForTests).";
+    }
+}
+
 /// <summary>
 /// The first pictures (docs/GRAPHICS.md, stage 0): a grey box on a grey ground under a noon sun and a blue sky,
 /// drawn off screen. What can be said of it without an eye: the sky is where it should be and blue, the box is in
@@ -153,6 +162,45 @@ public class GraphicsPictureTests
         float luma = Luma(card);
         Assert.InRange(luma, 80f, 180f);
         Assert.True(MathF.Abs(card.X - card.Z) < 30f, $"the card is neutral: {card}");
+    }
+
+    /// <summary>
+    /// The local adaptation only lifts what is dark: at wide and odd sizes (the field target is a quarter of the
+    /// picture and its rows run the other way under Vulkan) the open sky must come out no brighter than the same
+    /// picture drawn without it. Once the field was read upside down and the street's reflection showed in the sky.
+    /// </summary>
+    [GraphicsTheory]
+    [InlineData(2160, 900)]
+    [InlineData(777, 501)]
+    public void The_open_sky_is_not_brightened_by_local_adaptation_at_any_size(int w, int h)
+    {
+        byte[] Draw(bool local)
+        {
+            byte[]? rgba = Renderer.Picture((uint)w, (uint)h, scene =>
+            {
+                ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80));
+                scene.LocalAdaptation(local);
+                var (cp, cn, ci) = GShapes.Box(new Vector3(6f, 3f, 0.05f));
+                int wall = scene.Mesh(cp, cn, ci, baseColor: new Vector3(0.15f, 0.05f, 0.04f), roughness: 0.9f, metallic: 0f);
+                scene.Place(wall, new Vector3(8f, 1.5f, 40f), Quaternion.Identity);
+                var (gp, gn, gi) = GShapes.Box(new Vector3(400f, 0.05f, 400f));
+                int ground = scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.002f, 0.002f, 0.002f), roughness: 0.9f, metallic: 0f);
+                scene.Place(ground, new Vector3(0f, -0.05f, 0f), Quaternion.Identity);
+                scene.Camera(new Vector3(0f, 1.6f, 0f), new Vector3(0f, 1.6f, 40f));
+            }, out string error);
+            Assert.True(rgba != null, error);
+            GraphicsForTests.Keep($"local-sky-{w}x{h}-{(local ? "on" : "off")}", rgba!, w, h);
+            return rgba!;
+        }
+        byte[] on = Draw(true), off = Draw(false);
+        float worst = 0f;
+        for (int y = 0; y < h / 4; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = (y * w + x) * 4;
+                worst = MathF.Max(worst, Luma(new Vector3(on[i], on[i + 1], on[i + 2])) - Luma(new Vector3(off[i], off[i + 1], off[i + 2])));
+            }
+        Assert.True(worst < 12f, $"the open sky is up to {worst} levels brighter with local adaptation at {w}x{h}");
     }
 
     /// <summary>

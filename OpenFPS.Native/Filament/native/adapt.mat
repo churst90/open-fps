@@ -31,9 +31,12 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         // Vulkan's framebuffer starts at the top, so the texture the scene was drawn into is read upside down.
+        // Vulkan's textures start at the top and the viewport coordinate at the bottom, so the scene is read at 1 - y. The
+        // field pass wrote each texel from the scene at that same viewport coordinate, so it already holds the scene's
+        // rows upside down, and it is read at the plain coordinate: flipping it too put the street's reflection in the sky.
         vec2 uv = getNormalizedViewportCoord().xy;
-        uv.y = materialParams.flip > 0.5 ? 1.0 - uv.y : uv.y;
-        vec3 c = textureLod(materialParams_scene, uv, 0.0).rgb;
+        vec2 sceneUv = vec2(uv.x, materialParams.flip > 0.5 ? 1.0 - uv.y : uv.y);
+        vec3 c = textureLod(materialParams_scene, sceneUv, 0.0).rgb;
         float own = textureLod(materialParams_field, uv, 0.0).r * 64.0 - 32.0;
         float sigma = materialParams.weights.w;
         float sum = own;

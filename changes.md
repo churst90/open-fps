@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-12
+- **Local adaptation read its field upside down under Vulkan (2026-12-12).** The pass added earlier today flipped the
+  field texture as well as the scene on Vulkan, so each pixel took the adaptation of the mirrored row: white blotches in
+  the sky at wide sizes, a ghost car on a wall, the dipped-beam cut-off and the red tail lamps washed out (two picture
+  tests failed). Only the scene is flipped now. New test: the open sky at 2160x900 and 777x501 is no brighter with the pass
+  than without. The wire hash and the door fingerprint do not move; the library must be swapped at merge.
 - **A car's tyres are ready sooner (2026-12-12).** Taken from Sean's Resonance work. Making a car's tyre strikes (a tyre
   over a rail, a slab joint or a sewer cover) took 30 to 40 ms, nearly all of it finding each strike's peaks. Those peaks
   depend only on the tyre's size and the rate, so they are now worked out once per size and shared, and a car's tyres
