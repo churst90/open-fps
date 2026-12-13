@@ -260,6 +260,8 @@ string[] usage =
     "                                                the tail per octave, its ears' coherence, each source's late energy",
     "  --tail-steady [room=stair|flat|corridor] [seconds= jitter= skip= late=velvet earvelvet=1 early=old]",
     "                                                does the tail hold still: pulsing, steps, decay, ring, raw vs smooth",
+    "  --bake-tail mode=grid|cost|live|baked|reach [map=city out=DIR n= ...]",
+    "                                                stage 0 of the bake: would a grid of traced tails stand for the live trace",
     "  --tail-cost [t60=2] [seconds=20] [ears=two] [others=1]",
     "                                                the late tail's cost per mixer piece (DOTNET_TieredCompilation=0)",
     "  --early-tail [room=flat|stair|corridor] [hrtf]",
@@ -1233,6 +1235,10 @@ if (args.Contains("--tail-bands"))
 if (args.Contains("--tail-steady"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.TailSteadySpike.Run(args));
+}
+if (args.Contains("--bake-tail"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.BakeTailSpike.Run(args));
 }
 if (args.Contains("--tail-cost"))
 {
