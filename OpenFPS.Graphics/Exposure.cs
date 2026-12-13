@@ -32,7 +32,9 @@ public static class Photometer
     /// <param name="OpenShare">The share of the view that meets nothing within a hundred metres, the sky and the far
     /// distance. Lamps near the eye light the surfaces in view and not these, so the lamp light counts in the log-average
     /// for the rest of the view only (<see cref="Lux"/>); 0 where the view is not known.</param>
-    public sealed record Sight(float Sky, bool Sun, bool Moon, float Ahead, float AheadGain = 1f, float OpenShare = 0f)
+    /// <param name="PoolLux">The light the lamp pools in sight send to the eye, lux (<see cref="LampField.Lit.PoolLux"/>); the eye adapts to what it
+    /// looks at as well as to the floor under it, so a dark gap between lit pools is metered near the pools. 0 where none is in sight.</param>
+    public sealed record Sight(float Sky, bool Sun, bool Moon, float Ahead, float AheadGain = 1f, float OpenShare = 0f, double PoolLux = 0.0)
     {
         /// <summary>Out in the open: the whole sky, the sun and the moon, and daylight ahead.</summary>
         public static readonly Sight Open = new(1f, true, true, 1f);
@@ -61,17 +63,21 @@ public static class Photometer
     {
         double daylight = GroundLux(light, skyLux);
         if (sight == null) return daylight + lampLux;
-        double standing = (sight.Sun ? SunOnGround(light) : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + lampLux;
+        // The lamp light is what lights the floor under the eye or what the pools in sight send to it, whichever is more: an
+        // incident meter facing the view, so a dark gap between lit pools meters near the pools (12-13: -6.8 beside lit
+        // pavement), and so does a walled-in spot with lit walls in sight, where the starlight it stood in left them white.
+        double viewLamps = Math.Max(lampLux, sight.PoolLux);
+        double standing = (sight.Sun ? SunOnGround(light) : 0.0) + (sight.Moon ? light.MoonLux : 0.0) + skyLux * sight.Sky + viewLamps;
         double ahead = Math.Clamp(sight.Ahead, 0.0, 1.0);
         if (ahead <= 0.0) return standing;
         double lit = daylight * Math.Clamp(sight.AheadGain, 0.0, 8.0);
-        double seen = lit + lampLux;
+        double seen = lit + viewLamps;
         // Krawczyk, Myszkowski and Seidel's equation 1 again: the eye adapts to the log-average of the view's luminance. A
         // lamp lights the street and the walls, not the sky behind them, so a view that is mostly sky is adapted to the
         // sky: looking up from a lit street the eye opens, as it does on a dark site, and the sky is seen (12-12). Without
         // lamps this is the same number, so no daylit picture moves.
         double open = Math.Clamp(sight.OpenShare, 0.0, 1.0);
-        if (lampLux > 0.0 && open > 0.0)
+        if (viewLamps > 0.0 && open > 0.0)
             seen = Math.Exp(open * Math.Log(Math.Max(lit, Sunlight.NightSkyLux)) + (1.0 - open) * Math.Log(seen));
         // The eye never adapts below the night sky's own light (Cinzano et al. 2001, 2e-4 cd/m2): starlight and airglow.
         if (ahead >= 1.0) return Math.Max(seen, Sunlight.NightSkyLux);
