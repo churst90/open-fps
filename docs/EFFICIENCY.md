@@ -522,3 +522,41 @@ What is left, at today's prices:
 The further reflections and paths Cody wants would be added on top of this unchanged; the tracing costs above are the
 price of each additional source (a source at 4096 rays and one bounce took 46 ms against a 16.7 ms frame in the
 disturbed run, so the budget, not the cores alone, is the limit).
+
+## Stage 12: the audio update off the game loop (2026-12-13)
+
+Stage 9 left the audio update as the loop's worst part: 8.4 to 8.6 ms a pass at 60 Hz, 37 to 85 ms at worst, with
+`OtherBodies.Update` (9 to 16 ms worst) beside it every iteration. The pass now runs on an `AudioUpdate` thread of its
+own. The loop publishes one immutable `Handoff` a tick (snapshot, listener, camera ears, body shelter and material,
+rider, own id, clock) with `Volatile.Write`, and the thread takes the newest. Everything else the loop calls on the
+audio side is a command queued in call order and applied before the next pass; what the loop reads back (the place,
+the camera's place, the driver's readout, temperature and rain) is published whole by the pass. Other bodies run on
+the same thread, once per handoff, before the pass. Both heads pass `audioThread: true`; tests, `AudioWarmUp` and the
+city-load lab keep the pass inline, so the replays are untouched.
+
+Measured on the busy street (Release, `graphics=cpu`, twelve cores, three runs a side, day and night): the loop's
+work 3.3 to 3.4 ms a mean iteration to 0.56 to 0.61, its worst 38 to 85 ms to 22 to 28, the rate 179 to 182 Hz to
+200 (its pace). The audio thread holds 0.33 cores and its pass keeps its old mean. A one-shot from the loop now waits
+0.65 to 3.6 ms for the pass that places it, 22 ms at worst. `AudioHandoffTests` drive the same calls inline and
+threaded and compare the emitter and step streams entry by entry: equal. The loop's worst is now the snapshot build,
+interpolation and the network decode.
+
+## Stage 13: the traced reverb's responses recycled (2026-12-13)
+
+The traced reverb made a new impulse response every trace (`LateTailIr.FromWindowed`, `SmoothTail.BuildLate`,
+`DiffuseLateIr`, `TracedReverb.ReadBack`), and they lived long enough to be promoted. Each tracer now keeps a
+`ResponsePool`. A convolver holds a response while it plays it or fades to it; the tracer retires a replaced response
+with a stamp taken from the reverb DSP's started-block count after the new one is published, and pools it once the
+finished-block count has passed the stamp and nothing holds it. The mixer takes no lock and allocates nothing. A
+stage that is freed lets go of its responses. `ResponsePoolTests` build runs of responses fresh and recycled and
+compare every sample, and check that a field being faded to is not pooled.
+
+Busy street (Release, `sec=40 warm=60`, gc-verbose, three alternated pairs): garbage 26 to 27 MB/s to 18 to 19,
+middle collections 1.0 to 1.2 a second to 0.23 to 0.28, paused 9.1 to 9.5 ms a second to 6.7. The four response sites
+are gone from the allocation trace. City login (`--city-load warm=1 sec=20 repeat=1`, engine tables off, six pairs):
+late blocks 7.7 against 10.3 on average, the worst gap unchanged at 38 to 45 ms. Bursts of engine starves (hundreds a
+second for five seconds) came on both sides alike while another agent's lab ran outside the test slots.
+
+What is left on the street: the snapshot's own entries, about 9.4 MB/s, now the largest; the engine tables' recording
+in the lab; the network's state arrays. At a login, the room flood's scratch arrays (`OpenFPS.Geometry/Triangles/
+RoomFlood.cs`): about 25 MB/s in the shared pool's rents and the flood's own grids.
