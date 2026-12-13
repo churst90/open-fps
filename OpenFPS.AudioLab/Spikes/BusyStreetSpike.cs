@@ -152,7 +152,9 @@ public static class BusyStreetSpike
         var mapping = new SoundMappingService(player);
         mapping.Initialize(sounds);
         var beacons = BeaconPreferences.InMemory();
-        foreach (var category in Beacons.Categories) beacons.Set(category, false);
+        // beacons=on: the game's defaults, as a player has them; off, the street is measured without them.
+        if (Arg(args, "beacons") != "on")
+            foreach (var category in Beacons.Categories) beacons.Set(category, false);
         world.Clock = facade.Clock; world.Hearing = facade.Hearing;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var audio = new ClientAudioSystem(facade, mapping, player, () => clock.Elapsed.TotalSeconds, beacons: beacons);

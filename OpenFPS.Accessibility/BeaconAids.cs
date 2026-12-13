@@ -445,7 +445,7 @@ public sealed class BeaconAids
     {
         var found = _found;
         found.Clear();
-        var floorBeacons = category == Beacons.Stairs ? StairCues.FloorBeacons(world) : null;
+        var floorBeacons = category == Beacons.Stairs ? FloorBeacons(world) : null;
         void Consider(AcousticBody e)
         {
             if (e.Id == skip) return;
@@ -465,8 +465,11 @@ public sealed class BeaconAids
         foreach (var e in _near) Consider(e);
         foreach (var e in _markers) Consider(e);
         found.Sort(static (a, b) => (a.D, a.Id).CompareTo((b.D, b.Id)));
-        var result = new List<(int, Vector3)>();
-        var seen = new HashSet<int>();
+        // Kept between calls: each list is walked to its end before the next category asks.
+        var result = _nearest;
+        result.Clear();
+        var seen = _seen;
+        seen.Clear();
         foreach (var f in found)
         {
             if (!seen.Add(f.Id)) continue;
@@ -474,6 +477,30 @@ public sealed class BeaconAids
             if (result.Count >= count) break;
         }
         return result;
+    }
+
+    private readonly List<(int Id, Vector3 At)> _nearest = new();
+    private readonly HashSet<int> _seen = new();
+
+    // The stairs' floor beacons, and the markers they were found from: pairing every marker with every other
+    // was 9 ms of every placement pass on the busy street, for an answer that changes only with the markers.
+    private HashSet<int>? _floorBeacons;
+    private List<(int Id, Vector3 At, Quaternion Rotation, string? Name)> _stairsFrom = new(), _stairsNow = new();
+
+    /// <summary><see cref="StairCues.FloorBeacons"/> for the markers Update found, found again only when one of
+    /// the stair markers it reads (where, which way, its name) is not as it was.</summary>
+    private HashSet<int> FloorBeacons(IAcousticWorld world)
+    {
+        _stairsNow.Clear();
+        foreach (var m in _markers)
+            if (string.Equals(m.Beacon, Beacons.Stairs, StringComparison.OrdinalIgnoreCase))
+                _stairsNow.Add((m.Id, m.Position, m.Rotation, m.Name));
+        if (_floorBeacons == null || !_stairsNow.SequenceEqual(_stairsFrom))
+        {
+            _floorBeacons = StairCues.FloorBeacons(world);
+            (_stairsFrom, _stairsNow) = (_stairsNow, _stairsFrom);
+        }
+        return _floorBeacons;
     }
 
     private void EnsureSounds()
