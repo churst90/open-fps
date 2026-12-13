@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-12
+- **Fewer stalls with the pictures on (2026-12-12).** From Cody's city run: 18 collections a second, placement passes of
+  50 to 93 ms and the audio thread under its 250 Hz. The client's world snapshots no longer copy every moving thing and
+  write positions in place (19.4 MB/s of garbage to 8.5), and the traced reverb keeps its build's buffers (16.3 to 3.9,
+  its responses equal to the bit). The search for a one-off's far echoes down a street, 30 to 76 ms a clap on the
+  placement thread, runs on a worker; the copies are heard at the same moment (within 1 ms in the new test). The stairs
+  beacon paired every stair marker with every other each pass (9 ms); it keeps the answer until a marker changes. The
+  audio thread slept the full 4 ms after each tick and ran near 205 Hz; it sleeps to a deadline now. The stale-position
+  warning names its sound and no longer counts one-shots or a train's voice held after it has gone. Nothing heard
+  changes; the wire hash and door fingerprint do not move (docs/EFFICIENCY.md, stage 8).
 - **Local adaptation read its field upside down under Vulkan (2026-12-12).** The pass added earlier today flipped the
   field texture as well as the scene on Vulkan, so each pixel took the adaptation of the mirrored row: white blotches in
   the sky at wide sizes, a ghost car on a wall, the dipped-beam cut-off and the red tail lamps washed out (two picture

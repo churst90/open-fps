@@ -50,8 +50,9 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   real-time priority (in); tiered JIT off measured as the next silent step.
 - Near engines and the draw threads (graphics session, 2026-12-12): the tables are built in parallel and a starving
   engine holds its last cycle, and an engine whose treble reaches the ear under the threshold of hearing reads its
-  table (approved by Cody, EFFICIENCY.md stage 7). Next (Cody, 2026-12-12): the client's stalls and what else holds
-  the CPU with the pictures on.
+  table (approved by Cody, EFFICIENCY.md stage 7). Then the client's stalls with the pictures on (Cody, 2026-12-12;
+  EFFICIENCY.md stage 8): the snapshot and traced reverb garbage cut, one-offs' far echoes searched on a worker, the
+  stairs beacon and the audio thread's rate fixed, unheard in the game. Next: Cody's run with them, read from the log.
 - Sean's report of 2026-12-10: four points taken that day; the rest are in docs/BACKLOG.md, "Sean's report of
   2026-12-10, the rest".
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other

@@ -278,3 +278,36 @@ second, so the first second of an arrival is unchanged. `OPENFPS_ENGINE_QUIET=0`
 the rank alone, for the A/B. Cody played the city with it on while the tables were recorded again from none and
 approved it (2026-12-12: "everything honestly sounds great"); the client logged no starve in 8 minutes. The lever is outside MixSettings (EngineDetailLevers): that file is one of the engine
 tables' sources, and a lever must not record the tables again.
+
+## Stage 8: the client's stalls with the pictures on (2026-12-12)
+
+Cody's city run with graphics on (12-12, 8 minutes) logged 18 collections a second, placement passes of 50 to 93 ms,
+the audio thread at 160 to 200 Hz of its 250, and voices placed from positions up to 4.4 s old. Measured with the
+busy street in Release (`--busy-street graphics`, dotnet-trace, 30 s): 96.9 MB/s of garbage, 7.3 collections a second
+and 25.9 ms a second paused. The largest were the client's world snapshot (ClientWorldState.BuildSnapshot, 19.4 MB/s),
+the traced reverb's builds (16.3), the crowd's first fitting in the pictures (11.9, once) and the engine tables'
+recording (9.0, only while they record).
+
+- The client's snapshots no longer copy every moving thing: DynamicEntities reads them from the snapshot's own
+  table by the shared base's ids (MovingEntities), the id lists are the base's, and each thing's position and
+  velocity are written in place in one cell (PlacedThing) instead of a new dictionary node a write. BuildSnapshot
+  19.4 to 8.5 MB/s, the interpolation's 3.8 MB/s gone. What is left is the things that differ from the base, one
+  entry each, which is the data itself.
+- The traced reverb keeps its build's scratch buffers from one trace to the next (the transform's work arrays, the 20
+  directional windows, the late window, the first-order channels): 16.3 to 3.9 MB/s, the responses equal to the bit.
+  The responses themselves are still made new: a stage crossfades from the one it holds however long it sat idle, so
+  reusing them needs a count of who holds each.
+- "one-offs" in the placement pass was the search for a one-off's copies of copies down a street (order 2 and up),
+  30 to 76 ms a clap or a door. It runs on a worker now when the triangle world is there, and its copies play in the
+  first update after: each keeps its source's start and starts early by how late it was found, so it is heard when
+  the search in line had it heard (OneOffEchoSearchTests, within 1 ms), or is dropped if that is later than its own
+  flight. One-offs after: 0 to 5 ms on the busy street. The box world's search and a moving sound's search again stay
+  in line.
+- "host" in the placement pass was the beacons: the stairs' floor beacons paired every stair marker with every other
+  each pass, 9 ms with beacons on. They are kept until a stair marker moves, turns or is renamed: 0 to 4 ms after.
+- The audio thread slept 4 ms after a tick counted in whole milliseconds, so a 0.5 ms tick counted as none and the
+  thread ran near 205 Hz with nothing else to do. It sleeps to a deadline 4 ms on from the last now.
+- The 4.4 s stale positions were a train's voice held empty for 4 s after the train left, and one-shots, which stay
+  where they happened. Neither is counted now, and the warning names the sound.
+- "voice sweep" (up to 34 ms in Cody's run) does little of its own: 6 passes over 3 ms in 40 s on the city lab, none
+  of it the mixer's lock. Its long passes are taken to be collections landing in it.
