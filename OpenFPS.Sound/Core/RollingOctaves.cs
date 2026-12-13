@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using OpenFPS.Materials;
 
@@ -106,7 +107,9 @@ public static class RollingOctaves
     {
         public readonly float Rate;
         private readonly Coefficients _c;
-        private readonly float[] _z = new float[Bands * Coefficients.Stages * 2];
+        /// <summary>The filter states by stage then band: a stage's eight bands are the sample's vector lanes.</summary>
+        private readonly float[] _z0 = new float[Coefficients.Stages * Bands];
+        private readonly float[] _z1 = new float[Coefficients.Stages * Bands];
         private uint _seed = 0x9E3779B9u;
         private readonly float[] _asked = new float[Bands];
         private readonly float[] _gain = new float[Bands];
@@ -122,31 +125,52 @@ public static class RollingOctaves
         {
             bool mixed = pulse != 0f || keep != 1f;
             if (!pressure.SequenceEqual(_asked)) Solve(pressure);
-            var c = _c.K;
-            var z = _z;
+            var c = _c;
             float sum = 0f;
             uint r = _seed ^ BitConverter.SingleToUInt32Bits(noise);
             if (r == 0) r = 0x9E3779B9u;
-            for (int i = 0; i < Bands; i++)
+            // Each band's own noise, drawn in the same order the band loop drew it.
+            Span<float> x = stackalloc float[Bands];
+            x[0] = noise;
+            for (int i = 1; i < Bands; i++)
             {
-                float x = noise;
-                if (i > 0)
-                {
-                    // xorshift32, uniform in [-1, 1) like the tyre's own noise.
-                    r ^= r << 13; r ^= r >> 17; r ^= r << 5;
-                    x = (r >> 8) * (2f / 16777216f) - 1f;
-                }
-                if (mixed) x = x * keep + pulse;
-                for (int j = 0; j < Coefficients.Stages; j++)
-                {
-                    int k = (i * Coefficients.Stages + j) * 5, s = (i * Coefficients.Stages + j) * 2;
-                    float y = c[k] * x + z[s];
-                    z[s] = c[k + 1] * x - c[k + 3] * y + z[s + 1];
-                    z[s + 1] = c[k + 2] * x - c[k + 4] * y;
-                    x = y;
-                }
-                sum += x * _c.Unit[i] * _gain[i];
+                r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+                x[i] = (r >> 8) * (2f / 16777216f) - 1f;
             }
+            if (mixed)
+                for (int i = 0; i < Bands; i++) x[i] = x[i] * keep + pulse;
+            // One stage at a time, the eight bands as vector lanes: each lane's arithmetic is the scalar
+            // loop's, the vectors only do the same work on eight bands at once. The state is kept by stage.
+            var z0 = _z0; var z1 = _z1;
+            var kb = c.KByStage;
+            int w = Vector<float>.Count;
+            for (int j = 0; j < Coefficients.Stages; j++)
+            {
+                int b0 = (j * 5 + 0) * Bands, b1 = (j * 5 + 1) * Bands, b2 = (j * 5 + 2) * Bands;
+                int a1 = (j * 5 + 3) * Bands, a2 = (j * 5 + 4) * Bands;
+                int zs = j * Bands;
+                int i = 0;
+                for (; i + w <= Bands; i += w)
+                {
+                    var xv = new Vector<float>(x[i..]);
+                    var y = new Vector<float>(kb.AsSpan(b0 + i)) * xv + new Vector<float>(z0.AsSpan(zs + i));
+                    var z1v = new Vector<float>(z1.AsSpan(zs + i));
+                    var nz0 = new Vector<float>(kb.AsSpan(b1 + i)) * xv - new Vector<float>(kb.AsSpan(a1 + i)) * y + z1v;
+                    var nz1 = new Vector<float>(kb.AsSpan(b2 + i)) * xv - new Vector<float>(kb.AsSpan(a2 + i)) * y;
+                    nz0.CopyTo(z0.AsSpan(zs + i)); nz1.CopyTo(z1.AsSpan(zs + i));
+                    y.CopyTo(x[i..]);
+                }
+                for (; i < Bands; i++)
+                {
+                    float xi = x[i];
+                    float y = kb[b0 + i] * xi + z0[zs + i];
+                    z0[zs + i] = kb[b1 + i] * xi - kb[a1 + i] * y + z1[zs + i];
+                    z1[zs + i] = kb[b2 + i] * xi - kb[a2 + i] * y;
+                    x[i] = y;
+                }
+            }
+            for (int i = 0; i < Bands; i++)
+                sum += x[i] * c.Unit[i] * _gain[i];
             _seed = r;
             return sum;
         }
@@ -218,6 +242,8 @@ public static class RollingOctaves
         public const int Stages = 2 * Sections;
 
         public readonly float[] K = new float[Bands * Stages * 5];
+        /// <summary>The same coefficients by stage then band then b0 b1 b2 a1 a2, so a stage's bands load as one vector.</summary>
+        public readonly float[] KByStage = new float[Stages * 5 * Bands];
         public readonly float[] Unit = new float[Bands];
         // Each band's share of its power falling in each octave, row the octave, column the band.
         public readonly double[] Share = new double[Bands * Bands];
@@ -258,6 +284,11 @@ public static class RollingOctaves
                 }
                 Unit[i] = (float)(1 / Math.Sqrt(Math.Max(1e-30, e / 3)));
             }
+            // The sample loop's layout, filled once after every band's coefficients are set.
+            for (int i = 0; i < Bands; i++)
+                for (int j = 0; j < Stages; j++)
+                    for (int q = 0; q < 5; q++)
+                        KByStage[(j * 5 + q) * Bands + i] = K[(i * Stages + j) * 5 + q];
             Leakage(rate);
         }
 

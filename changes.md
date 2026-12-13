@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-12-13
+- **The sound's CPU, measured; two exact cuts (2026-12-13).** Stage 11. On the busy street the sound's threads total
+  8.4 to 8.6 cores here (EngineRender 4.1 to 4.3, AcousticWorkerT 1.0, engine-table recording 0.9, .NET pool 0.5,
+  mixer 0.44, TracedReverb 0.38); the game's cached tables take the 0.9 away. The tyre octave bank now filters its
+  eight bands as vector lanes (Bank.Next, 20 % fewer samples in a matched engine-bench trace) and a backward waveguide
+  with no steepening skips its delay division (WaveLine.Write, 18 % fewer), both bit-identical: the lab's nine engine
+  renders pass `--pool-cost diff` unchanged and the three replays plus PlacementThread pass (53 passed, 3 skipped).
+  The fused CombustionGas temperature solve was tried and left out (bit-identical but slower). Halving without changing
+  a sample was not reachable and is the question this run stops on (docs/EFFICIENCY.md, stage 11).
+
 ## 2026-12-12
 - **Fewer stalls with the pictures on (2026-12-12).** From Cody's city run: 18 collections a second, placement passes of
   50 to 93 ms and the audio thread under its 250 Hz. The client's world snapshots no longer copy every moving thing and

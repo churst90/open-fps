@@ -112,9 +112,15 @@ internal sealed class WaveLine
     {
         if (!float.IsFinite(v)) v = 0f;
         // Clamped: beyond about +150 % the acoustics this rides on means nothing.
-        float speedUp = 1f + Math.Clamp(_kappa * v, -0.4f, 1.5f);
-        double d = _d0 / speedUp;
-        if (d < MinDelay) d = MinDelay;
+        // A line with no steepening (every backward line) has a constant delay: no ratio to work out.
+        double d;
+        if (_kappa == 0f) d = _d0;
+        else
+        {
+            float speedUp = 1f + Math.Clamp(_kappa * v, -0.4f, 1.5f);
+            d = _d0 / speedUp;
+            if (d < MinDelay) d = MinDelay;
+        }
         // A pipe is read and then written within one step, so "now" for the write is the sample just
         // read: the delay is then exactly what SetDelay asked for.
         double tau = (_time - 1) + d;

@@ -311,3 +311,77 @@ recording (9.0, only while they record).
   where they happened. Neither is counted now, and the warning names the sound.
 - "voice sweep" (up to 34 ms in Cody's run) does little of its own: 6 passes over 3 ms in 40 s on the city lab, none
   of it the mixer's lock. Its long passes are taken to be collections landing in it.
+
+## Stage 11: the sound's CPU (2026-12-13)
+
+Cody's city run (12-12) put the sound at 6 of the client's 10 cores: EngineRender 3.0 to 3.7, AcousticWorkerT 1.2,
+.NET's thread pool 0.7 to 0.8, the FMOD mixer 0.5 to 0.6 and TracedReverb 0.47. The target was half of that with every
+sample unchanged. The exact cuts below are real and safe; together they are about 2 to 3 % of the engine's CPU, and the
+census cannot resolve them on the busy street. Halving the sound without changing a sample was not reachable: the cost
+is per-sample engine arithmetic, Steam Audio's native tracing and the mixer's native HRTF, and each exists to make the
+samples that are heard.
+
+Measured on 2026-12-13, Release AudioLab, this branch (HEAD 404e069b) against its own baseline, the busy street
+(`--busy-street out=DIR sec=40 warm=10 info`), pinned to cores 12-23 at nice 10 with both test slots held, three runs
+each. The machine was shared with three other agents' builds, and the street's live content differs run to run
+(41 cars, 9 borrowed, 24 machines in Cody's run), so a run more than 25 % off its pair was taken as disturbed:
+
+| | Run 1 | Run 2 | Run 3 | EngineRender | AcousticWorkerT | engine tables | .NET TP | mixer | TracedReverb |
+|---|---|---|---|---|---|---|---|---|---|
+| Before | 8.54 | 8.41 | 5.73 (disturbed) | 4.12-4.17 | 1.02-1.03 | 0.91-0.92 | 0.47-0.53 | 0.42 | 0.36-0.37 |
+| After | 8.54 | 6.49 (disturbed) | 8.61 | 4.20-4.31 | 0.99-1.01 | 0.89-0.90 | 0.48 | 0.44 | 0.38-0.39 |
+
+The two agreeing runs on each side put the whole sound at 8.4 to 8.6 cores here, unmoved; the lab's engine-table
+recording (0.89 to 0.92 of that) is the game's cached tables and does not appear in Cody's census. The before run 3 was
+the disturbed one: the acoustic simulation reported a ray budget exceeded and the render pool had 2.78 cores. The
+after run 2 was disturbed the same way (46 ms simulation, 0.66 acoustic, 3.13 engine).
+
+The engine-only bench (`--pool-cost offline voices=16 sec=10`, one thread) is where the methods rank: 2.67
+core-seconds per second of sound at the quietest baseline run (167 ms per voice-second), with StepLive 33.2 %, WaveLine
+11.9 %, TemperatureFromEnergy 10.4 %, SolveValve 6.2 %, ExhaustNetwork.Step 5.8 %, RollingOctaves.Bank.Next 5.4 %,
+Synthesize 3.9 %, CombustionGas.EnergyBurned 2.9 %, EnergyAt 2.7 % and EnthalpyAt 2.3 %. The shared machine put the
+same bench's wall time anywhere from 2.3 to 4.0 core-seconds during these runs, so only shares of a matched trace are
+used. Two matched 10 s traces of that bench (same 16 voices, before and after) kept the same total samples (65,843 and
+65,668) and moved two leaves: Bank.Next 1,822 to 1,448 samples (-20 %) and WaveLine.Write 3,711 to 3,028 (-18 %).
+
+- `RollingOctaves.Bank.Next` now filters one stage at a time with the eight octave bands as `Vector<float>` lanes,
+  from a coefficient table stored stage-major. The noise stays one xorshift draw per band in the same order, each
+  lane's arithmetic is the scalar loop's expression in the same order, and the band sum is unchanged. This is the
+  tyre's octave bank, run twice a sample for every car and machine.
+- `WaveLine.Write` skips the delay ratio and its division for a line with no steepening (every backward line): the
+  delay is the constant `_d0`, and the crossing test, interpolation and output are the same.
+- Tried and left out: fusing `CombustionGas.Temperature`'s energy and cp species evaluations into one helper. It was
+  bit-identical but added about 3,600 samples to the same 10 s trace (the helper did not inline and its tuple stayed
+  live across the products), so the fused version is not in this commit.
+
+The output is equal to the bit: `--pool-cost render` of the lab's nine engine scenes (v8 idle and rev, i4 distant, bus
+idle and pullaway, truck distant, bike rev, F1 lap, pickup inside) before and after is `--pool-cost diff`'s "Every
+render bit-identical", and `EmitterStreamReplayTests`, `SpokenLinesReplayTests`, `RenderFingerprintTests` and
+`PlacementThreadTests` pass unchanged (53 passed, 3 skipped). `RollingOctavesTests` and `EngineHeatFromFuelTests` pass
+(24).
+
+What is left, at today's prices:
+
+1. Full-engine per-sample integration: StepLive, the waveguides, the temperature solve, the valves and the two
+   networks, 60 % of the engine bench. Every sample is heard and the cost is mostly `sinf/cosf/sqrtf` per cylinder and
+   Newton/regula-falsi solves. A lower engine rate, more table detail, or fewer full engines changes what is heard.
+   All engines reduced, for scale: 2.67 to 1.14 core-seconds per second of sound on the same bench (-57 %), with the
+   audible difference stage 7 measured and Cody accepted only for the quiet ones.
+2. Acoustic tracing: the Steam Audio simulators behind AcousticWorkerT (about 0.7 of its 1.0 to 1.2 cores; the group
+   is the worker, the main simulator, TracedEchoes' 2, LateField's 1 and up to 7 traced-reverb buses' 2 each, whose
+   native threads inherit the name, 19 or more of the 29), plus `EngineReflections.FindAll` and the unindexed snapshot
+   copy on the thread pool (0.47 to 0.53 cores). Fewer rays, bounces or traces per second is a different reflection.
+3. The mixer's own callback: native HRTF through Steam Audio (`SteamAudioDsp.RenderCore`, 1.05 % of all samples) and
+   the tails' convolutions (TailWorker 0.23 to 0.25, TracedReverb 0.36 to 0.39), native work that is the sound.
+4. Threads: EngineRender runs 12 workers in the game and 6 in the lab; the sampled workers were about 90 % busy with
+   synthesis, so fewer would not do the same work in the same time. TailWorkers runs 2 at Highest, polling every 1 ms
+   (0.23 to 0.25 cores with the convolutions); waking them from a job signal instead is untried because the mixer must
+   not take a lock. The 12 render workers on 24 hardware threads and the 29 AcousticWorkerT threads (the native
+   simulators included) are threads, not cores: their CPU is the work above.
+5. Small exacts left: the tyre level and cutoff are computed twice per sample (once per axle) from the same speed;
+   `Spectrum.Fft` runs for each voice's 4-per-second level check; `SolveValve` recomputes `OrificeFor` and the two
+   square roots per solve. None was measured above the noise.
+
+The further reflections and paths Cody wants would be added on top of this unchanged; the tracing costs above are the
+price of each additional source (a source at 4096 rays and one bounce took 46 ms against a 16.7 ms frame in the
+disturbed run, so the budget, not the cores alone, is the limit).
