@@ -439,3 +439,12 @@ The rate target (halved again) is not met within these files. What is left on th
 
 Nothing heard changes: the guards were run as before, the wire hash and the door fingerprint do not move. Server GC
 changes no value any system reads; it changes where the managed heaps are and how often they are collected.
+
+Checked at the merge against the mixer, since stage 3 left a larger gen0 for its longest pause: the city login
+(`--city-load warm=1 sec=20 repeat=1`, engine tables off, Release, twelve cores), workstation and server GC
+alternated five times, one run on each side thrown out as disturbed (a 249 ms and a 488 ms stall, neither a
+collection). Over the other four of each: blocks late 11, 4, 5, 3 against 8, 2, 3, 2; engine starves 26, 11, 0,
+13 against none; paused 511 to 641 ms in all against 100 to 224; the worst gap between blocks 40, 48, 40, 41 ms
+against 71, 50, 53, 43; the longest collection 14 to 26 ms against 33 to 66. Server GC is kept for fewer late
+blocks and no starves, at about 10 ms more on the worst gap. `DOTNET_gcServer=0` puts the workstation collector
+back for one run, without a build.
