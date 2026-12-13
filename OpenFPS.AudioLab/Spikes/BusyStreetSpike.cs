@@ -6,6 +6,7 @@ using OpenFPS.Audio.Core;
 using OpenFPS.Audio.Data;
 using OpenFPS.Audio.Fmod;
 using OpenFPS.Client.Core;
+using OpenFPS.Client.Core.Session;
 using OpenFPS.Client.Services;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
@@ -301,9 +302,9 @@ public static class BusyStreetSpike
             audioThread.Start();
         }
         double lastInterpolation = clock.Elapsed.TotalSeconds;
-        // With the pictures the lab keeps the game's old loop shape: a 5 ms sleep after the tick, not the audio
-        // benches' 2 ms, so the pictures' per-iteration cost is measured at the rate the game ran it at.
-        int sleepMs = graphics != null ? 5 : 2;
+        // With the pictures the lab keeps the game's loop shape: its deadline (200 Hz), not the audio benches'
+        // 2 ms sleep, so the pictures' per-iteration cost is measured at the rate the game ran them at.
+        var pacer = graphics != null ? new GameLoopPacer() : null;
         try
         {
             while (clock.Elapsed.TotalSeconds < end)
@@ -372,7 +373,10 @@ public static class BusyStreetSpike
                     refused.Clear();
                 }
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.wait"))
-                    Thread.Sleep(sleepMs);
+                {
+                    if (pacer != null) pacer.Wait();
+                    else Thread.Sleep(2);
+                }
                 work.Dispose();
             }
         }

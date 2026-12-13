@@ -263,6 +263,7 @@ internal static partial class GtkClientProgram
         var _lastLoopReport = DateTime.Now;
         int _loopIterations = 0;
         double _worstLoopMs = 0;
+        var pacer = new GameLoopPacer();
 
         while (true)
         {
@@ -326,7 +327,7 @@ internal static partial class GtkClientProgram
             }
 
             using (OpenFPS.Geometry.PerfProbe.Measure("loop.wait"))
-                Thread.Sleep(5);
+                pacer.Wait();
         }
     }
 

@@ -138,6 +138,7 @@ public class ClientRunner
         var lastReport = DateTime.Now;
         int iterations = 0;
         double worstMs = 0;
+        var pacer = new GameLoopPacer();
 
         while (_isRunning)
         {
@@ -199,7 +200,7 @@ public class ClientRunner
             }
 
             using (PerfProbe.Measure("loop.wait"))
-                Thread.Sleep(5);
+                pacer.Wait();
         }
     }
 
