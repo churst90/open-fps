@@ -742,7 +742,7 @@ and tail lamps pushed toward white). OpenGL, which the earlier checks used, has 
 `The_open_sky_is_not_brightened_by_local_adaptation_at_any_size` (2160x900 and 777x501, a dark ground under a noon sky)
 fail with the faulty library by 30 levels and pass with this one.
 
-Gamut headroom (2026-12-12, branch night-sky-3). The lift scales the colour by moved/y, set by luminance. A saturated red
+Gamut headroom (2026-12-12, branch night-sky-3). The lift scales the colour by moved/y, set by luminance. A saturated red The meter's night floor and surround (2026-12-12, night-sky-3). The open-view branch of Photometer.Lux had no floor: with the moon down and no lamp lighting the eye's floor the exposure fell to 1e-9 lux (EV -31) and every lit surface blew to white. It now never adapts below the night sky's light (Sunlight.NightSkyLux, 2e-4 cd/m2, Cinzano et al. 2001). The lamps' light on the eye (LampField.Lit.EyeLux) is also at least the log-average of the lamps' light over a ring of level points 3 and 8 m round it, so a spot between two street lights is metered by the pavement it looks at. The lab (live=0, hour 21, day 345) meters the spawn at EV 3.5 and the live blow-out was not reproduced; the white seen there is the lit garage interior, 17 percent of the frame.
 lamp has low luminance with its red channel already near the top, so the scale pushed red past white; red clipped while
 green and blue kept rising and the lamp went pink (a car-pack tail lamp read <255, 160, 162>). A lift is now limited so
 the largest channel does not pass white: scale = min(scale, max(1, white / max(r, g, b))). Darkening is untouched.

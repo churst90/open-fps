@@ -377,11 +377,14 @@ public static class PictureSpike
                     {
                         drawing.Attach(renderer);
                         var lived = Stopwatch.StartNew();
+                        int lastReport = -1;
+                        drawing.SetWorldTime(hour, day, 1000.0);
                         while (!liveStop)
                         {
                             double t = lived.Elapsed.TotalSeconds;
                             drawing.Update(new ClientGraphicsSystem.Pose(eye + flat * (float)(speed * t), pose.Forward), snap, -1,
                                            t + 1000.0, wind, args.Contains("nofire") ? double.NaN : t + 5000.0);
+                            if ((int)t != lastReport) { lastReport = (int)t; Console.WriteLine($"  t={t:F0}s {drawing.ExposureReport()}"); }
                             Thread.Sleep(8);
                         }
                         drawing.Detach();

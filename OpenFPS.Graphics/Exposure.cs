@@ -73,7 +73,8 @@ public static class Photometer
         double open = Math.Clamp(sight.OpenShare, 0.0, 1.0);
         if (lampLux > 0.0 && open > 0.0)
             seen = Math.Exp(open * Math.Log(Math.Max(lit, Sunlight.NightSkyLux)) + (1.0 - open) * Math.Log(seen));
-        if (ahead >= 1.0) return seen;
+        // The eye never adapts below the night sky's own light (Cinzano et al. 2001, 2e-4 cd/m2): starlight and airglow.
+        if (ahead >= 1.0) return Math.Max(seen, Sunlight.NightSkyLux);
         return Math.Exp((1.0 - ahead) * Math.Log(Math.Max(standing, Sunlight.NightSkyLux))
                         + ahead * Math.Log(Math.Max(seen, Sunlight.NightSkyLux)));
     }

@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-12
+- **The meter has a night floor and looks round the eye (2026-12-12).** The open-view branch of Photometer.Lux returned the
+  bare sum of light, which with the moon down and no lamp at the eye floored at 1e-9 lux (EV -31); it now holds at the night
+  sky's light (2e-4 cd/m2, Cinzano et al. 2001). The lamps' light on the eye is also at least the log-average over a ring of
+  level points 3 and 8 m round it. The log line "Graphics: exposure ..." gives the meter's inputs (day, sky, sun, moon, lamps,
+  sight, aimed and applied EV). C# only: no library change, wire hash 93dc3f17502a and door fingerprint unchanged.
 - **A lifted red lamp stays red (2026-12-12).** The local adaptation scaled a colour by its luminance gain, so a saturated
   lamp whose red was already at white clipped in red while green and blue rose and it went pink (the pack_sport tail lamps
   read <255, 160, 162>). A lift now stops where the largest channel reaches white. New test: a red lamp in the dark is no

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Numerics;
 using OpenFPS.Astronomy;
@@ -600,6 +601,29 @@ public sealed class ClientGraphicsSystem
             e.X, e.Y, e.Z, heading, pitch, hour, ambient, lit.Lamps.Count, reach, glows.Length, fireReach,
             counts.Item1 - was.Lit, counts.Item2 - was.Made, counts.Item3 - was.Removed,
             counts.Item4 - was.Worlds, counts.Item5 - was.Gone, counts.Item6 - was.New, counts.Item7 - was.Built);
+        LogExposure(lit);
+    }
+
+    // What the exposure was made from, so a picture blown white or gone black can be told apart: the sky and the moon, the
+    // lamps' and fires' light at the eye, what the eye sees, and the exposure aimed at and applied.
+    private void LogExposure(LampField.Lit lit) => Serilog.Log.Information("Graphics: {Report}", ExposureReport(lit));
+
+    /// <summary>The numbers the exposure is made from, in a sentence (the lab prints it too).</summary>
+    public string ExposureReport() => ExposureReport(null);
+
+    private string ExposureReport(LampField.Lit? litNow)
+    {
+        var lit = litNow ?? Volatile.Read(ref _lit);
+        if (Volatile.Read(ref _light) is not { } light) return "exposure: no light yet";
+        double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
+        double fireLux = Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0;
+        var sight = Volatile.Read(ref _sight);
+        var mode = Pictures.Exposure;
+        double target = Photometer.TargetEv100(mode, light, skyLux, lit.EyeLux + fireLux, sight);
+        return string.Create(CultureInfo.InvariantCulture,
+            $"exposure {mode}, world day {_baseDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
+            + $"lamps {lit.EyeLux:G3} lux at the eye, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
+            + $"open {sight.OpenShare:F2}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
     }
 
     /// <summary>
