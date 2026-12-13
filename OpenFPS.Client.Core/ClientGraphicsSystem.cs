@@ -619,12 +619,12 @@ public sealed class ClientGraphicsSystem
         if (Volatile.Read(ref _light) is not { } light) return "exposure: no light yet";
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
         double fireLux = Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0;
-        var sight = Volatile.Read(ref _sight);
+        var sight = Volatile.Read(ref _sight) with { PoolLux = lit.PoolLux };
         var mode = Pictures.Exposure;
         double target = Photometer.TargetEv100(mode, light, skyLux, lit.EyeLux + fireLux, sight);
         return string.Create(CultureInfo.InvariantCulture,
             $"exposure {mode}, world day {_baseDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
-            + $"lamps {lit.EyeLux:G3} lux at the eye, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
+            + $"lamps {lit.EyeLux:G3} lux at the eye, pools in sight {lit.PoolLux:G3} lux, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
             + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
     }
 
@@ -868,9 +868,10 @@ public sealed class ClientGraphicsSystem
     private void UpdateExposure(SkyLight light, double now)
     {
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
-        double nearLux = Volatile.Read(ref _lit).EyeLux + (Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0);
+        var lit = Volatile.Read(ref _lit);
+        double nearLux = lit.EyeLux + (Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0);
         var mode = Pictures.Exposure;
-        double target = Photometer.TargetEv100(mode, light, skyLux, nearLux, Volatile.Read(ref _sight));
+        double target = Photometer.TargetEv100(mode, light, skyLux, nearLux, Volatile.Read(ref _sight) with { PoolLux = lit.PoolLux });
         double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
         _exposureEv = Photometer.Adapt(_exposureEv, target, seconds, mode);
         _exposureAt = now;
@@ -1735,7 +1736,7 @@ public sealed class ClientGraphicsSystem
             scene.FiresLook(0f, FireLight.Colour);
         }
         float ev = (float)Photometer.TargetEv100(mode, light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
-                                                  world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux));
+                                                  world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux) with { PoolLux = lit.PoolLux });
         scene.ExposureEv100(ev);
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
         scene.HiddenLight(HiddenLightOf(light, sky));

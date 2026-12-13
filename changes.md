@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-12-13
+- **The meter sees the lit pools (2026-12-13).** From Cody's night recordings in the city: with no lamp lighting the floor
+  under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view, and every pool came out
+  ten stops over and white. The eye adapts to what it sees as well as to the floor under it, so the light the lamp pools in
+  sight send to the eye now counts in the view's lamp light, the larger of that and the floor's. In the lab at the two
+  dark spots the meter reads 0.7 and 1.5 instead of -6.9; where a lamp already lit the floor it reads about two stops
+  higher (6.1 and 5.7 instead of 4.2 and 3.6). The exposure log line gives the pools' lux. Steady mode leaves them out, as
+  it leaves out what the eye looks at. Nothing is heard; the wire hash and door fingerprint do not move.
+
 ## 2026-12-12
 - **Fewer stalls with the pictures on (2026-12-12).** From Cody's city run: 18 collections a second, placement passes of
   50 to 93 ms and the audio thread under its 250 Hz. The client's world snapshots no longer copy every moving thing and

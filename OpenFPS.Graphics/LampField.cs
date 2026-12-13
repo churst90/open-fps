@@ -29,6 +29,9 @@ public sealed class LampField
     {
         /// <summary>The ids of drawn lamps too faint beside the daylight at the eye to show a shadow: drawn without a shadow map.</summary>
         public IReadOnlySet<int> Faint { get; init; } = new HashSet<int>();
+
+        /// <summary>What the pools in sight send to the eye, lux: an incident meter at the eye facing the view (0 when none is in sight).</summary>
+        public double PoolLux { get; init; }
     }
 
     /// <summary>
@@ -255,6 +258,7 @@ public sealed class LampField
         var glass = new SkyView.ThroughGlass();
         var seen = new List<Lamp>(Drawn);
         var hidden = new List<Lamp>(Drawn);
+        double poolLux = 0.0;
         for (int k = 0; k < pools.Count && k < Sighted && seen.Count < Drawn; k++)
         {
             var lamp = land ? Landed(pools[k].Index, world) : All[pools[k].Index];
@@ -263,7 +267,7 @@ public sealed class LampField
             // Stopped short of the pool, which lies on the face the light landed on.
             bool sight = world == null || d < 0.1f
                          || !world.Any(eye, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref glass);
-            if (sight) seen.Add(lamp);
+            if (sight) { seen.Add(lamp); poolLux += pools[k].Lux; }
             else if (hidden.Count < Drawn) hidden.Add(lamp);
         }
         for (int k = 0; seen.Count < Drawn && k < hidden.Count; k++) seen.Add(hidden[k]);
@@ -275,6 +279,6 @@ public sealed class LampField
         if (floor > Lamp.FadeLux)
             foreach (var lamp in seen)
                 if (lamp.PoolFacing(eye) < floor) faint.Add(lamp.Id);
-        return new Lit(seen, eyeLux) { Faint = faint };
+        return new Lit(seen, eyeLux) { Faint = faint, PoolLux = poolLux };
     }
 }

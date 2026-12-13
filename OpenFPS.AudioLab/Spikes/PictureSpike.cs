@@ -147,11 +147,11 @@ public static class PictureSpike
                 var fwd = new Vector3(MathF.Sin(hd) * MathF.Cos(pt), MathF.Sin(pt), MathF.Cos(hd) * MathF.Cos(pt));
                 var chosen = lamps.Choose(at, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry, true);
                 var cube = ClearSky.Make(sky.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
-                var sight = SkyView.SightOf(snap.Geometry, at, sky, fwd, cube.HorizontalLux);
+                var sight = SkyView.SightOf(snap.Geometry, at, sky, fwd, cube.HorizontalLux) with { PoolLux = chosen.PoolLux };
                 double evEye = Photometer.TargetEv100(ExposureMode.Eye, sky, cube.HorizontalLux, chosen.EyeLux, sight);
                 double evGentle = Photometer.TargetEv100(ExposureMode.Gentle, sky, cube.HorizontalLux, chosen.EyeLux, sight);
                 Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                    $"  meter {q[0]:F1},{q[1]:F1} heading {q[2]:F0}: {chosen.Lamps.Count} lamps, lamp lux at the eye {chosen.EyeLux:G3}, sight sky {sight.Sky:F2} ahead {sight.Ahead:F2} "
+                    $"  meter {q[0]:F1},{q[1]:F1} heading {q[2]:F0}: {chosen.Lamps.Count} lamps, lamp lux at the eye {chosen.EyeLux:G3}, pools in sight {chosen.PoolLux:G3} lux, sight sky {sight.Sky:F2} ahead {sight.Ahead:F2} "
                     + $"gain {sight.AheadGain:F2} open {sight.OpenShare:F2}; EV100 eye {evEye:F2}, gentle {evGentle:F2}"));
             }
             return 0;

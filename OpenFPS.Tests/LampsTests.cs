@@ -193,6 +193,34 @@ public class LampsTests
     }
 
     [Fact]
+    public void An_eye_in_the_dark_between_two_lit_pools_meters_near_the_pools_not_the_moon()
+    {
+        // 12-13 at night in the city: no lamp lit the floor under the eye, so the meter aimed at the moon's -6.8 with lamp-lit
+        // pavement in full view and every pool came out ten stops over. The eye adapts to the pools it sees as well.
+        var a = new LampField.Fixture(1, "lights_corridor", new Vector3(-15f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var b = new LampField.Fixture(2, "lights_corridor", new Vector3(15f, 1.5f, 0f), Quaternion.Identity, new Vector3(2f, 3f, 2f));
+        var field = LampField.From(new[] { a, b });
+        var night = ClientGraphicsSystem.LightAt(0f, 1);
+        var world = Slab("Concrete");
+        double sky = 0.0001;
+        var level = new Photometer.Sight(1f, false, true, 1f, 1f, 0.1f);
+
+        var gap = field.Choose(new Vector3(0f, 1.6f, 0f), 0.1, false, world);
+        Assert.Equal(0.0, gap.EyeLux);
+        Assert.True(gap.PoolLux > 0.0);
+        double moon = Photometer.TargetEv100(ExposureMode.Eye, night, sky, gap.EyeLux, level);
+        double seen = Photometer.TargetEv100(ExposureMode.Eye, night, sky, gap.EyeLux, level with { PoolLux = gap.PoolLux });
+        // Standing under a panel, in its pool (a panel overhead lights the eye far more than a pool seen from 15 m, so a few stops apart).
+        var under = field.Choose(new Vector3(-15f, 1.6f, 0f), 0.1, false, world);
+        Assert.True(under.EyeLux > 0.0);
+        double inPool = Photometer.TargetEv100(ExposureMode.Eye, night, sky, under.EyeLux, level with { PoolLux = under.PoolLux });
+        Assert.True(seen - moon > 3.0, $"the pools in view moved the meter {seen - moon:F2} stops from the moon's {moon:F2}");
+        Assert.True(Math.Abs(inPool - seen) < 6.0, $"in the gap {seen:F2}, in a pool {inPool:F2}, the moon alone {moon:F2}");
+        // No pools in sight, nothing changes: the moonlit dark is the number it was.
+        Assert.Equal(moon, Photometer.TargetEv100(ExposureMode.Eye, night, sky, 0.0, level with { PoolLux = 0.0 }), 9);
+    }
+
+    [Fact]
     public void A_lamp_far_below_the_daylight_on_the_eye_is_drawn_without_a_shadow_map()
     {
         // A corridor's panel under open sky at noon puts a few hundred lux where the sun puts a hundred thousand: its
