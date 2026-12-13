@@ -331,6 +331,7 @@ public static class PictureSpike
                     Console.WriteLine($"  run: {taken.Count(t => t != null)} of {run} frames in {runClock.ElapsedMilliseconds} ms");
                 }
                 if (args.Contains("noglare")) scene.Glare(false);
+                if (args.Contains("nolocal")) scene.LocalAdaptation(false);
                 if (args.Contains("noao")) scene.AmbientOcclusion(false);
                 if (Arg(args, "cascades") is { } cascadeArg) scene.SunShadows(cascades: uint.Parse(cascadeArg));
                 if (Arg(args, "scale") is { } scaleArg) scene.RenderScale(float.Parse(scaleArg, CultureInfo.InvariantCulture));

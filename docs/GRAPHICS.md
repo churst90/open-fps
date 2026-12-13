@@ -719,18 +719,59 @@ game's Gentle mode: looking 40 degrees up the sky goes from 5 to about 45 of 255
 the road's foreground goes from 148 to 188 and the sky from 8 to 11, and at the level 3.3 EV100 against 4.0. Main Street
 at 23 h, pitch 25: EV100 3.5 to 2.0. Dusk and noon are the numbers they were.
 
-What this does not do: a level view from a lit street still draws the sky near black. A lit road is 1000 times the sky, and
-an 8-bit picture of both at one exposure keeps the sky at 4 or 5 of 255. The eye sees both because it adapts locally;
-that is a local tone operator (Reinhard and Devlin 2005's photoreceptor model, or Ward Larson's histogram adjustment),
-a change to the native renderer's post stage, not tried here. The eye's colour loss in the dark (CIE 191 mesopic
-photometry) would favour the sky's blue over the lamps' orange by a factor of about two, left for stage 10. Veiling
-glare (Van den Berg, 8.6 per cent, the picture takes 3) also washes the sky near lamps, as it does a real eye's.
+What this did not do: a level view from a lit street still drew the sky near black. A lit road is 1000 times the sky, and
+an 8-bit picture of both at one exposure keeps the sky at 4 or 5 of 255. The eye sees both because it adapts locally.
+That is the next section. The eye's colour loss in the dark (CIE 191 mesopic photometry) would favour the sky's blue over
+the lamps' orange by a factor of about two, left for stage 10. Veiling glare (Van den Berg, 8.6 per cent, the picture
+takes 3) also washes the sky near lamps, as it does a real eye's.
 
 Stars and the moon. Stars are not drawn: the Yale Bright Star Catalogue is 9 110 stars (about 300 KB), but the cube map
 is 32 texels a side and a star is a point under a minute of arc, so they need their own point layer in the native renderer
 with magnitude-to-radiance and the sky's brightness limiting them (a lit street's limit is about magnitude 3). The moon
 is a directional light the host hands Filament; no disc is drawn by the sky cube. A picture at hour 0, day 358 (full moon),
 facing south at 30 degrees up shows no disc, and the exposure there is the lamps' (EV100 4.0).
+
+### Local adaptation, as built (2026-12-12)
+
+What it is. The native renderer draws the scene in three passes now: the scene into a half-float target in linear light,
+exposed but not tone-mapped; a quarter-size log2-luminance image of it, whose mip chain is the log-mean luminance of
+every square of the picture; and the post pass, which lifts or lowers each pixel by a share of how far its surround lies
+outside the range the screen shows, and then does what Filament's post stage did, glare, tone curve, FXAA and scaling.
+Filament 1.81 has no spatial tone-mapping hook (its ColorGrading is a per-pixel table), so the three views are the way
+in. Each of the three is cheap: the log image is a quarter of the pixels, its mips are the hardware's, and the post pass
+reads the field at 25 points.
+
+The law, from the eye. The field a pixel adapts to is the log-mean luminance of its surround, as Reinhard and Devlin
+(2005, "Dynamic range reduction inspired by photoreceptor physiology") take it, over 2, 5 and 10 degrees, the extent of
+the eye's local adaptation. The surround is the bilateral filter of Durand and Dorsey (2002, "Fast bilateral filtering
+for the display of high-dynamic-range images"): each sample counts by its distance (a Gaussian of 5 degrees) and by how
+near its log-luminance lies to the pixel's own (a Gaussian of 0.4 in log10, their figure). A dark sky is therefore not
+averaged with the lit road beside it, and the road is not with the sky, so nothing is a halo of its neighbour. Their
+paper's base-detail split is not used: the detail stays whole, and only the pixel's level moves, by the base layer's
+excess. The bilateral grid of Chen, Paris and Durand (2007) would give the same filter faster on a large kernel; at 25
+points per pixel it is not needed, and exposure fusion (Mertens, Kautz and Van Reeth 2007; Wronski 2022) wants several
+exposures of the scene, which a game would draw several times.
+
+The range and the share. The screen shows five stops below white: a lit office's display holds about 1:30 to 1:100,
+and below that a picture is lost in the room's own reflection. A field above white or below that lower edge is taken
+back by a share of the excess in stops; the share is 0.7, the exponent of the cone's response to its field (Valeton and
+van Norren 1983, 0.7), the eye taking up that much of a change in its field. Only the part of a pixel's light up to white
+moves (a lamp's brighter energy is left to the glare it makes), and within the range nothing moves, so a day's shade and
+sun, which lie within five stops, are the pictures they were. There is no knob per scene.
+
+Measured, hour 21, day 345, 1280x800, mean of the top fifth of the picture, red/green/blue of 255 (before, after):
+street level at pitch 10, sky 15.4 to 31.0, the road at the bottom 210 and 211; pitch 0, 31 to 46, road 239 and 239;
+pitch 40, 61 to 74; Main St at 23 h, 33 to 58; the dark spot at 480, 480, 21 h, 55 to 61. Dusk (17 h) 39 to 47; noon and
+morning do not move (under 1 of 255); the garage at 13 h keeps its top and bottom, and its dim middle band (under the deck)
+goes from 54 to 63, as a field that dark is lifted. The lamps' glows
+are back at about their size before the exposure fix, and no ring or halo is seen round a lamp, a pole or the roofline.
+GPU time at 2560x1600 with the fast card (OpenGL): 2.4 ms a frame with the pass, 2.5 ms for the library without it, so
+it is not measurable against the frame's own noise (budget 1 ms). Nothing runs on the CPU render thread beyond three
+calls to set up the views. `Scene.LocalAdaptation(false)` turns it off, and `--picture nolocal` in the lab, for the same
+library's before picture.
+
+What it does not do: stars and the moon's disc are not drawn, as above; the lifted sky is the sky's own colour at about
+two to three times its level, so it shows the glow of the town and not a starfield.
 
 ### The day's colour, as built (2026-12-12)
 

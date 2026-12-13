@@ -133,6 +133,17 @@ public sealed class Scene : IDisposable
     }
 
     /// <summary>
+    /// The eye's local adaptation on or off (docs/GRAPHICS.md, "Local adaptation"): a dark sky beside a lit road is
+    /// lifted, a bright field is lowered, by a share of how far its surround lies outside the range the screen shows.
+    /// False if the graphics library is older than this call: the picture is then as it was without it.
+    /// </summary>
+    public bool LocalAdaptation(bool on)
+    {
+        try { F.ofg_local_adaptation(_handle, on ? 1 : 0); return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    /// <summary>
     /// The radiance of the sky the town hides, linear cd/m2 for an albedo of 1 (<see cref="ClearSky.TownLight"/>): what an
     /// open face takes where buildings cover its sky. False if the graphics library is older than this call: the hidden
     /// sky is then dark, as it was.
