@@ -389,13 +389,16 @@ public sealed class Scene : IDisposable
         Census?.ShadowOnly(mesh);
     }
 
-    /// <summary>Takes <paramref name="mesh"/> out of the shadow passes: its body's joined shadow casts for it.</summary>
-    public void CastsNone(int mesh)
+    /// <summary>Puts <paramref name="mesh"/> back into the shadow passes: no joined shadow casts for it now.</summary>
+    public void Casts(int mesh, bool casts = true)
     {
         if (!ShadowsApart) return;
-        F.ofg_mesh_casts(_handle, mesh, 0);
-        Census?.CastsNone(mesh);
+        F.ofg_mesh_casts(_handle, mesh, casts ? 1 : 0);
+        Census?.Casts(mesh, casts);
     }
+
+    /// <summary>Takes <paramref name="mesh"/> out of the shadow passes: its body's joined shadow casts for it.</summary>
+    public void CastsNone(int mesh) => Casts(mesh, false);
 
     /// <summary>Set once a call the graphics library does not have is met: an older library keeps standing bodies.</summary>
     internal bool SkinningMissing { get; private set; }

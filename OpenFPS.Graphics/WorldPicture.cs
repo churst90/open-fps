@@ -20,7 +20,7 @@ namespace OpenFPS.Graphics;
 /// <para>Water is drawn as the bodies it fills, each its own mesh, rippled by what the host raises on it
 /// (<see cref="Ripple"/>).</para>
 /// </summary>
-public sealed class WorldPicture
+public sealed partial class WorldPicture
 {
     /// <summary>Something that moves, drawn as its shape at its pose. A person's position is their feet.</summary>
     /// <param name="Id">The host's id for it, which keeps its meshes from frame to frame.</param>
@@ -93,6 +93,12 @@ public sealed class WorldPicture
         public bool Seen;
         // Something that moves (a door leaf), not a tile's still geometry.
         public bool Moves;
+        // Who every solid in the piece belongs to, -1 for a tile's still geometry.
+        public int Owner;
+        // Its groups' shadow proxy casts for it, so its own meshes stay out of the shadow passes.
+        public bool StopsCasting;
+        // The meshes that cast for it until the proxy does: its opaque surfaces and its own joined shadow, not glass.
+        public int[] Casting = Array.Empty<int>();
     }
 
     private readonly Dictionary<(GeometryPiece Piece, int Copy), Drawn> _pieces = new();
@@ -140,6 +146,65 @@ public sealed class WorldPicture
     // One body's bones, reused a frame at a time on the render thread: no list a frame.
     private readonly Matrix4x4[] _bones = new Matrix4x4[256];
 
+    // Door leaves by neighbourhood (docs/GRAPHICS.md stage 9): each group's shadow is one skinned mesh whose bones
+    // are the leaves' poses. The render thread groups, sets bones and installs a finished proxy; a Runner thread only
+    // joins triangles for a job and publishes it whole through the job's done flag.
+    private sealed class LeafMover
+    {
+        public required (GeometryPiece Piece, int Copy) Key;
+        public int Owner;
+        // Its own number while it is in the world, which the grouping sorts and finds it by.
+        public int Id;
+        // Where it first stood, which keeps its group while it swings.
+        public Vector3 Anchor;
+        public LeafGroup? Group;
+        public int Bone = -1;
+        // The inverse of the pose its bone binds it at, in the game's axes.
+        public Matrix4x4 BindInverse;
+    }
+
+    private sealed class LeafGroup
+    {
+        public int X, Z, Part;
+        public int Generation;
+        public List<LeafMover> Members = new();
+        // The members' ids, which is what says whether the group still holds the same leaves.
+        public int[] Ids = Array.Empty<int>();
+        public int Mesh;
+        public int Bones;
+        public int Triangles;
+        public Matrix4x4[] Matrices = Array.Empty<Matrix4x4>();
+    }
+
+    private readonly Dictionary<(GeometryPiece Piece, int Copy), LeafMover> _leafMovers = new();
+    private readonly Dictionary<int, LeafMover> _leafById = new();
+    private int _leafIds;
+    private readonly Dictionary<(int X, int Z, int Part), LeafGroup> _leafGroups = new();
+    private readonly Queue<LeafGroup> _leafWanted = new();
+    private readonly HashSet<LeafGroup> _leafDirty = new();
+    private LeafJob? _leafJob;
+    private bool _leafSetChanged;
+    private int _leafGeneration;
+
+    // A group's joined shadow made off the render thread: the leaves and their bind poses are copied when the job is
+    // made, so the job reads nothing the render thread can change, and Done is set only after the mesh is whole.
+    private sealed class LeafJob(LeafGroup group, DoorShadows.Leaf[] leaves)
+    {
+        public readonly LeafGroup Group = group;
+        public readonly int Generation = group.Generation;
+        private readonly DoorShadows.Leaf[] _leaves = leaves;
+        public DoorShadows.Proxy? Made;
+        private volatile bool _done;
+        public bool Done => _done;
+
+        public void Run()
+        {
+            try { Made = DoorShadows.Build(_leaves); }
+            catch (Exception) { Made = null; }
+            _done = true;
+        }
+    }
+
     // A part's mesh and what it was made and last glowed as: a lamp switched changes only its glow.
     private sealed class PartMesh(int mesh, Part made)
     {
@@ -173,6 +238,9 @@ public sealed class WorldPicture
     /// world, and pieces made meshes. Diagnostic: a piece removed and built again is a gap in the picture meanwhile.</summary>
     public long Worlds, PiecesGone, PiecesNew, PiecesBuilt;
 
+    /// <summary>The moving pieces as the leaves' grouping holds them: whose each is, and where it arrived.</summary>
+    internal IEnumerable<(int Owner, Vector3 Anchor)> Leaves => _leafMovers.Values.Select(l => (l.Owner, l.Anchor));
+
     /// <summary>Sets in the scene, and why any could not be drawn with.</summary>
     public int SetsDrawn => _sets.Count;
     public IReadOnlyList<string> TextureFailures => _textureFailures;
@@ -195,6 +263,7 @@ public sealed class WorldPicture
         Build(scene, budgetMs);
         BuildWheels(bodies ?? Array.Empty<Body>());
         Move(scene, bodies ?? Array.Empty<Body>(), glide, progress);
+        BuildLeaves(scene);
         Arrive(scene);
     }
 
@@ -244,9 +313,12 @@ public sealed class WorldPicture
     {
         foreach (var d in _pieces.Values) Remove(scene, d.Meshes);
         foreach (var b in _bodies.Values) RemoveBody(scene, b);
+        foreach (var g in _leafGroups.Values) if (g.Mesh != 0) scene.Remove(g.Mesh);
         _waters.Clear();
         // The sets stay in the scene for whatever is drawn next; the meshes waiting for them are gone.
         _pieces.Clear(); _waiting.Clear(); _bodies.Clear(); _flatUntil.Clear();
+        _leafMovers.Clear(); _leafById.Clear(); _leafGroups.Clear(); _leafWanted.Clear(); _leafDirty.Clear();
+        _leafJob = null; _leafSetChanged = false;
         _job = null;
         _world = null;
     }
@@ -255,31 +327,200 @@ public sealed class WorldPicture
     {
         foreach (var d in _pieces.Values) d.Seen = false;
         var copies = new Dictionary<GeometryPiece, int>(ReferenceEqualityComparer.Instance);
+        var moverKeys = new HashSet<(GeometryPiece, int)>();
         foreach (ref readonly var inst in world.Instances)
         {
             if (inst.Piece.IsEmpty) continue;
-            copies.TryGetValue(inst.Piece, out int copy);
-            copies[inst.Piece] = copy + 1;
-            var key = (inst.Piece, copy);
+            // Alike doors share a piece, and the world streams them in and out as the eye moves, so a mover is known
+            // by its owner: a count of copies would hand one door's leaf, and its shadow's bone, to another door.
+            (GeometryPiece Piece, int Copy) key = (inst.Piece, -1 - inst.Owner);
+            if (inst.Owner < 0 || !moverKeys.Add(key))
+            {
+                copies.TryGetValue(inst.Piece, out int copy);
+                copies[inst.Piece] = copy + 1;
+                key = (inst.Piece, copy);
+            }
             if (!_pieces.TryGetValue(key, out var d))
             {
-                _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation, Moves = inst.Owner >= 0 };
+                _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation,
+                                               Moves = inst.Owner >= 0, Owner = inst.Owner };
                 _waiting.Enqueue(key);
                 Interlocked.Increment(ref PiecesNew);
+                if (d.Moves) AddLeaf(key, inst.Owner, inst.Position);
             }
             d.Seen = true;
             if (d.Position != inst.Position || d.Rotation != inst.Rotation)
             {
                 d.Position = inst.Position; d.Rotation = inst.Rotation;
                 foreach (int m in d.Meshes) scene.Place(m, d.Position, d.Rotation);
+                // Its group's bones follow the leaf; the whole group is set again once, below.
+                if (d.Moves && _leafMovers.TryGetValue(key, out var leaf) && leaf.Group is { Mesh: not 0 } group)
+                    _leafDirty.Add(group);
             }
         }
         List<(GeometryPiece, int)>? gone = null;
         foreach (var (key, d) in _pieces)
             if (!d.Seen) { Remove(scene, d.Meshes); (gone ??= new()).Add(key); }
-        if (gone == null) return;
-        foreach (var key in gone) _pieces.Remove(key);
-        Interlocked.Add(ref PiecesGone, gone.Count);
+        if (gone != null)
+        {
+            foreach (var key in gone) { _pieces.Remove(key); RemoveLeaf(key); }
+            Interlocked.Add(ref PiecesGone, gone.Count);
+        }
+        if (_leafSetChanged) GroupLeaves(scene);
+    }
+
+    // A moving piece joins the leaves' grouping: its anchor keeps it in one group while it swings.
+    private void AddLeaf((GeometryPiece Piece, int Copy) key, int owner, Vector3 at)
+    {
+        var leaf = new LeafMover { Key = key, Owner = owner, Anchor = at, Id = ++_leafIds };
+        _leafMovers[key] = leaf;
+        _leafById[leaf.Id] = leaf;
+        _leafSetChanged = true;
+    }
+
+    private void RemoveLeaf((GeometryPiece Piece, int Copy) key)
+    {
+        if (!_leafMovers.Remove(key, out var leaf)) return;
+        _leafById.Remove(leaf.Id);
+        _leafSetChanged = true;
+    }
+
+    // Puts every moving piece in its cell's chunk, and a chunk made again when its leaves changed. A group whose
+    // leaves are gone is taken down first: until its replacement is made, the leaves it had cast on their own.
+    private void GroupLeaves(Scene scene)
+    {
+        _leafSetChanged = false;
+        var movers = new List<DoorShadows.Mover>(_leafMovers.Count);
+        foreach (var leaf in _leafMovers.Values) movers.Add(new DoorShadows.Mover(leaf.Id, leaf.Anchor));
+        var chunks = DoorShadows.Groups(movers);
+        var wanted = new HashSet<(int, int, int)>(chunks.Count);
+        foreach (var chunk in chunks)
+        {
+            var at = (chunk.X, chunk.Z, chunk.Part);
+            wanted.Add(at);
+            if (_leafGroups.TryGetValue(at, out var kept) && Holds(kept, chunk)) continue;
+            if (kept != null) Dismantle(scene, kept);
+            var group = new LeafGroup { X = chunk.X, Z = chunk.Z, Part = chunk.Part, Ids = chunk.Ids,
+                                        Generation = ++_leafGeneration };
+            _leafGroups[at] = group;
+            foreach (int id in chunk.Ids)
+            {
+                var leaf = _leafById[id];
+                leaf.Group = group;
+                group.Members.Add(leaf);
+            }
+            _leafWanted.Enqueue(group);
+        }
+        List<(int, int, int)>? gone = null;
+        foreach (var (at, group) in _leafGroups)
+            if (!wanted.Contains(at)) (gone ??= new()).Add(at);
+        if (gone != null) foreach (var at in gone) Dismantle(scene, _leafGroups[at]);
+    }
+
+    // Whether a group still holds the same leaves: an id is never given twice, so the same ids are the same leaves.
+    private static bool Holds(LeafGroup group, DoorShadows.Chunk chunk) => group.Ids.AsSpan().SequenceEqual(chunk.Ids);
+
+    // Removes a group's proxy and gives each leaf its own shadow back: the picture until its next proxy is ready.
+    private void Dismantle(Scene scene, LeafGroup group)
+    {
+        if (group.Mesh != 0)
+        {
+            foreach (var member in group.Members)
+            {
+                if (!_pieces.TryGetValue(member.Key, out var d)) continue;
+                d.StopsCasting = false;
+                foreach (int m in d.Casting) scene.Casts(m);
+            }
+            scene.Remove(group.Mesh);
+            group.Mesh = 0;
+        }
+        _leafDirty.Remove(group);
+        _leafGroups.Remove((group.X, group.Z, group.Part));
+        foreach (var member in group.Members) { member.Group = null; member.Bone = -1; }
+    }
+
+    // One finished group's proxy into the scene, its leaves' own shadows out, and the bones from where the leaves
+    // stand now; or the next group's joining started on the Runner thread.
+    private void BuildLeaves(Scene scene)
+    {
+        if (!scene.ShadowsApart) return;
+        if (_leafJob is { Done: true } job)
+        {
+            _leafJob = null;
+            var group = job.Group;
+            bool current = _leafGroups.TryGetValue((group.X, group.Z, group.Part), out var now)
+                           && ReferenceEquals(now, group) && group.Generation == job.Generation;
+            if (current && group.Mesh == 0 && job.Made is { } made) Install(scene, group, made);
+        }
+        if (_leafJob == null)
+        {
+            // A group waits until its leaves' own meshes are in the scene: taken down before that, a leaf whose
+            // piece is still being made would lose the proxy's shadow and have none to cast with.
+            for (int i = _leafWanted.Count; i > 0 && _leafJob == null; i--)
+            {
+                var group = _leafWanted.Dequeue();
+                bool current = _leafGroups.TryGetValue((group.X, group.Z, group.Part), out var now)
+                               && ReferenceEquals(now, group) && group.Mesh == 0;
+                if (!current) continue;
+                var leaves = new DoorShadows.Leaf[group.Members.Count];
+                bool ready = true;
+                for (int m = 0; m < leaves.Length && ready; m++)
+                {
+                    var member = group.Members[m];
+                    ready = _pieces.TryGetValue(member.Key, out var d) && d.Built;
+                    if (ready) leaves[m] = new DoorShadows.Leaf(member.Owner, member.Key.Piece, d!.Position, d.Rotation);
+                }
+                if (!ready) { _leafWanted.Enqueue(group); continue; }
+                var started = _leafJob = new LeafJob(group, leaves);
+                Runner(() => started.Run());
+            }
+        }
+        if (_leafDirty.Count > 0)
+        {
+            foreach (var group in _leafDirty) SetBones(scene, group);
+            _leafDirty.Clear();
+        }
+    }
+
+    private void Install(Scene scene, LeafGroup group, DoorShadows.Proxy proxy)
+    {
+        var mesh = proxy.Mesh;
+        scene.CensusKind = "shadow";
+        int drawn = scene.SkinnedMesh(mesh.Positions, mesh.Normals, mesh.BoneIndices, mesh.BoneWeights, mesh.Indices,
+                                      mesh.BoneCount, Vector3.One, 1f, 0f);
+        // An older library without skinning keeps every leaf casting on its own, as ShadowsApart does without proxies.
+        if (drawn == 0) return;
+        scene.ShadowOnly(drawn);
+        group.Mesh = drawn;
+        group.Bones = proxy.Bones;
+        group.Triangles = mesh.Triangles;
+        group.Matrices = new Matrix4x4[proxy.Bones];
+        for (int i = 0; i < group.Members.Count; i++)
+        {
+            var leaf = group.Members[i];
+            leaf.Bone = proxy.BoneOfLeaf[i];
+            leaf.BindInverse = proxy.BindInverse[i];
+            if (!_pieces.TryGetValue(leaf.Key, out var d)) continue;
+            d.StopsCasting = true;
+            foreach (int m in d.Casting) scene.CastsNone(m);
+        }
+        SetBones(scene, group);
+    }
+
+    // A group's bones from where its leaves stand: each bone the pose's transform from the bind pose, turned into
+    // Filament's axes as Place turns a mesh (z mirrored either side).
+    private void SetBones(Scene scene, LeafGroup group)
+    {
+        if (group.Mesh == 0 || group.Bones == 0) return;
+        var axes = Matrix4x4.CreateScale(1f, 1f, -1f);
+        for (int i = 0; i < group.Members.Count; i++)
+        {
+            var leaf = group.Members[i];
+            if (leaf.Bone < 0 || !_pieces.TryGetValue(leaf.Key, out var d)) continue;
+            var pose = Matrix4x4.CreateFromQuaternion(d.Rotation) * Matrix4x4.CreateTranslation(d.Position);
+            group.Matrices[leaf.Bone] = axes * (leaf.BindInverse * pose) * axes;
+        }
+        scene.Bones(group.Mesh, ref group.Matrices[0], group.Bones);
     }
 
     private void Build(Scene scene, double budgetMs)
@@ -298,6 +539,8 @@ public sealed class WorldPicture
                     d.Built = true;
                     Interlocked.Increment(ref PiecesBuilt);
                     foreach (int m in d.Meshes) scene.Place(m, d.Position, d.Rotation);
+                    // Its group's proxy may have been installed while this piece was still being made.
+                    if (d.StopsCasting) foreach (int m in d.Casting) scene.CastsNone(m);
                 }
                 if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= budgetMs) return;
             }
@@ -653,6 +896,8 @@ public sealed class WorldPicture
     {
         parts = Alike(parts, paint, painted, coats);
         var meshes = new List<int>(parts.Count + 1);
+        // The meshes that cast for it today, so a group's proxy can take them out and give them back.
+        var casting = owner == null ? null : new List<int>(parts.Count + 1);
         var shadow = scene.ShadowsApart ? Shadow(parts) : null;
         foreach (var p in parts)
         {
@@ -668,6 +913,7 @@ public sealed class WorldPicture
             if (m == 0) m = scene.Mesh(p.Positions, p.Normals, p.Indices, color, rough, metal, casts);
             if (m == 0) continue;
             meshes.Add(m);
+            if (casts && casting != null && Clearness(p.Material, p.Card) == Seen.Opaque) casting.Add(m);
             switch (Clearness(p.Material, p.Card))
             {
                 case Seen.Sheet: scene.ClearSheet(m, p.Card.Color, p.Card.Roughness, p.Card.Transmission, p.Card.Ior); continue;
@@ -697,8 +943,9 @@ public sealed class WorldPicture
                                     shadow.BoneCount, Vector3.One, 1f, 0f)
                 : 0;
             if (cast == 0) cast = scene.Mesh(shadow.Positions, shadow.Normals, shadow.Indices, Vector3.One, 1f, 0f);
-            if (cast != 0) { scene.ShadowOnly(cast); meshes.Add(cast); }
+            if (cast != 0) { scene.ShadowOnly(cast); meshes.Add(cast); casting?.Add(cast); }
         }
+        if (owner != null) owner.Casting = casting?.ToArray() ?? Array.Empty<int>();
         return meshes.ToArray();
     }
 
@@ -848,6 +1095,44 @@ public sealed class WorldPicture
             }
             joined._indices = indices.ToArray();
             return joined;
+        }
+
+        /// <summary>
+        /// Door leaves' opaque triangles as one skinned shadow: each leaf's surface moved by its bind pose and its
+        /// vertices weighted wholly to that leaf's bone, in the order given. Four corners a leaf size the box skinning
+        /// culling reads (<c>ofg_skinned_mesh_add</c> takes it from every vertex, indexed or not) to one and a half
+        /// widths around the bind centre, which holds the whole of a swing about a hinge or a slide of a width.
+        /// </summary>
+        internal static Flat SkinnedProxy(IReadOnlyList<(Flat Parts, Matrix4x4 Bind, Vector3 Centre, float Width)> leaves)
+        {
+            var first = leaves[0].Parts;
+            var proxy = new Flat(first.Card, first.Material, first.Surface) { BoneCount = leaves.Count };
+            proxy._boneIndices = new List<int>();
+            proxy._boneWeights = new List<float>();
+            var indices = new List<int>();
+            for (int bone = 0; bone < leaves.Count; bone++)
+            {
+                var (parts, bind, centre, width) = leaves[bone];
+                int at = proxy._p.Count;
+                for (int v = 0; v < parts._p.Count; v++)
+                {
+                    proxy._p.Add(Vector3.Transform(parts._p[v], bind));
+                    proxy._n.Add(Vector3.TransformNormal(parts._n[v], bind));
+                    proxy._boneIndices.Add(bone); proxy._boneIndices.Add(bone); proxy._boneIndices.Add(bone); proxy._boneIndices.Add(bone);
+                    proxy._boneWeights.Add(1f); proxy._boneWeights.Add(0f); proxy._boneWeights.Add(0f); proxy._boneWeights.Add(0f);
+                }
+                foreach (int i in parts.Indices) indices.Add(at + i);
+                float reach = 1.5f * width;
+                for (int c = 0; c < 4; c++)
+                {
+                    proxy._p.Add(centre + new Vector3((c & 1) == 0 ? -reach : reach, 0f, (c & 2) == 0 ? -reach : reach));
+                    proxy._n.Add(Vector3.UnitY);
+                    proxy._boneIndices.Add(bone); proxy._boneIndices.Add(bone); proxy._boneIndices.Add(bone); proxy._boneIndices.Add(bone);
+                    proxy._boneWeights.Add(1f); proxy._boneWeights.Add(0f); proxy._boneWeights.Add(0f); proxy._boneWeights.Add(0f);
+                }
+            }
+            proxy._indices = indices.ToArray();
+            return proxy;
         }
 
         private void Add(Vector3 a, Vector3 b, Vector3 c)
