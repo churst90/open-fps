@@ -81,6 +81,39 @@ public readonly record struct Lamp(int Id, Vector3 At, Vector3 Axis, Luminaire F
     /// </summary>
     public double AxisMetres { get; init; }
 
+    /// <summary>The outward normal of the face the axis lands on, once cast for; zero until then (the pool is taken as level, normal up).</summary>
+    public Vector3 PoolNormal { get; init; }
+
+    /// <summary>The landed surface's reflectance from its material, once cast for; 0 until then, when <see cref="StreetAlbedo"/> stands in.</summary>
+    public double PoolAlbedo { get; init; }
+
+    /// <summary>
+    /// The reflectance taken for a pool whose surface is not known: worn asphalt and weathered concrete, 0.1 to 0.3
+    /// (CIE 144:2001 road surface reflection tables; IES Lighting Handbook, pavement reflectances), their middle 0.2.
+    /// </summary>
+    public const double StreetAlbedo = 0.2;
+
+    /// <summary>
+    /// What the pool sends to <paramref name="eye"/>, lux, as a meter facing the view reads it: a matt pool of reflectance
+    /// rho under all the lamp's lumens sends rho times lumens times the cosine at the pool over pi d squared, the cosine
+    /// being how squarely the pool faces the eye (a floor 5 to 15 m off, seen from 1.8 m up, is at a grazing angle). The
+    /// eye's own cosine is left out: the meter faces the view. <see cref="PoolFacing"/>, white and head-on, ranks lamps.
+    /// A pool close by fills the view and sends no more than its own exitance, rho times the light at its middle, however
+    /// near: a lit wall a metre off is not a point (12-13: a walled-in eye beside a lit wall).
+    /// </summary>
+    public double PoolToEye(Vector3 eye)
+    {
+        var pool = Pool;
+        var to = eye - pool;
+        double d2 = Math.Max(to.LengthSquared(), 1e-2);
+        var normal = PoolNormal.LengthSquared() > 0f ? PoolNormal : Vector3.UnitY;
+        double cos = Math.Max(0.0, Vector3.Dot(normal, to) / Math.Sqrt(d2));
+        double rho = PoolAlbedo > 0.0 ? PoolAlbedo : StreetAlbedo;
+        double far = rho * Fitting.Lumens * cos / (Math.PI * d2);
+        // Uncast, the pool is taken at the fitting, where there is no surface to light.
+        return AxisMetres > 0.0 ? Math.Min(far, rho * Illuminance(pool, normal)) : far;
+    }
+
     /// <summary>The middle of the pool of light the lamp throws: where its axis lands, or the fitting before it is cast.</summary>
     public Vector3 Pool => AxisMetres > 0.0 ? At + Vector3.Normalize(Axis) * (float)AxisMetres : At;
 

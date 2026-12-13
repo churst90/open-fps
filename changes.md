@@ -1,6 +1,19 @@
 # Changes
 
 ## 2026-12-13
+- **The meter sees the lit pools (2026-12-13).** From Cody's night recordings in the city: with no lamp lighting the floor
+  under the eye the meter aimed at the moon's EV100 -6.8 even with lamp-lit pavement in full view, and a walled-in spot
+  facing a lamp-lit wall (engine -9.2, 85.4, east) aimed at -12.8 and drew 48 % white. The eye adapts to what it sees as
+  well as to the floor under it, so the light the lamp pools in sight send to the eye now counts, the larger of that and
+  the floor's, both where the eye stands and in the view. A pool sends reflectance (its landed surface's material) times
+  the lamp's lumens times the cosine at the pool, over pi d squared, and never more than reflectance times the light at
+  its middle, since a pool close by fills the view and is not a point. The pools in sight do not depend on the heading, so
+  Steady keeps them. The walled-in spot now aims at EV100 2.53 and the lab picture there is 0 % white; the spots of Cody's
+  walk with a lamp lighting the floor meter as before. The exposure log line gives the pools' lux. Nothing is heard.
+- **A scene's first frame always sends the hidden light (2026-12-13).** A client joining at night drew every open matt
+  face white: the client took a new scene's hidden light to be zero, the night's is zero, so it never sent one, while the
+  native scene held a non-zero one (what wrote it is not found). Until it has sent one it is now unknown, and the first
+  frame sends it. The bottom quarter's mean grey at a midnight start went from 253 to 175.
 - **The game loop carries the pictures only as a handoff (2026-12-13).** The loop used to fill every frame's bodies,
   fire, sky, light and requests itself; it now poses the camera and hands one immutable handoff (snapshot, pose, own
   id, clock, wind, world time) to a "Pictures" thread, which does the rest in the same order and publishes frames as
