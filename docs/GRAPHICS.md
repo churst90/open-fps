@@ -2220,6 +2220,28 @@ Conclusions, ranked by saving:
 Where the lab stops: no audio, no fire, no other players. The 13 fps it fell to with the audio engine was the machine's
 cores, not the picture, so a later run with the audio on needs its renderer pinned off the picture's cores to compare.
 
+### Stage 9, fewer draws in the shadow passes, as built (2026-12-13)
+
+The measured lever was the draw count in the lamps' shadow passes, so two changes cut it with the picture kept.
+
+- Surfaces drawn alike are one mesh (2ed2468f): a person is three meshes, not five; a car's lamp lenses cast no
+  shadow, as the street lamps' lenses already did.
+- Surfaces placed together cast their shadow as one mesh (d59306ff): a car's or a thing's opaque surfaces, a tile's
+  still geometry and a person's skinned surfaces each join into a shadow proxy, unseen in the view and drawn into the
+  shadow passes; the surfaces are drawn in the view only. A person's proxy is skinned and rides the same bones. Glass
+  and water cast no shadow and stay out. A door leaf is one surface and keeps its own. Two calls in the C face:
+  `ofg_mesh_shadow_only` and `ofg_mesh_casts`; an older library without them keeps every surface casting.
+
+Busy-street at 2,132 facing north, 23:00, alternated old and new, two rounds: shadow-caster draws a frame 814 to 418
+(the tiles' 530 in the lamp passes to 1), FEngine::loop 0.70 to 0.80 cores down to 0.45 to 0.65. In the quieter round
+(load 5 to 7) render went 3.5 ms to 2.8, the frame interval's p95 31 ms to 18, frames over 50 ms 5 to none, at the 60 Hz
+cap. The lab's night pictures (four parked cars under lamps at five headings, the garage at four) match the old
+library's within its own run-to-run noise. Trap found on the way: glass put into a proxy casts a shadow it never cast
+before and darkened the cabins by up to 143 levels; the test now guards it.
+
+Left: door leaves (532 meshes, one surface each, about 160 to 250 draws in the lamp passes), keeping each lamp's shadow
+map between frames when nothing under it moves, and cheaper people outside the view.
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to
