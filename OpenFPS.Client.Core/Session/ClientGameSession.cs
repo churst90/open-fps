@@ -762,19 +762,25 @@ public sealed partial class ClientGameSession : IDisposable
         FollowRide(snapshot);
 
         // Everybody else, off the same snapshot; a seated body makes no steps there either (OtherBodies).
-        _others.Update(snapshot, _ownEntityId);
+        using (OpenFPS.Geometry.PerfProbe.Measure("loop.others"))
+            _others.Update(snapshot, _ownEntityId);
 
         // Capped to 60 Hz inside (ClientAudioSystem.UpdateHz); this loop spins faster for the socket.
-        _audioSystem.Update(snapshot);
-        Graphics.Update(_camera.Up ? new ClientGraphicsSystem.Pose(_camera.Position, _camera.Look) : null, snapshot, _ownEntityId,
-                        _audioEngine.Clock.Now, _world.Wind.At(_world.Clock.WorldTime), _world.Clock.WorldTime);
-        UpdateGuidance();
+        using (OpenFPS.Geometry.PerfProbe.Measure("loop.audio"))
+            _audioSystem.Update(snapshot);
+        using (OpenFPS.Geometry.PerfProbe.Measure("loop.pictures"))
+            Graphics.Update(_camera.Up ? new ClientGraphicsSystem.Pose(_camera.Position, _camera.Look) : null, snapshot, _ownEntityId,
+                            _audioEngine.Clock.Now, _world.Wind.At(_world.Clock.WorldTime), _world.Clock.WorldTime);
+        using (OpenFPS.Geometry.PerfProbe.Measure("loop.guidance"))
+        {
+            UpdateGuidance();
 
-        // After the audio update: the region it just worked out is the one to say.
-        AnnounceStairs(snapshot);
-        AnnounceZoneChanges(snapshot);
-        AnnounceMapEdge();
-        AnnounceEdge(snapshot);
+            // After the audio update: the region it just worked out is the one to say.
+            AnnounceStairs(snapshot);
+            AnnounceZoneChanges(snapshot);
+            AnnounceMapEdge();
+            AnnounceEdge(snapshot);
+        }
     }
 
     /// <summary>

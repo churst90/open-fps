@@ -24,6 +24,8 @@ public sealed class ClientGraphicsSystem
 
     private readonly LocalPlayerState _state;
     private Renderer? _renderer;
+    // The lab's stand-in for a renderer: there is no scene, and a published frame counts as drawn at once.
+    private volatile bool _cpuDrawing;
     private WorldPicture _picture = new();
     private int _textureFailuresLogged;
     private Pose? _pose;
@@ -284,14 +286,34 @@ public sealed class ClientGraphicsSystem
         => picture.Ripple(scene, new Vector2(wind.East, wind.North),
                           (fetch, depth, trains) => Ripples(wind, fetch, depth, trains));
 
-    /// <summary>Whether a renderer is drawing for this session.</summary>
-    public bool Attached => _renderer != null;
+    /// <summary>Whether a renderer (or the lab's CPU stand-in) is drawing for this session.</summary>
+    public bool Attached => _renderer != null || _cpuDrawing;
 
     /// <summary>Starts following the player in a head's renderer. On the head's thread.</summary>
     public void Attach(Renderer renderer)
     {
         Publish();
-        // A new renderer has a new scene: nothing drawn in an old one is in it.
+        ResetPictureState();
+        renderer.EveryFrame = Draw;
+        _renderer = renderer;
+    }
+
+    /// <summary>
+    /// The pictures without a renderer: every frame is taken as drawn the moment it is published, so the per-tick CPU
+    /// work a drawing renderer makes the client do is done (the busy street's graphics=cpu). The height is the picture
+    /// a 720-high window would have had, for the rain field.
+    /// </summary>
+    public void AttachCpu(int pictureHeight = 720)
+    {
+        Publish();
+        ResetPictureState();
+        _pictureHeight = pictureHeight;
+        _cpuDrawing = true;
+    }
+
+    // A new renderer has a new scene: nothing drawn in an old one is in it.
+    private void ResetPictureState()
+    {
         _picture = new WorldPicture { Textures = new SurfaceTextures() };
         _textureFailuresLogged = 0;
         _appliedSky = null;
@@ -313,8 +335,8 @@ public sealed class ClientGraphicsSystem
         _fireRefusal = null;
         _appliedScale = float.NaN;
         _appliedGlare = null;
-        renderer.EveryFrame = Draw;
-        _renderer = renderer;
+        // Until a renderer says how high its picture is, no rain field is built.
+        _pictureHeight = 0;
     }
 
     /// <summary>Stops publishing; the head disposes the renderer.</summary>
@@ -322,6 +344,7 @@ public sealed class ClientGraphicsSystem
     {
         if (_renderer != null) _renderer.EveryFrame = null;
         _renderer = null;
+        _cpuDrawing = false;
     }
 
     /// <summary>
@@ -334,7 +357,7 @@ public sealed class ClientGraphicsSystem
     public void Update(Pose? audioCamera = null, WorldSnapshot? snapshot = null, int ownId = -1,
                        double nowSeconds = double.NaN, WindAir? wind = null, double worldSeconds = double.NaN)
     {
-        if (_renderer == null) return;
+        if (!Attached) return;
         if (wind is { } air) Volatile.Write(ref _air, new Air(air));
         double now = double.IsNaN(nowSeconds) ? NowSeconds() : nowSeconds;
         var (hour, day) = EffectiveHour(now);
@@ -356,7 +379,10 @@ public sealed class ClientGraphicsSystem
             }
             var into = _filled[_filling ^= 1];
             Fill(snapshot, ownId, Current!.Eye, Current.Forward, now, into);
-            Volatile.Write(ref _frame, new Frame(snapshot.Geometry, into.Bodies, into.Lights, Current.Eye));
+            var made = new Frame(snapshot.Geometry, into.Bodies, into.Lights, Current.Eye);
+            Volatile.Write(ref _frame, made);
+            // Without a renderer nothing draws the frame: the lab's CPU stand-in takes it as drawn now.
+            if (_cpuDrawing) Volatile.Write(ref _drawnFrame, made);
             if (Volatile.Read(ref _fires) is { Count: > 0 } fires && double.IsFinite(worldSeconds))
                 Volatile.Write(ref _fireFrame, FireFlames.Build(fires, snapshot, Current.Eye, worldSeconds,
                                                                 Volatile.Read(ref _air)?.Wind ?? default));

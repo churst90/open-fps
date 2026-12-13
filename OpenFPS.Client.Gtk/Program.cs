@@ -268,9 +268,12 @@ internal static partial class GtkClientProgram
         {
             try
             {
-                _network.Poll();
+                var work = PerfProbe.Measure("loop.work");
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.poll"))
+                    _network.Poll();
                 // Reconnects, the world fade and anything a menu handed over: in or out of the world.
-                _session.Tick();
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.tick"))
+                    _session.Tick();
 
                 if (_session.IsInGame)
                 {
@@ -282,10 +285,12 @@ internal static partial class GtkClientProgram
 
                     while (accumulator >= targetDt)
                     {
-                        _session.SimStep((float)targetDt);
+                        using (OpenFPS.Geometry.PerfProbe.Measure("loop.sim"))
+                            _session.SimStep((float)targetDt);
                         accumulator -= targetDt;
                     }
-                    _session.ContinuousUpdate();
+                    using (OpenFPS.Geometry.PerfProbe.Measure("loop.continuous"))
+                        _session.ContinuousUpdate();
 
                     // Every moving sound is placed once per iteration, so this rate is their resolution.
                     // Logged beside the audio system's own figure, so a stall is pinned on one or the other.
@@ -312,6 +317,7 @@ internal static partial class GtkClientProgram
 
                 // Costs nothing unless OPENFPS_PROFILE=1; see PerfProbe.
                 PerfProbe.ReportIfDue(TimeSpan.FromSeconds(30), line => Log.Information("{Perf}", line));
+                work.Dispose();
             }
             catch (Exception ex)
             {
@@ -319,7 +325,8 @@ internal static partial class GtkClientProgram
                 Log.Error(ex, "GameLoop iteration failed.");
             }
 
-            Thread.Sleep(5);
+            using (OpenFPS.Geometry.PerfProbe.Measure("loop.wait"))
+                Thread.Sleep(5);
         }
     }
 

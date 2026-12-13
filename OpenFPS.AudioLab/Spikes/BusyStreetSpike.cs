@@ -32,7 +32,10 @@ namespace OpenFPS.AudioLab.Spikes;
 /// (VoiceRegistry's), with the loudest and quietest of each at the ear (dB under the loudest voice playing).
 /// rule=old: the binaural pool first come, first served, as before 2026-10-17 (LabLevers.FirstComeStages).
 /// Writes DIR/census.txt, the last census printed with the run's totals, and the CPU each thread group used after
-/// warming (ThreadCpu). info: the provider's five-second "Mixer load" and budget lines to the lab log.
+/// warming (ThreadCpu). info: the provider's five-second "Mixer load" and budget lines to the lab log. graphics: the
+/// pictures' CPU side with a renderer (needs a GPU); graphics=cpu: the same per-tick work with no renderer, each frame
+/// taken as drawn when published, on the game's old 5 ms loop; hour=12 or 22 sets the light. With OPENFPS_PROFILE=1
+/// the loop's parts are timed (PerfProbe's loop.* names).
 /// </summary>
 public static class BusyStreetSpike
 {
@@ -161,16 +164,23 @@ public static class BusyStreetSpike
         audio.WorldAudio.Sounds.SelfId = self;
         audio.WorldAudio.Sounds.Self = () => (player.Position, player.Rotation);
         // graphics: the pictures drawn as the game draws them, off screen, so their cost is measured with the rest.
+        // graphics=cpu: no renderer (this sandbox has no graphics card); the pictures' CPU side runs as the game's
+        // loop makes it, each frame taken as drawn the moment it is published.
         ClientGraphicsSystem? graphics = null;
         OpenFPS.Graphics.Renderer? renderer = null;
-        if (args.Contains("graphics"))
+        bool cpuGraphics = string.Equals(Arg(args, "graphics"), "cpu", StringComparison.OrdinalIgnoreCase);
+        if (args.Contains("graphics") || cpuGraphics)
         {
             graphics = new ClientGraphicsSystem(player);
             graphics.SetRoads(MapRoadsBuilder.Build(data, Array.Empty<CrossingRails>()));
             graphics.SetWorldTime(F(Arg(args, "hour") ?? "12"), 172, facade.Clock.Now);
-            renderer = new OpenFPS.Graphics.Renderer();
-            if (!renderer.Start(0, 1280, 720, OpenFPS.Graphics.Renderer.OpenGL)) { Console.WriteLine($"FAIL: {renderer.Failure}"); return 1; }
-            graphics.Attach(renderer);
+            if (cpuGraphics) graphics.AttachCpu();
+            else
+            {
+                renderer = new OpenFPS.Graphics.Renderer();
+                if (!renderer.Start(0, 1280, 720, OpenFPS.Graphics.Renderer.OpenGL)) { Console.WriteLine($"FAIL: {renderer.Failure}"); return 1; }
+                graphics.Attach(renderer);
+            }
         }
         var others = new OtherBodies { Clock = facade.Clock };
         others.OnStepTriggered += audio.OnPlayerFootstep;
@@ -268,20 +278,57 @@ public static class BusyStreetSpike
             }
         }) { IsBackground = true, Name = "server" };
         serverThread.Start();
+        // The game's audio thread runs the facade's frame at 250 Hz beside the game loop. In the benches the loop
+        // steps it; the loop measured here is the game's, so with the pictures the audio frame gets its own thread
+        // and the loop keeps only what the game's loop does.
+        Thread? audioThread = null;
+        if (graphics != null)
+        {
+            audioThread = new Thread(() =>
+            {
+                long period = System.Diagnostics.Stopwatch.Frequency * 4 / 1000;
+                long due = System.Diagnostics.Stopwatch.GetTimestamp();
+                while (Volatile.Read(ref running))
+                {
+                    try { facade.StepByHand(); }
+                    catch (Exception ex) { Serilog.Log.Error(ex, "Audio step failed."); }
+                    due += period;
+                    long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                    if (now - due > period) due = now;
+                    Thread.Sleep(Math.Max(1, (int)((due - now) * 1000 / System.Diagnostics.Stopwatch.Frequency)));
+                }
+            }) { IsBackground = true, Name = "AudioEngineThread" };
+            audioThread.Start();
+        }
         double lastInterpolation = clock.Elapsed.TotalSeconds;
+        // With the pictures the lab keeps the game's old loop shape: a 5 ms sleep after the tick, not the audio
+        // benches' 2 ms, so the pictures' per-iteration cost is measured at the rate the game ran it at.
+        int sleepMs = graphics != null ? 5 : 2;
         try
         {
             while (clock.Elapsed.TotalSeconds < end)
             {
+                var work = OpenFPS.Geometry.PerfProbe.Measure("loop.work");
                 double now = clock.Elapsed.TotalSeconds;
-                while (inbox.TryDequeue(out var message)) Receive(message);
-                world.UpdateInterpolation((float)(now - lastInterpolation), self);
-                lastInterpolation = now;
-                var snapshot = world.GetSnapshot();
-                others.Update(snapshot, self);
-                audio.Update(snapshot);
-                graphics?.Update(null, snapshot, self, facade.Clock.Now, world.Wind.At(world.Clock.WorldTime), world.Clock.WorldTime);
-                facade.StepByHand();
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.messages"))
+                    while (inbox.TryDequeue(out var message)) Receive(message);
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.interpolate"))
+                {
+                    world.UpdateInterpolation((float)(now - lastInterpolation), self);
+                    lastInterpolation = now;
+                }
+                WorldSnapshot snapshot;
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.snapshot"))
+                    snapshot = world.GetSnapshot();
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.others"))
+                    others.Update(snapshot, self);
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.audio"))
+                    audio.Update(snapshot);
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.pictures"))
+                    graphics?.Update(null, snapshot, self, facade.Clock.Now, world.Wind.At(world.Clock.WorldTime), world.Clock.WorldTime);
+                if (audioThread == null)
+                    using (OpenFPS.Geometry.PerfProbe.Measure("loop.pump"))
+                        facade.StepByHand();
 
                 if (now >= nextCensus)
                 {
@@ -291,6 +338,8 @@ public static class BusyStreetSpike
                         // What the warm-up cost is left out of the thread table and the probes.
                         threadsAtWarm = ThreadCpu.Read();
                         warmedAt = now;
+                        // The warm-up's own probes are not the street's: the loop's numbers start now.
+                        OpenFPS.Geometry.PerfProbe.Reset();
                         // frames=N: the next N pictures saved once warm, to see what the game's own drawing shows.
                         if (renderer != null && Arg(args, "frames") is { } frames)
                             renderer.Capture(int.Parse(frames, CultureInfo.InvariantCulture), Path.Combine(outDir, "frames"), Console.WriteLine);
@@ -322,7 +371,9 @@ public static class BusyStreetSpike
                     if (clock.Elapsed.TotalSeconds + every >= end || args.Contains("all")) { report.AppendLine($"at {now - warm:F0} s: {headline}"); report.Append(census); if (args.Contains("all") || clock.Elapsed.TotalSeconds + every >= end) Console.Write(census); }
                     refused.Clear();
                 }
-                Thread.Sleep(2);
+                using (OpenFPS.Geometry.PerfProbe.Measure("loop.wait"))
+                    Thread.Sleep(sleepMs);
+                work.Dispose();
             }
         }
         finally
@@ -337,8 +388,9 @@ public static class BusyStreetSpike
             Say($"render pool: {ranks.Count} engine(s) and machine(s), {reduced} at reduced detail; "
               + $"{ranks.Count(v => v.Distance < 50f)} within 50 m, {ranks.Count(v => v.Distance >= 150f)} past 150 m");
             if (renderer != null) Say($"pictures: {Interlocked.Read(ref renderer.Frames)} frames drawn");
+            else if (cpuGraphics) Say("pictures: CPU side only, every published frame taken as drawn");
             graphics?.Detach(); renderer?.Dispose();
-            Volatile.Write(ref running, false); serverThread.Join(); facade.Dispose();
+            Volatile.Write(ref running, false); serverThread.Join(); audioThread?.Join(); facade.Dispose();
         }
         Say($"totals: {censuses} censuses; binaural free at least {worstFree}; mixer {100 * loadSum / Math.Max(1, censuses):F0} % on average, "
           + $"{100 * loadMax:F0} % at most; {shortAll - Math.Max(0, refusedAtWarm)} refused short of a stage after warming, "

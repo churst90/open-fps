@@ -143,9 +143,12 @@ public class ClientRunner
         {
             try
             {
-                _network.Poll();
+                var work = PerfProbe.Measure("loop.work");
+                using (PerfProbe.Measure("loop.poll"))
+                    _network.Poll();
                 // Reconnects, the world fade and anything a menu handed over: in or out of the world.
-                _session.Tick();
+                using (PerfProbe.Measure("loop.tick"))
+                    _session.Tick();
 
                 if (_session.IsInGame)
                 {
@@ -157,10 +160,12 @@ public class ClientRunner
 
                     while (accumulator >= targetDt)
                     {
-                        _session.SimStep((float)targetDt);
+                        using (PerfProbe.Measure("loop.sim"))
+                            _session.SimStep((float)targetDt);
                         accumulator -= targetDt;
                     }
-                    _session.ContinuousUpdate();
+                    using (PerfProbe.Measure("loop.continuous"))
+                        _session.ContinuousUpdate();
 
                     // Every moving sound is placed once per iteration, so this rate is how often a car's
                     // engine moves. Reported beside the audio system's own figure.
@@ -185,6 +190,7 @@ public class ClientRunner
                 }
 
                 PerfProbe.ReportIfDue(TimeSpan.FromSeconds(30), line => Serilog.Log.Information("{Perf}", line));
+                work.Dispose();
             }
             catch (Exception ex)
             {
@@ -192,7 +198,8 @@ public class ClientRunner
                 Serilog.Log.Error(ex, "GameLoop iteration failed.");
             }
 
-            Thread.Sleep(5);
+            using (PerfProbe.Measure("loop.wait"))
+                Thread.Sleep(5);
         }
     }
 
