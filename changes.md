@@ -1,5 +1,19 @@
 # Changes
 
+## 2026-12-13
+- **The game loop carries the pictures only as a handoff (2026-12-13).** The loop used to fill every frame's bodies,
+  fire, sky, light and requests itself; it now poses the camera and hands one immutable handoff (snapshot, pose, own
+  id, clock, wind, world time) to a "Pictures" thread, which does the rest in the same order and publishes frames as
+  before, taking the newest tick and filling only once the render thread has drawn the last one. The frames are the
+  same field by field (PictureHandoffTests). Both heads' loops now wait to a 5 ms deadline (200 Hz) instead of
+  sleeping 5 ms after their work, which is where most of the rate came from. On the busy street (Release,
+  graphics=cpu, three runs each, day and night): the loop's work fell from 5.7 to 8.0 ms an iteration to 3.6 to 4.8,
+  and its rate rose from 83 and 96 Hz to 170 and 158; the pictures' 0.5 to 0.7 ms mean and 9 to 23 ms worst left the
+  loop for its own thread. Its worst iteration is still the audio update placing every source on the loop: 7 to 10 ms
+  a pass before the change and 9 to 11 after, 43 to 254 ms at worst, so the 8 ms target is not reached until that pass
+  moves too (docs/EFFICIENCY.md, stage 9). Nothing heard or seen changes; the wire hash 30225ed3b373 and the door
+  fingerprint 86b7d2f299bb do not move.
+
 ## 2026-12-12
 - **Fewer stalls with the pictures on (2026-12-12).** From Cody's city run: 18 collections a second, placement passes of
   50 to 93 ms and the audio thread under its 250 Hz. The client's world snapshots no longer copy every moving thing and
