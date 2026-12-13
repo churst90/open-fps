@@ -1803,7 +1803,12 @@ public partial class FmodAudioProvider : IAudioProvider
     /// rain (--driving set=ranks).
     /// </summary>
     /// <param name="reduceFar">Whether far engines may run at reduced detail (MixSettings.ReducedFarEngines).</param>
-    internal static void ChooseEngineDetail(List<ActiveSound> sounds, Vector3 listener, bool reduceFar)
+    /// <param name="trebles">Each engine model's treble when last heard in full, or null to rank against the loudest only
+    /// (EngineDetailLevers.QuietReduced). With it, an engine whose treble arrives under the threshold of hearing is
+    /// reduced too (<see cref="TrebleUnheard"/>), however quiet the street: on arrival 26 to 30 engines ran in full,
+    /// and in a quiet moment, once the near car had gone, 23 did.</param>
+    internal static void ChooseEngineDetail(List<ActiveSound> sounds, Vector3 listener, bool reduceFar,
+                                            Dictionary<string, EngineTreble>? trebles = null)
     {
         float loudest = 0f;
         foreach (var a in sounds)
@@ -1827,12 +1832,72 @@ public partial class FmodAudioProvider : IAudioProvider
             }
             if (a.EngineState is not { } state) continue;
             var now = state.Detail;
+            if (trebles != null) RememberTreble(trebles, state);
             var want = DetailFor(now, a.Heard, loudest, reduceFar, AllEnginesReduced);
+            bool quiet = false;
+            if (want == OpenFPS.Sound.Core.Engine.EngineDetail.Full && reduceFar && trebles != null
+                && a.Heard < loudest * QuietSpare && a.Ear is { } ear && !float.IsNaN(ear.OpenDb) && trebles.TryGetValue(state.Vehicle.Name, out var treble)
+                && TrebleUnheard(ear.OpenDb - a.AirHighDb + ear.HighDb, treble, now == OpenFPS.Sound.Core.Engine.EngineDetail.Reduced))
+            {
+                want = OpenFPS.Sound.Core.Engine.EngineDetail.Reduced;
+                quiet = true;
+            }
             if (want == now) continue;
             state.Detail = want;
-            Log.Debug("Engine detail: entity {Id} {Detail} at {Dist:F0} m, {Db:F1} dB under the loudest.",
-                      a.EntityId, want, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)));
+            Log.Debug("Engine detail: entity {Id} {Detail} at {Dist:F0} m, {Db:F1} dB under the loudest{Why}.",
+                      a.EntityId, want, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)),
+                      quiet ? ", its treble under the threshold of hearing" : "");
         }
+    }
+
+    /// <summary>An engine model's two top bands, 10 and 12.5 kHz, against its overall level, dB (Timbre.ShapeDb): what
+    /// reduced detail takes away, as loud as it was when last heard in full.</summary>
+    internal readonly record struct EngineTreble(float TenDb, float TwelveDb);
+
+    /// <summary>
+    /// Keeps the loudest treble an engine model has made while running in full, out of its handover: a reduced engine
+    /// has no treble to measure, and the one it would have is what decides whether reducing it is heard. Its loudest,
+    /// so a car idling now is not taken for a quiet model when the same model at speed is not.
+    /// </summary>
+    private static void RememberTreble(Dictionary<string, EngineTreble> trebles, EngineVoiceState state)
+    {
+        if (state.Detail != OpenFPS.Sound.Core.Engine.EngineDetail.Full || state.Engine.DetailState != "Outer") return;
+        if (state.RunningTimbre is not { } timbre) return;
+        var shape = timbre.ShapeDb;
+        var made = new EngineTreble(shape[OpenFPS.Sound.Hearing.Timbre.Bands - 2], shape[OpenFPS.Sound.Hearing.Timbre.Bands - 1]);
+        if (trebles.TryGetValue(state.Vehicle.Name, out var was))
+            made = new EngineTreble(MathF.Max(was.TenDb, made.TenDb), MathF.Max(was.TwelveDb, made.TwelveDb));
+        trebles[state.Vehicle.Name] = made;
+    }
+
+    /// <summary>
+    /// The engines within 6 dB of the loudest are left to the rank, however quiet their treble: they are the ones the ear
+    /// follows, and there a table's own differences from the engine (an octave up to 2.6 dB off, docs/EFFICIENCY.md
+    /// stage 5) could be heard where the treble is not. At the garage the loudest car, 31 m off, went to its table.
+    /// </summary>
+    private static readonly float QuietSpare = MathF.Pow(10f, -6f / 20f);
+
+    /// <summary>
+    /// How far over the threshold the treble must come before a reduced engine runs in full again, dB: an engine at
+    /// the edge, its level moving with its revs and the listener's steps, is not handed over and back.
+    /// </summary>
+    private const float TrebleBackDb = 3f;
+
+    /// <summary>
+    /// Whether what reduced detail takes away, an engine's 10 and 12.5 kHz bands, arrives under the threshold of
+    /// hearing (ISO 226:2023, EqualLoudness): <paramref name="openHighDb"/> is the level it plays at the ear, dB SPL,
+    /// with the air's loss at 8 kHz in place of the path's (Diffraction.HighBandHz, less than these bands lose, so
+    /// the treble is never taken for quieter than it is) and the ear's high shelf; occlusion is left out, as the rank
+    /// leaves it out (<see cref="ActiveSound.Heard"/>). Under the threshold it is not heard whatever else plays, so
+    /// unlike the rank against the loudest it holds on an empty street too.
+    /// </summary>
+    internal static bool TrebleUnheard(float openHighDb, EngineTreble treble, bool reduced)
+    {
+        float margin = reduced ? TrebleBackDb : 0f;
+        // Timbre's 28 bands start at 25 Hz, the standard's table at 20 Hz: band b is table frequency b + 1.
+        int ten = OpenFPS.Sound.Hearing.Timbre.Bands - 1, twelve = OpenFPS.Sound.Hearing.Timbre.Bands;
+        return openHighDb + treble.TenDb < OpenFPS.Sound.Hearing.EqualLoudness.ThresholdAt(ten) + margin
+            && openHighDb + treble.TwelveDb < OpenFPS.Sound.Hearing.EqualLoudness.ThresholdAt(twelve) + margin;
     }
 
     /// <summary>The detail a voice radiating <paramref name="level"/> here should run at, against the
@@ -1936,6 +2001,13 @@ public partial class FmodAudioProvider : IAudioProvider
     /// response, far engines' detail and the valves' rush. The host turns the same one (AudioEngineFacade.Mix).
     /// The run's environment chooses it until the console does.</summary>
     public MixSettings Mix { get; init; } = MixSettings.FromEnvironment();
+
+    /// <summary>This mixer's engine detail levers kept outside <see cref="Mix"/> (EngineDetailLevers). The host turns the
+    /// same one (AudioEngineFacade.EngineDetail).</summary>
+    public OpenFPS.Audio.Core.EngineDetailLevers EngineDetail { get; init; } = OpenFPS.Audio.Core.EngineDetailLevers.FromEnvironment();
+
+    /// <summary>Each engine model's treble when last heard in full (EngineTreble), by vehicle name. Game thread only.</summary>
+    private readonly Dictionary<string, EngineTreble> _engineTreble = new();
 
     /// <summary>This mixer's world's options: how it hears extended sources and whether its cabins are split into
     /// paths. Its voices are made with them; the host places by the same one (AudioEngineFacade.Options). The run's
@@ -4361,7 +4433,7 @@ public partial class FmodAudioProvider : IAudioProvider
                 RankVoices(Hearing, _activeSounds, lPosVec);
                 RankStages(Clock.Now);
                 UpdateTracedEchoes();
-                ChooseEngineDetail(_activeSounds, lPosVec, Mix.ReducedFarEngines);
+                ChooseEngineDetail(_activeSounds, lPosVec, Mix.ReducedFarEngines, EngineDetail.QuietReduced ? _engineTreble : null);
                 UpdateLateField();
                 ApplySimulatedReverb();
 

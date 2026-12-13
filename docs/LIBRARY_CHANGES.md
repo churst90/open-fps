@@ -6,6 +6,10 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
+- An engine whose 10 and 12.5 kHz bands reach the ear under the threshold of hearing runs at reduced detail
+  (from its table) however quiet everything else is, unless it is within 6 dB of the loudest engine. The lever is
+  `AudioEngineFacade.EngineDetail.QuietReduced` (`EngineDetailLevers`, on unless OPENFPS_ENGINE_QUIET=0); a host's
+  console may offer it for an A/B.
 - Sean's following driver (patch 0001, ec34d88d) is back: `VirtualDriver` reads a change in its target speed as it
   is, leads the throttle by `ThrottleLead` (0.21) of it, and brakes for all of it. A driver with a foot on the brake
   no longer takes the launch branch. Nothing for a host to change; a city car told to slow brakes sooner.

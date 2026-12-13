@@ -670,6 +670,10 @@ and kept on disk beside the door renders
 (rendercache/engine-<hash>-v1), so a model is recorded once; read back it is ready in a few milliseconds. /enginedetail
 half keeps the half-rate engine.
 
+An engine whose treble, the 10 and 12.5 kHz bands reduced detail takes away, reaches the ear under the threshold of
+hearing runs reduced too, however quiet the street, unless it is within 6 dB of the loudest
+(FmodAudioProvider.TrebleUnheard; docs/EFFICIENCY.md stage 7). /enginedetail quiet off leaves only the rank.
+
 ## The budgets: giving voices up and taking them back
 
 The engine, machine, place and reflection budgets (ClientAudioSystem.ChooseLiveEngines) give a voice

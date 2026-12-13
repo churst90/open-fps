@@ -97,6 +97,7 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         Atmosphere = (provider as FmodAudioProvider)?.Atmosphere ?? new Atmosphere();
         Hearing = (provider as FmodAudioProvider)?.Hearing ?? new OpenFPS.Sound.Hearing.HearingSettings();
         Mix = (provider as FmodAudioProvider)?.Mix ?? new MixSettings();
+        EngineDetail = (provider as FmodAudioProvider)?.EngineDetail ?? new EngineDetailLevers();
         OwnVoice = (provider as FmodAudioProvider)?.OwnVoice ?? new OwnVoiceRing();
         TalkerStreams = (provider as FmodAudioProvider)?.TalkerStreams ?? new TalkerStreams();
         Lab = (provider as FmodAudioProvider)?.Lab ?? new LabLevers();
@@ -123,6 +124,10 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
     /// <summary>The mix's live levers, for the host's console and its placed copies: the mixer's when there is
     /// one (FmodAudioProvider.Mix); otherwise one of the facade's own, the shipped mix.</summary>
     public MixSettings Mix { get; }
+
+    /// <summary>The engines' detail levers kept outside <see cref="Mix"/>, for the host's console: the mixer's when there is
+    /// one (FmodAudioProvider.EngineDetail); otherwise one of the facade's own.</summary>
+    public EngineDetailLevers EngineDetail { get; }
 
     /// <summary>The ring the player's microphone writes into, which their room's answer reads: the mixer's
     /// (FmodAudioProvider.OwnVoice), or one of the facade's own.</summary>

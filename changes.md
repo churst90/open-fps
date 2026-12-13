@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-12
+- **Quiet engines read their tables (2026-12-12, for Cody's ear).** An engine whose treble, the 10 and 12.5 kHz bands
+  that reduced detail takes away, reaches the ear under the threshold of hearing now runs reduced, and so from its table,
+  however quiet the street; the engines within 6 dB of the loudest stay in full. Before, only engines 15 dB under the
+  loudest were reduced, so on arrival and once the near car had gone, 23 to 28 far cars ran in full. At the garage the
+  engines' cost on arrival goes from 10.9 cores to 6.5, and after it from 5.6 to 3.0; the nearest car reduced was 61 m
+  off. `/enginedetail quiet off` (OPENFPS_ENGINE_QUIET=0) compares. Far cars' sound can change: listen by the garage.
+  Wire hash 728751ba4533, door fingerprint 86b7d2f299bb and the engine tables do not move.
 - **A car's tyres are ready sooner (2026-12-12).** Taken from Sean's Resonance work. Making a car's tyre strikes (a tyre
   over a rail, a slab joint or a sewer cover) took 30 to 40 ms, nearly all of it finding each strike's peaks. Those peaks
   depend only on the tyre's size and the rate, so they are now worked out once per size and shared, and a car's tyres
