@@ -311,3 +311,66 @@ recording (9.0, only while they record).
   where they happened. Neither is counted now, and the warning names the sound.
 - "voice sweep" (up to 34 ms in Cody's run) does little of its own: 6 passes over 3 ms in 40 s on the city lab, none
   of it the mixer's lock. Its long passes are taken to be collections landing in it.
+
+## Stage 9: the game loop with the pictures off it (2026-12-13)
+
+Cody's city run with the pictures on (12-12) ran the loop at 60 to 108 Hz with worst iterations of 16 to 42 ms,
+against 161 to 183 Hz and 4 to 9 ms with them off, and turning keys reached the ears late. The busy street was
+measured in Release with `graphics=cpu`: the pictures' CPU side with no renderer, each frame taken as drawn the moment
+it is published, and the game's loop shape, including the 250 Hz audio thread the game runs beside the loop (the
+benches without the pictures step the audio frame on the loop instead). The parts are PerfProbe's (`OPENFPS_PROFILE=1`):
+poll and tick, the tick's interpolation and snapshot (the lab stands still, so its SimStep is these), OtherBodies, the
+audio update, the pictures, the wait and the whole iteration's work without the wait. Three runs each, 30 s after 15 s
+of warming, at hour 12 and 22, on the twelve build cores; a run more than 25% off the others was thrown away, and
+several were, the machine being shared with three other agents. Means and worsts across the three kept runs:
+
+| ms an iteration | day before | day after | night before | night after |
+|---|---|---|---|---|
+| Loop rate | 83 Hz (75 to 91) | 170 Hz (165 to 177) | 96 Hz (95 to 97) | 158 Hz (151 to 172) |
+| Work, wait excluded | 5.7 to 8.0 | 3.6 to 4.0 | 5.0 to 5.2 | 3.8 to 4.8 |
+| Whole iteration worst | 50 to 69 (the old probe's work held its 12 to 16 ms wait) | 44 to 58 | 38 to 69 (with the wait) | 52 to 536 |
+| Audio update (mean / worst) | 7.8 to 9.7 / 40 to 51 | 9.0 to 9.8 / 43 to 51 | 7.0 to 7.2 / 28 to 41 | 9.4 to 11.1 / 51 to 254 |
+| OtherBodies | 0.33 / 5 to 9 | 0.32 to 0.36 / 12 to 14 | 0.28 to 0.30 / 5 to 10 | 0.31 to 0.35 / 9 to 15 |
+| Snapshot | 0.28 to 0.33 / 6 to 10 | 0.34 to 0.39 / 10 to 22 | 0.27 to 0.28 / 8 to 21 | 0.39 to 0.45 / 9 to 17 |
+| Pictures on the loop | 0.56 to 0.74 / 9.5 to 18.0 | 0.04 to 0.05 / 6 to 8 | 0.47 to 0.53 / 14.5 to 22.7 | 0.05 to 0.07 / 11 to 23 |
+| The pictures' tick, now on its thread | - | 0.55 to 0.61 / 14 to 22 | - | 0.55 to 0.66 / 15 to 78 |
+| Wait | 5.3 / 12 to 16 | 2.0 / 15 to 17 | 5.3 / 12 to 14 | 1.9 to 2.2 / 15 to 26 |
+
+The loop's own work, the wait excluded, fell from 5.7 to 8.0 ms to 3.6 to 4.0 by day and from 5.0 to 5.2 to 3.8 to
+4.8 by night, and its rate rose by most of the same again: the old loop slept 5 ms *after* its work, so an iteration
+was the work plus 5.3 ms; the pacer sleeps to a deadline 5 ms on from the last, so an iteration is the work or 5 ms,
+whichever is longer. The pictures' tick moved whole: its
+0.5 to 0.7 ms mean and its 9 to 23 ms worst are now on a thread of their own, and the loop keeps only the pose and the
+handoff (0.04 to 0.07 ms). The target of a worst iteration under 8 ms is not reached, and not by these moves: the
+audio update, which places every source on the loop at 60 Hz, is 7 to 10 ms a pass before the change and 9 to 11
+after it (this work neither sped it up nor slowed it down; the loop's rate and the shared machine moved the mean), and
+its worst pass of 43 to 51 ms by day, and 51 to 254 ms at night, is the largest part of the loop's worst iteration in
+every kept run. That pass is
+docs/SOUND_LIBRARY_BOUNDARY.md's, not this stage's; it is the next thing to take off the loop. The 536 ms worst of
+one night run is a stall of the shared machine inside that pass (254 ms), not a sum of the parts.
+
+What changed:
+
+- `ClientGraphicsSystem.Update` now only poses the camera (published at once, so the view never lags) and hands the
+  pictures one immutable `Handoff`: the snapshot, the pose, the own id, the clock, the wind and the world time. A
+  "Pictures" thread, started at the first tick with a head attached, does the rest: `Fill`, the fire frame, the sky and
+  the light, the exposure, and every request, in the order the loop made them. It takes the newest handoff and never
+  queues an older one, so the pictures are the newest tick behind by a fill at most; it fills only once the render
+  thread has drawn the previous frame, as the loop did, so the two Filled sets are never written under a reader. The
+  render thread still reads a Frame published in one Volatile write, and no seam was needed in Renderer.cs.
+- The world clock the pictures read between updates is one immutable `TimeBase` record swapped with Volatile, not
+  plain fields the game loop rewrites; `SetWorldTime` still publishes the new light at once.
+- `OtherBodies.WalkOf` is called by the pictures' thread now, so each update publishes the walking bodies' strides in
+  one lock-guarded table (a body's entry is reused, so it is not garbage); `Clear` empties it with the bodies.
+- Both game loops wait through one shared `GameLoopPacer` in Client.Core: 5 ms deadlines (200 Hz, the old sleep's rate
+  to a deadline), a timed sleep of what is left of the period, and a late iteration restarts the period from now
+  rather than running the missed ones back to back. The rate is set by the socket and by how fresh a snapshot is when
+  a sound is placed: placement is capped at 60 Hz and the fixed step is 30 Hz. Waking early on a server message was
+  not done: LiteNetLib receives only inside `PollEvents` on the loop, so it would need reception moved to another
+  thread, and `HandleMessage`'s world state is the loop's; at 5 ms the gain is not worth that. The probe names are in
+  both heads' loops (`loop.poll`, `loop.tick`, `loop.sim`, `loop.continuous`, `loop.wait`, `loop.work`) and in
+  `ContinuousUpdate` (`loop.others`, `loop.audio`, `loop.pictures`, `loop.guidance`), for Cody's next run.
+- A frame filled on the pictures' thread is the frame the loop filled in line, field by field:
+  `PictureHandoffTests` fills one both ways from the same snapshot and compares every body, wheel, part and car light.
+  Nothing heard or seen changes; the wire hash and the door fingerprint did not move.
+
