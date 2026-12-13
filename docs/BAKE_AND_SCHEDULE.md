@@ -79,6 +79,18 @@ between a baked and a live answer is a number this plan measures and a guard hol
 - **Stage 1, one pool.** The pools in part 1 move onto it one at a time, every stored stream and render equal to
   the bit after each. Done when the census shows one worker per spare core, no starved placement pass on the
   busy street, and nothing slower.
+
+  *Stage 1, the pool as built (step 1).* `WorkPool` in OpenFPS.Native/Platform, with its tests (WorkPoolTests), and no
+  caller yet. Five classes, highest first (Mix, Placement, Query, Trace, Build), a queue each by earliest deadline;
+  half the workers (the floor) serve only Mix and Placement; at most `cores - floor` Trace jobs run at once; a Trace
+  job that has waited 2 s is served as a Query job and a Build job that has waited 10 s as a Trace job, first among
+  them. A job finished after its deadline is counted per class (`Late`); `SubmitSteps` is the cutting rule (return
+  true for more, queued again at its class); `Run<T>` replaces Task.Run; `Pressure` is 0 to 1; `Manual` runs jobs
+  inline in submission order for the replays. Workers are `WorkPool.<n>`, set flush-to-zero, and off the floor are
+  niced to 10 on Linux (BelowNormal on Windows, untested; the floor stays Normal). The host starts it with
+  `WorkPool.Start(cores, options)`; `WorkPool.DefaultCores()` is the CPUs the process may use (sched_getaffinity,
+  never above .NET's count) less 7, at least 2, or `OPENFPS_POOL_CORES`. The reserve, floor, ages and leases are
+  options, Cody's defaults (decision 6) unchanged. Wire hash and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,
