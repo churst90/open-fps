@@ -105,8 +105,10 @@ The rejected options:
   `ClientSettings.FullScreen` is a second checkbox, and F11 toggles it while playing. Both are real, labelled
   checkboxes that speak their state. Turning graphics on or off takes effect without a restart.
 - **The backend.** `ClientSettings.GraphicsBackend`, "OpenGL" or "Vulkan", is a drop-down in both Settings dialogs
-  and `/graphics opengl` or `/graphics vulkan` in game. OpenGL is the default: under Vulkan squares flashed in the
-  picture, under OpenGL they did not (Cody, 2026-12-10). A night capture under OpenGL later showed the same squares
+  and `/graphics opengl` or `/graphics vulkan` in game. Vulkan is the default since 2026-12-13 (Cody): at night on
+  the city its driver thread kept up where OpenGL's fell behind (stage 9's lab, 49.7 frames a second against 32.9),
+  and five night captures under it showed no flashing squares. From 2026-12-10 to then OpenGL was the default: under
+  Vulkan squares flashed in the picture, under OpenGL they did not (Cody, 2026-12-10). A night capture under OpenGL later showed the same squares
   for one frame. They fit a Filament 1.81.1 hazard (the light grid lives in the command buffer and can be overwritten
   before its upload), which the native library now keeps out of reach with an 8 MB hand-over point; whether Vulkan is
   clean with it has not been looked at yet. The choice takes effect the next time the pictures start
@@ -231,7 +233,8 @@ including the Windows client.
    2026-12-07: an X11 child window of the game window, 150 to 165 frames a second at 2560x1600 on Vulkan, Orca
    unaffected (Cody). The Windows build is a GitHub Actions job (section 3), first run on the push that carries it;
    the dropout count is still to do. Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
-   Since 2026-12-10 OpenGL is the default and Vulkan a choice (section 4, "The backend").
+   From 2026-12-10 OpenGL was the default and Vulkan a choice; since 2026-12-13 Vulkan is the default again (section 4,
+   "The backend").
 1. **The checkbox.** The two settings, F11, the spoken failure, `ClientGraphicsSystem`, the `OpenFPS.Graphics`
    project, its place in the surveys and the ratchet. A first-person camera at the player's eyes following their
    facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour. Done on Linux 2026-12-07 and
@@ -2239,8 +2242,26 @@ cap. The lab's night pictures (four parked cars under lamps at five headings, th
 library's within its own run-to-run noise. Trap found on the way: glass put into a proxy casts a shadow it never cast
 before and darkened the cabins by up to 143 levels; the test now guards it.
 
-Left: door leaves (532 meshes, one surface each, about 160 to 250 draws in the lamp passes), keeping each lamp's shadow
-map between frames when nothing under it moves, and cheaper people outside the view.
+Left: keeping each lamp's shadow map between frames when nothing under it moves, and cheaper people outside the view.
+
+Door leaves, as built (2026-12-13). A group of leaves, one cell of a 48 m grid (split at the 255 bones a skinned
+mesh takes), now casts through one skinned shadow proxy: each leaf's opaque surfaces joined, every vertex weighted
+wholly to that leaf's bone, and the bone the transform from the pose the proxy was made at to the pose the leaf is
+in now, so a shut, swinging, open or sliding leaf casts exactly where it did before. Glass and water stay out; a leaf
+with no opaque surface is left alone. The leaves' own meshes stay in the view and stop casting once their group's
+proxy is in the scene; a leaf arriving or leaving makes its group again, and until the new proxy is ready the leaves
+cast on their own. A leaf is known by its door, not by which copy of a shared piece it is: alike doors share one
+piece and stream in and out as the eye moves, and a copy count handed one door's bone to another. The joining runs on the picture's Runner thread and is installed on a later render frame; a
+group's bones are set again once when a leaf of it has moved. The culling box `ofg_skinned_mesh_add` fixes is the
+bind skin's widened by 0.75 m, less than a leaf's swing, so each leaf's proxy carries four unindexed corner
+vertices one and a half leaf widths around its bind centre: the C face sizes the box from every vertex, so the box
+holds every pose a swing about an end or a slide of a width can reach. No C-face call changed, and an older library
+without skinning keeps every leaf casting. The city's world has 532 moving pieces, all door leaves (457 opaque, 75
+glass); they group into 48 groups of at most 48 leaves, 37 of them make a proxy (the other 11 hold fewer than two
+opaque leaves and keep casting one by one), and the proxies hold 5,364 triangles, every opaque leaf triangle once.
+Measured on the RTX 5070 (busy street at 2,132, 23:00, window, alternated runs): shadow caster draws a frame fell
+from 418-420 to 257-258. At the 60 fps cap the frame time (p95 18.0-18.7 ms), GPU time (Vulkan 7.0-7.5 ms, OpenGL
+11.0-12.6 ms) and OpenGL's driver loop (0.39-0.50 cores) stayed within run-to-run noise, both before and after.
 
 ### Stage 9, people drawn cheaper, as built (2026-12-13)
 

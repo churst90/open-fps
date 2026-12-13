@@ -106,7 +106,7 @@ public sealed class ClientSettings
     public bool FullScreen { get; set; }
     /// <summary>What draws the pictures, "OpenGL" or "Vulkan" (/graphics opengl or vulkan), from the next time they
     /// start. See <see cref="Pictures.Backend"/>.</summary>
-    public string GraphicsBackend { get; set; } = Pictures.OpenGL;
+    public string GraphicsBackend { get; set; } = Pictures.Vulkan;
     /// <summary>The share of the window's pixels the pictures draw each way, in percent (/graphics scale). See
     /// <see cref="Pictures.Scale"/>.</summary>
     public int GraphicsScale { get; set; } = Pictures.DefaultScalePercent;
@@ -144,7 +144,7 @@ public sealed class ClientSettings
         Core.WorldDetail.Level = OpenFPS.Common.StreamRadii.Named(WorldDetail) != null ? WorldDetail.Trim().ToLowerInvariant() : "medium";
         Pictures.On = Graphics;
         Pictures.FullScreen = FullScreen;
-        Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.OpenGL;
+        Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.Vulkan;
         Pictures.ScalePercent = GraphicsScale;
         Pictures.Exposure = Pictures.ParseExposure(Exposure) ?? ExposureMode.Gentle;
         Pictures.Glare = Glare;
@@ -346,11 +346,11 @@ public static class Pictures
     public const string OpenGL = "OpenGL", Vulkan = "Vulkan";
 
     /// <summary>
-    /// What draws the pictures the next time they start: OpenGL by default, since Vulkan showed squares flashing
-    /// where OpenGL showed none (Cody, 2026-12-10). Whichever is chosen, the other is tried if it
-    /// cannot start (<see cref="OpenFPS.Graphics.Renderer.FellBack"/>).
+    /// What draws the pictures the next time they start: Vulkan by default (Cody, 2026-12-13), since its driver thread
+    /// keeps up at night where OpenGL's falls behind, and five night captures under it showed no flashing squares.
+    /// Whichever is chosen, the other is tried if it cannot start (<see cref="OpenFPS.Graphics.Renderer.FellBack"/>).
     /// </summary>
-    public static string Backend { get; set; } = OpenGL;
+    public static string Backend { get; set; } = Vulkan;
 
     /// <summary>Whether OPENFPS_GRAPHICS_BACKEND chose <see cref="Backend"/> for this run, so it is not saved.</summary>
     public static bool BackendFromEnvironment { get; set; }
