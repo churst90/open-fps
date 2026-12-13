@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-13
+- **People drawn cheaper, measured (stage 9).** A person's bones are set only when they can be seen or their shadow
+  can fall where something is seen (`BoneReach`, in the view widened for a turn, a shadowed lamp's or beam's cone, or on
+  the sun's or moon's shadow line); nothing seen changes. Measured on the night street: people cost 0.18 cores of
+  FEngine::loop, of which bones and triangles are almost nothing and the rest is each person as a renderable, so the
+  bone lever moved the loop 0.50 to 0.47 (inside the spread). The part that pays needs WorldPicture (docs/GRAPHICS.md,
+  "Stage 9, people drawn cheaper"). Lab: `without=bones`, `kept=N`. Wire hash and door fingerprint do not move.
 - **Picture quality and a frame rate limit (2026-12-13).** The settings part of graphics stage 9, no graphics card
   needed. `/graphics fps 30|60|120|144|165|off` (and the Settings dialogs' "Frame rate limit") caps the pictures,
   60 by default and taken at the next frame; `OPENFPS_GRAPHICS_FPS`, when set, still wins for the run and is not

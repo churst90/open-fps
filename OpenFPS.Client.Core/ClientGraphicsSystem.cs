@@ -1118,6 +1118,7 @@ public sealed class ClientGraphicsSystem
         {
             var (eye, forward) = _glide.Look(pose.Eye, pose.Forward, now);
             scene.Camera(eye, eye + forward);
+            if (scene.Height > 0) Volatile.Write(ref _viewAspect, (float)scene.Width / scene.Height);
         }
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
         if (Volatile.Read(ref _light) is not { } light) return;
@@ -1380,7 +1381,7 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>What the lab leaves out of the picture one at a time to cost it (docs/GRAPHICS.md stage 9); none in the game.</summary>
     [Flags]
-    public enum LabOmit { None = 0, People = 1, Vehicles = 2, BeamShadows = 4 }
+    public enum LabOmit { None = 0, People = 1, Vehicles = 2, BeamShadows = 4, Bones = 8 }
 
     /// <summary>What <see cref="LabOmit"/> leaves out; set only by AudioLab.</summary>
     public static LabOmit Omit { get; set; }
@@ -1554,7 +1555,7 @@ public sealed class ClientGraphicsSystem
         TakeDoorsHeard(now);
         People?.Round();
         into.Clear();
-        _found.Clear(); _beams.Clear(); _bars.Clear(); _placed.Clear(); _vehicles.Clear(); _seen.Clear();
+        _found.Clear(); _beams.Clear(); _bars.Clear(); _placed.Clear(); _vehicles.Clear(); _seen.Clear(); _joints.Clear();
         float r2 = BodyRangeMetres * BodyRangeMetres;
         foreach (var s in snapshot.DynamicEntities) Add(s, ownId, eye, forward, r2, now, into);
         foreach (int id in snapshot.UnindexedStatics)
@@ -1577,6 +1578,67 @@ public sealed class ClientGraphicsSystem
             CarLights.Beams(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, into.Lights, shadowed.Contains(id) && (Omit & LabOmit.BeamShadows) == 0);
         foreach (int id in Ascending(_barsDrawn))
             into.Lights.Add(CarLights.BarLight(id, _placed[id].Fit, _placed[id].At, _placed[id].Turn, _placed[id].Flash));
+        SetWalks(eye, forward, now, into);
+    }
+
+    // People's poses set and left alone over all fills; the lab prints them (any thread may read, the work thread writes).
+    private static long _posesSet, _posesSkipped;
+    public static (long Set, long Skipped) PoseCounts => (Interlocked.Read(ref _posesSet), Interlocked.Read(ref _posesSkipped));
+
+    // The people whose poses this fill may set, by id with their joints; the pictures' work thread only.
+    private readonly Dictionary<int, Vector3[]> _joints = new();
+    private readonly BoneReach _reach = new();
+    // Until when each person's bones keep being set, so a lamp or a turn arriving a tick late finds a fresh pose.
+    private readonly Dictionary<int, double> _poseUntil = new();
+    private readonly List<int> _poseGone = new();
+    // The shadowed lamps of the lamp set last asked about, so a fill does not make the set again.
+    private (LampField.Lit? Lit, int Most, bool On, HashSet<int> Ids) _shadowedOf = (null, -1, false, new());
+    // The picture's width over height, written by the render thread when it sets the camera.
+    private float _viewAspect = 1.6f;
+
+    /// <summary>How long a person who could be seen keeps their pose set after they cannot, seconds.</summary>
+    public const double PoseKeepSeconds = 0.5;
+
+    /// <summary>
+    /// Sets the walk of each person drawn who can be seen, or can put a shadow where something is seen: in the view
+    /// (widened for a turn), in a shadowed lamp's or a shadowed beam's cone while its light reaches the view, or on the
+    /// line the sun's or moon's shadow of them takes into it. Anyone else keeps the pose they were last drawn in, since
+    /// no pixel shows it, and costs Filament no bone upload (docs/GRAPHICS.md, stage 9, people).
+    /// </summary>
+    private void SetWalks(Vector3 eye, Vector3 forward, double now, Filled into)
+    {
+        if (_joints.Count == 0)
+        {
+            _poseUntil.Clear();
+            return;
+        }
+        var knobs = Pictures.Knobs(Pictures.Quality);
+        _reach.Begin(eye, forward, Volatile.Read(ref _viewAspect));
+        var lit = Volatile.Read(ref _lit);
+        if (!ReferenceEquals(_shadowedOf.Lit, lit) || _shadowedOf.Most != knobs.ShadowedLamps || _shadowedOf.On != LampShadows)
+            _shadowedOf = (lit, knobs.ShadowedLamps, LampShadows, ShadowedLamps(lit.Lamps, lit.Faint, knobs.ShadowedLamps));
+        foreach (var lamp in lit.Lamps)
+            if (_shadowedOf.Ids.Contains(lamp.Id))
+                _reach.AddSpot(lamp.At, lamp.Axis, (float)(lamp.Fitting.OuterDegrees * Math.PI / 180.0), (float)lamp.FalloffMetres);
+        foreach (var beam in into.Lights)
+            if (beam.Shadows) _reach.AddSpot(beam.At, beam.Axis, beam.OuterRadians, beam.FalloffMetres);
+        if (Volatile.Read(ref _light) is { } light && light.Lux > 0.0 && knobs.SunShadowMap > 0)
+            _reach.AddSun(light.To, knobs.SunFarMetres);
+        for (int i = 0; i < into.Bodies.Count; i++)
+        {
+            var b = into.Bodies[i];
+            if (!_joints.TryGetValue(b.Id, out var joints)) continue;
+            if (_reach.Needs(b.Position)) _poseUntil[b.Id] = now + PoseKeepSeconds;
+            else if (!_poseUntil.TryGetValue(b.Id, out double until) || until < now) { _posesSkipped++; continue; }
+            _posesSet++;
+            if (Walks?.Invoke(b.Id) is not { } walk) continue;
+            var pose = HumanWalk.Pose(walk.Phase, walk.StepMetres, joints, walk.Blend);
+            into.Bodies[i] = b with { Walk = new WorldPicture.Walk(HumanWalk.Parts(pose, joints, into.WalkArray(b.Id))) };
+        }
+        _poseGone.Clear();
+        foreach (var id in _poseUntil.Keys)
+            if (!_joints.ContainsKey(id)) _poseGone.Add(id);
+        foreach (int id in _poseGone) _poseUntil.Remove(id);
     }
 
     /// <summary>How far a street light's arm and lantern are drawn, m: a lit lens is seen down a whole street.</summary>
@@ -1672,14 +1734,9 @@ public sealed class ClientGraphicsSystem
         if (personMade is { } person)
         {
             var madeBody = new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready);
-            if (person.Joints != null && Walks?.Invoke(s.Id) is { } walk)
-            {
-                var pose = HumanWalk.Pose(walk.Phase, walk.StepMetres, person.Joints, walk.Blend);
-                madeBody = madeBody with
-                {
-                    Walk = new WorldPicture.Walk(HumanWalk.Parts(pose, person.Joints!, into.WalkArray(s.Id))),
-                };
-            }
+            // The pose is worked out at the end of the fill, once the beams are known: only a person who can be seen or
+            // cast a shadow where something is seen has one (SetWalks).
+            if (person.Joints != null && (Omit & LabOmit.Bones) == 0) _joints[s.Id] = person.Joints;
             _found.Add((madeBody, BodyKind.Person));
             return;
         }

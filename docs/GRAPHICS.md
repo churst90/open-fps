@@ -2242,6 +2242,35 @@ before and darkened the cabins by up to 143 levels; the test now guards it.
 Left: door leaves (532 meshes, one surface each, about 160 to 250 draws in the lamp passes), keeping each lamp's shadow
 map between frames when nothing under it moves, and cheaper people outside the view.
 
+### Stage 9, people drawn cheaper, as built (2026-12-13)
+
+Measured first, OpenGL, the same busy-street night run as above (2,132 facing north, hour 23, alternated, four rounds
+under the test locks; the machine was quiet, so every run held the 60 fps cap and the cores are the number):
+FEngine::loop 0.50 cores with people (0.44 to 0.58), 0.32 with none (0.29 to 0.47), caster draws 419 against 392. So
+people cost 0.18 cores, 27 caster draws and about 4 ms of GPU latency now, after the proxies. Of that:
+
+- Bones: nothing measurable. Leaving every pose unset (`without=bones`) moved the loop by under 0.03 in the loaded runs.
+- Triangles: little. Bodies at 48, 24 and none made (every person a stand-in) read 0.50, 0.46 and 0.445 cores, so the
+  27 000 triangles of a made person are about 0.05 cores in all.
+- What is left, about 0.12 cores, is every drawn person as a renderable (their mesh, its transform each frame), made or
+  stand-in, which `WorldPicture.Move` pays whether the person is in view or in any lamp's cone.
+
+Built, in ClientGraphicsSystem and `BoneReach`: a person's pose is worked out and uploaded only if they are in the view
+(widened 30 degrees each side for a turn between a fill and its frame, always within 4 m), or in the cone of a shadowed
+lamp or a shadowed car beam whose light reaches the view, or on the line the sun's or moon's shadow of them takes into it
+(down to a few metres under the foot, at most as far as the sun's map reaches); a person who stopped needing it keeps
+theirs set another half second. Nobody seen or whose shadow is seen has a stale pose. Over a 35 s run 53 % of the people-frames were
+left alone. The loop moved 0.50 to 0.47 (0.43 to 0.53 in five runs, so inside the spread), and it saves the game thread
+the walk's arithmetic. It does not pay in Filament; keep it for the game thread's sake or drop it.
+
+Not built: a cheaper body at range changes triangles, which the measurement says are not the cost; and merging a far
+person's three meshes into one is a change in WorldPicture. What would pay (needs `WorldPicture.cs`): people outside every
+reach (what `BoneReach.Needs` answers, with nothing drawn from the shadow side) should skip `scene.Place` for their meshes
+or be hidden from the view's culling, which takes the 0.12 cores of per-renderable work for those people; a hide flag on
+`WorldPicture.Body`, set by the same test.
+
+Lab switches added: `without=bones`, `kept=N` and a "people poses" line in the busy-street report.
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to

@@ -556,7 +556,7 @@ public static class BusyStreetSpike
 
     // without=a,b,c names what window mode leaves out (docs/GRAPHICS.md stage 9); each name is one feature of the picture.
     private static readonly string[] Switches =
-        { "people", "cars", "carlights", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
+        { "people", "bones", "cars", "carlights", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
 
     private static bool Omitted(string[] args, string name)
         => (Arg(args, "without") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.OrdinalIgnoreCase);
@@ -570,6 +570,7 @@ public static class BusyStreetSpike
             switch (name.ToLowerInvariant())
             {
                 case "people": omit |= ClientGraphicsSystem.LabOmit.People; break;
+                case "bones": omit |= ClientGraphicsSystem.LabOmit.Bones; break;
                 case "cars": omit |= ClientGraphicsSystem.LabOmit.Vehicles; break;
                 case "carlights": parts |= LightParts.Cars; break;
                 case "beamshadows": omit |= ClientGraphicsSystem.LabOmit.BeamShadows; break;
@@ -586,6 +587,7 @@ public static class BusyStreetSpike
             }
         }
         Pictures.Without = parts;
+        if (Arg(args, "kept") is { } kept) OpenFPS.Graphics.Crowd.LabKept = int.Parse(kept);
         ClientGraphicsSystem.Omit = omit;
     }
 
@@ -602,6 +604,7 @@ public static class BusyStreetSpike
           + $"{s.Slow} frames over 50 ms; {s.Refused} refused; GPU {s.Gpu / Math.Max(1, s.GpuFrames):F1} mean; "
           + $"GC {GC.CollectionCount(0) - gc0.Item1}/{GC.CollectionCount(1) - gc0.Item2}/{GC.CollectionCount(2) - gc0.Item3}.");
         say($"interval ms: median {Q(0.5)} p95 {Q(0.95)} p99 {Q(0.99)} max {Q(1.0)} over {iv.Count} frames in {secs:F1} s");
+        say($"people poses: {ClientGraphicsSystem.PoseCounts.Set} set, {ClientGraphicsSystem.PoseCounts.Skipped} left alone, over the whole run");
         say($"threads, in cores: {threads.Since(8, "Render", "FEngine::loop", "JobSystem::loop")}");
         if (census == null) return;
         var eye = player.VisualPosition + new Vector3(0f, player.EyeHeight, 0f);
