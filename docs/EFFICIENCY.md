@@ -311,3 +311,69 @@ recording (9.0, only while they record).
   where they happened. Neither is counted now, and the warning names the sound.
 - "voice sweep" (up to 34 ms in Cody's run) does little of its own: 6 passes over 3 ms in 40 s on the city lab, none
   of it the mixer's lock. Its long passes are taken to be collections landing in it.
+
+## Stage 10: the middle-sized collections (2026-12-12)
+
+Measured on the busy street with no pictures (this sandbox has no GPU), Release, twelve of the machine's cores, each
+run in its own process: 40 s of census and sampling after 60 s of warming, so the server's one-time room flood has
+already landed. Three runs before any change: 24.5, 25.3 and 24.4 MB/s of garbage; 1.33, 1.57 and 1.57 gen1 collections
+a second; 6.2, 7.7 and 5.9 ms a second paused; 6.8, 7.1 and 6.7 MB/s promoted out of gen0. A heap dump at a steady
+moment held 3.6 MB in gen1: 2.74 MB of float arrays (the traced reverb's tails and its read-back), 0.32 MB of the
+snapshot's own entries, 0.17 MB of network states and 0.10 MB of acoustic paths. What is promoted is mostly the traced
+reverb's responses, which are `sound-cpu`'s files; the client's own share is the snapshot and the state buffers.
+
+What changed, each exact (the same values to the bit):
+
+- A merged world-state packet looked its states up with `FindIndex` and a lambda, which made a predicate and a closure
+  for every state, about 0.7 MB/s on the street; a plain loop finds the same first match.
+- The reverb buses' portal leakage was a LINQ query per bus per pass (a closure and iterators, 0.13 MB/s); a loop
+  takes the same nearest portal by distance then id.
+- The traced echoes made a hash set, a list, a list of leaving voices and a per-train dictionary every pass, 250 a
+  second (0.2 MB/s); they are kept with the provider and cleared.
+- The voice budget's candidates were a class, 0.13 MB/s of objects at 250 passes a second; they are a value now.
+- A recorded take's level correction built its path and asked the disk for every voice on every attribute pass, 250
+  times a second; the answer is kept by sound id until the sounds folder changes.
+
+The code alone left the street's rate where it was to the eye (24.2 MB/s after, against 24.4 to 25.3 before; the
+sites above total under 1 MB/s and the runs spread more than that). The collector's setting is what the middle
+collections needed.
+
+Server GC, in both client project files (`ServerGarbageCollection`): one heap per core, so each core's allocations
+fill their own gen0 and a collection no longer walks a heap every core has been writing. The same three runs:
+
+| Busy street, three runs | Before | After, server GC |
+|---|---|---|
+| Garbage | 24.5, 25.3, 24.4 MB/s | 22.7, 17.2, 21.6 MB/s |
+| gen1 collections | 1.33, 1.57, 1.57 a second | 0.03, 0, 0 a second |
+| Paused | 6.2, 7.7, 5.9 ms a second | 3.0, 3.4, 1.5 ms a second |
+| Promoted out of gen0 | 6.8, 7.1, 6.7 MB/s | 1.7, 1.3, 1.2 MB/s |
+| Managed heap at the end | | 870, 900, 932 MB |
+
+The middle collections are at most a fiftieth of the baseline rather than a quarter, the pauses a little over a third,
+and what survives into gen1 a fifth; the allocation rate is not what the setting moves (the after runs' spread is the
+traffic's). A two-minute run stayed there: 6 gen0, 2 gen1 and 4 gen2 collections in 120 s, 2.4 ms a second paused and
+the heap at 1.2 GB at most. The longest single pause is longer than the workstation's (52 to 99 ms against 10 to 40),
+because there are far fewer of them; at a city login the load's 153 collections and 592 ms became 15 and 190 ms.
+
+A city login (`--city-load repeat=2`; half-rate engines, since the lab keeps no table cache), one run each: 90.5 to
+84.7 MB/s over the whole run, gen1 2.21 to 0.11 a second, paused 31.6 to 23.6 ms a second; load 1's collections 153 to
+15, load 2's 132 to 7. The login's largest garbage is the room flood's huge scratch arrays (it rents arrays too large
+for the shared pool and keeps none of them), 8.3 MB/s interleaved through the two loads, and the traced reverb's
+responses; neither is in this task's files.
+
+The rate target (halved again) is not met within these files. What is left on the street, by rate, and whose it is:
+
+- The traced reverb's responses and read-back, 8.5 to 10.5 MB/s (`LateTailIr.FromWindowed` 5.2, `SmoothTail.BuildLate`
+  1.3, `DiffuseLateIr` 1.0, `TracedReverb.ReadBack` 0.8): `sound-cpu`, whose recycling needs a count of who holds each
+  response (stage 8).
+- Engine-table recording, 3.3 MB/s while it records (only the first run of each model; the game reads the tables from
+  disk after that): `sound-cpu`'s engine synthesis.
+- The acoustic worker's path building and the engine echoes, 0.9 and 0.5 MB/s: `sound-cpu`.
+- The snapshot's own entry for each moved thing, 6.5 MB/s: the data itself (stage 8), made new every frame because
+  every moving thing's interpolated transform is new; reusing it needs every reader to say when it has let a snapshot go.
+- The network's state arrays and the lab's own serialisation, 1.3 MB/s: the protocol and the instrument.
+- The room flood's scratch arrays at a login, 8.3 MB/s: a dedicated pool for the large blocks would keep them across
+  floods; the flood's answers would be the same.
+
+Nothing heard changes: the guards were run as before, the wire hash and the door fingerprint do not move. Server GC
+changes no value any system reads; it changes where the managed heaps are and how often they are collected.
