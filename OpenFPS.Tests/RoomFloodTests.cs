@@ -171,6 +171,170 @@ public class RoomFloodTests
     }
 
     [Fact]
+    public void Kept_scratch_gives_the_same_answers_on_a_run_of_maps()
+    {
+        // A run of maps flooded twice: each with no cache (its scratch goes when the flood ends) and each with one
+        // cache kept across the run (the scratch of the flood before, dirty, is cleared and read again). Every room,
+        // lining, cell, span and opening must be the same to the bit, including the walls' cells.
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-scratch-" + Guid.NewGuid().ToString("N"));
+        string maps = Path.Combine(dir, "maps");
+        Directory.CreateDirectory(maps);
+        try
+        {
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "maps", "city.json"), Path.Combine(maps, "city.json"));
+            var m = new MapManager(new MapRepository(maps), new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs")));
+            m.Initialize();
+            Assert.True(m.TryGetMap("city", out var ecs, out _, out _, out _));
+            Assert.True(m.TryGetMapData("city", out var data));
+            Assert.True(m.TryGetGeometry("city", out var geometry));
+            var cityDefs = EntityDefinitionFactory.StaticDefinitions(ecs);
+            var citySeeds = new List<RoomFlood.Seed>();
+            foreach (var def in cityDefs)
+                if (def.Region.IsIndoor && def.Region.RoomSize.X > 0f && def.Region.RoomSize.Y > 0f && def.Region.RoomSize.Z > 0f)
+                    citySeeds.Add(new RoomFlood.Seed(def.EntityId, def.Transform.Position, def.Region.RoomSize, def.Transform.Rotation));
+            citySeeds.Sort((a, b) => a.Id.CompareTo(b.Id));
+            var cityBars = EntityAcoustics.FloodBarriers(cityDefs);
+            Vector3 cityOrigin = data.MinBound;
+
+            var small = World(Room(gap: true));
+            var bay = World(Room(bay: 3f));
+            var smallSeeds = new[] { Hint() };
+            var mapsToFlood = new (TriangleWorld World, RoomFlood.Seed[] Seeds, RoomFlood.Barrier[] Bars)[]
+            {
+                (small, smallSeeds, Array.Empty<RoomFlood.Barrier>()),
+                (bay, smallSeeds, Array.Empty<RoomFlood.Barrier>()),
+                (bay, smallSeeds, Array.Empty<RoomFlood.Barrier>()),   // the same map twice: a miss, then the cache
+                (geometry.World, citySeeds.ToArray(), cityBars.ToArray()),
+                (small, smallSeeds, Array.Empty<RoomFlood.Barrier>()),  // a smaller map after the city
+            };
+
+            var fresh = new List<(Dictionary<int, RoomFlood.Room> Rooms, RoomCells Cells)>();
+            foreach (var (world, seeds, bars) in mapsToFlood)
+            {
+                var rooms = RoomFlood.Flood(world, seeds, cityOrigin, bars, threads: 4, measure: true);
+                fresh.Add((rooms, RoomCells.From(rooms, bars)));
+            }
+
+            var keptCache = new RoomFlood.Cache();
+            var kept = new List<(Dictionary<int, RoomFlood.Room> Rooms, RoomCells Cells)>();
+            int hitsOnTheSecondFlood = 0;
+            foreach (var (world, seeds, bars) in mapsToFlood)
+            {
+                var rooms = RoomFlood.Flood(world, seeds, cityOrigin, bars, threads: 4, measure: true, cache: keptCache);
+                kept.Add((rooms, RoomCells.From(rooms, bars)));
+                if (kept.Count == 3) hitsOnTheSecondFlood = keptCache.Hits;
+            }
+
+            for (int i = 0; i < mapsToFlood.Length; i++)
+            {
+                SameFlood(fresh[i].Rooms, kept[i].Rooms);
+                SameCells(fresh[i].Cells, kept[i].Cells);
+            }
+            // The map flooded twice from the cache is the same answer; the city came after it, the small map after the city.
+            SameFlood(kept[1].Rooms, kept[2].Rooms);
+            Assert.True(hitsOnTheSecondFlood > 0 && keptCache.Misses > 0);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    private static void SameFlood(Dictionary<int, RoomFlood.Room> a, Dictionary<int, RoomFlood.Room> b)
+    {
+        Assert.Equal(a.Count, b.Count);
+        foreach (var (id, x) in a)
+        {
+            Assert.True(b.TryGetValue(id, out var y), $"room {id} missing");
+            Assert.Equal(x.Id, y.Id);
+            Assert.Equal(FB(x.Origin.X), FB(y.Origin.X));
+            Assert.Equal(FB(x.Origin.Y), FB(y.Origin.Y));
+            Assert.Equal(FB(x.Origin.Z), FB(y.Origin.Z));
+            Assert.Equal(FB(x.Seed.X), FB(y.Seed.X));
+            Assert.Equal(FB(x.Seed.Y), FB(y.Seed.Y));
+            Assert.Equal(FB(x.Seed.Z), FB(y.Seed.Z));
+            Assert.Equal(x.AirRuns, y.AirRuns);
+            Assert.Equal(x.EdgeRuns, y.EdgeRuns);
+            Assert.Equal(x.AirCount, y.AirCount);
+            Assert.Equal(x.EdgeCount, y.EdgeCount);
+            Assert.Equal(x.Open, y.Open);
+            Assert.Equal(x.Unseeded, y.Unseeded);
+            Assert.Equal(x.TooBig, y.TooBig);
+            Assert.Equal(x.OpenAt.Select(FB3), y.OpenAt.Select(FB3));
+            Assert.Equal(x.Meets.OrderBy(v => v), y.Meets.OrderBy(v => v));
+            Assert.Equal(x.Openings.OrderBy(v => v), y.Openings.OrderBy(v => v));
+            Assert.Equal(x.OpeningCells, y.OpeningCells);
+            Assert.Equal(x.SkyCells, y.SkyCells);
+            Assert.Equal(FB(x.Volume), FB(y.Volume));
+            SameLining(x.Lining, y.Lining);
+        }
+    }
+
+    private static void SameLining(RoomFlood.Lining? a, RoomFlood.Lining? b)
+    {
+        Assert.Equal(a == null, b == null);
+        if (a == null || b == null) return;
+        for (int f = 0; f < 6; f++)
+        {
+            Assert.Equal(a.Surfaces[f].Count, b.Surfaces[f].Count);
+            foreach (var (material, area) in a.Surfaces[f])
+                Assert.Equal(FB(area), FB(b.Surfaces[f][material]));
+            Assert.Equal(FB(a.Open[f]), FB(b.Open[f]));
+            Assert.Equal(FB(a.Meets[f]), FB(b.Meets[f]));
+        }
+        Assert.Equal(FB(a.Volume), FB(b.Volume));
+        Assert.Equal(FB3(a.Min), FB3(b.Min));
+        Assert.Equal(FB3(a.Max), FB3(b.Max));
+    }
+
+    private static void SameCells(RoomCells a, RoomCells b)
+    {
+        Assert.Equal(a.Flooded.OrderBy(v => v), b.Flooded.OrderBy(v => v));
+        Assert.Equal(a.SpanCount, b.SpanCount);
+        var sa = new List<(int Room, int Y, int Z, int X0, int X1)>();
+        var sb = new List<(int Room, int Y, int Z, int X0, int X1)>();
+        a.ForEachSpan((room, y, z, x0, x1) => sa.Add((room, y, z, x0, x1)));
+        b.ForEachSpan((room, y, z, x0, x1) => sb.Add((room, y, z, x0, x1)));
+        Assert.Equal(sa, sb);
+        Assert.Equal(FB3(a.Origin), FB3(b.Origin));
+        foreach (var room in a.Flooded)
+        {
+            Assert.True(a.TryAir(room, out var alo, out var ahi, out float av));
+            Assert.True(b.TryAir(room, out var blo, out var bhi, out float bv));
+            Assert.Equal(FB3(alo), FB3(blo));
+            Assert.Equal(FB3(ahi), FB3(bhi));
+            Assert.Equal(FB(av), FB(bv));
+            Assert.Equal(FB(a.FloorOf(room) ?? float.NaN), FB(b.FloorOf(room) ?? float.NaN));
+            Assert.Equal(a.TryLining(room, out var al), b.TryLining(room, out var bl));
+            if (al != null) SameLining(al, bl);
+        }
+        // A span's first cell is the room's air or its walls' cell: both answers say the same of it.
+        foreach (var (room, y, z, x0, x1) in sa)
+        {
+            for (int x = x0; x <= x1; x += Math.Max(1, x1 - x0))
+            {
+                var p = RoomFlood.CentreOf(x, y, z, a.Origin);
+                Assert.Equal(a.TryRoomAt(p, out int ar), b.TryRoomAt(p, out int br));
+                Assert.Equal(ar, br);
+                Assert.Equal(a.TryAirAt(p, out int aa), b.TryAirAt(p, out int ba));
+                Assert.Equal(aa, ba);
+            }
+        }
+        Assert.Equal(a.Openings.Count, b.Openings.Count);
+        for (int i = 0; i < a.Openings.Count; i++)
+        {
+            var x = a.Openings[i];
+            var y = b.Openings[i];
+            Assert.Equal((x.Opening, x.Room), (y.Opening, y.Room));
+            Assert.Equal(FB3(x.Centre), FB3(y.Centre));
+            Assert.Equal((FB(x.Rotation.X), FB(x.Rotation.Y), FB(x.Rotation.Z), FB(x.Rotation.W)),
+                         (FB(y.Rotation.X), FB(y.Rotation.Y), FB(y.Rotation.Z), FB(y.Rotation.W)));
+            Assert.Equal(FB3(x.Size), FB3(y.Size));
+            Assert.Equal(FB(x.Area), FB(y.Area));
+        }
+    }
+
+    private static int FB(float v) => BitConverter.SingleToInt32Bits(v);
+    private static (int, int, int) FB3(Vector3 v) => (FB(v.X), FB(v.Y), FB(v.Z));
+
+    [Fact]
     public void Two_rooms_through_an_archway_share_it_by_distance()
     {
         // The room with its south doorway open, and a second room south of it of the same size.

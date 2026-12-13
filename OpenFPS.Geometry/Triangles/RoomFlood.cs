@@ -161,15 +161,16 @@ public static class RoomFlood
     /// client's lowered build floods lowered, and the pool stays free for the sample decodes. Parallel.ForEach ran the
     /// client's flood at full priority beside the mixer as the player was dropped in.
     /// </summary>
-    private static void OnThreads<T>(List<T> items, int threads, Action<T> work)
+    private static void OnThreads<T>(List<T> items, int threads, ScratchPool pool, Vector3 origin, Action<T, Scratch> work)
     {
         int next = -1;
         Exception? failed = null;
         void Take()
         {
-            try { for (int i; Volatile.Read(ref failed) == null && (i = Interlocked.Increment(ref next)) < items.Count;) work(items[i]); }
+            var scratch = pool.Rent(origin);
+            try { for (int i; Volatile.Read(ref failed) == null && (i = Interlocked.Increment(ref next)) < items.Count;) work(items[i], scratch); }
             catch (Exception e) { Interlocked.CompareExchange(ref failed, e, null); }
-            finally { EndOfThreadsWork(); }
+            finally { pool.Return(scratch); }
         }
         var helpers = new Thread[Math.Max(0, Math.Min(threads, items.Count) - 1)];
         for (int t = 0; t < helpers.Length; t++)
@@ -196,9 +197,12 @@ public static class RoomFlood
     {
         var rooms = new Dictionary<int, Room>();
         if (seeds.Count == 0) return rooms;
+        // A cached flood (the server's map, the client's) keeps its workers' scratch for the next one; a flood with
+        // no cache is a one-off (a test, a survey), so its scratch goes when it ends.
+        var scratchPool = cache != null ? ScratchPool.Shared : new ScratchPool();
         barriers ??= Array.Empty<Barrier>();
-        var bars = new BarrierIndex(barriers, origin);
-        var store = new PageStore(world, layers, origin, bars);
+        var store = PageStore.Acquire(world, layers, origin, barriers);
+        var bars = store.Bars;
         var seedIndex = new Dictionary<int, int>();
         for (int si = 0; si < seeds.Count; si++) seedIndex[seeds[si].Id] = si;
 
@@ -239,10 +243,10 @@ public static class RoomFlood
         for (int pass = 0; pending.Count > 0 && pass < 64; pass++)
         {
             pending.Sort((a, b) => b.Cells.CompareTo(a.Cells));
-            void One(Cluster c)
+            void One(Cluster c, Scratch scratch)
             {
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                FloodCluster(world, layers, origin, c, seeds, store, rooms, measure);
+                FloodCluster(world, layers, origin, c, seeds, store, rooms, measure, scratch);
                 double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
                 if (report == null) return;
                 if (rooms[seeds[c.Seeds[0]].Id].TooBig)
@@ -255,8 +259,13 @@ public static class RoomFlood
                                          + $"{(c.Hi.Y - c.Lo.Y + 1) * Cell:F0} by {(c.Hi.Z - c.Lo.Z + 1) * Cell:F0} m ({c.Cells:N0} cells, air {air:N0}): {ms:F0} ms");
                 }
             }
-            if (threads <= 1) { foreach (var c in pending) One(c); EndOfThreadsWork(); }
-            else OnThreads(pending, threads, One);
+            if (threads <= 1)
+            {
+                var scratch = scratchPool.Rent(origin);
+                try { foreach (var c in pending) One(c, scratch); }
+                finally { scratchPool.Return(scratch); }
+            }
+            else OnThreads(pending, threads, scratchPool, origin, One);
             // Groups whose rooms' air turned out to be the same air flood again as one.
             pending = Join(groups, seeds, rooms, origin);
         }
@@ -276,6 +285,7 @@ public static class RoomFlood
             }
             cache.Groups = cache.Used;
         }
+        store.Release();
         return rooms;
     }
 
@@ -428,7 +438,9 @@ public static class RoomFlood
     {
         var (x, y, z) = CellOf(p, origin);
         var block = new Block(x, y, z, 1, 1, 1);
-        new Raster(new PageStore(world, layers, origin, new BarrierIndex(Array.Empty<Barrier>(), origin)), block).Blocked(0);
+        var store = PageStore.Acquire(world, layers, origin, Array.Empty<Barrier>());
+        new Raster(store, block).Blocked(0);
+        store.Release();
         return block.State[0] == Solidity.Solid;
     }
 
@@ -517,22 +529,36 @@ public static class RoomFlood
             return _normals.TryGetValue(id, out var n) ? n : Vector3.Zero;
         }
 
-        /// <summary>The openings whose bounds meet [lo, hi], in id order.</summary>
-        public List<Barrier> Near(Vector3 lo, Vector3 hi)
+        // One thread's scratch for a block's or a page's openings: the flood asks by the million, and a set and a
+        // list each time were their own garbage.
+        [ThreadStatic] private static List<int>? _nearFound;
+        [ThreadStatic] private static HashSet<int>? _nearSeen;
+
+        /// <summary>The openings whose bounds meet [lo, hi], in id order, into <paramref name="into"/>: the
+        /// caller's list and this thread's scratch, so a page costs no new set.</summary>
+        public void Near(Vector3 lo, Vector3 hi, List<Barrier> into)
         {
-            var found = new HashSet<int>();
-            if (All.Length > 0)
-                for (int x = (int)MathF.Floor(lo.X / Column); x <= (int)MathF.Floor(hi.X / Column); x++)
-                    for (int z = (int)MathF.Floor(lo.Z / Column); z <= (int)MathF.Floor(hi.Z / Column); z++)
-                        if (_cells.TryGetValue((x, z), out var l))
-                            foreach (int i in l)
-                            {
-                                var (bl, bh) = Bounds[i];
-                                if (bh.X >= lo.X && bl.X <= hi.X && bh.Y >= lo.Y && bl.Y <= hi.Y && bh.Z >= lo.Z && bl.Z <= hi.Z) found.Add(i);
-                            }
-            return found.OrderBy(i => i).Select(i => All[i]).ToList();
+            into.Clear();
+            if (All.Length == 0) return;
+            var found = _nearFound ??= new List<int>();
+            var seen = _nearSeen ??= new HashSet<int>();
+            found.Clear(); seen.Clear();
+            for (int x = (int)MathF.Floor(lo.X / Column); x <= (int)MathF.Floor(hi.X / Column); x++)
+                for (int z = (int)MathF.Floor(lo.Z / Column); z <= (int)MathF.Floor(hi.Z / Column); z++)
+                    if (_cells.TryGetValue((x, z), out var l))
+                        foreach (int i in l)
+                        {
+                            var (bl, bh) = Bounds[i];
+                            if (bh.X >= lo.X && bl.X <= hi.X && bh.Y >= lo.Y && bl.Y <= hi.Y && bh.Z >= lo.Z && bl.Z <= hi.Z && seen.Add(i))
+                                found.Add(i);
+                        }
+            found.Sort();
+            foreach (int i in found) into.Add(All[i]);
         }
     }
+
+    // One thread's openings for a group's signature: the cache asks for every group on every flood.
+    [ThreadStatic] private static List<Barrier>? _signNear;
 
     /// <summary>What a group's flood depends on: its seeds, the openings and every piece of the world over its block
     /// (and up to the sky above it), where they are.</summary>
@@ -549,7 +575,9 @@ public static class RoomFlood
         foreach (var s in seeds) { Mix((ulong)(uint)s.Id); MixV(s.Centre); MixQ(s.Rotation); }
         var lo = origin + new Vector3(cLo.X, cLo.Y, cLo.Z) * Cell;
         var hi = origin + new Vector3(cHi.X + 1, cHi.Y + 1, cHi.Z + 1) * Cell;
-        foreach (var b in bars.Near(lo, hi)) { Mix((ulong)(uint)b.Id); MixV(b.Centre); MixV(b.Size); MixQ(b.Rotation); }
+        var near = _signNear ??= new List<Barrier>();
+        bars.Near(lo, hi, near);
+        foreach (var b in near) { Mix((ulong)(uint)b.Id); MixV(b.Centre); MixV(b.Size); MixQ(b.Rotation); }
         var top = hi + new Vector3(0, SkyReach, 0);
         foreach (ref readonly var inst in world.Instances)
         {
@@ -562,7 +590,8 @@ public static class RoomFlood
     // ═══ The flood ══════════════════════════════════════════════════════════════════════════════
 
     private static void FloodCluster(TriangleWorld world, GeometryLayers layers, Vector3 origin, Cluster cluster,
-                                     IReadOnlyList<Seed> seeds, PageStore store, Dictionary<int, Room> rooms, bool measure)
+                                     IReadOnlyList<Seed> seeds, PageStore store, Dictionary<int, Room> rooms, bool measure,
+                                     Scratch scratch)
     {
         int start = (int)MathF.Ceiling(StartReach / Cell);
         var (lx, ly, lz) = cluster.Lo;
@@ -573,24 +602,21 @@ public static class RoomFlood
             cluster.AirLo = (int.MaxValue, 0, 0); cluster.AirHi = (int.MinValue, 0, 0); cluster.Reaches = new();
             return;
         }
-        var block = new Block(lx, ly, lz, nx, ny, nz, pooled: true);
-        var raster = new Raster(store, block);
+        var block = new Block(lx, ly, lz, nx, ny, nz, scratch.StateFor(nx * ny * nz));
+        var raster = new Raster(store, block, scratch);
         int n = nx * ny * nz, sx = 1, sy = nx, sz = nx * ny;
-        // Which seed (its index in the group, plus one) holds each cell: air, or a wall cell its air reached. From the
-        // shared pool: a block is up to megabytes, and a fresh one each flood was most of what the floods cost the
+        // Which seed (its index in the group, plus one) holds each cell: air, or a wall cell its air reached. Kept on
+        // this worker: a block is up to megabytes, and a fresh one each flood was most of what the floods cost the
         // collector (a client floods while its mixer plays).
-        var claim = System.Buffers.ArrayPool<ushort>.Shared.Rent(n);
-        Array.Clear(claim, 0, n);
+        var claim = scratch.ClaimFor(n);
         var local = cluster.Seeds;
         Vector3 CentreAt(int i) { int x = i % nx, y = i / nx % ny, z = i / sz; return CentreOf(lx + x, ly + y, lz + z, origin); }
         int Index(int x, int y, int z) => (x - lx) + nx * ((y - ly) + ny * (z - lz));
         bool Inside(int x, int y, int z) => x >= lx && y >= ly && z >= lz && x < lx + nx && y < ly + ny && z < lz + nz;
 
         // Under the open sky: nothing over it (up its column through the pages, what is found kept for the column).
-        var coveredTo = System.Buffers.ArrayPool<float>.Shared.Rent(nx * nz);
-        var openFrom = System.Buffers.ArrayPool<float>.Shared.Rent(nx * nz);
-        Array.Fill(coveredTo, float.NaN, 0, nx * nz);
-        Array.Clear(openFrom, 0, nx * nz);
+        var coveredTo = scratch.CoveredFor(nx * nz);
+        var openFrom = scratch.OpenFor(nx * nz);
         bool Sky(int x, int y, int z)
         {
             int col = x + nx * z;
@@ -604,7 +630,7 @@ public static class RoomFlood
             return sky;
         }
 
-        var queue = _queue ??= new List<int>();
+        var queue = scratch.Queue;
         queue.Clear();
         for (int k = 0; k < local.Count; k++)
         {
@@ -634,15 +660,17 @@ public static class RoomFlood
             queue.Add(i0);
         }
 
-        var meets = new HashSet<long>();
-        var touched = new HashSet<long>();
+        var meets = scratch.Meets;
+        var touched = scratch.Touched;
         // The opening cells and the cells under the open sky each room's air meets, where in the world they are (a
         // block's indices move as it grows): what the openings are framed from (FloodOpenings).
-        var openingCells = new HashSet<(int Room, int Opening, int X, int Y, int Z)>();
-        var skyCells = new HashSet<(int Room, int Dir, int X, int Y, int Z)>();
+        var openingCells = scratch.OpeningCells;
+        var skyCells = scratch.SkyCells;
         // Air on the block's outermost layer: the walls past it are not known yet, so the block grows that way and
         // the flood goes on from these cells.
-        var atSide = new List<int>();
+        var atSide = scratch.AtSide;
+        atSide.Clear();
+        meets.Clear(); touched.Clear(); openingCells.Clear(); skyCells.Clear();
         int grow = 0;
         void Meet(int a, int b) { if (a != b) meets.Add(a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a); }
         void Side(int c, int ax, int ay, int az)
@@ -723,44 +751,39 @@ public static class RoomFlood
                 foreach (int i in cluster.Seeds) rooms[seeds[i].Id] = new Room { Id = seeds[i].Id, Origin = origin, Seed = seeds[i].Centre, TooBig = true };
                 cluster.Lo = (lx - g0x, ly - g0y, lz - g0z); cluster.Hi = (lx + nx - 1 + g1x, ly + ny - 1 + g1y, lz + nz - 1 + g1z);
                 cluster.AirLo = (int.MaxValue, 0, 0); cluster.AirHi = (int.MinValue, 0, 0); cluster.Reaches = new();
-                System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
-                System.Buffers.ArrayPool<float>.Shared.Return(coveredTo);
-                System.Buffers.ArrayPool<float>.Shared.Return(openFrom);
-                block.Return();
                 return;
             }
             int ox = nx, oy = ny, oxy = nx * ny;
             int Moved(int c) => (c % ox + g0x) + mx * ((c / ox % oy + g0y) + my * (c / oxy + g0z));
-            var nb = new Block(lx - g0x, ly - g0y, lz - g0z, mx, my, mz, pooled: true);
-            var nclaim = System.Buffers.ArrayPool<ushort>.Shared.Rent(mx * my * mz);
-            Array.Clear(nclaim, 0, mx * my * mz);
-            var ncov = System.Buffers.ArrayPool<float>.Shared.Rent(mx * mz);
-            var nopen = System.Buffers.ArrayPool<float>.Shared.Rent(mx * mz);
-            Array.Fill(ncov, float.NaN, 0, mx * mz);
-            Array.Clear(nopen, 0, mx * mz);
-            for (int z = 0; z < nz; z++)
-                for (int y = 0; y < ny; y++)
-                {
-                    int from = nx * (y + ny * z), to = (g0x) + mx * ((y + g0y) + my * (z + g0z));
-                    Array.Copy(block.State, from, nb.State, to, nx);
-                    Array.Copy(claim, from, nclaim, to, nx);
-                }
-            for (int z = 0; z < nz; z++)
-                for (int x = 0; x < nx; x++)
-                {
-                    ncov[(x + g0x) + mx * (z + g0z)] = coveredTo[x + nx * z];
-                    nopen[(x + g0x) + mx * (z + g0z)] = openFrom[x + nx * z];
-                }
+            var wasState = block.State; var wasClaim = claim; var wasCov = coveredTo; var wasOpen = openFrom;
+            var nstate = scratch.GrowState(mx * my * mz, nx, ny, nz, mx, my, mz, g0x, g0y, g0z, out bool freshState);
+            var nclaim = scratch.GrowClaim(mx * my * mz, nx, ny, nz, mx, my, mz, g0x, g0y, g0z, out bool freshClaim);
+            var ncov = scratch.GrowCovered(mx * mz, nx, nz, mx, mz, g0x, g0z, out bool freshCov);
+            var nopen = scratch.GrowOpen(mx * mz, nx, nz, mx, mz, g0x, g0z, out bool freshOpen);
+            if (freshState)
+                for (int z = 0; z < nz; z++)
+                    for (int y = 0; y < ny; y++)
+                        Array.Copy(wasState, nx * (y + ny * z), nstate, g0x + mx * ((y + g0y) + my * (z + g0z)), nx);
+            if (freshClaim)
+                for (int z = 0; z < nz; z++)
+                    for (int y = 0; y < ny; y++)
+                        Array.Copy(wasClaim, nx * (y + ny * z), nclaim, g0x + mx * ((y + g0y) + my * (z + g0z)), nx);
+            if (freshCov)
+                for (int z = 0; z < nz; z++)
+                    for (int x = 0; x < nx; x++)
+                        ncov[(x + g0x) + mx * (z + g0z)] = wasCov[x + nx * z];
+            if (freshOpen)
+                for (int z = 0; z < nz; z++)
+                    for (int x = 0; x < nx; x++)
+                        nopen[(x + g0x) + mx * (z + g0z)] = wasOpen[x + nx * z];
+            var nb = new Block(lx - g0x, ly - g0y, lz - g0z, mx, my, mz, nstate);
             for (int q = 0; q < queue.Count; q++) queue[q] = Moved(queue[q]);
-            var again = new List<int>(atSide.Count);
+            var again = scratch.Again;
+            again.Clear();
             foreach (int a in atSide) again.Add(Moved(a));
-            System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
-            System.Buffers.ArrayPool<float>.Shared.Return(coveredTo);
-            System.Buffers.ArrayPool<float>.Shared.Return(openFrom);
             var was = raster;
-            block.Return();
             block = nb; claim = nclaim; coveredTo = ncov; openFrom = nopen;
-            raster = new Raster(store, block, was, ox, oy, g0x, g0y, g0z);
+            raster = new Raster(store, block, was, ox, oy, g0x, g0y, g0z, scratch);
             (lx, ly, lz) = (block.Lx, block.Ly, block.Lz);
             nx = mx; ny = my; nz = mz; n = nx * ny * nz; sy = nx; sz = nx * ny;
             grow = 0;
@@ -778,9 +801,8 @@ public static class RoomFlood
             }
             if (queue.Count > 0) { cluster.AirLo = (lx + x0 - 1, ly + y0 - 1, lz + z0 - 1); cluster.AirHi = (lx + x1 + 1, ly + y1 + 1, lz + z1 + 1); }
             else { cluster.AirLo = (int.MaxValue, 0, 0); cluster.AirHi = (int.MinValue, 0, 0); }
-            var lo = new (int X, int Y, int Z)[local.Count];
-            var hi = new (int X, int Y, int Z)[local.Count];
-            Array.Fill(lo, (int.MaxValue, int.MaxValue, int.MaxValue)); Array.Fill(hi, (int.MinValue, int.MinValue, int.MinValue));
+            var lo = scratch.RoomLo(local.Count);
+            var hi = scratch.RoomHi(local.Count);
             foreach (int c in queue)
             {
                 int k = claim[c] - 1, cx = lx + c % nx, cy = ly + c / nx % ny, cz = lz + c / sz;
@@ -793,7 +815,8 @@ public static class RoomFlood
 
         foreach (long pair in meets)
         {
-            int a = local[(int)(pair >> 32)], b = local[(int)(pair & 0xFFFFFFFF)];
+            int ka = (int)(pair >> 32), kb = (int)(pair & 0xFFFFFFFF);
+            int a = local[ka], b = local[kb];
             rooms[seeds[a].Id].Meets.Add(seeds[b].Id);
             rooms[seeds[b].Id].Meets.Add(seeds[a].Id);
         }
@@ -802,8 +825,10 @@ public static class RoomFlood
         foreach (var (k, dir, x, y, z) in skyCells) rooms[seeds[local[k]].Id].SkyCells.Add((dir, x, y, z));
 
         // The cells as runs along x, room by room, over the bounds of what was claimed (the air's and a cell more for
-        // its walls), not the whole block, most of which a room in a big block never reaches.
-        var counts = new int[local.Count * 2];
+        // its walls), not the whole block, most of which a room in a big block never reaches. Counted first, so each
+        // room's lists are made their size once: grown by doubling, they were 200 MB of the city's flood.
+        var counts = scratch.Counts(local.Count * 2);
+        var runCounts = scratch.RunCounts(local.Count * 2);
         if (queue.Count > 0)
         {
             int bx0 = Math.Max(0, cluster.AirLo.X - lx), by0 = Math.Max(0, cluster.AirLo.Y - ly), bz0 = Math.Max(0, cluster.AirLo.Z - lz);
@@ -820,38 +845,44 @@ public static class RoomFlood
                         bool edge = block.State[row + x] is Solidity.Solid or Solidity.Opening;
                         int x0 = x;
                         while (x <= bx1 && claim[row + x] == c && (block.State[row + x] is Solidity.Solid or Solidity.Opening) == edge) x++;
+                        counts[(c - 1) * 2 + (edge ? 1 : 0)] += x - x0;
+                        runCounts[(c - 1) * 2 + (edge ? 1 : 0)]++;
+                    }
+                }
+            for (int k = 0; k < local.Count; k++)
+            {
+                var room = rooms[seeds[local[k]].Id];
+                room.AirCount = counts[k * 2];
+                room.EdgeCount = counts[k * 2 + 1];
+                room.AirRuns.Capacity = runCounts[k * 2];
+                room.EdgeRuns.Capacity = runCounts[k * 2 + 1];
+            }
+            for (int z = bz0; z <= bz1; z++)
+                for (int y = by0; y <= by1; y++)
+                {
+                    int row = nx * (y + ny * z);
+                    int x = bx0;
+                    while (x <= bx1)
+                    {
+                        int c = claim[row + x];
+                        if (c == 0) { x++; continue; }
+                        bool edge = block.State[row + x] is Solidity.Solid or Solidity.Opening;
+                        int x0 = x;
+                        while (x <= bx1 && claim[row + x] == c && (block.State[row + x] is Solidity.Solid or Solidity.Opening) == edge) x++;
                         var room = rooms[seeds[local[c - 1]].Id];
                         (edge ? room.EdgeRuns : room.AirRuns).Add(new Run(lx + x0, ly + y, lz + z, x - x0));
-                        counts[(c - 1) * 2 + (edge ? 1 : 0)] += x - x0;
                     }
                 }
         }
-        for (int k = 0; k < local.Count; k++)
-        {
-            var s = seeds[local[k]];
-            var room = rooms[s.Id];
-            room.AirCount = counts[k * 2];
-            room.EdgeCount = counts[k * 2 + 1];
-        }
-        if (measure) MeasureLinings(world, layers, origin, block, raster, claim, local, seeds, rooms, queue);
-        System.Buffers.ArrayPool<ushort>.Shared.Return(claim);
-        System.Buffers.ArrayPool<float>.Shared.Return(coveredTo);
-        System.Buffers.ArrayPool<float>.Shared.Return(openFrom);
-        block.Return();
+        if (measure) MeasureLinings(world, layers, origin, block, raster, claim, local, seeds, rooms, queue, scratch);
     }
-
-    /// <summary>What a thread that has finished flooding groups lets go: its queue (kept from one group to the next, so a
-    /// city's worth of air is grown to once a thread, not once a group).</summary>
-    private static void EndOfThreadsWork() => _queue = null;
-
-    /// <summary>The cells a group's flood has claimed, one list a thread: a new one each group, grown by doubling to
-    /// every cell of its air, was a quarter of what the city's flood allocated.</summary>
-    [ThreadStatic] private static List<int>? _queue;
 
     /// <summary>The faces of air against a solid that one ray answers for, cells a side: the faces of a room in one grid
     /// direction within a cube this size are one sample, cast from the face nearest the cube's middle. Each ray costs
     /// about 2 µs: one for every face was 5 million rays and 13 s on the city (a cube of 4 cells, 1.5 s).</summary>
     private const int SampleCells = 4;
+
+    private static readonly Vector3[] Dirs = { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ };
 
     /// <summary>One sample's faces: how many, the one nearest the cube's middle and the one furthest from it, and all
     /// of them (asked one by one where the two rays meet different faces: a corner).</summary>
@@ -870,27 +901,30 @@ public static class RoomFlood
     /// carpet's cell was 2.5 m of cells.
     /// </summary>
     private static void MeasureLinings(TriangleWorld world, GeometryLayers layers, Vector3 origin, Block block, Raster raster,
-                                       ushort[] claim, List<int> local, IReadOnlyList<Seed> seeds, Dictionary<int, Room> rooms, List<int> held)
+                                       ushort[] claim, List<int> local, IReadOnlyList<Seed> seeds, Dictionary<int, Room> rooms,
+                                       List<int> held, Scratch scratch)
     {
         int nx = block.Nx, ny = block.Ny, nz = block.Nz, sz = nx * ny;
         int rc = local.Count;
         // Each room's faces are named in its seed's frame.
-        var inverse = new Matrix4x4[rc];
+        var inverse = scratch.Inverse(rc);
         for (int k = 0; k < rc; k++)
         {
             var q = seeds[local[k]].Rotation;
             inverse[k] = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(q.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(q)));
         }
-        var linings = new Lining[rc];
-        var air = new long[rc];
-        var faces = new long[rc * 6];                         // every face of a room's air against something else, by direction
-        var lo = new Vector3[rc];
-        var hi = new Vector3[rc];
+        var linings = scratch.Linings(rc);   // this worker's array of the answer's Lining objects, cleared before it is filled
+        var air = scratch.Air(rc);
+        var faces = scratch.Faces(rc * 6);   // every face of a room's air against something else, by direction
+        var lo = scratch.LoV(rc);
+        var hi = scratch.HiV(rc);
         for (int k = 0; k < rc; k++) { linings[k] = new Lining(); lo[k] = new Vector3(float.MaxValue); hi[k] = new Vector3(float.MinValue); }
-        var groups = new Dictionary<(int, int, int, int), Group>();
-        var openings = new List<(int Room, int Dir, int Face, bool Meets, int Which, int Cell)>();
+        var groups = scratch.Groups;
+        scratch.ClearGroups();
+        var openings = scratch.Openings;
+        openings.Clear();
         const float face = Cell * Cell, reach = 1.5f * Cell + 1e-3f;
-        var dirs = new[] { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ };
+        var dirs = Dirs;
         foreach (int c in held)
                 {
                     int x = c % nx, y = c / nx % ny, z = c / sz;
@@ -933,7 +967,7 @@ public static class RoomFlood
                         groups.TryGetValue(key, out var g);
                         if (g.Count == 0 || distance < g.Distance) { g.Cell = c; g.Dir = d; g.Distance = distance; }
                         if (g.Count == 0 || distance > g.FarDistance) { g.Far = c; g.FarDistance = distance; }
-                        (g.Cells ??= new List<int>(4)).Add(c);
+                        (g.Cells ??= scratch.CellList()).Add(c);
                         g.Count++;
                         groups[key] = g;
                     }
@@ -941,9 +975,10 @@ public static class RoomFlood
 
         // One ray a group: what it met, and how far short of it the cells stop.
         var all = new AcceptAll();
-        var met = new List<(int Room, int Dir, int Face, string Material, float Area)>(groups.Count);
-        var gap = new double[rc * 6];
-        var cast = new long[rc * 6];
+        var met = scratch.Met;
+        met.Clear();
+        var gap = scratch.Gap(rc * 6);
+        var cast = scratch.Cast(rc * 6);
         foreach (var (key, g) in groups)
         {
             int k = key.Item1 / 6;
@@ -975,8 +1010,8 @@ public static class RoomFlood
 
         // Each axis's extent, as cells (the air over its faces across that axis) and as far as the surfaces; a face
         // across one axis is grown by how much further the other two reach.
-        var grow = new float[rc * 3];
-        var volume = new double[rc];
+        var grow = scratch.Grow(rc * 3);
+        var volume = scratch.Volume(rc);
         Span<double> stretch = stackalloc double[3];   // every element is written for each room before it is read
         for (int k = 0; k < rc; k++)
         {
@@ -1007,12 +1042,13 @@ public static class RoomFlood
         // faces over its true normal's L1 length (as the surfaces' are), and where no opening says which way the plane
         // lies (open sky, another room's air) over the L1 length the faces' own directions give, a plane's normal being
         // the direction of its faces' counts. A patch is the faces of one room and kind that touch.
-        var weight = new float[openings.Count];
+        var weight = scratch.Weight(openings.Count);
         {
-            var parent = new int[openings.Count];
+            var parent = scratch.Parent(openings.Count);
             for (int i = 0; i < parent.Length; i++) parent[i] = i;
             int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
-            var at = new Dictionary<(int, int, int, int, int), int>();
+            var at = scratch.At;
+            at.Clear();
             for (int i = 0; i < openings.Count; i++)
             {
                 var (k, d, _, meets, which, c) = openings[i];
@@ -1031,7 +1067,8 @@ public static class RoomFlood
                                 if (at.TryGetValue((k * 2 + (meets ? 1 : 0), a2, x + ax, y + ay, z + az), out int j))
                                     parent[Find(i)] = Find(j);
             }
-            var counts = new Dictionary<int, Vector3>();
+            var counts = scratch.FaceCounts;
+            counts.Clear();
             for (int i = 0; i < openings.Count; i++)
             {
                 if (openings[i].Which > 0) continue;
@@ -1042,7 +1079,8 @@ public static class RoomFlood
             // Two open sides meeting at a corner touch too, and their counts read as one plane at 45 degrees, a third
             // short. A plane's faces lie within a cell of it along its normal; where a patch's spread further, its
             // faces are counted each at its own axis, as an axis-aligned side's are.
-            var spread = new Dictionary<int, Vector3>();
+            var spread = scratch.FaceSpread;
+            spread.Clear();
             for (int i = 0; i < openings.Count; i++)
             {
                 if (openings[i].Which > 0) continue;
@@ -1090,6 +1128,327 @@ public static class RoomFlood
         }
     }
 
+    // ═══ The worker's scratch ═══════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// One flood worker's scratch: every large array and grid a group is flooded with, kept from group to group and
+    /// from flood to flood. A flood rents one for each thread that takes groups and returns it when that thread is
+    /// done, so no two floods ever hold the same one; the worker owns it between those calls, and every element it
+    /// reads is cleared or filled first. Only arrays the answer does not hold are here: runs, linings and cells are
+    /// still made new.
+    /// </summary>
+    private sealed class Scratch
+    {
+        public Vector3 Origin;
+        private ushort[] _claim = Array.Empty<ushort>();
+        private ushort[]? _claimSpare;
+        private Solidity[] _state = Array.Empty<Solidity>();
+        private Solidity[]? _stateSpare;
+        private float[] _covered = Array.Empty<float>(), _open = Array.Empty<float>();
+        private float[]? _coveredSpare, _openSpare;
+        public readonly List<int> Queue = new(), AtSide = new(), Again = new();
+        public readonly Dictionary<int, int> OpeningAt0 = new(), OpeningAt1 = new();
+        public readonly HashSet<(int, int, int)> Pages0 = new(), Pages1 = new();
+        public readonly HashSet<long> Meets = new(), Touched = new();
+        public readonly HashSet<(int Room, int Opening, int X, int Y, int Z)> OpeningCells = new();
+        public readonly HashSet<(int Room, int Dir, int X, int Y, int Z)> SkyCells = new();
+        private (int X, int Y, int Z)[] _roomLo = Array.Empty<(int, int, int)>(), _roomHi = Array.Empty<(int, int, int)>();
+        private int[] _counts = Array.Empty<int>(), _runs = Array.Empty<int>();
+        private Matrix4x4[] _inverse = Array.Empty<Matrix4x4>();
+        private Lining[] _linings = Array.Empty<Lining>();
+        private long[] _air = Array.Empty<long>(), _faces = Array.Empty<long>(), _cast = Array.Empty<long>();
+        private Vector3[] _loV = Array.Empty<Vector3>(), _hiV = Array.Empty<Vector3>();
+        private double[] _gap = Array.Empty<double>(), _volume = Array.Empty<double>();
+        private float[] _grow = Array.Empty<float>(), _weight = Array.Empty<float>();
+        private int[] _parent = Array.Empty<int>();
+        public readonly Dictionary<(int, int, int, int), Group> Groups = new();
+        private readonly Stack<List<int>> _cells = new();
+        public readonly List<(int Room, int Dir, int Face, bool Meets, int Which, int Cell)> Openings = new();
+        public readonly List<(int Room, int Dir, int Face, string Material, float Area)> Met = new();
+        public readonly Dictionary<(int, int, int, int, int), int> At = new();
+        public readonly Dictionary<int, Vector3> FaceCounts = new(), FaceSpread = new();
+
+        private static T[] Fit<T>(T[] a, int n) => a.Length >= n ? a : new T[Math.Max(n, a.Length * 2)];
+
+        public ushort[] ClaimFor(int n)
+        {
+            if (_claim.Length < n) { _claim = new ushort[n]; _claimSpare = null; }
+            Array.Clear(_claim, 0, n);
+            return _claim;
+        }
+
+        /// <summary>The grown block's claim: in place when the array is big enough, else from the spare where it holds
+        /// the new block, cleared, with the old kept as the next spare; <paramref name="fresh"/> says which.</summary>
+        public ushort[] GrowClaim(int n, int nx, int ny, int nz, int mx, int my, int mz, int g0x, int g0y, int g0z, out bool fresh)
+        {
+            if (_claim.Length >= n)
+            {
+                Remap(_claim, nx, ny, nz, mx, my, mz, g0x, g0y, g0z);
+                ClearAdded(_claim, nx, ny, nz, mx, my, mz, g0x, g0y, g0z, (ushort)0);
+                fresh = false;
+                return _claim;
+            }
+            var next = _claimSpare is { } spare && spare.Length >= n ? spare : new ushort[n];
+            _claimSpare = _claim;
+            _claim = next;
+            Array.Clear(next, 0, n);
+            fresh = true;
+            return next;
+        }
+
+        private static void ClearAdded<T>(T[] a, int nx, int ny, int nz, int mx, int my, int mz,
+                                          int g0x, int g0y, int g0z, T fill)
+        {
+            for (int z = 0; z < mz; z++)
+                for (int y = 0; y < my; y++)
+                {
+                    int row = mx * (y + my * z);
+                    if (g0x > 0) Array.Fill(a, fill, row, g0x);
+                    if (g0x + nx < mx) Array.Fill(a, fill, row + g0x + nx, mx - g0x - nx);
+                }
+            for (int z = 0; z < mz; z++)
+                for (int y = 0; y < my; y++)
+                {
+                    if (y >= g0y && y < g0y + ny) continue;
+                    Array.Fill(a, fill, mx * (y + my * z) + g0x, nx);
+                }
+            for (int z = 0; z < mz; z++)
+            {
+                if (z >= g0z && z < g0z + nz) continue;
+                for (int y = g0y; y < g0y + ny; y++) Array.Fill(a, fill, mx * (y + my * z) + g0x, nx);
+            }
+        }
+
+        /// <summary>Moves the old block's rows to their new indices from the top down: with the new block no smaller
+        /// each row's new index is past its old one, so no row reads what a later copy wrote.</summary>
+        private static void Remap<T>(T[] a, int nx, int ny, int nz, int mx, int my, int mz, int g0x, int g0y, int g0z)
+        {
+            for (int z = nz - 1; z >= 0; z--)
+                for (int y = ny - 1; y >= 0; y--)
+                    a.AsSpan(nx * (y + ny * z), nx).CopyTo(a.AsSpan(g0x + mx * ((y + g0y) + my * (z + g0z)), nx));
+        }
+
+        private static void ClearAddedColumns<T>(T[] a, int nx, int nz, int mx, int mz, int g0x, int g0z, T fill)
+        {
+            for (int z = 0; z < mz; z++)
+            {
+                int row = mx * z;
+                if (g0x > 0) Array.Fill(a, fill, row, g0x);
+                if (g0x + nx < mx) Array.Fill(a, fill, row + g0x + nx, mx - g0x - nx);
+            }
+            for (int z = 0; z < mz; z++)
+            {
+                if (z >= g0z && z < g0z + nz) continue;
+                Array.Fill(a, fill, mx * z + g0x, nx);
+            }
+        }
+
+        public Solidity[] StateFor(int n)
+        {
+            if (_state.Length < n) { _state = new Solidity[n]; _stateSpare = null; }
+            Array.Clear(_state, 0, n);
+            return _state;
+        }
+
+        /// <summary>The grown block's cells in place when the array is big enough (the added slab cleared, the old
+        /// rows moved to their new indices from the top down), else a new array cleared for the caller to copy into.</summary>
+        public Solidity[] GrowState(int n, int nx, int ny, int nz, int mx, int my, int mz, int g0x, int g0y, int g0z, out bool fresh)
+        {
+            if (_state.Length >= n)
+            {
+                Remap(_state, nx, ny, nz, mx, my, mz, g0x, g0y, g0z);
+                ClearAdded(_state, nx, ny, nz, mx, my, mz, g0x, g0y, g0z, Solidity.Unknown);
+                fresh = false;
+                return _state;
+            }
+            var next = _stateSpare is { } spare && spare.Length >= n ? spare : new Solidity[n];
+            _stateSpare = _state;
+            _state = next;
+            Array.Clear(next, 0, n);
+            fresh = true;
+            return next;
+        }
+
+        public float[] CoveredFor(int n)
+        {
+            _covered = Fit(_covered, n);
+            Array.Fill(_covered, float.NaN, 0, n);
+            return _covered;
+        }
+
+        public float[] GrowCovered(int n, int nx, int nz, int mx, int mz, int g0x, int g0z, out bool fresh)
+        {
+            if (_covered.Length >= n)
+            {
+                for (int z = nz - 1; z >= 0; z--) _covered.AsSpan(nx * z, nx).CopyTo(_covered.AsSpan(g0x + mx * (z + g0z), nx));
+                ClearAddedColumns(_covered, nx, nz, mx, mz, g0x, g0z, float.NaN);
+                fresh = false;
+                return _covered;
+            }
+            var next = _coveredSpare is { } spare && spare.Length >= n ? spare : new float[n];
+            _coveredSpare = _covered;
+            _covered = next;
+            Array.Fill(next, float.NaN, 0, n);
+            fresh = true;
+            return next;
+        }
+
+        public float[] OpenFor(int n)
+        {
+            _open = Fit(_open, n);
+            Array.Clear(_open, 0, n);
+            return _open;
+        }
+
+        public float[] GrowOpen(int n, int nx, int nz, int mx, int mz, int g0x, int g0z, out bool fresh)
+        {
+            if (_open.Length >= n)
+            {
+                for (int z = nz - 1; z >= 0; z--) _open.AsSpan(nx * z, nx).CopyTo(_open.AsSpan(g0x + mx * (z + g0z), nx));
+                ClearAddedColumns(_open, nx, nz, mx, mz, g0x, g0z, 0f);
+                fresh = false;
+                return _open;
+            }
+            var next = _openSpare is { } spare && spare.Length >= n ? spare : new float[n];
+            _openSpare = _open;
+            _open = next;
+            Array.Clear(next, 0, n);
+            fresh = true;
+            return next;
+        }
+
+        public (int X, int Y, int Z)[] RoomLo(int n)
+        {
+            _roomLo = Fit(_roomLo, n);
+            Array.Fill(_roomLo, (int.MaxValue, int.MaxValue, int.MaxValue), 0, n);
+            return _roomLo;
+        }
+
+        public (int X, int Y, int Z)[] RoomHi(int n)
+        {
+            _roomHi = Fit(_roomHi, n);
+            Array.Fill(_roomHi, (int.MinValue, int.MinValue, int.MinValue), 0, n);
+            return _roomHi;
+        }
+
+        public int[] Counts(int n)
+        {
+            _counts = Fit(_counts, n);
+            Array.Clear(_counts, 0, n);
+            return _counts;
+        }
+
+        /// <summary>How many runs each room's air and walls are, for the lists' made-to-size arrays: the counts beside
+        /// these are cells, and a run is many.</summary>
+        public int[] RunCounts(int n)
+        {
+            _runs = Fit(_runs, n);
+            Array.Clear(_runs, 0, n);
+            return _runs;
+        }
+
+        public Matrix4x4[] Inverse(int n) => _inverse = Fit(_inverse, n);
+
+        /// <summary>The answer's Lining objects, one each: the array is the worker's, and cleared so the one before is
+        /// not kept alive by this one.</summary>
+        public Lining[] Linings(int n)
+        {
+            _linings = Fit(_linings, n);
+            Array.Clear(_linings);
+            return _linings;
+        }
+
+        public long[] Air(int n) { _air = Fit(_air, n); Array.Clear(_air, 0, n); return _air; }
+        public long[] Faces(int n) { _faces = Fit(_faces, n); Array.Clear(_faces, 0, n); return _faces; }
+        public long[] Cast(int n) { _cast = Fit(_cast, n); Array.Clear(_cast, 0, n); return _cast; }
+        public Vector3[] LoV(int n) => _loV = Fit(_loV, n);
+        public Vector3[] HiV(int n) => _hiV = Fit(_hiV, n);
+        public double[] Gap(int n) { _gap = Fit(_gap, n); Array.Clear(_gap, 0, n); return _gap; }
+        public double[] Volume(int n) { _volume = Fit(_volume, n); Array.Clear(_volume, 0, n); return _volume; }
+        public float[] Grow(int n) { _grow = Fit(_grow, n); Array.Clear(_grow, 0, n); return _grow; }
+        public float[] Weight(int n) { _weight = Fit(_weight, n); Array.Clear(_weight, 0, n); return _weight; }
+        public int[] Parent(int n) { _parent = Fit(_parent, n); Array.Clear(_parent, 0, n); return _parent; }
+
+        /// <summary>Lets go of the last call's per-sample cell lists and empties the table; the lists go back to the
+        /// stack to be cleared when one is asked for again.</summary>
+        public void ClearGroups()
+        {
+            foreach (var g in Groups.Values) if (g.Cells != null) _cells.Push(g.Cells);
+            Groups.Clear();
+        }
+
+        public List<int> CellList()
+        {
+            var list = _cells.Count > 0 ? _cells.Pop() : new List<int>(4);
+            list.Clear();
+            return list;
+        }
+
+        /// <summary>Drops the spare arrays growth kept: the live ones are what a later flood grows into in place.</summary>
+        public void Trim() { _claimSpare = null; _stateSpare = null; _coveredSpare = null; _openSpare = null; }
+
+        /// <summary>What this scratch keeps alive, to bound the pool: its arrays, its lists' rooms, its hash tables'
+        /// typical entries.</summary>
+        public long Bytes
+        {
+            get
+            {
+                long b = 2L * (_claim.Length + (_claimSpare?.Length ?? 0))
+                       + _state.Length + (_stateSpare?.Length ?? 0)
+                       + 4L * (_covered.Length + (_coveredSpare?.Length ?? 0) + _open.Length + (_openSpare?.Length ?? 0))
+                       + 4L * (Queue.Capacity + AtSide.Capacity + Again.Capacity)
+                       + 24L * (Meets.Count + Touched.Count + OpeningCells.Count + SkyCells.Count)
+                       + 24L * (_roomLo.Length + _roomHi.Length)
+                       + 4L * (_counts.Length + _runs.Length) + 64L * _inverse.Length + 8L * _linings.Length
+                       + 8L * (_air.Length + _faces.Length + _cast.Length)
+                       + 12L * (_loV.Length + _hiV.Length) + 8L * (_gap.Length + _volume.Length)
+                       + 4L * (_grow.Length + _weight.Length + _parent.Length)
+                       + 32L * (Groups.Count + Openings.Capacity + Met.Capacity)
+                       + 64L * (At.Count + FaceCounts.Count + FaceSpread.Count);
+                foreach (var list in _cells) b += 4L * list.Capacity;
+                return b;
+            }
+        }
+    }
+
+    /// <summary>The floods' kept scratch, one per worker between floods. A different origin (another map's grid)
+    /// drops what is idle: the big arrays are worth keeping for this map's changes, not for every map a server holds.
+    /// The lock is only taken when a flood's thread starts and ends, never while a sound is placed.</summary>
+    private sealed class ScratchPool
+    {
+        public static readonly ScratchPool Shared = new();
+        private const int MaxIdle = 12;
+        private const long KeepBytes = 1024L << 20;
+        private readonly object Lock = new();
+        private readonly Stack<Scratch> Idle = new();
+        private long _bytes;
+        private Vector3 _origin;
+        private bool _originSet;
+
+        public Scratch Rent(Vector3 origin)
+        {
+            lock (Lock)
+            {
+                if (!_originSet || origin != _origin) { Idle.Clear(); _bytes = 0; _origin = origin; _originSet = true; }
+                if (Idle.Count > 0) { var s = Idle.Pop(); _bytes -= s.Bytes; s.Origin = origin; return s; }
+            }
+            return new Scratch { Origin = origin };
+        }
+
+        public void Return(Scratch scratch)
+        {
+            lock (Lock)
+            {
+                if (!_originSet || scratch.Origin != _origin) return;
+                scratch.Trim();
+                long bytes = scratch.Bytes;
+                if (Idle.Count >= MaxIdle || _bytes + bytes > KeepBytes) return;   // too much to hold: the collector has it
+                Idle.Push(scratch);
+                _bytes += bytes;
+            }
+        }
+    }
+
     // ═══ Which cells the solids fill ════════════════════════════════════════════════════════════
 
     private enum Solidity : byte { Unknown, Free, Solid, Opening }
@@ -1098,22 +1457,21 @@ public static class RoomFlood
     /// <summary>A dense block of cells, x fastest; what fills each worked out a page at a time as the flood asks.</summary>
     private sealed class Block
     {
-        public readonly int Lx, Ly, Lz, Nx, Ny, Nz;
-        public readonly Solidity[] State;
-        private readonly bool _pooled;
-        /// <summary>A block; a flood's own (<paramref name="pooled"/>) takes its cells from the shared pool and gives them
-        /// back (<see cref="Return"/>): a page's is kept for the whole flood, a flood's is megabytes and done with.</summary>
-        public Block(int lx, int ly, int lz, int nx, int ny, int nz, bool pooled = false)
+        public int Lx, Ly, Lz;
+        public readonly int Nx, Ny, Nz;
+        public Solidity[] State;
+        /// <summary>A block whose cells are the caller's, cleared: a flood's are the worker's scratch, a page's its
+        /// own for the whole flood.</summary>
+        public Block(int lx, int ly, int lz, int nx, int ny, int nz, Solidity[] state)
         {
             (Lx, Ly, Lz, Nx, Ny, Nz) = (lx, ly, lz, nx, ny, nz);
-            _pooled = pooled;
-            int n = nx * ny * nz;
-            if (!pooled) { State = new Solidity[n]; return; }
-            State = System.Buffers.ArrayPool<Solidity>.Shared.Rent(n);
-            Array.Clear(State, 0, n);
+            State = state;
         }
 
-        public void Return() { if (_pooled) System.Buffers.ArrayPool<Solidity>.Shared.Return(State); }
+        public Block(int lx, int ly, int lz, int nx, int ny, int nz) : this(lx, ly, lz, nx, ny, nz, new Solidity[nx * ny * nz]) { }
+
+        /// <summary>The same page's cells at another corner, for the page worker's one block.</summary>
+        public void Set(int lx, int ly, int lz, Solidity[] state) { Lx = lx; Ly = ly; Lz = lz; State = state; }
     }
 
     /// <summary>
@@ -1143,14 +1501,94 @@ public static class RoomFlood
         /// <summary>The highest cell anything reaches: over it is the sky.</summary>
         private readonly int _topCell;
 
-        public PageStore(TriangleWorld world, GeometryLayers layers, Vector3 origin, BarrierIndex bars)
+        // The store of the last flood, kept while the same geometry, origin and openings flood again (the client's
+        // near rooms, then all; the same city on the next load): its pages are what the flood asks for by the billion.
+        private static readonly object Shared = new();
+        private static PageStore? _kept;
+        private int _refs;
+        // What the store was made from, to tell the same geometry: every instance's shape, owner and place, and the
+        // openings, compared exactly (a hash could say the same of two different maps).
+        private readonly ulong[] _piece;
+        private readonly int[] _owner;
+        private readonly Vector3[] _place;
+        private readonly Quaternion[] _turn;
+        private readonly Barrier[] _open;
+
+        /// <summary>Pages from stores no one uses, an array and its opening cells, to fill for the next store.</summary>
+        private static readonly Stack<(Solidity[], Dictionary<int, int>)> PagePool = new();
+        private const int PagePoolMax = 200_000;
+        private static readonly object PoolGate = new();
+        [ThreadStatic] private static Block? _pageBlock;
+        [ThreadStatic] private static PageRaster? _pageRaster;
+        [ThreadStatic] private static List<Barrier>? _pageNear;
+
+        private PageStore(TriangleWorld world, GeometryLayers layers, Vector3 origin, IReadOnlyList<Barrier> barriers)
         {
-            World = world; Layers = layers; Origin = origin; Bars = bars;
+            World = world; Layers = layers; Origin = origin; Bars = new BarrierIndex(barriers, origin);
             _make = Make;
             float top = origin.Y;
-            foreach (ref readonly var inst in world.Instances) top = MathF.Max(top, inst.Max.Y);
-            foreach (var b in bars.Bounds) top = MathF.Max(top, b.Max.Y);
+            var inst = world.Instances;
+            _piece = new ulong[inst.Length]; _owner = new int[inst.Length];
+            _place = new Vector3[inst.Length]; _turn = new Quaternion[inst.Length];
+            for (int i = 0; i < inst.Length; i++)
+            {
+                _piece[i] = inst[i].Piece.Signature; _owner[i] = inst[i].Owner;
+                _place[i] = inst[i].Position; _turn[i] = inst[i].Rotation;
+                top = MathF.Max(top, inst[i].Max.Y);
+            }
+            _open = (Barrier[])Bars.All.Clone();
+            foreach (var b in Bars.Bounds) top = MathF.Max(top, b.Max.Y);
             _topCell = (int)MathF.Floor((top - origin.Y) / Cell) + 1;
+        }
+
+        /// <summary>The pages of <paramref name="world"/> when the last store was made from the same geometry, else a
+        /// new store whose pages the last one's join the pool when no flood still reads them.</summary>
+        public static PageStore Acquire(TriangleWorld world, GeometryLayers layers, Vector3 origin, IReadOnlyList<Barrier> barriers)
+        {
+            PageStore? drop = null, store;
+            lock (Shared)
+            {
+                if (_kept != null && _kept.Matches(world, layers, origin, barriers)) { _kept._refs++; return _kept; }
+                var old = _kept;
+                store = new PageStore(world, layers, origin, barriers) { _refs = 2 };
+                _kept = store;
+                if (old != null && --old._refs == 0) drop = old;
+            }
+            drop?.ReleasePages();
+            return store;
+        }
+
+        public void Release()
+        {
+            bool zero;
+            lock (Shared) zero = --_refs == 0;
+            if (zero) ReleasePages();
+        }
+
+        private bool Matches(TriangleWorld world, GeometryLayers layers, Vector3 origin, IReadOnlyList<Barrier> barriers)
+        {
+            if (Layers != layers || Origin != origin || barriers.Count != _open.Length) return false;
+            var inst = world.Instances;
+            if (inst.Length != _piece.Length) return false;
+            for (int i = 0; i < inst.Length; i++)
+                if (inst[i].Piece.Signature != _piece[i] || inst[i].Owner != _owner[i] ||
+                    inst[i].Position != _place[i] || inst[i].Rotation != _turn[i]) return false;
+            for (int i = 0; i < _open.Length; i++) if (barriers[i] != _open[i]) return false;
+            return true;
+        }
+
+        private void ReleasePages()
+        {
+            lock (PoolGate)
+            {
+                foreach (var (state, openings) in _pages.Values)
+                {
+                    openings.Clear();
+                    if (PagePool.Count < PagePoolMax) PagePool.Push((state, openings));
+                }
+                _pages.Clear();
+                Pieces.Clear();
+            }
         }
 
         // Made once: a lambda here would be a new delegate on every call, and the sky asks for pages by the billion.
@@ -1160,12 +1598,22 @@ public static class RoomFlood
 
         private (Solidity[], Dictionary<int, int>) Make((int, int, int) k)
         {
-            var block = new Block(k.Item1 * Page, k.Item2 * Page, k.Item3 * Page, Page, Page, Page);
+            Solidity[] state; Dictionary<int, int> openings;
+            lock (PoolGate)
+            {
+                if (PagePool.Count > 0) (state, openings) = PagePool.Pop();
+                else { state = new Solidity[Page * Page * Page]; openings = new Dictionary<int, int>(); }
+            }
+            var block = _pageBlock ??= new Block(0, 0, 0, Page, Page, Page, state);
+            block.Set(k.Item1 * Page, k.Item2 * Page, k.Item3 * Page, state);
             var lo = Origin + new Vector3(block.Lx - 1, block.Ly - 1, block.Lz - 1) * Cell;
             var hi = Origin + new Vector3(block.Lx + Page + 1, block.Ly + Page + 1, block.Lz + Page + 1) * Cell;
-            var raster = new PageRaster(this, block, Bars.Near(lo, hi));
+            var near = _pageNear ??= new List<Barrier>();
+            Bars.Near(lo, hi, near);
+            var raster = _pageRaster ??= new PageRaster();
+            raster.Reset(this, block, near, openings);
             raster.Rasterise(0, 0, 0);
-            return (block.State, raster.OpeningAt);
+            return (state, openings);
         }
 
         /// <summary>Whether the cell at height index <paramref name="y"/> of column (x, z) is under the open sky: nothing
@@ -1202,14 +1650,25 @@ public static class RoomFlood
         private readonly Dictionary<int, int> _openingAt = new();
         private readonly HashSet<(int, int, int)> _done = new();
 
-        public Raster(PageStore store, Block block) { _store = store; _b = block; }
+        public Raster(PageStore store, Block block) { _store = store; _b = block; _openingAt = new(); _done = new(); }
+
+        public Raster(PageStore store, Block block, Scratch scratch)
+        {
+            _store = store; _b = block;
+            _openingAt = scratch.OpeningAt0; _openingAt.Clear();
+            _done = scratch.Pages0; _done.Clear();
+        }
 
         /// <summary>The view of a block grown from <paramref name="was"/>'s (old sizes nx, ny; moved by g0): the pages it
         /// had copied in are in the new block already, their openings moved with them; a page is copied in whole again
         /// the first time a cell of it the old block did not hold is asked.</summary>
-        public Raster(PageStore store, Block block, Raster was, int nx, int ny, int g0x, int g0y, int g0z)
+        public Raster(PageStore store, Block block, Raster was, int nx, int ny, int g0x, int g0y, int g0z, Scratch scratch)
         {
             _store = store; _b = block;
+            bool second = ReferenceEquals(was._openingAt, scratch.OpeningAt0);
+            _openingAt = second ? scratch.OpeningAt1 : scratch.OpeningAt0;
+            _done = second ? scratch.Pages1 : scratch.Pages0;
+            _openingAt.Clear(); _done.Clear();
             foreach (var (i, id) in was._openingAt)
             {
                 int x = i % nx, y = i / nx % ny, z = i / (nx * ny);
@@ -1275,15 +1734,15 @@ public static class RoomFlood
     private sealed class PageRaster
     {
         private const int Page = PageStore.Page;
-        private readonly PageStore _store;
-        private readonly TriangleWorld _world;
-        private readonly GeometryLayers _layers;
-        private readonly Block _b;
+        private PageStore _store = null!;
+        private TriangleWorld _world = null!;
+        private GeometryLayers _layers;
+        private Block _b = null!;
         /// <summary>The page's corner: what cells and boxes are worked from (near, so a far map keeps its precision).</summary>
-        private readonly Vector3 _base;
+        private Vector3 _base;
         /// <summary>The corner of the 64 m square the page is in: what shapes' planes are worked from, shared by its pages.</summary>
-        private readonly Vector3 _pieceBase;
-        private readonly (int, int, int) _square;
+        private Vector3 _pieceBase;
+        private (int, int, int) _square;
         private readonly List<SolidRef> _refs = new();
         // Scratch for a shape's planes and corners, one pair a thread: a page is 8 cells a side, and the floods make
         // millions of them, so a pair each was gigabytes.
@@ -1293,13 +1752,14 @@ public static class RoomFlood
         public readonly record struct Piece(Vector4[] Planes, Vector3 Lo, Vector3 Hi);
 
         /// <summary>The openings over the page, and which one each opening cell is.</summary>
-        private readonly IReadOnlyList<Barrier> _barriers;
-        public readonly Dictionary<int, int> OpeningAt = new();
+        private IReadOnlyList<Barrier> _barriers = null!;
+        public Dictionary<int, int> OpeningAt = null!;
 
-        public PageRaster(PageStore store, Block block, IReadOnlyList<Barrier> barriers)
+        /// <summary>One page's work on this thread's raster: its arrays are the page's, from the store's pool.</summary>
+        public void Reset(PageStore store, Block block, IReadOnlyList<Barrier> barriers, Dictionary<int, int> openings)
         {
             _store = store; _world = store.World; _layers = store.Layers; _b = block;
-            _barriers = barriers;
+            _barriers = barriers; OpeningAt = openings; openings.Clear();
             _base = store.Origin + new Vector3(block.Lx, block.Ly, block.Lz) * Cell;
             const int square = 256;
             static int Sq(int a) => a >= 0 ? a / square : -((-a + square - 1) / square);

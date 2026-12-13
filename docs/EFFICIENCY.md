@@ -560,3 +560,56 @@ second for five seconds) came on both sides alike while another agent's lab ran 
 What is left on the street: the snapshot's own entries, about 9.4 MB/s, now the largest; the engine tables' recording
 in the lab; the network's state arrays. At a login, the room flood's scratch arrays (`OpenFPS.Geometry/Triangles/
 RoomFlood.cs`): about 25 MB/s in the shared pool's rents and the flood's own grids.
+
+## Stage 15: the room flood's scratch (2026-12-13)
+
+At a login the room flood (`RoomFlood.Flood`, `RoomCells.From`) was the largest garbage. It rented its claim and
+state arrays from the shared pool, whose buckets cap the size they keep, so a city block's arrays were dropped; and
+every cluster, every block growth and every flood made a fresh claim, state, sky columns, queue, room bounds,
+lining arrays, page grids and lists. Large arrays go on the large-object heap and are collected only by full
+collections, which is when the mixer plays.
+
+Each flood worker now rents a `Scratch` at the start of its thread and returns it at the end: the claim and sky
+columns, queue and side lists, room bounds and counts, the sets of rooms meeting, touching openings, opening and sky
+cells, the lining arrays, the group dictionary and cell lists. A pool keeps them for the next flood, keyed by origin
+and bounded (a flood with no cache gets a private pool that dies with it). Two floods do not share one: a worker has
+one scratch, and a block is only ever that worker's. Growth moves the state and claim in place when the array
+already holds the new block, copying rows from the top down and clearing the added slab after, so a kept grid grows
+without a new one; otherwise it takes a spare or makes one. The per-room run lists are made at their exact length
+after a first counting pass. `RoomCells.From` builds the air and wall spans in the worker's lists too; only the
+`Span[]` handed out is new.
+
+The page store is kept too, while the same world, layers, origin and openings flood again - the client's near rooms
+then all its rooms, and the same city on the next load. It is compared exactly on every instance's shape signature,
+owner, place and turn and on the openings, so the kept pages can never be another geometry's; floods reading it are
+counted, and when the world changes its pages go back to a bounded pool of page arrays and opening dictionaries. A
+page raster and block are one per worker thread, and the openings near a page are found in that thread's list
+instead of a new set, sort and closure.
+
+Measured on Release, twelve cores, a city login (`--city-load warm=1 sec=20 repeat=2`, engine tables off) with
+gc-verbose, three runs; the medians:
+
+| | before | after |
+|---|---|---|
+| allocation, whole run | 5,090 MB, 105 MB/s | 3,200 MB, 68.5 MB/s |
+| the flood's sites | 3,346 MB | 1,229 MB |
+| `ushort[]` / `Solidity[]` | 673 / 467 MB | 256 / 160 MB |
+| `Span[]` / `Run[]` | 656 / 208 MB | 306 / 76 MB |
+| gen0 / gen1 / gen2 collections | 153-156 / 102 / 14 | 114-115 / 78-79 / 11 |
+| paused, load 1 / load 2 | 593 / 566 ms | 244 / 146 ms |
+| longest pause, load 1 / load 2 | 20 / 23 ms | 18 / 12 ms |
+| large-object heap at the end | 1,432 MB | 1,166 MB |
+| flood, server | 1,095 ms | 801 ms |
+| flood, near / all, load 1 | 979 / 4,570 ms | 601 / 2,600 ms |
+| flood, near / all, load 2 | 1,073 / 4,405 ms | 519 / 2,432 ms |
+
+The mixer on three alternated `repeat=1` pairs: blocks late 4, 4, 2 before and 2, 2, 2 after; the worst gap 44 to 51
+ms before and 35 to 43 after; starves 0 to 7 before and 0 to 3 after. The answers are the same to the bit:
+`RoomFloodTests` floods a run of maps (small rooms, a room three metres across, that room twice, the city, then a
+small room again) both with no cache and with one cache kept, and compares every room, run, lining, cell, span,
+opening and wall-cell answer exactly; the other flood tests and the replays pass unchanged.
+
+What the trace still shows is mostly live, not garbage: the first claim and state arrays of each worker (about 26
+MB/s) and the answers handed out (the `Span[]` and the rooms' `Run[]`). The arrays a flood pays for and drops are now
+its growth spares and the pages of a world that changed. Making the flood ahead with the map bake (docs/
+BAKE_AND_SCHEDULE.md, decision 2) would take even the first fill off the login.
