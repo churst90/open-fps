@@ -121,7 +121,7 @@ public sealed class ClientGraphicsSystem
     // handed over finished (docs/GRAPHICS.md 7.1, stage 3 step 2).
     private ClearSky.Cube? _sky;
     private ClearSky.Cube? _appliedSky;
-    private Vector3 _appliedHidden;
+    internal Vector3 AppliedHidden;   // internal for the test that a new scene is sent it again
     private Vector3 _skySunTo;
     private volatile bool _skyWorking;
     // The town's glow in its sky, found with the sky map from the lamps lit round the eye, and the glow the cube has.
@@ -296,6 +296,8 @@ public sealed class ClientGraphicsSystem
         _picture = new WorldPicture { Textures = new SurfaceTextures() };
         _textureFailuresLogged = 0;
         _appliedSky = null;
+        // The new scene's hidden light is the native default, zero: what was sent to the old one is not in it.
+        AppliedHidden = default;
         _fallbackSky = false;
         _appliedLit = null;
         _appliedSkyMap = null;
@@ -623,7 +625,7 @@ public sealed class ClientGraphicsSystem
         return string.Create(CultureInfo.InvariantCulture,
             $"exposure {mode}, world day {_baseDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
             + $"lamps {lit.EyeLux:G3} lux at the eye, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
-            + $"open {sight.OpenShare:F2}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
+            + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
     }
 
     /// <summary>
@@ -956,7 +958,7 @@ public sealed class ClientGraphicsSystem
             }
             // The hidden sky is the day's, so the moon taking over zeroes it though the cube stays: a few multiplies a frame.
             var hidden = HiddenLightOf(light, sky);
-            if (hidden != _appliedHidden && scene.HiddenLight(hidden)) _appliedHidden = hidden;
+            if (hidden != AppliedHidden && scene.HiddenLight(hidden)) AppliedHidden = hidden;
         }
         else if (!_fallbackSky)
         {

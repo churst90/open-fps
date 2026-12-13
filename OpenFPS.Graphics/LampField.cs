@@ -203,52 +203,6 @@ public sealed class LampField
         return floor > -999f ? new Vector3(eye.X, floor, eye.Z) : eye;
     }
 
-    /// <summary>The ring's radii and directions: the surfaces a view across a street takes in, nearer ones more.</summary>
-    private static readonly float[] RingMetres = { 3f, 8f };
-    private const int RingDirections = 8;
-
-    /// <summary>
-    /// The light the surfaces round <paramref name="ground"/> get from the lamps, lux, as a log-average over a ring of
-    /// level points (Krawczyk, Myszkowski and Seidel's adaptation level is the log-average of the luminance seen), each
-    /// lit by the lamps in sight of it, with the night sky's light as the floor of every point.
-    /// </summary>
-    private double SurroundLux(Vector3 ground, double ambientLux, bool morning, TriangleWorld? world, bool land, ref AcceptAll accept)
-    {
-        var lamps = new List<Lamp>();
-        for (int i = 0; i < All.Count; i++)
-        {
-            if (!IsOn(All[i], ambientLux, morning)) continue;
-            double reach = All[i].Fitting.FalloffMetres + RingMetres[^1];
-            if (Vector3.DistanceSquared(All[i].At, ground) > reach * reach) continue;
-            lamps.Add(land ? Landed(i, world) : All[i]);
-        }
-        if (lamps.Count == 0) return 0.0;
-        double logs = 0.0;
-        int n = 0;
-        foreach (float r in RingMetres)
-            for (int k = 0; k < RingDirections; k++)
-            {
-                double a = 2.0 * Math.PI * (k + 0.5) / RingDirections;
-                float x = ground.X + r * (float)Math.Cos(a), z = ground.Z + r * (float)Math.Sin(a);
-                float y = world == null ? ground.Y : world.FloorAt(x, z, ground.Y + 0.5f, GeometryLayers.Physical, ref accept, out _);
-                if (y < -999f) continue;
-                var point = new Vector3(x, y, z);
-                double lux = Sunlight.NightSkyLux;
-                foreach (var lamp in lamps)
-                {
-                    double e = lamp.Illuminance(point, Vector3.UnitY);
-                    if (e <= Lamp.FadeLux) continue;
-                    Vector3 from = point + Vector3.UnitY * 0.05f, to = lamp.At - from;
-                    float d = to.Length();
-                    if (world == null || d < 0.1f || !world.Any(from, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref accept))
-                        lux += e;
-                }
-                logs += Math.Log(lux);
-                n++;
-            }
-        return n == 0 ? 0.0 : Math.Exp(logs / n);
-    }
-
     /// <summary>
     /// The lamps to draw at <paramref name="eye"/> and the light the ones in sight put on the floor under it. With no
     /// world every lamp counts as seen and the light is taken at the eye. <paramref name="land"/> false draws every lamp to its fitting's inverse-square cut, as before
@@ -296,11 +250,6 @@ public sealed class LampField
             if (world == null || d < 0.1f || !world.Any(from, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref accept))
                 eyeLux += facing[k].Lux;
         }
-
-        // The surfaces round the eye, which the eye adapts to as much as to the floor under it: between two street lights
-        // the eye's own floor can be dark while the pavement and walls a few metres off are lit (2026-12-12, the live
-        // night street blown to white at an exposure set by the dark spot). Their light is the log-average over a ring.
-        eyeLux = Math.Max(eyeLux, SurroundLux(ground, ambientLux, morning, world, land, ref accept));
 
         // The lamps drawn are those whose pools it sees, through glass as the picture does.
         var glass = new SkyView.ThroughGlass();

@@ -378,12 +378,17 @@ public static class PictureSpike
                         drawing.Attach(renderer);
                         var lived = Stopwatch.StartNew();
                         int lastReport = -1;
+                        bool jumped = false;
                         drawing.SetWorldTime(hour, day, 1000.0);
                         while (!liveStop)
                         {
                             double t = lived.Elapsed.TotalSeconds;
                             drawing.Update(new ClientGraphicsSystem.Pose(eye + flat * (float)(speed * t), pose.Forward), snap, -1,
                                            t + 1000.0, wind, args.Contains("nofire") ? double.NaN : t + 5000.0);
+                            // OPENFPS_LAB_HOURJUMP=SECONDS,HOUR: the world's clock jumps (a server's /time, or an evening run on).
+                            if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_HOURJUMP") is { Length: > 0 } jump && jump.Split(',') is [var at, var to]
+                                && t >= double.Parse(at, CultureInfo.InvariantCulture) && !jumped)
+                            { jumped = true; drawing.SetWorldTime(float.Parse(to, CultureInfo.InvariantCulture), day, t + 1000.0); }
                             if ((int)t != lastReport) { lastReport = (int)t; Console.WriteLine($"  t={t:F0}s {drawing.ExposureReport()}"); }
                             Thread.Sleep(8);
                         }
@@ -424,13 +429,33 @@ public static class PictureSpike
         ulong win = System.Environment.GetEnvironmentVariable("OPENFPS_LAB_TOPLEVEL") == "1" ? top : XCreateSimpleWindow(display, top, 0, 0, width, height, 0, 0, 0);
         if (win != top) XMapWindow(display, win);
         XFlush(display);
-        using var renderer = new Renderer { FrameCap = cap, Intervals = new List<float>() };
+        var renderer = new Renderer { FrameCap = cap, Intervals = new List<float>() };
         if (live == null) renderer.Post(build);
         if (!renderer.Start(win, width, height, backend, readable)) { Console.WriteLine($"  window: {renderer.Failure}"); return; }
         liveStop = false;
         var liveThread = live == null ? null : new Thread(() => live(renderer)) { IsBackground = true, Name = "Live" };
         liveThread?.Start();
         Thread.Sleep(live == null ? 3000 : 8000);
+        // OPENFPS_LAB_RESTART=1: what /graphics off then on does: the same graphics system on a new renderer, so a new scene.
+        if (live != null && System.Environment.GetEnvironmentVariable("OPENFPS_LAB_RESTART") == "1")
+        {
+            if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_FRAMES") is { Length: > 0 } before)
+            {
+                using var first = new ManualResetEventSlim();
+                renderer.Capture(1, Path.Combine(before, "before"), _ => first.Set());
+                first.Wait(20000);
+            }
+            liveStop = true;
+            liveThread!.Join();
+            renderer.Dispose();
+            renderer = new Renderer { FrameCap = cap, Intervals = new List<float>() };
+            if (!renderer.Start(win, width, height, backend, readable)) { Console.WriteLine($"  window: {renderer.Failure}"); return; }
+            liveStop = false;
+            var again = renderer;
+            liveThread = new Thread(() => live(again)) { IsBackground = true, Name = "Live" };
+            liveThread.Start();
+            Thread.Sleep(8000);
+        }
         if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_FRAMES") is { Length: > 0 } frameDir)
         {
             using var saved = new ManualResetEventSlim();
@@ -445,6 +470,12 @@ public static class PictureSpike
         census.Since(8);
         var clock = Stopwatch.StartNew();
         Thread.Sleep(seconds * 1000);
+        if (live != null && System.Environment.GetEnvironmentVariable("OPENFPS_LAB_FRAMES") is { Length: > 0 } lateDir)
+        {
+            using var late = new ManualResetEventSlim();
+            renderer.Capture(1, Path.Combine(lateDir, "late"), _ => late.Set());
+            late.Wait(20000);
+        }
         var s = renderer.TakeStats();
         var iv = renderer.Intervals.OrderBy(x => x).ToList();
         double secs = clock.Elapsed.TotalSeconds;
