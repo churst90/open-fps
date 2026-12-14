@@ -155,6 +155,34 @@ public class WardrobeTests
     }
 
     [Fact]
+    public void A_long_sleeve_leaves_no_ring_of_skin_at_the_old_cut()
+    {
+        // The elbow border was cut as a line, so its vertices weigh the upper and lower arm alike; judged by each corner's top
+        // bone, the triangles along it stayed skin and showed as a pale dotted ring under the wool.
+        var (_, human) = Human.Fit(Population.Of(24));
+        var (shape, _, bi, bw) = Human.DrawnSkinned(human.Standing());
+        var sleeves = Wardrobe.Recut(shape, bi, bw, new Wardrobe.Cut(true, false));
+        float Forearm(int v)
+        {
+            float s = 0f;
+            for (int k = 0; k < 4; k++) if (Human.BoneName(bi[v * 4 + k]) is "lowerarm_l" or "lowerarm_r") s += bw[v * 4 + k];
+            return s;
+        }
+        int skinBefore = 0, skinAfter = 0, ring = 0;
+        for (int t = 0; t < shape.TriangleCount; t++)
+        {
+            float mean = (Forearm(shape.Indices[t * 3]) + Forearm(shape.Indices[t * 3 + 1]) + Forearm(shape.Indices[t * 3 + 2])) / 3f;
+            if (shape.TriangleSurface[t] == (byte)Human.Surface.Skin && mean >= 0.45f) skinBefore++;
+            if (sleeves.TriangleSurface[t] == (byte)Human.Surface.Skin && mean >= 0.45f) skinAfter++;
+            if (sleeves.TriangleSurface[t] == (byte)Human.Surface.Top && shape.TriangleSurface[t] == (byte)Human.Surface.Top) continue;
+            if (shape.TriangleSurface[t] == (byte)Human.Surface.Skin && sleeves.TriangleSurface[t] == (byte)Human.Surface.Top && mean < 0.7f) ring++;
+        }
+        Assert.True(skinBefore > 200);
+        Assert.Equal(0, skinAfter);
+        Assert.True(ring > 0, "the triangles on the cut line are cloth now");
+    }
+
+    [Fact]
     public void A_crowd_dresses_again_when_the_weather_crosses_a_cut_off_and_makes_the_body_again_for_a_new_cut()
     {
         int id = Enumerable.Range(0, 200).First(i => Wardrobe.Of(i, new Wardrobe.Weather(32f, 0f)).BareLegs

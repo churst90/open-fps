@@ -265,8 +265,8 @@ public static class Wardrobe
 
     /// <summary>
     /// <paramref name="shape"/> cut for <paramref name="cut"/>: with long sleeves the skin triangles that ride the
-    /// forearms are the top, and with bare legs the bottoms that ride the shins are skin. A triangle goes by the bone
-    /// most of its corners ride (the bone with the most weight at each). The shape's geometry is the one given; only
+    /// forearms are the top, and with bare legs the bottoms that ride the shins are skin. A triangle goes by the mean
+    /// weight its corners give those bones (a half or a little under). The shape's geometry is the one given; only
     /// its surface slots change (a copy), so the mesh builders are not touched. The cut the shell already has, short
     /// sleeves and long legs, returns the shape itself.
     /// </summary>
@@ -276,29 +276,29 @@ public static class Wardrobe
         var (forearm, shank) = Bones.Value;
         var surfaces = (byte[])shape.TriangleSurface.Clone();
         var indices = shape.Indices;
-        bool Rides(int vertex, bool[] set)
+        // How much of the vertex rides the set's bones, 0 to 1. The surface borders were cut as lines at the elbow and
+        // the waist, where two bones weigh the same: a vertex on that line rides either, so a triangle is judged by the
+        // weight its corners give the set (the mean), never by each corner's top bone, which left a ring of skin there.
+        float Rides(int vertex, bool[] set)
         {
-            int best = 0; float most = float.MinValue;
+            float sum = 0f;
             for (int k = 0; k < 4; k++)
-            {
-                float w = boneWeights[vertex * 4 + k];
-                if (w > most) { most = w; best = boneIndices[vertex * 4 + k]; }
-            }
-            return most > 0f && set[best];
+                if (set[boneIndices[vertex * 4 + k]]) sum += boneWeights[vertex * 4 + k];
+            return sum;
         }
+        // A little under a half, so a triangle of three vertices on the cut line (each exactly half) goes with the cloth.
+        const float Most = 0.45f;
         bool changed = false;
         for (int t = 0; t < surfaces.Length; t++)
         {
             int a = indices[t * 3], b = indices[t * 3 + 1], c = indices[t * 3 + 2];
             if (cut.LongSleeves && surfaces[t] == (byte)Human.Surface.Skin)
             {
-                int n = (Rides(a, forearm) ? 1 : 0) + (Rides(b, forearm) ? 1 : 0) + (Rides(c, forearm) ? 1 : 0);
-                if (n >= 2) { surfaces[t] = (byte)Human.Surface.Top; changed = true; }
+                if ((Rides(a, forearm) + Rides(b, forearm) + Rides(c, forearm)) / 3f >= Most) { surfaces[t] = (byte)Human.Surface.Top; changed = true; }
             }
             else if (cut.BareLegs && surfaces[t] == (byte)Human.Surface.Bottoms)
             {
-                int n = (Rides(a, shank) ? 1 : 0) + (Rides(b, shank) ? 1 : 0) + (Rides(c, shank) ? 1 : 0);
-                if (n >= 2) { surfaces[t] = (byte)Human.Surface.Skin; changed = true; }
+                if ((Rides(a, shank) + Rides(b, shank) + Rides(c, shank)) / 3f >= Most) { surfaces[t] = (byte)Human.Surface.Skin; changed = true; }
             }
         }
         return changed ? new MeshAsset(shape.Vertices, indices, surfaces, shape.Closed, shape.Convex) : shape;

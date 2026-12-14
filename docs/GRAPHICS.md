@@ -2412,10 +2412,14 @@ palettes (no logos, nothing above 0.65 per channel). `PeopleLook.ClothOf(albedo,
 and sheen than cotton and a rain fabric less.
 
 **Sleeves and legs, without touching the mesh builder.** `Wardrobe.Recut` reassigns triangle surfaces after the body is built:
-a triangle whose top-weight vertex bone is a lower arm moves from Skin to Top (long sleeves), and a triangle on a calf bone
-moves from Bottoms to Skin (shorts, skirt). Vertices and indices are shared and unchanged. The hem follows triangle edges, so
-at 3 m it is a little ragged at the knee and wrist; at the 6 m rows it is not visible. A smoother hem needs a cut inside
-the triangles, which waits for the weave (step 6).
+a triangle whose corners give the lower arms a mean weight of 0.45 or more moves from Skin to Top (long sleeves), and one that
+gives the calves that much moves from Bottoms to Skin (shorts, skirt). Vertices and indices are shared and unchanged. The
+first version judged a triangle by each corner's top bone; the elbow and waist borders were cut as lines (`SplitAtBorders`)
+whose vertices weigh two bones alike, so a ring of skin triangles stayed along the old cut and showed as a pale dotted line
+under the wool (80 pixels more than 18 levels off their neighbours in the 1.2 m still of the forearm, 1 after). The mean
+weight leaves none, and also straightens the hem: the knee was a sawtooth, now a line. The hem follows triangle edges, so
+it is a little uneven at the wrist at 3 m; a smoother one needs a cut inside the triangles, which waits for the weave
+(step 6).
 
 **Weather into the crowd.** `ClientGraphicsSystem.Fill` hands `People.Weather` the snapshot's `Temperature` and
 `Falling.RateMmPerHour`. `Crowd.Weather` adds hysteresis (0.5 C; rain on or off, 0.25 mm/h) so a reading that wobbles around a
@@ -2425,9 +2429,9 @@ thread through the crowd's job queue, the way a LOD switch does.
 **Drawn as the nearest shell for now (step 6).** The coat is a long-sleeved wool top, the skirt is bare-legged shorts, and
 the hood, hat and any fitted or layered garment are not drawn. Shorts and skirt look alike.
 
-**Tests.** `WardrobeTests` (8): deterministic in any order; summer and winter bands as above; rain raises cover at 8, 16,
+**Tests.** `WardrobeTests` (9): deterministic in any order; summer and winter bands as above; rain raises cover at 8, 16,
 22 and 30 C; a sweep from 35 C to -15 C in 0.1 steps over 3,000 ids never takes clothes off as it cools, with at most five
-changes a person; the rain layer once on stays on; colours and materials in range; `Recut` moves only skin and cloth; a
+changes a person; the rain layer once on stays on; colours and materials in range; `Recut` moves only skin and cloth and leaves no ring of skin at the old sleeve cut; a
 `Crowd` ignores a 0.3 C wobble and makes the body again when the cut changes. Stills: `Draw_the_wardrobe` in
 `PeopleLookStillsTests` (ten people at 6 m, front lit at noon, on a 29 C, 3 C, 14 C with 3 mm/h and 16 C day, two sets each,
 and two close views of person 24), read: a plausible street mix (blue, grey, red, green, olive and black shirts; denim,

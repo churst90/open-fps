@@ -101,6 +101,25 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Where a recut garment's old cut and new hem are drawn, close: the left forearm in winter (the sleeve's old
+    /// end at the elbow, the new hem at the wrist) and the left knee in summer, at 1.2 m and 3 m, front lit.</summary>
+    [GraphicsFact]
+    public void Draw_the_seams()
+    {
+        foreach (var (name, weather, at) in new[]
+        {
+            ("arm-winter", new Wardrobe.Weather(3f, 0f), new Vector3(-0.30f, 1.0f, 0f)),
+            ("knee-summer", new Wardrobe.Weather(29f, 0f), new Vector3(-0.12f, 0.5f, 0f)),
+        })
+            foreach (var (range, fov) in new[] { ("1m2", 30f), ("3m", 12f) })
+            {
+                var outfit = Wardrobe.Of(24, weather);
+                float z = range == "1m2" ? 1.2f : 3f;
+                Still($"seam-{name}-{range}", 800u, 800u, false, new[] { Person(1, 24, 0f, PeopleLook.Of(24, outfit), 0, outfit.Cut) },
+                      at + new Vector3(0f, 0f, z), at, fov, Sun.Front);
+            }
+    }
+
     [GraphicsFact]
     public void Draw_the_rows()
     {
