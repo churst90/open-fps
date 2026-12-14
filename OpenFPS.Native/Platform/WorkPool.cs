@@ -434,6 +434,14 @@ public sealed class WorkPool
         return made;
     }
 
+    /// <summary>A test that started a pool puts the process back as it was: the pool stopped, none current, none started.</summary>
+    internal static void ResetForTests()
+    {
+        WorkPool? old;
+        lock (CurrentLock) { old = _current; _current = null; _started = false; }
+        old?.Stop();
+    }
+
     /// <summary>
     /// Workers to make: the CPUs this process may run on (the affinity mask on Linux, so taskset is honest, and no
     /// more than .NET reports, which follows DOTNET_PROCESSOR_COUNT) less <paramref name="reserved"/>, never fewer than

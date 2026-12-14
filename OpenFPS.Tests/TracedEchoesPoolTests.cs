@@ -9,6 +9,7 @@ namespace OpenFPS.Tests;
 /// With the host's WorkPool started, the traced echoes are Trace jobs of the pool and own no thread (docs/BAKE_AND_SCHEDULE.md,
 /// stage 1 step 9). Needs Steam Audio (SteamAudioEmbreeFact).
 /// </summary>
+[Collection(nameof(TracedEchoesPoolTests))]
 public class TracedEchoesPoolTests
 {
     private static SteamAudioScene Room(IntPtr ctx)
@@ -30,8 +31,9 @@ public class TracedEchoesPoolTests
     [SteamAudioEmbreeFact]
     public void PooledEchoesAreTracedByTheWorkPoolAndStopWithTheirTracer()
     {
-        // The host's pool stays up after the test, as in the game: other tests that use WorkPool.Current need a live one.
+        // Starting a pool replaces the process's own, so this test runs alone and puts the process back after.
         var pool = WorkPool.Start(3);
+        try
         {
             IntPtr ctx = SteamAudioForTests.EmbreeContext;
             using var scene = Room(ctx);
@@ -59,5 +61,9 @@ public class TracedEchoesPoolTests
             Thread.Sleep(200);
             Assert.Equal(runs, (int)pool.Completed(JobClass.Trace));
         }
+        finally { WorkPool.ResetForTests(); }
     }
 }
+
+[CollectionDefinition(nameof(TracedEchoesPoolTests), DisableParallelization = true)]
+public sealed class TracedEchoesPoolCollection { }
