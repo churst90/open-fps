@@ -91,9 +91,9 @@ public static class LampFittings
         else if (Lamps.InstallationOf(prefabId) is { } kind)
         {
             photocell = false;
-            fitting = Lamps.Panel;
+            fitting = kind.Panel;
             int n = 0;
-            foreach (var local in Lamps.Layout(kind, size)) Panel(local, 2 * n++, parts, glow);
+            foreach (var local in Lamps.Layout(kind, size)) Panel(kind.Panel, local, 2 * n++, parts, glow);
             if (n == 0) return null;
         }
         else return null;
@@ -130,13 +130,13 @@ public static class LampFittings
     }
 
     // A panel whose light leaves at <at>, its underside: the frame above it, the diffuser a hair lower.
-    private static void Panel(Vector3 at, int key, List<Part> parts, List<(int, float)> glow)
+    private static void Panel(Luminaire light, Vector3 at, int key, List<Part> parts, List<(int, float)> glow)
     {
         float side = Lamps.PanelMetres, diffuser = DiffuserMetres, thickness = LensThicknessMetres * 0.4f;
         float frame = PanelThicknessMetres - 2f * Clear;
         parts.Add(new Part(key, PartKind.Flat, new Vector3(side, frame, side),
                            at + new Vector3(0f, 2f * Clear + frame / 2f, 0f), Quaternion.Identity, HousingColour, HousingRoughness, CastsShadow: false));
-        glow.Add((parts.Count, Luminance(Lamps.Panel, diffuser * diffuser)));
+        glow.Add((parts.Count, Luminance(light, diffuser * diffuser)));
         parts.Add(new Part(key + 1, PartKind.Lamp, new Vector3(diffuser, thickness, diffuser),
                            at + new Vector3(0f, Clear + thickness / 2f, 0f), Quaternion.Identity, LensDark, LensRoughness, CastsShadow: false));
     }

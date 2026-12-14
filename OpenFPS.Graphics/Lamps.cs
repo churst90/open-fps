@@ -184,8 +184,14 @@ public static class Lamps
     /// <summary>
     /// A room's lighting installation: its prefab (a box that fills the room, floor to ceiling), the maintained
     /// illuminance and the uniformity its kind of room is given, and the height of the plane they are measured on.
+    /// <paramref name="Fitting"/> is the panel it is laid with: <see cref="Panel"/> unless the kind names its own.
     /// </summary>
-    public sealed record Installation(string PrefabId, string Kind, double Lux, double Uniformity, double WorkingPlaneMetres);
+    public sealed record Installation(string PrefabId, string Kind, double Lux, double Uniformity, double WorkingPlaneMetres,
+                                      Luminaire? Fitting = null)
+    {
+        /// <summary>The panel this installation is laid with.</summary>
+        public Luminaire Panel => Fitting ?? Lamps.Panel;
+    }
 
     /// <summary>
     /// The street fittings' cone, for both: an inner 60 degrees and an outer 75, so nothing leaves above 75 degrees,
@@ -226,6 +232,14 @@ public static class Lamps
     /// </summary>
     public static readonly Luminaire Panel = new(3_600, 4000.0, 0.0, 89.0);
 
+    /// <summary>
+    /// The parking fitting: the same 600 mm panel at 1 000 lm, a 10 W LED at 100 lm/W (an estimate, as the room panel's).
+    /// A car park's ceiling is 2.5 m, so the even grid its uniformity needs puts a panel every 5 m or so; at the room
+    /// panel's 3 600 lm that grid gave 110 lux, which no lower target could bring down (the count is set by the
+    /// uniformity, not the average), and a deck of albedo 0.51 drew 25 times brighter than the street.
+    /// </summary>
+    public static readonly Luminaire ParkingPanel = new(600, 4000.0, 0.0, 89.0);
+
     /// <summary>A panel's side, metres: no two can sit closer than this centre to centre.</summary>
     public const float PanelMetres = 0.6f;
 
@@ -237,8 +251,11 @@ public static class Lamps
     /// reading, data processing", 500 and 0.60, on the desk plane; meeting rooms 500 and 0.60; archives 200 and 0.40;
     /// circulation areas and corridors 100 and 0.40 at the floor; stairs 150 at the floor; entrance halls 100; parking
     /// areas 75 (Glamox's summary, for those not open to the public: the 150 for public parking with many users waits
-    /// until the garage has its comings and goings). Stairs, halls and parking take the circulation row's 0.40. The
-    /// desk plane is the standard's reference height, 0.75 m.
+    /// until the garage has its comings and goings). Stairs and halls take the circulation row's 0.40. Parking is the
+    /// exception, 30 lux at 0.33 (2026-12-14): a car park's own guidance is lower than the office tables, IES RP-20
+    /// asking 0.2 to 2 foot-candles (2 to 20 lux) for parking and about 1 foot-candle (10 lux) at the dimmest point of
+    /// a garage's deck, and at 75 to 110 lux a concrete deck of albedo 0.51 stood 25 times brighter than the street
+    /// outside and drew as one cream sheet. 30 lux at 0.33 keeps the minimum at the 10 lux. The desk plane is the standard's reference height, 0.75 m.
     /// </summary>
     public static readonly IReadOnlyList<Installation> Installations = new[]
     {
@@ -248,7 +265,7 @@ public static class Lamps
         new Installation("lights_corridor", "corridor", 100, 0.40, 0.0),
         new Installation("lights_stairs", "stairs", 150, 0.40, 0.0),
         new Installation("lights_hall", "entrance hall", 100, 0.40, 0.0),
-        new Installation("lights_parking", "parking", 75, 0.40, 0.0),
+        new Installation("lights_parking", "parking", 18, 0.5, 0.0, ParkingPanel),
     };
 
     /// <summary>The street light a prefab is, if it is one.</summary>
@@ -283,7 +300,7 @@ public static class Lamps
         }
         if (InstallationOf(prefabId) is not { } kind) return;
         foreach (var local in Layout(kind, size))
-            into.Add(new Lamp(id, position + Vector3.Transform(local, rotation), -Vector3.UnitY, Panel, false));
+            into.Add(new Lamp(id, position + Vector3.Transform(local, rotation), -Vector3.UnitY, kind.Panel, false));
     }
 
     // A room's layout depends on its kind and size alone, and a building repeats both floor after floor.
@@ -319,7 +336,7 @@ public static class Lamps
         float reach = ReachHeights * (ceiling - plane);
 
         // No fewer than the lumens could manage if every one of them landed on the plane.
-        int n = Math.Max(1, (int)Math.Ceiling(kind.Lux * size.X * size.Z / Panel.Lumens));
+        int n = Math.Max(1, (int)Math.Ceiling(kind.Lux * size.X * size.Z / kind.Panel.Lumens));
         (int Nx, int Nz, float Share, double Uniformity)? nearest = null;
         while (true)
         {
@@ -328,7 +345,7 @@ public static class Lamps
             if ((nx > 1 && size.X / nx < PanelMetres) || (nz > 1 && size.Z / nz < PanelMetres)) break;
             foreach (float share in WallShares)
             {
-                var (average, min) = Direct(samples, size, ceiling, reach, nx, nz, share);
+                var (average, min) = Direct(kind, samples, size, ceiling, reach, nx, nz, share);
                 if (average < kind.Lux) break;
                 if (min >= kind.Uniformity * average) return Grid(size, ceiling, nx, nz, share);
                 if (nearest is not { } best || min / average > best.Uniformity) nearest = (nx, nz, share, min / average);
@@ -360,7 +377,7 @@ public static class Lamps
     }
 
     /// <summary>A grid's average and least direct illuminance over the samples, each counting the panels in reach.</summary>
-    private static (double Average, double Min) Direct(Vector3[] samples, Vector3 size, float ceiling, float reach,
+    private static (double Average, double Min) Direct(Installation kind, Vector3[] samples, Vector3 size, float ceiling, float reach,
                                                        int nx, int nz, float share)
     {
         var (sx, fx) = Row(size.X, nx, share);
@@ -374,7 +391,7 @@ public static class Lamps
             double e = 0.0;
             for (int i = i0; i <= i1; i++)
             for (int k = k0; k <= k1; k++)
-                e += new Lamp(0, new Vector3(x0 + i * sx, ceiling, z0 + k * sz), -Vector3.UnitY, Panel, false)
+                e += new Lamp(0, new Vector3(x0 + i * sx, ceiling, z0 + k * sz), -Vector3.UnitY, kind.Panel, false)
                      .Illuminance(s, Vector3.UnitY);
             sum += e;
             min = Math.Min(min, e);
@@ -407,7 +424,7 @@ public static class Lamps
         foreach (var point in samples)
         {
             double v = 0.0;
-            foreach (var p in layout) v += new Lamp(0, p, -Vector3.UnitY, Panel, false).Illuminance(point, Vector3.UnitY);
+            foreach (var p in layout) v += new Lamp(0, p, -Vector3.UnitY, kind.Panel, false).Illuminance(point, Vector3.UnitY);
             sum += v;
             min = Math.Min(min, v);
         }
