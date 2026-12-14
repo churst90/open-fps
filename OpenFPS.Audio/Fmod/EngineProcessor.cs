@@ -338,6 +338,10 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// <summary>How far ahead the producer is, in samples.</summary>
     public long Lead => Volatile.Read(ref _written) - Volatile.Read(ref _played);
 
+    /// <inheritdoc/>
+    /// <remarks>A voice not yet heard has nothing to lose by waiting, so it queues behind those playing.</remarks>
+    public float AheadSeconds => _primed ? Math.Max(0f, Lead / SampleRate) : MaxLeadSeconds;
+
     /// <summary>Blocks the mixer asked for that the producer had not rendered yet.</summary>
     public int Starves => _starves;
     private int _starves;

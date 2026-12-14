@@ -1,5 +1,6 @@
 using Serilog;
 using OpenFPS.Audio.Core;
+using OpenFPS.Native.Platform;
 
 namespace OpenFPS.Audio.Fmod;
 
@@ -9,11 +10,18 @@ namespace OpenFPS.Audio.Fmod;
 /// a worker and the mixer callback only copies out of it. Rendered inside the FMOD callback, all of
 /// them ran on one core against the mixer's deadline. See docs/CLIENT_NOTES.md, "Engine render pool".
 /// </summary>
+/// <remarks>
+/// With a started <see cref="WorkPool"/> a visit is one Mix job on the floor: one voice, one slice, queued by deadline
+/// (when the mixer will have played what is in its ring), and the pool has no render threads of its own. Without one
+/// (tests, labs that did not start it) it runs threads as it always did.
+/// </remarks>
 public sealed class EngineRenderPool : IDisposable
 {
     private readonly Func<List<IRenderedVoice>> _snapshot;
     private readonly Thread[] _workers;
     private readonly Thread _coordinator;
+    private readonly WorkPool? _shared;
+    private readonly Thread? _ticker;
     private volatile bool _running = true;
 
     /// <summary>
@@ -24,9 +32,21 @@ public sealed class EngineRenderPool : IDisposable
     /// </summary>
     private volatile IRenderedVoice[] _voices = Array.Empty<IRenderedVoice>();
 
-    public EngineRenderPool(Func<List<IRenderedVoice>> snapshot)
+    public EngineRenderPool(Func<List<IRenderedVoice>> snapshot, WorkPool? shared = null)
     {
         _snapshot = snapshot;
+        _shared = shared;
+        if (shared != null)
+        {
+            _workers = Array.Empty<Thread>();
+            _coordinator = new Thread(Refresh) { IsBackground = true, Priority = ThreadPriority.Normal, Name = "EngineRenderList" };
+            _coordinator.Start(); Shutdown.Started(_coordinator);
+            _ticker = new Thread(Tick) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "EngineRenderTick" };
+            _ticker.Start(); Shutdown.Started(_ticker);
+            Log.Information("Engine rendering moved off the mixer: Mix jobs on the shared work pool ({Floor} floor workers of {Cores}), {Lead:F0}-{Max:F0} ms ahead.",
+                            shared.Floor, shared.Cores, EngineVoiceState.MinLeadSeconds * 1000f, EngineVoiceState.MaxLeadSeconds * 1000f);
+            return;
+        }
 
         // Dedicated threads, never the .NET thread pool: at a map load the pool is saturated by the
         // acoustic bake, the scene build and the sample decodes, and on Parallel.For the producers
@@ -71,9 +91,122 @@ public sealed class EngineRenderPool : IDisposable
     {
         while (_running)
         {
-            try { _voices = _snapshot().ToArray(); }
+            try
+            {
+                var list = _snapshot();
+                _voices = list.ToArray();
+                if (_shared != null) PublishSlots(list);
+            }
             catch (Exception ex) { Log.Error(ex, "EngineRenderPool: could not list the live engines."); }
             Thread.Sleep(20);
+        }
+    }
+
+    // ---- On the shared pool ----
+
+    /// <summary>One voice's place in the queue: its visit is a Mix job, never two at once.</summary>
+    private sealed class Slot
+    {
+        public readonly IRenderedVoice Voice;
+        public int Rank, Flight;
+        public long NotBefore;
+        public Action Visit = null!;
+        public Slot(IRenderedVoice voice) { Voice = voice; }
+    }
+
+    private volatile Slot[] _slots = Array.Empty<Slot>();
+    private readonly Dictionary<IRenderedVoice, Slot> _slotOf = new();      // the Refresh thread only
+    private int _inFlight;
+
+    /// <summary>
+    /// Ticks between a visit's end and the voice's next (8 ms). The mixer takes a voice's ring a block (21 ms) at a time,
+    /// so a visit sooner than that mostly finds nothing to render; at the threads' two milliseconds, with the pool's
+    /// workers to spare, it was 8,000 queued jobs a second for 40 voices, and the lock and wake of each cost cores.
+    /// </summary>
+    private static readonly long Gap = System.Diagnostics.Stopwatch.Frequency / 125;
+
+    /// <summary>
+    /// Ticks of deadline each place down the list adds (10 ms). Without it, a pool too short of workers serves the
+    /// voice that has run driest first, and every ring stays near empty: all voices starve at once (measured on the
+    /// lab's five-worker pool). With it the loudest voices keep their rings full and the quietest are given up,
+    /// as the sweep down the list did, and a quiet voice that is starved still comes before a loud one that is
+    /// a lead of 0.4 s ahead.
+    /// </summary>
+    private static readonly long RankTicks = System.Diagnostics.Stopwatch.Frequency / 100;
+
+    /// <summary>Refresh thread: the list as slots, each voice keeping its own across lists.</summary>
+    private void PublishSlots(List<IRenderedVoice> list)
+    {
+        var slots = new Slot[list.Count];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (!_slotOf.TryGetValue(list[i], out var slot))
+            {
+                slot = new Slot(list[i]);
+                var s = slot;
+                slot.Visit = () => VisitOnPool(s);
+                _slotOf[list[i]] = slot;
+            }
+            slot.Rank = i;
+            slots[i] = slot;
+        }
+        if (_slotOf.Count > slots.Length + 8)
+        {
+            var keep = new HashSet<IRenderedVoice>(list);
+            foreach (var v in _slotOf.Keys.Where(v => !keep.Contains(v)).ToList()) _slotOf.Remove(v);
+        }
+        _slots = slots;
+    }
+
+    /// <summary>
+    /// Queues a visit for each voice that is due and has none queued or running. The deadline is when the mixer will
+    /// have played what is in the ring, so the voice nearest running dry is served first and a Late count is a ring
+    /// that emptied. A thread of its own because nothing on the pool can wait two milliseconds.
+    /// </summary>
+    private void Tick()
+    {
+        var pool = _shared!;
+        while (_running)
+        {
+            long now = pool.Now;
+            var slots = _slots;
+            foreach (var slot in slots)
+            {
+                if (Volatile.Read(ref slot.Flight) != 0 || now < Volatile.Read(ref slot.NotBefore)) continue;
+                slot.Flight = 1;
+                Interlocked.Increment(ref _inFlight);
+                long deadline = now + (long)(slot.Voice.AheadSeconds * System.Diagnostics.Stopwatch.Frequency) + slot.Rank * RankTicks;
+                if (!pool.Submit(JobClass.Mix, slot.Visit, deadline, "engine"))
+                {
+                    Volatile.Write(ref slot.Flight, 0);
+                    Interlocked.Decrement(ref _inFlight);
+                }
+            }
+            Thread.Sleep(slots.Length > 0 ? 2 : 20);
+        }
+    }
+
+    /// <summary>One visit on a floor worker: a slice of one voice, as the threads rendered it.</summary>
+    private void VisitOnPool(Slot slot)
+    {
+        try
+        {
+            if (!_running) return;
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            slot.Voice.Produce(SliceSeconds);
+            long spent = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+            Interlocked.Add(ref _busyTicks, spent);
+            LabCost?.Invoke(slot.Voice, spent);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "EngineRenderPool: error while rendering ahead.");
+        }
+        finally
+        {
+            Volatile.Write(ref slot.NotBefore, _shared!.Now + Gap);
+            Volatile.Write(ref slot.Flight, 0);
+            Interlocked.Decrement(ref _inFlight);
         }
     }
 
@@ -141,16 +274,22 @@ public sealed class EngineRenderPool : IDisposable
         long now = System.Diagnostics.Stopwatch.GetTimestamp();
         long busy = Interlocked.Exchange(ref _busyTicks, 0);
         long span = now - Interlocked.Exchange(ref _busySince, now);
-        float share = span > 0 ? (float)busy / (span * (float)_workers.Length) : 0f;
+        float share = span > 0 ? (float)busy / (span * (float)Workers) : 0f;
         _busySmoothed += (share - _busySmoothed) * 0.3f;
         return _busySmoothed;
     }
     private float _busySmoothed;
+
+    /// <summary>The cores <see cref="TakeBusy"/>'s share is of: the pool's, or the pool's own threads.</summary>
+    public int Workers => _shared?.Cores ?? _workers.Length;
 
     public void Dispose()
     {
         _running = false;
         foreach (var t in _workers) Shutdown.Join(t, "EngineRenderPool worker", 500);
         Shutdown.Join(_coordinator, "EngineRenderPool coordinator", 500);
+        if (_ticker != null) Shutdown.Join(_ticker, "EngineRenderPool ticker", 500);
+        // A visit queued or running may still hold a voice: wait for the last (queued ones return at once).
+        for (int i = 0; i < 500 && Volatile.Read(ref _inFlight) > 0; i++) Thread.Sleep(1);
     }
 }

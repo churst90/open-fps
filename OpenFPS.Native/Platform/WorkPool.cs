@@ -391,8 +391,10 @@ public sealed class WorkPool
 
     // ---- The process's pool ----
 
-    /// <summary>Cores the host keeps for itself: the mixer, the audio thread, AudioUpdate, the game loop, the render
-    /// thread and two for Filament (Cody, 2026-12-13). Change it here or by <see cref="DefaultCores"/>'s argument.</summary>
+    /// <summary>Cores the host keeps for itself on a large machine: the mixer, the audio thread, AudioUpdate, the game
+    /// loop, the render thread and two for Filament (Cody, 2026-12-13). Cody's 2026-12-14 decision: a small machine
+    /// keeps fewer, a third of its CPUs and at least 3 (<see cref="ReservedFor"/>), so a 12-thread CPU gets 8 workers.
+    /// Change it here or by <see cref="DefaultCores"/>'s argument.</summary>
     public const int DefaultReserved = 7;
 
     /// <summary>Fewest workers a pool made by default has.</summary>
@@ -444,15 +446,22 @@ public sealed class WorkPool
 
     /// <summary>
     /// Workers to make: the CPUs this process may run on (the affinity mask on Linux, so taskset is honest, and no
-    /// more than .NET reports, which follows DOTNET_PROCESSOR_COUNT) less <paramref name="reserved"/>, never fewer than
+    /// more than .NET reports, which follows DOTNET_PROCESSOR_COUNT) less <paramref name="reserved"/> (by default <see cref="ReservedFor"/>), never fewer than
     /// <see cref="DefaultMinimum"/>. OPENFPS_POOL_CORES, a whole number, overrides it.
     /// </summary>
-    public static int DefaultCores(int reserved = DefaultReserved)
+    public static int DefaultCores(int reserved = -1)
     {
         string? env = Environment.GetEnvironmentVariable("OPENFPS_POOL_CORES");
         if (int.TryParse(env, out int forced) && forced >= 1) return forced;
-        return Math.Max(DefaultMinimum, AvailableCpus() - Math.Max(0, reserved));
+        int cpus = AvailableCpus();
+        return CoresFor(cpus, reserved < 0 ? ReservedFor(cpus) : reserved);
     }
+
+    /// <summary>CPUs kept back from the pool: a third of them, at least 3 and at most <see cref="DefaultReserved"/>.</summary>
+    public static int ReservedFor(int cpus) => Math.Clamp(cpus / 3, 3, DefaultReserved);
+
+    /// <summary>Workers for a machine of <paramref name="cpus"/> with <paramref name="reserved"/> kept back, never fewer than <see cref="DefaultMinimum"/>.</summary>
+    public static int CoresFor(int cpus, int reserved) => Math.Max(DefaultMinimum, cpus - Math.Max(0, reserved));
 
     /// <summary>The CPUs this process may run on.</summary>
     public static int AvailableCpus()
