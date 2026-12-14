@@ -132,7 +132,8 @@ between a baked and a live answer is a number this plan measures and a guard hol
   The city login's steady worst pass read 5 ms higher on the branch than on main. Measured with the one-offs
   breakdown in `--city-load` (three interleaved runs each): it is the same first AR-15 shot on both sides (reflections
   6-10 ms, path 2-3 ms, 11-24 ms in all), and registering finished renders is 9 renders in under 1 ms, so nothing on
-  the pool is waited for. The cost of that first shot is a placement-thread item of its own (BACKLOG).
+  the pool is waited for. The cost of that first shot was first-call compilation, fixed 2026-12-13 by the map
+  arrival's warm-up (changes.md: the first one-off of a login no longer compiles the placement pipeline).
 
 Stage 0 runs beside nothing that measures. Stages 1 and 3 touch different files and may run side by side; stage 2
 follows stage 1.

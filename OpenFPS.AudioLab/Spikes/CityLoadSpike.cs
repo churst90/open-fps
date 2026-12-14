@@ -26,7 +26,7 @@ using OpenFPS.Sound.Core;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20] [warm=1]: the city arriving at a login,
+/// --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20] [warm=1] [plays=1] [warmup=0]: the city arriving at a login,
 /// as the client receives it (BusyStreetSpike's server, the whole map sent at once, then the client world,
 /// its acoustic bake, the spawn, and ClientAudioSystem through the real mixer), reported second by second:
 /// the mixer's load and overrun blocks, capture gaps, the worst placement pass and client loop iteration
@@ -35,6 +35,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// as the login screen does, before the first load. tables=DIR keeps far engines' tables in DIR, as the client keeps
 /// them beside its door renders: a first run records them, a later one reads them back. engines=1 prints the render
 /// pool's cores and how its engines run each second, and every engine's cost at the end of each load.
+/// plays=1 times every one-off by its sound id (first of a kind against later ones); warmup=0 turns off the
+/// map-arrival warm-up of the one-off placement code.
 /// </summary>
 public static class CityLoadSpike
 {
@@ -105,7 +107,75 @@ public static class CityLoadSpike
     private static string Registration(OneOffSounds oneOffs)
         => $"renders registered {oneOffs.LabRegistered} in {oneOffs.LabRegisterMs:F1} ms; "
          + $"worst update {oneOffs.LabRegisterWorstUpdateMs:F1} ms ({oneOffs.LabRegisterWorstUpdateCount} render(s)), dearest one {oneOffs.LabRegisterWorstOneMs:F1} ms; "
-         + $"dearest update {oneOffs.LabWorstUpdateMs:F1} ms (registering {oneOffs.LabWorstUpdateParts[0]:F1}, bodies {oneOffs.LabWorstUpdateParts[1]:F1}, copies {oneOffs.LabWorstUpdateParts[2]:F1}, kept true {oneOffs.LabWorstUpdateParts[3]:F1}, early echoes {oneOffs.LabWorstUpdateParts[4]:F1}, reflections {oneOffs.LabWorstUpdateParts[5]:F1}, higher-order {oneOffs.LabWorstUpdateParts[6]:F1}, path {oneOffs.LabWorstUpdateParts[7]:F1}, last sound placed {oneOffs.LabWorstUpdateId}, the rest {oneOffs.LabWorstUpdateMs - oneOffs.LabWorstUpdateParts.Sum():F1}); worst follow steps: bodies {oneOffs.LabFollowWorstMs[0]:F1} ms, copies {oneOffs.LabFollowWorstMs[1]:F1} ms, kept true {oneOffs.LabFollowWorstMs[2]:F1} ms";
+         + $"dearest update {oneOffs.LabWorstUpdateMs:F1} ms (registering {oneOffs.LabWorstUpdateParts[0]:F1}, bodies {oneOffs.LabWorstUpdateParts[1]:F1}, copies {oneOffs.LabWorstUpdateParts[2]:F1}, kept true {oneOffs.LabWorstUpdateParts[3]:F1}, early echoes {oneOffs.LabWorstUpdateParts[4]:F1}, reflections {oneOffs.LabWorstUpdateParts[5]:F1}, higher-order {oneOffs.LabWorstUpdateParts[6]:F1}, path {oneOffs.LabWorstUpdateParts[7]:F1}, last sound placed {oneOffs.LabWorstUpdateId}, JIT {oneOffs.LabWorstJitMs:F1} (update start {oneOffs.LabWorstStartJitMs:F1}), the rest {oneOffs.LabWorstUpdateMs - oneOffs.LabWorstUpdateParts.Sum():F1}); worst follow steps: bodies {oneOffs.LabFollowWorstMs[0]:F1} ms, copies {oneOffs.LabFollowWorstMs[1]:F1} ms, kept true {oneOffs.LabFollowWorstMs[2]:F1} ms";
+
+    /// <summary>Every one-off the lab timed in this load: its first occurrence against the ones after it,
+    /// and the first one's search split to the method that took the time.</summary>
+    private static string OneOffCosts(OneOffSounds oneOffs)
+    {
+        var plays = oneOffs.LabPlays.Where(p => !p.IsCopy).ToList();
+        if (plays.Count == 0) return "  one-offs by sound: none placed\n";
+        var firsts = new List<(string Id, OneOffSounds.LabPlay First, int Later, double LaterAvg)>();
+        foreach (var group in plays.GroupBy(p => p.SoundId, StringComparer.Ordinal))
+        {
+            var first = group.First();
+            int later = group.Count() - 1;
+            double avg = later > 0 ? group.Skip(1).Average(p => p.Ms) : double.NaN;
+            firsts.Add((group.Key, first, later, avg));
+        }
+        firsts.Sort((a, b) => b.First.Ms.CompareTo(a.First.Ms));
+        var sb = new StringBuilder();
+        sb.AppendLine("  one-offs by sound, dearest first occurrence first (copies left out; later is the mean):");
+        foreach (var (id, first, later, avg) in firsts.Take(10))
+            sb.AppendLine($"    {id}: first {first.Ms:F1} ms"
+                        + (later > 0 ? $", later {avg:F1} ms over {later}" : ", no later one"));
+        var dearest = firsts[0];
+        var f = dearest.First;
+        if (f.ReflectFind is { } rf)
+            sb.AppendLine($"    its parts: early echoes {f.EarlyMs:F1} ms (search {f.EarlyFindMs:F1}: "
+                        + $"{(f.EarlyWorld ? "triangle world" : "solid list")}, list build {f.EarlySolidsMs:F1}, "
+                        + $"plan {f.EarlyPlanMs:F1}, queue {f.EarlyQueueMs:F1}); reflections {f.ReflectionsMs:F1} ms (search {rf.TotalMs:F1}: "
+                        + $"faces {rf.FacesMs:F1}, near filter {rf.NearMs:F1} of {rf.NearCount}, image sources {rf.FirstMs:F1} "
+                        + $"with leg tests {rf.BlockedMs:F1} on {rf.BlockedCalls} call(s); queue {f.ReflectionQueueMs:F1}, "
+                        + $"JIT {f.ReflectionJitMs:F1}); higher {f.HigherMs:F1}; path {f.PathMs:F1}; the play's JIT {f.JitMs:F1}");
+        else
+            sb.AppendLine($"    its parts: early echoes {f.EarlyMs:F1} ms (search {f.EarlyFindMs:F1}, plan {f.EarlyPlanMs:F1}); "
+                        + $"reflections {f.ReflectionsMs:F1}; higher {f.HigherMs:F1}; path {f.PathMs:F1}; JIT {f.JitMs:F1}");
+        // Seed variants share a kind: a weapon's four seeds are four first hearings, but the second shot
+        // of the same weapon is the one "later" cost the task is about.
+        var kinds = plays.GroupBy(p => KindOf(p.SoundId), StringComparer.Ordinal)
+                         .Select(g => (Kind: g.Key, First: g.First(), Later: g.Skip(1).ToList()))
+                         .OrderByDescending(k => k.First.Ms).ToList();
+        sb.AppendLine("  by kind, first sound against the ones after it (the play, and its whole update):");
+        foreach (var (kind, first, later) in kinds.Take(12))
+            sb.AppendLine($"    {kind,-26} first {first.Ms,6:F1} ms play / {first.UpdateMs,5:F1} update"
+                        + (later.Count > 0
+                            ? $", later {later.Average(p => p.Ms),5:F1} play / {later.Average(p => p.UpdateMs),5:F1} update over {later.Count}"
+                            : ", no later one"));
+        sb.AppendLine("  every one-off in order (" + plays.Count + "):");
+        foreach (var p in plays.Take(60))
+            sb.AppendLine($"    {p.At,7:F2} s  {p.SoundId,-30} {p.Ms,6:F1} ms (pre {p.PreMs:F1} JIT {p.PreJitMs:F1}, "
+                        + $"ground {p.GroundMs:F1}, early {p.EarlyMs:F1}, reflections {p.ReflectionsMs:F1}, "
+                        + $"higher {p.HigherMs:F1}, path {p.PathMs:F1}, JIT {p.JitMs:F1}, post JIT {p.PostJitMs:F1})");
+        return sb.ToString();
+    }
+
+    private static string KindOf(string id)
+    {
+        if (id.StartsWith("synth:weapon:", StringComparison.Ordinal))
+        {
+            string rest = id["synth:weapon:".Length..];
+            int colon = rest.LastIndexOf(':');
+            return "weapon:" + (colon > 0 ? rest[..colon] : rest);
+        }
+        if (id.StartsWith("synth:cardoor:", StringComparison.Ordinal))
+        {
+            string rest = id["synth:cardoor:".Length..];
+            int colon = rest.LastIndexOf(':');
+            return "cardoor:" + (colon > 0 ? rest[..colon] : rest);
+        }
+        return id;
+    }
 
     private sealed class LoadReport
     {
@@ -125,7 +195,7 @@ public static class CityLoadSpike
         public double GcPauseMs, GcLongestMs;
         public long Snapshots, SnapshotBases;
         public int StartedTotal;
-        public string Registration = "", RegistrationFirst10 = "";
+        public string Registration = "", RegistrationFirst10 = "", OneOffCosts = "";
         public readonly Dictionary<string, int> StartedKinds = new(StringComparer.Ordinal);
         public readonly List<SecondRow> Seconds = new();
     }
@@ -253,6 +323,11 @@ public static class CityLoadSpike
         var clock = Stopwatch.StartNew();
         var audio = new ClientAudioSystem(facade, mapping, player, () => clock.Elapsed.TotalSeconds,
                                           prewarm: false, beacons: beacons);
+        // plays=1: every one-off placed is timed by its sound id, so the first of each kind can be compared
+        // with the ones after it (the first-shot task). Off for a timing run: the clocks cost a little.
+        audio.World.OneOffs.LabTiming = args.Contains("plays=1");
+        // warmup=0: the branch's map-arrival warm-up off, so a run can stand in for main's code.
+        if (args.Contains("warmup=0")) audio.World.OneOffs.WarmUp = false;
         audio.WorldAudio.Sounds.SelfId = self;
         audio.WorldAudio.Sounds.Self = () => (player.Position, player.Rotation);
         var others = new OtherBodies { Clock = facade.Clock };
@@ -532,6 +607,7 @@ public static class CityLoadSpike
             double t0 = clock.Elapsed.TotalSeconds;
             double end = t0 + seconds;
             report.SpawnAt = t0 - arrivalAt;
+            audio.World.OneOffs.LabResetPlays();
 
             var parts = audio.World.LabPartLastMs;
             var stages = audio.World.LabStageLastMs;
@@ -720,6 +796,7 @@ public static class CityLoadSpike
             report.StartedTotal = (int)startedThisRun;
             var oneOffs = audio.World.OneOffs;
             report.Registration = Registration(oneOffs);
+            report.OneOffCosts = OneOffCosts(oneOffs);
             foreach (var (kind, count) in startedKindsThisRun) report.StartedKinds[kind] = count;
             if (report.MinBinauralFree == double.MaxValue) report.MinBinauralFree = 0;
             Console.WriteLine($"  load {load}: {OpenFPS.Sound.Core.Engine.EngineTables.Status()}");
@@ -833,6 +910,7 @@ public static class CityLoadSpike
                         + $"acoustic bake {load.BakeMs:F0} ms, spawn {load.SpawnAt:F2} s after the manifest arrived");
             sb.AppendLine("  one-offs, first 10 s: " + load.RegistrationFirst10);
             sb.AppendLine("  one-offs, from 10 s: " + load.Registration);
+            sb.Append(load.OneOffCosts);
             sb.AppendLine($"  voices started {load.StartedTotal}: {Kinds(load.StartedKinds)}");
             sb.AppendLine($"  mixer at most {100 * load.MixerMax:F0} %, {load.LateBlocks} block(s) late (worst gap {load.WorstBlockGapMs:F0} ms), {load.Starves} starve(s), "
                         + $"capture {load.FrameGap} frame(s) short; position held up to {load.Seconds.Max(s => s.WorstGapMs):F0} ms; "

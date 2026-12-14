@@ -1,6 +1,32 @@
 # Changes
 
 ## 2026-12-13
+- **The first one-off of a login no longer compiles the placement pipeline on the placement pass (2026-12-13).**
+  The city login's dearest `OneOffSounds.Update` was the first AR-15 shot, 11-24 ms on main: with the new per-sound
+  timing (`--city-load plays=1`) its first play was 8.8 ms in a 10.8-11.0 ms update, against 2.5-2.7 ms play and
+  2.7-2.9 ms update for the same weapon's later shots. Of the first update, `JitInfo` counted 6.3-6.4 ms compiling
+  on the placement thread: 3.2 ms in `QueueReflections` and its image-source search, the rest in the early-echo
+  search, the acoustic path and the entry to `QueueEarlyEchoes`; its searches themselves were 0.3-2.4 ms. A
+  different weapon's first sound in the second login paid again (pistol 5.6-8.7 ms against 2.6-2.9 ms later), so it
+  was every kind's first sound, not one sound id. `DOTNET_TieredCompilation=0` (20.2 ms) and
+  `DOTNET_TC_QuickJitForLoops=0` (19.3 ms) made the first shot slower than quick JIT's 10.2 ms with
+  `DOTNET_TieredPGO=0`, which is what first-call compilation looks like: optimizing the methods up front costs
+  more than quick-JITting them. The fix is `OneOffSounds.WarmPlacement`, run as a Build job by `AudioWorld` when the
+  map's reflecting faces are in: it runs the early echoes, the facade reflections, the higher orders, the copy
+  queues and the path once with a throwaway source, and throws the answer away. Nothing is queued or rendered on
+  the warm thread (`QueueEcho` and `DiffusedId` return early there), and it calls only the hand-rolled tracer, never
+  Steam Audio (a 2026-10 warm-up that called the simulator from another thread crashed the process). It also
+  warms the play loop's small helpers and the value-type list Adds, and hands its grown near-face/hit lists back
+  for the placement thread (`EngineReflections.AdoptScratch`); `PrepareThreadScratch` makes the placement thread's
+  face bitset at map load. On three interleaved `--city-load sec=30 repeat=2` runs the dearest update was 61.1,
+  17.4 and 8.8 ms on main and 6.3, 4.7 and 6.0 ms on the branch; the first AR-15 shot was 1.0-1.3 ms in
+  reflections, 0.5-0.6 in early echoes and 1.9-2.6 in path (main: 3.8-30.2, 0.8-21.6 and 2.1-6.5). With `plays=1`
+  the first shot's play fell to 3.4-4.1 ms in a 4.8-5.9 ms update, against 1.8-2.8 and 1.9-2.9 for the ones after
+  it: the remaining 1-3 ms is the first shot's own path search at its geometry and its event bookkeeping, not
+  compilation (`JitInfo` 0 in the play, 1.3-1.5 ms in the update under load). `OneOffWarmUpTests` places a first
+  knock with and without the warm-up and holds every queued voice equal, and checks the warm-up starts none. No
+  stored stream or render changes; wire hash and door fingerprint do not move, and the boundary and package
+  ratchets are unchanged.
 - **The tail read-back reads the simulator's buffer instead of convolving it (2026-12-13, stage 1 of the bake plan).**
   Each trace of `TracedReverb` and each source of `LateField` got its samples out of Steam Audio by running an impulse
   through a private reflection effect, which costs its partitions squared: 375 blocks of 256 for the 2 s result, 111 ms

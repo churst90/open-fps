@@ -689,12 +689,22 @@ public sealed class OneOffSounds
     {
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
         Array.Clear(_labLast);
+        int playStart = LabTiming ? LabPlays.Count : 0;
+        double jitBefore = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds : 0;
         UpdateCore(world, listenerPosition, now, reflections, air);
         double total = (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (LabTiming)
+        {
+            LabLastJitMs = System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds - jitBefore;
+            for (int i = playStart; i < LabPlays.Count; i++)
+                LabPlays[i] = LabPlays[i] with { UpdateMs = total };
+        }
         if (total > LabWorstUpdateMs)
         {
             LabWorstUpdateMs = total;
             Array.Copy(_labLast, LabWorstUpdateParts, _labLast.Length);
+            LabWorstJitMs = LabLastJitMs;
+            LabWorstStartJitMs = _labStartJitMs;
             _labWorstId = _labLastId;
         }
     }
@@ -704,10 +714,52 @@ public sealed class OneOffSounds
     internal readonly double[] LabWorstUpdateParts = new double[8];
     private readonly double[] _labLast = new double[8];
 
+    /// <summary>Whether the map's arrival warms the placement code on the work pool (the game; the lab turns it
+    /// off for a before/after run).</summary>
+    internal bool WarmUp = true;
+
+    /// <summary>Whether the lab is timing each one-off placed (the city-load spike): what it cost, split into
+    /// the early echoes, the facades' reflections, the copies of copies and the acoustic path. Off in the game
+    /// and in the replays, whose streams are stored.</summary>
+    internal bool LabTiming;
+
+    /// <summary>One placed one-off, as the lab saw it: its update and the parts of this class's work.</summary>
+    internal readonly record struct LabPlay(string SoundId, double At, double UpdateMs, double Ms, double JitMs,
+                                           double PreMs, double PreJitMs, double PostJitMs, double GroundMs,
+                                           double EarlyMs, double EarlyFindMs, double EarlyPlanMs, double EarlyQueueMs,
+                                           bool EarlyWorld, double EarlySolidsMs, double ReflectionsMs,
+                                           double ReflectionJitMs, double ReflectionQueueMs, double HigherMs,
+                                           double PathMs, bool IsCopy, EngineReflections.LabFind? ReflectFind);
+
+    /// <summary>Every one-off the lab timed since the last reset, in order.</summary>
+    internal readonly List<LabPlay> LabPlays = new();
+
+    /// <summary>The lab's call counts, to tell a first call's cost from a warm one's.</summary>
+    internal int LabEarlyCalls, LabReflectionCalls;
+
+    /// <summary>Inside the lab's early echoes and reflections: the search, the plan/queue, ms.</summary>
+    internal double LabEarlyFindMs, LabEarlyPlanMs, LabEarlyQueueMs, LabReflectionFindMs, LabReflectionQueueMs;
+    internal double LabLastJitMs, LabWorstJitMs, LabWorstStartJitMs;
+    private double _labLastEarlyFindMs, _labLastEarlyPlanMs, _labLastEarlyQueueMs, _labLastReflectionQueueMs;
+    private bool _labLastEarlyWorld;
+    private double _labLastEarlySolidsMs, _labStartJitMs;
+
+    internal void LabResetPlays()
+    {
+        LabPlays.Clear();
+        LabEarlyCalls = LabReflectionCalls = 0;
+        LabEarlyFindMs = LabEarlyPlanMs = LabReflectionFindMs = 0;
+    }
+
+    private static double LabMs(long since)
+        => (System.Diagnostics.Stopwatch.GetTimestamp() - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+
     private void UpdateCore(IAcousticWorld world, Vector3 listenerPosition, double now,
                             EngineReflections? reflections, OutdoorAir? air)
     {
         // Workers' renders are registered here, on the thread that owns the engine.
+        if (LabTiming) SpatialAcoustics.LabTiming = true;
+        double startJit = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds : 0;
         RegisterRendered();
 
         // The listener and the air, for the next strike's thunder; and any thunder that has come back.
@@ -749,6 +801,7 @@ public sealed class OneOffSounds
         LabSegment(1, ref segment);
         KeepCopiesTrue(world, listenerPosition, now);
         LabSegment(2, ref segment);
+        if (LabTiming) _labStartJitMs = System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds - startJit;
         if (_pending.Count == 0) return;
 
         // Several passes: a sound's reflections are queued while it plays, behind this loop, and a
@@ -763,6 +816,8 @@ public sealed class OneOffSounds
             if (now < item.DueAt) continue;
             playedAny = true;
             _pending.RemoveAt(i);
+            long preAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            double preJitAt = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds : 0;
             // A copy a worker found plays as if it began with its source: its travel time covers how late it is, or it
             // is dropped rather than heard late.
             float startedEarlyMs = 0f;
@@ -830,27 +885,62 @@ public sealed class OneOffSounds
             if (!item.IsReflection && !spoken && !inCabin && (item.Sky || item.Sound.MoveSeconds > 0f))
                 item = item with { Group = ++_nextGroup };
             long labAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            long playAt = labAt;
+            double preMs = LabMs(preAt);
+            double preJitMs = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds - preJitAt : 0;
+            double groundMs = 0;
             _labLastId = item.SoundId;
+            double earlyMs = 0, reflectionsMs = 0, higherMs = 0, pathMs = 0;
+            EngineReflections.LabFind? reflectFind = null;
+            double jitBefore = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds : 0;
+            double reflectionJit = 0;
             if (item.Sky)
             {
                 QueueEarlyEchoes(item, world, listenerPosition, MaxSkyRoomEchoes, washes: false);
                 LabAdd(4, ref labAt);
+                earlyMs = LabMs(playAt); long reflAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                double reflJit = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds : 0;
                 QueueReflections(item, reflections, listenerPosition, now, diffuse: false);
                 LabAdd(5, ref labAt);
+                reflectionsMs = LabMs(reflAt);
+                reflectionJit = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds - reflJit : 0;
+                if (LabTiming) reflectFind = reflections?.LabLastFind;
             }
             else if (!item.IsReflection && !spoken && !inCabin)
             {
                 QueueEarlyEchoes(item, world, listenerPosition);
                 LabAdd(4, ref labAt);
+                earlyMs = LabMs(playAt); long reflAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                double reflJit = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds : 0;
                 QueueReflections(item, reflections, listenerPosition, now);
                 LabAdd(5, ref labAt);
+                reflectionsMs = LabMs(reflAt);
+                reflectionJit = LabTiming ? System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds - reflJit : 0;
+                if (LabTiming) reflectFind = reflections?.LabLastFind;
+                long higherAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 QueueHigherOrderEchoes(item, world, listenerPosition, now);
                 LabAdd(6, ref labAt);
+                higherMs = LabMs(higherAt);
             }
 
+            long pathAt = System.Diagnostics.Stopwatch.GetTimestamp();
             var path = _acoustics.CalculateAcousticPath(world, item.SourceEntityId,
                                                         listenerPosition, item.Sound.Position);
             LabAdd(7, ref labAt);
+            pathMs = LabMs(pathAt);
+            int labIndex = -1;
+            double postJitAt = 0;
+            if (LabTiming)
+            {
+                LabPlays.Add(new LabPlay(item.SoundId, now, 0, LabMs(playAt),
+                                         System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds - jitBefore,
+                                         preMs, preJitMs, 0, groundMs, earlyMs, _labLastEarlyFindMs,
+                                         _labLastEarlyPlanMs, _labLastEarlyQueueMs, _labLastEarlyWorld,
+                                         _labLastEarlySolidsMs, reflectionsMs, reflectionJit,
+                                         _labLastReflectionQueueMs, higherMs, pathMs, item.IsReflection, reflectFind));
+                labIndex = LabPlays.Count - 1;
+                postJitAt = System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds;
+            }
             // An echo's image is behind its wall, so traced like a direct sound it came out 40-60 dB down.
             // Both legs were checked clear when it was found; like the engines' echoes
             // (EngineReflections.CarryPath) it keeps only its surfaces' and the air's loss.
@@ -965,7 +1055,12 @@ public sealed class OneOffSounds
                 ThroughCabin(ref emitter, cabinCar, cabinVehicle, now);
             }
             // Thunder carries its own ground reflection, worked out from where each bit of channel is.
-            if (!inCabin && !item.Sky && HearsTheGround(item, spoken)) Ground?.Invoke(ref emitter, world);
+            if (!inCabin && !item.Sky && HearsTheGround(item, spoken))
+            {
+                long groundAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                Ground?.Invoke(ref emitter, world);
+                if (LabTiming) groundMs = LabMs(groundAt);
+            }
             Voices.DeclareEvent(emitter.EntityId, item.SourceEntityId >= 0 ? item.SourceEntityId : VoiceRegistry.NoEntity,
                                  VoiceKind.Transient, emitter.Position, item.Sound.LevelDb);
             Voices.Submit(emitter);
@@ -1032,6 +1127,12 @@ public sealed class OneOffSounds
                     Until = now + Math.Max(0f, item.Sound.DecaySeconds - 0.1f),
                     StartedAt = now,
                 });
+            if (labIndex >= 0)
+                LabPlays[labIndex] = LabPlays[labIndex] with
+                {
+                    PostJitMs = System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds - postJitAt,
+                    GroundMs = groundMs,
+                };
         }
         if (!playedAny) break;
         bool dueLeft = false;
@@ -1665,7 +1766,8 @@ public sealed class OneOffSounds
     /// facades, a street's width later each time. An event, which a voice of its own can render; a
     /// sustained sound's copies are not, and in a room the copies of copies are the reverb's tail.
     /// </summary>
-    private void QueueHigherOrderEchoes(in Pending item, IAcousticWorld world, Vector3 listenerPosition, double now = 0)
+    private void QueueHigherOrderEchoes(in Pending item, IAcousticWorld world, Vector3 listenerPosition, double now = 0,
+                                        List<EarlyReflections.Arrival>? higher = null)
     {
         if (ListenerEnclosed(world, listenerPosition)) return;
 
@@ -1676,7 +1778,7 @@ public sealed class OneOffSounds
         float speed = _audio.Atmosphere.SpeedOfSound;
         // The search takes 30-50 ms outdoors, so it runs on a worker when the triangle world is there to read from (the
         // box list's caches are the placement thread's), and not for a moving sound's search again, which stays in line.
-        var geo = _work != null && !_refinding && _acoustics.Levers.FlutterTrace == null ? _acoustics.ReflectionWorldFor(world) : null;
+        var geo = _work != null && !_refinding && !_warmDryRun && _acoustics.Levers.FlutterTrace == null ? _acoustics.ReflectionWorldFor(world) : null;
         if (geo != null)
         {
             var source = item;
@@ -1699,9 +1801,10 @@ public sealed class OneOffSounds
             return;
         }
 
-        _acoustics.FindReflections(world, item.Sound.Position, listenerPosition, _higher, speed,
+        higher ??= _higher;
+        _acoustics.FindReflections(world, item.Sound.Position, listenerPosition, higher, speed,
                               maxOrder: EarlyReflections.MaxOrder, separateFirst: true, flutter: flutter);
-        PlaceHigherOrder(item, _higher, direct, reference, null);
+        PlaceHigherOrder(item, higher, direct, reference, null);
     }
 
     /// <summary>Queues the copies of copies found for a one-off, each started early by how late a worker found it
@@ -1756,18 +1859,32 @@ public sealed class OneOffSounds
     private readonly List<RoomEcho> _roomPlan = new();
 
     private void QueueEarlyEchoes(in Pending item, IAcousticWorld world, Vector3 listenerPosition,
-                                  int maxMirrors = int.MaxValue, bool washes = true)
+                                  int maxMirrors = int.MaxValue, bool washes = true,
+                                  List<EarlyReflections.Arrival>? room = null, List<RoomEcho>? plan = null)
     {
         int mirrors = 0;
         Vector3 src = item.Sound.Position;
-        _acoustics.FindReflections(world, src, listenerPosition, _room, _audio.Atmosphere.SpeedOfSound,
+        room ??= _room; plan ??= _roomPlan;
+        long findAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        _acoustics.FindReflections(world, src, listenerPosition, room, _audio.Atmosphere.SpeedOfSound,
                               maxOrder: 2, keep: RoomEchoes.MaxEchoes * 2,
                               maxExtraPathMetres: RoomEchoes.WindowSeconds * _audio.Atmosphere.SpeedOfSound);
+        if (LabTiming)
+        {
+            _labLastEarlyFindMs = LabMs(findAt);
+            _labLastEarlyWorld = _acoustics.LabFindWorld;
+            _labLastEarlySolidsMs = _acoustics.LabSolidsMs;
+            LabEarlyFindMs += _labLastEarlyFindMs;
+            LabEarlyCalls++;
+        }
+        findAt = System.Diagnostics.Stopwatch.GetTimestamp();
         float direct = Vector3.Distance(src, listenerPosition);
         float reference = _audio.Hearing.PlaceWorking(item.Sound.LevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId)).ReferenceDistance;
-        RoomEchoes.Plan(_room, src, listenerPosition, direct, reference,
-                       _audio.Mix.CopiesTrim, audible: true, _roomPlan);   // /copies
-        foreach (var e in _roomPlan)
+        RoomEchoes.Plan(room, src, listenerPosition, direct, reference,
+                       _audio.Mix.CopiesTrim, audible: true, plan);   // /copies
+        if (LabTiming) { _labLastEarlyPlanMs = LabMs(findAt); LabEarlyPlanMs += _labLastEarlyPlanMs; }
+        findAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        foreach (var e in plan)
         {
             if (e.InVoice) continue;
             var a = e.Arrival;
@@ -1799,6 +1916,7 @@ public sealed class OneOffSounds
                 Group = item.Group, Key = new CopyKey(CopyFinder.RoomMirror, a.SurfaceId, a.Order, 0), SourceAt = item.Sound.Position,
             });
         }
+        if (LabTiming) { _labLastEarlyQueueMs = LabMs(findAt); LabEarlyQueueMs += _labLastEarlyQueueMs; }
     }
 
     /// <summary>A first-order wall's scattered share: the wash of the sound from where the wall
@@ -1833,17 +1951,22 @@ public sealed class OneOffSounds
     /// source and went silent for a far one).
     /// </summary>
     private void QueueReflections(in Pending item, EngineReflections? reflections,
-                                  Vector3 listenerPosition, double now, bool diffuse = true)
+                                  Vector3 listenerPosition, double now, bool diffuse = true,
+                                  List<ReflectingSurface>? near = null, List<int>? hits = null)
     {
         if (reflections == null || reflections.SurfaceCount == 0) return;
 
+        if (LabTiming) { reflections.LabTiming = true; SpatialAcoustics.LabTiming = true; }
         Span<Reflection> found = stackalloc Reflection[MaxEchoes];
         // Through the echo search, which tests both legs for obstruction: an echo that cannot be blocked
         // is all that is left when the direct sound is ("I only hear the reflections of the clapping").
+        long findAt = System.Diagnostics.Stopwatch.GetTimestamp();
         int n = reflections.FindReflections(item.Sound.Position, listenerPosition,
-                                            _audio.Atmosphere.SpeedOfSound, found, diffuse ? DiffuseTaps : 0);
+                                            _audio.Atmosphere.SpeedOfSound, found, diffuse ? DiffuseTaps : 0, near, hits);
+        if (LabTiming) { LabReflectionFindMs += LabMs(findAt); LabReflectionCalls++; }
         if (n == 0) return;
 
+        long queueAt = System.Diagnostics.Stopwatch.GetTimestamp();
         float directDist = Vector3.Distance(item.Sound.Position, listenerPosition);
         float reference = _audio.Hearing.PlaceWorking(item.Sound.LevelDb, item.Sound.ExtentMetres, WorkingFor(item.SourceEntityId)).ReferenceDistance;
         for (int i = 0; i < n; i++)
@@ -1885,6 +2008,7 @@ public sealed class OneOffSounds
                 SourceAt = item.Sound.Position,
             });
         }
+        if (LabTiming) { _labLastReflectionQueueMs = LabMs(queueAt); LabReflectionQueueMs += _labLastReflectionQueueMs; }
     }
 
     /// <summary>Which of its surface's scattered taps a facade's arrival is, counted in the order found; zero for a
@@ -2042,6 +2166,7 @@ public sealed class OneOffSounds
     {
         int step = (int)MathF.Round(Math.Clamp(scattering, 0f, 1f) * 4f);
         string id = $"{item.SoundId}~wash{step}";
+        if (_warmDryRun) return id;
         // Found again for a moving one-off, a copy already playing has its wash.
         if (!_refinding && !_registered.Contains(id) && _rendering.Add(id))
         {
@@ -2052,12 +2177,77 @@ public sealed class OneOffSounds
         return id;
     }
 
+    /// <summary>Whether the calling thread is running the one-off warm-up: its answer is thrown away, and
+    /// nothing may be queued or rendered from it (the placement thread's own lists stay its own).</summary>
+    [ThreadStatic] private static bool _warmDryRun;
+
     /// <summary>An echo joins the queue if its washed copy exists, or waits for it like a first hearing.</summary>
     private void QueueEcho(Pending echo)
     {
+        if (_warmDryRun) return;
         if (_refinding) { _refound.Add(echo); return; }
         if (_registered.Contains(echo.SoundId)) _pending.Add(echo);
         else _awaitingRender.Add(echo);
+    }
+
+    /// <summary>
+    /// Runs the whole one-off placement pass once on the calling thread with a throwaway source, and throws
+    /// the answer away: no voice, nothing queued, nothing rendered. The first one-off of a login paid
+    /// 11-24 ms in its update, nearly all of it first-call compilation of these methods (QueueEarlyEchoes,
+    /// QueueReflections, the image-source search, CalculateAcousticPath), so the map's arrival has the work
+    /// pool compile and warm them before a sound can need them. Safe beside the placement pass: the scratch
+    /// lists are the caller's, and the queue and the washed render are stubbed out on this thread.
+    /// This is the hand-rolled tracer only, never Steam Audio's simulator (a warm-up that called that from
+    /// another thread crashed the process in 2026-10).
+    /// </summary>
+    internal void WarmPlacement(IAcousticWorld world, Vector3 listener, EngineReflections? reflections)
+    {
+        if (_warmDryRun) return;
+        _warmDryRun = true;
+        try
+        {
+            var sound = new TransientSound
+            {
+                Character = SoundCharacter.Knock, Position = listener + new Vector3(12f, 0f, 8f),
+                LevelDb = 100f, DecaySeconds = 0.5f, Noisiness = 0.5f,
+            };
+            var item = new Pending { Sound = sound, SoundId = "synth:warm", SourceEntityId = -1, DueAt = 0, Seed = 0 };
+            var room = new List<EarlyReflections.Arrival>();
+            var plan = new List<RoomEcho>();
+            QueueEarlyEchoes(item, world, listener, room: room, plan: plan);
+            _acoustics.WarmPath(world, listener, sound.Position);
+            if (reflections != null && reflections.SurfaceCount > 0)
+            {
+                var near = new List<ReflectingSurface>();
+                var hits = new List<int>();
+                QueueReflections(item, reflections, listener, 0, near: near, hits: hits);
+                QueueHigherOrderEchoes(item, world, listener, 0, new List<EarlyReflections.Arrival>());
+                // The grown lists go back for the placement thread's first search to use.
+                reflections.AdoptScratch(near, hits);
+            }
+            // A first one-off with no wall in reach never reaches these, and the next one is then the first
+            // to compile them; call each once on a throwaway echo.
+            var echo = item with { IsReflection = true };
+            DiffusedId(echo, 0.5f);
+            QueueWash(item, new EarlyReflections.Arrival(
+                sound.Position + new Vector3(2f, 0f, 2f), sound.Position + new Vector3(1f, 0f, 1f),
+                2f, 0.01f, 1f, 1f, 1f, 0.5f, 1), 0.05f);
+            QueueEcho(echo);
+            // The play loop's own helpers, and the value-type lists whose Add is compiled per type: each
+            // first one-off would otherwise compile them on the placement pass.
+            _ = Speech.TryParseKey("speech:warm", out _);
+            _ = AtOwnLevel(sound, _fullScaleDb);
+            _ = _audio.Hearing.PlaceWorking(sound.LevelDb, sound.ExtentMetres, 0f);
+            _ = InCabin(world, -1, sound.Position, out _, out _);
+            _ = HearsTheGround(item, false);
+            _ = Yaw(Quaternion.Identity);
+            _ = _audio.IsPlaying(-1);
+            _ = _audio.Holds(-1);
+            new List<Pending>().Add(default);
+            new List<Following>().Add(default);
+            new List<HeardCopy>().Add(default);
+        }
+        finally { _warmDryRun = false; }
     }
 
     /// <summary>The sound through the diffuser, with room after it for the smear to ring out.</summary>

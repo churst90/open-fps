@@ -99,15 +99,34 @@ public class SpatialAcoustics
                                 float speedOfSound, int maxOrder = 1, bool separateFirst = false, bool flutter = false, int keep = 0,
                                 float maxExtraPathMetres = EarlyReflections.RangeMetres)
     {
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
         var geo = ReflectionWorldFor(world);
+        if (LabTiming) { LabFindWorld = geo != null; LabWorldMs = Ms(began); }
         if (geo != null)
         {
             EarlyReflections.Find(source, listener, geo, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres, Levers.FlutterTrace);
+            if (LabTiming) LabFindMs = Ms(began);
             return;
         }
+        long solidsAt = System.Diagnostics.Stopwatch.GetTimestamp();
         var solids = ReflectionSolids(world);
+        if (LabTiming) LabSolidsMs = Ms(solidsAt);
         EarlyReflections.Find(source, listener, solids, into, speedOfSound, maxOrder, separateFirst, flutter, keep, maxExtraPathMetres, Levers.FlutterTrace);
+        if (LabTiming) LabFindMs = Ms(began);
     }
+
+    /// <summary>Whether the city-load lab times these searches on this thread (off in the game and replays;
+    /// per thread, since the worker searches with the same instance).</summary>
+    [ThreadStatic] private static bool _labTiming;
+    internal static bool LabTiming { get => _labTiming; set => _labTiming = value; }
+
+    /// <summary>The lab's split of the last search: getting the triangle world, building the solid list,
+    /// and the search itself; whether the world or the list answered it.</summary>
+    internal double LabWorldMs, LabSolidsMs, LabFindMs;
+    internal bool LabFindWorld;
+
+    private static double Ms(long since)
+        => (System.Diagnostics.Stopwatch.GetTimestamp() - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
 
     /// <summary>The world's solid boxes for the reflection model, rebuilt when the map or its geometry
     /// changes: the simulator scene's own boxes, so the two paths agree about what a wall is.</summary>
@@ -247,6 +266,25 @@ public class SpatialAcoustics
     /// <summary>Per thread: routes are asked for from the game thread and the worker at once.</summary>
     [ThreadStatic] private static List<DoorLeaf>? _leaves;
 
+    /// <summary>
+    /// The path work of a voice run once for the warm-up, its answer thrown away. Routes are never built
+    /// here: a map's first graph made off the placement thread would change what the placement pass finds,
+    /// so this asks only for the worker's graph or one already made.
+    /// </summary>
+    internal void WarmPath(IAcousticWorld world, Vector3 listenerPos, Vector3 sourcePos)
+    {
+        // The graph the placement pass would ask for: the worker's, or one already made. Never build one.
+        var routes = _routes ?? _localRoutes;
+        if (routes != null)
+        {
+            CalculateMainPath(world, -1, listenerPos, sourcePos, ListenerBody);
+            return;
+        }
+        PathData(world, listenerPos, sourcePos, -1,
+                 ListenerBody != AcousticConstants.GlobalRegionId ? ListenerBody : -1,
+                 GetRegionAt(world, listenerPos), null);
+    }
+
     private AcousticPathData CalculateMainPath(IAcousticWorld world, int entityId, Vector3 listenerPos, Vector3 sourcePos, int localPlayerId)
     {
         // The emitter and the local player are both left out of every ray, so occlusion is symmetric.
@@ -256,6 +294,12 @@ public class SpatialAcoustics
         // to the graph the voice asks, not one built while it asks.
         int listenerRegion = GetRegionAt(world, listenerPos);
         var routes = RoutesFor(world, listenerPos);
+        return PathData(world, listenerPos, sourcePos, ignoreA, ignoreB, listenerRegion, routes);
+    }
+
+    private AcousticPathData PathData(IAcousticWorld world, Vector3 listenerPos, Vector3 sourcePos,
+                                      int ignoreA, int ignoreB, int listenerRegion, OpeningRoutes? routes)
+    {
         var answer = OpenFPS.Acoustics.MainPath.Calculate(world, listenerPos, sourcePos, ignoreA, ignoreB, routes,
             p => p == listenerPos ? listenerRegion : GetRegionAt(world, p), Atmosphere.SpeedOfSound, Levers);
         var pathData = new AcousticPathData(answer.Occlusion, answer.ApparentPosition, answer.EffectiveDistance, 0f, 1f,
