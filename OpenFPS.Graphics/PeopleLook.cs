@@ -22,7 +22,7 @@ public static class PeopleLook
     public readonly record struct Dress(Skin Skin, Cloth Top, Cloth Bottoms);
 
     // physicallybased.info (CC0), "Skin I" to "Skin VI": the colour of skin by Fitzpatrick type (a scale of sun
-    // sensitivity, not of anyone's origin), linear sRGB, roughness 0.5, from measured reflectance spectra
+    // sensitivity, not of anyone's origin), linear sRGB, from measured reflectance spectra
     // (Jacques 2013, Bashkatov et al. 2005; the melanin and blood model of Donner and Jensen 2006).
     internal static readonly Vector3[] Anchors =
     {
@@ -34,8 +34,13 @@ public static class PeopleLook
         new(0.090f, 0.050f, 0.020f),   // Skin VI
     };
 
-    /// <summary>The roughness physicallybased.info gives every skin.</summary>
-    public const float SkinRoughness = 0.5f;
+    /// <summary>
+    /// Filament's perceptual roughness for every skin, 0.63: alpha 0.40, the middle of the Torrance-Sparrow m of 0.3 to 0.5
+    /// measured on faces (Weyrich et al. 2006). The head mesh has none of the pores and wrinkles those fits were made on,
+    /// and a street lamp or headlamp is a point light here, so the earlier 0.5 (physicallybased.info's, alpha 0.25) drew
+    /// small, white, mirror-like spots; at 0.63 the peak of the specular lobe is 2.6 times lower and the spot broader.
+    /// </summary>
+    public const float SkinRoughness = 0.63f;
 
     // How thick skin is to Filament's subsurface model, which adds the light that has come through (1 - thickness) of
     // the time: an ESTIMATE, set by eye so a face shows its warmth at the edge of a shadow and no more.

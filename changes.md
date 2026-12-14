@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-14
+- **Skin gloss (2026-12-14, graphics stage 7, step 5).** Skin roughness 0.5 to 0.63 (alpha 0.25 to 0.40; Weyrich et al.
+  2006 Torrance-Sparrow m, mesh without pores): under a lamp and a headlamp the brightest head pixel falls 20 % and
+  the spot is 3 times wider, so the small mirror-like spots become a broad sheen. Reflectance and colours unchanged.
+  Client graphics only: no native change, wire hash and door fingerprint do not move. Not yet judged by Cody's eye.
+  See docs/GRAPHICS.md.
 - **A car body's leak raises only what crossed it (2026-12-14).** A body in the acoustic scene (VehicleShells, on since
   2026-12-05) has no diffraction, so `VehicleShadow.Leak` adds back what goes round it by raising the path by up to
   1/T, T the body's own transmission. It raised the whole path, also when the path's level came round a building or
