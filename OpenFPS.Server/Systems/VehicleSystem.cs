@@ -106,6 +106,10 @@ public sealed partial class VehicleSystem
         /// park. Not an aircraft, a mower, a walker or a racing car.</summary>
         public bool OnStreet;
         public bool IsWalker;
+        /// <summary>How far a walker is stepped aside from where its day has it, this tick (KeepPeopleApart), x and z, metres.</summary>
+        public Vector2 Sidestep;
+        /// <summary>Where it was stepped aside to last tick, kept while the day moves it (KeepPeopleApart).</summary>
+        public Vector2 SidePrev;
         /// <summary>A walker who was killed and has not been replaced yet: nobody is on this walk, so
         /// it is in nobody's lane (RetireWalker, ReplaceWalker).</summary>
         public bool Gone;
@@ -586,6 +590,7 @@ public sealed partial class VehicleSystem
         _manners.Update(mapId, world, dt);
         IndexLanes(mapId);
         IndexCrosswalks(mapId);
+        RestoreWalkers(mapId, world);
         foreach (var v in _vehicles)
         {
             if (v.MapId != mapId) continue;
@@ -786,6 +791,7 @@ public sealed partial class VehicleSystem
                 vc.Speed = v.Speed;
             }
         }
+        KeepPeopleApart(mapId, world, dt);
     }
 
     /// <summary>An aircraft's power lever from what it is being flown through (MachinePower.AircraftLever).</summary>

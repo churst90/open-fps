@@ -582,6 +582,7 @@ OpenFPS.Server/Systems/VehicleSystem.Following.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Junctions.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Minds.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Parking.cs	game	host: steps Agents
+OpenFPS.Server/Systems/VehicleSystem.PeopleApart.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Routes.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.StreetLife.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.cs	game	host: steps Agents

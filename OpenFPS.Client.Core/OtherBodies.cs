@@ -177,6 +177,7 @@ public sealed class OtherBodies
             if (!_bodies.TryGetValue(body.Id, out var state))
             {
                 _bodies[body.Id] = state = new Body();
+                state.Stride.LegMetres = Gait.LegOf(OpenFPS.Graphics.Population.Of(body.Id).Metres);
                 state.Stride.JoinMidStride(StridePhase(body.Id));
             }
             _partMs[LabClassify] += Ms(partAt);

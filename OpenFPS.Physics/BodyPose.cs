@@ -14,16 +14,28 @@ public static class Gait
     /// <summary>Slowest step a body takes while it is still moving under its own feet, metres.</summary>
     public const float MinStepLength = 0.3f;
 
+    /// <summary>A person's hip height as a share of their stature: Drillis and Contini (1966), the greater trochanter at
+    /// 0.530 H. On 1.8 m it is 0.954, the <see cref="LegLengthMetres"/> the law was first written for.</summary>
+    public const float HipHeightShare = 0.53f;
+
+    /// <summary>The leg of a person this tall, metres: what their own step is measured against.</summary>
+    public static float LegOf(float statureMetres) => HipHeightShare * statureMetres;
+
     /// <summary>
     /// How far a body travels between footfalls at a given speed, metres: half a stride by Alexander's dynamic similarity,
-    /// stride / L = 2.3 (v² / gL)^0.3. At 4.5 m/s that is 1.38 m, 3.3 a second; at 7.2 m/s 1.82 m, 4.0 a second.
+    /// stride / L = 2.3 (v² / gL)^0.3 (Alexander 1976, "Estimates of speeds of dinosaurs") on the 0.95 m reference leg.
+    /// At 4.5 m/s that is 1.38 m, 3.3 a second; at 7.2 m/s 1.82 m, 4.0 a second.
+    /// A body with another leg steps in proportion to it: stride per leg length is the one number at a speed (1.43 legs at
+    /// 1.4 m/s, inside the 1.3 to 1.5 that people walk at, Inman, Ralston and Todd 1981, "Human Walking"), and the cadence
+    /// follows as speed over step. On a fixed step the short and heavy bodies swung the thigh 31 to 36 degrees against 19 on
+    /// the tallest, which stretched the skin of their hips and knees into a long thin back leg.
     /// </summary>
-    public static float StepLength(float speedMps)
+    public static float StepLength(float speedMps, float legMetres = LegLengthMetres)
     {
         float v = MathF.Max(0.15f, speedMps);
         float froude = v * v / (Earth.StandardGravity * LegLengthMetres);
         float stride = 2.3f * MathF.Pow(froude, 0.3f) * LegLengthMetres;
-        return MathF.Max(MinStepLength, 0.5f * stride);
+        return MathF.Max(MinStepLength, 0.5f * stride * legMetres / LegLengthMetres);
     }
 }
 
