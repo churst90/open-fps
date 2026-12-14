@@ -40,6 +40,12 @@ public sealed class StrideAccumulator
     /// </summary>
     public static float StepLength(float speedMps) => Gait.StepLength(speedMps);
 
+    /// <summary>This body's own hip height, metres: its step is the law's for this leg, so the feet that are heard to fall
+    /// are the feet the picture swings. The local player and anybody without a known stature keep the 0.95 m leg.</summary>
+    public float LegMetres { get; set; } = LegLengthMetres;
+
+    private float Step(float speedMps) => Gait.StepLength(speedMps, LegMetres);
+
     /// <summary>Furthest a body could plausibly move under its own feet in ONE update, metres.
     /// Anything past this is a teleport, a spawn or a server correction — not a step.</summary>
     public const float MaxStrideStep = 1.0f;
@@ -223,7 +229,7 @@ public sealed class StrideAccumulator
             if (isGrounded && walking)
             {
                 _feetMoving = true;
-                _accumulatedDistance = phase * StepLength(ownSpeed);
+                _accumulatedDistance = phase * Step(ownSpeed);
             }
             _joinPhase = null;
         }
@@ -286,7 +292,7 @@ public sealed class StrideAccumulator
                 _accumulatedDistance = 0f; // Nothing banks up while a body is off the ground.
             }
 
-            float step = StepLength(ownSpeed);
+            float step = Step(ownSpeed);
             float cap = 2f * step + TreadWaitMetres;
             if (_accumulatedDistance > cap) _accumulatedDistance = cap;
         }
@@ -297,7 +303,7 @@ public sealed class StrideAccumulator
 
         // Deliberately no cadence cap: it eats footfalls, and StepLength keeps the cadence under four a
         // second on its own.
-        bool due = startedWalking || (isGrounded && _accumulatedDistance >= StepLength(ownSpeed));
+        bool due = startedWalking || (isGrounded && _accumulatedDistance >= Step(ownSpeed));
         // On a flight a foot goes down on a tread, every TreadsPerStep treads; off it (a landing, the
         // floor at the top) the walk's own cadence comes back.
         bool onFlight = _going > 0f && _sinceTread <= FlightGoingMetres;
@@ -306,7 +312,7 @@ public sealed class StrideAccumulator
         // On a flight's first treads, before its going is known, a step due between treads waits for the
         // next, up to TreadWaitMetres. Only after two treads: one is a kerb or a doorstep.
         else if (due && !startedWalking && _treadsSinceStep >= 2 && !treadNow
-                 && _accumulatedDistance < StepLength(ownSpeed) + TreadWaitMetres)
+                 && _accumulatedDistance < Step(ownSpeed) + TreadWaitMetres)
             due = false;
 
         var slope = StepSlope.Level;
@@ -330,12 +336,12 @@ public sealed class StrideAccumulator
             // The remainder over a step is kept, so a long walk's cadence is not quantised to the
             // update rate.
             if (startedWalking) _accumulatedDistance = 0f;
-            else _accumulatedDistance %= StepLength(ownSpeed);
+            else _accumulatedDistance %= Step(ownSpeed);
         }
 
         // A landing is a foot going down as well, and the next step's rise counts from it.
         if (landed && !stepped) _lastStepY = position.Y;
-        StepMetres = StepLength(ownSpeed);
+        StepMetres = Step(ownSpeed);
         // The first footfall is the right foot's (the accumulator's lateral step is -x, the right), so 0.75; each
         // footfall turns the phase over by half a stride, and between two it runs with the distance walked.
         if (isGrounded && walking)

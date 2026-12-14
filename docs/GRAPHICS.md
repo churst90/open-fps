@@ -1997,7 +1997,7 @@ each other. `VehicleSystem.PeopleApart.cs` now runs each tick: the last tick's s
 everyone along their line, then overlapping pairs are eased apart. A pair closer along the line than 1.2 m makes room
 across it (the higher entity on the left of the line's direction, whichever way either walks, so nobody changes sides
 as they pass), the room ramping from nothing at 1.2 m to two radii at touching; what is left of a crowd with no room
-across the line is pushed apart on the ground. The step aside carries from tick to tick and drifts back at 0.8 m/s,
+across the line is pushed apart on the ground. The step aside carries from tick to tick and drifts back at 0.5 m/s,
 is at most 3 m, so nobody is pushed off the pavement into a road, and the dead and anybody held by the admin gun are not moved (the living go round them). The radius
 is the player's, 0.3 m. Measured over 900 s of the city at 30 ticks a second after a 15 s settle: 1695 pairs came
 within 0.9 m, the nearest was 0.561 m (two radii 0.60: 24 passes leave up to 4 cm in the densest stack), the biggest move
@@ -2005,10 +2005,29 @@ in one tick 0.174 m. Before, stacked walkers were 0.000 m apart. The arms-out st
 `Standing` pose (the arm is turned until the elbow clears the waist, with a 15 degree elbow bend), not a bind pose
 shown by mistake. Tests: `PeopleApartTests`.
 Limits found: a larger step (6 m) puts a walker off the pavement into a crossing's road (`CrosswalkTests` fails), so
-3 m stays. More passes (96, 400) did not make the step independent of rounding: in
-`PhysicsCrossMachineTests.ATrafficRoundedDifferentlyEveryStepIsWithinTheRule` one pedestrian in a start stack (Foundry
-Street, north side, at 15 s) lands 2.6 cm across its path from where the other maths puts it, past the rule's 1.79 cm.
-The relaxation of a stack has no single answer, so rounding picks a different one; that row is the open item.
+3 m stays. In `PhysicsCrossMachineTests.ATrafficRoundedDifferentlyEveryStepIsWithinTheRule` a pedestrian in a start stack
+landed 2.6 cm across its path from where the other maths puts it, past the rule's 1.79 cm. Two causes, both fixed. First,
+which side of a line a pair separates to was the sign of an offset of a few millimetres, so rounding chose; now within
+5 cm the higher entity id is on the left of the lower, pairs are visited in id order, and a stack of three or more on one
+spot is fanned across the line by id rank (a row holds the 11 that fit inside 3 m, the rest stand a row 1.2 m along the
+line) before anything is relaxed. Second, a walker who starts one tick off (rounding in the start delay) is a tick of
+the drift back off across its path: 2.7 cm at 0.8 m/s, 1.7 cm at 0.5, so the drift is 0.5 m/s with 40 passes. The
+radial passes keep everybody inside the 3 m, as a crowd of fourteen on one start left a pair 0.454 m apart when only the
+final step was clamped. `CrosswalkTests.Walkers_wait_for_a_gap_and_nobody_is_driven_through` reports one sample of a
+parcel van at 0.5 m/s over a north-side Elm Street pedestrian at (-292.9, -91.4); it does so with the people-apart rule
+switched off too, so it is not this rule's.
+
+Walking stride from the body. The walking step was one number for everybody (`Gait.StepLength(speed)` on a 0.95 m
+leg), so short and heavy bodies swung the thigh 31 to 36 degrees at 1.4 m/s against 19 on the tallest, which stretched
+the skin of their hips and knees. The step now scales with leg length (hip height, 0.53 of stature: Drillis and Contini
+1966): stride per leg is one number at a given speed, 1.43 legs at 1.4 m/s, inside the 1.3 to 1.5 people walk at
+(Inman, Ralston and Todd 1981), from Alexander's dynamic similarity stride/L = 2.3 (v^2/gL)^0.3 on the reference leg,
+and the cadence follows as speed over step. Measured on the five bodies at 1.4 m/s (step, thigh swing; was the fixed
+0.68 m): thin 0.65 m, 22.2 degrees (24.3); heavy 0.59, 23.9 (31.1); tall 0.73, 21.5 (19.4); short 0.55, 24.3 (36.0);
+mid 0.68, 22.0 (22.5). Worst skin edge x2.06 to x2.46 and hip edge x1.42 to x2.12. The stride exists only in the client (`StrideAccumulator`, one per other body in
+`OtherBodies`); the server has no stride, so no stored stream moves for it. It does time the footsteps other people
+make in the client, so shorter people step faster and taller ones slower than before; the local player keeps the
+0.95 m leg.
 
 Suit edge. The grey suit's border ran along whole mesh triangles, because each triangle belongs to one surface. The
 border is now cut at the iso-line where the two surfaces' weight shares are equal, once per mesh edge so the skin
@@ -2025,8 +2044,8 @@ vertices both pelvis and thigh weights over a thin band, and an edge across it s
 against 19 for tall, because the stride is fixed at 0.68 m. `SoftenHips` spreads the pelvis and thigh weights over six
 rings of quads with 16 passes of averaging, keeping the top four bones, so the change from pelvis to thigh is gradual:
 the worst hip edge is now thin 2.15, mid 2.14, tall 2.01, heavy 1.72, short 1.59. That is about 15 per cent less
-stretch and not a cure: the worst edge on the heavy body (2.14) and the short (2.46) is at the knee, unchanged, and a
-further fix there would be new weights or a stride that scales with the leg. Tests: `HumanLimbTests`.
+stretch and not a cure: the worst edge on the heavy body (2.14) and the short (2.46) is at the knee. The stride that scales with the
+leg followed (see "Walking stride from the body" above) and evens the thigh swing out. Tests: `HumanLimbTests`.
 
 Graphics and the server only: the wire hash and the door fingerprint do not move. Walkers' positions do, so the
 stored traffic track and the PeopleReplay streams moved and are regenerated in their own commit.

@@ -21,10 +21,15 @@ public sealed partial class VehicleSystem
     /// <summary>The furthest the rule moves anybody off their line, metres: a crowd on one spot spreads, not far.</summary>
     private const float MostSidestep = 3f;
 
-    /// <summary>How fast a person drifts back to their line when nobody is in the way, metres a second.</summary>
-    private const float DriftBack = 0.8f;
+    /// <summary>How fast a person drifts back to their line when nobody is in the way, metres a second. Slow on purpose: a walker who
+    /// started a tick later or earlier (rounding in the clock) is a tick of this drift off, and the guard for other maths allows
+    /// 1.8 cm across a path, so a tick of it must stay under that (1.7 cm at 0.5 m/s; 0.8 was 2.7).</summary>
+    private const float DriftBack = 0.5f;
 
-    private const int ApartPasses = 24;
+    private const int ApartPasses = 40;
+
+    /// <summary>Nearer than this, metres, two walkers are on one spot: which way they lie from each other is rounding, so ids decide.</summary>
+    private const float SameSpot = 0.05f;
 
     /// <summary>How far along a line people begin to make room for each other, metres: wider than touching, so two who meet
     /// ease apart across the pavement over a step or two instead of jumping at the moment they touch.</summary>
@@ -37,6 +42,52 @@ public sealed partial class VehicleSystem
     private Vector2[] _folkAcross = Array.Empty<Vector2>();
     private bool[] _folkHeld = Array.Empty<bool>();
     private int[] _folkOrder = Array.Empty<int>();
+
+    /// <summary>
+    /// People on one spot (a crowd waiting on a line's start) are spread across the line in order of entity id, centred on
+    /// the spot, a shoulder's width apart, before anything is relaxed: the answer then does not depend on which pair is
+    /// settled first, or on the last bits of anyone's position.
+    /// </summary>
+    private void FanOutStacks(int n)
+    {
+        var byId = new List<int>(n);
+        for (int i = 0; i < n; i++) byId.Add(i);
+        byId.Sort((a, b) => _folk[a].Entity.Id.CompareTo(_folk[b].Entity.Id));
+        var taken = new bool[n];
+        var stack = new List<int>();
+        foreach (int anchor in byId)
+        {
+            if (taken[anchor]) continue;
+            stack.Clear();
+            foreach (int j in byId)
+                if (!taken[j] && !(_folkHeld[j] && j != anchor) && (_folkAt[j] - _folkAt[anchor]).LengthSquared() < SameSpot * SameSpot) stack.Add(j);
+            if (stack.Count < 3) continue;
+            foreach (int j in stack) taken[j] = true;
+            var across = _folkAcross[anchor];
+            var along = new Vector2(across.Y, -across.X);
+            var centre = _folkAt[anchor];
+            // One row holds as many as fit inside the furthest sidestep; the rest stand a row further along the line.
+            int rowSize = (int)(2f * MostSidestep / (2f * PersonRadius)) + 1;
+            for (int r = 0; r < stack.Count; r++)
+            {
+                if (_folkHeld[stack[r]]) continue;
+                int row = r / rowSize, inRow = Math.Min(rowSize, stack.Count - row * rowSize);
+                _folkAt[stack[r]] = centre + along * (row * EaseAlong) + across * ((r % rowSize - (inRow - 1) * 0.5f) * 2f * PersonRadius);
+            }
+        }
+    }
+
+    /// <summary>Holds everybody inside the furthest sidestep of their line, so the passes that follow make room for the others
+    /// within it: clamping only at the end left a crowd of a dozen overlapping at the edge of it.</summary>
+    private void KeepWithinReach(int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            var side = _folkAt[i] - _folkBase[i];
+            float len = side.Length();
+            if (len > MostSidestep) _folkAt[i] = _folkBase[i] + side * (MostSidestep / len);
+        }
+    }
 
     /// <summary>Puts every walker back on the line it walks, before the day moves them (the sidestep is made again each tick).</summary>
     private void RestoreWalkers(string mapId, World world)
@@ -110,6 +161,7 @@ public sealed partial class VehicleSystem
             ? _folk[a.Lo].Entity.Id.CompareTo(_folk[b.Lo].Entity.Id) : _folk[a.Hi].Entity.Id.CompareTo(_folk[b.Hi].Entity.Id));
 
         const float D = 2f * PersonRadius;
+        FanOutStacks(n);
         for (int pass = 0; pass < ApartPasses; pass++)
         {
             bool moved = false;
@@ -125,8 +177,9 @@ public sealed partial class VehicleSystem
                 // Clear of each other at touching; further out a ramp that starts at nothing, not at the circle's steep edge.
                 float need = MathF.Max(MathF.Sqrt(MathF.Max(0f, D * D - a * a)), D * (1f - MathF.Abs(a) / EaseAlong));
                 if (MathF.Abs(l) >= need - 1e-4f) continue;
-                // Within a hand's breadth of the line counts as on it, so noise in the last bits does not flip a pair's side.
-                float delta = l > -0.02f ? need - MathF.Max(l, 0f) : -need - l;
+                // Within 5 cm of the line the sign of the offset is noise, so the higher entity is taken on the left of the
+                // lower: a rule of ids, which no rounding changes.
+                float delta = l > -SameSpot ? need - MathF.Max(l, 0f) : -need - l;
                 float wLo = _folkHeld[lo] ? 0f : 1f, wHi = _folkHeld[hi] ? 0f : 1f;
                 float share = wLo + wHi;
                 if (share == 0f) continue;
@@ -155,6 +208,7 @@ public sealed partial class VehicleSystem
                 _folkAt[hi] += dir * (push * wHi / share);
                 moved = true;
             }
+            KeepWithinReach(n);
             if (!moved) break;
         }
         for (int i = 0; i < n; i++)

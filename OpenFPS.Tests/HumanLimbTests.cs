@@ -47,9 +47,12 @@ public class HumanLimbTests(ITestOutputHelper output)
         var d = Human.Data.Value;
         var edges = new List<(int A, int B)>();
         foreach (var q in d.Quads) { edges.Add((q.A, q.B)); edges.Add((q.B, q.C)); edges.Add((q.C, q.D)); edges.Add((q.D, q.A)); }
-        float step = Gait.StepLength(1.4f);
+        float fixedStep = Gait.StepLength(1.4f);
+        float lowSwing = 999f, highSwing = 0f;
         foreach (var (name, person) in Spread())
         {
+            // The step is the body's own: the law's for this person's hip height, as the game walks them.
+            float step = Gait.StepLength(1.4f, Gait.LegOf(person.Metres));
             var (_, body) = Human.Fit(person);
             var bind = body.Standing();
             var joints = body.PartJoints();
@@ -57,6 +60,19 @@ public class HumanLimbTests(ITestOutputHelper output)
             int[] leg = d.Drawn.Where(v => d.Heaviest[v] >= 0 && d.Bones[d.Heaviest[v]].Name is "thigh_r" or "calf_r" or "foot_r" or "ball_r").ToArray();
             float restReach = leg.Max(v => Vector3.Distance(bind[v], hip));
             float restVolume = Volume(d, bind);
+            float Swing(float stepMetres)
+            {
+                float most = 0f;
+                for (int k = 0; k < 16; k++)
+                {
+                    // Placed about the hips, so the thigh's own swing is the rotation about the side axis.
+                    var q = Quaternion.CreateFromRotationMatrix(HumanWalk.Parts(HumanWalk.Pose(k / 16f, stepMetres, joints, 1f), joints)[(int)PartId.ThighR]);
+                    most = MathF.Max(most, MathF.Abs(2f * MathF.Atan2(q.X, q.W)) * 180f / MathF.PI);
+                }
+                return most;
+            }
+            float swing = Swing(step), swingFixed = Swing(fixedStep);
+            lowSwing = MathF.Min(lowSwing, swing); highSwing = MathF.Max(highSwing, swing);
             float reach = 0f, volumeLow = 1f, volumeHigh = 1f, crotch = 0f, anyEdge = 0f;
             for (int k = 0; k < 16; k++)
             {
@@ -77,7 +93,8 @@ public class HumanLimbTests(ITestOutputHelper output)
                 }
             }
             output.WriteLine($"{name}: {person.Metres:F2} m, BMI {person.BodyMassIndex:F1}: leg reach from the hip x{reach:F3}, volume x{volumeLow:F3}..{volumeHigh:F3}, "
-                           + $"worst edge x{anyEdge:F2}, worst hip edge x{crotch:F2}");
+                           + $"worst edge x{anyEdge:F2}, worst hip edge x{crotch:F2}, "
+                           + $"step {step:F2} m (was {fixedStep:F2}), thigh swing {swing:F1} degrees (was {swingFixed:F1})");
             Assert.True(reach < 1.02f, $"{name}: the leg reaches x{reach:F3} of its standing length from the hip");
             Assert.InRange(volumeLow, 0.9f, 1.1f);
             Assert.InRange(volumeHigh, 0.9f, 1.1f);
@@ -85,5 +102,8 @@ public class HumanLimbTests(ITestOutputHelper output)
             Assert.True(crotch < 2.3f, $"{name}: hip edge x{crotch:F2}");
             Assert.True(anyEdge < 2.6f, $"{name}: an edge x{anyEdge:F2}");
         }
+        // On a fixed step the short and heavy bodies swung the thigh 31 to 36 degrees against 19 on the tall; on their own
+        // step they swing 21.5 to 24.3.
+        Assert.True(highSwing - lowSwing < 4f, $"the thigh swings {lowSwing:F1} to {highSwing:F1} degrees across the bodies");
     }
 }
