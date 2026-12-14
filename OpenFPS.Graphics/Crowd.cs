@@ -15,7 +15,8 @@ public sealed class Crowd
 {
     /// <summary>A body made: its shape, to place and measure it by, and its meshes.</summary>
     public sealed record Body(MeshAsset Shape, WorldPicture.Ready Ready, Population.Person Person, Vector3[]? Joints = null,
-                      WorldPicture.Ready[]? Reduced = null, int[]? ReducedTriangles = null, IReadOnlyList<PeopleLod.Level>? Levels = null);
+                      WorldPicture.Ready[]? Reduced = null, int[]? ReducedTriangles = null, IReadOnlyList<PeopleLod.Level>? Levels = null,
+                      Wardrobe.Outfit? Outfit = null);
 
     /// <summary>
     /// Builds the reduced levels (docs/GRAPHICS.md, stage 9), which takes seconds: run once on <see cref="LevelRunner"/>
@@ -58,6 +59,54 @@ public sealed class Crowd
         return level == 0 ? body.Ready : reduced[level - 1];
     }
 
+    /// <summary>
+    /// The weather people dress for (<see cref="Wardrobe"/>), as the client knows it each frame. A new value is taken
+    /// only when the air has moved half a degree, the rain has started or stopped or moved a quarter millimetre an
+    /// hour, so a reading that wobbles never changes anyone twice; then each kept person is dressed again: in new
+    /// colours at once, and in a new cut (sleeves, legs) when their body is made again, nearest first.
+    /// </summary>
+    public Wardrobe.Weather Weather
+    {
+        get => _weather;
+        set
+        {
+            var w = _weather;
+            if (MathF.Abs(value.TemperatureC - w.TemperatureC) < 0.5f && (value.RainMmPerHour > 0f) == (w.RainMmPerHour > 0f)
+                && MathF.Abs(value.RainMmPerHour - w.RainMmPerHour) < 0.25f) return;
+            _weather = value;
+            _dirty = true;
+        }
+    }
+    private Wardrobe.Weather _weather = Wardrobe.Weather.Mild;
+    private bool _dirty;
+    // Made bodies whose cut is not the one the weather asks for.
+    private readonly HashSet<int> _stale = new();
+    private readonly List<int> _dressing = new();
+
+    // Dresses each kept body for the weather: a new look in the colours the body has, or marks it for making again.
+    private void Redress()
+    {
+        _dirty = false;
+        _dressing.Clear();
+        _dressing.AddRange(_made.Keys);
+        foreach (int id in _dressing)
+        {
+            var body = _made[id];
+            if (body.Outfit is not { } old) continue;
+            var outfit = Wardrobe.Of(id, body.Person, _weather);
+            if (outfit == old) { _stale.Remove(id); continue; }
+            if (outfit.Cut != old.Cut) { _stale.Add(id); continue; }
+            _stale.Remove(id);
+            var dress = PeopleLook.Of(id, outfit);
+            _made[id] = body with
+            {
+                Ready = body.Ready.Dressed(dress),
+                Reduced = body.Reduced?.Select(r => r.Dressed(dress)).ToArray(),
+                Outfit = outfit,
+            };
+        }
+    }
+
     /// <summary>How many bodies are kept at once.</summary>
     public int Kept { get => LabKept ?? _kept; init => _kept = value; }
     private readonly int _kept = 48;
@@ -91,6 +140,7 @@ public sealed class Crowd
             (LevelRunner ?? Runner)(() => { try { _levels = build(); } catch (Exception) { } });
         }
         Take();
+        if (_dirty) Redress();
         _gone.Clear();
         foreach (var (id, a) in _asked)
             if (a.Round < _round) _gone.Add(id);
@@ -112,7 +162,7 @@ public sealed class Crowd
     {
         if (_job is not { Done: true } job) return;
         _job = null;
-        if (job.Made is { } made) _made[job.Id] = made;
+        if (job.Made is { } made) { _made[job.Id] = made; _stale.Remove(job.Id); if (job.Weather != _weather) _dirty = true; }
     }
 
     // How far a body is, as last asked; one not asked for last round is farthest.
@@ -146,8 +196,14 @@ public sealed class Crowd
             foreach (var (id, a) in _asked)
                 if (_made.TryGetValue(id, out var old) && old.Reduced == null && a.Distance < nearest) { next = id; nearest = a.Distance; }
         }
+        if (next < 0 && _stale.Count > 0)
+        {
+            // Nobody else waits: a body in the wrong cut for the weather is made again, nearest first.
+            foreach (int id in _stale)
+                if (_made.ContainsKey(id) && _asked.TryGetValue(id, out var a) && a.Distance < nearest) { next = id; nearest = a.Distance; }
+        }
         if (next < 0) return;
-        var job = _job = new Job(next) { Levels = _levels };
+        var job = _job = new Job(next) { Levels = _levels, Weather = _weather };
         Runner(job.Run);
     }
 
@@ -155,26 +211,31 @@ public sealed class Crowd
     /// its walk rides.</summary>
     public static Body Make(int id) => Make(id, (IReadOnlyList<PeopleLod.Level>?)null);
 
-    /// <summary>The same with the reduced levels made too, when <paramref name="levels"/> are built.</summary>
-    public static Body Make(int id, IReadOnlyList<PeopleLod.Level>? levels)
+    /// <summary>The same with the reduced levels made too, when <paramref name="levels"/> are built, on a dry mild day.</summary>
+    public static Body Make(int id, IReadOnlyList<PeopleLod.Level>? levels) => Make(id, levels, Wardrobe.Weather.Mild);
+
+    /// <summary>The same dressed for <paramref name="weather"/> (<see cref="Wardrobe"/>): the colours and materials of the
+    /// clothes, and the sleeves and legs cut to the garments by which triangles of the skin are cloth.</summary>
+    public static Body Make(int id, IReadOnlyList<PeopleLod.Level>? levels, Wardrobe.Weather weather)
     {
         var person = Population.Of(id);
-        var dress = PeopleLook.Of(id);
+        var outfit = Wardrobe.Of(id, person, weather);
+        var dress = PeopleLook.Of(id, outfit);
         var (_, human) = Human.Fit(person);
         var standing = human.Standing();
         var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(standing);
-        var ready = WorldPicture.Ready.OfSkinned(shape, normals, Human.Materials, boneIndices, boneWeights,
-                                                 Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
-        if (levels is not { Count: > 0 }) return new Body(shape, ready, person, human.PartJoints());
+        var ready = WorldPicture.Ready.OfSkinned(Wardrobe.Recut(shape, boneIndices, boneWeights, outfit.Cut), normals, Human.Materials,
+                                                 boneIndices, boneWeights, Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
+        if (levels is not { Count: > 0 }) return new Body(shape, ready, person, human.PartJoints(), Outfit: outfit);
         var reduced = new WorldPicture.Ready[levels.Count];
         var triangles = new int[levels.Count];
         for (int i = 0; i < levels.Count; i++)
         {
             var (s, n, bi, bw) = PeopleLod.DrawnSkinned(standing, levels[i]);
-            reduced[i] = WorldPicture.Ready.OfSkinned(s, n, Human.Materials, bi, bw, Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
+            reduced[i] = WorldPicture.Ready.OfSkinned(Wardrobe.Recut(s, bi, bw, outfit.Cut), n, Human.Materials, bi, bw, Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
             triangles[i] = levels[i].Triangles;
         }
-        return new Body(shape, ready, person, human.PartJoints(), reduced, triangles, levels);
+        return new Body(shape, ready, person, human.PartJoints(), reduced, triangles, levels, outfit);
     }
 
     private sealed class Job(int id)
@@ -182,12 +243,13 @@ public sealed class Crowd
         public readonly int Id = id;
         public Body? Made;
         public IReadOnlyList<PeopleLod.Level>? Levels;
+        public Wardrobe.Weather Weather = Wardrobe.Weather.Mild;
         private volatile bool _done;
         public bool Done => _done;
 
         public void Run()
         {
-            try { Made = Make(Id, Levels); }
+            try { Made = Make(Id, Levels, Weather); }
             catch (Exception) { Made = null; }
             _done = true;
         }

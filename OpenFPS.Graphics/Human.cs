@@ -709,6 +709,9 @@ public sealed class Human
     public static int BoneCount => Data.Value.Bones.Length;
     public static IReadOnlyList<int> BoneParts => Data.Value.BonePart;
 
+    /// <summary>The name of skeleton bone <paramref name="bone"/> ("lowerarm_l", "calf_r"), for the wardrobe's cut.</summary>
+    internal static string BoneName(int bone) => Data.Value.Bones[bone].Name;
+
     /// <summary>
     /// The body's skin as <paramref name="bones"/> move it, from the bind positions <paramref name="bind"/>: each
     /// vertex the weighted sum of its bones' transforms (linear blend skinning). A bone's matrix takes the bind

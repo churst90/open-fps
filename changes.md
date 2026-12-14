@@ -27,6 +27,15 @@
   (`TopOf`, `BottomsOf`, replaced by the wardrobe step). A dressed person is four meshes where three were drawn. People no
   longer take the dirt layer or the wet clear coat. Native library rebuilt; Vulkan cost unchanged, OpenGL about 0.6 ms
   GPU higher inside the run-to-run spread. No wire hash or door fingerprint change, no sound change. See docs/GRAPHICS.md.
+- **People dress for the weather (2026-12-14, graphics stage 7, step 3, step 3).** `Wardrobe.Of(id, weather)` is a pure
+  function of a person's id, age, sex, the air temperature and the rain (`OpenFPS.Graphics/Wardrobe.cs`, replacing
+  `PeopleLook.TopOf` and `BottomsOf`; a player's default look can call it with an account id). Insulation follows Schiavon
+  and Lee 2013 (about 0.5 clo in summer, 0.66 in winter, with estimated cut-offs): tee or shirt, long sleeves, jumper, coat,
+  shorts, trousers, jeans, and a rain layer for more people the harder it rains and the cooler it is. Each person has their
+  own cut-off (a fixed comfort offset) and the crowd adds hysteresis, so nobody flickers. Sleeves and legs are cut by moving
+  skin triangles between Skin, Top and Bottoms (`Wardrobe.Recut`), not by changing the mesh builder. Coat, skirt and hood are
+  drawn as the nearest shell until step 6. Pictures change (clothes by weather); the client reads temperature and rain from
+  the snapshot. No wire hash or door fingerprint change, no sound change. See docs/GRAPHICS.md.
 - **The sun's aureole is drawn per pixel (2026-12-14).** The cube's 1.4-degree texel against the aureole's 0.27-degree core
   drew polygon contours round the sun. `aureole.mat` draws the same law analytically (share 0.02, radius 0.27 degrees, reach 20
   degrees, ClearSky's flux bookkeeping); the cube faces and the reflections are the plain sky (`Cube.ReflectionFaces` is gone,

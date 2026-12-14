@@ -2375,6 +2375,67 @@ resolved further.
 
 Wire hash and door fingerprint do not move (nothing under the wire library's source folders changed).
 
+### Stage 7, step 3, step 3, the wardrobe rule, as built (2026-12-14)
+
+What a person wears is now a pure function of their id, age and sex (`Population.Of(id)`), the air temperature and the rain:
+`Wardrobe.Of(id, weather)` in `OpenFPS.Graphics/Wardrobe.cs`. It has no shared Random, so a player's default look (step 8)
+can call it with an account's id. It replaces `PeopleLook.TopOf` and `BottomsOf`; `MelaninOf` is untouched (step 5).
+
+**The rule.** Each person has a felt temperature: the air temperature plus a comfort offset fixed by their id (about 3 C
+of spread, 2 C colder from age 65). Fixed global cut-offs on the felt temperature then give each person their own
+threshold, so a person's clothes only ever change one way as the weather sweeps, and nobody flickers at a boundary. The
+cut-offs are estimates read against Schiavon and Lee 2013 (Building and Environment 59, 250-260), whose indoor insulation
+is about 0.50 clo in summer and 0.66 in winter. Garment clo values (tee 0.08, short shirt 0.19, long shirt 0.25, jumper
+0.36, jacket 0.20, coat 0.60, shorts 0.08, skirt 0.14, trousers 0.24, jeans 0.28, base 0.10) are recalled from ASHRAE 55 and
+ISO 9920 and were not re-read. Rain adds a rain layer (a jacket) for a share of people that grows with the rate and is
+larger when cool (70 percent against 30 percent when warm), once on it stays on as the rain rises, and it changes only the
+top, never the bottoms.
+
+Measured over 10,000 ids (mean clo, long sleeves, bare legs, coat or jacket):
+
+| weather | mean clo | long sleeves | bare legs | other |
+|---|---|---|---|---|
+| 32 C | 0.33 | 0 % | 98 % | |
+| 22 C | 0.49 | 21 % | 15 % | |
+| 16 C | 0.60 | 86 % | 0 % | |
+| 8 C | 0.82 | 100 % | 0 % | 14 % coat |
+| 2 C | 1.11 | 100 % | 0 % | 78 % coat |
+| 22 C, 4 mm/h | 0.59 | 68 % | 15 % | 61 % rain layer |
+| 16 C, 4 mm/h | 0.73 | 96 % | 0 % | 70 % rain layer |
+| 30 C, 4 mm/h | 0.39 | 31 % | 91 % | 31 % rain layer |
+
+Without the coat the winter figure is inside 0.55 to 0.75 and summer at 22 C inside 0.42 to 0.58, the bands the tests hold.
+
+**Colour and cloth.** Tops are cotton, wool (jumpers, coats) or a fabric (rain layer); bottoms are cotton, wool or denim, with
+jeans and denim shorts in Denim's light card colour except about 20 percent black. Colours come from small estimated
+palettes (no logos, nothing above 0.65 per channel). `PeopleLook.ClothOf(albedo, material)` gives wool more roughness
+and sheen than cotton and a rain fabric less.
+
+**Sleeves and legs, without touching the mesh builder.** `Wardrobe.Recut` reassigns triangle surfaces after the body is built:
+a triangle whose top-weight vertex bone is a lower arm moves from Skin to Top (long sleeves), and a triangle on a calf bone
+moves from Bottoms to Skin (shorts, skirt). Vertices and indices are shared and unchanged. The hem follows triangle edges, so
+at 3 m it is a little ragged at the knee and wrist; at the 6 m rows it is not visible. A smoother hem needs a cut inside
+the triangles, which waits for the weave (step 6).
+
+**Weather into the crowd.** `ClientGraphicsSystem.Fill` hands `People.Weather` the snapshot's `Temperature` and
+`Falling.RateMmPerHour`. `Crowd.Weather` adds hysteresis (0.5 C; rain on or off, 0.25 mm/h) so a reading that wobbles around a
+threshold changes no one. A colour-only change is a cheap `Ready.Dressed`; a change of cut makes the body again off the render
+thread through the crowd's job queue, the way a LOD switch does.
+
+**Drawn as the nearest shell for now (step 6).** The coat is a long-sleeved wool top, the skirt is bare-legged shorts, and
+the hood, hat and any fitted or layered garment are not drawn. Shorts and skirt look alike.
+
+**Tests.** `WardrobeTests` (8): deterministic in any order; summer and winter bands as above; rain raises cover at 8, 16,
+22 and 30 C; a sweep from 35 C to -15 C in 0.1 steps over 3,000 ids never takes clothes off as it cools, with at most five
+changes a person; the rain layer once on stays on; colours and materials in range; `Recut` moves only skin and cloth; a
+`Crowd` ignores a 0.3 C wobble and makes the body again when the cut changes. Stills: `Draw_the_wardrobe` in
+`PeopleLookStillsTests` (ten people at 6 m, front lit at noon, on a 29 C, 3 C, 14 C with 3 mm/h and 16 C day, two sets each,
+and two close views of person 24), read: a plausible street mix (blue, grey, red, green, olive and black shirts; denim,
+khaki and black trousers; shorts and short sleeves in summer, long everything in winter), no logos, no loud colours. The
+rain row differs from the dry one only in colour and sleeves, since the rain layer is drawn as a long-sleeved top.
+
+Wire hash and door fingerprint do not move (nothing under the wire library's source folders changed). No sound change.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,
