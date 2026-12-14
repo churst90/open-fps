@@ -138,6 +138,7 @@ public static class ClearSky
                     int at = ((face * size + row) * size + column) * 4;
                     Vector3 radiance = to.Y < 0f ? ground : new Vector3(faces[at], faces[at + 1], faces[at + 2]);
                     radiance += glow?.Toward(to) ?? Vector3.Zero;
+                    if (to.Y < 0f && glow != null) radiance += glow.Ground;
                     faces[at + 3] = 1f;
 
                     double solidAngle = texel / Math.Pow(1.0 + cx * cx + (double)cy * cy, 1.5);
@@ -273,6 +274,13 @@ public static class ClearSky
                            ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)(lamp.Fitting.Lumens * GroundReflectance)));
         var values = new Vector3[Glow.Heights.Length * Glow.Bearings];
         if (lamps.Count == 0) return new Glow(values);
+        // The ground the eye stands on, lit by the lamps and sending GroundReflectance of it back: what the surfaces that
+        // face away from every lamp (a bus's far side, a wall's dark face) are lit by, since nothing else bounces at night.
+        var groundLux = Vector3.Zero;
+        foreach (var lamp in lit)
+            if (lamp.Photocell)
+                groundLux += ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)lamp.Illuminance(eye, Vector3.UnitY);
+        var groundLight = groundLux * (float)(GroundReflectance / Math.PI);
         double tauHaze = (Sunlight.ClearSkyTurbidity - 1.0) * Sunlight.RayleighOpticalDepth(0.550);
         Span<double> molecules = stackalloc double[3], haze = stackalloc double[3];
         for (int c = 0; c < 3; c++)
@@ -312,7 +320,7 @@ public static class ClearSky
                 }
                 values[h * Glow.Bearings + b] = new Vector3((float)r, (float)gr, (float)bl);
             }
-        return new Glow(values);
+        return new Glow(values) { Ground = groundLight };
     }
 
     // The line of sight is summed from a metre out to where the haze and the town's light are long gone, in steps
@@ -332,6 +340,10 @@ public static class ClearSky
         private readonly Vector3[] _values;
 
         internal Glow(Vector3[] values) => _values = values;
+
+        /// <summary>The radiance of the ground under the horizon from the lamps lighting it at the eye, cd/m2: a lambertian ground of
+        /// <see cref="GroundReflectance"/>, so what looks down at it (a face turned from every lamp) is lit by their light bounced.</summary>
+        public Vector3 Ground { get; init; }
 
         /// <summary>The glow straight overhead, cd/m2.</summary>
         public Vector3 Zenith => _values[(Heights.Length - 1) * Bearings];
