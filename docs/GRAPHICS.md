@@ -2527,6 +2527,53 @@ Lab: `without=hiding` keeps hidden people in place; the census line ends each ki
 
 Lab switches added: `without=bones`, `kept=N` and a "people poses" line in the busy-street report.
 
+### Stage 9, people with fewer triangles at a distance, the meshes, as built (2026-12-13)
+
+The reduced meshes and the rule for choosing one are made and tested. They are not drawn yet: a later step puts them in
+`WorldPicture`, after the scene-hide work there has merged.
+
+A drawn person is one skinned mesh of 13,524 vertices and 27,036 triangles (`Human.DrawnSkinned`): skin, top, bottoms,
+shoes and eyes are surfaces of that one mesh, set by a slot per triangle, not separate meshes.
+
+`PeopleLod.Build` makes two coarser skins by half-edge collapses on Garland and Heckbert's quadric error, so every kept
+vertex is one of MakeHuman's own and a person's reduced mesh is their own positions and four bone weights at those
+vertices (`PeopleLod.DrawnSkinned(positions, level)`); no data per person and no baked file. Rules of the collapse:
+vertices on an open rim or a surface seam, and the eyes, never move or merge; the head, hands, fingers and feet count
+four times in the error, so they go last; an edge whose ends have different heaviest bones is never collapsed, so a
+bone's region stays whole at a joint; no collapse may turn any touched triangle's normal past a cosine of 0.2 from the one
+it had, on the base mesh, on six fitted bodies (tall, short, heavy, thin) standing, and on each of them at four walk
+phases (31 bodies and poses, `PeopleLevels.Spread`, made from `Human` at run time and never stored).
+
+| level | vertices | triangles | largest error, share of height | mean error | at 1.75 m |
+|---|---|---|---|---|---|
+| 0 (the skin) | 13,524 | 27,036 | 0 | 0 | 0 |
+| 1 | 3,385 | 6,758 (a quarter) | 0.89 % | 0.043 % | 15.6 mm largest, 0.75 mm mean |
+| 2 | 850 | 1,688 (a sixteenth) | 2.65 % | 0.22 % | 46 mm largest, 3.9 mm mean |
+
+The error is the largest, and the mean, distance of a full-skin vertex from the reduced surface, over the 31 bodies and
+poses. Four bodies and five poses the build never saw (1.55 to 1.95 m, 40 to 100 kg, standing and four other walk
+phases) gave 0.59 % and 1.66 % largest, inside the spread's, and no triangle turned over on any of them at either level
+(`PeopleLodTests`).
+
+The rule (`PeopleLod.Choose`, `ChooseForScreen`, `ChooseForShadow`): the coarsest level whose largest error, projected
+(share of height times the person's height, over the size of one sample), is at most one sample. On screen the sample is a
+pixel, `2 d tan(fov/2) / height in pixels`; in a shadow pass it is a texel of the map at that distance (the caller gives its
+metres; the wiring is later). One pixel is the least a viewer can tell, and the error is the largest over all
+vertices, so most of a level's surface is far closer. Hysteresis: a person already at a level goes back to a finer one only
+when that level's error passes 1.2 samples, a fifth over the way in, so a person at a switch distance does not flicker
+(the test jitters the distance by 4 % about each switch and allows two changes in 2,000 steps). For a 1.75 m person at
+2560x1600 with the game's 60 degree vertical field of view: level 1 from 21.5 m, level 2 from 64.3 m (a person is 60 pixels tall at 40 m).
+
+Cost: making the levels runs once, from a job, never a frame: 27 s measured under the test slot's pinning (about 3 s of that is
+fitting the 6 bodies; the rest the collapse and measuring the error). The levels hold 289 KiB. A person's level 1 mesh
+(gather their positions, normals) is 0.47 ms; the level's bone indices and weights are shared and cost nothing. A level
+keeps the order of the full skin's triangles, and the same build gives the same arrays on two threads at once (tested).
+
+If the bones or weights in `Human` change, the levels change with them: they are built from `Human` at run time.
+
+What is left: swapping the level in `WorldPicture`, per person with the hysteresis, and in the shadow passes with the texel
+rule. A swap changes only the mesh a person is drawn with; the pose and bones are the same at every level.
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to
