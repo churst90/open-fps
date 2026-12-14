@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-14
+- **Night: faces turned from every lamp are lit by the ground's bounce (2026-12-14, graphics).** Cody's capture had a city bus beside
+  the parking garage whose near side read olive-brown, darker than the asphalt. Measured: the side faces away from the only lamp near
+  it, no drawn or culled lamp lights it (the 16-lamp cap is not the cause: 64 drawn lamps change it by one grey level), and the cube's
+  ground below the horizon stayed a dark site's 2e-4 cd/m2 whatever the lamps lit, so nothing bounced. `ClearSky.GlowOf` now finds the
+  light the photocell lamps put on the ground at the eye and the cube's ground sends back 0.15 of it (about 1 cd/m2 at 17 lux). The
+  side reads (88, 83, 78) instead of (60, 55, 50), the road the same, day pictures unchanged (photocell lamps are off). New
+  `lux=` probe in the camera instrument. Wire hash and door fingerprint do not move; no native change.
 - **White balance: the night picture is no longer brown (2026-12-14, graphics).** Cody's captures had a peach cast over
   the whole night and the garage cream. Cause, measured with grey cards under a lantern: the lantern's 4000 K light
   (1.41, 0.92, 0.53 in linear sRGB) went to the display, whose white is D65, with nothing adapting to it; the tone curve

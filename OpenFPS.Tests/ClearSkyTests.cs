@@ -229,6 +229,28 @@ public class ClearSkyTests
     }
 
     [Fact]
+    public void A_lamp_lights_the_ground_and_the_ground_sends_GroundReflectance_of_it_back_down_the_cube()
+    {
+        // The bus's far side at night (12-14 capture): nothing bounced, so a face turned from every lamp was lit by the dark
+        // site's sky alone and read darker than the road. The lit ground under the horizon is the light it takes.
+        var eye = new Vector3(0f, 1.7f, 0f);
+        var lamp = new Lamp(1, new Vector3(0f, 9f, 0f), -Vector3.UnitY, new Luminaire(14_500, 4000.0, 60.0, 75.0), true);
+        var glow = ClearSky.GlowOf(new List<Lamp> { lamp }, eye);
+        double lux = lamp.Illuminance(eye, Vector3.UnitY);
+        float expected = (float)(lux * ClearSky.GroundReflectance / Math.PI);
+        _output.WriteLine($"{lux:F1} lux on the ground under a lamp, so {Luma(glow.Ground):G3} cd/m2 sent back up; a dark site's is {ClearSky.NightRadianceCdM2:G3}");
+        Assert.Equal(expected, Luma(glow.Ground), expected * 1e-3f);
+        Assert.True(Luma(glow.Ground) > 1000.0 * ClearSky.NightRadianceCdM2);
+
+        var plain = ClearSky.Make(SunAt(-30.0), 8);
+        var lit = ClearSky.Make(SunAt(-30.0), 8, glow: glow);
+        int down = 3 * 8 * 8 * 4 + 4 * 4 + 4 * 4 * 4;   // the -y face's middle texel
+        Assert.True(Luma(new Vector3(lit.Faces[down], lit.Faces[down + 1], lit.Faces[down + 2])) > 100f * Luma(new Vector3(plain.Faces[down], plain.Faces[down + 1], plain.Faces[down + 2])));
+        Assert.Equal(Vector3.Zero, ClearSky.GlowOf(new List<Lamp> { lamp with { Photocell = false } }, eye).Ground);
+        Assert.Equal(Vector3.Zero, ClearSky.GlowOf(new List<Lamp>(), eye).Ground);
+    }
+
+    [Fact]
     public void A_sun_a_third_of_the_way_up_leaves_a_neutral_horizon_and_a_low_sun_an_orange_one()
     {
         // Preetham's own colour put a peach band at the horizon at a sun 21 degrees up; the reference sky (tools/sky_chroma.py)

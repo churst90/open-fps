@@ -3293,6 +3293,36 @@ by the light they send to the eye, a deck's panels at 20 m send little, and it i
 pull a centre-weighted meter. `BusNightPictureTests` now takes its night stills with real lanterns and the game's own exposure, and
 asserts the paint's luma above 150. The garage's own lamps are Cody's other fix (the parking panel of 600 lm).
 
+### The ground's bounce at night, as built (2026-12-14)
+
+Cody's capture beside the parking garage at 23:00 showed a city bus whose near side read olive-brown and darker than the asphalt,
+though its fleet-white paint (0.78, roughness 0.40, metallic 0, no clear coat) should read lighter than asphalt at about 0.1.
+Reproduced with `--picture map=city hour=23 at=9.2,86,0 heading=250 park=transit_bus@-1.5,92,0,180` (exposure EV100 -0.34, the lit
+garage facade in view): the side read (60, 55, 50) against the road's (164, 154, 146).
+
+What it was not. Not the paint (not metallic), not the white balance, not the lamps' shadows (`nolampshadow` changed the side by
+one grey level), and not the cap of 16 drawn lamps: a new `lux=E,N,H,NE,NN[,NH]` probe in the camera instrument sums each lamp's
+direct light on a surface and says which are drawn. Without regard to what stands in the way the side's total was 27.8 lux, 2.7 of
+it from the drawn lamps; but the 25 lux left out are the parking decks' downlights at x 20.3, 3 to 30 m up, each 0.4 to 0.9 lux
+and behind the decks' own slabs. Drawing 64 lamps with no shadows moved the side by one grey level and the picture with 64 shadowed
+lamps was identical to the pixel, so the cap is not the cause.
+
+The cause. The bus's near side faces east, away from the only street lamp near it (at x -5.5), and nothing else reaches it: the
+lamps' direct light is zero there and the cube's ground under the horizon was a dark site's 2e-4 cd/m2 whatever the lamps lit.
+The road, lit by 17 lux from that lamp, is a surface in the light; the side is in nobody's. Nothing bounced the road's light back.
+
+The rule. `ClearSky.GlowOf` now also finds the illuminance the photocell lamps put on the ground at the eye, and the cube's ground
+under the horizon takes `GroundReflectance` (0.15) of it over pi as its radiance (`Glow.Ground`), as the day's town already does
+with the sun's. Here that is about 1 cd/m2 (17 lux), so a face turned from every lamp takes about pi L / 2 = 1.5 lux of bounced light
+times its albedo. No light is invented: it is the light the lamps put down, one bounce at the reflectance the lit town sky already
+uses. By day the photocell lamps are off, so the cube and the day pictures are unchanged; under a roof only photocell lamps count,
+as the glow does. The side now reads (88, 83, 78), light-grey paint with its wheel arch and tyre showing, and the road is unchanged
+to the value. The side still reads below the road beside the lamp, rightly: it takes 1.5 lux where the road takes 17.
+`ClearSkyTests.A_lamp_lights_the_ground_and_the_ground_sends_GroundReflectance_of_it_back_down_the_cube` states the law.
+
+Not changed: `LampField.Drawn`, the wire, the door fingerprint, the shaders. Every night picture's down-facing reflections and its
+sideways faces turned from the lamps are a little lighter; cars at night are among them.
+
 ## 9. Decisions for Cody
 
 Answered 2026-12-07: Cody approved the recommendation on all seven ("I approve your recommendations for all

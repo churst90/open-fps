@@ -37,7 +37,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// rate (step 3), rain unless falling= names freezing, sleet, snow or a hailstone's size (hail=25mm and the like), drawn
 /// a few seconds into its fall; still draws the wet world with nothing falling, to set beside it. Rain or dry, the map
 /// carries the dirt the roads and the walks lay (step 6), as the client's does, and the spike prints its time.
-/// sweep=N turns the eye a degree a frame for N frames from each heading, saving every frame beside the picture. unlanded draws the lamps to their
+/// lux=E,N,H,NE,NN[,NH] prints what each lamp puts on a surface there facing that way, drawn or not, and the sums. sweep=N turns the eye a degree a frame for N frames from each heading, saving every frame beside the picture. unlanded draws the lamps to their
 /// fittings' whole reach, as before their cones were landed. walk=N steps the eye walkstep= metres (default 2) a
 /// frame along the heading for N frames, choosing and swapping the lamps as the client does, every frame saved.
 /// hold=N draws the view three frames without waiting and reads the fourth, N times, each read saved; resky sets the sky
@@ -181,6 +181,25 @@ public static class PictureSpike
             foreach (var l in lit.Lamps)
                 Console.WriteLine($"    lamp {l.Id} at {l.At.X:F1},{l.At.Y:F1},{l.At.Z:F1} axis {l.Axis.X:F2},{l.Axis.Y:F2},{l.Axis.Z:F2} "
                                 + $"lands {l.AxisMetres:F1} m, reach {l.FalloffMetres:F1} m, {l.Fitting.Lumens:F0} lm, pool {l.PoolFacing(eye):F2} lux");
+        if (Arg(args, "lux") is { } luxArg)
+        {
+            // lux=E,N,H,NE,NN,NH: what each lamp in the world puts on a surface at that spot (player coordinates) facing that way,
+            // those drawn from here and those left out, and the sum of each. A bus's side is lux=x,y,1.5,1,0,0.
+            var q = luxArg.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+            var point = PlayerCoordinates.ToWorld(q[0], q[1], q[2]);
+            var facing = Vector3.Normalize(PlayerCoordinates.ToWorld(q[3], q[4], q.Length > 5 ? q[5] : 0f));
+            var drawnPositions = new HashSet<Vector3>(lit.Lamps.Select(l => l.At));
+            double drawnSum = 0, leftSum = 0;
+            foreach (var l in lamps.On(ClientGraphicsSystem.AmbientLux(sky), hour < 12f))
+            {
+                double e = l.Illuminance(point, facing);
+                if (e <= 0.0) continue;
+                bool drawn = drawnPositions.Contains(l.At);
+                if (drawn) drawnSum += e; else leftSum += e;
+                if (e > 0.05) Console.WriteLine($"    lux {e:F2} from lamp {l.Id} at {l.At.X:F1},{l.At.Y:F1},{l.At.Z:F1} axis {l.Axis.X:F2},{l.Axis.Y:F2},{l.Axis.Z:F2} {l.Fitting.Lumens:F0} lm {l.Fitting.Candela:F0} cd reach {l.FalloffMetres:F0} m, {(drawn ? "drawn" : "NOT drawn")}");
+            }
+            Console.WriteLine($"  lux at {q[0]:F1},{q[1]:F1},{q[2]:F1} facing {q[3]:F0},{q[4]:F0}: drawn {drawnSum:F2}, left out {leftSum:F2}; {lit.Lamps.Count} drawn");
+        }
         var soiling = ClientGraphicsSystem.SoilingOf(MapRoadsBuilder.Build(data, Array.Empty<CrossingRails>()));
         ClientGraphicsSystem.Wet? wet = null;
         Wetness.Globals wetGlobals = Wetness.Globals.Dry;
