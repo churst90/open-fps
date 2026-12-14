@@ -868,9 +868,9 @@ outer) / 3) for Filament's squared ramp, so the lumens integrate back to within 
 out to where the inverse square falls to 0.1 lux, under the moonlight, or less where its cone lands on the world
 first. `LampField.Reach` casts 65 rays across the cone (8 rings of 8, and the axis) against what does not move,
 glass and leaves passing them, and takes the farthest landing that still gets 0.1 lux. The reach is that over
-(1 - sqrt(0.9))^(1/4), 2.1 times it, so Filament's falloff window, (1 - (d/r)^4)^2, takes no more than a tenth of
-the light where the cone lands farthest. A main-street fitting 9 m up lands about 22 m out and is drawn to about
-46 m, not 199: Filament gives a light to every tile and slice its sphere crosses, under the road as well, and shades
+(1 - sqrt(0.644))^(1/4), 1.5 times it (`LampField.WindowLoss` 0.356; 2.1 times, 0.1, until stage 9's shorter reach),
+so Filament's falloff window, (1 - (d/r)^4)^2, takes no more than 0.356 of the light where the cone lands farthest.
+A main-street fitting 9 m up lands about 22 m out and is drawn to about 33 m (46 m before stage 9), not 199: Filament gives a light to every tile and slice its sphere crosses, under the road as well, and shades
 it there for nothing. The landings are cast once per world, on the thread that chooses the lamps. The colour of a temperature is Kim et al.'s
 Planckian locus spline through the sRGB matrix, luminance 1: 6504 K comes out white within 7 per cent.
 
@@ -2262,6 +2262,37 @@ opaque leaves and keep casting one by one), and the proxies hold 5,364 triangles
 Measured on the RTX 5070 (busy street at 2,132, 23:00, window, alternated runs): shadow caster draws a frame fell
 from 418-420 to 257-258. At the 60 fps cap the frame time (p95 18.0-18.7 ms), GPU time (Vulkan 7.0-7.5 ms, OpenGL
 11.0-12.6 ms) and OpenGL's driver loop (0.39-0.50 cores) stayed within run-to-run noise, both before and after.
+
+### Stage 9, shorter lamp shadow reach, as built (2026-12-13)
+
+Filament ties a spot light's shadow far plane to its falloff radius, so every lamp's shadow map draws every caster out
+to `LampField.Reach`. Cody approved a shorter reach knowing it changes the picture. The rule stays one rule:
+`LampField.WindowLoss`, the share the falloff window may take at the farthest landing, went from 0.1 (reach 2.1 times the
+landing) to 0.356 (1.5 times), for every lamp alike. The shadowed lamps alone were not given a shorter radius, because which lamps
+are shadowed changes as the eye moves and their pools would grow and shrink as you walk. At the landing the window
+passes (1 - (d/r)^4)^2 of the light: 90 % before, 64 % now (0.282 and 1.6 times, 72 %, was measured beside it).
+
+Busy street at 2,132 facing north, 23:00, window, 20 s, alternated base, 1.6 and 1.5, two runs each per backend, 60 fps cap:
+
+| | caster draws a frame | casters per lamp pass (min/median/max) | lamp-pass triangles | OpenGL loop cores | OpenGL GPU ms | Vulkan GPU ms | render ms |
+|---|---|---|---|---|---|---|---|
+| base (2.1x) | 258 | 7 / 9 / 41 | 1 462 000 | 0.47, 0.51 | 10.2, 11.2 | 6.4, 6.0 | 2.7, 2.8 |
+| 1.6x (0.282) | 224 | 5 / 7 / 40 | 1 276 000 | 0.66*, 0.43 | 11.6*, 9.0 | 5.3, 5.8 | 2.4, 2.4 |
+| 1.5x (0.356) | 207 | 5 / 7 / 39 | 1 217 000 | 0.44, 0.41 | 8.8, 8.6 | 5.5, 5.6 | 2.4, 2.4 |
+
+(* a run that fell to 52 fps, p95 47 ms, with other load on the machine.) Lamp-pass meshes fell from 211 to 160 (1.5x).
+The saving is smaller than the 764-mesh figure of the first study because the shadow proxies had already cut the passes;
+1.5x takes a fifth off the lamp passes' draws, about 0.06 loop cores and 1 ms of GPU time under Vulkan. 1.5 was chosen:
+the larger saving, the lower and steadier loop figure, and the picture cost below is the one Cody accepted.
+
+The pool's edge, a still from 50 m straight above the lamp at -45.5,124.5 (exposure fixed at EV100 2, so only the
+light differs), luminance new over base along rays out from under the lamp: 0.99 or better within 8 m, 0.93 to 0.97 from
+11 to 29 m across the street, and down to 0.78 about 29 m out to the east, where lamps' light ends sooner. Nothing
+within the cone's own landing (about 9 m) darkens more than 1 %. Metering: the eye's lamp light at 2,132 facing north fell
+from 28.3 to 25.9 lux and EV100 from 1.81 to 1.69 (a seventh of a stop brighter); at 40,132 facing east 29.9 to 29.3 lux, 1.88
+to 1.85. Pools in sight (the 4.04 and 3.3 lux) did not change.
+
+Wire hash and door fingerprint do not move (the reach is the client's).
 
 ### Stage 9, people drawn cheaper, as built (2026-12-13)
 

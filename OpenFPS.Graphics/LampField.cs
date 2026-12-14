@@ -78,10 +78,11 @@ public sealed class LampField
     public const int ReachRings = 8, ReachSpokes = 8;
 
     /// <summary>
-    /// The share of the light Filament's falloff window may take where the cone lands farthest, 0.1: the window is
-    /// (1 - (d/r)^4)^2, so the drawn reach is that landing over (1 - sqrt(0.9))^(1/4), 2.1 times it.
+    /// The share of the light Filament's falloff window may take where the cone lands farthest, 0.356: the window is
+    /// (1 - (d/r)^4)^2, so the drawn reach is that landing over (1 - sqrt(0.644))^(1/4), 1.5 times it. It was 0.1 (2.1
+    /// times) until the shadow passes, which Filament cuts at the same radius, made the reach the cost of the night.
     /// </summary>
-    public const double WindowLoss = 0.1;
+    public const double WindowLoss = 0.356;
 
     /// <summary>
     /// How far a lamp's light is drawn in <paramref name="world"/>, metres: rays across its cone, ring by ring out to

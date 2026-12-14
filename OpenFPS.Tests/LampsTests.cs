@@ -254,7 +254,7 @@ public class LampsTests
     public void A_street_lights_cone_lands_on_the_road_and_is_drawn_no_farther_than_its_window_needs()
     {
         // A main-street fitting 9 m up over open ground: its cone lands within a few tens of metres, and the reach is
-        // that landing over the falloff window's tenth, short of the inverse-square cut.
+        // that landing over the falloff window's WindowLoss share, short of the inverse-square cut.
         var lamp = new Lamp(1, new Vector3(0f, 9f, 0f), -Vector3.UnitY, Lamps.MainStreet.Fitting, true);
         double cut = lamp.Fitting.FalloffMetres;
         double reach = LampField.Reach(lamp, Slab("Concrete"));
