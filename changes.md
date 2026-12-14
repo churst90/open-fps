@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-14
+- **The burning car's smoke test measures a share of the sky's light, not levels (2026-12-14).**
+  `By_day_a_cars_smoke_darkens_the_sky` fell to 23.4 levels (limit 25) after the sky was evaluated in the game's axes.
+  The cause is that change alone (the aureole and the reflections' faces change nothing: the same 23.4 with the old
+  native library): the yard looks north at noon, away from the sun, and the sky there now draws 98 levels where the
+  mirrored sky drew 168, so the same smoke takes fewer levels off it. The smoke is unchanged and lit as before (sun and
+  ambient on a cloth diffuser of albedo 0.1); it lets 0.56 of the sky's display light through now, 0.39 before. The test
+  now takes the pixels that lose over a fifth of their linear light and requires a mean ratio under 0.7. Test only; no
+  wire, door or render change.
 - **The wet-floor picture test meters the view, as the game does (2026-12-14).** `Rain_darkens_the_open_floor_and_not_the_floor_under_a_roof`
   failed (246 dry against 244 wet) since the Neutral tone mapper. Not the shoulder and not the exposure rule: the test
   built its scene without the camera's direction, so the meter read only where the eye stands, in the roof's shade (EV
