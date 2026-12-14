@@ -9,6 +9,17 @@
   interleaved: answers 34, 25, 33, 36 ms old on average against main's 22, 25, 26, 30; at 17 workers 64 against 97. Mix
   and Trace jobs no later than on main. With no pool started the old thread runs, so stored streams are equal to the
   bit. Not yet heard. Wire hash and door fingerprint do not move. See docs/BAKE_AND_SCHEDULE.md.
+- **Clothes show a weave (2026-12-14, stage 7 step 3, step 2).** Garments take a
+  cotton jersey knit (tops) or a denim twill (trousers) as normal, roughness and shade, from a procedural atlas made at
+  start-up (four layers, nine mips, no file in the package; the plan's shipped CC0 atlas was not needed), laid on the
+  rest pose by triplanar mapping because the body has no texture coordinates, and the cloth stands out of the skin by its
+  thickness (0.25 to 3 mm). It flattens by mips and is off past 40 m, so there is no shimmer and LOD 2 carries none.
+  Pitches and thicknesses are estimates. Dark trousers show blue between the legs in
+  front-lit noon stills: it is the test sky's colour in the sun's shadow, with no occlusion from the other leg. A midline
+  occlusion rule was tried and taken out (it blotched the chest and navel); a per-vertex baked occlusion is the later fix.
+  GPU ms on the busy street at night did not move beyond the runs' spread (Vulkan 5.5 to 5.8 both, OpenGL 8.3 to 9.6
+  both). Picture change: people's clothes up close; sounds none. The wire hash and
+  door fingerprint do not move. Library sha256 da6e8815ee07d2de306c90cc87c6798fd81b6235c51511ce3476ceba083d7426.
 - **A baked reverb tail can be read from cells, off by default (2026-12-14, stage 3 step 1 of the bake plan).**
   The listener's tail can be baked ahead with Steam Audio's own reflections, order 1 at 2 m in rooms and at hard
   places and 8 m outdoors: 270 cells of 64 m for the city, 45,291 probes, 214.8 MB after Brotli, 2.9 min on 12

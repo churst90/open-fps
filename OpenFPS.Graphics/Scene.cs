@@ -535,6 +535,21 @@ public sealed class Scene : IDisposable
         catch (EntryPointNotFoundException) { PersonMissing = true; return false; }
     }
 
+    /// <summary>Set once the graphics library is found without <see cref="Weave"/>: its cloth stays smooth, flush with the skin.</summary>
+    internal bool WeaveMissing { get; private set; }
+
+    /// <summary>
+    /// Lays a weave on a garment drawn by <see cref="Person"/> (stage 7, step 3, step 2): <paramref name="layer"/> of
+    /// the cloth atlas (<see cref="ClothWeave"/>) at <paramref name="strength"/> (0 none, 1 full), and the cloth's
+    /// thickness, metres, by which it stands out from the skin. False if the library is older than the call.
+    /// </summary>
+    public bool Weave(int mesh, int layer, float strength, float thicknessMetres)
+    {
+        if (WeaveMissing) return false;
+        try { return F.ofg_mesh_weave(_handle, mesh, layer, strength, thicknessMetres) != 0; }
+        catch (EntryPointNotFoundException) { WeaveMissing = true; return false; }
+    }
+
     /// <summary>
     /// Draws a mesh as a lamp's face instead of its flat colour (stage 6): a lens of <paramref name="lens"/> (linear)
     /// and <paramref name="roughness"/>, glowing in <paramref name="colour"/> (linear) at <paramref name="luminance"/>,
