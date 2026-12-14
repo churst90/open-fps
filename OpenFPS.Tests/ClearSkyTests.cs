@@ -249,29 +249,30 @@ public class ClearSkyTests
     [Fact]
     public void The_sun_has_an_aureole_in_the_picture_and_not_in_the_light()
     {
-        // Forward scattering puts about 2 per cent of the direct beam in the sky within 20 degrees of the sun: round the
-        // disc the cube is far brighter than the model's own sky, and it fades with the sun and is absent at night.
+        // Forward scattering puts about 2 per cent of the direct beam in the sky within 20 degrees of the sun. The renderer
+        // draws it per pixel (aureole.mat) from the figures the cube hands over; the cube's faces, the reflections and the
+        // light keep the plain sky, and the aureole is absent at night.
         var sun = SunAt(21.0);
         var cube = ClearSky.Make(sun);
         var plain = ClearSky.Radiance(sun, sun);
+        Assert.NotNull(cube.Aureole);
+        var a = cube.Aureole!;
+        Assert.Equal(8, a.Length);
+        // The sun is to the game's north (+z), which is Filament's -z: the aureole's direction is in Filament's axes.
+        Assert.True(a[2] < -0.9f * 0.93f, $"the aureole's direction is Filament's: {a[0]} {a[1]} {a[2]}");
+        Assert.Equal((float)ClearSky.AureoleRadius, a[6]);
+        Assert.Equal((float)ClearSky.AureoleReach, a[7]);
+        // Its peak is far brighter than the sky round it.
+        Assert.True(Luma(new Vector3(a[3], a[4], a[5])) > 100f * Luma(plain), "the aureole's peak stands out from the sky");
+        // The faces stay the plain sky: no texel is brighter than the model's own sky at the sun, a little over.
         float brightest = 0f;
-        int where = 0;
         for (int at = 0; at < cube.Faces.Length; at += 4)
-        {
-            float luma = Luma(new Vector3(cube.Faces[at], cube.Faces[at + 1], cube.Faces[at + 2]));
-            if (luma > brightest) { brightest = luma; where = at; }
-        }
-        // The sun is to the game's north (+z), which is Filament's -z, the sixth face: a cube made in the game's axes
-        // alone put its bright side on the opposite side of the sky from the sun's own disc.
-        Assert.Equal(5, where / (cube.Size * cube.Size * 4));
-        Assert.True(brightest > 3f * Luma(plain), $"the aureole stands out from the sky: {brightest} against {Luma(plain)}");
+            brightest = MathF.Max(brightest, Luma(new Vector3(cube.Faces[at], cube.Faces[at + 1], cube.Faces[at + 2])));
+        Assert.True(brightest < 3f * Luma(plain), $"the faces carry no aureole: {brightest} against {Luma(plain)}");
         Assert.InRange(cube.HorizontalLux / Sunlight.SkyHorizontalLux(21.0), 0.9, 1.1);
 
         var night = ClearSky.Make(SunAt(-30.0));
-        float darkest = 0f;
-        for (int at = 0; at < night.Faces.Length; at += 4)
-            darkest = MathF.Max(darkest, Luma(new Vector3(night.Faces[at], night.Faces[at + 1], night.Faces[at + 2])));
-        Assert.True(darkest < 1f, $"no sun, no aureole: {darkest}");
+        Assert.Null(night.Aureole);
     }
 
     private static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;

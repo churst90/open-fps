@@ -320,7 +320,7 @@ public static class PictureSpike
                 {
                     for (int k = 0; k < 3; k++)
                     {
-                        if (heldSky != null && k == 2) scene.SkyCube(heldSky.Size, heldSky.Faces, heldSky.RadianceSh, reflectionFaces: heldSky.ReflectionFaces);
+                        if (heldSky != null && k == 2) scene.SkyCube(heldSky.Size, heldSky.Faces, heldSky.RadianceSh, aureole: heldSky.Aureole);
                         scene.Render();
                     }
                     if (scene.Read(out _) is { } held)
@@ -376,7 +376,7 @@ public static class PictureSpike
                     frameMs = frameClock.Elapsed.TotalMilliseconds / frames;
                     var cube = ClearSky.Make(sky.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
                     frameClock.Restart();
-                    for (int i = 0; i < frames; i++) { scene.SkyCube(cube.Size, cube.Faces, cube.RadianceSh, reflectionFaces: cube.ReflectionFaces); scene.Read(out _); }
+                    for (int i = 0; i < frames; i++) { scene.SkyCube(cube.Size, cube.Faces, cube.RadianceSh, aureole: cube.Aureole); scene.Read(out _); }
                     skyMs = frameClock.Elapsed.TotalMilliseconds / frames - frameMs;
                 }
             };

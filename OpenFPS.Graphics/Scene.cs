@@ -290,11 +290,12 @@ public sealed class Scene : IDisposable
     /// <summary>
     /// The sky as a cube map in absolute radiance (cd/m2): six faces in Filament's order (+x, -x, +y, -y, +z,
     /// -z), RGBA floats, the first row the top of the face, and its radiance spherical harmonics (index
-    /// l(l+1)+m). Filament draws the sun's disc from the SUN light when <paramref name="showSun"/>. The glossy reflections are
-    /// filtered from <paramref name="reflectionFaces"/> when given (the faces without the sun's aureole), else from the faces.
+    /// l(l+1)+m). Filament draws the sun's disc from the SUN light when <paramref name="showSun"/>. The sun's aureole
+    /// (<see cref="ClearSky.Cube.Aureole"/>, eight floats) is drawn per pixel over the sky; the glossy reflections are filtered
+    /// from the faces, which have none.
     /// </summary>
-    public void SkyCube(int size, float[] faces, float[] radianceSh, bool showSun = true, float[]? reflectionFaces = null)
-        => F.ofg_sky_cube(_handle, faces, (uint)size, radianceSh, 3, showSun ? 1 : 0, reflectionFaces);
+    public void SkyCube(int size, float[] faces, float[] radianceSh, bool showSun = true, float[]? aureole = null)
+        => F.ofg_sky_cube(_handle, faces, (uint)size, radianceSh, 3, showSun ? 1 : 0, aureole);
 
     /// <summary>
     /// A spot light, made with <paramref name="id"/> 0 or changed in place: where it is and the way its axis points in
