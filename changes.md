@@ -34,6 +34,11 @@
   pictures, the acoustic bake) are Build jobs on `WorkPool`. The door prewarm is cut into one-door steps instead of holding a thread per list. The clients and the
   lab start the pool before the audio engine. Nothing placed or rendered changes: wire hash and door fingerprint
   do not move.
+- **Graphics stage 9: a shorter lamp shadow reach (2026-12-13).** `LampField.WindowLoss` 0.1 to 0.356, so every lamp is
+  drawn to 1.5 times its cone's landing, not 2.1 (a main-street fitting 46 m to 33 m), which also cuts how far its
+  shadow map draws. Busy street at night: shadow-caster draws a frame 258 to 207, lamp-pass meshes 211 to 160, OpenGL
+  driver loop 0.49 to 0.43 cores, Vulkan GPU 6.2 to 5.5 ms. The pools' outer part is 3 to 7 per cent darker. Wire hash
+  and door fingerprint do not move. See docs/GRAPHICS.md stage 9.
 - **Thunder and glass no longer cut their work by the machine's cores (2026-12-13).** Thunder dealt its pieces to
   clamp(cores/2, 1, 4) buffers and a tempered pane dealt its dice and fragments to clamp(cores/2, 1, 6) workers, each
   worker with its own random stream, so the float sums and which dice fell when depended on the machine. They are now
