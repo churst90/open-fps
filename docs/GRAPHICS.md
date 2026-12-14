@@ -2400,29 +2400,16 @@ what cloth does. `ofg_mesh_weave` (and `Scene.Weave`, with a fallback for an old
 thickness; `ClothWeave.Of` picks the layer from the garment's surface (Top: jersey; everything else: twill). How
 garments and colours are chosen is untouched.
 
-Blue shadows between the legs (fixed in the same change). In front-lit noon stills dark trousers showed saturated blue on
-the inner thighs. The cause is not the sheen (zeroing it changed no pixel by more than 2) but the skylight: the cloth took
-the sky's ambient in full where the other leg hides it, and in the sun's shadow that ambient is all there is. The ground
-in shadow takes the same blue, so part of it is the still's own uniform, saturated sky colour, which has no ground half;
-but a face looking at the other leg sees that leg, not the sky. `cloth.mat` now scales the ambient occlusion by a share
-hidden by the neighbouring limb, found in the rest pose: it grows as the face turns toward the body's midline and as it
-nears it (full within 18 cm of the midline, gone by 40 cm). Measured on the same still, `weave-legs-close` (sun behind the
-camera, 45 degrees up and to the side), before and after, in sRGB:
-
-| pixel (x, y) | before | after |
-|---|---|---|
-| 350, 250 (left thigh, inner) | 43, 44, 45 | 17, 21, 29 |
-| 380, 200 (between the legs) | 17, 31, 47 | 4, 13, 31 |
-| 470, 260 (right thigh, inner) | 13, 35, 57 | 4, 20, 40 |
-| 500, 400 (right knee, inner) | 17, 36, 57 | 10, 23, 41 |
-| 450, 150 (right thigh, upper inner) | 83, 82, 76 | 52, 50, 42 |
-| 300, 500 (lit ground, unchanged) | 171, 169, 158 | 171, 169, 158 |
-
-Darker, and much less blue, but not gone: what is left is mostly the sun's own shadow (the arm's on the right thigh),
-lit by the sky alone, which is right for a shadow; the crotch's blue also remains, because its faces look down and back
-rather than at the midline (a downward term was tried and left dark blotches on the outer thighs, so it was dropped). A
-real fix is an occlusion baked per vertex from the body's own triangles; that needs a vertex attribute and is left for a
-later step. The rule fits the rest pose; a walking leg crossing the midline is not followed.
+Blue between the legs (not fixed here). In front-lit noon stills dark trousers show blue on the inner thighs. The cause is
+not the sheen (zeroing it changed no pixel by more than 2) but the skylight: with the cloth's ambient occlusion forced to 0
+the blue is gone, and so it is when the still's ambient is zeroed. The cloth takes the sky's ambient in full where the
+other leg hides it, and in the sun's shadow that ambient is all there is. The still's sky is one saturated blue (0.25,
+0.45, 0.9) with no ground half, and the ground in shadow takes the same blue, so part of it is the test's own sky. A rule
+in `cloth.mat` that scaled the occlusion by closeness to the body's rest-pose midline did darken the thighs (inner thigh
+(13, 35, 57) to (4, 20, 40)), but a midline plane cannot tell a thigh from the chest: it left dark patches on the inner
+chest and the navel and a hard jagged edge down the inner left leg. It was taken out; the shader is the weave only and the
+stills are pixel-identical to the weave without it. The proper fix is an occlusion baked per vertex from the body's own
+triangles (or the thigh and calf bone weights); that needs a vertex attribute and is left for a later step.
 
 Stills (`OpenFPS.Tests/PeopleWeaveStillsTests.cs`, kept in OPENFPS_GRAPHICS_OUT): one person at 1.2 m, at 6 m, and at night under
 a lamp, at each level of detail, plus the legs close, a slow camera step (six frames of one centimetre, at 6 m and 1.2 m),
@@ -2444,7 +2431,7 @@ cores), runs alternated, base library 9140bd46 against this one:
 
 No difference outside the runs' own spread. Wire hash and door fingerprint do not move (nothing under the wire library's
 source folders changed). The library is `libopenfps_filament.so` sha256
-171dd4b098543ffa548d7c2359f4ce2f383d17faf4edc77f7da42f871f4815c2.
+da6e8815ee07d2de306c90cc87c6798fd81b6235c51511ce3476ceba083d7426.
 
 ### Smooth motion between frames, as built (2026-12-10)
 

@@ -107,15 +107,10 @@ fragment {
         // Wet cloth is flatter: the water fills the weave and the fibres lie down.
         material.sheenColor = materialParams.sheenColor * (1.0 - 0.5 * fill);
         material.subsurfaceColor = materialParams.subsurfaceColor;
-        // A limb's inner face near the body's midline looks at the other limb, not at the sky: the inner thighs and the
-        // crotch. Without it the skylight reaches them in full, and in the sun's shadow they show the sky's blue where
-        // they should be dark. In the rest pose (metres, x across the body) the share of the hemisphere the neighbour
-        // hides grows as the face turns to the midline and as it nears it (a thigh's inner face is 5 to 10 cm from it).
-        vec3 nrest = normalize(variable_restNormal.xyz);
-        float toward = max(-sign(variable_restPos.x) * nrest.x, 0.0);
-        float facing = smoothstep(0.0, 0.2, toward);
-        float hiddenByLimb = 0.97 * facing * (1.0 - smoothstep(0.18, 0.40, abs(variable_restPos.x)));
-        material.ambientOcclusion = skyHere(p, n) * (1.0 - hiddenByLimb);
+        // No limb-against-limb occlusion here: a rest-pose midline rule cannot tell a thigh from the chest and blotched
+        // the torso. Between the legs the sky's colour in the sun's shadow still shows; a baked per-vertex occlusion
+        // is the proper fix.
+        material.ambientOcclusion = skyHere(p, n);
         material.emissive = vec4(material.baseColor.rgb * (bounceHere(p, n) + hiddenHere(p, n)), 1.0);
     }
 }
