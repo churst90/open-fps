@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-14
+- **A car body's leak raises only what crossed it (2026-12-14).** A body in the acoustic scene (VehicleShells, on since
+  2026-12-05) has no diffraction, so `VehicleShadow.Leak` adds back what goes round it by raising the path by up to
+  1/T, T the body's own transmission. It raised the whole path, also when the path's level came round a building or
+  in by a door and never held T, and once for every parked car the straight line crossed. In Cody's capture of
+  2026-12-14 a lorry (cummins_compound) 47 m away behind Selby House, 85-95 percent blocked, played at about 0 dBFS
+  inside the lobby with band gains of 73, 59 and 13 (+37, +35, +22 dB): outside sounds through the walls, and the
+  lobby's tail buried under them. The path now carries what crossed the scene on the straight line (the clear share
+  and the through share per band) and the leak raises only that share, the path keeping the better of it and its
+  other routes, never above 1. Test: a path in by a door with a wall and a bus on the straight line keeps the door's
+  level. Wire hash and door fingerprint do not move. Not yet heard.
 - **Skin by population (2026-12-14, graphics stage 7, step 5).** A person's skin is drawn from the Census and He et al.
   tables, not evenly along the melanin axis: the id picks a group from Census NC-EST2025-SR11H (Vintage 2025, July 1
   2025: Hispanic 20.52 percent, not Hispanic White 56.11, Black 12.26, Asian 6.65, the rest 4.46), then a Fitzpatrick type

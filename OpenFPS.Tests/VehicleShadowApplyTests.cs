@@ -102,7 +102,10 @@ public class VehicleShadowApplyTests
         // What the scene alone gave for a line through the body, two crossings of a closed cabin.
         var cab = CabinWalls.LossDb(MachineRegistry.VehicleFor("school_bus"), 0f, 0f);
         float Through(float db) => MathF.Pow(10f, 1.5f * db / 20f);
-        var path = new AcousticPathData(0f, Source, 20f, eqL: Through(cab.Low), eqM: Through(cab.Mid), eqH: Through(cab.High));
+        var path = new AcousticPathData(0f, Source, 20f, eqL: Through(cab.Low), eqM: Through(cab.Mid), eqH: Through(cab.High))
+        {
+            ThroughLow = Through(cab.Low), ThroughMid = Through(cab.Mid), ThroughHigh = Through(cab.High),
+        };
         float low = path.EqLow, mid = path.EqMid, high = path.EqHigh;
         VehicleShadow.Apply(ref path, snap, SourceId, Source, Ear, -1, inScene);
         Assert.True(path.EqLow > low && path.EqMid > mid && path.EqHigh > high, "nothing went round the bus");
@@ -112,6 +115,43 @@ public class VehicleShadowApplyTests
         var alone = Clear();
         VehicleShadow.Apply(ref alone, snap, SourceId, Source, Ear, -1);
         Assert.True(path.EqHigh <= alone.EqHigh * 1.5f, $"the leak {path.EqHigh:F3} is more than the barrier {alone.EqHigh:F3}");
+    }
+
+    /// <summary>
+    /// What came in by a door, or round the end of a building, never crossed the bus: the leak raises only
+    /// the share that went through the scene, here a wall and the bus, and the path keeps its route's level.
+    /// Raising the whole path by 1/T played a lorry behind Selby House at +37 dB (2026-12-14).
+    /// </summary>
+    [Fact]
+    public void TheLeakRaisesOnlyWhatCrossedTheScene()
+    {
+        MachineRegistry.EnsureLoaded(Path.Combine(AppContext.BaseDirectory, "machines"));
+        var w = World();
+        var yaw = Quaternion.CreateFromYawPitchRoll(MathF.PI / 2f, 0f, 0f);
+        AddBody(w, BusId, new Vector3(0f, 0f, 10f), BusSize, yaw);
+        var snap = w.GetSnapshot();
+        var inScene = new VehicleShells.Snapshot(new[]
+        {
+            new TileSceneSet.VehiclePose(BusId, "school_bus", MachineRegistry.Shell("school_bus"), new Vector3(0f, 0f, 10f), yaw),
+        });
+        var cab = CabinWalls.LossDb(MachineRegistry.VehicleFor("school_bus"), 0f, 0f);
+        float Through(float db) => MathF.Pow(10f, 1.5f * db / 20f);
+        // A brick wall's -40 dB on the straight line as well as the bus; the door's route won at -20 dB.
+        const float Wall = 0.01f, Door = 0.1f;
+        var path = new AcousticPathData(0.9f, Source, 20f, eqL: Door, eqM: Door, eqH: Door)
+        {
+            ThroughLow = Wall * Through(cab.Low), ThroughMid = Wall * Through(cab.Mid), ThroughHigh = Wall * Through(cab.High),
+        };
+        VehicleShadow.Apply(ref path, snap, SourceId, Source, Ear, -1, inScene);
+        Assert.Equal(Door, path.EqLow, 5);
+        Assert.Equal(Door, path.EqMid, 5);
+        Assert.Equal(Door, path.EqHigh, 5);
+
+        // A path the simulator did not trace has nothing through the scene to raise.
+        var untraced = new AcousticPathData(0.9f, Source, 20f, eqL: Door, eqM: Door, eqH: Door);
+        VehicleShadow.Apply(ref untraced, snap, SourceId, Source, Ear, -1, inScene);
+        Assert.Equal(Door, untraced.EqLow, 5);
+        Assert.Equal(Door, untraced.EqHigh, 5);
     }
 
     /// <summary>
