@@ -2061,6 +2061,218 @@ leg followed (see "Walking stride from the body" above) and evens the thigh swin
 Graphics and the server only: the wire hash and the door fingerprint do not move. Walkers' positions do, so the
 stored traffic track and the PeopleReplay streams moved and are regenerated in their own commit.
 
+### Stage 7, step 3, clothes and skin, the plan (2026-12-14)
+
+This is a plan and survey; nothing in it is built. It covers what the drawn people wear, how their skin is coloured and
+lit, and the steps that get there. Cody's rules of 2026-12-10 stand: MakeHuman and MPFB2 data only, CC0, pinned commit
+3dd4b202; NPCs first, players later; no body modelled on Cody or anyone; faces and hair come later. Everything is chosen
+by rule from the person's id and the population data, so no look is set by hand and the wire does not change.
+
+#### What the people are today
+
+A person is one skinned body of 27,036 triangles (LOD 1 has 6,758 and LOD 2 has 1,688; switches at 21.5 m and 64.3 m).
+Each triangle already carries a surface slot (Skin, Top, Bottoms, Shoes, Eyes) chosen from its dominant bone, so the
+body is already painted as if dressed: bare skin where bones for hands and head dominate, a top colour on the torso and
+arms, bottoms on the legs, shoes on the feet. `Human.Materials` names them Skin, Fabric, Fabric, Leather, Leather, which
+are rows in the acoustic registry and in `LightCards`; there is no Cotton, Denim or Wool row. A person is three meshes
+(`Alike` groups people with the same paint), the shadow casters use the drawn LOD, and `Crowd` keeps at most 48 bodies.
+The picture material is the ordinary lit one with a base colour per surface; there is no skin or cloth person material.
+`Population.Of(id)` draws sex and age from Census Vintage 2023, and height and BMI from NHANES 2015-2018 (all groups),
+using SplitMix64 draws 0 to 3 of `Fraction(id, draw)`. It draws no skin, no season and no role. `Human.Weights` blends
+the race targets in the baked body equally, so today's face and build shape do not follow any population share either.
+
+#### 1. Clothes
+
+Where garments come from. The MakeHuman community asset packs carry the clothes. A garment is a .mhclo file (each of its
+vertices is bound to three body vertices by barycentric weights plus an offset, with optional per-axis scale vertex
+pairs and a z_depth), a .obj with its own UVs, a .mhmat material and a thumbnail. Fitting is therefore a rule that
+reads the base mesh, not a per-body hand job: any body that keeps the hm08 vertex order, as ours does, gets the garment
+laid onto it by the same binding. Garments also carry a delete_verts list, the body vertices a garment hides so skin
+does not poke through.
+
+Packs measured (downloaded to read only, each in its own folder under `~/.cache/openfps-build/people-assets-survey`,
+nothing from them run):
+
+- shirts01 and pants01 (the first CC0 packs I opened): each item is a few thousand triangles; the pack pages and the
+  per-item .mhclo headers state the licence. Per pack the licence is CC0 for most items, with CC-BY on some (usable with
+  credit); a few items disagree with their pack's page, so the plan reads the licence line of every .mhclo and takes
+  only items that say CC0, listing any CC-BY item with its author in the credits. Anything else (CC-BY-NC, AGPL
+  models, unstated) is not taken.
+- MPFB2 pinned at 3dd4b202 ships its system assets (a few basic garments and shoes) under CC0 with the GPLv3 code kept
+  apart (LICENSE.md sections C and D). These need no extra download and are the safe first set.
+
+Triangle cost. The skin is 27,036 triangles. A shirt plus trousers plus shoes at their natural resolution is roughly
+10,000 to 20,000 triangles more, which would add about 40 to 75 percent per person at LOD 0 and would put the 48-body
+budget and the shadow draws (already cut from 814 to 418 by the shadow proxies) back under pressure. Delete_verts removes
+the body triangles under cloth, which recovers part of it, but not enough to make fitted garments free.
+
+Two ways to do it:
+
+A. Shell garments from the skin. Keep the single baked skin and make each garment an offset shell of the skin's own
+triangles in that garment's region (torso and upper arms for a top, hips and legs for bottoms, feet for shoes): the
+vertices move out along the normal by a thickness the garment's material gives, and the skin under it is not drawn
+(the same triangles are simply painted as cloth, which is what the slots do today). Cost is near zero at every LOD and
+nothing new is baked, because the shell shares the skin's vertices, weights and LODs. It cannot change the silhouette
+much: no wide trousers, skirts, coats or loose sleeves, only a layer 1 to 8 mm thick plus a gathered hem profile by
+rule. Folds and weave come from normal maps, not geometry.
+
+B. Fitted MakeHuman garments baked per body. bake.py reads the .mhclo files, binds each garment to every baked
+body (the races blend and the weight targets are already in People.bin.br), bakes the garment's own skin weights by
+transfer from the nearest body vertices, writes it as extra meshes with its own LODs, and the person draws skin plus
+garments. This gives real shapes (a loose shirt, a skirt, a coat, boots), but it costs the extra triangles above at
+every level, a second set of LOD meshes, bake time, more shadow casters, and it grows People.bin.br.
+
+Recommendation: A first (shells with real cloth materials), with B added only for the few garments whose silhouette
+matters (a long coat, a skirt, a hood) and only at LOD 0 and 1, selected by rule when the weather or role asks for
+them. Step 1 below is A and costs no triangles, so it can be heard and seen before B is paid for. The cost of A is 0
+extra triangles and about one more mesh draw per surface (already three meshes); B for a coat is about 6,000 to 9,000
+triangles per person at LOD 0 only.
+
+LOD and shadows. Shells inherit LOD 1 and 2 from the skin's own reduction, so they need nothing. A fitted garment of B
+needs its own reduced versions (about a quarter of the triangles per level, like the body) and is dropped at LOD 2,
+where the skin's painted slots stand in; shadow proxies stay the body's, because a coat's shadow differs from a body's
+by centimetres at street distances.
+
+#### 2. What people wear, by rule
+
+Nothing open gives a wardrobe or a clothing colour distribution for US pedestrians, so this part is a stated rule
+with estimated values and is marked as such, to be replaced if a source turns up.
+
+What is sourced: how much people wear follows the weather. Schiavon and Lee 2013 (Building and Environment 59,
+250-260, open access at escholarship.org/uc/item/3338m9qf; 6,333 observations from ASHRAE RP-884 and RP-921) predict
+clothing insulation from the outdoor air temperature at 6 a.m.; their medians are 0.50 clo in summer and 0.66 clo in
+winter, 0.59 overall. The game already has temperature and rain in the environment, so garments are chosen by an
+insulation level read from the temperature: light (shirt and trousers or shorts, about 0.4 to 0.5 clo), medium (long
+sleeves and a jumper), heavy (a coat and a hat) and a rain layer when it rains. The cut-offs are my estimate from
+those figures and should be checked by eye, not taken as measured. Sex and age choose cut and size classes (the
+population already gives both), and the role, if the population carries one, chooses a work garment (high-visibility
+vest for road work, apron, uniform). `Population.Person` has no role today, so roles come with the roles stage.
+
+Colours. A small stated palette rather than invented statistics: neutrals (black, grey, white, navy, tan, denim blue)
+take the large share and a handful of chroma colours (red, green, blue, yellow, brown) the rest, picked by the
+person's id the same way `Paints.Of(id)` picks car paint. The shares are estimates, listed in one table with the
+words "estimate" so nobody mistakes them for data. No logos, brands, prints with words or faces; stripes, checks and
+plain weaves only.
+
+Materials as real materials, so sound can use them. Each garment kind names a material that has a light card and an
+acoustic card: cotton (tee, shirt), denim (jeans), wool (jumper, coat), synthetic fleece or nylon (rain layer, sport),
+leather (belt, shoes, jacket), rubber (soles). Today the registry has Fabric, Canvas, Leather, Skin, Rubber and
+BootRubber. Cotton, Denim and Wool would be new rows (and a test already keeps `LightCards` in step with
+`AcousticRegistry`, so adding both together is enforced). Their acoustic values come from measured absorption or
+scattering figures when a source is found; until then they alias Fabric so nothing about sound changes (an approved
+sound is not respecified). The colour comes from the palette, the weave and finish from the material.
+
+#### 3. Skin
+
+Albedo. physicallybased.info (CC0) lists measured-derived values for Skin I to VI, linear sRGB, roughness 0.5, density 1020,
+with the optical-properties literature behind them (Jacques 2013 and Bashkatov et al., PMC3699319; the SPIE J Biomed Opt 17(9)
+review). The six base colours are Skin I 0.847, 0.638, 0.552; II 0.799, 0.485, 0.347; III 0.623, 0.433, 0.343; IV 0.436,
+0.227, 0.131; V 0.283, 0.148, 0.079; VI 0.090, 0.050, 0.020. The physical model behind them is melanin and blood content
+(Donner and Jensen 2006, spectral BSSRDF; Jacques's melanin from diffuse reflectance). Recommendation: use these six
+as anchors and place each person on a continuous melanin axis between them, with a small haemoglobin shift (cheeks,
+hands) by rule, rather than six fixed tints. Hands and face are exposed skin and darker by sun, so the exposed slot may
+sit one step darker than the covered one.
+
+Population. The type scale is a sun-sensitivity scale, not a measure of race, and it must not be used as one. Self-reported
+type varies widely inside every group (He et al. 2014, J Am Acad Dermatol 71(4):731-737, n=3,379 in California; for example
+White people spread from I to VI at 9.5, 21.7, 29.5, 21.4, 12.3 and 5.5 percent, Black people at 1.4, 3.0, 6.5, 11.5, 29.1
+and 48.4 percent, Latino people at 7.9, 10.8, 18.7, 27.8, 22.5 and 11.7 percent, Asian people at 1.3, 5.9, 13.0, 26.2, 33.5
+and 19.9 percent, from Table II). That sample is one state and is not the nation, and I found no national type
+distribution. So the basis would be: the Census race and Hispanic-origin shares, already the source family `Population.Of`
+uses (Vintage 2023; roughly 58 percent non-Hispanic White, 19.5 percent Hispanic, 13.7 percent Black, 6.4 percent Asian,
+as I recall them; I could not fetch the table to confirm, so the plan includes confirming them from the Census
+characteristics tables before anything is built), with each group's skin distribution drawn from the table above. The
+person's id picks a group, then a type within it. The group is never shown or used for anything but this draw, and it
+is not stored: only the resulting skin value is. This is a draw for a varied crowd, matter-of-fact, with no group
+treated as a default and no sound or behaviour attached to it. Today `Human.Weights` blends the race targets equally;
+the body shape would be tied to the same draw only if Cody wants that, and the plan keeps skin tone and body shape
+independent (decision 4).
+
+Subsurface look in Filament 1.81.1 (checked in `~/.cache/openfps-build/filament-v1.81.1/filament/include/filament/
+MaterialEnums.h` and the material docs): there is a SUBSURFACE shading model (properties thickness, subsurfacePower,
+subsurfaceColor) and a CLOTH model (sheenColor, subsurfaceColor; no metallic or reflectance property). The game's own
+.mat files are all `lit` except the unlit ones, and smoke already uses cloth with a subsurface colour. So a person
+needs one new material (skin: the subsurface model, a warm subsurface colour from the melanin axis, low thickness) and
+one for garments (cloth with a sheen), each added as a native material and a call, which means a rebuilt graphics
+library and a new door/render-free native step. The subsurface model in Filament is a wrap-around diffuse and a
+transmission approximation, not a true BSSRDF, which is enough for a person at 2 to 20 m; at LOD 2 skin falls back to the
+plain lit material because the effect is not visible.
+
+#### 4. Textures
+
+Cloth needs a weave normal map and a roughness, tiled in triplanar or per-UV. The skinned body has UVs (Human bakes
+them); shell garments take the skin's UVs, and fitted MakeHuman garments bring their own. CC0 candidates, all from
+the sets we already can fetch: ambientCG (about 107 results for "fabric" at the time of checking) including Fabric077
+and Fabric069 (jeans), Fabric080 (cotton), Fabric031 and Fabric019 (wool weave), Fabric070 (sport); and Poly Haven
+fabric textures: denim_fabric_03 to 06 and denmin_fabric_02, cotton_jersey, jersey_melange, jogging_melange,
+poly_wool_herringbone (already in `SurfaceSets`), knitted_fleece, ribbed_corduroy, stretch_poplin, rough_linen,
+waffle_pique_cotton, and the leathers brown_leather and fabric_leather_01 for shoes and belts. All of these are CC0.
+
+Does stage 4's texture fetching block this? Not for the first steps. `SurfaceTextures` has no host set yet (it waits on
+VPS hosting), so a texture set cannot be downloaded at run time, but these cloth maps are small. A weave tile at 512 by 512,
+normal plus roughness, is about 0.3 MB compressed; ten materials are about 3 MB, which can ship inside the client like the
+other small assets or be baked into People.bin.br as a tiny atlas. Recommendation: ship a small atlas now (so step 2 does
+not wait) and move the cloth sets into stage 4's fetch when it exists.
+
+#### 5. Wire
+
+NPC looks stay derived from the id on the client: the wardrobe, colours and skin are all functions of `Population.Of(id)`,
+the environment values the client already receives (temperature, rain) and the id, so no field is sent and the wire hash
+does not change. It does depend on the temperature, so two clients agree only if they see the same temperature; both
+receive it from the server, so they do. Player-chosen looks need later: a PersonLook component (skin value, top, bottoms,
+shoes, garment kinds, hair and face ids later) appended to the player's components (append fields only), a character
+creation screen with a plain-language way to choose (a screen-reader-friendly list, never a colour picker alone), and
+the same fitting rule. That is a wire change and moves the wire hash, so it is its own step after NPCs and waits on
+Cody's word.
+
+#### 6. Steps
+
+Each step is small, testable and has stills (PeopleStills and HumanPicture tests, and the AudioLab picture instruments).
+
+1. Cloth and skin materials, no new geometry. Add the skin material (subsurface) and the cloth material (sheen) to the
+   native library; the person's surfaces use them with the existing slots; skin value from the continuous melanin axis;
+   top and bottoms colours from the palette. Stills: a row of ten people at 6 m in noon sun and at night under a lamp,
+   one skin value per person, checked against the six anchors; one still per anchor. Changes the picture: skin and
+   clothes get real colour and light response. Rebuilds the graphics library; no wire change.
+2. Weave on the shells. Cloth atlas, shell offset by material thickness, normal and roughness per material. Stills: a
+   torso close-up per garment material at 1 m. Changes: cloth looks woven, not painted.
+3. Wardrobe rule. Weather and age choose the insulation level and garments; role later. Stills: the same ten people at
+   0, 15 and 30 degrees Celsius and in rain. Test: the choice is a pure function of id, temperature and rain.
+4. Material rows. Add Cotton, Denim and Wool to the acoustic registry and `LightCards` together, aliased to Fabric for
+   sound. Guards: MaterialName, ModelKindTable and the light-card test.
+5. Skin by population. The Census-and-type draw. Test: over 10,000 ids the share of each group is within 1 percent of the
+   Census table, and the type shares within each group are within 1 percent of the He et al. table.
+6. Fitted garments for silhouette (B), for coat, skirt and hood only, LOD 0 and 1. Bake in bake.py, check delete_verts
+   hides the skin, shadow draws stay the body proxies. Stills at LOD 0, 1 and the switch distances.
+7. Textures from fetching when stage 4 exists.
+8. Player-chosen looks (wire change), later.
+
+Each of steps 1 to 5 changes the stored streams only if a sound changes; none should. Step 1 and 6 change People.bin.br
+or the graphics library; the wire hash and the door fingerprint stay as they are for steps 1 to 5.
+
+#### 7. Decisions for Cody
+
+1. Garments: shell garments built from the skin first (no new triangles), and fitted MakeHuman garments only for coat,
+   skirt and hood. Recommendation first: shells now, fitted for three silhouette garments later. Alternative: fitted
+   garments for everything (more shapes, 40 to 75 percent more triangles per person); or shells only, with no silhouette
+   change ever.
+2. Garment licences: take only items whose own .mhclo says CC0, and list any CC-BY item with its author in the credits.
+   Recommendation: CC0 only for now, so there is no credit to carry. Alternative: allow CC-BY with credit for a wider choice.
+3. Wardrobe values: use the Schiavon and Lee insulation figures with my estimated cut-offs and an estimated small
+   palette, marked as estimates. Recommendation: yes, and check by eye in the stills. Alternative: wait for a sourced
+   wardrobe distribution (none open found).
+4. Skin by population: the Census race and origin shares with the He et al. skin-type spread inside each group, with skin
+   tone independent of body shape. Recommendation: yes, with the group never stored or shown. Alternatives: an equal draw
+   over the six anchors; or tone and body shape tied together as `Human.Weights` could do.
+5. Skin colour method: the six physicallybased.info anchors on a continuous melanin axis with a small haemoglobin shift.
+   Recommendation: yes. Alternative: six fixed tints.
+6. New cloth material rows (Cotton, Denim, Wool) in the registry and light cards, aliased to Fabric for sound until a
+   measured figure is found. Recommendation: yes, aliased. Alternative: leave Fabric as the single cloth row.
+7. Texture delivery: a small cloth atlas shipped inside the client now. Recommendation: yes. Alternative: wait for
+   stage 4's fetching.
+8. Order: step 1 and 2 first (materials and weave, no wire change), the wardrobe rule next. Recommendation: this order.
+   Alternative: skin by population before clothes.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,
