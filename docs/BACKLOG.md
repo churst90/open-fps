@@ -574,14 +574,15 @@ phrases: in `/edit build column 0.3 by 3 ahead 2` the 2 is read as a size and th
 - The texture tier (2K or 1K) as a setting with stage 9's quality settings; today `OPENFPS_TEXTURE_TIER`.
 - The texture host: upload `tools/textures/pack.py`'s 2k and 1k folders to the VPS when its domain is up, and make
   that URL `SurfaceTextures.Host`'s default.
-- Faces fitted from generated pictures (Cody, 2026-12-13), after stage 7's walking and level of detail. A local
-  image model with a free licence (FLUX.1-schnell, Apache-2.0, on the RTX 5070 under the GPU lock) makes a fake
-  person's face, front and side, in even light; MediaPipe's face mesh (Apache-2.0) finds its landmarks; a small
-  fitter of our own sets MakeHuman's face sliders until the body's face meets them. Only the slider values go in the
-  repo, so no picture ships and the faces stay MIT. The check is the landmark error, not an eye; a sighted look at a
-  few before trusting it. Skin from the same pictures only as variety (tone, age, freckles, stubble) over
-  MakeHuman's base skin: a photo wrapped onto the body keeps its own light and seams. Not FLAME, DECA or the Basel
-  face model, which are non-commercial. Prompts never name a person, and no face is Cody's.
+- People who differ as people do (Cody, 2026-12-13), after stage 7's walking and level of detail. No pictures put on
+  a body and no one real person: each NPC is drawn from measured spreads, so faces vary the way a crowd does. Face
+  shape from MakeHuman's ancestry and face modifiers, set by published facial measurements per population (means and
+  spreads, Farkas and the like, open copies only), sampled whole so the wide overlap between groups stays and no face
+  is a group's average. Skin tone from measured skin reflectance; hair from published types (straight to coiled) and
+  colour from its melanin, greying with age; eyebrows, eyes and facial hair the same way. The city's mix of people from
+  census figures for the kind of place it is. MakeHuman's own assets where they are CC0; any community asset checked
+  for its licence first. Prompts, if a picture model is ever used to check the result, never name a person, and no
+  face is Cody's.
 
 ### Weather, the rest
 - Snow and ice underfoot: measure before synthesising (synthetic footsteps failed three times);
