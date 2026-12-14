@@ -37,9 +37,12 @@ public static partial class BakeTailSpike
         /// <summary>Of the last trace: the simulation alone, the game's whole trace (simulation and read-back), and this lab's band analysis.</summary>
         public double LastMs, TraceMs, ReadMs;
 
-        public Tracer(Env e, SteamAudioScene scene, int rays, int threads, bool smooth = false)
+        public Tracer(Env e, SteamAudioScene scene, int rays, int threads, bool smooth = false, bool convolution = true)
         {
-            Tr = new TracedReverb(e.Ctx, Fs, rays: rays, numThreads: threads) { ExtractLate = true, Manual = true, SmoothInLab = smooth };
+            // The game's own read-back is the private convolution here: on this branch the first direct read of
+            // the simulator's buffer comes back empty, so the game's first checked trace turns it off for the
+            // session (TracedReverb.ReadChecked). The lab reads what the game then reads, call for call.
+            Tr = new TracedReverb(e.Ctx, Fs, rays: rays, numThreads: threads) { ExtractLate = true, Manual = true, SmoothInLab = smooth, ForceConvolutionRead = convolution };
             for (int c = 0; c < Cap.Length; c++) Cap[c] = new float[Ir];
             Tr.CaptureChannels = Cap;
             Tr.SetScene(scene);
@@ -66,6 +69,14 @@ public static partial class BakeTailSpike
         }
 
         public Td ReadLast() => Read();
+
+        /// <summary>The same analysis over given channels (a baked response), in the last trace's place.</summary>
+        public Td ReadChannels(float[][] channels)
+        {
+            for (int c = 0; c < Cap.Length && c < channels.Length; c++)
+                Array.Copy(channels[c], Cap[c], Math.Min(channels[c].Length, Cap[c].Length));
+            return Read();
+        }
 
         /// <summary>The nine channels of the last trace as band energies and intensities.</summary>
         private Td Read()

@@ -98,6 +98,14 @@ internal static partial class Phonon
     [StructLayout(LayoutKind.Sequential)]
     public struct IPLSphere { public IPLVector3 center; public float radius; }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLSerializedObjectSettings { public IntPtr data; public nuint size; }
+
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplSerializedObjectCreate(IntPtr context, ref IPLSerializedObjectSettings settings, out IntPtr serializedObject);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplSerializedObjectRelease(ref IntPtr serializedObject);
+    [DllImport(Lib, CallingConvention = CC)] public static extern nuint iplSerializedObjectGetSize(IntPtr serializedObject);
+    [DllImport(Lib, CallingConvention = CC)] public static extern IntPtr iplSerializedObjectGetData(IntPtr serializedObject);
+
     // Kept because IPLSimulationInputs carries one: its layout must match phonon.h 4.8.1.
     [StructLayout(LayoutKind.Sequential)]
     public struct IPLBakedDataIdentifier { public int type, variation; public IPLSphere endpointInfluence; }
@@ -224,6 +232,69 @@ internal static partial class Phonon
     [DllImport(Lib, CallingConvention = CC)] public static extern void iplSourceRemove(IntPtr source, IntPtr simulator);
     [DllImport(Lib, CallingConvention = CC)] public static extern void iplSourceSetInputs(IntPtr source, int flags, ref IPLSimulationInputs inputs);
     [DllImport(Lib, CallingConvention = CC)] public static extern void iplSourceGetOutputs(IntPtr source, int flags, ref IPLSimulationOutputs outputs);
+
+    // --- baked reflections, energy fields and reconstruction (phonon.h 4.8.1; --bake-tail) ---
+    public const int IPL_BAKEDDATATYPE_REFLECTIONS = 0;
+    public const int IPL_BAKEDDATAVARIATION_REVERB = 0;
+    public const int IPL_REFLECTIONSBAKEFLAGS_BAKECONVOLUTION = 1 << 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLReflectionsBakeParams
+    {
+        public IntPtr scene, probeBatch;
+        public int sceneType;
+        public IPLBakedDataIdentifier identifier;
+        public int bakeFlags;
+        public int numRays, numDiffuseSamples, numBounces;
+        public float simulatedDuration, savedDuration;
+        public int order, numThreads, rayBatchSize;
+        public float irradianceMinDistance;
+        public int bakeBatchSize;
+        public IntPtr openCLDevice, radeonRaysDevice;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLEnergyFieldSettings { public float duration; public int order; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLReconstructorSettings { public float maxDuration; public int maxOrder, samplingRate; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLReconstructorInputs { public IntPtr energyField; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLReconstructorSharedInputs { public float duration; public int order; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLReconstructorOutputs { public IntPtr impulseResponse; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IPLImpulseResponseSettings { public float duration; public int order, samplingRate; }
+
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplProbeBatchCreate(IntPtr context, out IntPtr probeBatch);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplProbeBatchRelease(ref IntPtr probeBatch);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplProbeBatchAddProbe(IntPtr probeBatch, IPLSphere probe);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplProbeBatchCommit(IntPtr probeBatch);
+    [DllImport(Lib, CallingConvention = CC)] public static extern nuint iplProbeBatchGetDataSize(IntPtr probeBatch, ref IPLBakedDataIdentifier identifier);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplProbeBatchSave(IntPtr probeBatch, IntPtr serializedObject);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplProbeBatchLoad(IntPtr context, IntPtr serializedObject, out IntPtr probeBatch);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplSimulatorAddProbeBatch(IntPtr simulator, IntPtr probeBatch);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplSimulatorRemoveProbeBatch(IntPtr simulator, IntPtr probeBatch);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplReflectionsBakerBake(IntPtr context, ref IPLReflectionsBakeParams param, IntPtr progress, IntPtr userData);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplEnergyFieldCreate(IntPtr context, ref IPLEnergyFieldSettings settings, out IntPtr energyField);
+    [DllImport(Lib, CallingConvention = CC)] public static extern unsafe float* iplEnergyFieldGetData(IntPtr energyField);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplEnergyFieldGetNumChannels(IntPtr energyField);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplEnergyFieldGetNumBins(IntPtr energyField);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplEnergyFieldRelease(ref IntPtr energyField);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplReconstructorCreate(IntPtr context, ref IPLReconstructorSettings settings, out IntPtr reconstructor);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplReconstructorReconstruct(IntPtr reconstructor, int numInputs,
+        IPLReconstructorInputs[] inputs, ref IPLReconstructorSharedInputs shared, IPLReconstructorOutputs[] outputs);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplReconstructorRelease(ref IntPtr reconstructor);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplImpulseResponseCreate(IntPtr context, ref IPLImpulseResponseSettings settings, out IntPtr impulseResponse);
+    [DllImport(Lib, CallingConvention = CC)] public static extern unsafe float* iplImpulseResponseGetData(IntPtr impulseResponse);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplImpulseResponseGetNumChannels(IntPtr impulseResponse);
+    [DllImport(Lib, CallingConvention = CC)] public static extern int iplImpulseResponseGetNumSamples(IntPtr impulseResponse);
+    [DllImport(Lib, CallingConvention = CC)] public static extern void iplImpulseResponseRelease(ref IntPtr impulseResponse);
 
     // reflections: the convolution effect that plays a sound through a simulated impulse response
     [StructLayout(LayoutKind.Sequential)]

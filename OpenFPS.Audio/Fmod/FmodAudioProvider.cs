@@ -1736,6 +1736,7 @@ public partial class FmodAudioProvider : IAudioProvider
         Traced.Clock = _clock;
         Traced.Atmosphere = Atmosphere;
         Traced.Lab = _lab;
+        Traced.Options = _options;
     }
 
     /// <summary>The models made off the placing threads (VoiceBuilds), on this mixer's clock.</summary>
@@ -2018,7 +2019,12 @@ public partial class FmodAudioProvider : IAudioProvider
     /// <summary>This mixer's world's options: how it hears extended sources and whether its cabins are split into
     /// paths. Its voices are made with them; the host places by the same one (AudioEngineFacade.Options). The run's
     /// environment chooses it.</summary>
-    public OpenFPS.Audio.Core.AudioWorldOptions Options { get; init; } = OpenFPS.Audio.Core.AudioWorldOptions.FromEnvironment();
+    public OpenFPS.Audio.Core.AudioWorldOptions Options
+    {
+        get => _options;
+        init { _options = value; Traced.Options = value; }
+    }
+    private readonly OpenFPS.Audio.Core.AudioWorldOptions _options = OpenFPS.Audio.Core.AudioWorldOptions.FromEnvironment();
 
     /// <summary>A chosen source keeps its trace at least this long, so it does not flicker passing
     /// behind something.</summary>
@@ -2427,6 +2433,9 @@ public partial class FmodAudioProvider : IAudioProvider
         return path;
     }
     private static readonly string[] TakeExtensions = { ".wav", ".ogg", ".mp3" };
+
+    /// <summary>For /bakedtail: whether the baked tail answers, and its cells.</summary>
+    public string TailBakeStatus() => Traced.TailBakeStatus();
 
     /// <summary>For the /reverb readout: how the tracing is doing and the two trims.</summary>
     public string TracedReverbStatus()
