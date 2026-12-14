@@ -505,6 +505,9 @@ static void makeAdaptation(Graphics* g) {
         copyOf(order, 3), sizeof(order), freeArray<uint16_t>));
     g->fieldInstance = g->fieldMaterial->createInstance();
     g->adaptInstance = g->adaptMaterial->createInstance();
+    g->adaptInstance->setParameter("whiteR", float4(1.0f, 0.0f, 0.0f, 0.0f));
+    g->adaptInstance->setParameter("whiteG", float4(0.0f, 1.0f, 0.0f, 0.0f));
+    g->adaptInstance->setParameter("whiteB", float4(0.0f, 0.0f, 1.0f, 0.0f));
     auto place = [&](Entity& e, Scene* scene, MaterialInstance* instance) {
         e = EntityManager::get().create();
         RenderableManager::Builder(1)
@@ -672,6 +675,15 @@ static void setGlare(Graphics* g) {
     bloom.threshold = false;
     bloom.quality = QualityLevel::MEDIUM;
     g->post->setBloomOptions(bloom);
+}
+
+// The eye's chromatic adaptation (docs/GRAPHICS.md, "White balance"): nine floats, the rows of the 3x3 in linear sRGB that
+// the post pass multiplies the exposed light by before anything else reads it. Identity leaves the picture as it was.
+OFG_API void ofg_white_balance(Graphics* g, const float* rows) {
+    if (!g->adaptInstance) return;
+    g->adaptInstance->setParameter("whiteR", float4(rows[0], rows[1], rows[2], 0.0f));
+    g->adaptInstance->setParameter("whiteG", float4(rows[3], rows[4], rows[5], 0.0f));
+    g->adaptInstance->setParameter("whiteB", float4(rows[6], rows[7], rows[8], 0.0f));
 }
 
 // The eye's glare on or off (the player's /glare).

@@ -151,6 +151,9 @@ public sealed class ClientGraphicsSystem
     // adapts it; the render thread only sets it on the camera.
     private double _exposureEv = double.NaN, _exposureAt = double.NaN;
     private float _exposure = float.NaN;
+    // The eye's chromatic adaptation: moved with the exposure, applied when it is a new matrix.
+    private readonly WhiteBalance.Adaptation _adapted = new();
+    private float[]? _white, _whiteApplied;
 
     // The share of the sky the camera sees (step 5), by rays over the world off the render thread, kept while the
     // eye stays within a metre and the world unchanged.
@@ -1037,6 +1040,20 @@ public sealed class ClientGraphicsSystem
         _exposureEv = Photometer.Adapt(_exposureEv, target, seconds, mode);
         _exposureAt = now;
         Volatile.Write(ref _exposure, (float)_exposureEv);
+        var (white, whiteLux) = WhiteOf(light, skyLux, lit, Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0, Volatile.Read(ref _sight));
+        Volatile.Write(ref _white, _adapted.Step(white, whiteLux, seconds));
+    }
+
+    /// <summary>
+    /// The light the eye is adapted to in this view and its lux (<see cref="WhiteBalance.OfView"/>): the daylight the exposure
+    /// counts, and the lamps' colour (<see cref="LampField.Lit.Colour"/>) and the fires' (<see cref="FireLight.Colour"/>) by the light each sends.
+    /// </summary>
+    public static (Vector3 Illuminant, double Lux) WhiteOf(SkyLight light, double skyLux, LampField.Lit lit, double fireLux, Photometer.Sight sight)
+    {
+        double lampLux = Math.Max(lit.EyeLux, lit.PoolLux);
+        double lamps = lampLux + fireLux;
+        var colour = lamps > 0.0 ? (lit.Colour * (float)lampLux + FireLight.Colour * (float)fireLux) / (float)lamps : Vector3.One;
+        return WhiteBalance.OfView(light, skyLux, lamps, colour, sight with { PoolLux = 0.0 });
     }
 
     // A set that could not be had is drawn in its card's flat colour; the log says why, once a set. With no host at
@@ -1121,6 +1138,7 @@ public sealed class ClientGraphicsSystem
             if (scene.Height > 0) Volatile.Write(ref _viewAspect, (float)scene.Width / scene.Height);
         }
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
+        if (Volatile.Read(ref _white) is { } white && !ReferenceEquals(white, _whiteApplied) && scene.ChromaticAdaptation(white)) _whiteApplied = white;
         if (Volatile.Read(ref _light) is not { } light) return;
         // A term taken out or put back has what it draws sent again.
         var without = Pictures.Without;
@@ -2055,6 +2073,9 @@ public sealed class ClientGraphicsSystem
         float ev = (float)Photometer.TargetEv100(mode, light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
                                                   world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux) with { PoolLux = lit.PoolLux });
         scene.ExposureEv100(ev);
+        var view = world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux);
+        var (white, whiteLux) = WhiteOf(light, sky.HorizontalLux, lit, fires?.EyeLux ?? 0.0, view ?? Photometer.Sight.Open);
+        scene.ChromaticAdaptation(WhiteBalance.Rows(white, WhiteBalance.Degree(whiteLux)));
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh, aureole: sky.Aureole);
         scene.HiddenLight(HiddenLightOf(light, sky));
         ApplyQuality(scene, Pictures.Knobs(Pictures.Quality));
