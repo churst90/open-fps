@@ -163,7 +163,39 @@ public class AsyncAcousticWorker : IDisposable
         _requestQueue.Enqueue(req);
         // Counted after it is queued: a run that reads the count finds every request it counts.
         Interlocked.Increment(ref _asked);
+        // The first request since the last run took them: how long it waited is the answer's age (Stats).
+        if (Interlocked.Read(ref _firstAskedAt) == 0) Interlocked.CompareExchange(ref _firstAskedAt, System.Diagnostics.Stopwatch.GetTimestamp(), 0);
         if (!_requested.IsSet) _requested.Set();
+    }
+
+    // Lab instrument: runs of the worker, their thread time, and how old the oldest request of a run was when its
+    // answers were stored (asked to answered, so any wait for a thread counts). Ticks of Stopwatch.
+    private long _firstAskedAt;
+    private static long _statRuns, _statBusyTicks, _statAgeTicks, _statAgeMaxTicks;
+
+    /// <summary>Runs, their total thread time and their answers' age, since the process began (or <see cref="ResetStats"/>).</summary>
+    public static (long Runs, double BusySeconds, double MeanAgeMs, double MaxAgeMs) Stats()
+    {
+        long n = Interlocked.Read(ref _statRuns);
+        double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        return (n, Interlocked.Read(ref _statBusyTicks) / (double)System.Diagnostics.Stopwatch.Frequency,
+                n == 0 ? 0 : Interlocked.Read(ref _statAgeTicks) * f / n, Interlocked.Read(ref _statAgeMaxTicks) * f);
+    }
+
+    /// <summary>Starts the tally again, at the end of a lab's warm-up.</summary>
+    public static void ResetStats()
+    {
+        Interlocked.Exchange(ref _statRuns, 0); Interlocked.Exchange(ref _statBusyTicks, 0);
+        Interlocked.Exchange(ref _statAgeTicks, 0); Interlocked.Exchange(ref _statAgeMaxTicks, 0);
+    }
+
+    private static void Tally(long busyTicks, long ageTicks)
+    {
+        Interlocked.Increment(ref _statRuns);
+        Interlocked.Add(ref _statBusyTicks, busyTicks);
+        Interlocked.Add(ref _statAgeTicks, ageTicks);
+        long seen;
+        while (ageTicks > (seen = Interlocked.Read(ref _statAgeMaxTicks)) && Interlocked.CompareExchange(ref _statAgeMaxTicks, ageTicks, seen) != seen) { }
     }
 
     /// <summary>Set when a request is queued; the idle worker waits on it rather than looking every millisecond.</summary>
@@ -386,6 +418,8 @@ public class AsyncAcousticWorker : IDisposable
             long asked = Interlocked.Read(ref _asked);
             // Cleared before the queue is read: a request queued after this sets it again.
             _requested.Reset();
+            long firstAsked = Interlocked.Exchange(ref _firstAskedAt, 0);
+            long began = System.Diagnostics.Stopwatch.GetTimestamp();
             while (_requestQueue.TryDequeue(out var req)) { _pending[req.EntityId] = req; newest = req; any = true; }
             // Nothing waiting: whatever was counted was taken by an earlier run, even one counted after it was taken.
             if (!any && _pending.Count == 0) { Interlocked.Exchange(ref _answered, asked); if (once) return; _requested.Wait(50); continue; }
@@ -469,6 +503,7 @@ public class AsyncAcousticWorker : IDisposable
                 _pending.Clear();
                 foreach (var c in _carried) _pending[c.EntityId] = c;
                 Interlocked.Exchange(ref _answered, asked);
+                if (any) { long ended = System.Diagnostics.Stopwatch.GetTimestamp(); Tally(ended - began, ended - (firstAsked != 0 ? firstAsked : began)); }
                 if (once) return;
                 continue;
             }
