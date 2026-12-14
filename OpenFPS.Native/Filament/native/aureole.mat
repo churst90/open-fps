@@ -1,0 +1,45 @@
+// The sun's aureole (docs/GRAPHICS.md, "Sky colour and the sun's aureole"): the sky a few degrees round the disc, drawn
+// per pixel from the view direction instead of baked into the sky cube. L = peak / (1 + (g / radius)^2) for the angle g
+// from the sun's centre, cut at reach: its core is a fraction of a degree wide and the cube's texel 1.4, so the cube's
+// bilinear sampling drew the cusp as wobbly rings. One triangle over the view at the far plane, added to the sky behind
+// the world. The reflections never see it (the sky cube they are filtered from has none): its light is the sun's own.
+material {
+    name : aureole,
+    shadingModel : unlit,
+    vertexDomain : device,
+    culling : none,
+    depthCulling : true,
+    depthWrite : false,
+    blending : add,
+    variables : [ eyeDirection ],
+    parameters : [
+        // Towards the sun, unit, Filament's frame.
+        { type : float3, name : sun },
+        // The radiance at the sun's centre, linear cd/m2.
+        { type : float3, name : peak },
+        // The half-brightness radius and the reach, radians.
+        { type : float2, name : law }
+    ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        float3 p = getPosition().xyz;
+        float3 unprojected = mulMat4x4Float3(getWorldFromClipMatrix(), p).xyz;
+        material.eyeDirection.xyz = unprojected - getWorldCameraPosition();
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec3 view = normalize(variable_eyeDirection.xyz);
+        highp vec3 sun = materialParams.sun;
+        // The angle from the cross product's length: the dot's arccosine has no resolution within a degree of the sun.
+        highp float g = atan(length(cross(view, sun)), dot(view, sun));
+        highp float r = materialParams.law.x;
+        float share = g > materialParams.law.y ? 0.0 : 1.0 / (1.0 + (g * g) / (r * r));
+        // The sky cube's radiance is exposed by Filament; an unlit colour is not, so this is too.
+        material.baseColor = vec4(materialParams.peak * (share * getExposure()), 1.0);
+    }
+}

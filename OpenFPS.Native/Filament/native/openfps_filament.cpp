@@ -81,6 +81,8 @@ extern "C" const unsigned char ofg_lamp_material[];
 extern "C" const unsigned long long ofg_lamp_material_size;
 extern "C" const unsigned char ofg_field_material[];
 extern "C" const unsigned long long ofg_field_material_size;
+extern "C" const unsigned char ofg_aureole_material[];
+extern "C" const unsigned long long ofg_aureole_material_size;
 extern "C" const unsigned char ofg_adapt_material[];
 extern "C" const unsigned long long ofg_adapt_material_size;
 extern "C" const unsigned char ofg_smoke_material[];
@@ -214,6 +216,12 @@ struct Graphics {
     Entity fieldCameraEntity;
     Material* fieldMaterial = nullptr;
     Material* adaptMaterial = nullptr;
+    // The sun's aureole (aureole.mat): one triangle over the view, in the world scene while the sky has an aureole.
+    Material* aureoleMaterial = nullptr;
+    MaterialInstance* aureoleInstance = nullptr;
+    VertexBuffer* aureoleVertices = nullptr;
+    Entity aureoleTriangle;
+    bool aureoleShown = false;
     MaterialInstance* fieldInstance = nullptr;
     MaterialInstance* adaptInstance = nullptr;
     VertexBuffer* triangleVertices = nullptr;
@@ -496,6 +504,36 @@ static void makeAdaptation(Graphics* g) {
     };
     place(g->fieldTriangle, g->fieldScene, g->fieldInstance);
     place(g->postTriangle, g->postScene, g->adaptInstance);
+
+    // The aureole's triangle covers the view at the far plane, so the world's depth hides it. Not in the scene until a sky has one.
+    static const float backCorners[12] = {-1.0f, -1.0f, 1.0f, 1.0f, 3.0f, -1.0f, 1.0f, 1.0f, -1.0f, 3.0f, 1.0f, 1.0f};
+    g->aureoleVertices = VertexBuffer::Builder()
+        .vertexCount(3).bufferCount(1)
+        .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT4)
+        .build(*g->engine);
+    g->aureoleVertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
+        copyOf(backCorners, 12), sizeof(backCorners), freeArray<float>));
+    g->aureoleInstance = g->aureoleMaterial->createInstance();
+    g->aureoleTriangle = EntityManager::get().create();
+    RenderableManager::Builder(1)
+        .boundingBox({{0, 0, 0}, {1, 1, 1}})
+        .material(0, g->aureoleInstance)
+        .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, g->aureoleVertices, g->triangleIndices)
+        .culling(false).castShadows(false).receiveShadows(false)
+        .build(*g->engine, g->aureoleTriangle);
+}
+
+// Puts the sun's aureole in the world's scene (aureole: towards the sun in Filament's frame, the peak radiance, the half
+// radius and the reach in radians, eight floats) or takes it out (null).
+static void setAureole(Graphics* g, const float* aureole) {
+    if (!aureole) {
+        if (g->aureoleShown) { g->scene->remove(g->aureoleTriangle); g->aureoleShown = false; }
+        return;
+    }
+    g->aureoleInstance->setParameter("sun", float3(aureole[0], aureole[1], aureole[2]));
+    g->aureoleInstance->setParameter("peak", float3(aureole[3], aureole[4], aureole[5]));
+    g->aureoleInstance->setParameter("law", float2(aureole[6], aureole[7]));
+    if (!g->aureoleShown) { g->scene->addEntity(g->aureoleTriangle); g->aureoleShown = true; }
 }
 
 static void dropTargets(Graphics* g) {
@@ -754,6 +792,7 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->lamp = Material::Builder().package(ofg_lamp_material, ofg_lamp_material_size).build(*engine);
     g->fieldMaterial = Material::Builder().package(ofg_field_material, ofg_field_material_size).build(*engine);
     g->adaptMaterial = Material::Builder().package(ofg_adapt_material, ofg_adapt_material_size).build(*engine);
+    g->aureoleMaterial = Material::Builder().package(ofg_aureole_material, ofg_aureole_material_size).build(*engine);
     makeAdaptation(g);
     g->rain = Material::Builder().package(ofg_rain_material, ofg_rain_material_size).build(*engine);
     g->marks = Material::Builder().package(ofg_marks_material, ofg_marks_material_size).build(*engine);
@@ -1014,6 +1053,7 @@ OFG_API void ofg_ambient_occlusion(Graphics* g, int32_t enabled, float radiusMet
 OFG_API void ofg_sky(Graphics* g, const float* color, float ambientLux) {
     g_error.clear();
     clearSky(g);
+    setAureole(g, nullptr);
     g->skybox = Skybox::Builder().color({color[0], color[1], color[2], 1.0f}).build(*g->engine);
     g->scene->setSkybox(g->skybox);
     // One spherical-harmonics band: the same light from every direction, the sky's colour.
@@ -1079,11 +1119,12 @@ Texture* reflectionsOf(Graphics* g, const float* faces, uint32_t size) {
 
 // The sky as a cube map in absolute radiance (cd/m2), six faces in Filament's order (+x, -x, +y, -y, +z, -z),
 // the first row of each the top; and the radiance spherical harmonics the indirect light takes, bands 1 or 3.
-// showSun lets Filament draw the sun's disc from the SUN light. reflectionFaces, when not null, are the faces the glossy
-// reflections are filtered from instead (the sky without the sun's aureole, whose light is the sun's own and would
-// reach shade unshadowed through them); the skybox always draws faces. 0 on failure.
+// showSun lets Filament draw the sun's disc from the SUN light. aureole, when not null, is the sun's aureole, drawn per
+// pixel over the sky (aureole.mat): eight floats, towards the sun (Filament's frame), the radiance at its centre (linear
+// cd/m2), its half radius and its reach in radians. It is in the picture only, not in the faces the reflections are
+// filtered from: its light is the sun's own and would reach shade unshadowed through them. 0 on failure.
 OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, const float* sh,
-                             uint32_t bands, int32_t showSun, const float* reflectionFaces) {
+                             uint32_t bands, int32_t showSun, const float* aureole) {
     g_error.clear();
     if (!faces || !sh || size == 0) { fail("a sky cube with no faces"); return 0; }
     OFG_GUARD(0,
@@ -1104,7 +1145,8 @@ OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, con
     g->skybox = Skybox::Builder().environment(g->skyTexture).showSun(showSun != 0).build(*g->engine);
     g->scene->setSkybox(g->skybox);
     uint8_t used = uint8_t(bands < 1 ? 1 : (bands > 3 ? 3 : bands));
-    g->reflections = reflectionsOf(g, reflectionFaces ? reflectionFaces : faces, size);
+    g->reflections = reflectionsOf(g, faces, size);
+    setAureole(g, aureole);
     g->ambient = IndirectLight::Builder()
         .reflections(g->reflections)
         .radiance(used, reinterpret_cast<const float3*>(sh))
@@ -2006,6 +2048,12 @@ OFG_API void ofg_destroy(Graphics* g) {
     }
     g->engine->destroy(g->fieldInstance);
     g->engine->destroy(g->adaptInstance);
+    if (g->aureoleShown) g->scene->remove(g->aureoleTriangle);
+    g->engine->destroy(g->aureoleTriangle);
+    EntityManager::get().destroy(g->aureoleTriangle);
+    g->engine->destroy(g->aureoleInstance);
+    g->engine->destroy(g->aureoleMaterial);
+    g->engine->destroy(g->aureoleVertices);
     g->engine->destroy(g->fieldMaterial);
     g->engine->destroy(g->adaptMaterial);
     g->engine->destroy(g->triangleVertices);

@@ -7,7 +7,7 @@ namespace OpenFPS.Graphics;
 /// The clear sky (docs/GRAPHICS.md, stage 3 step 2): Preetham, Shirley and Smits's analytic daylight model
 /// (SIGGRAPH 1999, "A Practical Analytic Model for Daylight") at the turbidity of <see cref="Sunlight.ClearSkyTurbidity"/>
 /// for its luminance, in the colour of <see cref="SkyChroma"/>, with the sun's aureole added to the picture
-/// (<see cref="Aureole"/>). Both are worked out for a direction and the sun's, then written as a small cube map
+/// per pixel by the renderer (<see cref="Cube.Aureole"/>). Both are worked out for a direction and the sun's, then written as a small cube map
 /// in absolute radiance (cd/m2) and as the spherical harmonics Filament's indirect light takes. Pure functions,
 /// so tests check the model against its own published zenith-luminance formula.
 /// </summary>
@@ -17,7 +17,7 @@ public static class ClearSky
     /// (Zotti, Wilkie and Purgathofer, WSCG 2007) finds the CIE clear sky best matched at 2.3 to 2.5.</summary>
     public const double Turbidity = Sunlight.ClearSkyTurbidity;
 
-    /// <summary>The cube map's edge in texels: the sky is smooth but for the sun's aureole, which 64 (1.4 degrees a texel) shows past the disc.</summary>
+    /// <summary>The cube map's edge in texels: the sky is smooth and the aureole is drawn per pixel, so the cube only has to hold its gradients (1.4 degrees a texel).</summary>
     public const int CubeSize = 64;
 
     /// <summary>A dark site's natural night sky, cd/m2: 22 magnitudes a square arcsecond (Cinzano, Falchi and
@@ -53,12 +53,13 @@ public static class ClearSky
     /// at this sun): what an open face takes from the sky the town hides, for an albedo of 1. It has only the sun's and the sky's
     /// light: the host zeroes it when the moon is the light.</param>
     /// <param name="HorizontalColour">The sky's colour on a level surface, linear, luminance 1 (zero in a cube made by hand).</param>
-    /// <param name="ReflectionFaces">The faces the glossy reflections are filtered from: <paramref name="Faces"/> without the sun's
-    /// aureole, or null where there is none (then the faces serve). The aureole is the picture's only: its light is in the sun's
-    /// own, which the sun's shadows take out of shade, but light in the reflections reaches shade unshadowed, and filled the
-    /// shade under a car (docs/GRAPHICS.md, "Sky colour and the sun's aureole").</param>
+    /// <param name="Aureole">The sun's aureole, drawn per pixel over the sky by the renderer and not in the faces: eight floats, towards
+    /// the sun in Filament's frame (3), the radiance at its centre in linear cd/m2 (3), its half-brightness radius and its reach
+    /// in radians (2); null with no sun up. It is the picture's only: its light is in the sun's own, which the sun's shadows take
+    /// out of shade, but light in the reflections (filtered from the faces) reaches shade unshadowed, and filled the shade under a
+    /// car (docs/GRAPHICS.md, "Sky colour and the sun's aureole"). Baked into the cube its cusp drew as wobbly rings.</param>
     public sealed record Cube(int Size, float[] Faces, float[] RadianceSh, double HorizontalLux, Vector3 HiddenLight = default,
-                              Vector3 HorizontalColour = default, float[]? ReflectionFaces = null);
+                              Vector3 HorizontalColour = default, float[]? Aureole = null);
 
     /// <summary>
     /// The radiance of a lambertian town lit by the day, linear cd/m2: <see cref="GroundReflectance"/> times the sun's
@@ -74,37 +75,14 @@ public static class ClearSky
     public const double AureoleShare = 0.02;
 
     /// <summary>The aureole's half-brightness radius: the sun's own, 0.27 degrees, so it joins the disc without a step.</summary>
-    private const double AureoleRadius = 0.27 * Math.PI / 180.0;
+    public const double AureoleRadius = 0.27 * Math.PI / 180.0;
 
     /// <summary>The aureole's reach, the angle past which its tail is cut, 20 degrees.</summary>
-    private const double AureoleReach = 20.0 * Math.PI / 180.0;
+    public const double AureoleReach = 20.0 * Math.PI / 180.0;
 
     /// <summary>The flux of a unit-peak aureole, L = 1 / (1 + (g / r)^2), over its reach: sr.</summary>
     private static readonly double AureoleFlux = Math.PI * AureoleRadius * AureoleRadius
         * Math.Log(1.0 + AureoleReach * AureoleReach / (AureoleRadius * AureoleRadius));
-
-    /// <summary>
-    /// The aureole's radiance in a texel, cd/m2: a Lorentzian of the angle from the sun's centre (a haze halo is a power law
-    /// of about -2 round the disc), in the sun's colour, averaged over the texel because a texel is 3 degrees wide and
-    /// the profile falls to half in a quarter of one.
-    /// </summary>
-    private static Vector3 Aureole(Vector3 sunTo, float cx, float cy, int face, int size, Vector3 sunColour, double scale)
-    {
-        float half = 1f / size;
-        Vector3 centre = GameDirection(face, cx, cy);
-        if (Vector3.Dot(centre, sunTo) < Math.Cos(AureoleReach + 0.06)) return Vector3.Zero;
-        const int Steps = 5;
-        double sum = 0.0;
-        for (int a = 0; a < Steps; a++)
-            for (int b = 0; b < Steps; b++)
-            {
-                Vector3 to = GameDirection(face, cx + (a + 0.5f) / Steps * 2f * half - half, cy + (b + 0.5f) / Steps * 2f * half - half);
-                double g = Math.Acos(Math.Clamp(Vector3.Dot(to, sunTo), -1f, 1f));
-                if (g > AureoleReach) continue;
-                sum += 1.0 / (1.0 + g * g / (AureoleRadius * AureoleRadius));
-            }
-        return sunColour * (float)(scale * sum / (Steps * Steps));
-    }
 
     /// <summary>
     /// The clear sky's cube map for a sun direction (towards the sun, unit, game axes), with the sky's radiance
@@ -149,7 +127,6 @@ public static class ClearSky
         Vector3 ground = Vector3.Max(town, Night());
         Vector3 sunColour = Sunlight.Color(Math.Max(0.0, elevation));
         double aureoleScale = elevation > 0.0 ? AureoleShare * Sunlight.DirectNormalLux(elevation) / AureoleFlux : 0.0;
-        float[]? reflections = aureoleScale > 0.0 ? new float[faces.Length] : null;
         for (int face = 0; face < 6; face++)
             for (int row = 0; row < size; row++)
             {
@@ -175,10 +152,6 @@ public static class ClearSky
                         sh[i * 3 + 1] += radiance.Y * weight;
                         sh[i * 3 + 2] += radiance.Z * weight;
                     }
-                    // Only the picture gets the aureole: its light is already in the sun's own illuminance, and the reflections
-                    // (filtered from the faces without it) would carry it into shade.
-                    if (reflections != null) { reflections[at] = radiance.X; reflections[at + 1] = radiance.Y; reflections[at + 2] = radiance.Z; reflections[at + 3] = 1f; }
-                    if (aureoleScale > 0.0 && to.Y > 0f) radiance += Aureole(sunTo, cx, cy, face, size, sunColour, aureoleScale);
                     faces[at] = radiance.X;
                     faces[at + 1] = radiance.Y;
                     faces[at + 2] = radiance.Z;
@@ -186,7 +159,16 @@ public static class ClearSky
             }
         var radianceSh = new float[27];
         for (int i = 0; i < 27; i++) radianceSh[i] = (float)sh[i];
-        return new Cube(size, faces, radianceSh, horizontal, town, skyColour, reflections);
+        // The aureole is the renderer's, per pixel (aureole.mat); its light is in the sun's own illuminance, so the harmonics and the
+        // level figure leave it out as before.
+        float[]? aureole = null;
+        if (aureoleScale > 0.0)
+        {
+            Vector3 toSun = Axes.ToFilament(sunTo);
+            Vector3 peak = sunColour * (float)aureoleScale;
+            aureole = new[] { toSun.X, toSun.Y, toSun.Z, peak.X, peak.Y, peak.Z, (float)AureoleRadius, (float)AureoleReach };
+        }
+        return new Cube(size, faces, radianceSh, horizontal, town, skyColour, aureole);
     }
 
     /// <summary>
