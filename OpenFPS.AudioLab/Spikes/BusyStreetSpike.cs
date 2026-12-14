@@ -521,6 +521,8 @@ public static class BusyStreetSpike
                 double echoWindow = Math.Max(1e-9, clock.Elapsed.TotalSeconds - warmedAt);
                 Say($"traced echoes: {echoes.Runs} traces in {echoWindow:F0} s, {echoes.BusySeconds / echoWindow:F2} cores of thread time, "
                   + $"answer age {echoes.MeanAgeMs:F0} ms on average, {echoes.MaxAgeMs:F0} ms at most (due to finished)");
+                var alive = ThreadCpu.Alive();
+                Say($"threads alive: {alive.Total} ({alive.ByName})");
                 var pool = OpenFPS.Native.Platform.WorkPool.Current;
                 Say("work pool, jobs late of done: " + string.Join(", ", Enum.GetValues<OpenFPS.Native.Platform.JobClass>()
                     .Select(c => $"{c} {pool.Late(c)}/{pool.Completed(c)}")) + $"; failed {pool.Failed}");

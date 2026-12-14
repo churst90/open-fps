@@ -79,6 +79,15 @@ internal sealed class TracedEchoes : IDisposable
     private readonly bool[] _addSnap = new bool[MaxSources];
     private Thread? _thread;
     private volatile bool _running;
+    // Pooled: a host started the WorkPool, so a trace is a Trace job of the pool, due again a refresh after it ends,
+    // and the simulator has one thread (the worker running the job). Not pooled (tests, labs that never started a
+    // pool): a thread of its own and a simulator of two, as before.
+    private readonly bool _pooled;
+    private System.Threading.Timer? _timer;
+    private long _dueAt, _stepStart, _busyTicks;
+    private int _phase, _jobBank;
+    private bool _jobAny;
+    private Vector3 _jobListener;
     private Vector3 _listener;
     private bool _haveScene;
 
@@ -122,6 +131,7 @@ internal sealed class TracedEchoes : IDisposable
     public TracedEchoes(IntPtr context, int sampleRate = 0, int frameSize = 1024, int order = Order, int refreshMs = RefreshMs)
     {
         _refreshMs = refreshMs;
+        _pooled = OpenFPS.Native.Platform.WorkPool.IsStarted;
         if (sampleRate <= 0) sampleRate = OpenFPS.Audio.Fmod.MixerQuality.DefaultRate;
         Context = context; SampleRate = sampleRate; FrameSize = frameSize; TraceOrder = Math.Clamp(order, 1, 3);
         var s = new Phonon.IPLSimulationSettings
@@ -130,7 +140,7 @@ internal sealed class TracedEchoes : IDisposable
             sceneType = SteamAudioScene.TypeFor(context),
             reflectionType = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION,
             maxNumOcclusionSamples = 16, maxNumRays = Rays, numDiffuseSamples = 32,
-            maxDuration = DurationSeconds, maxOrder = TraceOrder, maxNumSources = MaxSources * Banks, numThreads = 2,
+            maxDuration = DurationSeconds, maxOrder = TraceOrder, maxNumSources = MaxSources * Banks, numThreads = _pooled ? 1 : 2,
             rayBatchSize = 16, numVisSamples = 4, samplingRate = sampleRate, frameSize = frameSize,
         };
         if (Phonon.iplSimulatorCreate(context, ref s, out _simulator) != Phonon.IPL_STATUS_SUCCESS)
@@ -161,7 +171,15 @@ internal sealed class TracedEchoes : IDisposable
             Phonon.iplSimulatorCommit(_simulator);
             _haveScene = true;
         }
-        if (_thread == null)
+        if (_pooled)
+        {
+            if (_timer == null)
+            {
+                _running = true;
+                _timer = new System.Threading.Timer(static o => ((TracedEchoes)o!).Due(), this, 0, Timeout.Infinite);
+            }
+        }
+        else if (_thread == null)
         {
             _running = true;
             _thread = new Thread(Loop) { IsBackground = true, Name = "TracedEchoes", Priority = ThreadPriority.BelowNormal };
@@ -208,75 +226,138 @@ internal sealed class TracedEchoes : IDisposable
             try
             {
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                long due = t0;
-                bool ran = false;
                 int bank = _nextBank;
-                bool any = false;
-                Vector3 listener;
-                lock (_gate)
-                {
-                    for (int i = 0; i < MaxSources; i++)
-                    {
-                        any |= _inUse[i];
-                        _atSnap[i] = _at[i];
-                        _addSnap[i] = _pendingAdd[i];
-                        _pendingAdd[i] = false;
-                    }
-                    listener = _listener;
-                }
+                SnapshotRequests(out bool any, out Vector3 listener);
+                bool ran = false;
                 lock (_simGate)
                 {
-                    if (_haveScene && any)
-                    {
-                        IntPtr sim = _simulator;
-                        bool added = false;
-                        for (int i = 0; i < MaxSources; i++)
-                        {
-                            if (!_addSnap[i] || _added[i]) continue;
-                            for (int b = 0; b < Banks; b++) Phonon.iplSourceAdd(_sources[b, i], sim);
-                            added = true;
-                        }
-                        if (added || _dirtyBank[0]) { Phonon.iplSimulatorCommit(sim); _dirtyBank[0] = false; }
-                        for (int i = 0; i < MaxSources; i++) if (_addSnap[i]) _added[i] = true;
-                        for (int i = 0; i < MaxSources; i++)
-                        {
-                            if (!_added[i]) continue;
-                            for (int b = 0; b < Banks; b++)
-                            {
-                                var inputs = new Phonon.IPLSimulationInputs
-                                {
-                                    // The bank being refreshed is traced; the other keeps its IR.
-                                    flags = b == bank ? Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS : 0,
-                                    source = Coord(_atSnap[i]),
-                                    reverbScale0 = 1f, reverbScale1 = 1f, reverbScale2 = 1f,
-                                };
-                                Phonon.iplSourceSetInputs(_sources[b, i], Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref inputs);
-                            }
-                        }
-                        var shared = new Phonon.IPLSimulationSharedInputs
-                        {
-                            listener = Coord(listener), numRays = Rays, numBounces = Bounces,
-                            duration = DurationSeconds, order = TraceOrder, irradianceMinDistance = 1.0f,
-                        };
-                        Phonon.iplSimulatorSetSharedInputs(sim, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref shared);
-                        Phonon.iplSimulatorRunReflections(sim);
-                        ran = true;
-                    }
+                    if (Prepare(bank, any, listener)) { Phonon.iplSimulatorRunReflections(_simulator); ran = true; }
                 }
-                if (ran)
-                {
-                    Interlocked.Increment(ref BankGeneration[bank]);
-                    NewestBank = bank;
-                    _nextBank = bank ^ 1;
-                    long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
-                    LastRunMs = (t1 - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-                    Tally(t1 - t0, t1 - due);
-                    Runs++;
-                }
+                if (ran) Publish(bank, t0, t0, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
             }
             catch (Exception ex) { Serilog.Log.Warning(ex, "Traced echoes: a trace failed."); }
             Thread.Sleep(_refreshMs);
         }
+    }
+
+    /// <summary>Pooled: the refresh has passed, so the next trace is queued. A timer's callback, which only queues.</summary>
+    private void Due()
+    {
+        if (!_running) return;
+        _dueAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        _phase = 0;
+        if (!OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(OpenFPS.Native.Platform.JobClass.Trace, PoolStep, name: "Traced echoes")) _running = false;
+    }
+
+    /// <summary>
+    /// A trace as two steps, each one lease of the pool: the requests, the sources added and every input set (a few
+    /// milliseconds), then the one RunReflections call, which Steam Audio cannot cut and which is the unit of the job.
+    /// Between them the pool may serve a Query job. The next trace is due a refresh after this one ends, as the thread
+    /// slept after each.
+    /// </summary>
+    private bool PoolStep()
+    {
+        bool more = false;
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            if (!_running) return false;
+            if (_phase == 0)
+            {
+                _stepStart = t0; _busyTicks = 0;
+                _jobBank = _nextBank;
+                SnapshotRequests(out _jobAny, out _jobListener);
+                bool ready;
+                lock (_simGate) ready = _running && Prepare(_jobBank, _jobAny, _jobListener);
+                if (ready) { _phase = 1; more = true; }
+            }
+            else
+            {
+                bool ran = false;
+                lock (_simGate)
+                {
+                    if (_running && _simulator != IntPtr.Zero) { Phonon.iplSimulatorRunReflections(_simulator); ran = true; }
+                }
+                _phase = 0;
+                if (ran)
+                {
+                    long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    Publish(_jobBank, _stepStart, _dueAt, _busyTicks + (t1 - t0));
+                }
+            }
+        }
+        catch (Exception ex) { Serilog.Log.Warning(ex, "Traced echoes: a trace failed."); _phase = 0; more = false; }
+        if (more) { _busyTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0; return true; }
+        // Due again a refresh after this one ends, which is also what a trace that found nothing to do waits.
+        try { if (_running) _timer?.Change(_refreshMs, Timeout.Infinite); } catch (ObjectDisposedException) { }
+        return false;
+    }
+
+    /// <summary>Copies the game thread's requests so the trace runs without holding <c>_gate</c>.</summary>
+    private void SnapshotRequests(out bool any, out Vector3 listener)
+    {
+        any = false;
+        lock (_gate)
+        {
+            for (int i = 0; i < MaxSources; i++)
+            {
+                any |= _inUse[i];
+                _atSnap[i] = _at[i];
+                _addSnap[i] = _pendingAdd[i];
+                _pendingAdd[i] = false;
+            }
+            listener = _listener;
+        }
+    }
+
+    /// <summary>Caller holds <c>_simGate</c>. Adds new sources and sets every input; false if there is nothing to trace.</summary>
+    private bool Prepare(int bank, bool any, Vector3 listener)
+    {
+        if (!_haveScene || !any || _simulator == IntPtr.Zero) return false;
+        IntPtr sim = _simulator;
+        bool added = false;
+        for (int i = 0; i < MaxSources; i++)
+        {
+            if (!_addSnap[i] || _added[i]) continue;
+            for (int b = 0; b < Banks; b++) Phonon.iplSourceAdd(_sources[b, i], sim);
+            added = true;
+        }
+        if (added || _dirtyBank[0]) { Phonon.iplSimulatorCommit(sim); _dirtyBank[0] = false; }
+        for (int i = 0; i < MaxSources; i++) if (_addSnap[i]) _added[i] = true;
+        for (int i = 0; i < MaxSources; i++)
+        {
+            if (!_added[i]) continue;
+            for (int b = 0; b < Banks; b++)
+            {
+                var inputs = new Phonon.IPLSimulationInputs
+                {
+                    // The bank being refreshed is traced; the other keeps its IR.
+                    flags = b == bank ? Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS : 0,
+                    source = Coord(_atSnap[i]),
+                    reverbScale0 = 1f, reverbScale1 = 1f, reverbScale2 = 1f,
+                };
+                Phonon.iplSourceSetInputs(_sources[b, i], Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref inputs);
+            }
+        }
+        var shared = new Phonon.IPLSimulationSharedInputs
+        {
+            listener = Coord(listener), numRays = Rays, numBounces = Bounces,
+            duration = DurationSeconds, order = TraceOrder, irradianceMinDistance = 1.0f,
+        };
+        Phonon.iplSimulatorSetSharedInputs(sim, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref shared);
+        return true;
+    }
+
+    /// <summary>A trace has finished: its bank is the newest and the other is next. <paramref name="busy"/> is the thread time it took.</summary>
+    private void Publish(int bank, long started, long due, long busy)
+    {
+        Interlocked.Increment(ref BankGeneration[bank]);
+        NewestBank = bank;
+        _nextBank = bank ^ 1;
+        long end = System.Diagnostics.Stopwatch.GetTimestamp();
+        LastRunMs = (end - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        Tally(busy, end - due);
+        Runs++;
     }
 
     /// <summary>The latest IR for a slot. Mixer thread; Steam Audio double-buffers it.</summary>
@@ -305,6 +386,7 @@ internal sealed class TracedEchoes : IDisposable
     public void Dispose()
     {
         _running = false;
+        _timer?.Dispose();
         OpenFPS.Audio.Core.Shutdown.Join(_thread, "TracedEchoes thread", 2000);
         _live = false;
         lock (_simGate)

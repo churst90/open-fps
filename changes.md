@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-13
+- **The traced echoes run on the shared pool (2026-12-13, stage 1 step 9 of the bake plan).** `TracedEchoes` traced on a
+  thread of its own with a two-thread simulator. With the host's pool started it is now a stepped Trace job (prepare,
+  then the one `RunReflections` call, a Trace lease each), due again 125 ms after the last trace ended, and the simulator
+  has one thread. The thread is gone; with no pool started (tests, some labs) it is as before. On the busy street the
+  echoes' answers are about 3 ms older on average (13 to 16 ms, of a 125 ms refresh) because one thread traces a little
+  slower than two; the pool's Trace jobs were never late. `WorkPool.IsStarted` says whether a host started the pool.
+  `--busy-street` now prints the traced echoes' traces, thread time and answer age, the pool's late jobs per class and
+  the threads alive. Nothing stored or rendered moves; wire hash and door fingerprint are unchanged.
 - **The tail read-back reads the simulator's buffer instead of convolving it (2026-12-13, stage 1 of the bake plan).**
   Each trace of `TracedReverb` and each source of `LateField` got its samples out of Steam Audio by running an impulse
   through a private reflection effect, which costs its partitions squared: 375 blocks of 256 for the 2 s result, 111 ms

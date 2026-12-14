@@ -37,6 +37,24 @@ public static class ThreadCpu
         return by;
     }
 
+    /// <summary>The threads alive now by group name, and their total.</summary>
+    public static (int Total, string ByName) Alive()
+    {
+        var by = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (!Directory.Exists("/proc/self/task")) return (0, "");
+        foreach (var task in Directory.EnumerateDirectories("/proc/self/task"))
+        {
+            string stat;
+            try { stat = File.ReadAllText(Path.Combine(task, "stat")); }
+            catch (IOException) { continue; }
+            int open = stat.IndexOf('('), close = stat.LastIndexOf(')');
+            if (open < 0 || close < open) continue;
+            string name = Regex.Replace(stat[(open + 1)..close], @"[\d#]+", "").Trim();
+            by[name] = by.GetValueOrDefault(name) + 1;
+        }
+        return (by.Values.Sum(), string.Join(", ", by.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}")));
+    }
+
     /// <summary>A table of the cores each group used between two readings over <paramref name="seconds"/> of wall
     /// time, the busiest first, with the process's total.</summary>
     public static string Between(Dictionary<string, double> before, Dictionary<string, double> after, double seconds)
