@@ -367,9 +367,9 @@ The tests allow the circular's two significant figures and its whole-degree prin
 degrees, 10 per cent at the horizon, 45 per cent at -10 where the printed degree moves the value; 10 per cent for
 the moon). The brighter body takes Filament's one shadowed sun light.
 
-**The clear sky.** Preetham, Shirley and Smits (SIGGRAPH 1999) at turbidity 2.5: the model was fitted for 2 to 6,
+**The clear sky.** Preetham, Shirley and Smits (SIGGRAPH 1999) at turbidity 2.5, for its luminance (colour and aureole are below): the model was fitted for 2 to 6,
 and Zotti, Wilkie and Purgathofer (WSCG 2007) find the CIE clear sky best matched at 2.3 to 2.5. Its zenith
-luminance is 2,646 cd/m2 at 10 degrees, 5,916 at 45 and 14,467 at 80. A 32-texel-a-face cube map (under a degree a
+luminance is 2,646 cd/m2 at 10 degrees, 5,916 at 45 and 14,467 at 80. A 64-texel-a-face cube map (1.4 degrees a
 texel) in absolute radiance and its nine radiance harmonics are made on a niced thread; the first row is the
 top of the face, as Filament's cubemap reader takes it. The sun's disc is Filament's, from the SUN light. The
 sky's own horizontal illuminance at the horizon is 10,654 lux and about 26,000 at equinox noon. The C face's
@@ -582,10 +582,39 @@ Winter noon (11 Dec 13:00, Main Street), before and after:
 
 The cube is 29 % dimmer, so the exposure rises a fifth of a stop: the sky is a little darker as drawn and the street a
 little brighter. Dusk and civil twilight fall to the real figures (a clear sunset is a few hundred lux, civil twilight
-about 3.4). The sky's own pale blue is Preetham's chromaticity, not the level: its blue to red is about 2.0 in linear
-light at this sun, which the shade inherits (a shaded floor is lit by the sky alone). That is a colour question, not this law's; the
-level fix leaves the shade's colour as it was, and a colour change would need a sourced model of its own (Perez's
-all-weather distribution or measured clear-sky chromaticity) to be fixed by the same method.
+about 3.4). The sky's own pale blue was Preetham's chromaticity, not the level: its blue to red was about 2.0 in linear
+light at this sun, which the shade inherits (a shaded floor is lit by the sky alone). That colour question was taken on
+2026-12-13 ("Sky colour and the sun's aureole"): the colour is now a physical reference's.
+
+### Sky colour and the sun's aureole (2026-12-13)
+
+Two faults in the daytime picture at 13:00 on 1 January (sun 21 degrees up): the horizon was peach, as at five in the
+afternoon, and the sun was a flat white disc like the moon's, with no brightening of the sky round it.
+
+Both had one cause. The cube is sampled in Filament's frame, whose z is the game's reversed (`Axes`), and `ClearSky.Make`
+worked the sky out for a game-axes sun in that frame: the bright, warm sun side of the sky was at the north while the
+sun's disc (Filament's, from the SUN light, which is converted) stood in the south. Looking at the sun saw the sky's
+far side, looking north saw its sun side with the horizon warm: a peach band at one o'clock, and nothing round the
+disc. A 100-times aureole put in the cube showed first as a blotch behind the viewer. The cube's texels (and the glow of
+the town's lamps) are now read through `GameDirection`; the harmonics keep Filament's direction, which is the one their
+basis is in. The harmonics, and so the sky's light on walls, were mirrored the same way.
+
+Second, Preetham's chromaticity is too warm and saturated toward the horizon at a sun a few tens of degrees up (Hosek
+and Wilkie 2012 make the same complaint): rendered unchanged its sun side is 1.36/0.93/0.60 in linear sRGB at luminance 1
+at 21 degrees, and its zenith 0.63/1.02/1.90. A physical reference (single and second-order scattering in Rayleigh air,
+the clear day's haze, ozone and a ground of albedo 0.15, `tools/sky_chroma.py`) gives 1.06/1.01/0.72 toward the sun at the
+horizon, 0.94/1.02/1.02 away from it and 0.78/1.00/1.65 at the zenith (x 0.266 y 0.272, near measured clear zeniths), and
+the same orange toward a sun at 5 degrees (1.45/0.95/0.19 in single scattering, as Preetham's), so dawn and dusk stay
+orange. `SkyChroma` (a generated table by sun height, view height and bearing from the sun, linearly interpolated) now
+gives the colour and the Preetham distribution only the luminance, which it fits well.
+
+The sun's disc stays Filament's. The cube adds the aureole: a Lorentzian in the angle from the sun's centre, half
+brightness at the disc's own radius (0.27 degrees), cut at 20 degrees, in the sun's colour, holding 2 per cent of the
+direct beam (circumsolar ratios of 1 to 5 per cent at this turbidity, Grether, Hunt and Wahlig 1976; Buie, Dey and Bhatt
+2003): 3e5 cd/m2 at 1 degree from the disc, where Buie's profile puts about 5e5. It is in the picture only: the sun's
+illuminance already holds that light, so the harmonics and the level figure leave it out. A texel is averaged over 25
+samples because the profile falls to half in a fifth of one. The cube is 64 a face instead of 32 because the skybox samples
+it without filtering, so 32 drew the halo in 2.8-degree squares; a new sky costs the render thread 7.8 ms against 4.7.
 
 ### Covered spaces by day, as built (2026-12-11)
 

@@ -356,6 +356,8 @@ OpenFPS.Graphics/Renderer.cs	Graphics
 OpenFPS.Graphics/RimFaces.cs	Graphics	
 OpenFPS.Graphics/Scene.cs	Graphics	
 OpenFPS.Graphics/Shapes.cs	Graphics	
+OpenFPS.Graphics/SkyChroma.cs	Graphics	
+OpenFPS.Graphics/SkyChromaLookup.cs	Graphics	
 OpenFPS.Graphics/SkyDiffuse.cs	Graphics	
 OpenFPS.Graphics/SkyMap.cs	Graphics	
 OpenFPS.Graphics/SkyView.cs	Graphics	
