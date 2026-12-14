@@ -26,6 +26,9 @@ public sealed partial class VehicleSystem
     /// 1.8 cm across a path, so a tick of it must stay under that (1.7 cm at 0.5 m/s; 0.8 was 2.7).</summary>
     private const float DriftBack = 0.5f;
 
+    /// <summary>How fast a lean towards a vehicle on a crossing's road is taken back, metres per second: quick, but under the step a tick may take.</summary>
+    private const float OffRoadEase = 2f;
+
     private const int ApartPasses = 40;
 
     /// <summary>Nearer than this, metres, two walkers are on one spot: which way they lie from each other is rounding, so ids decide.</summary>
@@ -40,6 +43,8 @@ public sealed partial class VehicleSystem
     private Vector2[] _folkBase = Array.Empty<Vector2>();
     private Vector2[] _folkAt = Array.Empty<Vector2>();
     private Vector2[] _folkAcross = Array.Empty<Vector2>();
+    private Vector2[] _folkToVehicle = Array.Empty<Vector2>();
+    private float[] _folkMayLean = Array.Empty<float>();
     private bool[] _folkHeld = Array.Empty<bool>();
     private int[] _folkOrder = Array.Empty<int>();
 
@@ -86,7 +91,30 @@ public sealed partial class VehicleSystem
             var side = _folkAt[i] - _folkBase[i];
             float len = side.Length();
             if (len > MostSidestep) _folkAt[i] = _folkBase[i] + side * (MostSidestep / len);
+            // Out on a crossing's road nobody is stepped towards a vehicle: the driver stopped for the crossing judged it from where
+            // the day has the walker and has only a little to spare. Away from the vehicle is still free, and the one beside makes room.
+            var toward = _folkToVehicle[i];
+            if (toward != Vector2.Zero)
+            {
+                float into = Vector2.Dot(_folkAt[i] - _folkBase[i], toward);
+                if (into > _folkMayLean[i]) _folkAt[i] -= toward * (into - _folkMayLean[i]);
+            }
         }
+    }
+
+    private Vector2 TowardNearVehicle(World world, string mapId, Vector2 from)
+    {
+        Vector2 best = Vector2.Zero;
+        float bestD2 = 16f;
+        foreach (var v in _vehicles)
+        {
+            if (v.IsWalker || v.Gone || v.MapId != mapId || !world.IsAlive(v.Entity)) continue;
+            var p = world.Get<Transform>(v.Entity).Position;
+            var to = new Vector2(p.X, p.Z) - from;
+            float d2 = to.LengthSquared();
+            if (d2 < bestD2 && d2 > 1e-6f) { bestD2 = d2; best = to / MathF.Sqrt(d2); }
+        }
+        return best;
     }
 
     /// <summary>Puts every walker back on the line it walks, before the day moves them (the sidestep is made again each tick).</summary>
@@ -120,7 +148,7 @@ public sealed partial class VehicleSystem
         {
             int size = Math.Max(n, _folkBase.Length * 2);
             _folkBase = new Vector2[size]; _folkAt = new Vector2[size]; _folkAcross = new Vector2[size];
-            _folkHeld = new bool[size]; _folkOrder = new int[size];
+            _folkToVehicle = new Vector2[size]; _folkMayLean = new float[size]; _folkHeld = new bool[size]; _folkOrder = new int[size];
         }
         for (int i = 0; i < n; i++)
         {
@@ -134,6 +162,9 @@ public sealed partial class VehicleSystem
             v.SidePrev = Vector2.Zero;
             _folkAt[i] = _folkBase[i] + prev;
             _folkHeld[i] = world.Has<DeadComponent>(v.Entity) || world.Has<FrozenComponent>(v.Entity);
+            _folkToVehicle[i] = v.OnCarriageway ? TowardNearVehicle(world, mapId, _folkBase[i]) : Vector2.Zero;
+            // What they already leant that way eases off quickly but not in one step; more of it is refused.
+            _folkMayLean[i] = MathF.Max(0f, Vector2.Dot(prev, _folkToVehicle[i]) - OffRoadEase * dt);
             var along = new Vector2(v.To.X - v.From.X, v.To.Z - v.From.Z);
             along = along.LengthSquared() > 1e-6f ? Vector2.Normalize(along) : Vector2.UnitX;
             // The same side of the line whichever way it is walked.
@@ -200,10 +231,10 @@ public sealed partial class VehicleSystem
                 float dist = rel.Length();
                 if (dist >= D) continue;
                 var dir = dist > 1e-4f ? rel / dist : _folkAcross[lo];
+                float push = D - dist;
                 float wLo = _folkHeld[lo] ? 0f : 1f, wHi = _folkHeld[hi] ? 0f : 1f;
                 float share = wLo + wHi;
                 if (share == 0f) continue;
-                float push = D - dist;
                 _folkAt[lo] -= dir * (push * wLo / share);
                 _folkAt[hi] += dir * (push * wHi / share);
                 moved = true;

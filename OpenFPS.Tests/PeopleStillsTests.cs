@@ -45,7 +45,7 @@ public class PeopleStillsTests(ITestOutputHelper output)
                                                  Human.BoneCount, Human.BoneParts.ToArray());
         var joints = human.PartJoints();
         var pose = phase is { } f
-            ? new WorldPicture.Walk(HumanWalk.Parts(BodyPose.Walking(f, Gait.StepLength(1.4f), HumanWalk.LawHeight(joints)), joints))
+            ? new WorldPicture.Walk(HumanWalk.Parts(BodyPose.Walking(f, Gait.StepLength(1.4f, Gait.LegOf(person.Metres)), HumanWalk.LawHeight(joints)), joints))
             : new WorldPicture.Walk(HumanWalk.Parts(BodyPose.Standing(), joints));
         var bodies = new[] { new WorldPicture.Body(1, shape, Human.Materials, Vector3.Zero, Quaternion.Identity, Ready: ready, Walk: pose) };
         var picture = new WorldPicture { Runner = work => work() };
