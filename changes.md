@@ -7,6 +7,20 @@
   RP-20 range 2 to 20 lux): the deck throws up 14 to 25 lux where it threw 68 to 87, and columns, decks, ceilings and
   cars show. Day view outside the garage is pixel-identical. Wire hash and door fingerprint do not move; no lib change.
   Not yet judged by Cody's eye. See docs/GRAPHICS.md.
+- **The city bus at night: a saloon behind the glass (2026-12-14).** Two faults seen at the garage. The front looked
+  open and the garage showed through it because the windscreen and side windows are glass holes (no inside face)
+  and the saloon behind them was empty with a near-black underbody lining: nothing opaque stood behind the glass
+  but a low dash wall, so the street showed through. The body looked nearly black because the white paint
+  (albedo 0.78) was backlit by the garage and the street-lamp spots do not reach its side: that is the garage
+  lighting and exposure, left to the agent on it. A vehicle whose side windows run 6 m or more now has a saloon
+  (`MeasuredBody.SaloonOf`, no bus-only case, so the school bus has it too): a mid-grey liner on each wall (the lower band at 0.35 of the
+  upper's light), a light strip along each side of the ceiling, seat rows and poles, ending at a bulkhead 1.8 m behind the
+  front so the windscreen shows a dark cab. Emissive surfaces, not lights, so nothing
+  leaks through walls and the GPU cost is 6 more boxes per bus. The strips give 130 lx on the floor (Georgia DOAS
+  Cat 2 Transit Bus Specification, seating area lighting: 15 fc = 161 lx at the seat, aisle 10 fc = 108 lx), at
+  0.45 utilisation, 4000 K; the liner shines at 108 lx times albedo 0.3 over pi (20.6 cd/m2). By day the liner is
+  there and nothing shines. Cars have no saloon. Client graphics only: no native change, wire hash and door
+  fingerprint do not move. Stills in ~/.cache/openfps-build/busfront-out. See docs/GRAPHICS.md.
 - **Skin gloss (2026-12-14, graphics stage 7, step 5).** Skin roughness 0.5 to 0.63 (alpha 0.25 to 0.40; Weyrich et al.
   2006 Torrance-Sparrow m, mesh without pores): under a lamp and a headlamp the brightest head pixel falls 20 % and
   the spot is 3 times wider, so the small mirror-like spots become a broad sheen. Reflectance and colours unchanged.

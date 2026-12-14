@@ -69,8 +69,19 @@ public static class CarFittings
         public Vector3 Centre => Base + new Vector3(0f, Size.Y / 2f, 0f);
     }
 
-    /// <summary>A body's fittings.</summary>
-    public sealed record Fit(IReadOnlyList<Lamp> Lamps, Bar Roof, IReadOnlyList<DoorPanel> Doors)
+    /// <summary>One lit surface of a passenger saloon, in the body's frame: a ceiling light strip, a liner panel
+    /// (a side wall or the back wall) seen through the windows. Centre and full size.</summary>
+    public readonly record struct SaloonPanel(Vector3 At, Vector3 Size, SaloonKind Kind);
+
+    /// <summary>What a saloon panel is: a ceiling light strip, a wall liner (upper, lower), a seat back, a grab rail or pole.</summary>
+    public enum SaloonKind { Strip, Liner, LinerLow, Seat, Rail }
+
+    /// <summary>A passenger saloon's lit surfaces, with the floor they light: its width and length, m.</summary>
+    public sealed record Saloon(IReadOnlyList<SaloonPanel> Panels, float Width, float Length);
+
+    /// <summary>A body's fittings. <paramref name="Saloon"/> is a passenger saloon's lit surfaces (a bus's), null for a
+    /// body that has none.</summary>
+    public sealed record Fit(IReadOnlyList<Lamp> Lamps, Bar Roof, IReadOnlyList<DoorPanel> Doors, Saloon? Saloon = null)
     {
         /// <summary>Whether it has amber indicators at the back; without, its tail lamps flash for a turn.</summary>
         public bool RearIndicators { get; } = Lamps.Any(l => l.Kind == LampKind.Indicator && l.At.Z < 0f);
