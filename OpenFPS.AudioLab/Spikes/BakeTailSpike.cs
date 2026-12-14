@@ -51,6 +51,9 @@ public static partial class BakeTailSpike
             case "readback": return ReadBackMode(env, outDir, args);
             case "live": return LiveMode(env, outDir, args);
             case "baked": return BakedMode(env, outDir, args);
+            case "make": return MakeMode(env, outDir, args);
+            case "sabake": return SaBakeMode(env, outDir, args);
+            case "cells": return CellsMode(env, outDir, args);
             case "reach": return ReachMode(env, outDir, args);
             default: Console.WriteLine("mode= grid|cost|live|baked|reach|readback"); return 1;
         }

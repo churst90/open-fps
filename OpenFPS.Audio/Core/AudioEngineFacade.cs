@@ -512,6 +512,14 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         => (_provider as OpenFPS.Audio.Fmod.FmodAudioProvider)?.TracedReverbStatus()
            ?? "No trace yet — the scene is still being built.";
 
+    /// <summary>Turns the baked tail on or off (/bakedtail); the cells are where OPENFPS_TAIL_BAKE says.</summary>
+    public void SetTailBake(bool on) => Options.TailBakeOn = on;
+
+    /// <summary>The /bakedtail readout (FmodAudioProvider.TailBakeStatus).</summary>
+    public string TailBakeStatus()
+        => (_provider as OpenFPS.Audio.Fmod.FmodAudioProvider)?.TailBakeStatus()
+           ?? "No trace yet — the scene is still being built.";
+
     /// <summary>The /echoes readout (FmodAudioProvider.TracedEchoesStatus).</summary>
     public string TracedEchoesStatus()
         => (_provider as OpenFPS.Audio.Fmod.FmodAudioProvider)?.TracedEchoesStatus()

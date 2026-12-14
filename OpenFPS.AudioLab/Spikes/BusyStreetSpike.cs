@@ -152,6 +152,7 @@ public static class BusyStreetSpike
         // The pool the game starts first, so the census and the jobs see the same workers.
         OpenFPS.AudioLab.Spikes.LabPool.Start();
         var facade = new AudioEngineFacade(provider, paths: new AudioDataPaths(sounds, null, null));
+        if (Arg(args, "bake") == "on") facade.SetTailBake(true);
         facade.InitializeSteppedByHand(sounds);
         if (!facade.IsInitialized) { Console.WriteLine("FAIL: provider init failed"); return 1; }
         var player = new LocalPlayerState { Position = feet, Yaw = yawDeg * MathF.PI / 180f };
@@ -555,6 +556,8 @@ public static class BusyStreetSpike
             Say($"audio update: {audio.LabCommandsRun} command(s), waited {audio.LabCommandWaitMeanMs:F2} ms each "
               + $"({audio.LabCommandWaitLastMs:F2} ms last, {audio.LabCommandWaitWorstMs:F1} ms at most) between the "
               + "loop's call and the pass that applied it");
+            Say($"tail bake: {facade.TailBakeStatus()}");
+            Say($"reverb: {facade.TracedReverbStatus()}");
             audio.Dispose();
             facade.Dispose();
         }

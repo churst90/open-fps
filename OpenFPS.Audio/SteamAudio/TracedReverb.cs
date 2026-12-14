@@ -279,6 +279,35 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>Lab only: when set (nine arrays of <see cref="IrSize"/>), each read-back also keeps every
     /// ambisonic channel, not only the omni channel and the first-order three the tail uses.</summary>
     public float[][]? CaptureChannels;
+    /// <summary>Lab only: ask the simulator for baked reflections at <see cref="LabBakedType"/> /
+    /// <see cref="LabBakedVariation"/> from the probe batch <see cref="LabAddProbeBatch"/> gave it, instead of
+    /// tracing (--bake-tail mode=sabake). The read-back is the game's.</summary>
+    public bool LabBaked;
+    public int LabBakedType = Phonon.IPL_BAKEDDATATYPE_REFLECTIONS, LabBakedVariation = Phonon.IPL_BAKEDDATAVARIATION_REVERB;
+
+    /// <summary>Lab only: attaches a baked probe batch to this trace's simulator.</summary>
+    internal void LabAddProbeBatch(IntPtr batch)
+    {
+        lock (_gate)
+        {
+            if (_simulator == IntPtr.Zero || batch == IntPtr.Zero) return;
+            Phonon.iplSimulatorAddProbeBatch(_simulator, batch);
+            Phonon.iplSimulatorCommit(_simulator);
+        }
+    }
+
+    private bool _bakeNow;
+
+    private void MarkBaked(ref Phonon.IPLSimulationInputs inputs)
+    {
+        if (!LabBaked && !_bakeNow) return;
+        inputs.baked = 1;
+        inputs.bakedDataIdentifier = new Phonon.IPLBakedDataIdentifier
+        {
+            type = LabBaked ? LabBakedType : Phonon.IPL_BAKEDDATATYPE_REFLECTIONS,
+            variation = LabBaked ? LabBakedVariation : Phonon.IPL_BAKEDDATAVARIATION_REVERB,
+        };
+    }
 
     /// <summary>Lab only, <see cref="Manual"/>: one trace from <paramref name="at"/> and its read-back (the omni
     /// channel, returned, and <see cref="CaptureChannels"/>). The simulation's milliseconds are in
@@ -302,6 +331,7 @@ internal sealed class TracedReverb : IDisposable
                 reverbScale0 = 1f, reverbScale1 = 1f, reverbScale2 = 1f,
                 hybridReverbTransitionTime = DurationSeconds, hybridReverbOverlapPercent = 0.25f,
             };
+            MarkBaked(ref inputs);
             foreach (var r in _readers)
                 if (r != IntPtr.Zero) Phonon.iplSourceSetInputs(r, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref inputs);
             Phonon.iplSimulatorSetSharedInputs(_simulator, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref shared);
@@ -441,6 +471,7 @@ internal sealed class TracedReverb : IDisposable
                 lock (_gate)
                 {
                     if (!_haveScene) { Thread.Sleep(_refreshMs); continue; }
+                    _bakeNow = Bake != null && Bake.Use(_simulator, at);
                     var coord = Coord(at);
                     var shared = new Phonon.IPLSimulationSharedInputs
                     {
@@ -454,6 +485,7 @@ internal sealed class TracedReverb : IDisposable
                         reverbScale0 = 1f, reverbScale1 = 1f, reverbScale2 = 1f,
                         hybridReverbTransitionTime = DurationSeconds, hybridReverbOverlapPercent = 0.25f,
                     };
+                    MarkBaked(ref inputs);
                     AddWantedReaders();
                     if (_readersDirty) { Phonon.iplSimulatorCommit(_simulator); _readersDirty = false; }
                     foreach (var r in _readers)
@@ -470,68 +502,7 @@ internal sealed class TracedReverb : IDisposable
                 {
                     long x0 = System.Diagnostics.Stopwatch.GetTimestamp();
                     _pool.Reclaim();
-                    if (ReadBack() is { } w)
-                    {
-                        LastReadBack = w;
-                        System.Numerics.Vector3[]? dirs = null;
-                        if (_axesKnown)
-                        {
-                            if (_directions == null)
-                            {
-                                _directions = new System.Numerics.Vector3[DiffuseBranch.Count];
-                                for (int d = 0; d < _directions.Length; d++) _directions[d] = DiffuseTail.Direction(d);
-                            }
-                            dirs = _directions;
-                        }
-                        bool sceneChanged = _sceneChanged;
-                        _sceneChanged = false;
-                        if (Lab.RawTail || KeepRaw)
-                        {
-                            // Each trace's own samples (the lab's raw tail), fresh: the lab keeps them.
-                            SdmTailIr? rawSdm = null;
-                            LateTailIr rawLate;
-                            if (dirs != null)
-                            {
-                                rawSdm = SdmTailIr.Build(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, SampleRate, FrameSize);
-                                FillLateShares(_lateCov, rawSdm.LateShare);
-                                rawLate = LateTailIr.Build(w, SampleRate, FrameSize, MaxLatePartitions,
-                                                           SdmTailIr.EndFadeStart, SdmTailIr.EndFadeEnd);
-                            }
-                            else rawLate = LateTailIr.Build(w, SampleRate, FrameSize, MaxLatePartitions);
-                            RawLateSdm = rawSdm; RawLate = rawLate;
-                            if (Lab.RawTail) { PublishLateSdm(rawSdm); PublishLate(rawLate); PublishDiffuseLate(null); }
-                        }
-                        if (!Lab.RawTail)
-                        {
-                            // The tail as energy, averaged, through fixed noise (SmoothTail), from the
-                            // first reflection on, less what the placed copies carry (EarlyCopies).
-                            long s0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                            _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
-                            _smooth.FromFiftyMs = Lab.TailFromFiftyMs;
-                            var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
-                            _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, place, sceneChanged, copies);
-                            if (dirs != null)
-                            {
-                                var sdm = _smooth.BuildDirectional(FrameSize, _pool);
-                                FillLateShares(_smooth.Cov, sdm.LateShare);
-                                var field = Lab.OneChannelLate ? null
-                                    : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, IrSize, DiffuseBranch.Count), _pool);
-                                var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: true, _pool);
-                                PublishLateSdm(sdm);
-                                PublishDiffuseLate(field);
-                                PublishLate(late);
-                            }
-                            else
-                            {
-                                var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: false, _pool);
-                                PublishLateSdm(null);
-                                PublishDiffuseLate(null);
-                                PublishLate(late);
-                            }
-                            LastSmoothMs = (System.Diagnostics.Stopwatch.GetTimestamp() - s0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-                        }
-                        if (Lab.ProbeSeconds > 0f) PublishProbe(Lab.ProbeSeconds);
-                    }
+                    if (ReadBack() is { } w) PublishTrace(w, at, place);
                     LastExtractMs = (System.Diagnostics.Stopwatch.GetTimestamp() - x0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 }
             }
@@ -540,6 +511,87 @@ internal sealed class TracedReverb : IDisposable
             _wake.Wait(_refreshMs);
             _wake.Reset();
         }
+    }
+
+    /// <summary>
+    /// The listener's tail answered from a baked cell instead of a trace (stage 3, step 1), or null: trace
+    /// live, as before. Set by <see cref="TracedReverbSet"/>; the trace's thread calls it, never the mixer.
+    /// </summary>
+    public TailBakeReader? Bake { get; set; }
+    /// <summary>The tail as energy, averaged, through fixed noise (SmoothTail), from the first reflection on,
+    /// less what the placed copies carry (EarlyCopies); or the lab's raw parts. Tracer thread.</summary>
+    private void PublishTrace(float[] w, System.Numerics.Vector3 at, int place)
+    {
+        LastReadBack = w;
+        System.Numerics.Vector3[]? dirs = null;
+        if (_axesKnown)
+        {
+            if (_directions == null)
+            {
+                _directions = new System.Numerics.Vector3[DiffuseBranch.Count];
+                for (int d = 0; d < _directions.Length; d++) _directions[d] = DiffuseTail.Direction(d);
+            }
+            dirs = _directions;
+        }
+        bool sceneChanged = _sceneChanged;
+        _sceneChanged = false;
+        if (Lab.RawTail || KeepRaw)
+        {
+            // Each trace's own samples (the lab's raw tail), fresh: the lab keeps them.
+            SdmTailIr? rawSdm = null;
+            LateTailIr rawLate;
+            if (dirs != null)
+            {
+                rawSdm = SdmTailIr.Build(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, SampleRate, FrameSize);
+                FillLateShares(_lateCov, rawSdm.LateShare);
+                rawLate = LateTailIr.Build(w, SampleRate, FrameSize, MaxLatePartitions,
+                                           SdmTailIr.EndFadeStart, SdmTailIr.EndFadeEnd);
+            }
+            else rawLate = LateTailIr.Build(w, SampleRate, FrameSize, MaxLatePartitions);
+            RawLateSdm = rawSdm; RawLate = rawLate;
+            if (Lab.RawTail) { PublishLateSdm(rawSdm); PublishLate(rawLate); PublishDiffuseLate(null); }
+        }
+        if (!Lab.RawTail)
+        {
+            // The tail as energy, averaged, through fixed noise (SmoothTail), from the first reflection on,
+            // less what the placed copies carry (EarlyCopies).
+            long s0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
+            _smooth.FromFiftyMs = Lab.TailFromFiftyMs;
+            var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
+            _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, place, sceneChanged, copies);
+            if (dirs != null)
+            {
+                var sdm = _smooth.BuildDirectional(FrameSize, _pool);
+                FillLateShares(_smooth.Cov, sdm.LateShare);
+                var field = Lab.OneChannelLate ? null
+                    : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, IrSize, DiffuseBranch.Count), _pool);
+                var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: true, _pool);
+                PublishLateSdm(sdm);
+                PublishDiffuseLate(field);
+                PublishLate(late);
+            }
+            else
+            {
+                var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: false, _pool);
+                PublishLateSdm(null);
+                PublishDiffuseLate(null);
+                PublishLate(late);
+            }
+            LastSmoothMs = (System.Diagnostics.Stopwatch.GetTimestamp() - s0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        }
+        if (Lab.ProbeSeconds > 0f) PublishProbe(Lab.ProbeSeconds);
+    }
+
+    /// <summary>The first-order axes and the sphere's gains, measured once from the encoder (a lab's read-back
+    /// or a baked answer may be the first thing this trace does).</summary>
+    private void EnsureAxes()
+    {
+        if (_axesKnownChecked) return;
+        (_ax1, _ax2, _ax3) = AmbiAxes.Calibrate(Context, SampleRate);
+        CalibrateSphere();
+        _axesKnown = _ax1 != System.Numerics.Vector3.Zero || _ax2 != System.Numerics.Vector3.Zero || _ax3 != System.Numerics.Vector3.Zero;
+        _axesKnownChecked = true;
     }
 
     /// <summary>The latest traced IR, for the effect. Mixer thread; Steam Audio double-buffers it.</summary>
@@ -569,13 +621,7 @@ internal sealed class TracedReverb : IDisposable
     private float[]? ReadBack()
     {
         if (!TryGetParams(ExtractReader, out var prm)) return null;
-        if (!_axesKnownChecked)
-        {
-            (_ax1, _ax2, _ax3) = AmbiAxes.Calibrate(Context, SampleRate);
-            CalibrateSphere();
-            _axesKnown = _ax1 != System.Numerics.Vector3.Zero || _ax2 != System.Numerics.Vector3.Zero || _ax3 != System.Numerics.Vector3.Zero;
-            _axesKnownChecked = true;
-        }
+        EnsureAxes();
         int need = IrSize / FrameSize * FrameSize;
         if (_readBack == null || _readBack.Length != need) _readBack = new float[need];
         // The first-order channels are the tracer's own and every sample is written: kept.
@@ -771,6 +817,12 @@ internal sealed class TracedReverbSet
     public int MixerRate { get; set; } = OpenFPS.Audio.Fmod.MixerQuality.DefaultRate;
     /// <summary>The lab's levers on that world, which every trace made here is made with (the mixer's).</summary>
     public OpenFPS.Sound.Core.LabLevers Lab { get; set; } = new();
+    /// <summary>The world's options: where the baked tail's cells are and whether they answer (/bakedtail).</summary>
+    public OpenFPS.Audio.Core.AudioWorldOptions? Options { get; set; }
+    /// <summary>The bake the listener's trace reads, made from <see cref="Options"/>; null without a folder.</summary>
+    private TailBakeReader? _bake;
+    private string? _bakeFolder;
+    private int _bakeRate;
     private readonly Dictionary<int, (TracedReverb Trace, Vector3 At)> _rooms = new();
     private readonly HashSet<int> _roomsMaking = new();
     /// <summary>At most this many rooms traced besides the listener's; the mixer only ever hears four.</summary>
@@ -862,6 +914,47 @@ internal sealed class TracedReverbSet
         if (echoes.IsValid) echoes.SetScene(listenerScene ?? scene);
         foreach (var r in rooms) r.SetScene(scene);
         if (late.IsValid) late.SetScene(listenerScene ?? scene);
+        // The listener's scene, without its open ground: the box list its trace ran on, which the bake's keys
+        // and same-place test are made from.
+        _listenerSolids = (listenerScene ?? scene).Solids as EarlyReflections.Solid[] ?? (listenerScene ?? scene).Solids.ToArray();
+        EnsureBake();
+    }
+
+    private EarlyReflections.Solid[] _listenerSolids = Array.Empty<EarlyReflections.Solid>();
+
+    /// <summary>Makes or replaces the listener's bake from the world's options, and gives it the geometry now. Under the gate.</summary>
+    private void EnsureBake()
+    {
+        string? folder = Options?.TailBakeFolder;
+        if (string.IsNullOrEmpty(folder))
+        {
+            if (_bake != null) { _listener?.Bake = null; _bake = null; _bakeFolder = null; }
+            return;
+        }
+        if (_bake == null || _bakeRate != MixerRate || !string.Equals(folder, _bakeFolder, StringComparison.Ordinal))
+        {
+            _bake = new TailBakeReader(_context, folder!, MixerRate, () => Options?.TailBakeOn == true);
+            _bakeFolder = folder; _bakeRate = MixerRate;
+            _listener?.Bake = _bake;
+        }
+        if (_listenerSolids.Length > 0) _bake.SetGeometry(_listenerSolids);
+    }
+
+    /// <summary>The listener's last trace split: simulator run, extract and build, SmoothTail. For /reverb.</summary>
+    public (double RunMs, double ExtractMs, double SmoothMs) Timings()
+    {
+        lock (_gate) return (_listener?.LastRunMs ?? 0, _listener?.LastExtractMs ?? 0, _listener?.LastSmoothMs ?? 0);
+    }
+
+    /// <summary>For `/bakedtail`: whether the bake answers, and its cells loaded and stale.</summary>
+    public string TailBakeStatus()
+    {
+        lock (_gate) EnsureBake();
+        var bake = _bake;
+        if (bake == null) return "Tail bake off: OPENFPS_TAIL_BAKE names no folder of baked cells, so the tail is traced live.";
+        var (on, loaded, stale, missing) = bake.Status();
+        if (!on) return $"Tail bake off: the tail is traced live. {loaded} cell(s) ready, {stale} stale, {missing} not baked; {bake.Loads} load(s), {bake.Answered} of {bake.Asked} traces answered.";
+        return $"Tail bake on: {loaded} cell(s) loaded, {stale} stale, {missing} not in the folder; {bake.Loads} load(s), {bake.Answered} of {bake.Asked} traces answered; a stale or missing cell is traced live.";
     }
 
     /// <summary>A rebuild's scenes (a door moved), handed to the tracers on a thread of their own, one
@@ -884,6 +977,7 @@ internal sealed class TracedReverbSet
         List<IDisposable>? due;
         lock (_gate) { _listener?.SetListener(at, place); due = TakeRetired(); }
         DisposeElsewhere(due);
+        _bake?.NoteListener(at);
     }
 
     /// <summary>The per-source tracer, or null before the scene exists.</summary>
@@ -1139,6 +1233,7 @@ internal sealed class TracedReverbSet
         lock (_gate)
         {
             if (_listener != null) all.Add(_listener);
+            if (_bake != null) all.Add(_bake);
             if (_echoes != null) all.Add(_echoes);
             if (_late != null) all.Add(_late);
             _listener = null; _echoes = null; _late = null;
@@ -1150,6 +1245,7 @@ internal sealed class TracedReverbSet
             _rooms.Clear();
             _making.Clear();
             _scene = null;
+            _bake = null; _bakeFolder = null; _listenerSolids = Array.Empty<EarlyReflections.Solid>();
         }
         foreach (var d in all) d.Dispose();
     }

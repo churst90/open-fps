@@ -565,6 +565,23 @@ public sealed partial class ClientGameSession : IDisposable
     /// saving costs. /enginedetail quiet on | off: whether an engine whose treble arrives under the threshold of hearing
     /// is reduced too, however quiet the street. Plain /enginedetail says which, and how the tables stand.
     /// </summary>
+    /// <summary>
+    /// /bakedtail on | off: whether the listener's tail is read from the baked cells in OPENFPS_TAIL_BAKE's
+    /// folder instead of traced from where you stand. Off by default; a cell that is missing or stale is
+    /// traced live. Plain /bakedtail says which, and how many cells are loaded and stale.
+    /// </summary>
+    internal static string BakedTailCommand(AudioEngineFacade audio, string[] args)
+    {
+        if (args.Length > 0)
+        {
+            string a = args[0].ToLowerInvariant();
+            if (a is "on") audio.SetTailBake(true);
+            else if (a is "off") audio.SetTailBake(false);
+            else return "Say /bakedtail on or /bakedtail off.";
+        }
+        return audio.TailBakeStatus();
+    }
+
     internal static string EngineDetailCommand(OpenFPS.Sound.Core.MixSettings mix, OpenFPS.Audio.Core.EngineDetailLevers levers, string[] args)
     {
         if (args.Length > 0)
@@ -2128,6 +2145,7 @@ public sealed partial class ClientGameSession : IDisposable
             {
                 Say("Your own settings: /levels, how much of the real loudness differences you hear, or /levels default. "
                   + "/beacons, which beacons you hear. /reverb, how the traced reverberation is doing. /echoes on or off. "
+                  + "/bakedtail on or off, the tail read from baked cells instead of traced (on only with OPENFPS_TAIL_BAKE naming their folder). "
                   + "/tail and /copies, the reflections' level in decibels, zero is physical. /cabin, the inside of a vehicle. "
                   + "/narrate on or off, saying what is ahead as you turn and move and what passes in front, also N. /bumps on or off, the knock and name when you walk into something. "
                   + "/edges on or off, walking toward a drop says how far it is. "
@@ -2201,6 +2219,11 @@ public sealed partial class ClientGameSession : IDisposable
             if (parts[0].Equals("enginedetail", StringComparison.OrdinalIgnoreCase))
             {
                 Say(EngineDetailCommand(_audioEngine.Mix, _audioEngine.EngineDetail, parts.Skip(1).ToArray()));
+                return;
+            }
+            if (parts[0].Equals("bakedtail", StringComparison.OrdinalIgnoreCase))
+            {
+                Say(BakedTailCommand(_audioEngine, parts.Skip(1).ToArray()));
                 return;
             }
             // The scope is yours: what it sees is worked out here, from the world this client holds.

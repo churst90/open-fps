@@ -160,7 +160,7 @@ public static partial class BakeTailSpike
         var scene = ListenerScene(e);
         var pts = Grid2(e, outDir, out _);
         var qs = MakeQueries(e, pts, count / 3, count / 3, count / 6, count - 2 * (count / 3) - count / 6, 11);
-        using var t = new Tracer(e, scene, TracedReverb.Rays, 2);
+        using var t = new Tracer(e, scene, TracedReverb.Rays, 2, convolution: false);
         t.Tr.LabCheckBoth = true;
         var fft = Fft.Shared(131072);
         double[] Bands(float[] x)

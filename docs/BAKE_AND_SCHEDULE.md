@@ -311,6 +311,63 @@ Found on the way, not part of the bake: TracedReverb and LateField spend more ti
 Steam Audio than tracing it (58 % and 73 % of their threads; 63-120 ms a read against 11-68 ms a trace). The game
 does that four times a second; reading back only what is used is a stage 1 job.
 
+## Stage 3, step 1: the stored form, measured and built 2026-12-13
+
+On branch `bake-tail` from main `2ee20bb72`, the lab on cores 12-23 with the test locks held, stage 0's 348
+off-grid points. Two forms were measured; the second is the one built.
+
+**(a) Steam Audio's own baked reflections.** Probes at the stage 0 grid (2 m in rooms and at hard places, 8 m out
+of doors), order 2 or order 1, 10 ms bins. A probe holds 21,610 bytes at order 2 and 9,610 at order 1 before
+Brotli; the serialized probe batch compresses to 10,517 and 4,680 bytes a probe. On the city's 45,291 probes that
+is 476 MB at order 2 and 212 MB at order 1. Inside the JND at 1 kHz (level / EDT / T20 / C80 %), against live:
+
+| setting | indoor | upper floors | hard |
+|---|---|---|---|
+| order 2, 2 m | 89 / 53 / 54 / 80 | 88 / 75 / 58 / 57 | 60 / 33 / 38 / 69 |
+| order 1, 2 m | 87 / 51 / 52 / 81 | 88 / 75 / 63 / 53 | 65 / 38 / 38 / 69 |
+
+Stage 0's live-live floor is indoor 100 / 84 / 70 / 99, upper 100 / 100 / 83 / 97, hard 100 / 75 / 69 / 98. Order 1
+holds level and clarity about as well as order 2, costs half the bytes, and fits the 300 MB stop, so it is the
+form. Hard places stay at 2 m. The 4 m-room and shorter-duration settings were not needed and not measured.
+
+**(b) The game's 9-band cross-energy field** was measured and rejected: 5,557 bytes a point, 228 MB, but indoors
+C80 at 250 Hz was inside the JND at 11 % of points and upper floors' EDT at 0-10 %, far below stage 0's 2 m
+figures; the field is filtered energy and the reconstruction filters the decay a second time.
+
+**As built.** `mode=make` baked the city in 270 cells of 64 m in 2.9 min on 12 cores: 45,291 probes (24,636 in
+rooms, 4,903 on upper floors, 15,752 out of doors), 214.8 MB of files after Brotli. A cell file holds a small
+header (format version, key, cell, rate, order, duration, probe count) and Steam Audio's serialized probe batch,
+Brotli'd. The reader loads a cell and its eight neighbours as Build jobs, checks the key of the geometry within
+100 m, calls `iplProbeBatchCommit`, and the tracer adds and removes the batches with `iplSimulatorAddProbeBatch` /
+`iplSimulatorRemoveProbeBatch` and commits before the next run. A missing, stale or other-rate cell answers live.
+The bake is off by default: `OPENFPS_TAIL_BAKE` names the folder and `/bakedtail on | off` switches it.
+
+The game's reader on stage 0's 348 off-grid points, against live on the same points (262 cells loaded, 30 cells
+with no probes, 348 answered): inside the JND at 1 kHz, level / EDT / T20 / C80 were indoor 83 / 47 / 58 / 76,
+upper floors 93 / 82 / 62 / 67, hard places 67 / 35 / 44 / 67, all points 73 / 51 / 54 / 68. Stage 0's live-live
+floor at 2 m was indoor 87 / 60 / 51 / 86, upper 93 / 90 / 73 / 75, hard 67 / 25 / 42 / 73; the bake holds about
+as well as the 2 m grid did. The outdoor points that have no quiet tail are poor (11 % level at 1 kHz in the ten
+or so of them); outdoors the bar is the quiet tail, and those 8 m points were 59 / 51 / 55 / 65. The ten worst
+were a hard wall's EDT 0.33 against 0.09 s, upper floors' C80 20 dB out, and outdoor decay; all twenty printed
+spots are standing spots (`StandingSpots.In`). The direct read of the simulator result was checked again while
+this was measured: max difference from convolution 3.8e-7 of the omni peak, so the first read's emptiness was
+the lab's first trace at (0, 50, 0) claiming the check with an empty response, not a code change.
+
+In the busy-street lab, three interleaved runs each under both test locks (`--busy-street sec=40 warm=15
+graphics=cpu hour=12`): with the bake off all cores were 8.758 / 8.899 / 8.825 (median 8.825), TracedReverb
+0.176 / 0.185 / 0.180 (median 0.180), TailWorker 0.272 / 0.282 / 0.299 (median 0.282), FMOD mixer 0.449 / 0.468 /
+0.457; with the bake on, 9 cells loaded in 9 loads and 0 stale, and 167-168 of 170 listener traces answered (98%),
+all cores 8.866 / 8.854 / 8.824 (median 8.854), TracedReverb 0.186 / 0.186 / 0.186 (median 0.186), TailWorker
+0.276 / 0.285 / 0.290 (median 0.285), FMOD mixer 0.459 / 0.466 / 0.474. SetGeometry now moves the cell version only
+when the geometry changes, so the listener moving no longer sends the nine cells back to disk on every update;
+before that every update reloaded them.
+
+The bake answered 98% of the listener traces and the cores did not fall. The last trace on the bake took 24.4 /
+26.3 / 25.8 ms in the simulator, 35.8 / 41.4 / 46.9 ms to read back and build the late parts, of which SmoothTail
+was 27.5 / 30.9 / 38.9 ms; live it was 22.6 / 21.0 / 23.2 ms in the simulator, 33.3 / 34.1 / 34.5 ms to read back
+and build, SmoothTail 26.8 / 24.8 / 26.8 ms. The simulator's baked lookup was not cheaper than the live trace at
+this spot, and the read-back and SmoothTail, most of TracedReverb's cost, are unchanged by the bake. The bake is
+off by default and not yet heard.
 ## The library and Sean
 
 The pool, the significance and the bake's reader and writer belong in the library: the pools they replace are in

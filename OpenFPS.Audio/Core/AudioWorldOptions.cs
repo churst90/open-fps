@@ -42,6 +42,19 @@ public sealed class AudioWorldOptions
     /// on, and every one-off sound received and played.</summary>
     public bool Trace { get; init; }
 
+    /// <summary>Where the baked tail's cells are (OPENFPS_TAIL_BAKE): null, no bake to read. The folder may hold
+    /// cells for one map; a cell whose key is not the map's now answers live.</summary>
+    public string? TailBakeFolder { get; set; }
+
+    /// <summary>Whether the listener's tail is answered from the bake (the game's /bakedtail, default off). The
+    /// bake is off until someone turns it on, so a session without the command hears exactly what it heard.</summary>
+    public bool TailBakeOn
+    {
+        get => Volatile.Read(ref _tailBakeOn) != 0;
+        set => Volatile.Write(ref _tailBakeOn, value ? 1 : 0);
+    }
+    private int _tailBakeOn;
+
     /// <summary>The shipped world, unless OPENFPS_WIDE_SOURCES, OPENFPS_EXTENT_RULE or OPENFPS_CABIN_PATHS says
     /// otherwise.</summary>
     public static AudioWorldOptions FromEnvironment() => From(System.Environment.GetEnvironmentVariable);
@@ -53,6 +66,7 @@ public sealed class AudioWorldOptions
         CabinPathsOn = variable("OPENFPS_CABIN_PATHS") != "0",
         Budgets = VoiceBudgets.From(variable),
         Trace = variable("OPENFPS_AUDIO_DEBUG") == "1",
+        TailBakeFolder = variable("OPENFPS_TAIL_BAKE") is { Length: > 0 } dir ? dir : null,
     };
 
     /// <summary>The paths into this vehicle's cabin in this world, or null if it has none or this world plays the

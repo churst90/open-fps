@@ -6,44 +6,12 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Unreleased
 
-- `ClientSettings.GraphicsBackend` and `Pictures.Backend` default to "Vulkan" (Cody, 2026-12-13; "OpenGL" from
-  2026-12-10). A settings file that names "OpenGL" keeps it; an unknown word now falls back to Vulkan. Either backend
-  still falls back to the other if it cannot start.
-- A snapshot holds what the server moved as its motion over a shared `EntityFrame` (`EntityTable.Move`, sealed by
-  `EntityTable.Seal` once the builder is done): where it is, its rotation and velocity, over the scale, switches,
-  wheels and the rest the server has not changed, which every snapshot shares until it does. A whole entry set through
-  the indexer still wins, and a reader sees the same values field for field. A host that fills a snapshot's table by
-  hand needs no change; one that added a table's own entries through the dictionary's API keeps working as it did.
-  The busy street's snapshot garbage fell 45 KB to 19 KB a build (docs/EFFICIENCY.md, stage 14). The source hash the
-  server checks logins against moved with `OpenFPS.Common/EntityTable.cs`; the wire format did not.
-- The traced reverb's impulse responses are recycled once the mixer has provably moved past them: the response, its
-  per-direction parts, the late field and the read-back are rebuilt in the same arrays, and one a convolver still
-  holds is never handed out. The sound is the same to the bit; nothing for a host to change. On the busy street with
-  the pictures off, in matched content, the client's garbage fell from 19.9–23.0 to 14.5–15.5 MB/s; the recycled
-  sites were 6.1–7.1 MB/s of it.
-- `ScoredCandidate` (the voice budget's candidate, `OpenFPS.Audio.Core`) is a struct, not a class: a pass over a
-  hundred submissions makes no objects. A host that kept one and changed it in place holds a copy now.
-- A light's own fitting stays out of the lamps' shadow passes: `Scene.Mesh` takes `castsShadow` (true by default) and
-  `Part` a trailing `CastsShadow` (true by default), false for a panel's frame and diffuser and a street lantern's lens.
-  The native call `ofg_mesh_add` gains the flag, so a host that draws builds the graphics library again
-  (`tools/build-filament.sh`; the Windows DLL from GitHub Actions). At night on the city: 55.7 to 60 frames a second
-  under Vulkan, 45 to 60 under OpenGL, every picture the same to the byte (docs/GRAPHICS.md, "Frame rate at night").
-- An engine whose 10 and 12.5 kHz bands reach the ear under the threshold of hearing runs at reduced detail
-  (from its table) however quiet everything else is, unless it is within 6 dB of the loudest engine. The lever is
-  `AudioEngineFacade.EngineDetail.QuietReduced` (`EngineDetailLevers`, on unless OPENFPS_ENGINE_QUIET=0); a host's
-  console may offer it for an A/B.
-- Sean's following driver (patch 0001, ec34d88d) is back: `VirtualDriver` reads a change in its target speed as it
-  is, leads the throttle by `ThrottleLead` (0.21) of it, and brakes for all of it. A driver with a foot on the brake
-  no longer takes the launch branch. Nothing for a host to change; a city car told to slow brakes sooner.
-- `EngineProfile.IdleRateDamping`: how much harder the idle governor's rate term works near idle, 0 by default (the
-  governor as it was). The 2.0 sport four takes 3. It is left out of a profile's JSON at 0, so only the engine tables
-  of a model that sets it are recorded again. The wire hash and the door fingerprint do not move.
-- `EngineTables` builds on up to three threads (an eighth of the cores) and its budget is 512 MB. A host may set
-  `EngineTables.LowerThread` to lower each builder's scheduling where the managed priority does nothing (Linux);
-  the audio facade does. A starved engine voice now holds its last cycle instead of ramping to silence.
-- `WheelStrikes` keeps each tyre size's strike peaks once per rate and shares them, so a vehicle's sound is made in
-  about 2 ms where it took 30 to 40 (from Resonance, d59f523d). `RollingOctaves.PrepareSoon(rate)` builds the tyres'
-  octave bands on the thread pool; the facade starts it at `Initialize`. Every sound is the same to the sample.
+- The listener's tail can be baked ahead with Steam Audio's own reflections: one file per 64 m cell (a header
+  with the geometry key, then the serialized probe batch, Brotli), order 1, 2 m in rooms and at hard places, 8 m
+  out of doors. `TailBakeReader` loads a cell and its neighbours as Build jobs, commits the probe batch, and the
+  trace adds and removes its batches on the simulator; a missing or stale cell answers live.
+  `AudioWorldOptions.TailBakeFolder` and `TailBakeOn` (environment `OPENFPS_TAIL_BAKE`) are off by default. No
+  wire or door change.
 
 ## library/v0.9.0 (2026-12-12)
 
