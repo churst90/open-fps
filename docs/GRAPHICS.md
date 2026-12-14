@@ -1985,6 +1985,47 @@ law's upper-arm angle. Older libraries without the skinning functions keep stand
 - `HumanPictureTests`: a walker seen side-on has its two feet's ground patches 0.54 m apart (the front heel and the
   rear toes, so nearer than the ankles) with ground between them, and the standing skinned body matches step 1's.
 
+### Stage 7, three faults in how people look, as built (2026-12-14)
+
+Cody's F9 captures showed two people standing inside each other, a grey suit edge that ran in teeth along the mesh
+triangles, and a walking person's back leg stretched long and thin from the hip.
+
+People apart. The cause is on the server: a walker's day is a line it walks to and fro, many walkers share one line
+and one start point (stacks of up to ten wait there, with start delays up to 485 s), and on a narrow pavement both
+directions share a line. Nothing kept walkers apart, so stacks stood on one spot and opposite walkers passed through
+each other. `VehicleSystem.PeopleApart.cs` now runs each tick: the last tick's sidestep is taken off, the day moves
+everyone along their line, then overlapping pairs are eased apart. A pair closer along the line than 1.2 m makes room
+across it (the higher entity on the left of the line's direction, whichever way either walks, so nobody changes sides
+as they pass), the room ramping from nothing at 1.2 m to two radii at touching; what is left of a crowd with no room
+across the line is pushed apart on the ground. The step aside carries from tick to tick and drifts back at 0.8 m/s,
+is at most 3 m, and the dead and anybody held by the admin gun are not moved (the living go round them). The radius
+is the player's, 0.3 m. Measured over 900 s of the city at 30 ticks a second after a 15 s settle: 1695 pairs came
+within 0.9 m, the nearest was 0.561 m (two radii 0.60: 24 passes leave 4 cm in the densest stack), the biggest move
+in one tick 0.174 m. Before, stacked walkers were 0.000 m apart. The arms-out stand in the capture is the intended
+`Standing` pose (the arm is turned until the elbow clears the waist, with a 15 degree elbow bend), not a bind pose
+shown by mistake. Tests: `PeopleApartTests`.
+
+Suit edge. The grey suit's border ran along whole mesh triangles, because each triangle belongs to one surface. The
+border is now cut at the iso-line where the two surfaces' weight shares are equal, once per mesh edge so the skin
+stays closed: 27756 triangles (was 27036), 360 border points, no open edge, and the same draws per person (the cut
+only adds triangles). Tests: `HumanSuitEdgeTests`. The neck wander figure is almost unchanged (15.0 mm, 14.9 mm), so
+it is a weak measure; the proof is the stills and the closed skin.
+
+The long leg. Measured on the thinnest, heaviest, tallest and shortest of the population and one between, posed
+through 16 phases of the walk at the game's stride: no leg is longer than standing (x1.004 to 1.008 of the reach
+from the hip), and the volume stays within 0.7 per cent of rest, so it is not the stride, the heavy-body joint
+placement (`Human.Fit`) or the pose. The cause is the hip skin: the file's weights give the crotch and buttock
+vertices both pelvis and thigh weights over a thin band, and an edge across it stretches to 2.1 to 2.5 times (thin
+2.54, mid 2.47, tall 2.27) when the thigh swings; short and heavy bodies swing the thigh further, 31 to 36 degrees
+against 19 for tall, because the stride is fixed at 0.68 m. `SoftenHips` spreads the pelvis and thigh weights over six
+rings of quads with 16 passes of averaging, keeping the top four bones, so the change from pelvis to thigh is gradual:
+the worst hip edge is now thin 2.15, mid 2.14, tall 2.01, heavy 1.72, short 1.59. That is about 15 per cent less
+stretch and not a cure: the worst edge on the heavy body (2.14) and the short (2.46) is at the knee, unchanged, and a
+further fix there would be new weights or a stride that scales with the leg. Tests: `HumanLimbTests`.
+
+Graphics and the server only: the wire hash and the door fingerprint do not move. Walkers' positions do, so the
+stored traffic track and the PeopleReplay streams moved and are regenerated in their own commit.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,

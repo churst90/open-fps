@@ -30,6 +30,15 @@
   wall does not, a porch's roof or a ceiling does. The wall at 13:00 is as bright under the box as beside it (0.62
   before, 1.0 after in `WallUnderBoxPictureTests`); the road under a car still darkens. Graphics only, the native
   library is rebuilt; wire hash and door fingerprint do not move. See docs/GRAPHICS.md, "A box on a wall".
+- **People keep apart, the suit edge is a line, the hip skin is softer (2026-12-14, stage 7).** Walkers shared lines and
+  start points and stood inside each other, or passed through each other on a narrow pavement; each tick now eases
+  overlapping pairs apart across their line (nearest 0.561 m of two radii 0.60 over 900 s of the city, biggest move
+  0.174 m a tick; was 0.000 m), the dead and held ones left where they are. The grey suit's border is cut where the
+  two surfaces' weights are equal instead of along whole triangles, with the skin still closed and the same draws.
+  The walking leg was never longer (x1.004 to 1.008, volume within 0.7 per cent); the stretch was in the hip skin
+  (edges 2.5 times), and softer hip weights cut it about 15 per cent (the knee of short and heavy bodies is
+  unchanged). Wire hash and door fingerprint do not move; the stored traffic track and PeopleReplay streams moved
+  because walkers' positions do.
 
 ## 2026-12-13
 - **The traced echoes run on the shared pool (2026-12-13, stage 1 step 9 of the bake plan).** `TracedEchoes` traced on a

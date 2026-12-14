@@ -561,20 +561,34 @@ public sealed class Human
                 skinWeight.Add(k < weights.Length ? weights[k].Weight : 0f);
             }
         }
-        var indices = new int[d.Quads.Length * 6];
-        var surfaces = new byte[d.Quads.Length * 2];
-        var normals = new Vector3[kept.Count];
-        for (int i = 0; i < d.Quads.Length; i++)
+        // The points the surfaces' borders cut the skin's edges at: between the edge's ends, their weights blended.
+        int baseCount = kept.Count;
+        foreach (var c in d.Cuts)
         {
-            var q = d.Quads[i];
-            int a = at[q.A], b = at[q.B], c = at[q.C], e = at[q.D];
-            indices[i * 6] = a; indices[i * 6 + 1] = b; indices[i * 6 + 2] = c;
-            indices[i * 6 + 3] = a; indices[i * 6 + 4] = c; indices[i * 6 + 5] = e;
-            surfaces[i * 2] = surfaces[i * 2 + 1] = (byte)d.QuadSurface[i];
+            kept.Add(Vector3.Lerp(positions[c.A], positions[c.B], c.T));
+            var blend = new Dictionary<int, float>();
+            foreach (var (bone, w) in d.VertexWeights[c.A]) blend[bone] = blend.GetValueOrDefault(bone) + w * (1f - c.T);
+            foreach (var (bone, w) in d.VertexWeights[c.B]) blend[bone] = blend.GetValueOrDefault(bone) + w * c.T;
+            var top = blend.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(4).ToArray();
+            float total = top.Sum(x => x.Value);
+            for (int k = 0; k < 4; k++)
+            {
+                skinIndex.Add(k < top.Length ? top[k].Key : 0);
+                skinWeight.Add(k < top.Length && total > 0f ? top[k].Value / total : 0f);
+            }
+        }
+        int At(int corner) => corner < positions.Length ? at[corner] : baseCount + corner - positions.Length;
+        var indices = new int[d.Tris.Length];
+        var surfaces = new byte[d.TriSurface.Length];
+        var normals = new Vector3[kept.Count];
+        for (int i = 0; i < d.TriSurface.Length; i++)
+        {
+            int a = At(d.Tris[i * 3]), b = At(d.Tris[i * 3 + 1]), c = At(d.Tris[i * 3 + 2]);
+            indices[i * 3] = a; indices[i * 3 + 1] = b; indices[i * 3 + 2] = c;
+            surfaces[i] = (byte)d.TriSurface[i];
             // Each face's normal, area-weighted, to its corners.
-            var n1 = Vector3.Cross(kept[b] - kept[a], kept[c] - kept[a]);
-            var n2 = Vector3.Cross(kept[c] - kept[a], kept[e] - kept[a]);
-            normals[a] += n1 + n2; normals[b] += n1; normals[c] += n1 + n2; normals[e] += n2;
+            var n = Vector3.Cross(kept[b] - kept[a], kept[c] - kept[a]);
+            normals[a] += n; normals[b] += n; normals[c] += n;
         }
         for (int i = 0; i < normals.Length; i++)
             normals[i] = normals[i].LengthSquared() > 0f ? Vector3.Normalize(normals[i]) : Vector3.UnitY;
@@ -589,8 +603,63 @@ public sealed class Human
         return (shape, normals);
     }
 
+    /// <summary>
+    /// Spreads the hip's skin weights over more of the mesh: a vertex that has weight on a thigh and on the pelvis takes
+    /// the mean of its neighbours' weights a few times over. MakeHuman's weights change from pelvis to thigh within a
+    /// ring or two of quads, so a walking thigh that swings 30 degrees pulls the crotch and the buttock's edges to two
+    /// and a half times their length (a long thin back leg on a heavy body); over a wider band the same turn is spread
+    /// and the stretch falls. Only the hip band changes: every other vertex keeps its file weights.
+    /// </summary>
+    private static void SoftenHips((int Bone, float Weight)[][] weights, Quad[] quads, string[] names)
+    {
+        bool Hip(string n) => n is "pelvis" or "thigh_l" or "thigh_r";
+        var neighbours = new HashSet<int>[weights.Length];
+        foreach (var q in quads)
+        {
+            int[] c = { q.A, q.B, q.C, q.D };
+            for (int i = 0; i < 4; i++)
+                (neighbours[c[i]] ??= new()).UnionWith(new[] { c[(i + 1) % 4], c[(i + 3) % 4] });
+        }
+        var band = new bool[weights.Length];
+        for (int v = 0; v < weights.Length; v++)
+        {
+            bool pelvis = false, thigh = false;
+            foreach (var (b, _) in weights[v]) { if (names[b] == "pelvis") pelvis = true; else if (names[b].StartsWith("thigh_")) thigh = true; }
+            band[v] = pelvis && thigh;
+        }
+        // Grow the band by the rings the blend is spread over.
+        for (int ring = 0; ring < HipRings; ring++)
+        {
+            var next = (bool[])band.Clone();
+            for (int v = 0; v < band.Length; v++)
+                if (band[v] && neighbours[v] != null)
+                    foreach (int n in neighbours[v])
+                        if (weights[n].Length > 0 && weights[n].Any(w => Hip(names[w.Bone]))) next[n] = true;
+            band = next;
+        }
+        for (int pass = 0; pass < HipPasses; pass++)
+        {
+            var now = new (int Bone, float Weight)[weights.Length][];
+            for (int v = 0; v < weights.Length; v++)
+            {
+                if (!band[v] || neighbours[v] == null) { now[v] = weights[v]; continue; }
+                var sum = new Dictionary<int, float>();
+                foreach (var (b, w) in weights[v]) sum[b] = sum.GetValueOrDefault(b) + w * 0.5f;
+                float share = 0.5f / neighbours[v].Count;
+                foreach (int n in neighbours[v])
+                    foreach (var (b, w) in weights[n]) sum[b] = sum.GetValueOrDefault(b) + w * share;
+                var kept = sum.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(4).Select(x => (x.Key, x.Value)).ToArray();
+                float total = kept.Sum(x => x.Item2);
+                now[v] = kept.Select(x => (x.Item1, x.Item2 / total)).ToArray();
+            }
+            Array.Copy(now, weights, weights.Length);
+        }
+    }
+
+    private const int HipRings = 6, HipPasses = 16;
+
     /// <summary>How many vertices and triangles a body is drawn with.</summary>
-    public static (int Vertices, int Triangles) Size => (Data.Value.Drawn.Length, Data.Value.Quads.Length * 2);
+    public static (int Vertices, int Triangles) Size => (Data.Value.Drawn.Length + Data.Value.Cuts.Length, Data.Value.TriSurface.Length);
 
     /// <summary>
     /// Which BodyPlan part each skeleton bone's skin rides, in BodyPose's <c>PartId</c> order: Hips 0, Trunk 1,
@@ -659,6 +728,10 @@ public sealed class Human
     }
 
     internal readonly record struct Quad(int A, int B, int C, int D);
+
+    /// <summary>A point on the edge from vertex <paramref name="A"/> to <paramref name="B"/>, <paramref name="T"/> of the way:
+    /// where the weights of the two surfaces it parts are equal.</summary>
+    internal readonly record struct BorderPoint(int A, int B, float T);
     internal sealed record Target(int[] Vertices, Vector3[] Offsets);
     internal sealed record Bone(string Name, int Parent, int[] Head, int[] Tail, (int Vertex, float Weight)[] Weights);
 
@@ -668,6 +741,13 @@ public sealed class Human
         public required Vector3[] Base;
         public required Quad[] Quads;
         public required Surface[] QuadSurface;
+        /// <summary>The drawn triangles, three corners each, and the surface of each: the quads' halves, cut where a
+        /// surface ends on a line through them (<see cref="BorderPoint"/>). A corner at or past <c>Base.Length</c> is
+        /// <see cref="Cuts"/>[corner - Base.Length].</summary>
+        public required int[] Tris;
+        public required Surface[] TriSurface;
+        /// <summary>The points the surfaces' borders cut the skin's edges at.</summary>
+        public required BorderPoint[] Cuts;
         public required int[] Drawn;
         public required int[] Trunk;
         /// <summary>Each vertex's heaviest bone.</summary>
@@ -766,6 +846,7 @@ public sealed class Human
             for (int i = 0; i < kept.Length; i++) kept[i].Weight /= total;
             vertexWeights[v] = kept;
         }
+        SoftenHips(vertexWeights, quads, bones.Select(b => b.Name).ToArray());
         // Every skeleton bone rides one of BodyPlan's eleven parts; the table in this file is the one place it is said.
         var bonePart = new int[bones.Length];
         Array.Fill(bonePart, -1);
@@ -790,18 +871,99 @@ public sealed class Human
             for (int s = 1; s < votes.Length; s++) if (votes[s] >= votes[best]) best = s;
             quadSurface[i] = (Surface)best;
         }
+        var (tris, triSurface, cuts) = SplitAtBorders(quads, parts, vertexWeights, surfaceOf, vertices.Length);
         var trunk = drawn.Where(v => heaviest[v] >= 0 && bones[heaviest[v]].Name is "pelvis" or "spine_01" or "spine_02" or "spine_03"
                                      ).ToArray();
         return new Baked
         {
-            Base = vertices, Quads = quads, QuadSurface = quadSurface, Drawn = drawn.ToArray(), Trunk = trunk, Heaviest = heaviest,
+            Base = vertices, Quads = quads, QuadSurface = quadSurface, Tris = tris, TriSurface = triSurface, Cuts = cuts, Drawn = drawn.ToArray(), Trunk = trunk, Heaviest = heaviest,
             VertexWeights = vertexWeights, BonePart = bonePart, Targets = targets, Bones = bones,
         };
     }
 
+    /// <summary>
+    /// The quads as triangles, with each border between two surfaces cut as a line instead of following the triangles.
+    /// A vertex belongs to the surface its bone weights give most to; a border is where two surfaces' shares are equal,
+    /// which the weights (smooth over the skin, as a body bends there) carry along the neck, the sleeves and the waist as
+    /// one smooth line. A triangle whose corners are of two surfaces is cut by it into a triangle and a quad; one of
+    /// three, into three corners and a middle. The cut is made once on each edge, so both triangles at it use the same
+    /// point and the skin stays closed. Eyes are their own quads and are never cut. The number of surfaces, and so the
+    /// draws, is the same; a few hundred triangles are added.
+    /// </summary>
+    private static (int[] Tris, Surface[] TriSurface, BorderPoint[] Cuts) SplitAtBorders(
+        Quad[] quads, byte[] parts, (int Bone, float Weight)[][] weights, Surface[] surfaceOf, int vertexCount)
+    {
+        const int Surfaces = 4;   // skin, top, bottoms, shoes: the eyes are not cut
+        var share = new float[vertexCount][];
+        var owner = new Surface[vertexCount];
+        for (int v = 0; v < vertexCount; v++)
+        {
+            var m = share[v] = new float[Surfaces];
+            foreach (var (b, w) in weights[v])
+                if ((int)surfaceOf[b] < Surfaces) m[(int)surfaceOf[b]] += w;
+            int best = 0;
+            // A tie goes to the clothes, which cover more.
+            for (int k = 1; k < Surfaces; k++) if (m[k] >= m[best]) best = k;
+            owner[v] = weights[v].Length == 0 ? Surface.Skin : (Surface)best;
+        }
+        var cuts = new List<BorderPoint>();
+        var cutAt = new Dictionary<(int, int), int>();
+        int Point(int a, int b)
+        {
+            var key = a < b ? (a, b) : (b, a);
+            if (cutAt.TryGetValue(key, out int made)) return vertexCount + made;
+            var (lo, hi) = key;
+            int sa = (int)owner[lo], sb = (int)owner[hi];
+            float fa = share[lo][sa] - share[lo][sb], fb = share[hi][sa] - share[hi][sb];
+            float t = fa - fb > 1e-6f ? Math.Clamp(fa / (fa - fb), 0f, 1f) : 0.5f;
+            cuts.Add(new BorderPoint(lo, hi, t));
+            cutAt[key] = cuts.Count - 1;
+            return vertexCount + cuts.Count - 1;
+        }
+        var tris = new List<int>(quads.Length * 6 + 3000);
+        var surfaces = new List<Surface>(quads.Length * 2 + 1000);
+        void Emit(int a, int b, int c, Surface s) { tris.Add(a); tris.Add(b); tris.Add(c); surfaces.Add(s); }
+        void Triangle(int a, int b, int c, bool eyes)
+        {
+            if (eyes) { Emit(a, b, c, Surface.Eyes); return; }
+            Surface sa = owner[a], sb = owner[b], sc = owner[c];
+            if (sa == sb && sb == sc) { Emit(a, b, c, sa); return; }
+            if (sa != sb && sb != sc && sa != sc)
+            {
+                int ab = Point(a, b), bc = Point(b, c), ca = Point(c, a);
+                Emit(a, ab, ca, sa); Emit(b, bc, ab, sb); Emit(c, ca, bc, sc);
+                // The middle belongs to the surface with most weight over the three corners.
+                var mid = new float[Surfaces];
+                foreach (int v in new[] { a, b, c })
+                    for (int k = 0; k < Surfaces; k++) mid[k] += share[v][k];
+                int best = 0;
+                for (int k = 1; k < Surfaces; k++) if (mid[k] >= mid[best]) best = k;
+                Emit(ab, bc, ca, (Surface)best);
+                return;
+            }
+            // Two surfaces: rotate so that the lone corner x comes first, keeping the turn of the corners.
+            int x, y, z;
+            if (sa != sb && sa != sc) (x, y, z) = (a, b, c);
+            else if (sb != sa && sb != sc) (x, y, z) = (b, c, a);
+            else (x, y, z) = (c, a, b);
+            int xy = Point(x, y), zx = Point(z, x);
+            Emit(x, xy, zx, owner[x]);
+            Emit(xy, y, z, owner[y]);
+            Emit(xy, z, zx, owner[y]);
+        }
+        for (int i = 0; i < quads.Length; i++)
+        {
+            var q = quads[i];
+            bool eyes = parts[i] == 1;
+            Triangle(q.A, q.B, q.C, eyes);
+            Triangle(q.A, q.C, q.D, eyes);
+        }
+        return (tris.ToArray(), surfaces.ToArray(), cuts.ToArray());
+    }
+
     // What a bone's skin is drawn as until clothes (step 3): a short-sleeved top over the trunk and upper arms, long
     // bottoms over the hips and legs, shoes on the feet, and skin at the head, neck, forearms and hands.
-    private static Surface SurfaceOf(string bone)
+    internal static Surface SurfaceOf(string bone)
     {
         string b = bone.EndsWith("_l") || bone.EndsWith("_r") ? bone[..^2] : bone;
         return b switch
