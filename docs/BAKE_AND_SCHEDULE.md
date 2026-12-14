@@ -155,6 +155,31 @@ between a baked and a live answer is a number this plan measures and a guard hol
   197, 32, 221 and the branch 0, 1, 0; the 30 s run main 1125, 5817, 2051 and the branch 379, 49, 0; Mix late 0 to 3 of
   3550 to 112637, engine cores main 5.5 to 6.1, branch 5.4 to 7.4. So eight workers beat main's twelve threads but do not
   reach zero in every run; seventeen do. Equal to the bit: wire hash and door fingerprint do not move.
+  *Stage 1, step 7 as built.* The reverb tail workers (`TailWorkers`) are the pool's one real-time lane beside the mixer
+  (decision 6). With a host-started pool (`WorkPool.IsStarted`) `TailWorkers.Register` asks the pool for its lane
+  (`StartLanes`) instead of starting threads: the same one or two threads (a quarter of the CPUs, at most two), named
+  `TailWorker0` and `TailWorker1`, Highest priority, flush-to-zero and `MixerThread.ClaimWorker` as before, and the same
+  poll over the registered jobs (`TailWorkers.Pass`, the old loop). The lane threads end with the pool's `Stop`, and a
+  pool that was stopped lets a later `Register` take the old threads again. They are polled, not submitted, because the
+  mixer must never wait on a lock for a tail block and a pool job cannot preempt a running one. The lane counts against
+  neither the workers nor the reserve: `Cores` (the workers) is unchanged and `Lanes` is a separate count, because a lane
+  is a real-time thread that sleeps 1 ms between passes and must never queue behind a Trace or Build job; the reserve
+  keeps its size and the machine has the same threads. Threads before and after: identical, two tail threads on 12 CPUs
+  (the pool now owns them); no worker was added or removed. With no pool started (tests, labs that do not start one)
+  the threads run exactly as before, so every stored stream is equal to the bit. Measured in the Release lab, 12 CPUs
+  under taskset, interleaved against main 29e577be. Mixer late blocks, `--city-load engines=1 warm=1 sec=8` (seven runs
+  each): main 3, 5, 5, 3, 8, 6, 6 and the branch 6, 7, 4, 2, 5, 7, 7 (mean 5.1 and 5.4); `sec=30` main 4, 4, 2, 3, 10, 11, 3 and
+  the branch 5, 5, 3, 5, 5, 8, 9 (mean 5.3 and 5.7). The counts are noise of the same size on both sides (worst gap 37 to 44 ms
+  on both). Engine starves, 8 s: main 36, 0, 781, 0, 1, 24, 6 and the branch 0, 0, 50, 0, 28, 0, 241; 30 s: main 32, 42,
+  134, 31, 1042, 23186, 4144 and the branch 52, 120, 0, 7, 627, 3139, 2458 (a pool of 8 on 12 CPUs starves in the
+  heavy runs on either side, as step 6 found; the branch is not worse in the heavy ones). `--busy-street sec=40 warm=15
+  graphics=cpu hour=12`, three runs each: starves 0 on both sides, tail blocks a worker was late with 0 on both, TailWorker
+  0.395, 0.381, 0.395 cores on main and 0.330, 0.372, 0.339 on the branch, mixer 57, 55, 48 % and 54, 55, 53 %, Mix
+  jobs late 0 of 198773 and 247722 and 938 of 70287 on main (a noisy run) and 0 of 255235, 249415 and 258135 on the branch,
+  Trace and Build jobs never late. At 17 workers (OPENFPS_POOL_CORES=17, 24 CPUs reported, three runs each): 8 s late blocks
+  main 7, 1, 1 and branch 1, 7, 1; 30 s main 7, 6, 5 and branch 2, 3, 5; starves 0 on both sides but one main run (4);
+  busy street starves 0, tail late 0, TailWorker 0.43, 0.25, 0.24 cores on main and 0.26, 0.25, 0.29 on the branch.
+  Wire hash (1d7a2452ef53) and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,

@@ -113,6 +113,8 @@ public sealed class WorkPool
 
     private readonly long[] _late = new long[Classes], _done = new long[Classes], _dropped = new long[Classes];
     private long _failed;
+    private readonly List<Thread> _laneThreads = new();
+    private volatile bool _lanesStop;
 
     /// <summary>The cores this pool was made for: its workers.</summary>
     public int Cores { get; }
@@ -181,6 +183,55 @@ public sealed class WorkPool
             _workers[i] = w;
         }
         foreach (var w in _workers) w.Thread.Start();
+    }
+
+    /// <summary>Real-time lane threads running now (they are not part of <see cref="Cores"/>).</summary>
+    public int Lanes { get { lock (_lock) return _lanesStop ? 0 : _laneThreads.Count; } }
+
+    /// <summary>True once <see cref="Stop"/> has begun: nothing more will run here.</summary>
+    public bool Stopping => Volatile.Read(ref _stopping);
+
+    /// <summary>
+    /// Starts <paramref name="count"/> real-time lane threads: the pool's place for work that feeds the mixer and
+    /// cannot wait behind a queue, nor be niced like a worker (the reverb tails' convolutions). They are not workers
+    /// and are not counted in <see cref="Cores"/>: they come out of the cores the host keeps for threads with
+    /// their own deadlines. Each thread sets flush-to-zero, takes the mixer's own claim (one step under it, on any core)
+    /// and calls <paramref name="poll"/> (its argument is the lane's number) over and over: true means it did some
+    /// work and is called again at once, false that the lane sleeps a millisecond. A poll must not throw past itself
+    /// (an exception is logged and the lane goes on). The lanes end with <see cref="Stop"/>. False, and no thread,
+    /// when the pool is manual, stopping, or already has lanes.
+    /// </summary>
+    public bool StartLanes(string name, int count, Func<int, bool> poll)
+    {
+        if (_options.Manual || count < 1) return false;
+        lock (_lock)
+        {
+            if (_stopping || _laneThreads.Count > 0) return false;
+            for (int i = 0; i < count; i++)
+            {
+                int id = i; string who = name + id;
+                var t = new Thread(() => RunLane(who, id, poll)) { IsBackground = true, Name = who, Priority = ThreadPriority.Highest };
+                _laneThreads.Add(t);
+            }
+            foreach (var t in _laneThreads) t.Start();
+        }
+        return true;
+    }
+
+    private void RunLane(string who, int id, Func<int, bool> poll)
+    {
+        // A tail ringing down reaches subnormal numbers, a hundred times slower on an Intel processor.
+        FlushToZero.ThisThread(who);
+        // Under the mixer's own priority, so a busy machine cannot hold a block past the mixer's next call.
+        MixerThread.ClaimWorker(who);
+        while (!_lanesStop)
+        {
+            bool any = false;
+            try { any = poll(id); }
+            catch (Exception ex) { Log.Error(ex, "{Who}: a lane poll failed.", who); }
+            // Short against the 160 ms a tail block is due after it is handed over.
+            if (!any) Thread.Sleep(1);
+        }
     }
 
     /// <summary>Queues a job. False if the pool is stopping (it is counted as dropped and not run).</summary>
@@ -371,6 +422,7 @@ public sealed class WorkPool
         {
             if (_stopping) return true;
             _stopping = true;
+            _lanesStop = true;
             _dropAll = !drain;
             if (!drain)
             {
@@ -385,6 +437,13 @@ public sealed class WorkPool
         {
             int left = (int)Math.Max(1, (end - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency);
             if (!w.Thread.Join(left)) all = false;
+        }
+        Thread[] lanes;
+        lock (_lock) lanes = _laneThreads.ToArray();
+        foreach (var t in lanes)
+        {
+            int left = (int)Math.Max(1, (end - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency);
+            if (!t.Join(left)) all = false;
         }
         return all;
     }

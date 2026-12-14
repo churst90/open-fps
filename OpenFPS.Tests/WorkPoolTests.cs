@@ -339,4 +339,43 @@ public class WorkPoolTests
         Assert.Equal(3, pool.TraceLeases);
         Assert.True(pool.Stop());
     }
+
+    [Fact]
+    public void A_lane_is_a_real_time_thread_outside_the_workers_that_ends_with_the_pool()
+    {
+        var pool = new WorkPool(3, NoAge());
+        int polls = 0; var names = new ConcurrentBag<string>(); bool? flushed = null;
+        Assert.True(pool.StartLanes("TestLane", 2, id =>
+        {
+            names.Add(Thread.CurrentThread.Name!); flushed ??= FlushToZero.IsOn;
+            Interlocked.Increment(ref polls);
+            return false;
+        }));
+        Assert.Equal(2, pool.Lanes);
+        Assert.Equal(3, pool.Cores);
+        // One set of lanes a pool: a second ask is refused.
+        Assert.False(pool.StartLanes("Other", 1, _ => false));
+        Await(() => Volatile.Read(ref polls) >= 10 && names.Distinct().Count() == 2);
+        Assert.True(pool.Stop());
+        Assert.Equal(0, pool.Lanes);
+        Assert.Equal(new[] { "TestLane0", "TestLane1" }, names.Distinct().OrderBy(n => n).ToArray());
+        if (FlushToZero.TryRead(out _)) Assert.True(flushed);
+        int after = Volatile.Read(ref polls);
+        Thread.Sleep(20);
+        Assert.Equal(after, Volatile.Read(ref polls));
+        Assert.False(pool.StartLanes("Late", 1, _ => false));
+    }
+
+    [Fact]
+    public void A_lane_that_throws_goes_on_and_a_manual_pool_has_none()
+    {
+        var pool = new WorkPool(2, NoAge());
+        int polls = 0;
+        Assert.True(pool.StartLanes("Thrower", 1, _ => { if (Interlocked.Increment(ref polls) < 3) throw new InvalidOperationException("x"); return false; }));
+        Await(() => Volatile.Read(ref polls) >= 5);
+        Assert.True(pool.Stop());
+        var manual = new WorkPool(2, new WorkPoolOptions { Manual = true });
+        Assert.False(manual.StartLanes("None", 1, _ => false));
+        Assert.Equal(0, manual.Lanes);
+    }
 }

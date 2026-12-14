@@ -8,6 +8,16 @@
   about 0.6 levels, the contours are clean in the equalised crop, the road under a parked car is unchanged. The rings that
   remain come from the post chain. Native library rebuilt (a render change in the sky near the sun only); no wire hash or door
   fingerprint change (no wire-library source touched), no sound change.
+- **The reverb tail workers are the pool's real-time lane (2026-12-14, stage 1, step 7 of the bake plan).** With the
+  host's pool started, `TailWorkers` asks `WorkPool.StartLanes` for its one or two polling threads instead of starting
+  them itself; the pool owns them and ends them on `Stop`. They are not workers and not part of the reserve (`Cores`
+  does not change), since a tail block must never queue behind a Trace or Build job and the mixer never waits on them.
+  The thread count is the same before and after. With no pool started the old threads run as before, so stored
+  streams are equal to the bit. Lab (Release, 12 CPUs, interleaved against main 29e577be): the 8 s city load's
+  mixer late blocks averaged 5.1 on main and 5.4 on the branch over seven runs each, the 30 s load 5.3 and 5.7, engine
+  starves no worse in the quiet runs and lower on the branch in the heavy ones, the busy street starved nothing on either
+  side with no late tail block and the tail workers at 0.33 to 0.37 cores against 0.38 to 0.40; the same at 17 workers.
+  Two tests cover the lane. Wire hash 1d7a2452ef53 and door fingerprint do not move. See docs/BAKE_AND_SCHEDULE.md.
 - **The burning car's smoke test measures a share of the sky's light, not levels (2026-12-14).**
   `By_day_a_cars_smoke_darkens_the_sky` fell to 23.4 levels (limit 25) after the sky was evaluated in the game's axes.
   The cause is that change alone (the aureole and the reflections' faces change nothing: the same 23.4 with the old
