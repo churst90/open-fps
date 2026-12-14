@@ -1003,6 +1003,9 @@ public static class AcousticRegistry
         ["Steel"] = "Metal", ["MildSteel"] = "Metal", ["Stainless"] = "StainlessSteel",
         ["Aluminum"] = "Aluminium", ["SodaLimeGlass"] = "Glass", ["Soil"] = "Dirt",
         ["Porcelain"] = "Tile", ["CeramicTile"] = "Tile", ["Plasterboard"] = "Plaster", ["Gypsum"] = "Plaster",
+        // Cloth the drawn people wear (docs/GRAPHICS.md stage 7 step 3, decision 6): each has its own light card and
+        // sounds as Fabric until a measured absorption or scattering figure is found; an approved sound is not respecified.
+        ["Cotton"] = "Fabric", ["Denim"] = "Fabric", ["Wool"] = "Fabric",
     };
 
     /// <summary>The table's own name for <paramref name="type"/>: itself, or what it is an alias of.</summary>
