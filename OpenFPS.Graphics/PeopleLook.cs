@@ -52,12 +52,69 @@ public static class PeopleLook
     private static readonly Vector3 ReducedScattering = new(0.74f, 0.88f, 1.01f);
     private static readonly Vector3 Absorption = new(0.032f, 0.17f, 0.48f);
 
+    // Who the crowd is, for skin only. Census Bureau, "Annual Estimates of the Resident Population by Sex, Race, and
+    // Hispanic Origin for the United States: April 1, 2020 to July 1, 2025" (NC-EST2025-SR11H, Vintage 2025), column
+    // July 1, 2025, total 341,784,857. Groups are exclusive: Hispanic of any race 70,145,126; not Hispanic and one race
+    // White 191,766,696, Black 41,905,537, Asian 22,716,301; the rest (not Hispanic and American Indian and Alaska
+    // Native, Native Hawaiian and Other Pacific Islander or two or more races) is what is left, 15,251,197. Shares in
+    // percent, in the order Hispanic, White, Black, Asian, other. The group is read once, here, to pick a type, and is
+    // never stored, shown or used for anything else.
+    private static readonly double[] GroupShare = { 20.52, 56.11, 12.26, 6.65, 4.46 };
+
+    // Fitzpatrick type I to VI, percent, by group (He et al. 2014, J Am Acad Dermatol 71(4):731-737, Table II, n=3,379
+    // in California; the type is a scale of sun sensitivity, not of anyone's origin). Rows follow GroupShare: Latino,
+    // White, Black, Asian, and for the other group the share-weighted mix of those four (He et al. has no row for it:
+    // an ESTIMATE).
+    private static readonly double[][] TypeShare = BuildTypeShare();
+
+    private static double[][] BuildTypeShare()
+    {
+        double[] latino = { 7.9, 10.8, 18.7, 27.8, 22.5, 11.7 };
+        double[] white = { 9.5, 21.7, 29.5, 21.4, 12.3, 5.5 };
+        double[] black = { 1.4, 3.0, 6.5, 11.5, 29.1, 48.4 };
+        double[] asian = { 1.3, 5.9, 13.0, 26.2, 33.5, 19.9 };
+        double[][] four = { latino, white, black, asian };
+        var other = new double[6];
+        double weight = 0;
+        for (int g = 0; g < 4; g++)
+        {
+            weight += GroupShare[g];
+            for (int t = 0; t < 6; t++) other[t] += GroupShare[g] * four[g][t];
+        }
+        for (int t = 0; t < 6; t++) other[t] /= weight;
+        return new[] { latino, white, black, asian, other };
+    }
+
+    private static int Pick(double[] share, float u)
+    {
+        double at = u * share.Sum(), run = 0;
+        for (int i = 0; i < share.Length - 1; i++)
+        {
+            run += share[i];
+            if (at < run) return i;
+        }
+        return share.Length - 1;
+    }
+
+    /// <summary>The Fitzpatrick type, 0 (I) to 5 (VI), the id draws: a group from the Census shares, then a type from that group's row.</summary>
+    internal static int TypeOf(int id) => Pick(TypeShare[GroupOf(id)], Paints.Unit(Salted(id, 0x2F6D)));
+
+    /// <summary>The draw's group, 0 to 4 as <see cref="GroupShare"/> lists them. For the type draw and its test only.</summary>
+    internal static int GroupOf(int id) => Pick(GroupShare, Paints.Unit(Salted(id, 0x51A1)));
+
     /// <summary>
     /// A person's place on the melanin axis, 0 to 1: 0 is Skin I, 1 is Skin VI and the four between are evenly spaced.
-    /// A plain draw over the axis from the id, until step 5 draws it from the population's tables; this is the one
-    /// function that step replaces.
+    /// The id draws a Fitzpatrick type (<see cref="TypeOf"/>), then a position evenly across that type's band of the
+    /// axis, one anchor spacing wide (a fifth) and centred on its anchor, so people are not six fixed tints. Skin I
+    /// and VI sit at the ends of the axis, so their bands are the half that lies on the axis.
     /// </summary>
-    public static float MelaninOf(int id) => Paints.Unit(Salted(id, 0x51A1));
+    public static float MelaninOf(int id)
+    {
+        int type = TypeOf(id);
+        float lo = Math.Max(type / 5f - 0.1f, 0f);
+        float hi = Math.Min(type / 5f + 0.1f, 1f);
+        return lo + (hi - lo) * Paints.Unit(Salted(id, 0x6B1D));
+    }
 
     // The haemoglobin of the blood near the surface, -1 (little) to 1 (much), by the same id.
     private static float BloodOf(int id) => Paints.Unit(Salted(id, 0x7C3B)) * 2f - 1f;

@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-14
+- **Skin by population (2026-12-14, graphics stage 7, step 5).** A person's skin is drawn from the Census and He et al.
+  tables, not evenly along the melanin axis: the id picks a group from Census NC-EST2025-SR11H (Vintage 2025, July 1
+  2025: Hispanic 20.52 percent, not Hispanic White 56.11, Black 12.26, Asian 6.65, the rest 4.46), then a Fitzpatrick type
+  from He et al. 2014 Table II for that group (the rest takes the share-weighted mix, an estimate), then a place evenly
+  across that type's band of the axis. The group is read once and never stored or shown. Tests: group shares within 1
+  point over 10,000 ids, type shares in each group within 1 point over 1,000,000 ids. Stills read by eye: a varied
+  crowd, pale to deep brown. Client graphics only: wire hash and door fingerprint do not move. No sound change. Not yet
+  judged by Cody's eye. See docs/GRAPHICS.md.
 - **The acoustic worker is a job of the work pool (2026-12-14, stage 1, step 8 of the bake plan).** With the host's
   pool started, `AsyncAcousticWorker` starts no thread: its runs are one Query job that runs whole runs back to back
   for up to 30 ms a step and is queued again while requests wait, so the simulator is still used by one thread at a

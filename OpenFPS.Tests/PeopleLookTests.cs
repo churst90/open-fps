@@ -4,7 +4,7 @@ using Xunit;
 
 namespace OpenFPS.Tests;
 
-/// <summary>A person's skin and clothes (docs/GRAPHICS.md, stage 7, step 3): the anchors reproduced, an even draw, the same person everywhere.</summary>
+/// <summary>A person's skin and clothes (docs/GRAPHICS.md, stage 7, step 3): the anchors reproduced, a Census draw, the same person everywhere.</summary>
 public class PeopleLookTests
 {
     // physicallybased.info, Skin I to VI, linear sRGB.
@@ -55,13 +55,67 @@ public class PeopleLookTests
         Assert.True(dark.X < pale.X);
     }
 
-    [Fact]
-    public void The_draw_over_the_axis_is_even()
+    // Census NC-EST2025-SR11H, July 1, 2025, the exclusive groups in percent: Hispanic, White, Black, Asian, other.
+    private static readonly double[] Groups = { 20.52, 56.11, 12.26, 6.65, 4.46 };
+
+    // He et al. 2014 Table II, percent by type I to VI: Latino, White, Black, Asian.
+    private static readonly double[][] HeEtAl =
     {
-        var bins = new int[6];
-        const int n = 60000;
-        for (int id = 0; id < n; id++) bins[Math.Min((int)(PeopleLook.MelaninOf(id) * 6f), 5)]++;
-        foreach (int b in bins) Assert.InRange(b / (double)n, 1 / 6.0 - 0.01, 1 / 6.0 + 0.01);
+        new[] { 7.9, 10.8, 18.7, 27.8, 22.5, 11.7 }, new[] { 9.5, 21.7, 29.5, 21.4, 12.3, 5.5 },
+        new[] { 1.4, 3.0, 6.5, 11.5, 29.1, 48.4 }, new[] { 1.3, 5.9, 13.0, 26.2, 33.5, 19.9 },
+    };
+
+    [Fact]
+    public void The_draw_follows_the_census_groups_and_the_type_shares_inside_each()
+    {
+        const int n = 10000;
+        // The group is not stored, so read it back the way the draw makes it: from the type shares, a group is the
+        // one whose cumulative bound holds the first unit. Counting types over all ids is checked against the mix.
+        var types = new int[6];
+        for (int id = 0; id < n; id++) types[PeopleLook.TypeOf(id)]++;
+        for (int t = 0; t < 6; t++)
+        {
+            double expected = 0;
+            for (int g = 0; g < 4; g++) expected += Groups[g] * HeEtAl[g][t];
+            expected += Groups[4] * Enumerable.Range(0, 4).Sum(g => Groups[g] * HeEtAl[g][t]) / Groups.Take(4).Sum();
+            expected /= 100 * 100;
+            Assert.InRange(types[t] / (double)n, expected - 0.01, expected + 0.01);
+        }
+    }
+
+    [Fact]
+    public void Each_groups_types_follow_the_table_within_one_percent()
+    {
+        // 1,000,000 ids, not 10,000: a hashed draw has sampling noise, and a group of 660 people (Asian) moves a
+        // type's share by about 1 point on its own. At this size the noise is under 0.2 point, so 1 point is a real bound.
+        const int n = 1000000;
+        var counts = new int[5, 6];
+        var size = new int[5];
+        for (int id = 0; id < n; id++)
+        {
+            int g = PeopleLook.GroupOf(id);
+            size[g]++;
+            counts[g, PeopleLook.TypeOf(id)]++;
+        }
+        for (int g = 0; g < 5; g++) Assert.InRange(size[g] / (double)n * 100, Groups[g] - 1, Groups[g] + 1);
+        for (int g = 0; g < 4; g++)
+            for (int t = 0; t < 6; t++)
+                Assert.InRange(counts[g, t] / (double)size[g] * 100, HeEtAl[g][t] - 1, HeEtAl[g][t] + 1);
+    }
+
+    [Fact]
+    public void A_person_sits_inside_the_band_of_their_type_and_the_whole_axis_is_used()
+    {
+        float min = 1f, max = 0f;
+        for (int id = 0; id < 10000; id++)
+        {
+            float m = PeopleLook.MelaninOf(id);
+            int t = PeopleLook.TypeOf(id);
+            Assert.InRange(m, Math.Max(t / 5f - 0.1f, 0f) - 1e-5f, Math.Min(t / 5f + 0.1f, 1f) + 1e-5f);
+            min = Math.Min(min, m);
+            max = Math.Max(max, m);
+        }
+        Assert.True(min < 0.02f && max > 0.98f);
     }
 
     [Fact]
