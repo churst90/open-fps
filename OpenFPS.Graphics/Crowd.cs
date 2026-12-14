@@ -159,18 +159,19 @@ public sealed class Crowd
     public static Body Make(int id, IReadOnlyList<PeopleLod.Level>? levels)
     {
         var person = Population.Of(id);
+        var dress = PeopleLook.Of(id);
         var (_, human) = Human.Fit(person);
         var standing = human.Standing();
         var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(standing);
         var ready = WorldPicture.Ready.OfSkinned(shape, normals, Human.Materials, boneIndices, boneWeights,
-                                                 Human.BoneCount, Human.BoneParts.ToArray());
+                                                 Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
         if (levels is not { Count: > 0 }) return new Body(shape, ready, person, human.PartJoints());
         var reduced = new WorldPicture.Ready[levels.Count];
         var triangles = new int[levels.Count];
         for (int i = 0; i < levels.Count; i++)
         {
             var (s, n, bi, bw) = PeopleLod.DrawnSkinned(standing, levels[i]);
-            reduced[i] = WorldPicture.Ready.OfSkinned(s, n, Human.Materials, bi, bw, Human.BoneCount, Human.BoneParts.ToArray());
+            reduced[i] = WorldPicture.Ready.OfSkinned(s, n, Human.Materials, bi, bw, Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
             triangles[i] = levels[i].Triangles;
         }
         return new Body(shape, ready, person, human.PartJoints(), reduced, triangles, levels);

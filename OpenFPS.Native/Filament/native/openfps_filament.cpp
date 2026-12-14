@@ -71,6 +71,10 @@ extern "C" const unsigned char ofg_water_material[];
 extern "C" const unsigned long long ofg_water_material_size;
 extern "C" const unsigned char ofg_paint_material[];
 extern "C" const unsigned long long ofg_paint_material_size;
+extern "C" const unsigned char ofg_skin_material[];
+extern "C" const unsigned long long ofg_skin_material_size;
+extern "C" const unsigned char ofg_cloth_material[];
+extern "C" const unsigned long long ofg_cloth_material_size;
 extern "C" const unsigned char ofg_rain_material[];
 extern "C" const unsigned long long ofg_rain_material_size;
 extern "C" const unsigned char ofg_marks_material[];
@@ -114,6 +118,8 @@ struct Mesh {
     bool painted = false;
     // Drawn as a lamp's face, which glows; never painted or patterned.
     bool lamp = false;
+    // Drawn as a person's skin or clothes (skin.mat, cloth.mat); it reads the wet and sky maps, and is never patterned.
+    bool person = false;
     // A surface or a textured one: lit by the sky as far as the sky map says it sees it. Paint, a clear sheet and water
     // have no sky map, so a mesh drawn as one gives it up.
     bool sky = false;
@@ -155,6 +161,9 @@ struct Graphics {
     Material* clear = nullptr;
     Material* water = nullptr;
     Material* paint = nullptr;
+    // A person's skin and clothes (skin.mat, cloth.mat).
+    Material* skin = nullptr;
+    Material* cloth = nullptr;
     Material* lamp = nullptr;
     // The eye's glare (setGlare): on unless the player turned it off.
     bool glare = true;
@@ -789,6 +798,8 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     g->clear = Material::Builder().package(ofg_clear_material, ofg_clear_material_size).build(*engine);
     g->water = Material::Builder().package(ofg_water_material, ofg_water_material_size).build(*engine);
     g->paint = Material::Builder().package(ofg_paint_material, ofg_paint_material_size).build(*engine);
+    g->skin = Material::Builder().package(ofg_skin_material, ofg_skin_material_size).build(*engine);
+    g->cloth = Material::Builder().package(ofg_cloth_material, ofg_cloth_material_size).build(*engine);
     g->lamp = Material::Builder().package(ofg_lamp_material, ofg_lamp_material_size).build(*engine);
     g->fieldMaterial = Material::Builder().package(ofg_field_material, ofg_field_material_size).build(*engine);
     g->adaptMaterial = Material::Builder().package(ofg_adapt_material, ofg_adapt_material_size).build(*engine);
@@ -1433,7 +1444,7 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
                               float roughness, float metallic, const float* meanColor, float meanRoughness,
                               float repeatWidth, float repeatHeight) {
     auto it = g->meshes.find(id);
-    if (it == g->meshes.end() || it->second.patterned || it->second.clear || it->second.painted || it->second.lamp
+    if (it == g->meshes.end() || it->second.patterned || it->second.clear || it->second.painted || it->second.lamp || it->second.person
         || !g->textured) return;
     Pattern& p = it->second.pattern;
     p.color = color; p.normal = normal;
@@ -1451,7 +1462,7 @@ OFG_API void ofg_mesh_pattern(Graphics* g, int32_t id, int32_t color, int32_t no
 OFG_API void ofg_mesh_paint(Graphics* g, int32_t id, const float* baseColor, float roughness, float metallic,
                             float clearCoatRoughness) {
     auto it = g->meshes.find(id);
-    if (it == g->meshes.end() || it->second.clear || it->second.painted || it->second.lamp || !g->paint) return;
+    if (it == g->meshes.end() || it->second.clear || it->second.painted || it->second.lamp || it->second.person || !g->paint) return;
     Mesh& m = it->second;
     MaterialInstance* instance = g->paint->createInstance();
     instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
@@ -1465,6 +1476,41 @@ OFG_API void ofg_mesh_paint(Graphics* g, int32_t id, const float* baseColor, flo
     m.painted = true;
     m.sky = false;
     m.patternWanted = false;
+}
+
+// Draws a mesh as a person's skin or clothes in place of its flat colour (docs/GRAPHICS.md, stage 7, step 3). kind 0 is
+// skin (skin.mat, Filament's subsurface model): baseColor is its albedo, tint the colour of the light that has passed
+// through it, amount its thickness (0 thin, 1 opaque), and roughness. kind 1 is cloth (cloth.mat): baseColor the
+// garment's, tint its sheen's colour, amount the wrap of light round its terminator (0..1, a grey subsurface colour).
+// It still casts its shadow, reads the wet and sky maps as a surface does, and is never patterned or painted. 1 when
+// done, 0 for no such mesh, a mesh that is something else already, or a library without the material.
+OFG_API int32_t ofg_mesh_person(Graphics* g, int32_t id, int32_t kind, const float* baseColor, float roughness,
+                                const float* tint, float amount) {
+    auto it = g->meshes.find(id);
+    Material* material = kind == 0 ? g->skin : g->cloth;
+    if (it == g->meshes.end() || it->second.clear || it->second.painted || it->second.lamp || it->second.person
+        || it->second.patterned || !material) return 0;
+    Mesh& m = it->second;
+    MaterialInstance* instance = material->createInstance();
+    instance->setParameter("baseColor", RgbType::LINEAR, float3(baseColor[0], baseColor[1], baseColor[2]));
+    instance->setParameter("roughness", roughness);
+    if (kind == 0) {
+        instance->setParameter("thickness", amount);
+        instance->setParameter("subsurfaceColor", RgbType::LINEAR, float3(tint[0], tint[1], tint[2]));
+    } else {
+        instance->setParameter("sheenColor", RgbType::LINEAR, float3(tint[0], tint[1], tint[2]));
+        instance->setParameter("subsurfaceColor", RgbType::LINEAR, float3(amount));
+    }
+    instance->setParameter("wetMap", g->wetMap, wetSampler());
+    skyOf(g, instance);
+    auto& rm = g->engine->getRenderableManager();
+    rm.setMaterialInstanceAt(rm.getInstance(m.entity), 0, instance);
+    g->engine->destroy(m.instance);
+    m.instance = instance;
+    m.person = true;
+    m.sky = true;
+    m.patternWanted = false;
+    return 1;
 }
 
 // Makes a mesh a body's shadow alone: culled on both faces in the view and drawn as before into the shadow passes, so
@@ -1493,7 +1539,7 @@ OFG_API void ofg_mesh_casts(Graphics* g, int32_t id, int32_t casts) {
 OFG_API void ofg_mesh_lamp(Graphics* g, int32_t id, const float* lens, float roughness, const float* colour,
                            float luminance) {
     auto it = g->meshes.find(id);
-    if (it == g->meshes.end() || it->second.clear || it->second.painted || !g->lamp) return;
+    if (it == g->meshes.end() || it->second.clear || it->second.painted || it->second.person || !g->lamp) return;
     Mesh& m = it->second;
     if (!m.lamp) {
         MaterialInstance* instance = g->lamp->createInstance();
@@ -2024,6 +2070,8 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->clear) g->engine->destroy(g->clear);
     if (g->water) g->engine->destroy(g->water);
     if (g->paint) g->engine->destroy(g->paint);
+    if (g->skin) g->engine->destroy(g->skin);
+    if (g->cloth) g->engine->destroy(g->cloth);
     if (g->lamp) g->engine->destroy(g->lamp);
     if (g->rain) g->engine->destroy(g->rain);
     if (g->marks) g->engine->destroy(g->marks);

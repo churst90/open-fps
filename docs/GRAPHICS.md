@@ -2292,6 +2292,89 @@ ceiling went from 31 to 34 for these three, to fall again when a cloth reflectan
 (bcc59e0dabdf to 90de782fe5a3) because `AcousticRegistry.cs` is one of its sources, so the door renders are made again,
 though no door sound changes. Nothing draws from the new rows yet: `Human.Materials` still names Fabric.
 
+### Stage 7, step 3, step 1, cloth and skin materials, as built (2026-12-14)
+
+The people are drawn in two new materials, each GPU-skinned like the old one: `skin.mat` (Filament's subsurface model) and
+`cloth.mat` (its cloth model, with sheen). No geometry changed, so the triangle counts, the LOD levels (27,036, 6,758 and
+1,688, switching at 21.5 m and 64.3 m) and the people's shadow proxy are as they were.
+
+**Native.** `ofg_mesh_person(g, id, kind, baseColor, roughness, tint, amount)` swaps a mesh's material for a skin (kind 0) or
+a cloth (kind 1) instance, the way `ofg_mesh_paint` swaps a coat, and keeps the mesh's skinning, bones and shadow. For skin,
+`tint` is the subsurface colour and `amount` the thickness; for cloth, `tint` is the sheen colour and `amount` the wrap
+of light round the terminator (it is the cloth model's subsurface colour, grey). Both read the sky map, the bounce and the
+hidden light as the ordinary surface does (`sky.fs`) and the wet map, through `person.fs`; a wet person soaks darker by the
+same law as a wet surface, and a wet skin gets glossier. The clear coat the ordinary material wets with is not used (the
+cloth model has no metallic or reflectance to wet), and the dirt layer is no longer drawn on people. `Scene.Person` is the
+C# call; a library without it sets `Scene.PersonMissing` and the people keep their flat card colours. A person's mesh is
+never patterned, painted or made a lamp face.
+
+**Slots.** Skin goes to the skin material, Top and Bottoms to the cloth material, each its own mesh now (`WorldPicture.Alike`
+keeps them apart for a dressed body: four meshes a person, where three were drawn, so one more draw in the view; the shadow proxy casts for the whole body in the lamps' passes as before). Shoes and eyes stay the
+standard material. LOD 1 and 2 use the same materials: the plan's plain-lit fallback at LOD 2 was not needed, since
+the look matched (the stills below).
+
+**Skin colour.** `PeopleLook.SkinAt(melanin, blood)` is a continuous axis through the six physicallybased.info anchors, Skin I
+to VI (CC0, linear sRGB 0.847/0.638/0.552, 0.799/0.485/0.347, 0.623/0.433/0.343, 0.436/0.227/0.131, 0.283/0.148/0.079,
+0.090/0.050/0.020, roughness 0.5), joined as exponentials (melanin takes light as exp(-k m)). A test checks the six are
+reached exactly. The haemoglobin shift takes up to 5 percent of the green and 3 of the blue, scaled by the skin's lightness
+(an estimate). It is one tint over the whole body: there is no per-region data in the mesh, so the plan's "more in cheeks
+and hands" is not drawn. The subsurface colour is Jensen et al. 2001's skin 1 (reduced scattering 0.74/0.88/1.01 per mm,
+absorption 0.032/0.17/0.48 per mm) taken at 2 mm of flesh through sigma_tr, which gives only a slight reddening tint (red 1, blue about a third of it); the
+subsurface colour is the skin's own albedo times the root of that tint, because Filament adds it unscaled to the diffuse
+and a fixed colour would lift dark skin far more than light (the first version did: Skin VI rose by half again and read
+amber). Thickness 0.65 and the 2 mm are estimates set by eye. `PeopleLook.MelaninOf(id)` is the draw, even over the axis
+by id (tested); it is the one function step 5 replaces with the population's tables.
+
+**Clothes.** `PeopleLook.TopOf(id)` and `BottomsOf(id)` pick from a palette of estimates (no source gives what pedestrians
+wear): neutrals first, denim and khaki for bottoms, a few colours for tops, plain colours only, no logos or prints. They
+are the functions the wardrobe step replaces. Cloth is roughness 0.85, sheen the albedo's root at half strength, wrap 0.15.
+
+**How it is carried.** `Crowd.Make` gives the person's `PeopleLook.Of(id)` to its `Ready` (`Ready.Dressed`), for the full
+body and every reduced level; a `Ready` made without it draws as before, so the existing picture tests are unchanged.
+
+**What changed in the picture.** The people are no longer one skin-coloured figure: clothed in colours by id, skin in
+tones that follow the anchors, a soft sheen on the cloth's edges, a little light through thin skin at the edge of a
+shadow. At noon, in shade, people read lighter than before (the cloth wraps light and the skin transmits). Stills are in
+`OPENFPS_GRAPHICS_OUT` from `PeopleLookStillsTests`: rows of ten at 6 m (`look-row-noon-dressed`, `-flat`, `-noon-back-dressed`,
+`look-row-night-dressed`, `-flat`; the noon rows have the sun behind the camera 45 degrees to the side, the back row has it
+behind the people), one person on each anchor front lit at noon, backlit, and at night under the lamp
+(`look-anchor1..6-noon|back|night`), a face and shoulder close up (`look-close-dressed`, `-flat`), LOD 0, 1 and 2, and the
+grey-card measurement set (`measure-sun|lamp-now|plain-anchor1..6`). Judged by eye, front lit: skin reads as skin from Skin
+I to VI, brown and never amber at Skin VI (forehead at night 0.165/0.109/0.060 linear, the lamp's own warmth); I to VI are
+distinguishable; cloth is matte with a soft sheen; LOD 0, 1 and 2 are the same person at 6 m.
+
+**Measured against grey cards** (cards in the same frame in the world's surface material, 0.5 to 0.9 albedo ladder, read
+by a per-channel linear fit; arm in sun, front lit). The arm reads about 1.7 times its card albedo for every anchor, a
+constant of the arm facing the sun (a grey 0.2 shirt reads 0.18 to 0.23 on the chest and sleeve); the ratio between
+anchors is what counts. Luminance I to VI, anchor / read now / plain (no subsurface):
+
+| | I | II | III | IV | V | VI | I:VI |
+|---|---|---|---|---|---|---|---|
+| anchor | 0.676 | 0.542 | 0.467 | 0.265 | 0.172 | 0.056 | 12.0 |
+| before | 1.230 | 1.018 | 0.894 | 0.500 | 0.334 | 0.140 | 8.8 |
+| after | 1.234 | 1.001 | 0.873 | 0.457 | 0.299 | 0.107 | 11.5 |
+| plain | 1.129 | 0.895 | 0.760 | 0.396 | 0.265 | 0.095 | 11.9 |
+
+The subsurface lift on the arm is now 1.09 to 1.15 for every anchor (it was 1.09 to 1.48). On the head Skin VI still reads
+3.4 times its anchor (I to VI 6.5), because the forehead takes the sun's specular (F0 0.028, roughness 0.5), also in the
+plain run; that is the material's physics and was left. Under the lamp the dark anchors are at the edge of what the
+cards resolve (Skin VI arm reads 0.008, below the card pedestal), so the lamp's I:VI is not measured; its I to V ratios
+to the anchors are 0.78, 0.81, 0.83, 0.71, 0.61.
+
+**Cost** (Release AudioLab, `--busy-street window quiet at=2,132 yaw=0 sec=20 warm=15 hour=23`, base the same branch
+before the change with the old library, two runs each, alternated, the machine at a load of 7 to 13):
+
+| | Vulkan GPU ms | Vulkan FEngine::loop | OpenGL (fastgpu) GPU ms | OpenGL FEngine::loop |
+|---|---|---|---|---|
+| base | 5.7, 5.9 | 0.333, 0.357 | 10.1, 8.8 | 0.504, 0.331 |
+| mine | 5.4, 5.7 | 0.326, 0.322 | 10.7, 9.4 | 0.534, 0.459 |
+
+Vulkan is no dearer (0.2 ms less, inside the noise). OpenGL ran 0.6 ms higher in both pairs, inside the 1.3 ms the base
+itself varied by between its two runs with the machine loaded; the one extra mesh a person is the only added draw. Not
+resolved further.
+
+Wire hash and door fingerprint do not move (nothing under the wire library's source folders changed).
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,

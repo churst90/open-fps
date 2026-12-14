@@ -1,0 +1,43 @@
+// A person's clothes (docs/GRAPHICS.md, stage 7, step 3): Filament's cloth model, a rough diffuse with a soft sheen at
+// grazing angles (Charlie's distribution, as Estevez and Kulla's cloth shading gives) in place of a hard highlight, and
+// a little wrap of the light round the terminator (subsurfaceColor) as a woven surface lets through. The colour, the
+// sheen's colour and the wrap come from the garment (the client's PeopleLook). Lit by the sky as far as the sky map says
+// it sees it, like a surface; wet cloth darkens (person.fs); no dirt is laid on it.
+material {
+    name : cloth,
+    shadingModel : cloth,
+    parameters : [
+        { type : float3, name : baseColor },
+        { type : float, name : roughness },
+        { type : float3, name : sheenColor },
+        { type : float3, name : subsurfaceColor },
+        { type : sampler2d, name : wetMap, precision : high },
+        { type : sampler2d, name : skyMap },
+        { type : float4, name : skyFrame },
+        { type : float3, name : bounceColour },
+        { type : float3, name : hiddenLight },
+        { type : sampler2d, name : occluders, precision : high }
+    ],
+    specularAmbientOcclusion : simple,
+    requires : [ tangents ]
+}
+
+fragment {
+    #include "wet.fs"
+    #include "sky.fs"
+    #include "person.fs"
+
+    void material(inout MaterialInputs material) {
+        highp vec3 p = getUserWorldPosition();
+        vec3 n = normalize(getWorldGeometricNormalVector());
+        float fill = wetShare(p, n);
+        prepareMaterial(material);
+        material.baseColor.rgb = soakedBy(materialParams.baseColor, fill);
+        material.roughness = materialParams.roughness;
+        // Wet cloth is flatter: the water fills the weave and the fibres lie down.
+        material.sheenColor = materialParams.sheenColor * (1.0 - 0.5 * fill);
+        material.subsurfaceColor = materialParams.subsurfaceColor;
+        material.ambientOcclusion = skyHere(p, n);
+        material.emissive = vec4(material.baseColor.rgb * (bounceHere(p, n) + hiddenHere(p, n)), 1.0);
+    }
+}

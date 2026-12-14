@@ -1,0 +1,47 @@
+// A person's skin (docs/GRAPHICS.md, stage 7, step 3): Filament's subsurface model, a diffuse base of the skin's own
+// albedo with light that has passed through the flesh added in the colour it comes out, which is warm and red because
+// blood and tissue take blue and green before red. thickness and subsurfaceColor come from the person's skin (the
+// client's PeopleLook); the forward-scatter power is an estimate, Filament's default. Reflectance 0.42 gives the 0.028
+// specular at normal incidence of an index of 1.4 (Filament's F0 = 0.16 r^2), as physicallybased.info's skins have. Lit by the sky as far as
+// the sky map says it sees it, like a surface; wet skin darkens and shines (person.fs); no dirt is laid on it.
+material {
+    name : skin,
+    shadingModel : subsurface,
+    parameters : [
+        { type : float3, name : baseColor },
+        { type : float, name : roughness },
+        { type : float, name : thickness },
+        { type : float3, name : subsurfaceColor },
+        { type : sampler2d, name : wetMap, precision : high },
+        { type : sampler2d, name : skyMap },
+        { type : float4, name : skyFrame },
+        { type : float3, name : bounceColour },
+        { type : float3, name : hiddenLight },
+        { type : sampler2d, name : occluders, precision : high }
+    ],
+    specularAmbientOcclusion : simple,
+    requires : [ tangents ]
+}
+
+fragment {
+    #include "wet.fs"
+    #include "sky.fs"
+    #include "person.fs"
+
+    void material(inout MaterialInputs material) {
+        highp vec3 p = getUserWorldPosition();
+        vec3 n = normalize(getWorldGeometricNormalVector());
+        float fill = wetShare(p, n);
+        prepareMaterial(material);
+        material.baseColor.rgb = soakedBy(materialParams.baseColor, fill);
+        material.roughness = mix(materialParams.roughness, 0.25, fill);
+        material.metallic = 0.0;
+        material.reflectance = 0.42;
+        material.thickness = materialParams.thickness;
+        material.subsurfacePower = 12.234;
+        material.subsurfaceColor = materialParams.subsurfaceColor;
+        material.ambientOcclusion = skyHere(p, n);
+        // The floor's light on what faces it, as bright in the world as the lamps' own (weighted by the exposure).
+        material.emissive = vec4(material.baseColor.rgb * (bounceHere(p, n) + hiddenHere(p, n)), 1.0);
+    }
+}

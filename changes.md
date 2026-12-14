@@ -19,6 +19,14 @@
   Wire hash 1d7a2452ef53 to d66ff904e3cb (`OpenFPS.Materials` is wire source: the server and the Windows client deploy
   together); door fingerprint bcc59e0dabdf to 90de782fe5a3 (`AcousticRegistry.cs` is a door source), so the door renders
   are made again. No sound or render changes.
+- **People are drawn in skin and cloth materials (2026-12-14, graphics stage 7, step 3, step 1).** A person's skin is
+  Filament's subsurface model and their top and bottoms its cloth model (`skin.mat`, `cloth.mat`, `ofg_mesh_person`,
+  `Scene.Person`; an older library keeps the flat colours). Skin colour is a continuous axis through the six
+  physicallybased.info anchors (Skin I to VI) with a small haemoglobin shift and a subsurface colour that is the skin's own albedo tinted slightly red by Jensen 2001's figures (measured against grey cards, I:VI on the arm is 11.5 for the anchors' 12.0; it was 8.8 and Skin VI read amber), drawn evenly
+  by id (`PeopleLook.MelaninOf`, the function step 5 replaces); clothes come from an estimated palette by id
+  (`TopOf`, `BottomsOf`, replaced by the wardrobe step). A dressed person is four meshes where three were drawn. People no
+  longer take the dirt layer or the wet clear coat. Native library rebuilt; Vulkan cost unchanged, OpenGL about 0.6 ms
+  GPU higher inside the run-to-run spread. No wire hash or door fingerprint change, no sound change. See docs/GRAPHICS.md.
 - **The sun's aureole is drawn per pixel (2026-12-14).** The cube's 1.4-degree texel against the aureole's 0.27-degree core
   drew polygon contours round the sun. `aureole.mat` draws the same law analytically (share 0.02, radius 0.27 degrees, reach 20
   degrees, ClearSky's flux bookkeeping); the cube faces and the reflections are the plain sky (`Cube.ReflectionFaces` is gone,
