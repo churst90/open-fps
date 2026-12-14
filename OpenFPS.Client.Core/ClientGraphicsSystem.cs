@@ -52,7 +52,7 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
 
     /// <summary>People's bodies, made from their ids (stage 7); null draws everyone as a stand-in figure.</summary>
-    public Crowd? People { get; init; } = new() { Runner = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("People", work) };
+    public Crowd? People { get; init; } = new() { Runner = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("People", work), LevelSource = () => PeopleLevels.Levels };
 
     /// <summary>
     /// Where each person is in its stride, from the same <see cref="StrideAccumulator"/> that times their heard
@@ -1742,7 +1742,9 @@ public sealed class ClientGraphicsSystem
             return;
         if (personMade is { } person)
         {
-            var madeBody = new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: person.Ready);
+            // The skin the distance asks for (stage 9): meshes made with the body, so a switch builds nothing.
+            var drawn = People!.Draw(s.Id, person, Vector3.Distance(at, eye), Volatile.Read(ref _pictureHeight));
+            var madeBody = new WorldPicture.Body(s.Id, person.Shape, Human.Materials, at, s.Transform.Rotation, Ready: drawn);
             // The pose is worked out at the end of the fill, once the beams are known: only a person who can be seen or
             // cast a shadow where something is seen has one (SetWalks).
             if (person.Joints != null && (Omit & LabOmit.Bones) == 0) _joints[s.Id] = person.Joints;

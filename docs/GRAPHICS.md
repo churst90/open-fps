@@ -2529,8 +2529,7 @@ Lab switches added: `without=bones`, `kept=N` and a "people poses" line in the b
 
 ### Stage 9, people with fewer triangles at a distance, the meshes, as built (2026-12-13)
 
-The reduced meshes and the rule for choosing one are made and tested. They are not drawn yet: a later step puts them in
-`WorldPicture`, after the scene-hide work there has merged.
+The reduced meshes and the rule for choosing one are made and tested; the drawing of them is the next section.
 
 A drawn person is one skinned mesh of 13,524 vertices and 27,036 triangles (`Human.DrawnSkinned`): skin, top, bottoms,
 shoes and eyes are surfaces of that one mesh, set by a slot per triangle, not separate meshes.
@@ -2794,3 +2793,43 @@ exactly that.
 Sources: polyhaven.com (api.polyhaven.com), ambientcg.com, sketchfab.com (api.sketchfab.com/v3/search),
 kenney.nl/assets/car-kit, quaternius.itch.io, 3d.si.edu/cc0, static.makehumancommunity.org/about/license.html,
 extensions.blender.org/add-ons/mpfb, mocap.cs.cmu.edu, commons.wikimedia.org.
+
+### Stage 9, people with fewer triangles at a distance, drawn (2026-12-14)
+
+`Crowd` makes each body with its reduced skins (`Body.Reduced`, from `Crowd.LevelSource`, which the client sets to
+`PeopleLevels.Levels`): on the thread that makes the body (the pool's niced "People" job), so the levels' own build (about
+27 s once, in the first body's job) and the two extra `Ready` meshes per body never run on a frame or where sounds are placed.
+Bodies drawn as stand-ins meanwhile are as before. `Crowd.Draw(id, body, distance, pictureHeight)` is called by
+`ClientGraphicsSystem.Add` for every made person each fill: it asks `PeopleLod.ChooseForScreen` with the person's height, the
+distance, `Crowd.FovDegrees` (60, the camera's) and the picture's height in pixels, holds the person's last level for the
+rule's dead band, and hands `WorldPicture` that level's `Ready`. `WorldPicture.Move` keeps a body's meshes for as long as it
+is handed the same `Ready`, so a switch is one removal and one add of meshes already built; nothing is built on a frame. With
+no picture height known yet (before the first frame) a person is drawn at the full skin.
+
+Shadows: the engine gives no shadow texel size to the client, so a person's shadow casters are the level the picture draws
+(`ChooseForShadow` is not called). A reduced person's shadow is at most 2.65 % of height off the full one, in the same place
+for every lamp, which is under a texel of the sun's map past 30 m but is not measured per texel.
+
+Measured on the RTX 5070, OpenGL, the busy street at 2,132 facing north, 23:00, 2560x1600 at scale 75, window, 20 s after a
+15 s warm-up, three rounds alternated under the GPU lock, the same build with `fullskins` (a lab switch that draws every
+person at level 0) against the default:
+
+| | person triangles in the census | lamp shadow passes, triangles | GPU ms mean | frames a second | FEngine::loop cores | render thread ms |
+|---|---|---|---|---|---|---|
+| full skins | 1,332,288 | 1,210,822 | 10.3, 8.7, 8.3 | 58.2, 60.0, 60.0 | 0.48, 0.27, 0.27 | 2.3, 1.6, 1.7 |
+| levels | 121,584 | 811,860 | 8.2, 8.2, 8.0 | 60.0 x3 | 0.28, 0.27, 0.26 | 1.6, 1.6, 1.6 |
+
+The person meshes the census counts (48 bodies, 144 meshes) fall to a tenth (everyone in this view is past 64 m, level 2),
+and the 16 lamp shadow passes draw a third fewer triangles (the people in a lamp's cone are mostly nearer than in the view).
+The GPU time falls by about 0.3 to 0.5 ms (the first full-skin run was 2 ms high with 476 refused frames: the machine
+was loaded then, load average 5; the other two read 8.7 and 8.3 against 8.2 and 8.0). That is inside this lab's spread
+at the 60 fps cap, so the gain is the triangle count, not a frame-rate change: the night frame is not bound by people.
+The render thread and the driver loop did not move beyond the spread.
+
+Lab: `--busy-street ... fullskins`. Tests: `PeopleLodPictureTests`. A person at 25 m and 70 m, three bodies, two walk
+phases, at the level the rule chooses, differs from the full skin in at most 0.013 % of a 960x640 frame (pixels whose
+colours differ by more than 24 summed over the channels); the bound is 0.04 %. The path test walks a person out to 120 m and
+back and asks that each frame's drawn `Ready` is the rule's level with its triangles, and that a wobble of 0.3 m at the
+switch distance switches once or not at all.
+
+Wire hash and door fingerprint do not move. No sound, stream or door render changes.

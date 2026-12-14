@@ -14,7 +14,39 @@ namespace OpenFPS.Graphics;
 public sealed class Crowd
 {
     /// <summary>A body made: its shape, to place and measure it by, and its meshes.</summary>
-    public sealed record Body(MeshAsset Shape, WorldPicture.Ready Ready, Population.Person Person, Vector3[]? Joints = null);
+    public sealed record Body(MeshAsset Shape, WorldPicture.Ready Ready, Population.Person Person, Vector3[]? Joints = null,
+                      WorldPicture.Ready[]? Reduced = null, int[]? ReducedTriangles = null, IReadOnlyList<PeopleLod.Level>? Levels = null);
+
+    /// <summary>
+    /// The reduced levels bodies are made with (docs/GRAPHICS.md, stage 9), asked for on the thread that makes a body, so
+    /// the seconds they take to build are never a frame's; null makes bodies at the full skin only.
+    /// </summary>
+    public Func<IReadOnlyList<PeopleLod.Level>>? LevelSource { get; init; }
+
+    /// <summary>The picture's vertical field of view the level rule projects with, degrees (Scene.Camera's default).</summary>
+    public const float FovDegrees = 60f;
+
+    /// <summary>Set only by AudioLab to draw every person at the full skin, to cost the levels.</summary>
+    public static bool LabFullSkins { get; set; }
+
+    // The level each person was last drawn at, for the rule's dead band.
+    private readonly Dictionary<int, int> _chosen = new();
+
+    /// <summary>The level <paramref name="id"/> was last drawn at, 0 for the full skin.</summary>
+    public int LevelOf(int id) => _chosen.GetValueOrDefault(id);
+
+    /// <summary>
+    /// The meshes to draw <paramref name="id"/>'s <paramref name="body"/> with at <paramref name="distance"/>: the level
+    /// <see cref="PeopleLod.ChooseForScreen"/> gives, held across the rule's dead band. The meshes were made with the body,
+    /// so a switch builds nothing. The shadow passes cast what the picture draws: the engine gives no shadow texel size here.
+    /// </summary>
+    public WorldPicture.Ready Draw(int id, Body body, float distance, int pictureHeight)
+    {
+        if (body.Levels is not { } levels || body.Reduced is not { } reduced || pictureHeight <= 0 || LabFullSkins) return body.Ready;
+        int level = PeopleLod.ChooseForScreen(levels, body.Person.Metres, distance, FovDegrees, pictureHeight, _chosen.GetValueOrDefault(id));
+        _chosen[id] = level;
+        return level == 0 ? body.Ready : reduced[level - 1];
+    }
 
     /// <summary>How many bodies are kept at once.</summary>
     public int Kept { get => LabKept ?? _kept; init => _kept = value; }
@@ -47,7 +79,7 @@ public sealed class Crowd
         _gone.Clear();
         foreach (var (id, a) in _asked)
             if (a.Round < _round) _gone.Add(id);
-        foreach (int id in _gone) _asked.Remove(id);
+        foreach (int id in _gone) { _asked.Remove(id); _chosen.Remove(id); }
         while (_made.Count > Kept) _made.Remove(Farthest());
         if (_job == null) Start();
         _round++;
@@ -91,32 +123,46 @@ public sealed class Crowd
         if (next < 0) return;
         // Past the cap, a body farther than every kept one would only be let go again.
         if (_made.Count >= Kept && Farness(Farthest()) <= nearest) return;
-        var job = _job = new Job(next);
+        var job = _job = new Job(next) { Levels = LevelSource };
         Runner(job.Run);
     }
 
     /// <summary>Makes <paramref name="id"/>'s body where it is called: fitted, stood, and its meshes, with the skeleton
     /// its walk rides.</summary>
-    public static Body Make(int id)
+    public static Body Make(int id) => Make(id, null);
+
+    /// <summary>The same with the reduced levels made too, when <paramref name="levelSource"/> gives them.</summary>
+    public static Body Make(int id, Func<IReadOnlyList<PeopleLod.Level>>? levelSource)
     {
         var person = Population.Of(id);
         var (_, human) = Human.Fit(person);
-        var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(human.Standing());
+        var standing = human.Standing();
+        var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(standing);
         var ready = WorldPicture.Ready.OfSkinned(shape, normals, Human.Materials, boneIndices, boneWeights,
                                                  Human.BoneCount, Human.BoneParts.ToArray());
-        return new Body(shape, ready, person, human.PartJoints());
+        if (levelSource?.Invoke() is not { Count: > 0 } levels) return new Body(shape, ready, person, human.PartJoints());
+        var reduced = new WorldPicture.Ready[levels.Count];
+        var triangles = new int[levels.Count];
+        for (int i = 0; i < levels.Count; i++)
+        {
+            var (s, n, bi, bw) = PeopleLod.DrawnSkinned(standing, levels[i]);
+            reduced[i] = WorldPicture.Ready.OfSkinned(s, n, Human.Materials, bi, bw, Human.BoneCount, Human.BoneParts.ToArray());
+            triangles[i] = levels[i].Triangles;
+        }
+        return new Body(shape, ready, person, human.PartJoints(), reduced, triangles, levels);
     }
 
     private sealed class Job(int id)
     {
         public readonly int Id = id;
         public Body? Made;
+        public Func<IReadOnlyList<PeopleLod.Level>>? Levels;
         private volatile bool _done;
         public bool Done => _done;
 
         public void Run()
         {
-            try { Made = Make(Id); }
+            try { Made = Make(Id, Levels); }
             catch (Exception) { Made = null; }
             _done = true;
         }

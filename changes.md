@@ -67,13 +67,14 @@
   instead of 32 (a new sky costs the render thread 7.8 ms, was 4.7). The disc itself is still Filament's and the bloom is
   the native one's, untouched. Wire hash and door fingerprint do not move.
 
-- **Reduced people for distance, made and tested, not drawn yet (2026-12-13, graphics stage 9).** `PeopleLod` makes two
-  coarser skins of a person by half-edge collapses on the quadric error, from MakeHuman's own vertices only, so a
-  person's reduced mesh is their positions and bone weights at the kept vertices: 6,758 triangles (a quarter, largest
-  error 0.89 % of height) and 1,688 (a sixteenth, 2.65 %), none flipped on bodies and walk poses it never saw. The
-  choosing rule takes the person's height, the distance, the field of view and the picture's height (or a shadow
-  texel) and a fifth of dead band: 1.75 m at 2560x1600 gets level 1 from 21.5 m and level 2 from 64.3 m. Nothing is
-  drawn with them yet and no sound, stream, render, wire or door changes. `PeopleLodTests`.
+- **People are drawn with fewer triangles at a distance (2026-12-14, graphics stage 9).** `Crowd` makes each body with its
+  two reduced skins (6,758 and 1,688 triangles against 27,036) on the thread that makes the body, and `Crowd.Draw` picks the
+  level the person's distance, the 60 degree field of view and the picture's height give (`PeopleLod.ChooseForScreen`,
+  with its dead band), so a switch builds nothing on a frame. Shadows use the screen's level, as the engine gives no texel
+  size. On the night busy street the person triangles in the view fell from 1,332,288 to 121,584, the lamp passes' from
+  1,210,822 to 811,860, and the GPU mean from 8.7 and 8.3 to 8.2 and 8.0 ms (three alternated rounds; the loop and render
+  thread did not move beyond the spread). A person at 25 m and 70 m differs from the full skin in at most 0.013 % of a
+  frame. Wire hash and door fingerprint do not move. `PeopleLodPictureTests`, `PeopleLodTests`.
 - **The tail read-back reads the simulator's buffer instead of convolving it (2026-12-13, stage 1 of the bake plan).**
   Each trace of `TracedReverb` and each source of `LateField` got its samples out of Steam Audio by running an impulse
   through a private reflection effect, which costs its partitions squared: 375 blocks of 256 for the 2 s result, 111 ms
