@@ -2375,6 +2375,77 @@ resolved further.
 
 Wire hash and door fingerprint do not move (nothing under the wire library's source folders changed).
 
+### Stage 7, step 3, step 2, weave on the clothes, as built (2026-12-14)
+
+Clothes show a weave close up: a cotton jersey knit on tops, a denim twill on trousers. The atlas is made from a rule at
+start-up (`weave.h`), not shipped: four tileable layers of 256 by 256 with nine mips, in one texture array shared by every
+garment, 1.4 MB of GPU memory and no file in the package. That departs from the plan's decision 7, a shipped CC0 atlas
+of about 3 MB; a procedural one has no licence to carry and grew the client package by nothing (the library grew by
+58,208 bytes, 26,171,552 to 26,229,760). The layers and their pitches are estimates read from textile references, not
+measured from a sample: 0 jersey (wales 1.0 mm, courses 0.67 mm), 1 denim 3/1 twill (0.33 mm warp ends, 0.5 mm picks),
+2 plain weave (0.25 mm threads), 3 wool stocking stitch (wales 2.5 mm). Each stores a normal slope (R, G), a roughness
+offset (B) and a shade (A, mean 1, so the dye keeps its colour; in denim the pale weft shows lighter between the indigo
+warp). The mips are box averages, so the slopes flatten and the shade goes to 1 as the cloth shrinks: the weave vanishes
+by itself with distance, without shimmer. It is also faded out between 20 and 40 m, so LOD 2 carries no weave and needs
+no flag.
+
+The body has no texture coordinates, so `cloth.mat` lays the atlas on the rest pose (the position and frame before
+skinning, passed as varyings) projected along the three axes and blended by the rest normal (triplanar), at the weave's real
+size in metres: it moves with the body as if printed on it, with no seam and no change to People.bin or the meshes. The
+sampling uses explicit derivatives, so the branches do not spoil the mip choice. The weave's tilt becomes the fragment's
+normal, its shade multiplies the dye and its roughness offset the garment's roughness (never under 0.3). The garment is
+pushed out of the skin by its thickness along the normal in the vertex shader (cotton jersey 0.7 mm, denim 0.9 mm, plain
+0.25 mm, wool 3 mm: estimates), so the cloth reads as a layer; at a hem the 1 mm step is a visible edge up close, which is
+what cloth does. `ofg_mesh_weave` (and `Scene.Weave`, with a fallback for an older library) sets layer, strength and
+thickness; `ClothWeave.Of` picks the layer from the garment's surface (Top: jersey; everything else: twill). How
+garments and colours are chosen is untouched.
+
+Blue shadows between the legs (fixed in the same change). In front-lit noon stills dark trousers showed saturated blue on
+the inner thighs. The cause is not the sheen (zeroing it changed no pixel by more than 2) but the skylight: the cloth took
+the sky's ambient in full where the other leg hides it, and in the sun's shadow that ambient is all there is. The ground
+in shadow takes the same blue, so part of it is the still's own uniform, saturated sky colour, which has no ground half;
+but a face looking at the other leg sees that leg, not the sky. `cloth.mat` now scales the ambient occlusion by a share
+hidden by the neighbouring limb, found in the rest pose: it grows as the face turns toward the body's midline and as it
+nears it (full within 18 cm of the midline, gone by 40 cm). Measured on the same still, `weave-legs-close` (sun behind the
+camera, 45 degrees up and to the side), before and after, in sRGB:
+
+| pixel (x, y) | before | after |
+|---|---|---|
+| 350, 250 (left thigh, inner) | 43, 44, 45 | 17, 21, 29 |
+| 380, 200 (between the legs) | 17, 31, 47 | 4, 13, 31 |
+| 470, 260 (right thigh, inner) | 13, 35, 57 | 4, 20, 40 |
+| 500, 400 (right knee, inner) | 17, 36, 57 | 10, 23, 41 |
+| 450, 150 (right thigh, upper inner) | 83, 82, 76 | 52, 50, 42 |
+| 300, 500 (lit ground, unchanged) | 171, 169, 158 | 171, 169, 158 |
+
+Darker, and much less blue, but not gone: what is left is mostly the sun's own shadow (the arm's on the right thigh),
+lit by the sky alone, which is right for a shadow; the crotch's blue also remains, because its faces look down and back
+rather than at the midline (a downward term was tried and left dark blotches on the outer thighs, so it was dropped). A
+real fix is an occlusion baked per vertex from the body's own triangles; that needs a vertex attribute and is left for a
+later step. The rule fits the rest pose; a walking leg crossing the midline is not followed.
+
+Stills (`OpenFPS.Tests/PeopleWeaveStillsTests.cs`, kept in OPENFPS_GRAPHICS_OUT): one person at 1.2 m, at 6 m, and at night under
+a lamp, at each level of detail, plus the legs close, a slow camera step (six frames of one centimetre, at 6 m and 1.2 m),
+and each weave on a 12 cm square of cloth. Read by eye: the twill shows its diagonal and the jersey its wales on the squares,
+without an inverted relief; on the person at 1.2 m the weave is subtle (a pixel is about 1.5 mm there, so a 1 mm yarn is
+at the limit), which is what cloth looks like at that range; at 6 m and at LOD 2 the cloth is flat and clean, with no
+moire or shimmer in the step frames. The plain weave (0.25 mm) is under a pixel even at 0.35 m and so averages away; the
+test asserts the weave's variation only for the other three. The test also asserts that the weave keeps the dye's mean
+colour (within 12 percent) and that at 30 m the colour is the flat one's (within 5 percent). Existing picture tests (people
+stills, suit edge, people faults) all pass, with no pinned figure changed.
+
+Cost, Release AudioLab `--busy-street ... window quiet at=2,132 yaw=0 sec=20 warm=15 hour=23`, GPU ms mean (FEngine::loop in
+cores), runs alternated, base library 9140bd46 against this one:
+
+| backend | base | mine |
+|---|---|---|
+| Vulkan | 5.5 (0.41), 5.8 (0.26) | 5.5 (0.39), 5.8 (0.27), 5.4 (0.28) |
+| OpenGL (`fastgpu`) | 8.3, 9.6 (0.46) | 8.8, 9.6 (0.42) |
+
+No difference outside the runs' own spread. Wire hash and door fingerprint do not move (nothing under the wire library's
+source folders changed). The library is `libopenfps_filament.so` sha256
+171dd4b098543ffa548d7c2359f4ce2f383d17faf4edc77f7da42f871f4815c2.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,
