@@ -3244,15 +3244,19 @@ when focused, and save on OK.
 ### The bus saloon, as built (2026-12-14)
 
 A body whose side windows run 6 m or more (`MeasuredBody.SaloonLength`) has a passenger saloon, built from its
-outline in `MeasuredBody.SaloonOf` and shown by `CarLights.Faces`: a liner panel on each side wall and the back at
-the windows' height, a light strip each side of the ceiling, a bench of seat backs and a grab rail each side. They
-are emissive boxes with no shadow, not lights: a point light inside would need a shadow map to stay inside the
-shell. The strips' luminance is set so the floor gets 130 lx (`SaloonLux`; source: Georgia DOAS Cat 2 Transit Bus
-Specification, 15 fc at the seat, 10 fc in the aisle) at utilisation 0.45 (an estimate); the liner is lit
-108 lx times its 0.3 albedo over pi. With the lamps off (day) the liner stays, dark, so the glass shows a saloon
-and not the street behind. Seats, rail, strip width and inset are estimates. Cost: 6 liner/strip boxes and 4 seat
-and rail boxes per bus, no lights, no shadow draws. Not measured in milliseconds: the parts are 10 small
-unshadowed boxes. Guard: BusNightPictureTests.
+outline in `MeasuredBody.SaloonOf` and shown by `CarLights.Faces`. It ends at a bulkhead 1.8 m behind the front face
+(`CabDepth`: the door-side window runs to the front and the roof falls away over the windscreen, so a saloon to the
+front poked out of the shell), so the windscreen shows a dark cab with the driver's seat back against the
+bulkhead's light. Its ceiling and width are the lowest of the body's over its length. It holds a light strip each side
+of the ceiling, a liner on each wall in an upper band and a lower band at 0.35 of its light (the strips are overhead),
+seat rows every 0.85 m with heads 0.55 m above the sill, grab poles and a rail. All are emissive boxes with no
+shadow, not lights: a point light inside would need a shadow map to stay inside the shell. The strips' luminance gives
+130 lx on the floor (`SaloonLux`; source: Georgia DOAS Cat 2 Transit Bus Specification, 15 fc at the seat, 10 fc in
+the aisle) at utilisation 0.45 (an estimate); the upper liner shines 108 lx times its 0.3 albedo over pi
+(20.6 cd/m2, 4000 K). Seats are albedo 0.12, poles 0.05. By day the liner stays unlit so the glass shows a saloon
+and not the street. Seat, pole, strip and cab sizes are estimates. Cost: about 45 small unshadowed boxes per bus,
+no lights, no shadow draws; milliseconds not measured. Guard: BusNightPictureTests (including that every box
+lies inside the body).
 
 ## 9. Decisions for Cody
 

@@ -129,13 +129,20 @@ public static class CarLights
     /// liner; the roof's thickness above the liner; the liner's distance inside the glass. ESTIMATES.</summary>
     public const float StripWidth = 0.12f, StripThickness = 0.02f, StripOffset = 0.14f, CeilingThickness = 0.08f, LinerInset = 0.08f;
 
-    /// <summary>A saloon's seats and rails, m: seat heads stand this far above the windows' sill, the bench's back and
-    /// front ends are this far from the saloon's, its thickness and inset from the liner; a rail's drop below the
-    /// ceiling, its across and thickness. ESTIMATES; they give the windows something to show.</summary>
-    public const float SeatHeadAbove = 0.2f, SeatsFromBack = 0.5f, SeatsFromFront = 1.5f, SeatThickness = 0.12f, SeatInset = 0.3f,
-                       RailDrop = 0.55f, RailAcross = 0.55f, RailThickness = 0.03f;
+    /// <summary>A saloon's seats, poles and cab, m: seat heads stand this far above the windows' sill; seat rows' pitch,
+    /// width, thickness, inset from the liner, and the clear space at each end; poles' pitch; a rail's drop below the
+    /// ceiling, its across and thickness; the cab's depth behind the front face (to the bulkhead) and the driver's
+    /// seat's distance in front of it. ESTIMATES; they give the windows something to show.</summary>
+    public const float SeatHeadAbove = 0.55f, SeatPitch = 0.85f, SeatWidth = 0.45f, SeatThickness = 0.12f, SeatInset = 0.3f,
+                       SeatsFromBack = 0.5f, SeatsFromFront = 1.0f, PolePitch = 2.4f, RailDrop = 0.55f, RailAcross = 0.55f,
+                       RailThickness = 0.04f, CabDepth = 1.8f, CabSeatFromBulkhead = 0.6f;
 
-    private static readonly Vector3 SeatColour = new(0.05f, 0.05f, 0.06f), RailColour = new(0.04f, 0.04f, 0.04f);
+    /// <summary>Seat fabric and pole albedo: dark upholstery (0.12) and black-coated steel (0.05).</summary>
+    private static readonly Vector3 SeatColour = new(0.12f, 0.12f, 0.12f), RailColour = new(0.05f, 0.05f, 0.05f);
+
+    /// <summary>How much of the upper liner's light the lower band keeps: the strips are overhead, so the wall is
+    /// dimmer toward the sill. An ESTIMATE.</summary>
+    public const float LinerLowFraction = 0.35f;
 
     /// <summary>The liner's albedo: a mid-grey panel, as a transit saloon's wall liner is.</summary>
     public const float LinerAlbedo = 0.3f;
@@ -203,6 +210,7 @@ public static class CarLights
                 {
                     CarFittings.SaloonKind.Strip => (Vector3.One, strip),
                     CarFittings.SaloonKind.Liner => (LinerColour, state.Lamps ? LinerLuminance : 0f),
+                    CarFittings.SaloonKind.LinerLow => (LinerColour, state.Lamps ? LinerLuminance * LinerLowFraction : 0f),
                     CarFittings.SaloonKind.Seat => (SeatColour, 0f),
                     _ => (RailColour, 0f),
                 };

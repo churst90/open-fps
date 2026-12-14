@@ -170,34 +170,52 @@ public static class MeasuredBody
     /// <summary>A body whose side windows run this far, m, has a passenger saloon: a bus's, not a car's cabin.</summary>
     public const float SaloonLength = 6f;
 
-    // The saloon's lit surfaces: a light strip along each side of the ceiling, a liner on each side wall at the
-    // windows' height and one on the back wall, all inside the shell, so what is seen through the glass is a lit
-    // saloon and not the street behind it. Null for a body whose windows are short of SaloonLength.
+    // The saloon's surfaces, all inside the shell: a light strip along each side of the ceiling, a liner on each side
+    // wall (an upper, lit band and a lower, dimmer one) and on its two ends, rows of seat backs, grab poles and a
+    // rail. It ends at a bulkhead CabDepth behind the front face (the side window by the door runs to the front, and
+    // the roof falls away over the windscreen), so the windscreen shows a dark cab, a driver's seat back against
+    // the bulkhead's light. Its ceiling and width are the lowest of the body's over its length. Null for a body
+    // whose windows are short of SaloonLength.
     private static CarFittings.Saloon? SaloonOf(Outline o, Fit fit, float across)
     {
         if (o.SideWindows.Length == 0) return null;
         float s0 = o.SideWindows.Min(w => w.Min(p => p.X)), s1 = o.SideWindows.Max(w => w.Max(p => p.X));
-        float z0 = ZOf(o, fit, s0), z1 = ZOf(o, fit, s1);
+        float z0 = ZOf(o, fit, s0), z1 = MathF.Min(ZOf(o, fit, s1), ZOf(o, fit, o.FrontTip) - CarLights.CabDepth);
         if (z1 - z0 < SaloonLength) return null;
         float lowest = o.SideWindows.Max(w => w.Min(p => p.Y));
-        float ceiling = At(o.Top, (o.Roof.X + o.Roof.Y) * 0.5f) - CarLights.CeilingThickness;
-        float inner = MathF.Min(At(o.BeltHalf, s0), At(o.BeltHalf, s1)) * across - CarLights.LinerInset;
-        float floor = lowest - 0.1f;
-        float length = z1 - z0, mid = (z0 + z1) * 0.5f, middle = (floor + ceiling) / 2f;
-        var panels = new List<CarFittings.SaloonPanel>(9);
+        float top = float.MaxValue, half = float.MaxValue;
+        for (int i = 0; i <= 16; i++)
+        {
+            float s = s0 + (s1 - s0) * i / 16f;
+            top = MathF.Min(top, At(o.Top, s));
+            half = MathF.Min(half, At(o.BeltHalf, s));
+        }
+        float ceiling = top - CarLights.CeilingThickness, inner = half * across - CarLights.LinerInset;
+        float floor = lowest - 0.1f, height = ceiling - floor, mid = (z0 + z1) * 0.5f, length = z1 - z0;
+        var panels = new List<CarFittings.SaloonPanel>(64);
+        void Add(float x, float y, float z, float sx, float sy, float sz, CarFittings.SaloonKind k)
+            => panels.Add(new(new Vector3(x, y, z), new Vector3(sx, sy, sz), k));
         foreach (float side in new[] { -1f, 1f })
         {
-            panels.Add(new(new Vector3(side * (inner - CarLights.StripOffset), ceiling - CarLights.StripThickness / 2f, mid),
-                           new Vector3(CarLights.StripWidth, CarLights.StripThickness, length), CarFittings.SaloonKind.Strip));
-            panels.Add(new(new Vector3(side * inner, middle, mid), new Vector3(0.02f, ceiling - floor, length), CarFittings.SaloonKind.Liner));
-            // A bench of seat backs along the wall, its heads above the sill, and a grab rail along the ceiling.
-            float seatTop = lowest + CarLights.SeatHeadAbove, seatBack = z0 + CarLights.SeatsFromBack, seatFront = z1 - CarLights.SeatsFromFront;
-            panels.Add(new(new Vector3(side * (inner - CarLights.SeatInset), (floor + seatTop) / 2f, (seatBack + seatFront) / 2f),
-                           new Vector3(CarLights.SeatThickness, seatTop - floor, seatFront - seatBack), CarFittings.SaloonKind.Seat));
-            panels.Add(new(new Vector3(side * CarLights.RailAcross, ceiling - CarLights.RailDrop, mid),
-                           new Vector3(CarLights.RailThickness, CarLights.RailThickness, length - 1f), CarFittings.SaloonKind.Rail));
+            Add(side * (inner - CarLights.StripOffset), ceiling - CarLights.StripThickness / 2f, mid,
+                CarLights.StripWidth, CarLights.StripThickness, length, CarFittings.SaloonKind.Strip);
+            Add(side * inner, floor + height * 0.75f, mid, 0.02f, height * 0.5f, length, CarFittings.SaloonKind.Liner);
+            Add(side * inner, floor + height * 0.25f, mid, 0.02f, height * 0.5f, length, CarFittings.SaloonKind.LinerLow);
+            // Seat rows against the wall, their heads standing well above the sill; a grab pole between the rows.
+            float seatTop = lowest + CarLights.SeatHeadAbove;
+            for (float z = z0 + CarLights.SeatsFromBack; z < z1 - CarLights.SeatsFromFront; z += CarLights.SeatPitch)
+                Add(side * (inner - CarLights.SeatInset), (floor + seatTop) / 2f, z,
+                    CarLights.SeatThickness, seatTop - floor, CarLights.SeatWidth, CarFittings.SaloonKind.Seat);
+            for (float z = z0 + CarLights.PolePitch / 2f; z < z1 - 0.5f; z += CarLights.PolePitch)
+                Add(side * CarLights.RailAcross, (floor + ceiling) / 2f, z, CarLights.RailThickness, height, CarLights.RailThickness,
+                    CarFittings.SaloonKind.Rail);
+            Add(side * CarLights.RailAcross, ceiling - CarLights.RailDrop, mid, CarLights.RailThickness, CarLights.RailThickness,
+                length - 1f, CarFittings.SaloonKind.Rail);
         }
-        panels.Add(new(new Vector3(0f, middle, z0 + CarLights.LinerInset), new Vector3(2f * inner, ceiling - floor, 0.02f), CarFittings.SaloonKind.Liner));
+        Add(0f, floor + height / 2f, z0 + CarLights.LinerInset, 2f * inner, height, 0.02f, CarFittings.SaloonKind.Liner);
+        Add(0f, floor + height / 2f, z1 - CarLights.LinerInset, 2f * inner, height, 0.02f, CarFittings.SaloonKind.Liner);
+        // The driver's seat back in the cab, in front of the bulkhead, standing from the windscreen's sill.
+        Add(-0.5f * inner, lowest + 0.1f, z1 + CarLights.CabSeatFromBulkhead, 0.5f, 1.0f, 0.12f, CarFittings.SaloonKind.Seat);
         return new CarFittings.Saloon(panels, 2f * inner, length);
     }
 

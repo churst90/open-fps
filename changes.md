@@ -7,8 +7,9 @@
   but a low dash wall, so the street showed through. The body looked nearly black because the white paint
   (albedo 0.78) was backlit by the garage and the street-lamp spots do not reach its side: that is the garage
   lighting and exposure, left to the agent on it. A vehicle whose side windows run 6 m or more now has a saloon
-  (`MeasuredBody.SaloonOf`, no bus-only case, so the school bus has it too): a mid-grey liner on each side wall
-  and the back, and a light strip along each side of the ceiling. Emissive surfaces, not lights, so nothing
+  (`MeasuredBody.SaloonOf`, no bus-only case, so the school bus has it too): a mid-grey liner on each wall (the lower band at 0.35 of the
+  upper's light), a light strip along each side of the ceiling, seat rows and poles, ending at a bulkhead 1.8 m behind the
+  front so the windscreen shows a dark cab. Emissive surfaces, not lights, so nothing
   leaks through walls and the GPU cost is 6 more boxes per bus. The strips give 130 lx on the floor (Georgia DOAS
   Cat 2 Transit Bus Specification, seating area lighting: 15 fc = 161 lx at the seat, aisle 10 fc = 108 lx), at
   0.45 utilisation, 4000 K; the liner shines at 108 lx times albedo 0.3 over pi (20.6 cd/m2). By day the liner is

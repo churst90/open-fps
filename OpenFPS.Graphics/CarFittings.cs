@@ -73,8 +73,8 @@ public static class CarFittings
     /// (a side wall or the back wall) seen through the windows. Centre and full size.</summary>
     public readonly record struct SaloonPanel(Vector3 At, Vector3 Size, SaloonKind Kind);
 
-    /// <summary>What a saloon panel is: a ceiling light strip, a wall liner, a bench of seat backs, a grab rail.</summary>
-    public enum SaloonKind { Strip, Liner, Seat, Rail }
+    /// <summary>What a saloon panel is: a ceiling light strip, a wall liner (upper, lower), a seat back, a grab rail or pole.</summary>
+    public enum SaloonKind { Strip, Liner, LinerLow, Seat, Rail }
 
     /// <summary>A passenger saloon's lit surfaces, with the floor they light: its width and length, m.</summary>
     public sealed record Saloon(IReadOnlyList<SaloonPanel> Panels, float Width, float Length);

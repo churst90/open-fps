@@ -104,6 +104,29 @@ public class BusNightPictureTests
         }
     }
 
+    [Fact]
+    public void Every_saloon_box_lies_inside_the_body()
+    {
+        foreach (var preset in new[] { "transit_bus", "school_bus" })
+        {
+            var vehicle = MachineRegistry.VehicleFor(preset);
+            var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+            var saloon = FittingsOf(preset).Saloon!;
+            const float inset = 0.02f;
+            float zFront = fit.Length / 2f - CarLights.CabDepth * 0.9f;
+            foreach (var p in saloon.Panels)
+            {
+                var lo = p.At - p.Size / 2f; var hi = p.At + p.Size / 2f;
+                string what = $"{preset} {p.Kind} at {p.At} size {p.Size}";
+                Assert.True(hi.X <= fit.Width / 2f - inset && lo.X >= -fit.Width / 2f + inset, what + " across");
+                Assert.True(lo.Y >= 0f && hi.Y <= fit.Height - inset, what + " height");
+                Assert.True(lo.Z >= -fit.Length / 2f + inset && hi.Z <= fit.Length / 2f - inset, what + " length");
+                // Only the driver's seat stands in the cab; the lit saloon ends behind it.
+                if (p.Kind != CarFittings.SaloonKind.Seat) Assert.True(hi.Z <= zFront, what + " past the bulkhead");
+            }
+        }
+    }
+
     [GraphicsFact]
     public void The_bus_in_stills()
     {
