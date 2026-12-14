@@ -114,6 +114,12 @@ public static class LightCards
         // Cloth, leather and people.
         ["Carpet"] = E(0.20f, 0.18f, 0.16f, 1f, "a mid-grey commercial carpet"),
         ["Fabric"] = E(0.30f, 0.28f, 0.26f, 1f, "upholstery of no colour in particular"),
+        // Garment cloths sound as Fabric (aliases in AcousticRegistry) and look as themselves. No open measurement of
+        // cloth reflectance was found (physicallybased.info has none; USGS splib07 not read), so each is an estimate.
+        // A garment's dye comes from the person's palette; these are the undyed or typical cloth.
+        ["Cotton"] = E(0.55f, 0.53f, 0.50f, 1f, "undyed cotton, light cream; the dye comes from the palette"),
+        ["Denim"] = E(0.06f, 0.10f, 0.20f, 1f, "indigo twill, worn mid-blue (sRGB about 70, 95, 130)"),
+        ["Wool"] = E(0.40f, 0.37f, 0.32f, 1f, "undyed wool, oatmeal grey; the dye comes from the palette"),
         ["Canvas"] = E(0.55f, 0.50f, 0.40f, 1f, "undyed canvas"),
         ["Leather"] = E(0.20f, 0.10f, 0.05f, 0.5f, "brown leather"),
         ["Skin"] = M(0.623f, 0.433f, 0.343f, 0.5f, PB + " Skin III (Fitzpatrick type III, measured spectra)"),

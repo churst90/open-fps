@@ -2278,6 +2278,20 @@ Cody's answers (2026-12-14): every recommendation above is taken. Players choose
 approved, with its wire change). A new player starts with a default look drawn from their account by the same rules as
 the NPCs (skin, garments and colours), so many new players do not all look alike; they can then change any part of it.
 
+### Stage 7, step 3, step 4 material rows, as built (2026-12-14)
+
+Cotton, Denim and Wool are materials. In `AcousticRegistry` they are aliases of Fabric (the table that already holds
+Steel for Metal and Porcelain for Tile), so they sound as Fabric to the bit and are not listed in `KnownMaterials`; no
+strike, absorption or transmission row was added. In `LightCards` each has a card of its own, so the picture can tell
+them apart: Cotton (0.55, 0.53, 0.50), Denim (0.06, 0.10, 0.20, sRGB about 70, 95, 130) and Wool (0.40, 0.37, 0.32), all
+roughness 1. All three are estimates and say so: physicallybased.info holds no cloth, and the USGS splib07 cloth spectra
+were not read. A garment's dye comes from the person's palette, so these are the undyed or typical cloth. The light-card
+test now asks `IsKnown` (a name or an alias of a registered material) for a card with no material, and its estimate
+ceiling went from 31 to 34 for these three, to fall again when a cloth reflectance is measured. The wire hash moves
+(1d7a2452ef53 to d66ff904e3cb) because `OpenFPS.Materials` is wire library source; the door fingerprint moves too
+(bcc59e0dabdf to 90de782fe5a3) because `AcousticRegistry.cs` is one of its sources, so the door renders are made again,
+though no door sound changes. Nothing draws from the new rows yet: `Human.Materials` still names Fabric.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,

@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-14
+- **Cotton, Denim and Wool are materials (2026-12-14, stage 7 step 3, step 4).** Rows for the cloth the drawn people will
+  wear: aliases of Fabric in the acoustic registry, so every sound is the same to the bit, and a light card each (cotton
+  0.55, 0.53, 0.50; denim 0.06, 0.10, 0.20; wool 0.40, 0.37, 0.32; estimates, as no open cloth measurement was found).
+  The light-card test accepts a card for an alias and its estimate ceiling is 34 (was 31). Nothing draws from them yet.
+  Wire hash 1d7a2452ef53 to d66ff904e3cb (`OpenFPS.Materials` is wire source: the server and the Windows client deploy
+  together); door fingerprint bcc59e0dabdf to 90de782fe5a3 (`AcousticRegistry.cs` is a door source), so the door renders
+  are made again. No sound or render changes.
 - **The sun's aureole is drawn per pixel (2026-12-14).** The cube's 1.4-degree texel against the aureole's 0.27-degree core
   drew polygon contours round the sun. `aureole.mat` draws the same law analytically (share 0.02, radius 0.27 degrees, reach 20
   degrees, ClearSky's flux bookkeeping); the cube faces and the reflections are the plain sky (`Cube.ReflectionFaces` is gone,
