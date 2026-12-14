@@ -2245,7 +2245,8 @@ Each step is small, testable and has stills (PeopleStills and HumanPicture tests
 6. Fitted garments for silhouette (B), for coat, skirt and hood only, LOD 0 and 1. Bake in bake.py, check delete_verts
    hides the skin, shadow draws stay the body proxies. Stills at LOD 0, 1 and the switch distances.
 7. Textures from fetching when stage 4 exists.
-8. Player-chosen looks (wire change), later.
+8. Player-chosen looks (wire change; approved by Cody 2026-12-14): a default look drawn from the account by steps 3
+   and 5, then chosen part by part in a spoken menu.
 
 Each of steps 1 to 5 changes the stored streams only if a sound changes; none should. Step 1 and 6 change People.bin.br
 or the graphics library; the wire hash and the door fingerprint stay as they are for steps 1 to 5.
@@ -2272,6 +2273,10 @@ or the graphics library; the wire hash and the door fingerprint stay as they are
    stage 4's fetching.
 8. Order: step 1 and 2 first (materials and weave, no wire change), the wardrobe rule next. Recommendation: this order.
    Alternative: skin by population before clothes.
+
+Cody's answers (2026-12-14): every recommendation above is taken. Players choose their own look in the game (step 8 is
+approved, with its wire change). A new player starts with a default look drawn from their account by the same rules as
+the NPCs (skin, garments and colours), so many new players do not all look alike; they can then change any part of it.
 
 ### Smooth motion between frames, as built (2026-12-10)
 
