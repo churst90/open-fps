@@ -227,6 +227,43 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
             }
     }
 
+    /// <summary>
+    /// The gloss of skin up close (docs/GRAPHICS.md, stage 7, step 5 as built, the gloss): a head 1.2 m from the eye under a
+    /// street lamp at night and under the noon sun, drawn at the skin's own roughness and at the candidates, with the
+    /// brightest head pixel and the count of the head's pixels within 90 % of it printed. The pictures are the judge.
+    /// </summary>
+    [GraphicsFact]
+    public void Draw_the_gloss()
+    {
+        string tag = System.Environment.GetEnvironmentVariable("OPENFPS_GLOSS_TAG") ?? "now";
+        foreach (float roughness in new[] { PeopleLook.SkinRoughness, 0.5f, 0.63f, 0.7f }.Distinct())
+            foreach (int id in new[] { 7, 112 })
+                foreach (var (kind, night) in new[] { ("lamp", true), ("noon", false) })
+                {
+                    var skin = PeopleLook.SkinOf(id) with { Roughness = roughness };
+                    var dress = PeopleLook.Of(id) with { Skin = skin };
+                    float eyeLevel = Human.Fit(Population.Of(id)).Item2.Height * 0.93f;
+                    var head = new Vector3(0f, eyeLevel, 0f);
+                    // From behind and a little to the side, as in the capture: the lamp stands high behind the camera.
+                    byte[]? rgba = Still($"gloss-{tag}-{kind}-r{roughness:0.00}-id{id}", 800u, 800u, night, new[] { Person(1, id, 0f, dress) },
+                                         head + new Vector3(0.35f, 0.05f, -1.2f), head, 24f, Sun.Back, night ? new Vector3(0.8f, 4.6f, -3.5f) : null,
+                                         // A car's headlamps behind the camera (CarLights.HeadCandela, 7500 cd) 6 m off: the brightest point light a head meets.
+                                         night ? scene => scene.Spot(0, head + new Vector3(-1.2f, -0.6f, -6f), new Vector3(1.2f, 0.6f, 6f), CarLights.HeadCandela, 0.5f, 0.8f, 60f, new Vector3(1f, 0.95f, 0.85f)) : null);
+                    if (rgba == null) continue;
+                    // The head is the central half of the picture; luminance is Rec. 709 on the bytes' linear values.
+                    var lum = new List<float>();
+                    for (int y = 200; y < 600; y++)
+                        for (int x = 200; x < 600; x++)
+                        {
+                            int k = (y * 800 + x) * 4;
+                            lum.Add(0.2126f * MathF.Pow(rgba[k] / 255f, 2.2f) + 0.7152f * MathF.Pow(rgba[k + 1] / 255f, 2.2f) + 0.0722f * MathF.Pow(rgba[k + 2] / 255f, 2.2f));
+                        }
+                    float peak = lum.Max();
+                    int area = lum.Count(l => l >= 0.9f * peak);
+                    output.WriteLine($"{tag} {kind} id {id} roughness {roughness:0.00}: peak {peak:0.0000}, pixels within 90 % of peak {area}");
+                }
+    }
+
     [GraphicsFact]
     public void Draw_the_levels()
     {

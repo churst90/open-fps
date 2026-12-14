@@ -2540,6 +2540,30 @@ make it, no tint wrong. Mean sRGB of the central face patch by type (face close 
 
 Wire hash and door fingerprint do not move. No sound change. Not yet judged by Cody's eye.
 
+### Stage 7, step 5, the gloss of skin, as built (2026-12-14)
+
+Cody's night capture showed a bald head as a mannequin: small, white, mirror-like spots under the lamps. Skin was drawn
+at Filament's perceptual roughness 0.5 (alpha 0.25), physicallybased.info's figure, with reflectance 0.42 (F0 0.028).
+Both are right for skin; the spots came from the lobe being narrow and tall when a point light (the street lamps and
+a car's headlamps are point or spot lights here, with no size) meets a mesh that has none of the pores and wrinkles
+real skin breaks a highlight with. Weyrich et al. 2006 ("Analysis of Human Faces using a Measurement-Based Skin
+Reflectance Model", SIGGRAPH; Fig. 15) fit Torrance-Sparrow m per face region on 149 faces and name the nose lowest
+(it lacks small wrinkles); their plotted region means run about 0.23 to 0.29, and 0.3 to 0.5 is the range of the
+brief. Those fits were made on geometry with the fine relief, so the mesh needs a wider lobe than they report.
+
+Skin roughness is now 0.63 (alpha 0.40, Beckmann m and GGX alpha being equal at the lobe's peak), one value for every
+skin; the peak of the lobe falls 2.6 times (1/(pi alpha^2): 5.1 to 2.0) and the spot is broader. No per-region value:
+the mesh gives no way to tell nose from cheek. Reflectance, subsurface and albedo are untouched, so skin colours do not
+move except through the sheen. Hair is a later step.
+
+**Measured** (`Draw_the_gloss`, `PeopleLookStillsTests`: a head at 1.2 m from behind, an 800 cd lamp 4.6 m up and a
+7,500 cd headlamp 6 m off, the central 400 by 400 pixels, luminance of the linear values). Brightest head pixel and
+pixels within 90 % of it: id 7, 0.5: 0.709 and 1,440; 0.63: 0.568 and 4,277 (peak down 20 %, spot 3.0 times wider);
+0.7: 0.528 and 8,745. Id 112, 0.5: 0.661 and 797; 0.63: 0.469 and 2,572; 0.7: 0.419 and 5,453. Stills (before: roughness
+0.50; after: 0.63) in `~/.cache/openfps-build/skingloss-out/{before,after}`. The test's exposure is brighter than the
+game's, so it shows the sheen, not the capture's own look. Client graphics only: no native change, wire hash and door
+fingerprint do not move. Not yet judged by Cody's eye.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,

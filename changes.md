@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-14
+- **Skin gloss (2026-12-14, graphics stage 7, step 5).** Skin roughness 0.5 to 0.63 (alpha 0.25 to 0.40; Weyrich et al.
+  2006 Torrance-Sparrow m, mesh without pores): under a lamp and a headlamp the brightest head pixel falls 20 % and
+  the spot is 3 times wider, so the small mirror-like spots become a broad sheen. Reflectance and colours unchanged.
+  Client graphics only: no native change, wire hash and door fingerprint do not move. Not yet judged by Cody's eye.
+  See docs/GRAPHICS.md.
 - **Skin by population (2026-12-14, graphics stage 7, step 5).** A person's skin is drawn from the Census and He et al.
   tables, not evenly along the melanin axis: the id picks a group from Census NC-EST2025-SR11H (Vintage 2025, July 1
   2025: Hispanic 20.52 percent, not Hispanic White 56.11, Black 12.26, Asian 6.65, the rest 4.46), then a Fitzpatrick type
