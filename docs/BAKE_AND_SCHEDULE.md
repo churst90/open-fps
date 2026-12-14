@@ -138,6 +138,20 @@ between a baked and a live answer is a number this plan measures and a guard hol
   nothing refused short of a stage in any run; the AcousticWorker group loses the simulator's extra thread
   (17 to 16). `TracedStages` still makes its stages on a `RunLowered` thread (a Build job, later). Wire hash and
   door fingerprint do not move.
+  *Stage 1, step 6 as built.* The engine render pool (EngineRenderPool) runs on the shared pool as Mix jobs when
+  `WorkPool.Started` is set (FmodAudioProvider passes it in); its own threads are gone in that mode. A job is one visit
+  of one voice (`Produce(SliceSeconds)`, as the threads did), queued by deadline: now plus the seconds the voice's ring
+  still holds (`IRenderedVoice.AheadSeconds`) plus a rank bias of 10 ms a place, so the loudest voices go first on a
+  tie. After a visit the voice is queued again 8 ms later (the threads slept 2 ms; the mixer takes a block of 21 ms, so
+  a sooner visit mostly finds nothing and at 2 ms the queue held 8,000 jobs a second). With no pool started (tests,
+  labs that do not start one) the threaded path is kept unchanged, so stored streams and the lockstep Produce/Consume
+  stay identical. Measured in the lab (Release, interleaved, three runs each): on the lab's default pool of five workers
+  (12 CPUs minus 7, floor 2) the pool cannot carry the city login's 50 engines beside the build work: starves 0, 49,
+  495 in the 8 s run and 2034, 364, 105 in the 30 s run, against main's 7, 0, 1 and 11, 0, 2. With 11 workers (what a
+  18-CPU host gets; the game's own count on Cody's 24 CPUs is 17) the 30 s run starved 0, 0, 0 and no Mix job was late.
+  Decision 6 allows a bigger floor; raising it to four did not help on five workers, because the whole pool is the
+  limit, not the floor. So this step needs the pool sized as the game sizes it, and should be heard and measured in the
+  game before it is trusted on a small machine. Equal to the bit: wire hash and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,

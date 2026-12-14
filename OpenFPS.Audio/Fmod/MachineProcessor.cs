@@ -22,6 +22,11 @@ public interface IRenderedVoice
     /// lead is growing) is filled over several calls and its worker gets back to the others. Worker thread. A voice
     /// with no lead of its own renders whole.</summary>
     void Produce(float sliceSeconds) => Produce();
+
+    /// <summary>How long the voice can go on without a visit, seconds: when the mixer will have played what is in
+    /// its ring. The pool queues a visit by it, the voice nearest running dry first. Zero where a voice has no ring
+    /// of its own (a train's lane): visited as soon as it can be.</summary>
+    float AheadSeconds => 0f;
 }
 
 /// <summary>
@@ -121,6 +126,10 @@ public abstract class PhysicalVoiceState : IRenderedVoice, IGuardedUnit
 
     /// <summary>Samples rendered and not yet played: how long the voice can go on without rendering.</summary>
     protected long Buffered => Volatile.Read(ref _written) - Volatile.Read(ref _played);
+
+    /// <inheritdoc/>
+    /// <remarks>A voice not yet heard has nothing to lose by waiting, so it queues behind those playing.</remarks>
+    public float AheadSeconds => _primed ? Math.Max(0f, Buffered / SampleRate) : MaxLeadSeconds;
 
     /// <summary>How far ahead the voice is rendering now, samples.</summary>
     protected int LeadSamples => (int)(_leadSeconds * SampleRate);

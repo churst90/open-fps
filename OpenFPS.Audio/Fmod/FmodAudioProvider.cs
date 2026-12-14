@@ -1291,7 +1291,7 @@ public partial class FmodAudioProvider : IAudioProvider
             TryInitSteamAudio();
 
             // Engines render ahead, off the mixer thread. See EngineRenderPool.
-            _enginePool = new EngineRenderPool(SnapshotEngineVoices);
+            _enginePool = new EngineRenderPool(SnapshotEngineVoices, OpenFPS.Native.Platform.WorkPool.IsStarted ? OpenFPS.Native.Platform.WorkPool.Current : null);
 
             _isInitialized = true;
             return true;

@@ -66,6 +66,11 @@
   direct beam, half brightness at the disc's radius, cut at 20 degrees) to the picture only, with the cube 64 texels a face
   instead of 32 (a new sky costs the render thread 7.8 ms, was 4.7). The disc itself is still Filament's and the bloom is
   the native one's, untouched. Wire hash and door fingerprint do not move.
+- **The engine render pool runs on the shared work pool (2026-12-13, stage 1, step 6 of the bake plan).** With the
+  work pool started, each engine and machine voice is a Mix job queued by when the mixer will have played what its ring
+  holds, and the pool's own render threads are not started; without a pool the old threads run as before, so stored
+  streams are equal. On the lab's five-worker pool the city login starved in some runs (up to 2034 blocks in 30 s,
+  main 11); with eleven workers it starved 0, 0, 0. Wire hash and door fingerprint do not move.
 - **The tail read-back reads the simulator's buffer instead of convolving it (2026-12-13, stage 1 of the bake plan).**
   Each trace of `TracedReverb` and each source of `LateField` got its samples out of Steam Audio by running an impulse
   through a private reflection effect, which costs its partitions squared: 375 blocks of 256 for the 2 s result, 111 ms
