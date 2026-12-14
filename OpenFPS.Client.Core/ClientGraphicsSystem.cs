@@ -52,7 +52,7 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<Vector3, MeshAsset> _people = new();
 
     /// <summary>People's bodies, made from their ids (stage 7); null draws everyone as a stand-in figure.</summary>
-    public Crowd? People { get; init; } = new() { Runner = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("People", work), LevelSource = () => PeopleLevels.Levels };
+    public Crowd? People { get; init; } = new() { Runner = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("People", work), LevelBuild = () => PeopleLevels.Levels };
 
     /// <summary>
     /// Where each person is in its stride, from the same <see cref="StrideAccumulator"/> that times their heard

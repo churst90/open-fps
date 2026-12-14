@@ -2796,12 +2796,14 @@ extensions.blender.org/add-ons/mpfb, mocap.cs.cmu.edu, commons.wikimedia.org.
 
 ### Stage 9, people with fewer triangles at a distance, drawn (2026-12-14)
 
-`Crowd` makes each body with its reduced skins (`Body.Reduced`, from `Crowd.LevelSource`, which the client sets to
-`PeopleLevels.Levels`): on the thread that makes the body (the pool's niced "People" job), so the levels' own build (about
-27 s once, in the first body's job) and the two extra `Ready` meshes per body never run on a frame or where sounds are placed.
-Bodies drawn as stand-ins meanwhile are as before. `Crowd.Draw(id, body, distance, pictureHeight)` is called by
+`Crowd` builds the levels (`Crowd.LevelBuild`, which the client sets to `PeopleLevels.Levels`, about 27 s) on a pool job of
+its own, started by the first `Round`, and makes each body with its reduced skins (`Body.Reduced`) on the body queue's pool
+thread, so no mesh work runs on a frame or where sounds are placed. Until the levels exist bodies are made and drawn at the
+full skin, as before, and nobody waits for them; once they exist every body made without them is made again, nearest first
+and after any body not yet made, and the old one keeps drawing until its replacement is ready, so no one vanishes or
+flickers. Bodies drawn as stand-ins meanwhile are as before. `Crowd.Draw(id, body, distance, pictureHeight)` is called by
 `ClientGraphicsSystem.Add` for every made person each fill: it asks `PeopleLod.ChooseForScreen` with the person's height, the
-distance, `Crowd.FovDegrees` (60, the camera's) and the picture's height in pixels, holds the person's last level for the
+distance, `Crowd.FovDegrees` (60, the camera's own: the scope's field of view does not change the picture's camera) and the picture's height in pixels, holds the person's last level for the
 rule's dead band, and hands `WorldPicture` that level's `Ready`. `WorldPicture.Move` keeps a body's meshes for as long as it
 is handed the same `Ready`, so a switch is one removal and one add of meshes already built; nothing is built on a frame. With
 no picture height known yet (before the first frame) a person is drawn at the full skin.

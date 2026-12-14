@@ -68,7 +68,7 @@
   the native one's, untouched. Wire hash and door fingerprint do not move.
 
 - **People are drawn with fewer triangles at a distance (2026-12-14, graphics stage 9).** `Crowd` makes each body with its
-  two reduced skins (6,758 and 1,688 triangles against 27,036) on the thread that makes the body, and `Crowd.Draw` picks the
+  two reduced skins (6,758 and 1,688 triangles against 27,036). The levels build on a pool job of their own (bodies are made at the full skin until then, and made again with levels once built, the old one drawing meanwhile), and `Crowd.Draw` picks the
   level the person's distance, the 60 degree field of view and the picture's height give (`PeopleLod.ChooseForScreen`,
   with its dead band), so a switch builds nothing on a frame. Shadows use the screen's level, as the engine gives no texel
   size. On the night busy street the person triangles in the view fell from 1,332,288 to 121,584, the lamp passes' from

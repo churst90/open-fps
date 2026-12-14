@@ -18,12 +18,22 @@ public sealed class Crowd
                       WorldPicture.Ready[]? Reduced = null, int[]? ReducedTriangles = null, IReadOnlyList<PeopleLod.Level>? Levels = null);
 
     /// <summary>
-    /// The reduced levels bodies are made with (docs/GRAPHICS.md, stage 9), asked for on the thread that makes a body, so
-    /// the seconds they take to build are never a frame's; null makes bodies at the full skin only.
+    /// Builds the reduced levels (docs/GRAPHICS.md, stage 9), which takes seconds: run once on <see cref="LevelRunner"/>
+    /// from the first <see cref="Round"/>. Until it returns, bodies are made and drawn at the full skin; then every such
+    /// body is made again with its levels, in the body queue, and drawn as before until the new one is ready. Null: no levels.
     /// </summary>
-    public Func<IReadOnlyList<PeopleLod.Level>>? LevelSource { get; init; }
+    public Func<IReadOnlyList<PeopleLod.Level>>? LevelBuild { get; init; }
 
-    /// <summary>The picture's vertical field of view the level rule projects with, degrees (Scene.Camera's default).</summary>
+    /// <summary>Runs the level build; the body runner unless set (a test sets it to block the build).</summary>
+    public Action<Action>? LevelRunner { get; init; }
+
+    private volatile IReadOnlyList<PeopleLod.Level>? _levels;
+    private bool _levelsStarted;
+
+    /// <summary>The levels once built, else null.</summary>
+    public IReadOnlyList<PeopleLod.Level>? Levels => _levels;
+
+    /// <summary>The picture's vertical field of view the level rule projects with, degrees (Scene.Camera's default; the scope's own field of view does not change the picture's camera, so 60 is right).</summary>
     public const float FovDegrees = 60f;
 
     /// <summary>Set only by AudioLab to draw every person at the full skin, to cost the levels.</summary>
@@ -75,6 +85,11 @@ public sealed class Crowd
     /// </summary>
     public void Round()
     {
+        if (!_levelsStarted && LevelBuild is { } build)
+        {
+            _levelsStarted = true;
+            (LevelRunner ?? Runner)(() => { try { _levels = build(); } catch (Exception) { } });
+        }
         Take();
         _gone.Clear();
         foreach (var (id, a) in _asked)
@@ -120,19 +135,28 @@ public sealed class Crowd
         float nearest = float.MaxValue;
         foreach (var (id, a) in _asked)
             if (!_made.ContainsKey(id) && a.Distance < nearest) { next = id; nearest = a.Distance; }
+        if (next >= 0)
+        {
+            // Past the cap, a body farther than every kept one would only be let go again.
+            if (_made.Count >= Kept && Farness(Farthest()) <= nearest) return;
+        }
+        else if (_levels != null)
+        {
+            // Nobody waits for a first body: make again, nearest first, those made before the levels were built.
+            foreach (var (id, a) in _asked)
+                if (_made.TryGetValue(id, out var old) && old.Reduced == null && a.Distance < nearest) { next = id; nearest = a.Distance; }
+        }
         if (next < 0) return;
-        // Past the cap, a body farther than every kept one would only be let go again.
-        if (_made.Count >= Kept && Farness(Farthest()) <= nearest) return;
-        var job = _job = new Job(next) { Levels = LevelSource };
+        var job = _job = new Job(next) { Levels = _levels };
         Runner(job.Run);
     }
 
     /// <summary>Makes <paramref name="id"/>'s body where it is called: fitted, stood, and its meshes, with the skeleton
     /// its walk rides.</summary>
-    public static Body Make(int id) => Make(id, null);
+    public static Body Make(int id) => Make(id, (IReadOnlyList<PeopleLod.Level>?)null);
 
-    /// <summary>The same with the reduced levels made too, when <paramref name="levelSource"/> gives them.</summary>
-    public static Body Make(int id, Func<IReadOnlyList<PeopleLod.Level>>? levelSource)
+    /// <summary>The same with the reduced levels made too, when <paramref name="levels"/> are built.</summary>
+    public static Body Make(int id, IReadOnlyList<PeopleLod.Level>? levels)
     {
         var person = Population.Of(id);
         var (_, human) = Human.Fit(person);
@@ -140,7 +164,7 @@ public sealed class Crowd
         var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(standing);
         var ready = WorldPicture.Ready.OfSkinned(shape, normals, Human.Materials, boneIndices, boneWeights,
                                                  Human.BoneCount, Human.BoneParts.ToArray());
-        if (levelSource?.Invoke() is not { Count: > 0 } levels) return new Body(shape, ready, person, human.PartJoints());
+        if (levels is not { Count: > 0 }) return new Body(shape, ready, person, human.PartJoints());
         var reduced = new WorldPicture.Ready[levels.Count];
         var triangles = new int[levels.Count];
         for (int i = 0; i < levels.Count; i++)
@@ -156,7 +180,7 @@ public sealed class Crowd
     {
         public readonly int Id = id;
         public Body? Made;
-        public Func<IReadOnlyList<PeopleLod.Level>>? Levels;
+        public IReadOnlyList<PeopleLod.Level>? Levels;
         private volatile bool _done;
         public bool Done => _done;
 

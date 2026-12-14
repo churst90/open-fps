@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using OpenFPS.Client.Core;
 using OpenFPS.Geometry;
@@ -97,10 +98,11 @@ public class PeopleLodPictureTests(ITestOutputHelper output)
     public void The_drawing_path_draws_the_level_the_rule_gives()
     {
         var levels = PeopleLevels.Levels;
-        var crowd = new Crowd { Runner = work => work(), LevelSource = () => PeopleLevels.Levels };
+        var crowd = new Crowd { Runner = work => work(), LevelBuild = () => PeopleLevels.Levels };
         crowd.Round();
         Assert.Null(crowd.Of(11, 5f));
         crowd.Round();
+        Assert.NotNull(crowd.Levels);
         var body = crowd.Of(11, 5f);
         Assert.NotNull(body);
         Assert.NotNull(body!.Reduced);
@@ -127,7 +129,7 @@ public class PeopleLodPictureTests(ITestOutputHelper output)
     public void A_person_at_the_switching_distance_does_not_flicker()
     {
         var levels = PeopleLevels.Levels;
-        var crowd = new Crowd { Runner = work => work(), LevelSource = () => PeopleLevels.Levels };
+        var crowd = new Crowd { Runner = work => work(), LevelBuild = () => PeopleLevels.Levels };
         crowd.Round(); crowd.Of(5, 5f); crowd.Round();
         var body = crowd.Of(5, 5f)!;
         int switches = 0, now = 0;
@@ -141,5 +143,36 @@ public class PeopleLodPictureTests(ITestOutputHelper output)
         }
         output.WriteLine($"switch at {edge:F1} m: {switches} switches in 60 frames of a 0.6 m wobble");
         Assert.True(switches <= 1);
+    }
+
+    [Fact]
+    public void Bodies_are_made_and_drawn_before_the_levels_exist_and_remade_after()
+    {
+        var release = new ManualResetEventSlim();
+        var crowd = new Crowd
+        {
+            Runner = work => work(),
+            LevelRunner = work => new Thread(() => work()) { IsBackground = true }.Start(),
+            LevelBuild = () => { release.Wait(); return PeopleLevels.Levels; },
+        };
+        crowd.Round(); crowd.Of(21, 8f); crowd.Round();
+        var early = crowd.Of(21, 8f);
+        Assert.NotNull(early);
+        Assert.Null(early!.Reduced);
+        Assert.Null(crowd.Levels);
+        // Drawn at the full skin, and drawn again and again while the build waits.
+        for (int i = 0; i < 5; i++) { crowd.Round(); crowd.Of(21, 80f); Assert.Same(early.Ready, crowd.Draw(21, early, 80f, 1600)); }
+        release.Set();
+        var wait = Stopwatch.StartNew();
+        while (crowd.Levels == null && wait.Elapsed.TotalSeconds < 120) Thread.Sleep(20);
+        Assert.NotNull(crowd.Levels);
+        // The old body draws until the new one is made; then the new one draws the rule's level.
+        crowd.Round(); crowd.Of(21, 80f);
+        var later = crowd.Of(21, 80f)!;
+        Assert.NotNull(later.Reduced);
+        Assert.NotSame(early, later);
+        int expect = PeopleLod.ChooseForScreen(crowd.Levels!, later.Person.Metres, 80f, Crowd.FovDegrees, 1600);
+        Assert.True(expect >= 1);
+        Assert.Same(later.Reduced![expect - 1], crowd.Draw(21, later, 80f, 1600));
     }
 }
