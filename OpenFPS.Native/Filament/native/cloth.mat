@@ -3,6 +3,15 @@
 // a little wrap of the light round the terminator (subsurfaceColor) as a woven surface lets through. The colour, the
 // sheen's colour and the wrap come from the garment (the client's PeopleLook). Lit by the sky as far as the sky map says
 // it sees it, like a surface; wet cloth darkens (person.fs); no dirt is laid on it.
+//
+// The weave (stage 7, step 3, step 2). The cloth atlas (weave.h, one texture array shared by every garment) gives each
+// point a normal, a roughness and a shade. The body has no texture coordinates, so the atlas is laid on the body's rest
+// pose, the position the skinning starts from, projected along the three axes and blended by the rest normal
+// (triplanar), at the weave's real size: it moves with the body as printed on it, and a stretch of cloth keeps its
+// threads. The rest normal and tangent come to the fragment as they are before skinning, so a normal found in rest
+// space is put into the tangent space Filament expects by two dot products. The weave is not sampled where it cannot be
+// seen: past 40 m, fading in from 20 m (its mips have flattened it long before). The garment is also pushed out of
+// the skin by its own thickness along the normal, so it reads as a layer over it (shell, a few mm).
 material {
     name : cloth,
     shadingModel : cloth,
@@ -11,6 +20,9 @@ material {
         { type : float, name : roughness },
         { type : float3, name : sheenColor },
         { type : float3, name : subsurfaceColor },
+        { type : sampler2dArray, name : weaveMap },
+        { type : float4, name : weave },
+        { type : float, name : shell },
         { type : sampler2d, name : wetMap, precision : high },
         { type : sampler2d, name : skyMap },
         { type : float4, name : skyFrame },
@@ -19,7 +31,25 @@ material {
         { type : sampler2d, name : occluders, precision : high }
     ],
     specularAmbientOcclusion : simple,
+    specularAntiAliasing : true,
+    variables : [
+        { name : restPos, precision : high },
+        { name : restNormal, precision : high },
+        { name : restTangent, precision : high }
+    ],
     requires : [ tangents ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        vec3 n, t;
+        toTangentFrame(mesh_tangents, n, t);
+        material.restPos = vec4(mesh_position.xyz, 0.0);
+        material.restNormal = vec4(n, 0.0);
+        material.restTangent = vec4(t, mesh_tangents.w);
+        // The cloth's thickness, out of the skin.
+        material.worldPosition.xyz += material.worldNormal * materialParams.shell;
+    }
 }
 
 fragment {
@@ -27,17 +57,65 @@ fragment {
     #include "sky.fs"
     #include "person.fs"
 
+    // One plane of the triplanar: the atlas at uv (in tiles), with the derivatives taken beforehand so a branch on
+    // distance, which differs between the pixels of a quad, does not spoil the mip choice.
+    vec4 plane(vec2 uv, vec2 dx, vec2 dy) {
+        return textureGrad(materialParams_weaveMap, vec3(uv, materialParams.weave.x), dx, dy);
+    }
+
     void material(inout MaterialInputs material) {
         highp vec3 p = getUserWorldPosition();
         vec3 n = normalize(getWorldGeometricNormalVector());
         float fill = wetShare(p, n);
+        float shade = 1.0, rough = 0.0;
+        float strength = materialParams.weave.z * (1.0 - smoothstep(20.0, 40.0, length(p - getWorldCameraPosition())));
+        highp vec3 rp = variable_restPos.xyz * materialParams.weave.y;
+        highp vec3 dpx = dFdx(rp), dpy = dFdy(rp);
+        if (strength > 0.0) {
+            vec3 nr = normalize(variable_restNormal.xyz);
+            vec3 tr = normalize(variable_restTangent.xyz - nr * dot(nr, variable_restTangent.xyz));
+            vec3 br = cross(nr, tr) * variable_restTangent.w;
+            vec3 w = pow(abs(nr), vec3(4.0));
+            w /= w.x + w.y + w.z;
+            vec3 tilt = vec3(0.0);
+            float shadeSum = 0.0, roughSum = 0.0;
+            // x faces: (z, y); y faces: (x, z); z faces: (x, y). A texel's red lies along the first, green the second.
+            if (w.x > 0.02) {
+                vec4 t = plane(rp.zy, dpx.zy, dpy.zy);
+                tilt += w.x * ((t.r * 2.0 - 1.0) * vec3(0.0, 0.0, 1.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 1.0, 0.0));
+                shadeSum += w.x * t.a; roughSum += w.x * t.b;
+            }
+            if (w.y > 0.02) {
+                vec4 t = plane(rp.xz, dpx.xz, dpy.xz);
+                tilt += w.y * ((t.r * 2.0 - 1.0) * vec3(1.0, 0.0, 0.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 0.0, 1.0));
+                shadeSum += w.y * t.a; roughSum += w.y * t.b;
+            }
+            if (w.z > 0.02) {
+                vec4 t = plane(rp.xy, dpx.xy, dpy.xy);
+                tilt += w.z * ((t.r * 2.0 - 1.0) * vec3(1.0, 0.0, 0.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 1.0, 0.0));
+                shadeSum += w.z * t.a; roughSum += w.z * t.b;
+            }
+            float norm = 1.0 / (step(0.02, w.x) * w.x + step(0.02, w.y) * w.y + step(0.02, w.z) * w.z);
+            shade = mix(1.0, 2.0 * shadeSum * norm, strength);
+            rough = (roughSum * norm - 0.5) * strength;
+            vec3 np = normalize(nr + tilt * norm * strength);
+            material.normal = normalize(vec3(dot(np, tr), dot(np, br), dot(np, nr)));
+        }
         prepareMaterial(material);
-        material.baseColor.rgb = soakedBy(materialParams.baseColor, fill);
-        material.roughness = materialParams.roughness;
+        material.baseColor.rgb = soakedBy(materialParams.baseColor * shade, fill);
+        material.roughness = clamp(materialParams.roughness + rough, 0.3, 1.0);
         // Wet cloth is flatter: the water fills the weave and the fibres lie down.
         material.sheenColor = materialParams.sheenColor * (1.0 - 0.5 * fill);
         material.subsurfaceColor = materialParams.subsurfaceColor;
-        material.ambientOcclusion = skyHere(p, n);
+        // A limb's inner face near the body's midline looks at the other limb, not at the sky: the inner thighs and the
+        // crotch. Without it the skylight reaches them in full, and in the sun's shadow they show the sky's blue where
+        // they should be dark. In the rest pose (metres, x across the body) the share of the hemisphere the neighbour
+        // hides grows as the face turns to the midline and as it nears it (a thigh's inner face is 5 to 10 cm from it).
+        vec3 nrest = normalize(variable_restNormal.xyz);
+        float toward = max(-sign(variable_restPos.x) * nrest.x, 0.0);
+        float facing = smoothstep(0.0, 0.2, toward);
+        float hiddenByLimb = 0.97 * facing * (1.0 - smoothstep(0.18, 0.40, abs(variable_restPos.x)));
+        material.ambientOcclusion = skyHere(p, n) * (1.0 - hiddenByLimb);
         material.emissive = vec4(material.baseColor.rgb * (bounceHere(p, n) + hiddenHere(p, n)), 1.0);
     }
 }

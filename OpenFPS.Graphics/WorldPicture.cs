@@ -1019,7 +1019,10 @@ public sealed partial class WorldPicture
         if (surface == (int)Human.Surface.Skin)
             return scene.Person(mesh, false, d.Skin.Albedo, d.Skin.Roughness, d.Skin.Subsurface, d.Skin.Thickness);
         var c = surface == (int)Human.Surface.Top ? d.Top : d.Bottoms;
-        return scene.Person(mesh, true, c.Albedo, c.Roughness, c.Sheen, c.Wrap);
+        if (!scene.Person(mesh, true, c.Albedo, c.Roughness, c.Sheen, c.Wrap)) return false;
+        var cloth = ClothWeave.Of(surface);
+        scene.Weave(mesh, (int)cloth.Weave, 1f, cloth.ThicknessMetres);
+        return true;
     }
 
     // Surfaces placed together (a body's, a door leaf's, a tile's) cast their shadow as one: their opaque surfaces joined,

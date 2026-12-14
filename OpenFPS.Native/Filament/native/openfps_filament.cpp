@@ -73,6 +73,8 @@ extern "C" const unsigned char ofg_paint_material[];
 extern "C" const unsigned long long ofg_paint_material_size;
 extern "C" const unsigned char ofg_skin_material[];
 extern "C" const unsigned long long ofg_skin_material_size;
+#include "weave.h"
+
 extern "C" const unsigned char ofg_cloth_material[];
 extern "C" const unsigned long long ofg_cloth_material_size;
 extern "C" const unsigned char ofg_rain_material[];
@@ -164,6 +166,8 @@ struct Graphics {
     // A person's skin and clothes (skin.mat, cloth.mat).
     Material* skin = nullptr;
     Material* cloth = nullptr;
+    // The cloth atlas (weave.h): four weaves in one texture array, made at start, which every garment reads.
+    Texture* weaveMap = nullptr;
     Material* lamp = nullptr;
     // The eye's glare (setGlare): on unless the player turned it off.
     bool glare = true;
@@ -825,6 +829,21 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     // One cell open to the whole sky, which no shader reads until a frame gives the map a cell size.
     const uint16_t open[4] = {0x3C00, 0x3C00, 0, 0};
     uploadSkyMap(g, open, 1, float4(0.0f), float3(1.0f));
+    {
+        g->weaveMap = Texture::Builder()
+            .width(weave::Size).height(weave::Size).depth(weave::Layers).levels(weave::Levels)
+            .sampler(Texture::Sampler::SAMPLER_2D_ARRAY)
+            .format(Texture::InternalFormat::RGBA8)
+            .build(*engine);
+        auto levels = weave::make();
+        for (int k = 0; k < weave::Levels; k++) {
+            auto* bytes = new uint8_t[levels[k].size()];
+            std::memcpy(bytes, levels[k].data(), levels[k].size());
+            int s = weave::Size >> k;
+            g->weaveMap->setImage(*engine, k, 0, 0, 0, s, s, weave::Layers, Texture::PixelBufferDescriptor(
+                bytes, levels[k].size(), Texture::Format::RGBA, Texture::Type::UBYTE, freeArray<uint8_t>));
+        }
+    }
     g->ktx = new ktxreader::Ktx2Reader(*engine, true);
     // BC7 where the card has it (every desktop card since 2010), else uncompressed; each in sRGB for colour and
     // linear for normals, the reader choosing by the file's own transfer function.
@@ -1500,6 +1519,12 @@ OFG_API int32_t ofg_mesh_person(Graphics* g, int32_t id, int32_t kind, const flo
     } else {
         instance->setParameter("sheenColor", RgbType::LINEAR, float3(tint[0], tint[1], tint[2]));
         instance->setParameter("subsurfaceColor", RgbType::LINEAR, float3(amount));
+        TextureSampler weaveSampler(TextureSampler::MinFilter::LINEAR_MIPMAP_LINEAR, TextureSampler::MagFilter::LINEAR,
+                                    TextureSampler::WrapMode::REPEAT);
+        weaveSampler.setAnisotropy(8.0f);
+        instance->setParameter("weaveMap", g->weaveMap, weaveSampler);
+        instance->setParameter("weave", float4(0.0f, 1.0f / weave::TileMetres[0], 0.0f, 0.0f));
+        instance->setParameter("shell", 0.0f);
     }
     instance->setParameter("wetMap", g->wetMap, wetSampler());
     skyOf(g, instance);
@@ -1510,6 +1535,19 @@ OFG_API int32_t ofg_mesh_person(Graphics* g, int32_t id, int32_t kind, const flo
     m.person = true;
     m.sky = true;
     m.patternWanted = false;
+    return 1;
+}
+
+// Lays a weave on a garment (a cloth mesh made by ofg_mesh_person): layer 0 cotton jersey, 1 denim twill, 2 plain weave,
+// 3 wool knit (weave.h), its normal and shade at strength (0 none, 1 full), and the cloth's thickness in metres, by
+// which the garment stands out from the skin. 1 when done, 0 for no such cloth mesh.
+OFG_API int32_t ofg_mesh_weave(Graphics* g, int32_t id, int32_t layer, float strength, float thicknessMetres) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || !it->second.person || !g->weaveMap || layer < 0 || layer >= weave::Layers) return 0;
+    MaterialInstance* instance = it->second.instance;
+    if (instance->getMaterial() != g->cloth) return 0;
+    instance->setParameter("weave", float4(float(layer), 1.0f / weave::TileMetres[layer], strength, 0.0f));
+    instance->setParameter("shell", thicknessMetres);
     return 1;
 }
 
@@ -2072,6 +2110,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     if (g->paint) g->engine->destroy(g->paint);
     if (g->skin) g->engine->destroy(g->skin);
     if (g->cloth) g->engine->destroy(g->cloth);
+    if (g->weaveMap) g->engine->destroy(g->weaveMap);
     if (g->lamp) g->engine->destroy(g->lamp);
     if (g->rain) g->engine->destroy(g->rain);
     if (g->marks) g->engine->destroy(g->marks);
