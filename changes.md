@@ -1,5 +1,18 @@
 # Changes
 
+## 2026-12-14
+- **A baked reverb tail can be read from cells, off by default (2026-12-14, stage 3 step 1 of the bake plan).**
+  The listener's tail can be baked ahead with Steam Audio's own reflections, order 1 at 2 m in rooms and at hard
+  places and 8 m outdoors: 270 cells of 64 m for the city, 45,291 probes, 214.8 MB after Brotli, 2.9 min on 12
+  cores. The reader loads a cell and its eight neighbours as Build jobs, checks the geometry key (the version moves
+  only when the geometry changes, not when the listener moves), and answers: on `--busy-street sec=40 warm=15
+  graphics=cpu hour=12`, three interleaved runs each, 9 cells loaded in 9 loads and 167-168 of 170 listener traces
+  answered (98 %). All cores were 8.758 / 8.899 / 8.825 off against 8.866 / 8.854 / 8.824 on, TracedReverb 0.180 /
+  0.185 / 0.176 off against 0.186 on (median), so the bake did not lower the cores: the last trace's simulator ran
+  24-26 ms baked against 21-23 ms live, and the read-back and SmoothTail took 36-47 ms, of which SmoothTail 28-39
+  ms, unchanged by the bake. A missing or stale cell traces live. Off by default: `OPENFPS_TAIL_BAKE=<folder>` and
+  `/bakedtail on | off`; not yet heard. Wire hash a93892b1a332 and door fingerprint bcc59e0dabdf do not move.
+
 ## 2026-12-13
 - **The tail read-back reads the simulator's buffer instead of convolving it (2026-12-13, stage 1 of the bake plan).**
   Each trace of `TracedReverb` and each source of `LateField` got its samples out of Steam Audio by running an impulse

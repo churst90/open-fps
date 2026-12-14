@@ -518,8 +518,6 @@ internal sealed class TracedReverb : IDisposable
     /// live, as before. Set by <see cref="TracedReverbSet"/>; the trace's thread calls it, never the mixer.
     /// </summary>
     public TailBakeReader? Bake { get; set; }
-    /// <summary>Answers played from the bake, for /bakedtail.</summary>
-
     /// <summary>The tail as energy, averaged, through fixed noise (SmoothTail), from the first reflection on,
     /// less what the placed copies carry (EarlyCopies); or the lab's raw parts. Tracer thread.</summary>
     private void PublishTrace(float[] w, System.Numerics.Vector3 at, int place)
@@ -942,6 +940,12 @@ internal sealed class TracedReverbSet
         if (_listenerSolids.Length > 0) _bake.SetGeometry(_listenerSolids);
     }
 
+    /// <summary>The listener's last trace split: simulator run, extract and build, SmoothTail. For /reverb.</summary>
+    public (double RunMs, double ExtractMs, double SmoothMs) Timings()
+    {
+        lock (_gate) return (_listener?.LastRunMs ?? 0, _listener?.LastExtractMs ?? 0, _listener?.LastSmoothMs ?? 0);
+    }
+
     /// <summary>For `/bakedtail`: whether the bake answers, and its cells loaded and stale.</summary>
     public string TailBakeStatus()
     {
@@ -949,8 +953,8 @@ internal sealed class TracedReverbSet
         var bake = _bake;
         if (bake == null) return "Tail bake off: OPENFPS_TAIL_BAKE names no folder of baked cells, so the tail is traced live.";
         var (on, loaded, stale, missing) = bake.Status();
-        if (!on) return $"Tail bake off: the tail is traced live. {loaded} cell(s) ready, {stale} stale, {missing} not baked.";
-        return $"Tail bake on: {loaded} cell(s) loaded, {stale} stale, {missing} not in the folder; a stale or missing cell is traced live.";
+        if (!on) return $"Tail bake off: the tail is traced live. {loaded} cell(s) ready, {stale} stale, {missing} not baked; {bake.Loads} load(s), {bake.Answered} of {bake.Asked} traces answered.";
+        return $"Tail bake on: {loaded} cell(s) loaded, {stale} stale, {missing} not in the folder; {bake.Loads} load(s), {bake.Answered} of {bake.Asked} traces answered; a stale or missing cell is traced live.";
     }
 
     /// <summary>A rebuild's scenes (a door moved), handed to the tracers on a thread of their own, one
@@ -971,7 +975,7 @@ internal sealed class TracedReverbSet
     public void SetListener(Vector3 at, int place = int.MinValue)
     {
         List<IDisposable>? due;
-        lock (_gate) { _listener?.SetListener(at, place); EnsureBake(); due = TakeRetired(); }
+        lock (_gate) { _listener?.SetListener(at, place); due = TakeRetired(); }
         DisposeElsewhere(due);
         _bake?.NoteListener(at);
     }

@@ -547,6 +547,7 @@ public static class BusyStreetSpike
               + $"({audio.LabCommandWaitLastMs:F2} ms last, {audio.LabCommandWaitWorstMs:F1} ms at most) between the "
               + "loop's call and the pass that applied it");
             Say($"tail bake: {facade.TailBakeStatus()}");
+            Say($"reverb: {facade.TracedReverbStatus()}");
             audio.Dispose();
             facade.Dispose();
         }

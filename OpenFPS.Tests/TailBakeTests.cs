@@ -96,6 +96,42 @@ public class TailBakeTests
     }
 
     [Fact]
+    public void ListenerMovesOnUnchangedGeometryLoadTheCellOnceAndKeepAnswering()
+    {
+        var solids = new List<EarlyReflections.Solid> { Box(new Vector3(10f, 2f, 10f), new Vector3(4f, 4f, 4f)) };
+        var ear = new Vector3(10f, 1.7f, 10f);
+        string folder = Path.Combine(Path.GetTempPath(), "openfps-tailbake-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var file = TailBakeFormat.Write(TailBakeKey.Of(0, 0, solids), 0, 0, Rate, 1, 2f, 4, Payload(64, 4));
+        File.WriteAllBytes(Path.Combine(folder, TailBakeFormat.FileName(0, 0)), file);
+        int loads = 0;
+        var reader = new TailBakeReader(IntPtr.Zero, folder, Rate, () => true,
+            start: work => { work(); return true; },
+            load: _ => { Interlocked.Increment(ref loads); return (IntPtr)0x1234; });
+        try
+        {
+            reader.SetGeometry(solids);
+            for (int i = 0; i < 50; i++)
+            {
+                // SetListener used to hand the geometry in again every update; the same points must not
+                // move the version and send the cell back to disk.
+                reader.SetGeometry(solids);
+                reader.NoteListener(ear);
+                Assert.True(reader.TryUse(ear, out var batches));
+                Assert.Single(batches);
+            }
+            Assert.Equal(1, loads);
+            Assert.Equal(1, reader.Loads);
+            var moved = new List<EarlyReflections.Solid> { solids[0] with { Center = solids[0].Center + new Vector3(0.01f, 0f, 0f) } };
+            reader.SetGeometry(moved);
+            reader.NoteListener(ear);
+            Assert.False(reader.TryUse(ear, out _));
+            Assert.Equal(1, reader.Status().Stale);
+        }
+        finally { reader.Dispose(); Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
     public void AKeyMismatchDoesNotLoadTheCell()
     {
         var solids = new List<EarlyReflections.Solid>();

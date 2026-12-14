@@ -291,13 +291,21 @@ spots are standing spots (`StandingSpots.In`). The direct read of the simulator 
 this was measured: max difference from convolution 3.8e-7 of the omni peak, so the first read's emptiness was
 the lab's first trace at (0, 50, 0) claiming the check with an empty response, not a code change.
 
-In the busy-street lab (`--busy-street sec=40 warm=15 graphics=cpu hour=12`, one lock, 55 s): with the bake off,
-8.492 cores (TracedReverb 0.167, LateField 0.089, FMOD mixer 0.425); with the bake on at x 7, z 121, 9 cells
-loaded and 0 stale, 10.181 cores (TracedReverb 0.180, TailWorker 0.256 for the cell load, LateField 0.092,
-FMOD mixer 0.433). The bake answered from the cells but did not lower the cores at that spot: the reader's
-one-time load cost 0.26 cores over the 55 s and TracedReverb stayed about the same, the read-back and smoothing
-being most of its cost.
+In the busy-street lab, three interleaved runs each under both test locks (`--busy-street sec=40 warm=15
+graphics=cpu hour=12`): with the bake off all cores were 8.758 / 8.899 / 8.825 (median 8.825), TracedReverb
+0.176 / 0.185 / 0.180 (median 0.180), TailWorker 0.272 / 0.282 / 0.299 (median 0.282), FMOD mixer 0.449 / 0.468 /
+0.457; with the bake on, 9 cells loaded in 9 loads and 0 stale, and 167-168 of 170 listener traces answered (98%),
+all cores 8.866 / 8.854 / 8.824 (median 8.854), TracedReverb 0.186 / 0.186 / 0.186 (median 0.186), TailWorker
+0.276 / 0.285 / 0.290 (median 0.285), FMOD mixer 0.459 / 0.466 / 0.474. SetGeometry now moves the cell version only
+when the geometry changes, so the listener moving no longer sends the nine cells back to disk on every update;
+before that every update reloaded them.
 
+The bake answered 98% of the listener traces and the cores did not fall. The last trace on the bake took 24.4 /
+26.3 / 25.8 ms in the simulator, 35.8 / 41.4 / 46.9 ms to read back and build the late parts, of which SmoothTail
+was 27.5 / 30.9 / 38.9 ms; live it was 22.6 / 21.0 / 23.2 ms in the simulator, 33.3 / 34.1 / 34.5 ms to read back
+and build, SmoothTail 26.8 / 24.8 / 26.8 ms. The simulator's baked lookup was not cheaper than the live trace at
+this spot, and the read-back and SmoothTail, most of TracedReverb's cost, are unchanged by the bake. The bake is
+off by default and not yet heard.
 ## The library and Sean
 
 The pool, the significance and the bake's reader and writer belong in the library: the pools they replace are in

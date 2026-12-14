@@ -161,25 +161,35 @@ internal sealed class TailBakeReader : IDisposable
     private readonly int _rate;
     private readonly Func<bool> _on;
     private readonly Func<Action, bool> _start;
+    private readonly Func<byte[], IntPtr>? _load;
     private readonly ConcurrentDictionary<(int, int), Slot> _cells = new();
     private readonly ConcurrentDictionary<(int, int), byte> _loading = new();
     private volatile EarlyReflections.Solid[] _solids = Array.Empty<EarlyReflections.Solid>();
     private int _version;
     private int _misses;
     private int _disposed;
+    private long _loads, _asked, _answered;
 
-    public TailBakeReader(IntPtr context, string folder, int rate, Func<bool> on, Func<Action, bool>? start = null)
+    public TailBakeReader(IntPtr context, string folder, int rate, Func<bool> on, Func<Action, bool>? start = null,
+                          Func<byte[], IntPtr>? load = null)
     {
-        _context = context; _folder = folder; _rate = rate; _on = on;
+        _context = context; _folder = folder; _rate = rate; _on = on; _load = load;
         _start = start ?? ((Func<Action, bool>)(work => { BackgroundWork.Build(work); return true; }));
     }
 
     public bool On => _on();
     public string Folder => _folder;
+    public long Loads => Interlocked.Read(ref _loads);
+    public long Asked => Interlocked.Read(ref _asked);
+    public long Answered => Interlocked.Read(ref _answered);
 
+    /// <summary>The geometry moves the version only when it changes: the listener moving must not make every
+    /// cell stale and send it back to disk. Called from SetScene, not from SetListener.</summary>
     public void SetGeometry(IReadOnlyList<EarlyReflections.Solid> solids)
     {
-        _solids = solids as EarlyReflections.Solid[] ?? solids.ToArray();
+        var array = solids as EarlyReflections.Solid[] ?? solids.ToArray();
+        if (_solids.AsSpan().SequenceEqual(array)) return;
+        _solids = array;
         Interlocked.Increment(ref _version);
     }
 
@@ -230,8 +240,10 @@ internal sealed class TailBakeReader : IDisposable
     /// near, committing before the caller runs the simulator; false: trace live. Tracer thread only.</summary>
     public bool Use(IntPtr simulator, Vector3 at)
     {
+        Interlocked.Increment(ref _asked);
         if (_simulator != simulator) { DetachAll(); _simulator = simulator; }
         if (!TryUse(at, out var batches)) { DetachAll(); return false; }
+        Interlocked.Increment(ref _answered);
         bool changed = false;
         foreach (var old in _attached.ToArray())
             if (Array.IndexOf(batches, old) < 0)
@@ -302,11 +314,24 @@ internal sealed class TailBakeReader : IDisposable
             }
             var (fileKey, _, _, _, _, _, probes, serialized) = header.Value;
             if (fileKey != key) { slot.Stale = true; slot.KeyVersion = version; slot.Probes = probes; return; }
-            if (!LoadBatch(serialized, out var batch, out var obj, out var pin)) return;
-            ReleaseSlot(slot);
-            slot.Batch = batch;
-            slot.SerializedObject = obj;
-            slot.Pin = pin;
+            if (_load != null)
+            {
+                var made = _load(serialized);
+                if (made == IntPtr.Zero) return;
+                ReleaseSlot(slot);
+                slot.Batch = made;
+                slot.SerializedObject = IntPtr.Zero;
+                slot.Pin = default;
+            }
+            else
+            {
+                if (!LoadBatch(serialized, out var batch, out var obj, out var pin)) return;
+                ReleaseSlot(slot);
+                slot.Batch = batch;
+                slot.SerializedObject = obj;
+                slot.Pin = pin;
+            }
+            Interlocked.Increment(ref _loads);
             slot.Stale = false;
             slot.KeyVersion = version;
             slot.Probes = probes;
@@ -348,9 +373,14 @@ internal sealed class TailBakeReader : IDisposable
 
     private static void ReleaseSlot(Slot slot)
     {
-        if (slot.Batch != IntPtr.Zero) Phonon.iplProbeBatchRelease(ref slot.Batch);
-        if (slot.SerializedObject != IntPtr.Zero) Phonon.iplSerializedObjectRelease(ref slot.SerializedObject);
-        if (slot.Pin.IsAllocated) slot.Pin.Free();
+        // Only a batch made by LoadBatch has a serialized object to release; a test's loader makes none.
+        if (slot.SerializedObject != IntPtr.Zero)
+        {
+            if (slot.Batch != IntPtr.Zero) Phonon.iplProbeBatchRelease(ref slot.Batch);
+            Phonon.iplSerializedObjectRelease(ref slot.SerializedObject);
+            if (slot.Pin.IsAllocated) slot.Pin.Free();
+        }
+        slot.Batch = IntPtr.Zero;
     }
 
     public void Dispose()

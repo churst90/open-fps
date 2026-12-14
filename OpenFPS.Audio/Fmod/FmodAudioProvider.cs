@@ -2442,7 +2442,8 @@ public partial class FmodAudioProvider : IAudioProvider
     {
         if (Traced.Listener == null) return "No trace yet — the scene is still being built.";
         var (rooms, runs, ms) = Traced.Stats();
-        return $"Traced from where you stand and from {rooms} other room(s); {runs} traces so far, the last of yours in {ms:F0} ms. Tail {Mix.TailDb:F0} dB, copies {Mix.CopiesDb:F0} dB. {LateFieldStatus()}";
+        var (runMs, extractMs, smoothMs) = Traced.Timings();
+        return $"Traced from where you stand and from {rooms} other room(s); {runs} traces so far, the last of yours in {ms:F0} ms (simulator {runMs:F1} ms, read-back and build {extractMs:F1} ms, SmoothTail {smoothMs:F1} ms). Tail {Mix.TailDb:F0} dB, copies {Mix.CopiesDb:F0} dB. {LateFieldStatus()}";
     }
 
     // The ear, overloaded. The loudness law puts everything above about 112 dB at the ear at full scale,
