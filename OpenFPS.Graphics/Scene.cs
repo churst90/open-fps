@@ -517,6 +517,24 @@ public sealed class Scene : IDisposable
     public void Paint(int mesh, Vector3 baseColor, float roughness, float metallic, float clearCoatRoughness)
         => F.ofg_mesh_paint(_handle, mesh, Axes.Array(baseColor), roughness, metallic, clearCoatRoughness);
 
+    /// <summary>Set once the graphics library is found without <see cref="Person"/>: its people keep the flat colours of their cards.</summary>
+    internal bool PersonMissing { get; private set; }
+
+    /// <summary>
+    /// Draws a mesh as a person's skin or clothes instead of its flat colour (stage 7, step 3). Skin
+    /// (<paramref name="cloth"/> false) is Filament's subsurface model: <paramref name="baseColor"/> its albedo, <paramref name="tint"/>
+    /// the colour of the light that has come through it, <paramref name="amount"/> its thickness (0 thin, 1 opaque).
+    /// Cloth is the cloth model: <paramref name="baseColor"/> the garment's, <paramref name="tint"/> its sheen's colour,
+    /// <paramref name="amount"/> the wrap of light round its terminator. It still casts its shadow. False if the library
+    /// is older than the call or has no such material; the mesh then keeps its flat colour.
+    /// </summary>
+    public bool Person(int mesh, bool cloth, Vector3 baseColor, float roughness, Vector3 tint, float amount)
+    {
+        if (PersonMissing) return false;
+        try { return F.ofg_mesh_person(_handle, mesh, cloth ? 1 : 0, Axes.Array(baseColor), roughness, Axes.Array(tint), amount) != 0; }
+        catch (EntryPointNotFoundException) { PersonMissing = true; return false; }
+    }
+
     /// <summary>
     /// Draws a mesh as a lamp's face instead of its flat colour (stage 6): a lens of <paramref name="lens"/> (linear)
     /// and <paramref name="roughness"/>, glowing in <paramref name="colour"/> (linear) at <paramref name="luminance"/>,

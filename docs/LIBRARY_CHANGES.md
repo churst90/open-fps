@@ -213,7 +213,7 @@ What a host must act on:
   client names an old one when it loads. `ofg_indirect_intensity` and `Scene.IndirectScale` are gone (the sky map
   replaces them); `ofg_spot` now turns a spot's shadows on or off in place. New calls: `ofg_texture_add`,
   `ofg_texture_state`, `ofg_textures_wait`, `ofg_mesh_pattern`, `ofg_mesh_clear`, `ofg_mesh_water`,
-  `ofg_mesh_waves`, `ofg_mesh_paint`, `ofg_mesh_lamp`, `ofg_wet`, `ofg_wet_map`, `ofg_sky_map`, `ofg_rain`,
+  `ofg_mesh_waves`, `ofg_mesh_paint`, `ofg_mesh_person`, `ofg_mesh_lamp`, `ofg_wet`, `ofg_wet_map`, `ofg_sky_map`, `ofg_rain`,
   `ofg_rain_clear`, `ofg_rain_motion`, `ofg_marks`, `ofg_marks_put`, `ofg_marks_wear`, `ofg_marks_clear`,
   `ofg_fire`, `ofg_fire_put`, `ofg_fire_look`, `ofg_fire_clear`, `ofg_point`, `ofg_render_capture`,
   `ofg_capture_ready` and `ofg_capture_take`. A host that does not draw never loads it.

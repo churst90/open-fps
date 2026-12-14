@@ -82,8 +82,8 @@ vec2 wetOf(vec4 here, vec3 n) {
 
 vec2 wetHere(highp vec3 p, vec3 n) { return wetOf(openHere(p, n), n); }
 
-// Water itself (water.mat) has no clear coat to lay.
-#if defined(MATERIAL_HAS_CLEAR_COAT)
+// Water itself (water.mat) has no clear coat to lay, and cloth (cloth.mat) has no metallic or reflectance to wet.
+#if defined(MATERIAL_HAS_CLEAR_COAT) && !defined(SHADING_MODEL_CLOTH)
 // Darkens the surface under the water in its texture (Wetness.Soaked) and lays the water over it as a clear coat:
 // glossy while it sits in the texture's voids, a mirror once a millimetre stands over the peaks.
 void wetten(inout MaterialInputs material, vec2 wet) {

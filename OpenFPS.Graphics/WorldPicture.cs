@@ -61,10 +61,17 @@ public sealed partial class WorldPicture
         internal readonly int BoneCount;
         internal readonly int[] BonePart;
 
-        private Ready(List<Flat> parts, int boneCount = 0, int[]? bonePart = null)
+        // What its person is drawn in (skin and clothes in their own materials), or null for flat card colours.
+        internal readonly PeopleLook.Dress? Dress;
+
+        private Ready(List<Flat> parts, int boneCount = 0, int[]? bonePart = null, PeopleLook.Dress? dress = null)
         {
-            Parts = parts; BoneCount = boneCount; BonePart = bonePart ?? Array.Empty<int>();
+            Parts = parts; BoneCount = boneCount; BonePart = bonePart ?? Array.Empty<int>(); Dress = dress;
         }
+
+        /// <summary>The same meshes drawn in <paramref name="dress"/>: the skin, top and bottoms of a person
+        /// (<see cref="Human.Surface"/>) in the skin and cloth materials, shoes and eyes as they were.</summary>
+        public Ready Dressed(PeopleLook.Dress dress) => new(Parts, BoneCount, BonePart, dress);
 
         /// <summary><paramref name="shape"/> with a normal at each of its vertices, each surface the material at its
         /// index in <paramref name="materials"/>.</summary>
@@ -602,7 +609,7 @@ public sealed partial class WorldPicture
             {
                 if (held != null) RemoveBody(scene, held);
                 var meshes = Add(scene, b.Ready?.Parts ?? Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces,
-                                 coats: b.Coats);
+                                 coats: b.Coats, dress: b.Ready?.Dress);
                 _bodies[b.Id] = held = new Held(shape)
                 {
                     RimMaterial = b.Materials.Count > (int)BodyFace.Panel ? b.Materials[(int)BodyFace.Panel] ?? "Metal" : "Metal",
@@ -946,9 +953,9 @@ public sealed partial class WorldPicture
     }
 
     private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null, Paint? paint = null, uint painted = 0,
-                      IReadOnlyList<Coat>? coats = null)
+                      IReadOnlyList<Coat>? coats = null, PeopleLook.Dress? dress = null)
     {
-        parts = Alike(parts, paint, painted, coats);
+        parts = Alike(parts, paint, painted, coats, dress);
         _madeShadow = null; _madeShadowMesh = 0;
         var meshes = new List<int>(parts.Count + 1);
         // The meshes that cast for it today, so a group's proxy can take them out and give them back.
@@ -982,6 +989,7 @@ public sealed partial class WorldPicture
                 scene.Paint(m, coat.Color, coat.Roughness, coat.Metallic, Paints.ClearCoatRoughness);
                 continue;
             }
+            if (dress is { } d && p.Skinned && p.Surface <= (int)Human.Surface.Bottoms && DressMesh(scene, m, p.Surface, d)) continue;
             if (Textures == null || !SurfaceSets.TryGet(p.Material, out var set) || !Textures.Want(set.Id)) continue;
             if (_sets.ContainsKey(set.Id)) Pattern(scene, m, p.Card, set);
             else
@@ -1004,6 +1012,16 @@ public sealed partial class WorldPicture
         return meshes.ToArray();
     }
 
+    // A person's skin, top or bottoms drawn in the skin or cloth material; false where the library has neither, and the
+    // mesh keeps its card's flat colour.
+    private static bool DressMesh(Scene scene, int mesh, int surface, PeopleLook.Dress d)
+    {
+        if (surface == (int)Human.Surface.Skin)
+            return scene.Person(mesh, false, d.Skin.Albedo, d.Skin.Roughness, d.Skin.Subsurface, d.Skin.Thickness);
+        var c = surface == (int)Human.Surface.Top ? d.Top : d.Bottoms;
+        return scene.Person(mesh, true, c.Albedo, c.Roughness, c.Sheen, c.Wrap);
+    }
+
     // Surfaces placed together (a body's, a door leaf's, a tile's) cast their shadow as one: their opaque surfaces joined,
     // a draw in each lamp's shadow pass in place of one a surface. A person's skinned surfaces join apart from anything
     // that does not bend, and ride the same bones. Null when fewer than two would join.
@@ -1023,7 +1041,8 @@ public sealed partial class WorldPicture
     // A shape's surfaces that are drawn alike, joined into one mesh: the same material under the same coat, skinned to
     // the same skeleton, look the same, and each mesh is a draw in the view and again in every lamp's shadow pass. A
     // person's two cloths and two leathers are three meshes, not five. Each body of water keeps its own depth.
-    internal static List<Flat> Alike(List<Flat> parts, Paint? paint, uint painted, IReadOnlyList<Coat>? coats)
+    internal static List<Flat> Alike(List<Flat> parts, Paint? paint, uint painted, IReadOnlyList<Coat>? coats,
+                                     PeopleLook.Dress? dress = null)
     {
         if (parts.Count < 2) return parts;
         var groups = new List<List<Flat>>(parts.Count);
@@ -1031,7 +1050,9 @@ public sealed partial class WorldPicture
         foreach (var p in parts)
         {
             if (p.Surface < 0 || Clearness(p.Material, p.Card) == Seen.Body) { groups.Add(new() { p }); continue; }
-            var key = (p.Material, CoatOf(p.Surface, paint, painted, coats), p.Skinned ? p.BoneCount : -1);
+            // A dressed person's skin, top and bottoms are three materials though two are both Fabric.
+            string material = dress != null && p.Skinned && p.Surface <= (int)Human.Surface.Bottoms ? p.Material + "#" + p.Surface : p.Material;
+            var key = (material, CoatOf(p.Surface, paint, painted, coats), p.Skinned ? p.BoneCount : -1);
             if (!by.TryGetValue(key, out var same)) { by[key] = same = new(); groups.Add(same); }
             same.Add(p);
         }

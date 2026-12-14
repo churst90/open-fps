@@ -352,6 +352,7 @@ OpenFPS.Graphics/MeasuredBody.cs	Graphics
 OpenFPS.Graphics/MeshCensus.cs	Graphics	
 OpenFPS.Graphics/Paints.cs	Graphics	
 OpenFPS.Graphics/PeopleLod.cs	Graphics	
+OpenFPS.Graphics/PeopleLook.cs	Graphics	
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Population.cs	Graphics	
 OpenFPS.Graphics/Renderer.cs	Graphics	

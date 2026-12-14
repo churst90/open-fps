@@ -14,15 +14,15 @@ if(NOT FILAMENT_DIR)
 endif()
 
 # The materials, each compiled by the release's own matc and turned into a C++ array named ofg_<name>_material. Each
-# depends on wet.fs and sky.fs too, which the surfaces include, and fire.fs, which the flames and the smoke do.
+# depends on wet.fs and sky.fs too, which the surfaces include, fire.fs, which the flames and the smoke do, and person.fs, which skin and cloth do.
 set(MATERIAL_SOURCES)
-foreach(NAME surface textured clear water paint rain marks flame smoke lamp field adapt aureole)
+foreach(NAME surface textured clear water paint rain marks flame smoke lamp field adapt aureole skin cloth)
   set(FILAMAT ${CMAKE_BINARY_DIR}/${NAME}.filamat)
   set(FILAMAT_CPP ${CMAKE_BINARY_DIR}/${NAME}_material.cpp)
   add_custom_command(
     OUTPUT ${FILAMAT}
     COMMAND ${FILAMENT_DIR}/bin/matc${CMAKE_EXECUTABLE_SUFFIX} -p desktop -a opengl -a vulkan -o ${FILAMAT} ${CMAKE_SOURCE_DIR}/${NAME}.mat
-    DEPENDS ${CMAKE_SOURCE_DIR}/${NAME}.mat ${CMAKE_SOURCE_DIR}/wet.fs ${CMAKE_SOURCE_DIR}/sky.fs ${CMAKE_SOURCE_DIR}/fire.fs)
+    DEPENDS ${CMAKE_SOURCE_DIR}/${NAME}.mat ${CMAKE_SOURCE_DIR}/wet.fs ${CMAKE_SOURCE_DIR}/sky.fs ${CMAKE_SOURCE_DIR}/fire.fs ${CMAKE_SOURCE_DIR}/person.fs)
   add_custom_command(
     OUTPUT ${FILAMAT_CPP}
     COMMAND ${CMAKE_COMMAND} -DIN=${FILAMAT} -DOUT=${FILAMAT_CPP} -DNAME=ofg_${NAME}_material -P ${CMAKE_SOURCE_DIR}/embed.cmake
