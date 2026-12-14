@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-14
+- **Garage at night no longer blown out (2026-12-14, graphics).** The garage's lamp installation put about 110 lux on
+  the deck (285 panels of 3,600 lm a level, set by uniformity), 25 to 45 times the street's luminance at the street's
+  exposure, so the open sides were one cream glow. Parking now uses a 600 lm panel and 18 lux at uniformity 0.5 (IES
+  RP-20 range 2 to 20 lux): the deck throws up 14 to 25 lux where it threw 68 to 87, and columns, decks, ceilings and
+  cars show. Day view outside the garage is pixel-identical. Wire hash and door fingerprint do not move; no lib change.
+  Not yet judged by Cody's eye. See docs/GRAPHICS.md.
 - **Skin gloss (2026-12-14, graphics stage 7, step 5).** Skin roughness 0.5 to 0.63 (alpha 0.25 to 0.40; Weyrich et al.
   2006 Torrance-Sparrow m, mesh without pores): under a lamp and a headlamp the brightest head pixel falls 20 % and
   the spot is 3 times wider, so the small mirror-like spots become a broad sheen. Reflectance and colours unchanged.

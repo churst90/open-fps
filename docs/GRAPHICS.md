@@ -957,7 +957,7 @@ they come on at 18:35 with the sun 4.5 degrees down, in civil twilight.
 
 **Rooms.** EN 12464-1 (2011)'s maintained levels, read through DIALux's support pages and Glamox's summary: offices
 and the council chamber 500 lux at 0.6 on a 0.75 m plane, records rooms 200 at 0.4, corridors 100 at 0.4, stairs
-150 at 0.4, the lobby and the terminal's concourse 100 at 0.4, the parking garage 75 at 0.4, those last on the
+150 at 0.4, the lobby and the terminal's concourse 100 at 0.4, the parking garage 18 at 0.5 (see Garage lighting below), those last on the
 floor. The generator puts one non-solid, silent box per lit room, filling it, named for the room (a scan leaves
 out such a space, made of nothing and as tall as a person, as it does a region); the client lays
 out 3,600 lm, 4000 K, 600 mm panels 5 cm under its ceiling. The layout is the fewest on an even grid whose direct
@@ -966,8 +966,7 @@ the task's place is not known), growing a twentieth at a time; at each count the
 or a quarter of a spacing from the walls, as designers bring them in, and panels never closer than their own
 size. Without that the Council chamber, 2.7 m above its plane, never met 0.6: its corners see a quarter of the
 ceiling. Inter-reflections, which are not drawn, are the margin. Every one of the 100 rooms meets its level (the
-Council chamber 54 panels, 526 lux, 0.72; a garage level 285 panels, 110 lux, 0.42, where uniformity, not the
-average, sets the count). The whole city lays out in under a second, once per size, on the niced thread.
+Council chamber 54 panels, 526 lux, 0.72; a garage level was 285 panels, 110 lux, 0.42 before the garage change below). The whole city lays out in under a second, once per size, on the niced thread.
 
 **What is drawn.** Filament draws a few shadowed spot lights well and the city's 2,331 not at all. Off the render
 thread, whenever the eye has moved half a metre or a quarter of a second has passed, the lamps that are on are
@@ -3381,3 +3380,20 @@ Options, by cost against gain:
 4. Fork Filament: keep the spot maps in a texture that outlives the frame, render a light's layer only when told it is dirty (our side knows: a mover enters or leaves its cone, or a door leaf moves), and the lamp set changes. Better still, keep the static casters' depth and draw only movers over it each frame. About 300 to 600 lines in ShadowMapManager and the frame-graph pass, plus a flag on the renderable and on the light. Cost: three to five days to patch, two more to build Filament from source on Linux (libc++, as tools/build-filament.sh already does for the shim) and on a Windows runner (an hour or more of MSVC time, cached), and a merge at every Filament upgrade. The gain is bounded by the 2 to 5 ms above, less the passes that stay dirty: on a busy street there is almost always a person or car in some lamp's cone.
 
 Recommendation: do 1 now (distance and screen-share choice of the shadowed set, one day, picture changes only in which lamps have maps) and do not fork. Nothing in this study changes the picture. Revisit option 4 only if a slower card (the GTX 980) shows the lamp passes still cost more than a frame's slack.
+
+**Garage lighting, as built (2026-12-14).** Seen at night from the street, the garage's open sides were a flat cream, deck,
+ceiling and back wall one glow, cars black, the lamp posts in front white bars. Measured with the picture instrument
+(`--picture ... probe=`): the deck threw 87 lux up and the ceiling sent 44 lux back (concrete albedo 0.51), where the
+street is 15 to 20 lux on asphalt of albedo 0.08, so the deck was 25 to 45 times the street's luminance while the eye
+adapts to the street (EV100 about 2). Cause: too many lumens. The 75 lux target was EN 12464-1, but the count was set by
+uniformity 0.4 on a 2.5 m ceiling, which gave 285 panels of 3,600 lm a level, about 110 lux on the deck. Fix, one rule for
+the parking installation: a 600 lm, 4000 K panel (`Lamps.ParkingPanel`, a garage luminaire is a smaller, closer-spaced
+fitting) and 18 lux at uniformity 0.5, in the 2 to 20 lux range IES RP-20 gives for parking (read from a search summary,
+not the table itself; EN 12464-1's 75 lux is for staffed garages and is kept in the notes above). Now the deck throws
+14 to 25 lux up (before 68 to 87), the garage lamps number 2,532 in the world (2,331), the inside exposure is EV100 3.83
+(5.27), and in the stills the garage block seen from the street has mean luma 123 (163), median 156 (222); columns,
+decks, ceiling slabs and cars show. By day only the garage's own interior differs (its lamps are on); the street and
+the right 60 percent of the frame are identical. The garage from far off is still a bright cream sheet beside a dark
+street: a lit open structure is bright against a dark night, but it is no longer clipped. The lamp posts are not
+changed: Metal (iron, roughness 0.5) in LightCards is in the wire hash's source list, and the posts read dark grey in
+the stills. Only the lamp layout changed: wire hash and door fingerprint do not move. The native lib is unchanged.
