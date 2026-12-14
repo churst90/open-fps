@@ -31,6 +31,15 @@ public struct AcousticPathData
     public float EqMid;
     public float EqHigh;
 
+    /// <summary>The share of the simulator's straight line that was clear, before routes round an edge or by
+    /// the openings were weighed: with <see cref="ThroughLow"/> to <see cref="ThroughHigh"/>, what the scene
+    /// alone let through.</summary>
+    public float SceneVisibility;
+    /// <summary>What crossed the scene's solids on the straight line, per band, blocked share included: the
+    /// only part that holds a vehicle body's own transmission, so the only part that body's leak may raise
+    /// (VehicleShadow). Zero for a path the simulator did not trace.</summary>
+    public float ThroughLow, ThroughMid, ThroughHigh;
+
     public bool IsReflection;
     /// <summary>The surface a reflection came off (EarlyReflections.SurfaceId): what keeps a wall on one
     /// voice (ClientAudioSystem.AssignReflectionSlots).</summary>

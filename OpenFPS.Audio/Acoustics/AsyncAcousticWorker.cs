@@ -1019,6 +1019,7 @@ public class AsyncAcousticWorker : IDisposable
     private List<AcousticPathData> BuildSimPath(IAcousticWorld world, AcousticRequest req, SaResult sr)
     {
         var ap = SteamAudioSimulator.ToAcousticParams(sr.Direct);
+        float visible = Math.Clamp(sr.Direct.Visibility, 0f, 1f);
         string? trace = TraceProvenance
             ? $"sim vis {sr.Direct.Visibility:F2} through {Db(ap.EqLow):F0}/{Db(ap.EqMid):F0}/{Db(ap.EqHigh):F0}" : null;
         if (_saDebug) Console.WriteLine($"[SAPATH] e{req.EntityId} vis {sr.Direct.Visibility:F3} trans {sr.Direct.TransLow:F3}/{sr.Direct.TransMid:F3}/{sr.Direct.TransHigh:F3} barrierDelta {sr.BarrierDelta:F3} verified {sr.BarrierVerified}");
@@ -1095,6 +1096,10 @@ public class AsyncAcousticWorker : IDisposable
             RoomGain = 1f,
             RegionId = region,
             IsReflection = false,
+            SceneVisibility = visible,
+            ThroughLow = (1f - visible) * Math.Clamp(sr.Direct.TransLow, 0f, 1f),
+            ThroughMid = (1f - visible) * Math.Clamp(sr.Direct.TransMid, 0f, 1f),
+            ThroughHigh = (1f - visible) * Math.Clamp(sr.Direct.TransHigh, 0f, 1f),
         };
         // The air, per band (ISO 9613-1). Once zero here, and a shot two streets away arrived quiet but
         // bright, which reads as small and near.

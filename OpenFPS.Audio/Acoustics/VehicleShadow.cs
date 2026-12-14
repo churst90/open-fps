@@ -37,6 +37,8 @@ public static class VehicleShadow
                               Vector3 source, Vector3 listener, int ridingId, VehicleShells.Snapshot? inScene = null)
     {
         float low = 0f, mid = 0f, high = 0f;
+        var through = new Vector3(path.ThroughLow, path.ThroughMid, path.ThroughHigh);
+        bool leaking = false;
         for (int i = 0, n = world.MovingCount; i < n; i++)
         {
             var body = world.MovingAt(i);
@@ -50,9 +52,10 @@ public static class VehicleShadow
             {
                 // A body in the scene passes sound through its glass and panels, and the scene counts that. It has
                 // no diffraction, so the sound that goes round and over it is added here, as power beside what
-                // went through: the path's gain, which holds the through-body share T, becomes sqrt(T^2 + d^2) / T
-                // times itself, d the barrier's gain, never more than the whole (1 / T).
-                Leak(ref path, kind, detour);
+                // went through: the share that crossed the scene, which holds the through-body share T, becomes
+                // sqrt(T^2 + d^2) / T times itself, d the barrier's gain, never more than the whole (1 / T).
+                leaking = true;
+                Leak(ref through, kind, detour);
                 continue;
             }
             // Barriers do not add in the field, but a second one in a line of traffic takes something
@@ -60,6 +63,15 @@ public static class VehicleShadow
             low = Combine(low, Loss(detour, LowHz));
             mid = Combine(mid, Loss(detour, MidHz));
             high = Combine(high, Loss(detour, HighHz));
+        }
+        // Only the straight line through the scene crossed the body: a way round a building or in by a door
+        // never held its T, and raised by 1/T a lorry behind Selby House was played at +37 dB (2026-12-14).
+        if (leaking)
+        {
+            float v = path.SceneVisibility;
+            path.EqLow = MathF.Max(path.EqLow, MathF.Min(1f, v + through.X));
+            path.EqMid = MathF.Max(path.EqMid, MathF.Min(1f, v + through.Y));
+            path.EqHigh = MathF.Max(path.EqHigh, MathF.Min(1f, v + through.Z));
         }
         if (high <= 0f) return 0f;
         path.EqLow *= DbToGain(-low);
@@ -69,11 +81,11 @@ public static class VehicleShadow
     }
 
     /// <summary>
-    /// What goes round a body the scene holds, put back on the path's bands. A line through a body crosses
+    /// What goes round a body the scene holds, put back on the share of the path that crossed the scene. A line through a body crosses
     /// its shell twice, which the scene takes at 1.5 times the closed cabin's loss (SteamAudioScene.ShellCrossingExponent),
     /// so the through-body gain is known per band. A body with no cabin is a thin panel and left alone.
     /// </summary>
-    private static void Leak(ref AcousticPathData path, string kind, float detour)
+    private static void Leak(ref Vector3 through, string kind, float detour)
     {
         OpenFPS.Sound.VehicleProfile profile;
         try { profile = OpenFPS.Models.MachineRegistry.VehicleFor(kind); }
@@ -86,9 +98,9 @@ public static class VehicleShadow
             float round = DbToGain(-Loss(detour, hz));
             return MathF.Min(1f / through, MathF.Sqrt(through * through + round * round) / through);
         }
-        path.EqLow *= Boost(loss.Low, LowHz);
-        path.EqMid *= Boost(loss.Mid, MidHz);
-        path.EqHigh *= Boost(loss.High, HighHz);
+        through.X *= Boost(loss.Low, LowHz);
+        through.Y *= Boost(loss.Mid, MidHz);
+        through.Z *= Boost(loss.High, HighHz);
     }
 
     /// <summary>Maekawa: 10 log10(3 + 20 N) for a Fresnel number N = 2 delta / lambda, capped.</summary>
