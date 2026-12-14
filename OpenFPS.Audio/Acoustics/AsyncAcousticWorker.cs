@@ -434,14 +434,7 @@ public class AsyncAcousticWorker : IDisposable
                     if (once) return;
                     continue;
             }
-            if (_saEnabled && _saSim != null)
-            {
-                SolveRun();
-                ReadRun();
-                while (!AnswerRun(long.MaxValue)) { }
-                FinishRun();
-            }
-            else HandRolledRun();
+            WholeRun();
             if (once) return;
         }
     }
@@ -449,8 +442,22 @@ public class AsyncAcousticWorker : IDisposable
     // ── A run as parts ────────────────────────────────────────────────────────────────────────────
     //
     // Begin (what was asked, one ear), Solve (the scene and the simulator's trace), Read (the barriers and routes of
-    // each source), Answer (each source's paths, the early reflections the dear part, in chunks) and Finish. A thread
-    // runs them one after the other; a pool job ends between them, so a Mix job never waits for a whole run.
+    // each source), Answer (each source's paths, the early reflections the dear part) and Finish, one after the other.
+    // A pool job does not end between them: steps requeued alone waited behind aged Trace and Build jobs and left
+    // answers seven times older on the busy street, and a Query job never holds a floor worker a Mix job needs.
+
+    /// <summary>One run after <see cref="BeginRun"/> found work: the thread's and the pool job's alike.</summary>
+    private void WholeRun()
+    {
+        if (_saEnabled && _saSim != null)
+        {
+            SolveRun();
+            ReadRun();
+            while (!AnswerRun(long.MaxValue)) { }
+            FinishRun();
+        }
+        else HandRolledRun();
+    }
 
     private enum RunBegin { Work, Idle, NoWorld }
 
@@ -601,21 +608,19 @@ public class AsyncAcousticWorker : IDisposable
     // ── On the shared pool ────────────────────────────────────────────────────────────────────────
     //
     // With a host-started pool (WorkPool.IsStarted) the worker has no thread: its runs are one Query job, the class of
-    // "a source is answered a little later, carried meanwhile" and the answers placement polls. A job is a run, cut
-    // into its parts; it returns true until the queue is empty and is queued again at once, as the thread looped, and a
-    // request that arrives while nothing is queued or running queues it (EnqueueRequest). One job at a time, so the
+    // "a source is answered a little later, carried meanwhile" and the answers placement polls. A step is whole runs
+    // for up to HeldRunTicks; it returns true until the queue is empty and is queued again at once, as the thread
+    // looped, and a request that arrives while nothing is queued or running queues it (EnqueueRequest). One job at a time, so the
     // simulator and every Phonon object are used by one thread at a time, each step after the one before (the pool's
     // lock orders them). The simulator's own numThreads was 1 already: Steam Audio runs on the calling thread.
-
-    private enum PoolPhase { Init, Begin, Solve, Read, Answer, HandRolled }
 
     private bool _pooled, _poolStarted;
     private volatile bool _stopRequested;
     private int _scheduled, _stepping;
-    private PoolPhase _phase = PoolPhase.Init;
+    private bool _saTriedOnPool;
 
-    /// <summary>The longest a chunk of answers runs before the job ends its step: a few sources' early reflections.</summary>
-    private static readonly long AnswerStepTicks = System.Diagnostics.Stopwatch.Frequency / 500;
+    /// <summary>The longest one step runs whole runs back to back before it yields its worker.</summary>
+    private static readonly long HeldRunTicks = System.Diagnostics.Stopwatch.Frequency * 30 / 1000;
 
     /// <summary>True when this worker has no thread of its own: a host started the pool.</summary>
     internal bool Pooled => _pooled;
@@ -641,7 +646,6 @@ public class AsyncAcousticWorker : IDisposable
             Serilog.Log.Warning(ex, "Acoustic worker: a run failed.");
             _pending.Clear(); _runWorld = null; _runSim = null;
             Interlocked.Exchange(ref _answered, Interlocked.Read(ref _asked));
-            _phase = PoolPhase.Begin;
             return true;
         }
         finally { Volatile.Write(ref _stepping, 0); }
@@ -649,42 +653,29 @@ public class AsyncAcousticWorker : IDisposable
 
     private bool PoolStepInner()
     {
-        switch (_phase)
+        if (!_saTriedOnPool)
         {
-            case PoolPhase.Init:
-                EnsureSteamAudio();
-                _phase = PoolPhase.Begin;
-                return true;
-            case PoolPhase.Begin:
-                switch (BeginRun())
-                {
-                    case RunBegin.Idle:
-                        // Nothing waits. A request queued after the look is seen by the second one, or finds the job
-                        // unscheduled and queues it.
-                        Volatile.Write(ref _scheduled, 0);
-                        if (!_requestQueue.IsEmpty && Interlocked.CompareExchange(ref _scheduled, 1, 0) == 0) return true;
-                        return false;
-                    case RunBegin.NoWorld: return true;
-                }
-                _phase = _saEnabled && _saSim != null ? PoolPhase.Solve : PoolPhase.HandRolled;
-                return true;
-            case PoolPhase.Solve:
-                SolveRun();
-                _phase = PoolPhase.Read;
-                return true;
-            case PoolPhase.Read:
-                ReadRun();
-                _phase = PoolPhase.Answer;
-                return true;
-            case PoolPhase.Answer:
-                if (!AnswerRun(AnswerStepTicks)) return true;
-                FinishRun();
-                _phase = PoolPhase.Begin;
-                return true;
-            default:
-                HandRolledRun();
-                _phase = PoolPhase.Begin;
-                return true;
+            EnsureSteamAudio();
+            _saTriedOnPool = true;
+            return true;
+        }
+        // Runs follow each other within one step, as the thread looped, until the queue is empty or the step has held
+        // its worker HeldRunTicks: a run requeued alone waited behind aged Trace and Build jobs.
+        long until = System.Diagnostics.Stopwatch.GetTimestamp() + HeldRunTicks;
+        while (true)
+        {
+            switch (BeginRun())
+            {
+                case RunBegin.Idle:
+                    // Nothing waits. A request queued after the look is seen by the second one, or finds the job
+                    // unscheduled and queues it.
+                    Volatile.Write(ref _scheduled, 0);
+                    if (!_requestQueue.IsEmpty && Interlocked.CompareExchange(ref _scheduled, 1, 0) == 0) return true;
+                    return false;
+                case RunBegin.NoWorld: return true;
+            }
+            WholeRun();
+            if (_stopRequested || System.Diagnostics.Stopwatch.GetTimestamp() >= until) return true;
         }
     }
 

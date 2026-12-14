@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-14
+- **The acoustic worker is a job of the work pool (2026-12-14, stage 1, step 8 of the bake plan).** With the host's
+  pool started, `AsyncAcousticWorker` starts no thread: its runs are one Query job that runs whole runs back to back
+  for up to 30 ms a step and is queued again while requests wait, so the simulator is still used by one thread at a
+  time. A first cut that ran each part of a run as its own step left answers seven times older on the busy street, as
+  each step queued behind aged Trace and Build jobs; whole runs per step fixed it. Busy street, 12 CPUs, four runs each
+  interleaved: answers 34, 25, 33, 36 ms old on average against main's 22, 25, 26, 30; at 17 workers 64 against 97. Mix
+  and Trace jobs no later than on main. With no pool started the old thread runs, so stored streams are equal to the
+  bit. Not yet heard. Wire hash and door fingerprint do not move. See docs/BAKE_AND_SCHEDULE.md.
 - **The sun's aureole is drawn per pixel (2026-12-14).** The cube's 1.4-degree texel against the aureole's 0.27-degree core
   drew polygon contours round the sun. `aureole.mat` draws the same law analytically (share 0.02, radius 0.27 degrees, reach 20
   degrees, ClearSky's flux bookkeeping); the cube faces and the reflections are the plain sky (`Cube.ReflectionFaces` is gone,
