@@ -1079,9 +1079,11 @@ Texture* reflectionsOf(Graphics* g, const float* faces, uint32_t size) {
 
 // The sky as a cube map in absolute radiance (cd/m2), six faces in Filament's order (+x, -x, +y, -y, +z, -z),
 // the first row of each the top; and the radiance spherical harmonics the indirect light takes, bands 1 or 3.
-// showSun lets Filament draw the sun's disc from the SUN light. 0 on failure.
+// showSun lets Filament draw the sun's disc from the SUN light. reflectionFaces, when not null, are the faces the glossy
+// reflections are filtered from instead (the sky without the sun's aureole, whose light is the sun's own and would
+// reach shade unshadowed through them); the skybox always draws faces. 0 on failure.
 OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, const float* sh,
-                             uint32_t bands, int32_t showSun) {
+                             uint32_t bands, int32_t showSun, const float* reflectionFaces) {
     g_error.clear();
     if (!faces || !sh || size == 0) { fail("a sky cube with no faces"); return 0; }
     OFG_GUARD(0,
@@ -1102,7 +1104,7 @@ OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, con
     g->skybox = Skybox::Builder().environment(g->skyTexture).showSun(showSun != 0).build(*g->engine);
     g->scene->setSkybox(g->skybox);
     uint8_t used = uint8_t(bands < 1 ? 1 : (bands > 3 ? 3 : bands));
-    g->reflections = reflectionsOf(g, faces, size);
+    g->reflections = reflectionsOf(g, reflectionFaces ? reflectionFaces : faces, size);
     g->ambient = IndirectLight::Builder()
         .reflections(g->reflections)
         .radiance(used, reinterpret_cast<const float3*>(sh))

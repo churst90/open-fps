@@ -1146,7 +1146,7 @@ public sealed class ClientGraphicsSystem
         {
             if (!ReferenceEquals(sky, _appliedSky) && !_skyTakenOut)
             {
-                scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
+                scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh, reflectionFaces: sky.ReflectionFaces);
                 _appliedSky = sky;
             }
             // The hidden sky is the day's, so the moon taking over zeroes it though the cube stays: a few multiplies a frame.
@@ -2046,7 +2046,7 @@ public sealed class ClientGraphicsSystem
         float ev = (float)Photometer.TargetEv100(mode, light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
                                                   world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux) with { PoolLux = lit.PoolLux });
         scene.ExposureEv100(ev);
-        scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh);
+        scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh, reflectionFaces: sky.ReflectionFaces);
         scene.HiddenLight(HiddenLightOf(light, sky));
         ApplyQuality(scene, Pictures.Knobs(Pictures.Quality));
         if (world != null)

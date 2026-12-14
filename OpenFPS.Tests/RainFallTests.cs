@@ -214,8 +214,12 @@ public class RainFallTests
         // colour"): the streaks are now at most 2 to 3 levels over what lies behind, so they are counted from one level
         // up, not two: 0.25 % of the open picture where ACES with the coat read 0.6 % over one level and 0.06 % over two.
         // The dry pair and the roofed picture still read 0.00 %.
+        // 12-14: the sky took its colour from a physical table and its own axes (it had been mirrored): the open picture reads
+        // 0.09 %. A drop shows the sky behind it, and the physical sky is a gentler gradient than the old blue one, so fewer
+        // streaks clear one level; the cause is not light (the sky's luminance, ambient and horizontal lux are unchanged).
+        // The limit moves from 0.1 to 0.05 %; the dry pair and the roofed picture still read 0.00 %.
         Assert.True(noise < 0.001f, $"a dry picture draws the same each time: {noise:P2}");
-        Assert.True(open > 0.001f, $"the rain streaks the open air: {open:P2}");
+        Assert.True(open > 0.0005f, $"the rain streaks the open air: {open:P2}");
         Assert.True(covered < 0.001f, $"no rain under a roof: {covered:P2}");
     }
 }
