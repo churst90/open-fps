@@ -84,6 +84,36 @@ internal sealed class TracedEchoes : IDisposable
 
     public int Runs;
     public double LastRunMs;
+
+    // What the lab reports for every tracer in the process (--busy-street): traces made, the wall time they held a thread,
+    // and how stale an answer is when it lands, from the moment the tracer was due (the rest ended) to the moment the
+    // trace finished, so any wait for a thread counts. Ticks of Stopwatch.
+    private static long _statRuns, _statBusyTicks, _statAgeTicks, _statAgeMaxTicks;
+
+    /// <summary>Traces, their total thread time and their answers' age, since the process began (or <see cref="ResetStats"/>).</summary>
+    public static (long Runs, double BusySeconds, double MeanAgeMs, double MaxAgeMs) Stats()
+    {
+        long n = Interlocked.Read(ref _statRuns);
+        double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        return (n, Interlocked.Read(ref _statBusyTicks) / (double)System.Diagnostics.Stopwatch.Frequency,
+                n == 0 ? 0 : Interlocked.Read(ref _statAgeTicks) * f / n, Interlocked.Read(ref _statAgeMaxTicks) * f);
+    }
+
+    /// <summary>Starts the tally again, at the end of a lab's warm-up.</summary>
+    public static void ResetStats()
+    {
+        Interlocked.Exchange(ref _statRuns, 0); Interlocked.Exchange(ref _statBusyTicks, 0);
+        Interlocked.Exchange(ref _statAgeTicks, 0); Interlocked.Exchange(ref _statAgeMaxTicks, 0);
+    }
+
+    private static void Tally(long busyTicks, long ageTicks)
+    {
+        Interlocked.Increment(ref _statRuns);
+        Interlocked.Add(ref _statBusyTicks, busyTicks);
+        Interlocked.Add(ref _statAgeTicks, ageTicks);
+        long seen;
+        while (ageTicks > (seen = Interlocked.Read(ref _statAgeMaxTicks)) && Interlocked.CompareExchange(ref _statAgeMaxTicks, ageTicks, seen) != seen) { }
+    }
     /// <summary>How long the tracer rests between traces; a test slows it to hold an IR still.</summary>
     private readonly int _refreshMs;
 
@@ -178,6 +208,7 @@ internal sealed class TracedEchoes : IDisposable
             try
             {
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                long due = t0;
                 bool ran = false;
                 int bank = _nextBank;
                 bool any = false;
@@ -237,7 +268,9 @@ internal sealed class TracedEchoes : IDisposable
                     Interlocked.Increment(ref BankGeneration[bank]);
                     NewestBank = bank;
                     _nextBank = bank ^ 1;
-                    LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    LastRunMs = (t1 - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    Tally(t1 - t0, t1 - due);
                     Runs++;
                 }
             }

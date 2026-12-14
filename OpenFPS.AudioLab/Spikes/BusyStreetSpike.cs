@@ -437,6 +437,7 @@ public static class BusyStreetSpike
                         refusedAtWarm = shortAll;
                         // What the warm-up cost is left out of the thread table and the probes.
                         threadsAtWarm = ThreadCpu.Read();
+                        OpenFPS.Audio.SteamAudio.TracedEchoes.ResetStats();
                         warmedAt = now;
                         allocAtWarm = GC.GetTotalAllocatedBytes(precise: false);
                         gen0AtWarm = GC.CollectionCount(0); gen1AtWarm = GC.CollectionCount(1); gen2AtWarm = GC.CollectionCount(2);
@@ -516,6 +517,13 @@ public static class BusyStreetSpike
                 Say(ThreadCpu.Between(threadsAtWarm, ThreadCpu.Read(), clock.Elapsed.TotalSeconds - warmedAt).TrimEnd());
             if (threadsAtWarm != null && warmedAt > 0)
             {
+                var echoes = OpenFPS.Audio.SteamAudio.TracedEchoes.Stats();
+                double echoWindow = Math.Max(1e-9, clock.Elapsed.TotalSeconds - warmedAt);
+                Say($"traced echoes: {echoes.Runs} traces in {echoWindow:F0} s, {echoes.BusySeconds / echoWindow:F2} cores of thread time, "
+                  + $"answer age {echoes.MeanAgeMs:F0} ms on average, {echoes.MaxAgeMs:F0} ms at most (due to finished)");
+                var pool = OpenFPS.Native.Platform.WorkPool.Current;
+                Say("work pool, jobs late of done: " + string.Join(", ", Enum.GetValues<OpenFPS.Native.Platform.JobClass>()
+                    .Select(c => $"{c} {pool.Late(c)}/{pool.Completed(c)}")) + $"; failed {pool.Failed}");
                 double window = Math.Max(1e-9, clock.Elapsed.TotalSeconds - warmedAt);
                 long alloc = GC.GetTotalAllocatedBytes(precise: false) - allocAtWarm;
                 long builds = world.SnapshotBuilds - buildsAtWarm;
