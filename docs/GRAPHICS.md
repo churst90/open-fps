@@ -2263,6 +2263,40 @@ Measured on the RTX 5070 (busy street at 2,132, 23:00, window, alternated runs):
 from 418-420 to 257-258. At the 60 fps cap the frame time (p95 18.0-18.7 ms), GPU time (Vulkan 7.0-7.5 ms, OpenGL
 11.0-12.6 ms) and OpenGL's driver loop (0.39-0.50 cores) stayed within run-to-run noise, both before and after.
 
+### Stage 9, a car's shadow as one mesh, as built (2026-12-13)
+
+A lamp's shadow pass draws every mesh that casts, and a car's body shadow (one joined mesh already) and each wheel's
+tyre, rim and trim were another two or three meshes a wheel. Built, in `CarShadows.cs`: once a car's wheels are made, a
+job on the picture's Runner thread joins the body's shadow and each wheel's tyre, rim and trim into one skinned shadow
+proxy, bone 0 the body and bone i+1 wheel i, bound at the wheel's pose then and weighted wholly to it. Each frame the
+bone is the wheel's pose now from the pose it was bound at (spin, steer and suspension), the same transform the door
+proxies use. The proxy is unseen in the view; the wheels' own meshes stay in the view and stop casting. A car that
+changes its wheels, or leaves, gives its own shadows back first. A body with one opaque surface has no joined shadow of
+its own: bone 0 then holds a point and the body keeps casting. Lab: `without=carshadow`. No C-face call changed.
+
+Measured on the RTX 5070 (busy street at 2,132 facing north, 23:00, window, 60 fps cap, alternated runs, base is main
+33ca05c3):
+
+| | caster draws | wheel casters | FEngine::loop cores | render thread ms | GPU ms |
+|---|---|---|---|---|---|
+| OpenGL, base | 258, 257, 256 | 304 | 0.37, 0.38 (0.65 in one noisy run) | | 9.9, 7.9 |
+| OpenGL, joined | 197, 197, 197 | 22 | 0.305, 0.304, 0.309 | | 9.7, 9.8, 9.3 |
+| Vulkan, base | 256, 257, 258, 257 | 304 | 0.335 to 0.369 | 2.4 to 2.5 | 6.0 to 6.4 |
+| Vulkan, joined | 197 x4 | 22 | 0.273 to 0.281 | 1.9 to 2.0 | 6.5 to 7.1 |
+
+The driver loop falls 0.07 cores on both backends with no overlap between the runs, and the render thread 0.5 ms on
+Vulkan. OpenGL's GPU time is inside its spread. Vulkan's rose about 0.5 ms: the joined proxy holds the whole car, so a
+lamp or beam whose cone touches only a wheel now draws the car's triangles (the beam pass's triangles 202k to 224k).
+
+Tested in CarShadowPictureTests: the road's picture with the joined shadow and with every mesh its own is byte for byte
+the same at hour 15 from above and hour 17 from the side with the sun low, and no wheel casts in the census.
+
+Far wheels with no rim, measured and left out. A rim under two pixels across (by the camera's field of view and the
+picture's height) was parked while its tyre was drawn: 46 rim meshes parked in the census, and the loop moved
+0.315, 0.311 (OpenGL) and 0.281 (Vulkan) with the rims drawn against 0.305, 0.304 and 0.277 with them parked. That is
+0.01 cores, inside the spread, so it was taken out again: a parked renderable costs Filament's driver as much as a drawn
+one (as for people above).
+
 ### Stage 9, people drawn cheaper, as built (2026-12-13)
 
 Measured first, OpenGL, the same busy-street night run as above (2,132 facing north, hour 23, alternated, four rounds
