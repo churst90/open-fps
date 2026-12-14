@@ -19,6 +19,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// feet the server's StandingSpots would let a body stand on.
 ///
 ///   mode=grid              standable points at 2, 4 and 8 m, per cell of 32 and 64 m, indoors and out
+///   mode=readback [points=36]  each trace read two ways, the game's direct read of the simulator's buffer and the private convolution: max difference, octave bands, decay, covariance, ms
 ///   mode=cost              one trace's milliseconds by threads and rays; what a point holds, in three forms, and its bytes
 ///   mode=live  [n=50 reps=4 smooth=30]      the spread between traces at one point, raw and as the game plays it
 ///   mode=baked [n=200 hard=40 rays=1 first=0 count=N]   the blend of grid points against a live trace at off-grid and hard points
@@ -47,10 +48,11 @@ public static partial class BakeTailSpike
         {
             case "grid": return GridMode(env, outDir, args);
             case "cost": return CostMode(env, outDir, args);
+            case "readback": return ReadBackMode(env, outDir, args);
             case "live": return LiveMode(env, outDir, args);
             case "baked": return BakedMode(env, outDir, args);
             case "reach": return ReachMode(env, outDir, args);
-            default: Console.WriteLine("mode= grid|cost|live|baked|reach"); return 1;
+            default: Console.WriteLine("mode= grid|cost|live|baked|reach|readback"); return 1;
         }
     }
 

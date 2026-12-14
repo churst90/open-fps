@@ -71,10 +71,12 @@ public static class LateFieldSpike
             using var scene = new SteamAudioScene(ctx);
             scene.Build(SteamAudioScene.WithoutOpenGround(boxes));
             using var lf = new LateField(ctx);
+            lf.LabCheckBoth = args.Contains("check");
             lf.SetScene(scene);
             var ids = Enumerable.Range(1, srcs.Length).ToArray();
             lf.Want(ear, 0, ids, srcs);
             for (int t = 0; t < 200 && lf.Runs < 3; t++) Thread.Sleep(100);
+            if (lf.LabCheckBoth) Console.WriteLine($"  both reads of {lf.LabReads} sources: max difference {lf.LabMaxRel:G3} of the omni peak in the window; direct {lf.LabDirectMs / Math.Max(1, lf.LabReads):F2} ms, convolution {lf.LabConvolvedMs / Math.Max(1, lf.LabReads):F1} ms a source");
             Console.WriteLine($"\n===== {name}: ear {ear}, enclosure {enc:F2}, {lf.Runs} traces, last {lf.LastRunMs:F0} ms");
             Console.WriteLine("   dist | late energy re a source at the ear | tail/direct, new send  old send | |I|/E  arrives from the source's side (cos)");
             float? first = null, firstOld = null;

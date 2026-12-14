@@ -244,7 +244,63 @@ internal sealed class LateField : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// The four channels of the source's result from the late window's block on (the energy and intensity
+    /// start at <see cref="LateTailIr.FadeInStartSeconds"/>), into <c>_w _y _z _x</c>. They come straight from
+    /// the simulator's buffer (<see cref="IrSpectrum"/>): the private convolution that was the only documented
+    /// way out costs its partitions squared, and it has to run from the first block whatever the window.
+    /// </summary>
     private bool ReadBack(Phonon.IPLReflectionEffectParams prm)
+    {
+        int n = (IrSize / Frame) * Frame;
+        if (_w.Length != n) { _w = new float[n]; _y = new float[n]; _z = new float[n]; _x = new float[n]; }
+        int from = (int)(LateTailIr.FadeInStartSeconds * SampleRate) / Frame;
+        if (!IrSpectrum.Allowed) return ReadConvolved(prm);
+        // The first source of the process, and every one in the lab's comparison, reads the one handle both ways.
+        if (LabCheckBoth || IrSpectrum.ClaimFirstCheck(ref _firstCheckTaken)) return ReadChecked(prm, n, from);
+        return ReadSpectrum(prm.ir, n, from) || ReadConvolved(prm);
+    }
+
+    private static int _firstCheckTaken;
+
+    private bool ReadChecked(Phonon.IPLReflectionEffectParams prm, int n, int from)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool ok = ReadSpectrum(prm.ir, n, from);
+        LabDirectMs += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (!ok) { IrSpectrum.Disable("the buffer is not laid out as expected"); return ReadConvolved(prm); }
+        var d = new[] { (float[])_w.Clone(), (float[])_y.Clone(), (float[])_z.Clone(), (float[])_x.Clone() };
+        t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool r = ReadConvolved(prm);
+        LabConvolvedMs += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        var c = new[] { _w, _y, _z, _x };
+        float pk = 0; for (int i = from * Frame; i < n; i++) pk = Math.Max(pk, Math.Abs(c[0][i]));
+        double worst = 0;
+        if (pk > 0)
+            for (int k = 0; k < 4; k++)
+                for (int i = from * Frame; i < n; i++) worst = Math.Max(worst, Math.Abs(d[k][i] - c[k][i]) / pk);
+        LabMaxRel = Math.Max(LabMaxRel, worst); LabReads++;
+        if (!(worst <= IrSpectrum.Tolerance)) IrSpectrum.Disable($"the two reads of one source differ by {worst:G3} of the omni peak");
+        return r;
+    }
+
+    /// <summary>Lab only: read each source both ways, leaving the convolved one in place, and count the difference.</summary>
+    public bool LabCheckBoth;
+    public double LabMaxRel, LabDirectMs, LabConvolvedMs; public int LabReads;
+    private float[] _fre = Array.Empty<float>(), _fim = Array.Empty<float>();
+
+    private bool ReadSpectrum(IntPtr ir, int n, int fromPart)
+    {
+        if (!IrSpectrum.TryOpen(ir, Channels, Frame, n, out var data, out int parts)) return false;
+        if (_fre.Length != 2 * Frame) { _fre = new float[2 * Frame]; _fim = new float[2 * Frame]; }
+        int blocks = n / Frame;
+        IrSpectrum.ReadPair(data, parts, blocks, Frame, 0, 1, fromPart, _w, _y, _fre, _fim);
+        IrSpectrum.ReadPair(data, parts, blocks, Frame, 2, 3, fromPart, _z, _x, _fre, _fim);
+        return true;
+    }
+
+    /// <summary>The convolution read, from the first block (an effect has to run through them all); the fallback.</summary>
+    private bool ReadConvolved(Phonon.IPLReflectionEffectParams prm)
     {
         if (_effect == IntPtr.Zero)
         {
@@ -254,12 +310,10 @@ internal sealed class LateField : IDisposable
             Phonon.iplAudioBufferAllocate(Context, 1, Frame, ref _in);
             Phonon.iplAudioBufferAllocate(Context, Channels, Frame, ref _out);
             _mono = new float[Frame]; _inter = new float[Frame * Channels];
-            int n = (IrSize / Frame) * Frame;
-            _w = new float[n]; _y = new float[n]; _z = new float[n]; _x = new float[n];
         }
         Phonon.iplReflectionEffectReset(_effect);
         int frames = IrSize / Frame;
-        for (int b = -2; b < frames; b++)
+        for (int b = -4; b < frames; b++)
         {
             Array.Clear(_mono);
             if (b == 0) _mono[0] = 1f;

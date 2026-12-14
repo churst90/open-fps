@@ -166,6 +166,7 @@ OpenFPS.Audio/SteamAudio/DiffuseLate.cs	lib	Audio
 OpenFPS.Audio/SteamAudio/EarDecorrelator.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/EarlyCopies.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/HrtfBands.cs	lib	Audio	
+OpenFPS.Audio/SteamAudio/IrSpectrum.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/LateField.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/LateTail.cs	lib	Audio	
 OpenFPS.Audio/SteamAudio/ResponsePool.cs	lib	Audio	

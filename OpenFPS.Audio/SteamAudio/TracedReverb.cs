@@ -563,13 +563,117 @@ internal sealed class TracedReverb : IDisposable
     }
 
     /// <summary>
-    /// The latest trace's omnidirectional channel, read back through a private convolution: warmed
-    /// on silence (an effect crossfades a new IR in over its first block), then one impulse. Tracer
-    /// thread only. Null if there is nothing to read yet.
+    /// The latest trace's omnidirectional channel, with the first-order three and the late covariance kept
+    /// beside it. Tracer thread only. Null if there is nothing to read yet.
     /// </summary>
     private float[]? ReadBack()
     {
         if (!TryGetParams(ExtractReader, out var prm)) return null;
+        if (!_axesKnownChecked)
+        {
+            (_ax1, _ax2, _ax3) = AmbiAxes.Calibrate(Context, SampleRate);
+            CalibrateSphere();
+            _axesKnown = _ax1 != System.Numerics.Vector3.Zero || _ax2 != System.Numerics.Vector3.Zero || _ax3 != System.Numerics.Vector3.Zero;
+            _axesKnownChecked = true;
+        }
+        int need = IrSize / FrameSize * FrameSize;
+        if (_readBack == null || _readBack.Length != need) _readBack = new float[need];
+        // The first-order channels are the tracer's own and every sample is written: kept.
+        if (_c1.Length != need) { _c1 = new float[need]; _c2 = new float[need]; _c3 = new float[need]; }
+        if (ForceConvolutionRead || !IrSpectrum.Allowed) return ReadConvolved(ref prm, need);
+        // The first trace of the process, and every one in the lab's comparison, reads the one handle both ways.
+        if (LabCheckBoth && CaptureChannels != null || IrSpectrum.ClaimFirstCheck(ref _firstCheckTaken))
+            return ReadChecked(ref prm, need);
+        if (ReadSpectrum(prm.ir, need)) return _readBack;
+        return ReadConvolved(ref prm, need);
+    }
+
+    private static int _firstCheckTaken;
+
+    /// <summary>Both reads of the one trace: the direct read first and kept aside, the convolved one left in place.
+    /// Past <see cref="IrSpectrum.Tolerance"/> of the omni peak in any of the four channels the tail keeps, or in the
+    /// late covariance, the direct read is off for the session.</summary>
+    private float[]? ReadChecked(ref Phonon.IPLReflectionEffectParams prm, int need)
+    {
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!ReadSpectrum(prm.ir, need)) { IrSpectrum.Disable("the buffer is not laid out as expected"); return ReadConvolved(ref prm, need); }
+        LabDirectMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        var d = new[] { (float[])_readBack!.Clone(), (float[])_c1.Clone(), (float[])_c2.Clone(), (float[])_c3.Clone() };
+        var dCov = (double[])_lateCov.Clone();
+        if (CaptureChannels != null) { LabDirect = CaptureChannels.Select(a => (float[])a.Clone()).ToArray(); LabDirectCov = dCov; }
+        t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        var r = ReadConvolved(ref prm, need);
+        LabConvolvedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (r == null) return r;
+        var c = new[] { _readBack!, _c1, _c2, _c3 };
+        double pk = 0; for (int i = 0; i < need; i++) pk = Math.Max(pk, Math.Abs(c[0][i]));
+        double worst = 0;
+        if (pk > 0)
+            for (int k = 0; k < 4; k++)
+                for (int i = 0; i < need; i++) worst = Math.Max(worst, Math.Abs(d[k][i] - c[k][i]) / pk);
+        double e0 = Math.Abs(_lateCov[0]);
+        if (e0 > 0) for (int k = 0; k < Channels; k++) worst = Math.Max(worst, Math.Abs(dCov[k] - _lateCov[k]) / e0);
+        LabCheckWorst = Math.Max(LabCheckWorst, worst);
+        if (!(worst <= IrSpectrum.Tolerance)) IrSpectrum.Disable($"the two reads of one trace differ by {worst:G3} of the omni peak");
+        return r;
+    }
+
+    /// <summary>The largest difference the checked reads found, for the tests.</summary>
+    public double LabCheckWorst;
+
+    /// <summary>Lab only: read each trace both ways, keeping the direct read in <see cref="LabDirect"/> (nine channels)
+    /// and <see cref="LabDirectCov"/> and leaving the convolved one where the tail takes it.</summary>
+    public bool LabCheckBoth;
+    public float[][]? LabDirect; public double[]? LabDirectCov; public double LabDirectMs, LabConvolvedMs;
+    /// <summary>Lab only: the late covariance of the latest read.</summary>
+    public double[] LabCov => _lateCov;
+
+    /// <summary>Lab only: read through the private convolution as before (to compare the direct read against it).</summary>
+    public bool ForceConvolutionRead;
+    private bool _axesKnownChecked;
+    private float[][]? _spare;
+    private float[] _fre = Array.Empty<float>(), _fim = Array.Empty<float>();
+
+    /// <summary>The result's samples straight from the simulator's buffer (<see cref="IrSpectrum"/>), the covariance
+    /// of every channel with the omni one over the late window taken as each channel arrives. False if the
+    /// buffer is not laid out as expected, with nothing kept.</summary>
+    private bool ReadSpectrum(IntPtr ir, int need)
+    {
+        int ch = Channels, frame = FrameSize;
+        if (!IrSpectrum.TryOpen(ir, ch, frame, need, out var data, out int parts)) return false;
+        if (_fre.Length != 2 * frame) { _fre = new float[2 * frame]; _fim = new float[2 * frame]; }
+        _spare ??= Enumerable.Range(0, ch).Select(c => c < 4 ? Array.Empty<float>() : new float[need]).ToArray();
+        float[] Dest(int c) => c switch
+        {
+            0 => _readBack!, 1 => _c1, 2 => _c2, 3 => _c3,
+            _ => CaptureChannels?[c] ?? _spare[c],
+        };
+        // Pairs of channels share a transform: (0,1), (2,3), ... and the ninth alone.
+        for (int c = 0; c < ch; c += 2)
+        {
+            int d = c + 1 < ch ? c + 1 : -1;
+            IrSpectrum.ReadPair(data, parts, need / frame, frame, c, d, 0, Dest(c), d >= 0 ? Dest(d) : null, _fre, _fim);
+        }
+        if (CaptureChannels != null) { Array.Copy(_readBack!, CaptureChannels[0], need); Array.Copy(_c1, CaptureChannels[1], need); Array.Copy(_c2, CaptureChannels[2], need); Array.Copy(_c3, CaptureChannels[3], need); }
+        int lateFrom = (int)(SdmTailIr.EndFadeStart * SampleRate);
+        Array.Clear(_lateCov);
+        var w = _readBack!;
+        for (int c = 0; c < ch; c++)
+        {
+            var x = Dest(c); double sum = 0;
+            for (int i = lateFrom; i < need; i++) sum += w[i] * (double)x[i];
+            _lateCov[c] = sum;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The omnidirectional channel read back through a private convolution: warmed on silence (an effect
+    /// crossfades a new IR in over its first block), then one impulse. It costs its partitions squared, so this
+    /// is the fallback when the buffer cannot be read as it is.
+    /// </summary>
+    private float[]? ReadConvolved(ref Phonon.IPLReflectionEffectParams prm, int need)
+    {
         int frame = FrameSize, ch = Channels, frames = IrSize / frame;
         if (_extractEffect == IntPtr.Zero)
         {
@@ -581,16 +685,9 @@ internal sealed class TracedReverb : IDisposable
             Phonon.iplAudioBufferAllocate(Context, ch, frame, ref _extractOut);
             _extractMono = new float[frame];
             _extractInter = new float[frame * ch];
-            (_ax1, _ax2, _ax3) = AmbiAxes.Calibrate(Context, SampleRate);
-            CalibrateSphere();
-            _axesKnown = _ax1 != System.Numerics.Vector3.Zero || _ax2 != System.Numerics.Vector3.Zero || _ax3 != System.Numerics.Vector3.Zero;
         }
         Phonon.iplReflectionEffectReset(_extractEffect);
-        int need = frames * frame;
-        if (_readBack == null || _readBack.Length != need) _readBack = new float[need];
-        var w = _readBack;
-        // The first-order channels are the tracer's own and every sample is written below: kept.
-        if (_c1.Length != w.Length) { _c1 = new float[w.Length]; _c2 = new float[w.Length]; _c3 = new float[w.Length]; }
+        var w = _readBack!;
         Array.Clear(_lateCov);
         int lateFrom = (int)(SdmTailIr.EndFadeStart * SampleRate);
         for (int b = -4; b < frames; b++)

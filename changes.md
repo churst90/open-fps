@@ -1,6 +1,25 @@
 # Changes
 
 ## 2026-12-13
+- **The tail read-back reads the simulator's buffer instead of convolving it (2026-12-13, stage 1 of the bake plan).**
+  Each trace of `TracedReverb` and each source of `LateField` got its samples out of Steam Audio by running an impulse
+  through a private reflection effect, which costs its partitions squared: 375 blocks of 256 for the 2 s result, 111 ms
+  a trace against a simulation of 15 ms. The result handle in fact holds the IR already cut into blocks and
+  transformed, so `IrSpectrum` inverts those blocks directly (two channels to one transform): 7.5 ms for all nine
+  channels, and `LateField` only from its window's block on (2 ms against 4). The same trace read both ways differs
+  by 4e-7 of the omni peak in every channel, 2e-6 dB in any octave band, 0 samples in onset, 1e-7 in the late
+  covariance, so nothing audible moves and no stored stream changes. The layout is not in the header, and a wrong
+  guess at it would be an access violation, so the direct read is allowed only on Linux with the exact
+  `libphonon.so` it was tested on (SHA-256 of the file the process has mapped, from /proc/self/maps); anything else,
+  Windows included, convolves as before and says so once in the log. The first trace of a process (and the first
+  `LateField` source) reads its handle both ways and turns the direct read off for the session, with one warning, if
+  they differ by more than 1e-5 of the omni peak; every read also checks the handle's counts and falls back if they
+  do not fit. `IrSpectrumTests` (opt-in, OPENFPS_STEAMAUDIO_TESTS) traces a small room and holds both reads to 1e-5. On `--busy-street sec=40 warm=15
+  graphics=cpu hour=12` the TracedReverb thread went from 0.47 to 0.16 cores, LateField from 0.20 to 0.09, TailWorker
+  from 0.38 to 0.23. Lab: `--bake-tail mode=readback` compares both reads, `--late-field check` likewise. The 256
+  block is the faithful one (the IR is blocked at the simulator's own frame, so a convolution at 4096 reads it wrong),
+  and the silence after 0.6 s at some points is the scene's, not the convolution's. Wire hash and door fingerprint do
+  not move.
 - **Thunder and glass no longer cut their work by the machine's cores (2026-12-13).** Thunder dealt its pieces to
   clamp(cores/2, 1, 4) buffers and a tempered pane dealt its dice and fragments to clamp(cores/2, 1, 6) workers, each
   worker with its own random stream, so the float sums and which dice fell when depended on the machine. They are now

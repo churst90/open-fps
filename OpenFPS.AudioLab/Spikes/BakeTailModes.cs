@@ -149,6 +149,65 @@ public static partial class BakeTailSpike
 
     private static string Where(Q q) => $"/tp {q.P.Tp.Replace(",", "")}  [{q.Kind}{(q.P.Indoors ? ", room " + q.P.Room : "")}]";
 
+    // ── mode=readback ───────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Each trace read both ways (the direct read of the simulator's buffer, which the game uses, and the
+    /// private convolution it replaced): the largest difference in every channel against the omni peak, the energy
+    /// per octave band and in the late decay, the covariance the tail keeps, and each read's milliseconds.</summary>
+    private static int ReadBackMode(Env e, string outDir, string[] args)
+    {
+        int count = int.Parse(Arg(args, "points") ?? "36");
+        var scene = ListenerScene(e);
+        var pts = Grid2(e, outDir, out _);
+        var qs = MakeQueries(e, pts, count / 3, count / 3, count / 6, count - 2 * (count / 3) - count / 6, 11);
+        using var t = new Tracer(e, scene, TracedReverb.Rays, 2);
+        t.Tr.LabCheckBoth = true;
+        var fft = Fft.Shared(131072);
+        double[] Bands(float[] x)
+        {
+            var re = new float[131072]; var im = new float[131072];
+            Array.Copy(x, re, Math.Min(x.Length, re.Length));
+            fft.Forward(re, im);
+            var b = new double[9];
+            for (int k = 1; k < 65536; k++)
+            {
+                double f = k * (double)Fs / 131072;
+                int o = f < 62.5 ? -1 : Math.Min(8, (int)Math.Log2(f / 62.5));
+                if (o >= 0) b[o] += (double)re[k] * re[k] + (double)im[k] * im[k];
+            }
+            return b;
+        }
+        double Late(float[] x) { double s = 0; for (int i = (int)(1.5 * Fs); i < x.Length; i++) s += (double)x[i] * x[i]; return s; }
+        int Onset(float[] x) { float pk = x.Max(Math.Abs) * 1e-3f; for (int i = 0; i < x.Length; i++) if (Math.Abs(x[i]) > pk) return i; return -1; }
+        double worstRel = 0, worstBand = 0, worstLate = 0, worstCov = 0, worstTotal = 0; int worstOnset = 0, n = 0;
+        var dms = new List<double>(); var cms = new List<double>(); var sims = new List<double>();
+        foreach (var q in qs)
+        {
+            t.Trace(q.P.Ear);
+            var d = t.Tr.LabDirect; if (d == null) { Console.WriteLine("  direct read refused: the buffer is not laid out as expected"); return 1; }
+            n++; dms.Add(t.Tr.LabDirectMs); cms.Add(t.Tr.LabConvolvedMs); sims.Add(t.LastMs);
+            double pk = t.Cap[0].Max(Math.Abs);
+            if (pk < 1e-6) continue;       // a trace that heard nothing: both reads are rounding
+            for (int c = 0; c < TracedReverb.Channels; c++)
+                for (int i = 0; i < Ir; i++) worstRel = Math.Max(worstRel, Math.Abs(d[c][i] - t.Cap[c][i]) / pk);
+            var bd = Bands(d[0]); var bc = Bands(t.Cap[0]);
+            double tot = 0, totc = 0;
+            for (int o = 0; o < 9; o++) { tot += bd[o]; totc += bc[o]; if (bc[o] > 1e-9 * totc && bc[o] > 0) worstBand = Math.Max(worstBand, Math.Abs(10 * Math.Log10(bd[o] / bc[o]))); }
+            worstTotal = Math.Max(worstTotal, Math.Abs(10 * Math.Log10(tot / totc)));
+            double le = Late(d[0]), lc = Late(t.Cap[0]);
+            if (lc > 0) worstLate = Math.Max(worstLate, Math.Abs(10 * Math.Log10((le + 1e-30) / lc)));
+            worstOnset = Math.Max(worstOnset, Math.Abs(Onset(d[0]) - Onset(t.Cap[0])));
+            for (int c = 0; c < TracedReverb.Channels; c++) worstCov = Math.Max(worstCov, Math.Abs(t.Tr.LabDirectCov![c] - t.Tr.LabCov[c]) / Math.Max(1e-30, Math.Abs(t.Tr.LabCov[0])));
+        }
+        dms.Sort(); cms.Sort(); sims.Sort();
+        Console.WriteLine($"\nread-back of {n} traces, {TracedReverb.Channels} channels, {TracedReverb.DurationSeconds} s at {Fs} Hz, direct against convolution");
+        Console.WriteLine($"  max |d| over all nine channels, relative to the omni peak: {worstRel:G3}");
+        Console.WriteLine($"  omni energy, whole: {worstTotal:G2} dB; worst octave band 62 Hz to 16 kHz: {worstBand:G2} dB; after 1.5 s: {worstLate:G2} dB; onset shift {worstOnset} samples");
+        Console.WriteLine($"  late covariance, worst relative to the omni energy: {worstCov:G3}");
+        Console.WriteLine($"  direct read median {dms[dms.Count / 2]:F2} ms (max {dms[^1]:F2}); convolution median {cms[cms.Count / 2]:F1} ms (max {cms[^1]:F1}); the simulation itself median {sims[sims.Count / 2]:F1} ms");
+        return 0;
+    }
+
     // ── mode=cost ───────────────────────────────────────────────────────────────────────────────
 
     private static int CostMode(Env e, string outDir, string[] args)
