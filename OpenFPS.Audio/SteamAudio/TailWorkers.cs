@@ -42,6 +42,8 @@ internal static class TailWorkers
     /// <summary>The mixer counts one.</summary>
     public static void CountLate() => Interlocked.Increment(ref _late);
 
+    private static OpenFPS.Native.Platform.WorkPool? _lanePool;
+
     /// <summary>Starts watching a job. Not from the mixer thread.</summary>
     public static void Register(ITailJob job)
     {
@@ -52,9 +54,17 @@ internal static class TailWorkers
             live.Add(new Entry { Job = new WeakReference<ITailJob>(job) });
             Volatile.Write(ref _entries, live.ToArray());
             if (_threads != null) return;
-            _stop = false;
             // Two: the listener's room and the others' run side by side; more would only take the engines' cores.
             int count = Math.Clamp(System.Environment.ProcessorCount / 4, 1, 2);
+            // With a host-started pool the pool owns the threads, as its real-time lane beside the mixer; a pool
+            // that was stopped (a test's) or never started leaves the old threads, so nothing stored moves.
+            if (OpenFPS.Native.Platform.WorkPool.IsStarted)
+            {
+                var pool = OpenFPS.Native.Platform.WorkPool.Current;
+                if (_lanePool == pool && !pool.Stopping) return;
+                if (pool.StartLanes("TailWorker", count, Pass)) { _lanePool = pool; return; }
+            }
+            _stop = false;
             _threads = new Thread[count];
             for (int i = 0; i < count; i++)
             {
@@ -73,18 +83,24 @@ internal static class TailWorkers
         OpenFPS.Native.Platform.MixerThread.ClaimWorker($"TailWorker{id}");
         while (!_stop)
         {
-            bool any = false;
-            var entries = Volatile.Read(ref _entries);
-            foreach (var e in entries)
-            {
-                if (!e.Job.TryGetTarget(out var job)) continue;
-                if (Interlocked.CompareExchange(ref e.Busy, 1, 0) != 0) continue;
-                try { while (job.TryRun()) any = true; }
-                catch (Exception ex) { Serilog.Log.Error(ex, "TailWorkers: a convolution failed."); }
-                finally { Volatile.Write(ref e.Busy, 0); }
-            }
             // Short against the 160 ms a tail block is due after it is handed over.
-            if (!any) Thread.Sleep(1);
+            if (!Pass(id)) Thread.Sleep(1);
         }
+    }
+
+    /// <summary>One look over every job: runs what each has queued. True when anything ran. Either lane, or a thread.</summary>
+    private static bool Pass(int id)
+    {
+        bool any = false;
+        var entries = Volatile.Read(ref _entries);
+        foreach (var e in entries)
+        {
+            if (!e.Job.TryGetTarget(out var job)) continue;
+            if (Interlocked.CompareExchange(ref e.Busy, 1, 0) != 0) continue;
+            try { while (job.TryRun()) any = true; }
+            catch (Exception ex) { Serilog.Log.Error(ex, "TailWorkers: a convolution failed."); }
+            finally { Volatile.Write(ref e.Busy, 0); }
+        }
+        return any;
     }
 }
