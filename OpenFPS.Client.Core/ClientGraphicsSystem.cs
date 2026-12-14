@@ -1553,6 +1553,13 @@ public sealed class ClientGraphicsSystem
     private void Fill(WorldSnapshot snapshot, int ownId, Vector3 eye, Vector3 forward, double now, Filled into)
     {
         TakeDoorsHeard(now);
+        // What people wear follows the air: the world's temperature and what is falling (rain, or snow and hail by
+        // their water equivalent), as the snapshot carries them (Wardrobe).
+        if (People != null)
+        {
+            var falling = snapshot.Falling;
+            People.Weather = new Wardrobe.Weather(snapshot.Temperature, falling.Falling ? MathF.Max(falling.RateMmPerHour, 0.5f) : 0f);
+        }
         People?.Round();
         into.Clear();
         _found.Clear(); _beams.Clear(); _bars.Clear(); _placed.Clear(); _vehicles.Clear(); _seen.Clear(); _joints.Clear();

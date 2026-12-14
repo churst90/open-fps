@@ -369,6 +369,7 @@ OpenFPS.Graphics/Soiling.cs	Graphics
 OpenFPS.Graphics/Spike.cs	Graphics	
 OpenFPS.Graphics/SunMoon.cs	Graphics	
 OpenFPS.Graphics/SurfaceTextures.cs	Graphics	
+OpenFPS.Graphics/Wardrobe.cs	Graphics	
 OpenFPS.Graphics/WetMap.cs	Graphics	
 OpenFPS.Graphics/Wetness.cs	Graphics	
 OpenFPS.Graphics/Wheels.cs	Graphics	

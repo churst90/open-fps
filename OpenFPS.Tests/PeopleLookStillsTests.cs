@@ -24,12 +24,13 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
                 null),
         }, Array.Empty<SolidSpec>());
 
-    private static WorldPicture.Body Person(int slot, int id, float x, PeopleLook.Dress? dress, int level = 0)
+    private static WorldPicture.Body Person(int slot, int id, float x, PeopleLook.Dress? dress, int level = 0, Wardrobe.Cut? cut = null)
     {
         var person = Population.Of(id);
         var (_, human) = Human.Fit(person);
         var standing = human.Standing();
         var (shape, normals, bi, bw) = level == 0 ? Human.DrawnSkinned(standing) : PeopleLod.DrawnSkinned(standing, PeopleLevels.Levels[level - 1]);
+        if (cut is { } c) shape = Wardrobe.Recut(shape, bi, bw, c);
         var ready = WorldPicture.Ready.OfSkinned(shape, normals, Human.Materials, bi, bw, Human.BoneCount, Human.BoneParts.ToArray());
         if (dress is { } d) ready = ready.Dressed(d);
         var walk = new WorldPicture.Walk(HumanWalk.Parts(BodyPose.Standing(), human.PartJoints()));
@@ -67,6 +68,56 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
         if (rgba == null) { output.WriteLine($"{name}: no picture ({error})"); return; }
         GraphicsForTests.Keep(name, rgba, (int)w, (int)h);
         output.WriteLine($"wrote {name}");
+    }
+
+    /// <summary>
+    /// The wardrobe rule (step 3, step 3): twenty people at 6 m, front lit at noon, on a summer, a winter, a rainy and a
+    /// mild day, each in what the rule dresses them in, with the sleeves and legs cut to the garments; and two close views.
+    /// </summary>
+    [GraphicsFact]
+    public void Draw_the_wardrobe()
+    {
+        foreach (var (name, weather) in new[]
+        {
+            ("summer", new Wardrobe.Weather(29f, 0f)), ("winter", new Wardrobe.Weather(3f, 0f)),
+            ("rain", new Wardrobe.Weather(14f, 3f)), ("mild", new Wardrobe.Weather(16f, 0f)),
+        })
+            foreach (var (set, first) in new[] { ("a", 20), ("b", 30) })
+            {
+                var bodies = Enumerable.Range(0, 10).Select(i =>
+                {
+                    int id = first + i;
+                    var outfit = Wardrobe.Of(id, weather);
+                    output.WriteLine($"{name} {id}: {outfit.Top} {(outfit.LongSleeves ? "long" : "short")} {outfit.TopMaterial} {outfit.TopColour} / {outfit.Bottoms} {outfit.BottomMaterial} {outfit.BottomColour} clo {outfit.Clo:F2}");
+                    return Person(i + 1, id, (i - 4.5f) * 0.9f, PeopleLook.Of(id, outfit), 0, outfit.Cut);
+                }).ToArray();
+                Still($"wardrobe-{name}-{set}", 1600u, 520u, false, bodies, new Vector3(0f, 1.3f, 6f), new Vector3(0f, 0.95f, 0f), 62f, Sun.Front);
+            }
+        foreach (var (name, weather) in new[] { ("summer", new Wardrobe.Weather(29f, 0f)), ("winter", new Wardrobe.Weather(3f, 0f)) })
+        {
+            var outfit = Wardrobe.Of(24, weather);
+            Still($"wardrobe-close-{name}", 800u, 1000u, false, new[] { Person(1, 24, 0f, PeopleLook.Of(24, outfit), 0, outfit.Cut) },
+                  new Vector3(0.5f, 1.0f, 3.0f), new Vector3(0f, 0.95f, 0f), 40f, Sun.Front);
+        }
+    }
+
+    /// <summary>Where a recut garment's old cut and new hem are drawn, close: the left forearm in winter (the sleeve's old
+    /// end at the elbow, the new hem at the wrist) and the left knee in summer, at 1.2 m and 3 m, front lit.</summary>
+    [GraphicsFact]
+    public void Draw_the_seams()
+    {
+        foreach (var (name, weather, at) in new[]
+        {
+            ("arm-winter", new Wardrobe.Weather(3f, 0f), new Vector3(-0.30f, 1.0f, 0f)),
+            ("knee-summer", new Wardrobe.Weather(29f, 0f), new Vector3(-0.12f, 0.5f, 0f)),
+        })
+            foreach (var (range, fov) in new[] { ("1m2", 30f), ("3m", 12f) })
+            {
+                var outfit = Wardrobe.Of(24, weather);
+                float z = range == "1m2" ? 1.2f : 3f;
+                Still($"seam-{name}-{range}", 800u, 800u, false, new[] { Person(1, 24, 0f, PeopleLook.Of(24, outfit), 0, outfit.Cut) },
+                      at + new Vector3(0f, 0f, z), at, fov, Sun.Front);
+            }
     }
 
     [GraphicsFact]

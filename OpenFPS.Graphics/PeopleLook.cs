@@ -4,7 +4,7 @@ namespace OpenFPS.Graphics;
 
 /// <summary>
 /// What a person is drawn in (docs/GRAPHICS.md, stage 7, step 3): a skin colour on a continuous melanin axis and the
-/// colours of their top and their bottoms, each a pure function of the person's id, so every client draws the same
+/// colours of their top and their bottoms (<see cref="Wardrobe"/>), each a pure function of the person's id, so every client draws the same
 /// person and nothing is sent. Skin is drawn with Filament's subsurface model and clothes with its cloth model
 /// (<see cref="Scene.Person"/>); shoes and eyes keep the flat card colours of their materials.
 /// </summary>
@@ -108,62 +108,33 @@ public static class PeopleLook
     /// <summary>The skin of the person with entity id <paramref name="id"/>.</summary>
     public static Skin SkinOf(int id) => SkinAt(MelaninOf(id), BloodOf(id));
 
-    // A garment colour and its share of the people who wear one: ESTIMATES, not data (no open source gives the
-    // colours of what US pedestrians wear). Mostly neutrals, as the plan has it, and a handful of colours; plain
-    // colours only, no logos, words, faces or prints. Linear reflectances, a cloth's being dull.
-    private readonly record struct Shade(string Name, Vector3 Colour, float Share);
-
-    private static readonly Shade[] Tops =
+    // Roughness, sheen strength and wrap by material (the table the doc below describes), looked up, not tested by name.
+    private static readonly Dictionary<string, (float Roughness, float Sheen, float Wrap)> Weaves = new()
     {
-        new("black", new(0.025f, 0.025f, 0.027f), 0.18f),
-        new("grey", new(0.20f, 0.20f, 0.20f), 0.14f),
-        new("white", new(0.62f, 0.62f, 0.60f), 0.13f),
-        new("navy", new(0.012f, 0.020f, 0.060f), 0.10f),
-        new("tan", new(0.30f, 0.21f, 0.12f), 0.08f),
-        new("denim blue", new(0.040f, 0.080f, 0.180f), 0.07f),
-        new("red", new(0.30f, 0.030f, 0.030f), 0.07f),
-        new("green", new(0.040f, 0.160f, 0.060f), 0.06f),
-        new("blue", new(0.050f, 0.120f, 0.400f), 0.07f),
-        new("yellow", new(0.55f, 0.40f, 0.040f), 0.04f),
-        new("brown", new(0.12f, 0.060f, 0.030f), 0.06f),
+        ["Cotton"] = (0.85f, 0.50f, 0.15f), ["Denim"] = (0.90f, 0.35f, 0.12f),
+        ["Wool"] = (0.95f, 0.65f, 0.20f), ["Fabric"] = (0.55f, 0.50f, 0.05f),
     };
 
-    private static readonly Shade[] Bottoms =
+    /// <summary>
+    /// A woven cloth of this colour as the cloth model draws it: roughness, a sheen and a wrap of light round the
+    /// terminator, by the garment's material. ESTIMATES, set by eye in the stills, not measured: cotton is matte
+    /// (0.85) with the sheen of Filament's own default at half strength and a wrap of 0.15; denim is a twill, rougher
+    /// (0.90) and with less sheen; wool is fuzzy, roughest (0.95) with a stronger, softer sheen and more wrap; the
+    /// nylon of a rain jacket ("Fabric") is smoother (0.55) with a sheen of its own and no wrap.
+    /// </summary>
+    public static Cloth ClothOf(Vector3 albedo, string material = "Cotton")
     {
-        new("denim blue", new(0.040f, 0.080f, 0.180f), 0.32f),
-        new("black", new(0.025f, 0.025f, 0.027f), 0.24f),
-        new("khaki", new(0.30f, 0.21f, 0.12f), 0.14f),
-        new("grey", new(0.12f, 0.12f, 0.12f), 0.10f),
-        new("navy", new(0.012f, 0.020f, 0.060f), 0.08f),
-        new("brown", new(0.12f, 0.060f, 0.030f), 0.05f),
-        new("olive", new(0.07f, 0.09f, 0.035f), 0.04f),
-        new("white", new(0.55f, 0.55f, 0.53f), 0.03f),
-    };
-
-    private static Vector3 Pick(Shade[] table, float unit)
-    {
-        float at = unit * table.Sum(s => s.Share);
-        foreach (var s in table)
-        {
-            if (at < s.Share) return s.Colour;
-            at -= s.Share;
-        }
-        return table[^1].Colour;
+        var (roughness, sheen, wrap) = Weaves.GetValueOrDefault(material, Weaves["Cotton"]);
+        return new(albedo, roughness, Vector3.Max(Vector3.SquareRoot(albedo) * sheen, new Vector3(0.04f)), wrap);
     }
 
-    /// <summary>The colour of the top of the person with entity id <paramref name="id"/>: the one function the wardrobe
-    /// step replaces.</summary>
-    public static Vector3 TopOf(int id) => Pick(Tops, Paints.Unit(Salted(id, 0x1D9F)));
+    /// <summary>What the person with entity id <paramref name="id"/> is drawn in on a dry mild day.</summary>
+    public static Dress Of(int id) => Of(id, Wardrobe.Weather.Mild);
 
-    /// <summary>The colour of the bottoms of the person with entity id <paramref name="id"/>: the other.</summary>
-    public static Vector3 BottomsOf(int id) => Pick(Bottoms, Paints.Unit(Salted(id, 0x6E27)));
+    /// <summary>What the person is drawn in in <paramref name="weather"/>.</summary>
+    public static Dress Of(int id, Wardrobe.Weather weather) => Of(id, Wardrobe.Of(id, weather));
 
-    /// <summary>A woven cloth of this colour as the cloth model draws it: matte (roughness 0.85, an ESTIMATE for
-    /// cotton and wool), a soft sheen (the square root of the albedo, Filament's own default, at half strength), and
-    /// a wrap of light round the terminator of 0.15.</summary>
-    public static Cloth ClothOf(Vector3 albedo)
-        => new(albedo, 0.85f, Vector3.Max(Vector3.SquareRoot(albedo) * 0.5f, new Vector3(0.04f)), 0.15f);
-
-    /// <summary>What the person with entity id <paramref name="id"/> is drawn in.</summary>
-    public static Dress Of(int id) => new(SkinOf(id), ClothOf(TopOf(id)), ClothOf(BottomsOf(id)));
+    /// <summary>What the person is drawn in when they wear <paramref name="outfit"/>.</summary>
+    public static Dress Of(int id, Wardrobe.Outfit outfit)
+        => new(SkinOf(id), ClothOf(outfit.TopColour, outfit.TopMaterial), ClothOf(outfit.BottomColour, outfit.BottomMaterial));
 }
