@@ -172,32 +172,67 @@ public sealed class EngineTable
     public static EngineTable Build(EngineProfile e, float rate, Settings s, float[] levels, bool byMap,
                                     MixSettings? mix = null, CancellationToken cancel = default)
     {
-        var rpms = new List<float>();
-        for (float r = e.IdleRpm * 0.9f; r < e.RedlineRpm * 1.02f; r *= 1f + s.Step) rpms.Add(r);
-        var points = new Point[levels.Length, rpms.Count];
-        long bytes = 0;
-        for (int l = 0; l < levels.Length; l++)
+        var rec = new Recording(e, rate, s, levels, byMap, mix, cancel);
+        while (rec.Step()) { }
+        return rec.Table!;
+    }
+
+    /// <summary>
+    /// A table being recorded in short steps, for a pool that must not hold a worker for half a minute (EngineTables).
+    /// Each <see cref="Step"/> runs a few thousand samples of the dyno, a few milliseconds; the steps are the loops of
+    /// <see cref="Build"/> cut where they stand, so the recorded table is the same to the bit however they are
+    /// scheduled. Build itself runs them one after the other.
+    /// </summary>
+    public sealed class Recording
+    {
+        private readonly IEnumerator<bool> _run;
+        private EngineTable? _table;
+
+        public Recording(EngineProfile e, float rate, Settings s, float[] levels, bool byMap,
+                         MixSettings? mix = null, CancellationToken cancel = default)
+            => _run = Run(e, rate, s, levels, byMap, mix, cancel).GetEnumerator();
+
+        /// <summary>The finished table; null until <see cref="Step"/> has returned false.</summary>
+        public EngineTable? Table => _table;
+
+        /// <summary>Runs the next slice. True while there is more to record.</summary>
+        public bool Step() => _table == null && _run.MoveNext();
+
+        private IEnumerable<bool> Run(EngineProfile e, float rate, Settings s, float[] levels, bool byMap,
+                                      MixSettings? mix, CancellationToken cancel)
         {
-            var dyno = new Dyno(e, rate, mix);
-            dyno.Start();
-            bool steered = byMap && l > 0 && l < levels.Length - 1;
-            float throttle = steered ? 0.1f : levels[l];
-            for (int k = 0; k < rpms.Count; k++)
+            var rpms = new List<float>();
+            for (float r = e.IdleRpm * 0.9f; r < e.RedlineRpm * 1.02f; r *= 1f + s.Step) rpms.Add(r);
+            var points = new Point[levels.Length, rpms.Count];
+            long bytes = 0;
+            for (int l = 0; l < levels.Length; l++)
             {
-                cancel.ThrowIfCancellationRequested();
-                float seconds = k == 0 ? 1.5f : s.SettleSeconds;
-                if (steered) throttle = dyno.Steer(rpms[k], levels[l], throttle, seconds + 0.4f);
-                dyno.Hold(rpms[k], throttle, seconds);
-                points[l, k] = dyno.Record(rpms[k], throttle, s.Cycles);
-                bytes += points[l, k].Length * 6L;
+                var dyno = new Dyno(e, rate, mix);
+                foreach (bool more in dyno.Start()) yield return more;
+                bool steered = byMap && l > 0 && l < levels.Length - 1;
+                float throttle = steered ? 0.1f : levels[l];
+                for (int k = 0; k < rpms.Count; k++)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    float seconds = k == 0 ? 1.5f : s.SettleSeconds;
+                    if (steered)
+                    {
+                        foreach (bool more in dyno.Steer(rpms[k], levels[l], throttle, seconds + 0.4f)) yield return more;
+                        throttle = dyno.Steered;
+                    }
+                    foreach (bool more in dyno.Hold(rpms[k], throttle, seconds)) yield return more;
+                    foreach (bool more in dyno.Record(rpms[k], throttle, s.Cycles)) yield return more;
+                    points[l, k] = dyno.Recorded!;
+                    bytes += points[l, k].Length * 6L;
+                }
             }
+            // A pedal reads its load by the pedals that held each point, so they must not fall as the load rises: a
+            // steered point the plate could not reach sits where the one under it did.
+            for (int k = 0; k < rpms.Count; k++)
+                for (int l = 1; l < levels.Length; l++)
+                    points[l, k].Throttle = MathF.Max(points[l, k].Throttle, points[l - 1, k].Throttle);
+            _table = new EngineTable(rpms.ToArray(), points, s.Cycles, byMap, plate: e.Fuel != FuelType.Diesel, bytes);
         }
-        // A pedal reads its load by the pedals that held each point, so they must not fall as the load rises: a
-        // steered point the plate could not reach sits where the one under it did.
-        for (int k = 0; k < rpms.Count; k++)
-            for (int l = 1; l < levels.Length; l++)
-                points[l, k].Throttle = MathF.Max(points[l, k].Throttle, points[l - 1, k].Throttle);
-        return new EngineTable(rpms.ToArray(), points, s.Cycles, byMap, plate: e.Fuel != FuelType.Diesel, bytes);
     }
 
     /// <summary>The game's table for an engine (Settings.Game, GameLevels).</summary>
@@ -340,6 +375,13 @@ public sealed class EngineTable
         private readonly float _dt;
         private readonly int _rate;
 
+        /// <summary>A slice of the dyno's run, in samples (a power of two less one, for a mask): a few milliseconds.</summary>
+        private const int SliceMask = 2047;
+
+        /// <summary>Where <see cref="Steer"/> settled the throttle, and the point <see cref="Record"/> made.</summary>
+        public float Steered;
+        public Point? Recorded;
+
         public Dyno(EngineProfile p, float rate, MixSettings? mix)
         {
             _e = new EngineSynth(p, rate, 7);
@@ -349,13 +391,14 @@ public sealed class EngineTable
         }
 
         /// <summary>Half a second on the starter, then the key turned until it catches, and a second and a half idling.</summary>
-        public void Start()
+        public IEnumerable<bool> Start()
         {
             var p = _e.Profile;
             for (int i = 0, n = _rate / 2; i < n; i++)
             {
                 _e.Ignition = false; _e.Starter = true; _e.Throttle = 0f;
                 Free();
+                if ((i & SliceMask) == SliceMask) yield return true;
             }
             for (int i = 0, n = (int)(1.5f * _rate); i < n; i++)
             {
@@ -363,6 +406,7 @@ public sealed class EngineTable
                 _e.Starter = _e.StarterLaw ? _e.HoldStarter(true, _dt) : _e.Rpm < p.CrankingRpm * 1.6f && i * _dt < 3f;
                 _e.Throttle = _e.Starter ? _e.StartingPedal : 0f;
                 Free();
+                if ((i & SliceMask) == SliceMask) yield return true;
             }
         }
 
@@ -382,24 +426,29 @@ public sealed class EngineTable
             _e.Step();
         }
 
-        public void Hold(float rpm, float throttle, float seconds)
+        public IEnumerable<bool> Hold(float rpm, float throttle, float seconds)
         {
-            for (int i = 0, n = (int)(seconds * _rate); i < n; i++) Braked(rpm, throttle);
+            for (int i = 0, n = (int)(seconds * _rate); i < n; i++)
+            {
+                Braked(rpm, throttle);
+                if ((i & SliceMask) == SliceMask) yield return true;
+            }
         }
 
         /// <summary>Steers the throttle until the manifold sits at <paramref name="bar"/>, by a slow integral (the plate
-        /// answers in 40 ms and the manifold pulses within a cycle), and returns where it settled.</summary>
-        public float Steer(float rpm, float bar, float throttle, float seconds)
+        /// answers in 40 ms and the manifold pulses within a cycle), and leaves where it settled in <see cref="Steered"/>.</summary>
+        public IEnumerable<bool> Steer(float rpm, float bar, float throttle, float seconds)
         {
             for (int i = 0, n = (int)(seconds * _rate); i < n; i++)
             {
                 Braked(rpm, throttle);
                 throttle = Math.Clamp(throttle + 1.5f * (bar - _e.ManifoldBar) * _dt, 0f, 1f);
+                if ((i & SliceMask) == SliceMask) yield return true;
             }
-            return throttle;
+            Steered = throttle;
         }
 
-        public Point Record(float rpm, float throttle, int cycles)
+        public IEnumerable<bool> Record(float rpm, float throttle, int cycles)
         {
             var ex = new List<float>(); var inn = new List<float>(); var bl = new List<float>();
             double map = 0, torque = 0, open = 0;
@@ -418,10 +467,11 @@ public sealed class EngineTable
                     // Over the kept cycles only: the one after them is there for the joins.
                     if (starts.Count <= cycles) { map += _e.ManifoldBar; torque += _e.Torque; open += _e.ThrottleOpen; }
                 }
+                if ((i & SliceMask) == SliceMask) yield return true;
             }
             if (starts.Count < cycles + 2) throw new InvalidOperationException($"no steady cycles at {rpm:F0} rpm, throttle {throttle:F2}");
             int kept = starts[cycles] - starts[0];
-            return new Point
+            Recorded = new Point
             {
                 Ex = Quantise(ex, out float exScale), In = Quantise(inn, out float inScale), Bl = Quantise(bl, out float blScale),
                 ExScale = exScale, InScale = inScale, BlScale = blScale,
@@ -443,8 +493,9 @@ public sealed class EngineTable
 }
 
 /// <summary>
-/// The engine tables a process has, by model: asked for by a far voice that has none yet, built a few at a time on
-/// threads of their own at the lowest priority, never where sounds are placed or mixed. Until one is ready the voice
+/// The engine tables a process has, by model: asked for by a far voice that has none yet, built a few at a time as
+/// jobs of the host's work pool at its lowest class (<see cref="RunSteps"/>), never where sounds are placed or mixed.
+/// Until one is ready the voice
 /// runs at half rate as before. They are held to a budget (OPENFPS_ENGINE_TABLES_MB, 512 by default); a model past it
 /// keeps the half-rate engine.
 ///
@@ -488,22 +539,32 @@ public static class EngineTables
 
     private static Entry[] _entries = [];
     private static readonly object Gate = new();
-    private static readonly BlockingCollection<Entry> Queue = new();
+    private static readonly ConcurrentQueue<Entry> Queue = new();
     /// <summary>Models with no table kept on disk, to record once every kept one has been read.</summary>
     private static readonly ConcurrentQueue<Entry> ToRecord = new();
-    private static bool _started;
     private static long _bytes;
+    /// <summary>Lanes running, under <see cref="LaneLock"/>.</summary>
+    private static int _lanes;
+    private static readonly object LaneLock = new();
 
     /// <summary>
     /// Tables built at once. One builder took half a minute a model on an idle machine, and on Cody's with the game
     /// drawing it had built 6 of the city's 23 after two sessions (2026-12-12): the rest ran at half rate, 0.1 to 0.25 of
-    /// a core each against a table's 0.05, and the render pool needed 7 cores where 3 do. The builders run below
-    /// everything else (<see cref="LowerThread"/>), so they take only the cores nothing else wants.
+    /// a core each against a table's 0.05, and the render pool needed 7 cores where 3 do. A builder is a lane: a job
+    /// that takes the next model and records it a slice at a time. The count only bounds how many models are recorded
+    /// together; a model's table is the same whichever lane takes it.
     /// </summary>
     private static readonly int Builders = Math.Clamp(System.Environment.ProcessorCount / 8, 1, 3);
 
-    /// <summary>Puts the calling builder below the mixer, the engine producers and the draw threads. The host sets it:
-    /// <see cref="Thread.Priority"/> does nothing on Linux, and the platform's call is not this library's.</summary>
+    /// <summary>
+    /// Queues a job cut into steps on the host's pool, at its lowest class, and says whether it was taken: the job runs
+    /// a step, and is queued again while the step returns true. The host sets it (the library does not reach the pool).
+    /// Unset, as in a test or the lab, each lane runs on a thread of its own at the lowest priority.
+    /// </summary>
+    public static Func<Func<bool>, bool>? RunSteps { get; set; }
+
+    /// <summary>For the unset case: puts the calling builder thread below the mixer, the engine producers and the draw
+    /// threads, as <see cref="Thread.Priority"/> does nothing on Linux.</summary>
     public static Action<string>? LowerThread { get; set; }
 
     /// <summary>The most the tables may hold, bytes. The city's 23 models hold 330 MB (2026-12-12); at 256 four of them
@@ -528,15 +589,31 @@ public static class EngineTables
                 if (ReferenceEquals(x.Profile, e) && x.Rate == rate && x.ValveJet == valveJet) return x.Played;
             var entry = new Entry { Profile = e, Rate = rate, ValveJet = valveJet };
             Volatile.Write(ref _entries, [.. _entries, entry]);
-            Queue.Add(entry);
-            if (!_started)
-            {
-                _started = true;
-                for (int i = 0; i < Builders; i++)
-                    new Thread(Work) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "engine tables" }.Start();
-            }
+            Queue.Enqueue(entry);
+            StartLane();
         }
         return null;
+    }
+
+    /// <summary>Starts a lane if fewer than <see cref="Builders"/> are running. A lane that finds nothing to do ends, under the
+    /// same lock, so an entry queued just before it ends is seen by it, and one queued after starts a lane.</summary>
+    private static void StartLane()
+    {
+        lock (LaneLock)
+        {
+            if (_lanes >= Builders) return;
+            var lane = new Lane();
+            bool taken;
+            var run = RunSteps;
+            if (run != null) taken = run(lane.Step);
+            else
+            {
+                new Thread(() => { LowerThread?.Invoke("engine tables"); while (lane.Step()) { } })
+                    { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "engine tables" }.Start();
+                taken = true;
+            }
+            if (taken) _lanes++;
+        }
     }
 
     /// <summary>A table built elsewhere, for the lab and the tests, which build theirs on their own thread and wait.</summary>
@@ -589,20 +666,44 @@ public static class EngineTables
         return Path.Combine(folder, $"{name}-{key}.table");
     }
 
-    private static void Work()
+    /// <summary>
+    /// One builder: each <see cref="Step"/> takes the next model (those kept on disk first: a model half a minute in the
+    /// recording must not hold back one read in a moment) or runs a slice of the one it is recording. It ends, returning
+    /// false, when nothing waits.
+    /// </summary>
+    private sealed class Lane
     {
-        LowerThread?.Invoke("engine tables");
-        // Those kept on disk first: a model half a minute in the recording must not hold back one read in a moment.
-        while (true)
+        private Entry? _recording;
+        private EngineTable.Recording? _rec;
+        private Stopwatch? _clock;
+
+        public bool Step()
         {
-            Entry? entry;
-            if (Queue.TryTake(out var next)) entry = next;
-            else if (ToRecord.TryDequeue(out var record)) { Record(record); continue; }
-            // A while, not for ever: another builder may queue a recording meanwhile.
-            else if (!Queue.TryTake(out entry, 500)) continue;
+            try
+            {
+                if (_rec != null) return Advance();
+                if (Queue.TryDequeue(out var entry)) { Take(entry); return true; }
+                if (ToRecord.TryDequeue(out var record)) { Begin(record); return true; }
+                lock (LaneLock)
+                {
+                    if (!Queue.IsEmpty || !ToRecord.IsEmpty) return true;
+                    _lanes--;
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                if (_recording != null) _recording.State = "failed: " + ex.Message;
+                _recording = null; _rec = null;
+                return true;
+            }
+        }
+
+        private static void Take(Entry entry)
+        {
             string? key = KeyOrNull(entry);
             // An equal model asked for under another profile plays that one's table: recorded once, held once. Under the
-            // lock, so two builders keying two equal models at once do not each take the other for the one recorded.
+            // lock, so two lanes keying two equal models at once do not each take the other for the one recorded.
             lock (Gate)
             {
                 entry.Key = key;
@@ -610,11 +711,34 @@ public static class EngineTables
                     && Volatile.Read(ref _entries).FirstOrDefault(x => x != entry && x.Same == null && x.Key == key) is { } same)
                 {
                     entry.Same = same;
-                    continue;
+                    return;
                 }
             }
             if (Bytes >= BudgetBytes) entry.State = "over the budget";
             else if (!Load(entry)) ToRecord.Enqueue(entry);
+        }
+
+        private void Begin(Entry entry)
+        {
+            if (Bytes >= BudgetBytes) { entry.State = "over the budget"; return; }
+            entry.State = "building";
+            _recording = entry;
+            _clock = Stopwatch.StartNew();
+            _rec = new EngineTable.Recording(entry.Profile, entry.Rate, EngineTable.Settings.Game, EngineTable.GameLevels(entry.Profile),
+                                             EngineTable.LoadsByMap(entry.Profile), new MixSettings { ValveJetNoise = entry.ValveJet });
+        }
+
+        private bool Advance()
+        {
+            if (_rec!.Step()) return true;
+            var entry = _recording!;
+            var table = _rec.Table!;
+            _rec = null; _recording = null;
+            Interlocked.Add(ref _bytes, table.Bytes);
+            entry.State = $"ready, {table.Bytes / 1048576.0:F0} MB in {_clock!.Elapsed.TotalSeconds:F0} s";
+            entry.Table = table;
+            Store(entry, table);
+            return true;
         }
     }
 
@@ -646,25 +770,6 @@ public static class EngineTables
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException)
         {
             return false;
-        }
-    }
-
-    private static void Record(Entry entry)
-    {
-        if (Bytes >= BudgetBytes) { entry.State = "over the budget"; return; }
-        entry.State = "building";
-        try
-        {
-            var clock = Stopwatch.StartNew();
-            var table = EngineTable.BuildForGame(entry.Profile, entry.Rate, new MixSettings { ValveJetNoise = entry.ValveJet });
-            Interlocked.Add(ref _bytes, table.Bytes);
-            entry.State = $"ready, {table.Bytes / 1048576.0:F0} MB in {clock.Elapsed.TotalSeconds:F0} s";
-            entry.Table = table;
-            Store(entry, table);
-        }
-        catch (Exception ex)
-        {
-            entry.State = "failed: " + ex.Message;
         }
     }
 

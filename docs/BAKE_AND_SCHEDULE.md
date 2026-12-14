@@ -91,6 +91,20 @@ between a baked and a live answer is a number this plan measures and a guard hol
   `WorkPool.Start(cores, options)`; `WorkPool.DefaultCores()` is the CPUs the process may use (sched_getaffinity,
   never above .NET's count) less 7, at least 2, or `OPENFPS_POOL_CORES`. The reserve, floor, ages and leases are
   options, Cody's defaults (decision 6) unchanged. Wire hash and door fingerprint do not move.
+
+  *Stage 1, step 4 as built.* The engine tables' builders (EngineTables in Sound/Core/Engine/EngineTable.cs) no longer
+  own threads: the host's `AudioEngineFacade` hands them `EngineTables.RunSteps`, which queues a job cut into steps
+  with `SubmitSteps` at the Build class (the library project does not reach the pool; with the hook unset, as in a test,
+  a lane runs on a thread of its own as before). A builder is now a lane, at most `Clamp(ProcessorCount/8, 1, 3)` of them,
+  a job whose step takes the next model (kept ones first, then those to record, in the order asked for), reads or records
+  it, and ends when nothing waits; the next `For` starts one. Recording is cut by `EngineTable.Recording`: the dyno's
+  loops yield every 2048 samples (a few milliseconds), and `EngineTable.Build` runs the same steps one after the other,
+  so a table is the same to the bit whichever worker takes which step and however many there are (proved in
+  EngineTableCacheTests against hashes of tables made by the code before the cut). The budget (512 MB, checked as a
+  model starts), the order, the share of equal models, the files on disk and a starving near engine holding its last
+  cycle are as they were. The tables' niceness 19 becomes the pool's: Build runs only off the floor, at nice 10. Measured on the busy street (Release, 12 cores, 40 s, empty cache): tables 0.93 cores before and 0.93
+  after (0.92 with OPENFPS_POOL_CORES=2), one table ready in each run (the first takes 30 to 45 s), worst loop
+  iteration 12.5 ms before, 10.5 ms after (17.3 ms with two pool cores, one-off), 0 refused short of a stage in all.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,
