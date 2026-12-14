@@ -102,6 +102,11 @@ public static class CityLoadSpike
         }
     }
 
+    private static string Registration(OneOffSounds oneOffs)
+        => $"renders registered {oneOffs.LabRegistered} in {oneOffs.LabRegisterMs:F1} ms; "
+         + $"worst update {oneOffs.LabRegisterWorstUpdateMs:F1} ms ({oneOffs.LabRegisterWorstUpdateCount} render(s)), dearest one {oneOffs.LabRegisterWorstOneMs:F1} ms; "
+         + $"dearest update {oneOffs.LabWorstUpdateMs:F1} ms (registering {oneOffs.LabWorstUpdateParts[0]:F1}, bodies {oneOffs.LabWorstUpdateParts[1]:F1}, copies {oneOffs.LabWorstUpdateParts[2]:F1}, kept true {oneOffs.LabWorstUpdateParts[3]:F1}, early echoes {oneOffs.LabWorstUpdateParts[4]:F1}, reflections {oneOffs.LabWorstUpdateParts[5]:F1}, higher-order {oneOffs.LabWorstUpdateParts[6]:F1}, path {oneOffs.LabWorstUpdateParts[7]:F1}, last sound placed {oneOffs.LabWorstUpdateId}, the rest {oneOffs.LabWorstUpdateMs - oneOffs.LabWorstUpdateParts.Sum():F1}); worst follow steps: bodies {oneOffs.LabFollowWorstMs[0]:F1} ms, copies {oneOffs.LabFollowWorstMs[1]:F1} ms, kept true {oneOffs.LabFollowWorstMs[2]:F1} ms";
+
     private sealed class LoadReport
     {
         public int Load;
@@ -120,6 +125,7 @@ public static class CityLoadSpike
         public double GcPauseMs, GcLongestMs;
         public long Snapshots, SnapshotBases;
         public int StartedTotal;
+        public string Registration = "", RegistrationFirst10 = "";
         public readonly Dictionary<string, int> StartedKinds = new(StringComparer.Ordinal);
         public readonly List<SecondRow> Seconds = new();
     }
@@ -578,6 +584,11 @@ public static class CityLoadSpike
                         report.Seconds.Add(row);
                         if (engines) EngineSecond(row.Second, clock.Elapsed.TotalSeconds - row.StartedAt);
                         row = new SecondRow(row.Second + 1, rowBoundary, stages.Length, parts.Length);
+                        if (row.Second == 10)
+                        {
+                            report.RegistrationFirst10 = Registration(audio.World.OneOffs);
+                            audio.World.OneOffs.LabResetWorst();
+                        }
                         rowBoundary += 1;
                     }
 
@@ -707,6 +718,8 @@ public static class CityLoadSpike
             report.Snapshots = world.SnapshotBuilds;
             report.SnapshotBases = world.SnapshotBases;
             report.StartedTotal = (int)startedThisRun;
+            var oneOffs = audio.World.OneOffs;
+            report.Registration = Registration(oneOffs);
             foreach (var (kind, count) in startedKindsThisRun) report.StartedKinds[kind] = count;
             if (report.MinBinauralFree == double.MaxValue) report.MinBinauralFree = 0;
             Console.WriteLine($"  load {load}: {OpenFPS.Sound.Core.Engine.EngineTables.Status()}");
@@ -818,6 +831,8 @@ public static class CityLoadSpike
         {
             sb.AppendLine($"load {load.Load}: {load.Definitions} definitions, registration {load.RegistrationMs:F0} ms, "
                         + $"acoustic bake {load.BakeMs:F0} ms, spawn {load.SpawnAt:F2} s after the manifest arrived");
+            sb.AppendLine("  one-offs, first 10 s: " + load.RegistrationFirst10);
+            sb.AppendLine("  one-offs, from 10 s: " + load.Registration);
             sb.AppendLine($"  voices started {load.StartedTotal}: {Kinds(load.StartedKinds)}");
             sb.AppendLine($"  mixer at most {100 * load.MixerMax:F0} %, {load.LateBlocks} block(s) late (worst gap {load.WorstBlockGapMs:F0} ms), {load.Starves} starve(s), "
                         + $"capture {load.FrameGap} frame(s) short; position held up to {load.Seconds.Max(s => s.WorstGapMs):F0} ms; "

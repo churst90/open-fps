@@ -129,6 +129,10 @@ between a baked and a live answer is a number this plan measures and a guard hol
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by
   how much, at which `/tp` spots, is part of each step's report.
 - **Stage 4, the headroom.** Part 5's list, priced, for Cody.
+  The city login's steady worst pass read 5 ms higher on the branch than on main. Measured with the one-offs
+  breakdown in `--city-load` (three interleaved runs each): it is the same first AR-15 shot on both sides (reflections
+  6-10 ms, path 2-3 ms, 11-24 ms in all), and registering finished renders is 9 renders in under 1 ms, so nothing on
+  the pool is waited for. The cost of that first shot is a placement-thread item of its own (BACKLOG).
 
 Stage 0 runs beside nothing that measures. Stages 1 and 3 touch different files and may run side by side; stage 2
 follows stage 1.

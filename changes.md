@@ -20,6 +20,14 @@
   block is the faithful one (the IR is blocked at the simulator's own frame, so a convolution at 4096 reads it wrong),
   and the silence after 0.6 s at some points is the scene's, not the convolution's. Wire hash and door fingerprint do
   not move.
+- **The city login's worst placement pass is a first gunshot, not the work pool (2026-12-13).** The branch showed a
+  steady worst pass 5 ms above main's, always at second 14, in the one-offs part. `--city-load` now prints where
+  `OneOffSounds.Update`'s dearest update went (registering finished renders, the follow steps, early echoes,
+  reflections, higher-order copies, the acoustic path, the last sound placed). Both sides show the same thing: the
+  dearest update is the first AR-15 shot, 11-24 ms, of which its reflections take 6-10 ms and its path 2-3 ms;
+  registering renders is 9 renders in 0.6-1 ms in all (the dearest one 0.1-0.3 ms), so a time budget on
+  registration would change nothing and was not added. Main 24/15/14 ms, branch 20/11/14 ms in three interleaved
+  runs. No wire, render or stream change.
 - **Build and load work moves onto the work pool (2026-12-13, docs/BAKE_AND_SCHEDULE.md stage 1, steps 2, 3, 5).**
   The one-off Task.Run and niced-thread builds (voice and one-off renders, climb tables, cabin trims, source fields,
   tyre bands, ear timbres, litter, air feed, imported bodies) and the loaders (geometry, tile acoustics, sky, people,

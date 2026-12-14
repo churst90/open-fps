@@ -145,6 +145,13 @@ public sealed class OneOffSounds
     /// prewarmed before the mixer existed may not be at the mixer's rate.</summary>
     private readonly System.Collections.Concurrent.ConcurrentQueue<(string Id, float[] Pcm, int Rate)> _rendered = new();
 
+    /// <summary>The lab's view of registration: renders registered, the time they took in all and in the worst update,
+    /// how many that update held, and the dearest single one.</summary>
+    internal long LabRegistered;
+    internal double LabRegisterMs, LabRegisterWorstUpdateMs, LabRegisterWorstOneMs;
+    internal int LabRegisterWorstUpdateCount;
+
+
     /// <summary>
     /// A door model render's own peak, dB SPL at a metre, by key: what its full scale stands for, and
     /// the level it is placed at. The server's table figure is the model's median, a few decibels off a
@@ -609,6 +616,69 @@ public sealed class OneOffSounds
     public bool SelfAway { get; set; }
     public Func<(Vector3 Feet, Quaternion Rotation)>? Self { get; set; }
 
+    /// <summary>Registers what the workers finished, in the order it came (the lab counts them and the time they take).</summary>
+    private void RegisterRendered()
+    {
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
+        int registered = 0;
+        while (_rendered.TryDequeue(out var done))
+        {
+            long one = System.Diagnostics.Stopwatch.GetTimestamp();
+            // In float, at the mixer's rate: sixteen bits truncated every quiet end to its last bit and
+            // clipped renders over full scale, and FMOD's resampler imaged the top octave into the band.
+            if (_audio.RegisterSynthesisedSoundFloat(done.Id, done.Pcm, done.Rate))
+                _registered.Add(done.Id);
+            // The engine not being up is not kept: the next event asks again.
+            _rendering.Remove(done.Id);
+            registered++;
+            LabRegisterWorstOneMs = Math.Max(LabRegisterWorstOneMs,
+                (System.Diagnostics.Stopwatch.GetTimestamp() - one) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+        }
+        if (registered == 0) return;
+        double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        LabRegistered += registered;
+        LabRegisterMs += ms;
+        _labLast[0] = ms;
+        if (ms > LabRegisterWorstUpdateMs) { LabRegisterWorstUpdateMs = ms; LabRegisterWorstUpdateCount = registered; }
+    }
+
+    /// <summary>The lab's view of one update's three follow steps (bodies, copies, copies kept true): the worst of each, ms.</summary>
+    internal readonly double[] LabFollowWorstMs = new double[3];
+
+    /// <summary>Forgets the worst figures (the lab asks at 10 s, to see the steady state apart from the arrival).</summary>
+    internal void LabResetWorst()
+    {
+        Array.Clear(LabFollowWorstMs);
+        LabWorstUpdateMs = 0;
+        LabRegisterWorstUpdateMs = LabRegisterWorstOneMs = 0; LabRegisterWorstUpdateCount = 0;
+    }
+
+    private string _labLastId = "", _labWorstId = "";
+    internal string LabWorstUpdateId => _labWorstId;
+
+    private void LabAdd(int i, ref long since)
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        _labLast[i] += (now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        since = now;
+    }
+
+    private void LabSegment(int i, ref long since)
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        double ms = (now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        _labLast[i + 1] = ms;
+        LabFollowWorstMs[i] = Math.Max(LabFollowWorstMs[i], ms);
+        since = now;
+    }
+
+    private bool IsAwaited(string soundId)
+    {
+        for (int i = 0; i < _awaitingRender.Count; i++)
+            if (_awaitingRender[i].SoundId == soundId) return true;
+        return false;
+    }
+
     /// <summary>
     /// Submits everything whose moment has come, through the ordinary acoustic path. The path ignores
     /// the source entity: a door's leaf sits where its own latch is, and every door was heard through a door.
@@ -617,22 +687,28 @@ public sealed class OneOffSounds
     public void Update(IAcousticWorld world, Vector3 listenerPosition, double now,
                        EngineReflections? reflections = null, OutdoorAir? air = null)
     {
-        // Workers' renders are registered here, on the thread that owns the engine.
-        while (_rendered.TryDequeue(out var done))
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
+        Array.Clear(_labLast);
+        UpdateCore(world, listenerPosition, now, reflections, air);
+        double total = (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (total > LabWorstUpdateMs)
         {
-            // In float, at the mixer's rate: sixteen bits truncated every quiet end to its last bit and
-            // clipped renders over full scale, and FMOD's resampler imaged the top octave into the band.
-            if (_audio.RegisterSynthesisedSoundFloat(done.Id, done.Pcm, done.Rate))
-            {
-                _registered.Add(done.Id);
-                _rendering.Remove(done.Id);
-            }
-            else
-            {
-                // The engine is not up yet: the next event asks again.
-                _rendering.Remove(done.Id);
-            }
+            LabWorstUpdateMs = total;
+            Array.Copy(_labLast, LabWorstUpdateParts, _labLast.Length);
+            _labWorstId = _labLastId;
         }
+    }
+
+    /// <summary>The lab's view of the dearest update of this class: its time, and where it went (registering, the three follow steps).</summary>
+    internal double LabWorstUpdateMs;
+    internal readonly double[] LabWorstUpdateParts = new double[8];
+    private readonly double[] _labLast = new double[8];
+
+    private void UpdateCore(IAcousticWorld world, Vector3 listenerPosition, double now,
+                            EngineReflections? reflections, OutdoorAir? air)
+    {
+        // Workers' renders are registered here, on the thread that owns the engine.
+        RegisterRendered();
 
         // The listener and the air, for the next strike's thunder; and any thunder that has come back.
         _lastListener = listenerPosition;
@@ -666,9 +742,13 @@ public sealed class OneOffSounds
             if (ready && !late) _pending.Add(item);
         }
 
+        long segment = System.Diagnostics.Stopwatch.GetTimestamp();
         FollowBodies(world, listenerPosition, now);
+        LabSegment(0, ref segment);
         FollowCopies(world, listenerPosition, now, reflections);
+        LabSegment(1, ref segment);
         KeepCopiesTrue(world, listenerPosition, now);
+        LabSegment(2, ref segment);
         if (_pending.Count == 0) return;
 
         // Several passes: a sound's reflections are queued while it plays, behind this loop, and a
@@ -749,20 +829,28 @@ public sealed class OneOffSounds
             // its copies are found again as it goes (FollowCopies), each knowing which it is.
             if (!item.IsReflection && !spoken && !inCabin && (item.Sky || item.Sound.MoveSeconds > 0f))
                 item = item with { Group = ++_nextGroup };
+            long labAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            _labLastId = item.SoundId;
             if (item.Sky)
             {
                 QueueEarlyEchoes(item, world, listenerPosition, MaxSkyRoomEchoes, washes: false);
+                LabAdd(4, ref labAt);
                 QueueReflections(item, reflections, listenerPosition, now, diffuse: false);
+                LabAdd(5, ref labAt);
             }
             else if (!item.IsReflection && !spoken && !inCabin)
             {
                 QueueEarlyEchoes(item, world, listenerPosition);
+                LabAdd(4, ref labAt);
                 QueueReflections(item, reflections, listenerPosition, now);
+                LabAdd(5, ref labAt);
                 QueueHigherOrderEchoes(item, world, listenerPosition, now);
+                LabAdd(6, ref labAt);
             }
 
             var path = _acoustics.CalculateAcousticPath(world, item.SourceEntityId,
                                                         listenerPosition, item.Sound.Position);
+            LabAdd(7, ref labAt);
             // An echo's image is behind its wall, so traced like a direct sound it came out 40-60 dB down.
             // Both legs were checked clear when it was found; like the engines' echoes
             // (EngineReflections.CarryPath) it keeps only its surfaces' and the air's loss.
