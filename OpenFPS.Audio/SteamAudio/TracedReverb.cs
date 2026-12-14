@@ -951,7 +951,11 @@ internal sealed class TracedReverbSet
     {
         lock (_gate) EnsureBake();
         var bake = _bake;
-        if (bake == null) return "Tail bake off: OPENFPS_TAIL_BAKE names no folder of baked cells, so the tail is traced live.";
+        // Asked for and impossible must not read the same as off: on and off once said the same words (Cody, 2026-12-14).
+        if (bake == null)
+            return Options?.TailBakeOn == true
+                ? "Tail bake cannot turn on: OPENFPS_TAIL_BAKE names no folder of baked cells, so the tail is still traced live."
+                : "Tail bake off: OPENFPS_TAIL_BAKE names no folder of baked cells, so the tail is traced live.";
         var (on, loaded, stale, missing) = bake.Status();
         if (!on) return $"Tail bake off: the tail is traced live. {loaded} cell(s) ready, {stale} stale, {missing} not baked; {bake.Loads} load(s), {bake.Answered} of {bake.Asked} traces answered.";
         return $"Tail bake on: {loaded} cell(s) loaded, {stale} stale, {missing} not in the folder; {bake.Loads} load(s), {bake.Answered} of {bake.Asked} traces answered; a stale or missing cell is traced live.";
