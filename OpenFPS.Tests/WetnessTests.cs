@@ -184,7 +184,11 @@ public class WetnessTests
         var map = WetMap.Build(world, eye, size: 64, cellMetres: 0.5f);
         byte[]? rgba = Renderer.Picture(W, H, scene =>
         {
-            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80), world, eye);
+            // The game always gives Build the way the camera looks. Without it the meter reads only where the eye
+            // stands, which is in the roof's shade (no sun, half the sky: EV 11.8), and the sunlit floor, 0.3 grey in
+            // 91 klx, came out at 246 of 255 where no darkening could show. Looking at the floor, half of it open, the
+            // meter reads EV 13.7 and the open floor draws 195 dry, 147 wet.
+            ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(12f, 80), world, eye, forward: new Vector3(0f, 0f, 1f) - eye);
             foreach (var (at, size) in boxes)
             {
                 var (p, n, i) = GShapes.Box(size);
