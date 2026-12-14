@@ -39,6 +39,14 @@
   steps that ask to be queued again, a Manual mode for replays, and a pressure reading. Nothing uses it yet, so no
   stream, render or hash moves; wire hash 044f3dc2b7d4 and door fingerprint 86b7d2f299bb stay. Eighteen tests in
   WorkPoolTests.
+- **A car's shadow is one mesh (stage 9).** A car's body shadow and its wheels' tyres, rims and trims are joined into
+  one skinned shadow proxy per car, a bone for the body and one for each wheel kept at the wheel's pose, as the door
+  leaves do; the wheels stay in the view and stop casting. Busy street at night, alternated runs: shadow-caster draws a
+  frame 257 to 197, wheel casters 304 to 22, FEngine::loop 0.37 to 0.305 cores (OpenGL) and 0.345 to 0.277 (Vulkan),
+  render thread 2.4 to 1.95 ms on Vulkan; Vulkan's GPU time rose about 0.5 ms (the proxy draws the whole car in a pass
+  that touches only a wheel), OpenGL's did not move. The picture is byte for byte the same in the new test. Leaving a far
+  car's rims undrawn was measured and left out: 0.01 cores, inside the spread. Lab: `without=carshadow`. Wire hash and
+  door fingerprint do not move.
 - **People nothing shows are parked (stage 9).** A person `BoneReach` does not need is handed to the picture
   `Hidden`: their meshes are placed 100 km out, so no view or shadow pass reaches them, and a frame that needs them again
   places them and sets their current walk. Measured on the night street: the loop moved 0.385 to 0.37 cores (inside the

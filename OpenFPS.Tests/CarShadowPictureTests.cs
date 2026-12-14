@@ -46,14 +46,16 @@ public class CarShadowPictureTests
         return new ClientGraphicsSystem(new LocalPlayerState()).BodiesOf(snap, ownId: -1, new Vector3(8f, 1f, 0f));
     }
 
-    private (byte[] Rgba, float Elevation) Draw(string name, float hour, Vector3 eye, Vector3 target, bool car = true)
+    private (byte[] Rgba, float Elevation) Draw(string name, float hour, Vector3 eye, Vector3 target, bool car = true,
+                                                bool join = true, int frames = 1, MeshCensus? census = null)
     {
         var light = ClientGraphicsSystem.LightAt(hour, OpenFPS.Environment.AirLayers.EquinoxDay);
         var bodies = car ? Car("engine:nascar_v8", new(1.95f, 1.3f, 5.1f)) : null;
         var world = Road();
-        var picture = new WorldPicture { Runner = work => work() };
+        var picture = new WorldPicture { Runner = work => work(), JoinCarShadows = join };
         var rgba = Renderer.Picture(W, H, scene =>
         {
+            scene.Census = census;
             ClientGraphicsSystem.Build(scene, light);
             // OPENFPS_SHADOW="constantBias,normalBias,polyConst,polySlope,near,far,s0,s1,s2,stable,lispsm" for trials.
             if (System.Environment.GetEnvironmentVariable("OPENFPS_SHADOW") is { Length: > 0 } t)
@@ -61,7 +63,10 @@ public class CarShadowPictureTests
                 var v = t.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
                 scene.SunShadowTuning(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9] != 0, v[10] != 0);
             }
-            picture.Update(scene, world, bodies, double.MaxValue);
+            // The camera first, as the game has it.
+            ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
+            // The wheels are made over the first frames, then the car's joined shadow is made and installed.
+            for (int f = 0; f < frames; f++) picture.Update(scene, world, bodies, double.MaxValue);
             if (System.Environment.GetEnvironmentVariable("OPENFPS_NOUNDER") == "1") scene.Occluders(new float[9], 0);
             ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
         }, out string error);
@@ -171,6 +176,44 @@ public class CarShadowPictureTests
             var lowTarget = new Vector3(0f, 0.12f, 0f);
             var (rgba2, _) = Draw($"carshadow-h{hour}-side", hour, low, lowTarget);
             Report("  side on, road at z=0, x -6..6 every 0.5 m: " + Profile(rgba2, low, lowTarget, new Vector3(-6f, 0f, 0f), new Vector3(6f, 0f, 0f), 24));
+        }
+    }
+
+    // How many pixels differ between two pictures of one size, and by how much at the most (a channel, 0 to 255).
+    private static (int Pixels, int Worst) Differ(byte[] a, byte[] b)
+    {
+        int pixels = 0, worst = 0;
+        for (int i = 0; i < a.Length; i += 4)
+        {
+            int d = Math.Max(Math.Abs(a[i] - b[i]), Math.Max(Math.Abs(a[i + 1] - b[i + 1]), Math.Abs(a[i + 2] - b[i + 2])));
+            if (d > 0) pixels++;
+            worst = Math.Max(worst, d);
+        }
+        return (pixels, worst);
+    }
+
+    /// <summary>
+    /// A car's body and wheels cast as one joined mesh (docs/GRAPHICS.md stage 9): the wheels' own meshes stop casting,
+    /// and the road's shadow is the same picture, from above and from the side with the sun low and a wheel's shadow
+    /// long. The same triangles are drawn into the shadow map through bones that hold their own pose, so the two
+    /// pictures are byte for byte the same (measured).
+    /// </summary>
+    [GraphicsFact]
+    public void AJoinedCarShadowIsTheSameShadow()
+    {
+        var bodies = Car("engine:nascar_v8", new(1.95f, 1.3f, 5.1f));
+        Assert.True(bodies[0].Wheels is { Count: > 0 }, "the car has wheels");
+        foreach (var (hour, eye, target) in new[] { (15f, new Vector3(5f, 9f, -9f), new Vector3(2f, 0f, 0f)),
+                                                    (17f, new Vector3(-9f, 1.5f, -7f), new Vector3(0f, 0f, 0f)) })
+        {
+            var census = new MeshCensus();
+            var (joined, _) = Draw($"carproxy-h{hour}-joined", hour, eye, target, join: true, frames: 8, census: census);
+            var (kinds, _, _) = census.Count(eye, target - eye);
+            Assert.Equal(0, kinds["wheel"].Casting);
+            var (apart, _) = Draw($"carproxy-h{hour}-apart", hour, eye, target, join: false, frames: 8);
+            var (pixels, worst) = Differ(joined, apart);
+            Report($"hour {hour}: joined shadow against each mesh its own: {pixels} pixels differ, by {worst} at the most");
+            Assert.True(pixels == 0, $"hour {hour}: {pixels} pixels differ by up to {worst}");
         }
     }
 }

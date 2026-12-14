@@ -557,7 +557,7 @@ public static class BusyStreetSpike
 
     // without=a,b,c names what window mode leaves out (docs/GRAPHICS.md stage 9); each name is one feature of the picture.
     private static readonly string[] Switches =
-        { "people", "bones", "hiding", "cars", "carlights", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
+        { "people", "bones", "hiding", "cars", "carlights", "carshadow", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
 
     private static bool Omitted(string[] args, string name)
         => (Arg(args, "without") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.OrdinalIgnoreCase);
@@ -575,6 +575,7 @@ public static class BusyStreetSpike
                 case "bones": omit |= ClientGraphicsSystem.LabOmit.Bones; break;
                 case "cars": omit |= ClientGraphicsSystem.LabOmit.Vehicles; break;
                 case "carlights": parts |= LightParts.Cars; break;
+                case "carshadow": OpenFPS.Graphics.WorldPicture.LabJoinCarShadows = false; break;
                 case "beamshadows": omit |= ClientGraphicsSystem.LabOmit.BeamShadows; break;
                 case "lampshadows": ClientGraphicsSystem.LampShadows = false; break;
                 case "lamps": parts |= LightParts.Lamps; break;

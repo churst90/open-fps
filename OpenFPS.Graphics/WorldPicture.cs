@@ -146,6 +146,15 @@ public sealed partial class WorldPicture
         public int BoneCount;
         // Its meshes sit where Scene.Park puts them, until a frame shows it.
         public bool Parked;
+        // The body's joined shadow, as made for it and as a mesh, which a car's proxy casts in place of.
+        public Flat? BodyShadow;
+        public int BodyShadowMesh;
+        // The car's one joined shadow (docs/GRAPHICS.md stage 9): body and wheels in a skinned mesh, 0 until made.
+        public int CarMesh;
+        public CarShadowJob? CarJob;
+        public Matrix4x4[] CarInverse = Array.Empty<Matrix4x4>();
+        public Matrix4x4[] CarBones = Array.Empty<Matrix4x4>();
+        public bool Gone, CarFailed;
     }
 
     // One body's bones, reused a frame at a time on the render thread: no list a frame.
@@ -601,6 +610,8 @@ public sealed partial class WorldPicture
                     BonePart = scene.SkinningMissing ? Array.Empty<int>() : b.Ready?.BonePart ?? Array.Empty<int>(),
                     BoneCount = scene.SkinningMissing ? 0 : b.Ready?.BoneCount ?? 0,
                     Meshes = meshes,
+                    BodyShadow = _madeShadow,
+                    BodyShadowMesh = _madeShadowMesh,
                 };
             }
             if (b.Hidden)
@@ -611,11 +622,13 @@ public sealed partial class WorldPicture
             }
             held.Parked = false;
             foreach (int m in held.Meshes) scene.Place(m, b.Position, b.Rotation);
+            if (held.CarMesh != 0) scene.Place(held.CarMesh, b.Position, b.Rotation);
             if (held.BoneCount > 0 && b.Walk is { } walk) SetBones(scene, held, walk);
             if (b.Wheels is { Count: > 0 } wheels)
             {
                 if (held.Wheels.Length != wheels.Count)
                 {
+                    DropCarShadow(scene, held);
                     RemoveWheels(scene, held.Wheels);
                     held.Wheels = AddWheels(scene, wheels, held);
                 }
@@ -623,9 +636,11 @@ public sealed partial class WorldPicture
             }
             else if (held.Wheels.Length > 0)
             {
+                DropCarShadow(scene, held);
                 RemoveWheels(scene, held.Wheels);
                 held.Wheels = Array.Empty<WheelMesh>();
             }
+            CarShadow(scene, b, held);
             PlaceParts(scene, b, held);
             Underside(b);
         }
@@ -637,6 +652,9 @@ public sealed partial class WorldPicture
     }
 
     private int _parked;
+    // What the last Add joined for the shadow of its body, and the mesh it made of it.
+    private Flat? _madeShadow;
+    private int _madeShadowMesh;
 
     /// <summary>Bodies the last frame left parked (<see cref="Body.Hidden"/>).</summary>
     public int BodiesParked => _parked;
@@ -647,6 +665,7 @@ public sealed partial class WorldPicture
     private static void Park(Scene scene, Held held)
     {
         foreach (int m in held.Meshes) scene.Park(m);
+        if (held.CarMesh != 0) scene.Park(held.CarMesh);
         foreach (var w in held.Wheels)
         {
             if (w.Tyre != 0) scene.Park(w.Tyre);
@@ -792,6 +811,8 @@ public sealed partial class WorldPicture
 
     private void RemoveBody(Scene scene, Held held)
     {
+        held.Gone = true;
+        if (held.CarMesh != 0) { scene.Remove(held.CarMesh); held.CarMesh = 0; }
         Remove(scene, held.Meshes);
         RemoveWheels(scene, held.Wheels);
         foreach (var part in held.Parts.Values) scene.Remove(part.Mesh);
@@ -928,6 +949,7 @@ public sealed partial class WorldPicture
                       IReadOnlyList<Coat>? coats = null)
     {
         parts = Alike(parts, paint, painted, coats);
+        _madeShadow = null; _madeShadowMesh = 0;
         var meshes = new List<int>(parts.Count + 1);
         // The meshes that cast for it today, so a group's proxy can take them out and give them back.
         var casting = owner == null ? null : new List<int>(parts.Count + 1);
@@ -976,7 +998,7 @@ public sealed partial class WorldPicture
                                     shadow.BoneCount, Vector3.One, 1f, 0f)
                 : 0;
             if (cast == 0) cast = scene.Mesh(shadow.Positions, shadow.Normals, shadow.Indices, Vector3.One, 1f, 0f);
-            if (cast != 0) { scene.ShadowOnly(cast); meshes.Add(cast); casting?.Add(cast); }
+            if (cast != 0) { scene.ShadowOnly(cast); meshes.Add(cast); casting?.Add(cast); _madeShadow = shadow; _madeShadowMesh = cast; }
         }
         if (owner != null) owner.Casting = casting?.ToArray() ?? Array.Empty<int>();
         return meshes.ToArray();
@@ -1108,6 +1130,16 @@ public sealed partial class WorldPicture
         public int Triangles => _indices != null ? _indices.Length / 3 : _p.Count / 3;
 
         private Flat(LightCard card, string material, int surface = -1) { Card = card; Material = material; Surface = surface; }
+
+        /// <summary>Triangles with the vertices and normals given, as they are: a wheel's tyre, rim or trim.</summary>
+        internal static Flat Solid(LightCard card, string material, Vector3[] positions, Vector3[] normals, int[] indices)
+        {
+            var flat = new Flat(card, material);
+            flat._p.AddRange(positions);
+            flat._n.AddRange(normals);
+            flat._indices = indices;
+            return flat;
+        }
 
         /// <summary>Surfaces of one look as one: each keeps its own vertices, indexed after those before it. The first
         /// surface's index stands for them all, which is how their coat is found.</summary>
