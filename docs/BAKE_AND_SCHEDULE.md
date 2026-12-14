@@ -119,6 +119,25 @@ between a baked and a live answer is a number this plan measures and a guard hol
   always free for the bake. No Build job waits on another, so a pool of two cores cannot deadlock on them. Not moved
   (later steps): the traced reverb and late field, engine render pool, tail workers and acoustic worker (the
   engine tables went in step 4). Outputs are equal to the bit: wire hash and door fingerprint do not move.
+  *Stage 1, step 9 as built.* `TracedEchoes` no longer owns a thread when a host started the pool
+  (`WorkPool.IsStarted`, true after `Start`; `Current` makes a pool for anyone, so it cannot say). A trace is a stepped
+  Trace job: step one takes the game thread's requests, adds new sources and sets every input (a few milliseconds),
+  step two is the one `RunReflections` call, which Steam Audio cannot cut and which is the job's unit, and each
+  step takes one Trace lease. The next trace is due a refresh (125 ms) after the last one ends, queued by a timer
+  that only submits, as the thread slept after each. The simulator is made with numThreads 1 instead of 2 (decision
+  6). Placement only polls: `TryGetParams` and the banks' generations are as they were, and a trace that is late
+  leaves the last IR in place. With no pool started (tests, labs that never started one) the thread, its nice value
+  and numThreads 2 are as before, so nothing stored moves. Measured on `--busy-street sec=40 warm=15 graphics=cpu
+  hour=12` (Release, 12 cores, four runs of each, interleaved): the TracedEchoes thread 0.07 cores before, none after;
+  traces 289, 276, 289, 289 before and 284, 266, 279, 283 after; thread time in traces 0.09 to 0.13 cores before and
+  0.10 to 0.15 after (one thread does what two did); the answer's age (due to finished) 13, 18, 13, 13 ms on average
+  before and 15, 24, 17, 16 after, at most 29 to 47 ms before and 35 to 53 after, so echoes are about 3 ms staler of
+  a 125 ms refresh, all of it the trace taking longer on one thread (the pool's Trace jobs were never late and
+  the queue was empty). Under twice, so numThreads stays 1. Worst loop iteration 11.5 to 16.7 ms before and 12.0 to
+  15.9 after, bar one noisy run (31.5 ms, with other load on the machine); mixer 47 to 48 % before, 43 to 48 % after;
+  nothing refused short of a stage in any run; the AcousticWorker group loses the simulator's extra thread
+  (17 to 16). `TracedStages` still makes its stages on a `RunLowered` thread (a Build job, later). Wire hash and
+  door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,

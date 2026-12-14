@@ -400,6 +400,13 @@ public sealed class WorkPool
 
     private static WorkPool? _current;
     private static readonly object CurrentLock = new();
+    private static volatile bool _started;
+
+    /// <summary>
+    /// True once a host has called <see cref="Start"/>. <see cref="Current"/> makes a pool for whoever asks, so it cannot
+    /// tell a host from a test: work that keeps a thread of its own where no host started the pool asks this.
+    /// </summary>
+    public static bool IsStarted => _started;
 
     /// <summary>
     /// The process's pool. Not started: made at the default size on first use, so a lab or a test that never heard of
@@ -420,11 +427,19 @@ public sealed class WorkPool
     {
         var made = new WorkPool(cores, options);
         WorkPool? old;
-        lock (CurrentLock) { old = _current; _current = made; }
+        lock (CurrentLock) { old = _current; _current = made; _started = true; }
         old?.Stop();
         Log.Information("Work pool: {Cores} workers, {Floor} on the floor for Mix and Placement, {Leases} trace leases{Manual}.",
                         made.Cores, made.Floor, made.TraceLeases, made.Manual ? ", manual" : "");
         return made;
+    }
+
+    /// <summary>A test that started a pool puts the process back as it was: the pool stopped, none current, none started.</summary>
+    internal static void ResetForTests()
+    {
+        WorkPool? old;
+        lock (CurrentLock) { old = _current; _current = null; _started = false; }
+        old?.Stop();
     }
 
     /// <summary>
