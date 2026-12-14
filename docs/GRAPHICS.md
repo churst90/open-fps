@@ -2846,3 +2846,35 @@ back and asks that each frame's drawn `Ready` is the rule's level with its trian
 switch distance switches once or not at all.
 
 Wire hash and door fingerprint do not move. No sound, stream or door render changes.
+
+### Stage 9, keeping lamp shadow maps, studied (2026-12-14)
+
+Question: can Filament keep a spot light's shadow map between frames, and is it worth a fork now? Nothing was built; the lab was run and the release's headers and a Filament source tree read.
+
+Filament is release v1.81.1, prebuilt (tools/build-filament.sh downloads `filament-v1.81.1-linux.tgz`, checks its sha256 and links the static libraries and matc into `openfps_filament`; Windows is the release's MSVC archive, `.github/workflows/filament-windows.yml`). We build none of Filament itself.
+
+The API has no way to keep a shadow map. The headers of that release (`filament/LightManager.h`, `View.h`, `Engine.h`, `Renderer.h`) have, for a light, `castShadows`, `ShadowOptions` (mapSize, cascades, biases, shadowFar and the near and far hints, `stable`, `lispsm`, contact shadows, VSM and PCSS settings, `transform`) and `setShadowCaster`; for a view `setShadowingEnabled`, `setTighterShadowCasterCullingEnabled` (directional only) and `setShadowType`. `stable` is about the map's shimmer from frame to frame, not about reuse. There is no update rate, no static flag, no "render once" and no per-light caster layer. In Filament's source (ShadowMapManager.cpp, a newer tree than 1.81.1) every spot light's pass is pushed into the frame graph each frame and the pass clears its target: the maps live in a frame-graph texture, not in anything that outlives the frame. The only skip is `hasVisibleShadows()`, which a spot light's cone not reaching the camera's view already uses.
+
+What a night frame costs now, busy street at 2,132 facing north, hour 23, 2560x1600 at 75 %, window, quiet, 20 s after a 15 s warm-up, main 1141188a, Release lab, two runs each, alternated (the machine's load average ran 10 to 35 from other work, so the spread is large):
+
+| run | fps | GPU ms | FEngine::loop cores | frames over 50 ms |
+|---|---|---|---|---|
+| OpenGL base, 1 | 57.5 | 10.9 | 0.55 | 1 |
+| OpenGL base, 2 | 60.0 | 9.4 | 0.46 | 0 |
+| OpenGL without lamp shadows, 1 | 60.1 | 4.9 | 0.20 | 0 |
+| OpenGL without lamp shadows, 2 | 60.0 | 5.8 | 0.36 | 0 |
+| Vulkan base, 1 | 60.0 | 5.2 | 0.40 | 0 |
+| Vulkan base, 2 (load 34) | 54.7 | 5.6 | 0.76 | 1 |
+| Vulkan without lamp shadows, 1 | 60.0 | 2.9 | 0.23 | 0 |
+| Vulkan without lamp shadows, 2 | 60.0 | 3.1 | 0.30 | 0 |
+
+The lamps' maps are worth about 4.8 ms of GPU and 0.2 cores under OpenGL, about 2.4 ms and 0.2 to 0.3 cores under Vulkan. On 12-13 they were 22 ms and 0.57 cores under OpenGL: the proxies and shorter reach took most of it. Shadow-caster draws a frame are now 162 (lamp passes: 16, median 7 casters, 139 meshes, 1.2 million triangles; beams 4 passes, 23 meshes), down from 878. Both backends hold 60 fps at this spot in at least one run of two; the OpenGL base still drops now and then under load, and a card slower than the RTX 5070 pays the draw count and the triangles, which the numbers here do not show. `without=lampshadows` leaves the four beam passes in, so the lamps alone are a little more than the table.
+
+Options, by cost against gain:
+
+1. Leave it. The remaining gain is 2 to 5 ms on a fast card, and the quality table already has a count rule (Medium: 6 lamps, Low: none). The shadowed set is chosen in order of lamps, not by eye distance; choosing by distance and screen share is a small change (about a day) and picks which maps the eye can see.
+2. A smaller map for far lamps (all are 512 now): a rule on distance, one more call (`setShadowOptions` mapSize) when a lamp's class changes, which remakes its map. Saves fill, not draws; the fill is not what the driver thread pays. About a day, little gain on the loop.
+3. Take a lamp's shadow off when its cone holds nothing that casts a moving shadow. Not possible without a stand-in for the static shadow: Filament 1.81 has no light cookie or occlusion texture on a spot light, so the lamp would light through poles and signs. A material that samples our own per-lamp baked depth would mean our own lighting code in every surface material. Not recommended.
+4. Fork Filament: keep the spot maps in a texture that outlives the frame, render a light's layer only when told it is dirty (our side knows: a mover enters or leaves its cone, or a door leaf moves), and the lamp set changes. Better still, keep the static casters' depth and draw only movers over it each frame. About 300 to 600 lines in ShadowMapManager and the frame-graph pass, plus a flag on the renderable and on the light. Cost: three to five days to patch, two more to build Filament from source on Linux (libc++, as tools/build-filament.sh already does for the shim) and on a Windows runner (an hour or more of MSVC time, cached), and a merge at every Filament upgrade. The gain is bounded by the 2 to 5 ms above, less the passes that stay dirty: on a busy street there is almost always a person or car in some lamp's cone.
+
+Recommendation: do 1 now (distance and screen-share choice of the shadowed set, one day, picture changes only in which lamps have maps) and do not fork. Nothing in this study changes the picture. Revisit option 4 only if a slower card (the GTX 980) shows the lamp passes still cost more than a frame's slack.
