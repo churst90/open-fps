@@ -42,8 +42,10 @@
   maths (`PhysicsCrossMachineTests`, also at 4 processors). The stride of other people in the client is now in
   proportion to their leg length (Alexander; 1.3 to 1.5 legs a stride, Inman, Ralston and Todd 1981): the thigh swing
   across the five bodies is 21.5 to 24.3 degrees where it was 19 to 36. That timing is client only, so the footsteps of
-  other people change in the game (shorter ones step faster), and no stored stream moves for it. Wire hash and door
-  fingerprint do not move; the stored traffic track and PeopleReplay streams moved because walkers' positions do.
+  other people change in the game (shorter ones step faster), and no stored stream moves for it. The wire hash moves,
+  because `OpenFPS.Physics/BodyPose.cs` is one of the wire's library sources, so the server and the Windows client
+  deploy together; the door fingerprint does not move. The stored traffic track and PeopleReplay streams moved because
+  walkers' positions do.
 
 ## 2026-12-13
 - **The traced echoes run on the shared pool (2026-12-13, stage 1 step 9 of the bake plan).** `TracedEchoes` traced on a
